@@ -1,0 +1,122 @@
+{
+ "id": "propagandist",
+ "family": "biped",
+ "prompt": {
+  "name": "Propagandist",
+  "look": "a lively town crier and civic agitator in a hand-painted historical strategy style: a cream linen tunic that ends at the knee with a clean straight hem (no long robe, no hanging tails), a red cloth sash at the waist and a red armband, brown trousers and soft leather boots with both legs fully visible, a flat cloth cap with short hair, a leather satchel of papers at his hip, a rolled proclamation scroll held up in his left hand at head height, and a small brass hand bell held in his right hand at hip height close to his body; facing right, legs clearly apart in a wide stance with a visible gap between the feet, both legs straight and not touching",
+  "team_area": "the red sash and armband",
+  "identity": "the same propagandist, flat cap, red sash and armband, proclamation scroll, brass hand bell and satchel",
+  "damage_gear": "a dusty tunic and a creased scroll",
+  "damage_gear_critical": "a torn tunic, a ripped satchel strap and a crumpled scroll",
+  "theme": "ancient propagandist",
+  "weapon_pose": "He holds the rolled scroll up beside his head with the left hand and the small bell at hip height with the right hand, both close to his body, never touching or crossing his legs or boots. His body size, head size and height stay exactly the same in every frame.",
+  "attack_frames": 6,
+  "attack": "(1) ready stance; (2) raises the scroll high and the bell to shoulder height; (3) draws back as if to shout; (4) lunges forward and thrusts the bell and scroll to the right; (5) follow-through with both hands forward; (6) back to ready. Same character size and standing height in all six frames; he only steps a little and never grows or shrinks. He is only defending himself; no one else is drawn.",
+  "defeat_prop": "the scroll and the bell lying beside him"
+ },
+ "frame": {
+  "height": 192,
+  "baseline": 176,
+  "restHeight": 140
+ },
+ "tint": {
+  "hue_ranges": [
+   [
+    0,
+    0.045
+   ],
+   [
+    0.955,
+    1
+   ]
+  ],
+  "min_sat": 0.45,
+  "min_val": 0.18
+ },
+ "states": [
+  {
+   "state": "idle",
+   "file": "a",
+   "cells": 1,
+   "fps": 4,
+   "anchor": "center"
+  },
+  {
+   "state": "damage",
+   "file": "b",
+   "cells": 4,
+   "grid": [
+    2,
+    2
+   ],
+   "fps": 1,
+   "loop": false,
+   "note": "idle pose at damage tiers 0-3",
+   "anchor": "center"
+  },
+  {
+   "state": "walkrig",
+   "cells": 8,
+   "fps": 10,
+   "anchor": "center",
+   "note": "walk built in code from the master and from each damage drawing; the legs alternate by construction",
+   "rig": {
+    "sources": [
+     "a",
+     "b#0",
+     "b#1",
+     "b#2",
+     "b#3"
+    ],
+    "shafts": 0,
+    "stride_deg": 24,
+    "knee_bend": 14,
+    "foot_level": 0.7
+   }
+  },
+  {
+   "state": "attack",
+   "file": "c",
+   "cells": 6,
+   "grid": [
+    3,
+    3
+   ],
+   "fps": 9,
+   "loop": false,
+   "restFrames": [
+    0,
+    5
+   ]
+  },
+  {
+   "state": "hit",
+   "file": "d",
+   "cells": 5,
+   "grid": [
+    3,
+    2
+   ],
+   "fps": 8,
+   "restFrames": [
+    0,
+    4
+   ],
+   "loop": false
+  },
+  {
+   "state": "defeat",
+   "file": "e",
+   "cells": 5,
+   "grid": [
+    3,
+    2
+   ],
+   "fps": 5,
+   "restFrames": [
+    0
+   ],
+   "loop": false
+  }
+ ]
+}

@@ -398,15 +398,14 @@ describe('#711 siege and capital-ship native sprite contract', () => {
 });
 
 describe('#759 batch 1 — v2-native migration', () => {
-  const MIGRATED = ['combat_drone', 'autonomous_frigate', 'exosuit_infantry', 'propagandist', 'drone_controller'];
+  const MIGRATED = ['combat_drone', 'autonomous_frigate', 'exosuit_infantry', 'drone_controller'];
   const EXPECTED_KIND: Record<string, string> = {
     combat_drone: 'civilian',
     autonomous_frigate: 'naval',
     exosuit_infantry: 'melee',
-    propagandist: 'civilian',
     drone_controller: 'spy',
   };
-  const NON_COMBAT = new Set(['propagandist', 'drone_controller']);
+  const NON_COMBAT = new Set(['drone_controller']);
 
   it.each(MIGRATED)('%s is now v2-native, not live-fallback', (type) => {
     expect(isV2NativeUnit(type)).toBe(true);
