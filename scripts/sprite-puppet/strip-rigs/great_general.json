@@ -1,0 +1,122 @@
+{
+ "id": "great_general",
+ "family": "biped",
+ "prompt": {
+  "name": "Great General",
+  "look": "a seasoned field commander in a hand-painted historical strategy style: a plain bronze breastplate over a cream tunic that ends at the thigh with a clean straight hem (no long skirt, no hanging tails), a red cloak fastened at the shoulders and hanging only down his back to the waist (nothing hanging in front of the legs), a red sash at the waist, brown trousers and leather boots with both legs fully visible, a crested bronze helmet with a short red plume, a short sheathed sword at his hip, and a rolled battle map held in his left hand against his chest and a short wooden commander's baton held in his right hand at chest height, no longer than his forearm; facing right, legs clearly apart in a wide stance with a visible gap between the feet, both legs straight and not touching",
+  "team_area": "the red cloak, plume and sash",
+  "identity": "the same commander, bronze breastplate, crested helmet with red plume, red cloak and sash, rolled map and short baton",
+  "damage_gear": "a dented breastplate and a dusty cloak",
+  "damage_gear_critical": "a cracked breastplate, a torn cloak and a bent plume",
+  "theme": "ancient great general",
+  "weapon_pose": "He holds the rolled map against his chest with the left hand and the short baton at chest height with the right hand, both close to his body, never touching or crossing his legs or boots. His body size, head size and height stay exactly the same in every frame.",
+  "attack_frames": 6,
+  "attack": "(1) ready stance; (2) raises the baton to shoulder height, map still against his chest; (3) draws the baton back; (4) steps forward and points the baton straight out to the right; (5) holds that forward step with the baton extended; (6) back to ready. The map stays in the same hand, against his chest, in every frame. Same character size and standing height in all six frames; he only steps a little and never grows or shrinks. He is only defending himself; no one else is drawn.",
+  "defeat_prop": "the baton and the rolled map lying beside him"
+ },
+ "frame": {
+  "height": 192,
+  "baseline": 176,
+  "restHeight": 140
+ },
+ "tint": {
+  "hue_ranges": [
+   [
+    0,
+    0.045
+   ],
+   [
+    0.955,
+    1
+   ]
+  ],
+  "min_sat": 0.45,
+  "min_val": 0.18
+ },
+ "states": [
+  {
+   "state": "idle",
+   "file": "a",
+   "cells": 1,
+   "fps": 4,
+   "anchor": "center"
+  },
+  {
+   "state": "damage",
+   "file": "b",
+   "cells": 4,
+   "grid": [
+    2,
+    2
+   ],
+   "fps": 1,
+   "loop": false,
+   "note": "idle pose at damage tiers 0-3",
+   "anchor": "center"
+  },
+  {
+   "state": "walkrig",
+   "cells": 8,
+   "fps": 10,
+   "anchor": "center",
+   "note": "walk built in code from the master and from each damage drawing; the legs alternate by construction",
+   "rig": {
+    "sources": [
+     "a",
+     "b#0",
+     "b#1",
+     "b#2",
+     "b#3"
+    ],
+    "shafts": 0,
+    "stride_deg": 24,
+    "knee_bend": 14,
+    "foot_level": 0.7
+   }
+  },
+  {
+   "state": "attack",
+   "file": "c",
+   "cells": 6,
+   "grid": [
+    3,
+    3
+   ],
+   "fps": 9,
+   "loop": false,
+   "restFrames": [
+    0,
+    5
+   ]
+  },
+  {
+   "state": "hit",
+   "file": "d",
+   "cells": 5,
+   "grid": [
+    3,
+    2
+   ],
+   "fps": 8,
+   "restFrames": [
+    0,
+    4
+   ],
+   "loop": false
+  },
+  {
+   "state": "defeat",
+   "file": "e",
+   "cells": 5,
+   "grid": [
+    3,
+    2
+   ],
+   "fps": 5,
+   "restFrames": [
+    0
+   ],
+   "loop": false
+  }
+ ]
+}
