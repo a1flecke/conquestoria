@@ -533,7 +533,7 @@ function objectiveCandidates(
           : [],
       reasonCodes: peacefulDominationTarget ? doctrine.reasonCodes : [],
       requiredRoles: (
-        city.defense === 'fortified'
+        city.defense !== 'open'
         || observedGarrison
       ) ? { frontline: 2, capture: 1 } : { capture: 1 },
       ...(supportRole ? { supportRoles: { [supportRole]: 1 } } : {}),
@@ -1165,9 +1165,11 @@ export function prepareMajorCivStrategicPlan(
           !unit.transportId && getAIStrategicRoles(unit.type).includes('worker')).length,
         Math.min(perception.ownCities.length, WORKER_SOFT_CAP),
       ),
-      // #1704 (B7): a crisis response nobody could carry out asks for its first unit instead.
-      ...crisisDispatch.unstaffedRoles.flatMap(role =>
-        incrementalDemandSeed(role, 'crisis-response-readiness', 90, 0, 1)),
+      // #1704 (B7): a crisis response nobody could carry out asks for its first unit.
+      // The first ocean scout can fill that same role once a threat is reachable.
+      ...crisisDispatch.unstaffedRoles
+        .filter(role => role !== 'naval-combat' || navalReconnaissanceDemand.length === 0)
+        .flatMap(role => incrementalDemandSeed(role, 'crisis-response-readiness', 90, 0, 1)),
       // #1480: the buyer half of the commerce pipeline needs a trader to exist before it can
       // spend anything, and nothing else ever asked production for one. Same incremental,
       // city-bounded shape as workers, and only while real work is material-blocked with at
