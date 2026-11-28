@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
+import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
+import { resolveCivDefinition } from '@/systems/civ-registry';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processMajorCivStrategicTurn } from '@/ai/ai-major-turn';
+import { canDeclareWarForPreparedPlan, processAITurn } from '@/ai/basic-ai';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
-import { prepareMajorCivStrategicPlan, type PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
+import { buildKnownPathMap, prepareMajorCivStrategicPlan, type PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { rankUnitTacticalActions, type AITacticalAction } from '@/ai/ai-tactics';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -12,6 +17,8 @@ import { declareMajorWar } from '@/systems/diplomacy-war';
 import { hexKey } from '@/systems/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { loadUnitOntoTransport, syncTransportCargoPositions } from '@/systems/transport-system';
+import { TECH_TREE } from '@/systems/tech-definitions';
+import { findPath } from '@/systems/unit-pathfinding';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
@@ -278,5 +285,172 @@ describe('an operation across water is staffed through the real planning path (#
     const unfilled = prepared.forceDemands.filter(demand =>
       (demand.role === 'resource-expedition' || demand.role === 'transport') && demand.missing > 0);
     expect(unfilled).toEqual([]);
+  });
+});
+
+describe('#1866 major-war crossing readiness', () => {
+  function peacefulCrossing(hull?: UnitType) {
+    const state = makeState({});
+    const civ = state.civilizations[AI]!;
+    civ.civType = 'mongolia';
+    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
+    civ.knownCivilizations = [HUMAN];
+    civ.diplomacy.relationships[HUMAN] = -50;
+    const home = addCity(state, 'ai-home', AI, { q: 0, r: 0 });
+    const rival = addCity(state, CITY, HUMAN, { q: 5, r: 0 });
+    state.map.tiles['0,0']!.regionKey = 'home';
+    state.map.tiles['5,0']!.regionKey = 'rival';
+    for (const [key, tile] of Object.entries(state.map.tiles)) {
+      tile.regionKey = key === '0,0' ? 'home' : key === '5,0' ? 'rival' : undefined;
+      if (['2,0', '3,0'].includes(key)) tile.terrain = 'ocean';
+      else if (!['1,0', '4,0'].includes(key)) tile.terrain = 'grassland';
+    }
+    civ.visibility.tiles = Object.fromEntries(
+      ['0,0', '1,0', '2,0', '3,0', '4,0', '5,0'].map(key => [key, 'visible' as const]),
+    );
+    civ.visibility.lastSeen = {};
+    addUnit(state, 'tank-1', 'tank', AI, home.position);
+    addUnit(state, 'tank-2', 'tank', AI, home.position);
+    const ship = hull ? addUnit(state, 'ship', hull, AI, { q: 1, r: 0 }) : undefined;
+    return { state, civ, rival, ship };
+  }
+
+  function unchartedCrossing(hull?: UnitType) {
+    const fixture = peacefulCrossing();
+    const { state, civ } = fixture;
+    civ.visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
+    civ.visibility.lastSeen = {};
+    const ship = hull ? addUnit(state, 'recon-hull', hull, AI, { q: 1, r: 0 }) : undefined;
+    return { ...fixture, ship };
+  }
+
+  it('does not mistake a distant contact without a located city for a war target', () => {
+    const { state, civ } = unchartedCrossing();
+    const perception = buildMajorCivPerception(state, AI);
+    expect(perception.knownCivIds).toContain(HUMAN);
+    expect(perception.knownCities.some(city => city.owner === HUMAN && city.position)).toBe(false);
+
+    expect(getPersonalityWarTargets(state, AI, perception,
+      resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has(HUMAN)).toBe(false);
+  });
+
+  it('uses a spare ocean warship to scout before contact, without declaring war', () => {
+    const { state, civ, rival, ship } = unchartedCrossing('frigate');
+    civ.knownCivilizations = [];
+    civ.diplomacy.relationships = {};
+    expect(buildMajorCivPerception(state, AI).knownCivIds).not.toContain(HUMAN);
+    expect(civ.visibility.tiles[hexKey(rival.position)]).toBeUndefined();
+
+    const result = processAITurn(state, AI, new EventBus());
+
+    expect(result.units[ship!.id]?.position).not.toEqual(ship!.position);
+    expect(result.civilizations[AI]!.diplomacy.atWarWith).not.toContain(HUMAN);
+    expect(result.civilizations[AI]!.visibility.tiles[hexKey(rival.position)]).toBe('visible');
+    expect(buildMajorCivPerception(result, AI).knownCities).toContainEqual(
+      expect.objectContaining({ id: rival.id, position: rival.position }),
+    );
+  });
+
+  it('requests one ocean scout when it has neither a suitable hull nor one in production', () => {
+    const { state } = unchartedCrossing();
+    const civ = state.civilizations[AI]!;
+    civ.techState.completed = ['frigate-construction'];
+    civ.knownCivilizations = [];
+    civ.gold = 500;
+    const city = state.cities[civ.cities[0]!]!;
+    const demand = () => prepareMajorCivStrategicPlan(state, AI).forceDemands.find(entry =>
+      entry.sourcePlanIds.includes('naval-reconnaissance'));
+    // A reported hostile more than three travel turns inland should not cancel port scouting.
+    const distant = { q: 0, r: 10 };
+    state.map.tiles[hexKey(distant)]!.terrain = 'grassland';
+    civ.visibility.tiles[hexKey(distant)] = 'visible';
+    addUnit(state, 'distant-raider', 'warrior', 'barbarian', distant);
+    expect(buildMajorCivPerception(state, AI).units).toContainEqual(
+      expect.objectContaining({ id: 'distant-raider', position: distant }),
+    );
+    expect(demand()).toMatchObject({ role: 'naval-combat', missing: 1 });
+
+    const result = processNonHumanMajorRound(state, new EventBus());
+    expect(result.planningErrors).toEqual([]);
+    expect(result.state.cities[city.id]?.productionQueue).toContain('frigate');
+
+    city.productionQueue = ['frigate'];
+    expect(demand()?.missing ?? 0).toBe(0);
+  });
+
+  it('keeps peace when the assigned transport cannot sail the charted ocean lane', () => {
+    const { state, rival, ship } = peacefulCrossing('transport');
+    expect(ship).toBeDefined();
+    expect(findPath(ship!.position, { q: 4, r: 0 }, state.map, 'naval', { unit: ship })).toBeNull();
+    const draft = prepareMajorCivStrategicPlan(state, AI);
+    expect(draft.portfolio.primaryPlan).toMatchObject({
+      objective: 'capture', target: { id: rival.id }, requiredRoles: { transport: 1 },
+    });
+
+    const bus = new EventBus();
+    const declarations: string[] = [];
+    bus.on('diplomacy:war-declared', event => declarations.push(event.defenderId));
+    const result = processAITurn(state, AI, bus);
+
+    expect(declarations).toEqual([]);
+    expect(result.civilizations[AI]!.diplomacy.atWarWith).not.toContain(HUMAN);
+  });
+
+  it('crosses the same ocean lane and captures with a suitable hull', () => {
+    const { state, rival, ship } = peacefulCrossing('galleon');
+    expect(ship).toBeDefined();
+    expect(findPath(ship!.position, { q: 4, r: 0 }, state.map, 'naval', { unit: ship })).toHaveLength(4);
+    let current = state;
+    for (let round = 0; round < 10 && current.cities[rival.id]!.owner === HUMAN; round++) {
+      current = nextTurn(processAITurn(current, AI, new EventBus()));
+    }
+    expect(current.cities[rival.id]!.owner).toBe(AI);
+  });
+
+  it('rejects an advancing amphibious plan whose transport has been lost', () => {
+    const { state, ship } = peacefulCrossing('galleon');
+    const draft = prepareMajorCivStrategicPlan(state, AI);
+    const plan = draft.portfolio.primaryPlan!;
+    expect(plan).toMatchObject({ objective: 'capture', requiredRoles: { transport: 1 } });
+    expect(draft.assignments.assignmentsByPlanId[plan.id]).toContain(ship!.id);
+    const advancing = { ...draft, portfolio: { ...draft.portfolio, primaryPlan: { ...plan, phase: 'advancing' as const } } };
+    expect(canDeclareWarForPreparedPlan(state, advancing, HUMAN)).toBe(true);
+    delete state.units[ship!.id];
+    expect(canDeclareWarForPreparedPlan(state, advancing, HUMAN)).toBe(false);
+  });
+
+  it('uses the longer sea crossing when the nearer landfall cannot reach the target', () => {
+    const { state, civ, rival, ship } = peacefulCrossing('galleon');
+    const nearLandfall = state.map.tiles['2,0']!;
+    nearLandfall.terrain = 'grassland';
+    nearLandfall.regionKey = 'rival';
+    state.map.tiles['3,0']!.terrain = 'grassland';
+    delete civ.visibility.tiles['3,0'];
+    for (const key of ['1,1', '2,1', '3,1', '4,1']) {
+      state.map.tiles[key]!.terrain = 'coast';
+      civ.visibility.tiles[key] = 'visible';
+    }
+    const knownMap = buildKnownPathMap(state, AI);
+    expect(findPath(nearLandfall.coord, rival.position, knownMap, 'land')).toBeNull();
+    expect(findPath(ship!.position, { q: 4, r: 1 }, knownMap, 'naval', { unit: ship })).not.toBeNull();
+
+    const draft = prepareMajorCivStrategicPlan(state, AI);
+
+    expect(draft.portfolio.primaryPlan).toMatchObject({
+      objective: 'capture', target: { id: rival.id }, requiredRoles: { transport: 1 },
+    });
+  });
+
+  it('keeps a previously charted crossing to a rival city after it leaves sight', () => {
+    const { state, rival } = peacefulCrossing('galleon');
+    const observed = refreshLastSeenPresentationsForCiv(state, AI);
+    const civ = observed.civilizations[AI]!;
+    for (const q of [2, 3, 4, 5]) civ.visibility.tiles[q + ',0'] = 'fog';
+    const draft = prepareMajorCivStrategicPlan(observed, AI);
+    expect(draft.perception.knownCities.find(city => city.id === rival.id))
+      .toMatchObject({ position: rival.position, confidence: 'remembered' });
+    expect(draft.portfolio.primaryPlan).toMatchObject({
+      objective: 'capture', target: { id: rival.id }, requiredRoles: { transport: 1 },
+    });
   });
 });

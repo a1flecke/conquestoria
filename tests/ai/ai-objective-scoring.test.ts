@@ -210,12 +210,12 @@ describe('AI objective scoring', () => {
       },
     } as unknown as GameMap;
     const crossings = new Map([
-      ['target', {
+      ['target', [{
         targetRegionKey: 'target',
         embarkTile: { q: 0, r: 0 },
         disembarkTile: { q: 2, r: 0 },
         navalDistance: 1,
-      }],
+      }]],
     ]);
     const input: AIObjectiveTravelCandidate = {
       ...candidate('overseas', 0, 50),
@@ -263,12 +263,12 @@ describe('AI objective scoring', () => {
   it('never applies the sea-crossing fallback to a naval-domain candidate', () => {
     const map = { width: 40, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} } as unknown as GameMap;
     const crossings = new Map([
-      ['target', {
+      ['target', [{
         targetRegionKey: 'target',
         embarkTile: { q: 0, r: 0 },
         disembarkTile: { q: 2, r: 0 },
         navalDistance: 1,
-      }],
+      }]],
     ]);
     const input: AIObjectiveTravelCandidate = {
       ...candidate('naval-target', 0, 50),

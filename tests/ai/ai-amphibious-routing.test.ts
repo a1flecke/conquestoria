@@ -42,7 +42,7 @@ describe('findRegionCrossings', () => {
 
     const result = findRegionCrossings(map, new Set(['origin']));
 
-    expect(result.get('target')).toEqual({
+    expect(result.get('target')?.[0]).toEqual({
       targetRegionKey: 'target',
       embarkTile: { q: 0, r: 0 },
       disembarkTile: { q: 3, r: 0 },
@@ -78,10 +78,10 @@ describe('findRegionCrossings', () => {
     expect(findRegionCrossings(map, new Set(['origin'])).has('target')).toBe(false);
   });
 
-  it('picks the shortest of two available crossings to the same target region', () => {
+  it('retains alternative landfalls in shortest sea leg order', () => {
     // A short crossing directly east (distance 1) and a longer one via the
     // south-east corridor (distance 3) into the SAME target region -- the
-    // short one must win.
+    // shortest appears first and the longer landfall remains available.
     const map = testMap([
       { q: 0, r: 0, terrain: 'grassland', regionKey: 'origin' },
       { q: 1, r: 0, terrain: 'coast' },
@@ -93,8 +93,8 @@ describe('findRegionCrossings', () => {
     ]);
 
     const result = findRegionCrossings(map, new Set(['origin']));
-    expect(result.get('target')?.navalDistance).toBe(1);
-    expect(result.get('target')?.disembarkTile).toEqual({ q: 2, r: 0 });
+    expect(result.get('target')?.[0]?.navalDistance).toBe(1);
+    expect(result.get('target')?.map(crossing => crossing.disembarkTile)).toEqual([{ q: 2, r: 0 }, { q: -3, r: 4 }]);
   });
 
   it('ignores a tile with no regionKey as neither an origin nor a valid target', () => {

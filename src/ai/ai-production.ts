@@ -1,3 +1,4 @@
+import { isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-exploration';
 import type { City, GameState, PersonalityTraits, TrainableUnitEntry, UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
 import {
@@ -189,7 +190,8 @@ function canMeetProductionDemand(
     && roles.includes('capture') && (UNIT_DEFINITIONS[unitType].domain ?? 'land') === 'land'
     && canUnitFulfillAIStrategicRole(unitType, entry.role);
   return entry.missing > 0 && (roles.includes(entry.role) || frontlineFallback)
-    && (!entry.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID) || isSpyUnitType(unitType));
+    && (!entry.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID) || isSpyUnitType(unitType))
+    && (!entry.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID) || isNavalReconnaissanceHull(unitType));
 }
 
 function residualDemands(
@@ -729,8 +731,11 @@ function generateWithResidual(
     const roles = getAIStrategicRoles(unit.type);
     const fulfilled = matchingDemand(unit.type, roles, demands, !hasFundableFrontline);
     if (!fulfilled) continue;
-    // Spy recruitment uses free queues. It cannot displace work waiting for materials.
-    if (city.productionQueue.length > 0 && fulfilled.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID)) continue;
+    // Reconnaissance uses free queues and cannot displace work waiting for materials.
+    if (city.productionQueue.length > 0 && (
+      fulfilled.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID)
+      || fulfilled.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID)
+    )) continue;
     if (roles.includes('transport') && !cargoDemand) continue;
     if (
       needsCaptureCapacity

@@ -170,6 +170,15 @@ describe('prepared major-civilization planning', () => {
 
     it('queues one spy through the round scheduler even with several free cities', () => {
       const { state, civ } = spyProcurementGame();
+      // A standing home guard has priority over recruiting a spy. Satisfy that floor
+      // so this fixture exercises the spy cap across multiple available queues.
+      const guardAnchor = state.cities[civ.cities[0]!]!.position;
+      while (countHomeGuardUnits(civ.units.map(id => state.units[id]!)) <= civ.cities.length) {
+        const guard = createUnit('warrior', civ.id, guardAnchor, state.idCounters);
+        state.units[guard.id] = guard;
+        civ.units.push(guard.id);
+      }
+      civ.gold = 20;
 
       const result = processNonHumanMajorRound(state, new EventBus());
 
