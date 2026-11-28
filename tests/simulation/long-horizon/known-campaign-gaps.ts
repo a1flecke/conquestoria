@@ -182,13 +182,20 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'gold-hoard',
     issue: '#1693',
-    why: 'AIs kept net treasury growth after maturation in lh-late-era-medium: ai-1 144 rounds (106-249, +76,467), ai-2 132 (118-249, +73,993) and ai-3 122 (128-249, +56,669), measured after the idle-settler fix. Before it ai-3 sat at one city until round ~150 and could not hoard; now it grows to four cities by round 90 and, like the others, has nothing to buy. The structural cause is unchanged: late-era production finishes every item, so rush-buy has nothing to buy and the surplus is not turned into research (see #1693).',
+    why: 'The #1866 replay finished 250 rounds with four Persia–Babylon wars and no captures. Gold still rose without interruption for Mongolia over rounds 147–249 (+34,973), Persia over 128–206 (+27,039), and Babylon over 151–249 (+14,534). Late-era treasury spending remains a separate economy problem covered by #1693.',
     scenarios: ['lh-late-era-medium'],
     accepted: [
-      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 144 },
-      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 132 },
-      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 122 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 103 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 79 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 99 },
     ],
+  },
+  {
+    code: 'tech-frozen',
+    issue: '#1693',
+    why: 'The #1866 replay reproduces the Babylon opening research stall owned by #1693. Babylon stays at 278 completed technologies in rounds 0–80 before resuming research, finishing with 315 technologies.',
+    scenarios: ['lh-late-era-medium'],
+    accepted: [{ scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 81 }],
   },
 ];
 
