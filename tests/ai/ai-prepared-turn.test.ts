@@ -3,6 +3,7 @@ import {
   getPreparedAssignmentProfile,
   incrementalDemandSeed,
   mergePreparedForceDemands,
+  defenseOverflowDemandSeeds,
   prepareMajorCivStrategicPlan,
   countHomeGuardUnits,
   HOME_GUARD_PRIORITY,
@@ -641,6 +642,63 @@ describe('prepared major-civilization planning', () => {
       priority: 600,
       sourcePlanIds: ['defense-overflow:city-4', 'defense-overflow:city-5'],
     }));
+  });
+
+  it('counts a free combat unit against an overflow defense city (#1693)', () => {
+    expect(defenseOverflowDemandSeeds(['city-4', 'city-5'], 1)).toEqual([
+      { role: 'frontline', sourceId: 'defense-overflow:city-4', priority: 600, desired: 1, assigned: 1 },
+      { role: 'frontline', sourceId: 'defense-overflow:city-5', priority: 600, desired: 1, assigned: 0 },
+    ]);
+    expect(mergePreparedForceDemands([], defenseOverflowDemandSeeds(['city-4', 'city-5'], 5)))
+      .toContainEqual(expect.objectContaining({ role: 'frontline', desired: 2, missing: 0 }));
+  });
+
+  it('stops asking for overflow defenders once it holds free ones (#1693)', () => {
+    const build = (spareWarriors: number) => {
+      const state = createNewGame(undefined, 'prepared-overflow-reserve', 'small');
+      const civ = state.civilizations['ai-1'];
+      const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
+      const land = Object.values(state.map.tiles)
+        .filter(tile => ['grassland', 'plains'].includes(tile.terrain))
+        .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)));
+      const sites = [settler.position];
+      for (const tile of land) {
+        if (sites.length >= 5) break;
+        if (sites.every(site => hexDistance(site, tile.coord) >= 6)) sites.push(tile.coord);
+      }
+      expect(sites).toHaveLength(5);
+      sites.forEach((site, index) => {
+        const city = foundCity(civ.id, site, state.map, state.idCounters);
+        state.cities[city.id] = city;
+        civ.cities.push(city.id);
+        civ.visibility.tiles[hexKey(site)] = 'visible';
+        const threatTile = Object.values(state.map.tiles)
+          .filter(tile => hexDistance(site, tile.coord) === 1)
+          .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
+        const raider = createUnit('warrior', 'barbarian', threatTile.coord, state.idCounters);
+        raider.id = `overflow-raider-${index}`;
+        state.units[raider.id] = raider;
+        civ.visibility.tiles[hexKey(threatTile.coord)] = 'visible';
+      });
+      for (let index = 0; index < spareWarriors; index++) {
+        const warrior = createUnit('warrior', civ.id, sites[index % sites.length], state.idCounters);
+        state.units[warrior.id] = warrior;
+        civ.units.push(warrior.id);
+      }
+      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const overflow = prepared.forceDemands.find(demand =>
+        demand.sourcePlanIds.some(id => id.startsWith('defense-overflow:')));
+      return { prepared, overflow };
+    };
+
+    const short = build(0);
+    expect(short.overflow).toMatchObject({ role: 'frontline' });
+    expect(short.overflow!.missing).toBeGreaterThan(0);
+
+    const reserved = build(15);
+    expect(Object.keys(reserved.prepared.portfolio.defensePlansByCityId)).toHaveLength(4);
+    expect(reserved.overflow).toMatchObject({ role: 'frontline', missing: 0 });
+    expect(reserved.overflow!.sourcePlanIds.some(id => id.startsWith('defense-overflow:'))).toBe(true);
   });
 
   it('ignores malformed observed tile snapshots when building its known path map', () => {

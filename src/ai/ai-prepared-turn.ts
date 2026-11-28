@@ -198,6 +198,31 @@ export function incrementalDemandSeed(
   return [{ role, sourceId, priority, desired: Math.min(held + 1, ceiling), assigned: held }];
 }
 
+/**
+ * #1693: a threatened city that got no defense plan (the portfolio holds at most four) asks for one
+ * frontline unit, unless the civilization already holds a free one. Before this each overflow city asked
+ * for a unit every round with nothing counted against it; the unit belonged to no plan, went exploring and
+ * the city asked again: a five-city civ at war trained 200 pikemen. Free units are matched to cities in
+ * the given order, one each.
+ */
+export function defenseOverflowDemandSeeds(
+  cityIds: readonly string[],
+  freeFrontlineUnits: number,
+): PreparedForceDemandSeed[] {
+  let free = Math.max(0, Math.floor(freeFrontlineUnits));
+  return cityIds.map(cityId => {
+    const covered = free > 0 ? 1 : 0;
+    free -= covered;
+    return {
+      role: 'frontline' as const,
+      sourceId: `${DEFENSE_OVERFLOW_SOURCE_PREFIX}${cityId}`,
+      priority: 600,
+      desired: 1,
+      assigned: covered,
+    };
+  });
+}
+
 /** Most workers an empire will ever ask for, regardless of city count. */
 export const WORKER_SOFT_CAP = 4;
 
@@ -1219,6 +1244,11 @@ export function prepareMajorCivStrategicPlan(
     && !perception.ownCities.some(city => city.productionQueue.some(item => isNavalReconnaissanceHull(item as UnitType)))
     ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
     : [];
+  // #1693: a land combat unit no plan claims this round is a reserve the overflow demand can draw on.
+  const assignedOrRecovering = new Set([
+    ...Object.values(assignments.assignmentsByPlanId).flat(),
+    ...assignments.recoveryUnitIds,
+  ]);
   const demandSeeds: PreparedForceDemandSeed[] = [
       ...navalReconnaissanceDemand,
       // #1064: a readiness demand means "I own ZERO units of role R, so I cannot even
@@ -1270,11 +1300,14 @@ export function prepareMajorCivStrategicPlan(
         ...counterplay.forceDemand,
         desired: 1,
       }] : []),
-      ...portfolioResult.unplannedDefenseCityIds.map(cityId => ({
-        role: 'frontline' as const,
-        sourceId: `${DEFENSE_OVERFLOW_SOURCE_PREFIX}${cityId}`,
-        priority: 600,
-      })),
+      ...defenseOverflowDemandSeeds(
+        portfolioResult.unplannedDefenseCityIds,
+        countHomeGuardUnits(perception.ownUnits.filter(unit =>
+          !unit.transportId
+          && !assignedOrRecovering.has(unit.id)
+          && !unit.workerTask
+          && !unit.committedToRouteId)),
+      ),
       ...observedArmorDemand(state, perception, getPreparedAssignmentProfile(state)),
       ...observedAirDefenseDemand(state, perception),
   ];
