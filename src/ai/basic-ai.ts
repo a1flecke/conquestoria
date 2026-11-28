@@ -20,7 +20,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath } from '@/systems/unit-pathfinding';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
-import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-exploration';
+import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
 import { planHomeGuardStations } from './ai-home-guard';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
@@ -135,13 +135,13 @@ import { processAIResettlement } from './ai-resettlement';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import {
   blocksSpyProcurement,
-  buildKnownPathMap,
   prepareMajorCivStrategicPlan,
   type PreparedMajorCivPlan,
 } from './ai-prepared-turn';
+import { buildKnownPathMap } from './ai-path-knowledge';
 import { isAIHostileOwner } from './ai-hostility';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
-import { hasAICombatRole, hasAITradeRole } from './ai-unit-roles';
+import { hasAICombatRole, hasAITradeRole, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-unit-roles';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { applyAIFuelConservation, applyAIProduction, refillAIQueuesEmptiedByPurchase, releaseAISpyQueueHeads } from './ai-production';
 import { applyAIGoldSpending } from './ai-treasury';
