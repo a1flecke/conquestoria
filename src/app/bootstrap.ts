@@ -675,7 +675,11 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     governance: { domId: 'governance-panel', group: 'transient', open: () => panelActions.openGovernancePanel() },
     // Turn-1 homeland choice (#1837). Registered so a hot-seat handoff closes it with every other transient panel.
     homeland: { domId: 'homeland-panel', group: 'transient', open: () => { homelandPanel.openHomelandChoiceIfActive(); } },
-    'victory-progress': { domId: 'victory-progress-panel', group: 'main', open: () => panelActions.openVictoryProgressPanel() },
+    'victory-progress': {
+      domId: 'victory-progress-panel',
+      group: 'main',
+      open: () => panelActions.openVictoryProgressPanel(gameSession.getVictoryProgressSection),
+    },
     // Imperatively-opened action panels: parameterized entries whose open()
     // throws (the parameterized-panel pattern), registered purely so
     // closeGroup/isOpen cover them — most importantly the hot-seat handoff's

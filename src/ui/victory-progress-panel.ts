@@ -8,10 +8,44 @@ export interface DominationPanelCallbacks {
   onOpenEspionage(): void;
 }
 
+export interface VictoryProgressSection {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly rows: readonly { label: string; status: string }[];
+}
+
+function createProgressSection(model: VictoryProgressSection): HTMLElement {
+  const section = document.createElement('section');
+  section.setAttribute('aria-label', model.title);
+  section.style.cssText = 'background:#27252f;border:1px solid #625440;border-radius:8px;padding:10px 12px;margin-bottom:12px;';
+  const heading = document.createElement('h3');
+  heading.textContent = model.title;
+  heading.style.cssText = 'color:#ffdb9d;margin:0 0 4px;';
+  const subtitle = document.createElement('p');
+  subtitle.textContent = model.subtitle;
+  const statuses = document.createElement('dl');
+  statuses.style.margin = '6px 0 0';
+  for (const row of model.rows) {
+    const pair = document.createElement('div');
+    pair.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;column-gap:12px;padding:6px 0;border-top:1px solid #534a49;';
+    const label = document.createElement('dt');
+    label.textContent = row.label;
+    label.style.color = '#e6dfd7';
+    const status = document.createElement('dd');
+    status.textContent = row.status;
+    status.style.cssText = 'margin:0;font-weight:600;';
+    pair.append(label, status);
+    statuses.appendChild(pair);
+  }
+  section.append(heading, subtitle, statuses);
+  return section;
+}
+
 /** Renders a viewer-safe value model; this UI has no access to GameState. */
 export function createVictoryProgressPanel(
   model: DominationPanelModel,
   callbacks: DominationPanelCallbacks,
+  additionalProgress?: VictoryProgressSection,
 ): HTMLElement {
   const panel = document.createElement('section');
   panel.id = 'victory-progress-panel';
@@ -24,6 +58,16 @@ export function createVictoryProgressPanel(
   heading.style.margin = '0 0 8px';
   panel.appendChild(heading);
 
+  const content = additionalProgress ? document.createElement('div') : panel;
+  if (additionalProgress) {
+    content.style.cssText = 'min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;';
+    const dominationHeading = document.createElement('h3');
+    dominationHeading.textContent = 'Domination';
+    dominationHeading.style.margin = '0 0 4px';
+    content.append(createProgressSection(additionalProgress), dominationHeading);
+    panel.appendChild(content);
+  }
+
   for (const text of [
     model.ruleText,
     model.ownStatusText,
@@ -31,7 +75,7 @@ export function createVictoryProgressPanel(
   ]) {
     const line = document.createElement('p');
     line.textContent = text;
-    panel.appendChild(line);
+    content.appendChild(line);
   }
 
   const rows = document.createElement('div');
@@ -63,15 +107,16 @@ export function createVictoryProgressPanel(
     }
     rows.appendChild(item);
   }
-  panel.appendChild(rows);
+  content.appendChild(rows);
 
   const uncertainty = document.createElement('p');
   uncertainty.textContent = model.uncertaintyText;
   uncertainty.style.opacity = '0.8';
-  panel.appendChild(uncertainty);
+  content.appendChild(uncertainty);
 
   const actions = document.createElement('div');
   actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+  if (additionalProgress) actions.style.marginTop = '8px';
   if (model.guidance.kind === 'diplomacy') {
     const button = createGameButton(model.guidance.text, 'secondary');
     button.addEventListener('click', callbacks.onOpenDiplomacy);

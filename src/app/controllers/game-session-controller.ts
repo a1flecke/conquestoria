@@ -26,6 +26,7 @@ import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
 import type { AdvisorSystem } from '@/ui/advisor-system';
+import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import type { GameSession, SelectionStore, Notifier } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { PanelRouter } from '@/app/panel-router';
@@ -85,6 +86,7 @@ export interface GameSessionController {
   init(): Promise<void>;
   createUI(): void;
   startGame(): Promise<void>;
+  getVictoryProgressSection(state: GameState, viewerId: string): VictoryProgressSection | undefined;
 }
 
 export interface GameSessionControllerDeps {
@@ -128,6 +130,7 @@ export interface GameSessionControllerDeps {
 
 export function createGameSessionController(deps: GameSessionControllerDeps): GameSessionController {
   let inputInitialized = false;
+  let projectScenarioProgress: GameSessionController['getVictoryProgressSection'] | undefined;
 
   function createUI(): void {
     createGameShell(deps.uiLayer, {
@@ -463,8 +466,12 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         if (isGeographicMapScript(scenarioScript)) await loadGeoMapData(scenarioScript);
         const baseline = buildScenario(definition);
         if (scenarioName === 'freight-strait-a' || scenarioName === 'freight-strait-b') {
-          const { mountFreightReplayPanel, resumeFreightReplay } = await import('@/testing/freight-replay-panel');
+          const { getFreightVictoryProgress, mountFreightReplayPanel, resumeFreightReplay } = await import('@/testing/freight-replay-panel');
           const replay = await resumeFreightReplay(scenarioName, baseline);
+          const playthroughId = replay.playthroughId;
+          projectScenarioProgress = (state, viewerId) => playthroughId && state.playthroughId === playthroughId
+            ? getFreightVictoryProgress(state, viewerId)
+            : undefined;
           await deps.campaignEntry.enterCampaign(replay, 'The Strait');
           const toolbar = deps.getElementById('utility-toolbar');
           if (toolbar) mountFreightReplayPanel(deps.uiLayer, toolbar, deps.session, deps.bus);
@@ -503,5 +510,10 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     await deps.campaignEntry.showStartSavePanel();
   }
 
-  return { init, createUI, startGame };
+  return {
+    init,
+    createUI,
+    startGame,
+    getVictoryProgressSection: (state, viewerId) => projectScenarioProgress?.(state, viewerId),
+  };
 }
