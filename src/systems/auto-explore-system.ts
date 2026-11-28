@@ -129,8 +129,11 @@ function rankCandidate(
   }
 
   const tile = state.map.tiles[hexKey(coord)];
+  // #1693: the unit's own entry cost (as findNearestUnexploredTile uses), not the land table, where water costs
+  // Infinity and no ship could ever be given a move.
+  const completedTechs = viewer.techState.completed;
   if (!tile
-    || getMovementCostForUnitInContext(unit, tile.terrain) > unit.movementPointsLeft
+    || getMovementCostForUnitInContext(unit, tile.terrain, { completedTechs }) > unit.movementPointsLeft
     || getStackRelationship(occupancy, unit, coord).hasHostileBlocker) return null;
 
   if (isThreatenedByVisibleHostiles(state, unit.owner, coord)) {

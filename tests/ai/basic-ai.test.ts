@@ -2911,7 +2911,9 @@ describe('AI naval warship movement', () => {
     const galley = result.units['ai-galley'];
     const initialDist = hexDistance({ q: 2, r: 0 }, { q: 4, r: 0 }); // 2
     const finalDist = hexDistance(galley.position, { q: 4, r: 0 });
-    expect(finalDist).toBe(initialDist);
+    // Never closer to the enemy. It may sail off to explore: ship auto-explore works since #1693 (it once never
+    // found a move at sea, which is all that kept this galley still).
+    expect(finalDist).toBeGreaterThanOrEqual(initialDist);
   });
 
   it('does not run the removed opportunistic naval attack', () => {
