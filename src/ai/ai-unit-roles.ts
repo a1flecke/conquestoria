@@ -2,6 +2,9 @@ import type { UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
 import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { canHullEnterOcean } from '@/systems/unit-movement-cost';
+
+export const NAVAL_RECONNAISSANCE_SOURCE_ID = 'naval-reconnaissance';
 
 const COMBAT_ROLES = new Set<AIStrategicRole>([
   'capture',
@@ -75,6 +78,12 @@ export function countAIStrategicRoleCapabilities(
 
 export function hasAICombatRole(type: UnitType): boolean {
   return getAIStrategicRoles(type).some(role => COMBAT_ROLES.has(role));
+}
+
+export function isNavalReconnaissanceHull(type: UnitType): boolean {
+  return canHullEnterOcean(type)
+    && !UNIT_DEFINITIONS[type].carrierDeckCapacity
+    && getAIStrategicRoles(type).includes('naval-combat');
 }
 
 export function hasAITradeRole(type: UnitType): boolean {

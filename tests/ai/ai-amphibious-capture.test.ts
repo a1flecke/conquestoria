@@ -334,11 +334,16 @@ describe('#1866 major-war crossing readiness', () => {
       resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has(HUMAN)).toBe(false);
   });
 
-  it('uses a spare ocean warship to scout before contact, without declaring war', () => {
+  it.each([
+    { situation: 'before contact', hasMet: false },
+    { situation: 'after cordial contact', hasMet: true },
+  ])('uses a spare ocean warship to scout $situation without declaring war', ({ hasMet }) => {
     const { state, civ, rival, ship } = unchartedCrossing('frigate');
-    civ.knownCivilizations = [];
-    civ.diplomacy.relationships = {};
-    expect(buildMajorCivPerception(state, AI).knownCivIds).not.toContain(HUMAN);
+    civ.knownCivilizations = hasMet ? [HUMAN] : [];
+    civ.diplomacy.relationships = hasMet ? { [HUMAN]: 45 } : {};
+    const perception = buildMajorCivPerception(state, AI);
+    expect(perception.knownCivIds.includes(HUMAN)).toBe(hasMet);
+    expect(perception.knownCities.some(city => city.owner === HUMAN && city.position)).toBe(false);
     expect(civ.visibility.tiles[hexKey(rival.position)]).toBeUndefined();
 
     const result = processAITurn(state, AI, new EventBus());

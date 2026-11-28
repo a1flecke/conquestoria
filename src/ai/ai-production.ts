@@ -1,4 +1,3 @@
-import { isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-exploration';
 import type { City, GameState, PersonalityTraits, TrainableUnitEntry, UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
 import {
@@ -37,7 +36,9 @@ import {
 } from '@/systems/resource-fuel-system';
 import { getAvailableTechs } from '@/systems/tech-system';
 import type { AIForceDemand } from './ai-unit-assignment';
-import { canUnitFulfillAIStrategicRole, getAIStrategicRoles } from './ai-unit-roles';
+import {
+  canUnitFulfillAIStrategicRole, getAIStrategicRoles, isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID,
+} from './ai-unit-roles';
 import { weightProductionRoles } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';

@@ -47,7 +47,6 @@ import {
 } from './ai-expansion-sites';
 import { findRegionCrossings, transportCrossingTurns, type RegionCrossing } from './ai-amphibious-routing';
 import { getPersonalityWarTargets } from './ai-diplomacy';
-import { isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-exploration';
 import {
   assignUnitsToPortfolio,
   type AIForceDemand,
@@ -68,7 +67,10 @@ import {
   type AICityThreat,
   type AIPlanCandidate,
 } from './ai-plan-portfolio';
-import { countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
+import {
+  countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
+  isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID,
+} from './ai-unit-roles';
 import { isAIHostileOwner } from './ai-hostility';
 import {
   OPPONENT_CHALLENGE_PROFILES,
@@ -209,7 +211,6 @@ export const HOME_GUARD_SOFT_CAP = 6;
 /** Below settlement and objective readiness (90), above worker infrastructure (40). */
 export const HOME_GUARD_PRIORITY = 60;
 export const HOME_GUARD_SOURCE_ID = 'home-guard';
-const CRISIS_RESPONSE_READINESS_SOURCE_ID = 'crisis-response-readiness';
 
 /** Land units that can hold or take ground: what a home guard is counted in. */
 export function countHomeGuardUnits(units: readonly { type: UnitType; transportId?: string }[]): number {
@@ -301,8 +302,6 @@ export const PLAN_AGNOSTIC_DEMAND_SOURCE_IDS: ReadonlySet<string> = new Set([
   'trade-procurement',
   ESPIONAGE_PROCUREMENT_SOURCE_ID,
   NAVAL_RECONNAISSANCE_SOURCE_ID,
-  HOME_GUARD_SOURCE_ID,
-  CRISIS_RESPONSE_READINESS_SOURCE_ID,
   'observed-armor',
   'remembered-armor',
   'observed-air',
@@ -1121,10 +1120,8 @@ export function prepareMajorCivStrategicPlan(
     // A distant independent threat is commonly visible for dozens of rounds. Existing
     // defense assignments and production priority get first refusal on units and queues.
     && (personality.warLikelihood >= 0.55 || personality.expansionDrive >= 0.65)
-    && (knownRivals.length === 0 || knownRivals.some(owner =>
-      !locatedRivals.has(owner) && (civ.diplomacy.relationships[owner] ?? 0) <= 30));
+    && (knownRivals.length === 0 || knownRivals.some(owner => !locatedRivals.has(owner)));
   const navalReconnaissanceDemand = seekNavalReconnaissance
-    && !crisisDispatch.unstaffedRoles.includes('naval-combat')
     && !assignments.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
     && !perception.ownUnits.some(unit => isNavalReconnaissanceHull(unit.type))
     && trainable.some(unit => isNavalReconnaissanceHull(unit.type))
@@ -1170,7 +1167,7 @@ export function prepareMajorCivStrategicPlan(
       ),
       // #1704 (B7): a crisis response nobody could carry out asks for its first unit instead.
       ...crisisDispatch.unstaffedRoles.flatMap(role =>
-        incrementalDemandSeed(role, CRISIS_RESPONSE_READINESS_SOURCE_ID, 90, 0, 1)),
+        incrementalDemandSeed(role, 'crisis-response-readiness', 90, 0, 1)),
       // #1480: the buyer half of the commerce pipeline needs a trader to exist before it can
       // spend anything, and nothing else ever asked production for one. Same incremental,
       // city-bounded shape as workers, and only while real work is material-blocked with at
