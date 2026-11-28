@@ -674,6 +674,9 @@ export function canDeclareWarForPreparedPlan(
   ) {
     return false;
   }
+  // Another civilization can sign peace after this round's plans were prepared.
+  if (state.civilizations[prepared.civId]?.diplomacy.events.some(event =>
+    event.type === 'peace_made' && event.otherCiv === targetCivId && event.turn === state.turn)) return false;
   if (
     plan.reasonCodes.includes('domination-pursuit')
     && !isKnownIndependentDominationTarget(

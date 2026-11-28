@@ -4,7 +4,9 @@
  * Pathfinding A*'s cluster/portal abstraction, reusing this codebase's
  * existing `tile.regionKey` landmass partition as the cluster layer).
  */
-import type { AIStrategicPlan, GameMap, GameState, HexCoord, Unit } from '@/core/types';
+import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
+import type { AIStrategicPlan } from '@/core/types/ai';
+import { BinaryHeap } from '@/systems/binary-heap';
 import { getWrappedHexNeighbors, hexKey, hexNeighbors } from '@/systems/hex-utils';
 import { getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost } from '@/systems/unit-movement-cost';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -34,88 +36,102 @@ function neighborsOf(map: GameMap, coord: HexCoord): HexCoord[] {
   return map.wrapsHorizontally ? getWrappedHexNeighbors(coord, map.width) : hexNeighbors(coord);
 }
 
+interface DepartureApproach {
+  start: HexCoord;
+  landMovementPoints: number;
+  navalMovementPoints: number;
+}
+
+/** Minimum land steps from the anchor through charted terrain. */
+function landApproachSteps(map: GameMap, start: HexCoord): ReadonlyMap<string, number> {
+  const region = map.tiles[hexKey(start)]?.regionKey;
+  const steps = new Map([[hexKey(start), 0]]);
+  const queue = [start];
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i]!;
+    const nextSteps = steps.get(hexKey(current))! + 1;
+    for (const next of neighborsOf(map, current)) {
+      const key = hexKey(next);
+      const tile = map.tiles[key];
+      if (!tile || tile.regionKey !== region || isNavalPassable(tile.terrain) || steps.has(key)) continue;
+      steps.set(key, nextSteps);
+      queue.push(next);
+    }
+  }
+  return steps;
+}
+
 interface QueueEntry {
-  coord: HexCoord;
-  embarkTile: HexCoord;
-  distance: number;
+  key: string;
+  embarkKey: string;
+  navalDistance: number;
+  tripCost: number;
 }
 
 /**
- * From every coastal tile belonging to `originRegionKeys`, BFS outward across
- * naval-passable tiles only, recording the shortest sea leg to each landing
- * in another region. The caller compares the complete trips to its objective. Deterministic: seeds and frontier
- * expansions are both processed in `hexKey` sort order, so the result never
- * depends on `map.tiles`' object key iteration order.
+ * Find the best departure for each charted landfall. Count the land approach in
+ * whole turns converted to sea steps, so a short crossing cannot discard a
+ * faster departure before the caller scores the final inland leg.
  */
 export function findRegionCrossings(
   map: GameMap,
   originRegionKeys: ReadonlySet<string>,
+  approach?: DepartureApproach,
 ): Map<string, RegionCrossing[]> {
   const crossings = new Map<string, RegionCrossing[]>();
-  const recordedLandfalls = new Set<string>();
   if (originRegionKeys.size === 0) return crossings;
 
-  const visited = new Set<string>();
-  const queue: QueueEntry[] = [];
+  const approachSteps = approach ? landApproachSteps(map, approach.start) : undefined;
+  const compare = (a: QueueEntry, b: QueueEntry) => a.tripCost - b.tripCost
+    || a.navalDistance - b.navalDistance || a.embarkKey.localeCompare(b.embarkKey) || a.key.localeCompare(b.key);
+  const queue = new BinaryHeap<QueueEntry>(compare);
+  const best = new Map<string, QueueEntry>();
+  const recordedLandfalls = new Set<string>();
+  const push = (entry: QueueEntry) => {
+    const previous = best.get(entry.key);
+    if (previous && compare(entry, previous) >= 0) return;
+    best.set(entry.key, entry);
+    queue.push(entry);
+  };
 
-  const seedKeys = Object.keys(map.tiles)
-    .filter(key => {
-      const regionKey = map.tiles[key]!.regionKey;
-      return regionKey !== undefined && originRegionKeys.has(regionKey);
-    })
-    .sort();
-
-  for (const key of seedKeys) {
-    const landCoord = map.tiles[key]!.coord;
-    const waterNeighbors = neighborsOf(map, landCoord)
-      .filter(neighbor => {
-        const neighborTile = map.tiles[hexKey(neighbor)];
-        return neighborTile !== undefined && isNavalPassable(neighborTile.terrain);
-      })
-      .sort((a, b) => hexKey(a).localeCompare(hexKey(b)));
-    for (const water of waterNeighbors) {
-      const waterKey = hexKey(water);
-      if (visited.has(waterKey)) continue;
-      visited.add(waterKey);
-      queue.push({ coord: water, embarkTile: landCoord, distance: 1 });
+  for (const embarkKey of approachSteps?.keys() ?? Object.keys(map.tiles)) {
+    const land = map.tiles[embarkKey];
+    if (!land?.regionKey || !originRegionKeys.has(land.regionKey)) continue;
+    const approachCost = approach
+      ? Math.ceil(approachSteps!.get(embarkKey)! / approach.landMovementPoints) * approach.navalMovementPoints
+      : 0;
+    for (const water of neighborsOf(map, land.coord)) {
+      const key = hexKey(water);
+      const tile = map.tiles[key];
+      if (!tile || !isNavalPassable(tile.terrain)) continue;
+      push({ key, embarkKey, navalDistance: 1, tripCost: approachCost + 1 });
     }
   }
 
-  let head = 0;
-  while (head < queue.length) {
-    const current = queue[head]!;
-    head += 1;
-
-    const neighbors = neighborsOf(map, current.coord)
-      .sort((a, b) => hexKey(a).localeCompare(hexKey(b)));
-    for (const neighbor of neighbors) {
-      const neighborKey = hexKey(neighbor);
-      const neighborTile = map.tiles[neighborKey];
-      if (!neighborTile) continue;
-
-      if (isNavalPassable(neighborTile.terrain)) {
-        if (visited.has(neighborKey)) continue;
-        visited.add(neighborKey);
-        queue.push({ coord: neighbor, embarkTile: current.embarkTile, distance: current.distance + 1 });
+  while (queue.size > 0) {
+    const current = queue.pop()!;
+    if (best.get(current.key) !== current) continue;
+    for (const neighbor of neighborsOf(map, map.tiles[current.key]!.coord)) {
+      const key = hexKey(neighbor);
+      const tile = map.tiles[key];
+      if (!tile) continue;
+      if (isNavalPassable(tile.terrain)) {
+        push({ ...current, key, navalDistance: current.navalDistance + 1, tripCost: current.tripCost + 1 });
         continue;
       }
-
-      const targetRegionKey = neighborTile.regionKey;
-      if (!targetRegionKey || originRegionKeys.has(targetRegionKey)) continue;
-      const key = hexKey(neighbor);
-      if (recordedLandfalls.has(key)) continue;
+      const targetRegionKey = tile.regionKey;
+      if (!targetRegionKey || originRegionKeys.has(targetRegionKey) || recordedLandfalls.has(key)) continue;
       recordedLandfalls.add(key);
       const landfalls = crossings.get(targetRegionKey) ?? [];
       landfalls.push({
         targetRegionKey,
-        embarkTile: current.embarkTile,
+        embarkTile: map.tiles[current.embarkKey]!.coord,
         disembarkTile: neighbor,
-        navalDistance: current.distance,
+        navalDistance: current.navalDistance,
       });
       crossings.set(targetRegionKey, landfalls);
     }
   }
-
   return crossings;
 }
 
