@@ -87,7 +87,7 @@ function fixture(): { before: GameState; after: GameState; aiId: string; aiUnitI
   return { before, after, aiId, aiUnitId };
 }
 
-function setVisibility(state: GameState, viewerId: string, coord: HexCoord, value: 'visible' | 'fog'): void {
+function setVisibility(state: GameState, viewerId: string, coord: HexCoord, value: 'visible' | 'fog' | 'unexplored'): void {
   state.civilizations[viewerId].visibility.tiles[`${coord.q},${coord.r}`] = value;
 }
 
@@ -198,6 +198,24 @@ describe('strategic warning transition derivation', () => {
     later.turn += 1;
     later.opponentAI!.majorCivs[aiId].primaryPlan = { ...makePlan(aiId, aiUnitId, target, 'attacking'), id: 'replanned' };
     expect(deriveStrategicWarningTransitions(after, later, 'player')).toEqual([]);
+  });
+
+  it('warns once when an ongoing overseas advance first comes into view', () => {
+    const { before, aiId, aiUnitId } = fixture();
+    const ship = before.units[aiUnitId]!;
+    ship.type = 'galleon';
+    const playerCity = Object.values(before.cities).find(city => city.owner === 'player')!;
+    const target = { kind: 'city' as const, id: playerCity.id, lastKnownPosition: playerCity.position };
+    before.opponentAI!.majorCivs[aiId].primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
+    setVisibility(before, 'player', ship.position, 'unexplored');
+    const after = structuredClone(before);
+    after.turn += 1;
+    setVisibility(after, 'player', ship.position, 'visible');
+
+    expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([
+      expect.objectContaining({ kind: 'advancing', evidence: 'visible', targetLabel: playerCity.name }),
+    ]);
+    expect(deriveStrategicWarningTransitions(after, structuredClone(after), 'player')).toEqual([]);
   });
 
   it('does not warn about an advance aimed at someone else, or one the viewer cannot see', () => {

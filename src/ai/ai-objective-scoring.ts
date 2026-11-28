@@ -18,6 +18,7 @@ export interface AIObjectiveCandidate {
   reasonCodes?: AIPlanReason[];
   requiredRoles: Partial<Record<AIStrategicRole, number>>;
   supportRoles?: Partial<Record<AIStrategicRole, number>>;
+  crossing?: RegionCrossing;
 }
 
 export interface AIObjectiveTravelCandidate extends Omit<AIObjectiveCandidate, 'travelTurns'> {
@@ -142,7 +143,7 @@ const AMPHIBIOUS_EMBARK_OVERHEAD_TURNS = 1;
 export function resolveObjectiveTravelCandidates(
   map: GameMap,
   candidates: readonly AIObjectiveTravelCandidate[],
-  crossings: ReadonlyMap<string, RegionCrossing> = new Map(),
+  crossings: ReadonlyMap<string, readonly RegionCrossing[]> = new Map(),
   pathfinder: typeof findPath = findPath,
 ): AIObjectiveCandidate[] {
   const perObjective = new Map<AIStrategicObjective, AIObjectiveTravelCandidate[]>();
@@ -220,20 +221,32 @@ export function resolveObjectiveTravelCandidates(
     // region), so this only ever fires for a genuine water gap.
     if (candidate.domain === 'land') {
       const targetRegionKey = map.tiles[hexKey(destination)]?.regionKey;
-      const crossing = targetRegionKey ? crossings.get(targetRegionKey) : undefined;
-      if (crossing) {
+      const landfalls = targetRegionKey ? crossings.get(targetRegionKey) ?? [] : [];
+      // Prefer a short complete trip and bound exact pathfinding per shortlisted objective.
+      const approximateLength = (crossing: RegionCrossing) => crossing.navalDistance
+        + getObjectiveApproximateDistance(map, candidate.start, crossing.embarkTile)
+        + getObjectiveApproximateDistance(map, crossing.disembarkTile, destination);
+      const shortlist = [...landfalls].sort((a, b) => approximateLength(a) - approximateLength(b)).slice(0, 8);
+      let chosen: RegionCrossing | undefined;
+      let travelTurns = Number.POSITIVE_INFINITY;
+      for (const crossing of shortlist) {
         const toEmbark = pathLength(candidate.start, crossing.embarkTile, 'land', candidate.completedMovementTechHash);
         const fromDisembark = pathLength(crossing.disembarkTile, destination, 'land', candidate.completedMovementTechHash);
-        if (toEmbark !== null && fromDisembark !== null) {
-          const landTurns = Math.ceil(toEmbark / movementPoints) + Math.ceil(fromDisembark / movementPoints);
-          const navalTurns = Math.ceil(crossing.navalDistance / movementPoints);
-          return {
-            ...objective,
-            travelTurns: landTurns + AMPHIBIOUS_EMBARK_OVERHEAD_TURNS + navalTurns,
-            requiredRoles: { ...objective.requiredRoles, transport: 1 },
-            supportRoles: objective.supportRoles ? { ...objective.supportRoles } : undefined,
-          };
-        }
+        if (toEmbark === null || fromDisembark === null) continue;
+        const turns = Math.ceil(toEmbark / movementPoints) + Math.ceil(fromDisembark / movementPoints)
+          + AMPHIBIOUS_EMBARK_OVERHEAD_TURNS + Math.ceil(crossing.navalDistance / movementPoints);
+        if (turns >= travelTurns) continue;
+        travelTurns = turns;
+        chosen = crossing;
+      }
+      if (chosen) {
+        return {
+          ...objective,
+          travelTurns,
+          crossing: chosen,
+          requiredRoles: { ...objective.requiredRoles, transport: 1 },
+          supportRoles: objective.supportRoles ? { ...objective.supportRoles } : undefined,
+        };
       }
     }
 

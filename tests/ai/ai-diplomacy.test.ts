@@ -145,6 +145,30 @@ describe('evaluateDiplomacy', () => {
     expect(decisions.find(d => d.action === 'declare_war')).toBeUndefined();
   });
 
+  it('accounts for an overseas reserve without suppressing the same land rivalry', () => {
+    const enemy = { ...strength(40), uncertaintyUpper: 100, hasUsableObservation: false };
+    const decide = (overseasOnly: boolean) => evaluateDiplomacy(
+      aggressivePersonality,
+      makeDiplomacy({ relationships: { player: -50 } }),
+      [],
+      civilizationEraFromNumber(1),
+      { player: enemy },
+      strength(60),
+      21,
+      { player: {
+        hasMet: true, hasBorderPressure: false, targetHasKnownStrategicCapability: false,
+        hasLocatedCity: true, overseasOnly,
+      } },
+      0,
+      false,
+      false,
+      NEUTRAL_POSTURE,
+    );
+
+    expect(decide(true)).not.toContainEqual({ action: 'declare_war', targetCiv: 'player' });
+    expect(decide(false)).toContainEqual({ action: 'declare_war', targetCiv: 'player' });
+  });
+
   it('treats a missing perception context as unmet', () => {
     const decisions = evaluateDiplomacy(
       aggressivePersonality,

@@ -7,10 +7,12 @@
  * chooseRoadBuilderUnit is the direct precedent) rather than an inline filter
  * chain buried in basic-ai.ts.
  */
-import type { Civilization, GameState, HexCoord, Unit } from '@/core/types';
+import type { Civilization, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
-import type { AutoExploreLeash } from '@/systems/auto-explore-system';
+import { chooseAutoExploreMove, type AutoExploreLeash } from '@/systems/auto-explore-system';
+import { canHullEnterOcean } from '@/systems/unit-movement-cost';
+import { getAIStrategicRoles } from './ai-unit-roles';
 import { mapDistance } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
@@ -96,4 +98,32 @@ export function computeAdministrativeExploreLeash(state: GameState, unitId: stri
   if (!anchor) return null;
 
   return { anchor, maxDistance: EXPANSION_SEARCH_RADIUS };
+}
+
+export const NAVAL_RECONNAISSANCE_SOURCE_ID = 'naval-reconnaissance';
+const NAVAL_RECONNAISSANCE_RADIUS = 24;
+
+export function isNavalReconnaissanceHull(type: UnitType): boolean {
+  return canHullEnterOcean(type)
+    && !UNIT_DEFINITIONS[type].carrierDeckCapacity
+    && getAIStrategicRoles(type).includes('naval-combat');
+}
+
+export function chooseNavalReconnaissanceOrder(
+  state: GameState,
+  idleUnitIds: readonly string[],
+) {
+  for (const id of idleUnitIds) {
+    const unit = state.units[id];
+    if (!unit || unit.hasMoved || !isNavalReconnaissanceHull(unit.type)) continue;
+    const leash = computeAdministrativeExploreLeash(state, id);
+    if (!leash) continue;
+    const order = chooseAutoExploreMove(state, id, {
+      anchor: leash.anchor,
+      maxDistance: NAVAL_RECONNAISSANCE_RADIUS,
+      frontierOnly: true,
+    });
+    if (order) return order;
+  }
+  return null;
 }

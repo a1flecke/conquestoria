@@ -33,6 +33,8 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Ga
       hasRiver: snapshot.hasRiver,
       wonder: snapshot.wonder,
       hasRoad: snapshot.hasRoad,
+      // The landmass key is fixed at map generation. This hex was already observed.
+      regionKey: tile.regionKey,
     };
   }
   return knownMap;

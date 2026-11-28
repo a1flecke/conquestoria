@@ -695,6 +695,22 @@ describe('AI round scheduler', () => {
               priority: 220,
               sourcePlanIds: ['domination-threat:ai-2'],
             },
+            {
+              role: 'capture',
+              desired: 1,
+              assigned: 0,
+              missing: 1,
+              priority: 60,
+              sourcePlanIds: ['home-guard'],
+            },
+            {
+              role: 'naval-combat',
+              desired: 1,
+              assigned: 0,
+              missing: 1,
+              priority: 90,
+              sourcePlanIds: ['crisis-response-readiness'],
+            },
             // A genuinely unknown, non-plan source id must still be dropped -- the
             // fix allowlists a specific known taxonomy, not "anything not a plan".
             {
@@ -719,7 +735,9 @@ describe('AI round scheduler', () => {
     expect(executedAiOne!.forceDemands.map(demand => demand.role).sort()).toEqual([
       'air-defense',
       'anti-armor',
+      'capture',
       'frontline',
+      'naval-combat',
       'worker',
     ]);
     expect(executedAiOne!.forceDemands.find(demand => demand.role === 'recon')).toBeUndefined();

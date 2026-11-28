@@ -18,7 +18,7 @@ import { getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { classifyOwner, majorCivWarOpponentIds } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
-import { mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
@@ -58,6 +58,26 @@ export interface DiplomaticContext {
   sharesKnownBorder?: boolean;
   /** #1693: the war with this civ has gone `WAR_STALEMATE_ROUNDS` with no city changing hands. Absent = no. */
   warStalemated?: boolean;
+  /** An observed or remembered city gives a distant offensive an actual theater. */
+  hasLocatedCity?: boolean;
+  /** All located cities of the rival are on known landmasses separate from ours. */
+  overseasOnly?: boolean;
+}
+
+function perceivedWarAdvantage(
+  self: MilitaryStrengthEstimate,
+  rival: MilitaryStrengthEstimate | undefined,
+  context: DiplomaticContext,
+): number {
+  // Local threats retain the existing comparison. At a distance, account for the
+  // possible reserve before taking a small or aging sample as a military advantage.
+  const overseas = context.overseasOnly && !context.hasBorderPressure && !context.sharesKnownBorder;
+  const strength = overseas ? rival?.uncertaintyUpper : rival?.midpoint;
+  return militaryAdvantage(self.midpoint, strength ?? 0);
+}
+
+function hasWarTheater(context: DiplomaticContext): boolean {
+  return context.hasLocatedCity !== false || context.hasBorderPressure || context.sharesKnownBorder === true;
 }
 
 /**
@@ -120,10 +140,10 @@ export function evaluateDiplomacy(
       const context = contextByCiv[civId]
         ?? { hasMet: false, hasBorderPressure: false, targetHasKnownStrategicCapability: false };
       if (!context.hasMet) continue;
-      if (actions.includes('declare_war') && shouldDeclareWar(
+      if (actions.includes('declare_war') && hasWarTheater(context) && shouldDeclareWar(
         personality,
         relationship,
-        advantage,
+        perceivedWarAdvantage(selfStrength, militaryStrengths[civId], context),
         currentTurn,
         context.hasMet,
         context.hasBorderPressure,
@@ -561,10 +581,16 @@ export function buildDiplomacyContexts(
   const sharedKnownBorders = getKnownSharedBorderOwners(state, civId);
   const ownCities = civ.cities.flatMap(id => state.cities[id] ? [state.cities[id]!] : []);
   const ownUnits = civ.units.flatMap(id => state.units[id] ? [state.units[id]!] : []);
+  // Region keys are fixed map geometry. Only look them up for already located cities.
+  const ownRegions = new Set(ownCities.map(city => state.map.tiles[hexKey(city.position)]?.regionKey).filter(Boolean));
   const contexts: Record<string, Required<DiplomaticContext>> = {};
   for (const otherId of perception.knownCivIds) {
     const otherCities = perception.knownCities.filter(city => city.owner === otherId && city.position !== null);
     const otherUnits = perception.units.filter(unit => unit.owner === otherId && unit.position !== null);
+    const overseasOnly = ownRegions.size > 0 && otherCities.length > 0 && otherCities.every(city => {
+      const region = state.map.tiles[hexKey(city.position!)]?.regionKey;
+      return region !== undefined && !ownRegions.has(region);
+    });
     const hasBorderPressure = ownUnits.some(unit =>
       otherCities.some(city => mapDistance(state.map, unit.position, city.position!) <= BORDER_PRESSURE_RADIUS))
       || otherUnits.some(unit =>
@@ -572,6 +598,8 @@ export function buildDiplomacyContexts(
     contexts[otherId] = {
       hasMet: hasMetCivilization(state, civId, otherId),
       hasBorderPressure,
+      hasLocatedCity: otherCities.length > 0,
+      overseasOnly,
       targetHasKnownStrategicCapability: hasKnownStrategicCapability(state, civId, otherId),
       sharesKnownBorder: sharedKnownBorders.has(otherId),
       warStalemated: isWarStalemated(state, civId, otherId),
@@ -606,7 +634,7 @@ export function getPersonalityWarTargets(
     if (civ.diplomacy.events.some(event => event.type === 'peace_made' && event.otherCiv === otherId
       && state.turn - event.turn < WAR_STALEMATE_ROUNDS)) continue;
     const context = contexts[otherId];
-    if (!context?.hasMet) continue;
+    if (!context?.hasMet || !hasWarTheater(context)) continue;
     const actions = getAvailableActions(civ.diplomacy, otherId, {
       completedTechs: civ.techState.completed,
       civilizationEra,
@@ -616,7 +644,7 @@ export function getPersonalityWarTargets(
     if (shouldDeclareWar(
       personality,
       getRelationship(civ.diplomacy, otherId),
-      militaryAdvantage(self.midpoint, others[otherId]?.midpoint ?? 0),
+      perceivedWarAdvantage(self, others[otherId], context),
       state.turn,
       context.hasMet,
       context.hasBorderPressure,
