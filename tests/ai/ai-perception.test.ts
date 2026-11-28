@@ -193,6 +193,30 @@ describe('major-civilization perception', () => {
     expect(rumor?.id).not.toBe(state.civilizations[RIVAL].cities[0]);
   });
 
+  it('retains a charted major city after its military details and garrison sighting expire', () => {
+    const state = makePerceptionState();
+    const guard = addRivalUnit(state, 'tank');
+    const visibility = state.civilizations[ACTOR].visibility;
+    const key = hexKey(OBSERVED);
+    visibility.tiles[key] = 'fog';
+    visibility.lastSeen![key] = makeSnapshot(state, {
+      observedTurn: state.turn - 7,
+      city: { id: 'charted-harbor', owner: RIVAL, name: 'Harbor', population: 4, defense: 'fortified', hpBand: 'damaged' },
+      units: [{ id: guard.id, owner: RIVAL, type: guard.type, healthBand: 'healthy' }],
+    });
+
+    const perception = buildMajorCivPerception(state, ACTOR);
+
+    expect(perception.knownCities.find(city => city.id === 'charted-harbor')).toEqual({
+      id: 'charted-harbor', owner: RIVAL, position: OBSERVED,
+      confidence: 'remembered', observedTurn: state.turn - 7,
+    });
+    expect(perception.units.some(unit => unit.id === guard.id)).toBe(false);
+
+    visibility.tiles[key] = 'visible';
+    expect(buildMajorCivPerception(state, ACTOR).knownCities.some(city => city.id === 'charted-harbor')).toBe(false);
+  });
+
   it('expires remembered units after six rounds and ignores untrusted legacy snapshots', () => {
     const state = makePerceptionState();
     const tank = addRivalUnit(state, 'tank', { q: 12, r: 4 });

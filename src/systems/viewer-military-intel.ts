@@ -94,20 +94,23 @@ export function getContactedCivIds(state: GameState, actorId: string): string[] 
     .sort();
 }
 
-/** Last-seen snapshots the actor may still rely on: trusted, not from the future, still inside the decay window, still fogged. */
+/** Trusted fogged snapshots inside the intel window, optionally including older charted major cities. */
 export function getTrustedLastSeenSnapshots(
   state: GameState,
   actorId: string,
-): Array<{ key: string; snapshot: TrustedLastSeenSnapshot }> {
+  options: { includeChartedMajorCities?: boolean } = {},
+): Array<{ key: string; snapshot: TrustedLastSeenSnapshot; recent: boolean }> {
   const actor = state.civilizations[actorId];
   if (!actor) return [];
-  const result: Array<{ key: string; snapshot: TrustedLastSeenSnapshot }> = [];
+  const result: Array<{ key: string; snapshot: TrustedLastSeenSnapshot; recent: boolean }> = [];
   for (const [key, value] of Object.entries(actor.visibility.lastSeen ?? {})) {
     if (!isTrustedObservedLastSeenTile(value)) continue;
     const age = state.turn - value.observedTurn;
-    if (age < 0 || decayRememberedConfidence(age) <= 0) continue;
-    if (getVisibility(actor.visibility, value.coord) !== 'fog') continue;
-    result.push({ key, snapshot: value });
+    if (!Number.isFinite(age) || age < 0 || getVisibility(actor.visibility, value.coord) !== 'fog') continue;
+    const recent = decayRememberedConfidence(age) > 0;
+    const chartedMajorCity = !recent && options.includeChartedMajorCities && isRecord(value.city)
+      && typeof value.city.owner === 'string' && classifyOwner(value.city.owner) === 'major';
+    if (recent || chartedMajorCity) result.push({ key, snapshot: value, recent });
   }
   return result;
 }
@@ -177,7 +180,7 @@ export function collectPerceivedCities(
   if (!actor) return [];
   const contactedSet = new Set(contacted);
   const rememberedCities = new Map<string, PerceivedCity>();
-  for (const { snapshot } of getTrustedLastSeenSnapshots(state, actorId)) {
+  for (const { snapshot, recent } of getTrustedLastSeenSnapshots(state, actorId, { includeChartedMajorCities: true })) {
     if (
       isRecord(snapshot.city)
       && typeof snapshot.city.id === 'string'
@@ -191,8 +194,8 @@ export function collectPerceivedCities(
         position: copyCoord(snapshot.coord),
         confidence: 'remembered',
         observedTurn: snapshot.observedTurn,
-        defense: snapshot.city.defense,
-        hpBand: snapshot.city.hpBand,
+        // Keep the charted location after the defenses and mobile garrison can no longer be inferred.
+        ...(recent ? { defense: snapshot.city.defense, hpBand: snapshot.city.hpBand } : {}),
       });
     }
   }
