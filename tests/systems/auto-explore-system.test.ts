@@ -3,6 +3,9 @@ import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { foundCity } from '@/systems/city-system';
 import { hexKey, hexDistance } from '@/systems/hex-utils';
 import type { GameState, HexCoord } from '@/core/types';
+import { createNewGame } from '@/core/game-state';
+import { createUnit } from '@/systems/unit-lifecycle';
+import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 
 describe('auto-explore-system', () => {
   it('prefers unexplored safe tiles and avoids visible hostile attack range when alternatives exist', () => {
@@ -91,6 +94,29 @@ describe('auto-explore-system', () => {
 
     expect(order).toBeDefined();
     expect(order?.to).not.toEqual({ q: 3, r: 1 });
+  });
+
+  // #1693: the chooser checked each destination against the land-only cost table, where ocean and coast cost
+  // Infinity, so it never found a move for a ship: the Auto-explore button on a player's ship cleared itself at once,
+  // and no AI ship ever explored the sea.
+  it('finds a move for a ship at sea', () => {
+    const state = createNewGame(undefined, 'auto-explore-ship', 'small');
+    const civ = state.civilizations.player;
+    const sea = Object.values(state.map.tiles)
+      .filter(tile => tile.terrain === 'ocean')
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
+    const ship = createUnit('destroyer', civ.id, sea.coord, state.idCounters);
+    ship.automation = { mode: 'auto-explore', startedTurn: state.turn, lastTargets: [] };
+    state.units[ship.id] = ship;
+    civ.units.push(ship.id);
+    civ.visibility.tiles = { [hexKey(sea.coord)]: 'visible' };
+
+    const order = chooseAutoExploreMove(state, ship.id);
+
+    expect(order).not.toBeNull();
+    const destination = state.map.tiles[hexKey(order!.to)]!;
+    expect(Number.isFinite(getMovementCostForUnitInContext(ship, destination.terrain, { completedTechs: [] }))).toBe(true);
+    expect(applyAutoExploreOrder(state, ship.id)?.ok).toBe(true);
   });
 
   it('clears auto-explore when the player is trapped and no safe path remains', () => {
