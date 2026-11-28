@@ -25,6 +25,7 @@ export interface AIObjectiveTravelCandidate extends Omit<AIObjectiveCandidate, '
   start: { q: number; r: number };
   domain: 'land' | 'naval' | 'air';
   movementPoints: number;
+  navalMovementPoints?: number;
   completedMovementTechHash: string;
 }
 
@@ -143,7 +144,7 @@ const AMPHIBIOUS_EMBARK_OVERHEAD_TURNS = 1;
 export function resolveObjectiveTravelCandidates(
   map: GameMap,
   candidates: readonly AIObjectiveTravelCandidate[],
-  crossings: ReadonlyMap<string, readonly RegionCrossing[]> = new Map(),
+  getLandfalls?: (candidate: AIObjectiveTravelCandidate, regionKey: string) => readonly RegionCrossing[],
   pathfinder: typeof findPath = findPath,
 ): AIObjectiveCandidate[] {
   const perObjective = new Map<AIStrategicObjective, AIObjectiveTravelCandidate[]>();
@@ -204,6 +205,7 @@ export function resolveObjectiveTravelCandidates(
       start: _start,
       domain: _domain,
       movementPoints: _movementPoints,
+      navalMovementPoints = movementPoints,
       completedMovementTechHash: _completedMovementTechHash,
       ...objective
     } = candidate;
@@ -221,11 +223,11 @@ export function resolveObjectiveTravelCandidates(
     // region), so this only ever fires for a genuine water gap.
     if (candidate.domain === 'land') {
       const targetRegionKey = map.tiles[hexKey(destination)]?.regionKey;
-      const landfalls = targetRegionKey ? crossings.get(targetRegionKey) ?? [] : [];
+      const landfalls = targetRegionKey ? getLandfalls?.(candidate, targetRegionKey) ?? [] : [];
       // Prefer a short complete trip and bound exact pathfinding per shortlisted objective.
-      const approximateLength = (crossing: RegionCrossing) => crossing.navalDistance
-        + getObjectiveApproximateDistance(map, candidate.start, crossing.embarkTile)
-        + getObjectiveApproximateDistance(map, crossing.disembarkTile, destination);
+      const approximateLength = (crossing: RegionCrossing) => crossing.navalDistance / navalMovementPoints
+        + (getObjectiveApproximateDistance(map, candidate.start, crossing.embarkTile)
+          + getObjectiveApproximateDistance(map, crossing.disembarkTile, destination)) / movementPoints;
       const shortlist = [...landfalls].sort((a, b) => approximateLength(a) - approximateLength(b)).slice(0, 8);
       let chosen: RegionCrossing | undefined;
       let travelTurns = Number.POSITIVE_INFINITY;
@@ -234,7 +236,7 @@ export function resolveObjectiveTravelCandidates(
         const fromDisembark = pathLength(crossing.disembarkTile, destination, 'land', candidate.completedMovementTechHash);
         if (toEmbark === null || fromDisembark === null) continue;
         const turns = Math.ceil(toEmbark / movementPoints) + Math.ceil(fromDisembark / movementPoints)
-          + AMPHIBIOUS_EMBARK_OVERHEAD_TURNS + Math.ceil(crossing.navalDistance / movementPoints);
+          + AMPHIBIOUS_EMBARK_OVERHEAD_TURNS + Math.ceil(crossing.navalDistance / navalMovementPoints);
         if (turns >= travelTurns) continue;
         travelTurns = turns;
         chosen = crossing;

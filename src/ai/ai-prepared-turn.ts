@@ -627,6 +627,10 @@ function objectiveCandidates(
       startByCandidate.set(candidate, anchor);
     }
   }
+  const knownUnitTypes = [...trainableTypes, ...perception.ownUnits.map(unit => unit.type)];
+  const navalMovementPoints = Math.max(2, ...knownUnitTypes.map(type => UNIT_DEFINITIONS[type])
+    .filter(definition => definition?.cargoCapacity)
+    .map(definition => definition.movementPoints));
   const travelInputs: AIObjectiveTravelCandidate[] = candidates.map(candidate => {
     const { travelTurns: _travelTurns, ...withoutTravel } = candidate;
     return {
@@ -634,18 +638,18 @@ function objectiveCandidates(
       start: { ...startByCandidate.get(candidate)! },
       domain: 'land',
       movementPoints: 2,
+      navalMovementPoints,
       completedMovementTechHash: [...actor.techState.completed].sort().join(','),
     };
   });
-  // #1066: one BFS per civ per turn, reused by every candidate below that
-  // needs a sea-crossing fallback -- see
-  // docs/superpowers/specs/2026-09-13-issue-1066-amphibious-objective-routing-design.md.
+  // Candidates sharing an anchor reuse its charted departures. Only build the
+  // route table when a land path fails and the target is on another landmass.
   const originRegionKeys = new Set(
     operationalAnchors
       .map(anchor => knownMap.tiles[hexKey(anchor)]?.regionKey)
       .filter((key): key is string => key !== undefined),
   );
-  const crossings = findRegionCrossings(knownMap, originRegionKeys);
+  const crossingsByAnchor = new Map<string, Map<string, RegionCrossing[]>>();
   // #1693: a capture that would START a war (a major civ this civ is at peace with and that has not just attacked it)
   // must be worth more than doing nothing. The locality rule measures every candidate against the nearest one, so a
   // lone 25-turn amphibious trip scoring -444 used to be eligible, was chosen, and its plan declared a war the civ then
@@ -659,8 +663,18 @@ function objectiveCandidates(
       && !actor.diplomacy.atWarWith.includes(owner)
       && !candidate.explicitDistantReasons.includes('retaliate-recent-attack');
   };
-  const resolved = resolveObjectiveTravelCandidates(knownMap, travelInputs, crossings)
-    .filter(candidate => !startsWar(candidate) || scoreObjectiveCandidate(candidate) > 0);
+  const resolved = resolveObjectiveTravelCandidates(knownMap, travelInputs, (candidate, regionKey) => {
+    if (originRegionKeys.has(regionKey)) return [];
+    const anchor = hexKey(candidate.start);
+    if (!crossingsByAnchor.has(anchor)) {
+      crossingsByAnchor.set(anchor, findRegionCrossings(knownMap, originRegionKeys, {
+        start: candidate.start,
+        landMovementPoints: candidate.movementPoints,
+        navalMovementPoints,
+      }));
+    }
+    return crossingsByAnchor.get(anchor)?.get(regionKey) ?? [];
+  }).filter(candidate => !startsWar(candidate) || scoreObjectiveCandidate(candidate) > 0);
   // Exactly ONE expand candidate reaches the caller, so the decision trace grows by at
   // most 1 unconditionally -- assertLegalChoices hard-throws above 12 candidates. The
   // shortlist exists only so an unreachable best site falls back to a reachable one.

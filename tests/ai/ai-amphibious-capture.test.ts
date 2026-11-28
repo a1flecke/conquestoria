@@ -13,6 +13,7 @@ import { createNewGame } from '@/core/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
+import { updateVisibility } from '@/systems/fog-of-war';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { hexKey } from '@/systems/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
@@ -321,6 +322,7 @@ describe('#1866 major-war crossing readiness', () => {
     civ.visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
     civ.visibility.lastSeen = {};
     const ship = hull ? addUnit(state, 'recon-hull', hull, AI, { q: 1, r: 0 }) : undefined;
+    if (ship) civ.visibility = updateVisibility(civ.visibility, [ship], state.map).visibility;
     return { ...fixture, ship };
   }
 
