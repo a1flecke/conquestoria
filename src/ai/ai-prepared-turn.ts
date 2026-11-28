@@ -466,6 +466,12 @@ function objectiveCandidates(
     knownCities: perception.cityStateIntel.cities,
     units: perception.cityStateIntel.units,
   };
+  const diplomacyEvents = actor.diplomacy.events ?? [];
+  const latestPeaceByRival = new Map<string, number>();
+  for (const event of diplomacyEvents) {
+    if (event.type !== 'peace_made') continue;
+    latestPeaceByRival.set(event.otherCiv, Math.max(event.turn, latestPeaceByRival.get(event.otherCiv) ?? -Infinity));
+  }
   for (const city of [...perception.knownCities, ...perception.cityStateIntel.cities]) {
     if (!city.position || city.owner === civId) continue;
     const activeWar = actor.diplomacy.atWarWith.includes(city.owner);
@@ -473,9 +479,12 @@ function objectiveCandidates(
     if (minorTarget && !activeWar && !canStartAiCityStateConquest(state, civId, city.owner, personality, posture)) continue;
     const anchor = nearestAnchor(city.position);
     const travelTurns = Math.ceil(distance(state, anchor, city.position) / 2);
-    const recentAttack = actor.diplomacy.events.some(event =>
+    // Attacks from the settled war are history, even during the retaliation window.
+    const latestPeaceTurn = latestPeaceByRival.get(city.owner) ?? -Infinity;
+    const recentAttack = diplomacyEvents.some(event =>
       event.type === 'military_attacked'
       && event.otherCiv === city.owner
+      && event.turn > latestPeaceTurn
       && state.turn - event.turn <= 6);
     const intelligence = minorTarget ? cityStateIntelligence : perception;
     const rivalStrength = estimatePerceivedCivStrength(
@@ -644,6 +653,7 @@ function objectiveCandidates(
   });
   // Candidates sharing an anchor reuse its charted departures. Only build the
   // route table when a land path fails and the target is on another landmass.
+  // See docs/superpowers/specs/2026-09-13-issue-1066-amphibious-objective-routing-design.md.
   const originRegionKeys = new Set(
     operationalAnchors
       .map(anchor => knownMap.tiles[hexKey(anchor)]?.regionKey)
