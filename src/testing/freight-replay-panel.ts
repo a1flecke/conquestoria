@@ -5,6 +5,7 @@ import { autoSave, listSaves, loadGame, normalizeLoadedState } from '@/storage/s
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { markModal } from '@/ui/modal-contract';
 import { createFloatingButton, createGameButton, setButtonDisabled } from '@/ui/ui-kit';
+import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { applyCapitalOffer, getCapitalComparison, type CapitalOffer } from './freight-replay-capital';
 import { FREIGHT_REPLAY } from './scenario-steps/freight-replay';
 import type { ScenarioState } from './scenario-types';
@@ -41,6 +42,23 @@ export async function resumeFreightReplay(scenarioName: string, baseline: Scenar
     if (candidate && matchesLegacyFreightReplay(candidate, baseline)) return restoreFreightReplay(candidate, playthroughId);
   }
   return { ...baseline, playthroughId };
+}
+
+export function getFreightVictoryProgress(state: ScenarioState, viewer: string): VictoryProgressSection | undefined {
+  const model = getCapitalComparison(state, viewer);
+  if (!model) return undefined;
+
+  const rows = [
+    { label: 'Strait passage', status: !model.passageKnown ? 'Unsurveyed' : model.passageOpened ? 'Passage open' : 'Passage closed' },
+    { label: model.northName, status: model.harborBuilt ? 'Harbor completed' : 'Harbor incomplete' },
+    { label: 'Empire coal reserves', status: `${model.coal} imported coal in reserve` },
+  ];
+  if (model.factoryFueled !== undefined) {
+    const lastRound = model.factoryFueled ? 'Fuel used last round' : 'No coal last round';
+    const status = model.factoryCoalReady ? `${lastRound}. Coal ready for next round` : lastRound;
+    rows.push({ label: `${model.westName} Factory`, status });
+  }
+  return { title: 'Freight progress', subtitle: `Supply ${model.westName}’s Factory with coal.`, rows };
 }
 
 function textElement<K extends keyof HTMLElementTagNameMap>(

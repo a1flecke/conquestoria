@@ -14,7 +14,7 @@
  * groups never import each other).
  */
 import type { City, HexCoord } from '@/core/types';
-import { createCityPanelActionsController } from './city-panel-actions-controller';
+import { createCityPanelActionsController, type CityPanelActionsController } from './city-panel-actions-controller';
 import { createKnowledgePanelActionsController } from './knowledge-panel-actions-controller';
 import { createDiplomacyTradePanelActionsController } from './diplomacy-trade-panel-actions-controller';
 import { createWorldThreatPanelActionsController } from './world-threat-panel-actions-controller';
@@ -47,7 +47,7 @@ export interface PanelActionsController {
   openEspionagePanel(): void;
   openStrategicArsenalPanel(): void;
   openGovernancePanel(): void;
-  openVictoryProgressPanel(): void;
+  openVictoryProgressPanel: CityPanelActionsController['openVictoryProgressPanel'];
   closeVictoryProgressPanel(): void;
   refreshVictoryProgressPanel(): void;
 }

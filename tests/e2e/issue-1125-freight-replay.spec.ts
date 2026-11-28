@@ -71,6 +71,16 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await page.goto('/?scenario=freight-strait-a');
   const open = page.getByRole('button', { name: 'Freight investment', exact: true });
   await expect(open).toBeVisible({ timeout: 20_000 });
+  const victoryButton = page.locator('#btn-victory-progress');
+  const victory = page.getByRole('dialog', { name: 'Victory progress' });
+  const freight = victory.getByRole('region', { name: 'Freight progress' });
+  const closeVictory = () => victory.getByRole('button', { name: 'Close', exact: true }).click();
+  await victoryButton.click();
+  await expect(freight).toContainText('Passage closed');
+  await expect(freight).toContainText('0 imported coal in reserve');
+  await expect(freight).toContainText('No coal last round');
+  await expect(victory).toContainText('last independent empire');
+  await closeVictory();
   await open.focus();
   await page.keyboard.press('Enter');
   const panel = page.getByRole('dialog', { name: 'Freight investment' });
@@ -123,6 +133,9 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await open.click();
   await expect(panel).toContainText('Passage opened');
   await panel.getByRole('button', { name: 'Close', exact: true }).click();
+  await victoryButton.click();
+  await expect(freight).toContainText('Passage open');
+  await closeVictory();
 
   const warning = page.getByRole('button', { name: 'End Turn Anyway', exact: true });
   for (let round = 11; round <= 15; round++) {
@@ -139,6 +152,14 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
       await expect(panel).toContainText(round === 14 ? '3 imported coal in reserve' : 'Fuel used last round');
       if (round === 14) await expect(panel).toContainText('Coal ready for next fuel allocation');
       await panel.getByRole('button', { name: 'Close', exact: true }).click();
+      await victoryButton.click();
+      if (round === 14) {
+        await expect(freight).toContainText('3 imported coal in reserve');
+        await expect(freight).toContainText('Coal ready for next round');
+      } else {
+        await expect(freight).toContainText('Fuel used last round');
+      }
+      await closeVictory();
     }
   }
 });
@@ -443,5 +464,13 @@ test.describe('strait comparison on touch', () => {
     await expect(panel).toContainText('35 gold in treasury · 30 gold kept in reserve');
     const passage = panel.getByRole('region', { name: 'Passage', exact: true });
     await expect(passage).toContainText('Need 40 more spendable gold.');
+    await panel.getByRole('button', { name: 'Close', exact: true }).tap();
+    await page.locator('#btn-victory-progress').tap();
+    const victory = page.getByRole('dialog', { name: 'Victory progress' });
+    const freight = victory.getByRole('region', { name: 'Freight progress' });
+    await expect(freight.getByText('Harbor completed', { exact: true })).toBeInViewport();
+    await expect(victory.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+    await victory.getByRole('button', { name: 'Close', exact: true }).tap();
+    await expect(victory).toBeHidden();
   });
 });

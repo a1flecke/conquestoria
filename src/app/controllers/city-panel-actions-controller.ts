@@ -18,7 +18,7 @@ import { createGovernancePanel } from '@/ui/governance-panel';
 import { getGovernancePresentation } from '@/systems/governance-presentation';
 import { setGovernancePolicy } from '@/systems/governance-policy-system';
 import { assignGovernor, removeGovernor, moveGovernor } from '@/systems/governor-system';
-import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
+import { createVictoryProgressPanel, type VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { createCityPanelView, type CityPanelView } from '@/ui/city-panel';
 import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
@@ -37,13 +37,15 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { controlTradeRoute, type PanelActionsCommonDeps, type PanelActionsCrossCalls } from './panel-actions-shared';
 
+type VictoryProgressProjector = (state: GameState, viewerId: string) => VictoryProgressSection | undefined;
+
 export interface CityPanelActionsController {
   openCityPanelForCity(city: City): void;
   openWonderPanelForCityId(selectedCityId: string): void;
   openCityOverviewPanel(): void;
   openStrategicArsenalPanel(): void;
   openGovernancePanel(): void;
-  openVictoryProgressPanel(): void;
+  openVictoryProgressPanel(projectAdditionalProgress?: VictoryProgressProjector): void;
   closeVictoryProgressPanel(): void;
   refreshVictoryProgressPanel(): void;
   openUnitStackPicker(coord: HexCoord, unitIds: string[]): void;
@@ -127,7 +129,7 @@ export function createCityPanelActionsController(
     renderVictoryProgressPanel?.();
   }
 
-  function openVictoryProgressPanel(): void {
+  function openVictoryProgressPanel(projectAdditionalProgress?: VictoryProgressProjector): void {
     deps.hud.closeDrawer();
     closeVictoryProgressPanel();
     deps.getElementById('victory-progress-panel')?.remove();
@@ -164,7 +166,7 @@ export function createCityPanelActionsController(
           close();
           deps.router.open('espionage');
         },
-      });
+      }, projectAdditionalProgress?.(state, viewerId));
       deps.uiLayer.appendChild(panel);
     };
     removeVictoryProgressPanel = () => {
