@@ -218,6 +218,28 @@ describe('strategic warning transition derivation', () => {
     expect(deriveStrategicWarningTransitions(after, structuredClone(after), 'player')).toEqual([]);
   });
 
+  it('warns the first round an unchanged advance on our city comes into view (#1693)', () => {
+    // Found by the long-horizon matrix: a capture plan set out unseen, came into view without changing phase, was then
+    // re-planned and attacked as "old news", and the city fell with no warning at all.
+    const { after, aiId, aiUnitId } = fixture();
+    const playerCity = Object.values(after.cities).find(city => city.owner === 'player')!;
+    const target = { kind: 'city' as const, id: playerCity.id, lastKnownPosition: playerCity.position };
+    after.opponentAI!.majorCivs[aiId].primaryPlan = makePlan(aiId, aiUnitId, target, 'advancing');
+    setVisibility(after, 'player', after.units[aiUnitId].position, 'fog');
+    const unseen = structuredClone(after);
+
+    const seen = structuredClone(after);
+    seen.turn += 1;
+    setVisibility(seen, 'player', seen.units[aiUnitId].position, 'visible');
+    expect(deriveStrategicWarningTransitions(unseen, seen, 'player')).toEqual([
+      expect.objectContaining({ kind: 'advancing', evidence: 'visible', targetLabel: playerCity.name }),
+    ]);
+
+    const stillSeen = structuredClone(seen);
+    stillSeen.turn += 1;
+    expect(deriveStrategicWarningTransitions(seen, stillSeen, 'player')).toEqual([]);
+  });
+
   it('does not warn about an advance aimed at someone else, or one the viewer cannot see', () => {
     const { before, after, aiId, aiUnitId } = fixture();
     const aiCity = Object.values(after.cities).find(city => city.owner === aiId)!;
