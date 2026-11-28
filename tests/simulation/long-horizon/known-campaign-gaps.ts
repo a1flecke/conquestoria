@@ -182,7 +182,7 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'gold-hoard',
     issue: '#1693',
-    why: 'The #1866 replay finished 250 rounds with four Persia–Babylon wars and no captures. Gold still rose without interruption for Mongolia over rounds 147–249 (+34,973), Persia over 128–206 (+27,039), and Babylon over 151–249 (+14,534). Late-era treasury spending remains a separate economy problem covered by #1693.',
+    why: 'The #1866 replay finished 250 rounds with two Persia–Babylon wars and no captures. Gold still rose without interruption for Mongolia over rounds 147–249 (+34,973), Persia over 128–206 (+27,140), and Babylon over 151–249 (+14,371). Late-era treasury spending remains a separate economy problem covered by #1693.',
     scenarios: ['lh-late-era-medium'],
     accepted: [
       { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 103 },
@@ -193,7 +193,7 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'tech-frozen',
     issue: '#1693',
-    why: 'The #1866 replay reproduces the Babylon opening research stall owned by #1693. Babylon stays at 278 completed technologies in rounds 0–80 before resuming research, finishing with 315 technologies.',
+    why: 'The #1866 replay reproduces the Babylon opening research stall owned by #1693. Babylon stays at 278 completed technologies in rounds 0–80 before resuming research, finishing with 316 technologies.',
     scenarios: ['lh-late-era-medium'],
     accepted: [{ scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 81 }],
   },
