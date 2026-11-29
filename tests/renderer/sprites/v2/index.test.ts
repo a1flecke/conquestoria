@@ -29,18 +29,18 @@ describe('getUnitSpriteV2', () => {
   });
 
   it('falls back to a live-rendered sprite for a known unit type with an unrecognized faction (e.g. a minor civ)', () => {
-    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'ballista'
+    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'rocket_artillery'
     // is a v2-native type, but 'unknownfaction' isn't one of the 6 baked archetype-family keys,
     // which is exactly what happens for any minor-civ-owned unit today (getFaction() returns the
     // raw owner id for any owner not in state.civilizations).
-    const result = getUnitSpriteV2('ballista', 'unknownfaction', '#7a5a16');
+    const result = getUnitSpriteV2('rocket_artillery', 'unknownfaction', '#7a5a16');
     expect(result).not.toBeNull();
     expect(result).toContain('cq-sprite-wrap');
     expect(result).toContain('cq-v2');
   });
 
-  it('returns a cq-sprite-wrap string for ballista/imperials', () => {
-    const r = getUnitSpriteV2('ballista', 'imperials');
+  it('returns a cq-sprite-wrap string for rocket_artillery/imperials', () => {
+    const r = getUnitSpriteV2('rocket_artillery', 'imperials');
     expect(r).not.toBeNull();
     expect(r!).toContain('cq-sprite-wrap');
     expect(r!).toContain('cq-v2');
@@ -505,7 +505,7 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'galley', 'trireme', 'spy_scout', 'spy_informant', 'spy_agent', 'spy_operative',
   'spy_hacker', 'scout_hound', 'shadow_warden', 'war_hound', 'beast_handler',
-  'armored_car', 'ballista', 'rocket_artillery',
+  'armored_car', 'rocket_artillery',
   'battleship', 'missile_cruiser', 'main_battle_tank',
   'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate', 'exosuit_infantry',
 ];
