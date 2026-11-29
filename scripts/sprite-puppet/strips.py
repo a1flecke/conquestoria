@@ -190,6 +190,14 @@ def ground_span(mask: np.ndarray, frac: float = 0.25) -> float:
     return float(xs.max() - xs.min() + 1)
 
 
+def hit_flash(img: Image.Image, amount: float) -> Image.Image:
+    """Blend a rendered frame toward red-white by `amount` (0-1), keeping its alpha: the flash of a unit that has been struck."""
+    a = np.array(img).astype(np.float32)
+    k = float(np.clip(amount, 0.0, 1.0))
+    a[..., :3] = a[..., :3] * (1 - k) + np.array([255, 255, 255], np.float32) * k
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
 def draw_stone(cell: np.ndarray, stone: dict) -> None:
     """Draw a thrown stone into a base-sheet cell (float RGBA): a shaded grey ball with a dark outline and, if `trail` is given,
     a short fading streak behind it. The generator will not draw a detached stone, so a drawn throw puts it in with code. `x`, `y`
@@ -199,6 +207,26 @@ def draw_stone(cell: np.ndarray, stone: dict) -> None:
     layer = Image.new('RGBA', (W * ss, H * ss), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     x, y, r = stone['x'] * ss, stone['y'] * ss, stone['r'] * ss
+    if stone.get('kind') == 'bolt':
+        # a bolt flying right: `x`,`y` is the tip, `len` the shaft length, `r` the head size, `angle` degrees above horizontal;
+        # the streak trails behind it
+        ang = math.radians(stone.get('angle', 0))
+        ca, sa = math.cos(ang), -math.sin(ang)
+        rot = lambda px, py: (x + (px - x) * ca - (py - y) * sa, y + (px - x) * sa + (py - y) * ca)
+        n = stone['len'] * ss
+        for k in range(3):
+            d.line([rot(x - n - (k + 1) * r * 2.6, y), rot(x - n - k * r * 2.6, y)], fill=(240, 235, 225, int(200 - 55 * k)), width=max(1, int(r * 0.6)))
+        d.line([rot(x - n, y), rot(x - r, y)], fill=(52, 44, 40, 255), width=int(r * 1.0))
+        d.line([rot(x - n + r * 0.2, y), rot(x - r, y)], fill=(150, 108, 66, 255), width=max(1, int(r * 0.55)))
+        d.polygon([rot(x, y), rot(x - r * 2.4, y - r * 1.05), rot(x - r * 2.4, y + r * 1.05)], fill=(52, 44, 40, 255))
+        d.polygon([rot(x - r * 0.4, y), rot(x - r * 2.0, y - r * 0.65), rot(x - r * 2.0, y + r * 0.65)], fill=(165, 170, 178, 255))
+        for dy in (-1, 1):
+            d.polygon([rot(x - n, y), rot(x - n - r * 1.3, y + dy * r * 1.4), rot(x - n + r * 0.7, y)], fill=(236, 230, 214, 255), outline=(52, 44, 40, 255))
+        small = np.array(layer.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255.0
+        a = small[..., 3:4]
+        cell[..., :3] = cell[..., :3] * (1 - a) + small[..., :3] * a
+        cell[..., 3:4] = np.maximum(cell[..., 3:4], a)
+        return
     if stone.get('trail'):
         tx, ty = stone['trail']
         for k in range(4):
@@ -607,7 +635,8 @@ class VehicleRig:
         self.deg = rig.get('wheel_deg_per_frame', 45.0)
         self.k = bw / 256.0  # the flash and smoke were drawn for a 256 px figure (`puppet.FirearmRig._flash`)
         self.muzzle = vehicle_muzzle(alpha, rig)
-        self.fx = rig.get('attack_fx', 'muzzle')  # 'muzzle' (flash + smoke) or 'none' (a siege engine: the recoil alone)
+        self.fx = rig.get('attack_fx', 'muzzle')
+        self.hit_flash = float(rig.get('hit_flash', 0.0))  # 0 = a plain shake; otherwise how white the first hit frame flashes  # 'muzzle' (flash + smoke) or 'none' (a siege engine: the recoil alone)
         yy, xx = np.mgrid[0:H, 0:W]
         self.wheels = []
         for fx, fy, fr in rig.get('wheels', []):
@@ -694,7 +723,10 @@ class VehicleRig:
         parts += [self._place(w, dx, dy, spin) for w in self.wheels]
         if self.fx != 'none' and (flash > 0 or smoke > 0):
             parts.append(self._flash(flash, smoke, dx, dy))
-        return self.cv.compose(parts)
+        out = self.cv.compose(parts)
+        if action == 'hit' and self.hit_flash:
+            out = hit_flash(out, self.hit_flash * (1 - t))
+        return out
 
 
 class NavalRig(VehicleRig):

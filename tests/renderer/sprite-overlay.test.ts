@@ -229,7 +229,7 @@ describe('sync() pool lifecycle', () => {
     overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'warrior' })], MAP, OPTS);
     const original = mount.querySelector('.cq-sprite-wrap');
 
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'ballista' })], MAP, OPTS);
+    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'rocket_artillery' })], MAP, OPTS);
 
     const upgraded = mount.querySelector('.cq-sprite-wrap');
     expect(upgraded).not.toBe(original);
@@ -353,7 +353,7 @@ describe('sync() wrapper sizing', () => {
   it('wrapper has overflow:hidden to prevent label bleed', () => {
     const { overlay, mount } = mountOverlay();
     // A strip unit (a painted PNG, e.g. the warrior) deliberately uses overflow:visible, so use an SVG-only unit here.
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'ballista' })], MAP, OPTS);
+    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'rocket_artillery' })], MAP, OPTS);
     const wrapper = mount.querySelector('.cq-sprite-wrap')?.parentElement as HTMLElement | null;
     expect(wrapper).not.toBeNull();
     expect(wrapper!.style.overflow).toBe('hidden');
