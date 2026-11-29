@@ -1,0 +1,117 @@
+{
+  "id": "armored_car",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Armored Car (First World War)",
+    "look": "A First World War armoured car seen from the side, facing right: a boxy riveted olive-drab steel body on a car chassis with four large spoked-looking rubber-tyred wheels (two clearly visible, the nearer ones, on one straight ground line), a sloped bonnet at the front right, a small round turret on top with a short machine gun pointing right, and a small commander hatch. A broad horizontal band is painted along the middle of the body side.",
+    "team_area": "the broad band along the body side",
+    "identity": "the same body shape, rivets, wheels, bonnet, turret, machine gun, hatch and red band",
+    "damage_gear": "dented plates and a few rivets missing",
+    "damage_gear_critical": "a bent gun barrel, a flat tyre and a torn open body plate",
+    "theme": "First World War armoured car",
+    "running_gear": "Two large round wheels with thick dark tyres and clear hubs, drawn as full circles standing on one straight ground line.",
+    "running_gear_check": "wheel drawn as a full circle with a thick tyre and a hub"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 70
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ]
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "wheels": [
+          [
+            0.17,
+            0.82,
+            0.115
+          ],
+          [
+            0.866,
+            0.82,
+            0.115
+          ]
+        ]
+      }
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "fire",
+        "source": "a"
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a"
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ]
+    }
+  ]
+}

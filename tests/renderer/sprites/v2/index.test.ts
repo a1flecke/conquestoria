@@ -284,13 +284,11 @@ describe('#708 mounted and beast native sprites', () => {
 
 describe('#709 industrial vehicle native sprites', () => {
   const ISSUE_709_NATIVE = {
-    armored_car: 'armored-car',
     // mechanized_infantry became a painted strip (#1627), which getUnitSpriteV2 resolves before the native vehicle SVG; the SVG stays as the fallback.
     main_battle_tank: 'main-battle-tank',
   } as const;
   const FACTIONS = ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate'];
   const REQUIRED_HOOKS: Record<keyof typeof ISSUE_709_NATIVE, readonly string[]> = {
-    armored_car: ['cq-armored-car-body', 'cq-wheel', 'cq-armored-car-turret', 'cq-armored-car-cannon', 'cq-weapon'],
     main_battle_tank: ['cq-mbt-body', 'cq-mbt-tracks', 'cq-mbt-turret', 'cq-mbt-cannon', 'cq-weapon'],
   };
 
@@ -505,7 +503,7 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'galley', 'trireme', 'spy_scout', 'spy_informant', 'spy_agent', 'spy_operative',
   'spy_hacker', 'scout_hound', 'shadow_warden', 'war_hound', 'beast_handler',
-  'armored_car', 'rocket_artillery',
+  'rocket_artillery',
   'battleship', 'missile_cruiser', 'main_battle_tank',
   'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate', 'exosuit_infantry',
 ];
