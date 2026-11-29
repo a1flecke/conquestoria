@@ -182,6 +182,14 @@ def steel_area(rgba: np.ndarray, m: np.ndarray) -> int:
     return int((m & (sat < 0.22) & (mx > 0.22) & (mx < 0.9)).sum())
 
 
+def ground_span(mask: np.ndarray, frac: float = 0.25) -> float:
+    """Width of the lowest `frac` of a figure's rows: the carriage and wheels of a wheeled unit, whose span never changes."""
+    ys = np.where(mask.any(1))[0]
+    low = mask[max(int(ys.max() - frac * (ys.max() - ys.min() + 1)), 0):ys.max() + 1]
+    xs = np.where(low.any(0))[0]
+    return float(xs.max() - xs.min() + 1)
+
+
 def anchor_x(mask: np.ndarray, how: str) -> float:
     """Horizontal anchor of a frame: the boots ('feet'), the whole body ('mass'), the torso ('torso') or the middle of the
     drawing's box ('center').
@@ -556,7 +564,7 @@ class VehicleRig:
     pattern of `links` repeats around the outline that advances a quarter of a link per frame, clockwise, so the track runs
     forward along the top and back along the ground. `muzzle`: where the gun fires from (see `vehicle_muzzle`). `bob` (0.01)
     is the vertical bounce of a moving or idling hull, `recoil` (0.02) how far a shot kicks the hull back, `shake` (0.015)
-    how far a hit rocks it. The muzzle flash and smoke are yellow, white and grey, never red, so the tint key cannot pick
+    how far a hit rocks it. `attack_fx: "none"` drops the flash and smoke (a catapult). The muzzle flash and smoke are yellow, white and grey, never red, so the tint key cannot pick
     them up.
     """
 
@@ -572,6 +580,7 @@ class VehicleRig:
         self.deg = rig.get('wheel_deg_per_frame', 45.0)
         self.k = bw / 256.0  # the flash and smoke were drawn for a 256 px figure (`puppet.FirearmRig._flash`)
         self.muzzle = vehicle_muzzle(alpha, rig)
+        self.fx = rig.get('attack_fx', 'muzzle')  # 'muzzle' (flash + smoke) or 'none' (a siege engine: the recoil alone)
         yy, xx = np.mgrid[0:H, 0:W]
         self.wheels = []
         for fx, fy, fr in rig.get('wheels', []):
@@ -656,7 +665,7 @@ class VehicleRig:
         hull = puppet.Layer(self._hull(step), pivot=(0.0, 0.0))
         parts = [self._place(hull, dx, dy, 0)]
         parts += [self._place(w, dx, dy, spin) for w in self.wheels]
-        if flash > 0 or smoke > 0:
+        if self.fx != 'none' and (flash > 0 or smoke > 0):
             parts.append(self._flash(flash, smoke, dx, dy))
         return self.cv.compose(parts)
 
@@ -933,7 +942,15 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
         if not st.get('matchSteelTo'):
             ref = st.get('restFrames') or list(range(len(prepared)))
             scale = rest_h / float(np.median([heights[i] for i in ref]))
+        frame_scales = None
+        if st.get('normalizeGroundSpan') and scale is not None:
+            # a drawn unit whose wheels never move (a siege engine) is drawn at a slightly different size in every cell by the
+            # generator: scale each frame so the width of its lowest rows (the wheels) matches the median of the rest frames
+            spans = [ground_span(m) for _, m in prepared]
+            ref_span = float(np.median([spans[i] for i in (st.get('restFrames') or range(len(prepared)))]))
+            frame_scales = [scale * ref_span / sp for sp in spans]
         row = {'state': st['state'], 'fps': st['fps'], 'loop': st.get('loop', True), 'prepared': prepared,
+               'frame_scales': frame_scales,
                'steel': float(np.median(steel)), 'scale': scale, 'note': st.get('note', ''),
                'anchor': st.get('anchor', default_anchor), 'match': st.get('matchSteelTo'), 'tier_group': None}
         slots.append([row])
@@ -977,8 +994,9 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
     for r in rows:
         # a vehicle rig hands over where the drawing's centre falls in each crop (anchor 'given') and how far the crop sits
         # above the drawing's own bottom (a bounce), so a recoil or a bounce is kept; every other row aligns on its own
-        r['frames'] = [(p[0], p[1], r['scale'], p[2] if r['anchor'] == 'given' else anchor_x(p[1], r['anchor']))
-                       for p in r['prepared']]
+        fs = r.get('frame_scales') or [r['scale']] * len(r['prepared'])
+        r['frames'] = [(p[0], p[1], fs[k], p[2] if r['anchor'] == 'given' else anchor_x(p[1], r['anchor']))
+                       for k, p in enumerate(r['prepared'])]
         r['lifts'] = [p[3] if len(p) > 3 else 0.0 for p in r['prepared']]
 
     # one cell width for the whole sheet: the widest reach of any frame from its anchor

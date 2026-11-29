@@ -354,7 +354,7 @@ describe('sync() wrapper sizing', () => {
   it('wrapper has overflow:hidden to prevent label bleed', () => {
     const { overlay, mount } = mountOverlay();
     // A strip unit (a painted PNG, e.g. the warrior) deliberately uses overflow:visible, so use an SVG-only unit here.
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'catapult' })], MAP, OPTS);
+    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'ballista' })], MAP, OPTS);
     const wrapper = mount.querySelector('.cq-sprite-wrap')?.parentElement as HTMLElement | null;
     expect(wrapper).not.toBeNull();
     expect(wrapper!.style.overflow).toBe('hidden');
