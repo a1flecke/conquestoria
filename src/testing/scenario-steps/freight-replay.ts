@@ -22,6 +22,7 @@ export const FREIGHT_REPLAY = {
   trader: 'strait-west-trader',
   passage: { q: 4, r: 5 },
   passageId: 'strait-passage',
+  passageName: 'Westport Strait',
   protectedGold: 30,
   passageCost: 45,
 } as const;

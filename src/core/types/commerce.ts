@@ -18,6 +18,8 @@ export interface FreightProject {
   buildingId: string;
   firstDelivery?: { round: number; quantity: number; supplierCityId: string };
   firstFueledRound?: number;
+  /** Actual city production credited on the first fueled round, if a build accepted it. */
+  firstFueledBuild?: { itemId: string; applied: number };
 }
 
 /**

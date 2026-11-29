@@ -4,9 +4,16 @@ import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/tes
 import { hexKey } from '@/systems/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getFreightCourseForViewer } from '@/renderer/tile-presentation';
+import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { applyCapitalOffer, getCapitalComparison } from '@/testing/freight-replay-capital';
 import { SCENARIOS } from '@/testing/scenarios';
+import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
+import { establishTradeRoute } from '@/systems/trade-route-contract';
+import { getCoastStudySite, type FreightCoast } from '@/testing/freight-study-sites';
+import { processTurn } from '@/core/turn-manager';
+import { normalizeLoadedState } from '@/storage/save-manager';
+import { simTimeout } from '../helpers/sim-timeout';
 
 // playthroughId is deliberately unique per build (see GameState field docs in
 // core/types.ts -- it disambiguates separate playthroughs sharing the same
@@ -25,6 +32,61 @@ const soloBase: ScenarioDefinition['base'] = {
 };
 
 describe('buildScenario', () => {
+  it.each([
+    { coast: '01', currentRounds: undefined, openRounds: 17, gate: '23,10' },
+    { coast: '08', currentRounds: 18, openRounds: 17, gate: '22,18' },
+  ] as const)('surveys coast $coast before assigning the trader', ({ coast, currentRounds, openRounds, gate }) => {
+    const name = `freight-coast-${coast}`;
+    const site = getCoastStudySite(coast satisfies FreightCoast);
+    const definition = SCENARIOS[name];
+    expect(definition, 'the named coast is playable through the scenario loader').toBeDefined();
+    const state = buildScenario(definition);
+    const viewer = state.currentPlayer;
+    const project = state.freightProject!;
+    const trader = Object.values(state.units).find(unit => unit.owner === viewer && unit.type === 'naval_trader')!;
+    const home = state.cities[project.homeCityId]!;
+    expect(home.productionQueue).toEqual([]);
+    expect(trader.committedToRouteId).toBeUndefined();
+    expect(state.civilizations[viewer].cities.length).toBeGreaterThan(1);
+    const options = { originCityId: home.id };
+    const destinations = () => getEntitledTradeDestinations(state, viewer, trader.id, options);
+    const comparison = getCapitalComparison(state, viewer, site);
+    expect(comparison).toMatchObject({ openRounds, passageKnown: true, passageOpened: false });
+    expect(comparison?.currentRounds).toBe(currentRounds);
+    const supplier = Object.values(state.cities).find(city => city.name === comparison?.coalSupplierName)!;
+    expect(destinations().find(row => row.cityId === supplier.id)?.eligible).toBe(currentRounds !== undefined);
+    const fog = structuredClone(state);
+    delete fog.civilizations[viewer].visibility.tiles[gate];
+    expect(getCapitalComparison(fog, viewer, site)?.passage).toBeUndefined();
+    const offer = comparison!.passage!;
+    const bus = new EventBus();
+    const opened = applyCapitalOffer(state, viewer, offer, bus, site);
+    if (!opened.ok) throw new Error(opened.message);
+    expect(opened.state.map.tiles[gate].freightPassage?.open).toBe(true);
+    expect(opened.state.civilizations[viewer].gold).toBe(state.civilizations[viewer].gold - offer.cost);
+    expect(opened.state.cities[home.id].productionQueue).toEqual(home.productionQueue);
+    expect(applyCapitalOffer(opened.state, viewer, offer, bus, site).ok).toBe(false);
+    expect(getEntitledTradeDestinations(opened.state, viewer, trader.id, options)
+      .find(row => row.cityId === supplier.id)?.eligible).toBe(true);
+    const route = establishTradeRoute(opened.state, {
+      ...options, actingCivId: viewer, caravanUnitId: trader.id, toCityId: supplier.id,
+      procurement: { orders: [{ goodId: project.goodId, targetQuantity: 10, maxUnitPrice: 100 }] },
+    });
+    if (!route.ok) throw new Error(route.reason);
+    if (name === 'freight-coast-01') expect(getFreightCourseForViewer(route.state, viewer)?.points.map(hexKey)).toContain(gate);
+    expect(route.state.gameOver).toBe(false);
+    if (coast !== '01') return;
+    let live: GameState = normalizeLoadedState(route.state);
+    for (let round = 1; round <= openRounds; round++) {
+      live = processTurn(live, bus);
+      expect(live.units[trader.id]?.committedToRouteId, `trade remains active on turn ${live.turn}`).toBe(route.route.id);
+    }
+    expect(live.freightProject?.firstDelivery).toEqual({ round: live.turn - 1, quantity: 5, supplierCityId: supplier.id });
+    expect(live.freightProject?.firstFueledRound).toBeUndefined();
+    live = processTurn(live, bus);
+    expect(live.freightProject?.firstFueledRound).toBe(live.turn - 1);
+  }, simTimeout(2500));
+
   it.each(['freight-strait-a', 'freight-strait-b'])('charts the known coal course on %s', name => {
     const state = buildScenario(SCENARIOS[name]!);
     const viewer = state.currentPlayer;

@@ -16,9 +16,9 @@ async function advanceFreightTurn(page: Page, turn: number): Promise<void> {
   await expect(next).toBeVisible();
 }
 
-async function passageColors(page: Page) {
-  return page.evaluate(() => {
-    const point = window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.({ q: 4, r: 5 })[0];
+async function passageColors(page: Page, coord = { q: 4, r: 5 }) {
+  return page.evaluate(hex => {
+    const point = window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.(hex)[0];
     const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
     const gate = { amber: 0, water: 0, course: 0 };
     if (!point) return gate;
@@ -36,8 +36,111 @@ async function passageColors(page: Page) {
       if (r > 220 && g > 212 && b > 175) gate.course++;
     }
     return gate;
-  });
+  }, coord);
 }
+
+test('Greyhaven commissions its first coal connection after choosing a city build', async ({ page }) => {
+  test.setTimeout(180_000);
+  page.setDefaultTimeout(12_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/?scenario=freight-coast-01');
+  const investment = page.getByRole('button', { name: 'Freight investment', exact: true });
+  await expect(investment).toBeVisible();
+  const panel = page.getByRole('dialog', { name: 'Freight investment' });
+  const city = page.locator('#city-panel');
+  const openHome = async () => {
+    await page.getByRole('button', { name: 'City', exact: true }).click();
+    await page.locator('#city-overview-panel [data-open-city="coast-home"]').click();
+    await expect(city).toBeVisible();
+  };
+  await openHome();
+  await city.getByRole('button', { name: /^Harbor / }).click();
+  await expect(city.getByText(/^Producing:/)).toContainText('Harbor');
+  await city.getByRole('button', { name: 'Close city panel' }).click();
+  await investment.click();
+  await expect(panel).toContainText('Greyhaven is building Harbor');
+  await expect(panel).toContainText('No sea route');
+  await expect(panel).toContainText('17 rounds');
+  expect(await auditWithAxe(page, '#freight-investment-dialog')).toEqual([]);
+  await panel.getByRole('button', { name: 'View passage on map' }).click();
+  const gate = { q: 23, r: 10 };
+  await expect.poll(async () => (await passageColors(page, gate)).amber).toBeGreaterThan(0);
+  await investment.click();
+  await panel.getByRole('button', { name: 'Review passage' }).click();
+  await expect(panel).toContainText('Connects Greyhaven and Emberport');
+  await panel.getByRole('button', { name: 'Confirm passage' }).click();
+  await expect(panel.getByRole('status')).toHaveText('Investment confirmed.');
+  await panel.getByRole('button', { name: 'View passage on map' }).click();
+  await expect.poll(async () => (await passageColors(page, gate)).water).toBeGreaterThan(0);
+  await page.reload();
+  await expect(investment).toBeVisible();
+  await investment.click();
+  await expect(panel).toContainText('Passage opened');
+  await expect(panel).toContainText('Greyhaven is building Harbor');
+  await panel.getByRole('button', { name: 'Find Naval Trader' }).click();
+  const unit = page.getByLabel('Selected unit details and actions (scroll for more)');
+  await unit.getByRole('button', { name: 'Establish Route', exact: true }).click();
+  const chooser = page.getByRole('dialog', { name: 'Trade Routes (Naval Trader)', exact: true });
+  const destination = chooser.locator('[data-destination-city="coast-supplier"]').last();
+  await expect(destination).toContainText('Emberport');
+  await destination.click();
+  await expect(chooser.locator('[data-route-summary]')).toContainText('Round trip: 17 rounds');
+  await chooser.locator('[data-procurement-good]').selectOption('resource:coal');
+  await chooser.getByLabel('Maximum unit price').fill('20');
+  await chooser.getByLabel('Treasury floor').fill('30');
+  await chooser.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(unit).toContainText('Committed to route');
+  for (let turn = 101; turn <= 116; turn++) {
+    await advanceFreightTurn(page, turn);
+    const eventReport = page.locator('#event-chain-conclusion-ceremony');
+    if (await eventReport.isVisible()) {
+      await eventReport.getByRole('button', { name: 'Continue', exact: true }).click();
+      await expect(eventReport).toBeHidden();
+    }
+  }
+
+  // Choose the next project after the Harbor completes.
+  await openHome();
+  await city.getByRole('button', { name: /^University / }).click();
+  await expect(city.getByText(/^Producing:/)).toContainText('University');
+  await city.getByRole('button', { name: 'Close city panel' }).click();
+  await advanceFreightTurn(page, 117);
+  await investment.click();
+  await expect(panel).toContainText('brought 5 coal from Emberport to Greyhaven');
+  await expect(panel).toContainText('Coal ready for next fuel allocation');
+  await panel.getByRole('button', { name: 'Close', exact: true }).click();
+  await advanceFreightTurn(page, 118);
+  await investment.click();
+  await expect(panel).toContainText('Factory gained +2 production and +1 science');
+  await expect(panel).toContainText(/production into University/);
+  await page.reload();
+  await investment.click();
+  await expect(panel).toContainText(/production into University/);
+});
+
+test.describe('Generated coast on touch', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('the generated detour on a phone offers trade without a purchase', async ({ page }) => {
+    page.setDefaultTimeout(12_000);
+    await page.goto('/?scenario=freight-coast-08');
+    const investment = page.getByRole('button', { name: 'Freight investment', exact: true });
+    await investment.tap();
+    const panel = page.getByRole('dialog', { name: 'Freight investment' });
+    await expect(panel).toContainText('18 rounds');
+    await expect(panel).toContainText('17 rounds');
+    await expect(panel).toContainText('50 spendable gold');
+    await panel.getByRole('button', { name: 'Find Naval Trader' }).tap();
+    await page.getByRole('button', { name: 'Establish Route', exact: true }).tap();
+    const chooser = page.getByRole('dialog', { name: 'Trade Routes (Naval Trader)', exact: true });
+    await chooser.locator('[data-destination-city="coast-supplier"]').last().tap();
+    await expect(chooser.locator('[data-route-summary]')).toContainText('Round trip: 18 rounds');
+    await chooser.locator('[data-procurement-good]').selectOption('resource:coal');
+    await chooser.getByRole('button', { name: 'Confirm', exact: true }).tap();
+    await investment.tap();
+    await expect(panel).toContainText('50 spendable gold');
+  });
+});
 
 async function expectSavedRouteChange(page: Page, action: 'paused' | 'resumed' | 'cancelled' | 'established'): Promise<void> {
   const open = page.getByRole('button', { name: 'View message log' });

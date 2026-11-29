@@ -244,6 +244,18 @@ export function runCityProduction(
     income.totalGold += result.idleGoldBonus + result.forfeitGoldBonus;
     income.authoritativeCityScience[cityId] = yields.science + result.idleScienceBonus;
 
+    const project = newState.freightProject;
+    if (project?.firstFueledRound === newState.turn && project.ownerId === civId && project.homeCityId === cityId
+      && result.production.appliedToBuild > 0) {
+      const itemId = result.completedBuilding ?? result.completedUnit ?? result.city.productionQueue[0];
+      if (itemId) {
+        newState = {
+          ...newState,
+          freightProject: { ...project, firstFueledBuild: { itemId, applied: result.production.appliedToBuild } },
+        };
+      }
+    }
+
     const completed = Boolean(result.completedBuilding || result.completedUnit);
     // #1506 MR09 task 5: spend the held recipe on the candidate state BEFORE the completed item and
     // its events are finalized. A waiting item never completes, so this debit only runs for funded work.

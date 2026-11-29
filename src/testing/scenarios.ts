@@ -4,6 +4,20 @@
  * exact registry via buildScenario -- no duplicate construction path.
  */
 import type { ScenarioDefinition } from '@/testing/scenario-types';
+import type { FreightCoast } from './freight-study-sites';
+
+function freightCoast(coast: FreightCoast): ScenarioDefinition {
+  return {
+    name: `freight-coast-${coast}`,
+    description: 'A generated midgame coast with a coal supplier and a surveyed passage.',
+    seed: `issue-1125-coast-${coast}`,
+    base: {
+      kind: 'solo',
+      config: { civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: `Greyhaven Coast ${coast}` },
+    },
+    steps: [{ kind: 'freight-coast', coast }],
+  };
+}
 
 function freightReplay(name: string, shortDetour: boolean): ScenarioDefinition {
   return {
@@ -19,6 +33,8 @@ function freightReplay(name: string, shortDetour: boolean): ScenarioDefinition {
 }
 
 export const SCENARIOS: Record<string, ScenarioDefinition> = {
+  'freight-coast-01': freightCoast('01'),
+  'freight-coast-08': freightCoast('08'),
   'freight-strait-a': freightReplay('freight-strait-a', false),
   'freight-strait-b': freightReplay('freight-strait-b', true),
   'undefended-enemy-city': {

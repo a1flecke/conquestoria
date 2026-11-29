@@ -4,13 +4,17 @@ import type { EventBus } from '@/core/event-bus';
 import type { HexCoord } from '@/core/types/hex';
 import { autoSave, listSaves, loadGame, normalizeLoadedState } from '@/storage/save-manager';
 import { BUILDINGS } from '@/systems/city-building-catalog';
+import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
 import { markModal } from '@/ui/modal-contract';
 import { createFloatingButton, createGameButton, setButtonDisabled } from '@/ui/ui-kit';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { applyCapitalOffer, getCapitalComparison, type CapitalOffer } from './freight-replay-capital';
+import type { FreightStudySite } from './freight-study-sites';
 import { FREIGHT_REPLAY } from './scenario-steps/freight-replay';
 import type { ScenarioState } from './scenario-types';
+
+export { getCoastStudySite } from './freight-study-sites';
 
 function matchesLegacyFreightReplay(candidate: ScenarioState, baseline: ScenarioState): boolean {
   return candidate.gameId === baseline.gameId
@@ -46,7 +50,7 @@ export async function resumeFreightReplay(scenarioName: string, baseline: Scenar
   return { ...baseline, playthroughId };
 }
 
-function getFreightResult(state: ScenarioState, viewer: string, homeName: string): string {
+function getFreightResult(state: ScenarioState, viewer: string, homeName: string, showBuild: boolean): string {
   const project = state.freightProject;
   if (project?.ownerId !== viewer || !project.firstDelivery) return `Awaiting the next coal delivery to ${homeName}.`;
   const delivery = project.firstDelivery;
@@ -58,24 +62,29 @@ function getFreightResult(state: ScenarioState, viewer: string, homeName: string
   const demand = BUILDINGS.factory.fuelDemand!;
   const production = (demand.poweredYields?.production ?? BUILDINGS.factory.yields.production) - (demand.fallbackYields.production ?? 0);
   const science = (demand.poweredYields?.science ?? BUILDINGS.factory.yields.science) - (demand.fallbackYields.science ?? 0);
-  return `${arrival} Round ${project.firstFueledRound}: ${homeName}’s Factory gained +${production} production and +${science} science from imported coal.`;
+  const powered = `Round ${project.firstFueledRound}: ${homeName}’s Factory gained +${production} production and +${science} science from imported coal.`;
+  const build = showBuild ? project.firstFueledBuild : undefined;
+  const work = build ? ` The city put ${build.applied} production into ${getProductionDisplayName(build.itemId)} that round.` : '';
+  return `${arrival} ${powered}${work}`;
 }
 
-export function getFreightVictoryProgress(state: ScenarioState, viewer: string): VictoryProgressSection | undefined {
-  const model = getCapitalComparison(state, viewer);
+export function getFreightVictoryProgress(
+  state: ScenarioState, viewer: string, site: FreightStudySite = FREIGHT_REPLAY,
+): VictoryProgressSection | undefined {
+  const model = getCapitalComparison(state, viewer, site);
   if (!model) return undefined;
 
   const rows = [
-    { label: 'Strait passage', status: !model.passageKnown ? 'Unsurveyed' : model.passageOpened ? 'Passage open' : 'Passage closed' },
-    { label: model.northName, status: model.harborBuilt ? 'Harbor completed' : 'Harbor incomplete' },
+    { label: site.north ? 'Strait passage' : site.passageName, status: !model.passageKnown ? 'Unsurveyed' : model.passageOpened ? 'Passage open' : 'Passage closed' },
     { label: 'Empire coal reserves', status: `${model.coal} imported coal in reserve` },
   ];
+  if (model.northName) rows.splice(1, 0, { label: model.northName, status: model.harborBuilt ? 'Harbor completed' : 'Harbor incomplete' });
   if (model.factoryFueled !== undefined) {
     const lastRound = model.factoryFueled ? 'Fuel used last round' : 'No coal last round';
     const status = model.factoryCoalReady ? `${lastRound}. Coal ready for next round` : lastRound;
     rows.push({ label: `${model.westName} Factory`, status });
   }
-  return { title: 'Regional freight project', subtitle: getFreightResult(state, viewer, model.westName), rows };
+  return { title: 'Regional freight project', subtitle: getFreightResult(state, viewer, model.westName, !site.north), rows };
 }
 
 function textElement<K extends keyof HTMLElementTagNameMap>(
@@ -123,10 +132,11 @@ function createTripRow(label: string, style: 'current' | 'forecast') {
   row.append(textElement('span', 'freight-muted', label), value, track);
   return {
     row,
-    update(rounds: number | undefined, longest: number): void {
-      row.hidden = rounds === undefined;
+    update(rounds: number | undefined, longest: number, unavailable?: string): void {
+      row.hidden = rounds === undefined && !unavailable;
       if (rounds === undefined) {
-        value.textContent = '';
+        value.textContent = unavailable ?? '';
+        bar.style.width = '0';
         return;
       }
       value.textContent = `${rounds} ${rounds === 1 ? 'round' : 'rounds'}`;
@@ -149,7 +159,8 @@ export function mountFreightReplayPanel(
   toolbar: HTMLElement,
   session: GameSession,
   bus: EventBus,
-  onViewPassage: (coord: HexCoord) => void,
+  mapActions: { center: (coord: HexCoord) => void; selectTrader: (id: string) => void },
+  site: FreightStudySite = FREIGHT_REPLAY,
 ): void {
   const initial = session.getState();
   const viewer = initial.currentPlayer;
@@ -159,7 +170,7 @@ export function mountFreightReplayPanel(
   toolbar.prepend(open);
 
   let panel: HTMLElement | undefined;
-  const comparison = () => getCapitalComparison(session.getState(), viewer);
+  const comparison = () => getCapitalComparison(session.getState(), viewer, site);
   const unsubscribe = session.subscribe(state => {
     if (state.playthroughId !== initial.playthroughId) {
       panel?.remove();
@@ -184,9 +195,12 @@ export function mountFreightReplayPanel(
     const budget = textElement('strong', 'freight-budget');
     const reserves = textElement('p', 'freight-muted freight-budget-detail');
     header.append(title, budget, reserves);
+    const homeWork = textElement('p', 'freight-project-status');
+    homeWork.hidden = Boolean(site.north);
 
     const reviewPassage = createGameButton('Review passage', 'secondary');
     const viewPassage = createGameButton('View passage on map', 'ghost');
+    const findTrader = createGameButton('Find Naval Trader', 'secondary');
     const reviewHarbor = createGameButton('Review Harbor', 'secondary');
     const passage = createInvestmentCard('Passage', '⛵', reviewPassage);
     const harbor = createInvestmentCard('Harbor', '⚓', reviewHarbor);
@@ -200,7 +214,7 @@ export function mountFreightReplayPanel(
     trip.append(tripTitle, currentTrip.row, forecastTrip.row);
     const passageStatus = textElement('p', 'freight-project-status');
     const passageFunds = textElement('p', 'freight-project-status');
-    passage.details.append(passageStatus, trip, passageFunds, viewPassage);
+    passage.details.append(passageStatus, trip, passageFunds, viewPassage, findTrader);
 
     const harborStatus = textElement('p', 'freight-completed');
     const harborBenefits = textElement('div', 'freight-harbor-benefits');
@@ -245,23 +259,32 @@ export function mountFreightReplayPanel(
       }
       budget.textContent = `${model.freeGold} spendable gold`;
       reserves.textContent = `${model.treasuryGold} gold in treasury · ${model.protectedGold} gold kept in reserve`;
+      homeWork.textContent = model.homeProductionItem
+        ? `${model.westName} is building ${getProductionDisplayName(model.homeProductionItem)}`
+        : `Choose a build in ${model.westName}’s City panel.`;
 
-      passage.place.textContent = model.passageKnown ? 'Westport Strait' : '';
-      passage.cost.textContent = model.passageKnown && !model.passageOpened ? `${FREIGHT_REPLAY.passageCost} gold` : '';
+      const firstConnection = !site.north && model.currentRounds === undefined && model.openRounds !== undefined;
+      passage.place.textContent = model.passageKnown ? site.passageName : '';
+      passage.cost.textContent = model.passageKnown && !model.passageOpened ? `${site.passageCost} gold` : '';
       passageStatus.textContent = model.passageOpened ? 'Passage opened' : '';
-      if (model.currentRounds === undefined) {
+      if (firstConnection) {
+        passageStatus.textContent = `Connects ${model.westName} and ${model.coalSupplierName}`;
+      } else if (!site.north && !model.passageOpened && model.currentRounds !== undefined) {
+        passageStatus.textContent = `${model.westName} can already reach ${model.coalSupplierName} by sea.`;
+      } else if (model.currentRounds === undefined) {
         const missing = model.passageKnown ? 'No known route estimate' : 'No surveyed passage';
         passageStatus.textContent = [passageStatus.textContent, missing].filter(Boolean).join(' · ');
       }
-      trip.hidden = model.currentRounds === undefined;
+      trip.hidden = model.currentRounds === undefined && !firstConnection;
       const longest = Math.max(model.currentRounds ?? 0, model.openRounds ?? 0, 1);
-      currentTrip.update(model.currentRounds, longest);
+      currentTrip.update(model.currentRounds, longest, firstConnection ? 'No sea route' : undefined);
       forecastTrip.update(model.openRounds, longest);
       passageFunds.textContent = model.passageGoldShortfall > 0
         ? `Need ${model.passageGoldShortfall} more spendable gold.` : '';
       viewPassage.hidden = !model.passageKnown || Boolean(reviewed);
+      findTrader.hidden = Boolean(site.north || reviewed || !model.traderPosition || model.currentRounds === undefined);
 
-      harbor.place.textContent = model.northName;
+      harbor.place.textContent = model.northName ?? '';
       harbor.cost.textContent = model.harborBuilt || model.harborCost === undefined ? '' : `${model.harborCost} gold`;
       harborStatus.textContent = `Harbor completed in ${model.northName}`;
       harborStatus.hidden = !model.harborBuilt || Boolean(reviewed);
@@ -275,7 +298,10 @@ export function mountFreightReplayPanel(
       lastRound.hidden = model.factoryFueled === undefined;
       lastRound.textContent = model.factoryFueled ? 'Fuel used last round' : 'No coal last round';
       nextFuel.hidden = model.factoryFueled === undefined || !model.factoryCoalReady;
-      result.textContent = getFreightResult(session.getState(), viewer, model.westName);
+      result.textContent = model.traderPosition && !site.north && model.currentRounds !== undefined
+        && !session.getState().freightProject?.firstDelivery
+        ? `Use the Naval Trader to set a coal order for ${model.coalSupplierName}.`
+        : getFreightResult(session.getState(), viewer, model.westName, !site.north);
       setButtonDisabled(reviewPassage, !model.passage);
       setButtonDisabled(reviewHarbor, !model.harbor);
       confirm.hidden = !reviewed;
@@ -283,7 +309,7 @@ export function mountFreightReplayPanel(
       reviewPassage.hidden = Boolean(reviewed);
       reviewHarbor.hidden = Boolean(reviewed);
       passage.card.hidden = reviewed?.choice === 'Harbor';
-      harbor.card.hidden = model.harborBuilt || reviewed?.choice === 'passage';
+      harbor.card.hidden = !site.north || model.harborBuilt || reviewed?.choice === 'passage';
       stock.hidden = Boolean(reviewed);
       defer.hidden = Boolean(reviewed);
       defer.textContent = model.passageOpened || model.harborBuilt ? 'Close' : 'Defer';
@@ -293,7 +319,9 @@ export function mountFreightReplayPanel(
         const shortcut = model.coalSupplierName
           ? `between ${model.westName} and ${model.coalSupplierName}`
           : 'through the Strait';
-        onPurchase.textContent = `Opens Westport Strait immediately. The coal trader can use the shortcut ${shortcut}.`;
+        onPurchase.textContent = firstConnection
+          ? `Opens ${site.passageName} immediately. Assign a Naval Trader to start bringing coal to ${model.westName}.`
+          : `Opens ${site.passageName} immediately. The coal trader can use the shortcut ${shortcut}.`;
         const factoryTiming = model.factoryFueled === undefined ? '' : ' The Factory can use it the following round.';
         payoff.textContent = `Coal enters your reserves when the trader unloads at ${model.westName}.${factoryTiming}`;
         passage.details.append(reviewDetails);
@@ -322,7 +350,14 @@ export function mountFreightReplayPanel(
     viewPassage.addEventListener('click', () => {
       if (!comparison()?.passageKnown) return;
       modal.remove();
-      onViewPassage(FREIGHT_REPLAY.passage);
+      mapActions.center(site.passage);
+    });
+    findTrader.addEventListener('click', () => {
+      const position = comparison()?.traderPosition;
+      if (!position) return;
+      modal.remove();
+      mapActions.center(position);
+      mapActions.selectTrader(site.trader);
     });
     reviewHarbor.addEventListener('click', () => review(comparison()?.harbor));
     defer.addEventListener('click', () => modal.remove());
@@ -335,7 +370,7 @@ export function mountFreightReplayPanel(
     });
     confirm.addEventListener('click', () => {
       if (!reviewed) return;
-      const result = applyCapitalOffer(session.getState(), viewer, reviewed, bus);
+      const result = applyCapitalOffer(session.getState(), viewer, reviewed, bus, site);
       reviewed = undefined;
       status.textContent = result.ok ? 'Saving investment…' : result.message;
       if (result.ok) {
@@ -350,7 +385,7 @@ export function mountFreightReplayPanel(
     });
     actions.append(back, confirm, defer);
     footer.append(status, actions);
-    card.append(header, options, harborStatus, stock, footer);
+    card.append(header, homeWork, options, harborStatus, stock, footer);
     modal.append(card);
     markModal(modal, { cancel: defer, initialFocus: defer });
     paint();
