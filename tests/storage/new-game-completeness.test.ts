@@ -5,6 +5,8 @@ import { processTurn } from '@/core/turn-manager';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
 import type { GameState, HotSeatConfig } from '@/core/types';
+import { buildScenario } from '@/testing/scenario-builder';
+import { SCENARIOS } from '@/testing/scenarios';
 
 /**
  * main.ts's migrateLegacySave() ran on brand-new HOT-SEAT games (createHotSeatGame
@@ -43,6 +45,19 @@ const HOT_SEAT_CONFIG: HotSeatConfig = {
 const HOT_SEAT = (): GameState => createHotSeatGame(HOT_SEAT_CONFIG, undefined, 'hot seat completeness', 'standard');
 
 describe('freshly created games need no legacy fixups', () => {
+  it('keeps an older freight receipt without a recorded city build through reload and a round', () => {
+    const state = buildScenario(SCENARIOS['freight-strait-a']);
+    const project = {
+      ...state.freightProject!,
+      firstDelivery: { round: 8, quantity: 5, supplierCityId: 'strait-supplier' },
+      firstFueledRound: 9,
+    };
+    state.freightProject = project;
+    const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
+    expect(loaded.freightProject).toEqual(project);
+    expect(processTurn(loaded, new EventBus()).freightProject).toEqual(project);
+  });
+
   for (const [label, make] of [['solo', SOLO], ['hot seat', HOT_SEAT]] as const) {
     it(`${label}: is stamped at the current schema, so load runs no numbered migration`, () => {
       const state = make();

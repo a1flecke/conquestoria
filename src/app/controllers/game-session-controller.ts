@@ -465,17 +465,24 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         const scenarioScript = definition.base.config.mapScript;
         if (isGeographicMapScript(scenarioScript)) await loadGeoMapData(scenarioScript);
         const baseline = buildScenario(definition);
-        if (scenarioName === 'freight-strait-a' || scenarioName === 'freight-strait-b') {
-          const { getFreightVictoryProgress, mountFreightReplayPanel, resumeFreightReplay } = await import('@/testing/freight-replay-panel');
+        const freightStep = definition.steps.find(step => step.kind === 'freight-replay' || step.kind === 'freight-coast');
+        if (freightStep) {
+          const { getCoastStudySite, getFreightVictoryProgress, mountFreightReplayPanel, resumeFreightReplay } = await import('@/testing/freight-replay-panel');
+          const site = freightStep.kind === 'freight-coast'
+            ? getCoastStudySite(freightStep.coast)
+            : undefined;
           const replay = await resumeFreightReplay(scenarioName, baseline);
           const playthroughId = replay.playthroughId;
           projectScenarioProgress = (state, viewerId) => playthroughId && state.playthroughId === playthroughId
-            ? getFreightVictoryProgress(state, viewerId)
+            ? getFreightVictoryProgress(state, viewerId, site)
             : undefined;
-          await deps.campaignEntry.enterCampaign(replay, 'The Strait');
+          await deps.campaignEntry.enterCampaign(replay, baseline.gameTitle ?? definition.name);
           const toolbar = deps.getElementById('utility-toolbar');
           if (toolbar) {
-            mountFreightReplayPanel(deps.uiLayer, toolbar, deps.session, deps.bus, coord => deps.renderLoop.camera.centerOn(coord));
+            mountFreightReplayPanel(deps.uiLayer, toolbar, deps.session, deps.bus, {
+              center: coord => deps.renderLoop.camera.centerOn(coord),
+              selectTrader: id => deps.selectionController.selectUnit(id),
+            }, site);
           }
           return;
         }

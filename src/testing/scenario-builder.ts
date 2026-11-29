@@ -18,6 +18,7 @@ import { applyTechStep } from '@/testing/scenario-steps/tech-step';
 import { applyDiplomacyStep } from '@/testing/scenario-steps/diplomacy-step';
 import { applyGoldStep } from '@/testing/scenario-steps/gold-step';
 import { configureFreightReplay } from '@/testing/scenario-steps/freight-replay';
+import { configureFreightCoast } from '@/testing/scenario-steps/freight-coast';
 
 function applyTerrainStep(state: GameState, step: Extract<ScenarioStep, { kind: 'terrain' }>): GameState {
   const key = hexKey(step.position);
@@ -35,6 +36,7 @@ function applyStep(state: GameState, step: ScenarioStep): GameState {
     case 'tech': return applyTechStep(state, step);
     case 'diplomacy': return applyDiplomacyStep(state, step);
     case 'gold': return applyGoldStep(state, step);
+    case 'freight-coast': return configureFreightCoast(state, step.coast);
     case 'freight-replay': return configureFreightReplay(state, step.shortDetour);
   }
 }

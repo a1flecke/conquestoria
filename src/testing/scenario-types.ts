@@ -6,6 +6,7 @@
  */
 import type { City, GameState, HexCoord, HexTile, HotSeatConfig, SoloSetupConfig, Unit, UnitType } from '@/core/types';
 import type { TreatyType } from '@/core/types/diplomacy';
+import type { FreightCoast } from './freight-study-sites';
 
 export type ScenarioState = GameState;
 
@@ -74,6 +75,7 @@ export type ScenarioStep =
   | TechStep
   | DiplomacyStep
   | GoldStep
+  | { readonly kind: 'freight-coast'; readonly coast: FreightCoast }
   | { readonly kind: 'freight-replay'; readonly shortDetour: boolean };
 
 export type ScenarioBase =
