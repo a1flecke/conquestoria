@@ -1,0 +1,152 @@
+{
+  "id": "trebuchet",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Trebuchet (medieval counterweight siege engine)",
+    "look": "A wooden medieval counterweight trebuchet seen from the side, facing right: a heavy timber A-frame tower on a low timber carriage with two large spoked wooden wheels with iron tyres, a long throwing beam pivoting on an iron axle at the top of the frame, a short end with a big wooden box counterweight packed with stones hanging from it, a long end with a rope sling, an iron-banded winch drum at the rear, and a few round stone shots resting on the carriage. A broad painted band runs along the side beam of the carriage.",
+    "team_area": "the broad band along the side beam of the carriage",
+    "identity": "the same timber A-frame, long throwing beam, hanging counterweight box, rope sling, iron-banded winch, spoked wheels, stone shots and red band",
+    "damage_gear": "a few spokes cracked, planks splintered and the sling rope frayed",
+    "damage_gear_critical": "a snapped throwing beam, a fallen counterweight box, a broken wheel with missing spokes and a collapsed frame",
+    "theme": "wooden medieval counterweight trebuchet",
+    "running_gear": "Two large wheels drawn as full circles with a clear iron tyre and eight distinct spokes, both standing upright on one straight ground line, the nearer wheel in front of the other.",
+    "running_gear_check": "wheel drawn as a full circle with eight distinct spokes",
+    "attack_frames": 6,
+    "attack": "(1) cocked and loaded: the long end of the beam pulled down to the lower left behind the frame with a stone in the sling, the counterweight box raised high; (2) the counterweight starts to drop, the beam begins to rise; (3) the beam swings up through the vertical, the stone still in the sling; (4) the release: the beam is angled forward to the upper right and the stone leaves the sling flying to the right; (5) follow-through: the beam swung over the top, the counterweight low, the stone a small dark shape high to the right; (6) the beam settling, the counterweight swinging gently, the sling slack.",
+    "weapon_pose": "The long end of the throwing beam is pulled down to the lower left behind the frame with a round stone in its sling and the counterweight box raised; the frame and both wheels never move.",
+    "attack_note": "Keep the A-frame, carriage, both wheels, the winch and the red band at exactly the same size and position in every frame; only the throwing beam, counterweight, sling and stone move."
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 90
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "center"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "anchor": "center"
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "wheels": [
+          [
+            0.185,
+            0.84,
+            0.105
+          ],
+          [
+            0.79,
+            0.84,
+            0.105
+          ]
+        ]
+      }
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "anchor": "center",
+      "restFrames": [
+        0,
+        5
+      ],
+      "normalizeGroundSpan": true,
+      "stones": [
+        {
+          "frame": 3,
+          "x": 129,
+          "y": 47,
+          "r": 6,
+          "trail": [
+            -14,
+            12
+          ]
+        },
+        {
+          "frame": 4,
+          "x": 130,
+          "y": 27,
+          "r": 5,
+          "trail": [
+            -8,
+            12
+          ]
+        }
+      ]
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a"
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "d",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "anchor": "center"
+    }
+  ]
+}

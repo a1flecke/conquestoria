@@ -190,6 +190,33 @@ def ground_span(mask: np.ndarray, frac: float = 0.25) -> float:
     return float(xs.max() - xs.min() + 1)
 
 
+def draw_stone(cell: np.ndarray, stone: dict) -> None:
+    """Draw a thrown stone into a base-sheet cell (float RGBA): a shaded grey ball with a dark outline and, if `trail` is given,
+    a short fading streak behind it. The generator will not draw a detached stone, so a drawn throw puts it in with code. `x`, `y`
+    and `r` are cell pixels; `trail` is the [dx, dy] of the streak's far end."""
+    ss = 4
+    H, W = cell.shape[:2]
+    layer = Image.new('RGBA', (W * ss, H * ss), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    x, y, r = stone['x'] * ss, stone['y'] * ss, stone['r'] * ss
+    if stone.get('trail'):
+        tx, ty = stone['trail']
+        for k in range(4):
+            t = (k + 1) / 5
+            rr = r * (0.7 - 0.12 * k)
+            cx, cy = x + tx * ss * t, y + ty * ss * t
+            d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(150, 145, 138, int(150 * (1 - t))))
+    d.ellipse([x - r, y - r, x + r, y + r], fill=(52, 44, 40, 255))
+    ri = r * 0.78
+    d.ellipse([x - ri, y - ri, x + ri, y + ri], fill=(128, 123, 116, 255))
+    rs = ri * 0.7
+    d.ellipse([x - rs - ri * 0.1, y - rs - ri * 0.1, x + rs * 0.2, y + rs * 0.2], fill=(160, 155, 148, 255))
+    small = np.array(layer.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255.0
+    a = small[..., 3:4]
+    cell[..., :3] = cell[..., :3] * (1 - a) + small[..., :3] * a
+    cell[..., 3:4] = np.maximum(cell[..., 3:4], a)
+
+
 def anchor_x(mask: np.ndarray, how: str) -> float:
     """Horizontal anchor of a frame: the boots ('feet'), the whole body ('mass'), the torso ('torso') or the middle of the
     drawing's box ('center').
@@ -950,7 +977,7 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
             ref_span = float(np.median([spans[i] for i in (st.get('restFrames') or range(len(prepared)))]))
             frame_scales = [scale * ref_span / sp for sp in spans]
         row = {'state': st['state'], 'fps': st['fps'], 'loop': st.get('loop', True), 'prepared': prepared,
-               'frame_scales': frame_scales,
+               'frame_scales': frame_scales, 'stones': st.get('stones') or [],
                'steel': float(np.median(steel)), 'scale': scale, 'note': st.get('note', ''),
                'anchor': st.get('anchor', default_anchor), 'match': st.get('matchSteelTo'), 'tier_group': None}
         slots.append([row])
@@ -1031,6 +1058,9 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
             cell, mcell = np.zeros((H, W, 4), np.float32), np.zeros((H, W, 4), np.float32)
             paste(cell, sb, ox, oy)
             paste(mcell, sm, ox, oy)
+            for stone in r.get('stones') or []:
+                if stone['frame'] == ci:
+                    draw_stone(cell, stone)
             sheet[ri * H:(ri + 1) * H, ci * W:(ci + 1) * W] = cell
             msheet[ri * H:(ri + 1) * H, ci * W:(ci + 1) * W] = mcell
             if oy < 0 or ox < 0 or ox + sb.shape[1] > W:

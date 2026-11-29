@@ -147,7 +147,6 @@ describe('#708 mounted and beast overlay accessibility', () => {
 
 describe('#711 siege and capital-ship overlay state', () => {
   it.each([
-    ['trebuchet', 'ranged', 'trebuchet'],
     ['rocket_artillery', 'ranged', 'rocket-artillery'],
     ['battleship', 'naval', 'battleship'],
     ['missile_cruiser', 'naval', 'missile-cruiser'],
@@ -230,7 +229,7 @@ describe('sync() pool lifecycle', () => {
     overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'warrior' })], MAP, OPTS);
     const original = mount.querySelector('.cq-sprite-wrap');
 
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'trebuchet' })], MAP, OPTS);
+    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'ballista' })], MAP, OPTS);
 
     const upgraded = mount.querySelector('.cq-sprite-wrap');
     expect(upgraded).not.toBe(original);
