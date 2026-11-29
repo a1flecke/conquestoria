@@ -1,0 +1,130 @@
+{
+  "id": "catapult",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Catapult (ancient torsion siege engine)",
+    "look": "A wooden Roman-style torsion catapult seen from the side, facing right: a low heavy timber frame on two large spoked wooden wheels with iron tyres, a thick throwing arm with a small wooden bucket at its tip raised at a slant over a twisted-rope torsion bundle held in a stout timber frame, an iron-banded winch drum at the rear, and a few round stone shots resting in a small wooden tray on the frame. A broad painted band runs along the side beam of the frame.",
+    "team_area": "the broad band along the side beam of the frame",
+    "identity": "the same timber frame, rope torsion bundle, throwing arm and bucket, iron-banded winch, spoked wheels, stone shots and red band",
+    "damage_gear": "a few spokes cracked, planks splintered and the rope bundle frayed",
+    "damage_gear_critical": "a snapped throwing arm, a broken wheel with missing spokes and a collapsed frame",
+    "theme": "wooden Roman-style torsion catapult",
+    "running_gear": "Two large wheels drawn as full circles with a clear iron tyre and eight distinct spokes, both standing upright on one straight ground line, the nearer wheel in front of the other.",
+    "running_gear_check": "wheel drawn as a full circle with eight distinct spokes",
+    "attack_frames": 6,
+    "attack": "(1) cocked and loaded: the throwing arm leans back to the upper left with a stone in the bucket; (2) the arm begins to swing forward, the rope bundle twisting; (3) the arm swings up through the vertical, the stone still in the bucket; (4) the release: the arm is angled forward to the upper right and the stone leaves the bucket flying to the right; (5) follow-through: the arm swung down low in front of the frame, the stone a small dark shape high to the right, the frame rocked slightly back; (6) the arm winched back up toward the cocked position, ready to load again.",
+    "weapon_pose": "The throwing arm is cocked back leaning to the upper left with a round stone in its bucket; the frame and both wheels never move.",
+    "attack_note": "Keep the frame, both wheels, the winch and the red band at exactly the same size and position in every frame; only the throwing arm and the stone move."
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 74
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "center"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "anchor": "center"
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "wheels": [
+          [
+            0.234,
+            0.82,
+            0.125
+          ],
+          [
+            0.816,
+            0.82,
+            0.125
+          ]
+        ]
+      }
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "anchor": "center",
+      "restFrames": [
+        0,
+        5
+      ],
+      "normalizeGroundSpan": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a"
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "d",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "anchor": "center"
+    }
+  ]
+}
