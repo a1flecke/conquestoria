@@ -419,7 +419,9 @@ function derivePostureWarnings(
     const current = after.opponentAI!.nationalIntentByCiv[actorId].current;
     if (!NOTEWORTHY_POSTURES.has(current as NoteworthyPosture)) continue;
     const previousIntent = before.opponentAI?.nationalIntentByCiv[actorId]?.current;
-    if (previousIntent === current) continue;
+    // #1693: an unchanged posture is old news only if the viewer could already see this civ. One that turned to
+    // `dominate` before contact used never to be announced at all.
+    if (previousIntent === current && shouldListMajorCivForViewer(before, viewerId, actorId)) continue;
     warnings.push(withKey({
       viewerId,
       actorId,

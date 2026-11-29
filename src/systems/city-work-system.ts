@@ -111,6 +111,8 @@ function scoreYieldForFocus(yieldValue: ResourceYield, focus: CityFocus): number
 const BALANCED_CENTRE_FOOD = 1;
 const BALANCED_CENTRE_PRODUCTION = 1;
 const BALANCED_SCARCE_WEIGHT = 5;
+/** Food a focused city keeps beyond what its citizens eat, so it still grows (#1693). */
+export const FOCUS_GROWTH_SURPLUS = 1;
 
 /**
  * Balanced focus picks one citizen at a time and favours whichever of food and production the city
@@ -144,6 +146,57 @@ function pickBalancedTiles(available: WorkableCityTile[], population: number): H
   return picked;
 }
 
+/** The food a city makes before any citizen works a tile: its centre, buildings and civilization bonus. */
+function cityFoodWithoutWorkedTiles(state: GameState, cityId: string): number {
+  const city = state.cities[cityId];
+  const ownerBonus = resolveCivDefinition(state, state.civilizations?.[city.owner]?.civType ?? '')?.bonusEffect;
+  const completedTechs = state.civilizations?.[city.owner]?.techState.completed ?? [];
+  const hostsCompletedLegendaryWonder = Object.values(state.completedLegendaryWonders ?? {})
+    .some(wonder => wonder.cityId === cityId);
+  const resilienceBonus = (city.resilienceBonusUntilTurn ?? 0) > state.turn ? 1 : 0;
+  return calculateCityYields({ ...city, workedTiles: [] }, state.map, ownerBonus, completedTechs,
+    { hostsCompletedLegendaryWonder }, state.turn).food + resilienceBonus;
+}
+
+/**
+ * A production, gold or science focus takes the tiles best for that yield, then trades the least
+ * nourishing of them for more food until the city has a surplus to grow on, where its tiles allow
+ * (#1693). Without this a hill city on production focus fed exactly its own citizens and never
+ * grew: an AI city kept the focus for 90 rounds and stayed at population 2. Food focus already
+ * ranks food first.
+ */
+function pickFocusedTiles(
+  state: GameState,
+  cityId: string,
+  available: WorkableCityTile[],
+  focus: Exclude<CityFocus, 'custom' | 'balanced'>,
+): HexCoord[] {
+  const population = state.cities[cityId].population;
+  const ranked = [...available].sort((left, right) =>
+    scoreYieldForFocus(right.yield, focus) - scoreYieldForFocus(left.yield, focus)
+    || hexKey(left.coord).localeCompare(hexKey(right.coord)));
+  const picked = ranked.slice(0, population);
+  const spare = ranked.slice(population);
+  if (focus !== 'food' && picked.length > 0 && spare.length > 0) {
+    let food = cityFoodWithoutWorkedTiles(state, cityId) + picked.reduce((sum, tile) => sum + tile.yield.food, 0);
+    while (food < population + FOCUS_GROWTH_SURPLUS) {
+      // Give up the picked tile with the least food (the lowest-ranked among equals) for the spare tile with the
+      // most food (the highest-ranked among equals).
+      const outIndex = picked.reduce((worst, tile, index) =>
+        tile.yield.food <= picked[worst].yield.food ? index : worst, 0);
+      const inIndex = spare.reduce((best, tile, index) =>
+        tile.yield.food > spare[best].yield.food ? index : best, 0);
+      const gain = spare[inIndex].yield.food - picked[outIndex].yield.food;
+      if (gain <= 0) break;
+      const [incoming] = spare.splice(inIndex, 1);
+      const [outgoing] = picked.splice(outIndex, 1, incoming);
+      spare.push(outgoing);
+      food += gain;
+    }
+  }
+  return picked.map(tile => tile.coord);
+}
+
 function countUnassigned(cityPopulation: number, workedTiles: HexCoord[]): number {
   return Math.max(0, cityPopulation - workedTiles.length);
 }
@@ -155,13 +208,7 @@ export function assignCityFocus(state: GameState, cityId: string, focus: Exclude
   const available = getWorkableTilesForCity(state, cityId).filter(tile => tile.available);
   const workedTiles = focus === 'balanced'
     ? pickBalancedTiles(available, city.population)
-    : available
-      .sort((left, right) => {
-        const scoreDelta = scoreYieldForFocus(right.yield, focus) - scoreYieldForFocus(left.yield, focus);
-        return scoreDelta || hexKey(left.coord).localeCompare(hexKey(right.coord));
-      })
-      .slice(0, city.population)
-      .map(tile => tile.coord);
+    : pickFocusedTiles(state, cityId, available, focus);
   const cities = {
     ...state.cities,
     [cityId]: { ...city, focus, workedTiles },

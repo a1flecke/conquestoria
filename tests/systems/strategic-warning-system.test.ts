@@ -747,6 +747,23 @@ describe('strategic warning transition derivation', () => {
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([]);
   });
 
+  it('announces a dominate posture taken before contact once the viewer meets the civ (#1693)', () => {
+    const { before, after, aiId } = fixture();
+    const intentState = {
+      current: 'dominate' as const, previous: 'expand' as const, selectedTurn: before.turn, reconsiderAfterTurn: before.turn + 15,
+      shockActive: false, shockFreeStreak: 0, reasonCodes: [],
+    };
+    // Already dominating last round, but the viewer had not met it.
+    before.opponentAI!.nationalIntentByCiv[aiId] = intentState;
+    after.opponentAI!.nationalIntentByCiv[aiId] = intentState;
+    after.civilizations.player.knownCivilizations = [aiId];
+    after.civilizations[aiId].knownCivilizations = ['player'];
+
+    expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([
+      expect.objectContaining({ actorId: aiId, kind: 'posture-shift', posture: 'dominate' }),
+    ]);
+  });
+
   it('#1090: expand/develop transitions never surface a posture-shift warning (spam guard)', () => {
     const { before, after, aiId } = fixture();
     before.civilizations.player.knownCivilizations = [aiId];

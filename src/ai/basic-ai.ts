@@ -853,9 +853,7 @@ function processAITurnInternal(
   for (const cityId of civ.cities) {
     const city = newState.cities[cityId];
     if (!city || city.focus === 'custom') continue;
-    const desiredFocus = cityId in preparedForTurn.portfolio.defensePlansByCityId
-      ? 'production'
-      : 'balanced';
+    const desiredFocus = isDefenseShortOfUnits(preparedForTurn, cityId) ? 'production' : 'balanced';
     if (city.focus === desiredFocus) continue;
     newState = assignCityFocus(newState, cityId, desiredFocus).state;
   }
@@ -2076,6 +2074,18 @@ export function processAITurn(
   bus: EventBus,
 ): GameState {
   return processAITurnInternal(state, civId, bus);
+}
+
+/**
+ * #1693: a city needs production to field defenders only while its defense plan is short of them. Before
+ * this any defense plan set production focus, and a camp guard that never moved kept both of a civ's
+ * cities on it for 90 rounds.
+ */
+function isDefenseShortOfUnits(prepared: PreparedMajorCivPlan, cityId: string): boolean {
+  const plan = prepared.portfolio.defensePlansByCityId[cityId];
+  if (!plan) return false;
+  const required = Object.values(plan.requiredRoles).reduce((sum, count) => sum + (count ?? 0), 0);
+  return (prepared.assignments.assignmentsByPlanId[plan.id]?.length ?? 0) < required;
 }
 
 export function processPreparedAITurn(
