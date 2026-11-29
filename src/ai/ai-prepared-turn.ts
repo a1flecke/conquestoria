@@ -1,5 +1,5 @@
 import type { EventBus } from '@/core/event-bus';
-import type { GameMap, GameState, PersonalityTraits, UnitType } from '@/core/types';
+import type { GameMap, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
 import { HOME_GUARD_ROAMERS } from '@/ai/ai-home-guard';
 import { classifyOwner } from '@/core/owner-kind';
 import type { AiGameState } from '@/core/types/ai';
@@ -19,6 +19,7 @@ import {
   TRAINABLE_UNITS,
 } from '@/systems/city-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
+import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { getVisibility, isVisible } from '@/systems/fog-of-war';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
@@ -29,6 +30,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
+import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { getAvailableActions } from '@/systems/diplomacy-system';
@@ -69,7 +71,7 @@ import {
   type AIPlanCandidate,
 } from './ai-plan-portfolio';
 import {
-  countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
+  canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
   isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID,
 } from './ai-unit-roles';
 import { isAIHostileOwner } from './ai-hostility';
@@ -315,6 +317,8 @@ function spyProcurementDemand(
   );
 }
 
+const NAVAL_CRISIS_READINESS_SOURCE_ID = 'naval-crisis-readiness';
+
 /**
  * Force-demand `sourcePlanIds` entries that name a standing, observation-derived need
  * rather than a specific `AIStrategicPlan` -- these are recomputed fresh from world
@@ -340,6 +344,7 @@ export const PLAN_AGNOSTIC_DEMAND_SOURCE_IDS: ReadonlySet<string> = new Set([
   'trade-procurement',
   ESPIONAGE_PROCUREMENT_SOURCE_ID,
   NAVAL_RECONNAISSANCE_SOURCE_ID,
+  NAVAL_CRISIS_READINESS_SOURCE_ID,
   'observed-armor',
   'remembered-armor',
   'observed-air',
@@ -921,17 +926,19 @@ function planCandidates(
 // for primaryPlan through the existing selectPrimaryPlan scoring in
 // ai-plan-portfolio.ts rather than a parallel decision path.
 //
-// #1704 (B7): a response is a plan only when the civ owns a unit that can carry it out. A pirate ship
-// needs a `naval-combat` unit; a civ with no navy got a `repel` plan nobody could ever be assigned to,
-// and that plan displaced its real primary plan every round (measured: a capture plan chosen each round
-// and replaced by an unstaffed repel for 40+ rounds of a declared war). The missing role is reported in
-// `unstaffedRoles` instead, so production is still asked for one such unit.
+// #1704, #1866: a response that cannot be staffed must leave the primary slot open.
 function crisisDispatchPlanCandidates(
   state: GameState,
   civId: string,
   availableRoles: Partial<Record<AIStrategicRole, number>>,
-): { candidates: AIPlanCandidate[]; unstaffedRoles: AIStrategicRole[] } {
-  const unstaffedRoles = new Set<AIStrategicRole>();
+  assessNavalResponse: (target: HexCoord) => 'dispatch' | 'defer' | 'needs-hull',
+): {
+  candidates: AIPlanCandidate[];
+  needsFrontline: boolean;
+  navalTargets: Array<{ position: HexCoord; score: number }>;
+} {
+  let needsFrontline = false;
+  const navalTargets: Array<{ position: HexCoord; score: number }> = [];
   const candidates = getCrisisDispatchCandidates(state, civId).flatMap((candidate): AIPlanCandidate[] => {
     const eligible = candidate.kind === 'pirate-fleet'
       ? isPiratePressureEligible(state, civId)
@@ -953,8 +960,14 @@ function crisisDispatchPlanCandidates(
       || (candidate.kind === 'hunt-foe'
         && UNIT_DEFINITIONS[state.units[candidate.targetUnitId]!.type]?.domain === 'naval');
     const role: AIStrategicRole = atSea ? 'naval-combat' : 'frontline';
-    if ((availableRoles[role] ?? 0) <= 0) {
-      unstaffedRoles.add(role);
+    if (atSea) {
+      const response = assessNavalResponse(target.lastKnownPosition);
+      if (response === 'needs-hull') {
+        navalTargets.push({ position: target.lastKnownPosition, score: candidate.score });
+      }
+      if (response !== 'dispatch') return [];
+    } else if ((availableRoles.frontline ?? 0) <= 0) {
+      needsFrontline = true;
       return [];
     }
     return [{
@@ -971,7 +984,35 @@ function crisisDispatchPlanCandidates(
       progress: false,
     }];
   });
-  return { candidates, unstaffedRoles: [...unstaffedRoles].sort() };
+  return { candidates, needsFrontline, navalTargets };
+}
+
+function reachableCrisisProduction(
+  state: GameState,
+  perception: MajorCivPerception,
+  targets: readonly { position: HexCoord; score: number }[],
+  navalTravelTurns: (unit: Pick<Unit, 'owner' | 'type' | 'position'>, to: HexCoord) => number,
+): AIForceDemand['eligibleUnitTypesByCity'] {
+  if (targets.length === 0) return undefined;
+  const owner = perception.actorId;
+  const launchOptions = perception.ownCities.flatMap(city =>
+    (getQueueableProductionForCity(state, city.id)?.units ?? []).flatMap(({ type }) => {
+      if (!getAIStrategicRoles(type).includes('naval-combat')) return [];
+      const position = findCityUnitSpawnTile(
+        state, { ownerId: owner, unitType: type, stacking: 'same-owner' }, city.position,
+      );
+      return position ? [{ cityId: city.id, owner, type, position }] : [];
+    }));
+
+  for (const { position } of [...targets].sort((left, right) => right.score - left.score)) {
+    const eligible: Record<string, UnitType[]> = {};
+    for (const launch of launchOptions) {
+      if (!Number.isFinite(navalTravelTurns(launch, position))) continue;
+      (eligible[launch.cityId] ??= []).push(launch.type);
+    }
+    if (Object.keys(eligible).length > 0) return eligible;
+  }
+  return undefined;
 }
 
 /**
@@ -1122,7 +1163,36 @@ export function prepareMajorCivStrategicPlan(
         && civ.techState.completed.includes(entry.obsoletedByTech))
       .map(entry => entry.type),
   );
-  const crisisDispatch = crisisDispatchPlanCandidates(state, civId, availableRoles);
+  const assignmentProfile = getPreparedAssignmentProfile(state);
+  const hasOtherDuty = (unit: Unit) => Boolean(
+    unit.workerTask || unit.committedToRouteId || previous.upgradeRoutesByUnitId[unit.id],
+  );
+  const pathTurns = (
+    unit: Pick<Unit, 'owner' | 'type' | 'position'>,
+    to: HexCoord,
+    deniedOwnerIds?: ReadonlySet<string>,
+  ): number => {
+    const definition = UNIT_DEFINITIONS[unit.type];
+    const path = findPath(unit.position, to, knownMap, definition.domain ?? 'land', {
+      unit,
+      completedTechs: civ.techState.completed,
+      deniedOwnerIds,
+    });
+    return path
+      ? Math.ceil(Math.max(0, path.length - 1) / Math.max(1, definition.movementPoints))
+      : Number.POSITIVE_INFINITY;
+  };
+  const crisisDispatch = crisisDispatchPlanCandidates(state, civId, availableRoles, target => {
+    const reachable = perception.ownUnits.filter(unit =>
+      !unit.transportId
+      && UNIT_DEFINITIONS[unit.type].domain === 'naval'
+      && canUnitFulfillAIStrategicRole(unit.type, 'naval-combat')
+      && Number.isFinite(pathTurns(unit, target)));
+    if (reachable.some(unit => unit.health >= assignmentProfile.retreatHealthPercent && !hasOtherDuty(unit))) {
+      return 'dispatch';
+    }
+    return reachable.length > 0 ? 'defer' : 'needs-hull';
+  });
   const refreshPortfolio = (portfolioCandidates: AIPlanCandidate[]) => refreshMajorCivPortfolio({
     actorId: civId,
     turn: state.turn,
@@ -1194,39 +1264,18 @@ export function prepareMajorCivStrategicPlan(
         health: unit.health,
         experience: unit.experience,
         embarked: Boolean(unit.transportId),
-        activeOtherDuty: Boolean(
-          unit.workerTask
-          || unit.committedToRouteId
-          || portfolio.upgradeRoutesByUnitId[unit.id],
-        ),
+        activeOtherDuty: hasOtherDuty(unit),
         travelTurnsByPlanId: Object.fromEntries(plans.map(plan => {
           const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
-          const pathTurns = (to: HexCoord): number => {
-            const path = findPath(
-              unit.position,
-              to,
-              knownMap,
-              domain,
-              {
-                unit,
-                completedTechs: civ.techState.completed,
-                // #871: travel estimates use the executor's denied set (this civ's own relations over
-                // the fog-bounded `knownMap`, which carries `owner` only for tiles it currently sees),
-                // so a plan is never costed through a border its units cannot cross.
-                deniedOwnerIds: state.units[unit.id] ? travelDeniedOwners(state.units[unit.id]!, plan) : undefined,
-              },
-            );
-            return path
-              ? Math.ceil(Math.max(0, path.length - 1) / Math.max(1, UNIT_DEFINITIONS[unit.type].movementPoints))
-              : Number.POSITIVE_INFINITY;
-          };
-          const direct = pathTurns(plan.rallyPoint ?? planTargetPosition(plan));
+          // #871: travel estimates apply the executor's denied set over the actor's known tiles.
+          const denied = state.units[unit.id] ? travelDeniedOwners(state.units[unit.id]!, plan) : undefined;
+          const direct = pathTurns(unit, plan.rallyPoint ?? planTargetPosition(plan), denied);
           const crossing = amphibiousCrossingByPlanId.get(plan.id);
           if (Number.isFinite(direct) || !crossing) return [plan.id, direct];
           // #1693: a plan the scorer routed across water is staffed along the same crossing: a land unit is costed
           // to the embark tile, a transport to the water beside it. Costing both straight to the target (unreachable
           // for either) meant no unit could ever be assigned, and the unfilled demand ordered more forever.
-          if (domain === 'land') return [plan.id, pathTurns(crossing.embarkTile)];
+          if (domain === 'land') return [plan.id, pathTurns(unit, crossing.embarkTile, denied)];
           if (UNIT_DEFINITIONS[unit.type].cargoCapacity === undefined) return [plan.id, direct];
           return [plan.id, transportCrossingTurns(
             knownMap, unit, crossing, civ.techState.completed, travelDeniedOwners(unit, plan),
@@ -1234,7 +1283,7 @@ export function prepareMajorCivStrategicPlan(
           )];
         })),
       })),
-      profile: getPreparedAssignmentProfile(state),
+      profile: assignmentProfile,
       defenseThreatScoreByPlanId: Object.fromEntries(
         Object.values(portfolio.defensePlansByCityId)
           .map(plan => {
@@ -1303,7 +1352,9 @@ export function prepareMajorCivStrategicPlan(
     // defense assignments and production priority get first refusal on units and queues.
     && (personality.warLikelihood >= 0.55 || personality.expansionDrive >= 0.65)
     && (knownRivals.length === 0 || knownRivals.some(owner => !locatedRivals.has(owner)));
+  const crisisProduction = reachableCrisisProduction(state, perception, crisisDispatch.navalTargets, pathTurns);
   const navalReconnaissanceDemand = seekNavalReconnaissance
+    && !crisisProduction
     && !assignments.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
     && !perception.ownUnits.some(unit => isNavalReconnaissanceHull(unit.type))
     && trainable.some(unit => isNavalReconnaissanceHull(unit.type))
@@ -1357,14 +1408,15 @@ export function prepareMajorCivStrategicPlan(
           !unit.transportId && getAIStrategicRoles(unit.type).includes('worker')).length,
         Math.min(perception.ownCities.length, WORKER_SOFT_CAP),
       ),
-      // #1704 (B7): a crisis response nobody could carry out asks for its first unit.
-      // The first ocean scout can fill that same role once a threat is reachable.
-      ...crisisDispatch.unstaffedRoles
-        .filter(role => role !== 'naval-combat' || navalReconnaissanceDemand.length === 0)
-        .flatMap(role => incrementalDemandSeed(role, 'crisis-response-readiness', 90, 0, 1)),
-      // #1875: a `repel` dropped because assignment staffed it with nobody.
+      ...(crisisDispatch.needsFrontline
+        ? incrementalDemandSeed('frontline', 'crisis-response-readiness', 90, 0, 1)
+        : []),
+      // #1875: a `repel` dropped because assignment staffed it with nobody asks for one unit, unless the request
+      // above or a plan that kept the units already asks for that role. Never a hull: a pirate response orders a
+      // ship only through `naval-crisis-readiness`, from a port that can reach the pirates (#1866).
       ...[...droppedRepelRoles]
-        .filter(([role]) => !crisisDispatch.unstaffedRoles.includes(role)
+        .filter(([role]) => role !== 'naval-combat'
+          && !(role === 'frontline' && crisisDispatch.needsFrontline)
           && !assignments.forceDemands.some(demand => demand.role === role && demand.missing > 0))
         .sort(([left], [right]) => left.localeCompare(right))
         .flatMap(([role, sourceId]) => incrementalDemandSeed(role, sourceId, 90, 0, 1)),
@@ -1387,7 +1439,7 @@ export function prepareMajorCivStrategicPlan(
   // #1704: a standing home guard, one unit at a time, so a civ at peace is not undefended. It is a
   // floor, not an addition: while a plan or a threat is already short a frontline unit, that request
   // stands alone, so one shortage never orders two units.
-  const forceDemands = plannedDemands.some(demand => demand.role === 'frontline' && demand.missing > 0)
+  const demandsWithHomeGuard = plannedDemands.some(demand => demand.role === 'frontline' && demand.missing > 0)
     ? plannedDemands
     : mergePreparedForceDemands(assignments.forceDemands, [
       ...demandSeeds,
@@ -1400,6 +1452,16 @@ export function prepareMajorCivStrategicPlan(
         Math.min(perception.ownCities.length + HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP),
       ),
     ]);
+  // A response requests one hull from a reachable port. An active naval shortage
+  // already owns the production slot for this role.
+  const forceDemands = crisisProduction
+    && !demandsWithHomeGuard.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
+    ? mergePreparedForceDemands(demandsWithHomeGuard, [{
+      role: 'naval-combat', sourceId: NAVAL_CRISIS_READINESS_SOURCE_ID, priority: 90,
+    }]).map(demand => demand.role === 'naval-combat'
+      ? { ...demand, eligibleUnitTypesByCity: crisisProduction }
+      : demand)
+    : demandsWithHomeGuard;
   const preparedAssignments = {
     ...assignments,
     forceDemands,

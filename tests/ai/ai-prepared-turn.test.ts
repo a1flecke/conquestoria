@@ -31,6 +31,7 @@ import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { getWrappedHexNeighbors, hexDistance, hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { foundCity } from '@/systems/city-system';
+import { getTrainableUnitsForCity } from '@/systems/city-availability';
 import {
   cityDistance,
   isCityCenterTerrain,
@@ -55,25 +56,6 @@ function giveWarship(state: GameState, civId: string, position: HexCoord): strin
   state.units[ship.id] = ship;
   state.civilizations[civId]!.units.push(ship.id);
   return ship.id;
-}
-
-/**
- * #1875: a pirate ship and the warship that can answer it, on two adjacent water tiles near `anchor`, both in sight.
- * A response is a plan only when assignment can staff it, so the warship has to be able to sail to the pirate.
- */
-function stagePirateWaters(state: GameState, civId: string, anchor: HexCoord): { shipPosition: HexCoord; warshipId: string } {
-  const isWater = (coord: HexCoord) => ['coast', 'ocean'].includes(state.map.tiles[hexKey(coord)]?.terrain ?? '');
-  const pair = Object.values(state.map.tiles)
-    .filter(tile => isWater(tile.coord) && hexDistance(anchor, tile.coord) >= 2)
-    .sort((left, right) => hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord)
-      || hexKey(left.coord).localeCompare(hexKey(right.coord)))
-    .flatMap(tile => getWrappedHexNeighbors(tile.coord, state.map.width)
-      .filter(neighbor => isWater(neighbor))
-      .map(neighbor => ({ shipPosition: tile.coord, warshipPosition: neighbor })))[0]!;
-  const visibility = state.civilizations[civId]!.visibility;
-  visibility.tiles[hexKey(pair.shipPosition)] = 'visible';
-  visibility.tiles[hexKey(pair.warshipPosition)] = 'visible';
-  return { shipPosition: { ...pair.shipPosition }, warshipId: giveWarship(state, civId, pair.warshipPosition) };
 }
 
 describe('remembered infrastructure in the AI path map', () => {
@@ -935,8 +917,16 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch', 'small');
     state.settings = { ...state.settings, aiPressure: 'pirates' };
     const civ = state.civilizations['ai-1'];
-    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    const { shipPosition } = stagePirateWaters(state, 'ai-1', anchor);
+    const [warshipPosition, strait, shipPosition] = [2, 3, 4].map(q => ({ q, r: 2 }));
+    for (const position of [warshipPosition, strait, shipPosition]) {
+      state.map.tiles[hexKey(position)]!.terrain = 'coast';
+    }
+    civ.visibility.tiles = {
+      [hexKey(warshipPosition)]: 'visible',
+      [hexKey(strait)]: 'visible',
+      [hexKey(shipPosition)]: 'visible',
+    };
+    const warship = state.units[giveWarship(state, civ.id, warshipPosition)]!;
     state.units['pirate-ship'] = {
       id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
       movementPointsLeft: 4, health: 100, experience: 0,
@@ -956,12 +946,33 @@ describe('prepared major-civilization planning', () => {
       },
     };
 
-    const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
+    const route = () => findPath(warship.position, shipPosition, buildKnownPathMap(state, civ.id), 'naval', { unit: warship });
+    expect(route()).toEqual([warshipPosition, strait, shipPosition]);
+    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
 
     expect(prepared.portfolio.primaryPlan).toMatchObject({
       objective: 'repel',
       target: { kind: 'unit', id: 'pirate-ship' },
+      assignedUnitIds: [warship.id],
     });
+
+    state.opponentAI!.majorCivs[civ.id] = prepared.portfolio;
+    warship.health = getPreparedAssignmentProfile(state).retreatHealthPercent - 1;
+    const repairing = prepareMajorCivStrategicPlan(state, civ.id);
+    expect(repairing.assignments.recoveryUnitIds).toContain(warship.id);
+    expect(repairing.portfolio.primaryPlan?.objective).not.toBe('repel');
+    expect(repairing.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
+
+    warship.health = 100;
+    civ.visibility.tiles[hexKey(strait)] = 'unexplored';
+    expect(route()).toBeNull();
+    expect(findPath(warship.position, shipPosition, state.map, 'naval', { unit: warship })).not.toBeNull();
+    const uncharted = prepareMajorCivStrategicPlan(state, civ.id);
+    expect(uncharted.portfolio.primaryPlan?.objective).not.toBe('repel');
+    expect(uncharted.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
+
+    civ.visibility.tiles[hexKey(strait)] = 'visible';
+    expect(prepareMajorCivStrategicPlan(state, civ.id).portfolio.primaryPlan?.assignedUnitIds).toEqual([warship.id]);
   });
 
   // A hunt crisis ends only when its foe dies; before this the AI never went after one, and a beast hunt
@@ -1056,13 +1067,12 @@ describe('prepared major-civilization planning', () => {
     civ.visibility.tiles[hexKey(city.position)] = 'visible';
 
     // Visible pirate fleet also targeting this civ.
-    // Staged before the warship exists: the unarmed case below must find no ship to send.
-    const isWater = (coord: HexCoord) => ['coast', 'ocean'].includes(state.map.tiles[hexKey(coord)]?.terrain ?? '');
-    const shipPosition = Object.values(state.map.tiles)
-      .filter(tile => isWater(tile.coord) && hexDistance(anchor, tile.coord) >= 2
-        && getWrappedHexNeighbors(tile.coord, state.map.width).some(isWater))
-      .sort((left, right) => hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord)
-        || hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!.coord;
+    const [warshipPosition, shipPosition] = [2, 3].map(q => ({ q, r: 2 }));
+    for (const position of [warshipPosition, shipPosition]) {
+      state.map.tiles[hexKey(position)]!.terrain = 'coast';
+      civ.visibility.tiles[hexKey(position)] = 'visible';
+    }
+    giveWarship(state, civ.id, warshipPosition);
     state.units['pirate-ship'] = {
       id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
       movementPointsLeft: 4, health: 100, experience: 0,
@@ -1108,13 +1118,11 @@ describe('prepared major-civilization planning', () => {
     civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
     civ.visibility.tiles[hexKey(anchor)] = 'visible';
 
-    // Staged before the warship exists: the unarmed case below must find no ship to send.
-    const isWater = (coord: HexCoord) => ['coast', 'ocean'].includes(state.map.tiles[hexKey(coord)]?.terrain ?? '');
-    const shipPosition = Object.values(state.map.tiles)
-      .filter(tile => isWater(tile.coord) && hexDistance(anchor, tile.coord) >= 2
-        && getWrappedHexNeighbors(tile.coord, state.map.width).some(isWater))
-      .sort((left, right) => hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord)
-        || hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!.coord;
+    const [warshipPosition, shipPosition] = [2, 3].map(q => ({ q, r: 2 }));
+    for (const position of [warshipPosition, shipPosition]) {
+      state.map.tiles[hexKey(position)]!.terrain = 'coast';
+      civ.visibility.tiles[hexKey(position)] = 'visible';
+    }
     state.units['pirate-ship'] = {
       id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
       movementPointsLeft: 4, health: 100, experience: 0,
@@ -1135,22 +1143,92 @@ describe('prepared major-civilization planning', () => {
       },
     };
 
-    // #1704 (B7): with no warship the response is not a plan (nobody could be assigned to it, and it
-    // displaced the real primary plan every round); production is asked for a warship instead.
+    // There is neither a warship nor a port. The pirate cannot take the primary slot or request a hull.
     const unarmed = prepareMajorCivStrategicPlan(state, 'ai-1');
     expect(unarmed.portfolio.primaryPlan?.objective).not.toBe('repel');
-    expect(unarmed.forceDemands.find(demand => demand.role === 'naval-combat'))
-      .toMatchObject({ missing: 1, sourcePlanIds: ['crisis-response-readiness'] });
+    expect(unarmed.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
 
-    const berth = getWrappedHexNeighbors(shipPosition, state.map.width).find(isWater)!;
-    civ.visibility.tiles[hexKey(berth)] = 'visible';
-    giveWarship(state, 'ai-1', berth);
+    const warshipId = giveWarship(state, 'ai-1', warshipPosition);
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
 
     expect(prepared.portfolio.primaryPlan).toMatchObject({
       objective: 'repel',
       target: { kind: 'unit', id: 'pirate-ship' },
+      assignedUnitIds: [warshipId],
     });
+  });
+
+  it.each(['galley', 'trireme'] as const)('queues one reachable %s through the scheduler with a hull and a queue in another basin', type => {
+    const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
+    state.settings = { ...state.settings, aiPressure: 'pirates' };
+    const civ = state.civilizations['ai-1'];
+    civ.techState.completed = type === 'galley' ? ['galleys'] : ['galleys', 'triremes'];
+    civ.gold = 0;
+    const [isolatedPortPosition, isolatedCoast, portPosition, connectedCoast, piratePosition] =
+      [2, 3, 8, 9, 10].map(q => ({ q, r: 2 }));
+    for (const position of [isolatedPortPosition, portPosition]) {
+      Object.assign(state.map.tiles[hexKey(position)]!, { terrain: 'plains', resource: null });
+    }
+    for (const position of [isolatedCoast, connectedCoast, piratePosition]) {
+      Object.assign(state.map.tiles[hexKey(position)]!, { terrain: 'coast', resource: null });
+    }
+    const isolatedPort = foundCity(civ.id, isolatedPortPosition, state.map, state.idCounters);
+    const port = foundCity(civ.id, portPosition, state.map, state.idCounters);
+    state.cities[isolatedPort.id] = isolatedPort;
+    state.cities[port.id] = port;
+    civ.cities = [isolatedPort.id, port.id];
+    for (const city of [isolatedPort, port]) {
+      for (const type of ['warrior', 'archer'] as const) {
+        const defender = createUnit(type, civ.id, city.position, state.idCounters);
+        state.units[defender.id] = defender;
+        civ.units.push(defender.id);
+      }
+    }
+    civ.visibility.tiles = Object.fromEntries(
+      [isolatedPortPosition, isolatedCoast, portPosition, connectedCoast, piratePosition]
+        .map(position => [hexKey(position), 'visible']),
+    );
+    const deployed = state.units[giveWarship(state, civ.id, isolatedCoast)]!;
+    const queued = enqueueCityProduction(state, isolatedPort.id, type);
+    expect(queued.ok).toBe(true);
+    if (!queued.ok) throw new Error('Fixture requires an existing order at the isolated port');
+    queued.state.units['pirate-ship'] = {
+      ...createUnit('pirate_frigate', 'pirate-1', piratePosition, queued.state.idCounters),
+      id: 'pirate-ship',
+    };
+    queued.state.pirates = {
+      ...queued.state.pirates!,
+      factions: {
+        'pirate-1': {
+          id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading',
+          maritimeStage: 3, notoriety: 5, shipIds: ['pirate-ship'],
+          headquarters: { kind: 'coastal-enclave', position: piratePosition, integrity: 100, maxIntegrity: 100 },
+          tributeByCiv: {}, demandByCiv: {}, contract: null,
+          intent: { kind: 'blockade', targetCivId: civ.id, targetCityId: port.id, plannedRound: state.turn },
+          transitionGuards: { emittedEventKeys: [] },
+        },
+      },
+    };
+    const map = buildKnownPathMap(queued.state, civ.id);
+    const hull = { owner: civ.id, type };
+    const trainable = getTrainableUnitsForCity(port, civ.techState.completed, map, civ.civType);
+    expect(trainable.map(unit => unit.type).filter(unitType => getAIStrategicRoles(unitType).includes('naval-combat')))
+      .toEqual([type]);
+    expect(findPath(deployed.position, piratePosition, map, 'naval', { unit: deployed })).toBeNull();
+    expect(findPath(port.position, piratePosition, map, 'naval', { unit: hull })).toHaveLength(3);
+    expect(findPath(isolatedPort.position, piratePosition, map, 'naval', { unit: hull })).toBeNull();
+
+    const prepared = prepareMajorCivStrategicPlan(queued.state, civ.id);
+    expect(prepared.forceDemands.find(demand => demand.role === 'naval-combat')).toMatchObject({
+      missing: 1, eligibleUnitTypesByCity: { [port.id]: [type] },
+    });
+    expect(prepared.forceDemands.some(demand => demand.priority >= 500 && demand.missing > 0)).toBe(false);
+    const result = processNonHumanMajorRound(queued.state, new EventBus());
+
+    expect(result.planningErrors).toEqual([]);
+    expect(result.state.opponentAI?.majorCivs[civ.id].primaryPlan?.objective).not.toBe('repel');
+    expect(result.state.cities[port.id].productionQueue).toEqual([type]);
+    expect(result.state.cities[isolatedPort.id].productionQueue).toEqual([type]);
   });
 
   it('does not draft a repel plan against pirates when aiPressure is explicitly off', () => {

@@ -155,10 +155,10 @@ export function releaseAISpyQueueHeads(state: GameState, civId: string): GameSta
   return nextState;
 }
 
-function validQueuedUnitTypes(
+function validQueuedUnits(
   state: GameState,
   civId: string,
-): UnitType[] {
+): Array<{ cityId: string; type: UnitType }> {
   const civ = state.civilizations[civId];
   if (!civ) return [];
   const resources = getCivAvailableResources(state, civId);
@@ -177,12 +177,13 @@ function validQueuedUnitTypes(
       resources,
       cityFollowsOwnFaith(state, city),
     ).find(unit => unit.type === itemId);
-    return trainable ? [trainable.type] : [];
+    return trainable ? [{ cityId: city.id, type: trainable.type }] : [];
   });
 }
 
 function canMeetProductionDemand(
   entry: AIForceDemand,
+  cityId: string,
   unitType: UnitType,
   roles: readonly AIStrategicRole[],
   allowFrontlineFallback = false,
@@ -191,6 +192,7 @@ function canMeetProductionDemand(
     && roles.includes('capture') && (UNIT_DEFINITIONS[unitType].domain ?? 'land') === 'land'
     && canUnitFulfillAIStrategicRole(unitType, entry.role);
   return entry.missing > 0 && (roles.includes(entry.role) || frontlineFallback)
+    && (!entry.eligibleUnitTypesByCity || entry.eligibleUnitTypesByCity[cityId]?.includes(unitType) === true)
     && (!entry.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID) || isSpyUnitType(unitType))
     && (!entry.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID) || isNavalReconnaissanceHull(unitType));
 }
@@ -201,22 +203,23 @@ function residualDemands(
   demands: readonly AIForceDemand[],
 ): AIForceDemand[] {
   const residual = cloneDemands(demands);
-  for (const unitType of validQueuedUnitTypes(state, civId)) {
-    const roles = getAIStrategicRoles(unitType);
-    const matching = matchingDemand(unitType, roles, residual, true);
+  for (const { cityId, type } of validQueuedUnits(state, civId)) {
+    const roles = getAIStrategicRoles(type);
+    const matching = matchingDemand(cityId, type, roles, residual, true);
     if (matching) matching.missing -= 1;
   }
   return residual;
 }
 
 function matchingDemand(
+  cityId: string,
   unitType: UnitType,
   roles: readonly AIStrategicRole[],
   demands: readonly AIForceDemand[],
   allowFrontlineFallback = false,
 ): AIForceDemand | undefined {
   return demands
-    .filter(entry => canMeetProductionDemand(entry, unitType, roles, allowFrontlineFallback))
+    .filter(entry => canMeetProductionDemand(entry, cityId, unitType, roles, allowFrontlineFallback))
     .sort((left, right) =>
       right.priority - left.priority
       || right.missing - left.missing
@@ -699,7 +702,7 @@ function generateWithResidual(
     if (!unit) return false;
     const roles = getAIStrategicRoles(unit.type);
     return roles.includes('capture') || roles.includes('frontline');
-  }) || validQueuedUnitTypes(state, civId).some(unitType => {
+  }) || validQueuedUnits(state, civId).some(({ type: unitType }) => {
     const roles = getAIStrategicRoles(unitType);
     return roles.includes('capture') || roles.includes('frontline');
   });
@@ -730,7 +733,7 @@ function generateWithResidual(
     if (UNIT_DEFINITIONS[unit.type].airOperation
       && !canCompleteAirUnitProduction(state, cityId, unit.type).ok) continue;
     const roles = getAIStrategicRoles(unit.type);
-    const fulfilled = matchingDemand(unit.type, roles, demands, !hasFundableFrontline);
+    const fulfilled = matchingDemand(cityId, unit.type, roles, demands, !hasFundableFrontline);
     if (!fulfilled) continue;
     // Reconnaissance uses free queues and cannot displace work waiting for materials.
     if (city.productionQueue.length > 0 && (
@@ -1132,10 +1135,10 @@ export function refillAIQueuesEmptiedByPurchase(
     .filter((city): city is City => city != null && city.owner === civId && city.productionQueue.length === 0);
   if (idle.length === 0) return state;
   const residual = residualDemands(state, civId, demands);
-  for (const { purchasedItemId } of emptied) {
+  for (const { cityId, purchasedItemId } of emptied) {
     if (!Object.prototype.hasOwnProperty.call(UNIT_DEFINITIONS, purchasedItemId)) continue;
     const unitType = purchasedItemId as UnitType;
-    const matching = matchingDemand(unitType, getAIStrategicRoles(unitType), residual, true);
+    const matching = matchingDemand(cityId, unitType, getAIStrategicRoles(unitType), residual, true);
     if (matching) matching.missing -= 1;
   }
   return fillEmptyAIQueues(state, civId, idle, residual, personality).state;
