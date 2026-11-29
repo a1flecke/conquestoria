@@ -68,15 +68,15 @@
   },
   "e2": {
     "state": {
-      "__whole": "0b8025600d86",
+      "__whole": "f4912846245e",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "2ba8cbcb88c7",
       "beasts": "4d23f95a7a7f",
       "borderConfrontations": "4f53cda18c2b",
-      "cities": "501f0d890ace",
+      "cities": "33b938cb525b",
       "cityFaith": "44136fa355b3",
-      "civilizations": "ebaeb87ee427",
+      "civilizations": "a00c849a4440",
       "commerceMarket": "92123fa91fbb",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -84,7 +84,7 @@
       "defensiveLeagues": "4f53cda18c2b",
       "discoveredWonders": "1b1b95acb7a6",
       "dominationIntel": "44136fa355b3",
-      "economyStatusByCiv": "f1dac91934db",
+      "economyStatusByCiv": "76eac5f65b01",
       "embargoes": "4f53cda18c2b",
       "era": "6b86b273ff34",
       "espionage": "5b5a2bb386e8",
@@ -93,7 +93,7 @@
       "gameTitle": "bc0b5d37a7a4",
       "generatedGenerals": "44136fa355b3",
       "hotSeat": "36ca84e10393",
-      "idCounters": "96cfd32778fe",
+      "idCounters": "3956265ce343",
       "legendaryWonderHistory": "df15e8f6e47d",
       "legendaryWonderIntel": "44136fa355b3",
       "legendaryWonderProjects": "71c897624338",
@@ -109,7 +109,7 @@
       "nationalProjectChoices": "44136fa355b3",
       "networkCivicPressureByCity": "44136fa355b3",
       "notificationLog": "44136fa355b3",
-      "opponentAI": "6ddb134e52ec",
+      "opponentAI": "6e16f09a2f14",
       "opponentChallenge": "cb2842d6687d",
       "pendingDiplomacyRequests": "33422d6a8ffb",
       "pendingEvents": "44136fa355b3",
@@ -126,11 +126,11 @@
       "tribalVillages": "993de2aedf43",
       "turn": "6b86b273ff34",
       "tutorial": "8036676ee8e5",
-      "units": "c12eb16012fb",
+      "units": "1f7d8fa13851",
       "wars": "77b5821c1dcf",
       "winner": "74234e98afe7",
       "wonderDiscoverers": "28c561f24664"
     },
-    "traces": "cc0da7c94425"
+    "traces": "112596f84318"
   }
 }
