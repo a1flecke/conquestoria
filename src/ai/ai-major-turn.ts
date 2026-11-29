@@ -967,7 +967,12 @@ export function processMajorCivStrategicTurnInPlace(
     const requestedUnitIds = prepared.assignments
       .assignmentsByPlanId[originalPlan.id]
       ?? originalPlan.assignedUnitIds;
-    const formationUnitIds = [...new Set(requestedUnitIds)].filter(unitId =>
+    // #1875: cargo travels with its hull. Assignment never hands an embarked unit to any plan, so a unit that boarded
+    // in an earlier round belongs to the plan that holds its transport; without it a convoy reached its landing with
+    // nobody aboard to land, assault or count toward readiness.
+    const cargoAboardRequested = requestedUnitIds.flatMap(unitId =>
+      working.units[unitId]?.cargoUnitIds ?? []);
+    const formationUnitIds = [...new Set([...requestedUnitIds, ...cargoAboardRequested])].filter(unitId =>
       working.units[unitId]?.owner === prepared.civId
       && !options.excludedUnitIds?.has(unitId)
       && !Boolean(

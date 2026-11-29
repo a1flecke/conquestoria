@@ -68,7 +68,7 @@
   },
   "e2": {
     "state": {
-      "__whole": "f4912846245e",
+      "__whole": "795d0888a255",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "2ba8cbcb88c7",
@@ -109,7 +109,7 @@
       "nationalProjectChoices": "44136fa355b3",
       "networkCivicPressureByCity": "44136fa355b3",
       "notificationLog": "44136fa355b3",
-      "opponentAI": "6e16f09a2f14",
+      "opponentAI": "6ddb134e52ec",
       "opponentChallenge": "cb2842d6687d",
       "pendingDiplomacyRequests": "33422d6a8ffb",
       "pendingEvents": "44136fa355b3",
