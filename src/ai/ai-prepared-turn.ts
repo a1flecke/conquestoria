@@ -1123,15 +1123,12 @@ export function prepareMajorCivStrategicPlan(
       .map(entry => entry.type),
   );
   const crisisDispatch = crisisDispatchPlanCandidates(state, civId, availableRoles);
-  const portfolioResult = refreshMajorCivPortfolio({
+  const refreshPortfolio = (portfolioCandidates: AIPlanCandidate[]) => refreshMajorCivPortfolio({
     actorId: civId,
     turn: state.turn,
     actorEliminated: !getCivilizationLiveness(state, civId).living,
     portfolio: previous,
-    candidates: [
-      ...planCandidates(candidates, choice, availableRoles, trainableInOwnedCities),
-      ...crisisDispatch.candidates,
-    ],
+    candidates: portfolioCandidates,
     cityThreats: threats,
     ownedCityIds: new Set(perception.ownCities.map(city => city.id)),
     modernization: {
@@ -1154,109 +1151,142 @@ export function prepareMajorCivStrategicPlan(
       treasuryCanAct: civ.gold > 0,
     },
   });
-  const plans = [
-    ...Object.values(portfolioResult.portfolio.defensePlansByCityId),
-    ...(portfolioResult.portfolio.primaryPlan ? [portfolioResult.portfolio.primaryPlan] : []),
-  ];
-  // #1693: plans whose target the scorer reached only across water (it then required a transport). Recomputed from
-  // this turn's crossings rather than stored on the plan, so a plan whose target became reachable by land, or whose
-  // crossing closed, is costed by the direct route again.
-  const amphibiousCrossingByPlanId = new Map<string, RegionCrossing>();
-  for (const plan of plans) {
-    if ((plan.requiredRoles.transport ?? 0) <= 0) continue;
-    const crossing = candidates.find(candidate => candidate.objective === plan.objective
-      && targetStableKey(candidate.target) === targetStableKey(plan.target))?.crossing;
-    if (crossing) amphibiousCrossingByPlanId.set(plan.id, crossing);
-  }
-  // #1693: a capture plan against a major civ this civ is at peace with exists to START that war, and the war is
-  // declared once the plan advances (`canDeclareWarForPreparedPlan`), which needs assigned units. Costing its units
-  // through the target's still-closed border made every route infinite, so none was ever assigned, the plan never
-  // advanced, and its unfilled demand trained soldiers without end (111 units at 4 cities). The target's own border
-  // counts as open for this estimate only; movement still refuses the crossing until the war exists.
-  const warStartingOwnerByPlanId = new Map<string, string>();
-  for (const plan of plans) {
-    if (plan.objective !== 'capture' || plan.target.kind !== 'city') continue;
-    const targetId = plan.target.id;
-    const owner = perception.knownCities.find(city => city.id === targetId)?.owner;
-    if (owner && classifyOwner(owner) === 'major' && !civ.diplomacy.atWarWith.includes(owner)) {
-      warStartingOwnerByPlanId.set(plan.id, owner);
+  const assignPortfolio = (portfolio: MajorCivPlanPortfolio) => {
+    const plans = [
+      ...Object.values(portfolio.defensePlansByCityId),
+      ...(portfolio.primaryPlan ? [portfolio.primaryPlan] : []),
+    ];
+    // #1693: plans whose target the scorer reached only across water (it then required a transport). Recomputed from
+    // this turn's crossings rather than stored on the plan, so a plan whose target became reachable by land, or whose
+    // crossing closed, is costed by the direct route again.
+    const amphibiousCrossingByPlanId = new Map<string, RegionCrossing>();
+    for (const plan of plans) {
+      if ((plan.requiredRoles.transport ?? 0) <= 0) continue;
+      const crossing = candidates.find(candidate => candidate.objective === plan.objective
+        && targetStableKey(candidate.target) === targetStableKey(plan.target))?.crossing;
+      if (crossing) amphibiousCrossingByPlanId.set(plan.id, crossing);
     }
-  }
-  const travelDeniedOwners = (unit: Parameters<typeof getDeniedTerritoryOwners>[1], plan: AIStrategicPlan): ReadonlySet<string> => {
-    const denied = getDeniedTerritoryOwners(state, unit);
-    const warTarget = warStartingOwnerByPlanId.get(plan.id);
-    if (!warTarget || !denied.has(warTarget)) return denied;
-    return new Set([...denied].filter(owner => owner !== warTarget));
-  };
-  const assignments = assignUnitsToPortfolio({
-    portfolio: portfolioResult.portfolio,
-    units: perception.ownUnits.map(unit => ({
-      id: unit.id,
-      type: unit.type,
-      health: unit.health,
-      experience: unit.experience,
-      embarked: Boolean(unit.transportId),
-      activeOtherDuty: Boolean(
-        unit.workerTask
-        || unit.committedToRouteId
-        || portfolioResult.portfolio.upgradeRoutesByUnitId[unit.id],
-      ),
-      travelTurnsByPlanId: Object.fromEntries(plans.map(plan => {
-        const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
-        const pathTurns = (to: HexCoord): number => {
-          const path = findPath(
-            unit.position,
-            to,
-            knownMap,
-            domain,
-            {
-              unit,
-              completedTechs: civ.techState.completed,
-              // #871: travel estimates use the executor's denied set (this civ's own relations over
-              // the fog-bounded `knownMap`, which carries `owner` only for tiles it currently sees),
-              // so a plan is never costed through a border its units cannot cross.
-              deniedOwnerIds: state.units[unit.id] ? travelDeniedOwners(state.units[unit.id]!, plan) : undefined,
-            },
-          );
-          return path
-            ? Math.ceil(Math.max(0, path.length - 1) / Math.max(1, UNIT_DEFINITIONS[unit.type].movementPoints))
-            : Number.POSITIVE_INFINITY;
-        };
-        const direct = pathTurns(plan.rallyPoint ?? planTargetPosition(plan));
-        const crossing = amphibiousCrossingByPlanId.get(plan.id);
-        if (Number.isFinite(direct) || !crossing) return [plan.id, direct];
-        // #1693: a plan the scorer routed across water is staffed along the same crossing: a land unit is costed
-        // to the embark tile, a transport to the water beside it. Costing both straight to the target (unreachable
-        // for either) meant no unit could ever be assigned, and the unfilled demand ordered more forever.
-        if (domain === 'land') return [plan.id, pathTurns(crossing.embarkTile)];
-        if (UNIT_DEFINITIONS[unit.type].cargoCapacity === undefined) return [plan.id, direct];
-        return [plan.id, transportCrossingTurns(
-          knownMap, unit, crossing, civ.techState.completed, travelDeniedOwners(unit, plan),
-          perception.ownUnits.some(passenger => passenger.transportId === unit.id),
-        )];
+    // #1693: a capture plan against a major civ this civ is at peace with exists to START that war, and the war is
+    // declared once the plan advances (`canDeclareWarForPreparedPlan`), which needs assigned units. Costing its units
+    // through the target's still-closed border made every route infinite, so none was ever assigned, the plan never
+    // advanced, and its unfilled demand trained soldiers without end (111 units at 4 cities). The target's own border
+    // counts as open for this estimate only; movement still refuses the crossing until the war exists.
+    const warStartingOwnerByPlanId = new Map<string, string>();
+    for (const plan of plans) {
+      if (plan.objective !== 'capture' || plan.target.kind !== 'city') continue;
+      const targetId = plan.target.id;
+      const owner = perception.knownCities.find(city => city.id === targetId)?.owner;
+      if (owner && classifyOwner(owner) === 'major' && !civ.diplomacy.atWarWith.includes(owner)) {
+        warStartingOwnerByPlanId.set(plan.id, owner);
+      }
+    }
+    const travelDeniedOwners = (unit: Parameters<typeof getDeniedTerritoryOwners>[1], plan: AIStrategicPlan): ReadonlySet<string> => {
+      const denied = getDeniedTerritoryOwners(state, unit);
+      const warTarget = warStartingOwnerByPlanId.get(plan.id);
+      if (!warTarget || !denied.has(warTarget)) return denied;
+      return new Set([...denied].filter(owner => owner !== warTarget));
+    };
+    const assignments = assignUnitsToPortfolio({
+      portfolio,
+      units: perception.ownUnits.map(unit => ({
+        id: unit.id,
+        type: unit.type,
+        health: unit.health,
+        experience: unit.experience,
+        embarked: Boolean(unit.transportId),
+        activeOtherDuty: Boolean(
+          unit.workerTask
+          || unit.committedToRouteId
+          || portfolio.upgradeRoutesByUnitId[unit.id],
+        ),
+        travelTurnsByPlanId: Object.fromEntries(plans.map(plan => {
+          const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
+          const pathTurns = (to: HexCoord): number => {
+            const path = findPath(
+              unit.position,
+              to,
+              knownMap,
+              domain,
+              {
+                unit,
+                completedTechs: civ.techState.completed,
+                // #871: travel estimates use the executor's denied set (this civ's own relations over
+                // the fog-bounded `knownMap`, which carries `owner` only for tiles it currently sees),
+                // so a plan is never costed through a border its units cannot cross.
+                deniedOwnerIds: state.units[unit.id] ? travelDeniedOwners(state.units[unit.id]!, plan) : undefined,
+              },
+            );
+            return path
+              ? Math.ceil(Math.max(0, path.length - 1) / Math.max(1, UNIT_DEFINITIONS[unit.type].movementPoints))
+              : Number.POSITIVE_INFINITY;
+          };
+          const direct = pathTurns(plan.rallyPoint ?? planTargetPosition(plan));
+          const crossing = amphibiousCrossingByPlanId.get(plan.id);
+          if (Number.isFinite(direct) || !crossing) return [plan.id, direct];
+          // #1693: a plan the scorer routed across water is staffed along the same crossing: a land unit is costed
+          // to the embark tile, a transport to the water beside it. Costing both straight to the target (unreachable
+          // for either) meant no unit could ever be assigned, and the unfilled demand ordered more forever.
+          if (domain === 'land') return [plan.id, pathTurns(crossing.embarkTile)];
+          if (UNIT_DEFINITIONS[unit.type].cargoCapacity === undefined) return [plan.id, direct];
+          return [plan.id, transportCrossingTurns(
+            knownMap, unit, crossing, civ.techState.completed, travelDeniedOwners(unit, plan),
+            perception.ownUnits.some(passenger => passenger.transportId === unit.id),
+          )];
+        })),
       })),
-    })),
-    profile: getPreparedAssignmentProfile(state),
-    defenseThreatScoreByPlanId: Object.fromEntries(
-      Object.values(portfolioResult.portfolio.defensePlansByCityId)
-        .map(plan => {
-          const cityId = plan.target.kind === 'city' ? plan.target.id : '';
-          return [
-            plan.id,
-            threats.find(threat => threat.cityId === cityId)?.captureRisk ?? 0,
-          ];
-        }),
-    ),
-    eliminationDefensePlanIds: perception.ownCities.length === 1
-      ? Object.values(portfolioResult.portfolio.defensePlansByCityId).map(plan => plan.id)
-      : [],
-    onlyImmediateDefenderUnitIds: perception.ownCities.length === 1
-      && Object.keys(portfolioResult.portfolio.defensePlansByCityId).length > 0
-      && deployedCombat.length === 1
-      ? [deployedCombat[0].id]
-      : [],
-    requiresEmbarkationByPlanId: Object.fromEntries([...amphibiousCrossingByPlanId.keys()].map(planId => [planId, true])),
-  });
+      profile: getPreparedAssignmentProfile(state),
+      defenseThreatScoreByPlanId: Object.fromEntries(
+        Object.values(portfolio.defensePlansByCityId)
+          .map(plan => {
+            const cityId = plan.target.kind === 'city' ? plan.target.id : '';
+            return [
+              plan.id,
+              threats.find(threat => threat.cityId === cityId)?.captureRisk ?? 0,
+            ];
+          }),
+      ),
+      eliminationDefensePlanIds: perception.ownCities.length === 1
+        ? Object.values(portfolio.defensePlansByCityId).map(plan => plan.id)
+        : [],
+      onlyImmediateDefenderUnitIds: perception.ownCities.length === 1
+        && Object.keys(portfolio.defensePlansByCityId).length > 0
+        && deployedCombat.length === 1
+        ? [deployedCombat[0].id]
+        : [],
+      requiresEmbarkationByPlanId: Object.fromEntries([...amphibiousCrossingByPlanId.keys()].map(planId => [planId, true])),
+    });
+    return { assignments, amphibiousCrossingByPlanId };
+  };
+  // #1875: a `repel` is a plan only when the real assignment staffs it. `availableRoles` counts every unembarked unit
+  // with the role, but assignment hands units to city defense first (and skips recovering, busy and unreachable ones),
+  // so a crisis or camp `repel` could take the one primary slot with nobody assigned. It then displaced a staffed
+  // capture whose transport was already at sea: the convoy stopped, and its cargo was put ashore as unplanned.
+  // An empty `repel` is dropped and the slot re-chosen; its role asks production for one unit, unless a plan that
+  // kept the units already asks for that role (one shortage never orders two units).
+  let portfolioCandidates: AIPlanCandidate[] = [
+    ...planCandidates(candidates, choice, availableRoles, trainableInOwnedCities),
+    ...crisisDispatch.candidates,
+  ];
+  const crisisCandidates = new Set<AIPlanCandidate>(crisisDispatch.candidates);
+  const droppedRepelRoles = new Map<AIStrategicRole, string>();
+  let portfolioResult = refreshPortfolio(portfolioCandidates);
+  let { assignments, amphibiousCrossingByPlanId } = assignPortfolio(portfolioResult.portfolio);
+  for (;;) {
+    const primary = portfolioResult.portfolio.primaryPlan;
+    if (!primary || primary.objective !== 'repel' || (assignments.assignmentsByPlanId[primary.id]?.length ?? 0) > 0) break;
+    const empty = portfolioCandidates.filter(candidate => candidate.objective === 'repel'
+      && targetStableKey(candidate.target) === targetStableKey(primary.target));
+    if (empty.length === 0) break;
+    for (const candidate of empty) {
+      const sourceId = crisisCandidates.has(candidate) ? 'crisis-response-readiness' : 'objective-readiness';
+      for (const role of Object.keys(candidate.requiredRoles) as AIStrategicRole[]) {
+        if (!droppedRepelRoles.has(role)) droppedRepelRoles.set(role, sourceId);
+      }
+    }
+    portfolioCandidates = portfolioCandidates.filter(candidate => !empty.includes(candidate));
+    portfolioResult = refreshPortfolio(portfolioCandidates);
+    ({ assignments, amphibiousCrossingByPlanId } = assignPortfolio(portfolioResult.portfolio));
+  }
   const primaryCaptureRequiredRoles = portfolioResult.portfolio.primaryPlan?.objective === 'capture'
     ? portfolioResult.portfolio.primaryPlan.requiredRoles
     : undefined;
@@ -1332,6 +1362,12 @@ export function prepareMajorCivStrategicPlan(
       ...crisisDispatch.unstaffedRoles
         .filter(role => role !== 'naval-combat' || navalReconnaissanceDemand.length === 0)
         .flatMap(role => incrementalDemandSeed(role, 'crisis-response-readiness', 90, 0, 1)),
+      // #1875: a `repel` dropped because assignment staffed it with nobody.
+      ...[...droppedRepelRoles]
+        .filter(([role]) => !crisisDispatch.unstaffedRoles.includes(role)
+          && !assignments.forceDemands.some(demand => demand.role === role && demand.missing > 0))
+        .sort(([left], [right]) => left.localeCompare(right))
+        .flatMap(([role, sourceId]) => incrementalDemandSeed(role, sourceId, 90, 0, 1)),
       // #1480: the buyer half of the commerce pipeline needs a trader to exist before it can
       // spend anything, and nothing else ever asked production for one. Same incremental,
       // city-bounded shape as workers, and only while real work is material-blocked with at

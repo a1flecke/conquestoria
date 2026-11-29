@@ -57,6 +57,25 @@ function giveWarship(state: GameState, civId: string, position: HexCoord): strin
   return ship.id;
 }
 
+/**
+ * #1875: a pirate ship and the warship that can answer it, on two adjacent water tiles near `anchor`, both in sight.
+ * A response is a plan only when assignment can staff it, so the warship has to be able to sail to the pirate.
+ */
+function stagePirateWaters(state: GameState, civId: string, anchor: HexCoord): { shipPosition: HexCoord; warshipId: string } {
+  const isWater = (coord: HexCoord) => ['coast', 'ocean'].includes(state.map.tiles[hexKey(coord)]?.terrain ?? '');
+  const pair = Object.values(state.map.tiles)
+    .filter(tile => isWater(tile.coord) && hexDistance(anchor, tile.coord) >= 2)
+    .sort((left, right) => hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord)
+      || hexKey(left.coord).localeCompare(hexKey(right.coord)))
+    .flatMap(tile => getWrappedHexNeighbors(tile.coord, state.map.width)
+      .filter(neighbor => isWater(neighbor))
+      .map(neighbor => ({ shipPosition: tile.coord, warshipPosition: neighbor })))[0]!;
+  const visibility = state.civilizations[civId]!.visibility;
+  visibility.tiles[hexKey(pair.shipPosition)] = 'visible';
+  visibility.tiles[hexKey(pair.warshipPosition)] = 'visible';
+  return { shipPosition: { ...pair.shipPosition }, warshipId: giveWarship(state, civId, pair.warshipPosition) };
+}
+
 describe('remembered infrastructure in the AI path map', () => {
   it.each(['missing', 'legacy', 'unexplored'] as const)('does not route through %s observations', kind => {
     let state = createNewGame(undefined, 'untrusted-road-path-map', 'small');
@@ -917,8 +936,7 @@ describe('prepared major-civilization planning', () => {
     state.settings = { ...state.settings, aiPressure: 'pirates' };
     const civ = state.civilizations['ai-1'];
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    const shipPosition = { q: anchor.q + 2, r: anchor.r };
-    giveWarship(state, 'ai-1', anchor);
+    const { shipPosition } = stagePirateWaters(state, 'ai-1', anchor);
     state.units['pirate-ship'] = {
       id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
       movementPointsLeft: 4, health: 100, experience: 0,
@@ -1038,7 +1056,13 @@ describe('prepared major-civilization planning', () => {
     civ.visibility.tiles[hexKey(city.position)] = 'visible';
 
     // Visible pirate fleet also targeting this civ.
-    const shipPosition = { q: anchor.q + 2, r: anchor.r };
+    // Staged before the warship exists: the unarmed case below must find no ship to send.
+    const isWater = (coord: HexCoord) => ['coast', 'ocean'].includes(state.map.tiles[hexKey(coord)]?.terrain ?? '');
+    const shipPosition = Object.values(state.map.tiles)
+      .filter(tile => isWater(tile.coord) && hexDistance(anchor, tile.coord) >= 2
+        && getWrappedHexNeighbors(tile.coord, state.map.width).some(isWater))
+      .sort((left, right) => hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord)
+        || hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!.coord;
     state.units['pirate-ship'] = {
       id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
       movementPointsLeft: 4, health: 100, experience: 0,
@@ -1084,7 +1108,13 @@ describe('prepared major-civilization planning', () => {
     civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
     civ.visibility.tiles[hexKey(anchor)] = 'visible';
 
-    const shipPosition = { q: anchor.q + 2, r: anchor.r };
+    // Staged before the warship exists: the unarmed case below must find no ship to send.
+    const isWater = (coord: HexCoord) => ['coast', 'ocean'].includes(state.map.tiles[hexKey(coord)]?.terrain ?? '');
+    const shipPosition = Object.values(state.map.tiles)
+      .filter(tile => isWater(tile.coord) && hexDistance(anchor, tile.coord) >= 2
+        && getWrappedHexNeighbors(tile.coord, state.map.width).some(isWater))
+      .sort((left, right) => hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord)
+        || hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!.coord;
     state.units['pirate-ship'] = {
       id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
       movementPointsLeft: 4, health: 100, experience: 0,
@@ -1112,7 +1142,9 @@ describe('prepared major-civilization planning', () => {
     expect(unarmed.forceDemands.find(demand => demand.role === 'naval-combat'))
       .toMatchObject({ missing: 1, sourcePlanIds: ['crisis-response-readiness'] });
 
-    giveWarship(state, 'ai-1', anchor);
+    const berth = getWrappedHexNeighbors(shipPosition, state.map.width).find(isWater)!;
+    civ.visibility.tiles[hexKey(berth)] = 'visible';
+    giveWarship(state, 'ai-1', berth);
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
 
     expect(prepared.portfolio.primaryPlan).toMatchObject({

@@ -11,6 +11,7 @@ import { rankUnitTacticalActions, type AITacticalAction } from '@/ai/ai-tactics'
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
+import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { updateVisibility } from '@/systems/fog-of-war';
@@ -459,5 +460,120 @@ describe('#1866 major-war crossing readiness', () => {
     expect(draft.portfolio.primaryPlan).toMatchObject({
       objective: 'capture', target: { id: rival.id }, requiredRoles: { transport: 1 },
     });
+  });
+});
+
+describe('#1875 an unstaffed crisis response does not take over an invasion', () => {
+  // Two islands: the AI home (0,0) with a meadow (0,1) beside it, and the rival city (5,0) with its only landing
+  // (4,1). Everything else is water, so a tank that landed cannot be walked home and one at home cannot reach the
+  // rival. A rogue-elephant handler stands on the home meadow: a threat to the home city and a `repel` target.
+  const HANDLER = 'handler';
+
+  function invasionAtSea(spareTanks: number, threat: 'host' | 'camp' = 'host'): GameState {
+    let state = makeState({ landing: true });
+    state.map.tiles['0,1']!.terrain = 'grassland';
+    for (const [key, tile] of Object.entries(state.map.tiles)) {
+      tile.regionKey = ['0,0', '0,1'].includes(key) ? 'home'
+        : ['5,0', '4,1'].includes(key) ? 'rival'
+          : undefined;
+    }
+    const civ = state.civilizations[AI]!;
+    civ.civType = 'mongolia';
+    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 7).map(tech => tech.id);
+    civ.knownCivilizations = [HUMAN];
+    state.settings = { ...state.settings, aiPressure: 'full' };
+    addCity(state, 'ai-home', AI, { q: 0, r: 0 });
+    addCity(state, CITY, HUMAN, { q: 5, r: 0 });
+    addUnit(state, 'home-tank', 'tank', AI, { q: 0, r: 0 });
+    for (let index = 1; index <= spareTanks; index++) addUnit(state, `spare-tank-${index}`, 'tank', AI, { q: 0, r: 0 });
+    addUnit(state, 'ship', 'galleon', AI, { q: 2, r: 0 }, { cargoUnitIds: ['invader'] });
+    addUnit(state, 'invader', 'tank', AI, { q: 2, r: 0 }, { transportId: 'ship' });
+    state = declareMajorWar(state, AI, HUMAN);
+    state = refreshLastSeenPresentationsForCiv(state, AI);
+    // The capture is already the AI's operation when the crisis appears.
+    const before = prepareMajorCivStrategicPlan(state, AI);
+    expect(before.portfolio.primaryPlan).toMatchObject({ objective: 'capture', target: { id: CITY } });
+    state.opponentAI!.majorCivs[AI] = {
+      ...before.portfolio,
+      primaryPlan: { ...before.portfolio.primaryPlan!, phase: 'advancing' },
+    };
+    if (threat === 'camp') {
+      state.barbarianCamps = { 'home-camp': { id: 'home-camp', position: { q: 0, r: 1 }, strength: 1, spawnCooldown: 5 } };
+      return state;
+    }
+    const handler = addUnit(state, HANDLER, 'rogue_handler', CRISIS_FORCE_OWNER, { q: 0, r: 1 });
+    state.crisisForces = {
+      'host-force': { id: 'host-force', targetCivId: AI, unitIds: [handler.id], createdTurn: state.turn, severity: 'standard' },
+    };
+    state.rogueElephantHosts = {
+      [AI]: { targetCivId: AI, forceId: 'host-force', phase: 'active', createdTurn: state.turn },
+    };
+    return state;
+  }
+
+  it('keeps the capture, the home defense and the convoy when nobody is free to answer', () => {
+    let state = invasionAtSea(0);
+    const first = prepareMajorCivStrategicPlan(state, AI);
+    const primary = first.portfolio.primaryPlan!;
+    expect(primary).toMatchObject({ objective: 'capture', target: { id: CITY } });
+    expect(first.assignments.assignmentsByPlanId[primary.id]).toContain('ship');
+    const defense = first.portfolio.defensePlansByCityId['ai-home']!;
+    expect(first.assignments.assignmentsByPlanId[defense.id]).toEqual(['home-tank']);
+    // The crisis still asks production for the unit it lacks.
+    expect(first.forceDemands.find(demand => demand.role === 'frontline')?.missing).toBeGreaterThan(0);
+
+    const shipStart = state.units.ship!.position;
+    for (let round = 0; round < 8 && state.cities[CITY]!.owner === HUMAN; round++) {
+      const prepared = prepareMajorCivStrategicPlan(state, AI);
+      expect(prepared.portfolio.primaryPlan?.objective).not.toBe('repel');
+      // The home tank never leaves its post for the invasion, and the invader is never pulled home.
+      const homeDefense = prepared.portfolio.defensePlansByCityId['ai-home'];
+      if (homeDefense) expect(prepared.assignments.assignmentsByPlanId[homeDefense.id]).toEqual(['home-tank']);
+      state = nextTurn(processAITurn(state, AI, new EventBus()));
+      if (round === 0) {
+        // The convoy sails on and its cargo goes ashore beside the target, not back home.
+        expect(state.units.ship!.position).not.toEqual(shipStart);
+        expect(state.units.invader!.transportId ?? hexKey(state.units.invader!.position)).not.toBe('0,0');
+      }
+      assertCargoReciprocity(state);
+      assertBilateralWar(state);
+    }
+    expect(state.cities[CITY]!.owner).toBe(AI);
+    expect(state.units['home-tank']!.position).toEqual({ q: 0, r: 0 });
+  });
+
+  it('answers a crisis it can staff, and the convoy holds with its cargo aboard', () => {
+    const state = invasionAtSea(2);
+    const prepared = prepareMajorCivStrategicPlan(state, AI);
+    const primary = prepared.portfolio.primaryPlan!;
+    expect(primary).toMatchObject({ objective: 'repel', target: { kind: 'unit', id: HANDLER } });
+    expect(prepared.assignments.assignmentsByPlanId[primary.id]).toHaveLength(1);
+    // City defense is filled first and keeps its two tanks.
+    const defense = prepared.portfolio.defensePlansByCityId['ai-home']!;
+    expect(prepared.assignments.assignmentsByPlanId[defense.id]).toHaveLength(2);
+
+    const after = processAITurn(state, AI, new EventBus());
+    // Nobody sails an unplanned transport, and there is no friendly shore beside it: the invader stays aboard.
+    expect(after.units.ship!.position).toEqual(state.units.ship!.position);
+    expect(after.units.invader!.transportId).toBe('ship');
+    assertCargoReciprocity(after);
+  });
+
+  it('does not hold a camp clearing as its plan when the only clearer is recovering', () => {
+    const state = makeState({});
+    state.map.tiles['0,1']!.terrain = 'grassland';
+    addCity(state, 'ai-home', AI, { q: 0, r: 0 });
+    addCity(state, 'human-home', HUMAN, { q: 5, r: 0 });
+    addUnit(state, 'home-warrior', 'warrior', AI, { q: 0, r: 0 });
+    state.barbarianCamps = { 'home-camp': { id: 'home-camp', position: { q: 0, r: 1 }, strength: 1, spawnCooldown: 5 } };
+    const healthy = prepareMajorCivStrategicPlan(state, AI);
+    expect(healthy.portfolio.primaryPlan).toMatchObject({ objective: 'repel', target: { kind: 'camp', id: 'home-camp' } });
+    expect(healthy.assignments.assignmentsByPlanId[healthy.portfolio.primaryPlan!.id]).toEqual(['home-warrior']);
+
+    state.units['home-warrior'] = { ...state.units['home-warrior']!, health: 10 };
+    const wounded = prepareMajorCivStrategicPlan(state, AI);
+    expect(wounded.assignments.recoveryUnitIds).toContain('home-warrior');
+    expect(wounded.portfolio.primaryPlan?.objective).not.toBe('repel');
+    expect(wounded.forceDemands.find(demand => demand.role === 'frontline')?.missing).toBe(1);
   });
 });
