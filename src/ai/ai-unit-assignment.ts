@@ -20,6 +20,7 @@ export interface AIForceDemand {
   missing: number;
   priority: number;
   sourcePlanIds: string[];
+  eligibleUnitTypesByCity?: Readonly<Record<string, readonly UnitType[]>>;
 }
 
 export interface AIUnitAssignmentContext {
