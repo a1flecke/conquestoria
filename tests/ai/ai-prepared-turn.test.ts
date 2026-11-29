@@ -20,6 +20,7 @@ import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getAvailableActions } from '@/systems/diplomacy-actions';
+import { declareMajorWar, makeMajorPeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
 import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyAIProduction, generateAIProductionCandidates } from '@/ai/ai-production';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
@@ -525,6 +526,33 @@ describe('prepared major-civilization planning', () => {
       expect(targets().has('player')).toBe(false);
       state.turn += 40;
       expect(targets().has('player')).toBe(true);
+    });
+
+    it('only plans retaliation for attacks newer than the last settlement with that rival', () => {
+      const { state, civ, targetCity } = warIntentState('war-intent-aggressive', { civType: 'mongolia', relationship: -50 });
+      const initialWar = declareMajorWar(state, civ.id, 'player');
+      const attacked = initialWar.civilizations[civ.id]!;
+      attacked.diplomacy = recordMilitaryAttack(attacked.diplomacy, 'player', initialWar.turn);
+      const settled = makeMajorPeace({ ...initialWar, turn: initialWar.turn + 1 }, civ.id, 'player');
+      settled.turn += 1;
+      expect(settled.civilizations[civ.id]!.diplomacy.atWarWith).not.toContain('player');
+      expect(settled.civilizations[civ.id]!.diplomacy.events).toEqual(expect.arrayContaining([
+        expect.objectContaining({ type: 'military_attacked', otherCiv: 'player', turn: initialWar.turn }),
+        expect.objectContaining({ type: 'peace_made', otherCiv: 'player', turn: initialWar.turn + 1 }),
+      ]));
+
+      const afterPeace = prepareMajorCivStrategicPlan(settled, civ.id);
+      expect(afterPeace.traces[0]!.candidates.map(candidate => candidate.id)).not.toContain(`capture:city:${targetCity.id}`);
+
+      const renewedWar = declareMajorWar(settled, 'player', civ.id);
+      const defender = renewedWar.civilizations[civ.id]!;
+      defender.diplomacy = recordMilitaryAttack(defender.diplomacy, 'player', renewedWar.turn);
+      expect(defender.diplomacy.atWarWith).toContain('player');
+      expect(prepareMajorCivStrategicPlan(renewedWar, civ.id).portfolio.primaryPlan).toMatchObject({
+        objective: 'capture',
+        target: { id: targetCity.id },
+        reasonCodes: ['retaliate-recent-attack'],
+      });
     });
 
     it('a vassal, whose overlord decides its wars, has no war target', () => {

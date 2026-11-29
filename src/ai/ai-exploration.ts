@@ -10,7 +10,8 @@
 import type { Civilization, GameState, HexCoord, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
-import type { AutoExploreLeash } from '@/systems/auto-explore-system';
+import { chooseAutoExploreMove, type AutoExploreLeash } from '@/systems/auto-explore-system';
+import { isNavalReconnaissanceHull } from './ai-unit-roles';
 import { mapDistance } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
@@ -96,4 +97,25 @@ export function computeAdministrativeExploreLeash(state: GameState, unitId: stri
   if (!anchor) return null;
 
   return { anchor, maxDistance: EXPANSION_SEARCH_RADIUS };
+}
+
+const NAVAL_RECONNAISSANCE_RADIUS = 24;
+
+export function chooseNavalReconnaissanceOrder(
+  state: GameState,
+  idleUnitIds: readonly string[],
+) {
+  for (const id of idleUnitIds) {
+    const unit = state.units[id];
+    if (!unit || unit.hasMoved || !isNavalReconnaissanceHull(unit.type)) continue;
+    const leash = computeAdministrativeExploreLeash(state, id);
+    if (!leash) continue;
+    const order = chooseAutoExploreMove(state, id, {
+      anchor: leash.anchor,
+      maxDistance: NAVAL_RECONNAISSANCE_RADIUS,
+      frontierOnly: true,
+    });
+    if (order) return order;
+  }
+  return null;
 }

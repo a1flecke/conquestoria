@@ -4,9 +4,19 @@
  * Pathfinding A*'s cluster/portal abstraction, reusing this codebase's
  * existing `tile.regionKey` landmass partition as the cluster layer).
  */
-import type { GameMap, HexCoord } from '@/core/types';
+import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
+import type { AIStrategicPlan } from '@/core/types/ai';
+import { BinaryHeap } from '@/systems/binary-heap';
 import { getWrappedHexNeighbors, hexKey, hexNeighbors } from '@/systems/hex-utils';
-import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
+import { getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost } from '@/systems/unit-movement-cost';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { findPath } from '@/systems/unit-pathfinding';
+import { canUnitOccupyCity } from '@/systems/city-capture-system';
+import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import {
+  getTransportCapacity, getTransportCargoUsed, getUnitCargoSize, isLandUnitCompatibleWithShip,
+} from '@/systems/transport-system';
+import { countAIStrategicRoleCapabilities } from './ai-unit-roles';
 
 export interface RegionCrossing {
   targetRegionKey: string;
@@ -26,83 +36,201 @@ function neighborsOf(map: GameMap, coord: HexCoord): HexCoord[] {
   return map.wrapsHorizontally ? getWrappedHexNeighbors(coord, map.width) : hexNeighbors(coord);
 }
 
+interface DepartureApproach {
+  start: HexCoord;
+  landMovementPoints: number;
+  navalMovementPoints: number;
+}
+
+/** Minimum land steps from the anchor through charted terrain. */
+function landApproachSteps(map: GameMap, start: HexCoord): ReadonlyMap<string, number> {
+  const region = map.tiles[hexKey(start)]?.regionKey;
+  const steps = new Map([[hexKey(start), 0]]);
+  const queue = [start];
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i]!;
+    const nextSteps = steps.get(hexKey(current))! + 1;
+    for (const next of neighborsOf(map, current)) {
+      const key = hexKey(next);
+      const tile = map.tiles[key];
+      if (!tile || tile.regionKey !== region || isNavalPassable(tile.terrain) || steps.has(key)) continue;
+      steps.set(key, nextSteps);
+      queue.push(next);
+    }
+  }
+  return steps;
+}
+
 interface QueueEntry {
-  coord: HexCoord;
-  embarkTile: HexCoord;
-  distance: number;
+  key: string;
+  embarkKey: string;
+  navalDistance: number;
+  tripCost: number;
 }
 
 /**
- * From every coastal tile belonging to `originRegionKeys`, BFS outward across
- * naval-passable tiles only, recording the FIRST (shortest) crossing into
- * each OTHER region encountered. Deterministic: seeds and frontier
- * expansions are both processed in `hexKey` sort order, so the result never
- * depends on `map.tiles`' object key iteration order.
+ * Find the best departure for each charted landfall. Count the land approach in
+ * whole turns converted to sea steps, so a short crossing cannot discard a
+ * faster departure before the caller scores the final inland leg.
  */
 export function findRegionCrossings(
   map: GameMap,
   originRegionKeys: ReadonlySet<string>,
-): Map<string, RegionCrossing> {
-  const crossings = new Map<string, RegionCrossing>();
+  approach?: DepartureApproach,
+): Map<string, RegionCrossing[]> {
+  const crossings = new Map<string, RegionCrossing[]>();
   if (originRegionKeys.size === 0) return crossings;
 
-  const visited = new Set<string>();
-  const queue: QueueEntry[] = [];
+  const approachSteps = approach ? landApproachSteps(map, approach.start) : undefined;
+  const compare = (a: QueueEntry, b: QueueEntry) => a.tripCost - b.tripCost
+    || a.navalDistance - b.navalDistance || a.embarkKey.localeCompare(b.embarkKey) || a.key.localeCompare(b.key);
+  const queue = new BinaryHeap<QueueEntry>(compare);
+  const best = new Map<string, QueueEntry>();
+  const recordedLandfalls = new Set<string>();
+  const push = (entry: QueueEntry) => {
+    const previous = best.get(entry.key);
+    if (previous && compare(entry, previous) >= 0) return;
+    best.set(entry.key, entry);
+    queue.push(entry);
+  };
 
-  const seedKeys = Object.keys(map.tiles)
-    .filter(key => {
-      const regionKey = map.tiles[key]!.regionKey;
-      return regionKey !== undefined && originRegionKeys.has(regionKey);
-    })
-    .sort();
-
-  for (const key of seedKeys) {
-    const landCoord = map.tiles[key]!.coord;
-    const waterNeighbors = neighborsOf(map, landCoord)
-      .filter(neighbor => {
-        const neighborTile = map.tiles[hexKey(neighbor)];
-        return neighborTile !== undefined && isNavalPassable(neighborTile.terrain);
-      })
-      .sort((a, b) => hexKey(a).localeCompare(hexKey(b)));
-    for (const water of waterNeighbors) {
-      const waterKey = hexKey(water);
-      if (visited.has(waterKey)) continue;
-      visited.add(waterKey);
-      queue.push({ coord: water, embarkTile: landCoord, distance: 1 });
+  for (const embarkKey of approachSteps?.keys() ?? Object.keys(map.tiles)) {
+    const land = map.tiles[embarkKey];
+    if (!land?.regionKey || !originRegionKeys.has(land.regionKey)) continue;
+    const approachCost = approach
+      ? Math.ceil(approachSteps!.get(embarkKey)! / approach.landMovementPoints) * approach.navalMovementPoints
+      : 0;
+    for (const water of neighborsOf(map, land.coord)) {
+      const key = hexKey(water);
+      const tile = map.tiles[key];
+      if (!tile || !isNavalPassable(tile.terrain)) continue;
+      push({ key, embarkKey, navalDistance: 1, tripCost: approachCost + 1 });
     }
   }
 
-  let head = 0;
-  while (head < queue.length) {
-    const current = queue[head]!;
-    head += 1;
-
-    const neighbors = neighborsOf(map, current.coord)
-      .sort((a, b) => hexKey(a).localeCompare(hexKey(b)));
-    for (const neighbor of neighbors) {
-      const neighborKey = hexKey(neighbor);
-      const neighborTile = map.tiles[neighborKey];
-      if (!neighborTile) continue;
-
-      if (isNavalPassable(neighborTile.terrain)) {
-        if (visited.has(neighborKey)) continue;
-        visited.add(neighborKey);
-        queue.push({ coord: neighbor, embarkTile: current.embarkTile, distance: current.distance + 1 });
+  while (queue.size > 0) {
+    const current = queue.pop()!;
+    if (best.get(current.key) !== current) continue;
+    for (const neighbor of neighborsOf(map, map.tiles[current.key]!.coord)) {
+      const key = hexKey(neighbor);
+      const tile = map.tiles[key];
+      if (!tile) continue;
+      if (isNavalPassable(tile.terrain)) {
+        push({ ...current, key, navalDistance: current.navalDistance + 1, tripCost: current.tripCost + 1 });
         continue;
       }
-
-      const targetRegionKey = neighborTile.regionKey;
-      if (!targetRegionKey || originRegionKeys.has(targetRegionKey)) continue;
-      if (crossings.has(targetRegionKey)) continue;
-
-      crossings.set(targetRegionKey, {
+      const targetRegionKey = tile.regionKey;
+      if (!targetRegionKey || originRegionKeys.has(targetRegionKey) || recordedLandfalls.has(key)) continue;
+      recordedLandfalls.add(key);
+      const landfalls = crossings.get(targetRegionKey) ?? [];
+      landfalls.push({
         targetRegionKey,
-        embarkTile: current.embarkTile,
+        embarkTile: map.tiles[current.embarkKey]!.coord,
         disembarkTile: neighbor,
-        navalDistance: current.distance,
+        navalDistance: current.navalDistance,
       });
+      crossings.set(targetRegionKey, landfalls);
     }
   }
-
   return crossings;
+}
+
+/** Test the assigned hull against the charted sea lane and its own passage rules. */
+export function transportCrossingTurns(
+  map: GameMap,
+  ship: Unit,
+  crossing: RegionCrossing,
+  completedTechs: string[],
+  deniedOwnerIds: ReadonlySet<string>,
+  passengerAboard = false,
+): number {
+  const options = { unit: ship, completedTechs, deniedOwnerIds };
+  const berths = (shore: HexCoord) => neighborsOf(map, shore).filter(coord => {
+    const tile = map.tiles[hexKey(coord)];
+    return tile && Number.isFinite(getMovementCostForUnitInContext(ship, tile.terrain, options))
+      && (!tile.owner || !deniedOwnerIds.has(tile.owner));
+  });
+  const approachBerths = passengerAboard ? [ship.position] : berths(crossing.embarkTile);
+  const landingBerths = berths(crossing.disembarkTile);
+  let best = Number.POSITIVE_INFINITY;
+  for (const approach of approachBerths) {
+    const toBerth = passengerAboard ? [ship.position] : findPath(ship.position, approach, map, 'naval', options);
+    if (!toBerth) continue;
+    for (const landing of landingBerths) {
+      const across = findPath(approach, landing, map, 'naval', options);
+      if (across) best = Math.min(best, toBerth.length + across.length - 2);
+    }
+  }
+  return Math.ceil(best / UNIT_DEFINITIONS[ship.type].movementPoints);
+}
+
+// A prepared expedition should produce action on the scale of a short campaign operation.
+// The existing objective score already screens out distant new wars before force assignment.
+const MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS = 12;
+
+export function hasReadyAmphibiousCapture(
+  state: GameState,
+  map: GameMap,
+  plan: AIStrategicPlan,
+  targetOwner: string,
+  crossing: RegionCrossing,
+): boolean {
+  if (plan.target.kind !== 'city') return false;
+  const destination = plan.target.lastKnownPosition;
+  const completedTechs = state.civilizations[plan.actorId]!.techState.completed;
+  const units = [...new Set(plan.assignedUnitIds)].map(id => state.units[id])
+    .filter((unit): unit is Unit => Boolean(unit) && unit.owner === plan.actorId && unit.health > 0);
+  const troops = units.filter(unit => (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land');
+  const deniedAfterDeclaration = (unit: Unit) => {
+    const denied = new Set(getDeniedTerritoryOwners(state, unit));
+    denied.delete(targetOwner);
+    return denied;
+  };
+  const landTurns = (unit: Unit, from: HexCoord, to: HexCoord) => {
+    const path = findPath(from, to, map, 'land', { unit, completedTechs, deniedOwnerIds: deniedAfterDeclaration(unit) });
+    if (!path) return Number.POSITIVE_INFINITY;
+    let turns = 0;
+    let remaining = 0;
+    const moves = UNIT_DEFINITIONS[unit.type].movementPoints;
+    for (let i = 1; i < path.length; i++) {
+      const cost = getMovementStepCost(unit, map, path[i - 1]!, path[i]!, { completedTechs });
+      if (cost > moves) return Number.POSITIVE_INFINITY;
+      if (cost > remaining) {
+        turns += 1;
+        remaining = moves;
+      }
+      remaining -= cost;
+    }
+    return turns;
+  };
+  const landRoles = { ...plan.requiredRoles };
+  delete landRoles.transport;
+  const canCapture = (force: Unit[]) => {
+    const capabilities = countAIStrategicRoleCapabilities(force, landRoles);
+    return force.some(canUnitOccupyCity) && Object.entries(landRoles)
+      .every(([role, count]) => (capabilities[role as keyof typeof capabilities] ?? 0) >= (count ?? 0));
+  };
+
+  const onFoot = troops.filter(unit => !unit.transportId
+    && landTurns(unit, unit.position, destination) <= MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS);
+  if (canCapture(onFoot)) return true;
+  const needsShipping = troops.filter(unit => !onFoot.includes(unit));
+  return units.some(ship => {
+    if (getTransportCapacity(ship) <= 0) return false;
+    const aboard = needsShipping.filter(unit => unit.transportId === ship.id
+      && ship.cargoUnitIds?.includes(unit.id));
+    const sailTurns = transportCrossingTurns(map, ship, crossing, completedTechs, deniedAfterDeclaration(ship), aboard.length > 0);
+    if (sailTurns > MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS) return false;
+    const eligible = needsShipping.filter(unit => !unit.transportId && isLandUnitCompatibleWithShip(unit, ship)
+      && landTurns(unit, unit.position, crossing.embarkTile) + 1 + sailTurns
+        + landTurns(unit, crossing.disembarkTile, destination) <= MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS);
+    const remaining = getTransportCapacity(ship) - getTransportCargoUsed(state, ship.id);
+    const force = [...onFoot, ...aboard.filter(unit => sailTurns + landTurns(unit, crossing.disembarkTile, destination)
+      <= MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS)];
+    // An already-loaded group can sail now. Extra troops must fit and rendezvous at the departure shore.
+    if (canCapture(force)) return true;
+    if (aboard.length > 0) return false;
+    return eligible.reduce((sum, unit) => sum + getUnitCargoSize(unit), 0) <= remaining
+      && canCapture([...force, ...eligible]);
+  });
 }

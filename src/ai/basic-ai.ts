@@ -20,7 +20,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath } from '@/systems/unit-pathfinding';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
-import { getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
+import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
 import { planHomeGuardStations } from './ai-home-guard';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
@@ -138,8 +138,10 @@ import {
   prepareMajorCivStrategicPlan,
   type PreparedMajorCivPlan,
 } from './ai-prepared-turn';
+import { buildKnownPathMap } from './ai-path-knowledge';
 import { isAIHostileOwner } from './ai-hostility';
-import { hasAICombatRole, hasAITradeRole } from './ai-unit-roles';
+import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
+import { hasAICombatRole, hasAITradeRole, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-unit-roles';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { applyAIFuelConservation, applyAIProduction, refillAIQueuesEmptiedByPurchase, releaseAISpyQueueHeads } from './ai-production';
 import { applyAIGoldSpending } from './ai-treasury';
@@ -672,6 +674,9 @@ export function canDeclareWarForPreparedPlan(
   ) {
     return false;
   }
+  // Another civilization can sign peace after this round's plans were prepared.
+  if (state.civilizations[prepared.civId]?.diplomacy.events.some(event =>
+    event.type === 'peace_made' && event.otherCiv === targetCivId && event.turn === state.turn)) return false;
   if (
     plan.reasonCodes.includes('domination-pursuit')
     && !isKnownIndependentDominationTarget(
@@ -683,9 +688,13 @@ export function canDeclareWarForPreparedPlan(
   }
   const target = plan.target;
   if (target.kind === 'city') {
-    return state.cities[target.id]?.owner === targetCivId
-      && prepared.perception.knownCities.some(city =>
-      city.id === target.id && city.owner === targetCivId);
+    if (state.cities[target.id]?.owner !== targetCivId
+      || !prepared.perception.knownCities.some(city => city.id === target.id && city.owner === targetCivId)) return false;
+    if (plan.objective === 'capture' && (plan.requiredRoles.transport ?? 0) > 0) {
+      return plan.id === prepared.portfolio.primaryPlan?.id && Boolean(prepared.primaryCrossing
+        && hasReadyAmphibiousCapture(state, buildKnownPathMap(state, prepared.civId), plan, targetCivId, prepared.primaryCrossing));
+    }
+    return true;
   }
   if (target.kind === 'unit') {
     return state.units[target.id]?.owner === targetCivId
@@ -1080,10 +1089,20 @@ function processAITurnInternal(
   }
   const homeGuardUnitIds = new Set([...homeGuard.stationedUnitIds, ...homeGuard.orders.map(order => order.unitId)]);
 
-  for (const unitId of getIdleExplorerUnitIds(civ, newState.units, preparedForTurn)) {
-    if (homeGuardUnitIds.has(unitId)) continue;
+  const idleExplorerIds = getIdleExplorerUnitIds(civ, newState.units, preparedForTurn)
+    .filter(unitId => !homeGuardUnitIds.has(unitId));
+  const reconnaissance = preparedForTurn.seekNavalReconnaissance && civ.diplomacy.atWarWith.length === 0
+    ? chooseNavalReconnaissanceOrder(newState, idleExplorerIds)
+    : null;
+  if (reconnaissance) {
+    const move = executeUnitMove(newState, reconnaissance.unitId, reconnaissance.to, { actor: 'ai', civId, bus });
+    if (move.ok) newState = move.state;
+  }
+  for (const unitId of idleExplorerIds) {
     const current = newState.units[unitId];
-    if (!current || current.hasActed) continue;
+    // Administrative exploration supports nearby settlement sites. Naval reconnaissance
+    // has its own availability rules and never puts a warship on the standing land order.
+    if (!current || current.hasActed || UNIT_DEFINITIONS[current.type].domain === 'naval') continue;
     newState = {
       ...newState,
       units: {
@@ -1318,9 +1337,10 @@ function processAITurnInternal(
     preparedForTurn.nationalIntent.current,
   );
   if (deferSpies) newState = releaseAISpyQueueHeads(newState, civId);
-  const productionDemands = deferSpies
-    ? preparedForTurn.forceDemands.filter(demand => demand.role !== 'espionage')
-    : preparedForTurn.forceDemands;
+  const productionDemands = preparedForTurn.forceDemands.filter(demand =>
+    !(deferSpies && demand.role === 'espionage')
+    && !(civ.diplomacy.atWarWith.length > 0
+      && demand.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID)));
   newState = applyAIProduction(
     newState,
     civId,

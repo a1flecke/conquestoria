@@ -1,14 +1,15 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, hexNeighbors, getWrappedHexNeighbors, mapDistance } from '@/systems/hex-utils';
+import { hexKey, hexNeighbors, getWrappedHexNeighbors, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
 import { isThreatenedByVisibleHostiles } from '@/systems/movement-safety';
-import { buildUnitOccupancy, getStackRelationship } from '@/systems/unit-occupancy';
-import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
+import { buildUnitOccupancy, getStackRelationship, type UnitOccupancyIndex } from '@/systems/unit-occupancy';
+import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import { getMovementRange } from '@/systems/unit-movement-queries';
 import { executeUnitMove, type ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import { getObservedUnitForViewer } from '@/systems/viewer-intel';
 
 export interface AutoExploreOrder {
   unitId: string;
@@ -26,13 +27,8 @@ export interface AutoExploreOrder {
 export interface AutoExploreLeash {
   anchor: HexCoord;
   maxDistance: number;
-}
-
-function canAutoExploreEnter(state: GameState, unitId: string, coord: HexCoord): boolean {
-  const unit = state.units[unitId];
-  if (!unit) return false;
-  const occupancy = buildUnitOccupancy(state.units);
-  return !getStackRelationship(occupancy, unit, coord).hasHostileBlocker;
+  /** A one-turn scouting order that needs a real frontier and bounds the destination too. */
+  frontierOnly?: boolean;
 }
 
 function countUnexploredNeighbors(state: GameState, viewerId: string, coord: HexCoord): number {
@@ -98,14 +94,19 @@ function findNearestUnexploredTile(state: GameState, unitId: string, leash?: Aut
       for (const neighbor of neighborsOf(current)) {
         const key = hexKey(neighbor);
         if (visited.has(key) || !state.map.tiles[key]) continue;
-        visited.add(key);
         if (getVisibility(viewer.visibility, neighbor) === 'unexplored') {
           if (leash && mapDistance(state.map, neighbor, leash.anchor) > leash.maxDistance) continue;
-          if (isPassable(neighbor)) return neighbor;
-          // An unexplored but impassable tile (e.g. ocean) reveals no walkable
-          // destination -- keep searching without expanding through it.
+          if (leash?.frontierOnly) {
+            // A charted tile is a place the scout can move to and look past.
+            // An unknown neighbor of the scout's current tile offers no move.
+            if (step > 0 && mapDistance(state.map, current, leash.anchor) <= leash.maxDistance) return current;
+          } else {
+            visited.add(key);
+            if (isPassable(neighbor)) return neighbor;
+          }
           continue;
         }
+        visited.add(key);
         if (isPassable(neighbor)) next.push(neighbor);
       }
     }
@@ -119,6 +120,7 @@ function rankCandidate(
   unitId: string,
   coord: HexCoord,
   exploreTarget: HexCoord | null,
+  occupancy: UnitOccupancyIndex,
 ): { score: number; reason: string } | null {
   const unit = state.units[unitId];
   const viewer = state.civilizations[unit.owner];
@@ -127,9 +129,9 @@ function rankCandidate(
   }
 
   const tile = state.map.tiles[hexKey(coord)];
-  if (!tile || getMovementCost(tile.terrain) > unit.movementPointsLeft || !canAutoExploreEnter(state, unitId, coord)) {
-    return null;
-  }
+  if (!tile
+    || getMovementCostForUnitInContext(unit, tile.terrain) > unit.movementPointsLeft
+    || getStackRelationship(occupancy, unit, coord).hasHostileBlocker) return null;
 
   if (isThreatenedByVisibleHostiles(state, unit.owner, coord)) {
     return null;
@@ -153,21 +155,43 @@ function rankCandidate(
 
 export function chooseAutoExploreMove(state: GameState, unitId: string, leash?: AutoExploreLeash): AutoExploreOrder | null {
   const unit = state.units[unitId];
-  if (!unit?.automation || unit.automation.mode !== 'auto-explore') {
-    return null;
-  }
+  if (!unit || (unit.automation?.mode !== 'auto-explore' && !leash?.frontierOnly)) return null;
 
-  const occupancy = buildUnitOccupancy(state.units);
-  const completedTechs = state.civilizations[unit.owner]?.techState.completed ?? [];
-  const blockingKeys = getBlockingMapEntityKeys(state, unit);
+  const viewer = state.civilizations[unit.owner];
+  if (!viewer) return null;
   const exploreTarget = findNearestUnexploredTile(state, unitId, leash);
-  const best = getMovementRange(unit, state.map, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, { completedTechs }, blockingKeys, getDeniedTerritoryOwners(state, unit), state.turn)
+  if (leash?.frontierOnly && !exploreTarget) return null;
+
+  const scoutingState = leash?.frontierOnly ? {
+    ...state,
+    units: Object.fromEntries(Object.values(state.units).flatMap(candidate => {
+      const observed = getObservedUnitForViewer(state, unit.owner, candidate);
+      return observed ? [[observed.id, observed]] : [];
+    })),
+  } : state;
+  const movementMap = leash?.frontierOnly ? {
+    ...state.map,
+    tiles: Object.fromEntries(mapHexesInRange(state.map, unit.position, unit.movementPointsLeft).flatMap(coord => {
+      const key = hexKey(coord);
+      const tile = state.map.tiles[key];
+      return tile && getVisibility(viewer.visibility, coord) !== 'unexplored' ? [[key, tile]] : [];
+    })),
+  } : state.map;
+  const occupancy = buildUnitOccupancy(scoutingState.units);
+  const completedTechs = viewer.techState.completed;
+  const blockingKeys = getBlockingMapEntityKeys(state, unit);
+  const best = getMovementRange(unit, movementMap, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, { completedTechs }, blockingKeys, getDeniedTerritoryOwners(state, unit), state.turn)
     // A blocking entity's own tile (e.g. an undefended foreign city) stays in the reachable
     // set for consistency with the rest of the movement system (see getBlockingMapEntityAt),
     // but auto-explore must never nominate it as an ordinary move destination -- entering it
     // requires the explicit assault action, which auto-explore does not perform (#843).
     .filter(coord => !blockingKeys.has(hexKey(coord)))
-    .map(coord => ({ coord, rank: rankCandidate(state, unitId, coord, exploreTarget) }))
+    .filter(coord => !leash?.frontierOnly || (
+      mapDistance(state.map, coord, leash.anchor) <= leash.maxDistance
+      && (!exploreTarget || mapDistance(state.map, coord, exploreTarget)
+        < mapDistance(state.map, unit.position, exploreTarget))
+    ))
+    .map(coord => ({ coord, rank: rankCandidate(scoutingState, unitId, coord, exploreTarget, occupancy) }))
     .filter((entry): entry is { coord: HexCoord; rank: { score: number; reason: string } } => entry.rank !== null)
     .sort((a, b) => b.rank.score - a.rank.score)[0];
 

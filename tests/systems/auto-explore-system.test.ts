@@ -13,6 +13,43 @@ describe('auto-explore-system', () => {
     expect(order?.to).toEqual({ q: 1, r: 0 });
   });
 
+  it('advances a player ocean hull across water on its standing order', () => {
+    const { state, unitId } = makeAutoExploreFixture();
+    const unit = state.units[unitId]!;
+    unit.type = 'galleon';
+    unit.movementPointsLeft = 1;
+    state.map.tiles['1,1']!.terrain = 'coast';
+    state.map.tiles['2,1']!.terrain = 'ocean';
+    state.civilizations.player.visibility.tiles['2,1'] = 'unexplored';
+
+    const result = applyAutoExploreOrder(state, unitId);
+
+    expect(result?.ok).toBe(true);
+    if (!result?.ok) return;
+    expect(result.state.units[unitId]?.position).toEqual({ q: 2, r: 1 });
+    expect(result.state.civilizations.player.visibility.tiles['2,1']).toBe('visible');
+  });
+
+  it('moves toward the charted frontier regardless of the unseen tile terrain', () => {
+    const { state, unitId } = makeAutoExploreFixture();
+    const unit = state.units[unitId]!;
+    unit.type = 'galleon';
+    unit.automation = undefined;
+    state.civilizations.player.isHuman = false;
+    state.map.tiles['1,1']!.terrain = 'coast';
+    state.map.tiles['2,1']!.terrain = 'coast';
+    state.civilizations.player.visibility.tiles['2,1'] = 'fog';
+    state.civilizations.player.visibility.tiles['3,1'] = 'unexplored';
+    const leash = { anchor: unit.position, maxDistance: 4, frontierOnly: true };
+    const unseenHex = state.map.tiles['3,1']!;
+
+    unseenHex.terrain = 'ocean';
+    expect(chooseAutoExploreMove(state, unitId, leash)?.to).toEqual({ q: 2, r: 1 });
+
+    unseenHex.terrain = 'plains';
+    expect(chooseAutoExploreMove(state, unitId, leash)?.to).toEqual({ q: 2, r: 1 });
+  });
+
   // #843: the tile that would otherwise be the clear best pick (see the test above) is an
   // undefended, unallied foreign city. Auto-explore must never nominate a blocking map
   // entity's own tile as an ordinary move destination -- entering it requires the explicit

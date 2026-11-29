@@ -192,7 +192,7 @@ describe('AI objective scoring', () => {
     inputs.push({ ...inputs[0], objective: 'raid' });
     let queries = 0;
 
-    const resolved = resolveObjectiveTravelCandidates(map, inputs, new Map(), (from, to) => {
+    const resolved = resolveObjectiveTravelCandidates(map, inputs, undefined, (from, to) => {
       queries += 1;
       return [from, to];
     });
@@ -210,12 +210,12 @@ describe('AI objective scoring', () => {
       },
     } as unknown as GameMap;
     const crossings = new Map([
-      ['target', {
+      ['target', [{
         targetRegionKey: 'target',
         embarkTile: { q: 0, r: 0 },
         disembarkTile: { q: 2, r: 0 },
         navalDistance: 1,
-      }],
+      }]],
     ]);
     const input: AIObjectiveTravelCandidate = {
       ...candidate('overseas', 0, 50),
@@ -235,7 +235,7 @@ describe('AI objective scoring', () => {
       return [from, to];
     };
 
-    const [resolved] = resolveObjectiveTravelCandidates(map, [input], crossings, fakePathfinder);
+    const [resolved] = resolveObjectiveTravelCandidates(map, [input], (_, region) => crossings.get(region) ?? [], fakePathfinder);
 
     // land(0,0->embark 0,0)=0 turns (start IS the embark tile) + embark
     // overhead 1 + naval(1 tile / 2mp)=ceil(1/2)=1 turn +
@@ -254,7 +254,7 @@ describe('AI objective scoring', () => {
       completedMovementTechHash: 'none',
     };
 
-    const [resolved] = resolveObjectiveTravelCandidates(map, [input], new Map(), () => null);
+    const [resolved] = resolveObjectiveTravelCandidates(map, [input], undefined, () => null);
 
     expect(resolved.travelTurns).toBe(Number.POSITIVE_INFINITY);
     expect(resolved.requiredRoles).toEqual({ capture: 1 });
@@ -263,12 +263,12 @@ describe('AI objective scoring', () => {
   it('never applies the sea-crossing fallback to a naval-domain candidate', () => {
     const map = { width: 40, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} } as unknown as GameMap;
     const crossings = new Map([
-      ['target', {
+      ['target', [{
         targetRegionKey: 'target',
         embarkTile: { q: 0, r: 0 },
         disembarkTile: { q: 2, r: 0 },
         navalDistance: 1,
-      }],
+      }]],
     ]);
     const input: AIObjectiveTravelCandidate = {
       ...candidate('naval-target', 0, 50),
@@ -278,7 +278,7 @@ describe('AI objective scoring', () => {
       completedMovementTechHash: 'none',
     };
 
-    const [resolved] = resolveObjectiveTravelCandidates(map, [input], crossings, () => null);
+    const [resolved] = resolveObjectiveTravelCandidates(map, [input], (_, region) => crossings.get(region) ?? [], () => null);
 
     expect(resolved.travelTurns).toBe(Number.POSITIVE_INFINITY);
     expect(resolved.requiredRoles).toEqual({ capture: 1 });

@@ -186,9 +186,11 @@ function deriveMajorWarnings(
       : plan.phase === 'withdrawing'
         ? 'withdrawing'
         : isAdvanceOnViewerCity(after, viewerId, plan) ? 'advancing' : null;
-    if (!kind || samePlanTransition(beforePlan, plan, plan.phase)) continue;
+    if (!kind) continue;
+    const sameTransition = samePlanTransition(beforePlan, plan, plan.phase);
+    if (sameTransition && kind !== 'advancing') continue;
     const evidence = planEvidence(after, viewerId, plan, actorId);
-    if (!evidence) continue;
+    if (!evidence || (sameTransition && evidence.evidence !== 'visible')) continue;
     // An advance the viewer could already see last round is old news, even when the AI re-planned it.
     if (kind === 'advancing' && wasAdvanceVisible(before, viewerId, beforePlan, plan, actorId)) continue;
     const target = evidence.evidence === 'visible'

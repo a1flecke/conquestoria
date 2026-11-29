@@ -36,7 +36,9 @@ import {
 } from '@/systems/resource-fuel-system';
 import { getAvailableTechs } from '@/systems/tech-system';
 import type { AIForceDemand } from './ai-unit-assignment';
-import { canUnitFulfillAIStrategicRole, getAIStrategicRoles } from './ai-unit-roles';
+import {
+  canUnitFulfillAIStrategicRole, getAIStrategicRoles, isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID,
+} from './ai-unit-roles';
 import { weightProductionRoles } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
@@ -189,7 +191,8 @@ function canMeetProductionDemand(
     && roles.includes('capture') && (UNIT_DEFINITIONS[unitType].domain ?? 'land') === 'land'
     && canUnitFulfillAIStrategicRole(unitType, entry.role);
   return entry.missing > 0 && (roles.includes(entry.role) || frontlineFallback)
-    && (!entry.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID) || isSpyUnitType(unitType));
+    && (!entry.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID) || isSpyUnitType(unitType))
+    && (!entry.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID) || isNavalReconnaissanceHull(unitType));
 }
 
 function residualDemands(
@@ -729,8 +732,11 @@ function generateWithResidual(
     const roles = getAIStrategicRoles(unit.type);
     const fulfilled = matchingDemand(unit.type, roles, demands, !hasFundableFrontline);
     if (!fulfilled) continue;
-    // Spy recruitment uses free queues. It cannot displace work waiting for materials.
-    if (city.productionQueue.length > 0 && fulfilled.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID)) continue;
+    // Reconnaissance uses free queues and cannot displace work waiting for materials.
+    if (city.productionQueue.length > 0 && (
+      fulfilled.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID)
+      || fulfilled.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID)
+    )) continue;
     if (roles.includes('transport') && !cargoDemand) continue;
     if (
       needsCaptureCapacity

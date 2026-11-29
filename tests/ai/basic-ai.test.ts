@@ -28,6 +28,7 @@ import { setFederalismStance, FEDERALISM_LOCK_TURNS } from '@/systems/faction-fe
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
 import { hexKey, hexDistance, mapDistance, mapNeighbors } from '@/systems/hex-utils';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { tickLegendaryWonderProjects } from '@/systems/legendary-wonder-system';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
@@ -257,6 +258,13 @@ describe('purposeful AI war gating', () => {
     portfolio.primaryPlan.phase = 'advancing';
     expect(canDeclareWarForPreparedPlan(state, prepared, 'player'))
       .toBe(true);
+
+    const atWar = declareMajorWar(state, aiId, 'player');
+    expect(atWar.civilizations[aiId].diplomacy.atWarWith).toContain('player');
+    const settled = makeMajorPeace({ ...atWar, turn: atWar.turn + 1 }, aiId, 'player');
+    expect(settled.civilizations[aiId].diplomacy.atWarWith).not.toContain('player');
+    expect(canDeclareWarForPreparedPlan(settled, prepared, 'player')).toBe(false);
+
     portfolio.primaryPlan.reasonCodes = ['domination-pursuit'];
     expect(canDeclareWarForPreparedPlan(state, prepared, 'player'))
       .toBe(false);

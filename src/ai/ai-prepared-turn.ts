@@ -9,8 +9,7 @@ import type {
   MajorCivPlanPortfolio,
   NationalIntentState,
 } from '@/core/types/ai';
-import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
-import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
+import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
 import type { HexCoord } from '@/core/types/hex';
 import {
   civHasCoastalCity,
@@ -46,7 +45,7 @@ import {
   getExpansionCitySoftCap,
   getKnownExpansionSites,
 } from './ai-expansion-sites';
-import { findRegionCrossings, type RegionCrossing } from './ai-amphibious-routing';
+import { findRegionCrossings, transportCrossingTurns, type RegionCrossing } from './ai-amphibious-routing';
 import { getPersonalityWarTargets } from './ai-diplomacy';
 import {
   assignUnitsToPortfolio,
@@ -68,7 +67,10 @@ import {
   type AICityThreat,
   type AIPlanCandidate,
 } from './ai-plan-portfolio';
-import { countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
+import {
+  countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
+  isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID,
+} from './ai-unit-roles';
 import { isAIHostileOwner } from './ai-hostility';
 import {
   OPPONENT_CHALLENGE_PROFILES,
@@ -97,6 +99,8 @@ export interface PreparedMajorCivPlan {
   forceDemands: AIForceDemand[];
   traces: AIDecisionTrace[];
   nationalIntent: NationalIntentState;
+  primaryCrossing?: RegionCrossing;
+  seekNavalReconnaissance?: boolean;
   /**
    * #1693: the best expansion site this civ knows of when the primary plan is something else. A settler is
    * no combat asset, so it must not wait for the single primary slot: an idle settler is sent here
@@ -297,6 +301,7 @@ export const PLAN_AGNOSTIC_DEMAND_SOURCE_IDS: ReadonlySet<string> = new Set([
   'worker-infrastructure',
   'trade-procurement',
   ESPIONAGE_PROCUREMENT_SOURCE_ID,
+  NAVAL_RECONNAISSANCE_SOURCE_ID,
   'observed-armor',
   'remembered-armor',
   'observed-air',
@@ -403,14 +408,14 @@ function objectiveCandidates(
   trainableTypes: readonly (typeof TRAINABLE_UNITS)[number]['type'][],
   posture: NationalIntentPosture,
   personalityWarTargets: ReadonlySet<string>,
-): { candidates: AIObjectiveCandidate[]; crossings: ReadonlyMap<string, RegionCrossing> } {
+): AIObjectiveCandidate[] {
   const actor = state.civilizations[civId];
   const operationalAnchors = perception.ownCities.length > 0
     ? perception.ownCities.map(city => city.position)
     : perception.ownUnits
         .filter(unit => !unit.transportId)
         .map(unit => unit.position);
-  if (!actor || operationalAnchors.length === 0) return { candidates: [], crossings: new Map() };
+  if (!actor || operationalAnchors.length === 0) return [];
   // #1107 -- a settler committed to an in-progress expand site must not get
   // redirected to a different one just because fog revealed a few more terrain
   // tiles this round and shifted the raw score ordering. Computed once, reused
@@ -461,6 +466,12 @@ function objectiveCandidates(
     knownCities: perception.cityStateIntel.cities,
     units: perception.cityStateIntel.units,
   };
+  const diplomacyEvents = actor.diplomacy.events ?? [];
+  const latestPeaceByRival = new Map<string, number>();
+  for (const event of diplomacyEvents) {
+    if (event.type !== 'peace_made') continue;
+    latestPeaceByRival.set(event.otherCiv, Math.max(event.turn, latestPeaceByRival.get(event.otherCiv) ?? -Infinity));
+  }
   for (const city of [...perception.knownCities, ...perception.cityStateIntel.cities]) {
     if (!city.position || city.owner === civId) continue;
     const activeWar = actor.diplomacy.atWarWith.includes(city.owner);
@@ -468,9 +479,12 @@ function objectiveCandidates(
     if (minorTarget && !activeWar && !canStartAiCityStateConquest(state, civId, city.owner, personality, posture)) continue;
     const anchor = nearestAnchor(city.position);
     const travelTurns = Math.ceil(distance(state, anchor, city.position) / 2);
-    const recentAttack = actor.diplomacy.events.some(event =>
+    // Attacks from the settled war are history, even during the retaliation window.
+    const latestPeaceTurn = latestPeaceByRival.get(city.owner) ?? -Infinity;
+    const recentAttack = diplomacyEvents.some(event =>
       event.type === 'military_attacked'
       && event.otherCiv === city.owner
+      && event.turn > latestPeaceTurn
       && state.turn - event.turn <= 6);
     const intelligence = minorTarget ? cityStateIntelligence : perception;
     const rivalStrength = estimatePerceivedCivStrength(
@@ -528,7 +542,7 @@ function objectiveCandidates(
           : [],
       reasonCodes: peacefulDominationTarget ? doctrine.reasonCodes : [],
       requiredRoles: (
-        city.defense === 'fortified'
+        city.defense !== 'open'
         || observedGarrison
       ) ? { frontline: 2, capture: 1 } : { capture: 1 },
       ...(supportRole ? { supportRoles: { [supportRole]: 1 } } : {}),
@@ -622,6 +636,10 @@ function objectiveCandidates(
       startByCandidate.set(candidate, anchor);
     }
   }
+  const knownUnitTypes = [...trainableTypes, ...perception.ownUnits.map(unit => unit.type)];
+  const navalMovementPoints = Math.max(2, ...knownUnitTypes.map(type => UNIT_DEFINITIONS[type])
+    .filter(definition => definition?.cargoCapacity)
+    .map(definition => definition.movementPoints));
   const travelInputs: AIObjectiveTravelCandidate[] = candidates.map(candidate => {
     const { travelTurns: _travelTurns, ...withoutTravel } = candidate;
     return {
@@ -629,18 +647,19 @@ function objectiveCandidates(
       start: { ...startByCandidate.get(candidate)! },
       domain: 'land',
       movementPoints: 2,
+      navalMovementPoints,
       completedMovementTechHash: [...actor.techState.completed].sort().join(','),
     };
   });
-  // #1066: one BFS per civ per turn, reused by every candidate below that
-  // needs a sea-crossing fallback -- see
-  // docs/superpowers/specs/2026-09-13-issue-1066-amphibious-objective-routing-design.md.
+  // Candidates sharing an anchor reuse its charted departures. Only build the
+  // route table when a land path fails and the target is on another landmass.
+  // See docs/superpowers/specs/2026-09-13-issue-1066-amphibious-objective-routing-design.md.
   const originRegionKeys = new Set(
     operationalAnchors
       .map(anchor => knownMap.tiles[hexKey(anchor)]?.regionKey)
       .filter((key): key is string => key !== undefined),
   );
-  const crossings = findRegionCrossings(knownMap, originRegionKeys);
+  const crossingsByAnchor = new Map<string, Map<string, RegionCrossing[]>>();
   // #1693: a capture that would START a war (a major civ this civ is at peace with and that has not just attacked it)
   // must be worth more than doing nothing. The locality rule measures every candidate against the nearest one, so a
   // lone 25-turn amphibious trip scoring -444 used to be eligible, was chosen, and its plan declared a war the civ then
@@ -654,8 +673,18 @@ function objectiveCandidates(
       && !actor.diplomacy.atWarWith.includes(owner)
       && !candidate.explicitDistantReasons.includes('retaliate-recent-attack');
   };
-  const resolved = resolveObjectiveTravelCandidates(knownMap, travelInputs, crossings)
-    .filter(candidate => !startsWar(candidate) || scoreObjectiveCandidate(candidate) > 0);
+  const resolved = resolveObjectiveTravelCandidates(knownMap, travelInputs, (candidate, regionKey) => {
+    if (originRegionKeys.has(regionKey)) return [];
+    const anchor = hexKey(candidate.start);
+    if (!crossingsByAnchor.has(anchor)) {
+      crossingsByAnchor.set(anchor, findRegionCrossings(knownMap, originRegionKeys, {
+        start: candidate.start,
+        landMovementPoints: candidate.movementPoints,
+        navalMovementPoints,
+      }));
+    }
+    return crossingsByAnchor.get(anchor)?.get(regionKey) ?? [];
+  }).filter(candidate => !startsWar(candidate) || scoreObjectiveCandidate(candidate) > 0);
   // Exactly ONE expand candidate reaches the caller, so the decision trace grows by at
   // most 1 unconditionally -- assertLegalChoices hard-throws above 12 candidates. The
   // shortlist exists only so an unreachable best site falls back to a reachable one.
@@ -706,13 +735,10 @@ function objectiveCandidates(
   const biasedExpand = bestExpand
     ? { ...bestExpand, strategicValue: Math.max(0, Math.min(100, bestExpand.strategicValue + posture.expandBias)) }
     : bestExpand;
-  return {
-    candidates: [
-      ...resolved.filter(candidate => candidate.objective !== 'expand'),
-      ...(biasedExpand ? [biasedExpand] : []),
-    ],
-    crossings,
-  };
+  return [
+    ...resolved.filter(candidate => candidate.objective !== 'expand'),
+    ...(biasedExpand ? [biasedExpand] : []),
+  ];
 }
 
 function planTargetPosition(plan: AIStrategicPlan): { q: number; r: number } {
@@ -928,7 +954,7 @@ export function prepareMajorCivStrategicPlan(
     availableResources,
   );
   const counterplay = getDominationCounterplay(knowledge);
-  const { candidates, crossings } = objectiveCandidates(state, civId, perception, knownMap, doctrine, knowledge,
+  const candidates = objectiveCandidates(state, civId, perception, knownMap, doctrine, knowledge,
     personality, trainable.map(entry => entry.type), posture,
     getPersonalityWarTargets(state, civId, perception, personality, posture));
   const availableRoles = availableRoleCounts(perception);
@@ -1010,8 +1036,8 @@ export function prepareMajorCivStrategicPlan(
   const amphibiousCrossingByPlanId = new Map<string, RegionCrossing>();
   for (const plan of plans) {
     if ((plan.requiredRoles.transport ?? 0) <= 0) continue;
-    const regionKey = knownMap.tiles[hexKey(planTargetPosition(plan))]?.regionKey;
-    const crossing = regionKey ? crossings.get(regionKey) : undefined;
+    const crossing = candidates.find(candidate => candidate.objective === plan.objective
+      && targetStableKey(candidate.target) === targetStableKey(plan.target))?.crossing;
     if (crossing) amphibiousCrossingByPlanId.set(plan.id, crossing);
   }
   // #1693: a capture plan against a major civ this civ is at peace with exists to START that war, and the war is
@@ -1076,9 +1102,10 @@ export function prepareMajorCivStrategicPlan(
         // for either) meant no unit could ever be assigned, and the unfilled demand ordered more forever.
         if (domain === 'land') return [plan.id, pathTurns(crossing.embarkTile)];
         if (UNIT_DEFINITIONS[unit.type].cargoCapacity === undefined) return [plan.id, direct];
-        const berths = mapNeighbors(knownMap, crossing.embarkTile)
-          .filter(coord => getMovementCostForUnit(knownMap.tiles[hexKey(coord)]?.terrain ?? 'mountain', 'naval') !== Infinity);
-        return [plan.id, Math.min(Number.POSITIVE_INFINITY, ...berths.map(berth => pathTurns(berth)))];
+        return [plan.id, transportCrossingTurns(
+          knownMap, unit, crossing, civ.techState.completed, travelDeniedOwners(unit, plan),
+          perception.ownUnits.some(passenger => passenger.transportId === unit.id),
+        )];
       })),
     })),
     profile: getPreparedAssignmentProfile(state),
@@ -1110,7 +1137,24 @@ export function prepareMajorCivStrategicPlan(
     portfolioResult.portfolio.primaryPlan,
     nationalIntent.current,
   ) ? [] : spyProcurementDemand(state, perception);
+  const locatedRivals = new Set(perception.knownCities.filter(city => city.position).map(city => city.owner));
+  const knownRivals = perception.knownCivIds.filter(owner => classifyOwner(owner) === 'major');
+  const seekNavalReconnaissance = state.turn > 5
+    && civ.diplomacy.atWarWith.length === 0
+    // A distant independent threat is commonly visible for dozens of rounds. Existing
+    // defense assignments and production priority get first refusal on units and queues.
+    && (personality.warLikelihood >= 0.55 || personality.expansionDrive >= 0.65)
+    && (knownRivals.length === 0 || knownRivals.some(owner => !locatedRivals.has(owner)));
+  const navalReconnaissanceDemand = seekNavalReconnaissance
+    && !assignments.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
+    && !perception.ownUnits.some(unit => isNavalReconnaissanceHull(unit.type))
+    && trainable.some(unit => isNavalReconnaissanceHull(unit.type))
+    && civHasCoastalCity(state, civId)
+    && !perception.ownCities.some(city => city.productionQueue.some(item => isNavalReconnaissanceHull(item as UnitType)))
+    ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
+    : [];
   const demandSeeds: PreparedForceDemandSeed[] = [
+      ...navalReconnaissanceDemand,
       // #1064: a readiness demand means "I own ZERO units of role R, so I cannot even
       // consider this objective". Owning one satisfies it. Before this it re-seeded
       // desired:1/assigned:0 every turn, and residualDemands only discounts QUEUED
@@ -1145,9 +1189,11 @@ export function prepareMajorCivStrategicPlan(
           !unit.transportId && getAIStrategicRoles(unit.type).includes('worker')).length,
         Math.min(perception.ownCities.length, WORKER_SOFT_CAP),
       ),
-      // #1704 (B7): a crisis response nobody could carry out asks for its first unit instead.
-      ...crisisDispatch.unstaffedRoles.flatMap(role =>
-        incrementalDemandSeed(role, 'crisis-response-readiness', 90, 0, 1)),
+      // #1704 (B7): a crisis response nobody could carry out asks for its first unit.
+      // The first ocean scout can fill that same role once a threat is reachable.
+      ...crisisDispatch.unstaffedRoles
+        .filter(role => role !== 'naval-combat' || navalReconnaissanceDemand.length === 0)
+        .flatMap(role => incrementalDemandSeed(role, 'crisis-response-readiness', 90, 0, 1)),
       // #1480: the buyer half of the commerce pipeline needs a trader to exist before it can
       // spend anything, and nothing else ever asked production for one. Same incremental,
       // city-bounded shape as workers, and only while real work is material-blocked with at
@@ -1222,6 +1268,10 @@ export function prepareMajorCivStrategicPlan(
     forceDemands,
     traces: [choice.trace, intentTrace],
     nationalIntent,
+    seekNavalReconnaissance,
+    primaryCrossing: preparedAssignments.portfolio.primaryPlan
+      ? amphibiousCrossingByPlanId.get(preparedAssignments.portfolio.primaryPlan.id)
+      : undefined,
     settlementSite: sideSettlementSite(candidates, preparedAssignments.portfolio.primaryPlan),
   };
 }
