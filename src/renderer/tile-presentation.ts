@@ -1,7 +1,58 @@
-import type { GameMap, HexCoord, HexTile, LastSeenTilePresentation, VisibilityMap } from '@/core/types';
+import type { GameMap, GameState, HexCoord, HexTile, LastSeenTilePresentation, VisibilityMap } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, wrapHexCoord } from '@/systems/hex-utils';
 import { resolveTileHasRail } from '@/systems/road-network';
+import { getRoutePathBetween, isNavalRouteRunner } from '@/systems/trade-route-travel';
+
+export function getChartedFreightPassage(tile: HexTile, viewer?: string, visibility?: VisibilityMap) {
+  const passage = tile.freightPassage;
+  if (!passage || !viewer || !visibility) return undefined;
+  const seen = getVisibility(visibility, tile.coord);
+  const canSeeWorks = passage.ownerId === viewer
+    ? seen !== 'unexplored'
+    : seen === 'visible' && passage.allowedOperatorIds.includes(viewer);
+  return canSeeWorks && passage.approaches.every(coord => getVisibility(visibility, coord) !== 'unexplored')
+    ? passage : undefined;
+}
+
+export interface FreightCoursePresentation {
+  routeId: string;
+  points: readonly HexCoord[];
+}
+
+/** A port-to-port estimate from charted terrain and the viewer's own surveyed works. */
+export function getFreightCourseForViewer(state: GameState, viewer: string): FreightCoursePresentation | undefined {
+  const project = state.freightProject;
+  const visibility = state.civilizations[viewer]?.visibility;
+  if (!project || project.ownerId !== viewer || !visibility) return undefined;
+  const home = state.cities[project.homeCityId];
+  if (home?.owner !== viewer) return undefined;
+  const route = state.marketplace?.tradeRoutes.find(candidate => candidate.fromCityId === home.id
+    && (candidate.procurement?.orders.some(order => order.goodId === project.goodId)
+      || candidate.manifest?.items.some(item => item.goodId === project.goodId)));
+  if (!route) return undefined;
+
+  const empty = { routeId: route.id, points: [] };
+  const supplier = state.cities[route.toCityId];
+  const runner = Object.values(state.units).find(unit => unit.owner === viewer && unit.committedToRouteId === route.id);
+  if (!supplier || !runner || !isNavalRouteRunner(runner)
+    || route.paused || route.cancelPending || route.endpointLost) return empty;
+
+  const tiles: GameState['map']['tiles'] = {};
+  for (const [key, tile] of Object.entries(state.map.tiles)) {
+    const seen = getVisibility(visibility, tile.coord);
+    if (seen === 'visible') {
+      tiles[key] = tile.freightPassage && !getChartedFreightPassage(tile, viewer, visibility)
+        ? { ...tile, freightPassage: undefined } : tile;
+    } else if (seen === 'fog') {
+      const snapshot = visibility.lastSeen?.[key];
+      if (snapshot) tiles[key] = { ...snapshot, freightPassage: getChartedFreightPassage(tile, viewer, visibility) };
+    }
+  }
+  if (!tiles[hexKey(home.position)] || !tiles[hexKey(supplier.position)]) return empty;
+  const chart = { ...state, map: { ...state.map, tiles } };
+  return { routeId: route.id, points: getRoutePathBetween(chart, runner, home.position, supplier.id) ?? [] };
+}
 
 export type TilePresentationKind = 'live' | 'last-seen' | 'unknown-fog' | 'unexplored';
 

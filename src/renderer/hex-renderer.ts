@@ -4,7 +4,7 @@ import { Camera } from './camera';
 import type { PaintBounds } from './paint-clock';
 import { getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { shouldRenderOwnedTileBorder, shouldRenderOwnedTileBorderForPresentation } from './render-visibility';
-import { resolveTilePresentationForViewer, type TilePresentationKind } from './tile-presentation';
+import { getChartedFreightPassage, resolveTilePresentationForViewer, type TilePresentationKind } from './tile-presentation';
 import { drawNaturalWonderLandmark } from './wonders/natural-wonder-renderer';
 import { RESOURCE_ICONS, RESOURCE_TECH } from '@/systems/resource-definitions';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/renderer/sprites/sprite-system';
@@ -13,6 +13,7 @@ import { getRailSegmentImage } from './improvements/rail-segment-loader';
 import { getTerrainTileImage } from './terrain/terrain-tile-loader';
 import { drawImprovementTreatment } from './improvements/improvement-treatment';
 import type { FortMarkerTier } from './improvements/fort-marker';
+import { drawFreightPassage } from './freight-passage-renderer';
 
 // Compatibility catalog for inspection/UI consumers. Strategic-map improvements
 // render as terrain treatments rather than these glyphs.
@@ -288,6 +289,7 @@ export function drawHexMap(
       // presentation resolve, wrap/presentation lookups and drawing each one would otherwise cost.
       if (cullToAmbientRegions && !tileIntersectsAmbientRegions(screen, scaledSize, ambientRegions)) continue;
       const presentation = resolveTilePresentationForViewer(map, viewerVisibility, renderCoord);
+      const passage = getChartedFreightPassage(tile, currentPlayer, viewerVisibility);
       drawTileAtScreen(
         ctx,
         screen,
@@ -304,9 +306,17 @@ export function drawHexMap(
         viewerTechs,
         completedTechsByCiv,
         presentation.kind === 'live' ? rawLairGlyph : undefined,
-        terrainLabelSuppressedCoords.has(tileKey),
+        Boolean(passage) || terrainLabelSuppressedCoords.has(tileKey),
         currentTurn,
       );
+      if (passage) {
+        const edge = (coord: HexCoord) => {
+          const adjacent = map.wrapsHorizontally ? nearestWrappedCoord(tile.coord, coord, map.width) : coord;
+          return hexToPixel({ q: (adjacent.q - tile.coord.q) / 2, r: (adjacent.r - tile.coord.r) / 2 }, scaledSize);
+        };
+        drawFreightPassage(ctx, screen, scaledSize, edge(passage.approaches[0]), edge(passage.approaches[1]),
+          passage.open, shouldShowTerrainLabel(camera.zoom));
+      }
     }
   }
 }

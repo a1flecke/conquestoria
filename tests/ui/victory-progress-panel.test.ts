@@ -4,6 +4,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 
 describe('victory progress panel', () => {
+  it('shows the win condition before the separate regional project', () => {
+    const panel = createVictoryProgressPanel({
+      viewerId: 'player', ruleText: 'To win, be the last independent empire.',
+      ownStatusText: 'Your empire is independent.', ownVassalCount: 0,
+      ownEarnedDefeatCount: 0, rows: [], uncertaintyText: 'unknown',
+      guidance: { kind: 'text', text: 'Continue.' },
+    }, { onClose: vi.fn(), onOpenDiplomacy: vi.fn(), onOpenCity: vi.fn(), onOpenEspionage: vi.fn() }, {
+      title: 'Regional freight project', subtitle: 'Supply Westport’s Factory with coal.', rows: [],
+    });
+
+    const content = panel.textContent!;
+    expect(content.indexOf('To win')).toBeGreaterThan(-1);
+    expect(content.indexOf('Regional freight project')).toBeGreaterThan(content.indexOf('To win'));
+  });
+
   it('renders safe known rows in a scrollable panel and closes', () => {
     const onClose = vi.fn();
     const panel = createVictoryProgressPanel({

@@ -238,6 +238,11 @@
   gap: 8px 12px;
 }
 
+.freight-result {
+  flex-basis: 100%;
+  color: #f2e3c2;
+}
+
 .freight-investment-footer .freight-investment-status {
   margin-inline-end: auto;
   font-size: 0.875rem;

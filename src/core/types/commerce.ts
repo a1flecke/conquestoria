@@ -10,6 +10,16 @@ export interface FreightPassage {
   approaches: [HexCoord, HexCoord];
 }
 
+/** Optional local freight objective. The delivery and operating milestones are independent of victory. */
+export interface FreightProject {
+  ownerId: string;
+  homeCityId: string;
+  goodId: TradeGoodId;
+  buildingId: string;
+  firstDelivery?: { round: number; quantity: number; supplierCityId: string };
+  firstFueledRound?: number;
+}
+
 /**
  * Stable, opaque commerce identifier (#1505 MR08). Never parse it — resolve the definition through
  * the trade-good catalog. Declared here so a persisted/leaf shape can name a good without importing

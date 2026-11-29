@@ -16,6 +16,29 @@ async function advanceFreightTurn(page: Page, turn: number): Promise<void> {
   await expect(next).toBeVisible();
 }
 
+async function passageColors(page: Page) {
+  return page.evaluate(() => {
+    const point = window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.({ q: 4, r: 5 })[0];
+    const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
+    const gate = { amber: 0, water: 0, course: 0 };
+    if (!point) return gate;
+    const bounds = canvas.getBoundingClientRect();
+    const x = Math.round((point.x - bounds.left) * canvas.width / bounds.width);
+    const y = Math.round((point.y - bounds.top) * canvas.height / bounds.height);
+    const pixels = canvas.getContext('2d')!.getImageData(x - 6, y - 6, 13, 13).data;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const [r, g, b] = pixels.subarray(i, i + 3);
+      // Surveyed tiles can be in fog. Check the solid paints and their fog tint.
+      const near = (red: number, green: number, blue: number) =>
+        Math.abs(r - red) <= 2 && Math.abs(g - green) <= 2 && Math.abs(b - blue) <= 2;
+      if (near(255, 192, 113) || near(123, 95, 65)) gate.amber++;
+      if (near(85, 187, 223) || near(47, 92, 114)) gate.water++;
+      if (r > 220 && g > 212 && b > 175) gate.course++;
+    }
+    return gate;
+  });
+}
+
 async function expectSavedRouteChange(page: Page, action: 'paused' | 'resumed' | 'cancelled' | 'established'): Promise<void> {
   const open = page.getByRole('button', { name: 'View message log' });
   const log = page.getByRole('dialog', { name: 'Message log' });
@@ -68,12 +91,13 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
 }
 
 test('the strait compare-and-confirm flow works with a keyboard and survives a reload', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto('/?scenario=freight-strait-a');
   const open = page.getByRole('button', { name: 'Freight investment', exact: true });
   await expect(open).toBeVisible({ timeout: 20_000 });
   const victoryButton = page.locator('#btn-victory-progress');
   const victory = page.getByRole('dialog', { name: 'Victory progress' });
-  const freight = victory.getByRole('region', { name: 'Freight progress' });
+  const freight = victory.getByRole('region', { name: 'Regional freight project' });
   const closeVictory = () => victory.getByRole('button', { name: 'Close', exact: true }).click();
   await victoryButton.click();
   await expect(freight).toContainText('Passage closed');
@@ -86,6 +110,11 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   const panel = page.getByRole('dialog', { name: 'Freight investment' });
   const passage = panel.getByRole('region', { name: 'Passage', exact: true });
   const harbor = panel.getByRole('region', { name: 'Harbor', exact: true });
+  await panel.getByRole('button', { name: 'View passage on map' }).click();
+  await expect(panel).toBeHidden();
+  await expect.poll(async () => (await passageColors(page)).amber).toBeGreaterThan(0);
+  expect((await passageColors(page)).course).toBe(0);
+  await open.press('Enter');
   await expect(passage).toContainText('Westport Strait');
   await expect(passage).toContainText('45 gold');
   await expect(passage.getByText('Current', { exact: true })).toBeVisible();
@@ -129,6 +158,8 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await expect(panel.getByRole('status')).toHaveText('Investment confirmed.');
   await page.keyboard.press('Escape');
   await expect(open).toBeFocused();
+  await expect.poll(async () => (await passageColors(page)).water).toBeGreaterThan(0);
+  await expect.poll(async () => (await passageColors(page)).course).toBeGreaterThan(0);
   await page.reload();
   await open.click();
   await expect(panel).toContainText('Passage opened');
@@ -156,12 +187,28 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
       if (round === 14) {
         await expect(freight).toContainText('3 imported coal in reserve');
         await expect(freight).toContainText('Coal ready for next round');
+        await expect(freight).toContainText('A freighter brought 3 coal from Eastport to Westport');
+        await expect(freight).not.toContainText('Factory gained');
       } else {
         await expect(freight).toContainText('Fuel used last round');
+        await expect(freight).toContainText('Westport’s Factory gained +2 production and +1 science');
       }
       await closeVictory();
     }
   }
+  await open.click();
+  await panel.getByRole('button', { name: 'Review Harbor' }).click();
+  await panel.getByRole('button', { name: 'Confirm Harbor' }).click();
+  await expect(panel.getByRole('status')).toHaveText('Investment confirmed.');
+  await panel.getByRole('button', { name: 'Close', exact: true }).click();
+  for (const turn of [16, 17, 18]) await advanceFreightTurn(page, turn);
+  await page.reload();
+  await expect(turnLabel(page, 18)).toBeVisible();
+  await victoryButton.click();
+  await expect(freight).toContainText('Harbor completed');
+  await expect(freight).toContainText('No coal last round');
+  await expect(freight).toContainText('Westport’s Factory gained +2 production and +1 science');
+  await expect(victory).toContainText('last independent empire');
 });
 
 test('ordinary campaign entry has no freight investment controls', async ({ page }) => {
@@ -290,6 +337,7 @@ test('City cancellation delivers paid cargo and allows the trader to start a new
   await open.click();
   await expect(investment).toContainText('5 imported coal in reserve');
   await expect(investment).toContainText('Coal ready for next fuel allocation');
+  await expect(investment).toContainText('A freighter brought 5 coal from Eastport to Westport');
   await investment.getByRole('button', { name: 'Close', exact: true }).click();
 
   await clickVisibleHex(page, { q: 1, r: 5 });
@@ -305,6 +353,9 @@ test('City cancellation delivers paid cargo and allows the trader to start a new
 
   // The return has spent the trader's action. A new assignment is legal on the next turn.
   await advanceFreightTurn(page, 16);
+  await open.click();
+  await expect(investment).toContainText('Westport’s Factory gained +2 production and +1 science');
+  await investment.getByRole('button', { name: 'Close', exact: true }).click();
   await clickVisibleHex(page, { q: 1, r: 5 });
   // Both traders can share this water tile. Choose the one released from its route.
   await page.getByRole('button', { name: /Naval Trader.*Ready/ }).click();
@@ -467,7 +518,7 @@ test.describe('strait comparison on touch', () => {
     await panel.getByRole('button', { name: 'Close', exact: true }).tap();
     await page.locator('#btn-victory-progress').tap();
     const victory = page.getByRole('dialog', { name: 'Victory progress' });
-    const freight = victory.getByRole('region', { name: 'Freight progress' });
+    const freight = victory.getByRole('region', { name: 'Regional freight project' });
     await expect(freight.getByText('Harbor completed', { exact: true })).toBeInViewport();
     await expect(victory.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
     await victory.getByRole('button', { name: 'Close', exact: true }).tap();

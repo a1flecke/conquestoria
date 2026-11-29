@@ -3,6 +3,10 @@ import { buildScenario } from '@/testing/scenario-builder';
 import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/testing/scenario-types';
 import { hexKey } from '@/systems/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
+import { getFreightCourseForViewer } from '@/renderer/tile-presentation';
+import { EventBus } from '@/core/event-bus';
+import { applyCapitalOffer, getCapitalComparison } from '@/testing/freight-replay-capital';
+import { SCENARIOS } from '@/testing/scenarios';
 
 // playthroughId is deliberately unique per build (see GameState field docs in
 // core/types.ts -- it disambiguates separate playthroughs sharing the same
@@ -21,6 +25,22 @@ const soloBase: ScenarioDefinition['base'] = {
 };
 
 describe('buildScenario', () => {
+  it.each(['freight-strait-a', 'freight-strait-b'])('charts the known coal course on %s', name => {
+    const state = buildScenario(SCENARIOS[name]!);
+    const viewer = state.currentPlayer;
+    const closed = getFreightCourseForViewer(state, viewer)?.points.map(hexKey);
+    const offer = getCapitalComparison(state, viewer)?.passage;
+    expect(closed?.length).toBeGreaterThan(0);
+    expect(closed).not.toContain('4,5');
+    expect(offer).toBeDefined();
+    const opened = applyCapitalOffer(state, viewer, offer!, new EventBus());
+    if (!opened.ok) throw new Error(opened.message);
+    const marked = getFreightCourseForViewer(opened.state, viewer)?.points.map(hexKey);
+    expect(marked).toContain('4,5');
+    expect(marked?.length).toBeLessThan(closed!.length);
+    expect(getFreightCourseForViewer(opened.state, 'ai-1')).toBeUndefined();
+  });
+
   it('is deterministic for a given seed (excluding playthroughId)', () => {
     const definition: ScenarioDefinition = {
       name: 'determinism-check',

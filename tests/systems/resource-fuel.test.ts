@@ -93,6 +93,22 @@ function world(buildings: string[][], balances: Record<string, { native: number;
 }
 
 describe('#1512 MR15 — industrial fuel allocation', () => {
+  it('keeps the first confirmed import-powered round after its fuel runs out', () => {
+    const state = world([['factory']], { [COAL]: { native: 0, imported: 1 } });
+    const project = { ownerId: 'player', homeCityId: 'c0', goodId: COAL, buildingId: 'factory' };
+    state.freightProject = project;
+    expect(allocateFuelForRound(state).freightProject).toEqual(project);
+
+    state.freightProject = { ...project, firstDelivery: { round: 9, quantity: 1, supplierCityId: 'seller-port' } };
+    const powered = allocateFuelForRound(state);
+    expect(getCityFuelStatus(powered, powered.cities.c0!)[0]?.powered).toBe(true);
+    expect(powered.freightProject?.firstFueledRound).toBe(10);
+
+    const dry = allocateFuelForRound({ ...powered, turn: 11 });
+    expect(getCityFuelStatus(dry, dry.cities.c0!)[0]?.powered).toBe(false);
+    expect(dry.freightProject?.firstFueledRound).toBe(10);
+  });
+
   it('spends the last unit on one city and gives the others their declared fallback', () => {
     const state = world([['factory'], ['factory'], ['factory']], {
       [COAL]: { native: 1, imported: 0 },

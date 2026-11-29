@@ -17,7 +17,7 @@ export interface VictoryProgressSection {
 function createProgressSection(model: VictoryProgressSection): HTMLElement {
   const section = document.createElement('section');
   section.setAttribute('aria-label', model.title);
-  section.style.cssText = 'background:#27252f;border:1px solid #625440;border-radius:8px;padding:10px 12px;margin-bottom:12px;';
+  section.style.cssText = 'background:#27252f;border:1px solid #625440;border-radius:8px;padding:10px 12px;margin:12px 0;';
   const heading = document.createElement('h3');
   heading.textContent = model.title;
   heading.style.cssText = 'color:#ffdb9d;margin:0 0 4px;';
@@ -64,7 +64,7 @@ export function createVictoryProgressPanel(
     const dominationHeading = document.createElement('h3');
     dominationHeading.textContent = 'Domination';
     dominationHeading.style.margin = '0 0 4px';
-    content.append(createProgressSection(additionalProgress), dominationHeading);
+    content.append(dominationHeading);
     panel.appendChild(content);
   }
 
@@ -77,6 +77,7 @@ export function createVictoryProgressPanel(
     line.textContent = text;
     content.appendChild(line);
   }
+  if (additionalProgress) content.append(createProgressSection(additionalProgress));
 
   const rows = document.createElement('div');
   rows.setAttribute('aria-label', 'Known empire reports');

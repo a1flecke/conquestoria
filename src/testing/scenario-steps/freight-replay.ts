@@ -1,6 +1,7 @@
 import { EventBus } from '@/core/event-bus';
 import type { HexCoord } from '@/core/types/hex';
 import { hexKey } from '@/systems/hex-utils';
+import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
@@ -96,9 +97,12 @@ export function configureFreightReplay(initial: ScenarioState, shortDetour: bool
   }));
   let state: ScenarioState = {
     ...initial, turn: 10, map, civilizations, cities: {}, units: {}, tribalVillages: {}, minorCivs: {}, barbarianCamps: {},
+    freightProject: { ownerId: BUYER, homeCityId: WEST, goodId: COAL, buildingId: 'factory' },
     beasts: { mode: 'off', lairs: {}, sightingsByCiv: {} },
     tutorial: { ...initial.tutorial, active: false },
   };
+  // It is a surveyed coastline at the start. Capture the terrain before any units or cities exist.
+  state = refreshLastSeenPresentationsForCiv(state, BUYER);
   state = applyCityStep(state, {
     kind: 'city', civId: BUYER, position: WEST_POSITION,
     overrides: {

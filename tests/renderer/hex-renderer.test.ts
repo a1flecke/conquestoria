@@ -46,6 +46,7 @@ class MockCanvasContext {
   arc(): void {}
   ellipse(): void {}
   closePath(): void {}
+  fillRect(): void {}
   fill(): void {
     this.fillCalls.push(this.fillStyle);
   }
@@ -100,6 +101,34 @@ function makeCamera(): Camera {
 }
 
 describe('hex renderer privacy', () => {
+  it('changes the surveyed passage from a barrier to a navigable channel for its operator', () => {
+    const map = makeMap();
+    map.width = 3;
+    map.tiles['2,0'] = { ...map.tiles['0,0'], coord: { q: 2, r: 0 }, terrain: 'coast' };
+    map.tiles['0,0'].terrain = 'coast';
+    const passage = {
+      id: 'strait', ownerId: 'player', open: false, allowedOperatorIds: ['ally'],
+      approaches: [{ q: 0, r: 0 }, { q: 2, r: 0 }] as [HexTile['coord'], HexTile['coord']],
+    };
+    map.tiles['1,0'].freightPassage = passage;
+    const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' } };
+    const paint = (viewer: string, intel: VisibilityMap) => {
+      const ctx = new MockCanvasContext();
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, makeCamera(), undefined, undefined, viewer, intel);
+      return ctx.textCalls;
+    };
+
+    expect(paint('player', visibility)).toContain('Closed passage');
+    passage.open = true;
+    expect(paint('player', visibility)).toContain('Open passage');
+    expect(paint('ally', visibility)).toContain('Open passage');
+    expect(paint('ai-1', visibility)).not.toContain('Open passage');
+    const fog = { tiles: { ...visibility.tiles, '1,0': 'fog' as const } };
+    expect(paint('player', fog)).toContain('Open passage');
+    expect(paint('ally', fog)).not.toContain('Open passage');
+    expect(paint('player', { tiles: { ...visibility.tiles, '2,0': 'unexplored' } })).not.toContain('Open passage');
+  });
+
   it('derives a visible Citadel marker from the Fort owner, not the viewer', () => {
     const tile: HexTile = { ...makeMap().tiles['1,0'], improvement: 'fort', owner: 'ai-1' };
 
