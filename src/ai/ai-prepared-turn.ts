@@ -20,6 +20,7 @@ import {
 } from '@/systems/city-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { getVisibility, isVisible } from '@/systems/fog-of-war';
+import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { hasAITradeProcurementNeed } from './ai-trade-strategy';
 import { buildKnownPathMap } from './ai-path-knowledge';
@@ -221,6 +222,18 @@ export function defenseOverflowDemandSeeds(
       assigned: covered,
     };
   });
+}
+
+/**
+ * #1693: a Domination counterplay reserve is one free frontline unit, not one more every round. It used to be
+ * `desired: 1` with nothing counted against it, the same shape as the overflow demand.
+ */
+export function dominationCounterplayDemandSeeds(
+  forceDemand: Omit<PreparedForceDemandSeed, 'desired' | 'assigned'> | null,
+  freeFrontlineUnits: number,
+): PreparedForceDemandSeed[] {
+  if (!forceDemand) return [];
+  return [{ ...forceDemand, desired: 1, assigned: Math.min(1, Math.max(0, Math.floor(freeFrontlineUnits))) }];
 }
 
 /** Most workers an empire will ever ask for, regardless of city count. */
@@ -961,6 +974,24 @@ function crisisDispatchPlanCandidates(
   return { candidates, unstaffedRoles: [...unstaffedRoles].sort() };
 }
 
+/**
+ * #1693: whether a seen hostile unit can threaten a city at all. A camp's own guard standing on its camp is
+ * a garrison, not a raid (raiders that leave it count again), and a ship cannot reach a city with no water
+ * beside it. Before this, a camp guard and a sea serpent kept both cities of a civ under "urgent defense"
+ * for 90 rounds without ever moving.
+ */
+function canThreatenCity(
+  owner: string,
+  type: UnitType,
+  position: HexCoord,
+  cityIsCoastal: boolean,
+  knownCampKeys: ReadonlySet<string>,
+): boolean {
+  if ((UNIT_DEFINITIONS[type]?.domain ?? 'land') === 'naval' && !cityIsCoastal) return false;
+  if (owner === 'barbarian' && knownCampKeys.has(hexKey(position))) return false;
+  return true;
+}
+
 function cityThreats(
   state: Readonly<GameState>,
   civId: string,
@@ -968,13 +999,19 @@ function cityThreats(
 ): AICityThreat[] {
   const actor = state.civilizations[civId];
   if (!actor) return [];
+  // #1693: a camp the civ has explored is a structure it remembers, like a city.
+  const knownCampKeys = new Set(Object.values(state.barbarianCamps ?? {})
+    .filter(camp => getVisibility(actor.visibility, camp.position) !== 'unexplored')
+    .map(camp => hexKey(camp.position)));
   return perception.ownCities.flatMap((city, index) => {
+    const coastal = isCityCoastal(city, state.map);
     const hostile = perception.units
       .filter(unit =>
         unit.position
         && isAIHostileOwner(state, civId, unit.owner)
         && unit.type
-        && hasAICombatRole(unit.type))
+        && hasAICombatRole(unit.type)
+        && canThreatenCity(unit.owner, unit.type, unit.position, coastal, knownCampKeys))
       .map(unit => ({
         unit,
         turns: Math.ceil(distance(state, city.position, unit.position!) / 2),
@@ -1249,6 +1286,11 @@ export function prepareMajorCivStrategicPlan(
     ...Object.values(assignments.assignmentsByPlanId).flat(),
     ...assignments.recoveryUnitIds,
   ]);
+  const freeFrontlineUnits = countHomeGuardUnits(perception.ownUnits.filter(unit =>
+    !unit.transportId
+    && !assignedOrRecovering.has(unit.id)
+    && !unit.workerTask
+    && !unit.committedToRouteId));
   const demandSeeds: PreparedForceDemandSeed[] = [
       ...navalReconnaissanceDemand,
       // #1064: a readiness demand means "I own ZERO units of role R, so I cannot even
@@ -1296,17 +1338,11 @@ export function prepareMajorCivStrategicPlan(
       // least one legally permitted partner.
       ...tradeProcurementDemand(state, perception),
       ...spyDemand,
-      ...(counterplay ? [{
-        ...counterplay.forceDemand,
-        desired: 1,
-      }] : []),
+      ...dominationCounterplayDemandSeeds(counterplay?.forceDemand ?? null, freeFrontlineUnits),
+      // Units the counterplay reserve already counts cannot also cover an overflow city.
       ...defenseOverflowDemandSeeds(
         portfolioResult.unplannedDefenseCityIds,
-        countHomeGuardUnits(perception.ownUnits.filter(unit =>
-          !unit.transportId
-          && !assignedOrRecovering.has(unit.id)
-          && !unit.workerTask
-          && !unit.committedToRouteId)),
+        Math.max(0, freeFrontlineUnits - (counterplay ? 1 : 0)),
       ),
       ...observedArmorDemand(state, perception, getPreparedAssignmentProfile(state)),
       ...observedAirDefenseDemand(state, perception),

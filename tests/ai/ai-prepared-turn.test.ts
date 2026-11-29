@@ -5,6 +5,7 @@ import {
   mergePreparedForceDemands,
   defenseOverflowDemandSeeds,
   prepareMajorCivStrategicPlan,
+  dominationCounterplayDemandSeeds,
   countHomeGuardUnits,
   HOME_GUARD_PRIORITY,
   HOME_GUARD_SOFT_CAP,
@@ -620,6 +621,46 @@ describe('prepared major-civilization planning', () => {
       objective: 'defend',
       target: { kind: 'city', id: city.id },
     });
+  });
+
+  it('does not defend against a camp guard on its camp, or a ship that cannot reach the city (#1693)', () => {
+    const setup = () => {
+      const state = createNewGame(undefined, 'prepared-world-threat', 'small');
+      const civ = state.civilizations['ai-1'];
+      const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
+      const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
+      state.cities[city.id] = city;
+      civ.cities.push(city.id);
+      const threatTile = Object.values(state.map.tiles)
+        .filter(tile => hexDistance(city.position, tile.coord) === 2)
+        .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
+      civ.visibility.tiles[hexKey(city.position)] = 'visible';
+      civ.visibility.tiles[hexKey(threatTile.coord)] = 'visible';
+      return { state, civ, city, threatTile };
+    };
+
+    const guarded = setup();
+    const guard = createUnit('warrior', 'barbarian', guarded.threatTile.coord, guarded.state.idCounters);
+    guarded.state.units[guard.id] = guard;
+    guarded.state.barbarianCamps['guarded-camp'] = {
+      id: 'guarded-camp', position: guarded.threatTile.coord, strength: 3, spawnCooldown: 5,
+    };
+    expect(prepareMajorCivStrategicPlan(guarded.state, guarded.civ.id).portfolio.defensePlansByCityId[guarded.city.id])
+      .toBeUndefined();
+    // The same unit off its camp is a raider again.
+    delete guarded.state.barbarianCamps['guarded-camp'];
+    expect(prepareMajorCivStrategicPlan(guarded.state, guarded.civ.id).portfolio.defensePlansByCityId[guarded.city.id])
+      .toBeDefined();
+
+    const inland = setup();
+    for (const tile of Object.values(inland.state.map.tiles)) {
+      if (hexDistance(inland.city.position, tile.coord) <= 1) tile.terrain = 'grassland';
+    }
+    inland.threatTile.terrain = 'coast';
+    const ship = createUnit('destroyer', 'barbarian', inland.threatTile.coord, inland.state.idCounters);
+    inland.state.units[ship.id] = ship;
+    expect(prepareMajorCivStrategicPlan(inland.state, inland.civ.id).portfolio.defensePlansByCityId[inland.city.id])
+      .toBeUndefined();
   });
 
   it('merges overflow defense and objective readiness into actionable demand', () => {
@@ -1323,10 +1364,14 @@ describe('prepared major-civilization planning', () => {
     const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
       .find(candidate => candidate.sourcePlanIds.includes('domination-threat:ai-2'));
 
-    expect(demand).toMatchObject({
-      role: 'frontline', desired: 1, priority: 220,
-      sourcePlanIds: ['domination-threat:ai-2'],
-    });
+    expect(demand).toMatchObject({ role: 'frontline', priority: 220 });
+    expect(demand?.sourcePlanIds).toContain('domination-threat:ai-2');
+
+    // #1693: the reserve is one free frontline unit, not one more every round.
+    const seed = { role: 'frontline' as const, sourceId: 'domination-threat:ai-2', priority: 220 };
+    expect(dominationCounterplayDemandSeeds(seed, 0)).toEqual([{ ...seed, desired: 1, assigned: 0 }]);
+    expect(dominationCounterplayDemandSeeds(seed, 3)).toEqual([{ ...seed, desired: 1, assigned: 1 }]);
+    expect(dominationCounterplayDemandSeeds(null, 3)).toEqual([]);
   });
 });
 

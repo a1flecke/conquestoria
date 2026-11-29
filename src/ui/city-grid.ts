@@ -127,6 +127,11 @@ function renderWorkedLandSection(root: HTMLElement, city: City, options: CityMan
     focusWrap.appendChild(customIndicator);
   }
   section.appendChild(focusWrap);
+  const focusHint = document.createElement('div');
+  focusHint.dataset.cityFocusHint = '';
+  focusHint.textContent = 'Production, Gold and Science focus still keep enough food for the city to grow.';
+  focusHint.style.cssText = 'font-size:11px;color:rgba(255,255,255,0.55);';
+  section.appendChild(focusHint);
 
   for (const entry of getWorkableTilesForCity(options.state, city.id)) {
     const tile = options.state.map.tiles[hexKey(entry.coord)];

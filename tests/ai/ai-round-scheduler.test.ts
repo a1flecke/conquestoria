@@ -777,6 +777,20 @@ describe('AI round scheduler', () => {
       prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId),
     });
     expect(threatCleared.state.cities[defendedCity.id]?.focus).toBe('balanced');
+
+    // #1693: a defense plan that already has its defender does not need production focus.
+    const defenderId = state.civilizations['ai-2'].units.find(id => state.units[id]?.type !== 'settler')!;
+    const staffed = processNonHumanMajorRound(state, new EventBus(), {
+      prepare: (snapshot, civId) => {
+        const value = prepared(snapshot as typeof state, civId);
+        if (civId === 'ai-2') {
+          value.portfolio.defensePlansByCityId[defendedCity.id] = { ...defensePlan, assignedUnitIds: [defenderId] };
+          value.assignments.assignmentsByPlanId[defensePlan.id] = [defenderId];
+        }
+        return value;
+      },
+    });
+    expect(staffed.state.cities[defendedCity.id]?.focus).toBe('balanced');
   });
 
   it('skips a resource objective claimed peacefully after preparation', () => {

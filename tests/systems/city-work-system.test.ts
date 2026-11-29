@@ -228,7 +228,9 @@ describe('city focus assignment', () => {
     state.map.tiles[hexKey(plains)] = {
       ...state.map.tiles[hexKey(plains)],
       coord: plains,
-      terrain: 'plains',
+      // Desert, not plains: a plains tile's food would now win on the growth floor (#1693), which is not what this
+      // test is about.
+      terrain: 'desert',
       elevation: 'lowland',
       owner: 'player',
       improvement: 'none',
@@ -281,6 +283,39 @@ describe('city focus assignment', () => {
     expect(terrains.filter(terrain => terrain === 'coast')).toHaveLength(2);
     // Food wins the opening tie, so a new city grows first.
     expect(terrains[0]).toBe('coast');
+  });
+
+  it('a production focus keeps a food surplus to grow on where its tiles allow (#1693)', () => {
+    const setRing = (state: GameState, cityId: string, terrains: string[]) => {
+      const city = state.cities[cityId];
+      const ring = hexNeighbors(city.position);
+      ring.forEach((coord, index) => {
+        const tile = state.map.tiles[hexKey(coord)];
+        state.map.tiles[hexKey(coord)] = {
+          ...tile, owner: 'player', terrain: terrains[index], resource: null, improvement: 'none', wonder: null, hasRiver: false,
+        } as typeof tile;
+      });
+      state.cities[cityId] = { ...city, population: 2, ownedTiles: [city.position, ...ring], buildings: [] };
+    };
+    const foodSurplus = (state: GameState, cityId: string) => {
+      const yields = calculateProjectedCityYields(state, cityId);
+      return yields.food - state.cities[cityId].population;
+    };
+
+    const mixed = createNewGame(undefined, 'city-work-production-floor');
+    const mixedCity = addCity(mixed, 'player', { q: 15, r: 15 });
+    setRing(mixed, mixedCity.id, ['hills', 'hills', 'hills', 'grassland', 'grassland', 'grassland']);
+    const focused = assignCityFocus(mixed, mixedCity.id, 'production').state;
+    const terrains = focused.cities[mixedCity.id].workedTiles.map(coord => focused.map.tiles[hexKey(coord)].terrain);
+    expect(foodSurplus(focused, mixedCity.id)).toBeGreaterThanOrEqual(1);
+    // It still works the best production tile it can afford.
+    expect(terrains).toContain('hills');
+
+    const barren = createNewGame(undefined, 'city-work-production-floor');
+    const barrenCity = addCity(barren, 'player', { q: 15, r: 15 });
+    setRing(barren, barrenCity.id, ['hills', 'hills', 'hills', 'hills', 'hills', 'hills']);
+    const hillsOnly = assignCityFocus(barren, barrenCity.id, 'production').state;
+    expect(hillsOnly.cities[barrenCity.id].workedTiles).toHaveLength(2);
   });
 
   it('leaves surplus population unassigned when no valid unclaimed tiles exist', () => {

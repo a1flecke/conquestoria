@@ -27,6 +27,9 @@ describe('createCityWorkSection', () => {
 
       expect(panel).toBeTruthy();
       expect(panel.id).toBe('city-grid');
+      // #1693: a non-food focus keeps a growth surplus, and the panel says so beside the buttons.
+      expect(panel.querySelector('[data-city-focus-hint]')?.textContent)
+        .toBe('Production, Gold and Science focus still keep enough food for the city to grow.');
     } finally {
       globalThis.document = previousDocument;
     }
