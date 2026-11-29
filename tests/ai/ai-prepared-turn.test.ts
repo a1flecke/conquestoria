@@ -1177,11 +1177,12 @@ describe('prepared major-civilization planning', () => {
     state.cities[isolatedPort.id] = isolatedPort;
     state.cities[port.id] = port;
     civ.cities = [isolatedPort.id, port.id];
+    // Fill ordinary land defense and worker needs so the fixture isolates naval eligibility.
     for (const city of [isolatedPort, port]) {
-      for (const type of ['warrior', 'archer'] as const) {
-        const defender = createUnit(type, civ.id, city.position, state.idCounters);
-        state.units[defender.id] = defender;
-        civ.units.push(defender.id);
+      for (const unitType of ['warrior', 'archer', 'worker'] as const) {
+        const unit = createUnit(unitType, civ.id, city.position, state.idCounters);
+        state.units[unit.id] = unit;
+        civ.units.push(unit.id);
       }
     }
     civ.visibility.tiles = Object.fromEntries(
@@ -1223,6 +1224,7 @@ describe('prepared major-civilization planning', () => {
       missing: 1, eligibleUnitTypesByCity: { [port.id]: [type] },
     });
     expect(prepared.forceDemands.some(demand => demand.priority >= 500 && demand.missing > 0)).toBe(false);
+    expect(prepared.forceDemands.some(demand => demand.role === 'worker' && demand.missing > 0)).toBe(false);
     const result = processNonHumanMajorRound(queued.state, new EventBus());
 
     expect(result.planningErrors).toEqual([]);
