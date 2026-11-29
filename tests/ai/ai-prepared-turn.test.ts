@@ -2480,3 +2480,106 @@ describe('a settler does not wait for the primary plan (#1693)', () => {
     expect(withoutSite.units[settler.id]?.automation?.mode).not.toBe('journey');
   });
 });
+
+describe('clearing a barbarian camp near an own city', () => {
+  /**
+   * ai-1 founds its capital where its warrior stands and loses its settler, so no expansion plan can be staffed. A
+   * camp is placed `campDistance` tiles away on reachable land with the given fog state.
+   */
+  function setupCamp(
+    seed: string,
+    options: { campDistance: number; visibility: 'visible' | 'fog' | 'unexplored'; keepCombatUnits?: boolean },
+  ) {
+    let state = createNewGame(undefined, seed, 'small');
+    const civ = state.civilizations['ai-1']!;
+    const warrior = civ.units.map(id => state.units[id]!).find(unit => unit.type === 'warrior')!;
+    const anchor = warrior.position;
+    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    for (const unitId of [...civ.units]) {
+      const unit = state.units[unitId]!;
+      const combat = UNIT_DEFINITIONS[unit.type].strength > 0;
+      if (combat && options.keepCombatUnits !== false) continue;
+      delete state.units[unitId];
+      civ.units = civ.units.filter(id => id !== unitId);
+    }
+    const campTile = Object.values(state.map.tiles)
+      .filter(tile => hexDistance(anchor, tile.coord) === options.campDistance
+        && isCityCenterTerrain(tile.terrain)
+        && findPath(anchor, tile.coord, state.map, 'land') !== null)
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
+    // Only the camp under test: the generated map seeds camps of its own.
+    state.barbarianCamps = {};
+    state.barbarianCamps['near-camp'] = { id: 'near-camp', position: campTile.coord, strength: 3, spawnCooldown: 5 };
+    for (const coord of mapHexesInRange(state.map, anchor, options.campDistance)) {
+      civ.visibility.tiles[hexKey(coord)] = 'visible';
+    }
+    // A fogged tile is remembered from when it was last seen.
+    state = refreshLastSeenPresentationsForCiv(state, civ.id);
+    state.civilizations[civ.id]!.visibility.tiles[hexKey(campTile.coord)] = options.visibility;
+    return { state, civ: state.civilizations[civ.id]! };
+  }
+
+  const campCandidateIds = (state: GameState) =>
+    (prepareMajorCivStrategicPlan(state, 'ai-1').traces.find(entry => entry.decision === 'objective')?.candidates ?? [])
+      .map(candidate => candidate.id)
+      .filter(id => id.includes(':camp:'));
+
+  it.each(['visible', 'fog'] as const)('drafts a plan to clear an explored camp near its city (%s)', visibility => {
+    const { state } = setupCamp('clear-near-camp', { campDistance: 4, visibility });
+
+    const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
+
+    expect(prepared.portfolio.primaryPlan).toMatchObject({
+      objective: 'repel',
+      target: { kind: 'camp', id: 'near-camp' },
+      requiredRoles: { frontline: 1 },
+    });
+  });
+
+  it('drafts nothing against a camp the civ has never explored', () => {
+    const { state } = setupCamp('clear-unexplored-camp', { campDistance: 4, visibility: 'unexplored' });
+
+    expect(campCandidateIds(state)).toEqual([]);
+  });
+
+  it('drafts nothing against a camp beyond the local radius', () => {
+    const { state } = setupCamp('clear-distant-camp', { campDistance: EXPANSION_SEARCH_RADIUS + 1, visibility: 'visible' });
+
+    expect(campCandidateIds(state)).toEqual([]);
+  });
+
+  it('asks for a unit, and drafts no unstaffable plan, when it owns nothing that can clear the camp', () => {
+    const { state } = setupCamp('clear-camp-no-army', { campDistance: 4, visibility: 'visible', keepCombatUnits: false });
+
+    const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
+
+    expect(prepared.portfolio.primaryPlan?.target.kind).not.toBe('camp');
+    expect(campCandidateIds(state)).toEqual(['repel:camp:near-camp']);
+    expect(prepared.forceDemands).toContainEqual(expect.objectContaining({
+      role: 'frontline',
+      sourcePlanIds: expect.arrayContaining(['objective-readiness']),
+    }));
+  });
+
+  it('offers at most one camp, the nearest, when several are near', () => {
+    const { state, civ } = setupCamp('clear-two-camps', { campDistance: 4, visibility: 'visible' });
+    const anchor = state.cities[civ.cities[0]!]!.position;
+    const farther = Object.values(state.map.tiles)
+      .filter(tile => hexDistance(anchor, tile.coord) === 6 && findPath(anchor, tile.coord, state.map, 'land') !== null)
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
+    state.barbarianCamps['far-camp'] = { id: 'far-camp', position: farther.coord, strength: 3, spawnCooldown: 5 };
+    civ.visibility.tiles[hexKey(farther.coord)] = 'visible';
+
+    expect(campCandidateIds(state)).toEqual(['repel:camp:near-camp']);
+  });
+
+  it.each(['explorer', 'veteran'] as const)('offers the same camp on %s as on standard', challenge => {
+    const { state } = setupCamp('clear-camp-difficulty', { campDistance: 4, visibility: 'visible' });
+    const standard = campCandidateIds({ ...state, opponentChallenge: 'standard' });
+
+    expect(campCandidateIds({ ...state, opponentChallenge: challenge })).toEqual(standard);
+    expect(standard).toEqual(['repel:camp:near-camp']);
+  });
+});
