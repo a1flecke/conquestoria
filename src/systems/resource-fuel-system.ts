@@ -139,6 +139,14 @@ export function allocateFuelForRound(state: GameState): GameState {
         const spent = consumeStock(ledger, demand.goodId, demand.units);
         if (spent.ok) {
           ledger = spent.ledger;
+          const project = next.freightProject;
+          if (project?.firstDelivery && project.firstDelivery.round < next.turn
+            && project.firstFueledRound === undefined && spent.consumed && spent.consumed.imported > 0
+            && project.ownerId === civId && project.homeCityId === demand.cityId
+            && next.cities[demand.cityId]?.owner === civId
+            && project.buildingId === demand.buildingId && project.goodId === demand.goodId) {
+            next = { ...next, freightProject: { ...project, firstFueledRound: next.turn } };
+          }
           continue;
         }
       }

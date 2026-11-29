@@ -1155,6 +1155,7 @@ describe('#1125 engineering passage feasibility', () => {
     const bus = new EventBus();
     const observedCrossings: string[] = [];
     let state = assignment.state;
+    state.freightProject = { ownerId: BUYER, homeCityId: BUYER_CITY, buildingId: 'factory', goodId: IRON };
     bus.on('unit:move', ({ unitId, to }) => {
       if (unitId !== traderId || hexKey(to) !== hexKey(passage)) return;
       observedCrossings.push(routeOf(state).manifest ? 'loaded' : 'outbound');
@@ -1177,6 +1178,7 @@ describe('#1125 engineering passage feasibility', () => {
     }
     expect(position()).toEqual({ q: fixture.map.width - 2, r: 1 });
     expect(routeOf(state).manifest?.items).toMatchObject([{ goodId: IRON, quantity: 4, sellerCivId: SELLER }]);
+    expect(state.freightProject?.firstDelivery).toBeUndefined();
     expect(state.freightVoyageReceipts).toBeUndefined();
     expect(incoming()).toBe(4);
     expect(getReserveBalance(state.materialReservesByCiv![SELLER]!, IRON).native).toBe(26);
@@ -1190,6 +1192,10 @@ describe('#1125 engineering passage feasibility', () => {
     expect(routeOf(state).manifest).toBeUndefined();
     expect(incoming()).toBe(0);
     expect(imported()).toBe(4);
+    expect(state.freightProject?.firstDelivery).toEqual({
+      round: state.turn, supplierCityId: SELLER_CITY, quantity: 4,
+    });
+    expect(reload(state).freightProject).toEqual(state.freightProject);
     expect(Object.values(state.freightVoyageReceipts ?? {})).toHaveLength(shortcut ? 1 : 0);
     expect(observedCrossings).toEqual(shortcut ? ['outbound', 'loaded'] : []);
     if (longer) {

@@ -474,7 +474,9 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
             : undefined;
           await deps.campaignEntry.enterCampaign(replay, 'The Strait');
           const toolbar = deps.getElementById('utility-toolbar');
-          if (toolbar) mountFreightReplayPanel(deps.uiLayer, toolbar, deps.session, deps.bus);
+          if (toolbar) {
+            mountFreightReplayPanel(deps.uiLayer, toolbar, deps.session, deps.bus, coord => deps.renderLoop.camera.centerOn(coord));
+          }
           return;
         }
         await deps.campaignEntry.enterCampaign(baseline, `Scenario: ${definition.name}`);

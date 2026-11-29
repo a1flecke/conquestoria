@@ -13,6 +13,7 @@ import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type Paint
 import { hexToPixel, hexKey } from '@/systems/hex-utils';
 import { getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getVisibility } from '@/systems/fog-of-war';
+import { getFreightCourseForViewer, type FreightCoursePresentation } from './tile-presentation';
 import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
 import { resolveUnitVisual } from './unit-visual-resolver';
 import { drawUnitGlyph } from './unit-renderer';
@@ -346,6 +347,7 @@ export class RenderLoop {
   private generation = 0;
   private readonly unsubscribers: Array<() => void> = [];
   private state: GameState | null = null;
+  private freightCourse?: FreightCoursePresentation;
   // Computed once per setGameState (not per animation frame) -- see
   // getWorldPressurePresentationForViewer's own doc comment for the cost this avoids.
   private worldPressurePresentation: WorldPressurePresentation = { cityBadges: [], statusLinesByCivId: {} };
@@ -749,6 +751,7 @@ export class RenderLoop {
 
   setGameState(state: GameState): void {
     this.state = state;
+    this.freightCourse = getFreightCourseForViewer(state, state.currentPlayer);
     this.invalidate();
     this.worldPressurePresentation = getWorldPressurePresentationForViewer(state, state.currentPlayer);
     this.herdRoutePresentation = getHerdRoutePresentationForViewer(state, state.currentPlayer);
@@ -1288,6 +1291,7 @@ export class RenderLoop {
         this.state.map.wrapsHorizontally,
       );
     }
+    this.drawFreightCourse();
 
     drawPirateHeadquartersMapPresentation(
       this.ctx,
@@ -1374,31 +1378,43 @@ export class RenderLoop {
       const toCity   = this.state.cities[route.toCityId];
       if (!fromCity || !toCity) continue;
       if (fromCity.owner !== viewerId) continue; // privacy: only show own routes
+      if (this.freightCourse && this.freightCourse.routeId === route.id) continue;
 
       // Both endpoints must be at least fog-seen
       const fromVis = playerCiv.visibility ? getVisibility(playerCiv.visibility, fromCity.position) : 'unexplored';
       const toVis   = playerCiv.visibility ? getVisibility(playerCiv.visibility, toCity.position) : 'unexplored';
       if (fromVis === 'unexplored' || toVis === 'unexplored') continue;
 
-      // Route lines crossing the wrap seam draw to the nearest ghost copy of
-      // the destination, once per visible wrap copy of the pair.
-      const toPosition = this.state.map.wrapsHorizontally
-        ? nearestWrappedCoord(fromCity.position, toCity.position, this.state.map.width)
-        : toCity.position;
-      for (const offset of this.visibleWrapOffsets([fromCity.position, toPosition])) {
-        const fromPx = hexToPixel({ q: fromCity.position.q + offset, r: fromCity.position.r }, this.camera.hexSize);
-        const toPx   = hexToPixel({ q: toPosition.q + offset, r: toPosition.r }, this.camera.hexSize);
-        const fromScreen = this.camera.worldToScreen(fromPx.x, fromPx.y);
-        const toScreen   = this.camera.worldToScreen(toPx.x, toPx.y);
-
-        this.ctx.beginPath();
-        this.ctx.moveTo(fromScreen.x, fromScreen.y);
-        this.ctx.lineTo(toScreen.x, toScreen.y);
-        this.ctx.stroke();
-      }
+      this.drawTradeRouteSegment(fromCity.position, toCity.position);
     }
 
     this.ctx.restore();
+  }
+
+  private drawFreightCourse(): void {
+    const points = this.freightCourse?.points;
+    if (!points?.length) return;
+    this.ctx.save();
+    this.ctx.setLineDash([6, 4]);
+    this.ctx.strokeStyle = '#f4ecbd';
+    this.ctx.lineWidth = 2.5;
+    for (let i = 1; i < points.length; i++) this.drawTradeRouteSegment(points[i - 1]!, points[i]!);
+    this.ctx.restore();
+  }
+
+  private drawTradeRouteSegment(from: HexCoord, to: HexCoord): void {
+    const map = this.state?.map;
+    const destination = map?.wrapsHorizontally ? nearestWrappedCoord(from, to, map.width) : to;
+    for (const offset of this.visibleWrapOffsets([from, destination])) {
+      const a = hexToPixel({ q: from.q + offset, r: from.r }, this.camera.hexSize);
+      const b = hexToPixel({ q: destination.q + offset, r: destination.r }, this.camera.hexSize);
+      const start = this.camera.worldToScreen(a.x, a.y);
+      const end = this.camera.worldToScreen(b.x, b.y);
+      this.ctx.beginPath();
+      this.ctx.moveTo(start.x, start.y);
+      this.ctx.lineTo(end.x, end.y);
+      this.ctx.stroke();
+    }
   }
 
   /**

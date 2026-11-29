@@ -178,6 +178,10 @@ export function deliverRouteManifest(
   let nextState = state;
   const delivered: ResourceManifestItem[] = [];
   const stock: FreightVoyageReceipt['stock'][number][] = [];
+  const project = state.freightProject;
+  const arrivalCityId = route.returnHomeCityId ?? route.fromCityId;
+  const trackingProject = project && !project.firstDelivery && project.ownerId === manifest.ownerCivId
+    && project.homeCityId === arrivalCityId;
   for (const item of manifest.items) {
     if (item.serviceTurns) {
       nextState = grantLuxuryCoverage(
@@ -197,16 +201,25 @@ export function deliverRouteManifest(
     if (!result.ok) continue;
     ledger = result.ledger;
     delivered.push(item);
-    if (manifest.freightVoyage?.crossing?.crossed && claim.amount > 0
+    if ((trackingProject || manifest.freightVoyage?.crossing?.crossed) && claim.amount > 0
       && claim.ownerCivId === manifest.ownerCivId && claim.goodId === item.goodId) {
       stock.push({ goodId: claim.goodId, quantity: claim.amount });
     }
   }
   const current = routeById(nextState, routeId);
   if (!current) return { state, delivered: [] };
-  const settled = withRoute(withLedger(nextState, manifest.ownerCivId, ledger), { ...current, manifest: undefined });
+  let settled = withRoute(withLedger(nextState, manifest.ownerCivId, ledger), { ...current, manifest: undefined });
+  if (trackingProject && getSettledHomeCarrier(settled, manifest, arrivalCityId)) {
+    const quantity = stock.reduce((total, entry) => total + (entry.goodId === project.goodId ? entry.quantity : 0), 0);
+    if (quantity > 0) {
+      settled = {
+        ...settled,
+        freightProject: { ...project, firstDelivery: { round: state.turn, quantity, supplierCityId: route.toCityId } },
+      };
+    }
+  }
   return {
-    state: recordSettledFreightVoyage(settled, manifest, route.returnHomeCityId ?? route.fromCityId, stock),
+    state: recordSettledFreightVoyage(settled, manifest, arrivalCityId, stock),
     delivered,
   };
 }
@@ -259,6 +272,14 @@ export function recordFreightPassageTravel(state: GameState, unit: Unit, execute
   return withRoute(state, { ...route, manifest: { ...manifest, freightVoyage: { ...voyage, crossing } } });
 }
 
+function getSettledHomeCarrier(state: GameState, manifest: ResourceManifest, arrivalCityId: string): Unit | undefined {
+  const carrier = state.units[manifest.carrierUnitId];
+  if (arrivalCityId !== manifest.destinationCityId || state.cities[arrivalCityId]?.owner !== manifest.ownerCivId
+    || carrier?.owner !== manifest.ownerCivId || carrier.committedToRouteId !== manifest.routeId
+    || carrier.routeDirection !== 'inbound' || !isAtRouteServicePoint(state, carrier, arrivalCityId)) return undefined;
+  return carrier;
+}
+
 function recordSettledFreightVoyage(
   state: GameState,
   manifest: ResourceManifest,
@@ -270,13 +291,9 @@ function recordSettledFreightVoyage(
   // The first claim already carries the route and turn of issuance. All items share that issuance.
   const issuanceId = manifest.items[0]?.claimId;
   if (!voyage || !crossing?.crossed || !issuanceId || stock.length === 0
-    || state.freightVoyageReceipts?.[issuanceId] || arrivalCityId !== manifest.destinationCityId) return state;
-
-  const home = state.cities[arrivalCityId];
-  const carrier = state.units[manifest.carrierUnitId];
-  if (home?.owner !== manifest.ownerCivId || carrier?.owner !== manifest.ownerCivId
-    || carrier.committedToRouteId !== manifest.routeId || carrier.routeDirection !== 'inbound'
-    || !isAtRouteServicePoint(state, carrier, arrivalCityId)) return state;
+    || state.freightVoyageReceipts?.[issuanceId]) return state;
+  const carrier = getSettledHomeCarrier(state, manifest, arrivalCityId);
+  if (!carrier) return state;
 
   const receipt: FreightVoyageReceipt = {
     routeId: manifest.routeId,

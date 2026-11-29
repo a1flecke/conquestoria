@@ -579,6 +579,7 @@ export const ELIMINATED_CIV_AREAS: Record<keyof GameState, EliminatedCivArea> = 
   },
 
   // --- historical: an eliminated civ appearing here is an intentional record --
+  freightProject: { kind: 'historical', why: '#1125: local freight milestones preserve their original recipient. The project grants no benefits and is visible only while the recipient still owns the participating city.' },
   freightVoyageReceipts: { kind: 'historical', why: '#1125: a settled crossing records the parties at the time of the voyage and creates no ongoing obligations.' },
   discoveredWonders: { kind: 'historical', why: '"civ X was the first to discover wonder Y" — a permanent chronicle fact' },
   wonderDiscoverers: { kind: 'historical', why: '"civ X discovered wonder Y" — permanent, even after X is gone' },
