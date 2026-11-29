@@ -1,7 +1,14 @@
 import { classifyOwner } from '@/core/owner-kind';
-import type { GameState } from '@/core/types';
+import type { GameState, HexCoord, Unit } from '@/core/types';
+import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
+import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
+import { getVisibility } from '@/systems/fog-of-war';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { getNavalPorts } from '@/systems/naval-operations';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 
 export function isAIHostileOwner(
   state: Readonly<GameState>,
@@ -54,4 +61,66 @@ export function isAIHostileUnit(
   unit: { readonly id: string; readonly owner: string },
 ): boolean {
   return isAIHostileOwner(state, actorId, unit.owner) || getOwnHuntFoeUnitIds(state, actorId).has(unit.id);
+}
+
+interface HullThreat {
+  position: HexCoord;
+  /** The farthest the threat can strike next turn: its full move, then its attack range. */
+  reach: number;
+}
+
+/**
+ * The hostiles `civId` sees now that could attack `hull`'s domain: in fog or concealed from it, a unit is unknown to
+ * it. A beast counts although the AI may be barred from attacking one (`aiContestsBeasts`): it attacks hulls anyway.
+ */
+function visibleHullThreats(state: GameState, civId: string, hull: Readonly<Unit>): HullThreat[] {
+  const visibility = state.civilizations[civId]?.visibility;
+  return Object.values(state.units).flatMap(candidate => {
+    if (candidate.id === hull.id || candidate.owner === civId || candidate.transportId || candidate.airBase) return [];
+    if (classifyOwner(candidate.owner) !== 'beast' && !isAIHostileOwner(state, civId, candidate.owner)) return [];
+    if (getVisibility(visibility, candidate.position) !== 'visible') return [];
+    if (isUnitConcealedFrom(state, candidate, civId)) return [];
+    const definition = UNIT_DEFINITIONS[candidate.type];
+    const profile = getUnitAttackProfile(candidate.type);
+    if (definition.strength <= 0 || !profile.targets.includes('unit') || !canAttackUnitDomain(candidate, hull)) return [];
+    return [{ position: candidate.position, reach: definition.movementPoints + profile.range }];
+  });
+}
+
+function inReach(state: GameState, threats: readonly HullThreat[], position: HexCoord): boolean {
+  return threats.some(threat => mapDistance(state.map, threat.position, position) <= threat.reach);
+}
+
+/**
+ * #1877: whether a hull standing at `position` can be attacked next turn by a hostile unit `civId` can see now:
+ * one that can attack units of the hull's domain and whose full move plus attack range covers the distance.
+ */
+export function isHullExposed(
+  state: GameState,
+  civId: string,
+  hull: Readonly<Unit>,
+  position: HexCoord,
+): boolean {
+  return inReach(state, visibleHullThreats(state, civId, hull), position);
+}
+
+/**
+ * #1877: where an exposed hull withdraws this turn, or null when it is not exposed or no reachable tile is safe
+ * (it then holds: a move that stays in reach buys nothing). The candidates are the canonical movement range, so
+ * every one is a legal destination; a safe tile is one no visible hostile can strike next turn. Ships cannot enter
+ * a city, so a port is no refuge; among safe tiles the hull keeps nearest its own ports, staying in home waters
+ * for the operation that will need it.
+ */
+export function chooseSaferAnchorage(state: GameState, civId: string, hull: Readonly<Unit>): HexCoord | null {
+  const threats = visibleHullThreats(state, civId, hull);
+  if (!inReach(state, threats, hull.position)) return null;
+  const ports = getNavalPorts(state, civId).map(port => port.position);
+  const nearestPort = (position: HexCoord) => ports.length === 0
+    ? mapDistance(state.map, hull.position, position)
+    : Math.min(...ports.map(port => mapDistance(state.map, port, position)));
+  const safe = getMovementRangeDetails(state, hull.id).reachable
+    .filter(position => hexKey(position) !== hexKey(hull.position) && !inReach(state, threats, position))
+    .map(position => ({ position, key: hexKey(position), rank: nearestPort(position) }))
+    .sort((left, right) => left.rank - right.rank || left.key.localeCompare(right.key));
+  return safe[0] ? { ...safe[0].position } : null;
 }

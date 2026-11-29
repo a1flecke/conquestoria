@@ -139,7 +139,7 @@ import {
   type PreparedMajorCivPlan,
 } from './ai-prepared-turn';
 import { buildKnownPathMap } from './ai-path-knowledge';
-import { isAIHostileOwner } from './ai-hostility';
+import { chooseSaferAnchorage, isAIHostileOwner } from './ai-hostility';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
 import { hasAICombatRole, hasAITradeRole, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-unit-roles';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
@@ -658,6 +658,20 @@ function releaseUnplannedCargo(
   return next;
 }
 
+/**
+ * #1877: a transport no plan holds was left wherever it last stopped, and nothing moved it even while a pirate
+ * mothership fired on it three rounds running. When a hostile it can see could strike it next turn, it withdraws
+ * to a reachable tile out of that reach. A transport a plan holds is the plan's to move.
+ */
+function withdrawExposedTransport(state: GameState, civId: string, transportId: string, bus: EventBus): GameState {
+  const transport = state.units[transportId];
+  if (!transport || transport.hasActed || transport.movementPointsLeft <= 0) return state;
+  const anchorage = chooseSaferAnchorage(state, civId, transport);
+  if (!anchorage) return state;
+  const movement = executeUnitMove(state, transportId, anchorage, { actor: 'ai', civId, bus });
+  return movement.ok ? movement.state : state;
+}
+
 export function canDeclareWarForPreparedPlan(
   state: GameState,
   prepared: PreparedMajorCivPlan,
@@ -1048,6 +1062,7 @@ function processAITurnInternal(
     // administrative duty left is to put ashore cargo that no plan owns.
     if (assignedThisRound.has(transport.id)) continue;
     newState = releaseUnplannedCargo(newState, civId, transport.id, assignedThisRound, recoveryUnitIds);
+    newState = withdrawExposedTransport(newState, civId, transport.id, bus);
     civ = newState.civilizations[civId];
   }
 
