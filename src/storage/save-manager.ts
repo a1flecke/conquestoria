@@ -1114,14 +1114,24 @@ async function loadLegacyAutoSave(): Promise<NormalizedGameState | undefined> {
 }
 
 async function syncLocalStorageBackup(state: GameState | undefined): Promise<void> {
+  if (!state) {
+    discardStaleLocalStorageBackup();
+    return;
+  }
   try {
-    if (!state) {
-      localStorage.removeItem(LOCALSTORAGE_AUTOSAVE_KEY);
-      return;
-    }
     localStorage.setItem(LOCALSTORAGE_AUTOSAVE_KEY, JSON.stringify(state));
   } catch {
-    console.warn('[save] localStorage backup failed (quota exceeded?)');
+    console.warn('[save] localStorage backup failed (quota exceeded?); discarding the older backup so it cannot be mistaken for current (#1880)');
+    discardStaleLocalStorageBackup();
+  }
+}
+
+/** A failed write leaves the previous (older-turn) backup in place; remove it so recovery never restores it as if current. */
+function discardStaleLocalStorageBackup(): void {
+  try {
+    localStorage.removeItem(LOCALSTORAGE_AUTOSAVE_KEY);
+  } catch {
+    console.warn('[save] stale localStorage backup could not be removed');
   }
 }
 
