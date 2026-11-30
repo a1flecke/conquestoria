@@ -400,6 +400,27 @@ describe('save-manager autosave listing', () => {
       .toBe('standard');
   });
 
+  it('drops the older localStorage backup when a newer autosave cannot be mirrored (#1880)', async () => {
+    // The legacy-autosave rewrite is a path that mirrors without first clearing the backup.
+    const state = createNewGame(undefined, 'quota-stale-backup', 'small');
+    state.turn = 5;
+    dbState.set('autosave', state);
+    localStorage.setItem('conquestoria-autosave', JSON.stringify(state));
+
+    const loaded = await loadMostRecentAutoSaveEntry();
+    const realSetItem = localStorage.setItem.bind(localStorage);
+    localStorage.setItem = () => { throw new DOMException('quota', 'QuotaExceededError'); };
+    try {
+      await expect(rewriteLoadedSaveEntry(loaded!.source, { ...loaded!.state, turn: 6 })).resolves.toBeUndefined();
+    } finally {
+      localStorage.setItem = realSetItem;
+    }
+
+    // The turn-6 IndexedDB rewrite is durable; the turn-5 mirror must not survive as a "current" backup.
+    expect((dbState.get('autosave') as GameState).turn).toBe(6);
+    expect(localStorage.getItem('conquestoria-autosave')).toBeNull();
+  });
+
   it('loads a localStorage-only legacy autosave with explicit source identity', async () => {
     const state = createNewGame(undefined, 'local-only-legacy', 'small');
     delete state.opponentChallenge;
