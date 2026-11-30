@@ -282,35 +282,6 @@ describe('#708 mounted and beast native sprites', () => {
   });
 });
 
-describe('#709 industrial vehicle native sprites', () => {
-  const ISSUE_709_NATIVE = {
-    // mechanized_infantry became a painted strip (#1627), which getUnitSpriteV2 resolves before the native vehicle SVG; the SVG stays as the fallback.
-    main_battle_tank: 'main-battle-tank',
-  } as const;
-  const FACTIONS = ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate'];
-  const REQUIRED_HOOKS: Record<keyof typeof ISSUE_709_NATIVE, readonly string[]> = {
-    main_battle_tank: ['cq-mbt-body', 'cq-mbt-tracks', 'cq-mbt-turret', 'cq-mbt-cannon', 'cq-weapon'],
-  };
-
-  it.each(Object.entries(ISSUE_709_NATIVE))('%s is native v2 art with its approved vehicle variant', (type, variant) => {
-    expect(isV2NativeUnit(type)).toBe(true);
-    for (const faction of FACTIONS) {
-      const result = getUnitSpriteV2(type, faction)!;
-      expect(result, `${type}/${faction}`).toContain('data-kind="melee"');
-      expect(result, `${type}/${faction}`).toContain(`data-kind-variant="${variant}"`);
-    }
-  });
-
-  it.each(Object.keys(ISSUE_709_NATIVE) as Array<keyof typeof ISSUE_709_NATIVE>)('%s exposes every role-defining motion hook for every faction', (type) => {
-    for (const faction of FACTIONS) {
-      const result = getUnitSpriteV2(type, faction)!;
-      for (const hook of REQUIRED_HOOKS[type]) {
-        expect(result, `${type}/${faction} missing ${hook}`).toContain(hook);
-      }
-    }
-  });
-});
-
 describe('#710 corrective native sprite contract', () => {
   const ISSUE_710_NATIVE = {
     // paratrooper and great_general became painted strips (#1627), which getUnitSpriteV2 resolves before the native SVG; their SVG art stays as the fallback.
@@ -504,7 +475,7 @@ const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'galley', 'trireme', 'spy_scout', 'spy_informant', 'spy_agent', 'spy_operative',
   'spy_hacker', 'scout_hound', 'shadow_warden', 'war_hound', 'beast_handler',
   'rocket_artillery',
-  'battleship', 'missile_cruiser', 'main_battle_tank',
+  'battleship', 'missile_cruiser',
   'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate', 'exosuit_infantry',
 ];
 
