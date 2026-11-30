@@ -1,0 +1,133 @@
+{
+  "id": "rocket_artillery",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Rocket Artillery (Second World War)",
+    "look": "A Second World War multiple rocket launcher truck seen from the side, facing right: a boxy olive-drab military lorry with a short bonnet at the front right and a small cab, and on the rear bed a tilted rack of rocket launcher rails (two rows of long rails) angled up and to the right, each rail loaded with a finned rocket, held on a steel frame. Two large rubber-tyred wheels (the nearer ones clearly visible) stand on one straight ground line. A broad painted band runs along the side of the truck bed.",
+    "team_area": "the broad band along the side of the truck bed",
+    "identity": "the same lorry cab and bonnet, rocket rail rack with finned rockets, wheels and red band",
+    "damage_gear": "dented panels, scuffed paint and a few bullet scars",
+    "damage_gear_critical": "bent launcher rails, missing rockets, a torn open bed side, a flat tyre and a cracked cab",
+    "theme": "multiple rocket launcher truck",
+    "running_gear": "Two large round wheels with thick dark tyres, steel rims and clear hubs, drawn as full circles standing on one straight ground line.",
+    "running_gear_check": "wheel drawn as a full circle with a thick tyre and a hub",
+    "attack_frames": 6,
+    "attack": "(1) loaded and ready: the rack of finned rockets on the rails, the truck still; (2) ignition: bright flame and a puff of grey smoke at the rear of the rockets, the rockets still on the rails; (3) the first rockets leave the rails, each trailing a bright flame and a thick grey smoke trail, the rails half empty; (4) a salvo of rockets in flight high to the upper right with long smoke trails, the rails nearly empty, smoke billowing behind the rack; (5) the last rockets leaving, small dark rocket shapes far to the upper right, a cloud of smoke hanging over the rack; (6) the rails empty, smoke drifting away, the truck unmoved.",
+    "weapon_pose": "The rack of finned rockets on its tilted rails is firing a salvo: flame and smoke at the rear of the rails and rockets flying away up and to the right; the truck body and wheels never move.",
+    "attack_note": "Keep the truck, wheels, cab and red band at exactly the same size and position in every frame; only the rockets, flames and smoke change."
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 76
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "center"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "anchor": "center"
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "bob": 0.025,
+        "wheels": [
+          [
+            0.273,
+            0.826,
+            0.105
+          ],
+          [
+            0.85,
+            0.833,
+            0.105
+          ]
+        ]
+      }
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "anchor": "center",
+      "restFrames": [
+        0,
+        5
+      ],
+      "normalizeGroundSpan": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a",
+        "hit_flash": 0.6,
+        "shake": 0.04
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "d",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "anchor": "center"
+    }
+  ]
+}

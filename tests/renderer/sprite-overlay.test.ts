@@ -147,7 +147,6 @@ describe('#708 mounted and beast overlay accessibility', () => {
 
 describe('#711 siege and capital-ship overlay state', () => {
   it.each([
-    ['rocket_artillery', 'ranged', 'rocket-artillery'],
     ['battleship', 'naval', 'battleship'],
     ['missile_cruiser', 'naval', 'missile-cruiser'],
   ])('%s keeps native identity while walk and attack update in place', (subtype, kind, variant) => {
@@ -229,11 +228,11 @@ describe('sync() pool lifecycle', () => {
     overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'warrior' })], MAP, OPTS);
     const original = mount.querySelector('.cq-sprite-wrap');
 
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'rocket_artillery' })], MAP, OPTS);
+    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'battleship' })], MAP, OPTS);
 
     const upgraded = mount.querySelector('.cq-sprite-wrap');
     expect(upgraded).not.toBe(original);
-    expect((upgraded as HTMLElement).getAttribute('data-kind')).toBe('ranged');
+    expect((upgraded as HTMLElement).getAttribute('data-kind')).toBe('naval');
   });
 
   it('updates landmark state, mode, damage, tier, and stage without replacing its DOM node', () => {
@@ -353,7 +352,7 @@ describe('sync() wrapper sizing', () => {
   it('wrapper has overflow:hidden to prevent label bleed', () => {
     const { overlay, mount } = mountOverlay();
     // A strip unit (a painted PNG, e.g. the warrior) deliberately uses overflow:visible, so use an SVG-only unit here.
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'rocket_artillery' })], MAP, OPTS);
+    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'battleship' })], MAP, OPTS);
     const wrapper = mount.querySelector('.cq-sprite-wrap')?.parentElement as HTMLElement | null;
     expect(wrapper).not.toBeNull();
     expect(wrapper!.style.overflow).toBe('hidden');
