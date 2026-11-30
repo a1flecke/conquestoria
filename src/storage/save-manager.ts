@@ -54,6 +54,13 @@ const LEGACY_AUTO_SAVE_KEY = 'autosave';
 const AUTO_SAVE_PREFIX = 'autosave:';
 const SETTINGS_KEY = 'settings';
 const LOCALSTORAGE_AUTOSAVE_KEY = 'conquestoria-autosave';
+/**
+ * Largest serialized state (in UTF-16 chars) the localStorage mirror will attempt (#1880).
+ * Browsers cap localStorage near 5 MB counted as UTF-16 (~2.6M chars; Safari is lower), so a larger
+ * write cannot succeed. Measured JSON sizes: new small/medium/large map 0.2/0.5/1.3M chars (stringify
+ * under 3 ms); a mid-tech 8-civ large-map campaign 2.9M-4.3M chars (5-8 ms). IndexedDB is the source of truth.
+ */
+export const LOCALSTORAGE_BACKUP_MAX_CHARS = 2_400_000;
 
 export type NormalizedGameState = GameState & {
   pirates: PirateState;
@@ -1119,7 +1126,14 @@ async function syncLocalStorageBackup(state: GameState | undefined): Promise<voi
     return;
   }
   try {
-    localStorage.setItem(LOCALSTORAGE_AUTOSAVE_KEY, JSON.stringify(state));
+    const serialized = JSON.stringify(state);
+    if (serialized.length > LOCALSTORAGE_BACKUP_MAX_CHARS) {
+      // Too big to fit the quota: a multi-MB synchronous setItem would block the main thread only to throw.
+      console.warn(`[save] localStorage backup skipped: ${serialized.length} chars exceeds the ${LOCALSTORAGE_BACKUP_MAX_CHARS} cap; discarding the older backup so it cannot be mistaken for current (#1880)`);
+      discardStaleLocalStorageBackup();
+      return;
+    }
+    localStorage.setItem(LOCALSTORAGE_AUTOSAVE_KEY, serialized);
   } catch {
     console.warn('[save] localStorage backup failed (quota exceeded?); discarding the older backup so it cannot be mistaken for current (#1880)');
     discardStaleLocalStorageBackup();
