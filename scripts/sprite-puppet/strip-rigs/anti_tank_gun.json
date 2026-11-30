@@ -1,0 +1,115 @@
+{
+  "id": "anti_tank_gun",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Anti-Tank Gun (Second World War)",
+    "look": "A Second World War towed anti-tank gun seen from the side, facing right: a long slim gun barrel with a muzzle brake pointing right, a breech and recoil cylinder, a low sloped steel gun shield in front of the breech, a split trail leg folded back to the left resting on the ground, and two spoked steel wheels with rubber tyres (the nearer wheel clearly visible) on one straight ground line. Olive-drab steel. A broad painted band runs across the gun shield.",
+    "team_area": "the broad band across the gun shield",
+    "identity": "the same long barrel with muzzle brake, sloped gun shield, breech, trail leg, wheels and red band",
+    "damage_gear": "a dented gun shield, a few bullet scars and a scuffed barrel",
+    "damage_gear_critical": "a bent barrel, a torn open gun shield, a broken wheel and a snapped trail leg",
+    "theme": "WWII anti-tank gun",
+    "running_gear": "Two large wheels drawn as full circles with a thick dark tyre, steel rim and clear hub, standing upright on one straight ground line.",
+    "running_gear_check": "wheel drawn as a full circle with a thick tyre and a hub"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 70
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "center"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "anchor": "center"
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "wheels": [
+          [
+            0.515,
+            0.71,
+            0.118
+          ]
+        ]
+      }
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "fire",
+        "source": "a"
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a"
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "anchor": "center"
+    }
+  ]
+}
