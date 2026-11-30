@@ -247,6 +247,54 @@ describe('GameSessionController', () => {
       visibility.mockRestore();
     });
 
+    it('reports a failed hidden-tab save when the player returns instead of swallowing it (#1881)', async () => {
+      const state = makeFixture();
+      const deps = baseDeps(state);
+      void createGameSessionController(deps).startGame();
+      vi.mocked(saveManager.autoSave).mockClear();
+      vi.mocked(saveManager.autoSave).mockRejectedValueOnce(new Error('quota'));
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const visibility = vi.spyOn(document, 'visibilityState', 'get');
+
+      visibility.mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await Promise.resolve(); await Promise.resolve();
+      expect(deps.showNotification).not.toHaveBeenCalledWith(expect.stringContaining('could not be saved'), 'warning');
+
+      visibility.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('could not be saved'), 'warning');
+      expect(warn).toHaveBeenCalled();
+      visibility.mockRestore(); warn.mockRestore();
+    });
+
+    it('pagehide does not repeat a save already requested for the same state, and retries after a failure (#1881)', async () => {
+      const state = makeFixture();
+      const deps = baseDeps(state);
+      void createGameSessionController(deps).startGame();
+      vi.mocked(saveManager.autoSave).mockClear();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+      // Earlier tests' controllers keep their document/window listeners, so count only this session's saves.
+      const savesOf = (s: unknown) => vi.mocked(saveManager.autoSave).mock.calls.filter(([arg]) => arg === s).length;
+      const first = deps.session.getState();
+
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('pagehide'));
+      expect(savesOf(first)).toBe(1);
+
+      deps.session.commit({ ...first, turn: first.turn + 1 });
+      const second = deps.session.getState();
+      vi.mocked(saveManager.autoSave).mockImplementation(async s => { if (s === second) throw new Error('aborted'); });
+      window.dispatchEvent(new Event('pagehide'));
+      await Promise.resolve(); await Promise.resolve();
+      window.dispatchEvent(new Event('pagehide'));
+      expect(savesOf(second)).toBe(2);
+      expect(deps.showNotification).not.toHaveBeenCalledWith(expect.stringContaining('could not be saved'), 'warning');
+      visibility.mockRestore(); warn.mockRestore();
+    });
+
     it('#1620 preloads the loyalty-pressure city-badge marker with the other map assets', async () => {
       const preloadSpy = vi.spyOn(loyaltyPressureBadgeMarker, 'preloadLoyaltyPressureBadgeMarker')
         .mockResolvedValue(undefined);
