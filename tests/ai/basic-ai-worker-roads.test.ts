@@ -25,6 +25,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { chooseRoadBuilderUnit, getRoadBuildTarget } from '@/systems/road-network';
 import { isUnitConcealedFrom } from '@/systems/concealment';
+import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
 
 // Regression for a pre-existing bug found while implementing world-pressure MR4 (#530):
 // no AIStrategicPlan ever declares a 'worker' required role (only
@@ -49,26 +50,32 @@ function makeCity(id: string, owner: string, position: HexCoord): City {
   };
 }
 
-// Capital (q=0) and outpost (q=4) sit on a flat, unclaimed (owner: null) grassland
+// Capital (q=3) and outpost (q=7) sit on a flat, unclaimed (owner: null) grassland
 // corridor -- ownerless tiles never trip canBuildRoad's "outside-territory" check, so
 // unlike the MR4 fixture this scenario doesn't need to dodge recalculateTerritory().
 // getRoadBuildTarget walks the path outward from the capital and picks the first
-// non-city, buildable tile -- (q=1, r=0) here, matching the identical two-city-gap
+// non-city, buildable tile -- (q=4, r=0) here, matching the identical two-city-gap
 // case already proven in tests/systems/road-network.test.ts.
+//
+// #1874: the corridor used to run from q=-3, which is not a tile of this map (its
+// coordinates start at 0). The worker stood where the AI could never see, so it never took
+// a job, and the road was built only because the capital happened to train a second worker
+// first. With the home guard reaching the scheduler, the defenceless capital trains a
+// defender first, which exposed it.
 function buildRoadBuilderScenario(): { state: GameState; civId: string; targetKey: string } {
   const civId = 'ai-1';
   const base = createNewGame(undefined, 'ai-worker-road-e2e', 'small');
 
-  const capitalPos: HexCoord = { q: 0, r: 0 };
-  const outpostPos: HexCoord = { q: 4, r: 0 };
-  const workerPos: HexCoord = { q: -3, r: 0 };
-  const targetPos: HexCoord = { q: 1, r: 0 };
+  const capitalPos: HexCoord = { q: 3, r: 0 };
+  const outpostPos: HexCoord = { q: 7, r: 0 };
+  const workerPos: HexCoord = { q: 0, r: 0 };
+  const targetPos: HexCoord = { q: 4, r: 0 };
 
   const capital = makeCity('ai-capital', civId, capitalPos);
   const outpost = makeCity('ai-outpost', civId, outpostPos);
 
   const tiles: Record<string, HexTile> = { ...base.map.tiles };
-  for (let q = -3; q <= 4; q++) {
+  for (let q = 0; q <= 7; q++) {
     const coord: HexCoord = { q, r: 0 };
     tiles[hexKey(coord)] = {
       coord, terrain: 'grassland', elevation: 'lowland', resource: null,
@@ -114,18 +121,21 @@ function runRounds(state: GameState, rounds: number): GameState {
 
 describe('AI worker road-building — end to end (dead-code fix found during #526 MR4/MR5)', () => {
   it('an idle AI worker walks to the road target and builds the road over several real AI turns', () => {
-    const { state, targetKey } = buildRoadBuilderScenario();
+    const { state, civId, targetKey } = buildRoadBuilderScenario();
     expect(state.map.tiles[targetKey]?.hasRoad).toBeFalsy();
 
-    // Distance from the worker's start (q=-3) to the target (q=1) is 4 tiles, and the
-    // administrative loop moves one step per AI turn (matching the MR4 restoration
-    // loop's own single-step-per-round behavior) -- so completion genuinely spans
-    // several turns: ~4 to arrive, 1 to start the build, 2 more for the build tick
-    // (ROAD_BUILD_TURNS). 12 rounds leaves generous margin, same as the MR4 fixture.
-    const afterFewRounds = runRounds(state, 3);
+    // The worker first farms the tile it stands on (its best job), then walks the 4 tiles
+    // from q=0 to the target at q=4, then builds (ROAD_BUILD_TURNS): about 13 rounds.
+    const afterFewRounds = runRounds(state, 4);
     expect(afterFewRounds.map.tiles[targetKey]?.hasRoad).toBeFalsy();
+    // #1874: a guard need and a worker need are both present. This peaceful empire has no
+    // defender at all, so its home guard reaches the live scheduler and a defender is
+    // fielded first; the road still progresses at the worker's own pace.
+    const defenders = (current: GameState) => Object.values(current.units)
+      .filter(unit => unit.owner === civId && getAIStrategicRoles(unit.type).includes('frontline'));
+    expect(defenders(afterFewRounds)).toHaveLength(1);
 
-    const final = runRounds(afterFewRounds, 9);
+    const final = runRounds(afterFewRounds, 12);
     expect(final.map.tiles[targetKey]?.hasRoad).toBe(true);
   });
 

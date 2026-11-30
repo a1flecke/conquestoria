@@ -168,6 +168,13 @@ describe('prepared major-civilization planning', () => {
       civ.techState.completed = ['espionage-scouting', 'espionage-informants'];
       civ.gold = 0;
       addSpacedCities(state, civ.id, 2);
+      // #1874: the home guard now reaches the scheduler. A garrison in every city (plus the starting
+      // warrior roaming) meets it, so the cities stay free and the test is about spy farming alone.
+      for (const cityId of civ.cities) {
+        const guard = createUnit('warrior', civ.id, state.cities[cityId]!.position, state.idCounters);
+        state.units[guard.id] = guard;
+        civ.units.push(guard.id);
+      }
       state.espionage = { ...state.espionage, [civ.id]: { ...createEspionageCivState(), maxSpies: 2 } };
       return { state, civ };
     }

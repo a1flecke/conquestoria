@@ -342,6 +342,10 @@ const NAVAL_CRISIS_READINESS_SOURCE_ID = 'naval-crisis-readiness';
  */
 export const PLAN_AGNOSTIC_DEMAND_SOURCE_IDS: ReadonlySet<string> = new Set([
   'objective-readiness',
+  // #1874: the standing home guard (#1704 A1) and a crisis response nobody could carry out (#1704 B7) were
+  // both missing, so the live scheduler dropped each whenever it was a demand's only source.
+  HOME_GUARD_SOURCE_ID,
+  'crisis-response-readiness',
   'worker-infrastructure',
   'trade-procurement',
   ESPIONAGE_PROCUREMENT_SOURCE_ID,

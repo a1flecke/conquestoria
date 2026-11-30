@@ -643,7 +643,7 @@ describe('AI round scheduler', () => {
     expect(result.state.opponentAI?.majorCivs['ai-2']?.defensePlansByCityId).toEqual({});
   });
 
-  it('preserves plan-agnostic standing demands through revalidation (#1116)', () => {
+  it('preserves plan-agnostic standing demands through revalidation (#1116, #1874)', () => {
     // #1116: worker-infrastructure (and observed-armor/-air, remembered-armor/-air,
     // domination-threat:*) are recomputed fresh every round from world observation --
     // none of them name a real AIStrategicPlan, so none of them should ever be checked
@@ -695,6 +695,24 @@ describe('AI round scheduler', () => {
               priority: 220,
               sourcePlanIds: ['domination-threat:ai-2'],
             },
+            // #1874: the standing home guard and a crisis response nobody could carry out
+            // were both dropped here, so neither ever reached production in a real round.
+            {
+              role: 'mobile',
+              desired: 1,
+              assigned: 0,
+              missing: 1,
+              priority: 60,
+              sourcePlanIds: ['home-guard'],
+            },
+            {
+              role: 'naval-combat',
+              desired: 1,
+              assigned: 0,
+              missing: 1,
+              priority: 90,
+              sourcePlanIds: ['crisis-response-readiness'],
+            },
             // A genuinely unknown, non-plan source id must still be dropped -- the
             // fix allowlists a specific known taxonomy, not "anything not a plan".
             {
@@ -720,6 +738,8 @@ describe('AI round scheduler', () => {
       'air-defense',
       'anti-armor',
       'frontline',
+      'mobile',
+      'naval-combat',
       'worker',
     ]);
     expect(executedAiOne!.forceDemands.find(demand => demand.role === 'recon')).toBeUndefined();
