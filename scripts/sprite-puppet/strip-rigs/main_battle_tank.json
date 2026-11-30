@@ -1,0 +1,113 @@
+{
+  "id": "main_battle_tank",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Main Battle Tank (modern)",
+    "look": "A modern main battle tank seen from the side, facing right: a low wide olive-drab hull with sloped composite armour, caterpillar tracks with six road wheels under a skirt of armour plates, a large angular cast turret with a long smooth-bore gun pointing right with a fume extractor and a thermal sleeve, a commander cupola with a machine gun and smoke grenade launchers on the turret side. A broad horizontal band is painted along the middle of the hull side.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same hull, tracks, road wheels, angular turret, long gun, cupola and red band",
+    "damage_gear": "scuffed armour, a dented turret and a few track links missing",
+    "damage_gear_critical": "a bent gun barrel, a torn open armour skirt and a sagging broken track",
+    "theme": "modern main battle tank",
+    "running_gear": "The caterpillar track runs under the armour skirt as one clear dark-grey band of separate links, each link a distinct plate with a visible gap between links, with the road wheels visible.",
+    "running_gear_check": "track drawn as a band of separate links"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 76
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "center"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "anchor": "center"
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "tread": {},
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "bob": 0.02
+      }
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "fire",
+        "source": "a",
+        "recoil": 0.04
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a",
+        "hit_flash": 0.6,
+        "shake": 0.03
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "anchor": "center"
+    }
+  ]
+}
