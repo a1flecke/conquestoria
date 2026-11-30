@@ -301,11 +301,32 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       // browser evicting the hidden tab lost everything done this turn. Writes are serialized in
       // save-manager and keyed by turn, so this replaces the turn's own autosave and cannot land
       // after a later one.
-      const saveWhenHidden = (): void => {
-        if (document.visibilityState === 'hidden') autoSave(deps.session.getState()).catch(() => {});
+      //
+      // #1881: a hidden-tab save is the durable one (the tab is still alive, so the write can
+      // commit). `pagehide` only gets a best-effort attempt for state no earlier save was asked to
+      // persist, because browsers abort in-flight IndexedDB transactions during teardown; it can
+      // never be the safety net. A failed hidden save is reported when the player returns.
+      let lastRequestedState: ReturnType<typeof deps.session.getState> | undefined;
+      let backgroundSaveFailed = false;
+      const saveInBackground = (reason: 'hidden' | 'pagehide'): void => {
+        const state = deps.session.getState();
+        if (state === lastRequestedState) return;
+        lastRequestedState = state;
+        autoSave(state).catch((error: unknown) => {
+          if (lastRequestedState === state) lastRequestedState = undefined;
+          console.warn(`[save] background autosave (${reason}) failed:`, error instanceof Error ? error.message : error);
+          if (reason === 'hidden') backgroundSaveFailed = true;
+        });
       };
-      document.addEventListener('visibilitychange', saveWhenHidden);
-      window.addEventListener('pagehide', () => { autoSave(deps.session.getState()).catch(() => {}); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          saveInBackground('hidden');
+        } else if (backgroundSaveFailed) {
+          backgroundSaveFailed = false;
+          deps.showNotification('Progress could not be saved while the game was in the background. Save your game from the menu.', 'warning');
+        }
+      });
+      window.addEventListener('pagehide', () => saveInBackground('pagehide'));
       deps.canvas.addEventListener('pointerdown', () => { if (deps.hud.isDrawerOpen()) deps.hud.closeDrawer(); });
 
       const callbacks: InputCallbacks = {
