@@ -29,18 +29,18 @@ describe('getUnitSpriteV2', () => {
   });
 
   it('falls back to a live-rendered sprite for a known unit type with an unrecognized faction (e.g. a minor civ)', () => {
-    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'rocket_artillery'
+    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'battleship'
     // is a v2-native type, but 'unknownfaction' isn't one of the 6 baked archetype-family keys,
     // which is exactly what happens for any minor-civ-owned unit today (getFaction() returns the
     // raw owner id for any owner not in state.civilizations).
-    const result = getUnitSpriteV2('rocket_artillery', 'unknownfaction', '#7a5a16');
+    const result = getUnitSpriteV2('battleship', 'unknownfaction', '#7a5a16');
     expect(result).not.toBeNull();
     expect(result).toContain('cq-sprite-wrap');
     expect(result).toContain('cq-v2');
   });
 
-  it('returns a cq-sprite-wrap string for rocket_artillery/imperials', () => {
-    const r = getUnitSpriteV2('rocket_artillery', 'imperials');
+  it('returns a cq-sprite-wrap string for battleship/imperials', () => {
+    const r = getUnitSpriteV2('battleship', 'imperials');
     expect(r).not.toBeNull();
     expect(r!).toContain('cq-sprite-wrap');
     expect(r!).toContain('cq-v2');
@@ -315,7 +315,6 @@ describe('#710 corrective native sprite contract', () => {
 
 describe('#711 siege and capital-ship native sprite contract', () => {
   const ISSUE_711_NATIVE = {
-    rocket_artillery: ['ranged', 'rocket-artillery', ['cq-rocket-artillery-chassis', 'cq-rocket-artillery-rack', 'cq-rocket-artillery-tubes', 'cq-rocket-artillery-rocket--a', 'cq-rocket-artillery-rocket--b', 'cq-rocket-artillery-stabilizer', 'cq-rocket-artillery-crate', 'cq-rocket-artillery-wheel']],
     battleship: ['naval', 'battleship', ['cq-battleship-hull', 'cq-battleship-turret-fore', 'cq-battleship-turret-mid', 'cq-battleship-turret-aft', 'cq-battleship-bridge', 'cq-battleship-rangefinder', 'cq-battleship-wake', 'cq-muzzle-flash']],
     missile_cruiser: ['naval', 'missile-cruiser', ['cq-missile-cruiser-hull', 'cq-missile-cruiser-vls', 'cq-missile-cruiser-bridge', 'cq-missile-cruiser-radar-forward', 'cq-missile-cruiser-radar-aft', 'cq-missile-cruiser-wake', 'cq-missile-cruiser-vls-lid', 'cq-missile-cruiser-launch']],
   } as const;
@@ -336,12 +335,6 @@ describe('#711 siege and capital-ship native sprite contract', () => {
     });
   }
 
-  it('anchors every animated siege payload under a static weapon-local placement group', () => {
-    const rocketArtillery = getUnitSpriteV2('rocket_artillery', 'imperials')!;
-
-    expect(rocketArtillery).toContain('transform="translate(80 20)"><g class="cq-rocket-artillery-rocket cq-rocket-artillery-rocket--a"');
-    expect(rocketArtillery).toContain('transform="translate(68 20)"><g class="cq-rocket-artillery-rocket cq-rocket-artillery-rocket--b"');
-  });
 });
 
 describe('#759 batch 1 — v2-native migration', () => {
@@ -474,7 +467,6 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'galley', 'trireme', 'spy_scout', 'spy_informant', 'spy_agent', 'spy_operative',
   'spy_hacker', 'scout_hound', 'shadow_warden', 'war_hound', 'beast_handler',
-  'rocket_artillery',
   'battleship', 'missile_cruiser',
   'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate', 'exosuit_infantry',
 ];
