@@ -29,6 +29,7 @@ import {
   loadMostRecentAutoSaveEntry,
   loadSaveEntry,
   loadSettings,
+  LOCALSTORAGE_BACKUP_MAX_CHARS,
   normalizeLoadedStateForTest,
   rewriteLoadedSaveEntry,
   saveGame,
@@ -419,6 +420,36 @@ describe('save-manager autosave listing', () => {
     // The turn-6 IndexedDB rewrite is durable; the turn-5 mirror must not survive as a "current" backup.
     expect((dbState.get('autosave') as GameState).turn).toBe(6);
     expect(localStorage.getItem('conquestoria-autosave')).toBeNull();
+  });
+
+  it('does not attempt a localStorage write for a state larger than the backup cap, and drops the older backup (#1880)', async () => {
+    const state = createNewGame(undefined, 'oversized-backup', 'small');
+    state.turn = 5;
+    dbState.set('autosave', state);
+    localStorage.setItem('conquestoria-autosave', JSON.stringify(state));
+
+    const loaded = await loadMostRecentAutoSaveEntry();
+    const realSetItem = localStorage.setItem.bind(localStorage);
+    const attempted: number[] = [];
+    localStorage.setItem = (key: string, value: string) => { attempted.push(value.length); realSetItem(key, value); };
+    try {
+      const oversized = { ...loaded!.state, turn: 6, padding: 'x'.repeat(LOCALSTORAGE_BACKUP_MAX_CHARS) } as GameState;
+      await rewriteLoadedSaveEntry(loaded!.source, oversized);
+    } finally {
+      localStorage.setItem = realSetItem;
+    }
+
+    // IndexedDB (the source of truth) still gets turn 6; localStorage is never asked to hold a multi-MB write.
+    expect((dbState.get('autosave') as GameState).turn).toBe(6);
+    expect(attempted).toEqual([]);
+    expect(localStorage.getItem('conquestoria-autosave')).toBeNull();
+  });
+
+  it('still mirrors a state under the backup cap (#1880)', async () => {
+    const state = createNewGame(undefined, 'undersized-backup', 'small');
+    await autoSave(state);
+    expect(JSON.parse(localStorage.getItem('conquestoria-autosave')!).gameId).toBe(state.gameId);
+    expect(JSON.stringify(state).length).toBeLessThan(LOCALSTORAGE_BACKUP_MAX_CHARS);
   });
 
   it('loads a localStorage-only legacy autosave with explicit source identity', async () => {
