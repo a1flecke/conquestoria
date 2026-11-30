@@ -213,7 +213,7 @@ function distanceForState(
  * its defenders are killed (the `city-defended` gate, unchanged).
  */
 export function canUnitOccupyCity(
-  unit: GameState['units'][string],
+  unit: Pick<GameState['units'][string], 'type'>,
 ): boolean {
   const definition = UNIT_DEFINITIONS[unit.type];
   const profile = getUnitAttackProfile(unit.type);

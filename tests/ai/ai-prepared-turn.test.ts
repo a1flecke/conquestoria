@@ -1233,6 +1233,106 @@ describe('prepared major-civilization planning', () => {
     expect(result.state.cities[isolatedPort.id].productionQueue).toEqual([type]);
   });
 
+  // #1876: a pirate ship can neither capture nor bombard a city (its profile targets units; pirates never attack
+  // cities), yet it counted as a city threat. That raised an emergency land defense (priority 500+) at an undefended
+  // port, and a warrior outbid the galley that could actually answer it. The fixture is the one above, without the
+  // land garrison.
+  function undefendedPiratePort(options: { landRaider?: boolean } = {}) {
+    const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
+    state.settings = { ...state.settings, aiPressure: 'pirates' };
+    const civ = state.civilizations['ai-1'];
+    civ.techState.completed = ['galleys'];
+    civ.gold = 0;
+    const [portPosition, connectedCoast, piratePosition, raiderPosition] =
+      [{ q: 8, r: 2 }, { q: 9, r: 2 }, { q: 10, r: 2 }, { q: 8, r: 3 }];
+    Object.assign(state.map.tiles[hexKey(portPosition)]!, { terrain: 'plains', resource: null });
+    Object.assign(state.map.tiles[hexKey(raiderPosition)]!, { terrain: 'plains', resource: null });
+    for (const position of [connectedCoast, piratePosition]) {
+      Object.assign(state.map.tiles[hexKey(position)]!, { terrain: 'coast', resource: null });
+    }
+    for (const unitId of [...civ.units]) delete state.units[unitId];
+    civ.units = [];
+    const port = foundCity(civ.id, portPosition, state.map, state.idCounters);
+    state.cities[port.id] = port;
+    civ.cities = [port.id];
+    // A worker keeps worker demand quiet; there is no land combat unit at all.
+    const worker = createUnit('worker', civ.id, port.position, state.idCounters);
+    state.units[worker.id] = worker;
+    civ.units.push(worker.id);
+    civ.visibility.tiles = Object.fromEntries(
+      [portPosition, connectedCoast, piratePosition, raiderPosition].map(position => [hexKey(position), 'visible']),
+    );
+    state.units['pirate-ship'] = { ...createUnit('pirate_frigate', 'pirate-1', piratePosition, state.idCounters), id: 'pirate-ship' };
+    state.pirates = {
+      ...state.pirates!,
+      factions: {
+        'pirate-1': {
+          id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading',
+          maritimeStage: 3, notoriety: 5, shipIds: ['pirate-ship'],
+          headquarters: { kind: 'coastal-enclave', position: piratePosition, integrity: 100, maxIntegrity: 100 },
+          tributeByCiv: {}, demandByCiv: {}, contract: null,
+          intent: { kind: 'blockade', targetCivId: civ.id, targetCityId: port.id, plannedRound: state.turn },
+          transitionGuards: { emittedEventKeys: [] },
+        },
+      },
+    };
+    if (options.landRaider) {
+      state.units['raider'] = { ...createUnit('warrior', 'barbarian', raiderPosition, state.idCounters), id: 'raider' };
+    }
+    return { state, civ, port };
+  }
+
+  it('does not raise a land defense against a pirate ship alone; the galley competes normally (#1876)', () => {
+    const { state, civ, port } = undefendedPiratePort();
+    // Both responses are legal at this port, and the frigate can reach it; it simply cannot take or shell the city.
+    const map = buildKnownPathMap(state, civ.id);
+    expect(getTrainableUnitsForCity(port, civ.techState.completed, map, civ.civType).map(unit => unit.type))
+      .toEqual(expect.arrayContaining(['warrior', 'galley']));
+    expect(findPath(port.position, state.units['pirate-ship']!.position, map, 'naval', { unit: { owner: civ.id, type: 'galley' } }))
+      .not.toBeNull();
+
+    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    expect(prepared.portfolio.defensePlansByCityId[port.id]).toBeUndefined();
+    expect(prepared.forceDemands.some(demand => demand.priority >= 500 && demand.missing > 0)).toBe(false);
+    expect(prepared.forceDemands.find(demand => demand.role === 'naval-combat')).toMatchObject({
+      missing: 1, eligibleUnitTypesByCity: { [port.id]: ['galley'] },
+    });
+
+    // The pirate adds the galley request and nothing on land: frontline demand, the warrior's value and the
+    // queue are exactly what the same port asks for with no pirate at all (it owns no land combat unit yet).
+    const calm = undefendedPiratePort();
+    delete calm.state.units['pirate-ship'];
+    calm.state.pirates = { ...calm.state.pirates!, factions: {} };
+    const calmPrepared = prepareMajorCivStrategicPlan(calm.state, calm.civ.id);
+    const frontline = (demands: typeof prepared.forceDemands) => demands.find(demand => demand.role === 'frontline');
+    expect(frontline(prepared.forceDemands)).toEqual(frontline(calmPrepared.forceDemands));
+    const personality = resolveCivDefinition(state, civ.civType)!.personality;
+    const score = (candidates: ReturnType<typeof generateAIProductionCandidates>, itemId: string) =>
+      candidates.find(candidate => candidate.itemId === itemId)?.score;
+    expect(score(generateAIProductionCandidates(state, civ.id, port.id, prepared.forceDemands, personality), 'warrior'))
+      .toBe(score(generateAIProductionCandidates(calm.state, calm.civ.id, calm.port.id, calmPrepared.forceDemands, personality), 'warrior'));
+
+    const result = processNonHumanMajorRound(state, new EventBus());
+    const calmResult = processNonHumanMajorRound(calm.state, new EventBus());
+    expect(result.planningErrors).toEqual([]);
+    expect(result.state.cities[port.id].productionQueue).toEqual(calmResult.state.cities[calm.port.id].productionQueue);
+
+    // Once that order is funded, the residual land need is met and the galley is the port's next choice.
+    const next = generateAIProductionCandidates(result.state, civ.id, port.id, prepared.forceDemands, personality);
+    expect(next[0]?.itemId).toBe('galley');
+  });
+
+  it('still raises the land defense when a raider that can take the port stands beside it (#1876)', () => {
+    const { state, civ, port } = undefendedPiratePort({ landRaider: true });
+    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    expect(prepared.portfolio.defensePlansByCityId[port.id]).toBeDefined();
+    expect(prepared.forceDemands.find(demand => demand.role === 'frontline')).toMatchObject({
+      missing: expect.any(Number),
+    });
+    expect(prepared.forceDemands.some(demand => demand.role === 'frontline' && demand.priority >= 500 && demand.missing > 0))
+      .toBe(true);
+  });
+
   it('does not draft a repel plan against pirates when aiPressure is explicitly off', () => {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch-off', 'small');
     state.settings = { ...state.settings, aiPressure: 'off' };
