@@ -446,6 +446,12 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-armored-car-hurt']).toMatchObject({ type: 'armored_car', owner: 'player', health: 30 });
   });
 
+  it('places a player anti tank gun at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-anti-tank-gun']).toMatchObject({ type: 'anti_tank_gun', owner: 'player', health: 100 });
+    expect(state.units['showcase-anti-tank-gun-hurt']).toMatchObject({ type: 'anti_tank_gun', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(SCENARIOS['strip-units-showcase']);
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });
