@@ -83,27 +83,33 @@ export type CityBombardmentLegality =
  * garrison" rule (#974). Bombarding a city and attacking the unit standing in it are two
  * different actions on the same tile, so they need two different legality checks.
  */
+/**
+ * Whether a unit of this type and owner can ever bombard a city, whatever the board says: the capability half of
+ * `canUnitBombardCity`. #1876: the AI asks it to tell a city's real threats from a ship that can only hit units.
+ */
+export function isCityBombardmentCapable(attacker: Pick<Unit, 'type' | 'owner'>): boolean {
+  const profile = getUnitAttackProfile(attacker.type);
+  return UNIT_DEFINITIONS[attacker.type].strength > 0
+    && (profile.kind === 'ranged' || profile.kind === 'bombard')
+    && profile.targets.includes('city')
+    // Pirates raid shipping and coastlines; they never attack cities (pirate-factions design).
+    && !isPirateOwner(attacker.owner);
+}
+
 export function canUnitBombardCity(
   state: GameState,
   attacker: Unit,
   city: { owner: string; position: { q: number; r: number } },
   options: { requireVisibility?: boolean } = {},
 ): CityBombardmentLegality {
-  const definition = UNIT_DEFINITIONS[attacker.type];
-  const profile = getUnitAttackProfile(attacker.type);
-
-  if (definition.strength <= 0) return { ok: false, reason: 'not-bombard-capable' };
-  if (profile.kind !== 'ranged' && profile.kind !== 'bombard') return { ok: false, reason: 'not-bombard-capable' };
-  if (!profile.targets.includes('city')) return { ok: false, reason: 'not-bombard-capable' };
-  // Pirates raid shipping and coastlines; they never attack cities (pirate-factions design).
-  if (isPirateOwner(attacker.owner)) return { ok: false, reason: 'not-bombard-capable' };
+  if (!isCityBombardmentCapable(attacker)) return { ok: false, reason: 'not-bombard-capable' };
   if (!canSpendUnitAction(attacker, state.turn)) return { ok: false, reason: 'no-action-points' };
   if (!isHostileOwnerTo(state, attacker.owner, city.owner)) return { ok: false, reason: 'not-hostile' };
 
   const distance = state.map.wrapsHorizontally
     ? wrappedHexDistance(attacker.position, city.position, state.map.width)
     : hexDistance(attacker.position, city.position);
-  if (distance <= 0 || distance > profile.range) return { ok: false, reason: 'out-of-range' };
+  if (distance <= 0 || distance > getUnitAttackProfile(attacker.type).range) return { ok: false, reason: 'out-of-range' };
 
   if (options.requireVisibility) {
     const visibility = state.civilizations[attacker.owner]?.visibility;

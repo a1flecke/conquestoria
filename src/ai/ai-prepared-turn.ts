@@ -18,6 +18,8 @@ import {
   getTrainableUnitsForCiv,
   TRAINABLE_UNITS,
 } from '@/systems/city-system';
+import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
+import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { getVisibility, isVisible } from '@/systems/fog-of-war';
@@ -1020,6 +1022,11 @@ function reachableCrisisProduction(
  * a garrison, not a raid (raiders that leave it count again), and a ship cannot reach a city with no water
  * beside it. Before this, a camp guard and a sea serpent kept both cities of a civ under "urgent defense"
  * for 90 rounds without ever moving.
+ *
+ * #1876: and a unit threatens a city only if it can capture or bombard it, the consequences a land defense
+ * exists to stop. A pirate ship targets units only and never attacks a city, yet it raised an emergency land
+ * defense at an undefended port, where a warrior then outbid the galley that could answer it. A pirate fleet is
+ * still answered at sea (the `repel` crisis dispatch); a land force that can take the city keeps its alarm.
  */
 function canThreatenCity(
   owner: string,
@@ -1028,6 +1035,7 @@ function canThreatenCity(
   cityIsCoastal: boolean,
   knownCampKeys: ReadonlySet<string>,
 ): boolean {
+  if (!canUnitOccupyCity({ type }) && !isCityBombardmentCapable({ type, owner })) return false;
   if ((UNIT_DEFINITIONS[type]?.domain ?? 'land') === 'naval' && !cityIsCoastal) return false;
   if (owner === 'barbarian' && knownCampKeys.has(hexKey(position))) return false;
   return true;
