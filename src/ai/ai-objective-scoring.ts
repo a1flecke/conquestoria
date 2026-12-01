@@ -3,7 +3,7 @@ import type { AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } fr
 import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
-import type { RegionCrossing } from './ai-amphibious-routing';
+import { PERSONALITY_WAR_MAX_TRAVEL_TURNS, type RegionCrossing } from './ai-amphibious-routing';
 
 export interface AIObjectiveCandidate {
   objective: AIStrategicObjective;
@@ -99,7 +99,13 @@ export function scoreObjectiveCandidate(candidate: AIObjectiveCandidate): number
   const strategicValue = finiteClamped(candidate.strategicValue, 0, 100);
   const expectedLossRatio = finiteClamped(candidate.expectedLossRatio, 0, 2);
   const supplyDistance = finiteClamped(candidate.supplyDistance, 0, Number.MAX_SAFE_INTEGER);
-  const distancePenalty = 4 * travelTurns + 0.75 * travelTurns * travelTurns;
+  // #1866: a war the personality wants pays for the trip linearly, up to the reach the declaration gate accepts
+  // (`PERSONALITY_WAR_MAX_TRAVEL_TURNS`); beyond it the ordinary quadratic penalty applies again.
+  const longWar = candidate.explicitDistantReasons.includes('personality-war')
+    && travelTurns <= PERSONALITY_WAR_MAX_TRAVEL_TURNS;
+  const distancePenalty = longWar
+    ? 4 * travelTurns
+    : 4 * travelTurns + 0.75 * travelTurns * travelTurns;
   const lossPenalty = 35 * expectedLossRatio;
   const supplyPenalty = 2 * supplyDistance;
   const distantReasonBonus = candidate.explicitDistantReasons.length > 0 ? 35 : 0;
