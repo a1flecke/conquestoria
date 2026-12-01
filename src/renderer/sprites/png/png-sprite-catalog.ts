@@ -42,6 +42,7 @@ import { sprite as anti_tank_gun } from './generated/anti_tank_gun.manifest';
 import { sprite as mobile_aa } from './generated/mobile_aa.manifest';
 import { sprite as main_battle_tank } from './generated/main_battle_tank.manifest';
 import { sprite as rocket_artillery } from './generated/rocket_artillery.manifest';
+import { sprite as chariot } from './generated/chariot.manifest';
 
 /**
  * Units drawn from PNG spritesheets instead of serialized SVG. This is the migration seam: a unit listed here is
@@ -58,7 +59,7 @@ const PUPPET_UNITS: Readonly<Record<string, PngSpriteManifest>> = {
 };
 
 /** Strip units: drawn strips exported by `strips.py export`, already in the player's shape. */
-const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, axeman, ballista, biplane, cannon, catapult, cavalry, crossbowman, cuirassier, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, mechanized_infantry, missionary, mobile_aa, musketeer, observation_balloon, paratrooper, pikeman, pre_dreadnought, propagandist, rifleman, rocket_artillery, scout, settler, spearman, submarine, swordsman, tank, trebuchet, war_elephant, warrior, worker];
+const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, axeman, ballista, biplane, cannon, catapult, cavalry, chariot, crossbowman, cuirassier, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, mechanized_infantry, missionary, mobile_aa, musketeer, observation_balloon, paratrooper, pikeman, pre_dreadnought, propagandist, rifleman, rocket_artillery, scout, settler, spearman, submarine, swordsman, tank, trebuchet, war_elephant, warrior, worker];
 
 const PNG_UNIT_SPRITES: Readonly<Record<string, PngUnitSprite>> = Object.fromEntries([
   ...Object.entries(PUPPET_UNITS).map(([id, manifest]) => [id, fromPuppetManifest(manifest)] as const),

@@ -1,0 +1,128 @@
+{
+  "id": "chariot",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Chariot (ancient war chariot)",
+    "look": "An ancient bronze-age war chariot seen from the side, facing right: a light open wooden chariot box with a curved front rail, one large spoked wooden wheel with a bronze tyre (clearly visible, drawn as a full circle) under the box, a long pole running forward to two brown horses in matching harness galloping side by side, and a charioteer in a bronze helmet standing in the box holding the reins and a spear. A broad painted band runs along the side of the chariot box.",
+    "team_area": "the broad band along the side of the chariot box",
+    "identity": "the same chariot box, spoked wheel, two harnessed horses, helmeted charioteer with spear, and red band",
+    "damage_gear": "a cracked chariot rail, a few arrow scars on the box and a chipped wheel",
+    "damage_gear_critical": "a broken wheel with missing spokes, a splintered chariot box and a snapped pole",
+    "theme": "ancient war chariot",
+    "running_gear": "One large wheel drawn as a full circle with a bronze tyre and eight distinct spokes, standing upright on the ground line.",
+    "running_gear_check": "wheel drawn as a full circle with eight distinct spokes",
+    "attack_frames": 6,
+    "attack": "(1) the charioteer holds the spear level at shoulder height, horses at a trot; (2) he draws the spear back over his shoulder, leaning back; (3) he leans forward and starts the thrust, the spear angled forward; (4) the full thrust: the spear driven straight forward to the right at full reach, his arm extended, horses at a gallop; (5) the spear thrust at its furthest, body low and forward, the horses stretched out; (6) he pulls the spear back to a level hold, recovering.",
+    "weapon_pose": "The charioteer is thrusting his spear forward to the right in a charge while the horses gallop; the chariot box, wheel and horses stay the same size.",
+    "attack_note": "Keep the chariot, wheel, two horses and red band the same size and position in every frame; only the charioteer's body and spear move. Exactly two horses in every frame."
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 80
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "center"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "anchor": "center"
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "bob": 0.03,
+        "wheels": [
+          [
+            0.231,
+            0.8,
+            0.109
+          ]
+        ]
+      }
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "anchor": "center",
+      "restFrames": [
+        0,
+        5
+      ],
+      "normalizeGroundSpan": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a",
+        "hit_flash": 0.6,
+        "shake": 0.04
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "d",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "anchor": "center"
+    }
+  ]
+}
