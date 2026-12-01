@@ -37,6 +37,7 @@ const PLAN_REASONS = new Set([
   'nearby-opportunity',
   'retaliate-recent-attack',
   'continue-active-war',
+  'personality-war',
   'alliance-obligation',
   'critical-resource',
   'no-local-alternative',

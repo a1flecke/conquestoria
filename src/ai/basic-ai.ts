@@ -131,6 +131,7 @@ import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import type { MajorCivPerception } from './ai-perception';
 import { processMajorCivStrategicTurnInPlace } from './ai-major-turn';
+import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { processAIResettlement } from './ai-resettlement';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import {
@@ -1102,8 +1103,22 @@ function processAITurnInternal(
   }
   const homeGuardUnitIds = new Set([...homeGuard.stationedUnitIds, ...homeGuard.orders.map(order => order.unitId)]);
 
+  // #1866: a ship that ran out of endurance with no plan to steer it home sails home here (`rankWithdrawals` only
+  // reaches ships a plan owns). One late-era submarine otherwise sat one hex outside port range for 140 rounds.
+  const homewardShipIds = new Set<string>();
+  for (const unitId of civ.units) {
+    if (assignedThisRound.has(unitId)) continue;
+    const homeward = chooseIdleDepletedShipReturn(newState, unitId);
+    if (homeward?.kind !== 'withdraw') continue;
+    const move = executeUnitMove(newState, unitId, homeward.destination, { actor: 'ai', civId, bus });
+    if (!move.ok) continue;
+    newState = move.state;
+    homewardShipIds.add(unitId);
+  }
+  civ = newState.civilizations[civId];
+
   const idleExplorerIds = getIdleExplorerUnitIds(civ, newState.units, preparedForTurn)
-    .filter(unitId => !homeGuardUnitIds.has(unitId));
+    .filter(unitId => !homeGuardUnitIds.has(unitId) && !homewardShipIds.has(unitId));
   const reconnaissance = preparedForTurn.seekNavalReconnaissance && civ.diplomacy.atWarWith.length === 0
     ? chooseNavalReconnaissanceOrder(newState, idleExplorerIds)
     : null;

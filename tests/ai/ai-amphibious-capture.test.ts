@@ -271,6 +271,8 @@ describe('an operation across water is staffed through the real planning path (#
     for (const key of home) state.map.tiles[key]!.regionKey = 'home';
     for (const key of isle) state.map.tiles[key]!.regionKey = 'isle';
     state.map.tiles['5,0']!.resource = 'cattle';
+    // #1866: an expedition is sent only to a resource it could claim, which takes the resource's tech.
+    state.civilizations[AI].techState.completed.push('domestication');
     const city = foundCity(AI, { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
     state.civilizations[AI].cities = [city.id];

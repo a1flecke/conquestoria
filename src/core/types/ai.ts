@@ -43,6 +43,7 @@ export type AIPlanReason =
   | 'nearby-opportunity'
   | 'retaliate-recent-attack'
   | 'continue-active-war'
+  | 'personality-war'
   | 'alliance-obligation'
   | 'critical-resource'
   | 'no-local-alternative'

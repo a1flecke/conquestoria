@@ -359,6 +359,10 @@ function rankWithdrawals(
         .map(tile => tile.coord),
     ];
   if (isNavalUnit && healingPositions.length === 0) return [];
+  if (isNavalUnit) {
+    const homeward = navalWithdrawalAlongRoute(context, unit, healingPositions);
+    if (homeward) return [ranked(homeward, 1_100, true)];
+  }
   if (healingPositions.length === 0) {
     return [ranked(withdrawalFallbackAction(unit), 1_100, true)];
   }
@@ -400,6 +404,61 @@ function rankWithdrawals(
   return destination
     ? [ranked({ kind: 'withdraw', unitId: unit.id, destination }, 1_100, true)]
     : [ranked(withdrawalFallbackAction(unit), 1_100, true)];
+}
+
+/** Ports a withdrawing ship weighs; each costs one shared operational route query. */
+const NAVAL_WITHDRAWAL_PORT_ROUTES = 3;
+
+/**
+ * #1866: a ship goes home by water. The straight-line rule below stops wherever land lies between a ship and its port
+ * (no reachable tile is nearer as the crow flies), and a ship resting at sea outside port range never recovers, so it
+ * stayed depleted for good. Follow the shortest known water route to one of the nearest ports instead, as far as this
+ * turn's movement reaches. `null` (no known route, or already home) leaves the straight-line rule to decide.
+ */
+function navalWithdrawalAlongRoute(
+  context: AITacticalContext,
+  unit: Unit,
+  ports: readonly HexCoord[],
+): AITacticalAction | null {
+  return chooseNavalHomewardMove(context.state, unit, ports, context.routing ?? createOperationalRouting());
+}
+
+/**
+ * #1866: a depleted ship no plan owns is sent home by the administrative turn. A plan never claims it (it cannot
+ * fight until it recovers) and resting at sea recovers nothing, so without this it stays depleted wherever it ran dry.
+ */
+export function chooseIdleDepletedShipReturn(state: GameState, unitId: string): AITacticalAction | null {
+  const unit = state.units[unitId];
+  if (!unit || unit.hasActed || unit.movementPointsLeft <= 0 || unit.transportId
+    || UNIT_DEFINITIONS[unit.type]?.domain !== 'naval' || getNavalEnduranceStatus(unit) !== 'depleted') return null;
+  const ports = getNavalPorts(state, unit.owner).map(port => port.position);
+  return chooseNavalHomewardMove(state, unit, ports, createOperationalRouting());
+}
+
+function chooseNavalHomewardMove(
+  state: GameState,
+  unit: Unit,
+  ports: readonly HexCoord[],
+  routing: AIOperationalRouting,
+): AITacticalAction | null {
+  if (ports.length === 0 || ports.some(port => hexKey(port) === hexKey(unit.position))) return null;
+  const route = [...ports]
+    .sort((left, right) => distance(state, unit.position, left) - distance(state, unit.position, right)
+      || hexKey(left).localeCompare(hexKey(right)))
+    .slice(0, NAVAL_WITHDRAWAL_PORT_ROUTES)
+    .map(port => getOperationalRoute(state, unit, port, routing))
+    .filter((candidate): candidate is HexCoord[] => candidate !== null && candidate.length > 1)
+    .sort((left, right) => left.length - right.length)[0];
+  if (!route) return null;
+  const reachable = new Set(movementRange(state, unit.owner, unit)
+    .filter(coord => !isBlockedMoveDestination(state, unit, coord))
+    .map(hexKey));
+  for (let index = route.length - 1; index > 0; index -= 1) {
+    if (reachable.has(hexKey(route[index]!))) {
+      return { kind: 'withdraw', unitId: unit.id, destination: { ...route[index]! } };
+    }
+  }
+  return null;
 }
 
 /**

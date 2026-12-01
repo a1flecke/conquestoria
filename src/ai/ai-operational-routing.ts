@@ -6,7 +6,8 @@ import { hexKey } from '@/systems/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getBlockingMapEntitiesByHex, isBlockingCityFor } from '@/systems/unit-movement-legality';
-import { findPath } from '@/systems/unit-pathfinding';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { buildKnownPathMap } from './ai-path-knowledge';
@@ -110,9 +111,11 @@ export function getOperationalRoute(
   if (routing.routes.has(key)) return routing.routes.get(key)!;
   if (routing.remainingQueries <= 0) return null;
   routing.remainingQueries -= 1;
-  const route = findPath(unit.position, target, map, 'land', {
-    unit, completedTechs, deniedOwnerIds: denied, blockedHexKeys: blocked,
-  });
+  const options = { unit, completedTechs, deniedOwnerIds: denied, blockedHexKeys: blocked };
+  // #1866: a ship routes on water and docks beside a coastal city it cannot path onto.
+  const route = UNIT_DEFINITIONS[unit.type]?.domain === 'naval'
+    ? findPathToCity(unit.position, target, map, 'naval', options)
+    : findPath(unit.position, target, map, 'land', options);
   routing.routes.set(key, route);
   return route;
 }

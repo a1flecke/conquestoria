@@ -55,6 +55,7 @@ export interface AIObjectiveChoice {
 const DISTANT_ELIGIBILITY_REASONS = new Set<AIPlanReason>([
   'retaliate-recent-attack',
   'continue-active-war',
+  'personality-war',
   'alliance-obligation',
   'critical-resource',
   'no-local-alternative',
