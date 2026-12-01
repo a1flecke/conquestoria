@@ -24,7 +24,11 @@ import { canFoundCityAt } from '@/systems/city-territory-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { getVisibility, isVisible } from '@/systems/fog-of-war';
 import { isCityCoastal } from '@/systems/city-lifecycle';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import {
+  getCityTerritoryKeys,
+  getCivAvailableResources,
+  getOutpostSiteDenial,
+} from '@/systems/resource-acquisition-system';
 import { hasAITradeProcurementNeed } from './ai-trade-strategy';
 import { buildKnownPathMap } from './ai-path-knowledge';
 export { buildKnownPathMap } from './ai-path-knowledge';
@@ -94,6 +98,7 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 import { resolveNationalIntent, scoreIntents } from './ai-national-intent';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { ESPIONAGE_PROCUREMENT_SOURCE_ID, hasQueuedAISpy } from './ai-production';
 
 export interface PreparedMajorCivPlan {
@@ -649,7 +654,11 @@ function objectiveCandidates(
         ? ['retaliate-recent-attack']
         : activeWar
           ? ['continue-active-war']
-          : [],
+          // #1866: a war this civ's personality wants is worth a trip too. Without a distant reason an overseas
+          // capture scored below zero on distance alone and `startsWar` dropped it, so a warlike civ never planned one.
+          : personalityWarTarget
+            ? ['personality-war']
+            : [],
       reasonCodes: peacefulDominationTarget ? doctrine.reasonCodes : [],
       requiredRoles: (
         city.defense !== 'open'
@@ -660,12 +669,19 @@ function objectiveCandidates(
     candidates.push(candidate);
     startByCandidate.set(candidate, anchor);
   }
-  for (const resource of perception.knownResources.filter(entry =>
-    entry.owner === null
-    || (
-      entry.owner !== civId
-      && actor.diplomacy.atWarWith.includes(entry.owner)
-    ))) {
+  // #1866: a resource is a target only where an expedition could claim it, judged by the outpost rule itself on the
+  // tile as this civilization remembers it. An expedition sent to unresearched Battery Minerals stood on them for 60+
+  // rounds, holding the primary plan; one sent to an enemy-held resource could never claim it either.
+  const outpostClaimant = {
+    civId,
+    completedTechs: actor.techState.completed,
+    cityTerritoryKeys: getCityTerritoryKeys(state, actor.cities),
+  };
+  for (const resource of perception.knownResources.filter(entry => {
+    const key = hexKey(entry.position);
+    const known = knownMap.tiles[key];
+    return known !== undefined && getOutpostSiteDenial(known, outpostClaimant, key) === null;
+  })) {
     const anchor = nearestAnchor(resource.position);
     const travelTurns = Math.ceil(distance(state, anchor, resource.position) / 3);
     const candidate: AIObjectiveCandidate = {
@@ -1200,7 +1216,9 @@ export function prepareMajorCivStrategicPlan(
       && UNIT_DEFINITIONS[unit.type].domain === 'naval'
       && canUnitFulfillAIStrategicRole(unit.type, 'naval-combat')
       && Number.isFinite(pathTurns(unit, target)));
-    if (reachable.some(unit => unit.health >= assignmentProfile.retreatHealthPercent && !hasOtherDuty(unit))) {
+    // #1866: a depleted ship must sail home first (`rankWithdrawals`), so it is as unready as a damaged one.
+    if (reachable.some(unit => unit.health >= assignmentProfile.retreatHealthPercent
+      && getNavalEnduranceStatus(unit) !== 'depleted' && !hasOtherDuty(unit))) {
       return 'dispatch';
     }
     return reachable.length > 0 ? 'defer' : 'needs-hull';

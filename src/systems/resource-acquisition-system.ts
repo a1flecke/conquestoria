@@ -1,5 +1,6 @@
 import type {
   GameState,
+  HexTile,
   LegendaryWonderResourceScope,
   ResourceType,
 } from '@/core/types';
@@ -191,34 +192,50 @@ export function getCivHappinessFromResources(
  *   3. Civ has researched the tech that enables that resource.
  *   4. Tile is NOT in this civ's city territory (worker path applies there).
  */
+export type OutpostSiteDenial = 'no-resource' | 'improved' | 'claimed' | 'unresearched' | 'city-territory';
+
+/**
+ * The one rule for where an Expedition may found an outpost (#1866). `canEstablishOutpost` asks it about the live
+ * tile; the AI asks it about the tile as its civilization remembers it before sending an expedition, so it never
+ * walks one to a site it could not claim (an AI expedition stood on unresearched Battery Minerals for 60+ rounds).
+ */
+export function getOutpostSiteDenial(
+  tile: Pick<HexTile, 'resource' | 'improvement' | 'owner'>,
+  claimant: { civId: string; completedTechs: readonly string[]; cityTerritoryKeys: ReadonlySet<string> },
+  tileKey: string,
+): OutpostSiteDenial | null {
+  if (!tile.resource) return 'no-resource';
+  // An abandoned outpost (no owner: its civilization was eliminated, or an older save lost it to the territory
+  // recompute before outposts held their tile) can be re-established; any other improvement blocks.
+  const abandonedOutpost = tile.improvement === 'resource_outpost' && !tile.owner;
+  if (tile.improvement !== 'none' && !abandonedOutpost) return 'improved';
+  // An outpost claims the tile, so it may only go on land nobody else holds: a rival's (or a
+  // city-state's) territory is theirs, and claiming it would take the tile and its resource.
+  if (tile.owner && tile.owner !== claimant.civId) return 'claimed';
+  const def = RESOURCE_DEFINITIONS.find(d => d.id === tile.resource);
+  if (!def || !claimant.completedTechs.includes(def.tech)) return 'unresearched';
+  if (claimant.cityTerritoryKeys.has(tileKey)) return 'city-territory';
+  return null;
+}
+
+/** Tiles inside one of this civilization's own cities, where an outpost is never needed. */
+export function getCityTerritoryKeys(state: Pick<GameState, 'cities'>, cityIds: readonly string[]): Set<string> {
+  return new Set(cityIds.flatMap(cityId => state.cities[cityId]?.ownedTiles.map(hexKey) ?? []));
+}
+
 export function canEstablishOutpost(state: GameState, unitId: string): boolean {
   const unit = state.units[unitId];
   if (!unit || unit.type !== 'expedition') return false;
 
   const tileKey = hexKey(unit.position);
   const tile = state.map.tiles[tileKey];
-  if (!tile || !tile.resource) return false;
-  // An abandoned outpost (no owner: its civilization was eliminated, or an older save lost it to the territory
-  // recompute before outposts held their tile) can be re-established; any other improvement blocks.
-  const abandonedOutpost = tile.improvement === 'resource_outpost' && !tile.owner;
-  if (tile.improvement !== 'none' && !abandonedOutpost) return false;
-  // An outpost claims the tile, so it may only go on land nobody else holds: a rival's (or a
-  // city-state's) territory is theirs, and claiming it would take the tile and its resource.
-  if (tile.owner && tile.owner !== unit.owner) return false;
-
   const civ = state.civilizations[unit.owner];
-  if (!civ) return false;
-
-  const def = RESOURCE_DEFINITIONS.find(d => d.id === tile.resource);
-  if (!def || !civ.techState.completed.includes(def.tech)) return false;
-
-  for (const cityId of civ.cities) {
-    const city = state.cities[cityId];
-    if (!city) continue;
-    if (city.ownedTiles.some(coord => hexKey(coord) === tileKey)) return false;
-  }
-
-  return true;
+  if (!tile || !civ) return false;
+  return getOutpostSiteDenial(tile, {
+    civId: unit.owner,
+    completedTechs: civ.techState.completed,
+    cityTerritoryKeys: getCityTerritoryKeys(state, civ.cities),
+  }, tileKey) === null;
 }
 
 /**

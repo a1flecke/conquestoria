@@ -2639,6 +2639,30 @@ describe('AI transport load/unload', () => {
     expect(result.units['transport-1']?.cargoUnitIds ?? []).toEqual([]);
   });
 
+  // #1866: a plan never claims a depleted ship (it cannot fight until it recovers), and only plan-owned ships ran
+  // the tactical withdrawal, so an idle depleted submarine sat one hex outside port range for 140 rounds.
+  it('sails a depleted ship no plan owns back toward its port', () => {
+    const state = createNewGame(undefined, 'idle-depleted-ship', 'small');
+    const civ = state.civilizations['ai-1']!;
+    const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
+    const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    for (const tile of Object.values(state.map.tiles)) {
+      if (tile.coord.q > city.position.q) tile.terrain = 'ocean';
+    }
+    civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
+    const ship = createUnit('frigate', civ.id, { q: city.position.q + 8, r: city.position.r }, state.idCounters);
+    ship.navalOps = { awayTurns: 16 };
+    state.units[ship.id] = ship;
+    civ.units.push(ship.id);
+    const before = mapDistance(state.map, ship.position, city.position);
+
+    const result = processAITurn(state, civ.id, new EventBus());
+
+    expect(mapDistance(result.map, result.units[ship.id]!.position, city.position)).toBeLessThan(before);
+  });
+
   it('transport unloads cargo onto an adjacent enemy-owned tile', () => {
     const state = makeTransportUnloadState();
     const bus = new EventBus();

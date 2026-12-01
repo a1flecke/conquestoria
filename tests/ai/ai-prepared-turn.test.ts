@@ -387,6 +387,29 @@ describe('prepared major-civilization planning', () => {
     expect(prepareMajorCivStrategicPlan(state, civ.id).forceDemands.some(entry => entry.role === 'air-defense')).toBe(false);
   });
 
+  // #1866: an expedition stood on unresearched Battery Minerals for 60+ rounds of a late-era campaign, holding the
+  // primary plan, because the AI chose the resource without the outpost rule's tech check.
+  it('pursues a resource only once it could claim it', () => {
+    const state = createNewGame(undefined, 'prepared-outpost-tech', 'small');
+    const civ = state.civilizations['ai-1'];
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    const resourceTile = Object.values(state.map.tiles)
+      .filter(tile => hexDistance(anchor, tile.coord) === 1)
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
+    resourceTile.resource = 'iron';
+    resourceTile.owner = null;
+    resourceTile.improvement = 'none';
+    civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
+    const wantsExpedition = () => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
+      .some(demand => demand.role === 'resource-expedition' && demand.missing > 0);
+
+    civ.techState.completed = civ.techState.completed.filter(tech => tech !== 'bronze-working');
+    expect(wantsExpedition()).toBe(false);
+
+    civ.techState.completed.push('bronze-working');
+    expect(wantsExpedition()).toBe(true);
+  });
+
   it('preserves objective-readiness demand when no current unit can fill the role', () => {
     const state = createNewGame(undefined, 'prepared-objective-demand', 'small');
     const civ = state.civilizations['ai-1'];
@@ -397,6 +420,8 @@ describe('prepared major-civilization planning', () => {
     resourceTile.resource = 'iron';
     resourceTile.owner = null;
     civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
+    // #1866: an expedition is sent only to a resource it could claim, which takes the resource's tech.
+    civ.techState.completed.push('bronze-working');
 
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
 
@@ -440,7 +465,7 @@ describe('prepared major-civilization planning', () => {
   describe('personality war intent drafts a capture plan (#1693)', () => {
     // Before #1693 the planner admitted a peaceful major only through the Domination doctrine's freshly-observed
     // report, and diplomacy discarded `shouldDeclareWar`'s verdict for want of a plan, so no AI ever went to war.
-    function warIntentState(seed: string, options: { civType: string; relationship: number; minDistance?: number }) {
+    function warIntentState(seed: string, options: { civType: string; relationship: number; minDistance?: number; nearest?: boolean }) {
       const state = createNewGame(undefined, seed, 'small');
       state.turn = 20;
       const civ = state.civilizations['ai-1'];
@@ -450,7 +475,8 @@ describe('prepared major-civilization planning', () => {
         .filter(tile =>
           (options.minDistance ? hexDistance(anchor, tile.coord) >= options.minDistance : hexDistance(anchor, tile.coord) === 1)
           && findPath(anchor, tile.coord, state.map, 'land') !== null)
-        .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
+        .sort((left, right) => (options.nearest ? hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord) : 0)
+          || hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
       const ownCity = foundCity(civ.id, anchor, state.map, state.idCounters);
       const targetCity = foundCity('player', targetTile.coord, state.map, state.idCounters);
       state.cities[ownCity.id] = ownCity;
@@ -493,6 +519,17 @@ describe('prepared major-civilization planning', () => {
       const prepared = prepareMajorCivStrategicPlan(state, civ.id);
       expect(prepared.portfolio.primaryPlan).not.toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
       expect(prepared.traces[0]!.candidates.some(candidate => candidate.id === `capture:city:${targetCity.id}`)).toBe(false);
+    });
+
+    it('a warlike civilization offers a war over a city a real trip away (#1866)', () => {
+      // 10 hexes is ~5 travel turns: its distance penalty alone (4t + 0.75t^2 + supply 2t) outweighs the capture's
+      // value, so before #1866 `startsWar` dropped it and a civ that wanted war and had located its rival planned
+      // none. The personality-war reason lifts it exactly like a retaliation or an active war.
+      const { state, civ, targetCity } = warIntentState('war-intent-trip', { civType: 'mongolia', relationship: -50, minDistance: 10, nearest: true });
+      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
+      expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['personality-war'] });
+      expect(candidate!.score).toBeGreaterThan(0);
     });
 
     it('staffs the capture through the target\'s closed border it is about to open (#1693)', () => {
@@ -971,6 +1008,14 @@ describe('prepared major-civilization planning', () => {
     expect(repairing.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
 
     warship.health = 100;
+    // #1866: a depleted ship must sail home before it can fight, so it cannot answer the fleet either. Sending it held
+    // the primary plan on a repel the ship could never fly, for 130 rounds of a late-era campaign.
+    warship.navalOps = { awayTurns: 16 };
+    const depleted = prepareMajorCivStrategicPlan(state, civ.id);
+    expect(depleted.portfolio.primaryPlan?.objective).not.toBe('repel');
+    expect(depleted.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
+    delete warship.navalOps;
+
     civ.visibility.tiles[hexKey(strait)] = 'unexplored';
     expect(route()).toBeNull();
     expect(findPath(warship.position, shipPosition, state.map, 'naval', { unit: warship })).not.toBeNull();
@@ -1419,7 +1464,8 @@ describe('prepared major-civilization planning', () => {
     expect(prepared.portfolio.primaryPlan).toMatchObject({
       objective: 'capture',
       target: { kind: 'city', id: targetCity.id },
-      reasonCodes: ['domination-pursuit'],
+      // An aggressive civ is also a personality war target (#1866), so the plan carries both reasons.
+      reasonCodes: ['domination-pursuit', 'personality-war'],
     });
     expect(prepared.forceDemands.some(demand => demand.role === 'espionage')).toBe(false);
   });

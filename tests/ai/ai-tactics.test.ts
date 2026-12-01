@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   applyPredictedAction,
+  chooseIdleDepletedShipReturn,
   chooseTacticalSequence,
   chooseUnitTacticalAction,
   rankUnitTacticalActions,
@@ -2089,6 +2090,51 @@ describe('#883 naval endurance: AI fleets recover instead of sailing to exhausti
       const plan = makePlan({ kind: 'region', id: 'frontier', anchor: { q: 20, r: 0 } }, ['fleet']);
       expect(chooseUnitTacticalAction(context(state, plan), 'fleet').kind).not.toBe('withdraw');
     }
+  });
+
+  // #1866: a ship heads home along the water, not in a straight line. With land between a depleted ship and its port,
+  // every tile it could reach was no nearer the port as the crow flies, so it rested at sea, where nothing recovers,
+  // for the rest of the campaign (a late-era submarine sat 6 hexes from its only port for 130 rounds).
+  it('sails a depleted fleet around land to reach its port', () => {
+    const { state, city } = navalState();
+    const rows = Object.values(state.map.tiles).filter(tile => tile.coord.q === 4).map(tile => tile.coord.r);
+    const gapRow = Math.max(...rows);
+    for (const tile of Object.values(state.map.tiles)) {
+      if (tile.coord.q === 4 && tile.coord.r < gapRow - 1) tile.terrain = 'hills';
+    }
+    const start = { q: 5, r: 0 };
+    addUnit(state, 'fleet', 'frigate', AI, start, { movementPointsLeft: 3, navalOps: { awayTurns: 16 } });
+    const plan = makePlan({ kind: 'region', id: 'frontier', anchor: { q: 20, r: 0 } }, ['fleet']);
+    const routeLength = (from: HexCoord) => pathfinding.findPathToCity(from, city.position, state.map, 'naval', {
+      unit: state.units.fleet!,
+    })!.length;
+
+    const action = chooseUnitTacticalAction(context(state, plan), 'fleet');
+
+    expect(action).toMatchObject({ kind: 'withdraw', unitId: 'fleet' });
+    const destination = action.kind === 'withdraw' ? action.destination : start;
+    expect(routeLength(destination)).toBeLessThan(routeLength(start));
+  });
+
+  it('sends a depleted ship no plan owns home around land, and leaves a ready one alone', () => {
+    const { state, city } = navalState();
+    const rows = Object.values(state.map.tiles).filter(tile => tile.coord.q === 4).map(tile => tile.coord.r);
+    const gapRow = Math.max(...rows);
+    for (const tile of Object.values(state.map.tiles)) {
+      if (tile.coord.q === 4 && tile.coord.r < gapRow - 1) tile.terrain = 'hills';
+    }
+    const start = { q: 5, r: 0 };
+    addUnit(state, 'fleet', 'frigate', AI, start, { movementPointsLeft: 3, navalOps: { awayTurns: 16 } });
+    const routeLength = (from: HexCoord) => pathfinding.findPathToCity(from, city.position, state.map, 'naval', {
+      unit: state.units.fleet!,
+    })!.length;
+
+    const homeward = chooseIdleDepletedShipReturn(state, 'fleet');
+    expect(homeward).toMatchObject({ kind: 'withdraw', unitId: 'fleet' });
+    expect(routeLength(homeward?.kind === 'withdraw' ? homeward.destination : start)).toBeLessThan(routeLength(start));
+
+    state.units.fleet!.navalOps = { awayTurns: 11 };
+    expect(chooseIdleDepletedShipReturn(state, 'fleet')).toBeNull();
   });
 
   it('does not turn a depleted fleet with no port into a land-bound retreat', () => {
