@@ -1,0 +1,122 @@
+{
+  "id": "merchant_wagon",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Merchant Wagon",
+    "look": "An ancient merchant's cargo wagon seen from the side, facing right: a sturdy wooden cart with a canvas-covered load of sacks, crates and clay jars, two large spoked wooden wheels with iron tyres (the nearer wheel clearly visible as a full circle) on one straight ground line, a shaft running forward to a single brown ox in harness, and a robed merchant seated on the driver's bench holding the reins. A broad painted band runs along the side of the wagon bed.",
+    "team_area": "the broad band along the side of the wagon bed",
+    "identity": "the same wagon bed, covered load, spoked wheels, harnessed ox, seated merchant and red band",
+    "damage_gear": "a cracked plank, a torn canvas cover and a few spilled sacks",
+    "damage_gear_critical": "a broken wheel with missing spokes, a splintered wagon bed, a collapsed canvas and spilled goods",
+    "theme": "ancient merchant wagon",
+    "running_gear": "Two large wheels drawn as full circles with an iron tyre, eight distinct spokes and a hub, standing upright on one straight ground line.",
+    "running_gear_check": "wheel drawn as a full circle with eight distinct spokes"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 72
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ]
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "vehicle",
+        "action": "move",
+        "tread": {},
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "wheels": [
+          [
+            0.129,
+            0.773,
+            0.101
+          ],
+          [
+            0.46,
+            0.773,
+            0.099
+          ]
+        ],
+        "bob": 0.02
+      }
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "none"
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a",
+        "hit_flash": 0.6,
+        "shake": 0.04
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ]
+    }
+  ]
+}
