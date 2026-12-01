@@ -168,6 +168,20 @@ export function transportCrossingTurns(
 // The existing objective score already screens out distant new wars before force assignment.
 const MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS = 12;
 
+/**
+ * #1866: a war the civ's own personality wants (`personality-war`) is worth a longer voyage. On a map where every
+ * rival is 14 turns away a warlike civ otherwise never starts one. The objective score treats the trip linearly up
+ * to this reach (`scoreObjectiveCandidate`) and the declaration gate accepts an expedition up to the same reach,
+ * so the planner never prepares a war the gate then refuses.
+ */
+export const PERSONALITY_WAR_MAX_TRAVEL_TURNS = 24;
+
+export function getWarTravelTurnLimit(plan: Pick<AIStrategicPlan, 'reasonCodes'>): number {
+  return plan.reasonCodes.includes('personality-war')
+    ? PERSONALITY_WAR_MAX_TRAVEL_TURNS
+    : MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS;
+}
+
 export function hasReadyAmphibiousCapture(
   state: GameState,
   map: GameMap,
@@ -177,6 +191,7 @@ export function hasReadyAmphibiousCapture(
 ): boolean {
   if (plan.target.kind !== 'city') return false;
   const destination = plan.target.lastKnownPosition;
+  const travelLimit = getWarTravelTurnLimit(plan);
   const completedTechs = state.civilizations[plan.actorId]!.techState.completed;
   const units = [...new Set(plan.assignedUnitIds)].map(id => state.units[id])
     .filter((unit): unit is Unit => Boolean(unit) && unit.owner === plan.actorId && unit.health > 0);
@@ -212,7 +227,7 @@ export function hasReadyAmphibiousCapture(
   };
 
   const onFoot = troops.filter(unit => !unit.transportId
-    && landTurns(unit, unit.position, destination) <= MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS);
+    && landTurns(unit, unit.position, destination) <= travelLimit);
   if (canCapture(onFoot)) return true;
   const needsShipping = troops.filter(unit => !onFoot.includes(unit));
   return units.some(ship => {
@@ -220,13 +235,13 @@ export function hasReadyAmphibiousCapture(
     const aboard = needsShipping.filter(unit => unit.transportId === ship.id
       && ship.cargoUnitIds?.includes(unit.id));
     const sailTurns = transportCrossingTurns(map, ship, crossing, completedTechs, deniedAfterDeclaration(ship), aboard.length > 0);
-    if (sailTurns > MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS) return false;
+    if (sailTurns > travelLimit) return false;
     const eligible = needsShipping.filter(unit => !unit.transportId && isLandUnitCompatibleWithShip(unit, ship)
       && landTurns(unit, unit.position, crossing.embarkTile) + 1 + sailTurns
-        + landTurns(unit, crossing.disembarkTile, destination) <= MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS);
+        + landTurns(unit, crossing.disembarkTile, destination) <= travelLimit);
     const remaining = getTransportCapacity(ship) - getTransportCargoUsed(state, ship.id);
     const force = [...onFoot, ...aboard.filter(unit => sailTurns + landTurns(unit, crossing.disembarkTile, destination)
-      <= MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS)];
+      <= travelLimit)];
     // An already-loaded group can sail now. Extra troops must fit and rendezvous at the departure shore.
     if (canCapture(force)) return true;
     if (aboard.length > 0) return false;
