@@ -16,6 +16,7 @@ import {
   sideSettlementSite,
 } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
+import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
 import { buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -465,18 +466,24 @@ describe('prepared major-civilization planning', () => {
   describe('personality war intent drafts a capture plan (#1693)', () => {
     // Before #1693 the planner admitted a peaceful major only through the Domination doctrine's freshly-observed
     // report, and diplomacy discarded `shouldDeclareWar`'s verdict for want of a plan, so no AI ever went to war.
-    function warIntentState(seed: string, options: { civType: string; relationship: number; minDistance?: number; nearest?: boolean }) {
-      const state = createNewGame(undefined, seed, 'small');
+    function warIntentState(seed: string, options: {
+      civType: string; relationship: number; minDistance?: number; nearest?: boolean;
+      mapSize?: 'small' | 'large'; minPathSteps?: number;
+    }) {
+      const state = createNewGame(undefined, seed, options.mapSize ?? 'small');
       state.turn = 20;
       const civ = state.civilizations['ai-1'];
       civ.civType = options.civType;
       const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
       const targetTile = Object.values(state.map.tiles)
         .filter(tile =>
-          (options.minDistance ? hexDistance(anchor, tile.coord) >= options.minDistance : hexDistance(anchor, tile.coord) === 1)
-          && findPath(anchor, tile.coord, state.map, 'land') !== null)
+          options.minDistance ? hexDistance(anchor, tile.coord) >= options.minDistance : hexDistance(anchor, tile.coord) === 1)
         .sort((left, right) => (options.nearest ? hexDistance(anchor, left.coord) - hexDistance(anchor, right.coord) : 0)
-          || hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
+          || hexKey(left.coord).localeCompare(hexKey(right.coord)))
+        .find(tile => {
+          const path = findPath(anchor, tile.coord, state.map, 'land');
+          return path !== null && path.length - 1 >= (options.minPathSteps ?? 0);
+        })!;
       const ownCity = foundCity(civ.id, anchor, state.map, state.idCounters);
       const targetCity = foundCity('player', targetTile.coord, state.map, state.idCounters);
       state.cities[ownCity.id] = ownCity;
@@ -512,8 +519,13 @@ describe('prepared major-civilization planning', () => {
       expect(prepared.portfolio.primaryPlan?.reasonCodes ?? []).not.toContain('domination-pursuit');
     });
 
-    it('does not start a war over a city too far away to be worth the trip', () => {
-      const { state, civ, targetCity } = warIntentState('war-intent-distant', { civType: 'mongolia', relationship: -50, minDistance: 16 });
+    it('does not start a war over a city beyond the personality-war reach', () => {
+      // #1866 lets a personality war travel up to PERSONALITY_WAR_MAX_TRAVEL_TURNS (24); a land target more than
+      // 25 turns away (50+ path steps at the planner's 2 movement) is still not worth starting a war over.
+      const { state, civ, targetCity } = warIntentState('war-intent-distant', {
+        civType: 'mongolia', relationship: -50, mapSize: 'large',
+        minDistance: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1), minPathSteps: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1),
+      });
       expect(getPersonalityWarTargets(state, civ.id, buildMajorCivPerception(state, civ.id),
         resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(true);
       const prepared = prepareMajorCivStrategicPlan(state, civ.id);
