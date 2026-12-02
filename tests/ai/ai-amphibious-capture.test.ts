@@ -7,7 +7,8 @@ import { processMajorCivStrategicTurn } from '@/ai/ai-major-turn';
 import { canDeclareWarForPreparedPlan, processAITurn } from '@/ai/basic-ai';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import { buildKnownPathMap, prepareMajorCivStrategicPlan, type PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
-import { rankUnitTacticalActions, type AITacticalAction } from '@/ai/ai-tactics';
+import { getRendezvousGoal, rankUnitTacticalActions, type AITacticalAction } from '@/ai/ai-tactics';
+import { hasReadyAmphibiousCapture } from '@/ai/ai-amphibious-routing';
 import { createOperationalRouting, getPickupShore } from '@/ai/ai-operational-routing';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -632,5 +633,82 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
     expect(wounded.assignments.recoveryUnitIds).toContain('home-warrior');
     expect(wounded.portfolio.primaryPlan?.objective).not.toBe('repel');
     expect(wounded.forceDemands.find(demand => demand.role === 'frontline')?.missing).toBe(1);
+  });
+
+  it('hasReadyAmphibiousCapture handles extra troops, partially-loaded transports, and multi-ship capacity (#1902)', () => {
+    const { state } = fixture({ landing: true });
+    // Add 3 land units while transport capacity is 2; plan only needs 2 capture/frontline units.
+    addUnit(state, 'extra-1', 'warrior', AI, { q: 0, r: 0 });
+    addUnit(state, 'extra-2', 'warrior', AI, { q: 0, r: 0 });
+    const crossing = {
+      targetRegionKey: 'rival',
+      embarkTile: { q: 0, r: 0 },
+      disembarkTile: { q: 4, r: 1 },
+      navalDistance: 3,
+    };
+    const basePlan: AIStrategicPlan = {
+      id: 'amphib-ready-subset',
+      actorId: AI,
+      objective: 'capture',
+      target: { kind: 'city', id: CITY, lastKnownPosition: { q: 5, r: 0 } },
+      theaterId: 'sea',
+      phase: 'advancing',
+      reasonCodes: ['continue-active-war'],
+      commitment: 1,
+      createdTurn: 1,
+      reconsiderAfterTurn: 5,
+      expiresAfterTurn: 20,
+      lastProgressTurn: 1,
+      requiredRoles: { capture: 2, transport: 1 },
+      assignedUnitIds: ['captor', 'extra-1', 'extra-2', 'ship'],
+    };
+
+    // 3 eligible troops > 2-slot capacity must still return true because 2 of them fit and satisfy requiredRoles.
+    expect(hasReadyAmphibiousCapture(state, buildKnownPathMap(state, AI), basePlan, HUMAN, crossing)).toBe(true);
+
+    // Partially-loaded transport (1 aboard, 1 slot free) must still accept the waiting shore troop.
+    const loaded = loadUnitOntoTransport(state, 'captor', 'ship');
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    expect(hasReadyAmphibiousCapture(loaded.state, buildKnownPathMap(loaded.state, AI), basePlan, HUMAN, crossing)).toBe(true);
+
+    // Multi-transport convoy: 3 required capture units across two 2-slot transports.
+    addUnit(state, 'ship-2', 'transport', AI, { q: 1, r: 1 });
+    const convoyPlan: AIStrategicPlan = {
+      ...basePlan,
+      requiredRoles: { capture: 3, transport: 2 },
+      assignedUnitIds: ['captor', 'extra-1', 'extra-2', 'ship', 'ship-2'],
+    };
+    expect(hasReadyAmphibiousCapture(state, buildKnownPathMap(state, AI), convoyPlan, HUMAN, crossing)).toBe(true);
+  });
+
+  it('getRendezvousGoal keeps a partially-loaded transport collecting remaining passengers when roles are not yet met (#1902)', () => {
+    const { state } = fixture({ landing: true });
+    addUnit(state, 'second-captor', 'warrior', AI, { q: 0, r: 0 });
+    const loaded = loadUnitOntoTransport(state, 'captor', 'ship');
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    const plan: AIStrategicPlan = {
+      id: 'amphib-partial-pickup',
+      actorId: AI,
+      objective: 'capture',
+      target: { kind: 'city', id: CITY, lastKnownPosition: { q: 5, r: 0 } },
+      theaterId: 'sea',
+      phase: 'advancing',
+      reasonCodes: ['continue-active-war'],
+      commitment: 1,
+      createdTurn: 1,
+      reconsiderAfterTurn: 5,
+      expiresAfterTurn: 20,
+      lastProgressTurn: 1,
+      requiredRoles: { capture: 2, transport: 1 },
+      assignedUnitIds: ['captor', 'second-captor', 'ship'],
+    };
+
+    const goal = getRendezvousGoal(
+      { state: loaded.state, actorId: AI, plan, assignedUnitIds: plan.assignedUnitIds },
+      loaded.state.units.ship!,
+    );
+    expect(goal).toEqual({ q: 0, r: 0 });
   });
 });

@@ -301,22 +301,94 @@ export function hasReadyAmphibiousCapture(
     && landTurns(unit, unit.position, destination) <= travelLimit);
   if (canCapture(onFoot)) return true;
   const needsShipping = troops.filter(unit => !onFoot.includes(unit));
-  return units.some(ship => {
-    if (getTransportCapacity(ship) <= 0) return false;
+  const transports = units.filter(unit => getTransportCapacity(unit) > 0);
+  if (transports.length === 0) return false;
+
+  const missingRolesFor = (force: Unit[]): string[] => {
+    const capabilities = countAIStrategicRoleCapabilities(force, landRoles);
+    return Object.entries(landRoles)
+      .filter(([role, count]) => (capabilities[role as keyof typeof capabilities] ?? 0) < (count ?? 0))
+      .map(([role]) => role);
+  };
+
+  // Combine capacity across all assigned transports, allowing partially-loaded ships to take extra
+  // troops and choosing a fitting subset when more troops are eligible than cargo slots (#1902).
+  const combinedForce: Unit[] = [...onFoot];
+  const allocatedIds = new Set<string>(onFoot.map(unit => unit.id));
+
+  for (const ship of transports) {
     const aboard = needsShipping.filter(unit => unit.transportId === ship.id
       && ship.cargoUnitIds?.includes(unit.id));
-    const sailTurns = transportCrossingTurns(map, ship, crossing, completedTechs, deniedAfterDeclaration(ship), aboard.length > 0);
-    if (sailTurns > travelLimit) return false;
-    const eligible = needsShipping.filter(unit => !unit.transportId && isLandUnitCompatibleWithShip(unit, ship)
-      && landTurns(unit, unit.position, crossing.embarkTile) + 1 + sailTurns
-        + landTurns(unit, crossing.disembarkTile, destination) <= travelLimit);
+    const directSailTurns = transportCrossingTurns(
+      map, ship, crossing, completedTechs, deniedAfterDeclaration(ship), aboard.length > 0,
+    );
+    if (aboard.length > 0 && directSailTurns <= travelLimit) {
+      const readyAboard = aboard.filter(unit =>
+        directSailTurns + landTurns(unit, crossing.disembarkTile, destination) <= travelLimit);
+      // If this ship's already-boarded force plus current force suffices, no extra pickup detour needed.
+      if (canCapture([...combinedForce, ...readyAboard])) return true;
+    }
+
     const remaining = getTransportCapacity(ship) - getTransportCargoUsed(state, ship.id);
-    const force = [...onFoot, ...aboard.filter(unit => sailTurns + landTurns(unit, crossing.disembarkTile, destination)
-      <= travelLimit)];
-    // An already-loaded group can sail now. Extra troops must fit and rendezvous at the departure shore.
-    if (canCapture(force)) return true;
-    if (aboard.length > 0) return false;
-    return eligible.reduce((sum, unit) => sum + getUnitCargoSize(unit), 0) <= remaining
-      && canCapture([...force, ...eligible]);
-  });
+    const pickupSailTurns = remaining > 0
+      ? transportCrossingTurns(map, ship, crossing, completedTechs, deniedAfterDeclaration(ship), false)
+      : Number.POSITIVE_INFINITY;
+
+    const shipReadyAboard = directSailTurns <= travelLimit
+      ? aboard.filter(unit => directSailTurns + landTurns(unit, crossing.disembarkTile, destination) <= travelLimit)
+      : [];
+    const shipDetourAboard = pickupSailTurns <= travelLimit
+      ? aboard.filter(unit => pickupSailTurns + landTurns(unit, crossing.disembarkTile, destination) <= travelLimit)
+      : [];
+
+    let freeSlots = remaining;
+    const picked: Unit[] = [];
+    if (freeSlots > 0 && pickupSailTurns <= travelLimit) {
+      const candidates = needsShipping
+        .filter(unit => !unit.transportId
+          && !allocatedIds.has(unit.id)
+          && isLandUnitCompatibleWithShip(unit, ship)
+          && getUnitCargoSize(unit) <= freeSlots
+          && landTurns(unit, unit.position, crossing.embarkTile) + 1 + pickupSailTurns
+            + landTurns(unit, crossing.disembarkTile, destination) <= travelLimit)
+        .sort((a, b) =>
+          Number(canUnitOccupyCity(b)) - Number(canUnitOccupyCity(a))
+          || getUnitCargoSize(a) - getUnitCargoSize(b)
+          || a.id.localeCompare(b.id));
+
+      // First greedily pick troops that satisfy still-missing roles, then fill any remaining room.
+      const provisional = [...combinedForce, ...shipDetourAboard];
+      for (const candidate of candidates) {
+        const size = getUnitCargoSize(candidate);
+        if (size > freeSlots) continue;
+        const missingBefore = missingRolesFor(provisional).length;
+        const missingAfter = missingRolesFor([...provisional, candidate]).length;
+        const addsCapturer = !provisional.some(canUnitOccupyCity) && canUnitOccupyCity(candidate);
+        if (missingAfter < missingBefore || addsCapturer) {
+          picked.push(candidate);
+          provisional.push(candidate);
+          freeSlots -= size;
+        }
+      }
+      for (const candidate of candidates) {
+        if (picked.includes(candidate)) continue;
+        const size = getUnitCargoSize(candidate);
+        if (size > freeSlots) continue;
+        picked.push(candidate);
+        freeSlots -= size;
+      }
+    }
+
+    const shipContribution = picked.length > 0
+      ? [...shipDetourAboard, ...picked]
+      : shipReadyAboard;
+    for (const unit of shipContribution) {
+      if (!allocatedIds.has(unit.id)) {
+        allocatedIds.add(unit.id);
+        combinedForce.push(unit);
+      }
+    }
+    if (canCapture(combinedForce)) return true;
+  }
+  return canCapture(combinedForce);
 }

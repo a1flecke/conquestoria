@@ -74,7 +74,7 @@ import {
 import { chooseRoadBuilderUnit } from '@/systems/road-network';
 import { canBuildRoad } from '@/systems/road-system';
 import { findFortificationCandidate } from '@/systems/fortification-system';
-import { getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
+import { countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { getNavalPorts } from '@/systems/naval-operations';
@@ -1020,8 +1020,22 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       ? getPickupShore(context.state, unit, target, routing)
       : null;
   }
-  if (domain !== 'naval' || getTransportCapacity(unit) <= 0 || (unit.cargoUnitIds?.length ?? 0) > 0) return null;
+  if (domain !== 'naval' || getTransportCapacity(unit) <= 0) return null;
   const room = getTransportCapacity(unit) - getTransportCargoUsed(context.state, unit.id);
+  if (room <= 0) return null;
+  // A partially-loaded transport sails straight to the target once its embarked cargo already covers
+  // the plan's non-transport roles; otherwise it stays to collect remaining passengers that fit (#1902).
+  if ((unit.cargoUnitIds?.length ?? 0) > 0) {
+    const landRoles = { ...context.plan.requiredRoles };
+    delete landRoles.transport;
+    const aboardUnits = (unit.cargoUnitIds ?? [])
+      .map(id => context.state.units[id])
+      .filter((cargo): cargo is Unit => Boolean(cargo) && cargo.owner === context.actorId);
+    const covered = countAIStrategicRoleCapabilities(aboardUnits, landRoles);
+    const rolesFulfilled = Object.entries(landRoles)
+      .every(([role, count]) => (covered[role as keyof typeof covered] ?? 0) >= (count ?? 0));
+    if (rolesFulfilled) return null;
+  }
   const pickups = [...new Set(context.assignedUnitIds)]
     .map(id => context.state.units[id])
     .filter((passenger): passenger is Unit => Boolean(passenger)
@@ -1274,7 +1288,10 @@ function rankBlockadeReliefMoves(context: AITacticalContext, unit: Unit): Ranked
     .filter(destination =>
       distance(state, destination, city.position) < currentDistance
       && !isBlockedMoveDestination(state, unit, destination))
-    .map(destination => ranked({ kind: 'move', unitId: unit.id, destination }, BLOCKADE_RELIEF_SCORE));
+    .map(destination => ranked(
+      { kind: 'move', unitId: unit.id, destination },
+      BLOCKADE_RELIEF_SCORE + (currentDistance - distance(state, destination, city.position)) * 10,
+    ));
 }
 
 
@@ -1400,7 +1417,10 @@ function rankReactivePursuitMoves(
     .sort((left, right) =>
       distance(context.state, left, threat.position) - distance(context.state, right, threat.position)
       || hexKey(left).localeCompare(hexKey(right)))
-    .map(destination => ranked({ kind: 'move', unitId: unit.id, destination }, 650));
+    .map(destination => ranked(
+      { kind: 'move', unitId: unit.id, destination },
+      650 + (currentDistance - distance(context.state, destination, threat.position)) * 10,
+    ));
 }
 
 function rankMobileAirDefenseEscortMoves(
@@ -1462,13 +1482,18 @@ function rankDestroyerEscortMoves(
     && UNIT_DEFINITIONS[candidate.type].strength === 0
     && remembered.some(sighting => distance(context.state, sighting.position!, candidate.position) <= 4));
   if (vulnerableCivilians.length === 0) return [];
+  const nearestTarget = [...vulnerableCivilians]
+    .sort((left, right) =>
+      distance(context.state, unit.position, left.position) - distance(context.state, unit.position, right.position)
+      || left.id.localeCompare(right.id))[0]!;
+  const currentDist = distance(context.state, unit.position, nearestTarget.position);
   return movementRange(context.state, context.actorId, unit).flatMap(destination => {
-    const target = vulnerableCivilians
-      .sort((left, right) => distance(context.state, destination, left.position)
-        - distance(context.state, destination, right.position))[0];
-    return target && !isBlockedMoveDestination(context.state, unit, destination)
-      ? [ranked({ kind: 'move', unitId: unit.id, destination }, 400 * weight)]
-      : [];
+    if (isBlockedMoveDestination(context.state, unit, destination)) return [];
+    const destDist = distance(context.state, destination, nearestTarget.position);
+    if (destDist >= currentDist && destDist > capability.concealedNavalRange) return [];
+    const progressBonus = Math.max(0, currentDist - destDist) * 10;
+    const screenBonus = destDist <= capability.concealedNavalRange ? 25 : 0;
+    return [ranked({ kind: 'move', unitId: unit.id, destination }, 400 * weight + progressBonus + screenBonus)];
   });
 }
 
