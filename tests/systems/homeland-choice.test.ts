@@ -109,4 +109,40 @@ describe('confirmHomeland', () => {
     expect(result.state.civilizations['player-1'].homelandChoice?.selected).toBe(0);
     assertSaveStateInvariants(result.state, 'hot seat after seat 2 confirm');
   });
+
+  it('clears abandoned Turn-1 contacts and syncs newly visible contacts at the chosen homeland (#1900)', () => {
+    const base = solo();
+    const choice = base.civilizations.player.homelandChoice!;
+    const opt0 = choice.options[0].coord;
+    const opt1 = choice.options[1].coord;
+    const ai1Settler = startersOf(base, 'ai-1').settler;
+    const ai2Settler = startersOf(base, 'ai-2').settler;
+    const nearOpt0 = { q: (opt0.q + 1) % base.map.width, r: opt0.r };
+    const nearOpt1 = { q: (opt1.q + 1) % base.map.width, r: opt1.r };
+    const state: GameState = {
+      ...base,
+      units: {
+        ...base.units,
+        [ai1Settler.id]: { ...ai1Settler, position: nearOpt0 },
+        [ai2Settler.id]: { ...ai2Settler, position: nearOpt1 },
+      },
+      civilizations: {
+        ...base.civilizations,
+        player: { ...base.civilizations.player, knownCivilizations: ['ai-1'] },
+        'ai-1': { ...base.civilizations['ai-1'], knownCivilizations: ['player'] },
+        'ai-2': { ...base.civilizations['ai-2'], knownCivilizations: [] },
+      },
+    };
+
+    const result = confirmHomeland(state, 'player', 1);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.state.civilizations.player.knownCivilizations).not.toContain('ai-1');
+    expect(result.state.civilizations['ai-1'].knownCivilizations).not.toContain('player');
+    expect(result.state.civilizations.player.knownCivilizations).toContain('ai-2');
+    expect(result.state.civilizations['ai-2'].knownCivilizations).toContain('player');
+    // Input state remains unmutated.
+    expect(state.civilizations.player.knownCivilizations).toEqual(['ai-1']);
+    expect(state.civilizations['ai-2'].knownCivilizations).toEqual([]);
+  });
 });

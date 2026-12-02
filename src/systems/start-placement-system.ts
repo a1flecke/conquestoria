@@ -11,7 +11,10 @@ import type {
 } from '@/core/types';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { hasCurrentVisibleEvidence } from '@/systems/viewer-intel';
 import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
+import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
 import { hexKey } from '@/systems/hex-utils';
 import {
   createRng,
@@ -137,37 +140,18 @@ function assignBalancedSites(
       usedFallback: anchors[index] === null,
     }));
   }
-  let bestPositions: HexCoord[] | null = null;
-  let bestCost = Infinity;
-  let bestTie = Infinity;
-
-  const visit = (remaining: ScoredSite[], assigned: HexCoord[], index: number, cost: number) => {
-    if (cost > bestCost) return;
-    if (index === anchors.length) {
-      const tie = stableHash(`${input.seed}:${assigned.map(hexKey).join('|')}`);
-      if (cost < bestCost || (cost === bestCost && tie < bestTie)) {
-        bestCost = cost;
-        bestTie = tie;
-        bestPositions = assigned.map(coord => ({ ...coord }));
-      }
-      return;
-    }
-    for (let i = 0; i < remaining.length; i++) {
-      const site = remaining[i];
-      const anchor = anchors[index];
-      visit(
-        [...remaining.slice(0, i), ...remaining.slice(i + 1)],
-        [...assigned, site.coord],
-        index + 1,
-        cost + (anchor ? getStartPositionDistance(input.map, anchor, site.coord) : 0),
-      );
-    }
-  };
-  visit(sites, [], 0, 0);
+  // O(n^3) exact minimum-cost assignment instead of O(n!) backtracking (#1900).
+  // Seeded sub-unit tie-break keeps assignments deterministic without changing integer distance optimality.
+  const cost = anchors.map((anchor, civIndex) => sites.map(site => {
+    const distanceCost = anchor ? getStartPositionDistance(input.map, anchor, site.coord) : 0;
+    const tie = (stableHash(`${input.seed}:${civIndex}:${hexKey(site.coord)}`) % 10_000) * 1e-9;
+    return distanceCost + tie;
+  }));
+  const siteIndexOf = solveMinCostAssignment(cost);
 
   return input.civilizationTypeIds.map((civilizationTypeId, index) => ({
     civilizationTypeId,
-    position: bestPositions![index],
+    position: { ...sites[siteIndexOf[index]].coord },
     historicalAnchor: anchors[index],
     usedFallback: anchors[index] === null,
   }));
@@ -375,14 +359,37 @@ export function confirmHomeland(state: GameState, civId: string, index: number):
   const civ = state.civilizations[civId];
   const civUnits = civ.units.map(id => units[id]).filter((unit): unit is Unit => unit != null);
   const visibility = updateVisibility(createVisibilityMap(), civUnits, state.map).visibility;
-  let next: GameState = {
-    ...state,
-    units,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: { ...civ, visibility, homelandChoice: { ...choice, selected: index } },
+  const civilizations: GameState['civilizations'] = {
+    ...state.civilizations,
+    [civId]: {
+      ...civ,
+      visibility,
+      knownCivilizations: [],
+      homelandChoice: { ...choice, selected: index },
     },
   };
+  // Clear Turn-1 contacts that only existed because of the abandoned start, without mutating input state (#1900).
+  let next: GameState = { ...state, units, civilizations };
+  for (const [otherId, otherCiv] of Object.entries(state.civilizations)) {
+    if (otherId === civId) continue;
+    const otherKnown = otherCiv.knownCivilizations ?? [];
+    if (!otherKnown.includes(civId)) continue;
+    if (hasCurrentVisibleEvidence(next, otherId, civId)) continue;
+    if (otherCiv.diplomacy.atWarWith.includes(civId)) continue;
+    if (otherCiv.diplomacy.treaties.some(t => t.civA === civId || t.civB === civId)) continue;
+    next.civilizations[otherId] = {
+      ...otherCiv,
+      knownCivilizations: otherKnown.filter(id => id !== civId),
+    };
+  }
   next = refreshLastSeenPresentationsForCiv(next, civId);
+  // Clone knownCivilizations arrays before bilateral contact sync so input state stays untouched.
+  for (const [otherId, otherCiv] of Object.entries(next.civilizations)) {
+    next.civilizations[otherId] = {
+      ...otherCiv,
+      knownCivilizations: [...(otherCiv.knownCivilizations ?? [])],
+    };
+  }
+  syncCivilizationContactsFromVisibility(next, civId);
   return { ok: true, state: next };
 }

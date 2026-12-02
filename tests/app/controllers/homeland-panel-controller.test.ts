@@ -86,6 +86,22 @@ describe('homeland panel controller', () => {
     expect(controller.openHomelandChoiceIfActive()).toBe(true);
   });
 
+  it('offers the Turn-1 homeland choice again when a new campaign starts in the same session (#1900)', () => {
+    const first = world();
+    first.playthroughId = 'playthrough-campaign-1';
+    const { controller, session } = setup(first);
+    expect(controller.offerHomelandChoiceOnce()).toBe(true);
+    [...document.querySelectorAll('button')].find(b => b.textContent?.includes('Done'))!.click();
+    expect(controller.offerHomelandChoiceOnce()).toBe(false);
+
+    const second = world();
+    second.playthroughId = 'playthrough-campaign-2';
+    session.commit(second);
+
+    expect(controller.offerHomelandChoiceOnce()).toBe(true);
+    expect(document.getElementById('homeland-panel')).not.toBeNull();
+  });
+
   describe('hot seat privacy', () => {
     function hotSeatWorld(): GameState {
       return createHotSeatGame({

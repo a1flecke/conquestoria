@@ -69,14 +69,16 @@ export function createHomelandPanelController(deps: HomelandPanelControllerDeps)
     if (state.currentPlayer !== shownFor || !getActiveHomelandChoice(state, state.currentPlayer)) close();
   });
 
-  // The automatic offer is made once per seat per session, so a player who closed the panel is not nagged by every
-  // later refresh of the required-choice flow. Opening it explicitly (the registry entry) always works.
+  // The automatic offer is made once per seat per campaign, so a player who closed the panel is not nagged by every
+  // later refresh of the required-choice flow, while starting a new campaign in the same session still offers it (#1900).
   const offered = new Set<string>();
   function offerHomelandChoiceOnce(): boolean {
-    const civId = session.getState().currentPlayer;
-    if (offered.has(civId)) return false;
+    const state = session.getState();
+    const civId = state.currentPlayer;
+    const offerKey = `${state.playthroughId ?? state.gameId ?? ''}:${civId}`;
+    if (offered.has(offerKey)) return false;
     const opened = render();
-    if (opened) offered.add(civId);
+    if (opened) offered.add(offerKey);
     return opened;
   }
 
