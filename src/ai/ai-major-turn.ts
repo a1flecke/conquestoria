@@ -50,6 +50,7 @@ import {
   chooseAttackActionForUnit,
   chooseTacticalSequence,
   getOperationalRegroupingRoute,
+  getRendezvousGoal,
   rankUnitTacticalActions,
   isLastCitySoleDefender,
   unitNeedsShipping,
@@ -751,6 +752,14 @@ function actionAdvancesPlan(
       if (!unit || !moved || hexKey(unit.position) === hexKey(moved.position)) return false;
       const roles = [...Object.keys(plan.requiredRoles), ...Object.keys(plan.supportRoles ?? {})] as AIStrategicRole[];
       if (!roles.some(role => canUnitFulfillAIStrategicRole(unit.type, role))) return false;
+      // #1866: a passenger walking to its pickup shore, or an empty transport sailing to collect it, is the
+      // operation moving, though neither gets nearer the target.
+      const meeting = action.kind === 'move' ? getRendezvousGoal({ state: before, actorId: plan.actorId, plan,
+        assignedUnitIds: plan.assignedUnitIds, routing }, unit) : null;
+      if (meeting) {
+        const meetingRoute = getOperationalRoute(before, unit, meeting, routing);
+        if ((meetingRoute?.findIndex(position => hexKey(position) === hexKey(moved.position)) ?? -1) > 0) return true;
+      }
       if ((UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land' || unit.transportId
         || action.kind === 'paradrop' || action.kind === 'air-assault') {
         return distance(before, moved.position, target) < distance(before, unit.position, target);

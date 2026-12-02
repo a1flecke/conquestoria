@@ -11,6 +11,7 @@ import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { buildKnownPathMap } from './ai-path-knowledge';
+import { findNearestDockingShore } from './ai-amphibious-routing';
 
 /** Added operational searches, shared across every plan and lookahead in one civ turn. */
 export const MAX_OPERATIONAL_ROUTE_QUERIES = 32;
@@ -20,10 +21,14 @@ export interface AIOperationalRouting {
   maps: WeakMap<GameState, Map<string, { map: GameMap; id: number }>>;
   mapIds: Map<string, number>;
   routes: Map<string, HexCoord[] | null>;
+  pickupShores: Map<string, HexCoord | null>;
 }
 
 export function createOperationalRouting(): AIOperationalRouting {
-  return { remainingQueries: MAX_OPERATIONAL_ROUTE_QUERIES, maps: new WeakMap(), mapIds: new Map(), routes: new Map() };
+  return {
+    remainingQueries: MAX_OPERATIONAL_ROUTE_QUERIES, maps: new WeakMap(), mapIds: new Map(), routes: new Map(),
+    pickupShores: new Map(),
+  };
 }
 
 /** Canonical range on this actor's facts; the executor retains the authoritative state. */
@@ -54,26 +59,16 @@ export function getKnownOperationalRange(state: GameState, unit: Unit, routing: 
   return getMovementRangeDetails(known, unit.id).reachable.filter(coord => !occupied.has(hexKey(coord)));
 }
 
-/**
- * A belief route, never an executable command. Visible blockers and remembered cities
- * constrain the canonical pathfinder; unseen troops never do. The current-turn range
- * and real executor still decide how much of the route can actually be traversed.
- */
-export function getOperationalRoute(
-  state: GameState,
-  unit: Unit,
-  target: HexCoord,
-  routing: AIOperationalRouting,
-): HexCoord[] | null {
+function knownMapFor(state: GameState, owner: string, routing: AIOperationalRouting): { map: GameMap; id: number } {
   let actorMaps = routing.maps.get(state);
   if (!actorMaps) {
     actorMaps = new Map();
     routing.maps.set(state, actorMaps);
   }
-  let knowledge = actorMaps.get(unit.owner);
+  let knowledge = actorMaps.get(owner);
   if (!knowledge) {
-    const map = buildKnownPathMap(state, unit.owner);
-    const signature = JSON.stringify([unit.owner, Object.entries(map.tiles).map(([key, tile]) =>
+    const map = buildKnownPathMap(state, owner);
+    const signature = JSON.stringify([owner, Object.entries(map.tiles).map(([key, tile]) =>
       [key, tile.terrain, tile.owner, tile.hasRoad, tile.hasRiver]), map.rivers]);
     let id = routing.mapIds.get(signature);
     if (id === undefined) {
@@ -81,9 +76,13 @@ export function getOperationalRoute(
       routing.mapIds.set(signature, id);
     }
     knowledge = { map, id };
-    actorMaps.set(unit.owner, knowledge);
+    actorMaps.set(owner, knowledge);
   }
-  const { map } = knowledge;
+  return knowledge;
+}
+
+/** Tiles this unit's owner can see (or remembers, for a city) are closed to it. Unseen troops never count. */
+function knownBlockedHexKeys(state: GameState, unit: Unit): Set<string> {
   const visibility = state.civilizations[unit.owner]?.visibility;
   const blocked = new Set<string>();
   for (const key of getBlockingMapEntitiesByHex(state, unit).keys()) {
@@ -102,6 +101,61 @@ export function getOperationalRoute(
     if (getVisibility(visibility, other.position) === 'visible'
       && !isUnitConcealedFrom(state, other, unit.owner)) blocked.add(hexKey(other.position));
   }
+  return blocked;
+}
+
+/** How far a passenger looks for a shore to be collected from. */
+export const MAX_PICKUP_SHORE_STEPS = 20;
+
+/**
+ * #1866: the shore where a land unit that needs a ship should wait for one. The nearest tile (in land steps, over
+ * this civilization's known map, through territory it may enter and around what it can see blocking the way) that
+ * touches open water a ship can dock on (`coast` or `ocean`, the water `findPathToCity` docks on). Ties go to the
+ * tile nearer the plan target, then to the hex key. The passenger walks here and its ship sails beside it, so both
+ * ask this one function. `null` when no shore is in reach.
+ */
+export function getPickupShore(
+  state: GameState,
+  unit: Unit,
+  target: HexCoord,
+  routing: AIOperationalRouting,
+): HexCoord | null {
+  const { map, id } = knownMapFor(state, unit.owner, routing);
+  // A unit may walk through its own side's troops but never stops on one, so a shore one of them holds is no place
+  // to wait: the passenger would stand a step away from it for good.
+  const occupied = new Set(Object.values(state.units)
+    .filter(other => other.id !== unit.id && other.owner === unit.owner && !other.transportId && !other.airBase)
+    .map(other => hexKey(other.position)));
+  const canWaitOn = (coord: HexCoord) => hexKey(coord) === hexKey(unit.position) || !occupied.has(hexKey(coord));
+  const cacheKey = JSON.stringify([unit.owner, unit.id, unit.type, hexKey(unit.position), hexKey(target), id,
+    [...occupied].sort()]);
+  if (routing.pickupShores.has(cacheKey)) return routing.pickupShores.get(cacheKey)!;
+  const denied = getDeniedTerritoryOwners({ ...state, map }, unit);
+  const blocked = knownBlockedHexKeys(state, unit);
+  const shore = findNearestDockingShore(map, unit, target, {
+    completedTechs: state.civilizations[unit.owner]?.techState.completed ?? [],
+    maxSteps: MAX_PICKUP_SHORE_STEPS,
+    canEnter: (key, tile) => !blocked.has(key) && !(tile.owner && denied.has(tile.owner)),
+    canWaitOn,
+  });
+  routing.pickupShores.set(cacheKey, shore);
+  return shore;
+}
+
+/**
+ * A belief route, never an executable command. Visible blockers and remembered cities
+ * constrain the canonical pathfinder; unseen troops never do. The current-turn range
+ * and real executor still decide how much of the route can actually be traversed.
+ */
+export function getOperationalRoute(
+  state: GameState,
+  unit: Unit,
+  target: HexCoord,
+  routing: AIOperationalRouting,
+): HexCoord[] | null {
+  const knowledge = knownMapFor(state, unit.owner, routing);
+  const { map } = knowledge;
+  const blocked = knownBlockedHexKeys(state, unit);
   const denied = getDeniedTerritoryOwners({ ...state, map }, unit);
   const completedTechs = state.civilizations[unit.owner]?.techState.completed ?? [];
   const key = JSON.stringify([

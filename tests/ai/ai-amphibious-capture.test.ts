@@ -8,6 +8,7 @@ import { canDeclareWarForPreparedPlan, processAITurn } from '@/ai/basic-ai';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import { buildKnownPathMap, prepareMajorCivStrategicPlan, type PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { rankUnitTacticalActions, type AITacticalAction } from '@/ai/ai-tactics';
+import { createOperationalRouting, getPickupShore } from '@/ai/ai-operational-routing';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
@@ -48,7 +49,13 @@ interface Options {
   peace?: boolean;
   /** A tile the ship can reach with no land route to the city. */
   strandedLanding?: boolean;
+  /** #1866: the captor starts inland on its own island and the ship starts far away. */
+  inland?: boolean;
 }
+
+/** #1866: an island whose centre touches no water. */
+const INLAND = { q: 10, r: 10 };
+const INLAND_ISLAND = ['10,10', '11,10', '9,10', '10,11', '10,9', '11,9', '9,11'];
 
 function makeState(options: Options): GameState {
   const state = createNewGame({
@@ -63,6 +70,7 @@ function makeState(options: Options): GameState {
   const land = new Set(['0,0', '5,0', '0,4']);
   if (options.landing) land.add('4,1');
   if (options.strandedLanding) land.add('2,1');
+  if (options.inland) INLAND_ISLAND.forEach(key => land.add(key));
   for (const [key, tile] of Object.entries(state.map.tiles)) {
     tile.terrain = land.has(key) ? 'grassland' : 'coast';
     tile.elevation = 'lowland';
@@ -105,8 +113,8 @@ function prepared(state: GameState, plan: AIStrategicPlan): PreparedMajorCivPlan
 
 function fixture(options: Options): { state: GameState; plan: AIStrategicPlan } {
   let state = makeState(options);
-  addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
-  if (!options.noShip) addUnit(state, 'ship', 'transport', AI, { q: 1, r: 0 });
+  addUnit(state, 'captor', 'swordsman', AI, options.inland ? INLAND : { q: 0, r: 0 });
+  if (!options.noShip) addUnit(state, 'ship', 'transport', AI, options.inland ? { q: 3, r: 14 } : { q: 1, r: 0 });
   // The AI holds no city, so a parked settler keeps it alive for the war transition (liveness).
   addUnit(state, 'ai-survival-settler', 'settler', AI, { q: 0, r: 0 }, { movementPointsLeft: 0, hasActed: true });
   const city = addCity(state, CITY, HUMAN, { q: 5, r: 0 });
@@ -218,6 +226,53 @@ describe('#1434 amphibious city capture', () => {
     const { rounds } = runOperation(fixture({ strandedLanding: true }), 10);
     expect(kinds(rounds.slice(1))).not.toContain('load');
     expect(kinds(rounds)).not.toContain('unload');
+  });
+
+  it('an inland force walks to the shore and its distant ship comes to collect it (#1866)', () => {
+    // Before #1866 the captor had no land route to the city and never moved, and the empty ship sailed for the
+    // city on its own, so the two never met and the city was never taken.
+    const { state, rounds } = runOperation(fixture({ inland: true }), 16);
+    const firstMove = rounds[0]!.actions.find(action => action.unitId === 'captor');
+    expect(firstMove?.kind).toBe('move');
+    expect(kinds(rounds)).toContain('load');
+    expect(state.cities[CITY]!.owner).toBe(AI);
+    expect(rounds.reduce((sum, round) => sum + round.captured, 0)).toBe(1);
+  });
+
+  it('an empty ship sails to collect its passenger, not to the target (#1866)', () => {
+    const { state, plan } = fixture({ inland: true });
+    const context = { state, actorId: AI, plan, assignedUnitIds: ['captor', 'ship'], allowOffensiveActions: true };
+    const best = rankUnitTacticalActions(context, 'ship')[0]!.action;
+    expect(best.kind).toBe('move');
+    const destination = (best as Extract<AITacticalAction, { kind: 'move' }>).destination;
+    const towardCaptor = (coord: HexCoord) => Math.max(Math.abs(coord.q - INLAND.q), Math.abs(coord.r - INLAND.r),
+      Math.abs(coord.q + coord.r - INLAND.q - INLAND.r));
+    expect(towardCaptor(destination)).toBeLessThan(towardCaptor(state.units.ship!.position));
+  });
+
+  it('waits on a shore it can stop on, not one a friendly unit already holds (#1866)', () => {
+    const { state } = fixture({ inland: true });
+    const target = state.cities[CITY]!.position;
+    // Of the island's coastal tiles, (10,9) and (9,10) are nearest the city; the hex key settles the tie.
+    expect(getPickupShore(state, state.units.captor!, target, createOperationalRouting())).toEqual({ q: 10, r: 9 });
+    addUnit(state, 'sentry', 'warrior', AI, { q: 10, r: 9 });
+    expect(getPickupShore(state, state.units.captor!, target, createOperationalRouting())).toEqual({ q: 9, r: 10 });
+  });
+
+  it('a settler bound overseas boards the transport beside it (#1866)', () => {
+    const { state } = fixture({ landing: true });
+    addCity(state, 'ai-home', AI, { q: 0, r: 0 });
+    addUnit(state, 'pioneer', 'settler', AI, { q: 0, r: 0 });
+    const plan: AIStrategicPlan = {
+      id: 'settle-plan', actorId: AI, objective: 'expand',
+      target: { kind: 'region', id: 'settle:4,1', anchor: { q: 4, r: 1 } },
+      theaterId: 'local:test', phase: 'advancing', reasonCodes: [],
+      commitment: 0.7, createdTurn: 20, reconsiderAfterTurn: 22, expiresAfterTurn: 80,
+      lastProgressTurn: 20, requiredRoles: { settlement: 1, transport: 1 },
+      assignedUnitIds: ['pioneer', 'ship'],
+    };
+    const context = { state, actorId: AI, plan, assignedUnitIds: plan.assignedUnitIds, allowOffensiveActions: false };
+    expect(rankUnitTacticalActions(context, 'pioneer')[0]!.action).toEqual({ kind: 'load', unitId: 'pioneer', transportId: 'ship' });
   });
 
   it('neither loads nor captures when no ship exists', () => {
