@@ -3,7 +3,7 @@ import type { AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } fr
 import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
-import { PERSONALITY_WAR_MAX_TRAVEL_TURNS, type RegionCrossing } from './ai-amphibious-routing';
+import { PERSONALITY_WAR_MAX_TRAVEL_TURNS, tilesReachingByLand, type RegionCrossing } from './ai-amphibious-routing';
 
 export interface AIObjectiveCandidate {
   objective: AIStrategicObjective;
@@ -197,6 +197,12 @@ export function resolveObjectiveTravelCandidates(
     }
     return pathLengthByKey.get(cacheKey)!;
   };
+  const reachingByKey = new Map<string, ReadonlySet<string>>();
+  const reachingByDestination = (destination: HexCoord): ReadonlySet<string> => {
+    const key = hexKey(destination);
+    if (!reachingByKey.has(key)) reachingByKey.set(key, tilesReachingByLand(map, destination));
+    return reachingByKey.get(key)!;
+  };
 
   return approximate.map(candidate => {
     const destination = targetPosition(candidate.target);
@@ -235,7 +241,19 @@ export function resolveObjectiveTravelCandidates(
       const approximateLength = (crossing: RegionCrossing) => crossing.navalDistance / navalMovementPoints
         + (getObjectiveApproximateDistance(map, candidate.start, crossing.embarkTile)
           + getObjectiveApproximateDistance(map, crossing.disembarkTile, destination)) / movementPoints;
-      const shortlist = [...landfalls].sort((a, b) => approximateLength(a) - approximateLength(b)).slice(0, 8);
+      // #1866: rank landings joined to the target over known land first. A nearer-looking landing on
+      // land the civ has not charted through to the target can never complete the trip, and enough of
+      // them used to fill the shortlist and hide every landing that could.
+      const reaching = landfalls.length > 0 ? reachingByDestination(destination) : new Set<string>();
+      const shortlist = landfalls
+        .map(crossing => ({
+          crossing,
+          blocked: reaching.has(hexKey(crossing.disembarkTile)) ? 0 : 1,
+          approximate: approximateLength(crossing),
+        }))
+        .sort((a, b) => a.blocked - b.blocked || a.approximate - b.approximate)
+        .slice(0, 8)
+        .map(entry => entry.crossing);
       let chosen: RegionCrossing | undefined;
       let travelTurns = Number.POSITIVE_INFINITY;
       for (const crossing of shortlist) {
