@@ -244,6 +244,41 @@ describe('AI objective scoring', () => {
     expect(resolved.requiredRoles).toEqual({ capture: 1, transport: 1 });
   });
 
+  it('checks a landing that reaches the target before nearer-looking ones that cannot (#1866)', () => {
+    // Nine landings look closer (one sea step, a few hexes from the target) but stand on isolated known land;
+    // the only landing joined to the target over known land is a long voyage away. Shortlisting by the
+    // straight-line estimate alone kept the nine and never pathed the real one, so the war was unreachable.
+    const land = (q: number, r: number, regionKey: string) => [`${q},${r}`, { coord: { q, r }, terrain: 'grassland', regionKey }];
+    const decoys: Array<[number, number]> = [[16, 8], [18, 8], [20, 8], [22, 8], [24, 8], [16, 10], [18, 10], [20, 10], [22, 10]];
+    const map = {
+      width: 40, height: 20, wrapsHorizontally: false, rivers: [],
+      tiles: Object.fromEntries([
+        land(0, 0, 'home'),
+        land(20, 3, 'target'), land(20, 4, 'target'), land(20, 5, 'target'),
+        ...decoys.map(([q, r]) => land(q, r, 'target')),
+      ]),
+    } as unknown as GameMap;
+    const crossing = (disembarkTile: HexCoord, navalDistance: number) => ({
+      targetRegionKey: 'target', embarkTile: { q: 0, r: 0 }, disembarkTile, navalDistance,
+    });
+    const landfalls = [...decoys.map(([q, r]) => crossing({ q, r }, 1)), crossing({ q: 20, r: 3 }, 30)];
+    const input: AIObjectiveTravelCandidate = {
+      ...candidate('overseas', 0, 50),
+      target: { kind: 'city', id: 'overseas', lastKnownPosition: { q: 20, r: 5 } },
+      start: { q: 0, r: 0 },
+      domain: 'land',
+      movementPoints: 2,
+      navalMovementPoints: 2,
+      completedMovementTechHash: 'none',
+    };
+
+    const [resolved] = resolveObjectiveTravelCandidates(map, [input], () => landfalls);
+
+    // embark overhead 1 + 30 sea tiles / 2 = 15 + the 2-step inland leg / 2 = 1.
+    expect(resolved.travelTurns).toBe(17);
+    expect(resolved.crossing?.disembarkTile).toEqual({ q: 20, r: 3 });
+  });
+
   it('stays unreachable when the direct land path fails and no crossing is known', () => {
     const map = { width: 40, height: 20, wrapsHorizontally: false, rivers: [], tiles: {} } as unknown as GameMap;
     const input: AIObjectiveTravelCandidate = {

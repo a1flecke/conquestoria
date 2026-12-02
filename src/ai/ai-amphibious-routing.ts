@@ -8,7 +8,10 @@ import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import { BinaryHeap } from '@/systems/binary-heap';
 import { getWrappedHexNeighbors, hexKey, hexNeighbors } from '@/systems/hex-utils';
-import { getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost } from '@/systems/unit-movement-cost';
+import {
+  getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor,
+  movementStepCostParamsForType,
+} from '@/systems/unit-movement-cost';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
@@ -133,6 +136,28 @@ export function findRegionCrossings(
     }
   }
   return crossings;
+}
+
+/**
+ * #1866: every charted tile from which a land unit can walk to `destination`, by the same step-cost model
+ * `findPath` uses (so a tile is in the set exactly when the inland leg from it has a route). Built
+ * backwards from the destination: a neighbour joins when the step from it onto the set is finite.
+ */
+export function tilesReachingByLand(map: GameMap, destination: HexCoord): ReadonlySet<string> {
+  const params = movementStepCostParamsForType(undefined, 'land');
+  const reached = new Set([hexKey(destination)]);
+  const queue = [destination];
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i]!;
+    for (const neighbor of neighborsOf(map, current)) {
+      const key = hexKey(neighbor);
+      if (reached.has(key) || !map.tiles[key]) continue;
+      if (getMovementStepCostFor(params, map, neighbor, current) === Infinity) continue;
+      reached.add(key);
+      queue.push(neighbor);
+    }
+  }
+  return reached;
 }
 
 /** Test the assigned hull against the charted sea lane and its own passage rules. */
