@@ -145,6 +145,61 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     expect(originCityId).toBeTruthy();
   });
 
+  it('starts ordinary trade with no import order until the player chooses a good', () => {
+    const state = makeState();
+    state.civilizations.alpha!.techState.completed.push('bronze-working');
+    const onEstablish = vi.fn();
+    openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
+
+    const panel = document.getElementById('establish-route-panel')!;
+    panel.querySelector<HTMLButtonElement>('[data-destination-city="beta-city"]')!.click();
+    const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
+    expect(confirm.disabled).toBe(false);
+    confirm.click();
+    expect(onEstablish).toHaveBeenCalledWith('beta-city', 'alpha-city', 'commerce', undefined);
+  });
+
+  it('shows the cost, return, and time with detailed import controls closed', () => {
+    const state = makeState();
+    state.civilizations.alpha!.techState.completed.push('bronze-working', 'steam-power');
+    const onEstablish = vi.fn();
+    openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
+
+    const panel = document.getElementById('establish-route-panel')!;
+    panel.querySelector<HTMLButtonElement>('[data-destination-city="beta-city"]')!.click();
+    const summary = panel.querySelector<HTMLElement>('[data-route-summary]')!;
+    expect(summary.querySelectorAll('dt')).toHaveLength(3);
+    expect(Array.from(summary.querySelectorAll('dt'), label => label.textContent))
+      .toEqual(['Cost', 'Expected return', 'Time']);
+    expect(summary.textContent).toContain('0 gold');
+    expect(summary.textContent).toContain('Round trip:');
+    const options = summary.querySelector<HTMLDetailsElement>('details[data-procurement-section]')!;
+    expect(options.open).toBe(false);
+    expect(options.querySelector('summary')?.textContent).toBe('More options');
+
+    const cargo = summary.querySelector<HTMLSelectElement>('select[aria-label="Bring home"]')!;
+    expect(cargo.value).toBe('');
+    cargo.value = 'resource:coal';
+    cargo.dispatchEvent(new Event('change'));
+    expect(summary.textContent).toContain('Up to 20 gold per Coal');
+    expect(summary.textContent).toContain('Tries to bring home Coal');
+    expect(options.open).toBe(false);
+
+    options.querySelector('summary')!.click();
+    expect(options.open).toBe(true);
+    const price = options.querySelector<HTMLInputElement>('[data-procurement-max-price]')!;
+    price.value = '8';
+    price.dispatchEvent(new Event('input'));
+    options.querySelector('summary')!.click();
+    expect(options.open).toBe(false);
+    expect(summary.textContent).toContain('Up to 8 gold per Coal');
+    const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
+    confirm.click();
+    expect(onEstablish.mock.calls[0][3]).toMatchObject({
+      procurement: { orders: [{ goodId: 'resource:coal', targetQuantity: 10, maxUnitPrice: 8 }] },
+    });
+  });
+
   it('collects a standing import order for a foreign destination', () => {
     const state = makeState();
     state.civilizations.alpha!.techState.completed.push('bronze-working');
@@ -157,6 +212,10 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     destinationLabel.parentElement!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     expect(panel.querySelector('[data-procurement-section]')).not.toBeNull();
+    const cargo = panel.querySelector<HTMLSelectElement>('select[aria-label="Bring home"]')!;
+    cargo.value = 'resource:iron';
+    cargo.dispatchEvent(new Event('change'));
+    panel.querySelector<HTMLElement>('details[data-procurement-section] summary')!.click();
     const target = panel.querySelector<HTMLInputElement>('input[data-procurement-target]')!;
     const maxPrice = panel.querySelector<HTMLInputElement>('input[data-procurement-max-price]')!;
     const budget = panel.querySelector<HTMLInputElement>('input[data-procurement-budget]')!;
@@ -194,6 +253,10 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
     const panel = document.getElementById('establish-route-panel')!;
     panel.querySelector<HTMLElement>('[data-destination-city="beta-city"]')!.click();
+    const cargo = panel.querySelector<HTMLSelectElement>('select[aria-label="Bring home"]')!;
+    cargo.value = 'resource:iron';
+    cargo.dispatchEvent(new Event('change'));
+    panel.querySelector<HTMLElement>('details[data-procurement-section] summary')!.click();
     const budget = panel.querySelector<HTMLInputElement>('input[data-procurement-budget]')!;
     const floor = panel.querySelector<HTMLInputElement>('input[data-procurement-floor]')!;
     expect(budget.value).toBe(roundBudget === undefined ? '' : String(roundBudget));
@@ -220,6 +283,10 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     openEstablishRoutePanel(container, configured, 'trader-1', onEstablish);
     const panel = document.getElementById('establish-route-panel')!;
     panel.querySelector<HTMLElement>('[data-destination-city="beta-city"]')!.click();
+    const cargo = panel.querySelector<HTMLSelectElement>('select[aria-label="Bring home"]')!;
+    cargo.value = 'resource:iron';
+    cargo.dispatchEvent(new Event('change'));
+    panel.querySelector<HTMLElement>('details[data-procurement-section] summary')!.click();
     const budget = panel.querySelector<HTMLInputElement>('input[data-procurement-budget]')!;
     expect(budget.value).toBe('48');
     budget.value = '';
@@ -240,6 +307,10 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
       .find(el => (el.textContent ?? '').startsWith('Betatown'))!;
     destinationLabel.parentElement!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
+    const cargo = panel.querySelector<HTMLSelectElement>('select[aria-label="Bring home"]')!;
+    cargo.value = 'resource:iron';
+    cargo.dispatchEvent(new Event('change'));
+    panel.querySelector<HTMLElement>('details[data-procurement-section] summary')!.click();
     const add = panel.querySelector<HTMLButtonElement>('[data-procurement-add]')!;
     add.click();
     expect(panel.querySelectorAll('[data-procurement-order]')).toHaveLength(2);
@@ -333,7 +404,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     expect(other?.textContent).toMatch(/Alphaport \([1-9]\d* turns\)/);
     const destination = panel.querySelector<HTMLElement>('[data-destination-city="beta-city"]')!;
     destination.click();
-    expect(panel.querySelector('[data-route-summary="selected"]')?.textContent).toContain('positioning already at origin');
+    expect(panel.querySelector('[data-route-summary="selected"]')?.textContent).toContain('Alphaville → Betatown');
     expect(home?.textContent).toBe('Alphaville');
   });
 
@@ -363,10 +434,10 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     const summary = panel.querySelector<HTMLElement>('[data-route-summary="selected"]')!;
-    expect(summary.textContent).toContain('Purpose:');
+    expect(summary.textContent).toContain('Expected return');
     expect(summary.textContent).toContain('Round trip:');
-    expect(summary.querySelector('[data-known-danger]')?.textContent).toContain('Known danger');
-    expect(summary.textContent).toContain('returning home before the route ends');
+    expect(summary.querySelector('[data-known-danger]')?.hasAttribute('hidden')).toBe(true);
+    expect(panel.querySelector('details')?.textContent).toContain('returning home before the route ends');
   });
 
   it('passes the chosen purpose to the executor (#1504)', () => {

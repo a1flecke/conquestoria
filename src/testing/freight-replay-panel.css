@@ -253,3 +253,31 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.freight-decision {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.freight-decision dt {
+  color: var(--freight-muted);
+}
+
+.freight-decision dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.freight-more > summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-block: 11px;
+  cursor: pointer;
+}
+
+.freight-more[open] > :not(summary) {
+  margin-top: 8px;
+}
