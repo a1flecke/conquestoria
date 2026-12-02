@@ -22,6 +22,7 @@ import { EventBus } from '@/core/event-bus';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
+import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 
 function makeAiTestState(): GameState {
@@ -1256,7 +1257,7 @@ describe('AI spy movement skips a city it already covers (#1723)', () => {
       },
     };
     state.espionage = { ...state.espionage, 'ai-egypt': aiEsp };
-    return state;
+    return refreshLastSeenPresentationsForCiv(state, 'ai-egypt');
   }
 
   it('heads for a rival city it has not covered instead of idling beside the covered one', () => {
