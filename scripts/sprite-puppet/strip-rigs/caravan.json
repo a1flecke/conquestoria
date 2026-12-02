@@ -1,0 +1,122 @@
+{
+  "id": "caravan",
+  "family": "vehicle",
+  "prompt": {
+    "name": "Caravan (ancient camel trade caravan)",
+    "look": "An ancient trade caravan seen from the side, facing right: two brown dromedary camels walking in single file, tied nose to tail with a rope, each with a woven saddle blanket and heavy packs of striped cloth bundles, clay jars and rolled carpets, led by a robed merchant in a headcloth on foot at the front holding the lead rope and a walking staff. All feet on one straight ground line. A broad painted band runs along the saddle blanket of the lead camel.",
+    "team_area": "the broad band on the lead camel's saddle blanket",
+    "identity": "the same two camels in file, packs, rope, robed merchant with staff and red band",
+    "damage_gear": "a torn saddle blanket, a loose pack and a few scuffs",
+    "damage_gear_critical": "a slashed pack spilling goods, a torn blanket and a limping camel",
+    "theme": "ancient camel trade caravan",
+    "running_gear": "Both camels standing with all four legs clearly drawn, feet level on one straight ground line.",
+    "running_gear_check": "all camel legs clearly drawn with feet on one ground line"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 64
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "aspectRatio": "9:16"
+    },
+    {
+      "state": "move",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "fps": 8,
+      "loop": true,
+      "restFrames": [
+        0
+      ],
+      "anchor": "center",
+      "prompt": "WALK CYCLE (6 frames, a single vertical column of six rows, one frame per row, top to bottom, read left to right then top to bottom): one complete walking stride of the whole caravan, the two camels and the robed merchant all walking forward to the right in single file, the camels still tied together by the rope. Each frame is a different phase of the stride: in the frames the camels' legs alternate clearly (front and back legs swapping, one leg lifted and bent while the others are planted), their necks nodding gently and the packs swaying slightly, and the merchant stepping with the staff. Frame 1 and frame 6 are close to the standing pose so the loop is smooth. Every frame shows the full caravan at EXACTLY the same size as the master, with the same two camels, packs, rope, merchant and red band, and every planted foot on one straight ground line. Keep the legs visibly separated in each frame. Draw each of the six caravans in its own full-width row with a wide empty magenta gap on every side, small enough that none of them touch.",
+      "aspectRatio": "9:16"
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "none"
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "vehicle",
+        "action": "hit",
+        "source": "a",
+        "hit_flash": 0.6,
+        "shake": 0.04
+      }
+    },
+    {
+      "state": "wreck",
+      "file": "d",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "aspectRatio": "9:16"
+    }
+  ]
+}
