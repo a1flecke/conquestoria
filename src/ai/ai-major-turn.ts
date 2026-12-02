@@ -40,6 +40,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { restUnit } from '@/systems/unit-healing';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { applyWorkerAction } from '@/systems/worker-action-system';
+import { spendSeizeGrantsForAI } from './ai-general-command';
 import {
   createAIDecisionTrace,
   type AIDecisionTrace,
@@ -480,16 +481,25 @@ export function processSeizedUnitActions(
   const seized = (working.civilizations[civId]?.units ?? [])
     .map(id => working.units[id])
     .filter((unit): unit is Unit =>
-      Boolean(unit) && unit.seizeGrantedBy?.turn === working.turn && !unit.hasActed)
+      Boolean(unit)
+      && unit.seizeGrantedBy?.turn === working.turn
+      && unit.seizeGrantedBy.spent !== true)
     .sort((left, right) => left.id.localeCompare(right.id));
 
   for (const seizedUnit of seized) {
     const current = working.units[seizedUnit.id];
-    if (!current || current.hasActed) continue;
+    if (!current || current.seizeGrantedBy?.turn !== working.turn || current.seizeGrantedBy.spent === true) {
+      continue;
+    }
     const plan = plans.find(candidate =>
       (prepared.assignments.assignmentsByPlanId[candidate.id] ?? candidate.assignedUnitIds)
         .includes(seizedUnit.id));
-    if (!plan) continue;
+    if (!plan) {
+      // Unassigned units have no plan withholding offensive actions; fall back to the
+      // canonical grant spender so their charge is not wasted.
+      working = spendSeizeGrantsForAI(working, civId, bus, [seizedUnit.id]);
+      continue;
+    }
     const assignedUnitIds = prepared.assignments.assignmentsByPlanId[plan.id] ?? plan.assignedUnitIds;
     const context: AITacticalContext = {
       state: working,

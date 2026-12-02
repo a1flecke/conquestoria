@@ -37,7 +37,10 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { resolveCombatEra } from '@/systems/era-resolution';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { hasDiscoveredMinorCiv, hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { getVisibility } from '@/systems/fog-of-war';
+import { isUnitConcealedFrom } from '@/systems/concealment';
+import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
 import { hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
@@ -1019,9 +1022,11 @@ function processAITurnInternal(
         const result = preach(newState, current.id, targetCityId, bus);
         if (result.ok) newState = result.state;
       } else if (current.movementPointsLeft > 0) {
-        const path = findPath(current.position, targetCity.position, newState.map, 'land', {
+        const knownMap = buildKnownPathMap(newState, civId);
+        const path = findPath(current.position, targetCity.position, knownMap, 'land', {
           unit: current,
           completedTechs: newState.civilizations[civId]?.techState.completed ?? [],
+          deniedOwnerIds: getDeniedTerritoryOwners(newState, current),
         });
         if (path && path.length > 1) {
           const next = structuredClone(newState);
@@ -1672,16 +1677,23 @@ function processAITurnInternal(
     }
 
     // Vassals cannot make independent treaty, embargo, or league choices.
-    const isCurrentVassal = Boolean(newState.civilizations[civId]?.diplomacy.vassalage.overlord);
+    const currentDiplomacy = newState.civilizations[civId]?.diplomacy;
+    const isCurrentVassal = Boolean(currentDiplomacy?.vassalage.overlord);
 
-    // AI embargo: join embargoes proposed by allied civs
-    if (!isCurrentVassal && newState.embargoes) {
+    // AI embargo: join embargoes proposed by met allied civs against met targets
+    if (!isCurrentVassal && currentDiplomacy && newState.embargoes) {
       for (const embargo of newState.embargoes) {
-        if (embargo.participants.includes(civId)) continue;
+        if (embargo.participants.includes(civId) || embargo.targetCivId === civId) continue;
         const proposerId = embargo.participants[0];
         if (!proposerId) continue;
+        if (
+          !hasMetCivilization(newState, civId, proposerId)
+          || !hasMetCivilization(newState, civId, embargo.targetCivId)
+        ) {
+          continue;
+        }
         const shouldJoin = evaluateEmbargoResponse(
-          personality, civ.diplomacy.relationships, proposerId, embargo.targetCivId, posture,
+          personality, currentDiplomacy.relationships, proposerId, embargo.targetCivId, posture,
         );
         if (shouldJoin) {
           newState.embargoes = joinEmbargo(newState.embargoes, embargo.id, civId);
@@ -1689,12 +1701,13 @@ function processAITurnInternal(
       }
     }
 
-    // AI league: accept league invitations
-    if (!isCurrentVassal && newState.defensiveLeagues) {
+    // AI league: accept league invitations only from met civilizations
+    if (!isCurrentVassal && currentDiplomacy && newState.defensiveLeagues) {
       for (const league of newState.defensiveLeagues) {
-        if (league.members.includes(civId)) continue;
+        if (league.members.includes(civId) || league.members.length === 0) continue;
+        if (!league.members.every(memberId => hasMetCivilization(newState, civId, memberId))) continue;
         const shouldJoin = evaluateLeagueResponse(
-          personality, civ.diplomacy.relationships, league.members, posture,
+          personality, currentDiplomacy.relationships, league.members, posture,
         );
         if (shouldJoin) {
           newState.defensiveLeagues = inviteToLeague(newState.defensiveLeagues, league.id, civId);
@@ -1797,15 +1810,28 @@ function processAITurnInternal(
       const targetPosition = target.position!;
       // Spies work on a city from the tile next to it; one already there has arrived.
       if (mapDistance(newState.map, spyUnit.position, targetPosition) <= 1) continue;
-      const path = findPath(spyUnit.position, targetPosition, newState.map, 'land', {
+      const knownMap = buildKnownPathMap(newState, civId);
+      const path = findPath(spyUnit.position, targetPosition, knownMap, 'land', {
         unit: spyUnit,
         completedTechs: newState.civilizations[civId].techState.completed ?? [],
       });
       if (!path || path.length < 2) continue;
       const next = path[1];
       const nextKey = `${next.q},${next.r}`;
+      const spyVisibility = newState.civilizations[civId]?.visibility;
       const occupied = Object.values(newState.units).some(
-        u => u.id !== spyUnit.id && `${u.position.q},${u.position.r}` === nextKey,
+        u =>
+          u.id !== spyUnit.id
+          && !u.transportId
+          && !u.airBase
+          && `${u.position.q},${u.position.r}` === nextKey
+          && (
+            u.owner === civId
+            || (
+              getVisibility(spyVisibility, u.position) === 'visible'
+              && !isUnitConcealedFrom(newState, u, civId)
+            )
+          ),
       );
       if (occupied) continue;
       const movement = executeUnitMove(
@@ -2110,7 +2136,10 @@ function chooseMissionaryDispatchTarget(state: GameState, civId: string, unit: U
   // the city's cityFaith.religionId already equals civId's OWN religion id directly.
   const ownReligionId = Object.values(state.religions ?? {}).find(r => r.ownerCivId === civId)?.id;
   const friendlyMinorCityIds = Object.values(state.minorCivs ?? {})
-    .filter(mc => !mc.isDestroyed && !(civ.diplomacy.atWarWith ?? []).includes(mc.id))
+    .filter(mc =>
+      !mc.isDestroyed
+      && hasDiscoveredMinorCiv(state, civId, mc.id)
+      && !(civ.diplomacy.atWarWith ?? []).includes(mc.id))
     .map(mc => mc.cityId)
     .filter(cityId => {
       // Don't waste a charge re-preaching a friendly minor city that already follows

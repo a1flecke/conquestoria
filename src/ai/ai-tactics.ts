@@ -89,8 +89,9 @@ import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { removeUnits } from '@/systems/unit-removal-system';
 import {
-  createOperationalRouting, getKnownOperationalRange, getOperationalRoute, getPickupShore, type AIOperationalRouting,
+  createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, type AIOperationalRouting,
 } from './ai-operational-routing';
+import { buildKnownPathMap } from './ai-path-knowledge';
 
 export type AITacticalAction =
   | { kind: 'attack'; unitId: string; targetUnitId: string }
@@ -967,6 +968,12 @@ function rankCampAssault(
  * unload destination can be judged too. A landed force with a land route no longer needs a
  * ship, whatever the plan's `transport` requirement says (#1434).
  */
+function knownMapForContext(context: AITacticalContext) {
+  return context.routing
+    ? getKnownPathMap(context.state, context.actorId, context.routing)
+    : buildKnownPathMap(context.state, context.actorId);
+}
+
 function hasLandRouteToTarget(
   context: AITacticalContext,
   unit: Unit,
@@ -976,7 +983,7 @@ function hasLandRouteToTarget(
   return findPath(
     from,
     targetPosition(context.plan),
-    context.state.map,
+    knownMapForContext(context),
     UNIT_DEFINITIONS[unit.type].domain ?? 'land',
     {
       unit: walker,
@@ -1123,11 +1130,21 @@ function rankCivilianAndTransportActions(
     const path = findPath(
       unit.position,
       targetPosition(context.plan),
-      context.state.map,
+      knownMapForContext(context),
       'land',
-      { unit, completedTechs },
+      {
+        unit,
+        completedTechs,
+        deniedOwnerIds: getDeniedTerritoryOwners(context.state, unit),
+      },
     );
-    if (path && path.length > 1) return [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 645)];
+    if (path && path.length > 1) {
+      const nextStep = path[1]!;
+      const reachableKeys = new Set(movementRange(context.state, context.actorId, unit).map(hexKey));
+      if (reachableKeys.has(hexKey(nextStep))) {
+        return [ranked({ kind: 'move', unitId: unit.id, destination: nextStep }, 645)];
+      }
+    }
     // #1866: a settler with no land route to its site boards a ship like any other passenger (below). Returning
     // nothing here left an overseas settler standing beside its transport for the rest of the game.
   }
@@ -1147,6 +1164,9 @@ function rankCivilianAndTransportActions(
   ) {
     const tile = context.state.map.tiles[hexKey(unit.position)];
     const completedTechs = context.state.civilizations[context.actorId]?.techState.completed ?? [];
+    const knownMap = knownMapForContext(context);
+    const deniedOwnerIds = getDeniedTerritoryOwners(context.state, unit);
+    const reachableKeys = new Set(movementRange(context.state, context.actorId, unit).map(hexKey));
     const isCityTile = Object.values(context.state.cities)
       .some(city => hexKey(city.position) === hexKey(unit.position));
 
@@ -1157,8 +1177,12 @@ function rankCivilianAndTransportActions(
           return [ranked({ kind: 'worker-action', unitId: unit.id, action: 'build_road' }, 640)];
         }
       } else if (unit.movementPointsLeft > 0) {
-        const path = findPath(unit.position, roadBuilder.targetCoord, context.state.map, 'land', { unit, completedTechs });
-        if (path && path.length > 1) {
+        const path = findPath(unit.position, roadBuilder.targetCoord, knownMap, 'land', {
+          unit,
+          completedTechs,
+          deniedOwnerIds,
+        });
+        if (path && path.length > 1 && reachableKeys.has(hexKey(path[1]!))) {
           return [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 630)];
         }
       }
@@ -1169,8 +1193,12 @@ function rankCivilianAndTransportActions(
       if (hexKey(unit.position) === hexKey(fortCandidate.coord)) {
         return [ranked({ kind: 'worker-action', unitId: unit.id, action: 'fort' }, 635)];
       }
-      const path = findPath(unit.position, fortCandidate.coord, context.state.map, 'land', { unit, completedTechs });
-      if (path && path.length > 1) {
+      const path = findPath(unit.position, fortCandidate.coord, knownMap, 'land', {
+        unit,
+        completedTechs,
+        deniedOwnerIds,
+      });
+      if (path && path.length > 1 && reachableKeys.has(hexKey(path[1]!))) {
         return [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 635)];
       }
     }

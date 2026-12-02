@@ -3868,3 +3868,71 @@ describe('AI Imperial Levy policy (#1338)', () => {
     expect(result.units[rider.id]?.transportId).toBe(ship.id);
   });
 });
+
+describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
+  it('does not dispatch a missionary toward an undiscovered minor civ city', () => {
+    let state = createNewGame(undefined, '1903-missionary-undiscovered-minor', 'small');
+    const aiId = 'ai-1';
+    state = processAITurn(state, aiId, new EventBus());
+    const holyCityId = state.civilizations[aiId]!.cities[0]!;
+    const holyCity = state.cities[holyCityId]!;
+    const religionId = 'rel-ai-1';
+    state.religions = {
+      [religionId]: {
+        id: religionId,
+        name: 'Solaris',
+        ownerCivId: aiId,
+        foundedTurn: 1,
+      },
+    };
+    state.cityFaith = {
+      [holyCityId]: { religionId, isHolyCity: true },
+    };
+    const minor = Object.values(state.minorCivs)[0]!;
+    const minorCity = state.cities[minor.cityId]!;
+    // Keep the minor city unexplored so hasDiscoveredMinorCiv is false.
+    state.civilizations[aiId]!.visibility.tiles[hexKey(minorCity.position)] = 'unexplored';
+    const missionary = createUnit('missionary', aiId, { ...holyCity.position }, state.idCounters);
+    missionary.chargesRemaining = 2;
+    state.units[missionary.id] = missionary;
+    state.civilizations[aiId]!.units.push(missionary.id);
+
+    const next = processAITurn(state, aiId, new EventBus());
+
+    // Missionary must stay at holyCity rather than marching toward an undiscovered minor civ city.
+    expect(next.units[missionary.id]?.position).toEqual(holyCity.position);
+    expect(next.units[missionary.id]?.chargesRemaining).toBe(2);
+  });
+
+  it('does not join an embargo or defensive league with unmet civilizations', () => {
+    const state = createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 2,
+      gameTitle: 'Unmet Diplomacy',
+      seed: '1903-unmet-embargo-league',
+    });
+    const aiIds = Object.keys(state.civilizations).filter(id => id !== 'player');
+    const aiId = aiIds[0]!;
+    const otherId = aiIds[1]!;
+    state.turn = 20;
+    // Clear contacts and visibility so aiId has met neither player nor otherId.
+    for (const civ of Object.values(state.civilizations)) {
+      civ.knownCivilizations = [];
+      civ.visibility.tiles = {};
+    }
+    state.civilizations[aiId]!.diplomacy.relationships[otherId] = 100;
+    state.civilizations[aiId]!.diplomacy.relationships.player = -100;
+    state.embargoes = [{ id: 'embargo-1', targetCivId: 'player', participants: [otherId], proposedTurn: 19 }];
+    state.defensiveLeagues = [{ id: 'league-1', members: [otherId], formedTurn: 19 }];
+    for (const id of state.civilizations[aiId]!.units) {
+      state.units[id]!.hasMoved = true;
+      state.units[id]!.hasActed = true;
+    }
+
+    const next = processAITurn(state, aiId, new EventBus());
+
+    expect(next.embargoes[0]!.participants).toEqual([otherId]);
+    expect(next.defensiveLeagues[0]!.members).toEqual([otherId]);
+  });
+});
