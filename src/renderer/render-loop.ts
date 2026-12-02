@@ -1101,6 +1101,9 @@ export class RenderLoop {
       }
     }
 
+    // Keep the route behind city names and separate from empire and water colors.
+    this.drawTradeRouteLines(viewerId);
+
     // Draw cities
     drawCities(this.ctx, this.state, this.camera, viewerId, {
       reducedMotion: prefersReducedMotion(),
@@ -1109,9 +1112,6 @@ export class RenderLoop {
       loyaltyPressurePresentation: this.loyaltyPressurePresentation,
       religionBadgePresentation: this.religionBadgePresentation,
     });
-
-    // Draw trade route lines (after cities, before units)
-    this.drawTradeRouteLines(viewerId);
 
     // Prepare and draw units. Static high-zoom stacks may use DOM; movement stays Canvas below fog.
     if (viewerVisibility) {
@@ -1365,13 +1365,11 @@ export class RenderLoop {
     if (!this.state?.marketplace?.tradeRoutes?.length) return;
     const playerCiv = this.state.civilizations[viewerId];
     if (!playerCiv) return;
-    const routeColor = playerCiv.color ?? '#888';
 
     this.ctx.save();
     this.ctx.setLineDash([6, 4]);
-    this.ctx.lineWidth = 2 * this.camera.zoom;
-    this.ctx.globalAlpha = 0.6;
-    this.ctx.strokeStyle = routeColor;
+    this.ctx.lineWidth = Math.max(2, 1.5 * this.camera.zoom);
+    this.ctx.strokeStyle = '#f4d583';
 
     for (const route of this.state.marketplace.tradeRoutes) {
       const fromCity = this.state.cities[route.fromCityId];

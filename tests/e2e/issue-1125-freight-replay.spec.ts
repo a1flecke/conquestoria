@@ -59,6 +59,7 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
   await city.getByRole('button', { name: 'Close city panel' }).click();
   await investment.click();
   await expect(panel).toContainText('Greyhaven is building Harbor');
+  await expect(panel).toContainText('A closed gate blocks the channel');
   await expect(panel).toContainText('No sea route');
   await expect(panel).toContainText('17 rounds');
   expect(await auditWithAxe(page, '#freight-investment-dialog')).toEqual([]);
@@ -77,6 +78,7 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
   await investment.click();
   await expect(panel).toContainText('Passage opened');
   await expect(panel).toContainText('Greyhaven is building Harbor');
+  await expect(panel).toContainText('Establish Route → Emberport → Coal under Import orders');
   await panel.getByRole('button', { name: 'Find Naval Trader' }).click();
   const unit = page.getByLabel('Selected unit details and actions (scroll for more)');
   await unit.getByRole('button', { name: 'Establish Route', exact: true }).click();
@@ -116,6 +118,71 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
   await page.reload();
   await investment.click();
   await expect(panel).toContainText(/production into University/);
+});
+
+test('a naval route without a coal order still has a detour and explains how to bring coal home', async ({ page }) => {
+  await page.goto('/?scenario=freight-coast-08');
+  const investment = page.getByRole('button', { name: 'Freight investment', exact: true });
+  const panel = page.getByRole('dialog', { name: 'Freight investment' });
+  await investment.click();
+  await panel.getByRole('button', { name: 'Find Naval Trader' }).click();
+  await page.getByRole('button', { name: 'Establish Route', exact: true }).click();
+  const chooser = page.getByRole('dialog', { name: 'Trade Routes (Naval Trader)', exact: true });
+  await chooser.locator('[data-destination-city="coast-supplier"]').last().click();
+  await expect(chooser.locator('[data-route-summary]')).toContainText('Round trip: 18 rounds');
+  await chooser.getByRole('button', { name: '✕ import order 1', exact: true }).click();
+  await expect(chooser).toContainText('No import orders');
+  await chooser.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(chooser).toBeHidden();
+  await investment.click();
+  await expect(panel).toContainText('50 spendable gold');
+  await expect(panel.getByRole('button', { name: 'Review passage' })).toBeEnabled();
+  await expect(panel).toContainText('The Naval Trader has no coal order');
+  await expect(panel).toContainText('Trade & Supply → Cancel and return');
+  await expect(panel).not.toContainText('Awaiting the next coal delivery');
+  await panel.getByRole('button', { name: 'Defer' }).click();
+  await page.getByRole('button', { name: 'Trade', exact: true }).click();
+  const trade = page.getByRole('dialog', { name: 'Trade & Supply' });
+  await expect(trade.getByRole('button', {
+    name: 'Cancel and return the trade route Greyhaven → Emberport',
+  })).toBeVisible();
+});
+
+test('Slate Narrows explains the disabled review while the trader returns from Redwater', async ({ page }) => {
+  await page.goto('/?scenario=freight-coast-08');
+  const investment = page.getByRole('button', { name: 'Freight investment', exact: true });
+  const panel = page.getByRole('dialog', { name: 'Freight investment' });
+  const defer = panel.getByRole('button', { name: 'Defer', exact: true });
+  const review = panel.getByRole('button', { name: 'Review passage', exact: true });
+  await investment.click();
+  await expect(review).toBeEnabled();
+  await panel.getByRole('button', { name: 'Find Naval Trader' }).click();
+  await page.getByRole('button', { name: 'Establish Route', exact: true }).click();
+  const chooser = page.getByRole('dialog', { name: 'Trade Routes (Naval Trader)', exact: true });
+  await chooser.getByRole('button', { name: /Redwater \(South Reach\)/ }).last().click();
+  await chooser.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await investment.click();
+  await expect(panel).toContainText('50 spendable gold');
+  await expect(review).toBeDisabled();
+  await expect(panel.getByText(/Naval Trader is on another route/)).toBeVisible();
+  await defer.click();
+
+  await page.getByRole('button', { name: 'Trade', exact: true }).click();
+  const trade = page.getByRole('dialog', { name: 'Trade & Supply' });
+  await trade.getByRole('button', { name: 'Cancel and return the trade route Greyhaven → Redwater' }).click();
+  await trade.getByRole('button', { name: 'Close Trade & Supply' }).click();
+  await advanceFreightTurn(page, 101);
+  await investment.click();
+  await expect(panel).toContainText('55 spendable gold');
+  await expect(review).toBeDisabled();
+  await expect(panel.getByText(/Naval Trader has already acted/)).toBeVisible();
+  await defer.click();
+  await advanceFreightTurn(page, 102);
+  await investment.click();
+  await expect(review).toBeEnabled();
+  await review.click();
+  await panel.getByRole('button', { name: 'Confirm passage', exact: true }).click();
+  await expect(panel).toContainText('Passage opened');
 });
 
 test.describe('Generated coast on touch', () => {
