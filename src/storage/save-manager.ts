@@ -1046,15 +1046,17 @@ export function groupSaveEpics(saves: SaveSlotMeta[]): SaveEpic[] {
   return [...groups.entries()]
     .map(([gameId, entries]) => {
       const sorted = [...entries].sort(compareSaveMeta);
-      const newestFive = sorted.slice(0, 5);
-      const latest = newestFive[0]!;
+      const autosaves = sorted.filter(save => save.kind === 'autosave').slice(0, 5);
+      const manualSaves = sorted.filter(save => save.kind !== 'autosave');
+      const visibleSaves = [...manualSaves, ...autosaves].sort(compareSaveMeta);
+      const latest = visibleSaves[0]!;
       const epic: SaveEpic = {
         gameId,
         title: latest.gameTitle ?? latest.name,
         latestTurn: latest.turn,
         latestPlayed: latest.lastPlayed,
         gameMode: latest.gameMode,
-        saves: newestFive,
+        saves: visibleSaves,
       };
       if (latest.playerNames) epic.playerNames = latest.playerNames;
       return epic;
@@ -1219,15 +1221,23 @@ async function loadMostRecentPersistedAutosave(): Promise<GameState | undefined>
   return state ? normalizeLoadedState(state) : undefined;
 }
 
-async function retireLegacyAutosaveIfRealAutosavesExist(): Promise<boolean> {
-  const loadableAutosaves = await listLoadableAutosaveMetas();
-  if (loadableAutosaves.length === 0) {
+async function retireLegacyAutosaveIfRealAutosavesExistNow(): Promise<boolean> {
+  const { metas, keySet } = await listPersistedMetasWithKeys();
+  const hasLoadableRealAutosave = metas.some(
+    meta => meta.kind === 'autosave' && keySet.has(getSaveStorageKey(meta.id, 'autosave')),
+  );
+  if (!hasLoadableRealAutosave || !keySet.has(LEGACY_AUTO_SAVE_KEY)) {
     return false;
   }
 
+  // Only remove the retired legacy IndexedDB key; never wipe localStorage['conquestoria-autosave'],
+  // which autoSaveNow() actively maintains as the emergency mirror for the latest autosave.
   await dbDelete(LEGACY_AUTO_SAVE_KEY);
-  await syncLocalStorageBackup(undefined);
   return true;
+}
+
+function retireLegacyAutosaveIfRealAutosavesExist(): Promise<boolean> {
+  return serializeSaveWrite(() => retireLegacyAutosaveIfRealAutosavesExistNow());
 }
 
 // --- Auto-save ---
@@ -1254,7 +1264,7 @@ async function autoSaveNow(state: GameState): Promise<void> {
   // or legacy-retirement failure must not report the save itself as failed.
   try {
     await pruneAutosavesForGame(playthroughId);
-    await retireLegacyAutosaveIfRealAutosavesExist();
+    await retireLegacyAutosaveIfRealAutosavesExistNow();
   } catch (error) {
     console.warn(`[save] autosave ${entryId} committed but cleanup failed:`, error instanceof Error ? error.message : error);
   }
@@ -1354,14 +1364,16 @@ export async function hasAutoSave(): Promise<boolean> {
   }
 }
 
-export async function deleteAutoSave(): Promise<void> {
-  const newestMeta = await getMostRecentAutosaveMeta();
-  if (newestMeta) {
-    await deleteSaveEntry(newestMeta.id, 'autosave');
-    return;
-  }
-  await dbDelete(LEGACY_AUTO_SAVE_KEY);
-  await syncLocalStorageBackup(undefined);
+export function deleteAutoSave(): Promise<void> {
+  return serializeSaveWrite(async () => {
+    const newestMeta = await getMostRecentAutosaveMeta();
+    if (newestMeta) {
+      await deleteSaveEntryNow(newestMeta.id, 'autosave');
+      return;
+    }
+    await dbDelete(LEGACY_AUTO_SAVE_KEY);
+    await syncLocalStorageBackup(undefined);
+  });
 }
 
 // --- Settings ---
@@ -1435,17 +1447,16 @@ export async function deleteGame(slotId: string): Promise<void> {
 }
 
 export async function listSaves(options: { includeAutoSave?: boolean } = {}): Promise<SaveSlotMeta[]> {
-  const metas = await listPersistedMetas();
-  const visible = options.includeAutoSave
-    ? metas
-    : metas.filter(meta => meta.kind !== 'autosave');
+  const { metas, keySet } = await listPersistedMetasWithKeys();
+  const visibleManualSaves = metas.filter(
+    meta => meta.kind !== 'autosave' && keySet.has(getSaveStorageKey(meta.id, 'manual')),
+  );
 
   if (!options.includeAutoSave) {
-    return visible;
+    return visibleManualSaves;
   }
 
   const loadableAutosaves = await listLoadableAutosaveMetas();
-  const visibleManualSaves = visible.filter(meta => meta.kind !== 'autosave');
   if (loadableAutosaves.length > 0) {
     await retireLegacyAutosaveIfRealAutosavesExist();
     return [...loadableAutosaves, ...visibleManualSaves].sort(compareSaveMeta);

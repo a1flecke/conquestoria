@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { sanitizeHexColor } from '@/core/html-safety';
-import { loadAutoSave } from '@/storage/save-manager';
+import { listSaves, loadAutoSave, loadGame } from '@/storage/save-manager';
 import type { SaveFileAdapter, SaveFileReadResult, SaveFileWriteResult } from '@/platform/save-file-adapter';
 
 export type SaveFileParseResult =
@@ -81,7 +81,13 @@ export function parseSaveFile(raw: string): SaveFileParseResult {
 }
 
 export async function exportMostRecentAutoSave(adapter: SaveFileAdapter): Promise<SaveFileWriteResult> {
-  const state = await loadAutoSave();
+  let state = await loadAutoSave();
+  if (!state && typeof listSaves === 'function' && typeof loadGame === 'function') {
+    const manualSaves = await listSaves({ includeAutoSave: false });
+    if (manualSaves[0]) {
+      state = await loadGame(manualSaves[0].id);
+    }
+  }
   if (!state) {
     return { status: 'error', message: 'No save to export.' };
   }

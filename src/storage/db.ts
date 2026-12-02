@@ -53,20 +53,61 @@ function openDB(): Promise<IDBDatabase> {
       openingPromise = null;
       reject(request.error);
     };
+    request.onblocked = () => {
+      openingPromise = null;
+      reject(new Error('IndexedDB open blocked by another tab or open connection'));
+    };
   });
 
   return openingPromise;
 }
 
-export async function dbGet<T>(key: string): Promise<T | undefined> {
-  const db = await openDB();
+function isClosedConnectionError(error: unknown): boolean {
+  return typeof DOMException !== 'undefined' && error instanceof DOMException && error.name === 'InvalidStateError';
+}
+
+function runReadTransaction<T>(
+  db: IDBDatabase,
+  createRequest: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.get(key);
-    request.onsuccess = () => resolve(request.result as T | undefined);
-    request.onerror = () => reject(request.error);
+    let settled = false;
+    const finish = (cb: () => void): void => {
+      if (settled) return;
+      settled = true;
+      cb();
+    };
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      tx.onabort = () => finish(() => reject(tx.error ?? new Error('IndexedDB read transaction aborted')));
+      tx.onerror = () => finish(() => reject(tx.error ?? new Error('IndexedDB read transaction error')));
+      const store = tx.objectStore(STORE_NAME);
+      const request = createRequest(store);
+      request.onsuccess = () => finish(() => resolve(request.result));
+      request.onerror = () => finish(() => reject(request.error));
+    } catch (error) {
+      if (isClosedConnectionError(error) && cachedDb === db) {
+        cachedDb = null;
+      }
+      finish(() => reject(error));
+    }
   });
+}
+
+async function dbRead<T>(createRequest: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await openDB();
+  try {
+    return await runReadTransaction(db, createRequest);
+  } catch (error) {
+    if (!isClosedConnectionError(error)) throw error;
+    if (cachedDb === db) cachedDb = null;
+    const reopened = await openDB();
+    return runReadTransaction(reopened, createRequest);
+  }
+}
+
+export async function dbGet<T>(key: string): Promise<T | undefined> {
+  return dbRead(store => store.get(key) as IDBRequest<T | undefined>);
 }
 
 export type DbWriteOp =
@@ -146,12 +187,5 @@ export function dbDelete(key: string): Promise<void> {
 }
 
 export async function dbGetAllKeys(): Promise<string[]> {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
-    const request = store.getAllKeys();
-    request.onsuccess = () => resolve(request.result as string[]);
-    request.onerror = () => reject(request.error);
-  });
+  return dbRead(store => store.getAllKeys() as IDBRequest<string[]>);
 }

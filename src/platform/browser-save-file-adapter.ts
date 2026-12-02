@@ -9,7 +9,8 @@ export function createBrowserSaveFileAdapter(documentRef: Document = document): 
       anchor.href = url;
       anchor.download = filename;
       anchor.click();
-      URL.revokeObjectURL(url);
+      // Defer revocation so Safari/WebKit can start streaming the blob download before the URL is freed.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       return { status: 'success' };
     },
 
@@ -18,22 +19,28 @@ export function createBrowserSaveFileAdapter(documentRef: Document = document): 
         const input = documentRef.createElement('input');
         input.type = 'file';
         input.accept = '.json,application/json';
+        let settled = false;
+        const finish = (result: SaveFileReadResult): void => {
+          if (settled) return;
+          settled = true;
+          resolve(result);
+        };
         input.addEventListener('cancel', () => {
-          resolve({ status: 'cancelled' });
+          finish({ status: 'cancelled' });
         }, { once: true });
         input.addEventListener('change', () => {
           const file = input.files?.[0];
           if (!file) {
-            resolve({ status: 'cancelled' });
+            finish({ status: 'cancelled' });
             return;
           }
 
           const reader = new FileReader();
           reader.onload = event => {
-            resolve({ status: 'success', text: String(event.target?.result ?? '') });
+            finish({ status: 'success', text: String(event.target?.result ?? '') });
           };
           reader.onerror = () => {
-            resolve({ status: 'error', message: 'Save file could not be read.' });
+            finish({ status: 'error', message: 'Save file could not be read.' });
           };
           reader.readAsText(file);
         }, { once: true });

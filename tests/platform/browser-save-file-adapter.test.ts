@@ -8,25 +8,33 @@ describe('createBrowserSaveFileAdapter', () => {
     vi.restoreAllMocks();
   });
 
-  it('downloads exported text with the requested filename', async () => {
-    const adapter = createBrowserSaveFileAdapter();
-    const click = vi.fn();
-    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:save');
-    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-    const createElement = vi.spyOn(document, 'createElement');
-    createElement.mockImplementation(((tagName: string) => {
-      const element = Document.prototype.createElement.call(document, tagName);
-      if (tagName === 'a') {
-        element.click = click;
-      }
-      return element;
-    }) as typeof document.createElement);
+  it('downloads exported text with the requested filename and defers blob URL revocation (#1899)', async () => {
+    vi.useFakeTimers();
+    try {
+      const adapter = createBrowserSaveFileAdapter();
+      const click = vi.fn();
+      const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:save');
+      const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+      const createElement = vi.spyOn(document, 'createElement');
+      createElement.mockImplementation(((tagName: string) => {
+        const element = Document.prototype.createElement.call(document, tagName);
+        if (tagName === 'a') {
+          element.click = click;
+        }
+        return element;
+      }) as typeof document.createElement);
 
-    await expect(adapter.exportText('save.json', '{"turn":1}')).resolves.toEqual({ status: 'success' });
+      await expect(adapter.exportText('save.json', '{"turn":1}')).resolves.toEqual({ status: 'success' });
 
-    expect(createObjectURL).toHaveBeenCalled();
-    expect(click).toHaveBeenCalled();
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:save');
+      expect(createObjectURL).toHaveBeenCalled();
+      expect(click).toHaveBeenCalled();
+      expect(revokeObjectURL).not.toHaveBeenCalled();
+
+      vi.runAllTimers();
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:save');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('reports browser picker cancellation', async () => {
