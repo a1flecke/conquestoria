@@ -50,7 +50,11 @@ import {
   detachCargoForEmbarkedAssault,
   getEmbarkedAssaultTarget,
   getEmbarkedAssaultTargets,
+  getTransportCapacity,
+  getTransportCargoUsed,
+  getUnitCargoSize,
   getUnloadDestinations,
+  isLandUnitCompatibleWithShip,
   loadUnitOntoTransport,
   syncTransportCargoPositions,
   unloadUnitFromTransport,
@@ -84,7 +88,9 @@ import { previewUnitCityBombardment, resolveUnitCityBombardment } from '@/system
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
+import {
+  createOperationalRouting, getKnownOperationalRange, getOperationalRoute, getPickupShore, type AIOperationalRouting,
+} from './ai-operational-routing';
 
 export type AITacticalAction =
   | { kind: 'attack'; unitId: string; targetUnitId: string }
@@ -998,6 +1004,39 @@ export function unitNeedsShipping(
 }
 
 /**
+ * #1866: where a unit of a plan that needs a ship should head instead of the target, or `null` to head for the
+ * target as usual. A land unit with no land route to the target walks to its pickup shore (`getPickupShore`). An
+ * assigned transport with nothing aboard sails beside the nearest such passenger it can carry, at that passenger's
+ * own pickup shore, so the two meet. A transport with anyone aboard sails for the target as before. Before this a
+ * passenger far from the sea never moved and an empty transport sailed to the target and back without it.
+ */
+export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCoord | null {
+  if ((context.plan.requiredRoles.transport ?? 0) <= 0 || unit.transportId) return null;
+  const routing = context.routing ?? createOperationalRouting();
+  const target = targetPosition(context.plan);
+  const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
+  if (domain === 'land') {
+    return unitNeedsShipping(context.state, context.actorId, context.plan, unit)
+      ? getPickupShore(context.state, unit, target, routing)
+      : null;
+  }
+  if (domain !== 'naval' || getTransportCapacity(unit) <= 0 || (unit.cargoUnitIds?.length ?? 0) > 0) return null;
+  const room = getTransportCapacity(unit) - getTransportCargoUsed(context.state, unit.id);
+  const pickups = [...new Set(context.assignedUnitIds)]
+    .map(id => context.state.units[id])
+    .filter((passenger): passenger is Unit => Boolean(passenger)
+      && passenger.owner === context.actorId && !passenger.transportId
+      && (UNIT_DEFINITIONS[passenger.type].domain ?? 'land') === 'land'
+      && isLandUnitCompatibleWithShip(passenger, unit) && getUnitCargoSize(passenger) <= room
+      && unitNeedsShipping(context.state, context.actorId, context.plan, passenger))
+    .map(passenger => getPickupShore(context.state, passenger, target, routing))
+    .filter((shore): shore is HexCoord => shore !== null)
+    .map(shore => ({ shore, distance: distance(context.state, unit.position, shore), key: hexKey(shore) }))
+    .sort((a, b) => a.distance - b.distance || a.key.localeCompare(b.key));
+  return pickups[0]?.shore ?? null;
+}
+
+/**
  * A garrison-free coastal city the cargo can take straight from its ship. Legality is the
  * human path's own (`getEmbarkedAssaultTarget`), the odds are `resolveCityInteraction`'s with
  * the shared amphibious multiplier, and the executor re-runs both.
@@ -1074,9 +1113,9 @@ function rankCivilianAndTransportActions(
       'land',
       { unit, completedTechs },
     );
-    return path && path.length > 1
-      ? [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 645)]
-      : [];
+    if (path && path.length > 1) return [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 645)];
+    // #1866: a settler with no land route to its site boards a ship like any other passenger (below). Returning
+    // nothing here left an overseas settler standing beside its transport for the rest of the game.
   }
   if (
     unit.type === 'expedition'
@@ -1266,11 +1305,18 @@ function rankMoves(
   unit: Unit,
 ): RankedAITacticalAction[] {
   if (unit.hasActed || unit.movementPointsLeft <= 0 || unit.transportId) return [];
-  const target = targetPosition(context.plan);
+  const routing = context.routing ?? createOperationalRouting();
+  const isLand = (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land';
+  // #1866: a passenger heads for its pickup shore and an empty transport for its passenger. A ship that cannot
+  // reach the meeting point keeps the straight-line approach to the target it always had.
+  const goal = getRendezvousGoal(context, unit);
+  const goalRoute = goal ? getOperationalRoute(context.state, unit, goal, routing) : null;
+  const meeting = goal && (isLand || goalRoute) ? goal : null;
+  const target = meeting ?? targetPosition(context.plan);
   const currentTargetDistance = distance(context.state, unit.position, target);
-  const route = (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land'
-    ? getOperationalRoute(context.state, unit, target, context.routing ?? createOperationalRouting())
-    : undefined;
+  const route = meeting
+    ? goalRoute
+    : isLand ? getOperationalRoute(context.state, unit, target, routing) : undefined;
   const progressByKey = new Map(route?.slice(1).map((coord, index) => [hexKey(coord), index + 1]));
   const progress = (destination: HexCoord) => route === undefined
     ? currentTargetDistance - distance(context.state, destination, target)
@@ -1279,11 +1325,13 @@ function rankMoves(
     : getKnownOperationalRange(context.state, unit, context.routing ?? createOperationalRouting());
   const candidates = range
     .filter(destination =>
-      !(route !== undefined && hexKey(destination) === hexKey(target)
+      !(route !== undefined && hexKey(destination) === hexKey(targetPosition(context.plan))
         && (context.plan.target.kind === 'camp' || (context.plan.target.kind === 'city' && context.plan.objective === 'capture')))
       && (getVisibility(context.state.civilizations[context.actorId]?.visibility, destination) !== 'visible'
         || !isBlockedMoveDestination(context.state, unit, destination)));
-  const destinations = candidates.filter(destination => progress(destination) > 0 && supportRemainsCohesive(context, unit, destination));
+  // Gathering at a pickup shore is itself the regrouping, so it is not held to the assembled-force envelope.
+  const destinations = candidates.filter(destination => progress(destination) > 0
+    && (meeting !== null || supportRemainsCohesive(context, unit, destination)));
   if (route !== undefined && destinations.length === 0) {
     // Cohesion is a destination constraint for an assembled force. A force
     // already split beyond that envelope must be allowed to close the gap.

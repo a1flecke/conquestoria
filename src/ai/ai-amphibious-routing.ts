@@ -7,7 +7,7 @@
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import { BinaryHeap } from '@/systems/binary-heap';
-import { getWrappedHexNeighbors, hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { getWrappedHexNeighbors, hexDistance, hexKey, hexNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
 import {
   getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor,
   movementStepCostParamsForType,
@@ -158,6 +158,52 @@ export function tilesReachingByLand(map: GameMap, destination: HexCoord): Readon
     }
   }
   return reached;
+}
+
+/**
+ * #1866: the nearest tile, in land steps from `unit` over `map`, that touches water a ship can dock on (`coast` or
+ * `ocean`, the water `findPathToCity` docks on) and that `canWaitOn` accepts. Steps follow the canonical land step
+ * cost and `canEnter`; ties go to the tile nearer `target`, then to the hex key. `null` within `maxSteps` of none.
+ */
+export function findNearestDockingShore(
+  map: GameMap,
+  unit: Unit,
+  target: HexCoord,
+  options: {
+    completedTechs: readonly string[];
+    maxSteps: number;
+    canEnter: (key: string, tile: GameMap['tiles'][string]) => boolean;
+    canWaitOn: (coord: HexCoord) => boolean;
+  },
+): HexCoord | null {
+  const params = movementStepCostParamsForType(unit.type, 'land', { completedTechs: [...options.completedTechs], owner: unit.owner });
+  const docksBeside = (coord: HexCoord) => neighborsOf(map, coord).some(neighbor => {
+    const terrain = map.tiles[hexKey(neighbor)]?.terrain;
+    return terrain === 'coast' || terrain === 'ocean';
+  });
+  const targetDistance = (coord: HexCoord) => map.wrapsHorizontally
+    ? wrappedHexDistance(coord, target, map.width)
+    : hexDistance(coord, target);
+  const seen = new Set([hexKey(unit.position)]);
+  let layer: HexCoord[] = map.tiles[hexKey(unit.position)] ? [unit.position] : [];
+  for (let steps = 0; layer.length > 0 && steps <= options.maxSteps; steps++) {
+    const shore = layer.filter(coord => docksBeside(coord) && options.canWaitOn(coord))
+      .sort((a, b) => targetDistance(a) - targetDistance(b) || hexKey(a).localeCompare(hexKey(b)))[0];
+    if (shore) return { ...shore };
+    const next: HexCoord[] = [];
+    for (const current of layer) {
+      for (const neighbor of neighborsOf(map, current)) {
+        const key = hexKey(neighbor);
+        const tile = map.tiles[key];
+        if (seen.has(key) || !tile || !options.canEnter(key, tile)) continue;
+        if (getMovementStepCostFor(params, map, current, neighbor) === Infinity) continue;
+        seen.add(key);
+        next.push(neighbor);
+      }
+    }
+    layer = next;
+  }
+  return null;
 }
 
 /** Test the assigned hull against the charted sea lane and its own passage rules. */
