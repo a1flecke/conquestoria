@@ -37,8 +37,8 @@ import { markModal } from '@/ui/modal-contract';
  *
  * MR07 adds a purpose (mode) and a short recommendation surface. Recommendations only *reorder
  * attention*: the complete entitled catalog stays reachable through `All known destinations`, and the
- * selected destination always shows its operating yield, positioning/travel ETA, known danger and the
- * cancel/return consequence before Confirm.
+ * selected destination shows cost, expected return, travel time and known danger before Confirm.
+ * Route options describe the cancel/return consequence.
  */
 export interface RouteProcurementDraft {
   procurement: ResourceProcurementTerms;
@@ -55,7 +55,7 @@ export type EstablishRouteHandler = (
   procurement?: RouteProcurementDraft,
 ) => void;
 
-const SECTION_LABEL = 'font-size:11px;text-transform:uppercase;opacity:0.5;padding:8px 0 4px;letter-spacing:0.05em;';
+const SECTION_LABEL = 'font-size:11px;text-transform:uppercase;color:#bfcbd8;padding:8px 0 4px;letter-spacing:0.05em;';
 
 const RECOMMENDATION_HEADING: Record<TradeRouteRecommendationKind, string> = {
   profitable: 'Most profitable',
@@ -79,7 +79,7 @@ export function openEstablishRoutePanel(
 
   const panel = document.createElement('div');
   panel.id = 'establish-route-panel';
-  panel.style.cssText = 'position:absolute;bottom:0;left:0;right:0;z-index:50;background:#171923;border-top:1px solid rgba(255,255,255,0.15);padding:16px;max-height:70vh;overflow-y:auto;';
+  panel.style.cssText = 'position:absolute;bottom:0;left:0;right:0;z-index:50;background:#171923;color:#f5f1e8;border-top:1px solid rgba(255,255,255,0.15);padding:16px;max-height:70vh;overflow-y:auto;';
 
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
@@ -111,21 +111,29 @@ export function openEstablishRoutePanel(
     }));
   const canCarryImports = getTradeCargoCapacity(unit.type) > 0;
   interface DraftOrder { goodId: TradeGoodId; targetQuantity: number; maxUnitPrice: number }
-  const procurementOrders: DraftOrder[] = storedGoods[0]
-    ? [{ goodId: storedGoods[0].id, targetQuantity: 10, maxUnitPrice: 20 }]
-    : [];
+  const procurementOrders: DraftOrder[] = [];
+  function defaultOrder(good: typeof storedGoods[number]): DraftOrder {
+    return { goodId: good.id, targetQuantity: good.isLuxury ? 1 : 10, maxUnitPrice: 20 };
+  }
+
   const procurementPolicy = getMarketProcurementPolicy(state, viewerCivId);
   const currentBudget = procurementPolicy.roundBudget ?? null;
   let procurementBudget = currentBudget;
   let procurementFloor = procurementPolicy.treasuryFloor;
   let procurementDetour = 2;
 
+  const routeOptions = document.createElement('details');
+  const routeOptionsLabel = document.createElement('summary');
+  routeOptionsLabel.style.cssText = 'min-height:44px;padding-block:12px;box-sizing:border-box;cursor:pointer;';
+  routeOptionsLabel.textContent = 'Route options';
+  routeOptions.appendChild(routeOptionsLabel);
   const modeSection = document.createElement('div');
   const recommendationSection = document.createElement('div');
   const destinationSection = document.createElement('div');
   const detailSection = document.createElement('div');
-  detailSection.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.05);font-size:12px;';
+  detailSection.style.cssText = 'margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.05);font-size:14px;';
   detailSection.dataset.routeSummary = 'selected';
+  detailSection.tabIndex = -1;
 
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;gap:8px;margin-top:16px;';
@@ -167,6 +175,7 @@ export function openEstablishRoutePanel(
     });
     setButtonDisabled(confirmBtn, false);
     renderDetail();
+    detailSection.focus();
   }
 
   function renderDetail(): void {
@@ -180,21 +189,37 @@ export function openEstablishRoutePanel(
     if (!destination) return;
 
     const mode = getTradeRouteMode(selectedMode);
-    const lines = [
-      `Purpose: ${mode?.label ?? selectedMode} — ${describeRouteModeYield(destination, selectedMode)}`,
-      `Round trip: ${destination.roundTripRounds} rounds · positioning ${destination.positioningTurns > 0 ? `${destination.positioningTurns} turns to origin` : 'already at origin'}`,
-      `Cancelling later: ${ROUTE_CONTROL_NOTIFICATIONS['cancel-and-return']}`,
-    ];
-    for (const line of lines) {
-      const row = document.createElement('div');
-      row.style.cssText = 'padding:1px 0;';
-      row.appendChild(document.createTextNode(line));
-      detailSection.appendChild(row);
+    const summary = document.createElement('dl');
+    summary.setAttribute('aria-live', 'polite');
+    summary.style.cssText = 'display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin:0 0 8px;';
+    function summaryLine(label: string, value: string): HTMLElement {
+      const term = document.createElement('dt');
+      term.style.fontWeight = 'bold';
+      term.textContent = label;
+      const description = document.createElement('dd');
+      description.style.margin = '0';
+      description.textContent = value;
+      summary.append(term, description);
+      return description;
     }
+    const routeYield = describeRouteModeYield(destination, selectedMode);
+    const cost = summaryLine('Cost', '0 gold');
+    const expectedReturn = summaryLine('Expected return', routeYield);
+    const positioning = destination.positioningTurns > 0
+      ? ' · ' + destination.positioningTurns + ' turns to origin'
+      : '';
+    summaryLine('Time', 'Round trip: ' + destination.roundTripRounds + ' rounds' + positioning);
+    const context = document.createElement('div');
+    const origin = origins.find(row => row.cityId === selectedOriginCityId);
+    context.textContent = origin?.cityName + ' → ' + destination.cityName + ' · ' + (mode?.label ?? selectedMode);
+    context.style.cssText = 'font-weight:bold;margin-bottom:8px;';
+    detailSection.append(context, summary);
     const dangerLine = document.createElement('div');
     dangerLine.dataset.knownDanger = 'true';
     dangerLine.style.cssText = 'padding:1px 0;color:#d98d4a;';
-    dangerLine.textContent = knownDangerLabel(destination);
+    const knownDanger = knownDangerLabel(destination);
+    dangerLine.textContent = knownDanger ?? '';
+    dangerLine.hidden = !knownDanger;
     detailSection.appendChild(dangerLine);
 
     // #1509 MR12: a foreign route can carry a standing import order. The price is locked only at
@@ -208,13 +233,48 @@ export function openEstablishRoutePanel(
       detailSection.appendChild(note);
     }
     if (destinationCity && destinationCity.owner !== viewerCivId && storedGoods.length > 0 && canCarryImports) {
+      const cargoLabel = document.createElement('label');
+      cargoLabel.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;';
+      const cargo = document.createElement('select');
+      cargo.setAttribute('aria-label', 'Bring home');
+      cargo.style.cssText = 'min-height:44px;max-width:100%;background:#222;color:inherit;border:1px solid #777;border-radius:4px;padding:4px;';
+      const nothing = document.createElement('option');
+      nothing.value = '';
+      nothing.textContent = 'Nothing';
+      cargo.appendChild(nothing);
+      for (const good of storedGoods) {
+        const option = document.createElement('option');
+        option.value = good.id;
+        option.textContent = good.name;
+        cargo.appendChild(option);
+      }
+      cargoLabel.append('Bring home', cargo);
+      detailSection.appendChild(cargoLabel);
+
+      const options = document.createElement('details');
+      options.dataset.procurementSection = 'true';
+      options.style.cssText = 'margin-top:6px;border-top:1px solid rgba(255,255,255,0.1);';
+      const optionsLabel = document.createElement('summary');
+      optionsLabel.style.cssText = 'min-height:44px;padding-block:12px;box-sizing:border-box;cursor:pointer;';
+      optionsLabel.textContent = 'More options';
+      options.appendChild(optionsLabel);
       const box = document.createElement('div');
-      box.dataset.procurementSection = 'true';
-      box.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:6px;';
-      const heading = document.createElement('div');
-      heading.style.cssText = 'font-size:11px;text-transform:uppercase;opacity:0.6;';
-      heading.textContent = 'Import orders (optional, in priority order)';
-      box.appendChild(heading);
+      box.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+
+      function renderImportSummary(): void {
+        cargoLabel.style.display = procurementOrders.length > 1 ? 'none' : 'flex';
+        cargo.value = procurementOrders[0]?.goodId ?? '';
+        const goods = procurementOrders.map(order => ({
+          name: storedGoods.find(good => good.id === order.goodId)?.name ?? order.goodId,
+          cap: Math.min(order.maxUnitPrice, procurementPolicy.maxUnitPrice),
+        }));
+        cost.textContent = goods.length > 0
+          ? goods.map(({ name, cap }) => 'Up to ' + cap + ' gold per ' + name).join(' · ')
+          : '0 gold';
+        expectedReturn.textContent = goods.length > 0
+          ? routeYield + ' · Tries to bring home ' + goods.map(good => good.name).join(', ')
+          : routeYield;
+      }
 
       const numberRow = (
         labelText: string,
@@ -248,12 +308,14 @@ export function openEstablishRoutePanel(
       ordersContainer.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
       const renderOrders = () => {
         ordersContainer.textContent = '';
+        renderImportSummary();
         procurementOrders.forEach((order, index) => {
           const row = document.createElement('div');
           row.dataset.procurementOrder = String(index);
           row.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
           const select = document.createElement('select');
           select.dataset.procurementGood = 'true';
+          select.setAttribute('aria-label', 'Import order ' + (index + 1) + ' good');
           select.style.cssText = 'min-height:44px;background:#222;color:inherit;border:1px solid #555;border-radius:4px;padding:4px;flex:1;min-width:120px;';
           for (const good of storedGoods) {
             const option = document.createElement('option');
@@ -286,7 +348,10 @@ export function openEstablishRoutePanel(
           max.dataset.procurementMaxPrice = 'true';
           max.setAttribute('aria-label', 'Maximum unit price');
           max.style.cssText = 'width:72px;min-height:44px;background:#222;color:inherit;border:1px solid #555;border-radius:4px;padding:4px;';
-          max.addEventListener('input', () => { order.maxUnitPrice = Math.max(1, Number.parseInt(max.value, 10) || 1); });
+          max.addEventListener('input', () => {
+            order.maxUnitPrice = Math.max(1, Number.parseInt(max.value, 10) || 1);
+            renderImportSummary();
+          });
           row.appendChild(max);
           for (const [label, action] of [
             ['↑', () => {
@@ -317,6 +382,12 @@ export function openEstablishRoutePanel(
         }
       };
 
+      cargo.addEventListener('change', () => {
+        const good = storedGoods.find(entry => entry.id === cargo.value);
+        procurementOrders.splice(0, 1, ...(good ? [defaultOrder(good)] : []));
+        renderOrders();
+      });
+
       const presetRow = document.createElement('div');
       presetRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
       for (const multiplier of [1, 2, 3]) {
@@ -339,7 +410,7 @@ export function openEstablishRoutePanel(
         const used = new Set(procurementOrders.map(order => order.goodId));
         const next = storedGoods.find(good => !used.has(good.id));
         if (!next) return;
-        procurementOrders.push({ goodId: next.id, targetQuantity: next.isLuxury ? 1 : 10, maxUnitPrice: 20 });
+        procurementOrders.push(defaultOrder(next));
         renderOrders();
       });
       presetRow.appendChild(add);
@@ -354,7 +425,7 @@ export function openEstablishRoutePanel(
       const priceCap = procurementPolicy.maxUnitPrice < Number.MAX_SAFE_INTEGER
         ? ` · ${procurementPolicy.maxUnitPrice} gold per unit cap`
         : '';
-      limitsNote.textContent = `Empire-wide import limits · ${procurementPolicy.spentThisTurn ?? 0} gold spent this round${priceCap}`;
+      limitsNote.textContent = 'Changes apply when you start a route with an import order. ' + `Empire-wide import limits · ${procurementPolicy.spentThisTurn ?? 0} gold spent this round${priceCap}`;
       box.appendChild(limitsNote);
       box.appendChild(numberRow('Shared round budget', procurementBudget, 'procurement-budget', value => { procurementBudget = value; }, 'No limit'));
       box.appendChild(numberRow('Treasury floor', procurementFloor, 'procurement-floor', value => { procurementFloor = value ?? 0; }));
@@ -362,12 +433,13 @@ export function openEstablishRoutePanel(
       note.style.cssText = 'font-size:11px;opacity:0.6;';
       note.textContent = 'Priority order controls the next manifest. Confirmed cargo is owned; the remaining target is only a potential purchase. Prices lock at loading within each maximum.';
       box.appendChild(note);
-      detailSection.appendChild(box);
+      options.appendChild(box);
+      detailSection.appendChild(options);
     }
   }
 
   /** Entitled danger only: a blockade of a city the viewer does not own is never named here. */
-  function knownDangerLabel(destination: EntitledTradeDestination): string {
+  function knownDangerLabel(destination: EntitledTradeDestination): string | undefined {
     const danger = getEntitledRouteDanger(state, viewerCivId, {
       id: `preview-${destination.cityId}`,
       fromCityId: selectedOriginCityId ?? destination.cityId,
@@ -375,7 +447,7 @@ export function openEstablishRoutePanel(
       goldPerTrip: 0,
       turnsPerTrip: destination.roundTripRounds || 1,
     });
-    return danger ? `Known danger: ${danger.label}` : 'Known danger: none reported';
+    return danger ? `Known danger: ${danger.label}` : undefined;
   }
 
   function destinationRow(
@@ -393,7 +465,7 @@ export function openEstablishRoutePanel(
       'width:100%', 'box-sizing:border-box', 'min-height:44px', 'gap:8px',
       'font:inherit', 'color:inherit', 'background:transparent', 'text-align:left',
       'padding:10px 8px', 'border:0', 'border-bottom:1px solid rgba(255,255,255,0.08)',
-      `cursor:${canSelect ? 'pointer' : 'default'}`, `opacity:${canSelect ? '1' : '0.5'}`,
+      canSelect ? 'cursor:pointer' : 'cursor:default;color:#bfcbd8',
     ].join(';');
 
     const left = document.createElement('span');
@@ -405,15 +477,14 @@ export function openEstablishRoutePanel(
     if (canSelect) {
       row.setAttribute('type', 'button');
       row.setAttribute('aria-pressed', 'false');
-      right.style.color = '#6b9b4b';
+      right.style.color = '#b0d592';
       const positioning = destination.positioningTurns > 0 ? ` · ${destination.positioningTurns} turns to origin` : '';
       right.textContent = rightText
         ?? `${describeRouteModeYield(destination, selectedMode)} · ${destination.roundTripRounds}-round round trip${positioning}`;
       row.addEventListener('click', () => selectDestination(destination.cityId));
     } else {
-      right.style.color = '#888';
       const reason = document.createElement('div');
-      reason.style.cssText = 'font-size:11px;opacity:0.6;';
+      reason.style.fontSize = '11px';
       // Entitled reason only: a known destination may say why it is refused.
       reason.textContent = denial
         ?? (destination.denialReason ? TRADE_ROUTE_DENIAL_MESSAGES[destination.denialReason] : 'Unavailable');
@@ -521,7 +592,7 @@ export function openEstablishRoutePanel(
     const originHeading = document.createElement('div');
     originHeading.textContent = 'Origin';
     originHeading.style.cssText = SECTION_LABEL;
-    panel.appendChild(originHeading);
+    routeOptions.appendChild(originHeading);
 
     const originRow = document.createElement('div');
     originRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
@@ -542,11 +613,11 @@ export function openEstablishRoutePanel(
       button.setAttribute('aria-pressed', String(origin.cityId === selectedOriginCityId));
       originRow.appendChild(button);
     }
-    panel.appendChild(originRow);
-    panel.appendChild(modeSection);
-    panel.appendChild(recommendationSection);
-    panel.appendChild(destinationSection);
-    panel.appendChild(detailSection);
+    routeOptions.append(originRow, modeSection, recommendationSection);
+    const cancellation = document.createElement('p');
+    cancellation.textContent = 'Cancelling later: ' + ROUTE_CONTROL_NOTIFICATIONS['cancel-and-return'];
+    routeOptions.appendChild(cancellation);
+    panel.append(destinationSection, detailSection, routeOptions);
     renderModes();
     renderDestinations();
   }
