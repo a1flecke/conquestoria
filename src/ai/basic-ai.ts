@@ -108,7 +108,7 @@ import {
   loseLegendaryWonderRace,
   startLegendaryWonderBuild,
 } from '@/systems/legendary-wonder-system';
-import { BUILDINGS, getAvailableBuildings } from '@/systems/city-system';
+import { getAvailableBuildings } from '@/systems/city-system';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { assignCityFocus, calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
@@ -545,11 +545,6 @@ function chooseLegendaryWonderFallback(
     return 'warrior';
   }
 
-  // walls now grant ×1.25 city defense (combat-system getCityDefenseBreakdown)
-  if (!city.buildings.includes('walls')) {
-    return 'walls';
-  }
-
   const civDef = resolveCivDefinition(state, civilization.civType ?? '');
   const yields = calculateProjectedCityYields(state, cityId, civDef?.bonusEffect);
   const civResources = getCivAvailableResources(state, civId);
@@ -567,9 +562,14 @@ function chooseLegendaryWonderFallback(
   ).map(building => building.id);
   const atWar = civilization.diplomacy.atWarWith.length > 0;
 
+  // walls now grant ×1.25 city defense (combat-system getCityDefenseBreakdown), gated on legality (#1901)
+  if (availableBuildings.includes('walls')) {
+    return 'walls';
+  }
+
   if (yields.food <= city.population) {
     const foodChoice = ['granary', 'herbalist', 'aqueduct'].find(buildingId =>
-      !city.buildings.includes(buildingId) && (availableBuildings.includes(buildingId) || buildingId === 'granary' || buildingId === 'herbalist'),
+      availableBuildings.includes(buildingId),
     );
     if (foodChoice) {
       return foodChoice;
@@ -578,7 +578,7 @@ function chooseLegendaryWonderFallback(
 
   if (yields.production < 3) {
     const productionChoice = ['workshop', 'lumbermill', 'quarry-building', 'forge'].find(buildingId =>
-      !city.buildings.includes(buildingId) && availableBuildings.includes(buildingId),
+      availableBuildings.includes(buildingId),
     );
     if (productionChoice) {
       return productionChoice;
@@ -587,7 +587,7 @@ function chooseLegendaryWonderFallback(
 
   if (atWar) {
     const militaryChoice = ['barracks', 'stable', 'armory', 'war-academy'].find(buildingId =>
-      !city.buildings.includes(buildingId) && (availableBuildings.includes(buildingId) || buildingId === 'barracks'),
+      availableBuildings.includes(buildingId),
     );
     if (militaryChoice) {
       return militaryChoice;
@@ -598,7 +598,7 @@ function chooseLegendaryWonderFallback(
     return chooseProduction(personality, availableBuildings, atWar, ownedCityCount);
   }
 
-  return Object.keys(BUILDINGS).find(buildingId => !city.buildings.includes(buildingId)) ?? 'warrior';
+  return 'warrior';
 }
 
 function scoreLegendaryWonderOpportunity(state: GameState, civId: string, cityId: string, wonderId: string): number {
@@ -883,12 +883,28 @@ function processAITurnInternal(
 
   // Strategic movement is plan-driven, while settlement remains a shared
   // administrative action using the canonical mutation helper.
+  // Skip settlers that are assigned to an active expand plan or en route on a journey to a
+  // planned site so they don't settle prematurely at the first legal tile 4 hexes from home (#1901).
+  const expandPlan = preparedForTurn.portfolio.primaryPlan?.objective === 'expand'
+    ? preparedForTurn.portfolio.primaryPlan
+    : null;
+  const expandAssignedIds = new Set(
+    expandPlan
+      ? (preparedForTurn.assignments.assignmentsByPlanId[expandPlan.id] ?? expandPlan.assignedUnitIds)
+      : [],
+  );
   const settlers = Object.values(newState.units)
     .filter((unit): unit is Unit => unit.owner === civId
       && unit.type === 'settler'
       && !unit.transportId
       && !recoveryUnitIds.has(unit.id));
   for (const settler of settlers) {
+    const enRouteJourney = settler.automation?.mode === 'journey'
+      && hexKey(settler.position) !== hexKey(settler.automation.destination);
+    const assignedToExpand = expandAssignedIds.has(settler.id)
+      && expandPlan?.target.kind === 'region'
+      && hexKey(settler.position) !== hexKey(expandPlan.target.anchor);
+    if (enRouteJourney || assignedToExpand) continue;
     if (
       !settler.hasActed
       && settler.movementPointsLeft > 0
@@ -946,26 +962,33 @@ function processAITurnInternal(
   newState = processWorkerDevelopment(newState, civId, bus, crisisRestoreWorkerIds);
   civ = newState.civilizations[civId];
 
-  // #541: pillage is discretionary, not a passive combat side effect (unlike civilian/
-  // prize-crew capture, which is automatic inside applyCombatOutcomeToState regardless of
-  // actor) — an AI combat unit standing on a pillageable enemy tile must actively choose to
-  // spend its action burning it. Administrative for the same reason as the worker loops
-  // above: no AIStrategicPlan role covers this. Only pillages civs already at war — never
-  // auto-declares a new war just to pillage, which stays the player's own explicit choice.
-  const combatUnitsForPillage = civ.units
-    .map(id => newState.units[id])
-    .filter((unit): unit is Unit => Boolean(unit) && !unit.hasActed && UNIT_DEFINITIONS[unit.type].strength > 0);
-  for (const unit of combatUnitsForPillage) {
-    const current = newState.units[unit.id];
-    if (!current || current.hasActed) continue;
-    const tile = newState.map.tiles[hexKey(current.position)];
-    if (!tile) continue;
-    if (tile.owner && !isAtWar(civ.diplomacy, tile.owner)) continue;
-    if (!canPillageTile(tile, civId)) continue;
-    const result = applyPillageToState(newState, current.id, bus);
-    if (result.ok) newState = result.state;
-  }
-  civ = newState.civilizations[civId];
+  const applyAdministrativePillage = (onlyUnassigned: boolean): void => {
+    const currentCiv = newState.civilizations[civId];
+    if (!currentCiv) return;
+    const candidates = currentCiv.units
+      .map(id => newState.units[id])
+      .filter((unit): unit is Unit =>
+        Boolean(unit)
+        && !unit.hasActed
+        && !unit.transportId
+        && UNIT_DEFINITIONS[unit.type].strength > 0
+        && (!onlyUnassigned || !assignedThisRound.has(unit.id)));
+    for (const unit of candidates) {
+      const current = newState.units[unit.id];
+      if (!current || current.hasActed || current.transportId) continue;
+      const tile = newState.map.tiles[hexKey(current.position)];
+      if (!tile) continue;
+      if (tile.owner && !isAtWar(currentCiv.diplomacy, tile.owner)) continue;
+      if (!canPillageTile(tile, civId)) continue;
+      const result = applyPillageToState(newState, current.id, bus);
+      if (result.ok) newState = result.state;
+    }
+    civ = newState.civilizations[civId];
+  };
+
+  // #541 / #1901: pillage for unassigned raiders before auto-explore moves them off the tile,
+  // while leaving plan-assigned combat units untouched until after tactical combat/capture/defense runs.
+  applyAdministrativePillage(true);
 
   // #592 MR5: missionary dispatch is administrative, same rationale as worker dispatch
   // above — 'missionary' has no AIStrategicPlan required role and no COMPATIBLE_ROLES
@@ -1036,6 +1059,8 @@ function processAITurnInternal(
       && UNIT_DEFINITIONS[unit.type]?.domain === 'naval'
       && UNIT_DEFINITIONS[unit.type]?.cargoCapacity !== undefined);
   for (const transport of idleTransports) {
+    // Planned transports keep their cargo for tactical landing and embarked assaults (#1901).
+    if (assignedThisRound.has(transport.id)) continue;
     let unloaded = false;
     for (const cargo of getTransportCargo(newState, transport.id)) {
       const current = newState.units[cargo.id];
@@ -1061,7 +1086,6 @@ function processAITurnInternal(
     // turn: one late-era AI ended with 144 expeditions, 92 transports and 75 workers idle in port.
     // Loading is the purposeful amphibious plan's job (`ai-tactics` 'load'); here the only
     // administrative duty left is to put ashore cargo that no plan owns.
-    if (assignedThisRound.has(transport.id)) continue;
     newState = releaseUnplannedCargo(newState, civId, transport.id, assignedThisRound, recoveryUnitIds);
     newState = withdrawExposedTransport(newState, civId, transport.id, bus);
     civ = newState.civilizations[civId];
@@ -1153,6 +1177,8 @@ function processAITurnInternal(
     { excludedUnitIds: recoveryUnitIds },
   );
   newState = strategicTurn.state;
+  // Plan-assigned combat units that moved onto a pillageable tile without spending their action may now pillage (#1901).
+  applyAdministrativePillage(false);
   newState = processAIResourceMarketplace(newState, civId);
   newState = applyAIExportPolicies(newState, civId);
   civ = newState.civilizations[civId];

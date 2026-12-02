@@ -2042,6 +2042,9 @@ describe('processAITurn', () => {
 
   it('abandons a legendary wonder race when a rival is far ahead and reuses the carryover in the same city', () => {
     const state = makeLegendaryWonderAiFixture();
+    // Keep gold at 0 so applyAIGoldSpending does not immediately rush-buy the fallback warrior and reset progress.
+    state.civilizations['ai-1'].gold = 0;
+    // Without fortification tech, walls are illegal so fallback must pick a legal unit ('warrior'), never locked walls (#1901).
     const bus = new EventBus();
     const lostEvents: Array<{ civId: string; cityId: string; wonderId: string; goldRefund: number; transferableProduction: number }> = [];
     bus.on('wonder:legendary-lost', event => lostEvents.push(event));
@@ -2049,11 +2052,19 @@ describe('processAITurn', () => {
     const result = processAITurn(state, 'ai-1', bus);
 
     expect(result.legendaryWonderProjects!['grand-canal'].phase).toBe('lost_race');
-    expect(result.cities['city-ai'].productionQueue[0]).toBe('walls');
+    expect(result.cities['city-ai'].productionQueue[0]).toBe('herbalist');
     expect(result.cities['city-ai'].productionProgress).toBeGreaterThan(0);
     expect(lostEvents).toEqual([
       { civId: 'ai-1', cityId: 'city-ai', wonderId: 'grand-canal', goldRefund: 10, transferableProduction: 10 },
     ]);
+
+    // When walls ARE legally unlocked, fallback selects walls.
+    const withWalls = makeLegendaryWonderAiFixture();
+    withWalls.civilizations['ai-1'].gold = 0;
+    withWalls.civilizations['ai-1'].techState.completed.push('fortification');
+    const resultWithWalls = processAITurn(withWalls, 'ai-1', new EventBus());
+    expect(resultWithWalls.cities['city-ai'].productionQueue[0]).toBe('walls');
+    expect(resultWithWalls.cities['city-ai'].productionProgress).toBeGreaterThan(0);
   });
 
   it('preserves legendary-wonder administration on the feature-enabled path', () => {
@@ -3712,5 +3723,148 @@ describe('AI Imperial Levy policy (#1338)', () => {
     const { state, aiId, cityId } = setupAiConqueredCity('ai-levy-founded', { conquestTurn: undefined });
     state.economyStatusByCiv = { [aiId]: { strainLevel: 'high' } } as GameState['economyStatusByCiv'];
     expect(applyAiCityLevyPolicy(state, aiId).cities[cityId].levy).toBeUndefined();
+  });
+
+  it('does not let pre-tactical pillaging steal a plan-assigned captor unit\'s turn (#1901)', () => {
+    const state = createNewGame(undefined, 'ai-pillage-after-tactics', 'small');
+    const aiId = 'ai-1';
+    for (const tile of Object.values(state.map.tiles)) {
+      tile.terrain = 'grassland';
+      tile.elevation = 'lowland';
+      tile.owner = null;
+      tile.improvement = 'none';
+      tile.improvementTurnsLeft = 0;
+    }
+    const aiCity = foundCity(aiId, { q: 10, r: 10 }, state.map, mkC());
+    const playerCity = foundCity('player', { q: 4, r: 4 }, state.map, mkC());
+    playerCity.population = 1;
+    playerCity.buildings = [];
+    playerCity.hp = 10;
+    state.cities = { [aiCity.id]: aiCity, [playerCity.id]: playerCity };
+    state.civilizations[aiId].cities = [aiCity.id];
+    state.civilizations.player.cities = [playerCity.id];
+    const captor = createUnit('tank', aiId, { q: 3, r: 4 }, mkC());
+    captor.id = 'captor-1';
+    state.units = { [captor.id]: captor };
+    state.civilizations[aiId].units = [captor.id];
+    state.civilizations.player.units = [];
+    state.civilizations[aiId].diplomacy.atWarWith = ['player'];
+    state.civilizations.player.diplomacy.atWarWith = [aiId];
+    state.map.tiles['3,4'] = {
+      ...state.map.tiles['3,4'],
+      owner: 'player',
+      improvement: 'farm',
+      improvementTurnsLeft: 0,
+    };
+    state.civilizations[aiId].visibility.tiles['3,4'] = 'visible';
+    state.civilizations[aiId].visibility.tiles['4,4'] = 'visible';
+    const prepared = prepareMajorCivStrategicPlan(state, aiId);
+    // Ensure our captor is assigned to capture playerCity.
+    const plan = {
+      id: 'plan-capture-pillage',
+      actorId: aiId,
+      objective: 'capture' as const,
+      target: { kind: 'city' as const, id: playerCity.id, lastKnownPosition: { ...playerCity.position } },
+      theaterId: 'theater-1',
+      phase: 'attacking' as const,
+      reasonCodes: ['continue-active-war' as const],
+      commitment: 1,
+      createdTurn: 1,
+      reconsiderAfterTurn: 5,
+      expiresAfterTurn: 10,
+      lastProgressTurn: 1,
+      requiredRoles: { capture: 1 },
+      assignedUnitIds: [captor.id],
+    };
+    prepared.portfolio.primaryPlan = plan;
+    prepared.assignments.assignmentsByPlanId[plan.id] = [captor.id];
+
+    const result = processPreparedAITurn(state, prepared, new EventBus()).state;
+
+    // Captor should capture the undefended 10-HP city instead of burning its action pillaging tile 3,4.
+    expect(result.cities[playerCity.id].owner).toBe(aiId);
+    expect(result.map.tiles['3,4'].improvement).toBe('farm');
+  });
+
+  it('does not prematurely found a city with a walking settler en route on a journey (#1901)', () => {
+    const state = createNewGame(undefined, 'ai-settler-journey-no-early-found', 'small');
+    const aiId = 'ai-1';
+    for (const tile of Object.values(state.map.tiles)) {
+      tile.terrain = 'grassland';
+      tile.elevation = 'lowland';
+      tile.owner = null;
+    }
+    const aiCity = foundCity(aiId, { q: 2, r: 2 }, state.map, mkC());
+    state.cities = { [aiCity.id]: aiCity };
+    state.civilizations[aiId].cities = [aiCity.id];
+    const walker = createUnit('settler', aiId, { q: 6, r: 2 }, mkC());
+    walker.id = 'settler-journey';
+    walker.automation = { mode: 'journey', destination: { q: 12, r: 2 } };
+    state.units = { [walker.id]: walker };
+    state.civilizations[aiId].units = [walker.id];
+
+    const result = processAITurn(state, aiId, new EventBus());
+
+    expect(result.units[walker.id]).toBeDefined();
+    expect(Object.values(result.cities).filter(city => city.owner === aiId)).toHaveLength(1);
+  });
+
+  it('does not dump cargo from a plan-assigned transport during the administrative transport loop (#1901)', () => {
+    const state = createNewGame(undefined, 'ai-planned-transport-no-early-dump', 'small');
+    const aiId = 'ai-1';
+    for (const tile of Object.values(state.map.tiles)) {
+      tile.terrain = 'ocean';
+      tile.elevation = 'lowland';
+      tile.owner = null;
+    }
+    // Hostile 1-tile island adjacent to transport at (4,4), separate from target city at (8,8).
+    state.map.tiles['3,4'] = { ...state.map.tiles['3,4'], terrain: 'plains', owner: 'player' };
+    state.map.tiles['8,8'] = { ...state.map.tiles['8,8'], terrain: 'plains', owner: 'player' };
+    const aiCity = foundCity(aiId, { q: 1, r: 1 }, state.map, mkC());
+    state.map.tiles['1,1'] = { ...state.map.tiles['1,1'], terrain: 'plains', owner: aiId };
+    const targetCity = foundCity('player', { q: 8, r: 8 }, state.map, mkC());
+    state.cities = { [aiCity.id]: aiCity, [targetCity.id]: targetCity };
+    state.civilizations[aiId].cities = [aiCity.id];
+    state.civilizations.player.cities = [targetCity.id];
+    state.civilizations[aiId].diplomacy.atWarWith = ['player'];
+    state.civilizations.player.diplomacy.atWarWith = [aiId];
+
+    const ship = createUnit('carrack', aiId, { q: 4, r: 4 }, mkC());
+    ship.id = 'ship-planned';
+    const rider = createUnit('warrior', aiId, { q: 4, r: 4 }, mkC());
+    rider.id = 'rider-planned';
+    rider.transportId = ship.id;
+    ship.cargoUnitIds = [rider.id];
+    state.units = { [ship.id]: ship, [rider.id]: rider };
+    state.civilizations[aiId].units = [ship.id, rider.id];
+    state.civilizations[aiId].visibility.tiles['4,4'] = 'visible';
+    state.civilizations[aiId].visibility.tiles['3,4'] = 'visible';
+    state.civilizations[aiId].visibility.tiles['8,8'] = 'visible';
+
+    const prepared = prepareMajorCivStrategicPlan(state, aiId);
+    const plan = {
+      id: 'plan-amphib-hold-cargo',
+      actorId: aiId,
+      objective: 'capture' as const,
+      target: { kind: 'city' as const, id: targetCity.id, lastKnownPosition: { ...targetCity.position } },
+      theaterId: 'theater-sea',
+      phase: 'advancing' as const,
+      reasonCodes: ['continue-active-war' as const],
+      commitment: 1,
+      createdTurn: 1,
+      reconsiderAfterTurn: 5,
+      expiresAfterTurn: 10,
+      lastProgressTurn: 1,
+      requiredRoles: { capture: 1, transport: 1 },
+      assignedUnitIds: [ship.id, rider.id],
+    };
+    prepared.portfolio.primaryPlan = plan;
+    prepared.assignments.assignmentsByPlanId[plan.id] = [ship.id, rider.id];
+
+    const result = processPreparedAITurn(state, prepared, new EventBus()).state;
+
+    // Rider must NOT be stranded on the disconnected 1-tile hostile island at (3,4).
+    expect(result.units[rider.id]?.position).not.toEqual({ q: 3, r: 4 });
+    expect(result.units[rider.id]?.transportId).toBe(ship.id);
   });
 });
