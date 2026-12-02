@@ -3,7 +3,7 @@ import type { CombatResult, GameState } from '@/core/types';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { buildCombatContextForDefender, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { resolveCombatEra } from '@/systems/era-resolution';
 import {
   beginMajorCityAssault,
@@ -161,9 +161,13 @@ export function executeAIUnitAttack(
         civId,
         bus,
         combat,
+        amphibiousAssault
+          ? getAmphibiousAssaultMultiplier(working, attackerAfterCombat, city.position)
+          : undefined,
       );
+      // Preserve repelled city-assault counter-fire damage/action spend even when capture.captured is false (#1901).
+      working = capture.state;
       if (capture.captured) {
-        working = capture.state;
         followUps.push({
           kind: 'capture-city',
           unitId: attacker.id,
