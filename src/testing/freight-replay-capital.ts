@@ -8,7 +8,7 @@ import { getCityFuelStatus, getFuelRunway } from '@/systems/resource-fuel-system
 import { getReserveBalance } from '@/systems/resource-reserve-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { getTradeRouteEligibility } from '@/systems/trade-route-contract';
+import { getTradeRouteEligibility, type TradeRouteDenialReason } from '@/systems/trade-route-contract';
 import { getNavalRouteTripRounds } from '@/systems/trade-route-travel';
 import type { FreightStudySite } from './freight-study-sites';
 import { FREIGHT_REPLAY } from './scenario-steps/freight-replay';
@@ -57,23 +57,37 @@ export function getCapitalComparison(state: ScenarioState, viewer: string, repla
   const protectedGold = getMarketProcurementPolicy(state, viewer).treasuryFloor;
   const treasuryGold = viewerCiv.gold;
   const freeGold = Math.max(0, treasuryGold - protectedGold);
-  const trader = state.units[replay.trader];
+  const studyUnit = state.units[replay.trader];
+  const trader = studyUnit?.owner === viewer && studyUnit.type === 'naval_trader' ? studyUnit : undefined;
   const supplier = state.cities[replay.supplier];
   const route = state.marketplace?.tradeRoutes.find(candidate => candidate.id === trader?.committedToRouteId);
   const siteKnown = channel.ownerId === viewer && hasExploredCoord(state, viewer, replay.passage)
     && channel.approaches.every(coord => hasExploredCoord(state, viewer, coord));
+  const supplierKnown = siteKnown && supplier && hasDiscoveredCity(state, viewer, supplier.id);
+  const permission = supplierKnown ? getCommercialPassagePermission(state, viewer, supplier.owner) : undefined;
   const operatingRoute = route?.fromCityId === west.id && route.toCityId === supplier?.id;
-  const serviceKnown = siteKnown && trader?.owner === viewer && trader.type === 'naval_trader' && supplier !== undefined
-    && (operatingRoute || (!replay.north && !trader.committedToRouteId))
-    && hasDiscoveredCity(state, viewer, supplier.id)
-    && getCommercialPassagePermission(state, viewer, supplier.owner).allowed;
+  const serviceKnown = trader && permission?.allowed
+    && (operatingRoute || (!replay.north && !trader.committedToRouteId));
   const currentRounds = serviceKnown ? knownTrip(state, trader, replay) : undefined;
   let openRounds: number | undefined;
-  if (serviceKnown && !channel.open) {
-    const opened = openPassage(state, replay);
-    if (operatingRoute || getTradeRouteEligibility(opened, {
-      caravanUnitId: trader.id, toCityId: supplier.id, actingCivId: viewer, originCityId: west.id,
-    }).ok) openRounds = knownTrip(opened, trader, replay);
+  let passageBlocker: TradeRouteDenialReason | undefined;
+  if (siteKnown && !channel.open) {
+    if (!trader) passageBlocker = 'unit-missing';
+    else if (!supplierKnown) passageBlocker = 'destination-unknown';
+    else if (permission && !permission.allowed) passageBlocker = permission.reason;
+    else if (!serviceKnown) passageBlocker = trader.committedToRouteId ? 'already-committed' : 'unit-unavailable';
+    else {
+      const opened = openPassage(state, replay);
+      if (operatingRoute) openRounds = knownTrip(opened, trader, replay);
+      else {
+        const readiness = getTradeRouteEligibility(opened, {
+          caravanUnitId: trader.id, toCityId: replay.supplier, actingCivId: viewer, originCityId: west.id,
+        });
+        if (readiness.ok) openRounds = knownTrip(opened, trader, replay);
+        else passageBlocker = readiness.reason;
+      }
+      if (!passageBlocker && openRounds === undefined) passageBlocker = 'corridor-not-explored';
+    }
   }
   const harborQuote = north && getRushBuyQuote(state, viewer, north.id);
   const passageImprovesRoute = openRounds !== undefined && (currentRounds === undefined || openRounds < currentRounds);
@@ -86,15 +100,22 @@ export function getCapitalComparison(state: ScenarioState, viewer: string, repla
     : undefined;
   const reserves = state.materialReservesByCiv?.[viewer];
   const coalId = resourceGoodId('coal');
+  const coalAboard = operatingRoute && Boolean(route?.manifest?.items.some(item => item.goodId === coalId));
+  const coalOrdered = operatingRoute && !route?.cancelPending && !route?.endpointLost
+    && Boolean(route?.procurement?.orders.some(order => order.goodId === coalId));
   const coal = reserves ? getReserveBalance(reserves, coalId).imported : 0;
   const harborBuilt = north?.buildings.includes('harbor') ?? false;
   const harborUpkeep = !north || harborBuilt ? 0 : calculateCityBuildingMaintenance(state, {
     ...north, buildings: [...north.buildings, 'harbor'],
   }).upkeep - calculateCityBuildingMaintenance(state, north).upkeep;
   return {
-    treasuryGold, protectedGold, freeGold, passageGoldShortfall, westName: west.name, northName: north?.name,
-    coalSupplierName: serviceKnown ? supplier.name : undefined,
-    traderPosition: serviceKnown && !trader.committedToRouteId ? trader.position : undefined,
+    treasuryGold, protectedGold, freeGold, passageGoldShortfall, passageBlocker, westName: west.name, northName: north?.name,
+    coalSupplierName: supplierKnown ? supplier.name : undefined,
+    traderPosition: trader && !trader.committedToRouteId ? trader.position : undefined,
+    traderReturning: Boolean(route?.cancelPending),
+    traderCommitted: Boolean(trader?.committedToRouteId),
+    coalDeliveryPending: coalAboard || coalOrdered,
+    coalRoutePaused: Boolean(route?.paused),
     homeProductionItem: west.productionQueue[0],
     currentRounds, openRounds, passage, harbor, coal,
     passageKnown: siteKnown,

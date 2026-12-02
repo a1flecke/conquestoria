@@ -50,9 +50,55 @@ export async function resumeFreightReplay(scenarioName: string, baseline: Scenar
   return { ...baseline, playthroughId };
 }
 
-function getFreightResult(state: ScenarioState, viewer: string, homeName: string, showBuild: boolean): string {
+type CapitalComparison = NonNullable<ReturnType<typeof getCapitalComparison>>;
+
+function getPassageHelp(model: CapitalComparison): string {
+  if (model.passageGoldShortfall > 0) return `Need ${model.passageGoldShortfall} more spendable gold.`;
+  if (model.passage) return 'Choose Review passage to open the channel.';
+  switch (model.passageBlocker) {
+    case 'unit-unavailable':
+      return 'The Naval Trader has already acted. End the turn to review the passage again.';
+    case 'unit-missing':
+      return 'The study’s Naval Trader is unavailable to assess the passage.';
+    case 'already-committed':
+      return model.traderReturning
+        ? 'Wait for the Naval Trader to return to port.'
+        : 'The Naval Trader is on another route. Open Trade & Supply and choose Cancel and return.';
+    case 'origin-unusable':
+      return `Check for a free route slot in ${model.westName} and bring the Naval Trader back to port.`;
+    case 'destination-unknown':
+      return 'Explore the coast to find a trading partner.';
+    case 'no-commercial-agreement':
+      return `Arrange a trade agreement with ${model.coalSupplierName ?? 'the supplier'}’s empire in Diplomacy.`;
+    case 'at-war':
+    case 'relations-too-hostile':
+      return 'Restore trading relations with the supplier in Diplomacy.';
+    case 'embargoed':
+      return 'A trade embargo blocks the coal route.';
+    case 'corridor-not-explored':
+    case 'unsupported-domain':
+      return 'Survey more of the coast to find a navigable route between the ports.';
+    default:
+      return model.openRounds !== undefined ? 'Opening this passage would leave the trip just as long.' : 'A coal route through this passage is unavailable.';
+  }
+}
+
+function getCoalStatus(model: CapitalComparison): string {
+  if (model.coalDeliveryPending) return model.coalRoutePaused
+    ? 'The coal route is paused. Open Trade & Supply to resume it.'
+    : `Awaiting the next coal delivery to ${model.westName}.`;
+  if (model.traderReturning) return 'Wait for the Naval Trader to return before setting a coal order.';
+  if (model.traderCommitted) return 'The Naval Trader has no coal order for this Factory. Use Trade & Supply → Cancel and return, then establish a route with a Coal import order.';
+  return model.traderPosition && model.currentRounds !== undefined && model.coalSupplierName
+    ? `Choose Find Naval Trader, then Establish Route → ${model.coalSupplierName} → Coal under Import orders.`
+    : `Imported coal powers ${model.westName}’s Factory.`;
+}
+
+function getFreightResult(state: ScenarioState, viewer: string, model: CapitalComparison, showBuild: boolean): string {
+  const homeName = model.westName;
   const project = state.freightProject;
-  if (project?.ownerId !== viewer || !project.firstDelivery) return `Awaiting the next coal delivery to ${homeName}.`;
+  if (project?.ownerId !== viewer || !project.firstDelivery) return showBuild
+    ? getCoalStatus(model) : `Awaiting the next coal delivery to ${homeName}.`;
   const delivery = project.firstDelivery;
   const supplier = hasDiscoveredCity(state, viewer, delivery.supplierCityId) ? state.cities[delivery.supplierCityId] : undefined;
   const from = supplier ? ` from ${supplier.name}` : '';
@@ -84,7 +130,7 @@ export function getFreightVictoryProgress(
     const status = model.factoryCoalReady ? `${lastRound}. Coal ready for next round` : lastRound;
     rows.push({ label: `${model.westName} Factory`, status });
   }
-  return { title: 'Regional freight project', subtitle: getFreightResult(state, viewer, model.westName, !site.north), rows };
+  return { title: 'Regional freight project', subtitle: getFreightResult(state, viewer, model, !site.north), rows };
 }
 
 function textElement<K extends keyof HTMLElementTagNameMap>(
@@ -213,8 +259,8 @@ export function mountFreightReplayPanel(
     const forecastTrip = createTripRow('With passage', 'forecast');
     trip.append(tripTitle, currentTrip.row, forecastTrip.row);
     const passageStatus = textElement('p', 'freight-project-status');
-    const passageFunds = textElement('p', 'freight-project-status');
-    passage.details.append(passageStatus, trip, passageFunds, viewPassage, findTrader);
+    const passageHelp = textElement('p', 'freight-muted');
+    passage.details.append(passageStatus, trip, passageHelp, viewPassage, findTrader);
 
     const harborStatus = textElement('p', 'freight-completed');
     const harborBenefits = textElement('div', 'freight-harbor-benefits');
@@ -272,17 +318,25 @@ export function mountFreightReplayPanel(
       } else if (!site.north && !model.passageOpened && model.currentRounds !== undefined) {
         passageStatus.textContent = `${model.westName} can already reach ${model.coalSupplierName} by sea.`;
       } else if (model.currentRounds === undefined) {
-        const missing = model.passageKnown ? 'No known route estimate' : 'No surveyed passage';
+        const missing = model.passageKnown ? (site.north ? 'No known route estimate' : '') : 'No surveyed passage';
         passageStatus.textContent = [passageStatus.textContent, missing].filter(Boolean).join(' · ');
       }
+      const closedCoast = !site.north && model.passageKnown && !model.passageOpened && !reviewed;
+      if (closedCoast) {
+        const consequence = firstConnection
+          ? `Open it to connect ${model.westName} and ${model.coalSupplierName}.` : passageStatus.textContent;
+        passageStatus.textContent = `A closed gate blocks the channel. ${consequence}`.trimEnd();
+      }
+      const funds = model.passageGoldShortfall > 0 ? `Need ${model.passageGoldShortfall} more spendable gold.` : '';
+      passageHelp.textContent = closedCoast ? getPassageHelp(model) : funds;
+      passageHelp.hidden = !passageHelp.textContent;
       trip.hidden = model.currentRounds === undefined && !firstConnection;
       const longest = Math.max(model.currentRounds ?? 0, model.openRounds ?? 0, 1);
       currentTrip.update(model.currentRounds, longest, firstConnection ? 'No sea route' : undefined);
       forecastTrip.update(model.openRounds, longest);
-      passageFunds.textContent = model.passageGoldShortfall > 0
-        ? `Need ${model.passageGoldShortfall} more spendable gold.` : '';
       viewPassage.hidden = !model.passageKnown || Boolean(reviewed);
-      findTrader.hidden = Boolean(site.north || reviewed || !model.traderPosition || model.currentRounds === undefined);
+      findTrader.hidden = Boolean(site.north || reviewed || !model.traderPosition
+        || (model.currentRounds === undefined && model.passageBlocker !== 'unit-unavailable'));
 
       harbor.place.textContent = model.northName ?? '';
       harbor.cost.textContent = model.harborBuilt || model.harborCost === undefined ? '' : `${model.harborCost} gold`;
@@ -298,10 +352,7 @@ export function mountFreightReplayPanel(
       lastRound.hidden = model.factoryFueled === undefined;
       lastRound.textContent = model.factoryFueled ? 'Fuel used last round' : 'No coal last round';
       nextFuel.hidden = model.factoryFueled === undefined || !model.factoryCoalReady;
-      result.textContent = model.traderPosition && !site.north && model.currentRounds !== undefined
-        && !session.getState().freightProject?.firstDelivery
-        ? `Use the Naval Trader to set a coal order for ${model.coalSupplierName}.`
-        : getFreightResult(session.getState(), viewer, model.westName, !site.north);
+      result.textContent = getFreightResult(session.getState(), viewer, model, !site.north);
       setButtonDisabled(reviewPassage, !model.passage);
       setButtonDisabled(reviewHarbor, !model.harbor);
       confirm.hidden = !reviewed;

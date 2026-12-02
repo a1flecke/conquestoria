@@ -22,7 +22,8 @@ vi.mock('@/renderer/improvements/rail-segment-loader', () => ({
 class MockCanvasContext {
   strokeCalls: string[] = [];
   textCalls: string[] = [];
-  fillTextCalls: Array<{ text: string; x: number; y: number }> = [];
+  fillTextCalls: Array<{ text: string; x: number; y: number; font: string }> = [];
+  fillRectCalls: Array<{ x: number; y: number; width: number; height: number }> = [];
   drawImageCalls = 0;
   fillCalls: string[] = [];
   fillStyle = '';
@@ -46,7 +47,9 @@ class MockCanvasContext {
   arc(): void {}
   ellipse(): void {}
   closePath(): void {}
-  fillRect(): void {}
+  fillRect(x: number, y: number, width: number, height: number): void {
+    this.fillRectCalls.push({ x, y, width, height });
+  }
   fill(): void {
     this.fillCalls.push(this.fillStyle);
   }
@@ -55,7 +58,7 @@ class MockCanvasContext {
   }
   fillText(text: string, x: number = 0, y: number = 0): void {
     this.textCalls.push(text);
-    this.fillTextCalls.push({ text, x, y });
+    this.fillTextCalls.push({ text, x, y, font: this.font });
   }
   stroke(): void {
     this.strokeCalls.push(this.strokeStyle);
@@ -118,15 +121,31 @@ describe('hex renderer privacy', () => {
       return ctx.textCalls;
     };
 
-    expect(paint('player', visibility)).toContain('Closed passage');
+    const ctx = new MockCanvasContext();
+    const camera = makeCamera();
+    camera.zoom = 0.66;
+    drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, camera, undefined, undefined, 'player', visibility);
+    const label = ctx.fillTextCalls.find(call => call.text === 'Closed');
+    expect(label).toBeDefined();
+    expect(label?.font).toContain('9px');
+    const backing = ctx.fillRectCalls.find(rect => label!.x === rect.x + rect.width / 2
+      && label!.y >= rect.y && label!.y <= rect.y + rect.height);
+    expect(backing).toBeDefined();
+    // At this y, the lower corners of the badge must fit inside the tapered pointy-top hex.
+    const bottom = backing!.y + backing!.height;
+    const radius = camera.hexSize * camera.zoom;
+    const hexHalfWidth = Math.sqrt(3) * Math.min(radius / 2, radius - bottom);
+    expect(backing!.width / 2).toBeLessThan(hexHalfWidth);
+
+    expect(paint('player', visibility)).toContain('Closed');
     passage.open = true;
-    expect(paint('player', visibility)).toContain('Open passage');
-    expect(paint('ally', visibility)).toContain('Open passage');
-    expect(paint('ai-1', visibility)).not.toContain('Open passage');
+    expect(paint('player', visibility)).toContain('Open');
+    expect(paint('ally', visibility)).toContain('Open');
+    expect(paint('ai-1', visibility)).not.toContain('Open');
     const fog = { tiles: { ...visibility.tiles, '1,0': 'fog' as const } };
-    expect(paint('player', fog)).toContain('Open passage');
-    expect(paint('ally', fog)).not.toContain('Open passage');
-    expect(paint('player', { tiles: { ...visibility.tiles, '2,0': 'unexplored' } })).not.toContain('Open passage');
+    expect(paint('player', fog)).toContain('Open');
+    expect(paint('ally', fog)).not.toContain('Open');
+    expect(paint('player', { tiles: { ...visibility.tiles, '2,0': 'unexplored' } })).not.toContain('Open');
   });
 
   it('derives a visible Citadel marker from the Fort owner, not the viewer', () => {

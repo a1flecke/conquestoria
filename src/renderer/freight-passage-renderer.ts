@@ -33,15 +33,17 @@ export function drawFreightPassage(
     ctx.stroke();
   }
   if (showLabel) {
-    const label = open ? 'Open passage' : 'Closed passage';
+    const label = open ? 'Open' : 'Closed';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `600 ${Math.max(9, Math.round(size * 0.24))}px sans-serif`;
-    ctx.fillStyle = '#14232d';
-    const labelWidth = size * 1.6;
-    ctx.fillRect(-labelWidth / 2, size * 0.49, labelWidth, Math.max(10, size * 0.34));
-    ctx.fillStyle = '#f6efe3';
-    ctx.fillText(label, 0, size * 0.67, labelWidth - 3);
+    ctx.font = `600 ${Math.max(9, Math.round(size * 0.2))}px sans-serif`;
+    ctx.fillStyle = '#101923';
+    const labelWidth = size * 1.1;
+    const labelHeight = Math.max(11, size * 0.3);
+    const labelBottom = size * 0.66;
+    ctx.fillRect(-labelWidth / 2, labelBottom - labelHeight, labelWidth, labelHeight);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(label, 0, labelBottom - labelHeight / 2, labelWidth - 2);
   }
   ctx.restore();
 }

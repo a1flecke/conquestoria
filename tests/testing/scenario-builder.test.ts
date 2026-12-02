@@ -87,6 +87,34 @@ describe('buildScenario', () => {
     expect(live.freightProject?.firstFueledRound).toBe(live.turn - 1);
   }, simTimeout(2500));
 
+  it('shows why a moved Naval Trader blocks the first passage offer and how to find it', () => {
+    const state = buildScenario(SCENARIOS['freight-coast-01']!);
+    const site = getCoastStudySite('01');
+    const viewer = state.currentPlayer;
+    expect(getCapitalComparison(state, viewer, site)?.passage).toBeDefined();
+    state.units[site.trader].hasActed = true;
+    const comparison = getCapitalComparison(state, viewer, site);
+    expect(comparison?.freeGold).toBeGreaterThan(site.passageCost);
+    expect(comparison?.passage).toBeUndefined();
+    expect(comparison?.passageBlocker).toBe('unit-unavailable');
+    expect(comparison?.traderPosition).toEqual(state.units[site.trader].position);
+  });
+
+  it('charts the coast detour for a naval route with no coal order', () => {
+    const state = buildScenario(SCENARIOS['freight-coast-08']!);
+    const site = getCoastStudySite('08');
+    const viewer = state.currentPlayer;
+    const result = establishTradeRoute(state, {
+      actingCivId: viewer, caravanUnitId: site.trader, originCityId: site.west, toCityId: site.supplier,
+    });
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.route.procurement).toBeUndefined();
+    const course = getFreightCourseForViewer(result.state, viewer);
+    expect(course?.routeId).toBe(result.route.id);
+    expect(course?.points.length).toBeGreaterThan(2);
+    expect(course?.points.map(hexKey)).not.toContain(hexKey(site.passage));
+  });
+
   it.each(['freight-strait-a', 'freight-strait-b'])('charts the known coal course on %s', name => {
     const state = buildScenario(SCENARIOS[name]!);
     const viewer = state.currentPlayer;

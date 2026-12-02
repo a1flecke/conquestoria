@@ -27,16 +27,20 @@ export function getFreightCourseForViewer(state: GameState, viewer: string): Fre
   if (!project || project.ownerId !== viewer || !visibility) return undefined;
   const home = state.cities[project.homeCityId];
   if (home?.owner !== viewer) return undefined;
-  const route = state.marketplace?.tradeRoutes.find(candidate => candidate.fromCityId === home.id
-    && (candidate.procurement?.orders.some(order => order.goodId === project.goodId)
-      || candidate.manifest?.items.some(item => item.goodId === project.goodId)));
+  const navalRunners = new Map(Object.values(state.units).flatMap(unit =>
+    unit.owner === viewer && unit.committedToRouteId && isNavalRouteRunner(unit)
+      ? [[unit.committedToRouteId, unit] as const] : [],
+  ));
+  const routes = state.marketplace?.tradeRoutes.filter(candidate => candidate.fromCityId === home.id);
+  const route = routes?.find(candidate => candidate.procurement?.orders.some(order => order.goodId === project.goodId)
+    || candidate.manifest?.items.some(item => item.goodId === project.goodId))
+    ?? routes?.find(candidate => navalRunners.has(candidate.id));
   if (!route) return undefined;
 
   const empty = { routeId: route.id, points: [] };
   const supplier = state.cities[route.toCityId];
-  const runner = Object.values(state.units).find(unit => unit.owner === viewer && unit.committedToRouteId === route.id);
-  if (!supplier || !runner || !isNavalRouteRunner(runner)
-    || route.paused || route.cancelPending || route.endpointLost) return empty;
+  const runner = navalRunners.get(route.id);
+  if (!supplier || !runner || route.paused || route.cancelPending || route.endpointLost) return empty;
 
   const tiles: GameState['map']['tiles'] = {};
   for (const [key, tile] of Object.entries(state.map.tiles)) {
@@ -51,7 +55,12 @@ export function getFreightCourseForViewer(state: GameState, viewer: string): Fre
   }
   if (!tiles[hexKey(home.position)] || !tiles[hexKey(supplier.position)]) return empty;
   const chart = { ...state, map: { ...state.map, tiles } };
-  return { routeId: route.id, points: getRoutePathBetween(chart, runner, home.position, supplier.id) ?? [] };
+  const path = getRoutePathBetween(chart, runner, home.position, supplier.id);
+  if (!path?.length) return empty;
+  // Naval traders use the water beside the ports. Leave the city pins and names clear.
+  const start = hexKey(path[0]!) === hexKey(home.position) ? 1 : 0;
+  const end = hexKey(path[path.length - 1]!) === hexKey(supplier.position) ? -1 : path.length;
+  return { routeId: route.id, points: path.slice(start, end) };
 }
 
 export type TilePresentationKind = 'live' | 'last-seen' | 'unknown-fog' | 'unexplored';
