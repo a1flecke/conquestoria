@@ -59,6 +59,10 @@ export function getKnownOperationalRange(state: GameState, unit: Unit, routing: 
   return getMovementRangeDetails(known, unit.id).reachable.filter(coord => !occupied.has(hexKey(coord)));
 }
 
+export function getKnownPathMap(state: GameState, owner: string, routing: AIOperationalRouting): GameMap {
+  return knownMapFor(state, owner, routing).map;
+}
+
 function knownMapFor(state: GameState, owner: string, routing: AIOperationalRouting): { map: GameMap; id: number } {
   let actorMaps = routing.maps.get(state);
   if (!actorMaps) {

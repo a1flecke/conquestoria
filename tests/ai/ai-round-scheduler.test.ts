@@ -966,4 +966,49 @@ describe('#544 MR5 — General command runs during the AI round', () => {
     expect(result.state.units['ally-1']!.health).toBeGreaterThan(40);
     expect(result.state.units['ally-1']!.landSupply?.state).not.toBe('severe');
   });
+
+  it('post-tactical Seize respects mobilizing allowOffensiveActions=false instead of bypassing processSeizedUnitActions (#1903)', () => {
+    const state = createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      gameTitle: 'Scheduler seize mobilization gate',
+      seed: 'scheduler-seize-mobilizing',
+    });
+    const aiId = 'ai-1';
+    state.turn = 5;
+    state.units['gen-1'] = {
+      id: 'gen-1', type: 'great_general', owner: aiId, position: { q: 2, r: 2 },
+      movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+      generalDefinitionId: 'gen_hannibal',
+    } as Unit;
+    state.units['attacker-1'] = {
+      id: 'attacker-1', type: 'swordsman', owner: aiId, position: { q: 3, r: 2 },
+      movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
+    } as Unit;
+    state.units['target-1'] = {
+      id: 'target-1', type: 'warrior', owner: 'player', position: { q: 4, r: 2 },
+      movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+    } as Unit;
+    state.civilizations[aiId]!.units = ['gen-1', 'attacker-1'];
+    state.civilizations.player.units = [...state.civilizations.player.units, 'target-1'];
+    state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
+    state.civilizations.player.diplomacy.atWarWith = [aiId];
+    state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
+    const mobilizingPlan: AIStrategicPlan = {
+      id: 'plan-mob', actorId: aiId, objective: 'capture',
+      target: { kind: 'unit', id: 'target-1', lastKnownPosition: { q: 4, r: 2 } },
+      theaterId: 'theater-1', phase: 'mobilizing', reasonCodes: ['nearby-opportunity'], commitment: 1,
+      createdTurn: 0, reconsiderAfterTurn: 99, expiresAfterTurn: 99, lastProgressTurn: 0,
+      requiredRoles: {}, assignedUnitIds: ['attacker-1'],
+    };
+
+    const result = processNonHumanMajorRound(state, new EventBus(), {
+      prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId, mobilizingPlan),
+      executePrepared: current => ({ state: current }),
+    });
+
+    // Target must remain untouched because the mobilizing plan withholds offensive actions.
+    expect(result.state.units['target-1']?.health).toBe(100);
+  });
 });

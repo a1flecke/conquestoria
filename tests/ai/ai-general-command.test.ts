@@ -804,3 +804,34 @@ describe('#885 chooseBestGeneralCandidate — bounded, non-omniscient, difficult
     expect(cands.map(c => c.id)).toContain(chooseBestGeneralCandidate(s, 'player', cands).id);
   });
 });
+
+describe('concealment and embarked filtering for General threat scans (#1903)', () => {
+  it('isGeneralInDanger ignores concealed hostile submarines and embarked cargo', () => {
+    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'gen-conceal-1' });
+    const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    state.civilizations.player!.diplomacy.atWarWith = [aiId];
+    state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
+    state.map.tiles['0,0']!.terrain = 'grassland';
+    state.map.tiles['1,0']!.terrain = 'coast';
+    state.civilizations[aiId]!.visibility.tiles['0,0'] = 'visible';
+    state.civilizations[aiId]!.visibility.tiles['1,0'] = 'visible';
+
+    const general = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
+    state.units = {
+      'gen-1': general,
+      'hidden-sub': {
+        id: 'hidden-sub', type: 'submarine', owner: 'player', position: { q: 1, r: 0 },
+        movementPointsLeft: 4, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+      } as Unit,
+      'embarked-warrior': {
+        id: 'embarked-warrior', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
+        movementPointsLeft: 0, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+        transportId: 'player-ship',
+      } as Unit,
+    };
+    state.civilizations[aiId]!.units = ['gen-1'];
+    state.civilizations.player!.units = ['hidden-sub', 'embarked-warrior'];
+
+    expect(isGeneralInDanger(state, general)).toBe(false);
+  });
+});

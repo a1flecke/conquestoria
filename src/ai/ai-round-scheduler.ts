@@ -299,7 +299,7 @@ export function processNonHumanMajorRound(
     // exist after the tactical plan below has actually moved/attacked.
     working = processAIGeneralCommand(working, civId, 'pre-tactical', bus);
     working = executePrepared(working, revalidated, bus).state;
-    working = processAIGeneralCommand(working, civId, 'post-tactical', bus);
+    working = processAIGeneralCommand(working, civId, 'post-tactical', bus, { deferSeizeSpending: true });
     // Seize's grant is issued after the tactical pass by definition (it needs units that
     // have already acted), so its one extra attack has to be spent here or the charge buys
     // nothing.

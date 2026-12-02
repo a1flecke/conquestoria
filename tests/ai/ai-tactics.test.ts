@@ -5,6 +5,7 @@ import {
   chooseTacticalSequence,
   chooseUnitTacticalAction,
   rankUnitTacticalActions,
+  unitNeedsShipping,
   type AITacticalContext,
 } from '@/ai/ai-tactics';
 import { createNewGame } from '@/core/game-state';
@@ -2432,5 +2433,54 @@ describe('tactical move rankers preserve distance priority over alphabetical tie
       // Destroyer has 5 MP and should close into screening range around (0,0), not stop 1 hex away at (5,0).
       expect(best.destination.q).toBeLessThan(4);
     }
+  });
+});
+
+describe('fog-of-war and territorial access for land routing and civilian pathing (#1903)', () => {
+  it('unitNeedsShipping does not rely on an unexplored land bridge', () => {
+    const state = makeState('standard');
+    // Only (0,0)-(1,0) and (4,0) are explored; middle bridge (2,0)-(3,0) is unexplored fog.
+    for (const tile of Object.values(state.map.tiles)) {
+      if (tile.coord.q === 2 || tile.coord.q === 3) {
+        state.civilizations[AI]!.visibility.tiles[hexKey(tile.coord)] = 'unexplored';
+      }
+    }
+    const unit = addUnit(state, 'raider-1', 'warrior', AI, { q: 0, r: 0 });
+    const plan = makePlan({ kind: 'region', id: 'far', anchor: { q: 4, r: 0 } }, [unit.id]);
+
+    expect(unitNeedsShipping(state, AI, plan, unit)).toBe(true);
+
+    state.civilizations[AI]!.visibility.tiles['2,0'] = 'visible';
+    state.civilizations[AI]!.visibility.tiles['3,0'] = 'visible';
+    expect(unitNeedsShipping(state, AI, plan, unit)).toBe(false);
+  });
+
+  it('settler pathing uses knownMap and does not route through an unexplored land bridge', () => {
+    const state = makeState('standard');
+    addCity(state, 'ai-cap', AI, { q: 0, r: 0 });
+    // Hide the middle land bridge (q=2, q=3) in unexplored fog so the settler has no known path to (5,0).
+    for (const tile of Object.values(state.map.tiles)) {
+      if (tile.coord.q === 2 || tile.coord.q === 3) {
+        state.civilizations[AI]!.visibility.tiles[hexKey(tile.coord)] = 'unexplored';
+      }
+    }
+    const settler = addUnit(state, 'ai-settler', 'settler', AI, { q: 1, r: 0 });
+    // Target is at (5,0) with requiredRoles.transport = 0 so rankCivilianAndTransportActions tests known land pathing.
+    const plan = makePlan({ kind: 'region', id: 'settle', anchor: { q: 5, r: 0 } }, [settler.id], { objective: 'expand' });
+
+    const hiddenActions = rankUnitTacticalActions(context(state, plan), settler.id);
+    // Without a known land path, rankCivilianAndTransportActions does not emit the 645 settler path-step move.
+    expect(hiddenActions.some(entry => entry.score === 645)).toBe(false);
+
+    // Once the bridge is explored, the settler emits the 645 path-step move toward (5,0).
+    state.civilizations[AI]!.visibility.tiles['2,0'] = 'visible';
+    state.civilizations[AI]!.visibility.tiles['3,0'] = 'visible';
+    const visibleActions = rankUnitTacticalActions(context(state, plan), settler.id);
+    expect(visibleActions[0]!.score).toBe(645);
+    expect(visibleActions[0]!.action).toEqual({
+      kind: 'move',
+      unitId: settler.id,
+      destination: { q: 2, r: 0 },
+    });
   });
 });

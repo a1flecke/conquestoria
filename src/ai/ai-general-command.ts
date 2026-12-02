@@ -7,6 +7,7 @@ import { GENERAL_SPECIALTY_ASSIGNMENTS, resolveGeneralMechanics } from '@/system
 import { mapDistance } from '@/systems/hex-utils';
 import { getCapitalCity } from '@/systems/capital-system';
 import { getVisibility } from '@/systems/fog-of-war';
+import { isUnitConcealedFrom } from '@/systems/concealment';
 import { isAIHostileOwner } from '@/ai/ai-hostility';
 import { majorCivWarOpponentIds } from '@/core/owner-kind';
 import {
@@ -76,9 +77,12 @@ export function isGeneralInDanger(state: GameState, general: Pick<Unit, 'owner' 
   if (!visibility) return false;
   return Object.values(state.units).some(candidate =>
     candidate.owner !== general.owner
+    && !candidate.transportId
+    && !candidate.airBase
     && isAIHostileOwner(state, general.owner, candidate.owner)
     && hasAICombatRole(candidate.type)
     && getVisibility(visibility, candidate.position) === 'visible'
+    && !isUnitConcealedFrom(state, candidate, general.owner)
     && mapDistance(state.map, general.position, candidate.position) <= GENERAL_DANGER_RADIUS);
 }
 
@@ -158,8 +162,11 @@ function nearbyVisibleThreatScore(state: GameState, civId: string, hex: { q: num
   if (!visibility) return 0;
   return Object.values(state.units).filter(candidate =>
     candidate.owner !== civId
+    && !candidate.transportId
+    && !candidate.airBase
     && isAIHostileOwner(state, civId, candidate.owner)
     && getVisibility(visibility, candidate.position) === 'visible'
+    && !isUnitConcealedFrom(state, candidate, civId)
     && mapDistance(state.map, hex, candidate.position) <= LAST_STAND_THREAT_SCAN_RADIUS,
   ).length;
 }
@@ -330,7 +337,12 @@ const ABILITY_MOMENT_KIND: Readonly<Record<HeroicAbilityId, GeneralAbilityKind>>
  * whose targets vanish mid-phase simply keeps its unspent grant, exactly as a human's
  * unspent Moment does.
  */
-function spendSeizeGrantsForAI(state: GameState, civId: string, bus?: EventBus): GameState {
+export function spendSeizeGrantsForAI(
+  state: GameState,
+  civId: string,
+  bus?: EventBus,
+  onlyUnitIds?: readonly string[],
+): GameState {
   const civ = state.civilizations[civId];
   if (!civ) return state;
   // `executeAIUnitAttack` presents its fight through the round bus like every AI
@@ -338,10 +350,12 @@ function spendSeizeGrantsForAI(state: GameState, civId: string, bus?: EventBus):
   // equivalent: the mechanical execution is identical, the events simply have no
   // listener — the same contract applyCombatOutcomeToState already has with `bus?`.
   const attackBus = bus ?? new EventBus();
+  const unitPool = onlyUnitIds ? [...onlyUnitIds] : [...civ.units];
   let working = state;
-  for (const unitId of [...civ.units].sort((a, b) => a.localeCompare(b))) {
+  for (const unitId of unitPool.sort((a, b) => a.localeCompare(b))) {
     const unit = working.units[unitId];
-    if (!unit?.seizeGrantedBy || unit.seizeGrantedBy.turn !== working.turn || unit.seizeGrantedBy.spent === true) {
+    if (!unit || unit.owner !== civId) continue;
+    if (!unit.seizeGrantedBy || unit.seizeGrantedBy.turn !== working.turn || unit.seizeGrantedBy.spent === true) {
       continue;
     }
     const unitTargets = getAttackTargets(working, unit, { viewerId: civId })
@@ -399,6 +413,7 @@ export function processAIGeneralCommand(
   civId: string,
   phase: 'pre-tactical' | 'post-tactical',
   bus?: EventBus,
+  options?: { deferSeizeSpending?: boolean },
 ): GameState {
   let working = state;
   for (const general of getEraGenerals(working, civId)) {
@@ -413,9 +428,11 @@ export function processAIGeneralCommand(
       // The observed event is feedback only: keep the map/audio fields, but never put the owner-only name or result
       // sentence on the AI round bus. A viewer who cannot see the General must not learn who acted or what it did.
       if (moment) bus?.emit('general:ai-command-used', { moment: { ...moment, generalName: '', summary: '' } });
-      // #1807: only Seize is executable in the post-tactical phase, so a changed state
-      // here means grants were issued — spend them before the round moves on.
-      if (phase === 'post-tactical') {
+      // #1807 / #1903: when called standalone (without a round scheduler), spend grants
+      // immediately. When called from the round scheduler (`deferSeizeSpending: true`),
+      // let `processSeizedUnitActions` spend them through the plan-aware tactical ranker
+      // so `allowOffensiveActions` and target scoring are respected.
+      if (phase === 'post-tactical' && !options?.deferSeizeSpending) {
         working = spendSeizeGrantsForAI(after, civId, bus);
       } else {
         working = after;
@@ -475,8 +492,11 @@ function specialtyNeed(state: GameState, civId: string, specialtyId: string): nu
         && hasAICombatRole(u.type)
         && Object.values(state.units).some(e =>
           e.owner !== civId
+          && !e.transportId
+          && !e.airBase
           && isAIHostileOwner(state, civId, e.owner)
           && getVisibility(visibility, e.position) === 'visible'
+          && !isUnitConcealedFrom(state, e, civId)
           && mapDistance(state.map, u.position, e.position) <= 1)).length;
     }
     case 'mobile': {
