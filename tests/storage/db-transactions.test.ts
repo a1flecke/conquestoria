@@ -90,4 +90,56 @@ describe('db transaction lifecycle (#1450)', () => {
     await db.dbBatch([]);
     expect(idb.transactionCount()).toBe(0);
   });
+
+  it('dbGet and dbGetAllKeys recover and retry after a closed-connection InvalidStateError (#1899)', async () => {
+    await db.dbPut('k1', { value: 42 });
+    let closedOnce = false;
+    idb.faults.throwOnRequest = () => {
+      if (!closedOnce) {
+        closedOnce = true;
+        return new DOMException('connection closing', 'InvalidStateError');
+      }
+      return undefined;
+    };
+
+    await expect(db.dbGet<{ value: number }>('k1')).resolves.toEqual({ value: 42 });
+
+    closedOnce = false;
+    await expect(db.dbGetAllKeys()).resolves.toEqual(['k1']);
+  });
+
+  it('openDB rejects cleanly when onblocked fires instead of hanging forever (#1899)', async () => {
+    vi.resetModules();
+    let blockNext = true;
+    const blockedFactory = {
+      open() {
+        const req: {
+          result: unknown;
+          error: Error | null;
+          onsuccess: (() => void) | null;
+          onerror: (() => void) | null;
+          onupgradeneeded: (() => void) | null;
+          onblocked: (() => void) | null;
+        } = { result: null, error: null, onsuccess: null, onerror: null, onupgradeneeded: null, onblocked: null };
+        setTimeout(() => {
+          if (blockNext) {
+            blockNext = false;
+            req.onblocked?.();
+          } else {
+            const fresh = idb.factory.open('conquestoria', 1);
+            fresh.onsuccess = () => {
+              req.result = fresh.result;
+              req.onsuccess?.();
+            };
+          }
+        }, 0);
+        return req;
+      },
+    } as unknown as IDBFactory;
+    vi.stubGlobal('indexedDB', blockedFactory);
+    const freshDb = await import('@/storage/db');
+
+    await expect(freshDb.dbGetAllKeys()).rejects.toThrow(/blocked/i);
+    await expect(freshDb.dbGetAllKeys()).resolves.toEqual([]);
+  });
 });

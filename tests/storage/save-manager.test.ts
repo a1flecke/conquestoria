@@ -639,13 +639,11 @@ describe('save-manager autosave listing', () => {
     expect(gameB[0].gameTitle).toBe('Game B');
   });
 
-  it('groups loadable saves by game id and exposes only the newest five saves inside each epic', async () => {
-    await autoSave({ turn: 12, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
-    await autoSave({ turn: 13, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
-    await saveGame('slot-a-14', 'Manual A14', { turn: 14, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
-    await saveGame('slot-a-15', 'Manual A15', { turn: 15, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
-    await saveGame('slot-a-16', 'Manual A16', { turn: 16, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
-    await saveGame('slot-a-17', 'Manual A17', { turn: 17, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
+  it('groups loadable saves by game id, caps autosaves at five, and keeps manual saves visible (#1899)', async () => {
+    await saveGame('slot-a-10', 'Manual Checkpoint', { turn: 10, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
+    for (let turn = 12; turn <= 17; turn += 1) {
+      await autoSave({ turn, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
+    }
     await saveGame('slot-b', 'Manual B', { turn: 3, gameId: 'game-b', gameTitle: 'Tiny Epic', currentPlayer: 'player', civilizations: { player: { civType: 'egypt' } } } as any);
     await saveGame('slot-c', 'Manual C', { turn: 2, gameId: 'game-c', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
 
@@ -654,10 +652,45 @@ describe('save-manager autosave listing', () => {
     expect(groups.map(group => group.gameId)).toEqual(['game-a', 'game-b', 'game-c']);
     expect(groups[0].title).toBe('Daddy Alex');
     expect(groups[0].latestTurn).toBe(17);
-    expect(groups[0].saves.map(save => save.turn)).toEqual([17, 16, 15, 14, 13]);
-    expect(groups[0].saves).toHaveLength(5);
+    // Five newest autosaves (17..13) plus the older manual checkpoint (10) all remain loadable.
+    expect(groups[0].saves.map(save => save.turn)).toEqual([17, 16, 15, 14, 13, 10]);
+    expect(groups[0].saves.some(save => save.id === 'slot-a-10')).toBe(true);
     expect(groups[1].saves[0].id).toBe('slot-b');
     expect(groups[2].title).toBe('Daddy Alex');
+  });
+
+  it('preserves the localStorage autosave backup when listing saves or continuing (#1899)', async () => {
+    const state = createNewGame(undefined, 'preserve-backup-on-read', 'small');
+    state.turn = 8;
+    await autoSave(state);
+    expect(localStorage.getItem('conquestoria-autosave')).not.toBeNull();
+
+    await listSaves({ includeAutoSave: true });
+    expect(JSON.parse(localStorage.getItem('conquestoria-autosave')!).turn).toBe(8);
+
+    const continued = await loadMostRecentAutoSaveEntry();
+    expect(continued?.state.turn).toBe(8);
+    expect(JSON.parse(localStorage.getItem('conquestoria-autosave')!).turn).toBe(8);
+  });
+
+  it('hides orphan manual save metadata whose payload is missing (#1899)', async () => {
+    await saveGame('slot-good', 'Good Save', createNewGame(undefined, 'good-manual', 'small'));
+    dbState.set('meta:slot-orphan', {
+      id: 'slot-orphan',
+      name: 'Orphan Save',
+      civType: 'rome',
+      turn: 4,
+      lastPlayed: '2026-04-08T12:00:00.000Z',
+      kind: 'manual',
+      gameMode: 'solo',
+      gameId: 'orphan-game',
+    });
+
+    const manualOnly = await listSaves({ includeAutoSave: false });
+    const withAuto = await listSaves({ includeAutoSave: true });
+
+    expect(manualOnly.map(save => save.id)).toEqual(['slot-good']);
+    expect(withAuto.map(save => save.id)).toEqual(['slot-good']);
   });
 
   it('deletes a single autosave entry by id without leaving it in the list', async () => {

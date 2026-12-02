@@ -9,10 +9,14 @@ import {
 
 const mocks = vi.hoisted(() => ({
   loadAutoSave: vi.fn(),
+  listSaves: vi.fn(),
+  loadGame: vi.fn(),
 }));
 
 vi.mock('@/storage/save-manager', () => ({
   loadAutoSave: mocks.loadAutoSave,
+  listSaves: mocks.listSaves,
+  loadGame: mocks.loadGame,
 }));
 
 function makeState(turn: number = 7): any {
@@ -49,6 +53,8 @@ function makeAdapter(overrides: Partial<SaveFileAdapter> = {}): SaveFileAdapter 
 describe('save-file-transfer', () => {
   beforeEach(() => {
     mocks.loadAutoSave.mockReset();
+    mocks.listSaves.mockReset().mockResolvedValue([]);
+    mocks.loadGame.mockReset().mockResolvedValue(undefined);
   });
 
   it('serializes saves as stable JSON text', () => {
@@ -153,13 +159,30 @@ describe('save-file-transfer', () => {
     );
   });
 
-  it('returns an error when there is no autosave to export', async () => {
+  it('returns an error when there is no autosave or manual save to export', async () => {
     mocks.loadAutoSave.mockResolvedValue(undefined);
+    mocks.listSaves.mockResolvedValue([]);
 
     await expect(exportMostRecentAutoSave(makeAdapter())).resolves.toEqual({
       status: 'error',
       message: 'No save to export.',
     });
+  });
+
+  it('falls back to exporting the newest manual save when no autosave exists (#1899)', async () => {
+    const adapter = makeAdapter();
+    mocks.loadAutoSave.mockResolvedValue(undefined);
+    mocks.listSaves.mockResolvedValue([{ id: 'slot-1', name: 'Manual', turn: 19 }]);
+    mocks.loadGame.mockResolvedValue(makeState(19));
+
+    const result = await exportMostRecentAutoSave(adapter);
+
+    expect(result).toEqual({ status: 'success' });
+    expect(mocks.loadGame).toHaveBeenCalledWith('slot-1');
+    expect(adapter.exportText).toHaveBeenCalledWith(
+      'conquestoria-save-turn19.json',
+      serializeSaveFile(makeState(19)),
+    );
   });
 
   it('imports valid save text through the injected adapter', async () => {
