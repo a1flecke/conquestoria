@@ -22,12 +22,7 @@ import { describe, expect, it } from 'vitest';
 const ROOTS = ['src/systems', 'src/ai', 'src/core', 'src/ui', 'src/app', 'src/input'];
 const CANONICAL = new Set(['src/systems/hex-utils.ts']);
 
-const DISTANCE_ALLOWED: Record<string, { count: number; why: string }> = {
-  'src/systems/balanced-map-generator.ts': {
-    count: 2,
-    why: 'map generation (zones and luxury hotspot); changing it re-rolls the world for every existing seed, a separate decision',
-  },
-};
+const DISTANCE_ALLOWED: Record<string, { count: number; why: string }> = {};
 
 const NEIGHBOUR_ALLOWED: Record<string, { count: number; why: string }> = {
   'src/systems/river-system.ts': {

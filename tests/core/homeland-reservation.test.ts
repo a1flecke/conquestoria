@@ -105,8 +105,8 @@ describe('homeland reservation: a human boxed in on New World trades starts for 
   );
   const startSet = (state: GameState): string[] => Object.keys(state.civilizations).map(civId => settlerAt(state, civId)).sort();
 
-  // Seeds that left the player squeezed between the sea and a neighbour, with no alternate (found on main, 2026-11-27).
-  for (const [seed, opponents] of [['matrix-4', 7], ['matrix-5', 3], ['matrix-6', 3]] as const) {
+  // Seeds that left the player squeezed between the sea and a neighbour, with no alternate (updated after #1900 min-cost assignment tie-break).
+  for (const [seed, opponents] of [['matrix-12', 7], ['matrix-4', 3], ['matrix-5', 3]] as const) {
     it(`${seed} with ${opponents} opponents: a full choice, on one of the same starts the placer chose`, () => {
       const on = newWorld(seed, opponents, true);
       const off = newWorld(seed, opponents, false);
