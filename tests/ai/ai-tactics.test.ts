@@ -2350,3 +2350,87 @@ describe('rankWithdrawals — linear candidate selection without comparator re-s
     }
   });
 });
+
+describe('tactical move rankers preserve distance priority over alphabetical tie-breaks (#1902)', () => {
+  it('rankReactivePursuitMoves prefers a full 2-step closing move over a 1-step move', () => {
+    const state = makeState('standard');
+    const pursuer = addUnit(state, 'pursuer-cav', 'horseman', AI, { q: 2, r: 0 });
+    addUnit(state, 'enemy-archer', 'archer', HUMAN, { q: 4, r: 0 });
+    const plan = makePlan({ kind: 'region', id: 'front', anchor: { q: 4, r: 0 } }, [pursuer.id]);
+
+    const actions = rankUnitTacticalActions(context(state, plan), pursuer.id);
+    expect(actions[0]!.action).toEqual({
+      kind: 'move',
+      unitId: pursuer.id,
+      destination: { q: 3, r: 0 },
+    });
+  });
+
+  it('rankBlockadeReliefMoves prefers moving deeper toward a blockaded city over a 1-step move', () => {
+    const state = makeState('standard');
+    for (let q = 0; q <= 8; q++) {
+      for (let r = 0; r <= 4; r++) {
+        const key = hexKey({ q, r });
+        if (state.map.tiles[key]) state.map.tiles[key].terrain = 'coast';
+      }
+    }
+    state.map.tiles['0,0']!.terrain = 'grassland';
+    addCity(state, 'ai-port', AI, { q: 0, r: 0 });
+    // Two hostile warships blockading ai-port at (1,0) and (2,0) — fogged so relief move is chosen over attack.
+    addUnit(state, 'enemy-blockader-1', 'frigate', HUMAN, { q: 1, r: 0 });
+    addUnit(state, 'enemy-blockader-2', 'frigate', HUMAN, { q: 2, r: 0 });
+    state.civilizations[AI]!.visibility.tiles['1,0'] = 'fog';
+    state.civilizations[AI]!.visibility.tiles['2,0'] = 'fog';
+    const reliefShip = addUnit(state, 'relief-ship', 'frigate', AI, { q: 6, r: 0 });
+    const plan = makePlan({ kind: 'region', id: 'sea-patrol', anchor: { q: 7, r: 0 } }, [reliefShip.id]);
+
+    const actions = rankUnitTacticalActions(context(state, plan), reliefShip.id);
+    const best = actions[0]!.action;
+    expect(best.kind).toBe('move');
+    if (best.kind === 'move') {
+      // Frigate has 4+ MP and should close multiple hexes toward (0,0), not just step 1 hex to (5,0).
+      expect(best.destination.q).toBeLessThan(5);
+    }
+  });
+
+  it('rankDestroyerEscortMoves prefers closing onto a submarine-threatened civilian ship over a 1-step move', () => {
+    const state = makeState('veteran');
+    for (let q = 0; q <= 8; q++) {
+      for (let r = 0; r <= 4; r++) {
+        const key = hexKey({ q, r });
+        if (state.map.tiles[key]) state.map.tiles[key].terrain = 'coast';
+      }
+    }
+    const cargoShip = addUnit(state, 'ai-transport', 'transport', AI, { q: 0, r: 0 });
+    const observed = { q: 2, r: 1 };
+    const observedKey = hexKey(observed);
+    state.civilizations[AI]!.visibility.tiles[observedKey] = 'fog';
+    const tile = state.map.tiles[observedKey]!;
+    state.civilizations[AI]!.visibility.lastSeen = {
+      [observedKey]: {
+        coord: { ...observed },
+        terrain: tile.terrain,
+        elevation: tile.elevation,
+        resource: tile.resource,
+        improvement: tile.improvement,
+        improvementTurnsLeft: tile.improvementTurnsLeft,
+        owner: tile.owner,
+        hasRiver: tile.hasRiver,
+        wonder: tile.wonder,
+        observedTurn: state.turn,
+        source: 'observed',
+        units: [{ id: 'rival-sub', type: 'submarine', owner: HUMAN, healthBand: 'healthy' }],
+      },
+    };
+    const destroyer = addUnit(state, 'ai-destroyer', 'destroyer', AI, { q: 6, r: 0 });
+    const plan = makePlan({ kind: 'region', id: 'escort', anchor: { q: 7, r: 0 } }, [destroyer.id, cargoShip.id]);
+
+    const actions = rankUnitTacticalActions(context(state, plan), destroyer.id);
+    const best = actions[0]!.action;
+    expect(best.kind).toBe('move');
+    if (best.kind === 'move') {
+      // Destroyer has 5 MP and should close into screening range around (0,0), not stop 1 hex away at (5,0).
+      expect(best.destination.q).toBeLessThan(4);
+    }
+  });
+});

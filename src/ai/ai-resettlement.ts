@@ -3,7 +3,8 @@ import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt, isCityCenterTerrain } from '@/systems/city-territory-system';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transport-system';
 import { findPath } from '@/systems/unit-pathfinding';
 import { executeUnitMove } from '@/systems/unit-movement-system';
@@ -23,9 +24,31 @@ function planningMap(state: GameState, civId: string, settler: Unit): GameMap {
 function visibleFoundingSites(state: GameState, civId: string, settler: Unit): HexCoord[] {
   const map = planningMap(state, civId, settler);
   return Object.values(map.tiles)
-    .filter(tile => isCityCenterTerrain(tile.terrain) && !sameCoord(tile.coord, settler.position))
+    .filter(tile => !sameCoord(tile.coord, settler.position) && canFoundCityAt(state, tile.coord))
     .map(tile => tile.coord)
     .sort((left, right) => hexKey(left).localeCompare(hexKey(right)));
+}
+
+function visibleEscapeSites(state: GameState, civId: string, settler: Unit): HexCoord[] {
+  const map = planningMap(state, civId, settler);
+  const visibility = state.civilizations[civId].visibility;
+  const cities = Object.values(state.cities).filter(city =>
+    getVisibility(visibility, city.position) !== 'unexplored');
+  const minCityDist = (coord: HexCoord): number => (
+    cities.length === 0
+      ? Number.POSITIVE_INFINITY
+      : Math.min(...cities.map(city => mapDistance(state.map, coord, city.position)))
+  );
+  const currentMinDist = minCityDist(settler.position);
+  return Object.values(map.tiles)
+    .filter(tile =>
+      !sameCoord(tile.coord, settler.position)
+      && isCityCenterTerrain(tile.terrain)
+      && minCityDist(tile.coord) > currentMinDist)
+    .sort((left, right) =>
+      minCityDist(right.coord) - minCityDist(left.coord)
+      || hexKey(left.coord).localeCompare(hexKey(right.coord)))
+    .map(tile => tile.coord);
 }
 
 function processEmbarkedSettler(state: GameState, civId: string, settler: Unit): GameState {
@@ -57,10 +80,10 @@ export function processAIResettlement(
   }
 
   const settlers = Object.values(state.units)
-    .filter(unit => unit.owner === civId && unit.type === 'settler')
+    .filter(unit => unit.owner === civId && unit.type === 'settler' && !unit.hasActed && unit.movementPointsLeft > 0)
     .sort((left, right) => left.id.localeCompare(right.id));
   const settler = settlers[0];
-  if (!settler || settler.hasActed || settler.movementPointsLeft <= 0) return state;
+  if (!settler) return state;
 
   if (settler.transportId) return processEmbarkedSettler(state, civId, settler);
   if (canFoundCityAt(state, settler.position)) {
@@ -68,18 +91,20 @@ export function processAIResettlement(
   }
 
   const map = planningMap(state, civId, settler);
-  const path = visibleFoundingSites(state, civId, settler)
-    .map(destination => ({ destination, path: findPath(
-      settler.position,
-      destination,
-      map,
-      'land',
-      { unit: settler, completedTechs: civ.techState.completed },
-    ) }))
+  const deniedOwnerIds = getDeniedTerritoryOwners(state, settler);
+  const legalCandidates = visibleFoundingSites(state, civId, settler);
+  const pathOptions = { unit: settler, completedTechs: civ.techState.completed, deniedOwnerIds };
+  const legalPath = legalCandidates
+    .map(destination => ({ destination, path: findPath(settler.position, destination, map, 'land', pathOptions) }))
     .filter((candidate): candidate is { destination: HexCoord; path: HexCoord[] } =>
       candidate.path !== null && candidate.path.length > 1)
     .sort((left, right) => left.path.length - right.path.length
       || hexKey(left.destination).localeCompare(hexKey(right.destination)))[0];
+  // If every visible tile is within 3 hexes of existing cities, walk away from them to escape the exclusion zone (#1902).
+  const path = legalPath ?? visibleEscapeSites(state, civId, settler)
+    .map(destination => ({ destination, path: findPath(settler.position, destination, map, 'land', pathOptions) }))
+    .find((candidate): candidate is { destination: HexCoord; path: HexCoord[] } =>
+      candidate.path !== null && candidate.path.length > 1);
   if (!path) return state;
 
   const next = structuredClone(state);
