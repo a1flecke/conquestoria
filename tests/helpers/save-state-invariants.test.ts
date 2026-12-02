@@ -1140,6 +1140,11 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     const galley = createUnit('galley', 'player', water('ocean'), state.idCounters);
     state.units[galley.id] = galley;
     expect(() => assertUnitsOnEnterableTerrain(state)).toThrow(/galley\) stands on ocean/);
+    // Ensure the player city is coastal so docking a galley in its own port is legal regardless of map seed.
+    const portNeighbor = hexNeighbors(city.position).find(n => state.map.tiles[hexKey(n)]);
+    if (portNeighbor) {
+      state.map.tiles[hexKey(portNeighbor)] = { ...state.map.tiles[hexKey(portNeighbor)], terrain: 'coast' };
+    }
     state.units[galley.id] = { ...galley, position: { ...city.position } };
     expect(() => assertUnitsOnEnterableTerrain(state)).not.toThrow();
     // A ship in someone else's city is beached, not in port.
