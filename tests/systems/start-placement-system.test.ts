@@ -247,4 +247,22 @@ describe('start quality on real-world maps (design 2026-11-25, B2)', () => {
       }
     }
   });
+
+  it('assigns 10+ null-anchor civilizations in polynomial time under legacy preferenceWeight=0 (#1900)', () => {
+    const data = readGeoMapDataFromDisk('earth');
+    const map = loadGeoMap(data.tiles.large, data.rivers.large, MAP_DIMENSIONS.large, true);
+    const civs = Array.from({ length: 10 }, (_, i) => `custom-poly-${i}`);
+    const started = performance.now();
+    const result = placeCivilizationStarts({
+      map,
+      civilizationTypeIds: civs,
+      mapScript: 'earth',
+      mapSize: 'large',
+      mode: 'balanced',
+      seed: 'poly-assignment-10',
+    });
+    const elapsedMs = performance.now() - started;
+    expect(result.ok).toBe(true);
+    expect(elapsedMs).toBeLessThan(2000);
+  });
 });

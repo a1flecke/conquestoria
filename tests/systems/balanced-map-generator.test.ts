@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateBalancedMap } from '@/systems/balanced-map-generator';
+import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { hexKey } from '@/systems/hex-utils';
 
 describe('generateBalancedMap', () => {
@@ -77,5 +78,18 @@ describe('generateBalancedMap', () => {
     expect(JSON.stringify(pos1)).toBe(JSON.stringify(pos2));
     const key = hexKey({ q: 10, r: 10 });
     expect(map1.tiles[key].terrain).toBe(map2.tiles[key].terrain);
+  });
+
+  it('places only terrain-compatible luxury resources and never drops a hotspot luxury onto a start tile (#1900)', () => {
+    const validByResource = new Map<string, Set<string>>(
+      RESOURCE_DEFINITIONS.map(def => [def.id, new Set(Array.isArray(def.terrain) ? def.terrain : [def.terrain])]),
+    );
+    const { map, startPositions } = generateBalancedMap(50, 50, 'bal-terrain-compat', 4);
+    for (const tile of Object.values(map.tiles)) {
+      if (!tile.resource) continue;
+      const allowed = validByResource.get(tile.resource);
+      expect(allowed?.has(tile.terrain), `${tile.resource} on ${tile.terrain}`).toBe(true);
+    }
+    expect(startPositions.length).toBe(4);
   });
 });

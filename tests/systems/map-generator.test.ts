@@ -512,4 +512,25 @@ describe('guaranteeStartResources', () => {
     expect(getWonderRequiredResourceIds(syntheticWonders)).toEqual(new Set(['silk']));
     expect(getWonderRequiredResourceIds()).toEqual(new Set(['stone', 'iron', 'gold']));
   });
+
+  it('findStartPositions excludes volcanic lava tiles even when surroundings pass the floor (#1900)', () => {
+    const map = generateMap(30, 30, 'volcanic-start-check');
+    for (const tile of Object.values(map.tiles)) {
+      tile.terrain = 'grassland';
+      tile.resource = null;
+    }
+    // Paint a dense hills/volcanic core: only non-volcanic tiles should ever be selected.
+    for (let r = 8; r <= 20; r++) {
+      for (let q = 8; q <= 20; q++) {
+        const tile = map.tiles[hexKey({ q, r })];
+        if (tile) tile.terrain = (q + r) % 2 === 0 ? 'volcanic' : 'hills';
+      }
+    }
+    const starts = findStartPositions(map, ['rome', 'egypt', 'greece'], 'procedural', 'small', {
+      seed: 'volcanic-start-check',
+    });
+    for (const pos of starts) {
+      expect(map.tiles[hexKey(pos)]?.terrain).not.toBe('volcanic');
+    }
+  });
 });

@@ -1,4 +1,4 @@
-import type { GameMap, HexTile, HexCoord } from '@/core/types';
+import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
 import { tagLandmassRegions } from './landmass-tagger';
 import {
   generateBaseTerrain,
@@ -6,12 +6,49 @@ import {
   placeResources,
   createRng,
 } from './map-generator';
-import { hexKey, hexDistance } from './hex-utils';
+import { RESOURCE_DEFINITIONS } from './resource-definitions';
+import { getWrappedHexNeighbors, hexKey, wrappedHexDistance } from './hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
 
 // S2a: extended with all 10 luxury resources so the hotspot/equalization passes
 // treat new luxuries the same as the original 6.
-const LUXURY_RESOURCES = ['silk', 'wine', 'spices', 'gems', 'ivory', 'incense', 'gold', 'silver', 'furs', 'sheep'] as const;
+const LUXURY_RESOURCES: readonly ResourceType[] = [
+  'silk', 'wine', 'spices', 'gems', 'ivory', 'incense', 'gold', 'silver', 'furs', 'sheep',
+];
+
+const LUXURY_SET = new Set<ResourceType>(LUXURY_RESOURCES);
+
+const LUXURIES_BY_TERRAIN: Readonly<Record<string, readonly ResourceType[]>> = (() => {
+  const byTerrain: Record<string, ResourceType[]> = {};
+  for (const def of RESOURCE_DEFINITIONS) {
+    if (!LUXURY_SET.has(def.id)) continue;
+    const terrains = Array.isArray(def.terrain) ? def.terrain : [def.terrain];
+    for (const terrain of terrains) {
+      (byTerrain[terrain] ??= []).push(def.id);
+    }
+  }
+  return byTerrain;
+})();
+
+function luxuryChoicesForTerrain(terrain: string): readonly ResourceType[] {
+  return LUXURIES_BY_TERRAIN[terrain] ?? [];
+}
+
+function circularMeanColumn(positions: readonly HexCoord[], width: number): number {
+  let sinSum = 0;
+  let cosSum = 0;
+  for (const pos of positions) {
+    const angle = (pos.q / width) * 2 * Math.PI;
+    sinSum += Math.sin(angle);
+    cosSum += Math.cos(angle);
+  }
+  if (Math.hypot(sinSum, cosSum) < 1e-9) {
+    return Math.round(positions.reduce((s, p) => s + p.q, 0) / positions.length);
+  }
+  let meanAngle = Math.atan2(sinSum, cosSum);
+  if (meanAngle < 0) meanAngle += 2 * Math.PI;
+  return Math.round((meanAngle / (2 * Math.PI)) * width) % width;
+}
 
 function terrainQualityScore(terrain: string): number {
   if (terrain === 'grassland' || terrain === 'plains') return 3;
@@ -35,19 +72,22 @@ export function generateBalancedMap(
 ): { map: GameMap; startPositions: HexCoord[] } {
   const tiles = generateBaseTerrain(width, height, seed);
   const mapBase: GameMap = { width, height, tiles, wrapsHorizontally: true, rivers: [] };
+  // Generate rivers before start selection so fresh-water scoring sees real rivers (#1900).
+  const rivers = generateRivers(mapBase, seed);
+  applyRiversToMap(mapBase, rivers);
 
   const civIds = Array.from({ length: civCount }, (_, i) => `balanced-civ-${i}`);
   const size = width === 30 ? 'small' : width === 50 ? 'medium' : 'large';
   const startPositions = findStartPositions(mapBase, civIds, 'balanced', size, { seed, band, pickNoise, preferEven });
 
-  // Voronoi — assign each hex to nearest start
+  // Voronoi — assign each hex to nearest start (wrap-aware on this horizontally wrapping map, #1900)
   const tileKeys = Object.keys(tiles);
   const zones: number[] = tileKeys.map(key => {
     const tile = tiles[key];
     let nearestZone = 0;
     let nearestDist = Infinity;
     for (let i = 0; i < startPositions.length; i++) {
-      const d = hexDistance(tile.coord, startPositions[i]);
+      const d = wrappedHexDistance(tile.coord, startPositions[i], width);
       if (d < nearestDist) { nearestDist = d; nearestZone = i; }
     }
     return nearestZone;
@@ -82,8 +122,9 @@ export function generateBalancedMap(
     }
   }
 
-  // Luxury hotspot at centroid of starts
-  const centroidQ = Math.round(startPositions.reduce((s, p) => s + p.q, 0) / startPositions.length);
+  // Luxury hotspot at wrap-aware centroid of starts (#1900)
+  const startKeySet = new Set(startPositions.map(hexKey));
+  const centroidQ = circularMeanColumn(startPositions, width);
   const centroidR = Math.round(startPositions.reduce((s, p) => s + p.r, 0) / startPositions.length);
 
   let anchor: HexCoord | null = null;
@@ -95,13 +136,12 @@ export function generateBalancedMap(
     if (visited.has(k)) continue;
     visited.add(k);
     const tile = tiles[k];
-    if (tile && isUsableLand(tile.terrain)) {
+    if (tile && !startKeySet.has(k) && isUsableLand(tile.terrain) && luxuryChoicesForTerrain(tile.terrain).length > 0) {
       anchor = cur;
       break;
     }
-    for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]) {
-      const nb = { q: cur.q + dq, r: cur.r + dr };
-      if (nb.q >= 0 && nb.q < width && nb.r >= 0 && nb.r < height) {
+    for (const nb of getWrappedHexNeighbors(cur, width)) {
+      if (nb.r >= 0 && nb.r < height && !visited.has(hexKey(nb))) {
         queue.push(nb);
       }
     }
@@ -109,25 +149,22 @@ export function generateBalancedMap(
 
   if (anchor) {
     const luxuryCount = 3 + Math.floor(rng() * 3);
-    const luxuryTypes = [
-      LUXURY_RESOURCES[Math.floor(rng() * LUXURY_RESOURCES.length)],
-      LUXURY_RESOURCES[Math.floor(rng() * LUXURY_RESOURCES.length)],
-    ];
     let placed = 0;
     const hotspotQueue = [anchor];
     const hotspotVisited = new Set<string>([hexKey(anchor)]);
     while (hotspotQueue.length > 0 && placed < luxuryCount) {
       const cur = hotspotQueue.shift()!;
-      if (hexDistance(cur, anchor) > 4) break;
-      const tile = tiles[hexKey(cur)];
-      if (tile && isUsableLand(tile.terrain)) {
-        tile.resource = luxuryTypes[placed % luxuryTypes.length];
+      if (wrappedHexDistance(cur, anchor, width) > 4) break;
+      const curKey = hexKey(cur);
+      const tile = tiles[curKey];
+      const validLuxuries = tile ? luxuryChoicesForTerrain(tile.terrain) : [];
+      if (tile && !startKeySet.has(curKey) && isUsableLand(tile.terrain) && validLuxuries.length > 0) {
+        tile.resource = validLuxuries[Math.floor(rng() * validLuxuries.length)];
         placed++;
       }
-      for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]) {
-        const nb = { q: cur.q + dq, r: cur.r + dr };
+      for (const nb of getWrappedHexNeighbors(cur, width)) {
         const nbk = hexKey(nb);
-        if (!hotspotVisited.has(nbk) && nb.q >= 0 && nb.q < width && nb.r >= 0 && nb.r < height) {
+        if (!hotspotVisited.has(nbk) && nb.r >= 0 && nb.r < height) {
           hotspotVisited.add(nbk);
           hotspotQueue.push(nb);
         }
@@ -155,19 +192,18 @@ export function generateBalancedMap(
   for (let z = 0; z < civCount; z++) {
     const target = Math.floor(postLandCounts[z] * targetDensity);
     while (postCounts[z] < target) {
-      const candidates = zoneTiles[z].filter(t => !t.resource && isUsableLand(t.terrain));
+      const candidates = zoneTiles[z].filter(
+        t => !t.resource && isUsableLand(t.terrain) && luxuryChoicesForTerrain(t.terrain).length > 0,
+      );
       if (candidates.length === 0) break;
       const pick = candidates[Math.floor(rng() * candidates.length)];
-      pick.resource = LUXURY_RESOURCES[Math.floor(rng() * LUXURY_RESOURCES.length)];
+      const validLuxuries = luxuryChoicesForTerrain(pick.terrain);
+      pick.resource = validLuxuries[Math.floor(rng() * validLuxuries.length)];
       postCounts[z]++;
     }
   }
 
-  const mapWithRivers: GameMap = { width, height, tiles, wrapsHorizontally: true, rivers: [] };
-  const rivers = generateRivers(mapWithRivers, seed);
-  applyRiversToMap(mapWithRivers, rivers);
-
-  const taggedTiles = tagLandmassRegions(mapWithRivers);
-  const map: GameMap = { ...mapWithRivers, tiles: taggedTiles };
+  const taggedTiles = tagLandmassRegions(mapBase);
+  const map: GameMap = { ...mapBase, tiles: taggedTiles };
   return { map, startPositions };
 }

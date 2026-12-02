@@ -14,6 +14,7 @@ import { LEGENDARY_WONDER_DEFINITIONS } from './legendary-wonder-definitions';
 import { EARTH_START_POSITIONS } from './earth-start-positions';
 import { createStartQualityIndex, START_SCORE_WEIGHTS } from './start-quality';
 import { START_SELECTION, selectStartSites, type ScoredSite } from './start-site-selection';
+import { isValidStartTile } from './map-validation';
 import { OLD_WORLD_START_POSITIONS } from './old-world-start-positions';
 import { NEW_WORLD_START_POSITIONS } from './new-world-start-positions';
 
@@ -432,10 +433,6 @@ function isTargetResource(resource: string | null, targetIds: Set<ResourceType>)
   return resource !== null && targetIds.has(resource as ResourceType);
 }
 
-function isLandTerrain(terrain: TerrainType): boolean {
-  return terrain !== 'ocean' && terrain !== 'coast' && terrain !== 'mountain' && terrain !== 'snow';
-}
-
 export const MIN_MAJOR_CIV_START_DISTANCE = 9;
 
 export function getMinimumStartDistance(_map: Pick<GameMap, 'width' | 'height'>): number {
@@ -514,7 +511,7 @@ export function findStartPositions(
   const quality = createStartQualityIndex(map);
   const candidates: ScoredSite[] = [];
   for (const tile of Object.values(map.tiles)) {
-    if (!isLandTerrain(tile.terrain)) continue;
+    if (!isValidStartTile(tile)) continue;
     if (tile.coord.r <= 3 || tile.coord.r >= map.height - 4) continue;
     if (options.candidateHexes && !options.candidateHexes.has(hexKey(tile.coord))) continue;
     if (!quality.passesFloor(tile.coord, 'major')) continue;
