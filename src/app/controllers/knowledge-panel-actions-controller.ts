@@ -24,7 +24,7 @@ import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definit
 import { getLegendaryWonderEligibility } from '@/systems/legendary-wonder-system';
 import { createCouncilPanel } from '@/ui/council-panel';
 import { createTechPanel } from '@/ui/tech-panel';
-import { enqueueResearch, moveQueuedId, removeQueuedId } from '@/systems/planning-system';
+import { enqueueResearch, moveQueuedResearch, removeQueuedResearch } from '@/systems/planning-system';
 import { saveSettings } from '@/storage/save-manager';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { parseEventChainCardId } from '@/systems/event-chain-presentation';
@@ -271,30 +271,30 @@ export function createKnowledgePanelActionsController(
       },
       onMoveQueuedResearch: (fromIndex, toIndex) => {
         const civ = deps.currentCiv();
-        deps.session.commit({
-          ...deps.session.getState(),
-          civilizations: {
-            ...deps.session.getState().civilizations,
-            [deps.session.getState().currentPlayer]: {
-              ...civ,
-              techState: { ...civ.techState, researchQueue: moveQueuedId(civ.techState.researchQueue, fromIndex, toIndex) },
+        const nextTechState = moveQueuedResearch(civ.techState, fromIndex, toIndex);
+        if (nextTechState !== civ.techState) {
+          deps.session.commit({
+            ...deps.session.getState(),
+            civilizations: {
+              ...deps.session.getState().civilizations,
+              [deps.session.getState().currentPlayer]: { ...civ, techState: nextTechState },
             },
-          },
-        });
+          });
+        }
         return deps.session.getState();
       },
       onRemoveQueuedResearch: (index) => {
         const civ = deps.currentCiv();
-        deps.session.commit({
-          ...deps.session.getState(),
-          civilizations: {
-            ...deps.session.getState().civilizations,
-            [deps.session.getState().currentPlayer]: {
-              ...civ,
-              techState: { ...civ.techState, researchQueue: removeQueuedId(civ.techState.researchQueue, index) },
+        const nextTechState = removeQueuedResearch(civ.techState, index);
+        if (nextTechState !== civ.techState) {
+          deps.session.commit({
+            ...deps.session.getState(),
+            civilizations: {
+              ...deps.session.getState().civilizations,
+              [deps.session.getState().currentPlayer]: { ...civ, techState: nextTechState },
             },
-          },
-        });
+          });
+        }
         return deps.session.getState();
       },
       onClose: () => {},

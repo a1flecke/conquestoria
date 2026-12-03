@@ -7,6 +7,7 @@ import {
   applyResearchBonus,
   startResearch,
   processResearch,
+  sanitizeResearchQueue,
   isTechCompleted,
 } from '@/systems/tech-system';
 
@@ -318,6 +319,54 @@ describe('processResearch — MR4 bounded queue overflow (#917)', () => {
     expect(result.state.currentResearch).toBe('writing');
     expect(result.carriedProgress).toBe(17);
     expect(result.state.researchProgress).toBe(17);
+  });
+
+  it('#1755: skips queued techs with unmet prerequisites on completion and promotes the next valid queued tech', () => {
+    const fireCost = getTechById('fire')!.cost;
+    const state = {
+      ...startResearch(createTechState(), 'fire'),
+      // mathematics requires writing, which is missing; wheel requires fire, which is completing now.
+      researchQueue: ['mathematics', 'wheel'],
+      researchProgress: fireCost - 4,
+    };
+
+    const result = processResearch(state, 10);
+
+    expect(result.completedTech).toBe('fire');
+    expect(result.state.currentResearch).toBe('wheel');
+    expect(result.state.researchQueue).toEqual([]);
+    expect(result.carriedProgress).toBe(6);
+    expect(result.state.researchProgress).toBe(6);
+  });
+
+  it('#1755: clears currentResearch and drops overflow when every queued successor lacks prerequisites', () => {
+    const fireCost = getTechById('fire')!.cost;
+    const state = {
+      ...startResearch(createTechState(), 'fire'),
+      researchQueue: ['mathematics', 'astronomy'],
+      researchProgress: fireCost - 2,
+    };
+
+    const result = processResearch(state, 10);
+
+    expect(result.completedTech).toBe('fire');
+    expect(result.state.currentResearch).toBeNull();
+    expect(result.state.researchQueue).toEqual([]);
+    expect(result.carriedProgress).toBe(0);
+    expect(result.state.researchProgress).toBe(0);
+  });
+});
+
+describe('sanitizeResearchQueue (#1755)', () => {
+  it('keeps transitive valid chains and prunes items whose prerequisite was removed', () => {
+    expect(sanitizeResearchQueue([], 'fire', ['writing', 'mathematics', 'wheel'])).toEqual([
+      'writing',
+      'mathematics',
+      'wheel',
+    ]);
+    expect(sanitizeResearchQueue([], 'fire', ['mathematics', 'astronomy', 'wheel'])).toEqual([
+      'wheel',
+    ]);
   });
 });
 
