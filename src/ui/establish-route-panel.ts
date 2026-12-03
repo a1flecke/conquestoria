@@ -1,8 +1,8 @@
 import type { GameState, TradeRouteModeId } from '@/core/types';
 import type { ResourceProcurementTerms, TradeGoodId } from '@/core/types/commerce';
-import { RESOURCE_DEFINITIONS, getResourceAccessBenefit } from '@/systems/resource-definitions';
+import { getResourceDefinition } from '@/systems/resource-source-eligibility';
 import { getTradeCargoCapacity } from '@/systems/trade-role-targeting';
-import { findTradeGood, resourceGoodId } from '@/systems/trade-good-definitions';
+import { findTradeGood, type TradeGoodDefinition } from '@/systems/trade-good-definitions';
 import {
   getEntitledTradeDestinations,
   getEntitledTradeOrigins,
@@ -22,7 +22,11 @@ import {
   type TradeRouteRecommendationKind,
 } from '@/systems/trade-route-recommendations';
 import { getEntitledRouteDanger } from '@/systems/trade-danger-adapters';
-import { getMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import {
+  getMarketOffersForBuyer,
+  getMarketProcurementPolicy,
+  refreshMarketOffers,
+} from '@/systems/resource-market-offers';
 import { ROUTE_CONTROL_NOTIFICATIONS } from '@/systems/trade-route-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
@@ -97,23 +101,16 @@ export function openEstablishRoutePanel(
   let selectedOriginCityId: string | null = origins[0]?.cityId ?? null;
   let selectedCityId: string | null = null;
   let selectedMode: TradeRouteModeId = 'commerce';
-  const viewerTechs = new Set(state.civilizations[viewerCivId]?.techState.completed ?? []);
-  const storedGoods = RESOURCE_DEFINITIONS
-    .filter(def => viewerTechs.has(def.tech) && (
-      (def.economicRoles?.length ?? 0) > 0
-      || (def.type === 'luxury' && getResourceAccessBenefit(def).kind === 'happiness')
-    ))
-    .map(def => ({
-      id: resourceGoodId(def.id) as TradeGoodId,
-      name: def.name,
-      icon: def.icon,
-      isLuxury: def.type === 'luxury',
-    }));
   const canCarryImports = getTradeCargoCapacity(unit.type) > 0;
+  // Before any trader loads this round, preview the same snapshot the loader would build.
+  // Rendering the chooser must never publish the snapshot or reset market counters.
+  const marketOffers = canCarryImports
+    ? getMarketOffersForBuyer(refreshMarketOffers(state), viewerCivId)
+    : [];
   interface DraftOrder { goodId: TradeGoodId; targetQuantity: number; maxUnitPrice: number }
   const procurementOrders: DraftOrder[] = [];
-  function defaultOrder(good: typeof storedGoods[number]): DraftOrder {
-    return { goodId: good.id, targetQuantity: good.isLuxury ? 1 : 10, maxUnitPrice: 20 };
+  function defaultOrder(good: TradeGoodDefinition): DraftOrder {
+    return { goodId: good.id, targetQuantity: good.quantity?.standardRecipeQuantity ?? 1, maxUnitPrice: 20 };
   }
 
   const procurementPolicy = getMarketProcurementPolicy(state, viewerCivId);
@@ -162,6 +159,7 @@ export function openEstablishRoutePanel(
   }
 
   function selectDestination(cityId: string): void {
+    if (selectedCityId !== cityId) procurementOrders.length = 0;
     selectedCityId = cityId;
     panel.querySelectorAll('.route-row-selected').forEach(el => {
       (el as HTMLElement).style.background = 'transparent';
@@ -225,14 +223,22 @@ export function openEstablishRoutePanel(
     // #1509 MR12: a foreign route can carry a standing import order. The price is locked only at
     // loading, within this maximum; the budget/floor are shared across every route.
     const destinationCity = state.cities[destination.cityId];
-    if (destinationCity && destinationCity.owner !== viewerCivId && storedGoods.length > 0 && !canCarryImports) {
+    if (!destinationCity || destinationCity.owner === viewerCivId) return;
+    if (!canCarryImports) {
       const note = document.createElement('div');
       note.dataset.procurementUnavailable = 'true';
       note.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);font-size:11px;opacity:0.7;';
       note.textContent = 'Imports unavailable for this trader: it has no dedicated goods capacity. Ordinary commerce remains available.';
       detailSection.appendChild(note);
+      return;
     }
-    if (destinationCity && destinationCity.owner !== viewerCivId && storedGoods.length > 0 && canCarryImports) {
+
+    const offeredGoods = marketOffers.flatMap(offer => {
+      if (offer.supplierCivId !== destinationCity.owner || offer.available <= 0) return [];
+      const good = findTradeGood(offer.goodId);
+      return good ? [good] : [];
+    });
+    if (offeredGoods.length > 0) {
       const cargoLabel = document.createElement('label');
       cargoLabel.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;';
       const cargo = document.createElement('select');
@@ -242,7 +248,7 @@ export function openEstablishRoutePanel(
       nothing.value = '';
       nothing.textContent = 'Nothing';
       cargo.appendChild(nothing);
-      for (const good of storedGoods) {
+      for (const good of offeredGoods) {
         const option = document.createElement('option');
         option.value = good.id;
         option.textContent = good.name;
@@ -265,7 +271,7 @@ export function openEstablishRoutePanel(
         cargoLabel.style.display = procurementOrders.length > 1 ? 'none' : 'flex';
         cargo.value = procurementOrders[0]?.goodId ?? '';
         const goods = procurementOrders.map(order => ({
-          name: storedGoods.find(good => good.id === order.goodId)?.name ?? order.goodId,
+          name: offeredGoods.find(good => good.id === order.goodId)?.name ?? order.goodId,
           cap: Math.min(order.maxUnitPrice, procurementPolicy.maxUnitPrice),
         }));
         cost.textContent = goods.length > 0
@@ -309,6 +315,7 @@ export function openEstablishRoutePanel(
       const renderOrders = () => {
         ordersContainer.textContent = '';
         renderImportSummary();
+        setButtonDisabled(add, offeredGoods.every(good => procurementOrders.some(order => order.goodId === good.id)));
         procurementOrders.forEach((order, index) => {
           const row = document.createElement('div');
           row.dataset.procurementOrder = String(index);
@@ -317,16 +324,19 @@ export function openEstablishRoutePanel(
           select.dataset.procurementGood = 'true';
           select.setAttribute('aria-label', 'Import order ' + (index + 1) + ' good');
           select.style.cssText = 'min-height:44px;background:#222;color:inherit;border:1px solid #555;border-radius:4px;padding:4px;flex:1;min-width:120px;';
-          for (const good of storedGoods) {
+          for (const good of offeredGoods) {
             const option = document.createElement('option');
             option.value = good.id;
-            option.textContent = `${good.icon} ${good.name}`;
+            const icon = good.nativeSource?.kind === 'resource'
+              ? getResourceDefinition(good.nativeSource.resource)?.icon
+              : undefined;
+            option.textContent = icon ? `${icon} ${good.name}` : good.name;
             option.selected = good.id === order.goodId;
             select.appendChild(option);
           }
           select.addEventListener('change', () => {
             order.goodId = select.value;
-            if (storedGoods.find(good => good.id === order.goodId)?.isLuxury) order.targetQuantity = 1;
+            if (offeredGoods.find(good => good.id === order.goodId)?.settlement === 'continuing-access') order.targetQuantity = 1;
             renderOrders();
           });
           row.appendChild(select);
@@ -383,7 +393,7 @@ export function openEstablishRoutePanel(
       };
 
       cargo.addEventListener('change', () => {
-        const good = storedGoods.find(entry => entry.id === cargo.value);
+        const good = offeredGoods.find(entry => entry.id === cargo.value);
         procurementOrders.splice(0, 1, ...(good ? [defaultOrder(good)] : []));
         renderOrders();
       });
@@ -396,10 +406,8 @@ export function openEstablishRoutePanel(
         preset.addEventListener('click', () => {
           const first = procurementOrders[0];
           if (!first) return;
-          const standard = findTradeGood(first.goodId)?.quantity?.standardRecipeQuantity ?? 10;
-          first.targetQuantity = storedGoods.find(good => good.id === first.goodId)?.isLuxury
-            ? 1
-            : standard * multiplier;
+          const standard = offeredGoods.find(good => good.id === first.goodId)?.quantity?.standardRecipeQuantity;
+          first.targetQuantity = standard === undefined ? 1 : standard * multiplier;
           renderOrders();
         });
         presetRow.appendChild(preset);
@@ -408,7 +416,7 @@ export function openEstablishRoutePanel(
       add.dataset.procurementAdd = 'true';
       add.addEventListener('click', () => {
         const used = new Set(procurementOrders.map(order => order.goodId));
-        const next = storedGoods.find(good => !used.has(good.id));
+        const next = offeredGoods.find(good => !used.has(good.id));
         if (!next) return;
         procurementOrders.push(defaultOrder(next));
         renderOrders();
@@ -435,6 +443,10 @@ export function openEstablishRoutePanel(
       box.appendChild(note);
       options.appendChild(box);
       detailSection.appendChild(options);
+    } else {
+      const note = document.createElement('p');
+      note.textContent = 'No cargo for sale here this round.';
+      detailSection.appendChild(note);
     }
   }
 
@@ -498,6 +510,7 @@ export function openEstablishRoutePanel(
     destinationSection.textContent = '';
     recommendationSection.textContent = '';
     selectedCityId = null;
+    procurementOrders.length = 0;
     setButtonDisabled(confirmBtn, true);
     renderDetail();
 

@@ -94,6 +94,7 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
   await destination.click();
   await expect(chooser.locator('[data-route-summary]')).toContainText('Round trip: 17 rounds');
   await expect(chooser.getByLabel('Bring home')).toHaveValue('');
+  await expect(chooser.getByLabel('Bring home').locator('option')).toHaveText(['Nothing', 'Coal']);
   await expect(chooser.getByLabel('Maximum unit price')).toBeHidden();
   await chooser.getByLabel('Bring home').selectOption('resource:coal');
   await expect(chooser.locator('[data-route-summary]')).toContainText('Up to 20 gold per Coal');
