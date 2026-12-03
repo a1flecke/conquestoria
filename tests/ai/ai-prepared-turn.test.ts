@@ -2159,6 +2159,55 @@ describe('#1064 expand objective candidates', () => {
     expect(eligibleExpandCandidate?.eligible).toBe(true);
   });
 
+  it('drops a sea crossing no port of the civ could launch a hull for (#1866)', () => {
+    // Persia in lh-late-era-medium: a resource across the sea from a shore it knew, but no port on water it knew
+    // reached that shore. The plan held the primary slot for 100+ rounds and its demand trained hulls that could
+    // never sail. Here the same sealed island as the #1066 case, except the city's own ring is land: no port at all.
+    function setTerrain(coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
+      const key = hexKey(coord);
+      const existing = state.map.tiles[key];
+      state.map.tiles[key] = {
+        coord,
+        terrain,
+        elevation: existing?.elevation ?? 'lowland',
+        resource: existing?.resource ?? null,
+        improvement: existing?.improvement ?? null,
+        owner: existing?.owner ?? null,
+        improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0,
+        hasRiver: existing?.hasRiver ?? false,
+        wonder: existing?.wonder ?? null,
+        regionKey,
+      };
+    }
+
+    const state = createNewGame(undefined, 'amphibious-expand-eligible', 'small');
+    const civ = state.civilizations['ai-1'];
+    const home = foundCity(civ.id, { q: 15, r: 15 }, state.map, state.idCounters);
+    state.cities[home.id] = home;
+    civ.cities.push(home.id);
+    for (const coord of mapHexesInRange(state.map, home.position, 3)) {
+      setTerrain(coord, 'coast', undefined);
+    }
+    for (const coord of mapHexesInRange(state.map, home.position, 1)) {
+      setTerrain(coord, 'grassland', 'test-origin-region');
+    }
+    const targetCenter = { q: home.position.q + 6, r: home.position.r };
+    for (const coord of mapHexesInRange(state.map, targetCenter, 2)) {
+      setTerrain(coord, 'grassland', 'test-target-region');
+    }
+    civ.visibility.tiles = {};
+    for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
+      civ.visibility.tiles[hexKey(coord)] = 'visible';
+    }
+
+    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const expandCandidate = prepared.traces
+      .find(entry => entry.decision === 'objective')
+      ?.candidates.find(entry => entry.id.startsWith('expand:'));
+    expect(expandCandidate).toBeUndefined();
+    expect(prepared.forceDemands.find(entry => entry.role === 'transport')?.missing ?? 0).toBe(0);
+  });
+
   describe('#1107 — coastal-access recovery bias', () => {
     function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType) {
       const key = hexKey(coord);
@@ -2272,6 +2321,63 @@ describe('#1064 expand objective candidates', () => {
         ?.candidates.find(entry => entry.id.startsWith('expand:'));
 
       expect(expandCandidate?.id).toBe(`expand:region:settle:${hexKey(inlandAnchor)}`);
+    });
+
+    // A rival city three tiles beyond the best site, outside the civ's sight. Belief cannot know
+    // it until a settler stands on the site and is refused, exactly as a player is told
+    // "Too close to <city>". Found on an explorer campaign with the human seat played by the AI:
+    // the settler stood on the refused site from round 20 to round 80.
+    function placeHiddenRivalBeyond(state: GameState, inlandAnchor: HexCoord) {
+      const rivalId = Object.keys(state.civilizations).find(id => id !== 'ai-1')!;
+      const rivalCity = foundCity(rivalId, { q: inlandAnchor.q + 3, r: inlandAnchor.r }, state.map, state.idCounters);
+      state.cities[rivalCity.id] = rivalCity;
+      state.civilizations[rivalId]!.cities.push(rivalCity.id);
+      return rivalCity;
+    }
+
+    // A coastal home turns the #1107 coastal bias off, so the better-terrain inland site wins.
+    function makeHomeCoastal(state: GameState, home: { position: HexCoord }) {
+      setTerrain(state, home.position, 'grassland');
+      const homeNeighbors = getWrappedHexNeighbors(home.position, state.map.width);
+      setTerrain(state, homeNeighbors[0]!, 'ocean');
+      for (const neighbor of homeNeighbors.slice(1)) setTerrain(state, neighbor, 'grassland');
+    }
+
+    it('belief alone still picks a site whose blocking city it has never seen', () => {
+      const state = createNewGame(undefined, 'hidden-blocker-unseen', 'small');
+      const civ = state.civilizations['ai-1']!;
+      const { home, inlandAnchor } = buildGeometry(state, civ.id);
+      makeHomeCoastal(state, home);
+      const rival = placeHiddenRivalBeyond(state, inlandAnchor);
+      expect(civ.visibility.tiles[hexKey(rival.position)]).toBeUndefined();
+
+      const expandCandidate = prepareMajorCivStrategicPlan(state, civ.id).traces
+        .find(entry => entry.decision === 'objective')
+        ?.candidates.find(entry => entry.id.startsWith('expand:'));
+
+      expect(expandCandidate?.id).toBe(`expand:region:settle:${hexKey(inlandAnchor)}`);
+    });
+
+    it('a settler refused on its site learns the blocking city and the site is not chosen again', () => {
+      const state = createNewGame(undefined, 'hidden-blocker-learned', 'small');
+      const civ = state.civilizations['ai-1']!;
+      const { home, inlandAnchor } = buildGeometry(state, civ.id);
+      makeHomeCoastal(state, home);
+      placeHiddenRivalBeyond(state, inlandAnchor);
+      for (const unitId of [...civ.units]) {
+        if (state.units[unitId]?.type === 'settler') delete state.units[unitId];
+      }
+      civ.units = civ.units.filter(unitId => state.units[unitId]);
+      const settler = createUnit('settler', civ.id, inlandAnchor, state.idCounters);
+      state.units[settler.id] = settler;
+      civ.units.push(settler.id);
+
+      const expandCandidate = prepareMajorCivStrategicPlan(state, civ.id).traces
+        .find(entry => entry.decision === 'objective')
+        ?.candidates.find(entry => entry.id.startsWith('expand:'));
+
+      expect(expandCandidate).toBeDefined();
+      expect(expandCandidate!.id).not.toBe(`expand:region:settle:${hexKey(inlandAnchor)}`);
     });
 
     it('end-to-end: ai-1 under the swapped lh-late-era-medium seed targets a genuinely coastal site', async () => {

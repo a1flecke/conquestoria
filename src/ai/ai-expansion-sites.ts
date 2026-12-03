@@ -10,7 +10,8 @@
  *
  * It shares the real founding rule's own pieces -- `isCityCenterTerrain`,
  * `MIN_CITY_CENTER_DISTANCE`, the wrap-aware `cityDistance` -- so belief and legality
- * differ in exactly one dimension: which cities the civ knows about.
+ * differ in exactly one dimension: which cities the civ knows about. Visible claimed territory
+ * stands in for a city the civ cannot see (a claimed tile is always too close to its city).
  */
 import type { GameMap, HexCoord } from '@/core/types';
 import {
@@ -121,6 +122,11 @@ export function getKnownExpansionSites(
   for (const [key, coord] of considered) {
     const tile = knownMap.tiles[key]!;
     if (!isCityCenterTerrain(tile.terrain)) continue;
+    // Claimed territory always lies within MAX_CULTURAL_TERRITORY_RADIUS of its city, which is
+    // inside MIN_CITY_CENTER_DISTANCE, so a tile the civ sees as claimed is too close to some
+    // city even when that city itself is out of sight. Without this, a settler sent to a rival's
+    // border tile was refused there and re-sent to the same tile every round.
+    if (tile.owner) continue;
     const tooClose = knownCityPositions.some(city =>
       cityDistance(coord, city, knownMap) < MIN_CITY_CENTER_DISTANCE);
     if (tooClose) continue;

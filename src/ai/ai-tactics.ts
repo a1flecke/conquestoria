@@ -74,7 +74,8 @@ import {
 import { chooseRoadBuilderUnit } from '@/systems/road-network';
 import { canBuildRoad } from '@/systems/road-system';
 import { findFortificationCandidate } from '@/systems/fortification-system';
-import { countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
+import { getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
+import { canAmphibiousForceAct } from './ai-amphibious-routing';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { getNavalPorts } from '@/systems/naval-operations';
@@ -276,7 +277,10 @@ function supportRemainsCohesive(
       Boolean(candidate)
       && candidate.owner === context.actorId
       && !candidate.transportId
-      && hasAICombatRole(candidate.type));
+      && hasAICombatRole(candidate.type)
+      // #1866: a unit waiting for a ship cannot follow anyone; holding the force back for it strands both.
+      && !((context.plan.requiredRoles.transport ?? 0) > 0
+        && unitNeedsShipping(context.state, context.actorId, context.plan, candidate)));
   if (supports.length === 0) return true;
   return supports.some(support => {
     const movementPoints = Math.max(1, UNIT_DEFINITIONS[support.type].movementPoints);
@@ -1014,8 +1018,9 @@ export function unitNeedsShipping(
  * #1866: where a unit of a plan that needs a ship should head instead of the target, or `null` to head for the
  * target as usual. A land unit with no land route to the target walks to its pickup shore (`getPickupShore`). An
  * assigned transport with nothing aboard sails beside the nearest such passenger it can carry, at that passenger's
- * own pickup shore, so the two meet. A transport with anyone aboard sails for the target as before. Before this a
- * passenger far from the sea never moved and an empty transport sailed to the target and back without it.
+ * own pickup shore, so the two meet. A loaded transport sails for the target once its cargo can carry out the
+ * plan; until then it goes on collecting. Before this a passenger far from the sea never moved, an empty transport sailed
+ * to the target and back without it, and one boarded passenger sent the ship off without the rest.
  */
 export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCoord | null {
   if ((context.plan.requiredRoles.transport ?? 0) <= 0 || unit.transportId) return null;
@@ -1028,21 +1033,19 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       : null;
   }
   if (domain !== 'naval' || getTransportCapacity(unit) <= 0) return null;
+  if ((unit.cargoUnitIds?.length ?? 0) > 0) {
+    // Cargo that can carry out the plan with the troops already on the target's land sails now; otherwise the ship
+    // goes on collecting, by the same definition the declaration gate uses (`canAmphibiousForceAct`).
+    const force = [...new Set(context.assignedUnitIds)]
+      .map(id => context.state.units[id])
+      .filter((member): member is Unit => Boolean(member) && member.owner === context.actorId
+        && (UNIT_DEFINITIONS[member.type].domain ?? 'land') === 'land'
+        && (member.transportId === unit.id
+          || (!member.transportId && !unitNeedsShipping(context.state, context.actorId, context.plan, member))));
+    if (canAmphibiousForceAct(context.plan, force)) return null;
+  }
   const room = getTransportCapacity(unit) - getTransportCargoUsed(context.state, unit.id);
   if (room <= 0) return null;
-  // A partially-loaded transport sails straight to the target once its embarked cargo already covers
-  // the plan's non-transport roles; otherwise it stays to collect remaining passengers that fit (#1902).
-  if ((unit.cargoUnitIds?.length ?? 0) > 0) {
-    const landRoles = { ...context.plan.requiredRoles };
-    delete landRoles.transport;
-    const aboardUnits = (unit.cargoUnitIds ?? [])
-      .map(id => context.state.units[id])
-      .filter((cargo): cargo is Unit => Boolean(cargo) && cargo.owner === context.actorId);
-    const covered = countAIStrategicRoleCapabilities(aboardUnits, landRoles);
-    const rolesFulfilled = Object.entries(landRoles)
-      .every(([role, count]) => (covered[role as keyof typeof covered] ?? 0) >= (count ?? 0));
-    if (rolesFulfilled) return null;
-  }
   const pickups = [...new Set(context.assignedUnitIds)]
     .map(id => context.state.units[id])
     .filter((passenger): passenger is Unit => Boolean(passenger)

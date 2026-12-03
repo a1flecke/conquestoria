@@ -209,7 +209,7 @@ export function findNearestDockingShore(
 /** Test the assigned hull against the charted sea lane and its own passage rules. */
 export function transportCrossingTurns(
   map: GameMap,
-  ship: Unit,
+  ship: Pick<Unit, 'type' | 'owner' | 'position'>,
   crossing: RegionCrossing,
   completedTechs: string[],
   deniedOwnerIds: ReadonlySet<string>,
@@ -291,11 +291,7 @@ export function hasReadyAmphibiousCapture(
   };
   const landRoles = { ...plan.requiredRoles };
   delete landRoles.transport;
-  const canCapture = (force: Unit[]) => {
-    const capabilities = countAIStrategicRoleCapabilities(force, landRoles);
-    return force.some(canUnitOccupyCity) && Object.entries(landRoles)
-      .every(([role, count]) => (capabilities[role as keyof typeof capabilities] ?? 0) >= (count ?? 0));
-  };
+  const canCapture = (force: Unit[]) => canAmphibiousForceAct(plan, force);
 
   const onFoot = troops.filter(unit => !unit.transportId
     && landTurns(unit, unit.position, destination) <= travelLimit);
@@ -391,4 +387,19 @@ export function hasReadyAmphibiousCapture(
     if (canCapture(combinedForce)) return true;
   }
   return canCapture(combinedForce);
+}
+
+/**
+ * Whether these land units can carry out the plan on their own: every land role the plan requires (the transport
+ * role excluded) and, for a capture, at least one unit that can occupy a city. The declaration gate and the
+ * transport's choice between sailing and collecting more passengers (`getRendezvousGoal`) both ask this, so they
+ * agree. #1866: only a capture needs an occupier; an expedition or a settler can never be one, so requiring it of
+ * every plan kept a loaded transport going back for passengers its plan did not need.
+ */
+export function canAmphibiousForceAct(plan: AIStrategicPlan, force: readonly Unit[]): boolean {
+  const landRoles = { ...plan.requiredRoles };
+  delete landRoles.transport;
+  const capabilities = countAIStrategicRoleCapabilities([...force], landRoles);
+  return (plan.objective !== 'capture' || force.some(canUnitOccupyCity)) && Object.entries(landRoles)
+    .every(([role, count]) => (capabilities[role as keyof typeof capabilities] ?? 0) >= (count ?? 0));
 }

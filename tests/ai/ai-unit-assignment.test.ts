@@ -417,11 +417,55 @@ describe('AI unit assignment', () => {
     expect(result.assignmentsByPlanId.overseas).toContain('transport');
     expect(result.assignmentsByPlanId.overseas).toContain('cavalry');
     expect(result.assignmentsByPlanId.overseas).not.toContain('warrior');
-    expect(result.forceDemands.find(demand => demand.role === 'capture')?.missing).toBe(1);
+    // #1866: the warrior exists and only waits for cargo space, so the plan asks for a second hull, not a second
+    // soldier. Before this every round ordered both, and a soldier that was never shipped was ordered again.
+    expect(result.forceDemands.find(demand => demand.role === 'capture')?.missing).toBe(0);
     expect(result.forceDemands.find(demand => demand.role === 'transport')).toMatchObject({
       assigned: 1,
       missing: 1,
     });
+  });
+
+  it('asks for a hull, not more cargo, while no transport can make the crossing (#1866)', () => {
+    // Persia in lh-late-era-medium: every transport sat in a lake port (no route to the crossing) and the plan
+    // ordered one more expedition and one more transport every round, reaching 28 and 34.
+    const result = assignUnitsToPortfolio({
+      portfolio: {
+        ...createEmptyMajorCivPortfolio(),
+        primaryPlan: plan('wine', 'secure-resource', { 'resource-expedition': 1, transport: 1 }),
+      },
+      units: [
+        unit('lake-hull', 'transport', { wine: Number.POSITIVE_INFINITY }),
+        unit('expedition-1', 'expedition', { wine: 2 }),
+        unit('expedition-2', 'expedition', { wine: 3 }),
+      ],
+      profile: { maxPrimaryForce: 4, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {},
+      eliminationDefensePlanIds: [],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: { wine: true },
+    });
+
+    expect(result.assignmentsByPlanId.wine).toEqual([]);
+    expect(result.forceDemands.find(demand => demand.role === 'resource-expedition')?.missing).toBe(0);
+    expect(result.forceDemands.find(demand => demand.role === 'transport')?.missing).toBeGreaterThan(0);
+  });
+
+  it('a waiting unit covers one slot, so a plan short of a second soldier still asks for one (#1866)', () => {
+    const result = assignUnitsToPortfolio({
+      portfolio: {
+        ...createEmptyMajorCivPortfolio(),
+        primaryPlan: plan('overseas', 'capture', { transport: 1, capture: 2 }),
+      },
+      units: [unit('warrior', 'warrior', { overseas: 1 })],
+      profile: { maxPrimaryForce: 4, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {},
+      eliminationDefensePlanIds: [],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: { overseas: true },
+    });
+
+    expect(result.forceDemands.find(demand => demand.role === 'capture')?.missing).toBe(1);
   });
 
   it('uses stable IDs to break equal assignment ties and caps the primary force', () => {

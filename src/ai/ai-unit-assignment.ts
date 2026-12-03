@@ -143,6 +143,10 @@ export function assignUnitsToPortfolio(
   );
   const desiredSlotsByPlanId: Record<string, Partial<Record<AIStrategicRole, number>>> = {};
   const capacityBlockedPlanIds = new Set<string>();
+  // #1866: a slot a unit could fill but for cargo space. That unit exists, so production owes the plan a transport
+  // (the capacity demand below), not another unit of the role. Each waiting unit covers one slot only.
+  const waitingSlotsByPlanId: Record<string, Partial<Record<AIStrategicRole, number>>> = {};
+  const waitingUnitIds = new Set<string>();
   const rejectedByUnitId: Record<string, string[]> = {};
 
   for (const plan of plans) {
@@ -191,17 +195,25 @@ export function assignUnitsToPortfolio(
             const cargoSize = definition.cargoSize ?? 1;
             return cargoCapacityUsed + cargoSize <= transportCapacity;
           });
-          if (
-            capacityEligibleCandidates.length === 0
-            && compatibleCandidates.some(unit => {
+          const waiting = capacityEligibleCandidates.length === 0
+            ? compatibleCandidates.filter(unit => {
               const definition = UNIT_DEFINITIONS[unit.type];
               return context.requiresEmbarkationByPlanId[plan.id]
                 && role !== 'transport'
                 && (definition.domain ?? 'land') === 'land'
                 && cargoCapacityUsed + (definition.cargoSize ?? 1) > transportCapacity;
             })
-          ) {
+            : [];
+          if (waiting.length > 0) {
             capacityBlockedPlanIds.add(plan.id);
+            const waiter = waiting
+              .filter(unit => !waitingUnitIds.has(unit.id))
+              .sort((left, right) => left.id.localeCompare(right.id))[0];
+            if (waiter) {
+              waitingUnitIds.add(waiter.id);
+              const slots = (waitingSlotsByPlanId[plan.id] ??= {});
+              slots[role] = (slots[role] ?? 0) + 1;
+            }
           }
           const candidates = capacityEligibleCandidates
             .map(unit => ({
@@ -268,12 +280,12 @@ export function assignUnitsToPortfolio(
   for (const plan of plans) {
     for (const [role, desiredRaw] of Object.entries(desiredSlotsByPlanId[plan.id] ?? {}) as Array<[AIStrategicRole, number]>) {
       const desired = Math.max(0, Math.floor(desiredRaw));
-      const assigned = Math.min(desired, countAIStrategicRoleCapabilities(
+      const assigned = Math.min(desired, (countAIStrategicRoleCapabilities(
         (assignmentsByPlanId[plan.id] ?? [])
           .map(id => context.units.find(unit => unit.id === id))
           .filter((unit): unit is AIUnitAssignmentCandidate => Boolean(unit)),
         { [role]: desired },
-      )[role] ?? 0);
+      )[role] ?? 0) + (waitingSlotsByPlanId[plan.id]?.[role] ?? 0));
       const existing = demandByRole.get(role) ?? {
         role,
         desired: 0,

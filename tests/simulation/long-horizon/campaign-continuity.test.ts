@@ -55,6 +55,23 @@ describe('long-horizon determinism', () => {
   );
 });
 
+describe('long-horizon observer seats', () => {
+  it(
+    'aiPlaysHumanSeats leaves no human seat, and a real seat is still human without it',
+    () => {
+      const scenario = { ...scenarioBySeed('lh-explorer-small'), turns: 3 };
+      const observed = runScenario({ ...scenario, aiPlaysHumanSeats: true });
+      const withSeat = runScenario({ ...scenario, aiPlaysHumanSeats: false });
+
+      expect(Object.values(observed.finalState.civilizations).filter(civ => civ.isHuman)).toEqual([]);
+      expect(observed.finalState.opponentAI?.majorCivs.player?.lastExecutedTurn).toBeGreaterThan(0);
+      expect(Object.values(withSeat.finalState.civilizations).filter(civ => civ.isHuman).map(civ => civ.id))
+        .toEqual(['player']);
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+});
+
 describe('long-horizon save/reload continuity', () => {
   it(
     // #1092 fixed a territory-recompute divergence this test used to catch here (a

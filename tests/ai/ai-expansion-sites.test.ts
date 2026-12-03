@@ -7,6 +7,7 @@ import {
   getKnownExpansionSites,
 } from '@/ai/ai-expansion-sites';
 import { hexKey } from '@/systems/hex-utils';
+import { MAX_CULTURAL_TERRITORY_RADIUS, MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 
 /** A flat known map. Only the tiles listed exist — absence models fog. */
 function knownMap(
@@ -123,6 +124,33 @@ describe('getKnownExpansionSites', () => {
       expect(hexKey(site.anchor)).not.toBe(hexKey({ q: 6, r: 0 }));
       expect(hexKey(site.anchor)).not.toBe(hexKey({ q: 5, r: 0 }));
     }
+  });
+
+  it('never returns a tile the civ can see is claimed territory, even with no known city near it', () => {
+    // The city that owns (6,0) stands out of sight. Territory reaches at most
+    // MAX_CULTURAL_TERRITORY_RADIUS from its city, which is inside MIN_CITY_CENTER_DISTANCE,
+    // so a claimed tile is never a legal city site. Without this a settler walked to
+    // (6,0), was refused, and was sent straight back to it every round (observer-seat
+    // explorer campaign: 60+ rounds standing on the same rival-owned plains tile).
+    const map = knownMap(patch(0, 0, 8, 'grassland'));
+    for (const key of [hexKey({ q: 6, r: 0 }), hexKey({ q: 6, r: 1 })]) map.tiles[key]!.owner = 'ai-2';
+    const sites = getKnownExpansionSites(map, [ORIGIN], [ORIGIN], 200);
+
+    expect(sites.length).toBeGreaterThan(0);
+    expect(sites.map(site => hexKey(site.anchor))).not.toContain(hexKey({ q: 6, r: 0 }));
+    expect(sites.map(site => hexKey(site.anchor))).not.toContain(hexKey({ q: 6, r: 1 }));
+  });
+
+  it('never pins a site the civ can see is claimed territory', () => {
+    const map = knownMap(patch(0, 0, 8, 'grassland'));
+    map.tiles[hexKey({ q: 6, r: 0 })]!.owner = 'ai-2';
+    const sites = getKnownExpansionSites(map, [ORIGIN], [ORIGIN], 1, false, { q: 6, r: 0 });
+
+    expect(sites.map(site => hexKey(site.anchor))).not.toContain(hexKey({ q: 6, r: 0 }));
+  });
+
+  it('a claimed tile is never a legal city site: territory radius stays inside the founding distance', () => {
+    expect(MAX_CULTURAL_TERRITORY_RADIUS).toBeLessThan(MIN_CITY_CENTER_DISTANCE);
   });
 
   it('never returns a tile absent from the known map, however good it would be', () => {
