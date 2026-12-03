@@ -15,7 +15,9 @@ import {
   getRecommendedIdleCityChoice,
   needsResearchChoice,
   moveQueuedId,
+  moveQueuedResearch,
   removeQueuedId,
+  removeQueuedResearch,
   reorderCityProduction,
   setIdleProduction,
 } from '@/systems/planning-system';
@@ -123,6 +125,28 @@ describe('planning-system city queues', () => {
     const third = enqueueResearch(second, 'gathering');
 
     expect(third.researchQueue).toEqual(['writing', 'wheel', 'gathering']);
+  });
+
+  it('#1755: removeQueuedResearch cascades removal to transitive dependents while keeping independent queued techs', () => {
+    const techState = {
+      ...createTechState(),
+      currentResearch: 'fire',
+      researchQueue: ['writing', 'mathematics', 'astronomy', 'wheel'],
+    };
+
+    const afterRemovingWriting = removeQueuedResearch(techState, 0);
+    expect(afterRemovingWriting.researchQueue).toEqual(['wheel']);
+  });
+
+  it('#1755: moveQueuedResearch refuses a reorder that places a tech ahead of its queued prerequisite', () => {
+    const techState = {
+      ...createTechState(),
+      currentResearch: 'fire',
+      researchQueue: ['writing', 'mathematics', 'wheel'],
+    };
+
+    expect(moveQueuedResearch(techState, 1, 0)).toBe(techState);
+    expect(moveQueuedResearch(techState, 2, 0).researchQueue).toEqual(['wheel', 'writing', 'mathematics']);
   });
 
   it('does not queue research whose prerequisites are outside the planned chain', () => {

@@ -49,6 +49,28 @@ export interface ResearchResult {
   carriedProgress: number;
 }
 
+export function sanitizeResearchQueue(
+  completed: readonly string[],
+  currentResearch: string | null,
+  queue: readonly string[],
+): string[] {
+  const satisfied = new Set<string>(completed);
+  if (currentResearch) satisfied.add(currentResearch);
+  const seen = new Set<string>();
+  const valid: string[] = [];
+
+  for (const techId of queue) {
+    if (satisfied.has(techId) || seen.has(techId)) continue;
+    const tech = getTechById(techId);
+    if (!tech || !tech.prerequisites.every(prereq => satisfied.has(prereq))) continue;
+    valid.push(tech.id);
+    seen.add(tech.id);
+    satisfied.add(tech.id);
+  }
+
+  return valid;
+}
+
 export function processResearch(state: TechState, sciencePoints: number): ResearchResult {
   if (!state.currentResearch) {
     return { state, completedTech: null, carriedProgress: 0 };
@@ -63,13 +85,14 @@ export function processResearch(state: TechState, sciencePoints: number): Resear
   const effectiveCost = getEffectiveTechCost(tech, state.completed);
 
   if (newProgress >= effectiveCost) {
-    const [nextQueuedResearch, ...remainingQueue] = state.researchQueue;
+    const nextCompleted = [...state.completed, tech.id];
+    const [nextQueuedResearch, ...remainingQueue] = sanitizeResearchQueue(nextCompleted, null, state.researchQueue);
     const overflow = newProgress - effectiveCost;
     const carriedProgress = nextQueuedResearch ? overflow : 0;
     return {
       state: {
         ...state,
-        completed: [...state.completed, tech.id],
+        completed: nextCompleted,
         currentResearch: nextQueuedResearch ?? null,
         researchQueue: remainingQueue,
         researchProgress: carriedProgress,

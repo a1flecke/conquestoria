@@ -2,10 +2,10 @@ import type { City, GameState, TechState } from '@/core/types';
 import { BUILDINGS, TRAINABLE_UNITS, getAvailableBuildings, getTrainableUnitsForCiv } from '@/systems/city-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { estimateCityBuildOutput } from '@/systems/city-work-system';
-import { getAvailableTechs, startResearch, TECH_TREE } from '@/systems/tech-system';
+import { getAvailableTechs, sanitizeResearchQueue, startResearch } from '@/systems/tech-system';
 import { resolveBuildingPacingBand, resolveUnitPacingBand } from '@/systems/pacing-model';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
-import { getQueueableResearchIds } from '@/systems/tech-progression';
+import { canMoveQueuedResearch, getQueueableResearchIds } from '@/systems/tech-progression';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
@@ -267,22 +267,26 @@ export function enqueueResearch(state: TechState, techId: string): TechState {
   };
 }
 
+export function moveQueuedResearch(state: TechState, fromIndex: number, toIndex: number): TechState {
+  if (!canMoveQueuedResearch(state, fromIndex, toIndex)) return state;
+  return {
+    ...state,
+    researchQueue: moveQueuedId(state.researchQueue, fromIndex, toIndex),
+  };
+}
+
+export function removeQueuedResearch(state: TechState, index: number): TechState {
+  if (index < 0 || index >= state.researchQueue.length) return state;
+  const reduced = removeQueuedId(state.researchQueue, index);
+  return {
+    ...state,
+    researchQueue: sanitizeResearchQueue(state.completed, state.currentResearch, reduced),
+  };
+}
+
 export function activateNextQueuedResearch(state: TechState): TechState {
   if (state.currentResearch) return state;
-  const completed = new Set(state.completed);
-  const seen = new Set<string>();
-  const normalized: string[] = [];
-
-  for (const techId of state.researchQueue) {
-    if (completed.has(techId) || seen.has(techId)) continue;
-    const tech = TECH_TREE.find(candidate => candidate.id === techId);
-    if (!tech || !tech.prerequisites.every(prerequisite => completed.has(prerequisite))) {
-      continue;
-    }
-    normalized.push(tech.id);
-    seen.add(tech.id);
-    completed.add(tech.id);
-  }
+  const normalized = sanitizeResearchQueue(state.completed, null, state.researchQueue);
 
   const [currentResearch, ...researchQueue] = normalized;
   if (!currentResearch) {
