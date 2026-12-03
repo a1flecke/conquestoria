@@ -512,6 +512,12 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-rogue-handler-hurt']).toMatchObject({ type: 'rogue_handler', owner: 'player', health: 30 });
   });
 
+  it('places a player cyber unit at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-cyber-unit']).toMatchObject({ type: 'cyber_unit', owner: 'player', health: 100 });
+    expect(state.units['showcase-cyber-unit-hurt']).toMatchObject({ type: 'cyber_unit', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(SCENARIOS['strip-units-showcase']);
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });

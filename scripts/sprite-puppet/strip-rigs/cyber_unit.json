@@ -1,0 +1,112 @@
+{
+  "id": "cyber_unit",
+  "family": "biped",
+  "prompt": {
+    "name": "Cyber Unit",
+    "look": "A lean modern cyber-saboteur: a young man with short dark hair, a slim face and a thin pair of black-framed smart glasses with a faint teal lens glow, wearing a fitted charcoal-grey hooded tech jacket with the hood down, a bright red chest panel and red sleeve bands, dark slim cargo trousers, black fingerless gloves and black ankle boots, a small black earpiece, a slim black pack on his back, and a rugged black tablet with a teal screen held in his near hand. Both legs are fully visible, with a visible gap between the feet.",
+    "team_area": "his chest panel and sleeve bands",
+    "identity": "the same face, glasses, earpiece, charcoal hooded jacket, red panel and bands, gloves, boots, back pack and black tablet",
+    "damage_gear": "a scuffed jacket and a scratched tablet screen",
+    "damage_gear_critical": "a torn jacket sleeve, cracked glasses, a bandaged forearm and a cracked tablet, still in his hand",
+    "theme": "Modern cyber-operative: clean hand-painted 2D strategy art matching the existing strip units, no weapons.",
+    "weapon_pose": "He holds the tablet in his near hand at chest height, the screen facing forward and slightly up, completely above the jacket hem and clear of his legs, with background visible between the tablet and his legs. His far hand is relaxed at his side, clear of his legs.",
+    "attack_frames": 6,
+    "attack": "He calls in a cyber attack with a big, readable command gesture; he never strikes anyone and never throws or swings the tablet. (1) ready stance, tablet held at chest height in his near hand; (2) he lifts the tablet up in front of his face and looks at it, his far arm bending up; (3) he raises the tablet high above his head at full arm length with his near hand and looks up at it, his far arm cocked back; (4) the command: he thrusts his far arm straight forward to the right with the index finger pointing hard at the target, the tablet still held high overhead in his near hand; (5) he holds the point, leaning forward with his front knee bent and his head turned toward the target; (6) recover to the ready stance, tablet lowered back to chest height. The tablet is always held firmly in his near hand and nothing flies away. No motion arc, beam, glow, lines or symbols.",
+    "defeat_prop": "the tablet lying on the ground beside him"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 140
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "note": "idle pose at damage tiers 0-3"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT), a side-view loop of the cyber operative taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. An even, confident, natural gait, not a limp: both legs take equal steps and the back leg lifts cleanly off the ground in the swing instead of dragging. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to boot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR boot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the boot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR boot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the boot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite boot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. He carries the black tablet in his near hand in every frame, held at chest height with the screen facing forward, completely above his jacket hem and clear of both legs, as in the standing pose. His far hand hangs relaxed at his side. The face, glasses, jacket, red panel and bands stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another."
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false
+    }
+  ]
+}
