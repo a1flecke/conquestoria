@@ -66,6 +66,7 @@ import * as discovery from '@/systems/discovery-system';
 import * as lastSeen from '@/systems/last-seen-presentation';
 import * as economy from '@/systems/economy-system';
 import * as diplomacyRequests from '@/systems/diplomacy-requests';
+import * as borderConfrontation from '@/systems/border-confrontation';
 import * as territory from '@/systems/city-territory-system';
 import * as tradeEconomy from '@/systems/trade-route-economy';
 import * as tradeLifecycle from '@/systems/trade-route-lifecycle';
@@ -114,6 +115,7 @@ const SEAMS: readonly Seam[] = [
   [unitLifecycle, 'resetUnitTurn'], [diplomacyState, 'processRelationshipDrift'], [fogOfWar, 'updateVisibility'],
   [discovery, 'syncCivilizationContactsFromVisibility'], [lastSeen, 'refreshLastSeenPresentationsForCiv'],
   [economy, 'applyEconomyTurn'], [diplomacyRequests, 'pruneExpiredDiplomaticRequests'],
+  [borderConfrontation, 'reconcileBorderConfrontations'],
   [territory, 'recalculateTerritory'], [territory, 'applyTerritoryFrontierProgressWithEvents'],
   [tradeLifecycle, 'scrubStaleForeignRoutes'],
   [tradeLifecycle, 'scrubEmbargoedRoutes'], [tradeLifecycle, 'scrubUnpermittedRoutes'],
@@ -275,7 +277,7 @@ interface RoundTrace {
 
 function traceOf(calls: readonly SeamCall[]): RoundTrace {
   const firstIndex = calls.findIndex(call => call.name === 'resolveLandSupplyForCiv');
-  const endIndex = calls.findIndex(call => call.name === 'pruneExpiredDiplomaticRequests');
+  const endIndex = calls.findIndex(call => call.name === 'reconcileBorderConfrontations');
   if (firstIndex < 0 || endIndex < firstIndex) throw new Error('round trace: per-civ block not found');
   const perCiv: RoundTrace['perCiv'] = [];
   let current: { civId: string; names: string[] } | undefined;
@@ -346,7 +348,7 @@ const EXPECTED_AI_CIV_STEPS: readonly string[] = [
 ];
 
 const EXPECTED_AFTER: ReadonlyArray<readonly [phase: string, calls: readonly string[]]> = [
-  ['post-civ-housekeeping', ['pruneExpiredDiplomaticRequests']],
+  ['post-civ-housekeeping', ['reconcileBorderConfrontations']],
   ['territory-frontier', ['recalculateTerritory', 'applyTerritoryFrontierProgressWithEvents']],
   ['wonders-market', [
     'tickLegendaryWonderProjects', 'reconcileLegendaryWonderAvailability', 'processWonderEffects',
@@ -378,7 +380,7 @@ const EXPECTED_AFTER: ReadonlyArray<readonly [phase: string, calls: readonly str
   // The economy settles LAST: every phase above credits gold to it.
   ['economy', ['applyEconomyTurn*']],
   ['finalization', [
-    'reconcileCivilizationLiveness', 'normalizeOpponentAIState', 'finalizeDominationVictory', 'finalizeScienceVictory',
+    'reconcileCivilizationLiveness', 'normalizeOpponentAIState', 'pruneExpiredDiplomaticRequests', 'finalizeDominationVictory', 'finalizeScienceVictory',
   ]],
 ];
 
