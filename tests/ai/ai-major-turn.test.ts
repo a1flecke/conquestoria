@@ -518,6 +518,26 @@ describe('processMajorCivStrategicTurn', () => {
     expect(reentered.actions.some(action => action.kind === 'move')).toBe(true);
   });
 
+  it('#1704 (B7b): one straggler in severe supply withdraws alone without aborting a supplied multi-unit assault', () => {
+    let state = makeState();
+    addCity(state, 'resupply-base', AI, { q: 0, r: 0 });
+    addUnit(state, 'straggler', 'swordsman', AI, { q: 2, r: 0 }, {
+      landSupply: { state: 'severe', hostileUnsupportedTurns: 7, suppliedTurnsSinceRecovery: 0 },
+    });
+    addUnit(state, 'supplied-1', 'swordsman', AI, { q: 3, r: 0 });
+    addUnit(state, 'supplied-2', 'swordsman', AI, { q: 3, r: 1 });
+    const target = addCity(state, 'supply-target', HUMAN, { q: 6, r: 0 });
+    const plan = makePlan(
+      { kind: 'city', id: target.id, lastKnownPosition: target.position },
+      ['straggler', 'supplied-1', 'supplied-2'],
+      { phase: 'advancing' },
+    );
+    state = refreshLastSeenPresentationsForCiv(state, AI);
+    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    expect(result.actions.some(action => action.kind === 'withdraw' && action.unitId === 'straggler')).toBe(true);
+    expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.phase).toBe('advancing');
+  });
+
   it('does not report unrelated worker construction as capture-plan progress', () => {
     const state = makeState();
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';

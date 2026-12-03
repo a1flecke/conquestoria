@@ -253,6 +253,79 @@ export function assignUnitsToPortfolio(
       desiredSlotsByPlanId[plan.id][role] = (desiredSlotsByPlanId[plan.id][role] ?? 0) + desired;
     }
     assignEntries(supportEntries);
+
+    // #1704 (B7b): a capture plan's requiredRoles are the minimum readiness bar (e.g. 2 frontline + 1 capture),
+    // not an upper bound on how much of an existing army can join the assault. Once the core required roles are
+    // filled, commit surplus idle combat units up to `maxPrimaryForce` without inflating `desiredSlotsByPlanId` /
+    // `forceDemands` (we never force cities to build extra units beyond required+support, we only stop stranding
+    // already-fielded combat units).
+    if (plan.id === primaryId && plan.objective === 'capture') {
+      const assignedUnits = assignmentsByPlanId[plan.id]
+        .map(id => context.units.find(unit => unit.id === id))
+        .filter((unit): unit is AIUnitAssignmentCandidate => Boolean(unit));
+      const satisfiedCounts = countAIStrategicRoleCapabilities(assignedUnits, plan.requiredRoles);
+      const requiredRolesMet = Object.entries(plan.requiredRoles).every(
+        ([role, desired]) => (satisfiedCounts[role as AIStrategicRole] ?? 0) >= Math.max(0, Math.floor(desired ?? 0)),
+      );
+      const hasFrontlineOrCapture = assignedSlotsByPlanId[plan.id].some(
+        assigned => assigned === 'frontline' || assigned === 'capture',
+      );
+      const reinforcementSlots = requiredRolesMet && hasFrontlineOrCapture
+        ? Math.max(0, Math.floor(context.profile.maxPrimaryForce) - assignmentsByPlanId[plan.id].length)
+        : 0;
+      if (reinforcementSlots > 0) {
+        const reinforcementRoles: readonly AIStrategicRole[] = ['frontline', 'ranged', 'siege'];
+        for (let slot = 0; slot < reinforcementSlots; slot++) {
+          let bestCandidate: { unit: AIUnitAssignmentCandidate; role: AIStrategicRole; score: number } | null = null;
+          for (const unit of context.units) {
+            if (
+              usedUnitIds.has(unit.id)
+              || recovering.has(unit.id)
+              || unit.embarked
+              || unit.activeOtherDuty
+              || !Number.isFinite(unit.travelTurnsByPlanId[plan.id])
+            ) {
+              continue;
+            }
+            const definition = UNIT_DEFINITIONS[unit.type];
+            if (definition.strength <= 0) continue;
+            if (
+              context.requiresEmbarkationByPlanId[plan.id]
+              && (definition.domain ?? 'land') === 'land'
+              && cargoCapacityUsed + (definition.cargoSize ?? 1) > transportCapacity
+            ) {
+              continue;
+            }
+            for (const role of reinforcementRoles) {
+              const fit = roleFit(unit.type, role);
+              if (fit <= 0) continue;
+              const score = fit * 40
+                - unit.travelTurnsByPlanId[plan.id] * 5
+                + Math.max(0, Math.min(100, unit.health)) * 0.2
+                + veterancyTier(unit.experience) * 3;
+              if (
+                !bestCandidate
+                || score > bestCandidate.score
+                || (score === bestCandidate.score && unit.id.localeCompare(bestCandidate.unit.id) < 0)
+              ) {
+                bestCandidate = { unit, role, score };
+              }
+            }
+          }
+          if (!bestCandidate) break;
+          usedUnitIds.add(bestCandidate.unit.id);
+          assignmentsByPlanId[plan.id].push(bestCandidate.unit.id);
+          assignedSlotsByPlanId[plan.id].push(bestCandidate.role);
+          const definition = UNIT_DEFINITIONS[bestCandidate.unit.type];
+          if (
+            context.requiresEmbarkationByPlanId[plan.id]
+            && (definition.domain ?? 'land') === 'land'
+          ) {
+            cargoCapacityUsed += definition.cargoSize ?? 1;
+          }
+        }
+      }
+    }
   }
 
   for (const unit of context.units) {

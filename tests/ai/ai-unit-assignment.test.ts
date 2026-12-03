@@ -500,3 +500,33 @@ it('#1064 fills a settlement slot with a settler', () => {
   expect(result.assignmentsByPlanId['expand-plan']).toEqual(['settler-1']);
   expect(result.forceDemands.find(entry => entry.role === 'settlement')?.missing).toBe(0);
 });
+
+it('#1704 (B7b): commits surplus idle combat units to a capture plan up to maxPrimaryForce without inflating forceDemands', () => {
+  const capturePlan = plan('capture-large', 'capture', { frontline: 2, capture: 1 });
+  const result = assignUnitsToPortfolio({
+    portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: capturePlan },
+    units: [
+      unit('u1', 'swordsman', { 'capture-large': 2 }),
+      unit('u2', 'swordsman', { 'capture-large': 2 }),
+      unit('u3', 'swordsman', { 'capture-large': 3 }),
+      unit('u4', 'archer', { 'capture-large': 3 }),
+      unit('u5', 'swordsman', { 'capture-large': 4 }),
+      unit('u6', 'swordsman', { 'capture-large': 4 }),
+      unit('u7', 'swordsman', { 'capture-large': 5 }),
+    ],
+    profile: { maxPrimaryForce: 6, retreatHealthPercent: 30 },
+    defenseThreatScoreByPlanId: {},
+    eliminationDefensePlanIds: [],
+    onlyImmediateDefenderUnitIds: [],
+    requiresEmbarkationByPlanId: {},
+  });
+
+  // Uses all 6 primary-force slots rather than stopping at requiredRoles (3 units), leaving u7 idle.
+  expect(result.assignmentsByPlanId['capture-large']).toHaveLength(6);
+  expect(result.rejectedByUnitId['u7']).toEqual(['no-open-compatible-slot']);
+  // Force demands still reflect only the plan's minimum requiredRoles (2 frontline, 1 capture), never 6.
+  expect(result.forceDemands).toEqual(expect.arrayContaining([
+    expect.objectContaining({ role: 'frontline', desired: 2, missing: 0 }),
+    expect.objectContaining({ role: 'capture', desired: 1, missing: 0 }),
+  ]));
+});

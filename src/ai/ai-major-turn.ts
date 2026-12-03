@@ -635,7 +635,11 @@ function shouldWithdraw(
     .map(unitId => state.units[unitId])
     .filter((unit): unit is Unit => Boolean(unit));
   if (units.length === 0) return false;
-  if (units.some(unit => unit.landSupply?.state === 'severe')) return true;
+  // #1704 (B7b): individual severe-supply units already withdraw on their own in `rankWithdrawals`
+  // (`ai-tactics.ts`). Only abort the whole plan into `withdrawing` when at least half of the
+  // assigned force is in severe supply, so one straggler does not stall a healthy multi-unit assault.
+  const severeSupplyCount = units.filter(unit => unit.landSupply?.state === 'severe').length;
+  if (severeSupplyCount * 2 >= units.length) return true;
   const profile = OPPONENT_CHALLENGE_PROFILES[
     resolveOpponentChallenge(state)
   ];
