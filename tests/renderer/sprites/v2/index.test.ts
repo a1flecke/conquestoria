@@ -338,11 +338,10 @@ describe('#711 siege and capital-ship native sprite contract', () => {
 });
 
 describe('#759 batch 1 — v2-native migration', () => {
-  const MIGRATED = ['combat_drone', 'autonomous_frigate', 'exosuit_infantry', 'drone_controller'];
+  const MIGRATED = ['combat_drone', 'autonomous_frigate', 'drone_controller'];
   const EXPECTED_KIND: Record<string, string> = {
     combat_drone: 'civilian',
     autonomous_frigate: 'naval',
-    exosuit_infantry: 'melee',
     drone_controller: 'spy',
   };
   const NON_COMBAT = new Set(['drone_controller']);
@@ -360,14 +359,13 @@ describe('#759 batch 1 — v2-native migration', () => {
   });
 
   // combat_drone uses .cq-weapon (a mounted emitter that pivots) with an embedded .cq-hit-spark.
-  // autonomous_frigate and exosuit_infantry deliberately skip .cq-weapon for their mounted
+  // autonomous_frigate deliberately skip .cq-weapon for their mounted
   // turret/rifle — a full swing looked physically wrong for a rigidly-mounted weapon — and use
   // .cq-muzzle-flash + body recoil (cq2-attack-body) instead. Each is a real, distinct
   // attack-feedback mechanism; there's no single class shared by all three combat units.
   const ATTACK_FEEDBACK_CLASS: Record<string, string> = {
     combat_drone: 'cq-hit-spark',
     autonomous_frigate: 'cq-muzzle-flash',
-    exosuit_infantry: 'cq-muzzle-flash',
   };
 
   it.each(MIGRATED.filter(t => !NON_COMBAT.has(t)))('%s (combat unit) has an attack-feedback hook', (type) => {
@@ -468,7 +466,7 @@ const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'galley', 'trireme', 'spy_scout', 'spy_informant', 'spy_agent', 'spy_operative',
   'spy_hacker', 'scout_hound', 'shadow_warden', 'war_hound', 'beast_handler',
   'battleship', 'missile_cruiser',
-  'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate', 'exosuit_infantry',
+  'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate',
 ];
 
 function svgCombatUnitTypes(): string[] {
