@@ -1,0 +1,112 @@
+{
+  "id": "exosuit_infantry",
+  "family": "biped",
+  "prompt": {
+    "name": "Exosuit Infantry",
+    "look": "A near-future powered-exosuit soldier: a broad-shouldered figure in matte olive-grey powered armour, a closed helmet with a dark amber visor slit and a small antenna on one side, layered armour plates over the chest, shoulders, forearms and thighs, slim hydraulic pistons visible along the outer legs and a compact backpack power unit, grey armoured boots, and a short boxy assault rifle with a thick barrel held across the chest. A broad red stripe is painted across the chest plate and a red band around each shoulder plate. Both legs are fully visible, with a visible gap between the feet.",
+    "team_area": "the chest stripe and the shoulder bands",
+    "identity": "the same helmet with its amber visor and antenna, olive-grey armour plates, hydraulic leg pistons, backpack power unit, boots, assault rifle and red chest stripe and shoulder bands",
+    "damage_gear": "scuffed armour plates and a cracked visor",
+    "damage_gear_critical": "a dented, cracked helmet, a sparking broken piston and torn-off armour plates",
+    "theme": "near-future powered exosuit infantry",
+    "weapon_pose": "He holds the short rifle at chest height with both hands, the barrel pointing right and clearly above his belt and well clear of his knees and boots; his legs stand in a wide stance with the feet apart and not touching. His body size, helmet size and height stay exactly the same in every frame.",
+    "attack_frames": 6,
+    "attack": "(1) ready, rifle held at the chest; (2) he raises the rifle to his shoulder, aiming right; (3) steady aim with his head against the rifle, barrel pointing right; (4) the shot: a bright yellow-orange muzzle flash touching the end of the barrel, the rifle kicked up a little; (5) the rifle still raised, the flash faded; (6) recover, lowering the rifle back to the chest.",
+    "defeat_prop": "the rifle still held against his chest"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 140
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "note": "idle pose at damage tiers 0-3"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT), a side-view loop of the armoured soldier taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to boot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR boot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the boot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR boot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the boot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite boot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. He keeps the rifle at chest height in both hands in every frame, barrel pointing right, completely above his belt. The helmet, shoulders, backpack and red stripe stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another."
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false
+    }
+  ]
+}
