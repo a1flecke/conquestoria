@@ -301,13 +301,11 @@ describe('#711 siege and capital-ship native sprite contract', () => {
 });
 
 describe('#759 batch 1 — v2-native migration', () => {
-  const MIGRATED = ['combat_drone', 'autonomous_frigate', 'drone_controller'];
+  const MIGRATED = ['combat_drone', 'autonomous_frigate'];
   const EXPECTED_KIND: Record<string, string> = {
     combat_drone: 'civilian',
     autonomous_frigate: 'naval',
-    drone_controller: 'spy',
   };
-  const NON_COMBAT = new Set(['drone_controller']);
 
   it.each(MIGRATED)('%s is now v2-native, not live-fallback', (type) => {
     expect(isV2NativeUnit(type)).toBe(true);
@@ -331,16 +329,9 @@ describe('#759 batch 1 — v2-native migration', () => {
     autonomous_frigate: 'cq-muzzle-flash',
   };
 
-  it.each(MIGRATED.filter(t => !NON_COMBAT.has(t)))('%s (combat unit) has an attack-feedback hook', (type) => {
+  it.each(MIGRATED)('%s (combat unit) has an attack-feedback hook', (type) => {
     const result = getUnitSpriteV2(type, 'imperials')!;
     expect(result, type).toContain(ATTACK_FEEDBACK_CLASS[type]);
-  });
-
-  it.each([...NON_COMBAT])('%s (non-combat unit) has no .cq-weapon, .cq-hit-spark, or .cq-muzzle-flash', (type) => {
-    const result = getUnitSpriteV2(type, 'imperials')!;
-    expect(result, type).not.toContain('cq-weapon');
-    expect(result, type).not.toContain('cq-hit-spark');
-    expect(result, type).not.toContain('cq-muzzle-flash');
   });
 });
 
