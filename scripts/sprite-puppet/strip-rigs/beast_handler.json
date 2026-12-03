@@ -1,0 +1,112 @@
+{
+  "id": "beast_handler",
+  "family": "biped",
+  "prompt": {
+    "name": "Beast Handler",
+    "look": "A rugged tribal beast handler: a weathered man with a broad face, short brown beard, bright watchful eyes and a bone-toothed necklace, wearing a shaggy brown fur mantle over his shoulders, a sleeveless brown leather tunic ending at mid-thigh with a broad red cloth belt, leather forearm wraps, bare knees, leather leg wraps and sturdy brown leather boots, a coiled rope leash at his far hip and a short heavy wooden club with a knobbed head in his near hand. Both legs are fully visible, with a visible gap between the feet.",
+    "team_area": "his belt",
+    "identity": "the same bearded face, bone-tooth necklace, fur mantle, leather tunic, red belt, forearm and leg wraps, boots, coiled leash and knobbed club",
+    "damage_gear": "a scuffed fur mantle and a chipped club head",
+    "damage_gear_critical": "a torn fur mantle, a snapped necklace cord, a bandaged forearm and a cracked club, still in his hand",
+    "theme": "Early-era beast handler: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "weapon_pose": "He holds the club angled up and forward across his body in his near hand at chest height, the knobbed head rising up and to the right and the grip at his hip, well above his knees, so the whole club stays clear of his legs and boots, with background visible between the club and his legs. His far hand is relaxed at his side, clear of his legs.",
+    "attack_frames": 6,
+    "attack": "(1) ready stance, club across the body; (2) anticipation: club raised back over the shoulder, weight shifting back; (3) wind-up: stepping forward with the club held back at full arm length; (4) the strike: arm swung forward and the club sweeping to the right; (5) follow-through: arm extended to the right, body leaning forward, front knee bent; (6) recover to the ready stance. The club never leaves his hand and nothing flies away. No motion arc or trail.",
+    "defeat_prop": "the club lying on the ground beside him"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 140
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "note": "idle pose at damage tiers 0-3"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT), a side-view loop of the beast handler taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to boot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR boot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the boot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR boot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the boot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite boot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. He carries the short heavy club in his near hand in every frame, angled up and forward at chest height with the knobbed head pointing up and to the right and the grip at his hip, completely above his belt and clear of both legs, as in the standing pose. His far hand holds the coiled leash relaxed at his side. The face, hair, fur mantle, tunic and red belt stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another."
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false
+    }
+  ]
+}

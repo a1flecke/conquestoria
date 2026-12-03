@@ -47,6 +47,7 @@ import { sprite as merchant_wagon } from './generated/merchant_wagon.manifest';
 import { sprite as caravan } from './generated/caravan.manifest';
 import { sprite as exosuit_infantry } from './generated/exosuit_infantry.manifest';
 import { sprite as shadow_warden } from './generated/shadow_warden.manifest';
+import { sprite as beast_handler } from './generated/beast_handler.manifest';
 
 /**
  * Units drawn from PNG spritesheets instead of serialized SVG. This is the migration seam: a unit listed here is
@@ -63,7 +64,7 @@ const PUPPET_UNITS: Readonly<Record<string, PngSpriteManifest>> = {
 };
 
 /** Strip units: drawn strips exported by `strips.py export`, already in the player's shape. */
-const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, axeman, ballista, biplane, cannon, caravan, catapult, cavalry, chariot, crossbowman, cuirassier, exosuit_infantry, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, mechanized_infantry, merchant_wagon, missionary, mobile_aa, musketeer, observation_balloon, paratrooper, pikeman, pre_dreadnought, propagandist, rifleman, rocket_artillery, scout, settler, shadow_warden, spearman, submarine, swordsman, tank, trebuchet, war_elephant, warrior, worker];
+const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, axeman, ballista, beast_handler, biplane, cannon, caravan, catapult, cavalry, chariot, crossbowman, cuirassier, exosuit_infantry, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, mechanized_infantry, merchant_wagon, missionary, mobile_aa, musketeer, observation_balloon, paratrooper, pikeman, pre_dreadnought, propagandist, rifleman, rocket_artillery, scout, settler, shadow_warden, spearman, submarine, swordsman, tank, trebuchet, war_elephant, warrior, worker];
 
 const PNG_UNIT_SPRITES: Readonly<Record<string, PngUnitSprite>> = Object.fromEntries([
   ...Object.entries(PUPPET_UNITS).map(([id, manifest]) => [id, fromPuppetManifest(manifest)] as const),
