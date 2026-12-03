@@ -1,0 +1,112 @@
+{
+  "id": "drone_controller",
+  "family": "biped",
+  "prompt": {
+    "name": "Drone Controller",
+    "look": "A focused modern drone operator: a young woman with a dark ponytail and a determined face, wearing a slim black headset with a boom microphone and a small flip-up teal visor over one eye, a sand-tan tactical vest over a dark olive long-sleeve shirt with a bright red chest patch and red shoulder tabs, dark olive cargo trousers with knee pads, black fingerless gloves and tan ankle boots, a small tan radio pack at her hip, and a rugged black hand controller with two thumb sticks and a tall thin antenna held in her near hand. Both legs are fully visible, with a visible gap between the feet.",
+    "team_area": "her chest patch and shoulder tabs",
+    "identity": "the same face, ponytail, headset with boom mic and flip-up visor, tan vest, red chest patch and shoulder tabs, gloves, knee pads, boots, hip radio pack and black hand controller with antenna",
+    "damage_gear": "a scuffed vest and a bent controller antenna",
+    "damage_gear_critical": "a torn vest, a cracked visor, a bandaged forearm and a snapped controller antenna, still in her hand",
+    "theme": "Modern drone operator: clean hand-painted 2D strategy art matching the existing strip units, no weapons.",
+    "weapon_pose": "She holds the controller in her near hand at chest height, the antenna pointing up, completely above her vest hem and clear of her legs, with background visible between the controller and her legs. Her far hand is relaxed at her side, clear of her legs.",
+    "attack_frames": 6,
+    "attack": "She launches her drones with a big, readable command gesture; she never strikes anyone and never throws or swings the controller. (1) ready stance, controller held at chest height in her near hand; (2) she raises the controller up in front of her face and looks at it; (3) she lifts the controller high above her head at full arm length with her near hand, the antenna pointing straight up, and looks up at it while her far hand rises to her boom microphone; (4) the command: she shouts an order, her far arm thrusting straight forward to the right with the flat hand pointing sharply at the target, the controller still held high overhead; (5) she holds the point, leaning forward with her front knee bent and her head turned toward the target; (6) recover to the ready stance, controller lowered back to chest height. The controller is always held firmly in her near hand and nothing flies away. No drones, motion arc, beam, glow, lines or symbols.",
+    "defeat_prop": "the controller lying on the ground beside her"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 140
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "note": "idle pose at damage tiers 0-3"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT), a side-view loop of the drone operator taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. An even, confident, natural gait, not a limp: both legs take equal steps and the back leg lifts cleanly off the ground in the swing instead of dragging. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to boot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR boot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the boot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR boot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the boot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite boot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. She carries the black hand controller in her near hand in every frame, held at chest height with the antenna pointing up, completely above her vest hem and clear of both legs, as in the standing pose. Her far hand hangs relaxed at her side. The face, ponytail, headset, vest, red patch and shoulder tabs stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another."
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false
+    }
+  ]
+}
