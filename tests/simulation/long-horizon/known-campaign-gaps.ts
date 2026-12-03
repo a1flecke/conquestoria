@@ -182,20 +182,11 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'gold-hoard',
     issue: '#1693',
-    why: 'Measured after AI camp clearing (branch claude/ai-clear-nearby-camps, full 9-scenario matrix 2026-11-28): 250 rounds, one Persia–Babylon war, no captures. Gold rose without interruption for Mongolia over rounds 137–249 (113 rounds, +48,307), Persia over 129–249 (121, +49,414) and Babylon over 164–249 (86, +10,734). The #1866 replay before it had 103/79/99 rounds. Late-era treasury spending remains the economy problem #1693 owns.',
+    why: 'Measured after the #1866 war fixes (PRs 1894-1896, full 9-scenario matrix 2026-12-02, main 4c20b9eb): AIs now wage overseas wars, and only Mongolia still hoards: gold rose without interruption over rounds 166–249 (84 rounds, +39,104). Persia and Babylon no longer hoard, and Babylon no longer stalls on research (the old tech-frozen entry is gone). Late-era treasury spending remains the economy problem #1693 owns.',
     scenarios: ['lh-late-era-medium'],
     accepted: [
-      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 113 },
-      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 121 },
-      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 99 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 84 },
     ],
-  },
-  {
-    code: 'tech-frozen',
-    issue: '#1693',
-    why: 'The Babylon opening research stall owned by #1693. Measured after AI camp clearing (2026-11-28 matrix): Babylon stays at 278 completed technologies in rounds 0–100 (the #1866 replay: 0–80) before resuming research, finishing with 306 technologies.',
-    scenarios: ['lh-late-era-medium'],
-    accepted: [{ scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 101 }],
   },
 ];
 

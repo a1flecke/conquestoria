@@ -4,6 +4,7 @@ import { applyPendingOpponentChallenge } from '@/core/opponent-challenge';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { finalizeSoloDefeat } from '@/core/hotseat-outcome';
+import { pruneExpiredDiplomaticRequests } from '@/systems/diplomacy-requests';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 export function finalizeOpponentRoundState(state: GameState): GameState {
@@ -38,6 +39,10 @@ function runFinalization(state: GameState, context: RoundPhaseContext): GameStat
 
   // --- Advance turn ---
   newState.turn += 1;
+  // #554: requests nobody answered expire once per round. Pruned against the NEW turn, so the state the next turn
+  // starts from (and a save of it) never holds one already past its limit; loading drops those, and a stale request
+  // left in a live game would block a fresh one of the same pair for a whole round that a reloaded game does not.
+  newState = pruneExpiredDiplomaticRequests(newState);
   newState = finalizeDominationVictory(newState, bus);
   newState = finalizeScienceVictory(newState, bus);
   newState = finalizeSoloDefeat(newState);
