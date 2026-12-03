@@ -1,5 +1,5 @@
 import type { City, GameState, HexCoord } from '@/core/types';
-import { hexKey, hexNeighbors, getWrappedHexNeighbors } from './hex-utils';
+import { hexKey, mapNeighbors } from './hex-utils';
 import { getCapitalCityId } from './capital-system';
 import { canBuildRoad } from './road-system';
 import { getMovementCostForUnit } from './unit-movement-cost';
@@ -43,9 +43,7 @@ export function getCitiesConnectedToCapital(
 
   while (queue.length > 0) {
     const current = queue.shift()!;
-    const neighbors = state.map.wrapsHorizontally
-      ? getWrappedHexNeighbors(current, state.map.width)
-      : hexNeighbors(current);
+    const neighbors = mapNeighbors(state.map, current);
 
     for (const neighbor of neighbors) {
       const key = hexKey(neighbor);
@@ -98,9 +96,7 @@ function getOwnedRoadConnectionPath(
 
   while (queue.length > 0) {
     const current = queue.shift()!;
-    const neighbors = state.map.wrapsHorizontally
-      ? getWrappedHexNeighbors(current, state.map.width)
-      : hexNeighbors(current);
+    const neighbors = mapNeighbors(state.map, current);
     for (const neighbor of neighbors) {
       const key = hexKey(neighbor);
       if (visited.has(key)) continue;

@@ -20,7 +20,7 @@ import {
   TRAINABLE_UNITS,
 } from '@/systems/city-system';
 import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
-import { getWrappedHexNeighbors, hexDistance, hexKey, hexNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
 import { getMinorCivMobilizationBudget } from '@/systems/minor-civ-coalition-system';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
@@ -581,9 +581,7 @@ function legalSpawnPositions(state: GameState, minorCivId: string, unitType: Uni
   for (const key of getBlockingMapEntityKeysForOwner(state, minorCivId)) {
     occupied.add(key);
   }
-  const adjacent = state.map.wrapsHorizontally
-    ? getWrappedHexNeighbors(city.position, state.map.width)
-    : hexNeighbors(city.position);
+  const adjacent = mapNeighbors(state.map, city.position);
 
   return [city.position, ...adjacent]
     .filter(coord => isLegalSpawnTerrain(state, coord, unitType) && !occupied.has(hexKey(coord)))

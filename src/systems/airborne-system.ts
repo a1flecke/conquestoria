@@ -7,7 +7,7 @@ import { getBlockingMapEntityAt, getBlockingMapEntityKeys, BLOCKING_MAP_ENTITY_M
 import { getDeniedTerritoryOwners, getTerritorialAccessDenial, isTileDeniedBy, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
 import { isVisible } from '@/systems/fog-of-war';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
-import { hexKey, hexesInRange, getWrappedHexesInRange, hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange, hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { resolveCombatEra } from '@/systems/era-resolution';
@@ -107,9 +107,7 @@ export function getParadropTargets(state: GameState, unitId: string): HexCoord[]
   const occupancy = buildUnitOccupancy(state.units);
   const blockingKeys = getBlockingMapEntityKeys(state, unit);
   const deniedOwnerIds = getDeniedTerritoryOwners(state, unit);
-  const candidates = state.map.wrapsHorizontally
-    ? getWrappedHexesInRange(unit.position, capability.range, state.map.width)
-    : hexesInRange(unit.position, capability.range);
+  const candidates = mapHexesInRange(state.map, unit.position, capability.range);
 
   return candidates.filter(coord => isLegalAirborneLandingTile(state, unit, coord, occupancy, blockingKeys, deniedOwnerIds));
 }
@@ -208,9 +206,7 @@ export function getAirAssaultTargets(state: GameState, unitId: string): HexCoord
   const occupancy = buildUnitOccupancy(state.units);
   const blockingKeys = getBlockingMapEntityKeys(state, unit);
   const deniedOwnerIds = getDeniedTerritoryOwners(state, unit);
-  const candidates = state.map.wrapsHorizontally
-    ? getWrappedHexesInRange(unit.position, range, state.map.width)
-    : hexesInRange(unit.position, range);
+  const candidates = mapHexesInRange(state.map, unit.position, range);
 
   return candidates.filter(coord => isLegalAirborneLandingTile(state, unit, coord, occupancy, blockingKeys, deniedOwnerIds));
 }

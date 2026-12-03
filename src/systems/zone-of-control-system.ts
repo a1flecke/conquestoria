@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { getWrappedHexNeighbors, hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 // #1010: import from the catalog leaf, not the unit-system barrel — unit-system
 // imports getZoneOfControlAt from here, so this used to be an import cycle.
@@ -29,9 +29,7 @@ export function getZoneOfControlAt(
   destination: HexCoord,
 ): ZoneOfControlResult {
   if (!isZocEligibleCombatUnit(mover)) return { limited: false, sourceUnitIds: [] };
-  const neighbors = state.map.wrapsHorizontally
-    ? getWrappedHexNeighbors(destination, state.map.width)
-    : hexNeighbors(destination);
+  const neighbors = mapNeighbors(state.map, destination);
   const sourceUnitIds = Object.values(state.units)
     .filter(candidate => isZocEligibleCombatUnit(candidate)
       && domainOf(candidate) === domainOf(mover)
@@ -48,9 +46,7 @@ export function getCombatAdjacentOccupiedTileCount(
   excludedUnitId?: string,
   project?: (unit: Unit) => Unit | undefined,
 ): number {
-  const neighbors = state.map.wrapsHorizontally
-    ? getWrappedHexNeighbors(defender.position, state.map.width)
-    : hexNeighbors(defender.position);
+  const neighbors = mapNeighbors(state.map, defender.position);
   const keys = new Set(neighbors.map(hexKey));
   const occupied = new Set<string>();
   for (const unit of Object.values(state.units)) {

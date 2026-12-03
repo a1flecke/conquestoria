@@ -8,12 +8,10 @@ import {
 } from '@/core/pirate-state';
 import { isValidStartTile } from './map-validation';
 import {
-  getWrappedHexesInRange,
-  getWrappedHexNeighbors,
   hexDistance,
   hexKey,
-  hexNeighbors,
-  hexesInRange,
+  mapHexesInRange,
+  mapNeighbors,
   parseHexKey,
   wrapHexCoord,
   wrappedHexDistance,
@@ -75,15 +73,11 @@ function distance(state: GameState, a: HexCoord, b: HexCoord): number {
 }
 
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
-  return state.map.wrapsHorizontally
-    ? getWrappedHexNeighbors(coord, state.map.width)
-    : hexNeighbors(coord);
+  return mapNeighbors(state.map, coord);
 }
 
 function range(state: GameState, coord: HexCoord, radius: number): HexCoord[] {
-  return state.map.wrapsHorizontally
-    ? getWrappedHexesInRange(coord, radius, state.map.width)
-    : hexesInRange(coord, radius);
+  return mapHexesInRange(state.map, coord, radius);
 }
 
 function canonicalCoord(state: GameState, coord: HexCoord): HexCoord {

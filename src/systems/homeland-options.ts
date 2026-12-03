@@ -1,7 +1,7 @@
 import type { HexCoord } from '@/core/types/hex';
 import type { HomelandBand, HomelandOption } from '@/core/types/homeland';
 import { createRng, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/map-generator';
-import { getWrappedHexesInRange, hexDistance, hexesInRange, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapHexesInRange, wrappedHexDistance } from '@/systems/hex-utils';
 import { isValidStartTile } from '@/systems/map-validation';
 import type { PolarRowBand } from '@/systems/geo-latitude';
 import { createStartQualityIndex, type StartQualityIndex, type StartQualityMap } from '@/systems/start-quality';
@@ -54,7 +54,7 @@ function joinPhrases(parts: string[]): string {
  * option's name in the choice; the summary says what is near; food and production are honest bands.
  */
 export function describeHomelandSite(map: HomelandMap, coord: HexCoord, quality: StartQualityIndex): Pick<HomelandOption, 'character' | 'summary' | 'food' | 'production'> {
-  const nearby = map.wrapsHorizontally ? getWrappedHexesInRange(coord, 2, map.width) : hexesInRange(coord, 2);
+  const nearby = mapHexesInRange(map, coord, 2);
   const counts: Record<string, number> = {};
   for (const hex of nearby) {
     if (hexKey(hex) === hexKey(coord)) continue;

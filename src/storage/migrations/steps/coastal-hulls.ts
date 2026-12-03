@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { getWrappedHexNeighbors, hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { appendNotification } from '@/core/notification-log';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
@@ -22,9 +22,7 @@ function nearestCoastTile(map: GameState['map'], start: HexCoord, occupied: Read
   while (frontier.length > 0) {
     const next: HexCoord[] = [];
     for (const coord of frontier) {
-      const neighbors = map.wrapsHorizontally
-        ? getWrappedHexNeighbors(coord, map.width)
-        : hexNeighbors(coord);
+      const neighbors = mapNeighbors(map, coord);
       const sorted = [...neighbors].sort((a, b) => hexKey(a).localeCompare(hexKey(b)));
       for (const neighbor of sorted) {
         const key = hexKey(neighbor);

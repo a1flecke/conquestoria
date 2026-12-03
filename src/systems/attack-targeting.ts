@@ -1,6 +1,6 @@
 import type { GameMap, GameState, HexCoord, Unit, UnitAttackProfile, UnitType } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexDistance, hexKey, hexesInRange, getWrappedHexesInRange, wrappedHexDistance, mapDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapHexesInRange, wrappedHexDistance, mapDistance } from '@/systems/hex-utils';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canUnitAttackBeast } from '@/systems/beast-system';
@@ -221,9 +221,7 @@ export function getAttackTargets(
   if (!canSpendUnitAction(attacker, state.turn)) return [];
 
   const profile = getUnitAttackProfile(attacker.type);
-  const candidates = state.map.wrapsHorizontally
-    ? getWrappedHexesInRange(attacker.position, profile.range, state.map.width)
-    : hexesInRange(attacker.position, profile.range);
+  const candidates = mapHexesInRange(state.map, attacker.position, profile.range);
 
   return candidates
     .filter(coord => hexKey(coord) !== hexKey(attacker.position))

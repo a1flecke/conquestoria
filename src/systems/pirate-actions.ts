@@ -5,7 +5,7 @@ import { createEmptyPirateState, type PirateFactionState, type PirateHistoryEntr
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { calculateCivEconomy } from './economy-system';
 import { modifyRelationship } from './diplomacy-state';
-import { getWrappedHexNeighbors, hexDistance, hexKey, hexNeighbors, wrappedHexDistance } from './hex-utils';
+import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from './hex-utils';
 import { applyRegionalSuppression } from './pirate-ecology';
 import { PIRATE_ACTION_RULES, getPirateBounty, getPirateTributeCost } from './pirate-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
@@ -88,7 +88,7 @@ function distance(state: GameState, a: HexCoord, b: HexCoord): number {
 }
 
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
-  return state.map.wrapsHorizontally ? getWrappedHexNeighbors(coord, state.map.width) : hexNeighbors(coord);
+  return mapNeighbors(state.map, coord);
 }
 
 function isWater(state: GameState, coord: HexCoord): boolean {

@@ -366,6 +366,7 @@ describe('render-loop wrap parity', () => {
       state.civilizations.player.visibility,
       'player',
       'mc-sparta',
+      3,
     );
   });
 

@@ -1,7 +1,7 @@
 import type { City, GameMap, GameState, HexCoord } from '@/core/types';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import type { IdCounters } from '@/core/types/ids';
-import { hexKey, hexesInRange, hexNeighbors, wrapHexCoord } from './hex-utils';
+import { hexKey, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
 import { drawNextCityName, DEFAULT_CITY_NAMES } from './city-name-system';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from './city-maturity-system';
 import { getFoundingBonusFood } from './tech-yield-definitions';
@@ -31,12 +31,11 @@ export function foundCity(owner: string, position: HexCoord, map: GameMap, count
 
   // Claim nearby land tiles (radius 1)
   const ownedTileMap = new Map<string, HexCoord>();
-  const nearby = hexesInRange(canonicalPosition, 1);
-  for (const coord of nearby) {
-    const canonical = map.wrapsHorizontally ? wrapHexCoord(coord, map.width) : { ...coord };
+  const nearby = mapHexesInRange(map, canonicalPosition, 1);
+  for (const canonical of nearby) {
     const tile = map.tiles[hexKey(canonical)];
     if (tile && tile.terrain !== 'ocean' && tile.terrain !== 'mountain') {
-      ownedTileMap.set(hexKey(canonical), canonical);
+      ownedTileMap.set(hexKey(canonical), { ...canonical });
     }
   }
   const ownedTiles = Array.from(ownedTileMap.values());
@@ -66,10 +65,10 @@ export function foundCity(owner: string, position: HexCoord, map: GameMap, count
 }
 
 export function isPositionCoastal(position: HexCoord, map: GameMap): boolean {
-  const coordsToCheck = [position, ...hexNeighbors(position)];
+  const canonical = map.wrapsHorizontally ? wrapHexCoord(position, map.width) : position;
+  const coordsToCheck = [canonical, ...mapNeighbors(map, canonical)];
   return coordsToCheck.some(coord => {
-    const wrapped = map.wrapsHorizontally ? wrapHexCoord(coord, map.width) : coord;
-    const t = map.tiles[hexKey(wrapped)];
+    const t = map.tiles[hexKey(coord)];
     return t?.terrain === 'ocean' || t?.terrain === 'coast';
   });
 }

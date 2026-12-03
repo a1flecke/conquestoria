@@ -1,6 +1,6 @@
 import type { HexCoord } from '@/core/types/hex';
 import type { StartPreference } from '@/core/types/start-style';
-import { getWrappedHexesInRange, hexDistance, hexesInRange, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapHexesInRange, wrappedHexDistance } from '@/systems/hex-utils';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
 
 /**
@@ -12,6 +12,7 @@ import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
 /** The part of a map preferences read (structural, so this leaf does not import the type barrel). */
 interface PreferenceMap {
   width: number;
+  height?: number;
   wrapsHorizontally?: boolean;
   tiles: Record<string, { terrain: string; hasRiver?: boolean }>;
 }
@@ -31,9 +32,13 @@ export interface StartPreferenceFacts {
 }
 
 export function describeStartPreferenceFacts(map: PreferenceMap, coord: HexCoord): StartPreferenceFacts {
-  const within = (range: number): HexCoord[] => (map.wrapsHorizontally
-    ? getWrappedHexesInRange(coord, range, map.width)
-    : hexesInRange(coord, range));
+  const bounds = {
+    width: map.width,
+    height: map.height ?? Number.MAX_SAFE_INTEGER,
+    wrapsHorizontally: Boolean(map.wrapsHorizontally),
+    tiles: map.tiles,
+  };
+  const within = (range: number): HexCoord[] => mapHexesInRange(bounds, coord, range);
   const tile = (at: HexCoord) => map.tiles[hexKey(at)];
 
   let coastal = false;

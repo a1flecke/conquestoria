@@ -1,4 +1,4 @@
-import type { GameMap, HexCoord } from '@/core/types';
+import type { HexCoord } from '@/core/types';
 
 // --- Key conversion ---
 
@@ -146,18 +146,38 @@ export function wrappedHexDistance(a: HexCoord, b: HexCoord, mapWidth: number): 
   );
 }
 
-// --- Map-aware helpers (branch on map.wrapsHorizontally so callers never have to) ---
+// --- Map-aware helpers (branch on map.wrapsHorizontally and clip to map bounds) ---
 
-export function mapDistance(map: GameMap, a: HexCoord, b: HexCoord): number {
+export interface MapBounds {
+  width: number;
+  height: number;
+  wrapsHorizontally?: boolean;
+  tiles?: Readonly<Record<string, unknown>>;
+}
+
+export function isInMapBounds(map: MapBounds, coord: HexCoord): boolean {
+  if (
+    coord.r >= 0
+    && coord.r < map.height
+    && (Boolean(map.wrapsHorizontally) || (coord.q >= 0 && coord.q < map.width))
+  ) {
+    return true;
+  }
+  return map.tiles !== undefined && map.tiles[hexKey(coord)] !== undefined;
+}
+
+export function mapDistance(map: Pick<MapBounds, 'width' | 'wrapsHorizontally'>, a: HexCoord, b: HexCoord): number {
   return map.wrapsHorizontally ? wrappedHexDistance(a, b, map.width) : hexDistance(a, b);
 }
 
-export function mapNeighbors(map: GameMap, coord: HexCoord): HexCoord[] {
-  return map.wrapsHorizontally ? getWrappedHexNeighbors(coord, map.width) : hexNeighbors(coord);
+export function mapNeighbors(map: MapBounds, coord: HexCoord): HexCoord[] {
+  const raw = map.wrapsHorizontally ? getWrappedHexNeighbors(coord, map.width) : hexNeighbors(coord);
+  return raw.filter(c => isInMapBounds(map, c));
 }
 
-export function mapHexesInRange(map: GameMap, center: HexCoord, range: number): HexCoord[] {
-  return map.wrapsHorizontally ? getWrappedHexesInRange(center, range, map.width) : hexesInRange(center, range);
+export function mapHexesInRange(map: MapBounds, center: HexCoord, range: number): HexCoord[] {
+  const raw = map.wrapsHorizontally ? getWrappedHexesInRange(center, range, map.width) : hexesInRange(center, range);
+  return raw.filter(c => isInMapBounds(map, c));
 }
 
 // --- Line of sight ---

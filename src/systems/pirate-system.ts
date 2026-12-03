@@ -15,7 +15,7 @@ import { getOwnedCityCount } from './city-ownership';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
 import { createSimulationRng } from './simulation-rng';
 import type { PirateEconomyModifiers } from './economy-system';
-import { getWrappedHexNeighbors, hexDistance, hexKey, hexNeighbors, wrappedHexDistance } from './hex-utils';
+import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from './hex-utils';
 import {
   applyBlockadeStreaks,
   applyPlannedRelocation,
@@ -99,7 +99,7 @@ function distance(state: GameState, a: HexCoord, b: HexCoord): number {
 }
 
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
-  return state.map.wrapsHorizontally ? getWrappedHexNeighbors(coord, state.map.width) : hexNeighbors(coord);
+  return mapNeighbors(state.map, coord);
 }
 
 function normalizeRoundState(

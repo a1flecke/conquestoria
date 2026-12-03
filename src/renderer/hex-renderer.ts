@@ -1,5 +1,5 @@
 import type { GameMap, HexCoord, HexTile, TerrainType, VisibilityMap } from '@/core/types';
-import { hexToPixel, hexesInRange, HEX_CORNERS_POINTY, hexNeighbors, getWrappedHexNeighbors, hexKey } from '@/systems/hex-utils';
+import { hexToPixel, mapHexesInRange, mapNeighbors, HEX_CORNERS_POINTY, hexKey } from '@/systems/hex-utils';
 import { Camera } from './camera';
 import type { PaintBounds } from './paint-clock';
 import { getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
@@ -476,9 +476,7 @@ function forEachRoadSegment(
     // one a full paint would draw.
     if (tileMayTouchRegion && !tileMayTouchRegion(tile.coord)) continue;
     if (!roadConnects(map, visibility, cityTileKeys, tile.coord)) continue;
-    const neighbors = map.wrapsHorizontally
-      ? getWrappedHexNeighbors(tile.coord, map.width)
-      : hexNeighbors(tile.coord);
+    const neighbors = mapNeighbors(map, tile.coord);
     for (const neighbor of neighbors) {
       if (!roadConnects(map, visibility, cityTileKeys, neighbor)) continue;
       const pairKey = [hexKey(tile.coord), hexKey(neighbor)].sort().join('|');
@@ -826,8 +824,17 @@ export function drawMinorCivTerritory(
   viewerVisibility?: VisibilityMap,
   viewerCivId?: string,
   territoryOwnerId?: string,
+  mapHeight?: number,
 ): void {
-  const hexes = hexesInRange(center, 2);
+  const hexes = mapHexesInRange(
+    {
+      width: mapWidth ?? Number.MAX_SAFE_INTEGER,
+      height: mapHeight ?? Number.MAX_SAFE_INTEGER,
+      wrapsHorizontally: Boolean(wrapsHorizontally && mapWidth),
+    },
+    center,
+    2,
+  );
   for (const hex of hexes) {
     if (
       territoryOwnerId

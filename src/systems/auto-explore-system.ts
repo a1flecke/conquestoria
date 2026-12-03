@@ -1,7 +1,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, hexNeighbors, getWrappedHexNeighbors, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
 import { isThreatenedByVisibleHostiles } from '@/systems/movement-safety';
 import { buildUnitOccupancy, getStackRelationship, type UnitOccupancyIndex } from '@/systems/unit-occupancy';
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
@@ -37,9 +37,7 @@ function countUnexploredNeighbors(state: GameState, viewerId: string, coord: Hex
     return 0;
   }
 
-  const neighbors = state.map.wrapsHorizontally
-    ? getWrappedHexNeighbors(coord, state.map.width)
-    : hexNeighbors(coord);
+  const neighbors = mapNeighbors(state.map, coord);
 
   return neighbors.reduce((count, neighbor) => {
     if (!state.map.tiles[hexKey(neighbor)]) {
@@ -82,9 +80,7 @@ function findNearestUnexploredTile(state: GameState, unitId: string, leash?: Aut
     return tile !== undefined
       && Number.isFinite(getMovementCostForUnitInContext(unit, tile.terrain, { completedTechs }));
   };
-  const neighborsOf = (coord: HexCoord): HexCoord[] => state.map.wrapsHorizontally
-    ? getWrappedHexNeighbors(coord, state.map.width)
-    : hexNeighbors(coord);
+  const neighborsOf = (coord: HexCoord): HexCoord[] => mapNeighbors(state.map, coord);
 
   const visited = new Set([hexKey(unit.position)]);
   let frontier: HexCoord[] = [unit.position];

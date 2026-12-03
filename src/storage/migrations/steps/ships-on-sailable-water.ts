@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { isBasedAirUnit } from '@/systems/air-base-state';
-import { getWrappedHexesInRange, hexKey, hexesInRange, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
 import { canPirateHullSail, PIRATE_HULL_DEFINITIONS, PIRATE_HULL_TYPES, type PirateHullType } from '@/systems/pirate-definitions';
 import { findLegalSpawnTile, isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -46,9 +46,7 @@ export function migrateShipsOnSailableWater(state: GameState): GameState {
     if (!unit || unit.transportId || isBasedAirUnit(unit)) continue;
     if ((UNIT_DEFINITIONS[unit.type]?.domain ?? 'land') !== 'naval') continue;
     if (isUnitOnEnterableTerrain(next, unit)) continue;
-    const candidates = (map.wrapsHorizontally
-      ? getWrappedHexesInRange(unit.position, RESCUE_RADIUS, map.width)
-      : hexesInRange(unit.position, RESCUE_RADIUS))
+    const candidates = mapHexesInRange(map, unit.position, RESCUE_RADIUS)
       .filter(coord => hexKey(coord) !== hexKey(unit.position))
       .sort((a, b) => mapDistance(map, unit.position, a) - mapDistance(map, unit.position, b)
         || hexKey(a).localeCompare(hexKey(b)));

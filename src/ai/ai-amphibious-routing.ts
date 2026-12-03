@@ -7,7 +7,7 @@
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import { BinaryHeap } from '@/systems/binary-heap';
-import { getWrappedHexNeighbors, hexDistance, hexKey, hexNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
 import {
   getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor,
   movementStepCostParamsForType,
@@ -36,7 +36,7 @@ function isNavalPassable(terrain: string): boolean {
 }
 
 function neighborsOf(map: GameMap, coord: HexCoord): HexCoord[] {
-  return map.wrapsHorizontally ? getWrappedHexNeighbors(coord, map.width) : hexNeighbors(coord);
+  return mapNeighbors(map, coord);
 }
 
 interface DepartureApproach {

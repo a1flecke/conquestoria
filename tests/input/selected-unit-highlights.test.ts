@@ -676,5 +676,38 @@ describe('selected-unit-highlights', () => {
       const result = buildSelectedUnitHighlights(state, 'worker');
       expect(result.highlights.some(h => h.type === 'supply-projected')).toBe(false);
     });
+
+    it('never emits off-map projected supply highlights for a Worker or naval transport at the map edge', () => {
+      const state = createNewGame(undefined, 'supply-projection-edge', 'small');
+      state.currentPlayer = 'player';
+      const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
+      state.cities[city.id] = city;
+      state.civilizations.player.cities = [city.id];
+      state.map.tiles['3,0'] = {
+        coord: { q: 3, r: 0 }, terrain: 'tundra', elevation: 'lowland', resource: null,
+        owner: 'player', improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+      };
+      state.map.tiles['0,0'] = {
+        coord: { q: 0, r: 0 }, terrain: 'coast', elevation: 'lowland', resource: null,
+        owner: null, improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+      };
+      state.units = {
+        worker: { ...createUnit('worker', 'player', { q: 3, r: 0 }, mkC()), id: 'worker', movementPointsLeft: 2 },
+        ship: { ...createUnit('transport', 'player', { q: 0, r: 0 }, mkC()), id: 'ship', movementPointsLeft: 3 },
+      };
+      state.civilizations.player.units = ['worker', 'ship'];
+
+      const workerResult = buildSelectedUnitHighlights(state, 'worker');
+      const workerProjected = workerResult.highlights.filter(h => h.type === 'supply-projected');
+      expect(workerProjected.length).toBeGreaterThan(0);
+      expect(workerProjected.every(h => Boolean(state.map.tiles[hexKey(h.coord)]))).toBe(true);
+      expect(workerResult.highlights.every(h => Boolean(state.map.tiles[hexKey(h.coord)]))).toBe(true);
+
+      const shipResult = buildSelectedUnitHighlights(state, 'ship');
+      const shipProjected = shipResult.highlights.filter(h => h.type === 'supply-projected');
+      expect(shipProjected.length).toBeGreaterThan(0);
+      expect(shipProjected.every(h => Boolean(state.map.tiles[hexKey(h.coord)]))).toBe(true);
+      expect(shipResult.highlights.every(h => Boolean(state.map.tiles[hexKey(h.coord)]))).toBe(true);
+    });
   });
 });

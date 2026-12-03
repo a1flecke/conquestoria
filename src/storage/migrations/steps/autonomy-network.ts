@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
-import { hexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import { assignNetworkPlan, isAutonomyActivated } from '@/systems/network-plan-system';
 
 /**
@@ -32,7 +32,7 @@ export function migrateAutonomyNetwork(state: GameState): GameState {
         .filter(city => city.owner !== civId
           && working.civilizations[city.owner]
           && owner.diplomacy.atWarWith.includes(city.owner)
-          && hexDistance(source.position, city.position) <= 1)
+          && mapDistance(working.map, source.position, city.position) <= 1)
         .sort((left, right) => left.id.localeCompare(right.id))[0];
       if (!target) continue;
       const assigned = assignNetworkPlan(working, {

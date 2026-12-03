@@ -26,7 +26,7 @@ import { resolveBoundedSplash } from '@/systems/combat-system';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
 import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { resolveRogueElephantHostHandlerDeaths } from '@/systems/rogue-elephant-host-system';
-import { getWrappedHexesInRange, hexDistance, hexesInRange, hexKey, mapDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapDistance, mapHexesInRange, wrappedHexDistance } from '@/systems/hex-utils';
 import { findLegalSpawnTile, settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';
@@ -834,9 +834,7 @@ export function applyCombatOutcomeToState(
       releaseCaptured(mateId);
       capturedStackMateIds.push(mateId);
     }
-    const ring = (state.map.wrapsHorizontally
-      ? getWrappedHexesInRange(position, 2, state.map.width)
-      : hexesInRange(position, 2))
+    const ring = mapHexesInRange(state.map, position, 2)
       .filter(coord => hexKey(coord) !== key)
       .sort((a, b) => mapDistance(state.map, position, a) - mapDistance(state.map, position, b)
         || hexKey(a).localeCompare(hexKey(b)));

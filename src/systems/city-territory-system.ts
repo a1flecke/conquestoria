@@ -1,6 +1,6 @@
 import type { City, GameEvents, GameMap, GameState, HexCoord, TerrainType, TerritoryFrontierState } from '@/core/types';
 import { BUILDINGS } from './city-system';
-import { hexDistance, hexesInRange, hexKey, wrapHexCoord, wrappedHexDistance } from './hex-utils';
+import { hexDistance, hexKey, mapHexesInRange, wrapHexCoord, wrappedHexDistance } from './hex-utils';
 import { resolveCivDefinition } from './civ-registry';
 
 export const MIN_CITY_CENTER_DISTANCE = 4;
@@ -196,8 +196,7 @@ export function generateTerritoryClaimsForCity(
   reason: TerritoryRecalculationReason,
 ): TerritoryClaim[] {
   const claims: TerritoryClaim[] = [];
-  for (const rawCoord of hexesInRange(city.position, getTerritoryRadiusForCity(state, city))) {
-    const coord = canonicalizeCityCoord(rawCoord, state.map);
+  for (const coord of mapHexesInRange(state.map, city.position, getTerritoryRadiusForCity(state, city))) {
     const tile = state.map.tiles[hexKey(coord)];
     if (!canClaimTile(tile)) continue;
     claims.push({
