@@ -7,7 +7,7 @@ import {
   createRng,
 } from './map-generator';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
-import { getWrappedHexNeighbors, hexKey, wrappedHexDistance } from './hex-utils';
+import { hexKey, mapNeighbors, wrappedHexDistance } from './hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
 
 // S2a: extended with all 10 luxury resources so the hotspot/equalization passes
@@ -140,8 +140,8 @@ export function generateBalancedMap(
       anchor = cur;
       break;
     }
-    for (const nb of getWrappedHexNeighbors(cur, width)) {
-      if (nb.r >= 0 && nb.r < height && !visited.has(hexKey(nb))) {
+    for (const nb of mapNeighbors(mapBase, cur)) {
+      if (!visited.has(hexKey(nb))) {
         queue.push(nb);
       }
     }
@@ -162,9 +162,9 @@ export function generateBalancedMap(
         tile.resource = validLuxuries[Math.floor(rng() * validLuxuries.length)];
         placed++;
       }
-      for (const nb of getWrappedHexNeighbors(cur, width)) {
+      for (const nb of mapNeighbors(mapBase, cur)) {
         const nbk = hexKey(nb);
-        if (!hotspotVisited.has(nbk) && nb.r >= 0 && nb.r < height) {
+        if (!hotspotVisited.has(nbk)) {
           hotspotVisited.add(nbk);
           hotspotQueue.push(nb);
         }
