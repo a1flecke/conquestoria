@@ -1,8 +1,7 @@
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import {
   hexKey,
-  hexNeighbors,
-  getWrappedHexNeighbors,
+  mapNeighbors,
 } from './hex-utils';
 import { isHostileOwnerTo } from './owner-hostility';
 import { getZoneOfControlAt } from './zone-of-control-system';
@@ -90,9 +89,7 @@ export function getMovementRange(
 
   while (queue.length > 0) {
     const current = queue.shift()!;
-    const neighbors = map.wrapsHorizontally
-      ? getWrappedHexNeighbors(current.coord, map.width)
-      : hexNeighbors(current.coord);
+    const neighbors = mapNeighbors(map, current.coord);
 
     for (const neighbor of neighbors) {
       const key = hexKey(neighbor);
@@ -209,9 +206,7 @@ export function getMovementRangeDetails(
 
   while (queue.length > 0) {
     const current = queue.shift()!;
-    const neighbors = state.map.wrapsHorizontally
-      ? getWrappedHexNeighbors(current.coord, state.map.width)
-      : hexNeighbors(current.coord);
+    const neighbors = mapNeighbors(state.map, current.coord);
     for (const neighbor of neighbors) {
       const key = hexKey(neighbor);
       const tile = state.map.tiles[key];

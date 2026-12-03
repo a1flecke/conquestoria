@@ -273,6 +273,27 @@ describe('hex renderer privacy', () => {
     expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBeGreaterThan(0);
     expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBeLessThan(19);
   });
+
+  it('never draws off-map minor-civ territory hexes near the map edge', () => {
+    const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
+
+    drawMinorCivTerritory(
+      ctx,
+      { q: 0, r: 0 },
+      '#ccaa44',
+      makeCamera(),
+      10,
+      false,
+      undefined,
+      undefined,
+      undefined,
+      10,
+    );
+
+    // Within axial range 2 of (0,0), only 6 hexes have q >= 0 and r >= 0:
+    // (0,0), (1,0), (2,0), (0,1), (1,1), (0,2).
+    expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBe(6);
+  });
 });
 
 describe('hex highlight rendering', () => {

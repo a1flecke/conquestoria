@@ -1,5 +1,5 @@
 import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
-import { hexKey, hexNeighbors, wrapHexCoord } from './hex-utils';
+import { hexKey, mapNeighbors } from './hex-utils';
 import { TERRAIN_YIELDS } from './terrain-yields';
 import { getImprovementYieldBonus } from './improvement-system';
 import { getWonderYieldBonus } from './wonder-system';
@@ -60,13 +60,8 @@ export function getTileYield(
     addYield(total, getWonderYieldBonus(tile.wonder));
   }
 
-  const seenNeighborKeys = new Set<string>();
-  for (const rawNeighbor of hexNeighbors(coord)) {
-    const neighbor = map.wrapsHorizontally ? wrapHexCoord(rawNeighbor, map.width) : rawNeighbor;
+  for (const neighbor of mapNeighbors(map, coord)) {
     const neighborKey = hexKey(neighbor);
-    if (seenNeighborKeys.has(neighborKey)) continue;
-    seenNeighborKeys.add(neighborKey);
-
     const neighborTile = map.tiles[neighborKey];
     if (!neighborTile?.wonder) continue;
 

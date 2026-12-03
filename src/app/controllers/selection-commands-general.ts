@@ -2,7 +2,7 @@
  * General-ability and panel-chrome commands: close, tutorials, hall of fame, rally, seize the moment, last stand, strategic launch (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
-import { mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { getRallyPreview, issueRally, getSeizeTheMomentEligibleUnits, issueSeizeTheMoment, getBreachPreview, getBreachTargetCityIds, issueBreach } from '@/systems/great-general-abilities';
 import { createBreachPanel, createRallyPanel, createSeizeThePanelMoment } from '@/ui/general-command-panel';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
@@ -114,7 +114,8 @@ export function createGeneralCommands(
       const definition = general ? resolveGeneralDefinition(state, general.generalDefinitionId) : undefined;
       if (!general || !definition) return;
       const { commandRange } = getEffectiveCommandStats(general, definition);
-      const range = mapHexesInRange(state.map, general.position, commandRange);
+      const range = mapHexesInRange(state.map, general.position, commandRange)
+        .filter(coord => Boolean(state.map.tiles[hexKey(coord)]));
       selection.setPendingIntent({ kind: 'last-stand-target', unitId: generalUnitId, range });
       deps.showNotification('Choose a hex to hold, within your General\'s command range.', 'info');
     },

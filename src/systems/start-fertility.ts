@@ -1,5 +1,5 @@
 import type { HexCoord } from '@/core/types/hex';
-import { getWrappedHexesInRange, hexKey, hexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { TERRAIN_YIELDS } from '@/systems/terrain-yields';
 
 /**
@@ -18,6 +18,7 @@ import { TERRAIN_YIELDS } from '@/systems/terrain-yields';
 /** Structural, so this leaf does not join the importers of the core type barrel. */
 export interface FertilityMap {
   width: number;
+  height?: number;
   wrapsHorizontally?: boolean;
   tiles: Record<string, { terrain: string } | undefined>;
 }
@@ -28,9 +29,16 @@ export const MIN_START_FOOD = 9;
 
 /** Food from the best `START_FERTILITY_TILES` tiles around a start, by base terrain yield. */
 export function getStartFood(map: FertilityMap, coord: HexCoord): number {
-  const neighborhood = map.wrapsHorizontally
-    ? getWrappedHexesInRange(coord, START_FERTILITY_RADIUS, map.width)
-    : hexesInRange(coord, START_FERTILITY_RADIUS);
+  const neighborhood = mapHexesInRange(
+    {
+      width: map.width,
+      height: map.height ?? Number.MAX_SAFE_INTEGER,
+      wrapsHorizontally: Boolean(map.wrapsHorizontally),
+      tiles: map.tiles,
+    },
+    coord,
+    START_FERTILITY_RADIUS,
+  );
   const centerKey = hexKey(coord);
   const foods: number[] = [];
   for (const nearby of neighborhood) {

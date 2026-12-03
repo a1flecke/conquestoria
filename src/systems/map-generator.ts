@@ -3,8 +3,7 @@ import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, Res
 import {
   hexKey,
   hexDistance,
-  hexesInRange,
-  getWrappedHexesInRange,
+  mapHexesInRange,
   wrappedHexDistance,
 } from './hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
@@ -453,9 +452,7 @@ export function getStartPositionDistance(
 }
 
 function getCandidateNeighborhood(map: GameMap, coord: HexCoord, range: number): HexCoord[] {
-  return map.wrapsHorizontally
-    ? getWrappedHexesInRange(coord, range, map.width)
-    : hexesInRange(coord, range);
+  return mapHexesInRange(map, coord, range);
 }
 
 const GEO_START_TABLES: Partial<Record<MapScript, Record<'small' | 'medium' | 'large', Record<string, HexCoord>>>> = {

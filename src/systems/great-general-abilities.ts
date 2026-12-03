@@ -249,7 +249,8 @@ function isLastStandEligibleUnitType(type: Unit['type']): boolean {
 
 function getLastStandArea(state: GameState, general: Unit, targetHex: HexCoord, commandRange: number): HexCoord[] | null {
   if (mapDistance(state.map, general.position, targetHex) > commandRange) return null;
-  return mapHexesInRange(state.map, targetHex, LAST_STAND_AREA_RADIUS);
+  return mapHexesInRange(state.map, targetHex, LAST_STAND_AREA_RADIUS)
+    .filter(coord => Boolean(state.map.tiles[`${coord.q},${coord.r}`]));
 }
 
 export function getLastStandPreview(state: GameState, generalUnitId: string, targetHex: HexCoord): LastStandPreview {

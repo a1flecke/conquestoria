@@ -231,6 +231,37 @@ describe('air bases', () => {
     expect(getInterceptCoverage({ ...missionState, units: { fighter: { ...missionState.units.fighter, hasActed: true } } }, 'fighter')).toEqual([]);
   });
 
+  it('clips intercept coverage to on-map bounds near the map edge', () => {
+    const edgeState = {
+      ...state,
+      map: { width: 10, height: 10, wrapsHorizontally: false },
+      units: { fighter: { ...biplane, id: 'fighter', type: 'jet_fighter', position: { q: 0, r: 0 } } },
+    } as unknown as GameState;
+
+    const coverage = getInterceptCoverage(edgeState, 'fighter');
+    expect(coverage.length).toBeGreaterThan(0);
+    expect(coverage.every(c => c.q >= 0 && c.q < 10 && c.r >= 0 && c.r < 10)).toBe(true);
+  });
+
+  it('clips recon and patrol legal mission targets to on-map bounds near the map edge', () => {
+    const edgeState = {
+      ...state,
+      map: { width: 10, height: 10, wrapsHorizontally: false },
+      units: {
+        recon: { ...biplane, id: 'recon', type: 'recon_aircraft', position: { q: 0, r: 0 } },
+        patrol: { ...biplane, id: 'patrol', type: 'maritime_patrol_aircraft', position: { q: 0, r: 0 } },
+      },
+    } as unknown as GameState;
+
+    const reconTargets = getLegalAirMissionTargets(edgeState, 'recon', 'recon');
+    expect(reconTargets.length).toBeGreaterThan(0);
+    expect(reconTargets.every(c => c.q >= 0 && c.q < 10 && c.r >= 0 && c.r < 10)).toBe(true);
+
+    const patrolTargets = getLegalAirMissionTargets(edgeState, 'patrol', 'patrol');
+    expect(patrolTargets.length).toBeGreaterThan(0);
+    expect(patrolTargets.every(c => c.q >= 0 && c.q < 10 && c.r >= 0 && c.r < 10)).toBe(true);
+  });
+
   it('applies World War II Fighter’s typed bonus only to canonical interception', () => {
     const missionState = {
       ...state,

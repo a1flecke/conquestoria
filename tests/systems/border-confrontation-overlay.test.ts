@@ -86,4 +86,12 @@ describe('border tension overlay (#1766)', () => {
   it('stays quiet at war, which has its own consequences', () => {
     expect(getBorderTensionPresentationForViewer(world({ atWar: true }), 'player').tiles).toEqual([]);
   });
+
+  it('never emits off-map tiles when a threatened city sits near the map edge', () => {
+    const state = world({ rivalAt: { q: 5, r: 0 } });
+    state.cities['c-p'].position = { q: 4, r: 0 };
+    const tiles = getBorderTensionPresentationForViewer(state, 'player').tiles;
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(tiles.every(t => Boolean(state.map.tiles[hexKey(t.coord)]))).toBe(true);
+  });
 });

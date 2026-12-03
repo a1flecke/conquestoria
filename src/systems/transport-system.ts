@@ -4,7 +4,7 @@ import {
   type AttackTargetOptions,
   type AttackTargetResult,
 } from '@/systems/attack-targeting';
-import { getWrappedHexNeighbors, hexDistance, hexKey, hexNeighbors, wrapHexCoord, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapNeighbors, wrapHexCoord, wrappedHexDistance } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityMessage } from '@/systems/unit-movement-legality';
@@ -78,9 +78,7 @@ function transportDistance(state: GameState, a: HexCoord, b: HexCoord): number {
 }
 
 function transportNeighbors(state: GameState, coord: HexCoord): HexCoord[] {
-  return state.map.wrapsHorizontally
-    ? getWrappedHexNeighbors(coord, state.map.width)
-    : hexNeighbors(coord);
+  return mapNeighbors(state.map, coord);
 }
 
 function isLandUnit(unit: Unit): boolean {

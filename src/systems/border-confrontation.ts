@@ -638,6 +638,7 @@ export function getBorderTensionPresentationForViewer(state: GameState, viewerId
   for (const center of [...centers.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, c]) => c)) {
     for (const coord of mapHexesInRange(state.map, center, BORDER_TENSION_RADIUS)) {
       const key = hexKey(coord);
+      if (!state.map.tiles[key]) continue;
       const edge = mapDistance(state.map, center, coord) === BORDER_TENSION_RADIUS;
       const existing = tiles.get(key);
       // A tile inside any disputed area is interior for the union, so overlapping areas outline as one region.

@@ -10,7 +10,7 @@ import { drawBreachedCityMarkers, drawLastStandHoldMarkers, FINAL_COMMAND_GOLD, 
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { onCanvasAssetReady } from './canvas-asset-ready';
 import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type PaintBounds } from './paint-clock';
-import { hexToPixel, hexKey } from '@/systems/hex-utils';
+import { hexToPixel, hexKey, isInMapBounds } from '@/systems/hex-utils';
 import { getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getVisibility } from '@/systems/fog-of-war';
 import { getFreightCourseForViewer, type FreightCoursePresentation } from './tile-presentation';
@@ -1035,12 +1035,14 @@ export class RenderLoop {
           viewerVisibility,
           viewerId,
           mc.id,
+          this.state.map.height,
         );
       }
     }
 
     // Draw movement/attack highlights (behind units and cities)
     for (const highlight of this.highlights) {
+      if (!isInMapBounds(this.state.map, highlight.coord)) continue;
       const renderCoords = this.state.map.wrapsHorizontally
         ? getHorizontalWrapRenderCoords(highlight.coord, this.state.map.width, this.camera)
         : [highlight.coord];

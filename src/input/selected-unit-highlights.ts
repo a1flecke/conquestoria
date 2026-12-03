@@ -184,6 +184,7 @@ function buildSupplyProjectionHighlights(state: GameState, unit: GameState['unit
   const shoreCapability = getShoreSupplyCapability(unit.type);
   if (shoreCapability) {
     return mapHexesInRange(state.map, unit.position, shoreCapability.projectsLandSupplyRange)
+      .filter(coord => Boolean(state.map.tiles[hexKey(coord)]))
       .map(coord => ({ coord, type: 'supply-projected' as const }));
   }
 
@@ -192,6 +193,7 @@ function buildSupplyProjectionHighlights(state: GameState, unit: GameState['unit
     if (placement.ok) {
       const tier = getFortificationTier(state.civilizations[unit.owner]?.techState.completed ?? []);
       return mapHexesInRange(state.map, unit.position, LAND_SUPPLY_RADII[tier.id])
+        .filter(coord => Boolean(state.map.tiles[hexKey(coord)]))
         .map(coord => ({ coord, type: 'supply-projected' as const }));
     }
   }

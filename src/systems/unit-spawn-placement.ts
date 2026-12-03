@@ -1,6 +1,6 @@
 import type { GameState, Unit, UnitType } from '@/core/types';
 import type { HexCoord } from '@/core/types/hex';
-import { getWrappedHexesInRange, hexesInRange, hexKey, hexNeighbors, mapDistance, wrapHexCoord } from './hex-utils';
+import { hexKey, isInMapBounds, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
 import { isPassableForParams, movementStepCostParamsForType } from './unit-movement-cost';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { isCityCoastal } from './city-lifecycle';
@@ -144,10 +144,10 @@ export function spawnNeighbours(
   center: HexCoord,
   offsets?: readonly HexCoord[],
 ): HexCoord[] {
-  const raw = offsets
-    ? offsets.map(offset => ({ q: center.q + offset.q, r: center.r + offset.r }))
-    : hexNeighbors(center);
-  return state.map.wrapsHorizontally ? raw.map(coord => wrapHexCoord(coord, state.map.width)) : raw;
+  if (!offsets) return mapNeighbors(state.map, center);
+  const raw = offsets.map(offset => ({ q: center.q + offset.q, r: center.r + offset.r }));
+  return (state.map.wrapsHorizontally ? raw.map(coord => wrapHexCoord(coord, state.map.width)) : raw)
+    .filter(coord => isInMapBounds(state.map, coord));
 }
 
 /**
@@ -200,9 +200,7 @@ export function findStrandedUnitExit(
 ): HexCoord | null {
   const map = state.map;
   const originKey = hexKey(origin);
-  const ring = (map.wrapsHorizontally
-    ? getWrappedHexesInRange(origin, STRANDED_UNIT_EXIT_RADIUS, map.width)
-    : hexesInRange(origin, STRANDED_UNIT_EXIT_RADIUS))
+  const ring = mapHexesInRange(map, origin, STRANDED_UNIT_EXIT_RADIUS)
     .filter(coord => hexKey(coord) !== originKey)
     .sort((a, b) => mapDistance(map, origin, a) - mapDistance(map, origin, b) || hexKey(a).localeCompare(hexKey(b)));
   const query = { ownerId: unit.owner, unitType: unit.type, stacking: 'same-owner' as const };

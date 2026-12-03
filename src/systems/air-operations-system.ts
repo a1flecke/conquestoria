@@ -1,7 +1,7 @@
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import type { EventBus } from '@/core/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { hexesInRange, getWrappedHexesInRange, hexKey } from './hex-utils';
+import { mapHexesInRange, hexKey } from './hex-utils';
 import { projectUnitForPlayer } from './espionage-stealth';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
@@ -132,9 +132,7 @@ export function getInterceptCoverage(state: GameState, unitId: string): HexCoord
   const unit = state.units[unitId];
   const definition = unit && UNIT_DEFINITIONS[unit.type].airOperation;
   if (!unit || !unit.airBase || (unit.hasActed && unit.airMission !== 'intercept') || !definition?.missions.includes('intercept')) return [];
-  return state.map.wrapsHorizontally
-    ? getWrappedHexesInRange(unit.position, definition.operationalRange, state.map.width)
-    : hexesInRange(unit.position, definition.operationalRange);
+  return mapHexesInRange(state.map, unit.position, definition.operationalRange);
 }
 
 /**
@@ -194,9 +192,7 @@ export function getLegalAirMissionTargets(state: GameState, unitId: string, miss
     }
     return [...positions.values()];
   }
-  return state.map.wrapsHorizontally
-    ? getWrappedHexesInRange(unit.position, definition.operationalRange, state.map.width)
-    : hexesInRange(unit.position, definition.operationalRange);
+  return mapHexesInRange(state.map, unit.position, definition.operationalRange);
 }
 
 export function resolveReconMission(state: GameState, unitId: string, center: HexCoord): AirOperationResult {

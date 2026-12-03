@@ -86,7 +86,7 @@ describe('Stampede state', () => {
 
   it('never spawns a herd on a barbarian camp or pirate stronghold beside the city', () => {
     const state = createNewGame('rome', 'stampede-camps', 'small');
-    const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
+    const city = foundCity('player', { q: 3, r: 3 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
     state.civilizations.player.cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';

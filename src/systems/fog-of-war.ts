@@ -1,5 +1,5 @@
 import type { VisibilityMap, VisibilityState, HexCoord, Unit, GameMap, GameState } from '@/core/types';
-import { hexKey, hexesInRange, hexDistance, getWrappedHexesInRange, wrapHexCoord, wrappedHexDistance, hexNeighbors, getWrappedHexNeighbors } from './hex-utils';
+import { hexKey, hexDistance, mapHexesInRange, mapNeighbors, wrapHexCoord, wrappedHexDistance } from './hex-utils';
 // #1025 MR4: import from the catalog leaf, not the unit-system barrel — the barrel
 // re-exports unit-movement-queries, which imports unit-movement-validation, which
 // imports this module. Going through the leaf keeps that graph acyclic.
@@ -27,11 +27,10 @@ export function isUnexplored(vis: VisibilityMap, coord: HexCoord): boolean {
   return getVisibility(vis, coord) === 'unexplored';
 }
 
+const UNBOUNDED_FLAT_MAP = { width: Number.MAX_SAFE_INTEGER, height: Number.MAX_SAFE_INTEGER, wrapsHorizontally: false } as const;
+
 function getVisibilityRange(center: HexCoord, range: number, map?: GameMap): HexCoord[] {
-  if (map?.wrapsHorizontally) {
-    return getWrappedHexesInRange(center, range, map.width);
-  }
-  return hexesInRange(center, range);
+  return mapHexesInRange(map ?? UNBOUNDED_FLAT_MAP, center, range);
 }
 
 function canonicalVisibilityCoord(coord: HexCoord, map?: GameMap): HexCoord {
@@ -58,7 +57,7 @@ export function getCivCityVisionBonus(
   const map = state.map;
   return (cityPosition) => {
     const center = canonicalVisibilityCoord(cityPosition, map);
-    const neighbors = map.wrapsHorizontally ? getWrappedHexNeighbors(center, map.width) : hexNeighbors(center);
+    const neighbors = mapNeighbors(map, center);
     const coastal = neighbors.some(coord => {
       const terrain = map.tiles[hexKey(coord)]?.terrain;
       return terrain === 'ocean' || terrain === 'coast';
@@ -154,9 +153,7 @@ function landReachableFromCity(
   while (queue.length > 0) {
     const { coord, steps } = queue.shift()!;
     if (steps >= radius) continue;
-    const neighbors = map.wrapsHorizontally
-      ? getWrappedHexNeighbors(coord, map.width)
-      : hexNeighbors(coord);
+    const neighbors = mapNeighbors(map, coord);
     for (const neighbor of neighbors) {
       const k = hexKey(neighbor);
       if (visited.has(k)) continue;

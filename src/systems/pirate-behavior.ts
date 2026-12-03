@@ -12,10 +12,9 @@ import {
 } from '@/core/opponent-challenge';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 import {
-  getWrappedHexNeighbors,
   hexDistance,
   hexKey,
-  hexNeighbors,
+  mapNeighbors,
   wrapHexCoord,
   wrappedHexDistance,
 } from './hex-utils';
@@ -127,9 +126,7 @@ function distance(state: GameState, a: HexCoord, b: HexCoord): number {
 }
 
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
-  return state.map.wrapsHorizontally
-    ? getWrappedHexNeighbors(coord, state.map.width)
-    : hexNeighbors(coord);
+  return mapNeighbors(state.map, coord);
 }
 
 function isNaval(unit: Unit): boolean {

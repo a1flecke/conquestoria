@@ -1,5 +1,5 @@
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
-import { getWrappedHexNeighbors, hexKey, hexNeighbors } from './hex-utils';
+import { hexKey, mapNeighbors } from './hex-utils';
 
 const MIN_CONTINENT_TILES = 9;
 
@@ -36,7 +36,7 @@ export function areTaggedLandmassesConnected(
     for (let r = 0; r < map.height; r++) {
       const tile = map.tiles[hexKey({ q, r })];
       if (!tile?.regionKey) continue;
-      for (const neighbor of getWrappedHexNeighbors(tile.coord, map.width)) {
+      for (const neighbor of mapNeighbors(map, tile.coord)) {
         if (neighbor.q !== 0 && neighbor.q !== map.width - 1) continue;
         const neighborRegion = map.tiles[hexKey(neighbor)]?.regionKey;
         if (neighborRegion) connect(tile.regionKey, neighborRegion);
@@ -82,9 +82,7 @@ export function tagLandmassRegions(map: GameMap): Record<string, HexTile> {
       const cur = queue.shift()!;
       component.push(cur);
       const [q, r] = cur.split(',').map(Number);
-      const neighbors = map.wrapsHorizontally
-        ? getWrappedHexNeighbors({ q, r }, map.width)
-        : hexNeighbors({ q, r });
+      const neighbors = mapNeighbors(map, { q, r });
       for (const nb of neighbors) {
         const nbKey = hexKey(nb);
         if (visited.has(nbKey)) continue;

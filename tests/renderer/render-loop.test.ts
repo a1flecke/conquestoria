@@ -743,4 +743,22 @@ describe('render-loop runtime observers (#1439)', () => {
     expect(media.listenerCount('prefers-reduced-motion')).toBe(1);
     loop.stop();
   });
+
+  it('never draws highlights whose coordinates lie outside the map bounds', () => {
+    rendererMocks.drawHexHighlight.mockClear();
+    const loop = new RenderLoop(createCanvas({ width: 800, height: 600 }));
+    loop.setGameState(minimalState());
+    loop.camera.centerOn({ q: 2, r: 0 });
+    loop.setHighlights([
+      { coord: { q: 2, r: 0 }, type: 'supply-projected' },
+      { coord: { q: 2, r: -1 }, type: 'supply-projected' },
+      { coord: { q: 2, r: 3 }, type: 'move' },
+      { coord: { q: -1, r: 0 }, type: 'move' },
+      { coord: { q: 5, r: 0 }, type: 'move' },
+    ]);
+
+    renderOnce(loop);
+
+    expect(rendererMocks.drawHexHighlight).toHaveBeenCalledTimes(1);
+  });
 });

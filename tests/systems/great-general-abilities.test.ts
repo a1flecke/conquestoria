@@ -627,10 +627,12 @@ describe('getLastStandPreview / issueLastStand', () => {
   });
 
   it('includes combat units in the target area but excludes civilians', () => {
-    const preview = getLastStandPreview(setup(), 'gen-1', { q: 1, r: 0 });
+    const state = setup();
+    const preview = getLastStandPreview(state, 'gen-1', { q: 1, r: 0 });
     const ids = preview.targets.map(t => t.unitId);
     expect(ids).toContain('unit-1');
     expect(ids).not.toContain('worker-1');
+    expect(preview.area.every(coord => Boolean(state.map.tiles[`${coord.q},${coord.r}`]))).toBe(true);
   });
 
   it('caps affected units at commandCapacity', () => {

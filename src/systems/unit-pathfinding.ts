@@ -1,9 +1,8 @@
 import type { GameMap, HexCoord, Unit, UnitType } from '@/core/types';
 import {
   hexKey,
-  hexNeighbors,
   hexDistance,
-  getWrappedHexNeighbors,
+  mapNeighbors,
   wrappedHexDistance,
 } from './hex-utils';
 import {
@@ -156,9 +155,7 @@ export function findPath(
     closedSet.add(current.key);
     const currentCoord = coords.get(current.key)!;
 
-    const neighbors = map.wrapsHorizontally
-      ? getWrappedHexNeighbors(currentCoord, map.width)
-      : hexNeighbors(currentCoord);
+    const neighbors = mapNeighbors(map, currentCoord);
     for (const neighbor of neighbors) {
       const nKey = hexKey(neighbor);
       if (closedSet.has(nKey)) continue;
@@ -219,9 +216,7 @@ export function findPathToCity(
   if (direct) return direct;
   if (domain !== 'naval') return null;
 
-  const neighbors = map.wrapsHorizontally
-    ? getWrappedHexNeighbors(cityPosition, map.width)
-    : hexNeighbors(cityPosition);
+  const neighbors = mapNeighbors(map, cityPosition);
 
   let best: HexCoord[] | null = null;
   for (const neighbor of neighbors) {

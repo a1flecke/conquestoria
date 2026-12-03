@@ -14,6 +14,7 @@ import {
   mapDistance,
   mapNeighbors,
   mapHexesInRange,
+  isInMapBounds,
 } from '@/systems/hex-utils';
 import type { GameMap } from '@/core/types';
 
@@ -166,29 +167,46 @@ describe('map-aware helpers', () => {
     expect(mapDistance(map, { q: 0, r: 5 }, { q: 29, r: 5 })).toBe(1);
   });
 
-  it('mapNeighbors returns raw neighbors on a non-wrapping map', () => {
-    const map = makeMap(30, false);
-    const neighbors = mapNeighbors(map, { q: 0, r: 0 });
-    expect(neighbors).toContainEqual({ q: -1, r: 0 });
+  it('isInMapBounds rejects out-of-bounds rows and non-wrapping columns', () => {
+    const flat = makeMap(5, false);
+    expect(isInMapBounds(flat, { q: 0, r: 0 })).toBe(true);
+    expect(isInMapBounds(flat, { q: 4, r: 9 })).toBe(true);
+    expect(isInMapBounds(flat, { q: -1, r: 0 })).toBe(false);
+    expect(isInMapBounds(flat, { q: 5, r: 0 })).toBe(false);
+    expect(isInMapBounds(flat, { q: 0, r: -1 })).toBe(false);
+    expect(isInMapBounds(flat, { q: 0, r: 10 })).toBe(false);
+
+    const wrapping = makeMap(5, true);
+    expect(isInMapBounds(wrapping, { q: 0, r: -1 })).toBe(false);
+    expect(isInMapBounds(wrapping, { q: 0, r: 10 })).toBe(false);
+    expect(isInMapBounds(wrapping, { q: 4, r: 0 })).toBe(true);
   });
 
-  it('mapNeighbors wraps neighbors across the seam on a wrapping map', () => {
+  it('mapNeighbors clips to map bounds on a non-wrapping map', () => {
+    const map = makeMap(30, false);
+    const neighbors = mapNeighbors(map, { q: 0, r: 0 });
+    expect(neighbors).not.toContainEqual({ q: -1, r: 0 });
+    expect(neighbors.every(n => n.q >= 0 && n.q < 30 && n.r >= 0 && n.r < 10)).toBe(true);
+  });
+
+  it('mapNeighbors wraps across the seam and clips vertical bounds on a wrapping map', () => {
     const map = makeMap(5, true);
     const neighbors = mapNeighbors(map, { q: 0, r: 0 });
     expect(neighbors).toContainEqual({ q: 4, r: 0 });
-    expect(neighbors.every(n => n.q >= 0 && n.q < 5)).toBe(true);
+    expect(neighbors.every(n => n.q >= 0 && n.q < 5 && n.r >= 0 && n.r < 10)).toBe(true);
   });
 
-  it('mapHexesInRange does not wrap on a non-wrapping map', () => {
+  it('mapHexesInRange clips to map bounds on a non-wrapping map', () => {
     const map = makeMap(30, false);
     const range = mapHexesInRange(map, { q: 0, r: 0 }, 1);
-    expect(range).toContainEqual({ q: -1, r: 0 });
+    expect(range).not.toContainEqual({ q: -1, r: 0 });
+    expect(range.every(c => c.q >= 0 && c.q < 30 && c.r >= 0 && c.r < 10)).toBe(true);
   });
 
-  it('mapHexesInRange wraps across the seam on a wrapping map', () => {
+  it('mapHexesInRange wraps across the seam and clips vertical bounds on a wrapping map', () => {
     const map = makeMap(5, true);
-    const range = mapHexesInRange(map, { q: 0, r: 1 }, 1);
-    expect(range).toContainEqual({ q: 4, r: 1 });
-    expect(range.every(c => c.q >= 0 && c.q < 5)).toBe(true);
+    const range = mapHexesInRange(map, { q: 0, r: 0 }, 1);
+    expect(range).toContainEqual({ q: 4, r: 0 });
+    expect(range.every(c => c.q >= 0 && c.q < 5 && c.r >= 0 && c.r < 10)).toBe(true);
   });
 });
