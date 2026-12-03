@@ -175,7 +175,7 @@ export function getTerritoryRadiusForCity(state: GameState, city: City): number 
   return getCulturePressureBonus(state, city) > 0 && city.population >= 2 ? MAX_CULTURAL_TERRITORY_RADIUS : base;
 }
 
-const MAX_CULTURAL_TERRITORY_RADIUS = 3;
+export const MAX_CULTURAL_TERRITORY_RADIUS = 3;
 
 function getStrongestChallengerClaim(
   claims: TerritoryClaim[],

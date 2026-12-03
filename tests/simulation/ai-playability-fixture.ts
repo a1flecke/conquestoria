@@ -378,6 +378,13 @@ export interface AICampaignOptions extends AISimulationOptions {
   /** Stop the campaign the round `state.gameOver` turns true, instead of running the full turn cap. */
   stopOnGameOver?: boolean;
   /**
+   * Hand every human seat to the AI before the first round, so nothing in the campaign is idle.
+   * A solo campaign with an idle human now ends in solo defeat once the AIs take the human's
+   * capital (`finalizeSoloDefeat`, `all-humans-eliminated`), which cut three scenarios to 47-259
+   * rounds; with no human seat that rule never fires and the AIs play to the turn cap.
+   */
+  aiPlaysHumanSeats?: boolean;
+  /**
    * After the listed COUNTS of completed rounds, round-trip the live state
    * through `serializeSaveFile` → `parseSaveFile` → `normalizeLoadedState` and
    * continue from the reloaded state. Changes the simulation, so it is used only
@@ -448,6 +455,13 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
         civ.units.push(support.id);
       }
     }
+  }
+  if (options.aiPlaysHumanSeats) {
+    state = {
+      ...state,
+      civilizations: Object.fromEntries(Object.entries(state.civilizations)
+        .map(([id, civ]) => [id, civ.isHuman ? { ...civ, isHuman: false } : civ])),
+    };
   }
   if (options.prepareState) state = options.prepareState(state);
 

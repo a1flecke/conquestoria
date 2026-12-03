@@ -20,7 +20,7 @@ import {
 } from '@/systems/city-system';
 import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { canFoundCityAt } from '@/systems/city-territory-system';
+import { canFoundCityAt, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { getVisibility, isVisible } from '@/systems/fog-of-war';
 import { isCityCoastal } from '@/systems/city-lifecycle';
@@ -730,6 +730,17 @@ function objectiveCandidates(
         const city = state.cities[minorCiv.cityId];
         return city && isVisible(actor.visibility, city.position) ? [city.position] : [];
       }),
+      // A settler standing on a tile learns why it cannot found there: the player's own
+      // found-city refusal names the city that is too close. A city out of sight (3 tiles
+      // away, in fog, beyond the settler's 2-tile vision) was otherwise unknown to belief,
+      // so the refused site was re-chosen as best every round and the settler never moved.
+      ...perception.ownUnits
+        .filter(unit => unit.type === 'settler' && !unit.transportId)
+        .flatMap(unit => getCityFoundingBlockers(state, unit.position))
+        .flatMap(blocker => {
+          const city = blocker.cityId ? state.cities[blocker.cityId] : undefined;
+          return city ? [city.position] : [];
+        }),
     ];
     for (const site of getKnownExpansionSites(
       knownMap,
@@ -791,6 +802,7 @@ function objectiveCandidates(
       .filter((key): key is string => key !== undefined),
   );
   const crossingsByAnchor = new Map<string, Map<string, RegionCrossing[]>>();
+  const canStaffCrossing = crossingStaffing(state, perception, knownMap);
   // #1693: a capture that would START a war (a major civ this civ is at peace with and that has not just attacked it)
   // must be worth more than doing nothing. The locality rule measures every candidate against the nearest one, so a
   // lone 25-turn amphibious trip scoring -444 used to be eligible, was chosen, and its plan declared a war the civ then
@@ -815,7 +827,11 @@ function objectiveCandidates(
       }));
     }
     return crossingsByAnchor.get(anchor)?.get(regionKey) ?? [];
-  }).filter(candidate => !startsWar(candidate) || scoreObjectiveCandidate(candidate) > 0);
+  }).filter(candidate => !startsWar(candidate) || scoreObjectiveCandidate(candidate) > 0)
+    // #1866: a crossing is a plan only if a hull this civ owns, or one a city of its could build, can make it over
+    // water the civ knows. Persia knew the shore near Persepolis but not the water linking it to its two ports, so a
+    // resource plan held the primary slot for 100+ rounds with nothing that could ever carry it.
+    .filter(candidate => !candidate.crossing || canStaffCrossing(candidate.crossing));
   // Exactly ONE expand candidate reaches the caller, so the decision trace grows by at
   // most 1 unconditionally -- assertLegalChoices hard-throws above 12 candidates. The
   // shortlist exists only so an unreachable best site falls back to a reachable one.
@@ -1007,6 +1023,73 @@ function crisisDispatchPlanCandidates(
     }];
   });
   return { candidates, needsFrontline, navalTargets };
+}
+
+/**
+ * #1866: whether a hull this civ owns, or one a city of its could build (`crossingHullProduction`), can make the
+ * crossing over water the civ knows. Memoised per crossing, and per hull position within one crossing.
+ */
+function crossingStaffing(
+  state: Readonly<GameState>,
+  perception: MajorCivPerception,
+  knownMap: GameMap,
+): (crossing: RegionCrossing) => boolean {
+  const completedTechs = state.civilizations[perception.actorId]?.techState.completed ?? [];
+  const hulls = perception.ownUnits.filter(unit => !unit.transportId
+    && canUnitFulfillAIStrategicRole(unit.type, 'transport'));
+  const byCrossing = new Map<string, boolean>();
+  return crossing => {
+    const key = `${hexKey(crossing.embarkTile)}>${hexKey(crossing.disembarkTile)}`;
+    if (!byCrossing.has(key)) {
+      const tried = new Set<string>();
+      const owned = hulls.some(hull => {
+        const at = `${hull.type}@${hexKey(hull.position)}`;
+        if (tried.has(at)) return false;
+        tried.add(at);
+        return Number.isFinite(transportCrossingTurns(
+          knownMap, hull, crossing, completedTechs, getDeniedTerritoryOwners(state, hull)));
+      });
+      byCrossing.set(key, owned
+        || Object.keys(crossingHullProduction(state, perception, knownMap, crossing)).length > 0);
+    }
+    return byCrossing.get(key)!;
+  };
+}
+
+/**
+ * #1866: the cities whose new hull could make this crossing, by the same measure assignment uses for a hull it
+ * already owns (`transportCrossingTurns`), for every transport type whether or not it is researched yet. Production
+ * still builds only what is queueable; listing the rest keeps an unresearched hull's demand pulling research
+ * (`ai-research.ts` values a missing transport). A port on water that does not reach the crossing over water the
+ * civ knows is never listed: Persia (`lh-late-era-medium`) built 34 transports in two such ports while its plan
+ * waited for one that could sail.
+ */
+function crossingHullProduction(
+  state: Readonly<GameState>,
+  perception: MajorCivPerception,
+  knownMap: GameMap,
+  crossing: RegionCrossing,
+): Record<string, UnitType[]> {
+  const owner = perception.actorId;
+  const completedTechs = state.civilizations[owner]?.techState.completed ?? [];
+  const hullTypes = TRAINABLE_UNITS.map(entry => entry.type)
+    .filter(type => canUnitFulfillAIStrategicRole(type, 'transport'));
+  const reachesByLaunch = new Map<string, boolean>();
+  const eligible: Record<string, UnitType[]> = {};
+  for (const city of perception.ownCities) {
+    for (const type of hullTypes) {
+      const position = findCityUnitSpawnTile(state, { ownerId: owner, unitType: type, stacking: 'same-owner' }, city.position);
+      if (!position) continue;
+      const launch = `${UNIT_DEFINITIONS[type].waterAccess ?? 'coastal'}@${hexKey(position)}`;
+      if (!reachesByLaunch.has(launch)) {
+        // A hull is exempt from border obedience (#871), so it has no denied owners to pass.
+        reachesByLaunch.set(launch, Number.isFinite(transportCrossingTurns(
+          knownMap, { type, owner, position }, crossing, completedTechs, new Set())));
+      }
+      if (reachesByLaunch.get(launch)) (eligible[city.id] ??= []).push(type);
+    }
+  }
+  return eligible;
 }
 
 function reachableCrisisProduction(
@@ -1365,6 +1448,26 @@ export function prepareMajorCivStrategicPlan(
     portfolioCandidates = portfolioCandidates.filter(candidate => !empty.includes(candidate));
     portfolioResult = refreshPortfolio(portfolioCandidates);
     ({ assignments, amphibiousCrossingByPlanId } = assignPortfolio(portfolioResult.portfolio));
+  }
+  // #1866: a transport a plan asks for must come from a port that can make its crossing (`crossingHullProduction`).
+  // With no such port the request stands unfilled instead of training hulls that can never be assigned.
+  {
+    const crossings = amphibiousCrossingByPlanId;
+    assignments = {
+      ...assignments,
+      forceDemands: assignments.forceDemands.map(demand => {
+        if (demand.role !== 'transport') return demand;
+        const planCrossings = demand.sourcePlanIds.flatMap(planId => crossings.get(planId) ?? []);
+        if (planCrossings.length !== demand.sourcePlanIds.length) return demand;
+        const eligible: Record<string, UnitType[]> = {};
+        for (const crossing of planCrossings) {
+          for (const [cityId, types] of Object.entries(crossingHullProduction(state, perception, knownMap, crossing))) {
+            eligible[cityId] = [...new Set([...(eligible[cityId] ?? []), ...types])];
+          }
+        }
+        return { ...demand, eligibleUnitTypesByCity: eligible };
+      }),
+    };
   }
   const primaryCaptureRequiredRoles = portfolioResult.portfolio.primaryPlan?.objective === 'capture'
     ? portfolioResult.portfolio.primaryPlan.requiredRoles

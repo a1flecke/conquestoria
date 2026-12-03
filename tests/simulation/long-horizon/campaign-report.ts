@@ -41,6 +41,14 @@ export interface LongHorizonScenario {
   personalities: readonly string[];
   lateEra: boolean;
   stopOnGameOver: boolean;
+  /** The AI plays the human seat too (`AICampaignOptions.aiPlaysHumanSeats`). */
+  aiPlaysHumanSeats?: boolean;
+  /**
+   * The fewest rounds the campaign must run, whatever ends it. A scenario exists to cover a span of
+   * play; a campaign that stops short (an AI victory, or solo defeat of the human seat) silently
+   * stops covering it, so the matrix fails instead. Equal to `turns` unless the row says why not.
+   */
+  minRounds: number;
 }
 
 export interface ScenarioRun {

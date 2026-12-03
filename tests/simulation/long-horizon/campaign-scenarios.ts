@@ -44,43 +44,50 @@ import type { CampaignRoundSample } from '../campaign-sample';
 import type { LongHorizonScenario, ScenarioRun } from './campaign-report';
 
 export const LONG_HORIZON_SCENARIOS: readonly LongHorizonScenario[] = [
-  // measured 15.4s
+  // measured 215s (2026-12-03, observer seat). The AI plays the human seat: Explorer gives an idle
+  // human no grace from attack, so with a real seat this campaign ended in solo defeat at round 47
+  // (2026-12-02) and the tier had no long-horizon coverage. lh-veteran-small keeps an idle human seat.
   {
     seed: 'lh-explorer-small', challenge: 'explorer', mapSize: 'small',
     humanCount: 1, aiCount: 2, turns: 300,
-    personalities: ['aggressive', 'diplomatic'], lateEra: false, stopOnGameOver: true,
+    personalities: ['aggressive', 'diplomatic'], lateEra: false, stopOnGameOver: true, minRounds: 300, aiPlaysHumanSeats: true,
   },
-  // measured 19.4s
+  // measured 39s to its round-131 solo defeat (2026-12-03). The AI plays the human seat: once the AIs
+  // fought the overseas wars they had been preparing (#1866) they conquered the idle seat at round 131.
   {
     seed: 'lh-standard-small', challenge: 'standard', mapSize: 'small',
     humanCount: 1, aiCount: 2, turns: 300,
-    personalities: ['expansionist', 'trader'], lateEra: false, stopOnGameOver: true,
+    personalities: ['expansionist', 'trader'], lateEra: false, stopOnGameOver: true, minRounds: 300,
+    aiPlaysHumanSeats: true,
   },
-  // measured 18.4s
+  // measured 142s (2026-12-03). The one solo scenario that keeps an idle human seat the AIs may conquer, so
+  // solo defeat (`all-humans-eliminated`) stays exercised. It ended at round 259 on 2026-12-02;
+  // minRounds 200 still fails if conquest starts arriving far earlier.
   {
     seed: 'lh-veteran-small', challenge: 'veteran', mapSize: 'small',
     humanCount: 1, aiCount: 3, turns: 300,
-    personalities: ['aggressive', 'expansionist', 'trader'], lateEra: false, stopOnGameOver: true,
+    personalities: ['aggressive', 'expansionist', 'trader'], lateEra: false, stopOnGameOver: true, minRounds: 200,
   },
-  // measured 94.9s
+  // measured 502s (2026-12-03)
   {
     seed: 'lh-standard-medium', challenge: 'standard', mapSize: 'medium',
     humanCount: 1, aiCount: 3, turns: 400,
-    personalities: ['diplomatic', 'trader', 'expansionist'], lateEra: false, stopOnGameOver: true,
+    personalities: ['diplomatic', 'trader', 'expansionist'], lateEra: false, stopOnGameOver: true, minRounds: 400,
   },
-  // measured 116.6s
+  // measured 690s to its round-266 solo defeat (2026-12-03). The AI plays the human seat: the AIs
+  // conquered the idle seat at round 266 once they fought the wars they had been preparing (#1866).
   {
     seed: 'lh-veteran-medium', challenge: 'veteran', mapSize: 'medium',
     humanCount: 1, aiCount: 4, turns: 400,
     personalities: ['aggressive', 'diplomatic', 'expansionist', 'trader'],
-    lateEra: false, stopOnGameOver: true,
+    lateEra: false, stopOnGameOver: true, minRounds: 400, aiPlaysHumanSeats: true,
   },
-  // measured 166.7s
+  // measured 1396s (2026-12-03)
   {
     seed: 'lh-standard-large', challenge: 'standard', mapSize: 'large',
     humanCount: 1, aiCount: 4, turns: 300,
     personalities: ['aggressive', 'diplomatic', 'expansionist', 'trader'],
-    lateEra: false, stopOnGameOver: true,
+    lateEra: false, stopOnGameOver: true, minRounds: 300,
   },
   // measured 1520s as of #1094 (matrix worst case; was 427.8s pre-#1094). #1094's AI
   // gold-spending fix (src/ai/ai-treasury.ts) calls getRushBuyQuote -- a real,
@@ -89,19 +96,23 @@ export const LONG_HORIZON_SCENARIOS: readonly LongHorizonScenario[] = [
   // genuine wall-clock increase from real new work, not noise (two isolated runs of
   // the fixed code independently landed in that range). See the #1094 PR for the
   // full attribution; do not "fix" this by suppressing the gold-spending pass.
+  // The AI plays the human seat: the only large veteran, 5-AI and 500-round game. With a
+  // real idle seat it ended in solo defeat at round 61 (2026-12-02). Measured 4203s for all 500
+  // rounds (2026-12-03), inside SCENARIO_TIMEOUT_MS with little room: run it on its own
+  // (`yarn test:ai-long -t lh-veteran-large`) when the whole matrix will not fit one invocation.
   {
     seed: 'lh-veteran-large', challenge: 'veteran', mapSize: 'large',
     humanCount: 1, aiCount: 5, turns: 500,
     personalities: ['aggressive', 'diplomatic', 'expansionist', 'trader', 'aggressive'],
-    lateEra: false, stopOnGameOver: true,
+    lateEra: false, stopOnGameOver: true, minRounds: 500, aiPlaysHumanSeats: true,
   },
-  // measured 64.9s — hot seat
+  // measured 123s (2026-12-03) — hot seat
   {
     seed: 'lh-hotseat-medium', challenge: 'standard', mapSize: 'medium',
     humanCount: 2, aiCount: 2, turns: 300,
-    personalities: ['aggressive', 'trader'], lateEra: false, stopOnGameOver: true,
+    personalities: ['aggressive', 'trader'], lateEra: false, stopOnGameOver: true, minRounds: 300,
   },
-  // measured 223.6s — deterministic Era-9 start (250 turns, heavier per round)
+  // measured 469s (2026-12-03) — deterministic Era-9 start (250 turns, heavier per round)
   // #1107 -- mapSeed replaces the original literal seed, which produced a
   // 10-tile landmass for one AI civ (smaller than MIN_CITY_CENTER_DISTANCE,
   // mathematically un-recoverable) -- a genuine statistical outlier, not the
@@ -113,7 +124,7 @@ export const LONG_HORIZON_SCENARIOS: readonly LongHorizonScenario[] = [
     seed: 'lh-late-era-medium', mapSeed: 'lh-1107-search-0',
     challenge: 'standard', mapSize: 'medium',
     humanCount: 1, aiCount: 3, turns: 250,
-    personalities: ['aggressive', 'trader', 'diplomatic'], lateEra: true, stopOnGameOver: true,
+    personalities: ['aggressive', 'trader', 'diplomatic'], lateEra: true, stopOnGameOver: true, minRounds: 250,
   },
 ] as const;
 
@@ -145,6 +156,7 @@ function toCampaignOptions(
     // non-lateEra scenario). See `AICampaignOptions.lateEraForceAssertions`.
     lateEraForceAssertions: false,
     stopOnGameOver: scenario.stopOnGameOver,
+    aiPlaysHumanSeats: scenario.aiPlaysHumanSeats ?? false,
     ...extra,
   };
 }
