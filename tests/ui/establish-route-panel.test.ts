@@ -166,13 +166,16 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   });
 
   it('starts ordinary trade with no import order until the player chooses a good', () => {
-    const state = makeState();
+    const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
     state.civilizations.alpha!.techState.completed.push('bronze-working');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
 
     const panel = document.getElementById('establish-route-panel')!;
     panel.querySelector<HTMLButtonElement>('[data-destination-city="beta-city"]')!.click();
+    const cargo = panel.querySelector<HTMLSelectElement>('[aria-label="Bring home"]')!;
+    expect(cargo.value).toBe('');
+    expect(cargo.selectedOptions[0]?.textContent).toBe('Trade without buying cargo');
     const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
     expect(confirm.disabled).toBe(false);
     confirm.click();

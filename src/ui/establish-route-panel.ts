@@ -244,10 +244,10 @@ export function openEstablishRoutePanel(
       const cargo = document.createElement('select');
       cargo.setAttribute('aria-label', 'Bring home');
       cargo.style.cssText = 'min-height:44px;max-width:100%;background:#222;color:inherit;border:1px solid #777;border-radius:4px;padding:4px;';
-      const nothing = document.createElement('option');
-      nothing.value = '';
-      nothing.textContent = 'Nothing';
-      cargo.appendChild(nothing);
+      const tradeOnly = document.createElement('option');
+      tradeOnly.value = '';
+      tradeOnly.textContent = 'Trade without buying cargo';
+      cargo.appendChild(tradeOnly);
       for (const good of offeredGoods) {
         const option = document.createElement('option');
         option.value = good.id;
