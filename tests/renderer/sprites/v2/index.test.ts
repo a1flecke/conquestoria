@@ -464,7 +464,7 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'galley', 'trireme', 'spy_scout', 'spy_informant', 'spy_agent', 'spy_operative',
-  'spy_hacker', 'scout_hound', 'shadow_warden', 'war_hound', 'beast_handler',
+  'spy_hacker', 'scout_hound', 'war_hound', 'beast_handler',
   'battleship', 'missile_cruiser',
   'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate',
 ];

@@ -1,0 +1,75 @@
+{
+  "id": "shadow_warden",
+  "status": "shipped: registered in STRIP_UNITS and exported with strips.py export (Nano Banana pipeline)",
+  "generator": "Nano Banana (Google Gemini gemini-nano-banana-2.1, project owner)",
+  "model": "gemini-nano-banana-2.1",
+  "generated_on": "2026-12-03",
+  "prompts": "Generated directly via Google Gemini Nano Banana (gemini-nano-banana-2.1) from scripts/sprite-puppet/strip-rigs/shadow_warden.json using scripts/sprite-nano-banana/pipeline.py. Master (a.png) was generated first on flat #FF00FF magenta with pure red (#E01010) restricted to the designated team-colour area. Style-reference exemplar: warrior (reconstructed idle frame 0 with pure red #E01010 on #FF00FF). Each subsequent sheet (damage, attack/hit/defeat or wreck/sinking/down) was generated in an independent single-image call with a.png attached as the sole authoritative reference. Exact per-sheet prompts are captured verbatim in sheet_prompts below.",
+  "sheet_prompts": {
+    "a": "STYLE REFERENCE (attached image): The attached image is an already-approved unit from the SAME game (warrior). Match ONLY its hand-painted 2D art style, bold dark ink outline weight, flat cel shading with soft highlights, earthy colour richness, silhouette readability at 48 pixels, flat #FF00FF magenta background, and saturated pure-red (#E01010) team-colour convention. DO NOT copy that character, silhouette, outfit, weapon, mount, or vehicle — draw a completely different unit matching the specification below.\n\nERA / VISUAL THEME: Persian elite detection scout: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nI am making art for ONE unit in a family-friendly historical strategy game. Draw ONE image: the master design of this unit.\nEvery later image of this unit will be drawn from it, and the game will animate this drawing by cutting it into parts, so it\nmust follow the pose rules exactly.\n\nTHE UNIT: Shadow Warden. A lean elite Persian scout: a watchful man with a dark trimmed beard and sharp dark eyes, wearing a deep charcoal-grey hood and short cape over a fitted dark lamellar scale vest, a broad red sash tied at the waist, close-fitting dark trousers, dark leather boots, leather bracers and a curved sabre in a plain scabbard at his hip. Both legs are fully visible, with the cape ending above the knees and a visible gap between the feet.\n\nSTYLE: clean hand-painted 2D game art, bold dark outline, flat cel shading with soft highlights, earthy saturated palette,\nfriendly readable proportions that still read when the unit is 48 pixels tall. No photorealism, no 3D-render look, no pixel art.\n\nVIEW: strict side view, facing RIGHT. The whole unit is inside the image with empty space of about a tenth of the image on\nevery side. No ground, floor, shadow, scenery, text, labels, border or effects.\n\nBACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n\nTEAM COLOUR: paint the waist sash saturated pure red (#E01010). That is the ONLY red or red-orange anywhere in the image.\nEverything else (skin, hair, leather, wood, metal, stains) is brown, tan, grey, black, white, bronze or dull dark maroon. The game recolours that red to\neach player's colour, so any other red would change colour too.\n\nPOSE FOR ANIMATION (the most important part):\n- Standing at rest, weight on both feet, both feet flat on the ground with a gap of about one boot length between them,\n  knees straight, body upright.\n- The garment ends above the knee, so both legs show below the hem as two separate shapes that do not touch.\n- Nothing hangs in front of or behind the legs below the hem: shield, cloak, quiver, scabbard, pouches and sash all stay above\n  the hem.\n- He holds the curved sabre drawn in his near hand, angled up and forward across his body at chest height, the blade pointing up and to the right and the hilt at his hip, well above his knees, so it stays clear of his legs and boots, with background visible between the blade and his legs. His far hand is relaxed at his side, clear of his legs.\n\nGenerate the image now with crisp opaque edges on flat solid #FF00FF magenta.",
+    "e": "Draw ONE image: the DEFEAT sprite sheet for Shadow Warden.\n\nThe attached image is the APPROVED MASTER design of this unit. It is the sole authoritative reference.\n\nERA / VISUAL THEME: Persian elite detection scout: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nWHAT TO DRAW:\nDEFEAT (5 frames, a grid of 3 then 2), non-graphic: (1) standing; (2) struck, leaning back; (3) knees buckling; (4)\n   kneeling, head bowed, the sabre lying on the ground beside him; (5) lying on his side at rest, eyes closed, his gear still touching him (nothing\n   lying apart from him).\n\nMANDATORY RULES FOR THIS SHEET:\n- Authoritative reference: match the attached master image EXACTLY (the same bearded face, charcoal hood and short cape, dark lamellar vest, red waist sash, dark trousers and boots, bracers and sheathed curved sabre). Same art style, bold dark outline, flat cel shading, palette, lighting, proportions, headgear, face, and held items in every frame. Do not redesign anything.\n- Strict side view facing RIGHT, identical scale across every frame. Do NOT zoom in on a crouching, kneeling, or fallen pose.\n- Leave clear empty #FF00FF magenta space (at least 20% of a figure width) between every pair of neighbouring figures and around all four outer edges of the image. No figure touches another figure or the image border.\n- Nothing detached from a figure: no floating arrows, bullets, sparks, dust clouds, debris, motion arcs, or disconnected smoke puffs. Every weapon, shield, flame, or smoke wisp stays physically connected to the figure.\n- BACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n- Paint the waist sash saturated pure red (#E01010), exactly as in the master; it is the ONLY bright red anywhere in the image. Wounds, stains, rust, and fire are dark maroon, brown, grey, yellow-orange, or black — never bright red. Family-friendly, no blood and no gore.\n- No text, labels, numbers, boxes, borders, grid lines, ground planes, or shadows.\n- Do NOT draw a walk, run, gallop, rolling, or flying cycle; the game animates movement itself.\n- This is a NEW and DIFFERENT image from attack and hit: draw ONLY the non-graphic DEFEAT / collapse sequence ending at rest, with all gear still touching the figure.\n\nGenerate this single sprite sheet image now on flat solid #FF00FF magenta.",
+    "f": "Draw ONE image: the WALK sprite sheet for Shadow Warden.\n\nThe attached image is the APPROVED MASTER design of this unit. It is the sole authoritative reference.\n\nERA / VISUAL THEME: Persian elite detection scout: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nWHAT TO DRAW:\nWALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT), a side-view loop of the Persian warden taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to boot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR boot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the boot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR boot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the boot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite boot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. He carries the curved sabre drawn in his near hand in every frame, angled up and forward at chest height with the blade pointing up and to the right and the hilt at his hip, completely above his belt and clear of both legs, as in the standing pose. The hood, face, cloak, armour and red sash stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another.\n\nMANDATORY RULES FOR THIS SHEET:\n- Authoritative reference: match the attached master image EXACTLY (the same bearded face, charcoal hood and short cape, dark lamellar vest, red waist sash, dark trousers and boots, bracers and sheathed curved sabre). Same art style, bold dark outline, flat cel shading, palette, lighting, proportions, headgear, face, and held items in every frame. Do not redesign anything.\n- Strict side view facing RIGHT, identical scale across every frame. Do NOT zoom in on a crouching, kneeling, or fallen pose.\n- Leave clear empty #FF00FF magenta space (at least 20% of a figure width) between every pair of neighbouring figures and around all four outer edges of the image. No figure touches another figure or the image border.\n- Nothing detached from a figure: no floating arrows, bullets, sparks, dust clouds, debris, motion arcs, or disconnected smoke puffs. Every weapon, shield, flame, or smoke wisp stays physically connected to the figure.\n- BACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n- Paint the waist sash saturated pure red (#E01010), exactly as in the master; it is the ONLY bright red anywhere in the image. Wounds, stains, rust, and fire are dark maroon, brown, grey, yellow-orange, or black — never bright red. Family-friendly, no blood and no gore.\n- No text, labels, numbers, boxes, borders, grid lines, ground planes, or shadows.\n- Do NOT draw a walk, run, gallop, rolling, or flying cycle; the game animates movement itself.\n\nGenerate this single sprite sheet image now on flat solid #FF00FF magenta."
+  },
+  "licence_note": "Covered by the project's non-commercial posture (docs/asset-rights-ledger.md). Generated via the project owner's Gemini API key using Nano Banana (gemini-nano-banana-2.1); counted in the ledger family 'Nano Banana (unit strips)' once shipped.",
+  "originals_committed": false,
+  "originals_note": "The generated originals are not committed (kept under ~/conquestoria-art-originals/strips/shadow_warden). Only the re-encoded sheet.png and mask.png are committed, built by scripts/sprite-puppet/strips.py from decoded pixels (no EXIF/XMP/ICC or C2PA survives; Google SynthID watermark applies to model output).",
+  "scan": "python3 -I scripts/portrait-pixelate/portrait_pixelate.py scan: all 6 passed (PNG magic bytes, nothing after the image stream, clean decode, one frame). ClamAV was not installed, so only the structural checks ran.",
+  "regenerations": "None: every sheet passed QC on its first draw.",
+  "originals": [
+    {
+      "role": "idle (master)",
+      "file": "a",
+      "size": [
+        896,
+        1200
+      ],
+      "sha256": "10b1bbf78f7de845bfa0272e714cbdab27a4fab58cdde8436acc62d3cb675475"
+    },
+    {
+      "role": "damage tiers 0-3 (2 x 2 grid)",
+      "file": "b",
+      "size": [
+        1024,
+        1024
+      ],
+      "sha256": "d4071cf2fbecbafaf3fb550d7e814b7e73f10d9db96170a2bae88fac8682847c"
+    },
+    {
+      "role": "walk, 8 frames (4 x 2 grid)",
+      "file": "f",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "0b5b7dc4f268b79ac5a3f65a2ea1982347f5781e78aceeef9242e6cc12839c09"
+    },
+    {
+      "role": "attack, 6 frames (3 x 2 grid)",
+      "file": "c",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "89f316b0525fd9c87ea502b510155c3f7946ee741e647d2d16260097851a5eca"
+    },
+    {
+      "role": "hit, 5 frames (3 + 2)",
+      "file": "d",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "88db8114b87defe71fdc1b7e4e0bf87a33fde8f1bb1df2c5af782d9518ec60a0"
+    },
+    {
+      "role": "defeat, 5 frames (3 + 2)",
+      "file": "e",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "8ca8642d9d860e81cd4d3fc19c1b299e73d439c3f6013601cac466c41db58daa"
+    }
+  ],
+  "signed_off_on": "2026-12-03"
+}
