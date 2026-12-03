@@ -222,7 +222,8 @@ describe('isV2NativeUnit', () => {
 
 describe('#708 mounted and beast native sprites', () => {
   const ISSUE_708_NATIVE = {
-    beast_handler: 'hound',
+    // beast_handler became a painted strip (#1627), which getUnitSpriteV2 resolves before the native SVG.
+    war_hound: 'hound',
   } as const;
   const FACTIONS = ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate'];
 
@@ -234,44 +235,6 @@ describe('#708 mounted and beast native sprites', () => {
       expect(result, `${type}/${faction}`).toContain('cq-v2');
       expect(result, `${type}/${faction}`).toContain(`data-kind="${kind}"`);
     }
-  });
-
-  const REQUIRED_READABLE_HOOKS: Record<string, readonly string[]> = {
-    beast_handler: [
-      'cq-handler-body', 'cq-handler-arm-l', 'cq-handler-arm-r', 'cq-handler-leg-l', 'cq-handler-leg-r',
-      'cq-command-staff', 'cq-command-leash', 'cq-hound-body', 'cq-hound-head', 'cq-hound-tail',
-      'cq-hound-ears', 'cq-leg-fl', 'cq-leg-fr', 'cq-leg-bl', 'cq-leg-br',
-    ],
-  };
-
-  it.each(Object.entries(REQUIRED_READABLE_HOOKS))('%s exposes every readable-anatomy hook for every faction', (type, hooks) => {
-    for (const faction of FACTIONS) {
-      const result = getUnitSpriteV2(type, faction)!;
-      for (const hook of hooks) {
-        expect(result, `${type}/${faction} missing ${hook}`).toContain(hook);
-      }
-    }
-  });
-
-  it('removes the arbitrary handler targeting sigil', () => {
-    const handler = getUnitSpriteV2('beast_handler', 'imperials')!;
-
-    expect(handler).not.toContain('cq-command-sigil');
-  });
-
-  it('anchors the handler staff at the visible hand rather than its ground tip', () => {
-    const handler = getUnitSpriteV2('beast_handler', 'imperials')!;
-
-    expect(handler).toContain('class="cq-command-staff" transform="translate(50 66)"');
-  });
-
-  it('keeps Handler placement outside animated joints', () => {
-    const handler = getUnitSpriteV2('beast_handler', 'imperials')!;
-
-    expect(handler).toContain('class="cq-handler-leg-l" transform="translate(35 78)"');
-    expect(handler).toContain('class="cq-handler-leg-r" transform="translate(44 78)"');
-    expect(handler).toContain('cq-handler-leg-l-joint');
-    expect(handler).toContain('cq-handler-leg-r-joint');
   });
 
   it('ships a distinct palette-derived native illustration for every supported faction', () => {
@@ -464,7 +427,7 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'galley', 'trireme', 'spy_scout', 'spy_informant', 'spy_agent', 'spy_operative',
-  'spy_hacker', 'scout_hound', 'war_hound', 'beast_handler',
+  'spy_hacker', 'scout_hound', 'war_hound',
   'battleship', 'missile_cruiser',
   'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate',
 ];
