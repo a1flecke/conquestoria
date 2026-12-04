@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
-import { resolveTilePresentationForViewer } from '@/renderer/tile-presentation';
+import { resolveTilePresentationForViewer, terrainTransitionEdges } from '@/renderer/tile-presentation';
 
 const liveTile = {
   coord: { q: 0, r: 0 },
@@ -82,6 +82,21 @@ describe('tile-presentation', () => {
       tile: expect.objectContaining({ terrain: 'desert' }),
     });
   });
+});
+
+it('uses remembered terrain across a wrap edge and ignores the same edge while unexplored', () => {
+  const coast = { ...liveTile, terrain: 'coast' } as const;
+  const neighbor = { ...liveTile, coord: { q: 3, r: 0 } };
+  const terrainMap = { ...map, tiles: { '0,0': coast, '3,0': { ...neighbor, terrain: 'ocean' as const } } };
+  const visibility: VisibilityMap = {
+    tiles: { '0,0': 'visible', '3,0': 'fog' },
+    lastSeen: { '3,0': neighbor },
+  };
+
+  expect(terrainTransitionEdges(terrainMap, visibility, coast, 'live')).toEqual([{ corner: 3, kind: 'shore' }]);
+  visibility.tiles['3,0'] = 'unexplored';
+  expect(terrainTransitionEdges(terrainMap, visibility, coast, 'live')).toEqual([]);
+  expect(terrainTransitionEdges(terrainMap, visibility, coast, 'unknown-fog')).toEqual([]);
 });
 
 describe('tile-presentation hasRail', () => {

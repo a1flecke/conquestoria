@@ -1,0 +1,24 @@
+{
+  "model": "gemini-nano-banana-2.1",
+  "backend": "vertex",
+  "prompt": "Conquestoria painted strategy-map terrain. Draw a square sheet with exactly four equal\nsquare variants in a fixed 2\u00d72 grid, directly adjacent, each quadrant filled to every edge as its\nown independent top-down terrain texture. Keep all four variants the same terrain and palette.\nMake variations sparse, medium, dense, and distinct in reading order. No grid strokes, separators,\nborder, empty margins, hex outlines, labels, buildings, characters, tracks, roads, or iconography. Orthographic plan\nview with matte, tactile hand-painted gouache detail and gentle upper-left daylight. Use restrained\nmidtones and soft shadows so game markers remain legible at 40 pixels. Large readable natural shapes,\nsubtle close-up texture and low-contrast outer edges. The game will crop an exact pointy-top hex from\neach quadrant. Draw the artwork as full-bleed square material without a mask.\n\nTerrain: grassland. Soft sage and fern green, open short grass with irregular tufts and occasional tiny moss stones.",
+  "referenceSha256": "30c265f0664d147d05bbfc424a89ba233b6e89ffd61fc1e0d1420b2de484db40",
+  "sourceSha256": "ffdf3ea30ebaf6a58f06aac4a2c6ae1deab3b2ed4a1000584a8b8fd75510a58c",
+  "assets": {
+    "grassland-64.webp": {
+      "sha256": "a3a5ed84203f9fe2b79016d042d423a4ba2a7439309d06a6a629db54f8521c4c",
+      "width": 120,
+      "height": 136
+    },
+    "grassland-128.webp": {
+      "sha256": "8fe23dc5d3e0356b112180adeeffbd3c46744495fbcbb234d5c1f05b7c7192d0",
+      "width": 228,
+      "height": 264
+    },
+    "grassland-256.webp": {
+      "sha256": "e2c4ea08d751da4ad44d5d2e6dd5f29b035e60b69ae263dfbcb6ff4ea698d9dc",
+      "width": 452,
+      "height": 520
+    }
+  }
+}

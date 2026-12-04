@@ -125,7 +125,7 @@ class SpriteLoadQueue {
   }
 }
 
-const spriteLoadQueue = new SpriteLoadQueue();
+export const spriteLoadQueue = new SpriteLoadQueue();
 
 /**
  * One sprite the game wants: a unit type or a building id for one civilization (or neutral owner).

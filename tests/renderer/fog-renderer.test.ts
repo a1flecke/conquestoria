@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
 import { drawFogOfWar } from '@/renderer/fog-renderer';
 import { Camera } from '@/renderer/camera';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey, hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
+import { getHorizontalWrapRenderCoords } from '@/renderer/wrap-rendering';
 
 function createWrappedMap(width: number, height: number): GameMap {
   const tiles: GameMap['tiles'] = {};
@@ -51,6 +52,44 @@ function createContext(): CanvasRenderingContext2D {
 }
 
 describe('drawFogOfWar', () => {
+  it('visits only the visible canonical tiles and preserves wrap-copy draw order', () => {
+    const width = 100;
+    const height = 60;
+    const camera = new Camera();
+    camera.setViewport(285, 167);
+    camera.zoom = 0.85;
+    camera.centerOn({ q: width, r: 28 });
+    camera.pan(0.4, -0.3);
+
+    const expected: number[][] = [];
+    let expectedReads = 0;
+    const size = camera.hexSize * camera.zoom;
+    const corner = HEX_CORNERS_POINTY[0]!;
+    for (let r = 0; r < height; r++) {
+      for (let q = 0; q < width; q++) {
+        const copies = getHorizontalWrapRenderCoords({ q, r }, width, camera)
+          .filter(coord => camera.isHexVisible(coord));
+        if (copies.length > 0) expectedReads++;
+        for (const copy of copies) {
+          const pixel = hexToPixel(copy, camera.hexSize);
+          const center = camera.worldToScreen(pixel.x, pixel.y);
+          expected.push([center.x + corner.dx * size, center.y + corner.dy * size]);
+        }
+      }
+    }
+
+    const read = vi.fn(() => 'fog');
+    const visibility: VisibilityMap = { tiles: new Proxy({}, { get: read }) };
+    const ctx = createContext();
+    drawFogOfWar(ctx, visibility, width, height, camera, true);
+
+    expect(expectedReads).toBeGreaterThan(0);
+    expect(expectedReads).toBeLessThan(width * height / 10);
+    expect(ctx.moveTo).toHaveBeenCalledTimes(expected.length);
+    expect(vi.mocked(ctx.moveTo).mock.calls).toEqual(expected);
+    expect(read).toHaveBeenCalledTimes(expectedReads);
+  });
+
   it('renders fog overlays for visible wrap ghost tiles at the horizontal edge', () => {
     const map = createWrappedMap(5, 3);
     const visibility = createVisibility(map);

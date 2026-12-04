@@ -4,6 +4,15 @@ const PRECACHE_URLS = [
   '/conquestoria/',
   '/conquestoria/index.html',
   '/conquestoria/manifest.json',
+  // Overview terrain stays available when the player opens an unvisited map offline.
+  '/conquestoria/terrain-atlas/coast-64.webp',
+  '/conquestoria/terrain-atlas/desert-64.webp',
+  '/conquestoria/terrain-atlas/forest-64.webp',
+  '/conquestoria/terrain-atlas/grassland-64.webp',
+  '/conquestoria/terrain-atlas/hills-64.webp',
+  '/conquestoria/terrain-atlas/mountain-64.webp',
+  '/conquestoria/terrain-atlas/ocean-64.webp',
+  '/conquestoria/terrain-atlas/plains-64.webp',
   // era-1 war layer pre-cached so war music is always available offline
   '/conquestoria/audio/war/era1-war.ogg',
   // era-1 adaptive layers — unrest/defeat music available offline from turn 1

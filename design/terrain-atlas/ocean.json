@@ -1,0 +1,24 @@
+{
+  "model": "gemini-nano-banana-2.1",
+  "backend": "vertex",
+  "prompt": "Conquestoria painted strategy-map terrain. Draw a square sheet with exactly four equal\nsquare variants in a fixed 2\u00d72 grid, directly adjacent, each quadrant filled to every edge as its\nown independent top-down terrain texture. Keep all four variants the same terrain and palette.\nMake variations sparse, medium, dense, and distinct in reading order. No grid strokes, separators,\nborder, empty margins, hex outlines, labels, buildings, characters, tracks, roads, or iconography. Orthographic plan\nview with matte, tactile hand-painted gouache detail and gentle upper-left daylight. Use restrained\nmidtones and soft shadows so game markers remain legible at 40 pixels. Large readable natural shapes,\nsubtle close-up texture and low-contrast outer edges. The game will crop an exact pointy-top hex from\neach quadrant. Draw the artwork as full-bleed square material without a mask.\n\nTerrain: ocean. Deep desaturated Prussian blue open water with soft tidal texture and gently grouped small crests. Water only.",
+  "referenceSha256": "30c265f0664d147d05bbfc424a89ba233b6e89ffd61fc1e0d1420b2de484db40",
+  "sourceSha256": "7f26170f7be80a6345d96b61ad9deba85409ced180be55652fe6f71e1d54c2b5",
+  "assets": {
+    "ocean-64.webp": {
+      "sha256": "dc15d632b6a8d6fa080cfc923c83270726ab7aae39bb59580867fb643c19d05b",
+      "width": 120,
+      "height": 136
+    },
+    "ocean-128.webp": {
+      "sha256": "bb37223d0e044e0b9b09ae8e1e305cc699dcae2b9a3e744a7f9ab18b6e170967",
+      "width": 228,
+      "height": 264
+    },
+    "ocean-256.webp": {
+      "sha256": "ba27f8bc5f94cccdd06e7d011e8bba3dba8d8fc1794285228d34d2a69909349a",
+      "width": 452,
+      "height": 520
+    }
+  }
+}

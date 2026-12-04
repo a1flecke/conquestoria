@@ -2,7 +2,7 @@ import type { VisibilityMap } from '@/core/types';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { Camera } from './camera';
-import { getHorizontalWrapRenderCoords } from './wrap-rendering';
+import { collectVisibleMapTiles, type VisibleMapTile } from './wrap-rendering';
 
 export function drawFogOfWar(
   ctx: CanvasRenderingContext2D,
@@ -11,43 +11,31 @@ export function drawFogOfWar(
   mapHeight: number,
   camera: Camera,
   wrapsHorizontally: boolean = false,
+  visibleTiles: readonly VisibleMapTile[] = collectVisibleMapTiles(
+    { width: mapWidth, height: mapHeight, wrapsHorizontally }, camera,
+  ),
 ): void {
   const size = camera.hexSize;
+  const scaledSize = size * camera.zoom;
 
-  for (let r = 0; r < mapHeight; r++) {
-    for (let q = 0; q < mapWidth; q++) {
-      const coord = { q, r };
-      const vis = getVisibility(visibility, coord);
-      if (vis === 'visible') continue; // No overlay needed
+  for (const { coord, copies } of visibleTiles) {
+    const vis = getVisibility(visibility, coord);
+    if (vis === 'visible') continue;
 
-      const renderCoords = wrapsHorizontally
-        ? getHorizontalWrapRenderCoords(coord, mapWidth, camera)
-        : [coord];
-
-      for (const renderCoord of renderCoords) {
-        if (!camera.isHexVisible(renderCoord)) continue;
-
-        const pixel = hexToPixel(renderCoord, size);
-        const screen = camera.worldToScreen(pixel.x, pixel.y);
-        const scaledSize = size * camera.zoom;
-
-        ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const corner = HEX_CORNERS_POINTY[i];
-          const x = screen.x + corner.dx * scaledSize;
-          const y = screen.y + corner.dy * scaledSize;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-
-        if (vis === 'unexplored') {
-          ctx.fillStyle = 'rgba(15, 15, 25, 0.95)';
-        } else {
-          ctx.fillStyle = 'rgba(15, 15, 25, 0.55)';
-        }
-        ctx.fill();
+    for (const copy of copies) {
+      const pixel = hexToPixel(copy, size);
+      const screen = camera.worldToScreen(pixel.x, pixel.y);
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const corner = HEX_CORNERS_POINTY[i];
+        const x = screen.x + corner.dx * scaledSize;
+        const y = screen.y + corner.dy * scaledSize;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
+      ctx.closePath();
+      ctx.fillStyle = vis === 'unexplored' ? 'rgba(15, 15, 25, 0.95)' : 'rgba(15, 15, 25, 0.55)';
+      ctx.fill();
     }
   }
 }

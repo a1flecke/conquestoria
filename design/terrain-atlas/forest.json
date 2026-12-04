@@ -1,0 +1,24 @@
+{
+  "model": "gemini-nano-banana-2.1",
+  "backend": "vertex",
+  "prompt": "Conquestoria painted strategy-map terrain. Draw a square sheet with exactly four equal\nsquare variants in a fixed 2\u00d72 grid, directly adjacent, each quadrant filled to every edge as its\nown independent top-down terrain texture. Keep all four variants the same terrain and palette.\nMake variations sparse, medium, dense, and distinct in reading order. No grid strokes, separators,\nborder, empty margins, hex outlines, labels, buildings, characters, tracks, roads, or iconography. Orthographic plan\nview with matte, tactile hand-painted gouache detail and gentle upper-left daylight. Use restrained\nmidtones and soft shadows so game markers remain legible at 40 pixels. Large readable natural shapes,\nsubtle close-up texture and low-contrast outer edges. The game will crop an exact pointy-top hex from\neach quadrant. Draw the artwork as full-bleed square material without a mask. Every quadrant, including\nthe sparsest, must be immediately identifiable as the requested terrain at thumbnail size. Take only\nthe paint texture and lighting from a reference image. Paint the requested terrain shapes throughout.\n\nTerrain: forest. Distinct moss-green canopy crowns in every quadrant, covering at least half of each quadrant, with mixed dark pine and small dappled clearings.",
+  "referenceSha256": "30c265f0664d147d05bbfc424a89ba233b6e89ffd61fc1e0d1420b2de484db40",
+  "sourceSha256": "1b4d0c1faaa597c45b5953bb9fd3f9330a22a5db02717f81c91eeeac7257f270",
+  "assets": {
+    "forest-64.webp": {
+      "sha256": "bff7f85fe8f3a313c5efb004b946351911c3d5e008138813232958b8a9a538d6",
+      "width": 120,
+      "height": 136
+    },
+    "forest-128.webp": {
+      "sha256": "5ea9362cf3fea79820ddb8b4ee4e6cf55c87da22544a0f4e589fade7333accb9",
+      "width": 228,
+      "height": 264
+    },
+    "forest-256.webp": {
+      "sha256": "4e524b02ef7e9422481fc9ba09fc71f9ddb0522cb0a3a0b9a04e38e6954c289d",
+      "width": 452,
+      "height": 520
+    }
+  }
+}
