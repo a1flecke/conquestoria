@@ -30,12 +30,12 @@ describe('terrain labels', () => {
       expect(shouldShowTerrainLabel(1.5)).toBe(true);
     });
 
-    it('hides when zoomed out below threshold (0.4)', () => {
-      expect(shouldShowTerrainLabel(0.4)).toBe(false);
+    it('hides just below the detail threshold (0.89)', () => {
+      expect(shouldShowTerrainLabel(0.89)).toBe(false);
     });
 
-    it('shows when zoomed out just above threshold (0.6)', () => {
-      expect(shouldShowTerrainLabel(0.6)).toBe(true);
+    it('shows at the detail threshold (0.9)', () => {
+      expect(shouldShowTerrainLabel(0.9)).toBe(true);
     });
   });
 });
