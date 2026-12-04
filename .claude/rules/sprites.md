@@ -223,10 +223,12 @@ ships without matching hand-authored v2 art — which is exactly what happened b
 
 **Terrain tiles:**
 - **Never embed palette or faction color** in terrain tiles — they are faction-neutral.
-- **Every TerrainType must have exactly 4 variants.** TypeScript enforces the tuple type `[string, string, string, string]`.
+- **Every TerrainType must have exactly 4 variants.** The atlas packs them in a 2×2 grid with gutters. The SVG fallback has a TypeScript tuple of 4 variants.
+- **Use the Gemini terrain workflow for painted art.** `scripts/terrain-nano-banana/generate.py` exports exact pointy-top masks at 64, 128 and 256 px. Keep originals outside Git and record provenance in `design/terrain-atlas/`. Precache the 64 px atlas for every terrain and use the asset-ready signal when a requested atlas commits.
+- **Use charted terrain for visuals.** Resolve live and remembered terrain for the current viewer before choosing a raster tile or blending an edge. Keep variant selection stable across wrapped copies and retain the SVG and flat fallbacks.
 - **The `hex` clipPath id is local** to each SVG string — no cross-tile id collision risk since each is a standalone document.
 - **Flat color fallback must always exist** in `TERRAIN_COLORS` for every terrain type; remove only when all 4 tile variants are confirmed loading.
-- **Only these terrain types animate** (via inline SVG `<animate>` / `<animateTransform>`): ocean, coast, volcanic, snow, tundra, swamp. All others are static. See `docs/sprite-design-system.md` for the exact animation technique per type.
+- **Legacy SVG animation** uses inline `<animate>` / `<animateTransform>` on ocean, coast, volcanic, snow, tundra and swamp. Painted atlases are static. See `docs/sprite-design-system.md` for the SVG animation techniques.
 
 **Improvement markers:**
 - **viewBox must be `0 0 48 48`** — the hex renderer draws them at a fixed size.

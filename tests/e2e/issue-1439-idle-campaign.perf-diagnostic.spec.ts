@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { measureIdleCampaign } from './helpers/renderer-idle-perf';
+import { measureTerrainMotion } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -46,5 +47,59 @@ test('#1439 idle campaign cost with motion allowed', async ({ page }, testInfo) 
   await testInfo.attach('measurement-summary', {
     body: `${measurement.scenario}: mount=${measurement.mountDurationMs}ms redraws=${measurement.redrawCountDelta}/${measurement.observationMs}ms taskDuration=${measurement.taskDurationMsDelta}ms`,
     contentType: 'text/plain',
+  });
+});
+
+test('#1918 terrain motion on wrapped and regional campaigns', async ({ browser, baseURL }, testInfo) => {
+  test.setTimeout(180_000);
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['control', control], ['candidate', candidate]] as const : [['candidate', candidate]] as const;
+  const repetitions = Number(process.env.CONQUESTORIA_TERRAIN_SAMPLES ?? 3);
+  const captureDirectory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  expect(repetitions).toBeGreaterThanOrEqual(1);
+  for (let i = 0; i < repetitions; i++) {
+    for (const fixture of ['wrapped', 'regional'] as const) {
+      for (const [build, appUrl] of builds) {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, hasTouch: true,
+          reducedMotion: 'reduce', serviceWorkers: 'block',
+        });
+        try {
+          const capture = captureDirectory && i === 0 ? { directory: captureDirectory, name: `${build}-${fixture}` } : undefined;
+          const result = { build, sample: i + 1, ...await measureTerrainMotion(page, appUrl, fixture, capture) };
+          console.log(`[terrain-motion] ${JSON.stringify(result)}`);
+          await testInfo.attach(`${build}-${fixture}-${i + 1}`, { body: JSON.stringify(result), contentType: 'application/json' });
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  }
+});
+
+test.describe('#1918 terrain in the installed PWA', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('decodes all overview atlases offline before visiting a campaign', async ({ page, context, baseURL }) => {
+    test.skip(!process.env.CONQUESTORIA_PERF_BASE_URL, 'Requires a production web build');
+    await page.goto(process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await context.setOffline(true);
+    try {
+      const results = await page.evaluate(async () => {
+        const terrains = ['coast', 'desert', 'forest', 'grassland', 'hills', 'mountain', 'ocean', 'plains'];
+        return Promise.all(terrains.map(async terrain => {
+          const image = new Image();
+          image.src = new URL(`terrain-atlas/${terrain}-64.webp`, location.href).href;
+          await image.decode();
+          return { terrain, width: image.naturalWidth, height: image.naturalHeight };
+        }));
+      });
+      expect(results).toHaveLength(8);
+      expect(results.every(({ width, height }) => width === 120 && height === 136)).toBe(true);
+    } finally {
+      await context.setOffline(false);
+    }
   });
 });

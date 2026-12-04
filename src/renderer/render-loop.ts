@@ -3,6 +3,7 @@ import { Camera } from './camera';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { drawFogOfWar } from './fog-renderer';
+import { selectTerrainAtlasTier, type TerrainAtlasTier } from './terrain/terrain-atlas';
 import { drawUnitPresentations } from './unit-renderer';
 import { drawCities } from './city-renderer';
 import { AnimationSystem, type EffectAnimationData, type EffectAnimationType } from './animation-system';
@@ -11,7 +12,7 @@ import type { GeneralAbilityMoment } from '@/systems/great-general-ability-prese
 import { onCanvasAssetReady } from './canvas-asset-ready';
 import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type PaintBounds } from './paint-clock';
 import { hexToPixel, hexKey, isInMapBounds } from '@/systems/hex-utils';
-import { getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
+import { collectVisibleMapTiles, getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getVisibility } from '@/systems/fog-of-war';
 import { getFreightCourseForViewer, type FreightCoursePresentation } from './tile-presentation';
 import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
@@ -341,6 +342,7 @@ export class RenderLoop {
   private resizeObserverDisconnect: (() => void) | null = null;
   /** Releases the current device-pixel-ratio media query; re-armed whenever the ratio changes. */
   private dprQueryUnsubscribe: (() => void) | null = null;
+  private terrainAtlasTier?: TerrainAtlasTier;
   readonly camera: Camera;
   /** Timed effects. Private: enroll through `playEffect` so enrollment always invalidates. */
   private readonly timeline: AnimationSystem;
@@ -976,6 +978,10 @@ export class RenderLoop {
       ? this.unitMovementAnimations.flatMap(animation => [animation.from, animation.to])
           .filter(coord => getVisibility(viewerVisibility, coord) !== 'unexplored')
       : [];
+    const visibleTiles = collectVisibleMapTiles(this.state.map, this.camera, ambientRepaintRegion);
+    this.terrainAtlasTier = selectTerrainAtlasTier(
+      this.camera.hexSize * 2 * this.camera.zoom * this.appliedDpr, this.terrainAtlasTier,
+    );
     const terrainLabelSuppressedCoords = buildTerrainLabelSuppressionSet({
       state: this.state,
       viewerId,
@@ -987,6 +993,7 @@ export class RenderLoop {
       villagePositions,
       beastLairPositions: new Set(beastLairGlyphs?.keys() ?? []),
       viewerTechs,
+      visibleTiles,
     });
     const completedTechsByCiv = Object.fromEntries(
       Object.entries(this.state.civilizations).map(([id, civ]) => [id, civ.techState?.completed ?? []]),
@@ -1004,6 +1011,8 @@ export class RenderLoop {
       this.state.turn,
       completedTechsByCiv,
       ambientRepaintRegion,
+      visibleTiles,
+      this.terrainAtlasTier,
     );
 
     // Draw rivers
@@ -1011,7 +1020,11 @@ export class RenderLoop {
 
     // Draw roads (overlay, drawn under units — see drawUnits below)
     const cityTileKeys = new Set(Object.values(this.state.cities).map(city => hexKey(city.position)));
-    drawRoads(this.ctx, this.state.map, this.camera, cityTileKeys, viewerVisibility, completedTechsByCiv, ambientRepaintRegion);
+    // Include both ends of a road near the viewport so seam pairs keep their original draw order.
+    const roadTiles = collectVisibleMapTiles(
+      this.state.map, this.camera, ambientRepaintRegion, 2 * this.camera.hexSize * this.camera.zoom,
+    );
+    drawRoads(this.ctx, this.state.map, this.camera, cityTileKeys, viewerVisibility, completedTechsByCiv, ambientRepaintRegion, roadTiles);
     if (this.isAirDefenseOverlayEnabled(viewerId)) {
       drawAirDefenseOverlay(this.ctx, this.camera, this.state.map, this.airDefenseOverlayProviders);
     }
@@ -1291,6 +1304,7 @@ export class RenderLoop {
         this.state.map.height,
         this.camera,
         this.state.map.wrapsHorizontally,
+        visibleTiles,
       );
     }
     this.drawFreightCourse();

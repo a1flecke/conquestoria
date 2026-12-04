@@ -1,6 +1,6 @@
-import type { GameMap, GameState, HexCoord, HexTile, LastSeenTilePresentation, VisibilityMap } from '@/core/types';
+import type { GameMap, GameState, HexCoord, HexTile, LastSeenTilePresentation, TerrainType, VisibilityMap } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, wrapHexCoord } from '@/systems/hex-utils';
+import { hexKey, hexNeighbors, isInMapBounds, wrapHexCoord } from '@/systems/hex-utils';
 import { resolveTileHasRail } from '@/systems/road-network';
 import { getRoutePathBetween, isNavalRouteRunner } from '@/systems/trade-route-travel';
 
@@ -124,4 +124,41 @@ export function resolveTilePresentationForViewer(
   const snapshot = visibility?.lastSeen?.[key];
   if (snapshot) return { kind: 'last-seen', tile: lastSeenToTile(snapshot), hasRail: snapshot.hasRail ?? false };
   return { kind: 'unknown-fog', tile: unknownTile(coord), hasRail: false };
+}
+
+export type TerrainTransitionKind = 'shore' | 'canopy' | 'foothills';
+
+export interface TerrainTransitionEdge {
+  corner: number;
+  kind: TerrainTransitionKind;
+}
+
+function edgeKind(terrain: TerrainType, neighbor: TerrainType): TerrainTransitionKind | undefined {
+  if (terrain === 'coast' && neighbor !== 'coast' && neighbor !== 'ocean') return 'shore';
+  if ((terrain === 'grassland' || terrain === 'plains') && (neighbor === 'forest' || neighbor === 'jungle')) return 'canopy';
+  if (terrain === 'hills' && neighbor === 'mountain') return 'foothills';
+  return undefined;
+}
+
+export function terrainTransitionEdges(
+  map: GameMap,
+  visibility: VisibilityMap | undefined,
+  tile: HexTile,
+  presentation: TilePresentationKind,
+): TerrainTransitionEdge[] {
+  if (presentation !== 'live' && presentation !== 'last-seen') return [];
+  if (tile.terrain !== 'coast' && tile.terrain !== 'grassland' && tile.terrain !== 'plains' && tile.terrain !== 'hills') return [];
+  const edges: TerrainTransitionEdge[] = [];
+  for (const [direction, neighbor] of hexNeighbors(tile.coord).entries()) {
+    const canonical = map.wrapsHorizontally ? wrapHexCoord(neighbor, map.width) : neighbor;
+    if (!isInMapBounds(map, canonical)) continue;
+    const key = hexKey(canonical);
+    const seen = visibility ? getVisibility(visibility, canonical) : 'visible';
+    const terrain = seen === 'visible' ? map.tiles[key]?.terrain
+      : seen === 'fog' ? visibility?.lastSeen?.[key]?.terrain : undefined;
+    if (!terrain) continue;
+    const kind = edgeKind(tile.terrain, terrain);
+    if (kind) edges.push({ corner: (6 - direction) % 6, kind });
+  }
+  return edges;
 }

@@ -247,7 +247,7 @@ describe('render-loop state publication (#1439 characterization)', () => {
     renderOnce(loop);
 
     // drawHexMap(ctx, map, camera, villagePositions, beastLairGlyphs, viewerId,
-    // viewerVisibility, viewerTechs, suppressedCoords, turn, completedTechsByCiv, ambientRegion)
+    // viewerVisibility, viewerTechs, suppressedCoords, turn, completedTechsByCiv, ambientRegion, visibleTiles)
     expect(rendererMocks.drawHexMap).toHaveBeenLastCalledWith(
       expect.anything(),
       first.map,
@@ -261,6 +261,8 @@ describe('render-loop state publication (#1439 characterization)', () => {
       first.turn,
       expect.anything(),
       undefined, // a full paint offers no ambient cull region (#1439 phase 6)
+      expect.any(Array),
+      expect.any(Number),
     );
 
     const second = minimalState({ turn: 42 });
@@ -280,6 +282,8 @@ describe('render-loop state publication (#1439 characterization)', () => {
       42,
       expect.anything(),
       undefined, // a full paint offers no ambient cull region (#1439 phase 6)
+      expect.any(Array),
+      expect.any(Number),
     );
   });
 
