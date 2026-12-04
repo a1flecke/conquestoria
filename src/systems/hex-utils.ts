@@ -175,6 +175,16 @@ export function mapNeighbors(map: MapBounds, coord: HexCoord): HexCoord[] {
   return raw.filter(c => isInMapBounds(map, c));
 }
 
+/** Enumerate in-bounds hex edges, preserving directions that wrap to the same neighbor. */
+export function mapNeighborEdges(map: MapBounds, coord: HexCoord): Array<{ neighbor: HexCoord; direction: number }> {
+  const edges: Array<{ neighbor: HexCoord; direction: number }> = [];
+  for (const [direction, rawNeighbor] of hexNeighbors(coord).entries()) {
+    const neighbor = map.wrapsHorizontally ? wrapHexCoord(rawNeighbor, map.width) : rawNeighbor;
+    if (isInMapBounds(map, neighbor)) edges.push({ neighbor, direction });
+  }
+  return edges;
+}
+
 export function mapHexesInRange(map: MapBounds, center: HexCoord, range: number): HexCoord[] {
   const raw = map.wrapsHorizontally ? getWrappedHexesInRange(center, range, map.width) : hexesInRange(center, range);
   return raw.filter(c => isInMapBounds(map, c));

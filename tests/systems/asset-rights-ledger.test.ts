@@ -9,9 +9,9 @@ import { listPngUnitManifests } from '@/renderer/sprites/png/png-sprite-catalog'
 const ROOT = resolve(__dirname, '../..');
 const ledger = readFileSync(resolve(ROOT, 'docs/asset-rights-ledger.md'), 'utf8');
 
-function records(dir: string): Array<Record<string, unknown>> {
+function records(dir: string, suffix = '.provenance.json'): Array<Record<string, unknown>> {
   return readdirSync(resolve(ROOT, dir))
-    .filter(f => f.endsWith('.provenance.json'))
+    .filter(f => f.endsWith(suffix))
     .map(f => JSON.parse(readFileSync(resolve(ROOT, dir, f), 'utf8')) as Record<string, unknown>);
 }
 
@@ -19,6 +19,7 @@ const wonders = records('design/wonder-art');
 const portraits = records('design/general-portraits');
 const codexImages = records('design/wonder-codex-images');
 const buildingArt = records('design/building-art');
+const terrainAtlases = records('design/terrain-atlas', '.json');
 // strip units (strips.py export): one provenance record per shipped strip unit, kept beside its approved preview
 const stripUnits = listPngUnitManifests()
   .filter(m => m.baseline !== null)
@@ -35,6 +36,7 @@ const counts = {
   'ChatGPT image generation (building sprites)': buildingArt.filter(r => String(r.generator ?? '').startsWith('ChatGPT')).length,
   'ChatGPT image generation (unit strips)': stripUnits.filter(r => String(r.generator ?? '').startsWith('ChatGPT')).length,
   'Nano Banana (unit strips)': stripUnits.filter(r => String(r.generator ?? '').startsWith('Nano Banana')).length,
+  'Nano Banana (terrain atlases)': terrainAtlases.length,
   'Public-domain artwork (General portraits)': portraits.filter(r => r.licence === 'Public domain').length,
 };
 
@@ -47,7 +49,7 @@ describe('asset rights ledger', () => {
 
   it('every provenance record belongs to a ledger family (nothing generated is unaccounted for)', () => {
     const accounted = Object.values(counts).reduce((a, b) => a + b, 0);
-    expect(accounted).toBe(wonders.length + portraits.length + codexImages.length + buildingArt.length + stripUnits.length);
+    expect(accounted).toBe(wonders.length + portraits.length + codexImages.length + buildingArt.length + stripUnits.length + terrainAtlases.length);
   });
 
   it('states the release posture and the commercial-release gate, and makes no clearance claim', () => {
