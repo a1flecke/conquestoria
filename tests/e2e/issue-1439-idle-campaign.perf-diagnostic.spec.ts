@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { measureIdleCampaign } from './helpers/renderer-idle-perf';
-import { measureTerrainMotion } from './helpers/terrain-motion-perf';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { GameState } from '../../src/core/types';
+import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
+import { captureTerrain, measureTerrainMotion } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -78,17 +81,70 @@ test('#1918 terrain motion on wrapped and regional campaigns', async ({ browser,
   }
 });
 
+test('#1920 draws all five biomes next to roads, units, and a city', async ({ page, baseURL }) => {
+  test.slow();
+  const fixture = join(__dirname, '..', 'fixtures', 'issue-365-crowded-map-save.json');
+  const state = JSON.parse(readFileSync(fixture, 'utf8')) as GameState;
+  const viewer = state.civilizations[state.currentPlayer]!;
+  const terrains = ['tundra', 'snow', 'jungle', 'swamp', 'volcanic'] as const;
+  // The campaign centers on the warriors at (17, 4). Paint five neighboring
+  // patches around them and Alexandria at (19, 4), with a road across the scene.
+  for (let index = 0; index < terrains.length; index++) {
+    for (let q = 13 + index * 2; q < 15 + index * 2; q++) {
+      for (let r = 3; r <= 6; r++) {
+        const key = `${q},${r}`;
+        const tile = state.map.tiles[key]!;
+        tile.terrain = terrains[index]!;
+        tile.hasRoad ||= r === 4;
+        viewer.visibility.tiles[key] = 'visible';
+      }
+    }
+  }
+  await installIdleCampaignFixture(page, { fixtureText: JSON.stringify(state) });
+  await page.addInitScript(() => {
+    const painted = new Set<string>();
+    Reflect.set(window, '__paintedTerrain', painted);
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (image: CanvasImageSource, ...args: number[]) {
+      if (this.canvas.id === 'game-canvas' && image instanceof HTMLImageElement) {
+        const terrain = image.src.match(/\/terrain-atlas\/([a-z]+)-\d+\.webp$/)?.[1];
+        if (terrain) painted.add(terrain);
+      }
+      Reflect.apply(draw, this, [image, ...args]);
+    };
+  });
+  await continueCrowdedCampaign(page, process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!);
+  await expect.poll(() => page.evaluate(
+    terrains => terrains.every(terrain => Reflect.get(window, '__paintedTerrain').has(terrain)), terrains,
+  )).toBe(true);
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  if (directory) await captureTerrain(page, directory, 'five-biomes');
+});
+
 test.describe('#1918 terrain in the installed PWA', () => {
   test.use({ serviceWorkers: 'allow' });
 
-  test('decodes all overview atlases offline before visiting a campaign', async ({ page, context, baseURL }) => {
+  test('reopens a warmed PWA and decodes all overview atlases offline before visiting a campaign', async ({ page, context, baseURL }) => {
     test.skip(!process.env.CONQUESTORIA_PERF_BASE_URL, 'Requires a production web build');
     await page.goto(process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    // The install precaches terrain. The app bundle enters the runtime cache
+    // on a navigation controlled by the service worker.
+    await page.reload();
+    await page.waitForFunction(async () => {
+      const script = document.querySelector<HTMLScriptElement>('script[type="module"][src]');
+      const style = document.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href]');
+      return script && style && await caches.match(script.src) && await caches.match(style.href);
+    });
     await context.setOffline(true);
     try {
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'New Game', exact: true })).toBeVisible();
       const results = await page.evaluate(async () => {
-        const terrains = ['coast', 'desert', 'forest', 'grassland', 'hills', 'mountain', 'ocean', 'plains'];
+        const terrains = [
+          'coast', 'desert', 'forest', 'grassland', 'hills', 'jungle', 'mountain',
+          'ocean', 'plains', 'snow', 'swamp', 'tundra', 'volcanic',
+        ];
         return Promise.all(terrains.map(async terrain => {
           const image = new Image();
           image.src = new URL(`terrain-atlas/${terrain}-64.webp`, location.href).href;
@@ -96,7 +152,7 @@ test.describe('#1918 terrain in the installed PWA', () => {
           return { terrain, width: image.naturalWidth, height: image.naturalHeight };
         }));
       });
-      expect(results).toHaveLength(8);
+      expect(results).toHaveLength(13);
       expect(results.every(({ width, height }) => width === 120 && height === 136)).toBe(true);
     } finally {
       await context.setOffline(false);

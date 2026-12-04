@@ -28,11 +28,9 @@ describe('TERRAIN_TILES coverage', () => {
 describe('terrain atlas', () => {
   it('ships each published atlas and its offline overview within the decoded asset budget', () => {
     const worker = readFileSync('public/sw.js', 'utf8');
-    const published = ['coast', 'desert', 'forest', 'grassland', 'hills', 'mountain', 'ocean', 'plains'];
     let decodedBytes = 0;
     for (const terrain of ALL_TERRAIN_TYPES) {
-      expect(hasTerrainAtlas(terrain)).toBe(published.includes(terrain));
-      if (!hasTerrainAtlas(terrain)) continue;
+      expect(hasTerrainAtlas(terrain), `${terrain} must use its atlas in the renderer`).toBe(true);
       const provenance = JSON.parse(readFileSync(`design/terrain-atlas/${terrain}.json`, 'utf8'));
       expect(['gemini-nano-banana-2.1', 'gemini-3.1-flash-image']).toContain(provenance.model);
       expect(provenance.sourceSha256).toMatch(/^[a-f0-9]{64}$/);
