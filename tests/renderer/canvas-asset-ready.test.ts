@@ -53,7 +53,7 @@ describe('canvas image loaders announce readiness (#1439)', () => {
     const { preloadTerrainTiles, getTerrainTileImage } = await import('@/renderer/terrain/terrain-tile-loader');
     await preloadTerrainTiles();
     await Promise.resolve();
-    expect(getTerrainTileImage('grassland', 0, 0)).not.toBeNull();
+    expect(getTerrainTileImage('snow', 0, 0)).not.toBeNull();
     expect(listener).toHaveBeenCalled();
     off();
   });
@@ -175,6 +175,38 @@ describe('immutable canvas preloads survive campaign restarts', () => {
     await retry;
     expect(revoke).toHaveBeenCalledTimes(count + 1);
   });
+  it('falls back to a legacy tile and announces it when the overview atlas is missing', async () => {
+    vi.resetModules();
+    vi.stubGlobal('Image', class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(value: string) {
+        queueMicrotask(() => {
+          if (value.endsWith('grassland-64.webp')) this.onerror?.();
+          else this.onload?.();
+        });
+      }
+    });
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:legacy-grassland');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const { onCanvasAssetReady } = await import('@/renderer/canvas-asset-ready');
+    const { getTerrainAtlasTile, usesLegacyTerrainArtwork } = await import('@/renderer/terrain/terrain-atlas');
+    const { getTerrainTileImage } = await import('@/renderer/terrain/terrain-tile-loader');
+    const listener = vi.fn();
+    const off = onCanvasAssetReady(listener);
+    try {
+      expect(usesLegacyTerrainArtwork('grassland')).toBe(false);
+      expect(getTerrainAtlasTile('grassland', 64, 0, 0)).toBeUndefined();
+      await vi.waitFor(() => expect(usesLegacyTerrainArtwork('grassland')).toBe(true));
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(getTerrainTileImage('grassland', 0, 0)).toBeNull();
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(2));
+      expect(getTerrainTileImage('grassland', 0, 0)).not.toBeNull();
+    } finally {
+      off();
+    }
+  });
+
   it.each(loaders)('%s coalesces concurrent loads and reuses loaded images', async (_path, name, load) => {
     vi.resetModules();
     const images: Array<{ onload: (() => void) | null }> = [];
