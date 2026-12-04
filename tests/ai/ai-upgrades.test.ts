@@ -155,6 +155,59 @@ describe('AI modernization', () => {
       .toEqual({ cityId: 'city-b', createdTurn: 18 });
   });
 
+  describe('#1865 -- a persisted trip is followed only while it fits the follow-up limit', () => {
+    // spy_scout has movementPoints 2: the follow-up limit of 9 rounds is 18 hex steps, the
+    // acceptance rule for a new trip is 6 rounds (12 steps).
+    it('drops a trip whose remaining route exceeds 9 turns and re-plans to a near city the same turn', () => {
+      const state = setup();
+      addCity(state, 'far-city', { q: 0, r: 20 });
+      addCity(state, 'near-city', { q: 2, r: 0 });
+      addObsolete(state, 'traveler', { q: 0, r: 0 });
+      state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = {
+        cityId: 'far-city',
+        createdTurn: 5,
+      };
+
+      const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+        .toEqual({ cityId: 'near-city', createdTurn: 20 });
+      expect(result.routedUnitIds).toEqual(['traveler']);
+    });
+
+    it('drops an over-long trip even when no other city is in reach', () => {
+      const state = setup();
+      addCity(state, 'far-city', { q: 0, r: 20 });
+      addObsolete(state, 'traveler', { q: 0, r: 0 });
+      state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = {
+        cityId: 'far-city',
+        createdTurn: 5,
+      };
+
+      const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual({});
+      expect(result.state.units.traveler.position).toEqual({ q: 0, r: 0 });
+    });
+
+    it('keeps following a trip longer than the 6-turn acceptance rule but within 9 turns', () => {
+      const state = setup();
+      addCity(state, 'far-city', { q: 0, r: 16 });
+      addCity(state, 'near-city', { q: 2, r: 0 });
+      addObsolete(state, 'traveler', { q: 0, r: 0 });
+      state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = {
+        cityId: 'far-city',
+        createdTurn: 5,
+      };
+
+      const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+        .toEqual({ cityId: 'far-city', createdTurn: 5 });
+      expect(result.routedUnitIds).toEqual(['traveler']);
+    });
+  });
+
   it('does not route when the destination is threatened, unreachable, too far, or the unit is plan-assigned', () => {
     const state = setup();
     addCity(state, 'far-city', { q: 15, r: 0 });
