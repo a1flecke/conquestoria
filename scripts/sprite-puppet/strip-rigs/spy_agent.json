@@ -1,0 +1,120 @@
+{
+  "id": "spy_agent",
+  "family": "biped",
+  "prompt": {
+    "name": "Spy Agent",
+    "look": "TODO: describe Spy Agent in clean hand-painted historical 2D strategy style.",
+    "team_area": "his tunic",
+    "identity": "the same spy agent outfit, headgear, weapon, and red team-colour area",
+    "damage_gear": "scuffed armour and gear",
+    "damage_gear_critical": "cracked gear and torn cloth",
+    "theme": "x",
+    "weapon_pose": "He holds his weapon ready at chest height, completely above the garment hem and clear of the boots.",
+    "attack_frames": 6,
+    "attack": "(1) ready stance; (2) wind-up; (3) stepping forward; (4) full strike to the right; (5) follow-through; (6) back to ready.",
+    "defeat_prop": "his weapon still touching him at rest"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 140
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "note": "idle pose at damage tiers 0-3"
+    },
+    {
+      "state": "walkrig",
+      "cells": 8,
+      "fps": 10,
+      "anchor": "torso",
+      "note": "walk built in code from the master and from each damage drawing; the legs alternate by construction",
+      "rig": {
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ],
+        "shafts": 0,
+        "stride_deg": 24,
+        "knee_bend": 14,
+        "foot_level": 0.7
+      }
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false
+    }
+  ]
+}

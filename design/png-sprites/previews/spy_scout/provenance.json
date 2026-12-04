@@ -1,0 +1,74 @@
+{
+  "id": "spy_scout",
+  "status": "shipped: registered in STRIP_UNITS and exported with strips.py export (Nano Banana pipeline)",
+  "generator": "Nano Banana (Google Gemini gemini-nano-banana-2.1, project owner)",
+  "model": "gemini-nano-banana-2.1",
+  "generated_on": "2026-12-03",
+  "prompts": "Generated directly via Google Gemini Nano Banana (gemini-nano-banana-2.1) from scripts/sprite-puppet/strip-rigs/spy_scout.json using scripts/sprite-nano-banana/pipeline.py. Master (a.png) was generated first on flat #FF00FF magenta with pure red (#E01010) restricted to the designated team-colour area. Style-reference exemplar: warrior (reconstructed idle frame 0 with pure red #E01010 on #FF00FF). Each subsequent sheet (damage, attack/hit/defeat or wreck/sinking/down) was generated in an independent single-image call with a.png attached as the sole authoritative reference. Exact per-sheet prompts are captured verbatim in sheet_prompts below.",
+  "sheet_prompts": {
+    "a": "STYLE REFERENCE (attached image): The attached image is an already-approved unit from the SAME game (warrior). Match ONLY its hand-painted 2D art style, bold dark ink outline weight, flat cel shading with soft highlights, earthy colour richness, silhouette readability at 48 pixels, flat #FF00FF magenta background, and saturated pure-red (#E01010) team-colour convention. DO NOT copy that character, silhouette, outfit, weapon, mount, or vehicle — draw a completely different unit matching the specification below.\n\nERA / VISUAL THEME: Ancient scout spy: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nI am making art for ONE unit in a family-friendly historical strategy game. Draw ONE image: the master design of this unit.\nEvery later image of this unit will be drawn from it, and the game will animate this drawing by cutting it into parts, so it\nmust follow the pose rules exactly.\n\nTHE UNIT: Scout Agent. A lightly equipped ancient wanderer-scout: a lean young man with a tanned, alert face and short dark hair, wearing a hooded dusty-ochre wool travelling cloak thrown back from the face, a simple knee-length cream linen tunic with a bright red cloth sash at the waist and a red band on the hood edge, leather wrist guards, bare calves with strapped leather sandals, a rolled-scroll leather satchel on a strap across his chest, and a light wooden walking staff held upright in his near hand. Both legs are fully visible, with a visible gap between the feet.\n\nSTYLE: clean hand-painted 2D game art, bold dark outline, flat cel shading with soft highlights, earthy saturated palette,\nfriendly readable proportions that still read when the unit is 48 pixels tall. No photorealism, no 3D-render look, no pixel art.\n\nVIEW: strict side view, facing RIGHT. The whole unit is inside the image with empty space of about a tenth of the image on\nevery side. No ground, floor, shadow, scenery, text, labels, border or effects.\n\nBACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n\nTEAM COLOUR: paint his waist sash and hood band saturated pure red (#E01010). That is the ONLY red or red-orange anywhere in the image.\nEverything else (skin, hair, leather, wood, metal, stains) is brown, tan, grey, black, white, bronze or dull dark maroon. The game recolours that red to\neach player's colour, so any other red would change colour too.\n\nPOSE FOR ANIMATION (the most important part):\n- Standing at rest, weight on both feet, both feet flat on the ground with a gap of about one boot length between them,\n  knees straight, body upright.\n- The garment ends above the knee, so both legs show below the hem as two separate shapes that do not touch.\n- Nothing hangs in front of or behind the legs below the hem: shield, cloak, quiver, scabbard, pouches and sash all stay above\n  the hem.\n- He holds the staff upright in his near hand at chest height, the top rising above his shoulder, completely clear of his legs, with background visible between the staff and his legs. His far hand is relaxed at his side, clear of his legs.\n\nGenerate the image now with crisp opaque edges on flat solid #FF00FF magenta.",
+    "c": "Draw ONE image: the ATTACK sprite sheet for Scout Agent.\n\nThe attached image is the APPROVED MASTER design of this unit. It is the sole authoritative reference.\n\nERA / VISUAL THEME: Ancient scout spy: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nWHAT TO DRAW:\nATTACK (6 frames, a grid of 3 per row): He scouts a target with a big, readable gesture; he never strikes anyone. (1) ready stance, staff upright in his near hand; (2) he lifts his far hand flat above his brow to shade his eyes and peers far to the right; (3) he leans forward, hand still at his brow, one foot stepping forward; (4) he thrusts his far arm straight forward to the right with the index finger pointing at the target, staff still upright in his near hand; (5) he holds the point, leaning forward with his front knee bent and his head turned toward the target; (6) recover to the ready stance. The staff stays in his near hand and nothing flies away. No motion arc, glow, lines or symbols. The first and last frames are the ready stance.\n\nMANDATORY RULES FOR THIS SHEET:\n- Authoritative reference: match the attached master image EXACTLY (the same alert face, ochre hooded cloak, cream tunic, red sash and hood band, wrist guards, sandals, scroll satchel and walking staff). Same art style, bold dark outline, flat cel shading, palette, lighting, proportions, headgear, face, and held items in every frame. Do not redesign anything.\n- Strict side view facing RIGHT, identical scale across every frame. Do NOT zoom in on a crouching, kneeling, or fallen pose.\n- Leave clear empty #FF00FF magenta space (at least 20% of a figure width) between every pair of neighbouring figures and around all four outer edges of the image. No figure touches another figure or the image border.\n- Nothing detached from a figure: no floating arrows, bullets, sparks, dust clouds, debris, motion arcs, or disconnected smoke puffs. Every weapon, shield, flame, or smoke wisp stays physically connected to the figure.\n- BACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n- Paint his waist sash and hood band saturated pure red (#E01010), exactly as in the master; it is the ONLY bright red anywhere in the image. Wounds, stains, rust, and fire are dark maroon, brown, grey, yellow-orange, or black — never bright red. Family-friendly, no blood and no gore.\n- No text, labels, numbers, boxes, borders, grid lines, ground planes, or shadows.\n- Do NOT draw a walk, run, gallop, rolling, or flying cycle; the game animates movement itself.\n\nREQUIRED CORRECTIONS FROM PREVIOUS ATTEMPT (fix every item):\n- Owner review feedback: SIX figures: three on the top row and three on the bottom row. In EVERY one of the six frames his near hand (the hand closest to the viewer) visibly GRIPS the walking staff with the fingers wrapped around it, the staff held upright in front of his body at shoulder height, so the staff always touches his hand and never stands alone or disappears. His other arm does the shading and pointing.\n\nGenerate this single sprite sheet image now on flat solid #FF00FF magenta."
+  },
+  "licence_note": "Covered by the project's non-commercial posture (docs/asset-rights-ledger.md). Generated via the project owner's Gemini API key using Nano Banana (gemini-nano-banana-2.1); counted in the ledger family 'Nano Banana (unit strips)' once shipped.",
+  "originals_committed": false,
+  "originals_note": "The generated originals are not committed (kept under ~/conquestoria-art-originals/strips/spy_scout). Only the re-encoded sheet.png and mask.png are committed, built by scripts/sprite-puppet/strips.py from decoded pixels (no EXIF/XMP/ICC or C2PA survives; Google SynthID watermark applies to model output).",
+  "scan": "python3 -I scripts/portrait-pixelate/portrait_pixelate.py scan: all 6 passed (PNG magic bytes, nothing after the image stream, clean decode, one frame). ClamAV was not installed, so only the structural checks ran.",
+  "regenerations": "c: archived previous take as c-v2-owner-regen.png (owner note: SIX figures: three on the top row and three on the bottom row. In EVERY one of the six frames his near hand (the hand closest to the viewer) visibly GRIPS the walking staff with the fingers wrapped around it, the staff held upright in front of his body at shoulder height, so the staff always touches his hand and never stands alone or disappears. His other arm does the shading and pointing.)",
+  "originals": [
+    {
+      "role": "idle (master)",
+      "file": "a",
+      "size": [
+        896,
+        1200
+      ],
+      "sha256": "aa030df7b616c212265fb76566f3f74422480276e970def19502217dce630aae"
+    },
+    {
+      "role": "damage tiers 0-3 (2 x 2 grid)",
+      "file": "b",
+      "size": [
+        1024,
+        1024
+      ],
+      "sha256": "c0146f2cc15e0ba95acf7e91b04e94b3f9af453c3676721603d127fdab19fb9e"
+    },
+    {
+      "role": "walk, 8 frames (4 x 2 grid)",
+      "file": "f",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "e4f5a00142dca6e1518f2daab67adbc3718ca0a6604c4399f3cf1092cb152bc8"
+    },
+    {
+      "role": "attack, 6 frames (3 x 2 grid)",
+      "file": "c",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "7421571aac07add9dbf64dcaa6964f682a3f80999187cdb989bf11a4c8578a9a"
+    },
+    {
+      "role": "hit, 5 frames (3 + 2)",
+      "file": "d",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "2c1c053ac4d4aa43d7afa4d668d49723c22084e3ab97a9ebae1830fd39b19c94"
+    },
+    {
+      "role": "defeat, 5 frames (3 + 2)",
+      "file": "e",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "894f00be608ef07969d4aa30b5eee843484758a71ff3a21d9510773f844aebb1"
+    }
+  ],
+  "signed_off_on": "2026-12-04"
+}
