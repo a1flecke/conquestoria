@@ -7,11 +7,13 @@ A second unit-sprite production pipeline alongside the ChatGPT workflow (`script
 Always run the pipeline through the shell wrapper. It runs only `status`, `scaffold`, `produce`, `regenerate` and `approve` (never an arbitrary command; the interactive `run`/`review` are refused), validates the unit id (`[a-z0-9_]+`), finds a `python3` with Pillow, numpy and scipy, and derives the repo root from its own path, so it works in any worktree. That makes it the one thing to allow-list for agents, for example with a single rule on `scripts/sprite-nano-banana.sh`.
 
 
-## One-Time Auth Setup (AI Studio Primary + Vertex AI ADC Failover)
+## One-Time Auth Setup (Vertex AI by default; AI Studio opt-in)
 
-By default (`NANO_BANANA_BACKEND=auto`), `./scripts/sprite-nano-banana.sh` tries **AI Studio** first (so AI Studio Prepay and Developer Program credits are consumed first) and automatically fails over to **Vertex AI (ADC)** if AI Studio credits/quota are exhausted (`429`/`402`/`RESOURCE_EXHAUSTED`/billing disabled) or if no AI Studio key is configured.
+By default (`NANO_BANANA_BACKEND=vertex`), `./scripts/sprite-nano-banana.sh` calls **Vertex AI (ADC)**. A Vertex **429 is waited out, not retried blindly**: the pipeline sleeps for the time the server asks (the `Retry-After` header, a `google.rpc.RetryInfo` `retryDelay` in the error body, or "retry in 12.3s" in the message, plus a 1 s margin) and then retries. With no hint it backs off 10 s, 20 s, 40 s... up to 120 s. The total wait per request is capped by `NANO_BANANA_RATE_LIMIT_MAX_WAIT_S` (default 1800 s); after that it fails with a quota error rather than hanging. Waiting does not use up the normal HTTP retry attempts.
 
-1. **AI Studio (Primary):** either store `GEMINI_API_KEY` in the macOS Keychain via `gemini-api` CLI (or Keychain service `GEMINI_API_KEY`) or export `GEMINI_API_KEY`:
+Set `NANO_BANANA_BACKEND=auto` (or pass `--backend auto`) to try **AI Studio** first (so AI Studio Prepay and Developer Program credits are consumed first) and fail over to Vertex AI when AI Studio credits/quota are exhausted (`429`/`402`/`RESOURCE_EXHAUSTED`/billing disabled) or no AI Studio key is configured.
+
+1. **AI Studio (only for `auto`/`aistudio`):** either store `GEMINI_API_KEY` in the macOS Keychain via `gemini-api` CLI (or Keychain service `GEMINI_API_KEY`) or export `GEMINI_API_KEY`:
 
    ```bash
    mise use -g github:google-gemini/gemini-api-cli@0.5.0
@@ -19,7 +21,7 @@ By default (`NANO_BANANA_BACKEND=auto`), `./scripts/sprite-nano-banana.sh` tries
    gemini-api whoami
    ```
 
-2. **Vertex AI (Automatic Failover / Forced `--backend vertex`):** configure Application Default Credentials (ADC) once with `gcloud`:
+2. **Vertex AI (default):** configure Application Default Credentials (ADC) once with `gcloud`:
 
    ```bash
    gcloud auth application-default login
@@ -30,7 +32,8 @@ By default (`NANO_BANANA_BACKEND=auto`), `./scripts/sprite-nano-banana.sh` tries
 
    | Variable | Default | Purpose |
    |---|---|---|
-   | `NANO_BANANA_BACKEND` | `auto` | `auto` (AI Studio → Vertex AI failover), `aistudio`, or `vertex` (also `--backend`) |
+   | `NANO_BANANA_BACKEND` | `vertex` | `vertex`, `auto` (AI Studio → Vertex AI failover), or `aistudio` (also `--backend`) |
+   | `NANO_BANANA_RATE_LIMIT_MAX_WAIT_S` | `1800` | Most seconds to wait out Vertex 429s for one request before failing |
    | `AISTUDIO_IMAGE_MODEL` | `gemini-nano-banana-2.1` | Model ID/alias used on AI Studio (also `--model`) |
    | `VERTEX_IMAGE_MODEL` | `gemini-nano-banana-2.1` | Model ID/alias used on Vertex AI (also `--vertex-model`) |
    | `GOOGLE_CLOUD_PROJECT` | `gen-lang-client-0840262071` | GCP project ID for Vertex AI (`conquestoria-image-gen`) |
