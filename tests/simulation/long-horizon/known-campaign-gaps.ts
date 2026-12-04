@@ -192,13 +192,20 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'gold-hoard',
     issue: '#1693',
-    why: 'Measured after the #1866 war, crossing and expedition fixes (full 9-scenario matrix 2026-12-03, run in two pieces and checked from the artifacts). The AIs now fight their overseas wars and Persia no longer trains hulls it cannot sail, yet every lh-late-era-medium AI still banks gold with nothing to buy, Persia longest now that it no longer pays upkeep on ~250 idle units: Mongolia 105-174 (70 rounds, +26,128), Persia 107-249 (143, +67,927), Babylon 158-249 (92, +16,368). lh-veteran-large now runs all 500 rounds with the AI in the human seat and reaches a new late window: ai-4 435-495 (61, +30,039). Late-era treasury spending remains the economy problem #1693 owns.',
-    scenarios: ['lh-late-era-medium', 'lh-veteran-large'],
+    why: 'Measured on the #1916 head after #1902/#1903 landed (full 9-scenario matrix 2026-12-03, run in two pieces and checked from the artifacts). The AIs fight their overseas wars and Persia no longer trains hulls it cannot sail, yet two lh-late-era-medium AIs still bank gold with nothing to buy: Mongolia 131-192 (62 rounds, +23,451), Persia 180-249 (70, +37,004). Babylon (ai-3) and lh-veteran-large ai-4 no longer hoard. Late-era treasury spending remains the economy problem #1693 owns.',
+    scenarios: ['lh-late-era-medium'],
     accepted: [
-      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 70 },
-      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 143 },
-      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 92 },
-      { scenario: 'lh-veteran-large', civId: 'ai-4', maxRounds: 61 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 62 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 70 },
+    ],
+  },
+  {
+    code: 'tech-frozen',
+    issue: '#1922',
+    why: 'Babylon (ai-3, lh-late-era-medium) stays at 2 cities all campaign: its settler idles in the capital because expansion only happens through the primary plan, which retaliation captures and resource plans always outscore. With two cities its first Era-9 tech lands at round 89-90 (held at 278 for rounds 0-89). Measured on the #1916 head 2026-12-03; the pre-rebase run finished that tech one round earlier, inside the window.',
+    scenarios: ['lh-late-era-medium'],
+    accepted: [
+      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 90 },
     ],
   },
 ];
