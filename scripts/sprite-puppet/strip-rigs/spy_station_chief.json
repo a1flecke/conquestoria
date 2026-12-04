@@ -1,0 +1,112 @@
+{
+  "id": "spy_station_chief",
+  "family": "biped",
+  "prompt": {
+    "name": "Station Chief",
+    "look": "A veteran spy station chief of the 1980s: a composed woman in her sixties with short silver hair and sharp, watchful eyes, wearing a large, bright red wool beret, a wide, thick, bright red wool scarf wrapped around her neck and chest, a long dark navy wool coat, dark trousers and sturdy black leather shoes, and black leather gloves. She grips a single furled black umbrella in her near hand, hanging at her side with the tip pointing down. She carries nothing else: no weapon, no bag, no second item, and her far hand is empty. Both legs are fully visible, with a visible gap between the feet.",
+    "team_area": "her beret and scarf",
+    "identity": "the same short silver hair, red wool beret, wide red wool scarf, long navy coat, trousers, shoes, gloves and single furled black umbrella held in her near hand",
+    "damage_gear": "a rumpled coat and a bent umbrella",
+    "damage_gear_critical": "a torn coat, a crooked beret, a bandaged forearm and a broken umbrella, still in her hand",
+    "theme": "1980s station chief spy: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "weapon_pose": "She holds the single furled umbrella in her near hand, hanging at her side with the tip pointing down, clear of her legs, with background visible between the umbrella and her legs. Her far hand is empty and relaxed at her side.",
+    "attack_frames": 6,
+    "attack": "She gives a commanding order with her empty far hand; she never strikes anyone and never moves the umbrella. She has exactly ONE item, the single furled umbrella, and in ALL six frames it hangs from her near hand (the hand closest to the viewer) at her side with the tip down, in exactly the same place as in the standing pose; it NEVER moves, is never raised or held out, and there is never a second umbrella. Her far hand holds nothing. (1) ready stance, umbrella hanging at her near side; (2) she lifts her far hand and straightens her beret; (3) she steps forward, leaning in, far hand rising; (4) she thrusts her far arm straight forward to the right at full length with the index finger pointing at the target; (5) she holds the point, leaning forward with her front knee bent and her head turned toward the target; (6) recover to the ready stance. The near-hand umbrella stays hanging at her side the whole time. No motion arc, glow, lines or symbols.",
+    "defeat_prop": "the umbrella lying on the ground beside her"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 140
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "note": "idle pose at damage tiers 0-3"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a side-view loop of the station chief taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. An even, confident, natural gait, not a limp: both legs take equal steps and the back leg lifts cleanly off the ground in the swing instead of dragging. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to foot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR foot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the foot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR foot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the foot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite foot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. She carries the single furled black umbrella gripped in her near hand, hanging at her side with its tip pointing down, in every frame, as in the standing pose; her far hand is empty; nothing else is carried. The face and outfit, including the red team-colour area, stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another."
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false
+    }
+  ]
+}
