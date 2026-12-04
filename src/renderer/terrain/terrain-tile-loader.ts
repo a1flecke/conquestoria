@@ -18,7 +18,7 @@ function loadTerrainTile(terrain: TerrainType, index: number): Promise<void> {
   const load = loadStaticSvgImage(TERRAIN_TILES[terrain][index]!).then(image => {
     cache.set(key, image);
     notifyCanvasAssetReady();
-  }).catch(() => {});
+  }).finally(() => pending.delete(key));
   pending.set(key, load);
   return load;
 }
@@ -34,6 +34,6 @@ export async function preloadTerrainTiles(): Promise<void> {
 export function getTerrainTileImage(terrain: TerrainType, q: number, r: number): HTMLImageElement | null {
   const idx = Math.abs(q * 7 + r * 13) % 4;
   const image = cache.get(`${terrain}:${idx}`);
-  if (!image && typeof Image !== 'undefined') void loadTerrainTile(terrain, idx);
+  if (!image && typeof Image !== 'undefined') void loadTerrainTile(terrain, idx).catch(() => {});
   return image ?? null;
 }
