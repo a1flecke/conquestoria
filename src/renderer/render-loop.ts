@@ -1,6 +1,6 @@
 import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
 import { Camera } from './camera';
-import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor } from './hex-renderer';
+import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { drawFogOfWar } from './fog-renderer';
 import { selectTerrainAtlasTier, type TerrainAtlasTier } from './terrain/terrain-atlas';
@@ -974,27 +974,30 @@ export class RenderLoop {
       viewerId,
       this.selectedPirateFactionId,
     );
-    const movingVisibleCoords = viewerVisibility
-      ? this.unitMovementAnimations.flatMap(animation => [animation.from, animation.to])
-          .filter(coord => getVisibility(viewerVisibility, coord) !== 'unexplored')
-      : [];
     const visibleTiles = collectVisibleMapTiles(this.state.map, this.camera, ambientRepaintRegion);
     this.terrainAtlasTier = selectTerrainAtlasTier(
       this.camera.hexSize * 2 * this.camera.zoom * this.appliedDpr, this.terrainAtlasTier,
     );
-    const terrainLabelSuppressedCoords = buildTerrainLabelSuppressionSet({
-      state: this.state,
-      viewerId,
-      visibleUnitCoords: [
-        ...unitPresentations.map(presentation => presentation.coord),
-        ...movingVisibleCoords,
-        ...pirateHeadquartersPresentation.entities.map(entity => entity.coord),
-      ],
-      villagePositions,
-      beastLairPositions: new Set(beastLairGlyphs?.keys() ?? []),
-      viewerTechs,
-      visibleTiles,
-    });
+    let terrainLabelSuppressedCoords: ReadonlySet<string> | undefined;
+    if (shouldShowTerrainLabel(this.camera.zoom)) {
+      const movingVisibleCoords = viewerVisibility
+        ? this.unitMovementAnimations.flatMap(animation => [animation.from, animation.to])
+            .filter(coord => getVisibility(viewerVisibility, coord) !== 'unexplored')
+        : [];
+      terrainLabelSuppressedCoords = buildTerrainLabelSuppressionSet({
+        state: this.state,
+        viewerId,
+        visibleUnitCoords: [
+          ...unitPresentations.map(presentation => presentation.coord),
+          ...movingVisibleCoords,
+          ...pirateHeadquartersPresentation.entities.map(entity => entity.coord),
+        ],
+        villagePositions,
+        beastLairPositions: new Set(beastLairGlyphs?.keys() ?? []),
+        viewerTechs,
+        visibleTiles,
+      });
+    }
     const completedTechsByCiv = Object.fromEntries(
       Object.entries(this.state.civilizations).map(([id, civ]) => [id, civ.techState?.completed ?? []]),
     );

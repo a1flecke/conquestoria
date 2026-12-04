@@ -104,6 +104,25 @@ function makeCamera(): Camera {
   } as unknown as Camera;
 }
 
+describe('terrain label zoom', () => {
+  it('hides terrain names at overview and restores them at normal zoom', () => {
+    const map = makeMap();
+    map.tiles['1,0'].terrain = 'ocean';
+    const camera = makeCamera();
+    const paint = () => {
+      const ctx = new MockCanvasContext();
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, camera);
+      return ctx.textCalls;
+    };
+
+    expect(paint()).toEqual(['Grass', 'Ocean']);
+    camera.zoom = 0.75;
+    expect(paint()).toEqual([]);
+    camera.zoom = 1;
+    expect(paint()).toEqual(['Grass', 'Ocean']);
+  });
+});
+
 describe('hex renderer privacy', () => {
   it('changes the surveyed passage from a barrier to a navigable channel for its operator', () => {
     const map = makeMap();

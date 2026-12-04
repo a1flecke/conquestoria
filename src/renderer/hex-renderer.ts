@@ -53,7 +53,8 @@ const TERRAIN_LABELS: Record<TerrainType, string> = {
   volcanic: 'Volc',
 };
 
-const LABEL_ZOOM_THRESHOLD = 0.5;
+const TERRAIN_LABEL_MIN_ZOOM = 0.9;
+const FREIGHT_PASSAGE_LABEL_MIN_ZOOM = 0.5;
 const DARK_TERRAIN_LABEL_BACKGROUNDS: ReadonlySet<TerrainType> = new Set([
   'forest', 'jungle', 'ocean', 'swamp', 'volcanic',
 ]);
@@ -63,7 +64,7 @@ export function getTerrainLabel(terrain: TerrainType): string {
 }
 
 export function shouldShowTerrainLabel(zoom: number): boolean {
-  return zoom >= LABEL_ZOOM_THRESHOLD;
+  return zoom >= TERRAIN_LABEL_MIN_ZOOM;
 }
 
 /** A Citadel is determined by its owner's completed technology, not the viewer's. */
@@ -100,7 +101,7 @@ function drawTileAtScreen(
   isVillage: boolean,
   currentPlayer: string | undefined,
   viewerVisibility: VisibilityMap | undefined,
-  zoom: number,
+  showTerrainLabel: boolean,
   presentationKind: TilePresentationKind,
   nowMs: number,
   reducedMotion: boolean,
@@ -108,13 +109,12 @@ function drawTileAtScreen(
   viewerTechs: ReadonlySet<string> = new Set(),
   completedTechsByCiv: Readonly<Record<string, readonly string[]>> = {},
   lairGlyph?: string,
-  suppressTerrainLabel: boolean = false,
   currentTurn?: number,
   terrainTier?: TerrainAtlasTier,
   terrainMap?: GameMap,
 ): void {
   drawHex(ctx, screen.x, screen.y, scaledSize, tile, isVillage, currentPlayer, viewerVisibility, presentationKind, nowMs, reducedMotion, lowZoom, viewerTechs, completedTechsByCiv, lairGlyph, currentTurn, terrainTier, terrainMap);
-  if (shouldShowTerrainLabel(zoom) && !suppressTerrainLabel) {
+  if (showTerrainLabel) {
     const label = getTerrainLabel(tile.terrain);
     const darkTerrain = DARK_TERRAIN_LABEL_BACKGROUNDS.has(tile.terrain);
     ctx.fillStyle = terrainTier && darkTerrain ? 'rgba(255, 249, 226, 0.88)' : 'rgba(0, 0, 0, 0.66)';
@@ -268,7 +268,7 @@ export function drawHexMap(
   currentPlayer?: string,
   viewerVisibility?: VisibilityMap,
   viewerTechs: ReadonlySet<string> = new Set(),
-  terrainLabelSuppressedCoords: ReadonlySet<string> = new Set(),
+  terrainLabelSuppressedCoords?: ReadonlySet<string>,
   currentTurn?: number,
   completedTechsByCiv: Readonly<Record<string, readonly string[]>> = {},
   ambientRegions?: readonly PaintBounds[],
@@ -276,6 +276,9 @@ export function drawHexMap(
   terrainTier?: TerrainAtlasTier,
 ): void {
   const size = camera.hexSize;
+  const zoom = camera.zoom;
+  const scaledSize = size * zoom;
+  const showTerrainLabels = shouldShowTerrainLabel(zoom);
   const nowMs = typeof performance !== 'undefined' ? performance.now() : 0;
   const reducedMotion = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
@@ -303,7 +306,6 @@ export function drawHexMap(
 
       const pixel = hexToPixel(renderCoord, size);
       const screen = camera.worldToScreen(pixel.x, pixel.y);
-      const scaledSize = size * camera.zoom;
       // Skip tiles that cannot touch any ambient region before the (comparatively expensive)
       // presentation resolve, wrap/presentation lookups and drawing each one would otherwise cost.
       if (cullToAmbientRegions && !tileIntersectsAmbientRegions(screen, scaledSize, ambientRegions)) continue;
@@ -317,15 +319,14 @@ export function drawHexMap(
         isVillage && presentation.kind === 'live',
         currentPlayer,
         viewerVisibility,
-        camera.zoom,
+        showTerrainLabels && !passage && !terrainLabelSuppressedCoords?.has(tileKey),
         presentation.kind,
         nowMs,
         reducedMotion,
-        camera.zoom < LOD_SPRITE_ZOOM_THRESHOLD,
+        zoom < LOD_SPRITE_ZOOM_THRESHOLD,
         viewerTechs,
         completedTechsByCiv,
         presentation.kind === 'live' ? rawLairGlyph : undefined,
-        Boolean(passage) || terrainLabelSuppressedCoords.has(tileKey),
         currentTurn,
         terrainTier,
         map,
@@ -336,7 +337,7 @@ export function drawHexMap(
           return hexToPixel({ q: (adjacent.q - tile.coord.q) / 2, r: (adjacent.r - tile.coord.r) / 2 }, scaledSize);
         };
         drawFreightPassage(ctx, screen, scaledSize, edge(passage.approaches[0]), edge(passage.approaches[1]),
-          passage.open, shouldShowTerrainLabel(camera.zoom));
+          passage.open, zoom >= FREIGHT_PASSAGE_LABEL_MIN_ZOOM);
       }
     }
   }
