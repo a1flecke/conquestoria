@@ -417,7 +417,7 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // test fails when an entry is stale, so the list can only shrink. PNG units
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
-  'galley', 'trireme', 'spy_informant', 'spy_agent', 'spy_operative',
+  'galley', 'trireme', 'spy_agent', 'spy_operative',
   'spy_hacker', 'scout_hound', 'war_hound',
   'battleship', 'missile_cruiser',
   'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate',

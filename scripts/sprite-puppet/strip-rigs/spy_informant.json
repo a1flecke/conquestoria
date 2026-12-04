@@ -2,17 +2,17 @@
   "id": "spy_informant",
   "family": "biped",
   "prompt": {
-    "name": "Spy Informant",
-    "look": "TODO: describe Spy Informant in clean hand-painted historical 2D strategy style.",
-    "team_area": "his tunic",
-    "identity": "the same spy informant outfit, headgear, weapon, and red team-colour area",
-    "damage_gear": "scuffed armour and gear",
-    "damage_gear_critical": "cracked gear and torn cloth",
-    "theme": "x",
-    "weapon_pose": "He holds his weapon ready at chest height, completely above the garment hem and clear of the boots.",
+    "name": "Informant",
+    "look": "A sly medieval town informant: a thin man in his thirties with a narrow clever face, a thin dark moustache and shifty sidelong eyes, wearing a deep brown hooded mantle with the hood up over a soft grey felt cap, a dark teal knee-length belted doublet with a bright red scarf at the neck and a red belt, grey hose and soft brown leather boots, and a single plump leather coin purse gripped in his near hand at chest height. He carries nothing else: no letter, no second purse, nothing tied at his hips, and his far hand is empty. Both legs are fully visible, with a visible gap between the feet.",
+    "team_area": "his neck scarf and belt",
+    "identity": "the same narrow face and moustache, brown hooded mantle, grey cap, teal doublet, red scarf and belt, hose, boots and single coin purse held in his near hand",
+    "damage_gear": "a dusty mantle and a scuffed purse",
+    "damage_gear_critical": "a torn mantle, a ripped doublet, a bandaged forearm and a split purse, still in his hand",
+    "theme": "Medieval informant spy: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "weapon_pose": "He holds the single coin purse in his near hand at chest height, completely above his belt and clear of his legs, with background visible between the purse and his legs. His far hand is empty and relaxed at his side, clear of his legs.",
     "attack_frames": 6,
-    "attack": "(1) ready stance; (2) wind-up; (3) stepping forward; (4) full strike to the right; (5) follow-through; (6) back to ready.",
-    "defeat_prop": "his weapon still touching him at rest"
+    "attack": "He offers a bribe with a big, readable gesture; he never strikes anyone. He has exactly ONE item, the single coin purse, and it stays in the SAME hand (the near hand, the one closest to the viewer) in all six frames; his other hand never holds anything. (1) ready stance, purse held at chest height in his near hand; (2) he glances sideways to each side, purse still at his chest; (3) he steps forward, leaning in, purse held in front of him; (4) he thrusts the same near arm straight forward to the right at full length with the purse dangling from his fist, his far hand empty at his side; (5) he holds the offer, leaning forward with his front knee bent and his head turned toward the target with a sly smile; (6) recover to the ready stance, purse back at his chest. Nothing flies away. No coins in the air, motion arc, glow, lines or symbols.",
+    "defeat_prop": "the coin purse lying on the ground beside him"
   },
   "frame": {
     "height": 192,
@@ -53,24 +53,16 @@
       "note": "idle pose at damage tiers 0-3"
     },
     {
-      "state": "walkrig",
+      "state": "walk",
+      "file": "f",
       "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
       "fps": 10,
       "anchor": "torso",
-      "note": "walk built in code from the master and from each damage drawing; the legs alternate by construction",
-      "rig": {
-        "sources": [
-          "a",
-          "b#0",
-          "b#1",
-          "b#2",
-          "b#3"
-        ],
-        "shafts": 0,
-        "stride_deg": 24,
-        "knee_bend": 14,
-        "foot_level": 0.7
-      }
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a side-view loop of the informant taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. An even, confident, natural gait, not a limp: both legs take equal steps and the back leg lifts cleanly off the ground in the swing instead of dragging. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to foot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR foot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the foot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR foot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the foot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite foot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. He carries the single coin purse gripped in his near hand in every frame, held at chest height and clear of both legs, as in the standing pose; his far hand is empty and hangs relaxed at his side; nothing is tied at his hips. The face and outfit, including the red team-colour area, stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another."
     },
     {
       "state": "attack",
