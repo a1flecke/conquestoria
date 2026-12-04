@@ -10,6 +10,7 @@ const GUTTER = 2;
 const HYSTERESIS = 0.1;
 const ATLAS_TERRAINS: ReadonlySet<TerrainType> = new Set([
   'grassland', 'plains', 'desert', 'forest', 'hills', 'mountain', 'ocean', 'coast',
+  'tundra', 'snow', 'jungle', 'swamp', 'volcanic',
 ]);
 
 export type TerrainAtlasTier = typeof TIERS[number];

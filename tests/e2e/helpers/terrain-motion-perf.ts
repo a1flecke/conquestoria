@@ -48,7 +48,7 @@ async function driveMap(page: Page, cdp: CDPSession): Promise<void> {
   await frame();
 }
 
-async function captureTerrain(page: Page, directory: string, name: string): Promise<void> {
+export async function captureTerrain(page: Page, directory: string, name: string): Promise<void> {
   const canvas = page.locator('#game-canvas');
   const box = (await canvas.boundingBox())!;
   const x = box.x + box.width / 2;

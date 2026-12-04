@@ -1,0 +1,24 @@
+{
+  "model": "gemini-3.1-flash-image",
+  "backend": "vertex",
+  "prompt": "Conquestoria painted strategy-map terrain. Draw a square sheet with exactly four equal\nsquare variants in a fixed 2\u00d72 grid, directly adjacent, each quadrant filled to every edge as its\nown independent top-down terrain texture. Keep all four variants the same terrain and palette.\nMake variations sparse, medium, dense, and distinct in reading order. No grid strokes, separators,\nborder, empty margins, hex outlines, labels, buildings, characters, tracks, roads, or iconography. Orthographic plan\nview with matte, tactile hand-painted gouache detail and gentle upper-left daylight. Use restrained\nmidtones and soft shadows so game markers remain legible at 40 pixels. Large readable natural shapes,\nsubtle close-up texture and low-contrast outer edges. The game will crop an exact pointy-top hex from\neach quadrant. Draw the artwork as full-bleed square material without a mask. Every quadrant, including\nthe sparsest, must be immediately identifiable as the requested terrain at thumbnail size. Take only\nthe paint texture and lighting from a reference image. Paint the requested terrain shapes throughout.\n\nTerrain: volcanic. Dark umber and charcoal basalt, quiet broken crust and occasional muted ember-red fissures.",
+  "referenceSha256": null,
+  "sourceSha256": "1dcb5c9b6d80c087908300cf4efe471f4ffa0af89b04b41365c745d9a23c458c",
+  "assets": {
+    "volcanic-64.webp": {
+      "sha256": "254bcdd4e248840d27b87f28cf307bfc65ac6aa88f348610ef5f333ce6e970df",
+      "width": 120,
+      "height": 136
+    },
+    "volcanic-128.webp": {
+      "sha256": "bbe55841d769e227514f7436b16f379dcedc27eb026a3ec9e04397e81eb16978",
+      "width": 228,
+      "height": 264
+    },
+    "volcanic-256.webp": {
+      "sha256": "5794a3ed4cca9381f460aeacf69dd35a788572da3ae5aab7b963e412405ecbf3",
+      "width": 452,
+      "height": 520
+    }
+  }
+}
