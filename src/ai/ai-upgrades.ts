@@ -33,6 +33,20 @@ export interface ProcessAIUpgradesResult {
   routedUnitIds: string[];
 }
 
+/** A new upgrade trip is accepted only if it takes at most this many turns. */
+const UPGRADE_TRIP_ACCEPT_MAX_ROUNDS = 6;
+/**
+ * #1865: an existing trip is followed only while its remaining route takes at most this many
+ * turns. 1.5x the acceptance rule, so a small detour does not make a committed unit change its
+ * mind, while a route grown past it (a blocked road, closed borders) is dropped and the unit
+ * re-plans this turn under the acceptance rule. Derived from the live route, so no saved state.
+ */
+const UPGRADE_TRIP_FOLLOW_MAX_ROUNDS = 9;
+
+function maxTripSteps(unit: Unit, rounds: number): number {
+  return rounds * Math.max(1, UNIT_DEFINITIONS[unit.type].movementPoints);
+}
+
 const NEVER_ROUTE_ROLES = new Set([
   'settlement',
   'worker',
@@ -223,7 +237,13 @@ export function processAIUpgradesInPlace(
       delete portfolio.upgradeRoutesByUnitId[unitId];
       continue;
     }
-    const path = routePath(working, unit, city, civ.techState.completed);
+    const path = routePath(
+      working,
+      unit,
+      city,
+      civ.techState.completed,
+      maxTripSteps(unit, UPGRADE_TRIP_FOLLOW_MAX_ROUNDS),
+    );
     if (!path) {
       delete portfolio.upgradeRoutesByUnitId[unitId];
       continue;
@@ -305,14 +325,14 @@ export function processAIUpgradesInPlace(
         // #1069: hex distance is a strict lower bound on any real path's
         // hex-step count -- terrain/obstacles can only lengthen a route, never
         // shorten it below the direct distance. So if a candidate is already
-        // farther than `rounds <= 6` could ever allow, the routePath() search
-        // below is GUARANTEED to be discarded by the `rounds <= 6` check a few
+        // farther than `rounds <= UPGRADE_TRIP_ACCEPT_MAX_ROUNDS` could ever allow, the routePath() search
+        // below is GUARANTEED to be discarded by the `rounds <= UPGRADE_TRIP_ACCEPT_MAX_ROUNDS` check a few
         // lines down. Skip the A* search entirely for those candidates; every
         // candidate that reaches routePath() is scored identically to before
         // this change. See docs/superpowers/specs/2026-09-15-issue-1069-ai-round-perf-design.md §3.
-        const maxHexSteps = 6 * Math.max(1, UNIT_DEFINITIONS[current.type].movementPoints);
+        const maxHexSteps = maxTripSteps(current, UPGRADE_TRIP_ACCEPT_MAX_ROUNDS);
         if (distance(working, current.position, cityCandidate.position) > maxHexSteps) return [];
-        // #1837: the same bound, given to the search. `rounds <= 6` below is exactly
+        // #1837: the same bound, given to the search. `rounds <= UPGRADE_TRIP_ACCEPT_MAX_ROUNDS` below is exactly
         // `path.length - 1 <= maxHexSteps`, so a bounded search that returns `null` for any longer
         // route changes no decision; it only stops exploring a detour that would be thrown away.
         const path = routePath(
@@ -327,7 +347,7 @@ export function processAIUpgradesInPlace(
           Math.max(0, path.length - 1)
           / Math.max(1, UNIT_DEFINITIONS[current.type].movementPoints),
         );
-        return rounds <= 6 ? [{ city: cityCandidate, path, rounds }] : [];
+        return rounds <= UPGRADE_TRIP_ACCEPT_MAX_ROUNDS ? [{ city: cityCandidate, path, rounds }] : [];
       })
       .sort((left, right) =>
         left.rounds - right.rounds
