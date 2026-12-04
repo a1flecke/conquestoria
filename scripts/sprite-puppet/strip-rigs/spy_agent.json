@@ -2,17 +2,17 @@
   "id": "spy_agent",
   "family": "biped",
   "prompt": {
-    "name": "Spy Agent",
-    "look": "TODO: describe Spy Agent in clean hand-painted historical 2D strategy style.",
-    "team_area": "his tunic",
-    "identity": "the same spy agent outfit, headgear, weapon, and red team-colour area",
-    "damage_gear": "scuffed armour and gear",
-    "damage_gear_critical": "cracked gear and torn cloth",
-    "theme": "x",
-    "weapon_pose": "He holds his weapon ready at chest height, completely above the garment hem and clear of the boots.",
+    "name": "Field Agent",
+    "look": "A skilled Victorian-era saboteur: a young woman with a determined, calm face and dark hair pinned up under a flat-brimmed charcoal hat with a bright red hat band, wearing a knee-length charcoal-grey tailored coat worn open over a bright red waistcoat and white shirt with a dark cravat, dark trousers, tall black riding boots and black leather gloves, and a single round black iron charge with a short fuse (a small cartoon bomb, the fuse unlit) gripped in her near hand at chest height. She carries nothing else: no bag, no second item, nothing tied at her hips, and her far hand is empty. Both legs are fully visible, with a visible gap between the feet.",
+    "team_area": "her waistcoat and hat band",
+    "identity": "the same calm face, pinned dark hair, flat-brimmed charcoal hat with red band, open charcoal coat, red waistcoat, cravat, trousers, tall black boots, gloves and single round fused charge held in her near hand",
+    "damage_gear": "a dusty coat and a scuffed charge",
+    "damage_gear_critical": "a torn coat, a ripped waistcoat, a bandaged forearm and a cracked charge, still in her hand",
+    "theme": "Victorian field agent spy: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "weapon_pose": "She holds the single round charge in her near hand at chest height, completely above her coat hem and clear of her legs, with background visible between the charge and her legs. Her far hand is empty and relaxed at her side, clear of her legs.",
     "attack_frames": 6,
-    "attack": "(1) ready stance; (2) wind-up; (3) stepping forward; (4) full strike to the right; (5) follow-through; (6) back to ready.",
-    "defeat_prop": "his weapon still touching him at rest"
+    "attack": "She plants a sabotage charge with a big, readable gesture; she never strikes anyone and never throws anything. She has exactly ONE item, the single round charge, and it stays in the SAME hand (the near hand, the one closest to the viewer) in all six frames; her other hand never holds anything. (1) ready stance, charge held at chest height in her near hand; (2) she glances sideways, charge held close to her chest; (3) she steps forward, crouching slightly, the charge held low in front of her; (4) she thrusts the same near arm straight forward to the right at full length, charge held out in her fist at arm's length, as if setting it down against a wall, her far hand empty at her side; (5) she holds it out, leaning forward with her front knee bent and her head turned toward the target; (6) recover to the ready stance, charge back at her chest. The charge never leaves her hand and nothing flies away. No sparks, smoke, motion arc, glow, lines or symbols.",
+    "defeat_prop": "the charge lying on the ground beside her"
   },
   "frame": {
     "height": 192,
@@ -53,24 +53,16 @@
       "note": "idle pose at damage tiers 0-3"
     },
     {
-      "state": "walkrig",
+      "state": "walk",
+      "file": "f",
       "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
       "fps": 10,
       "anchor": "torso",
-      "note": "walk built in code from the master and from each damage drawing; the legs alternate by construction",
-      "rig": {
-        "sources": [
-          "a",
-          "b#0",
-          "b#1",
-          "b#2",
-          "b#3"
-        ],
-        "shafts": 0,
-        "stride_deg": 24,
-        "knee_bend": 14,
-        "foot_level": 0.7
-      }
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a side-view loop of the field agent taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. An even, confident, natural gait, not a limp: both legs take equal steps and the back leg lifts cleanly off the ground in the swing instead of dragging. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to foot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR foot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the foot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR foot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the foot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite foot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. She carries the single round fused charge gripped in her near hand in every frame, held at chest height and clear of both legs, as in the standing pose; her far hand is empty and hangs relaxed at her side; nothing is tied at her hips. The face and outfit, including the red team-colour area, stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another."
     },
     {
       "state": "attack",

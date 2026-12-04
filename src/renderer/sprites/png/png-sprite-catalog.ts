@@ -53,6 +53,7 @@ import { sprite as cyber_unit } from './generated/cyber_unit.manifest';
 import { sprite as drone_controller } from './generated/drone_controller.manifest';
 import { sprite as spy_scout } from './generated/spy_scout.manifest';
 import { sprite as spy_informant } from './generated/spy_informant.manifest';
+import { sprite as spy_agent } from './generated/spy_agent.manifest';
 
 /**
  * Units drawn from PNG spritesheets instead of serialized SVG. This is the migration seam: a unit listed here is
@@ -69,7 +70,7 @@ const PUPPET_UNITS: Readonly<Record<string, PngSpriteManifest>> = {
 };
 
 /** Strip units: drawn strips exported by `strips.py export`, already in the player's shape. */
-const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, axeman, ballista, beast_handler, biplane, cannon, caravan, catapult, cavalry, chariot, crossbowman, cuirassier, cyber_unit, drone_controller, exosuit_infantry, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, mechanized_infantry, merchant_wagon, missionary, mobile_aa, musketeer, observation_balloon, paratrooper, pikeman, pre_dreadnought, propagandist, rifleman, rocket_artillery, rogue_handler, scout, settler, shadow_warden, spearman, spy_informant, spy_scout, submarine, swordsman, tank, trebuchet, war_elephant, warrior, worker];
+const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, axeman, ballista, beast_handler, biplane, cannon, caravan, catapult, cavalry, chariot, crossbowman, cuirassier, cyber_unit, drone_controller, exosuit_infantry, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, mechanized_infantry, merchant_wagon, missionary, mobile_aa, musketeer, observation_balloon, paratrooper, pikeman, pre_dreadnought, propagandist, rifleman, rocket_artillery, rogue_handler, scout, settler, shadow_warden, spearman, spy_agent, spy_informant, spy_scout, submarine, swordsman, tank, trebuchet, war_elephant, warrior, worker];
 
 const PNG_UNIT_SPRITES: Readonly<Record<string, PngUnitSprite>> = Object.fromEntries([
   ...Object.entries(PUPPET_UNITS).map(([id, manifest]) => [id, fromPuppetManifest(manifest)] as const),
