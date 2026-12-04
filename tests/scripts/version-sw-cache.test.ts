@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { applyCacheVersion, findGeoMapAssets, precacheGeoMapAssets } from '../../scripts/version-sw-cache.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { applyCacheVersion, findGeoMapAssets, precacheBuildAssets } from '../../scripts/version-sw-cache.mjs';
 
 describe('applyCacheVersion', () => {
   it('replaces the CACHE_NAME literal with a build-specific version', () => {
@@ -44,13 +49,39 @@ describe('geographic map data is precached for offline play (#1456)', () => {
 
   it('adds the chunk URLs to the service worker precache list and nothing else', () => {
     const source = "const CACHE_NAME = 'x';\nconst PRECACHE_URLS = [\n  '/conquestoria/',\n];\n";
-    const result = precacheGeoMapAssets(source, findGeoMapAssets(assets));
+    const result = precacheBuildAssets(source, findGeoMapAssets(assets));
     expect(result).toContain("'/conquestoria/assets/earth-map-BZePXCF6.json',");
     expect(result).toContain("'/conquestoria/',");
     expect(result.match(/-map-/g)).toHaveLength(3);
   });
 
   it('refuses a service worker without a PRECACHE_URLS list', () => {
-    expect(() => precacheGeoMapAssets("const CACHE_NAME = 'x';", findGeoMapAssets(assets))).toThrow(/PRECACHE_URLS/);
+    expect(() => precacheBuildAssets("const CACHE_NAME = 'x';", findGeoMapAssets(assets))).toThrow(/PRECACHE_URLS/);
   });
+});
+
+it('precaches built JavaScript and styles during the first service worker install', () => {
+  const root = mkdtempSync(join(tmpdir(), 'conquestoria-sw-cache-'));
+  try {
+    const dist = join(root, 'dist');
+    const assets = join(dist, 'assets');
+    mkdirSync(assets, { recursive: true });
+    const bundled = ['index-entry.js', 'index-style.css', 'shared-chunk.js'];
+    const maps = ['earth-map-E1.json', 'old-world-map-G2.json', 'new-world-map-D3.json'];
+    for (const asset of [...bundled, ...maps, 'index-entry.js.map', 'title.webp']) {
+      writeFileSync(join(assets, asset), '');
+    }
+    const worker = join(dist, 'sw.js');
+    writeFileSync(worker, "const CACHE_NAME = 'conquestoria-dev';\nconst PRECACHE_URLS = [];\n");
+    const script = fileURLToPath(new URL('../../scripts/version-sw-cache.mjs', import.meta.url));
+    execFileSync(process.execPath, [script], { cwd: root });
+    const generated = readFileSync(worker, 'utf8');
+    for (const name of [...bundled, ...maps]) {
+      expect(generated, name).toContain(`'/conquestoria/assets/${name}',`);
+    }
+    expect(generated).not.toContain('index-entry.js.map');
+    expect(generated).not.toContain('title.webp');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

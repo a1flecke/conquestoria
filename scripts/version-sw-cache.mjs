@@ -30,7 +30,7 @@ export function findGeoMapAssets(assetFileNames) {
   return found.map(name => `/conquestoria/assets/${name}`).sort();
 }
 
-export function precacheGeoMapAssets(swSource, assetUrls) {
+export function precacheBuildAssets(swSource, assetUrls) {
   const marker = 'const PRECACHE_URLS = [';
   if (!swSource.includes(marker)) {
     throw new Error('sw.js has no PRECACHE_URLS list to extend.');
@@ -38,7 +38,7 @@ export function precacheGeoMapAssets(swSource, assetUrls) {
   const entries = assetUrls.map(url => `\n  '${url}',`).join('');
   return swSource.replace(
     marker,
-    `${marker}\n  // #1456: on-demand geographic map data, precached for offline starts.${entries}`,
+    `${marker}\n  // Generated app bundles and geographic map data for offline startup.${entries}`,
   );
 }
 
@@ -46,9 +46,20 @@ function main() {
   const swPath = resolve(process.cwd(), 'dist/sw.js');
   const source = readFileSync(swPath, 'utf-8');
   const version = process.env.CONQUESTORIA_BUILD_VERSION ?? Date.now().toString();
-  const assets = findGeoMapAssets(readdirSync(resolve(process.cwd(), 'dist/assets')));
-  writeFileSync(swPath, precacheGeoMapAssets(applyCacheVersion(source, version), assets));
-  console.log(`sw.js CACHE_NAME stamped: conquestoria-${version}; precached ${assets.length} geographic map assets`);
+  const assetNames = readdirSync(resolve(process.cwd(), 'dist/assets'));
+  // The first page loads before the worker controls it, so its bundles do
+  // not enter the worker's runtime cache. Install must fetch the emitted code
+  // and styles, including lazy chunks the player might open offline.
+  const bundles = assetNames
+    .filter(name => /^[\w-]+\.(?:js|css)$/.test(name))
+    .sort()
+    .map(name => `/conquestoria/assets/${name}`);
+  if (!bundles.some(url => url.endsWith('.js')) || !bundles.some(url => url.endsWith('.css'))) {
+    throw new Error('App JavaScript or CSS missing in dist/assets. Offline startup would break.');
+  }
+  const assets = [...bundles, ...findGeoMapAssets(assetNames)];
+  writeFileSync(swPath, precacheBuildAssets(applyCacheVersion(source, version), assets));
+  console.log(`sw.js CACHE_NAME stamped: conquestoria-${version}; precached ${assets.length} build assets`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

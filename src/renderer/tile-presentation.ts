@@ -126,18 +126,26 @@ export function resolveTilePresentationForViewer(
   return { kind: 'unknown-fog', tile: unknownTile(coord), hasRail: false };
 }
 
-export type TerrainTransitionKind = 'shore' | 'canopy' | 'foothills';
+export type TerrainTransitionKind = 'shore' | 'canopy' | 'foothills' | 'snowline' | 'marsh' | 'volcanic-foothills';
 
 export interface TerrainTransitionEdge {
   corner: number;
   kind: TerrainTransitionKind;
 }
 
-function edgeKind(terrain: TerrainType, neighbor: TerrainType): TerrainTransitionKind | undefined {
-  if (terrain === 'coast' && neighbor !== 'coast' && neighbor !== 'ocean') return 'shore';
-  if ((terrain === 'grassland' || terrain === 'plains') && (neighbor === 'forest' || neighbor === 'jungle')) return 'canopy';
-  if (terrain === 'hills' && neighbor === 'mountain') return 'foothills';
-  return undefined;
+type NeighborTransitions = Partial<Record<TerrainType, TerrainTransitionKind>>;
+
+const OPEN_LAND_TRANSITIONS: NeighborTransitions = { forest: 'canopy', jungle: 'canopy', swamp: 'marsh' };
+const LAND_TRANSITIONS: Partial<Record<TerrainType, NeighborTransitions>> = {
+  grassland: OPEN_LAND_TRANSITIONS,
+  plains: OPEN_LAND_TRANSITIONS,
+  hills: { mountain: 'foothills', volcanic: 'volcanic-foothills' },
+  tundra: { snow: 'snowline' },
+};
+
+function coastTransition(neighbor: TerrainType): TerrainTransitionKind | undefined {
+  if (neighbor === 'coast' || neighbor === 'ocean') return undefined;
+  return neighbor === 'swamp' ? 'marsh' : 'shore';
 }
 
 export function terrainTransitionEdges(
@@ -147,7 +155,9 @@ export function terrainTransitionEdges(
   presentation: TilePresentationKind,
 ): TerrainTransitionEdge[] {
   if (presentation !== 'live' && presentation !== 'last-seen') return [];
-  if (tile.terrain !== 'coast' && tile.terrain !== 'grassland' && tile.terrain !== 'plains' && tile.terrain !== 'hills') return [];
+  const coast = tile.terrain === 'coast';
+  const transitions = LAND_TRANSITIONS[tile.terrain];
+  if (!coast && !transitions) return [];
   const edges: TerrainTransitionEdge[] = [];
   for (const { direction, neighbor } of mapNeighborEdges(map, tile.coord)) {
     const key = hexKey(neighbor);
@@ -155,7 +165,7 @@ export function terrainTransitionEdges(
     const terrain = seen === 'visible' ? map.tiles[key]?.terrain
       : seen === 'fog' ? visibility?.lastSeen?.[key]?.terrain : undefined;
     if (!terrain) continue;
-    const kind = edgeKind(tile.terrain, terrain);
+    const kind = coast ? coastTransition(terrain) : transitions?.[terrain];
     if (kind) edges.push({ corner: (6 - direction) % 6, kind });
   }
   return edges;

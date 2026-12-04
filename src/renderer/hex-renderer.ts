@@ -610,10 +610,13 @@ function drawRiverSegment(
 }
 
 
-const TERRAIN_EDGE_STYLES: Record<TerrainTransitionKind, string> = {
-  shore: 'rgba(178, 197, 153, 0.28)',
-  canopy: 'rgba(40, 74, 46, 0.24)',
-  foothills: 'rgba(98, 98, 103, 0.28)',
+const TERRAIN_EDGE_STYLES: Record<TerrainTransitionKind, { color: string; feather?: boolean }> = {
+  shore: { color: 'rgba(178, 197, 153, 0.28)' },
+  canopy: { color: 'rgba(40, 74, 46, 0.24)' },
+  foothills: { color: 'rgba(98, 98, 103, 0.28)' },
+  snowline: { color: 'rgba(224, 237, 234, 0.72)', feather: true },
+  marsh: { color: 'rgba(113, 115, 69, 0.72)', feather: true },
+  'volcanic-foothills': { color: 'rgba(71, 53, 46, 0.68)', feather: true },
 };
 
 function drawTerrainTransitions(
@@ -626,13 +629,26 @@ function drawTerrainTransitions(
   for (const { corner, kind } of edges) {
     const a = HEX_CORNERS_POINTY[corner]!;
     const b = HEX_CORNERS_POINTY[(corner + 1) % 6]!;
+    const style = TERRAIN_EDGE_STYLES[kind];
+    const innerInset = 0.24;
+    const innerReach = style.feather ? 0.54 : 0.62;
     const path = new Path2D();
     path.moveTo(cx + a.dx * size, cy + a.dy * size);
     path.lineTo(cx + b.dx * size, cy + b.dy * size);
-    path.lineTo(cx + (a.dx * 0.24 + b.dx * 0.62) * size, cy + (a.dy * 0.24 + b.dy * 0.62) * size);
-    path.lineTo(cx + (a.dx * 0.62 + b.dx * 0.24) * size, cy + (a.dy * 0.62 + b.dy * 0.24) * size);
+    path.lineTo(cx + (a.dx * innerInset + b.dx * innerReach) * size, cy + (a.dy * innerInset + b.dy * innerReach) * size);
+    path.lineTo(cx + (a.dx * innerReach + b.dx * innerInset) * size, cy + (a.dy * innerReach + b.dy * innerInset) * size);
     path.closePath();
-    ctx.fillStyle = TERRAIN_EDGE_STYLES[kind];
+    if (style.feather) {
+      const x = (a.dx + b.dx) * size / 2;
+      const y = (a.dy + b.dy) * size / 2;
+      const inner = innerInset + innerReach;
+      const gradient = ctx.createLinearGradient(cx + x, cy + y, cx + x * inner, cy + y * inner);
+      gradient.addColorStop(0, style.color);
+      gradient.addColorStop(1, 'transparent');
+      ctx.fillStyle = gradient;
+    } else {
+      ctx.fillStyle = style.color;
+    }
     ctx.fill(path);
   }
 }

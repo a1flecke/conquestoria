@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
 import { registerConquestoriaServiceWorker } from '@/platform/service-worker';
+import { precacheBuildAssets } from '../../scripts/version-sw-cache.mjs';
 
 describe('registerConquestoriaServiceWorker', () => {
   it('registers the GitHub Pages service worker for web builds', async () => {
@@ -87,6 +88,7 @@ interface LoadSwOptions {
   origin?: string;
   fetchImpl?: (req: unknown) => Promise<unknown>;
   claimImpl?: () => Promise<void> | void;
+  buildAssets?: string[];
 }
 
 function loadServiceWorkerListeners(
@@ -110,7 +112,7 @@ function loadServiceWorkerListeners(
   sandbox.self = sandbox;
   vm.createContext(sandbox);
   const source = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf-8');
-  vm.runInContext(source, sandbox);
+  vm.runInContext(precacheBuildAssets(source, options.buildAssets ?? []), sandbox);
   return listeners as SwListeners;
 }
 
@@ -210,6 +212,27 @@ describe('public/sw.js — fetch handler safety (#1830)', () => {
     });
     return { responded, waited };
   }
+
+  it('reuses a precached app bundle when a host varies on the Origin header', async () => {
+    const bundle = '/conquestoria/assets/index-Ceo08tqO.js';
+    const media = '/conquestoria/terrain-atlas/tundra-64.webp';
+    const cachedResponse = { tag: 'precached' };
+    const networkResponse = { status: 404 };
+    const { cachesApi } = makeSpyCachesApi();
+    const match = vi.fn(async (_request: unknown, options?: CacheQueryOptions) =>
+      options?.ignoreVary ? cachedResponse : undefined);
+    const listeners = loadServiceWorkerListeners({ ...cachesApi, match }, {
+      buildAssets: [bundle],
+      fetchImpl: async () => networkResponse,
+    });
+    const onFetch = listeners.fetch![0];
+
+    for (const [path, response] of [[bundle, cachedResponse], [media, networkResponse]] as const) {
+      const { responded, waited } = dispatchFetch(onFetch, { url: `https://example.github.io${path}` });
+      expect(await responded).toBe(response);
+      await Promise.all(waited);
+    }
+  });
 
   it('ignores non-GET requests and cross-origin or non-http(s) URLs without intercepting', () => {
     const { cachesApi } = makeSpyCachesApi();

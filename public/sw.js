@@ -94,9 +94,15 @@ self.addEventListener('fetch', (event) => {
   if (requestUrl.protocol !== 'http:' && requestUrl.protocol !== 'https:') return;
   if (self.location && requestUrl.origin !== self.location.origin) return;
 
+  // Module and stylesheet requests may send Origin while cache.addAll() does
+  // not. A host that sends Vary: Origin still serves the same versioned bundle.
+  const buildBundle = /^\/conquestoria\/assets\/[\w-]+\.(?:js|css)$/.test(requestUrl.pathname)
+    && PRECACHE_URLS.includes(requestUrl.pathname);
+  const matchOptions = buildBundle ? { cacheName: CACHE_NAME, ignoreVary: true } : undefined;
+
   // Cache-first strategy for same-origin GET requests
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, matchOptions).then((cached) => {
       if (cached) {
         // Return cached, and keep the service worker alive while refreshing in background
         const fetchPromise = fetch(event.request).then((response) => {
