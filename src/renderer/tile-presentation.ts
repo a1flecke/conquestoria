@@ -1,6 +1,6 @@
 import type { GameMap, GameState, HexCoord, HexTile, LastSeenTilePresentation, TerrainType, VisibilityMap } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, hexNeighbors, isInMapBounds, wrapHexCoord } from '@/systems/hex-utils';
+import { hexKey, mapNeighborEdges, wrapHexCoord } from '@/systems/hex-utils';
 import { resolveTileHasRail } from '@/systems/road-network';
 import { getRoutePathBetween, isNavalRouteRunner } from '@/systems/trade-route-travel';
 
@@ -149,11 +149,9 @@ export function terrainTransitionEdges(
   if (presentation !== 'live' && presentation !== 'last-seen') return [];
   if (tile.terrain !== 'coast' && tile.terrain !== 'grassland' && tile.terrain !== 'plains' && tile.terrain !== 'hills') return [];
   const edges: TerrainTransitionEdge[] = [];
-  for (const [direction, neighbor] of hexNeighbors(tile.coord).entries()) {
-    const canonical = map.wrapsHorizontally ? wrapHexCoord(neighbor, map.width) : neighbor;
-    if (!isInMapBounds(map, canonical)) continue;
-    const key = hexKey(canonical);
-    const seen = visibility ? getVisibility(visibility, canonical) : 'visible';
+  for (const { direction, neighbor } of mapNeighborEdges(map, tile.coord)) {
+    const key = hexKey(neighbor);
+    const seen = visibility ? getVisibility(visibility, neighbor) : 'visible';
     const terrain = seen === 'visible' ? map.tiles[key]?.terrain
       : seen === 'fog' ? visibility?.lastSeen?.[key]?.terrain : undefined;
     if (!terrain) continue;
