@@ -1,0 +1,112 @@
+{
+  "id": "spy_operative",
+  "family": "biped",
+  "prompt": {
+    "name": "Operative",
+    "look": "An elite 1940s spy: a lean, composed man in his forties with a square jaw, slicked-back dark hair and a calm, unreadable expression, wearing a grey fedora with a bright red hat band, a belted tan trench coat with the collar turned up over a bright red silk scarf, a dark suit and tie beneath, dark trousers with sharp creases, polished black leather shoes and black leather gloves, and a single black leather attach\u00e9 case with brass clasps gripped in his near hand at chest height. He carries nothing else: no weapon, no second item, and his far hand is empty. Both legs are fully visible, with a visible gap between the feet.",
+    "team_area": "his scarf and hat band",
+    "identity": "the same square-jawed face, grey fedora with red band, tan trench coat with turned-up collar, red scarf, dark suit, trousers, polished shoes, gloves and single black attach\u00e9 case held in his near hand",
+    "damage_gear": "a creased trench coat and a scuffed case",
+    "damage_gear_critical": "a torn trench coat, a dented hat, a bandaged forearm and a battered case, still in his hand",
+    "theme": "1940s elite operative spy: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "weapon_pose": "He holds the single attach\u00e9 case in his near hand at chest height, completely above his coat hem and clear of his legs, with background visible between the case and his legs. His far hand is empty and relaxed at his side, clear of his legs.",
+    "attack_frames": 6,
+    "attack": "He gives a covert signal with his empty far hand; he never strikes anyone and never moves the case. He has exactly ONE item, the single attach\u00e9 case, and in ALL six frames it hangs from his near hand (the hand closest to the viewer) at his side, in exactly the same place as in the standing pose; it NEVER moves, is never raised or held out, and there is never a second case. His far hand holds nothing. (1) ready stance, case hanging at his near side; (2) he lifts his far hand to his hat brim and tugs it down; (3) he steps forward, leaning in, far hand rising; (4) he thrusts his far arm straight forward to the right at full length with the index finger pointing at the target; (5) he holds the point, leaning forward with his front knee bent and his head turned toward the target; (6) recover to the ready stance. The near-hand case stays hanging at his side the whole time. No motion arc, glow, lines or symbols.",
+    "defeat_prop": "the attach\u00e9 case lying on the ground beside him"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 140
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "note": "idle pose at damage tiers 0-3"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a side-view loop of the operative taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. An even, confident, natural gait, not a limp: both legs take equal steps and the back leg lifts cleanly off the ground in the swing instead of dragging. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to foot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR foot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the foot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR foot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the foot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite foot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. He carries the single black attach\u00e9 case gripped in his near hand in every frame, held at chest height and clear of both legs, as in the standing pose; his far hand is empty and hangs relaxed at his side; nothing else is carried. The face and outfit, including the red team-colour area, stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another."
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        4
+      ],
+      "loop": false
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 5,
+      "grid": [
+        3,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false
+    }
+  ]
+}
