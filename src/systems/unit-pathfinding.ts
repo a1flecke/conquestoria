@@ -71,6 +71,11 @@ export function findPath(
     // the consistent heuristic every node on it has f within that ceiling: skipping nodes above
     // it removes nothing that could be expanded before the goal.
     maxSteps?: number;
+    // #1864: a caller that will discard any route costing more than `maxCost` movement points.
+    // The result is exactly the unbounded route when it costs at most `maxCost`, and `null`
+    // otherwise. With the consistent heuristic, f never exceeds the cost of any route through a
+    // node, so a node with f above `maxCost` lies on no route that fits and is never expanded.
+    maxCost?: number;
   } = {},
 ): HexCoord[] | null {
   const toKey = hexKey(to);
@@ -90,15 +95,14 @@ export function findPath(
   const deniedOwners = options.deniedOwnerIds;
   if (deniedOwners && toTile.owner && deniedOwners.has(toTile.owner)) return null;
 
-  const minStepCost = costParams.domain === 'land'
-    && hasRoadMovementDiscount(costParams.completedTechs ?? [])
-    ? 0.5
-    : 1;
+  const minStepCost = minimumStepCost(costParams.domain, costParams.completedTechs ?? []);
   const EPS = 1e-9;
   const maxSteps = options.maxSteps;
-  const costCeiling = maxSteps === undefined
-    ? Infinity
-    : maxSteps * maxFiniteMovementStepCost(costParams);
+  const maxCost = options.maxCost;
+  const costCeiling = Math.min(
+    maxSteps === undefined ? Infinity : maxSteps * maxFiniteMovementStepCost(costParams),
+    maxCost ?? Infinity,
+  );
 
   interface OpenNode { key: string; g: number; f: number; }
 
@@ -149,7 +153,9 @@ export function findPath(
         path.unshift(coords.get(key)!);
         key = parents.get(key) ?? null;
       }
-      return maxSteps !== undefined && path.length - 1 > maxSteps ? null : path;
+      if (maxSteps !== undefined && path.length - 1 > maxSteps) return null;
+      if (maxCost !== undefined && current.g > maxCost + EPS) return null;
+      return path;
     }
 
     closedSet.add(current.key);
@@ -182,6 +188,46 @@ export function findPath(
   }
 
   return null;
+}
+
+/**
+ * The least any single step can cost a mover in `domain`: 0.5 on a discounted road, else 1. Times
+ * the hex distance it is a lower bound on a route's cost (and `findPath`'s heuristic).
+ */
+export function minimumStepCost(
+  domain: 'land' | 'naval' | 'air',
+  completedTechs: readonly string[],
+): number {
+  return domain === 'land' && hasRoadMovementDiscount(completedTechs) ? 0.5 : 1;
+}
+
+/**
+ * #1864: the movement points a route costs under the same cost model `findPath` minimises
+ * (pass the same `domain` and options). A one-tile route costs 0.
+ */
+export function getPathMovementCost(
+  path: readonly HexCoord[],
+  map: GameMap,
+  domain: 'land' | 'naval' | 'air' = 'land',
+  options: UnitMovementContext & {
+    unit?: Pick<Unit, 'type' | 'owner'>;
+    unitType?: UnitType;
+  } = {},
+): number {
+  const costParams = movementStepCostParamsForType(
+    options.unit?.type ?? options.unitType,
+    domain,
+    {
+      completedTechs: options.completedTechs,
+      freightPassageVisibility: options.freightPassageVisibility,
+      owner: options.unit?.owner,
+    },
+  );
+  let cost = 0;
+  for (let i = 1; i < path.length; i++) {
+    cost += getMovementStepCostFor(costParams, map, path[i - 1]!, path[i]!);
+  }
+  return cost;
 }
 
 /**

@@ -68,7 +68,7 @@
   },
   "e2": {
     "state": {
-      "__whole": "6b1cac89d80d",
+      "__whole": "10fa81b1a110",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "2ba8cbcb88c7",
@@ -76,7 +76,7 @@
       "borderConfrontations": "4f53cda18c2b",
       "cities": "a6419ca446a3",
       "cityFaith": "44136fa355b3",
-      "civilizations": "e3ae961376d6",
+      "civilizations": "08a7eede24d3",
       "commerceMarket": "92123fa91fbb",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -109,7 +109,7 @@
       "nationalProjectChoices": "44136fa355b3",
       "networkCivicPressureByCity": "44136fa355b3",
       "notificationLog": "44136fa355b3",
-      "opponentAI": "6ddb134e52ec",
+      "opponentAI": "80bc7ae3839e",
       "opponentChallenge": "cb2842d6687d",
       "pendingDiplomacyRequests": "33422d6a8ffb",
       "pendingEvents": "44136fa355b3",
@@ -126,7 +126,7 @@
       "tribalVillages": "993de2aedf43",
       "turn": "6b86b273ff34",
       "tutorial": "8036676ee8e5",
-      "units": "8f2bfddbed05",
+      "units": "c096727a622d",
       "wars": "77b5821c1dcf",
       "winner": "74234e98afe7",
       "wonderDiscoverers": "28c561f24664"
