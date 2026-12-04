@@ -14,7 +14,7 @@ import {
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { findPath } from '@/systems/unit-pathfinding';
+import { findPath, getPathMovementCost, minimumStepCost } from '@/systems/unit-pathfinding';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import {
   applyUnitUpgradeToState,
@@ -33,18 +33,27 @@ export interface ProcessAIUpgradesResult {
   routedUnitIds: string[];
 }
 
-/** A new upgrade trip is accepted only if it takes at most this many turns. */
+/**
+ * A new upgrade trip is accepted only if it takes at most this many turns. #1864: turns are
+ * judged in movement points (route cost / movement points), so 12 hill steps are 12 turns of a
+ * 2-move unit's walking, not 6. A 1-move unit can force-march onto a 2-cost tile each turn, so
+ * for it the cost overstates the turns; the rule errs towards a nearer city.
+ */
 const UPGRADE_TRIP_ACCEPT_MAX_ROUNDS = 6;
 /**
  * #1865: an existing trip is followed only while its remaining route takes at most this many
- * turns. 1.5x the acceptance rule, so a small detour does not make a committed unit change its
+ * turns, judged in movement points like the acceptance rule (#1864). 1.5x that rule, so a small detour does not make a committed unit change its
  * mind, while a route grown past it (a blocked road, closed borders) is dropped and the unit
  * re-plans this turn under the acceptance rule. Derived from the live route, so no saved state.
  */
 const UPGRADE_TRIP_FOLLOW_MAX_ROUNDS = 9;
 
-function maxTripSteps(unit: Unit, rounds: number): number {
-  return rounds * Math.max(1, UNIT_DEFINITIONS[unit.type].movementPoints);
+function movementPerRound(unit: Unit): number {
+  return Math.max(1, UNIT_DEFINITIONS[unit.type].movementPoints);
+}
+
+function maxTripCost(unit: Unit, rounds: number): number {
+  return rounds * movementPerRound(unit);
 }
 
 const NEVER_ROUTE_ROLES = new Set([
@@ -169,15 +178,34 @@ function routePath(
   unit: Unit,
   city: City,
   completedTechs: readonly string[],
-  maxSteps?: number,
+  maxCost: number,
 ) {
   return findPath(
     unit.position,
     city.position,
     state.map,
     UNIT_DEFINITIONS[unit.type].domain ?? 'land',
-    { unit, completedTechs: [...completedTechs], deniedOwnerIds: getDeniedTerritoryOwners(state, unit), maxSteps },
+    { unit, completedTechs: [...completedTechs], deniedOwnerIds: getDeniedTerritoryOwners(state, unit), maxCost },
   );
+}
+
+function routeCost(
+  state: GameState,
+  unit: Unit,
+  path: readonly { q: number; r: number }[],
+  completedTechs: readonly string[],
+): number {
+  return getPathMovementCost(
+    path,
+    state.map,
+    UNIT_DEFINITIONS[unit.type].domain ?? 'land',
+    { unit, completedTechs: [...completedTechs] },
+  );
+}
+
+/** The least a single step can cost this unit: a lower bound on a route's cost per hex. */
+function minStepCost(unit: Unit, completedTechs: readonly string[]): number {
+  return minimumStepCost(UNIT_DEFINITIONS[unit.type].domain ?? 'land', completedTechs);
 }
 
 export function processAIUpgrades(
@@ -242,7 +270,7 @@ export function processAIUpgradesInPlace(
       unit,
       city,
       civ.techState.completed,
-      maxTripSteps(unit, UPGRADE_TRIP_FOLLOW_MAX_ROUNDS),
+      maxTripCost(unit, UPGRADE_TRIP_FOLLOW_MAX_ROUNDS),
     );
     if (!path) {
       delete portfolio.upgradeRoutesByUnitId[unitId];
@@ -322,35 +350,30 @@ export function processAIUpgradesInPlace(
         safeCity(working, civId, cityCandidate, prepared)
         && getCanonicalUpgradeTarget(current, civ.techState.completed, cityCandidate.buildings, availableResources))
       .flatMap(cityCandidate => {
-        // #1069: hex distance is a strict lower bound on any real path's
-        // hex-step count -- terrain/obstacles can only lengthen a route, never
-        // shorten it below the direct distance. So if a candidate is already
-        // farther than `rounds <= UPGRADE_TRIP_ACCEPT_MAX_ROUNDS` could ever allow, the routePath() search
-        // below is GUARANTEED to be discarded by the `rounds <= UPGRADE_TRIP_ACCEPT_MAX_ROUNDS` check a few
-        // lines down. Skip the A* search entirely for those candidates; every
-        // candidate that reaches routePath() is scored identically to before
-        // this change. See docs/superpowers/specs/2026-09-15-issue-1069-ai-round-perf-design.md §3.
-        const maxHexSteps = maxTripSteps(current, UPGRADE_TRIP_ACCEPT_MAX_ROUNDS);
-        if (distance(working, current.position, cityCandidate.position) > maxHexSteps) return [];
-        // #1837: the same bound, given to the search. `rounds <= UPGRADE_TRIP_ACCEPT_MAX_ROUNDS` below is exactly
-        // `path.length - 1 <= maxHexSteps`, so a bounded search that returns `null` for any longer
-        // route changes no decision; it only stops exploring a detour that would be thrown away.
+        // #1069 / #1864: hex distance times the cheapest possible step is a lower bound on a
+        // route's cost, so a city already beyond the acceptance cost by that bound is skipped
+        // without a search. `findPath` takes the same cost as `maxCost`: it returns exactly the
+        // cheapest route when that fits and `null` otherwise, so the bound changes no decision.
+        // See docs/superpowers/specs/2026-09-15-issue-1069-ai-round-perf-design.md §3.
+        const maxCost = maxTripCost(current, UPGRADE_TRIP_ACCEPT_MAX_ROUNDS);
+        const distanceFloor = distance(working, current.position, cityCandidate.position)
+          * minStepCost(current, civ.techState.completed);
+        if (distanceFloor > maxCost) return [];
         const path = routePath(
           working,
           current,
           cityCandidate,
           civ.techState.completed,
-          maxHexSteps,
+          maxCost,
         );
         if (!path) return [];
-        const rounds = Math.ceil(
-          Math.max(0, path.length - 1)
-          / Math.max(1, UNIT_DEFINITIONS[current.type].movementPoints),
-        );
-        return rounds <= UPGRADE_TRIP_ACCEPT_MAX_ROUNDS ? [{ city: cityCandidate, path, rounds }] : [];
+        const cost = routeCost(working, current, path, civ.techState.completed);
+        const rounds = Math.ceil(cost / movementPerRound(current));
+        return [{ city: cityCandidate, path, cost, rounds }];
       })
       .sort((left, right) =>
         left.rounds - right.rounds
+        || left.cost - right.cost
         || left.path.length - right.path.length
         || left.city.id.localeCompare(right.city.id));
     const destination = destinations[0];

@@ -156,8 +156,8 @@ describe('AI modernization', () => {
   });
 
   describe('#1865 -- a persisted trip is followed only while it fits the follow-up limit', () => {
-    // spy_scout has movementPoints 2: the follow-up limit of 9 rounds is 18 hex steps, the
-    // acceptance rule for a new trip is 6 rounds (12 steps).
+    // spy_scout has movementPoints 2: the follow-up limit of 9 rounds is 18 movement points, the
+    // acceptance rule for a new trip is 6 rounds (12 points). On grassland a step costs 1.
     it('drops a trip whose remaining route exceeds 9 turns and re-plans to a near city the same turn', () => {
       const state = setup();
       addCity(state, 'far-city', { q: 0, r: 20 });
@@ -366,6 +366,75 @@ describe('AI modernization', () => {
       const calledTargets = findPathSpy.mock.calls.map(call => call[1]);
       expect(calledTargets).not.toContainEqual({ q: 15, r: 0 });
       findPathSpy.mockRestore();
+    });
+  });
+  describe('#1864 -- trip length is judged in movement points, not steps', () => {
+    // spy_scout: movementPoints 2, hills cost 2 per step. 6 turns = 12 points, 9 turns = 18.
+    function hillsEverywhere(state: GameState) {
+      for (const tile of Object.values(state.map.tiles)) tile.terrain = 'hills';
+    }
+
+    it('refuses a new trip of 12 hill steps (24 points), which counted as 6 turns by steps', () => {
+      const state = setup();
+      hillsEverywhere(state);
+      addCity(state, 'hill-city', { q: 0, r: 12 });
+      addObsolete(state, 'traveler', { q: 0, r: 0 });
+
+      const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual({});
+      expect(result.routedUnitIds).toEqual([]);
+    });
+
+    it('accepts a new trip of 6 hill steps (12 points)', () => {
+      const state = setup();
+      hillsEverywhere(state);
+      addCity(state, 'hill-city', { q: 0, r: 6 });
+      addObsolete(state, 'traveler', { q: 0, r: 0 });
+
+      const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler?.cityId)
+        .toBe('hill-city');
+    });
+
+    it('prefers the city fewer turns away by cost over the one fewer steps away', () => {
+      const state = setup();
+      // Hills everywhere except a grassland strip east. The hill city is 3 steps away (6 points,
+      // 3 turns); the plain city is 4 steps away (4 points, 2 turns). By steps both were 2 turns
+      // and the shorter path, the hill city, won.
+      hillsEverywhere(state);
+      for (let q = 1; q <= 4; q++) state.map.tiles[hexKey({ q, r: 0 })].terrain = 'grassland';
+      addCity(state, 'hill-city', { q: 0, r: 3 });
+      addCity(state, 'plain-city', { q: 4, r: 0 });
+      addObsolete(state, 'traveler', { q: 0, r: 0 });
+
+      const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+
+      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler?.cityId)
+        .toBe('plain-city');
+    });
+
+    it('drops a persisted trip of 10 hill steps (20 points) and keeps one of 8 (16 points)', () => {
+      const far = setup();
+      hillsEverywhere(far);
+      addCity(far, 'hill-city', { q: 0, r: 10 });
+      addObsolete(far, 'traveler', { q: 0, r: 0 });
+      far.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
+
+      const dropped = processAIUpgrades(far, AI, prepared(far), new EventBus());
+      expect(dropped.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual({});
+
+      const near = setup();
+      hillsEverywhere(near);
+      addCity(near, 'hill-city', { q: 0, r: 8 });
+      addObsolete(near, 'traveler', { q: 0, r: 0 });
+      near.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
+
+      const kept = processAIUpgrades(near, AI, prepared(near), new EventBus());
+      expect(kept.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+        .toEqual({ cityId: 'hill-city', createdTurn: 5 });
+      expect(kept.routedUnitIds).toEqual(['traveler']);
     });
   });
 });
