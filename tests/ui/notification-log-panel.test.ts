@@ -102,7 +102,9 @@ describe('notification log keyboard access (#1459)', () => {
 
     expect(panel.getAttribute('aria-label')).toBe('Message log');
     const mapButton = panel.querySelector<HTMLButtonElement>('[data-notification-target="map"] > button')!;
-    expect(mapButton.getAttribute('aria-label')).toContain('Focus Barbarian raiders');
+    expect(mapButton.textContent).toContain('Raiders spotted!');
+    expect(mapButton.textContent).toContain('Show on map');
+    expect(mapButton.getAttribute('aria-label')).toContain('Show on map');
     mapButton.click();
     expect(onFocusTarget).toHaveBeenCalledTimes(1);
     expect(onFocusTarget).toHaveBeenCalledWith(target);

@@ -14,7 +14,7 @@ const PANELS: ReadonlyArray<{ opener: string | RegExp; panel: string; name: stri
   { opener: 'Diplo', panel: '#diplomacy-panel', name: 'Diplomacy' },
   { opener: 'Trade', panel: '#marketplace-panel', name: 'Trade & Supply' },
   { opener: 'View message log', panel: '#notification-log', name: 'Message log' },
-  { opener: 'Victory', panel: '#victory-progress-panel', name: 'Victory progress' },
+  { opener: 'Open Victory progress', panel: '#victory-progress-panel', name: 'Victory progress' },
   { opener: 'Pause menu', panel: '#pause-menu', name: '' },
 ];
 
@@ -166,5 +166,38 @@ test.describe('in-game surfaces are keyboard-complete', () => {
       await page.keyboard.press('Enter');
     }
     await expectCampaignReady(page);
+  });
+});
+
+test.describe('message history on touch', () => {
+  test.use({ hasTouch: true });
+
+  test('a saved barbarian sighting can be read again and opened on the map', async ({ page }) => {
+    const coord = { q: 20, r: 4 };
+    await startFixture(page, {
+      id: 'barbarian-sighting',
+      turn: 41,
+      type: 'warning',
+      read: false,
+      message: 'Barbarian raiders spotted!',
+      target: { kind: 'map', coord, label: 'Barbarian raiders' },
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const launcher = page.getByRole('button', { name: 'View message log' });
+    await expect(launcher).toContainText('Log');
+    await launcher.tap();
+    const log = page.getByRole('dialog', { name: 'Message log' });
+    await expect(log).toContainText('T41');
+    const sighting = log.getByRole('button', { name: /Show on map.*Barbarian raiders spotted!/ });
+    await expect(sighting).toBeVisible();
+    const distanceToCanvasCenter = () => page.locator('#game-canvas').evaluate((canvas, target) => {
+      const { width, height } = canvas.getBoundingClientRect();
+      const copies = window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.(target) ?? [];
+      return Math.min(1000, ...copies.map(point => Math.hypot(point.x - width / 2, point.y - height / 2)));
+    }, coord);
+    expect(await distanceToCanvasCenter()).toBeGreaterThan(2);
+    await sighting.tap();
+    await expect(log).toBeHidden();
+    await expect.poll(distanceToCanvasCenter).toBeLessThan(2);
   });
 });

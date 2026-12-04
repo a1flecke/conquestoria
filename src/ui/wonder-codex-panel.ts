@@ -7,6 +7,7 @@ import {
   type WonderCodexResponsiveMode,
 } from '@/systems/wonder-codex/presentation';
 import { createGameButton } from '@/ui/ui-kit';
+import closeIconUrl from './icons/close.svg';
 import { createWonderCodexPage } from '@/ui/wonder-codex-page';
 
 export interface WonderCodexPanelCallbacks {
@@ -71,8 +72,17 @@ export function createWonderCodexPanel(
   appendText(titleBlock, 'h2', 'Wonder Codex', 'margin:0;font-size:19px;letter-spacing:0;');
   appendText(titleBlock, 'p', 'Stories, real-world context, and safe records for discovered marvels.', 'margin:2px 0 0;font-size:12px;opacity:0.72;');
   header.appendChild(titleBlock);
-  const close = createGameButton('Close', 'ghost');
+  const close = createGameButton('', 'ghost');
   close.dataset.codexClose = 'true';
+  close.setAttribute('aria-label', 'Close Wonder Codex');
+  close.style.padding = '10px 12px';
+  const closeIcon = document.createElement('img');
+  closeIcon.src = closeIconUrl;
+  closeIcon.alt = '';
+  closeIcon.width = 18;
+  closeIcon.height = 18;
+  closeIcon.style.display = 'block';
+  close.appendChild(closeIcon);
   close.addEventListener('click', () => {
     setAudibleNaturalWonder(null);
     panel.remove();

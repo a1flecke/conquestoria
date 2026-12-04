@@ -212,7 +212,7 @@ export function mountFreightReplayPanel(
 ): void {
   const initial = session.getState();
   const viewer = initial.currentPlayer;
-  const open = createFloatingButton('btn-freight-investment', 'Freight investment', 'Review freight investments', showComparison);
+  const open = createFloatingButton('btn-freight-investment', '⛵', 'Freight investment', showComparison);
   open.style.touchAction = 'manipulation';
   open.setAttribute('aria-haspopup', 'dialog');
   toolbar.prepend(open);

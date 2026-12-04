@@ -81,18 +81,27 @@ describe('game-shell', () => {
     expect(opened).toBe(true);
   });
 
-  it('opens the non-optional Victory progress callback from the live shell', () => {
+  it('opens Victory progress from its trophy and message history from the labeled log', () => {
     const onOpenVictoryProgress = vi.fn();
+    const onOpenNotificationLog = vi.fn();
     const shell = createGameShell(document.body, {
       onOpenCouncil: () => {}, onOpenTech: () => {}, onOpenCity: () => {}, onOpenEspionage: () => {},
       onOpenDiplomacy: () => {}, onOpenMarketplace: () => {}, onEndTurn: () => {}, onNextUnit: () => {},
-      onOpenNotificationLog: () => {}, onToggleIconLegend: () => {}, onOpenWonderAtlas: () => {},
+      onOpenNotificationLog, onToggleIconLegend: () => {}, onOpenWonderAtlas: () => {},
       onOpenVictoryProgress, onOpenMenu: () => {}, supplyOverlayEnabled: false, onToggleSupplyOverlay: () => false,
     });
 
-    shell.querySelector<HTMLButtonElement>('#btn-victory-progress')?.click();
+    const victory = shell.querySelector<HTMLButtonElement>('#btn-victory-progress')!;
+    const log = shell.querySelector<HTMLButtonElement>('#btn-notif-log')!;
+    expect(victory.textContent).toBe('🏆');
+    expect(victory.getAttribute('aria-label')).toBe('Open Victory progress');
+    expect(log.textContent).toContain('Log');
+    expect(log.getAttribute('aria-label')).toBe('View message log');
+    victory.click();
+    log.click();
 
     expect(onOpenVictoryProgress).toHaveBeenCalledOnce();
+    expect(onOpenNotificationLog).toHaveBeenCalledOnce();
   });
 
   it('reveals Pirate Waters only after discovery and routes the launcher', () => {
@@ -309,8 +318,9 @@ describe('game-shell icon buttons and toggles (#1459)', () => {
     expect(root.querySelector('#btn-wonder-atlas')!.getAttribute('aria-label')).toBe('Open Wonder Atlas');
     expect(root.querySelector('#btn-supply-overlay')!.getAttribute('aria-label')).toBe('Toggle supply overlay');
     expect(root.querySelector('#btn-pause-menu')!.getAttribute('aria-label')).toBe('Pause menu');
-    // "Victory" is already a word: its accessible name stays the visible text (label in name).
-    expect(root.querySelector('#btn-victory-progress')!.hasAttribute('aria-label')).toBe(false);
+    expect(root.querySelector('#btn-victory-progress')!.getAttribute('aria-label')).toBe('Open Victory progress');
+    // A visible word already names the Pirates button.
+    expect(root.querySelector('#btn-pirate-waters')!.hasAttribute('aria-label')).toBe(false);
   });
 
   it('the legend toggle starts collapsed unless the legend is already showing', () => {
