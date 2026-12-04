@@ -106,7 +106,10 @@ export function createKnowledgePanelActionsController(
       : [];
     const panel = createNotificationLogPanel(entries, {
       onClose: () => panel.remove(),
-      onFocusTarget: deps.focusNotificationTarget,
+      onFocusTarget: target => {
+        panel.remove();
+        deps.focusNotificationTarget(target);
+      },
       onOpenCity: (cityId) => {
         panel.remove();
         const city = deps.session.getState()?.cities[cityId];

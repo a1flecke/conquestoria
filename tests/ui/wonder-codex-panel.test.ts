@@ -96,7 +96,11 @@ describe('wonder-codex-panel', () => {
     click(panel.querySelector('[data-codex-action="view-map"]'));
     expect(onViewOnMap).toHaveBeenCalledWith({ q: 0, r: 0 }, 'great_volcano');
 
-    click(panel.querySelector('[data-codex-close]'));
+    const close = panel.querySelector('[data-codex-close]')!;
+    expect(close.getAttribute('aria-label')).toBe('Close Wonder Codex');
+    expect(close.textContent).toBe('');
+    expect(close.querySelector('img')?.getAttribute('alt')).toBe('');
+    click(close);
     expect(onClose).toHaveBeenCalled();
     expect(document.querySelector('#wonder-codex-panel')).toBeNull();
   });

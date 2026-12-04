@@ -117,12 +117,14 @@ export function createGameShell(container: HTMLElement, callbacks: GameShellCall
   nextUnitButton.style.padding = '4px 10px';
   utilityToolbar.appendChild(nextUnitButton);
 
-  utilityToolbar.appendChild(createFloatingButton('btn-notif-log', '📜', 'View message log', callbacks.onOpenNotificationLog));
+  const logButton = createFloatingButton('btn-notif-log', '📖 Log', 'View message log', callbacks.onOpenNotificationLog);
+  logButton.setAttribute('aria-label', 'View message log');
+  utilityToolbar.appendChild(logButton);
   const iconLegendButton = createFloatingButton('btn-icon-legend', '🗺️', 'Toggle icon legend', callbacks.onToggleIconLegend);
   iconLegendButton.setAttribute('aria-expanded', String(Boolean(callbacks.iconLegendOverlay)));
   utilityToolbar.appendChild(iconLegendButton);
   utilityToolbar.appendChild(createFloatingButton('btn-wonder-atlas', '✦', 'Open Wonder Atlas', callbacks.onOpenWonderAtlas));
-  utilityToolbar.appendChild(createFloatingButton('btn-victory-progress', 'Victory', 'Open Victory progress', callbacks.onOpenVictoryProgress));
+  utilityToolbar.appendChild(createFloatingButton('btn-victory-progress', '🏆', 'Open Victory progress', callbacks.onOpenVictoryProgress));
   const supplyOverlayButton = createFloatingButton('btn-supply-overlay', '🚚', 'Toggle supply overlay', () => {
     paintSupplyOverlayButton(supplyOverlayButton, callbacks.onToggleSupplyOverlay());
   });

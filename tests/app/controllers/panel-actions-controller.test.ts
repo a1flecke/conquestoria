@@ -449,6 +449,7 @@ describe('PanelActionsController', () => {
       expect(removeSpy).toHaveBeenCalledTimes(2);
 
       options.onFocusTarget({ kind: 'map', coord: { q: 1, r: 1 }, label: 'x' });
+      expect(removeSpy).toHaveBeenCalledTimes(3);
       expect(deps.focusNotificationTarget).toHaveBeenCalledTimes(1);
 
       options.onMarkRead('notification-1');
