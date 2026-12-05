@@ -133,7 +133,7 @@ test('opens, keyboard-toggles, and reopens the safe compact disclosure on deskto
   test.slow();
   const browserErrors = captureBrowserErrors(page);
   await enterAutosave(page, testInfo, browserErrors);
-  const panel = await openPrimaryPanel(page, 'Diplo', '#diplomacy-panel');
+  const panel = await openPrimaryPanel(page, 'Factions', '#diplomacy-panel');
   const details = panel.locator('details.minor-civ-compact-details');
   const summary = details.locator('summary');
   await expectCompactSummary(page, testInfo, browserErrors);
@@ -148,7 +148,7 @@ test('opens, keyboard-toggles, and reopens the safe compact disclosure on deskto
 
   await panel.locator('#diplo-close').click();
   await expect(panel).toHaveCount(0);
-  await openPrimaryPanel(page, 'Diplo', '#diplomacy-panel');
+  await openPrimaryPanel(page, 'Factions', '#diplomacy-panel');
   await expectCompactSummary(page, testInfo, browserErrors);
 });
 
@@ -157,7 +157,7 @@ test('keeps compact disclosure readable at 390px', async ({ page }, testInfo) =>
   const browserErrors = captureBrowserErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await enterAutosave(page, testInfo, browserErrors);
-  await openPrimaryPanel(page, 'Diplo', '#diplomacy-panel');
+  await openPrimaryPanel(page, 'Factions', '#diplomacy-panel');
 
   const details = page.locator('#diplomacy-panel details.minor-civ-compact-details');
   await details.locator('summary').click();

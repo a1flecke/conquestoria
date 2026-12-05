@@ -49,7 +49,7 @@ test('hot-seat handoff is a keyboard-complete, self-contained dialog that hides 
   await expect(page.locator('#ui-layer')).toHaveAttribute('aria-hidden', 'true');
   expect(await page.evaluate(() => (document.getElementById('ui-layer') as HTMLElement & { inert: boolean }).inert)).toBe(true);
   const visibleToAssistiveTech = await page.locator('body').ariaSnapshot();
-  for (const gameOnly of ['End Turn', 'Council', 'Tech', 'Diplo', 'Pause menu']) {
+  for (const gameOnly of ['End Turn', 'Empire', 'Diplomacy', 'Journal', 'Game']) {
     expect(visibleToAssistiveTech, `"${gameOnly}" must not be exposed while the handoff is up`).not.toContain(gameOnly);
   }
 

@@ -159,7 +159,7 @@ describe('HudController', () => {
   it('starts hidden and stays hidden after update() when the civ has no air-defense coverage', () => {
     const state = makeFixture();
     const deps = baseDeps(state);
-    document.body.innerHTML = '<div id="hud"></div><div id="utility-toolbar"><button id="btn-pause-menu"></button></div>';
+    document.body.innerHTML = '<div id="hud"></div><div id="game-nav-map"></div>';
     const hud = createHudController(deps);
     hud.placeAirDefenseButton();
     const button = document.getElementById('btn-air-defense-overlay') as HTMLButtonElement;
@@ -201,19 +201,18 @@ describe('HudController', () => {
     expect(button.hidden).toBe(true);
   });
 
-  it('places the anti-aircraft button next to the pause menu button once the toolbar exists', () => {
+  it('places the anti-aircraft toggle in the Map controls', () => {
     const state = makeFixture();
     const deps = baseDeps(state);
-    document.body.innerHTML = '<div id="hud"></div><div id="utility-toolbar"><button id="btn-pause-menu"></button></div>';
+    document.body.innerHTML = '<div id="hud"></div><div id="game-nav-map"></div>';
     const hud = createHudController(deps);
 
     hud.placeAirDefenseButton();
 
-    const toolbar = document.getElementById('utility-toolbar')!;
+    const toolbar = document.getElementById('game-nav-map')!;
     const button = document.getElementById('btn-air-defense-overlay');
     expect(button).not.toBeNull();
     expect(toolbar.contains(button)).toBe(true);
-    expect(button?.nextElementSibling?.id).toBe('btn-pause-menu');
     // Regression for #783: this button used to carry its own
     // `position:absolute;right:12px;top:64px` and land directly on `uiLayer`,
     // overlapping the utility toolbar's own icon buttons and the HUD's
@@ -230,7 +229,7 @@ describe('HudController', () => {
       toggleAirDefenseOverlay: vi.fn(() => true),
     });
     const deps = baseDeps(state, { renderLoop: renderer });
-    document.body.innerHTML = '<div id="hud"></div><div id="game-shell"></div><div id="utility-toolbar"></div>';
+    document.body.innerHTML = '<div id="hud"></div><div id="game-shell"></div><div id="game-nav-map"></div>';
     const hud = createHudController(deps);
 
     hud.placeAirDefenseButton();
@@ -291,10 +290,10 @@ describe('HudController', () => {
     const deps = baseDeps(state);
     const hud = createHudController(deps);
 
-    hud.setMapViewportBottomInset(64);
+    hud.setMapViewportInsets(64, 320);
 
-    expect(deps.canvas.style.bottom).toBe('64px');
-    expect(deps.canvas.style.height).toBe('auto');
+    expect(deps.canvas.style.height).toBe('calc(100% - 64px)');
+    expect(deps.canvas.style.width).toBe('calc(100% - 320px)');
     expect((deps.renderLoop.resizeCanvas as ReturnType<typeof vi.fn>)).toHaveBeenCalledTimes(1);
   });
 
