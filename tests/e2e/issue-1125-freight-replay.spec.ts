@@ -636,7 +636,9 @@ test('the funded Expedition can establish its ivory outpost through the map', as
   };
 
   await advance(11);
-  await page.getByRole('button', { name: 'Select next unmoved unit' }).click();
+  const navigation = page.getByRole('navigation', { name: 'Game navigation' });
+  await navigation.getByRole('button', { name: 'Map', exact: true }).click();
+  await navigation.getByRole('button', { name: /^Next Unit/ }).click();
   const unit = page.getByLabel('Selected unit details and actions (scroll for more)');
   await expect(unit).toContainText('Expedition');
   const establish = unit.getByRole('button', { name: 'Establish Outpost' });
