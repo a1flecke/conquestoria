@@ -63,7 +63,8 @@ function fakeRenderer(): SelectionControllerRenderer {
     animateUnitSlide: vi.fn(),
     animateUnitAppear: vi.fn(),
     setStrategicLaunchPreview: vi.fn(),
-    camera: { centerOn: vi.fn(), frameHexPair: vi.fn() },
+    frameMovement: vi.fn(),
+    camera: { centerOn: vi.fn() },
   };
 }
 

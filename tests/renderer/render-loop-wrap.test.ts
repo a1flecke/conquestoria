@@ -47,6 +47,7 @@ import {
 } from '@/renderer/render-loop';
 import type { PirateHeadquartersMapEntity } from '@/renderer/pirate-headquarters-presentation';
 import type { GameState, Unit } from '@/core/types';
+import { createNewGame } from '@/core/game-state';
 
 interface LineRecordingCtx {
   moveTo: ReturnType<typeof vi.fn>;
@@ -118,6 +119,17 @@ function orderedLineSegments(ctx: LineRecordingCtx): Array<{ fromX: number; toX:
 
 describe('render-loop wrap parity', () => {
   (globalThis as typeof globalThis & { window?: unknown }).window = { devicePixelRatio: 1 } as Window & typeof globalThis;
+
+  it('frames movement using the nearby map copy across the wrap seam', () => {
+    const loop = new RenderLoop(createCanvas());
+    const state = createNewGame(undefined, 'frame-movement', 'small');
+    state.map.wrapsHorizontally = true;
+    loop.setGameState(state);
+    const from = { q: state.map.width - 1, r: 1 };
+    const frame = vi.spyOn(loop.camera, 'frameHexPair');
+    loop.frameMovement(from, { q: 0, r: 1 }, 60);
+    expect(frame).toHaveBeenCalledWith(from, { q: state.map.width, r: 1 }, 60);
+  });
 
   it('draws water-recovery highlights with the amber recovery color', () => {
     rendererMocks.drawHexHighlight.mockReset();

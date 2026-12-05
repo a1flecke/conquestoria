@@ -516,6 +516,12 @@ export class RenderLoop {
     this.invalidate();
   }
 
+  frameMovement(from: HexCoord, to: HexCoord, topInset: number): void {
+    const map = this.state?.map;
+    const destination = map?.wrapsHorizontally ? nearestWrappedCoord(from, to, map.width) : to;
+    this.camera.frameHexPair(from, destination, topInset);
+  }
+
   clearHighlights(): void {
     this.highlights = [];
     this.invalidate();

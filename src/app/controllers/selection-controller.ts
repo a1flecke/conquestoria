@@ -20,10 +20,9 @@ import { explainMovementFailureForViewer } from '@/systems/unit-movement-explain
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
 import { SFX } from '@/audio/sfx';
-import { buildSelectedUnitHighlights } from '@/input/selected-unit-highlights';
+import { buildSelectedUnitHighlights, getNearestMoveDestination } from '@/input/selected-unit-highlights';
 import { getUnmovedUnits } from '@/systems/unit-order-state';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { mapDistance } from '@/systems/hex-utils';
 import { createSelectionAutomationSlice } from './selection-automation';
 import { createSelectionVisibilitySlice } from './selection-visibility';
 import { renderUnitInfoWithCommands } from './selection-unit-commands';
@@ -118,7 +117,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     if (panel) {
       const pendingIntent = selection.getPendingIntent();
       const canGuideMovement = !unit.transportId && pendingIntent.kind === 'none'
-        && highlightResult.highlights.some(({ type }) => type === 'move' || type === 'water-recovery' || type === 'zoc-limited');
+        && getNearestMoveDestination(state.map, unit.position, highlightResult.highlights) !== undefined;
       renderUnitInfoWithCommands(deps, core, {
         panel,
         unitId,
@@ -138,20 +137,12 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     if (!unit || unit.owner !== state.currentPlayer || selection.getSelectedUnitId() !== unitId
       || selection.getPendingIntent().kind !== 'none' || renderLoop.hasMovingUnit(unitId)) return false;
 
-    let nearest: HexCoord | undefined;
-    let shortestDistance = Infinity;
-    for (const { coord, type } of buildSelectedUnitHighlights(state, unitId).highlights) {
-      if (type !== 'move' && type !== 'water-recovery' && type !== 'zoc-limited') continue;
-      const distance = mapDistance(state.map, unit.position, coord);
-      if (distance < shortestDistance) {
-        nearest = coord;
-        shortestDistance = distance;
-      }
-    }
+    const { highlights } = buildSelectedUnitHighlights(state, unitId);
+    const nearest = getNearestMoveDestination(state.map, unit.position, highlights);
     if (!nearest) return false;
 
     const hudHeight = Number.parseFloat(deps.uiLayer.style.getPropertyValue('--hud-height')) || 0;
-    renderLoop.camera.frameHexPair(unit.position, nearest, state.map.wrapsHorizontally ? state.map.width : 0, hudHeight);
+    renderLoop.frameMovement(unit.position, nearest, hudHeight);
     guidedMoveUnitId = unitId;
     deps.focusMap();
     return true;

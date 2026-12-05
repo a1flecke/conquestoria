@@ -30,6 +30,7 @@ export type SelectionControllerRenderer = Pick<
   | 'hasMovingUnit'
   | 'setSelectedUnitId'
   | 'setHighlights'
+  | 'frameMovement'
   | 'clearHighlights'
   | 'setJourneyPath'
   | 'setGameState'
@@ -38,7 +39,7 @@ export type SelectionControllerRenderer = Pick<
   | 'animateUnitAppear'
   | 'setStrategicLaunchPreview'
 > & {
-  readonly camera: Pick<RenderLoop['camera'], 'centerOn' | 'frameHexPair'>;
+  readonly camera: Pick<RenderLoop['camera'], 'centerOn'>;
 };
 
 /** Ports shared by every selection slice contract. */
