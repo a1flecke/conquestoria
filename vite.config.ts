@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: 'node',
       dir: resolve(__dirname, 'tests'),
-      // Two directories are explicit-run only and excluded here UNCONDITIONALLY so
+      // Three directories are explicit-run only and excluded here UNCONDITIONALLY so
       // `yarn test` / `test:regular` / `test:intensive-simulations` / `verify:push` / the pre-push hooks
       // / CI can never discover them:
       //  - `simulation/long-horizon/**` — the #1005 heavyweight AI campaign suite
@@ -49,7 +49,9 @@ export default defineConfig(({ mode }) => {
       //    `tests/scripts/perf-isolation.test.ts`. (The #1007 ALGORITHMIC budgets —
       //    `tests/perf/algorithmic-budgets.test.ts` — DO run in the ordinary suite,
       //    intensive-simulations local tier; only the wall-clock reporter is excluded.)
-      exclude: ['e2e/**', 'simulation/long-horizon/**', 'perf/report/**'],
+      //  - `simulation/arena/**` — the #1934 arena (current AI vs a frozen earlier AI), via
+      //    `vitest.arena.config.ts` (`yarn test:arena`). Guarded by `tests/scripts/arena-isolation.test.ts`.
+      exclude: ['e2e/**', 'simulation/long-horizon/**', 'simulation/arena/**', 'perf/report/**'],
       // Vitest only manages workers inside one process. A local 25% budget leaves
       // headroom for up to four concurrent worktree runs; CI is isolated and can use
       // the available parallelism. VITEST_MAX_WORKERS is Vitest's official override.

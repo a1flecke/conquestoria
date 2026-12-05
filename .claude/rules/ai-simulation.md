@@ -130,6 +130,30 @@ against the Phase 0 baseline recorded on that issue; compare only cards built wi
 `DEFAULT_SCORECARD_CONFIG`. Explorer is meant to stay gentle, so read `byChallenge` rather than expecting every tier
 to fall alike.
 
+### The arena (#1934)
+
+The scorecard grades an AI against itself; the arena makes two AIs play each other. Each arena game is an
+ordinary AI campaign (`runAICampaign`, every seat played by the AI) in which the round scheduler's planner and turn
+executor are chosen per civilization (`majorRoundOptions`, used by nothing else): two civs play the current tree, two
+play a frozen earlier tree. Every seed is played twice with the seats swapped. The winner of a game is the side with
+more cities, then population, then completed techs; `currentWinRate` (wins plus half the draws) is #1934's "wins at
+least 80%" measure. The frozen tree is a whole `src/` extracted by `scripts/prepare-arena-baseline.sh <ref>` into
+`.verification/arena-baseline/`; `vitest.arena.config.ts` resolves `@/` per tree, so frozen modules only load frozen
+modules and the two AIs share nothing but the plain-data state.
+
+```sh
+./scripts/prepare-arena-baseline.sh <ref>
+./scripts/run-with-mise.sh yarn test:arena
+```
+
+It writes `.verification/arena/report.json` (deterministic). Explicit-run only, like the long-horizon suite:
+`vite.config.ts` excludes `tests/simulation/arena/**` and `tests/scripts/arena-isolation.test.ts` keeps it out of every
+default path. The round shell (intel refresh, network intents, propagandists, General commands, plan revalidation) and
+the world run current code for both sides; a frozen tree whose plan or state shape current code cannot read fails
+loudly. Two controls guard the harness itself: routing every civ through the dispatcher with the current AI must
+equal a plain campaign, and a frozen copy of the current tree must mirror itself exactly in every seat-swapped pair
+(run once with `prepare-arena-baseline.sh HEAD` on a clean tree).
+
 ### The known-gap ratchet
 
 `tests/simulation/long-horizon/known-campaign-gaps.ts` is a **two-way ratchet**,
