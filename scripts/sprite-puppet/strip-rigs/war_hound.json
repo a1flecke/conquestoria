@@ -1,0 +1,114 @@
+{
+  "id": "war_hound",
+  "family": "mounted",
+  "prompt": {
+    "name": "War Hound",
+    "look": "A huge, broad-chested, heavily muscled war mastiff with a short fawn-tan coat, a black mask over a blunt wrinkled muzzle, small folded ears, deep-set dark eyes and a thick neck. It stands in strict side view facing right, planted wide and low, head level, lips drawn back in a growl showing heavy fangs. It is a dog, not a mount: no rider, no saddle, no blanket and no cloth hanging down its sides. It wears a thick iron collar studded with long spikes and a snug, fitted bright red leather war-coat that wraps tightly around its chest, shoulders and ribs with buckled straps under the belly, edged with small brass studs. It wears nothing else. It stands on four separate thick legs with a visible gap between every pair of legs.",
+    "team_area": "its fitted red leather war-coat",
+    "identity": "the same fawn-tan mastiff with the black mask, spiked iron collar and the snug red leather war-coat with brass studs",
+    "damage_gear": "a scuffed war-coat and a dented collar",
+    "damage_gear_critical": "a torn war-coat, a bent collar, scratches and a bandaged foreleg",
+    "theme": "ancient-to-medieval armoured war mastiff: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "coat": "The mastiff's fur is fawn-tan with a black mask and no red or reddish-brown tones, so only the war-coat takes the red team colour.",
+    "weapon_pose": "The mastiff stands planted wide and low, head level, growling, all four paws flat on the ground. It carries nothing.",
+    "attack_frames": 6,
+    "attack": "It charges and tears at the target, never a graphic bite. (1) planted stance, growling; (2) it lowers its head and shoulders; (3) it coils back on its haunches; (4) it surges forward to the right with its jaws wide open toward the target; (5) it lands heavily with its front paws forward and its head thrust out, jaws open, shaking its head; (6) recover to the planted stance. No motion arc, glow, lines or symbols, and no blood.",
+    "defeat_prop": "the red war-coat still strapped to its body as it lies down"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 104
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "torso"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "anchor": "torso"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        4,
+        4
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a strict side-view loop of a massive armoured war mastiff TROTTING in place: the legs move in DIAGONAL PAIRS, so the near foreleg and the far hind leg step together while the far foreleg and the near hind leg step together. All FOUR legs are whole and unbroken from shoulder or hip to paw or hoof in every frame, each ending in its own paw or hoof on or just above the ground. Call the leg pair nearest the viewer the NEAR legs and the others the FAR legs. Frame 1 REACH: near foreleg stretched far forward with the paw reaching, far hind leg stretched far forward under the belly, far foreleg and near hind leg stretched back pushing off. Frame 2 DOWN: the reaching legs land flat and the body is at its lowest. Frame 3 PASSING: all four legs nearly vertical under the body, the body at its highest with the back legs just lifting. Frame 4 REACH of the other pair: far foreleg and near hind leg swing forward, near foreleg and far hind leg push back. Frame 5 is the MIRROR of frame 1 with the other diagonal pair forward, frame 6 DOWN, frame 7 PASSING, frame 8 REACH, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite diagonal pair forward). The body bobs slightly and the tail swings gently. It carries nothing and has no rider; the spiked collar and the fitted red war-coat stay snug on the body. The face, coat, markings and the red team-colour area stay identical in every frame. Same animal size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one animal touching another."
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        3
+      ],
+      "loop": false
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false
+    }
+  ]
+}

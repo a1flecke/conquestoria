@@ -222,8 +222,7 @@ describe('isV2NativeUnit', () => {
 
 describe('#708 mounted and beast native sprites', () => {
   const ISSUE_708_NATIVE = {
-    // beast_handler became a painted strip (#1627), which getUnitSpriteV2 resolves before the native SVG.
-    war_hound: 'hound',
+    // beast_handler, scout_hound and war_hound became painted strips (#1627), which getUnitSpriteV2 resolves before the native SVG.
   } as const;
   const FACTIONS = ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate'];
 
@@ -418,7 +417,6 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'galley', 'trireme',
-  'war_hound',
   'battleship', 'missile_cruiser',
   'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate',
 ];
