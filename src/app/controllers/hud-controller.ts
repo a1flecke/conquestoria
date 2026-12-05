@@ -10,7 +10,7 @@
  *
  * `placeAirDefenseButton()` is exposed separately from construction because
  * the button must be created before `GameSessionController.createUI()` calls
- * it (the button click handler needs to exist before `#utility-toolbar` does)
+ * it (the button click handler needs to exist before the Map controls do)
  * but can only be placed into the DOM after `createGameShell()` has built
  * that toolbar.
  */
@@ -47,7 +47,7 @@ export type HudRenderer = Pick<RenderLoop, 'isAirDefenseOverlayEnabled' | 'toggl
 
 export interface HudController {
   update(): void;
-  setMapViewportBottomInset(height: number): void;
+  setMapViewportInsets(bottom: number, right: number): void;
   /** Idempotent -- safe to call every `createUI()` even though it only runs once in practice. */
   placeAirDefenseButton(): void;
   /** Idempotent -- constructs the drawer on first call only, matching the original `if (!drawer)` guard. */
@@ -305,31 +305,21 @@ export function createHudController(deps: HudControllerDeps): HudController {
       const nextUnitBtn = deps.getElementById('btn-next-unit');
       if (nextUnitBtn) {
         const unmovedCount = getUnmovedUnits(state.units, state.currentPlayer).length;
-        nextUnitBtn.style.display = unmovedCount > 0 ? 'block' : 'none';
+        nextUnitBtn.hidden = unmovedCount === 0;
         if (unmovedCount > 0) {
-          nextUnitBtn.textContent = `⏩ ${unmovedCount}`;
+          nextUnitBtn.textContent = `Next Unit (${unmovedCount})`;
         }
       }
     },
 
-    setMapViewportBottomInset(height: number): void {
-      deps.canvas.style.bottom = `${height}px`;
-      // With both top and bottom set, an auto height makes the canvas occupy only
-      // the remaining map viewport instead of living behind the action bar.
-      deps.canvas.style.height = 'auto';
+    setMapViewportInsets(bottom: number, right: number): void {
+      deps.canvas.style.height = `calc(100% - ${bottom}px)`;
+      deps.canvas.style.width = `calc(100% - ${right}px)`;
       deps.renderLoop.resizeCanvas();
     },
 
     placeAirDefenseButton(): void {
-      // Join the utility toolbar's flex row instead of an independent absolute position —
-      // a second, uncoordinated top-right anchor overlapped the HUD and the toolbar's own
-      // icon buttons (#783).
-      const utilityToolbar = deps.getElementById('utility-toolbar');
-      const pauseMenuButton = deps.getElementById('btn-pause-menu');
-      if (utilityToolbar) {
-        if (pauseMenuButton) utilityToolbar.insertBefore(airDefenseButton, pauseMenuButton);
-        else utilityToolbar.appendChild(airDefenseButton);
-      }
+      deps.getElementById('game-nav-map')?.appendChild(airDefenseButton);
       const mountRoot = deps.getDrawerMountRoot();
       if (!mountRoot.contains(airDefenseLegend)) mountRoot.appendChild(airDefenseLegend);
     },

@@ -1,3 +1,6 @@
+import { createGameButton } from '@/ui/ui-kit';
+import { GAME_NAVIGATION, type NavigationDestination, type NavigationTask, type NavigationTaskId } from '@/ui/game-navigation';
+
 export interface PrimaryActionBarCallbacks {
   onOpenCouncil: () => void;
   onOpenTech: () => void;
@@ -6,82 +9,140 @@ export interface PrimaryActionBarCallbacks {
   onOpenDiplomacy: () => void;
   onOpenMarketplace: () => void;
   onEndTurn: () => void | Promise<void>;
+  onNextUnit: () => void;
+  onOpenNotificationLog: () => void;
+  onToggleIconLegend: () => void;
+  onOpenWonderAtlas: () => void;
+  onOpenVictoryProgress: () => void;
+  onOpenPirateWaters?: () => void;
+  onOpenHallOfFame?: () => void;
+  onOpenMenu: () => void;
+  iconLegendOverlay?: HTMLElement;
+  supplyOverlayEnabled: boolean;
+  onToggleSupplyOverlay: () => boolean;
 }
 
-interface ActionButtonDefinition {
-  label: string;
-  icon: string;
-  accent?: string;
-  busyLabel?: string;
-  onClick: () => void | Promise<void>;
-}
-
-function createActionButton(definition: ActionButtonDefinition): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:0;background:none;border:0;color:white;font-size:10px;cursor:pointer;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
-  button.setAttribute('aria-label', definition.label);
-
-  const icon = document.createElement('span');
-  icon.textContent = definition.icon;
-  icon.style.cssText = `width:40px;height:40px;background:rgba(255,255,255,0.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:${definition.accent ?? 'white'};`;
-  button.appendChild(icon);
-
-  const label = document.createElement('span');
-  label.textContent = definition.label;
-  button.appendChild(label);
-
-  const trigger = async (event: Event): Promise<void> => {
-    event.preventDefault();
-    event.stopPropagation();
-    const result = definition.onClick();
-    if (!definition.busyLabel || !result) return;
-
+function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']): HTMLButtonElement {
+  const button = createGameButton('End Turn', 'primary');
+  button.setAttribute('aria-label', 'End Turn');
+  button.addEventListener('click', async () => {
+    const pending = onEndTurn();
+    if (!pending) return;
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
-    button.style.opacity = '0.65';
-    label.textContent = definition.busyLabel;
+    button.textContent = 'Ending…';
     try {
-      await result;
+      await pending;
     } finally {
       button.disabled = false;
       button.removeAttribute('aria-busy');
-      button.style.opacity = '';
-      label.textContent = definition.label;
+      button.textContent = 'End Turn';
     }
-  };
-
-  button.addEventListener('click', event => {
-    void trigger(event);
   });
-
   return button;
 }
 
-export function createPrimaryActionBar(callbacks: PrimaryActionBarCallbacks): HTMLDivElement {
-  const bar = document.createElement('div');
+export function createPrimaryActionBar(
+  callbacks: PrimaryActionBarCallbacks,
+  destinations: readonly NavigationDestination[] = GAME_NAVIGATION,
+  signal?: AbortSignal,
+): HTMLElement {
+  const bar = document.createElement('nav');
   bar.id = 'bottom-bar';
-  bar.style.cssText = 'position:absolute;bottom:0;left:0;right:0;padding:8px 12px 24px;background:rgba(0,0,0,0.8);display:flex;justify-content:space-around;z-index:10;';
+  bar.setAttribute('aria-label', 'Game navigation');
 
-  const buttons: ActionButtonDefinition[] = [
-    { label: 'Council', icon: '🪑', onClick: callbacks.onOpenCouncil },
-    { label: 'Tech', icon: '🔬', onClick: callbacks.onOpenTech },
-    { label: 'City', icon: '🏛️', onClick: callbacks.onOpenCity },
-    { label: 'Intel', icon: '🕵️', onClick: callbacks.onOpenEspionage },
-    { label: 'Diplo', icon: '🤝', onClick: callbacks.onOpenDiplomacy },
-    { label: 'Trade', icon: '💰', onClick: callbacks.onOpenMarketplace },
-    {
-      label: 'End Turn',
-      busyLabel: 'Ending…',
-      icon: '⏭️',
-      accent: '#e8c170',
-      onClick: callbacks.onEndTurn,
+  const actions = {
+    council: callbacks.onOpenCouncil,
+    tech: callbacks.onOpenTech,
+    'city-overview': callbacks.onOpenCity,
+    espionage: callbacks.onOpenEspionage,
+    diplomacy: callbacks.onOpenDiplomacy,
+    marketplace: callbacks.onOpenMarketplace,
+    'next-unit': callbacks.onNextUnit,
+    'notification-log': callbacks.onOpenNotificationLog,
+    'icon-legend': callbacks.onToggleIconLegend,
+    'wonder-atlas': callbacks.onOpenWonderAtlas,
+    'victory-progress': callbacks.onOpenVictoryProgress,
+    'pirate-waters': callbacks.onOpenPirateWaters,
+    'hall-of-fame': callbacks.onOpenHallOfFame,
+    'pause-menu': callbacks.onOpenMenu,
+    'supply-overlay': () => {
+      bar.querySelector('#btn-supply-overlay')?.setAttribute('aria-pressed', String(callbacks.onToggleSupplyOverlay()));
     },
-  ];
+  } satisfies Record<NavigationTaskId, (() => void) | undefined>;
 
-  for (const definition of buttons) {
-    bar.appendChild(createActionButton(definition));
+  let open: { trigger: HTMLButtonElement; tasks: HTMLElement } | undefined;
+  const close = (restoreFocus = false) => {
+    if (!open) return;
+    const { trigger, tasks } = open;
+    open = undefined;
+    if (restoreFocus) trigger.focus({ preventScroll: true });
+    tasks.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+  };
+
+  const taskButton = (task: NavigationTask, label: string, isGroupItem: boolean) => {
+    const button = createGameButton(label, 'secondary');
+    button.dataset.task = task.id;
+    if (task.buttonId) button.id = task.buttonId;
+    if (task.title) button.title = task.title;
+    button.hidden = task.initiallyHidden ?? false;
+    button.addEventListener('click', () => {
+      if (!task.keepOpen) close(isGroupItem);
+      if (!isGroupItem) button.focus({ preventScroll: true });
+      actions[task.id]?.();
+    });
+    return button;
+  };
+
+  for (const destination of destinations) {
+    if ('task' in destination) {
+      const button = taskButton(destination.task, destination.label, false);
+      button.dataset.destination = destination.id;
+      bar.appendChild(button);
+      continue;
+    }
+
+    const trigger = createGameButton(destination.label, 'secondary');
+    trigger.dataset.destination = destination.id;
+    const tasks = document.createElement('div');
+    tasks.id = `game-nav-${destination.id}`;
+    tasks.className = 'game-nav-tasks';
+    tasks.setAttribute('role', 'group');
+    tasks.setAttribute('aria-label', destination.label);
+    tasks.hidden = true;
+    trigger.setAttribute('aria-controls', tasks.id);
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.addEventListener('click', () => {
+      const wasOpen = open?.trigger === trigger;
+      close();
+      if (wasOpen) return;
+      open = { trigger, tasks };
+      tasks.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+    });
+    for (const task of destination.tasks) tasks.appendChild(taskButton(task, task.label, true));
+    bar.append(trigger, tasks);
   }
 
+  const endTurn = createEndTurnButton(callbacks.onEndTurn);
+  endTurn.addEventListener('click', () => close());
+  bar.appendChild(endTurn);
+  bar.querySelector('#btn-supply-overlay')?.setAttribute('aria-pressed', String(callbacks.supplyOverlayEnabled));
+  bar.querySelector('#btn-icon-legend')?.setAttribute('aria-expanded', String(Boolean(callbacks.iconLegendOverlay)));
+
+  bar.addEventListener('focusout', event => {
+    if (event.relatedTarget instanceof Node && !bar.contains(event.relatedTarget)) close();
+  });
+  if (signal) {
+    document.addEventListener('pointerdown', event => {
+      if (event.target instanceof Node && !bar.contains(event.target)) close();
+    }, { capture: true, signal });
+  }
+  bar.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !open) return;
+    event.preventDefault();
+    close(true);
+  });
   return bar;
 }

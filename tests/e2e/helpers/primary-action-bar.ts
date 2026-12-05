@@ -1,5 +1,38 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+const TASK_DESTINATIONS: Readonly<Record<string, string>> = {
+  Cities: 'Empire',
+  Research: 'Empire',
+  Council: 'Empire',
+  Trade: 'Empire',
+  Goals: 'Empire',
+  Factions: 'Diplomacy',
+  Intel: 'Diplomacy',
+};
+
+export async function revealPrimaryTask(
+  page: Page,
+  taskName: string,
+  input: 'click' | 'keyboard' | 'tap' = 'click',
+): Promise<{ task: Locator; returnFocus: Locator }> {
+  const navigation = page.getByRole('navigation', { name: 'Game navigation' });
+  const task = navigation.getByRole('button', { name: taskName, exact: true });
+  const destination = TASK_DESTINATIONS[taskName];
+  if (!destination) return { task, returnFocus: task };
+
+  const trigger = navigation.getByRole('button', { name: destination, exact: true });
+  if (await trigger.getAttribute('aria-expanded') !== 'true') {
+    if (input === 'keyboard') {
+      await trigger.focus();
+      await trigger.press('Enter');
+    } else {
+      await trigger[input]();
+    }
+  }
+  await expect(task).toBeVisible();
+  return { task, returnFocus: trigger };
+}
+
 /** Opens a primary-action panel and proves the panel, not the click task, completed. */
 export async function openPrimaryPanel(
   page: Page,
@@ -8,11 +41,11 @@ export async function openPrimaryPanel(
   timeout = 15_000,
 ): Promise<Locator> {
   const panel = page.locator(panelSelector);
-  const button = page.getByRole('button', { name: buttonName, exact: true });
 
   await expect(async () => {
     if (!await panel.isVisible()) {
-      await button.click({ timeout: 2_000 });
+      const { task } = await revealPrimaryTask(page, buttonName);
+      await task.click({ timeout: 2_000 });
     }
     await expect(panel).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout });

@@ -64,7 +64,7 @@ function fakeAudio(overrides: Partial<GameSessionAudio> = {}): GameSessionAudio 
 function fakeHud(): HudController {
   return {
     update: vi.fn(),
-    setMapViewportBottomInset: vi.fn(),
+    setMapViewportInsets: vi.fn(),
     placeAirDefenseButton: vi.fn(),
     ensureDrawerMounted: vi.fn(),
     closeDrawer: vi.fn(),

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { revealPrimaryTask } from './helpers/primary-action-bar';
 
 // #1459: the critical-action path with no pointer input at all. Select a unit, walk the map cursor,
 // act on a tile, open and leave a panel with focus handed in and back, and end the turn. The crowded
@@ -56,6 +57,11 @@ test('a keyboard-only player can select, move, open a panel, leave it and end th
   await page.keyboard.press('ArrowRight');
   await expect(status).toBeVisible();
   await expect(status).toContainText('your Warrior');
+  await expect.poll(() => page.evaluate(() => {
+    const map = document.querySelector('#game-canvas')!.getBoundingClientRect();
+    const inspector = document.querySelector('#info-panel')!.getBoundingClientRect();
+    return inspector.width > 0 && map.right <= inspector.left + 1;
+  })).toBe(true);
 
   // One step east: plains inside our border, nothing on it yet.
   await page.keyboard.press('ArrowRight');
@@ -75,7 +81,7 @@ test('a keyboard-only player can select, move, open a panel, leave it and end th
   await expect(status).toBeHidden();
 
   // A panel opens from a focused toolbar button; focus moves in, Escape closes it, focus returns.
-  const council = page.getByRole('button', { name: 'Council', exact: true });
+  const { task: council, returnFocus: empire } = await revealPrimaryTask(page, 'Council', 'keyboard');
   await council.focus();
   await page.keyboard.press('Enter');
   const panel = page.locator('#council-panel');
@@ -92,7 +98,7 @@ test('a keyboard-only player can select, move, open a panel, leave it and end th
 
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
-  await expect(council).toBeFocused();
+  await expect(empire).toBeFocused();
 
   // End the turn from the keyboard. Two warriors still have orders, so the game asks first: the
   // warning is a real dialog that takes focus, answers Escape, and cannot be tabbed out of.

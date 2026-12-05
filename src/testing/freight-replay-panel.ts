@@ -7,7 +7,7 @@ import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
 import { markModal } from '@/ui/modal-contract';
-import { createFloatingButton, createGameButton, setButtonDisabled } from '@/ui/ui-kit';
+import { createFloatingButton, createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/ui/ui-kit';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { applyCapitalOffer, getCapitalComparison, type CapitalOffer } from './freight-replay-capital';
 import type { FreightStudySite } from './freight-study-sites';
@@ -213,6 +213,7 @@ export function mountFreightReplayPanel(
   const initial = session.getState();
   const viewer = initial.currentPlayer;
   const open = createFloatingButton('btn-freight-investment', '⛵', 'Freight investment', showComparison);
+  Object.assign(open.style, VARIANT_STYLES.secondary, { minWidth: '44px' });
   open.style.touchAction = 'manipulation';
   open.setAttribute('aria-haspopup', 'dialog');
   toolbar.prepend(open);

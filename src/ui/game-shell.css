@@ -1,0 +1,127 @@
+#ui-layer > #game-shell {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100%;
+  height: 100dvh;
+  pointer-events: none;
+  --hud-height: 64px;
+  --bottom-ui-height: 56px;
+  --shell-surface: #172027;
+  --shell-border: #4d514d;
+}
+
+#game-shell #hud {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 2px max(8px, env(safe-area-inset-left, 0px));
+  background: var(--shell-surface);
+  border-bottom: 1px solid var(--shell-border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 12px;
+  font-size: 13px;
+  pointer-events: auto;
+}
+
+#game-shell [data-role="hud-yields"] > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#game-shell > :not(#notifications) {
+  pointer-events: auto;
+}
+
+#game-shell #bottom-bar {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 2px;
+  padding: 5px max(4px, env(safe-area-inset-right, 0px)) max(5px, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--shell-border);
+  background: var(--shell-surface);
+  pointer-events: auto;
+}
+
+#game-shell #bottom-bar > button {
+  padding-inline: clamp(3px, 1vw, 14px) !important;
+  font-size: clamp(11px, 3.5vw, 14px) !important;
+  white-space: normal;
+  touch-action: manipulation;
+}
+
+#game-shell .game-nav-tasks:not([hidden]) {
+  position: absolute;
+  inset: auto 8px calc(100% + 6px);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 50dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  background: var(--shell-surface);
+  border: 1px solid var(--shell-border);
+  border-radius: 10px;
+  touch-action: pan-y;
+}
+
+#game-shell .game-nav-tasks > button[hidden] {
+  display: none !important;
+}
+
+#game-shell button[aria-expanded="true"][data-destination],
+#game-shell .game-nav-tasks button[aria-pressed="true"] {
+  outline: 2px solid #e8c170;
+  outline-offset: -3px;
+}
+
+#game-shell #utility-toolbar {
+  position: absolute;
+  top: var(--hud-height);
+  right: 8px;
+  z-index: 21;
+  pointer-events: auto;
+}
+
+#game-shell #notifications {
+  position: absolute;
+  inset: calc(var(--hud-height) + var(--utility-toolbar-height, 0px) + 8px) 8px auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#game-shell #info-panel {
+  position: absolute;
+  inset: auto 6px calc(var(--bottom-ui-height) + 4px);
+  z-index: 10;
+  max-height: min(20dvh, 180px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+}
+
+@media (min-width: 900px) and (min-height: 420px) {
+  #game-shell #info-panel {
+    --inspector-docked: 1;
+    inset: calc(var(--hud-height) + 8px) 8px auto auto;
+    width: min(32vw, 370px);
+    max-height: calc(100% - var(--hud-height) - var(--bottom-ui-height) - 16px);
+    scrollbar-gutter: stable;
+  }
+
+  #game-shell .game-nav-tasks:not([hidden]) {
+    inset-inline: max(8px, calc((100% - 530px) / 2));
+  }
+}
