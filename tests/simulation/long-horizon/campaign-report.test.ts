@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
+import { scoreAIQuality } from '../ai-quality-scorecard';
 import type { CampaignRoundSample } from '../campaign-sample';
 import {
   buildDeterministicArtifact,
@@ -134,5 +135,12 @@ describe('campaign report artifact', () => {
     const artifact = buildDeterministicArtifact({ ...base, saveReloadRounds: [15] });
     expect(artifact.scenario.saveReloadRounds).toEqual([15]);
     expect(artifact.termination.reason).toBe('turn-cap');
+  });
+
+  it('carries the AI Quality Scorecard computed over every round, not the decimated series (#1934)', () => {
+    const base = run(47);
+    const artifact = buildDeterministicArtifact(base);
+    expect(artifact.scorecard).toEqual(scoreAIQuality(base.samples));
+    expect(artifact.scorecard.outcomes.aiCivRounds).toBe(47);
   });
 });

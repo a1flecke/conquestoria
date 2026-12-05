@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import type { GameState } from '@/core/types';
 import type { CampaignRoundSample } from '../campaign-sample';
 import type { AICampaignResult } from '../ai-playability-fixture';
+import { scoreAIQuality, type AIQualityScorecard } from '../ai-quality-scorecard';
 import { analyzeCampaign, type CampaignAnalysisConfig, type CampaignReport } from './campaign-analysis';
 
 export interface LongHorizonScenario {
@@ -92,6 +93,8 @@ export interface DeterministicArtifact {
     gameOverReason: string | null;
   };
   report: CampaignReport;
+  /** #1934: AI Quality Scorecard over every round (not just the decimated series). */
+  scorecard: AIQualityScorecard;
   sampleSeries: DecimatedSample[];
 }
 
@@ -139,6 +142,7 @@ export function buildDeterministicArtifact(
       gameOverReason: run.termination.gameOverReason,
     },
     report: analyzeCampaign(run.samples, config),
+    scorecard: scoreAIQuality(run.samples),
     sampleSeries: decimateSamples(run.samples),
   };
 }
