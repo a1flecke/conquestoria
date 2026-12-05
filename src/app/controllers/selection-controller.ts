@@ -23,6 +23,7 @@ import { SFX } from '@/audio/sfx';
 import { buildSelectedUnitHighlights } from '@/input/selected-unit-highlights';
 import { getUnmovedUnits } from '@/systems/unit-order-state';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import { mapDistance } from '@/systems/hex-utils';
 import { createSelectionAutomationSlice } from './selection-automation';
 import { createSelectionVisibilitySlice } from './selection-visibility';
 import { renderUnitInfoWithCommands } from './selection-unit-commands';
@@ -54,6 +55,7 @@ const MOVE_FOCUS_SETTLE_MS = 400;
 
 export function createSelectionController(deps: SelectionControllerDeps): SelectionController {
   const { session, selection, renderLoop, ceremonies } = deps;
+  let guidedMoveUnitId: string | null = null;
 
   // Filled below once the slices exist; slices only call it from event handlers,
   // never during construction.
@@ -83,12 +85,14 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       deps.showNotification('Unit is moving.', 'info');
       return;
     }
-    const unit = session.getState().units[unitId];
-    if (!unit || unit.owner !== session.getState().currentPlayer) return;
+    const state = session.getState();
+    const unit = state.units[unitId];
+    if (!unit || unit.owner !== state.currentPlayer) return;
+    guidedMoveUnitId = null;
     selection.setSelectedUnitId(unitId);
     renderLoop.setSelectedUnitId(unitId);
 
-    const highlightResult = buildSelectedUnitHighlights(session.getState(), unitId);
+    const highlightResult = buildSelectedUnitHighlights(state, unitId);
     selection.setWaterRecovery(highlightResult.waterRecovery);
     if (session.getState().units[unitId]?.committedToRouteId) {
       // Committed caravans cannot move or attack — keep highlights empty
@@ -112,22 +116,52 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     // Show unit info panel
     const panel = deps.getInfoPanel();
     if (panel) {
+      const pendingIntent = selection.getPendingIntent();
+      const canGuideMovement = !unit.transportId && pendingIntent.kind === 'none'
+        && highlightResult.highlights.some(({ type }) => type === 'move' || type === 'water-recovery' || type === 'zoc-limited');
       renderUnitInfoWithCommands(deps, core, {
         panel,
         unitId,
         pendingUnloadUnitName: opts?.pendingUnloadUnitName,
         highlightResult,
-        pendingIntent: selection.getPendingIntent(),
+        pendingIntent,
+        onFocusMove: canGuideMovement ? () => focusMove(unitId) : undefined,
       });
     }
 
     if (!opts?.suppressSelectionSfx) SFX.select();
   }
 
+  function focusMove(unitId: string): boolean {
+    const state = session.getState();
+    const unit = state.units[unitId];
+    if (!unit || unit.owner !== state.currentPlayer || selection.getSelectedUnitId() !== unitId
+      || selection.getPendingIntent().kind !== 'none' || renderLoop.hasMovingUnit(unitId)) return false;
+
+    let nearest: HexCoord | undefined;
+    let shortestDistance = Infinity;
+    for (const { coord, type } of buildSelectedUnitHighlights(state, unitId).highlights) {
+      if (type !== 'move' && type !== 'water-recovery' && type !== 'zoc-limited') continue;
+      const distance = mapDistance(state.map, unit.position, coord);
+      if (distance < shortestDistance) {
+        nearest = coord;
+        shortestDistance = distance;
+      }
+    }
+    if (!nearest) return false;
+
+    const hudHeight = Number.parseFloat(deps.uiLayer.style.getPropertyValue('--hud-height')) || 0;
+    renderLoop.camera.frameHexPair(unit.position, nearest, state.map.wrapsHorizontally ? state.map.width : 0, hudHeight);
+    guidedMoveUnitId = unitId;
+    deps.focusMap();
+    return true;
+  }
+
   function deselectUnit(): void {
     // Clears the selection, both ranges, and any pending air mission, journey, or
     // unload. A pending city-capture choice deliberately survives — see the
     // `SelectionStore.clear()` contract.
+    guidedMoveUnitId = null;
     selection.clear();
     renderLoop.setSelectedUnitId(null);
     renderLoop.clearHighlights();
@@ -143,7 +177,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     return Boolean(unitId && renderLoop.hasMovingUnit(unitId));
   }
 
-  function animateMovedUnit(unitId: string, path: HexCoord[]): void {
+  function animateMovedUnit(unitId: string, path: HexCoord[], onSettled?: () => void): void {
     const movedUnit = session.getState().units[unitId];
     if (!movedUnit || path.length < 2) return;
     selection.setRanges([], []);
@@ -151,6 +185,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     renderLoop.clearHighlights();
     renderLoop.animateUnitMove({ ...movedUnit, position: path[0]! }, path, () => {
       ceremonies.endAction();
+      onSettled?.();
     });
   }
 
@@ -197,10 +232,23 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
         }
         renderLoop.setJourneyPath(null);
       }
-      animateMovedUnit(unitId, moveResult.path);
-      // Deferred so the slide plays first, but on a timer rather than the
-      // animation's completion callback — see settleFocusAfterMove (#1039).
-      setTimeout(() => settleFocusAfterMove(unitId), MOVE_FOCUS_SETTLE_MS);
+      const guidedMove = guidedMoveUnitId === unitId;
+      guidedMoveUnitId = null;
+      if (guidedMove) {
+        let settled = false;
+        const refreshMover = () => {
+          if (settled || renderLoop.hasMovingUnit(unitId)) return;
+          settled = true;
+          if (selection.getSelectedUnitId() === unitId) selectUnit(unitId, { suppressSelectionSfx: true });
+        };
+        // A guided move can span multiple hexes. Refresh when the last slide
+        // ends, with the usual timer as a fallback if no animation ran.
+        animateMovedUnit(unitId, moveResult.path, refreshMover);
+        setTimeout(refreshMover, MOVE_FOCUS_SETTLE_MS);
+      } else {
+        animateMovedUnit(unitId, moveResult.path);
+        setTimeout(() => settleFocusAfterMove(unitId), MOVE_FOCUS_SETTLE_MS);
+      }
       return moveResult;
     } catch (error) {
       ceremonies.endAction();

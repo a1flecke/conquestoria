@@ -278,6 +278,7 @@ const HEX_HIGHLIGHT_COLORS: Record<HexHighlight['type'], string> = {
 };
 
 const HEX_HIGHLIGHT_OUTLINES: Partial<Record<HexHighlight['type'], string>> = {
+  'move': '#a8e3ff',
   'zoc-limited': '#fff0a8',
   'water-recovery': '#fff0a8',
   'supply-projected': '#8fe8b0',

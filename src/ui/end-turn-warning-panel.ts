@@ -1,4 +1,5 @@
 import { markModal } from '@/ui/modal-contract';
+import { createGameButton } from '@/ui/ui-kit';
 
 export interface EndTurnWarningUnit {
   unitId: string;
@@ -11,15 +12,6 @@ export interface EndTurnWarningConfig {
   onGoToUnit: (unitId: string) => void;
   onEndTurnAnyway: () => void;
   onCancel: () => void;
-}
-
-function createButton(label: string, styles: string, onClick: () => void): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = label;
-  button.style.cssText = styles;
-  button.addEventListener('click', onClick);
-  return button;
 }
 
 export function createEndTurnWarningPanel(
@@ -37,12 +29,12 @@ export function createEndTurnWarningPanel(
 
   const count = config.unmovedUnits.length;
   const title = document.createElement('h2');
-  title.textContent = `${count} ${count === 1 ? 'unit still needs' : 'units still need'} orders`;
+  title.textContent = 'End turn with idle units?';
   title.style.cssText = 'font-size:18px;margin:0 0 8px;color:#e8c170;';
   dialog.appendChild(title);
 
   const body = document.createElement('p');
-  body.textContent = 'End the turn anyway, or jump to an unmoved unit first?';
+  body.textContent = `${count} ${count === 1 ? 'unit is' : 'units are'} idle. Unit orders are optional.`;
   body.style.cssText = 'font-size:13px;line-height:1.4;margin:0 0 12px;opacity:0.85;';
   dialog.appendChild(body);
 
@@ -62,23 +54,15 @@ export function createEndTurnWarningPanel(
 
   const buttons = document.createElement('div');
   buttons.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;';
-  const cancelButton = createButton(
-    'Cancel',
-    'padding:9px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:white;cursor:pointer;',
-    config.onCancel,
-  );
+  const cancelButton = createGameButton('Cancel', 'ghost');
+  cancelButton.addEventListener('click', config.onCancel);
   buttons.appendChild(cancelButton);
-  const goToUnitButton = createButton(
-    'Go to Unit',
-    'padding:9px 14px;border-radius:8px;border:1px solid rgba(232,193,112,0.6);background:rgba(232,193,112,0.12);color:#f8e5b8;cursor:pointer;font-weight:bold;',
-    () => config.onGoToUnit(config.unmovedUnits[0].unitId),
-  );
+  const goToUnitButton = createGameButton('Go to Unit', 'secondary');
+  goToUnitButton.addEventListener('click', () => config.onGoToUnit(config.unmovedUnits[0].unitId));
   buttons.appendChild(goToUnitButton);
-  buttons.appendChild(createButton(
-    'End Turn Anyway',
-    'padding:9px 14px;border-radius:8px;border:0;background:#b45309;color:white;cursor:pointer;font-weight:bold;',
-    config.onEndTurnAnyway,
-  ));
+  const endTurnButton = createGameButton('End Turn Anyway', 'primary');
+  endTurnButton.addEventListener('click', config.onEndTurnAnyway);
+  buttons.appendChild(endTurnButton);
   dialog.appendChild(buttons);
 
   panel.appendChild(dialog);

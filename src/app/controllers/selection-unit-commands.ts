@@ -29,6 +29,7 @@ export interface RenderSelectedUnitInfoArgs {
   pendingUnloadUnitName?: string;
   highlightResult: ReturnType<typeof buildSelectedUnitHighlights>;
   pendingIntent: ReturnType<SelectionCommonDeps['selection']['getPendingIntent']>;
+  onFocusMove?: () => boolean;
 }
 
 /** Renders the info panel for `unit`, wiring the unit-command callbacks. */
@@ -42,6 +43,7 @@ export function renderUnitInfoWithCommands(
 
   const commandArgs = { unitId, pendingUnloadUnitName };
   renderSelectedUnitInfo(panel, session.getState(), unitId, {
+    onFocusMove: args.onFocusMove,
     ...createGeneralCommands(deps, core, commandArgs),
     ...createAirCommands(deps, core, commandArgs),
     ...createTransportCommands(deps, core, commandArgs),
