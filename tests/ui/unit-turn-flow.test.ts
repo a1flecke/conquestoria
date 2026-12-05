@@ -241,7 +241,7 @@ describe('unit-turn-flow', () => {
     const blocked = flow.showEndTurnUnitWarningIfNeeded();
 
     expect(blocked).toBe(true);
-    expect(document.body.textContent).toContain('units still need orders');
+    expect(document.body.textContent).toContain('Unit orders are optional.');
     expect(overlayStates).toEqual(['end-turn-warning']);
 
     clickButtonWithText(document.body, 'Go to Unit');
