@@ -100,9 +100,9 @@ test('a keyboard-only player can select, move, open a panel, leave it and end th
   await expect(panel).toHaveCount(0);
   await expect(empire).toBeFocused();
 
-  // End the turn from the keyboard. Two warriors still have orders, so the game asks first: the
+  // End the turn from the keyboard. Two warriors are idle, so the game asks first: the
   // warning is a real dialog that takes focus, answers Escape, and cannot be tabbed out of.
-  const warning = page.getByRole('dialog', { name: /still needs? orders/ });
+  const warning = page.getByRole('dialog', { name: 'End turn with idle units?' });
   await releaseFocusToMap(page);
   await page.keyboard.press('e');
   await expect(warning).toBeVisible();
