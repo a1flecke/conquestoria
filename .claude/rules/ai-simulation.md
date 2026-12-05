@@ -283,6 +283,13 @@ row × 3, per `.claude/rules/hooks-and-tooling.md` — and re-check
 resulting `SCENARIO_TIMEOUT_MS` (#1125 found these can silently drift out of
 sync).
 
+**Coverage floor and observer seats (#1866).** Every row has a `minRounds`, and the matrix fails a campaign that
+ends before it (an AI victory, or solo defeat of the human seat): a scenario exists to cover a span of play, and one
+that ends early stops covering it without any finding. When the AIs conquer an idle human seat, hand the seat to the
+AI with `aiPlaysHumanSeats` (the seat is played like any AI civ, so solo defeat never fires) rather than lowering
+`minRounds`; `lh-veteran-small` deliberately keeps an idle human seat so solo defeat stays exercised. A lower
+`minRounds` needs a written reason in the row comment.
+
 ### Determinism
 
 Every scenario must be reproducible from its seed and its deterministic artifact

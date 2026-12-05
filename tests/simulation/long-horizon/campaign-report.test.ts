@@ -72,6 +72,7 @@ function run(rounds: number): ScenarioRun {
       personalities: ['aggressive'],
       lateEra: false,
       stopOnGameOver: true,
+      minRounds: rounds,
     },
     samples,
     termination: { reason: 'turn-cap', roundsCompleted: rounds, winner: null, gameOverReason: null },

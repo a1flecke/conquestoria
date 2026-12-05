@@ -8,8 +8,8 @@ import { canDeclareWarForPreparedPlan, processAITurn } from '@/ai/basic-ai';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import { buildKnownPathMap, prepareMajorCivStrategicPlan, type PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { getRendezvousGoal, rankUnitTacticalActions, type AITacticalAction } from '@/ai/ai-tactics';
-import { hasReadyAmphibiousCapture } from '@/ai/ai-amphibious-routing';
 import { createOperationalRouting, getPickupShore } from '@/ai/ai-operational-routing';
+import { hasReadyAmphibiousCapture } from '@/ai/ai-amphibious-routing';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
@@ -249,6 +249,92 @@ describe('#1434 amphibious city capture', () => {
     const towardCaptor = (coord: HexCoord) => Math.max(Math.abs(coord.q - INLAND.q), Math.abs(coord.r - INLAND.r),
       Math.abs(coord.q + coord.r - INLAND.q - INLAND.r));
     expect(towardCaptor(destination)).toBeLessThan(towardCaptor(state.units.ship!.position));
+  });
+
+  // #1866 (Mongolia, lh-late-era-medium): the first unit to board made the transport "loaded", and a loaded
+  // transport sailed for the target and the declaration gate counted only its cargo. One tank aboard could not take
+  // the city alone, so the rest were never collected, the gate never opened and the war was never declared.
+  function partlyLoaded(options: { capture: number; peace?: boolean }) {
+    const start = fixture({ inland: true, landing: true, peace: options.peace });
+    const state = start.state;
+    addUnit(state, 'rider', 'swordsman', AI, state.units.ship!.position, { transportId: 'ship' });
+    state.units.ship = { ...state.units.ship!, cargoUnitIds: ['rider'] };
+    const plan: AIStrategicPlan = {
+      ...start.plan,
+      requiredRoles: { capture: options.capture, transport: 1 },
+      assignedUnitIds: ['captor', 'rider', 'ship'],
+    };
+    return { state, plan };
+  }
+
+  it('a transport whose cargo cannot take the city goes on collecting its passengers (#1866)', () => {
+    const { state, plan } = partlyLoaded({ capture: 2 });
+    expect(state.units.ship!.cargoUnitIds).toEqual(['rider']);
+    const context = { state, actorId: AI, plan, assignedUnitIds: plan.assignedUnitIds, allowOffensiveActions: true };
+    const best = rankUnitTacticalActions(context, 'ship')[0]!.action;
+    expect(best.kind).toBe('move');
+    const destination = (best as Extract<AITacticalAction, { kind: 'move' }>).destination;
+    const towardCaptor = (coord: HexCoord) => Math.max(Math.abs(coord.q - INLAND.q), Math.abs(coord.r - INLAND.r),
+      Math.abs(coord.q + coord.r - INLAND.q - INLAND.r));
+    expect(towardCaptor(destination)).toBeLessThan(towardCaptor(state.units.ship!.position));
+  });
+
+  it('a transport whose cargo can take the city alone sails for it (#1866)', () => {
+    const { state, plan } = partlyLoaded({ capture: 1 });
+    const context = { state, actorId: AI, plan, assignedUnitIds: plan.assignedUnitIds, allowOffensiveActions: true };
+    const best = rankUnitTacticalActions(context, 'ship')[0]!.action;
+    expect(best.kind).toBe('move');
+    const destination = (best as Extract<AITacticalAction, { kind: 'move' }>).destination;
+    const city = state.cities[CITY]!.position;
+    const towardCity = (coord: HexCoord) => Math.max(Math.abs(coord.q - city.q), Math.abs(coord.r - city.r),
+      Math.abs(coord.q + coord.r - city.q - city.r));
+    expect(towardCity(destination)).toBeLessThan(towardCity(state.units.ship!.position));
+  });
+
+  // #1866 (Persia, lh-late-era-medium): only a capture needs a unit that can occupy a city. A transport carrying the
+  // expedition of a resource plan treated its cargo as "unable to take the city", went back for passengers that did
+  // not exist, and the plan never moved while its demand trained 36 transports and 29 expeditions.
+  it('a transport carrying everything a non-capture plan needs sails for its target (#1866)', () => {
+    const { state, plan: base } = fixture({ inland: true, landing: true });
+    addUnit(state, 'rider', 'expedition', AI, state.units.ship!.position, { transportId: 'ship' });
+    state.units.ship = { ...state.units.ship!, cargoUnitIds: ['rider'] };
+    // A second expedition waits ashore: the plan does not need it, so the ship must not go back for it.
+    addUnit(state, 'spare', 'expedition', AI, INLAND);
+    const resource = { q: 4, r: 1 };
+    const plan: AIStrategicPlan = {
+      ...base,
+      objective: 'secure-resource',
+      target: { kind: 'resource', resource: 'wine', position: resource },
+      requiredRoles: { 'resource-expedition': 1, transport: 1 },
+      assignedUnitIds: ['rider', 'spare', 'ship'],
+    };
+    const context = { state, actorId: AI, plan, assignedUnitIds: plan.assignedUnitIds, allowOffensiveActions: true };
+    // Sailing for the target is `null`; going back for the spare would name its pickup shore.
+    expect(getRendezvousGoal(context, state.units.ship!)).toBeNull();
+    // The same cargo on a capture plan still collects the rest first: only a capture needs an occupier.
+    const capture = { ...plan, objective: 'capture' as const, target: base.target, requiredRoles: { capture: 1, transport: 1 } };
+    expect(getRendezvousGoal({ ...context, plan: capture }, state.units.ship!)).not.toBeNull();
+  });
+
+  it('counts the passengers a partly loaded transport can still collect before declaring (#1866)', () => {
+    const { state, plan } = partlyLoaded({ capture: 2, peace: true });
+    const routing = createOperationalRouting();
+    const crossing = {
+      targetRegionKey: 'region-1',
+      embarkTile: getPickupShore(state, state.units.captor!, state.cities[CITY]!.position, routing)!,
+      disembarkTile: { q: 4, r: 1 },
+      navalDistance: 0,
+    };
+    expect(hasReadyAmphibiousCapture(state, state.map, plan, HUMAN, crossing)).toBe(true);
+    // Without the passenger ashore the cargo alone is still too small.
+    const alone = { ...plan, assignedUnitIds: ['rider', 'ship'] };
+    expect(hasReadyAmphibiousCapture(state, state.map, alone, HUMAN, crossing)).toBe(false);
+  });
+
+  it('a partly loaded force collects the rest and takes the city once (#1866)', () => {
+    const { state, rounds } = runOperation(partlyLoaded({ capture: 2 }), 24);
+    expect(state.cities[CITY]!.owner).toBe(AI);
+    expect(rounds.reduce((sum, round) => sum + round.captured, 0)).toBe(1);
   });
 
   it('waits on a shore it can stop on, not one a friendly unit already holds (#1866)', () => {

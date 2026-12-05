@@ -152,16 +152,29 @@ const NOTHING_DENIED: ReadonlySet<string> = new Set<string>();
  */
 export function getDeniedTerritoryOwners(state: GameState, unit: Unit): ReadonlySet<string> {
   if (!BORDER_OBEDIENCE[classifyBorderMover(unit)]) return NOTHING_DENIED;
+  const closed = getTerritoryClosedToArmies(state, unit.owner);
   // Cargo tracks its hull's position but does not occupy that tile. An exempt
   // ship entering claimed coast cannot earn land egress for its carried army.
   const standingOn = unit.transportId ? null : state.map.tiles[hexKey(unit.position)]?.owner ?? null;
-  let denied: Set<string> | undefined;
-  for (const civId of Object.keys(state.civilizations)) {
-    if (civId === unit.owner || civId === standingOn) continue;
-    if (classifyTerritorialRelation(state, unit.owner, civId) !== 'closed') continue;
-    (denied ??= new Set()).add(civId);
+  if (!standingOn || !closed.has(standingOn)) return closed;
+  const denied = new Set(closed);
+  denied.delete(standingOn);
+  return denied;
+}
+
+/**
+ * The owners whose territory is closed to `civId`'s armed land units, before any unit's egress
+ * (`getDeniedTerritoryOwners` derives each unit's set from this). For a forecast that has no unit
+ * standing anywhere yet, such as the AI asking whether an objective can be reached by an army.
+ */
+export function getTerritoryClosedToArmies(state: GameState, civId: string): ReadonlySet<string> {
+  let closed: Set<string> | undefined;
+  for (const otherId of Object.keys(state.civilizations)) {
+    if (otherId === civId) continue;
+    if (classifyTerritorialRelation(state, civId, otherId) !== 'closed') continue;
+    (closed ??= new Set()).add(otherId);
   }
-  return denied ?? NOTHING_DENIED;
+  return closed ?? NOTHING_DENIED;
 }
 
 /** Constant-time per-tile lookup against a set from `getDeniedTerritoryOwners`. */

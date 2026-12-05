@@ -3,9 +3,10 @@
 # sprite pipeline (scripts/sprite-nano-banana/pipeline.py).
 #
 # Dual-backend auth:
-#   - Default (`NANO_BANANA_BACKEND=auto`): tries AI Studio (`GEMINI_API_KEY` or macOS Keychain via `gemini-api`
-#     CLI) first so AI Studio Prepay / Developer Program credits are consumed first, then automatically fails over
-#     to Vertex AI (ADC) on quota/billing exhaustion or missing AI Studio credentials.
+#   - Default (`NANO_BANANA_BACKEND=vertex`): Vertex AI (ADC). A 429 is waited out using the server's
+#     Retry-After (or RetryInfo / "retry in Ns") and then retried; see NANO_BANANA_RATE_LIMIT_MAX_WAIT_S.
+#   - `NANO_BANANA_BACKEND=auto` (or `--backend auto`): tries AI Studio (`GEMINI_API_KEY` or macOS Keychain via
+#     `gemini-api` CLI) first, then fails over to Vertex AI on quota/billing exhaustion or missing credentials.
 #   - Forced backend: set `NANO_BANANA_BACKEND=aistudio|vertex` or pass `--backend aistudio|vertex`.
 #   - Vertex AI defaults: `GOOGLE_CLOUD_PROJECT=gen-lang-client-0840262071`, `GOOGLE_CLOUD_LOCATION=global`.
 #
@@ -34,7 +35,7 @@ subcommands (all accept --json except where noted):
   approve <unit> [--scale 0.75] [--no-wire]
 
 Environment variables:
-  NANO_BANANA_BACKEND     auto (default: AI Studio -> Vertex AI failover) | aistudio | vertex
+  NANO_BANANA_BACKEND     vertex (default; waits out 429s) | auto (AI Studio first, then Vertex) | aistudio
   AISTUDIO_IMAGE_MODEL    AI Studio model ID/alias (default: gemini-nano-banana-2.1)
   VERTEX_IMAGE_MODEL      Vertex AI model ID/alias (default: gemini-nano-banana-2.1)
   GOOGLE_CLOUD_PROJECT    Vertex AI project (default: gen-lang-client-0840262071)
@@ -71,8 +72,8 @@ fi
 PATH="$HOME/.local/share/mise/shims:$PATH"
 export PATH
 
-# Non-fatal dual-backend defaults: AI Studio primary -> Vertex AI ADC failover.
-NANO_BANANA_BACKEND="${NANO_BANANA_BACKEND:-auto}"
+# Backend default: Vertex AI (ADC). Set NANO_BANANA_BACKEND=auto to try AI Studio first.
+NANO_BANANA_BACKEND="${NANO_BANANA_BACKEND:-vertex}"
 GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-gen-lang-client-0840262071}"
 GOOGLE_CLOUD_LOCATION="${GOOGLE_CLOUD_LOCATION:-global}"
 export NANO_BANANA_BACKEND GOOGLE_CLOUD_PROJECT GOOGLE_CLOUD_LOCATION

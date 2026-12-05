@@ -281,6 +281,7 @@ try:
         repo_root=root,
         api_key='test-key-123',
         base_url=f'http://127.0.0.1:{port}/v1',
+        backend='aistudio',
     )
 finally:
     srv.shutdown()
@@ -567,7 +568,7 @@ srv = HTTPServer(('127.0.0.1', 0), Handler)
 port = srv.server_address[1]
 t = threading.Thread(target=srv.serve_forever, daemon=True)
 t.start()
-env = {**os.environ, 'GEMINI_API_KEY': 'k', 'GEMINI_API_BASE_URL': f'http://127.0.0.1:{port}/v1'}
+env = {**os.environ, 'GEMINI_API_KEY': 'k', 'GEMINI_API_BASE_URL': f'http://127.0.0.1:{port}/v1', 'NANO_BANANA_BACKEND': 'aistudio'}
 try:
     # Stage 1: master only -> 1 call at 1K, compact JSON stdout, versioned review-master-v1.png written.
     r1 = subprocess.run([sys.executable, '-I', pipeline_py, 'produce', 'testbiped', '--stage', 'master', '--originals', str(originals), '--json'],
@@ -631,6 +632,7 @@ print(json.dumps({{'kind': 'image', 'path': str(out_path), 'mime_type': 'image/p
 fake_cli.chmod(fake_cli.stat().st_mode | stat.S_IXUSR)
 
 cli_env = {k: v for k, v in os.environ.items() if k not in ('GEMINI_API_KEY', 'GOOGLE_API_KEY')}
+cli_env['NANO_BANANA_BACKEND'] = 'auto'
 cli_env['PATH'] = str(fake_bin) + os.pathsep + cli_env.get('PATH', '')
 cli_orig = root / 'cli-originals'
 r3 = subprocess.run([sys.executable, '-I', pipeline_py, 'produce', 'testbiped', '--stage', 'master', '--originals', str(cli_orig), '--json'],
@@ -770,5 +772,114 @@ finally:
 print('DUAL_BACKEND_OK')
 `);
     expect(out).toContain('DUAL_BACKEND_OK');
+  });
+
+  it('defaults to Vertex AI and waits out a Vertex 429 using the server retry hint, then succeeds', () => {
+    const { root } = makeSandbox();
+    const out = runPy(`
+import base64, io, json, os, sys, threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from PIL import Image
+
+root = Path(${JSON.stringify(root)})
+sys.path.insert(0, str(root / 'scripts/sprite-nano-banana'))
+import nano_banana_client as nbc
+
+# --- hint parsing -----------------------------------------------------------------------------
+class H(dict):
+    def get(self, k, d=None):
+        return super().get(k, d)
+assert nbc.parse_retry_after_s(H({'Retry-After': '7'})) == 7.0
+assert nbc.parse_retry_after_s(H({'Retry-After': '2.5'})) == 2.5
+import datetime as dt
+now = dt.datetime(2026, 1, 1, 12, 0, 0, tzinfo=dt.timezone.utc)
+assert nbc.parse_retry_after_s(H({'Retry-After': 'Thu, 01 Jan 2026 12:00:30 GMT'}), now=now) == 30.0
+assert nbc.parse_retry_after_s(H({'Retry-After': 'Thu, 01 Jan 2026 11:00:00 GMT'}), now=now) == 0.0
+body = json.dumps({'error': {'code': 429, 'status': 'RESOURCE_EXHAUSTED', 'message': 'x', 'details': [{'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '32s'}]}})
+assert nbc.parse_retry_after_s(None, body) == 32.0
+assert nbc.parse_retry_after_s(None, json.dumps({'error': {'message': 'Resource exhausted. Please retry in 12.5s.'}})) == 12.5
+assert nbc.parse_retry_after_s(None, 'plain text') is None
+assert nbc.parse_retry_after_s(H({'Retry-After': '9'}), body) == 9.0  # header wins over body
+assert nbc.rate_limit_wait_s(7.0, 1) == 8.0                         # hint + 1s margin
+assert [nbc.rate_limit_wait_s(None, n) for n in (1, 2, 3, 4, 5, 6, 7)] == [10, 20, 40, 80, 120, 120, 120]
+
+# --- end to end against a mock Vertex endpoint ---------------------------------------------------
+im = Image.new('RGB', (64, 64), (255, 0, 255))
+buf = io.BytesIO(); im.save(buf, format='PNG')
+b64 = base64.b64encode(buf.getvalue()).decode('ascii')
+script = []   # list of (status, headers, body)
+hits = {'n': 0, 'aistudio': 0}
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args): return
+    def do_POST(self):
+        self.rfile.read(int(self.headers['Content-Length']))
+        if '/ai/' in self.path:
+            hits['aistudio'] += 1
+        hits['n'] += 1
+        status, headers, payload = script.pop(0)
+        raw = json.dumps(payload).encode('utf-8')
+        self.send_response(status)
+        for k, v in headers.items(): self.send_header(k, v)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(raw)))
+        self.end_headers(); self.wfile.write(raw)
+
+OK = (200, {}, {'candidates': [{'finishReason': 'STOP', 'content': {'role': 'model', 'parts': [{'inlineData': {'mimeType': 'image/png', 'data': b64}}]}}]})
+def limited(headers=None, payload=None):
+    return (429, headers or {}, payload or {'error': {'code': 429, 'status': 'RESOURCE_EXHAUSTED', 'message': 'Resource exhausted. Please try again later.'}})
+
+srv = HTTPServer(('127.0.0.1', 0), Handler)
+port = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+os.environ.pop('NANO_BANANA_BACKEND', None)
+os.environ['VERTEX_ACCESS_TOKEN'] = 'tok'
+os.environ['GEMINI_API_KEY'] = 'present-but-must-be-unused'
+os.environ['GEMINI_API_BASE_URL'] = f'http://127.0.0.1:{port}/ai'
+
+def make(**kw):
+    c = nbc.NanoBananaClient(vertex_base_url=f'http://127.0.0.1:{port}/vertex/v1', **kw)
+    c.slept = []
+    c._sleep = c.slept.append
+    return c
+
+try:
+    # default backend is Vertex even though an AI Studio key is present
+    c = make()
+    assert c.requested_backend == 'vertex' and c.backend == 'vertex', (c.requested_backend, c.backend)
+
+    # Retry-After header honoured, twice, then success; AI Studio never touched
+    script[:] = [limited({'Retry-After': '3'}), limited({'Retry-After': '5'}), OK]
+    res = c.generate_image('p')
+    assert res.backend == 'vertex' and c.slept == [4.0, 6.0], c.slept
+    assert hits['aistudio'] == 0 and hits['n'] == 3
+
+    # RetryInfo in the body is honoured when there is no header
+    script[:] = [limited(None, {'error': {'code': 429, 'status': 'RESOURCE_EXHAUSTED', 'message': 'x', 'details': [{'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '20s'}]}}), OK]
+    c = make(); c.generate_image('p')
+    assert c.slept == [21.0], c.slept
+
+    # no hint: deterministic backoff
+    script[:] = [limited(), limited(), limited(), limited(), OK]
+    c = make(); c.generate_image('p')
+    assert c.slept == [10, 20, 40, 80], c.slept   # 4 waits, none of which consumed the 3 normal retries
+
+    # budget exhausted -> loud quota error, not an endless wait
+    os.environ['NANO_BANANA_RATE_LIMIT_MAX_WAIT_S'] = '30'
+    script[:] = [limited({'Retry-After': '20'}), limited({'Retry-After': '20'}), OK]
+    c = make()
+    try:
+        c.generate_image('p')
+        raise SystemExit('expected a quota error')
+    except nbc.NanoBananaQuotaError as e:
+        assert 'wait budget' in str(e), str(e)
+    assert c.slept == [21.0], c.slept
+finally:
+    srv.shutdown(); srv.server_close()
+
+print('VERTEX_429_OK')
+`);
+    expect(out).toContain('VERTEX_429_OK');
   });
 });

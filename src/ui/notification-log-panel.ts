@@ -88,9 +88,14 @@ function createNotificationRow(
     const message = document.createElement('button');
     message.type = 'button';
     message.style.cssText = 'display:block;width:100%;min-height:44px;background:none;border:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer;';
-    message.setAttribute('aria-label', `${jumpCityId ? 'Open city' : `Focus ${jumpTarget!.label}`}: turn ${entry.turn}, ${entry.message}`);
-    message.appendChild(turnSpan);
-    message.appendChild(document.createTextNode(entry.message));
+    message.setAttribute('aria-label', `${jumpCityId ? 'Open city' : 'Show on map'}, turn ${entry.turn}, ${entry.message}`);
+    message.append(turnSpan, document.createTextNode(entry.message));
+    if (jumpTarget && !jumpCityId) {
+      const mapLabel = document.createElement('span');
+      mapLabel.style.cssText = 'display:block;margin-top:3px;color:#e8c170;text-decoration:underline;';
+      mapLabel.textContent = 'Show on map';
+      message.appendChild(mapLabel);
+    }
     message.addEventListener('click', event => {
       event.stopPropagation();
       if (jumpCityId) options.onOpenCity?.(jumpCityId);

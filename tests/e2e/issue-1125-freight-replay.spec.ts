@@ -94,6 +94,7 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
   await destination.click();
   await expect(chooser.locator('[data-route-summary]')).toContainText('Round trip: 17 rounds');
   await expect(chooser.getByLabel('Bring home')).toHaveValue('');
+  await expect(chooser.getByLabel('Bring home').locator('option')).toHaveText(['Trade without buying cargo', 'Coal']);
   await expect(chooser.getByLabel('Maximum unit price')).toBeHidden();
   await chooser.getByLabel('Bring home').selectOption('resource:coal');
   await expect(chooser.locator('[data-route-summary]')).toContainText('Up to 20 gold per Coal');
@@ -202,6 +203,7 @@ test.describe('Generated coast on touch', () => {
     page.setDefaultTimeout(12_000);
     await page.goto('/?scenario=freight-coast-08');
     const investment = page.getByRole('button', { name: 'Freight investment', exact: true });
+    await expect(investment).toHaveText('⛵');
     await investment.tap();
     const panel = page.getByRole('dialog', { name: 'Freight investment' });
     await expect(panel.getByText('Saves 1 round per trip', { exact: true })).toBeVisible();
@@ -246,7 +248,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     const ready = page.getByRole('button', { name: 'Freight investment', exact: true });
     const expectOpeningView = async () => {
       await expect(ready).toBeVisible();
-      const victory = page.getByRole('button', { name: 'Victory', exact: true });
+      const victory = page.getByRole('button', { name: 'Open Victory progress', exact: true });
       const toolbarBackground = await victory.evaluate(button => getComputedStyle(button).backgroundColor);
       await expect(ready).toHaveCSS('background-color', toolbarBackground);
       for (const [name, coord] of [

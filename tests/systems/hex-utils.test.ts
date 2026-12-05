@@ -12,6 +12,7 @@ import {
   wrappedHexDistance,
   wrapHexCoord,
   mapDistance,
+  mapNeighborEdges,
   mapNeighbors,
   mapHexesInRange,
   isInMapBounds,
@@ -194,6 +195,15 @@ describe('map-aware helpers', () => {
     const neighbors = mapNeighbors(map, { q: 0, r: 0 });
     expect(neighbors).toContainEqual({ q: 4, r: 0 });
     expect(neighbors.every(n => n.q >= 0 && n.q < 5 && n.r >= 0 && n.r < 10)).toBe(true);
+  });
+
+  it('mapNeighborEdges keeps both directions on a narrow wrapped map and clips the top edge', () => {
+    expect(mapNeighborEdges(makeMap(2, true), { q: 0, r: 0 })).toEqual([
+      { neighbor: { q: 1, r: 0 }, direction: 0 },
+      { neighbor: { q: 1, r: 0 }, direction: 3 },
+      { neighbor: { q: 1, r: 1 }, direction: 4 },
+      { neighbor: { q: 0, r: 1 }, direction: 5 },
+    ]);
   });
 
   it('mapHexesInRange clips to map bounds on a non-wrapping map', () => {

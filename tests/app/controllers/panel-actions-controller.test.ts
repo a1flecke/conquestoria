@@ -449,6 +449,7 @@ describe('PanelActionsController', () => {
       expect(removeSpy).toHaveBeenCalledTimes(2);
 
       options.onFocusTarget({ kind: 'map', coord: { q: 1, r: 1 }, label: 'x' });
+      expect(removeSpy).toHaveBeenCalledTimes(3);
       expect(deps.focusNotificationTarget).toHaveBeenCalledTimes(1);
 
       options.onMarkRead('notification-1');
@@ -796,6 +797,27 @@ describe('PanelActionsController', () => {
 
       options.onRemoveQueuedResearch(0);
       expect(deps.session.getState().civilizations.player.techState.researchQueue).toEqual(['writing']);
+    });
+
+    it('#1755: cascades dependent tech removal and blocks prerequisite-violating reorders in the controller', () => {
+      const { state } = makeFixture('tech-panel-prereq-cascade');
+      state.civilizations.player.techState.currentResearch = 'fire';
+      state.civilizations.player.techState.researchQueue = ['writing', 'mathematics', 'wheel'];
+      const { deps, controller } = build(state);
+
+      controller.openTechPanel();
+      const options = mockedCallArg<{
+        onMoveQueuedResearch: (fromIndex: number, toIndex: number) => unknown;
+        onRemoveQueuedResearch: (index: number) => unknown;
+      }>(createTechPanel, 0, 2);
+
+      // Moving mathematics ahead of writing violates prerequisites and must be a no-op.
+      options.onMoveQueuedResearch(1, 0);
+      expect(deps.session.getState().civilizations.player.techState.researchQueue).toEqual(['writing', 'mathematics', 'wheel']);
+
+      // Removing writing must also prune mathematics while preserving wheel.
+      options.onRemoveQueuedResearch(0);
+      expect(deps.session.getState().civilizations.player.techState.researchQueue).toEqual(['wheel']);
     });
 
     it('#915: queue handlers return the freshly committed state for the panel to re-render', () => {

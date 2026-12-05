@@ -49,7 +49,7 @@ export function canHullEnterOcean(unitType: UnitType): boolean {
 }
 
 export function getMovementCostForUnitInContext(
-  unit: Unit,
+  unit: Pick<Unit, 'type'>,
   terrain: string,
   _context: UnitMovementContext = {},
 ): number {

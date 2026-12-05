@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { measureIdleCampaign } from './helpers/renderer-idle-perf';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { GameState } from '../../src/core/types';
+import { TERRAIN_TILES } from '../../src/renderer/terrain/terrain-tiles';
+import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
+import { captureTerrain, measureTerrainMotion } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -46,5 +51,149 @@ test('#1439 idle campaign cost with motion allowed', async ({ page }, testInfo) 
   await testInfo.attach('measurement-summary', {
     body: `${measurement.scenario}: mount=${measurement.mountDurationMs}ms redraws=${measurement.redrawCountDelta}/${measurement.observationMs}ms taskDuration=${measurement.taskDurationMsDelta}ms`,
     contentType: 'text/plain',
+  });
+});
+
+test('#1918 terrain motion on wrapped and regional campaigns', async ({ browser, baseURL }, testInfo) => {
+  test.setTimeout(180_000);
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['control', control], ['candidate', candidate]] as const : [['candidate', candidate]] as const;
+  const repetitions = Number(process.env.CONQUESTORIA_TERRAIN_SAMPLES ?? 3);
+  const captureDirectory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  expect(repetitions).toBeGreaterThanOrEqual(1);
+  for (let i = 0; i < repetitions; i++) {
+    for (const fixture of ['wrapped', 'regional'] as const) {
+      for (const [build, appUrl] of builds) {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, hasTouch: true,
+          reducedMotion: 'reduce', serviceWorkers: 'block',
+        });
+        try {
+          const capture = captureDirectory && i === 0 ? { directory: captureDirectory, name: `${build}-${fixture}` } : undefined;
+          const result = { build, sample: i + 1, ...await measureTerrainMotion(page, appUrl, fixture, capture) };
+          console.log(`[terrain-motion] ${JSON.stringify(result)}`);
+          await testInfo.attach(`${build}-${fixture}-${i + 1}`, { body: JSON.stringify(result), contentType: 'application/json' });
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  }
+});
+
+const REVIEW_TERRAINS = ['tundra', 'snow', 'jungle', 'swamp', 'volcanic'] as const;
+
+function biomeReviewSave(): string {
+  const fixture = join(__dirname, '..', 'fixtures', 'issue-365-crowded-map-save.json');
+  const state = JSON.parse(readFileSync(fixture, 'utf8')) as GameState;
+  const viewer = state.civilizations[state.currentPlayer]!;
+  // The campaign centers on the warriors at (17, 4). Paint five neighboring
+  // patches around them and Alexandria at (19, 4), with a road across the scene.
+  for (const [index, terrain] of REVIEW_TERRAINS.entries()) {
+    for (let q = 13 + index * 2; q < 15 + index * 2; q++) {
+      for (let r = 3; r <= 6; r++) {
+        const key = `${q},${r}`;
+        const tile = state.map.tiles[key]!;
+        tile.terrain = terrain;
+        tile.hasRoad ||= r === 4;
+        viewer.visibility.tiles[key] = 'visible';
+      }
+    }
+  }
+  // Keep a coast next to the marsh and hills against the volcanic patch.
+  state.map.tiles['19,2']!.terrain = 'coast';
+  viewer.visibility.tiles['19,2'] = 'visible';
+  for (const key of ['20,3', '20,4', '20,5', '20,6']) state.map.tiles[key]!.terrain = 'hills';
+  return JSON.stringify(state);
+}
+
+test('#1918 draws and captures the five biomes and their borders', async ({ page, baseURL }) => {
+  test.slow();
+  await installIdleCampaignFixture(page, { fixtureText: biomeReviewSave() });
+  await page.addInitScript(() => {
+    const painted = new Set<string>();
+    Reflect.set(window, '__paintedTerrain', painted);
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (image: CanvasImageSource, ...args: number[]) {
+      if (this.canvas.id === 'game-canvas' && image instanceof HTMLImageElement) {
+        const terrain = image.src.match(/\/terrain-atlas\/([a-z]+)-\d+\.webp$/)?.[1];
+        if (terrain) painted.add(terrain);
+      }
+      Reflect.apply(draw, this, [image, ...args]);
+    };
+  });
+  await continueCrowdedCampaign(page, process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!);
+  await expect.poll(() => page.evaluate(
+    terrains => terrains.every(terrain => Reflect.get(window, '__paintedTerrain').has(terrain)), REVIEW_TERRAINS,
+  )).toBe(true);
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  if (directory) await captureTerrain(page, directory, 'five-biomes');
+});
+
+test('#1918 draws a tundra SVG when every resolution of its atlas is missing', async ({ page, baseURL }) => {
+  test.slow();
+  const failedTiers = new Set<string>();
+  await page.route(/\/terrain-atlas\/tundra-(64|128|256)\.webp$/, route => {
+    failedTiers.add(route.request().url());
+    return route.abort();
+  });
+  await installIdleCampaignFixture(page, { fixtureText: biomeReviewSave() });
+  await page.addInitScript(variants => {
+    const tundraUrls = new Set<string>();
+    const paintedUrls = new Set<string>();
+    const createUrl = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = blob => {
+      const url = createUrl(blob);
+      if (blob instanceof Blob && blob.type === 'image/svg+xml') {
+        void blob.text().then(svg => { if (variants.includes(svg)) tundraUrls.add(url); });
+      }
+      return url;
+    };
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (image: CanvasImageSource, ...args: number[]) {
+      if (this.canvas.id === 'game-canvas' && image instanceof HTMLImageElement && image.src.startsWith('blob:')) {
+        paintedUrls.add(image.src);
+      }
+      Reflect.apply(draw, this, [image, ...args]);
+    };
+    Reflect.set(window, '__paintedTundraSvg', () => [...paintedUrls].some(url => tundraUrls.has(url)));
+  }, TERRAIN_TILES.tundra);
+  await continueCrowdedCampaign(page, process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!);
+  await page.waitForFunction(() => Reflect.get(window, '__paintedTundraSvg')());
+  expect([...failedTiers].some(url => url.endsWith('tundra-64.webp'))).toBe(true);
+});
+
+test.describe('#1918 terrain in the installed PWA', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('reopens immediately after PWA install and loads a saved campaign offline', async ({ page, context, baseURL }) => {
+    test.skip(!process.env.CONQUESTORIA_PERF_BASE_URL, 'Requires a production web build');
+    const appUrl = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+    await installIdleCampaignFixture(page);
+    await page.goto(appUrl);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await context.setOffline(true);
+    try {
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'New Game', exact: true })).toBeVisible();
+      const results = await page.evaluate(async () => {
+        const terrains = [
+          'coast', 'desert', 'forest', 'grassland', 'hills', 'jungle', 'mountain',
+          'ocean', 'plains', 'snow', 'swamp', 'tundra', 'volcanic',
+        ];
+        return Promise.all(terrains.map(async terrain => {
+          const image = new Image();
+          image.src = new URL(`terrain-atlas/${terrain}-64.webp`, location.href).href;
+          await image.decode();
+          return { terrain, width: image.naturalWidth, height: image.naturalHeight };
+        }));
+      });
+      expect(results).toHaveLength(13);
+      expect(results.every(({ width, height }) => width === 120 && height === 136)).toBe(true);
+      await continueCrowdedCampaign(page, appUrl);
+    } finally {
+      await context.setOffline(false);
+    }
   });
 });

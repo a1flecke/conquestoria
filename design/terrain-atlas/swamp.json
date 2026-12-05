@@ -1,0 +1,24 @@
+{
+  "model": "gemini-3.1-flash-image",
+  "backend": "vertex",
+  "prompt": "Conquestoria painted strategy-map terrain. Draw a square sheet with exactly four equal\nsquare variants in a fixed 2\u00d72 grid, directly adjacent, each quadrant filled to every edge as its\nown independent top-down terrain texture. Keep all four variants the same terrain and palette.\nMake variations sparse, medium, dense, and distinct in reading order. No grid strokes, separators,\nborder, empty margins, hex outlines, labels, buildings, characters, tracks, roads, or iconography. Orthographic plan\nview with matte, tactile hand-painted gouache detail and gentle upper-left daylight. Use restrained\nmidtones and soft shadows so game markers remain legible at 40 pixels. Large readable natural shapes,\nsubtle close-up texture and low-contrast outer edges. The game will crop an exact pointy-top hex from\neach quadrant. Draw the artwork as full-bleed square material without a mask. Every quadrant, including\nthe sparsest, must be immediately identifiable as the requested terrain at thumbnail size. Take only\nthe paint texture and lighting from a reference image. Paint the requested terrain shapes throughout.\n\nTerrain: swamp. Dark olive marsh, patches of still peat-colored water, sparse reeds, and low wet moss.",
+  "referenceSha256": null,
+  "sourceSha256": "cef411e34ed0ece76de14cff0b2f014870a728aabe582b94bb11385b7cd0e78b",
+  "assets": {
+    "swamp-64.webp": {
+      "sha256": "2443a98efdfab9cc24f4bde2731b7471cc7dff030554675feb8930ac1efb547a",
+      "width": 120,
+      "height": 136
+    },
+    "swamp-128.webp": {
+      "sha256": "a9bcc9a19d826041a4a9e869cf13d6878d8b0c48fbdafac6dc4d4601841a3294",
+      "width": 228,
+      "height": 264
+    },
+    "swamp-256.webp": {
+      "sha256": "9bf2bc2b6f6c7c949136ce3c45531fe2ab52ee784a19b2593442bf54709e1c95",
+      "width": 452,
+      "height": 520
+    }
+  }
+}

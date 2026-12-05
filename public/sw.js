@@ -4,6 +4,20 @@ const PRECACHE_URLS = [
   '/conquestoria/',
   '/conquestoria/index.html',
   '/conquestoria/manifest.json',
+  // Overview terrain stays available when the player opens an unvisited map offline.
+  '/conquestoria/terrain-atlas/coast-64.webp',
+  '/conquestoria/terrain-atlas/desert-64.webp',
+  '/conquestoria/terrain-atlas/forest-64.webp',
+  '/conquestoria/terrain-atlas/grassland-64.webp',
+  '/conquestoria/terrain-atlas/hills-64.webp',
+  '/conquestoria/terrain-atlas/jungle-64.webp',
+  '/conquestoria/terrain-atlas/mountain-64.webp',
+  '/conquestoria/terrain-atlas/ocean-64.webp',
+  '/conquestoria/terrain-atlas/plains-64.webp',
+  '/conquestoria/terrain-atlas/snow-64.webp',
+  '/conquestoria/terrain-atlas/swamp-64.webp',
+  '/conquestoria/terrain-atlas/tundra-64.webp',
+  '/conquestoria/terrain-atlas/volcanic-64.webp',
   // era-1 war layer pre-cached so war music is always available offline
   '/conquestoria/audio/war/era1-war.ogg',
   // era-1 adaptive layers — unrest/defeat music available offline from turn 1
@@ -80,9 +94,15 @@ self.addEventListener('fetch', (event) => {
   if (requestUrl.protocol !== 'http:' && requestUrl.protocol !== 'https:') return;
   if (self.location && requestUrl.origin !== self.location.origin) return;
 
+  // Module and stylesheet requests may send Origin while cache.addAll() does
+  // not. A host that sends Vary: Origin still serves the same versioned bundle.
+  const buildBundle = /^\/conquestoria\/assets\/[\w-]+\.(?:js|css)$/.test(requestUrl.pathname)
+    && PRECACHE_URLS.includes(requestUrl.pathname);
+  const matchOptions = buildBundle ? { cacheName: CACHE_NAME, ignoreVary: true } : undefined;
+
   // Cache-first strategy for same-origin GET requests
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, matchOptions).then((cached) => {
       if (cached) {
         // Return cached, and keep the service worker alive while refreshing in background
         const fetchPromise = fetch(event.request).then((response) => {

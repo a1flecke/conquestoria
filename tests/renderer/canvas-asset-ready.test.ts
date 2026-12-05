@@ -47,15 +47,16 @@ describe('canvas image loaders announce readiness (#1439)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('terrain tiles notify when the cache fills', async () => {
+  it('skips legacy terrain preloads when every biome has an atlas', async () => {
     const listener = vi.fn();
     const off = onCanvasAssetReady(listener);
-    const { preloadTerrainTiles, getTerrainTileImage } = await import('@/renderer/terrain/terrain-tile-loader');
-    await preloadTerrainTiles();
-    await Promise.resolve();
-    expect(getTerrainTileImage('grassland', 0, 0)).not.toBeNull();
-    expect(listener).toHaveBeenCalled();
-    off();
+    try {
+      const { preloadTerrainTiles } = await import('@/renderer/terrain/terrain-tile-loader');
+      await preloadTerrainTiles();
+      expect(listener).not.toHaveBeenCalled();
+    } finally {
+      off();
+    }
   });
 
   it('a marker preload notifies when its image is cached', async () => {
@@ -107,7 +108,6 @@ describe('every canvas image cache is wired to the readiness signal (#1439)', ()
 
 describe('immutable canvas preloads survive campaign restarts', () => {
   const loaders: Array<[string, string, () => Promise<unknown>]> = [
-    ['terrain/terrain-tile-loader', 'preloadTerrainTiles', () => import('../../src/renderer/terrain/terrain-tile-loader') ],
     ['terrain/wonder-tile-loader', 'preloadNaturalWonderTiles', () => import('../../src/renderer/terrain/wonder-tile-loader') ],
     ['improvements/rail-segment-loader', 'preloadRailSegment', () => import('../../src/renderer/improvements/rail-segment-loader') ],
     ['improvements/resource-outpost-marker', 'preloadOutpostMarker', () => import('../../src/renderer/improvements/resource-outpost-marker') ],
@@ -159,22 +159,56 @@ describe('immutable canvas preloads survive campaign restarts', () => {
     vi.stubGlobal('Image', ControlledImage);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-    const { preloadTerrainTiles } = await import('../../src/renderer/terrain/terrain-tile-loader');
-    const pending = preloadTerrainTiles();
-    const rejected = expect(pending).rejects.toThrow('Static SVG image load failed');
-    const count = images.length;
+    const { getTerrainTileImage } = await import('@/renderer/terrain/terrain-tile-loader');
+    expect(getTerrainTileImage('snow', 0, 0)).toBeNull();
+    expect(getTerrainTileImage('snow', 0, 0)).toBeNull();
+    expect(images).toHaveLength(1);
+    expect(getTerrainTileImage('snow', 1, 0)).toBeNull();
+    expect(images).toHaveLength(2);
     images[0]!.onerror?.();
-    for (const image of images.slice(1)) image.onload?.();
-    await rejected;
-    expect(revoke).toHaveBeenCalledTimes(count);
+    images[1]!.onload?.();
+    await vi.waitFor(() => expect(getTerrainTileImage('snow', 1, 0)).toBe(images[1]));
+    expect(revoke).toHaveBeenCalledTimes(2);
     expect(images[0]!.onload).toBeNull();
     expect(images[0]!.onerror).toBeNull();
-    const retry = preloadTerrainTiles();
-    expect(images).toHaveLength(count + 1);
-    images.at(-1)!.onload?.();
-    await retry;
-    expect(revoke).toHaveBeenCalledTimes(count + 1);
+    expect(getTerrainTileImage('snow', 0, 0)).toBeNull();
+    expect(images).toHaveLength(3);
+    images[2]!.onload?.();
+    await vi.waitFor(() => expect(getTerrainTileImage('snow', 0, 0)).toBe(images[2]));
+    expect(revoke).toHaveBeenCalledTimes(3);
   });
+  it('falls back to a legacy tile and announces it when the overview atlas is missing', async () => {
+    vi.resetModules();
+    vi.stubGlobal('Image', class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(value: string) {
+        queueMicrotask(() => {
+          if (value.endsWith('tundra-64.webp')) this.onerror?.();
+          else this.onload?.();
+        });
+      }
+    });
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:legacy-tundra');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const { onCanvasAssetReady } = await import('@/renderer/canvas-asset-ready');
+    const { getTerrainAtlasTile, usesLegacyTerrainArtwork } = await import('@/renderer/terrain/terrain-atlas');
+    const { getTerrainTileImage } = await import('@/renderer/terrain/terrain-tile-loader');
+    const listener = vi.fn();
+    const off = onCanvasAssetReady(listener);
+    try {
+      expect(usesLegacyTerrainArtwork('tundra')).toBe(false);
+      expect(getTerrainAtlasTile('tundra', 64, 0, 0)).toBeUndefined();
+      await vi.waitFor(() => expect(usesLegacyTerrainArtwork('tundra')).toBe(true));
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(getTerrainTileImage('tundra', 0, 0)).toBeNull();
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(2));
+      expect(getTerrainTileImage('tundra', 0, 0)).not.toBeNull();
+    } finally {
+      off();
+    }
+  });
+
   it.each(loaders)('%s coalesces concurrent loads and reuses loaded images', async (_path, name, load) => {
     vi.resetModules();
     const images: Array<{ onload: (() => void) | null }> = [];

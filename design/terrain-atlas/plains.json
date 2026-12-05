@@ -1,0 +1,24 @@
+{
+  "model": "gemini-3.1-flash-image",
+  "backend": "vertex",
+  "prompt": "Conquestoria painted strategy-map terrain. Draw a square sheet with exactly four equal\nsquare variants in a fixed 2\u00d72 grid, directly adjacent, each quadrant filled to every edge as its\nown independent top-down terrain texture. Keep all four variants the same terrain and palette.\nMake variations sparse, medium, dense, and distinct in reading order. No grid strokes, separators,\nborder, empty margins, hex outlines, labels, buildings, characters, tracks, roads, or iconography. Orthographic plan\nview with matte, tactile hand-painted gouache detail and gentle upper-left daylight. Use restrained\nmidtones and soft shadows so game markers remain legible at 40 pixels. Large readable natural shapes,\nsubtle close-up texture and low-contrast outer edges. The game will crop an exact pointy-top hex from\neach quadrant. Draw the artwork as full-bleed square material without a mask. Every quadrant, including\nthe sparsest, must be immediately identifiable as the requested terrain at thumbnail size. Take only\nthe paint texture and lighting from a reference image. Paint the requested terrain shapes throughout.\n\nTerrain: plains. Muted honey and dry straw, fine grass sweeping across open flat prairie, distinct from green grassland.",
+  "referenceSha256": "30c265f0664d147d05bbfc424a89ba233b6e89ffd61fc1e0d1420b2de484db40",
+  "sourceSha256": "04029baeb6d1e084e4eb30c1d1a0c1d1c44adda9c1926c23fe5555c5d619ab3d",
+  "assets": {
+    "plains-64.webp": {
+      "sha256": "dd5f62785d569a821126f898b00af3bb32c6511b59e5e74ba2dc0a5ab45b482a",
+      "width": 120,
+      "height": 136
+    },
+    "plains-128.webp": {
+      "sha256": "07a111cda73382c53cbf09c2b4bb2419c93655f874121911cf69b854f924bcda",
+      "width": 228,
+      "height": 264
+    },
+    "plains-256.webp": {
+      "sha256": "773d0c4b9fe5f4c8396aa2bc3d5ea8e0247bc03e0a9b602e917f37510ad315f4",
+      "width": 452,
+      "height": 520
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Camera } from '@/renderer/camera';
+import { Camera } from '@/renderer/camera';
+import { collectVisibleMapTiles } from '@/renderer/wrap-rendering';
 import {
   drawHexHighlight,
   drawHexMap,
@@ -102,6 +103,25 @@ function makeCamera(): Camera {
     worldToScreen: (x: number, y: number) => ({ x, y }),
   } as unknown as Camera;
 }
+
+describe('terrain label zoom', () => {
+  it('hides terrain names at overview and restores them at normal zoom', () => {
+    const map = makeMap();
+    map.tiles['1,0'].terrain = 'ocean';
+    const camera = makeCamera();
+    const paint = () => {
+      const ctx = new MockCanvasContext();
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, camera);
+      return ctx.textCalls;
+    };
+
+    expect(paint()).toEqual(['Grass', 'Ocean']);
+    camera.zoom = 0.75;
+    expect(paint()).toEqual([]);
+    camera.zoom = 1;
+    expect(paint()).toEqual(['Grass', 'Ocean']);
+  });
+});
 
 describe('hex renderer privacy', () => {
   it('changes the surveyed passage from a barrier to a navigable channel for its operator', () => {
@@ -1128,6 +1148,23 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
   }
 
   const roadTiles = (...qs: number[]): TileSpec[] => qs.map(q => ({ q, hasRoad: true }));
+
+  it('keeps visible wrapped road order while skipping offscreen road presentation', () => {
+    const map = makeLineworkMap({ tiles: roadTiles(...Array.from({ length: 100 }, (_, q) => q)), wrapsHorizontally: true });
+    const camera = new Camera();
+    camera.setViewport(130, 120);
+    camera.centerOn({ q: 100, r: 0 });
+    const expected = new LineworkContext();
+    const actual = new LineworkContext();
+    drawRoads(asCtx(expected), map, camera, new Set());
+    const read = vi.fn(() => 'visible');
+    const visibility: VisibilityMap = { tiles: new Proxy({}, { get: read }) };
+    const candidates = collectVisibleMapTiles(map, camera, undefined, camera.hexSize * camera.zoom * 2);
+    drawRoads(asCtx(actual), map, camera, new Set(), visibility, {}, undefined, candidates);
+    expect(expected.roadStrokes()).toBeGreaterThan(0);
+    expect(actual.segments).toEqual(expected.segments);
+    expect(read.mock.calls.length).toBeLessThan(100);
+  });
 
   it('reports the conservative half-width from the widest stroke (the rail sprite)', () => {
     // Rail images draw 8·zoom wide, wider than the 3·zoom road stroke; the margin covers caps,

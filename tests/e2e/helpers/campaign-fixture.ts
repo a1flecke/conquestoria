@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { NotificationEntry } from '@/core/notification-log';
 import { expect, type Locator, type Page } from '@playwright/test';
 
 // Shared by the #1459 in-game keyboard specs: start the crowded-map fixture campaign with no pointer, and open a
@@ -10,15 +11,16 @@ const FIXTURE_TEXT = readFileSync(
   'utf8',
 );
 
-export async function startFixture(page: Page): Promise<void> {
-  await page.addInitScript(({ fixtureText }) => {
+export async function startFixture(page: Page, notice?: NotificationEntry): Promise<void> {
+  await page.addInitScript(({ fixtureText, notice }) => {
     const fixture = JSON.parse(fixtureText);
     const civ = fixture.civilizations[fixture.currentPlayer];
     // Keep the game's own required-choice prompt out of the way: it would own the keyboard.
     civ.techState.currentResearch = 'natural-philosophy';
     for (const cityId of civ.cities) fixture.cities[cityId].productionQueue = ['warrior'];
+    if (notice) fixture.notificationLog = { [fixture.currentPlayer]: [notice] };
     localStorage.setItem('conquestoria-autosave', JSON.stringify(fixture));
-  }, { fixtureText: FIXTURE_TEXT });
+  }, { fixtureText: FIXTURE_TEXT, notice });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue', exact: true }).focus();

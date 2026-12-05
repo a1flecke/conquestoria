@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
-import { resolveTilePresentationForViewer } from '@/renderer/tile-presentation';
+import { resolveTilePresentationForViewer, terrainTransitionEdges } from '@/renderer/tile-presentation';
 
 const liveTile = {
   coord: { q: 0, r: 0 },
@@ -82,6 +82,47 @@ describe('tile-presentation', () => {
       tile: expect.objectContaining({ terrain: 'desert' }),
     });
   });
+});
+
+it('uses remembered terrain across a wrap edge and ignores the same edge while unexplored', () => {
+  const coast = { ...liveTile, terrain: 'coast' } as const;
+  const neighbor = { ...liveTile, coord: { q: 3, r: 0 } };
+  const terrainMap = { ...map, tiles: { '0,0': coast, '3,0': { ...neighbor, terrain: 'ocean' as const } } };
+  const visibility: VisibilityMap = {
+    tiles: { '0,0': 'visible', '3,0': 'fog' },
+    lastSeen: { '3,0': neighbor },
+  };
+
+  expect(terrainTransitionEdges(terrainMap, visibility, coast, 'live')).toEqual([{ corner: 3, kind: 'shore' }]);
+  visibility.tiles['3,0'] = 'unexplored';
+  expect(terrainTransitionEdges(terrainMap, visibility, coast, 'live')).toEqual([]);
+  expect(terrainTransitionEdges(terrainMap, visibility, coast, 'unknown-fog')).toEqual([]);
+});
+
+it.each([
+  ['tundra', 'snow', 'snowline'],
+  ['coast', 'swamp', 'marsh'],
+  ['hills', 'volcanic', 'volcanic-foothills'],
+] as const)('blends charted %s beside %s across the wrap boundary', (terrain, adjacent, kind) => {
+  const tile = { ...liveTile, terrain };
+  const neighbor = { ...liveTile, coord: { q: 3, r: 0 }, terrain: adjacent };
+  const terrainMap = { ...map, tiles: { '0,0': tile, '3,0': neighbor } };
+  const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '3,0': 'visible' } };
+  const edge = { corner: 3, kind };
+
+  expect(terrainTransitionEdges(terrainMap, visibility, tile, 'live')).toEqual([edge]);
+  expect(terrainTransitionEdges({ ...terrainMap, wrapsHorizontally: false }, visibility, tile, 'live')).toEqual([]);
+  visibility.tiles['3,0'] = 'unexplored';
+  expect(terrainTransitionEdges(terrainMap, visibility, tile, 'live')).toEqual([]);
+
+  // The current map and the old save disagree. Only the viewer with the
+  // remembered neighbor may see the transition on the fogged terrain.
+  const changedMap = { ...terrainMap, tiles: { '0,0': tile, '3,0': { ...neighbor, terrain: 'ocean' as const } } };
+  visibility.tiles = { '0,0': 'fog', '3,0': 'fog' };
+  expect(terrainTransitionEdges(changedMap, visibility, tile, 'last-seen')).toEqual([]);
+  visibility.lastSeen = { '3,0': neighbor };
+  expect(terrainTransitionEdges(changedMap, visibility, tile, 'last-seen')).toEqual([edge]);
+  expect(terrainTransitionEdges(changedMap, visibility, tile, 'unknown-fog')).toEqual([]);
 });
 
 describe('tile-presentation hasRail', () => {

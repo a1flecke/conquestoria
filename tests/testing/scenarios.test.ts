@@ -506,6 +506,60 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-beast-handler-hurt']).toMatchObject({ type: 'beast_handler', owner: 'player', health: 30 });
   });
 
+  it('places a player rogue handler at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-rogue-handler']).toMatchObject({ type: 'rogue_handler', owner: 'player', health: 100 });
+    expect(state.units['showcase-rogue-handler-hurt']).toMatchObject({ type: 'rogue_handler', owner: 'player', health: 30 });
+  });
+
+  it('places a player cyber unit at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-cyber-unit']).toMatchObject({ type: 'cyber_unit', owner: 'player', health: 100 });
+    expect(state.units['showcase-cyber-unit-hurt']).toMatchObject({ type: 'cyber_unit', owner: 'player', health: 30 });
+  });
+
+  it('places a player drone controller at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-drone-controller']).toMatchObject({ type: 'drone_controller', owner: 'player', health: 100 });
+    expect(state.units['showcase-drone-controller-hurt']).toMatchObject({ type: 'drone_controller', owner: 'player', health: 30 });
+  });
+
+  it('places a player spy scout at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-spy-scout']).toMatchObject({ type: 'spy_scout', owner: 'player', health: 100 });
+    expect(state.units['showcase-spy-scout-hurt']).toMatchObject({ type: 'spy_scout', owner: 'player', health: 30 });
+  });
+
+  it('places a player spy informant at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-spy-informant']).toMatchObject({ type: 'spy_informant', owner: 'player', health: 100 });
+    expect(state.units['showcase-spy-informant-hurt']).toMatchObject({ type: 'spy_informant', owner: 'player', health: 30 });
+  });
+
+  it('places a player spy agent at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-spy-agent']).toMatchObject({ type: 'spy_agent', owner: 'player', health: 100 });
+    expect(state.units['showcase-spy-agent-hurt']).toMatchObject({ type: 'spy_agent', owner: 'player', health: 30 });
+  });
+
+  it('places a player spy operative at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-spy-operative']).toMatchObject({ type: 'spy_operative', owner: 'player', health: 100 });
+    expect(state.units['showcase-spy-operative-hurt']).toMatchObject({ type: 'spy_operative', owner: 'player', health: 30 });
+  });
+
+  it('places a player spy intelligence officer at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-spy-intelligence-officer']).toMatchObject({ type: 'spy_intelligence_officer', owner: 'player', health: 100 });
+    expect(state.units['showcase-spy-intelligence-officer-hurt']).toMatchObject({ type: 'spy_intelligence_officer', owner: 'player', health: 30 });
+  });
+
+  it('places a player spy station chief at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-spy-station-chief']).toMatchObject({ type: 'spy_station_chief', owner: 'player', health: 100 });
+    expect(state.units['showcase-spy-station-chief-hurt']).toMatchObject({ type: 'spy_station_chief', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(SCENARIOS['strip-units-showcase']);
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });

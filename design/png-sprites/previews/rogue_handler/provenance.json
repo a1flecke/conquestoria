@@ -1,0 +1,74 @@
+{
+  "id": "rogue_handler",
+  "status": "shipped: registered in STRIP_UNITS and exported with strips.py export (Nano Banana pipeline)",
+  "generator": "Nano Banana (Google Gemini gemini-nano-banana-2.1, project owner)",
+  "model": "gemini-nano-banana-2.1",
+  "generated_on": "2026-12-03",
+  "prompts": "Generated directly via Google Gemini Nano Banana (gemini-nano-banana-2.1) from scripts/sprite-puppet/strip-rigs/rogue_handler.json using scripts/sprite-nano-banana/pipeline.py. Master (a.png) was generated first on flat #FF00FF magenta with pure red (#E01010) restricted to the designated team-colour area. Style-reference exemplar: warrior (reconstructed idle frame 0 with pure red #E01010 on #FF00FF). Each subsequent sheet (damage, attack/hit/defeat or wreck/sinking/down) was generated in an independent single-image call with a.png attached as the sole authoritative reference. Exact per-sheet prompts are captured verbatim in sheet_prompts below.",
+  "sheet_prompts": {
+    "a": "STYLE REFERENCE (attached image): The attached image is an already-approved unit from the SAME game (warrior). Match ONLY its hand-painted 2D art style, bold dark ink outline weight, flat cel shading with soft highlights, earthy colour richness, silhouette readability at 48 pixels, flat #FF00FF magenta background, and saturated pure-red (#E01010) team-colour convention. DO NOT copy that character, silhouette, outfit, weapon, mount, or vehicle — draw a completely different unit matching the specification below.\n\nERA / VISUAL THEME: Rogue elephant driver: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nI am making art for ONE unit in a family-friendly historical strategy game. Draw ONE image: the master design of this unit.\nEvery later image of this unit will be drawn from it, and the game will animate this drawing by cutting it into parts, so it\nmust follow the pose rules exactly.\n\nTHE UNIT: Rogue Handler. A lean, hard-eyed renegade elephant driver: a wiry man with a scarred cheek and a stubbled jaw, wearing a ragged dusty-ochre hooded head wrap with the tail hanging at his neck, a patched sleeveless dark olive tunic ending at mid-thigh with a wide red cloth sash tied at the waist, bare sinewy forearms with leather wrist cuffs, tattered grey trousers cut off at the calf, wrapped leather shins and worn brown sandals-boots, a coiled braided rope over one shoulder and a short iron ankus (an elephant goad: a wooden shaft with a curved iron hook and spike at the top) in his near hand. Both legs are fully visible, with a visible gap between the feet.\n\nSTYLE: clean hand-painted 2D game art, bold dark outline, flat cel shading with soft highlights, earthy saturated palette,\nfriendly readable proportions that still read when the unit is 48 pixels tall. No photorealism, no 3D-render look, no pixel art.\n\nVIEW: strict side view, facing RIGHT. The whole unit is inside the image with empty space of about a tenth of the image on\nevery side. No ground, floor, shadow, scenery, text, labels, border or effects.\n\nBACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n\nTEAM COLOUR: paint his waist sash saturated pure red (#E01010). That is the ONLY red or red-orange anywhere in the image.\nEverything else (skin, hair, leather, wood, metal, stains) is brown, tan, grey, black, white, bronze or dull dark maroon. The game recolours that red to\neach player's colour, so any other red would change colour too.\n\nPOSE FOR ANIMATION (the most important part):\n- Standing at rest, weight on both feet, both feet flat on the ground with a gap of about one boot length between them,\n  knees straight, body upright.\n- The garment ends above the knee, so both legs show below the hem as two separate shapes that do not touch.\n- Nothing hangs in front of or behind the legs below the hem: shield, cloak, quiver, scabbard, pouches and sash all stay above\n  the hem.\n- He holds the ankus angled up and forward across his body in his near hand at chest height, the hooked iron head rising up and to the right and the grip at his hip, well above his knees, so the whole goad stays clear of his legs and boots, with background visible between the goad and his legs. His far hand is relaxed at his side, clear of his legs.\n\nGenerate the image now with crisp opaque edges on flat solid #FF00FF magenta.",
+    "f": "Draw ONE image: the WALK sprite sheet for Rogue Handler.\n\nThe attached image is the APPROVED MASTER design of this unit. It is the sole authoritative reference.\n\nERA / VISUAL THEME: Rogue elephant driver: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nWHAT TO DRAW:\nWALK CYCLE (8 frames, a grid of 4 then 4: two rows of four, left to right, top row then bottom row; the walk faces RIGHT), a side-view loop of the rogue elephant handler taking ONE FULL STEP WITH EACH LEG, so the two legs must visibly SWAP roles halfway through. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Both legs are whole and unbroken from hip to boot in every frame, bending only at the knee, forward, never twisted or sliced. Frame 1 CONTACT: NEAR leg reaches far forward with the heel planted, FAR leg stretched behind with only the toe touching, wide stance. Frame 2 DOWN: NEAR boot flat on the ground with the knee slightly bent, FAR leg lifting off the ground behind with a bent knee, body at its lowest. Frame 3 PASSING: NEAR leg straight and vertical under the body, FAR leg swung up with the knee bent and the boot well clear of the ground, narrow stance, body at its highest. Frame 4 REACH: NEAR leg pushing off behind with the heel lifted, FAR leg swinging forward and reaching, knee almost straight. Frame 5 CONTACT, the MIRROR of frame 1: FAR leg is now far forward with the heel planted, NEAR leg stretched behind with only the toe touching. Frame 6 DOWN: FAR boot flat with the knee slightly bent, NEAR leg lifting behind with a bent knee. Frame 7 PASSING: FAR leg straight and vertical under the body, NEAR leg swung up with the knee bent and the boot clear of the ground. Frame 8 REACH: FAR leg pushing off behind, NEAR leg swinging forward and reaching, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite boot forward) and frames 3 and 7 must show the lifted knee on opposite legs. The body bobs slightly. He carries the short iron ankus in his near hand in every frame, angled up and forward at chest height with the hooked iron head pointing up and to the right and the grip at his hip, completely above his sash and clear of both legs, as in the standing pose. His far hand hangs relaxed at his side. The face, hooded head wrap, tunic and red sash stay identical in every frame. Same figure size and standing height in all eight frames; one clear magenta gap between every frame cell and no part of one figure touching another.\n\nMANDATORY RULES FOR THIS SHEET:\n- Authoritative reference: match the attached master image EXACTLY (the same scarred face, ochre hooded head wrap, patched olive tunic, red sash, wrist cuffs, wrapped shins, shoulder rope and iron ankus). Same art style, bold dark outline, flat cel shading, palette, lighting, proportions, headgear, face, and held items in every frame. Do not redesign anything.\n- Strict side view facing RIGHT, identical scale across every frame. Do NOT zoom in on a crouching, kneeling, or fallen pose.\n- Leave clear empty #FF00FF magenta space (at least 20% of a figure width) between every pair of neighbouring figures and around all four outer edges of the image. No figure touches another figure or the image border.\n- Nothing detached from a figure: no floating arrows, bullets, sparks, dust clouds, debris, motion arcs, or disconnected smoke puffs. Every weapon, shield, flame, or smoke wisp stays physically connected to the figure.\n- BACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n- Paint his waist sash saturated pure red (#E01010), exactly as in the master; it is the ONLY bright red anywhere in the image. Wounds, stains, rust, and fire are dark maroon, brown, grey, yellow-orange, or black — never bright red. Family-friendly, no blood and no gore.\n- No text, labels, numbers, boxes, borders, grid lines, ground planes, or shadows.\n- Do NOT draw a walk, run, gallop, rolling, or flying cycle; the game animates movement itself.\n\nREQUIRED CORRECTIONS FROM PREVIOUS ATTEMPT (fix every item):\n- Bright red leaked onto non-team areas (11% of the figure takes team colour vs 7% in the master). Keep saturated pure red (#E01010) STRICTLY on the designated team-colour area; use brown, tan, grey, yellow-orange, or very dark maroon elsewhere.\n- Owner review feedback: An even, confident, natural walking gait, NOT a limp: both legs take the same sized steps, the back leg lifts cleanly off the ground in the swing instead of dragging, and the two halves of the cycle are exact left-right mirrors, so the opposite boot leads in frame 5 than in frame 1.\n\nGenerate this single sprite sheet image now on flat solid #FF00FF magenta."
+  },
+  "licence_note": "Covered by the project's non-commercial posture (docs/asset-rights-ledger.md). Generated via the project owner's Gemini API key using Nano Banana (gemini-nano-banana-2.1); counted in the ledger family 'Nano Banana (unit strips)' once shipped.",
+  "originals_committed": false,
+  "originals_note": "The generated originals are not committed (kept under ~/conquestoria-art-originals/strips/rogue_handler). Only the re-encoded sheet.png and mask.png are committed, built by scripts/sprite-puppet/strips.py from decoded pixels (no EXIF/XMP/ICC or C2PA survives; Google SynthID watermark applies to model output).",
+  "scan": "python3 -I scripts/portrait-pixelate/portrait_pixelate.py scan: all 6 passed (PNG magic bytes, nothing after the image stream, clean decode, one frame). ClamAV was not installed, so only the structural checks ran.",
+  "regenerations": "f: archived previous take as f-v1-owner-regen.png (owner note: An even, confident, natural walking gait, NOT a limp: both legs take the same sized steps, the back leg lifts cleanly off the ground in the swing instead of dragging, and the two halves of the cycle are exact left-right mirrors, so the opposite boot leads in frame 5 than in frame 1.); f attempt 1 rejected (tint_leak, archived f-v2-tint_leak.png)",
+  "originals": [
+    {
+      "role": "idle (master)",
+      "file": "a",
+      "size": [
+        896,
+        1200
+      ],
+      "sha256": "1469dd125fbd2738a70a4f47b1b2fbe84afa2626b1f459251e3c949cf5454d02"
+    },
+    {
+      "role": "damage tiers 0-3 (2 x 2 grid)",
+      "file": "b",
+      "size": [
+        1024,
+        1024
+      ],
+      "sha256": "22c1771665f56e7fdc11e1dd78ad07a738298fbca566eb08eeafce7d90756410"
+    },
+    {
+      "role": "walk, 8 frames (4 x 2 grid)",
+      "file": "f",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "861105e2e3b4f9cae1f0702b1cadc7a1365f27bb590eaf85fd662025c1b6f217"
+    },
+    {
+      "role": "attack, 6 frames (3 x 2 grid)",
+      "file": "c",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "4cdcfc7049c7ad1a515a3a81adb357c8979c8611fcff49c7c74fb7134423a02a"
+    },
+    {
+      "role": "hit, 5 frames (3 + 2)",
+      "file": "d",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "4907afc11d110220c5f283e89d42361b746191a9650c0b4a851f3c77039cc469"
+    },
+    {
+      "role": "defeat, 5 frames (3 + 2)",
+      "file": "e",
+      "size": [
+        2528,
+        1696
+      ],
+      "sha256": "19870f9265d8a652706ed534a187ffd4c6060e96b74c36bbce69fc3ccdd7e0e9"
+    }
+  ],
+  "signed_off_on": "2026-12-03"
+}

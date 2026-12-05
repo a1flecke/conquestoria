@@ -161,6 +161,16 @@ export interface AcceptedOccurrence {
  * its second city by round 30 and the finding no longer reproduces, so the entry is removed. Three cities that now
  * grow earlier also earn more, so all three AIs hoard (see the `gold-hoard` entry).
  *
+ * The 2026-12-03 matrix after the #1866 follow-ups: Mongolia (ai-1, `lh-late-era-medium`) was found to prepare an
+ * overseas war every round from ~171 without declaring it (one boarded tank made its transport "loaded", and the
+ * declaration gate counted only that cargo); it now declares and fights, but still hoards, so the hoard was never
+ * the missing war. Persia (ai-2) had 257 units at 5 cities: its resource plan needed a crossing no port of its could
+ * reach over water it knew, so no hull was ever assigned and the plan ordered a transport and an expedition every
+ * round. Hull demand now names only ports that reach the crossing, a unit waiting only for cargo space no longer
+ * orders another, and a crossing no port could ever launch for is not a plan; the `unit-count-runaway` no longer
+ * reproduces. Four scenarios now give the human seat to the AI (`aiPlaysHumanSeats`) and every row carries a
+ * `minRounds` floor, so a campaign that ends early fails instead of silently dropping coverage.
+ *
  * `lh-late-era-medium` uses `mapSeed: 'lh-1107-search-0'`; why that map was chosen (a recoverable 43-tile landmass
  * for `ai-1`) is in `docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md`.
  *
@@ -182,10 +192,21 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'gold-hoard',
     issue: '#1693',
-    why: 'Measured after the #1866 war fixes (PRs 1894-1896, full 9-scenario matrix 2026-12-02, main 4c20b9eb): AIs now wage overseas wars, and only Mongolia still hoards: gold rose without interruption over rounds 166–249 (84 rounds, +39,104). Persia and Babylon no longer hoard, and Babylon no longer stalls on research (the old tech-frozen entry is gone). Late-era treasury spending remains the economy problem #1693 owns.',
+    why: 'Measured on the #1916 head after #1902/#1903 landed (full 9-scenario matrix 2026-12-03, run in two pieces and checked from the artifacts). The AIs fight their overseas wars and Persia no longer trains hulls it cannot sail, yet two lh-late-era-medium AIs still bank gold with nothing to buy: Mongolia 131-192 (62 rounds, +23,451), Persia 180-249 (70, +37,004). Babylon (ai-3) and lh-veteran-large ai-4 no longer hoard. Late-era treasury spending remains the economy problem #1693 owns. lh-veteran-large ai-5 (Mongolia, 4 cities) joined it once its capture through a closed third-party border stopped training four units a round (full matrix 2026-12-04, every other scenario unchanged): with no soldiers to pay for, it banks a small surplus, 421-480 (60 rounds, +739, 918 gold at the end).',
+    scenarios: ['lh-late-era-medium', 'lh-veteran-large'],
+    accepted: [
+      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 62 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 70 },
+      { scenario: 'lh-veteran-large', civId: 'ai-5', maxRounds: 60 },
+    ],
+  },
+  {
+    code: 'tech-frozen',
+    issue: '#1922',
+    why: 'Babylon (ai-3, lh-late-era-medium) stays at 2 cities all campaign: its settler idles in the capital because expansion only happens through the primary plan, which retaliation captures and resource plans always outscore. With two cities its first Era-9 tech lands at round 89-90 (held at 278 for rounds 0-89). Measured on the #1916 head 2026-12-03; the pre-rebase run finished that tech one round earlier, inside the window.',
     scenarios: ['lh-late-era-medium'],
     accepted: [
-      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 84 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 90 },
     ],
   },
 ];

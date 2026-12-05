@@ -11,7 +11,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementStepCost, getMovementStepCostFor, maxFiniteMovementStepCost, movementStepCostParamsForType, type MovementStepCostParams, isPassableForParams, hasRoadMovementDiscount } from '@/systems/unit-movement-cost';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
+import { findPath, findPathToCity, getPathMovementCost } from '@/systems/unit-pathfinding';
 import { seededLcg } from '@/systems/seeded-lcg';
 import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
 import { hexKey, hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
@@ -569,6 +569,76 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
     expect(findPath(from, to, walled, 'land', { ...opts, maxSteps: 3 })).toBeNull();
     expect(pops(() => findPath(from, to, walled, 'land', { ...opts, maxSteps: 3 })))
       .toBeLessThan(pops(() => findPath(from, to, walled, 'land', opts)) / 2);
+  });
+
+  it('maxCost: the bounded search returns the unbounded route when its cost fits, else null (#1864)', () => {
+    let fitted = 0;
+    let refused = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const map = randomMap(seed);
+      const keys = Object.keys(map.tiles);
+      const pick = seededLcg(seed * 13 + 5);
+      for (let p = 0; p < 4; p++) {
+        const from = map.tiles[keys[Math.floor(pick() * keys.length)]!]!.coord;
+        const to = map.tiles[keys[Math.floor(pick() * keys.length)]!]!.coord;
+        const techs = techSets[Math.floor(pick() * techSets.length)]!;
+        const opts = { unitType: 'warrior' as UnitType, completedTechs: techs, owner: 'player' };
+        const unbounded = findPath(from, to, map, 'land', opts);
+        const cost = unbounded ? getPathMovementCost(unbounded, map, 'land', opts) : Infinity;
+        for (let maxCost = 0; maxCost <= 24; maxCost += 0.5) {
+          const expected = unbounded && cost <= maxCost ? unbounded : null;
+          expect(
+            findPath(from, to, map, 'land', { ...opts, maxCost }),
+            `seed ${seed} pair ${p} maxCost ${maxCost}`,
+          ).toEqual(expected);
+          if (expected) fitted++;
+          else if (unbounded) refused++;
+        }
+      }
+    }
+    // Both outcomes are exercised, so the comparison is not vacuous.
+    expect(fitted).toBeGreaterThan(500);
+    expect(refused).toBeGreaterThan(500);
+  });
+
+  it('getPathMovementCost sums the canonical step costs of a route (#1864)', () => {
+    const map = randomMap(7);
+    const keys = Object.keys(map.tiles);
+    const opts = { unitType: 'warrior' as UnitType, completedTechs: [] as string[], owner: 'player' };
+    const params = movementStepCostParamsForType('warrior', 'land', { completedTechs: [], owner: 'player' });
+    let checked = 0;
+    for (let i = 0; i + 1 < keys.length && checked < 20; i += 7) {
+      const path = findPath(map.tiles[keys[i]!]!.coord, map.tiles[keys[i + 1]!]!.coord, map, 'land', opts);
+      if (!path || path.length < 2) continue;
+      let expected = 0;
+      for (let s = 1; s < path.length; s++) expected += getMovementStepCostFor(params, map, path[s - 1]!, path[s]!);
+      expect(getPathMovementCost(path, map, 'land', opts)).toBe(expected);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(getPathMovementCost([{ q: 0, r: 0 }], map, 'land', opts)).toBe(0);
+  });
+
+  it('maxCost: an unreachable target stops at the cost bound, far sooner than the same maxSteps (#1864)', () => {
+    const tiles: GameMap['tiles'] = {};
+    for (let q = 0; q < 40; q++) for (let r = 0; r < 40; r++) {
+      tiles[hexKey({ q, r })] = {
+        coord: { q, r }, terrain: q === 20 ? 'ocean' : 'plains', elevation: 'lowland', resource: null,
+        improvement: 'none', owner: null, improvementTurnsLeft: 0,
+        hasRiver: false, hasRoad: false, wonder: null,
+      };
+    }
+    const map: GameMap = { width: 40, height: 40, wrapsHorizontally: false, tiles, rivers: [] };
+    const from = { q: 16, r: 20 };
+    const to = { q: 24, r: 20 };
+    const opts = { unitType: 'warrior' as UnitType, completedTechs: [], owner: 'player' };
+    const pops = (fn: () => unknown) => {
+      const spy = vi.spyOn(BinaryHeap.prototype, 'pop');
+      try { fn(); return spy.mock.calls.length; } finally { spy.mockRestore(); }
+    };
+    expect(findPath(from, to, map, 'land', { ...opts, maxCost: 12 })).toBeNull();
+    expect(pops(() => findPath(from, to, map, 'land', { ...opts, maxCost: 12 })))
+      .toBeLessThan(pops(() => findPath(from, to, map, 'land', { ...opts, maxSteps: 12 })) / 4);
   });
 
   it('naval domain: equal-cost water routes resolve identically to referenceFindPath', () => {

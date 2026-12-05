@@ -1,0 +1,24 @@
+{
+  "model": "gemini-nano-banana-2.1",
+  "backend": "vertex",
+  "prompt": "Conquestoria painted strategy-map terrain. Draw a square sheet with exactly four equal\nsquare variants in a fixed 2\u00d72 grid, directly adjacent, each quadrant filled to every edge as its\nown independent top-down terrain texture. Keep all four variants the same terrain and palette.\nMake variations sparse, medium, dense, and distinct in reading order. No grid strokes, separators,\nborder, empty margins, hex outlines, labels, buildings, characters, tracks, roads, or iconography. Orthographic plan\nview with matte, tactile hand-painted gouache detail and gentle upper-left daylight. Use restrained\nmidtones and soft shadows so game markers remain legible at 40 pixels. Large readable natural shapes,\nsubtle close-up texture and low-contrast outer edges. The game will crop an exact pointy-top hex from\neach quadrant. Draw the artwork as full-bleed square material without a mask. Every quadrant, including\nthe sparsest, must be immediately identifiable as the requested terrain at thumbnail size. Take only\nthe paint texture and lighting from a reference image. Paint the requested terrain shapes throughout.\n\nTerrain: mountain. Prominent jagged slate peaks occupy the center of every quadrant, with cool shaded rock strata, broken scree and restrained snow on high tips.",
+  "referenceSha256": "30c265f0664d147d05bbfc424a89ba233b6e89ffd61fc1e0d1420b2de484db40",
+  "sourceSha256": "f7964be8b3d71e7ff72d8895670f633da75d0b3277e7b62a174f27912c34fbe3",
+  "assets": {
+    "mountain-64.webp": {
+      "sha256": "cd5ca1c8ee4ba1afa912b5916874a8d60a1aed792bd8cb18dbae35ed42d64cd1",
+      "width": 120,
+      "height": 136
+    },
+    "mountain-128.webp": {
+      "sha256": "a2758b457cf4963cf3d704406651512071ed29540fd299cc0f4729a2a4fd0c50",
+      "width": 228,
+      "height": 264
+    },
+    "mountain-256.webp": {
+      "sha256": "9017416dd8de01b1d39e6bd0eaf42fe0a42ea65915426cb10c3b6abb16904e12",
+      "width": 452,
+      "height": 520
+    }
+  }
+}

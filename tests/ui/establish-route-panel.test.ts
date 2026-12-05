@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { GameState } from '@/core/types';
+import type { TradeGoodId } from '@/core/types/commerce';
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
-import { refreshMarketOffers, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import {
+  getMarketOffersForBuyer,
+  refreshMarketOffers,
+  setCommerceResourcePolicy,
+  setMarketProcurementPolicy,
+} from '@/systems/resource-market-offers';
 
 /**
  * Same shape as the projection fixture: alpha's own cities at (0,0)/(2,0), a discovered beta city at
@@ -77,6 +83,20 @@ function makeState(overrides: { explored?: string[]; unitPosition?: { q: number;
   } as unknown as GameState;
 }
 
+function withSupplierOffers(state: GameState, supplier: string, ...goods: TradeGoodId[]): GameState {
+  state.materialReservesByCiv = {
+    ...state.materialReservesByCiv,
+    [supplier]: {
+      balances: Object.fromEntries(goods.map(goodId => [goodId, { native: 20, imported: 0 }])),
+      reservations: [],
+      incoming: [],
+    },
+  };
+  return goods.reduce((next, goodId) => setCommerceResourcePolicy(next, {
+    civId: supplier, goodId, protectedReserve: 0, partnerCivIds: ['alpha'],
+  }), state);
+}
+
 describe('openEstablishRoutePanel (#1500 MR03)', () => {
   let container: HTMLElement;
 
@@ -146,21 +166,78 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   });
 
   it('starts ordinary trade with no import order until the player chooses a good', () => {
-    const state = makeState();
+    const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
     state.civilizations.alpha!.techState.completed.push('bronze-working');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
 
     const panel = document.getElementById('establish-route-panel')!;
     panel.querySelector<HTMLButtonElement>('[data-destination-city="beta-city"]')!.click();
+    const cargo = panel.querySelector<HTMLSelectElement>('[aria-label="Bring home"]')!;
+    expect(cargo.value).toBe('');
+    expect(cargo.selectedOptions[0]?.textContent).toBe('Trade without buying cargo');
     const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
     expect(confirm.disabled).toBe(false);
     confirm.click();
     expect(onEstablish).toHaveBeenCalledWith('beta-city', 'alpha-city', 'commerce', undefined);
   });
 
+  it('shows only the selected supplier’s offers and drops the cargo draft when ports change', () => {
+    let state = makeState();
+    const alpha = state.civilizations.alpha!;
+    alpha.techState.completed.push('bronze-working', 'steam-power');
+    alpha.knownCivilizations!.push('gamma');
+    alpha.visibility.tiles['5,0'] = 'fog';
+    alpha.diplomacy.treaties.push({
+      type: 'trade_agreement', civA: 'alpha', civB: 'gamma', turnsRemaining: -1,
+    });
+    state = withSupplierOffers(state, 'beta', 'resource:coal');
+    state = withSupplierOffers(state, 'gamma', 'resource:iron');
+
+    expect(state.commerceMarket).toBeUndefined();
+    expect(getMarketOffersForBuyer(refreshMarketOffers(state), 'alpha')
+      .map(offer => [offer.supplierCivId, offer.goodId])).toEqual([
+      ['beta', 'resource:coal'], ['gamma', 'resource:iron'],
+    ]);
+
+    const onEstablish = vi.fn();
+    openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
+    const panel = document.getElementById('establish-route-panel')!;
+    const summary = panel.querySelector<HTMLElement>('[data-route-summary]')!;
+    const selectPort = (cityId: string) => {
+      const button = panel.querySelector<HTMLButtonElement>('button[data-destination-city="' + cityId + '"]');
+      expect(button).not.toBeNull();
+      button!.click();
+    };
+    const cargo = () => summary.querySelector<HTMLSelectElement>('select[aria-label="Bring home"]')!;
+    const options = (select: HTMLSelectElement) => Array.from(select.options, option => option.value);
+
+    selectPort('beta-city');
+    expect(options(cargo())).toEqual(['', 'resource:coal']);
+    cargo().value = 'resource:coal';
+    cargo().dispatchEvent(new Event('change'));
+    summary.querySelector<HTMLElement>('details[data-procurement-section] summary')!.click();
+    expect(options(summary.querySelector<HTMLSelectElement>('[data-procurement-good]')!))
+      .toEqual(['resource:coal']);
+
+    selectPort('gamma-city');
+    expect(options(cargo())).toEqual(['', 'resource:iron']);
+    expect(cargo().value).toBe('');
+    expect(summary.textContent).not.toContain('Coal');
+    cargo().value = 'resource:iron';
+    cargo().dispatchEvent(new Event('change'));
+
+    selectPort('sparta-city');
+    expect(cargo()).toBeNull();
+    expect(summary.textContent).toContain('No cargo for sale here this round.');
+    const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
+    confirm.click();
+    expect(onEstablish).toHaveBeenCalledWith('sparta-city', 'alpha-city', 'commerce', undefined);
+    expect(state.commerceMarket).toBeUndefined();
+  });
+
   it('shows the cost, return, and time with detailed import controls closed', () => {
-    const state = makeState();
+    const state = withSupplierOffers(makeState(), 'beta', 'resource:coal');
     state.civilizations.alpha!.techState.completed.push('bronze-working', 'steam-power');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
@@ -201,7 +278,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   });
 
   it('collects a standing import order for a foreign destination', () => {
-    const state = makeState();
+    const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
     state.civilizations.alpha!.techState.completed.push('bronze-working');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
@@ -243,7 +320,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   });
 
   it.each([48, undefined])('shows the current empire limits and leaves them alone on confirmation (budget %s)', roundBudget => {
-    const state = makeState();
+    const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
     state.civilizations.alpha!.techState.completed.push('bronze-working');
     const configured = setMarketProcurementPolicy(refreshMarketOffers(state), 'alpha', {
       maxUnitPrice: 15, treasuryFloor: 27, roundBudget, spentThisTurn: 35,
@@ -274,7 +351,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   });
 
   it('treats clearing a finite budget as an explicit change to no limit', () => {
-    const state = makeState();
+    const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
     state.civilizations.alpha!.techState.completed.push('bronze-working');
     const configured = setMarketProcurementPolicy(refreshMarketOffers(state), 'alpha', {
       maxUnitPrice: 15, treasuryFloor: 27, roundBudget: 48, spentThisTurn: 35,
@@ -297,7 +374,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   });
 
   it('supports multiple prioritized import orders, presets, removal and a detour limit', () => {
-    const state = makeState();
+    const state = withSupplierOffers(makeState(), 'beta', 'resource:iron', 'resource:coal');
     state.civilizations.alpha!.techState.completed.push('bronze-working', 'steam-power');
     const onEstablish = vi.fn();
     openEstablishRoutePanel(container, state, 'trader-1', onEstablish);
@@ -333,7 +410,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
   });
 
   it('keeps air commerce available but explains that air imports are unavailable', () => {
-    const state = makeState();
+    const state = withSupplierOffers(makeState(), 'beta', 'resource:iron');
     state.units['trader-1']!.type = 'air_freighter';
     state.civilizations.alpha!.techState.completed.push('bronze-working');
     const onEstablish = vi.fn();

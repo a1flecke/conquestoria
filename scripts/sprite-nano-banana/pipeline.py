@@ -684,7 +684,7 @@ def launch_signoff_studio(
     spec_path: Path,
     *,
     model: str | None = None,
-    backend: str = 'auto',
+    backend: str | None = None,
     image_size: str | None = 'auto',
     max_retries: int = 3,
     style_ref_arg: str | None = None,
@@ -815,7 +815,7 @@ def scaffold_spec(
     *,
     theme: str | None = None,
     draft_with_gemini: bool = False,
-    backend: str = 'auto',
+    backend: str | None = None,
     force: bool = False,
     repo_root: Path = REPO,
 ) -> Path:
@@ -989,7 +989,7 @@ def status_command(repo_root: Path = REPO, *, as_json: bool = False) -> int:
 def _add_generation_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument('--model', default=None, help=f'AI Studio model ID or alias ({", ".join(MODEL_ALIASES)}); default {DEFAULT_MODEL}')
     p.add_argument('--vertex-model', default=None, help=f'Vertex AI model ID or alias (default {DEFAULT_VERTEX_MODEL})')
-    p.add_argument('--backend', choices=['auto', 'aistudio', 'vertex', 'rest', 'cli'], default=None, help='Backend: auto (AI Studio -> Vertex AI failover), aistudio, vertex, rest, or cli')
+    p.add_argument('--backend', choices=['auto', 'aistudio', 'vertex', 'rest', 'cli'], default=None, help='Backend: vertex (default), auto (AI Studio first, then Vertex AI), aistudio, rest, or cli')
     p.add_argument('--image-size', default='auto', help='Output resolution: auto (1K for 1-4 figures, 2K for 5-6 figures), 1K, 2K, or 4K')
     p.add_argument('--max-retries', type=int, default=3, help='Max automated QC retries per sheet (default 3)')
     p.add_argument('--style-ref', default=None, help='Shipped unit id, PNG path, or "none" (default: auto family exemplar)')

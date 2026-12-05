@@ -79,7 +79,7 @@ function metricDelta(before: Record<string, number>, after: Record<string, numbe
  */
 export async function installIdleCampaignFixture(
   page: Page,
-  options: { injectRoads?: boolean } = {},
+  options: { injectRoads?: boolean; fixtureText?: string } = {},
 ): Promise<void> {
   await page.addInitScript((args: { fixtureText: string; injectRoads: boolean }) => {
     const withInjectedRoads = (text: string): string => {
@@ -125,13 +125,17 @@ export async function installIdleCampaignFixture(
       }
       return originalClearRect.call(this, x, y, w, h);
     };
-  }, { fixtureText: FIXTURE_TEXT, injectRoads: options.injectRoads ?? false });
+  }, { fixtureText: options.fixtureText ?? FIXTURE_TEXT, injectRoads: options.injectRoads ?? false });
 }
 
 /** The existing Continue Campaign workflow from the start surface into a live
  * crowded campaign (mirrors tests/e2e/issue-365-map-presentation.spec.ts). */
-export async function continueCrowdedCampaign(page: Page): Promise<void> {
-  await page.goto('/');
+export async function continueCrowdedCampaign(
+  page: Page,
+  appUrl = '/',
+  { hasRequiredChoice = true } = {},
+): Promise<void> {
+  await page.goto(appUrl);
   const continueButton = page.getByRole('button', { name: 'Continue', exact: true });
   await continueButton.click();
   await expect(page.getByRole('dialog', { name: 'Choose Opponent Challenge' })).toBeVisible();
@@ -140,10 +144,12 @@ export async function continueCrowdedCampaign(page: Page): Promise<void> {
   ).click();
   await page.getByRole('button', { name: 'Continue Campaign', exact: true }).click();
   await expect(continueButton).toBeHidden();
-  const requiredChoices = page.locator('#required-choice-panel');
-  await expect(requiredChoices).toBeVisible();
-  await requiredChoices.locator('section').first().getByRole('button').first().click();
-  await expect(requiredChoices).toBeHidden();
+  if (hasRequiredChoice) {
+    const requiredChoices = page.locator('#required-choice-panel');
+    await expect(requiredChoices).toBeVisible();
+    await requiredChoices.locator('section').first().getByRole('button').first().click();
+    await expect(requiredChoices).toBeHidden();
+  }
   await expect(page.locator('#game-canvas')).toBeVisible();
   // The DOM sprite overlay mounts with the renderer; wait for it plus the first
   // paint so the mount span ends at "campaign is interactive", not "canvas exists".

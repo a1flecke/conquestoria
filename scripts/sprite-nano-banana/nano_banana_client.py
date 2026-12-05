@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dual-backend Nano Banana client: AI Studio primary with automatic failover to Vertex AI (ADC).
+"""Dual-backend Nano Banana client: Vertex AI (ADC) by default, with AI Studio-first `auto` failover opt-in.
 
 Backends:
   - `aistudio` (primary in `auto` mode): uses `GEMINI_API_KEY` / `GOOGLE_API_KEY` via Google GenAI SDK
@@ -12,7 +12,7 @@ Backends:
     `gcloud auth application-default print-access-token` bearer token.
 
 Environment variables:
-  NANO_BANANA_BACKEND     `auto` (default), `aistudio`, `vertex`, `rest`, or `cli`
+  NANO_BANANA_BACKEND     `vertex` (default), `auto` (AI Studio first, then Vertex), `aistudio`, `rest`, or `cli`
   GEMINI_API_KEY          AI Studio API key (or GOOGLE_API_KEY as fallback)
   AISTUDIO_IMAGE_MODEL    AI Studio model ID/alias (default: gemini-nano-banana-2.1; NANO_BANANA_MODEL also supported)
   VERTEX_IMAGE_MODEL      Vertex AI model ID/alias (default: gemini-3.1-flash-image)
@@ -24,9 +24,12 @@ Environment variables:
 from __future__ import annotations
 
 import base64
+import datetime as _dt
+import email.utils
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -68,6 +71,18 @@ VERTEX_MODEL_ALIASES: dict[str, str] = {
 VERTEX_MODELS_WITHOUT_IMAGE_SIZE = {'gemini-2.5-flash-image'}
 
 RETRYABLE_HTTP_STATUS = {408, 429, 500, 502, 503, 504}
+
+# Vertex AI is the default backend; `auto` (AI Studio first, Vertex on quota exhaustion) is opt-in.
+DEFAULT_BACKEND = 'vertex'
+
+# A Vertex 429 is waited out, never abandoned or fast-retried. The wait comes from the server (Retry-After header,
+# a google.rpc.RetryInfo detail, or "retry in 12.3s" in the message); with no hint we back off 10s, 20s, 40s... up
+# to 120s. The total wait per request is capped (NANO_BANANA_RATE_LIMIT_MAX_WAIT_S, default 30 minutes) so a
+# permanently exhausted quota still fails loudly instead of hanging forever.
+RATE_LIMIT_FALLBACK_BASE_S = 10.0
+RATE_LIMIT_FALLBACK_CAP_S = 120.0
+RATE_LIMIT_MARGIN_S = 1.0
+DEFAULT_RATE_LIMIT_MAX_WAIT_S = 1800.0
 QUOTA_FAILOVER_MARKERS = (
     'resource_exhausted',
     'too_many_requests',
@@ -83,6 +98,71 @@ QUOTA_FAILOVER_MARKERS = (
     'http 429',
     'http 402',
 )
+
+
+_RETRY_IN_TEXT = re.compile(r'retry(?:ing)?\s+(?:in|after)\s+([0-9]*\.?[0-9]+)\s*(ms|milliseconds?|s|secs?|seconds?|m|mins?|minutes?)?', re.I)
+_DURATION_TEXT = re.compile(r'^\s*([0-9]*\.?[0-9]+)\s*(ms|s)?\s*$', re.I)
+
+
+def _to_seconds(value: float, unit: str | None) -> float:
+    unit = (unit or 's').lower()
+    if unit.startswith('ms') or unit.startswith('milli'):
+        return value / 1000.0
+    if unit.startswith('m') and not unit.startswith('ms') and not unit.startswith('milli'):
+        return value * 60.0
+    return value
+
+
+def parse_retry_after_s(headers: object | None, body_text: str = '', *, now: _dt.datetime | None = None) -> float | None:
+    """Seconds the server asked us to wait before retrying, or None when it gave no hint.
+
+    Looks, in order, at the `Retry-After` header (delta-seconds or an HTTP date), a `google.rpc.RetryInfo`
+    `retryDelay` in the JSON error body (for example "32s" or "0.5s"), then "retry in 12.3s" in the message text.
+    """
+    raw = None
+    if headers is not None:
+        getter = getattr(headers, 'get', None)
+        if callable(getter):
+            raw = getter('Retry-After') or getter('retry-after')
+    if raw is not None:
+        text = str(raw).strip()
+        m = _DURATION_TEXT.match(text)
+        if m:
+            return max(0.0, _to_seconds(float(m.group(1)), m.group(2)))
+        try:
+            when = email.utils.parsedate_to_datetime(text)
+            current = now or _dt.datetime.now(when.tzinfo or _dt.timezone.utc)
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=_dt.timezone.utc)
+            return max(0.0, (when - current).total_seconds())
+        except (TypeError, ValueError):
+            pass
+    if body_text:
+        try:
+            body = json.loads(body_text)
+        except (TypeError, ValueError):
+            body = None
+        if isinstance(body, dict):
+            details = (body.get('error') or {}).get('details') or []
+            for item in details if isinstance(details, list) else []:
+                if isinstance(item, dict) and str(item.get('@type', '')).endswith('RetryInfo'):
+                    delay = item.get('retryDelay')
+                    if isinstance(delay, dict):
+                        return max(0.0, float(delay.get('seconds', 0) or 0) + float(delay.get('nanos', 0) or 0) / 1e9)
+                    m = _DURATION_TEXT.match(str(delay or ''))
+                    if m:
+                        return max(0.0, _to_seconds(float(m.group(1)), m.group(2)))
+        m = _RETRY_IN_TEXT.search(body_text)
+        if m:
+            return max(0.0, _to_seconds(float(m.group(1)), m.group(2)))
+    return None
+
+
+def rate_limit_wait_s(retry_after_s: float | None, consecutive: int) -> float:
+    """How long to sleep for the `consecutive`-th (1-based) rate-limit response in a row."""
+    if retry_after_s is not None:
+        return retry_after_s + RATE_LIMIT_MARGIN_S
+    return min(RATE_LIMIT_FALLBACK_CAP_S, RATE_LIMIT_FALLBACK_BASE_S * (2 ** max(0, consecutive - 1)))
 
 
 class NanoBananaError(RuntimeError):
@@ -374,7 +454,7 @@ def _try_import_google_genai():
 
 
 class NanoBananaClient:
-    """Dual-backend Gemini Nano Banana client (AI Studio primary -> automatic Vertex AI ADC failover)."""
+    """Dual-backend Gemini Nano Banana client (Vertex AI by default; `auto` tries AI Studio first)."""
 
     def __init__(
         self,
@@ -401,10 +481,15 @@ class NanoBananaClient:
         self.timeout_s = timeout_s
         self.http_retries = max(1, http_retries)
         self.retry_delay_s = max(0.0, retry_delay_s)
+        self._sleep = time.sleep  # replaced in tests
+        try:
+            self.rate_limit_max_wait_s = max(0.0, float(os.environ.get('NANO_BANANA_RATE_LIMIT_MAX_WAIT_S') or DEFAULT_RATE_LIMIT_MAX_WAIT_S))
+        except ValueError:
+            self.rate_limit_max_wait_s = DEFAULT_RATE_LIMIT_MAX_WAIT_S
 
         self.api_key: str | None = resolve_api_key(api_key)
         self.cli_bin: str | None = find_gemini_cli()
-        raw_mode = (backend or os.environ.get('NANO_BANANA_BACKEND') or 'auto').strip().lower()
+        raw_mode = (backend or os.environ.get('NANO_BANANA_BACKEND') or DEFAULT_BACKEND).strip().lower()
         if raw_mode not in ('auto', 'aistudio', 'vertex', 'rest', 'cli'):
             raise ValueError(f'Unknown backend "{raw_mode}": choose auto, aistudio, vertex, rest, or cli')
         self.requested_backend = raw_mode
@@ -435,13 +520,44 @@ class NanoBananaClient:
             return 'aistudio'
         return 'vertex' if self.requested_backend == 'auto' else 'aistudio'
 
+    def _wait_out_rate_limit(self, state: dict, retry_after_s: float | None, detail: str) -> None:
+        """Sleep until a rate-limited request may be retried, or raise once the wait budget is spent."""
+        state['consecutive'] = state.get('consecutive', 0) + 1
+        wait = rate_limit_wait_s(retry_after_s, state['consecutive'])
+        if state.get('waited', 0.0) + wait > self.rate_limit_max_wait_s:
+            raise NanoBananaQuotaError(
+                f'Rate limited and the {self.rate_limit_max_wait_s:.0f}s wait budget is spent '
+                f'(NANO_BANANA_RATE_LIMIT_MAX_WAIT_S): {detail[:200]}'
+            )
+        source = 'server Retry-After' if retry_after_s is not None else 'backoff, no retry hint'
+        print(f'Vertex AI rate limited (429); waiting {wait:.0f}s ({source}) before retrying...', flush=True)
+        self._sleep(wait)
+        state['waited'] = state.get('waited', 0.0) + wait
+
+    def _sdk_call_with_rate_limit_wait(self, call):
+        """Run a google-genai SDK call, waiting out Vertex 429s the same way the REST path does."""
+        state: dict = {}
+        while True:
+            try:
+                return call()
+            except Exception as exc:
+                text = str(exc)
+                code = getattr(exc, 'code', None) or getattr(exc, 'status_code', None)
+                if not (code == 429 or ('429' in text and 'RESOURCE_EXHAUSTED' in text.upper())):
+                    raise
+                headers = getattr(getattr(exc, 'response', None), 'headers', None)
+                self._wait_out_rate_limit(state, parse_retry_after_s(headers, text), text)
+
     def _post_json(self, url: str, payload: dict, headers: dict[str, str], *, is_aistudio: bool) -> dict:
         model = payload.get('model', self.model)
         encoded = json.dumps(payload).encode('utf-8')
         last_err: Exception | None = None
         # In `auto` mode, do not waste retries on AI Studio 429/402 — fail over to Vertex AI immediately.
         max_attempts = 1 if (is_aistudio and self.requested_backend == 'auto') else self.http_retries
-        for attempt in range(1, max_attempts + 1):
+        rate_limit_state: dict = {}
+        attempt = 0
+        while attempt < max_attempts:
+            attempt += 1
             req = urllib.request.Request(url, data=encoded, method='POST', headers=headers)
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
@@ -449,9 +565,17 @@ class NanoBananaClient:
             except urllib.error.HTTPError as exc:
                 detail = ''
                 try:
-                    detail = exc.read().decode('utf-8', errors='replace')[:400]
+                    detail = exc.read().decode('utf-8', errors='replace')[:4000]
                 except OSError:
                     pass
+                if exc.code == 429 and not is_aistudio:
+                    # Vertex rate limit: wait as long as the server says (or back off), then retry. This does
+                    # not use up the normal retry attempts.
+                    self._wait_out_rate_limit(rate_limit_state, parse_retry_after_s(exc.headers, detail), detail)
+                    attempt -= 1
+                    continue
+                rate_limit_state.clear()
+                detail = detail[:400]
                 text = f'HTTP {exc.code} for {model}: {detail or exc.reason}'
                 if exc.code in (401, 403):
                     if any(m in detail.lower() for m in ('billing', 'quota', 'prepay', 'credit')):
@@ -469,7 +593,7 @@ class NanoBananaClient:
                 last_err = NanoBananaError(f'Network error for {model}: {exc}')
                 if attempt == max_attempts:
                     raise last_err from exc
-            time.sleep(self.retry_delay_s * (2 ** (attempt - 1)))
+            self._sleep(self.retry_delay_s * (2 ** (attempt - 1)))
         raise last_err or NanoBananaError('Nano Banana request failed unexpectedly')
 
     def _generate_image_aistudio_cli(
@@ -586,7 +710,9 @@ class NanoBananaClient:
                         response_modalities=['TEXT', 'IMAGE'],
                         image_config=genai_types.ImageConfig(**img_cfg_kwargs) if img_cfg_kwargs else None,
                     )
-                    resp = sdk_client.models.generate_content(model=model, contents=parts, config=cfg)
+                    resp = self._sdk_call_with_rate_limit_wait(
+                        lambda: sdk_client.models.generate_content(model=model, contents=parts, config=cfg)
+                    )
                     img_bytes = None
                     mime = 'image/png'
                     texts: list[str] = []
@@ -697,6 +823,8 @@ class NanoBananaClient:
                         image_size=None if model in VERTEX_MODELS_WITHOUT_IMAGE_SIZE else image_size,
                         status='completed', backend='vertex',
                     )
+                except NanoBananaError:
+                    raise
                 except Exception as exc:
                     raise NanoBananaError(f'Vertex AI SDK ({model}) failed: {exc}') from exc
 
