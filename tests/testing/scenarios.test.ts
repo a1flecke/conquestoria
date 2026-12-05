@@ -560,6 +560,12 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-spy-station-chief-hurt']).toMatchObject({ type: 'spy_station_chief', owner: 'player', health: 30 });
   });
 
+  it('places a player spy hacker at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-spy-hacker']).toMatchObject({ type: 'spy_hacker', owner: 'player', health: 100 });
+    expect(state.units['showcase-spy-hacker-hurt']).toMatchObject({ type: 'spy_hacker', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(SCENARIOS['strip-units-showcase']);
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });
