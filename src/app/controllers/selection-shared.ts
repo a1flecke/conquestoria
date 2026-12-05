@@ -30,6 +30,7 @@ export type SelectionControllerRenderer = Pick<
   | 'hasMovingUnit'
   | 'setSelectedUnitId'
   | 'setHighlights'
+  | 'frameMovement'
   | 'clearHighlights'
   | 'setJourneyPath'
   | 'setGameState'
@@ -60,6 +61,7 @@ export interface SelectionCommonDeps {
   readonly ceremonies: CeremonyCoordinator;
   /** Substitutes for `document.getElementById('info-panel')` — see file docblock. */
   readonly getInfoPanel: () => HTMLElement | null;
+  readonly focusMap: () => void;
   readonly showNotification: (message: string, type?: 'info' | 'success' | 'warning') => void;
   readonly updateHUD: () => void;
   readonly clearUnloadState: () => void;

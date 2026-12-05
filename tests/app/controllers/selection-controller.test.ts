@@ -101,6 +101,7 @@ function fakeRenderer(overrides: Partial<SelectionControllerRenderer> = {}): Sel
     animateUnitSlide: vi.fn(),
     animateUnitAppear: vi.fn(),
     setStrategicLaunchPreview: vi.fn(),
+    frameMovement: vi.fn(),
     camera: { centerOn: vi.fn() },
     ...overrides,
   };
@@ -134,6 +135,7 @@ function fakeUnitTurnFlow(overrides: Partial<UnitTurnFlow> = {}): UnitTurnFlow {
 function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> = {}): SelectionControllerDeps {
   const session = overrides.session ?? createGameSession(state);
   return {
+    focusMap: vi.fn(),
     session,
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),

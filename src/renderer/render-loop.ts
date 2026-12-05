@@ -278,6 +278,7 @@ const HEX_HIGHLIGHT_COLORS: Record<HexHighlight['type'], string> = {
 };
 
 const HEX_HIGHLIGHT_OUTLINES: Partial<Record<HexHighlight['type'], string>> = {
+  'move': '#a8e3ff',
   'zoc-limited': '#fff0a8',
   'water-recovery': '#fff0a8',
   'supply-projected': '#8fe8b0',
@@ -513,6 +514,12 @@ export class RenderLoop {
   setHighlights(highlights: HexHighlight[]): void {
     this.highlights = highlights;
     this.invalidate();
+  }
+
+  frameMovement(from: HexCoord, to: HexCoord, topInset: number): void {
+    const map = this.state?.map;
+    const destination = map?.wrapsHorizontally ? nearestWrappedCoord(from, to, map.width) : to;
+    this.camera.frameHexPair(from, destination, topInset);
   }
 
   clearHighlights(): void {

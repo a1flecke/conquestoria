@@ -339,7 +339,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       }
 
       if (showRequiredChoicesIfNeeded()) {
-        deps.showNotification('Choose production and research before ending the turn.', 'info');
+        deps.showNotification('Resolve the required choices before ending the turn.', 'info');
         return;
       }
 
