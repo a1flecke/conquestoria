@@ -468,9 +468,13 @@ describe('prepared major-civilization planning', () => {
     // report, and diplomacy discarded `shouldDeclareWar`'s verdict for want of a plan, so no AI ever went to war.
     function warIntentState(seed: string, options: {
       civType: string; relationship: number; minDistance?: number; nearest?: boolean;
-      mapSize?: 'small' | 'large'; minPathSteps?: number;
+      mapSize?: 'small' | 'large'; minPathSteps?: number; opponentCount?: number;
     }) {
-      const state = createNewGame(undefined, seed, options.mapSize ?? 'small');
+      const state = options.opponentCount
+        ? createNewGame({
+          civType: 'egypt', seed, mapSize: options.mapSize ?? 'small', opponentCount: options.opponentCount, gameTitle: seed,
+        })
+        : createNewGame(undefined, seed, options.mapSize ?? 'small');
       state.turn = 20;
       const civ = state.civilizations['ai-1'];
       civ.civType = options.civType;
@@ -557,6 +561,47 @@ describe('prepared major-civilization planning', () => {
       const plan = prepared.portfolio.primaryPlan;
       expect(plan).toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
       expect(prepared.assignments.assignmentsByPlanId[plan!.id]!.length).toBeGreaterThan(0);
+    });
+
+    describe('a capture walled off by a third civilization\'s closed border', () => {
+      // lh-veteran-large ai-5 (128 units at 4 cities): the capture target lay beyond a neighbour the civ had just
+      // made peace with. The objective was costed with every border open, so it was chosen; staffing opens only the
+      // target's own border, so no unit could be assigned, and the unfilled demand trained four units a round.
+      function walledState(seed: string) {
+        const setup = warIntentState(seed, {
+          civType: 'mongolia', relationship: -50, minDistance: 10, nearest: true, opponentCount: 2,
+        });
+        const { state, civ } = setup;
+        const anchor = state.cities[civ.cities[0]!]!.position;
+        const wallOwner = Object.keys(state.civilizations).find(id => id !== civ.id && id !== 'player')!;
+        for (const tile of Object.values(state.map.tiles)) {
+          const distance = hexDistance(anchor, tile.coord);
+          if (distance >= 2 && distance <= 3) tile.owner = wallOwner;
+        }
+        civ.knownCivilizations = ['player', wallOwner];
+        civ.diplomacy.relationships[wallOwner] = 0;
+        return { ...setup, wallOwner };
+      }
+
+      it('is not planned, and orders no units, while the wall is closed', () => {
+        const { state, civ, targetCity } = walledState('war-intent-walled');
+        const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+        const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
+        expect(candidate?.eligible ?? false).toBe(false);
+        expect(prepared.portfolio.primaryPlan).not.toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
+        expect(prepared.forceDemands.filter(demand => demand.missing > 0
+          && demand.sourcePlanIds.some(id => id.includes(`capture:city:${targetCity.id}`)))).toEqual([]);
+      });
+
+      it('is an eligible objective once the wall grants passage', () => {
+        // Same world, with Open Borders through the wall: only the closed border made the capture ineligible.
+        const { state, civ, targetCity, wallOwner } = walledState('war-intent-walled');
+        civ.diplomacy.treaties.push({ type: 'open_borders', civA: civ.id, civB: wallOwner, turnsRemaining: 20 });
+        state.civilizations[wallOwner]!.diplomacy.treaties.push({ type: 'open_borders', civA: wallOwner, civB: civ.id, turnsRemaining: 20 });
+        const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+        const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
+        expect(candidate).toMatchObject({ eligible: true });
+      });
     });
 
     it('a peaceful civilization facing a neighbour of equal strength does not', () => {
