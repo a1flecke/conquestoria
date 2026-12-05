@@ -2,7 +2,7 @@ import type { GameState, HexCoord, WorkerActionType } from '@/core/types';
 import type { HexHighlight } from '@/renderer/render-loop';
 import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapDistance, wrappedHexDistance } from '@/systems/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/systems/improvement-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import {
@@ -23,6 +23,25 @@ export interface SelectedUnitHighlightResult {
   attackTargets: AttackTarget[];
   highlights: HexHighlight[];
   waterRecovery: LandUnitWaterRecovery;
+}
+
+/** Pick a framing destination from the same viewer-scoped cues shown on the map. */
+export function getNearestMoveDestination(
+  map: GameState['map'],
+  from: HexCoord,
+  highlights: readonly HexHighlight[],
+): HexCoord | undefined {
+  let nearest: HexCoord | undefined;
+  let shortestDistance = Infinity;
+  for (const { coord, type } of highlights) {
+    if (type !== 'move' && type !== 'water-recovery' && type !== 'zoc-limited') continue;
+    const distance = mapDistance(map, from, coord);
+    if (distance < shortestDistance) {
+      nearest = coord;
+      shortestDistance = distance;
+    }
+  }
+  return nearest;
 }
 
 const WORKER_ACTIONS: WorkerActionType[] = ['farm', 'mine', 'lumber_camp', 'watermill', 'drain_swamp', 'restore_land'];
