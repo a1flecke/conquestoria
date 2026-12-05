@@ -504,10 +504,11 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     const counters = countersByCiv.get(civId);
     if (counters) counters[key] += 1;
   };
-  // #419: espionage counters are optional numbers/records, so they get their own typed bumps.
-  const bumpEspionageNumber = (
+  // #419: optional counters (espionage, and #1934 attacks) are numbers that may be absent, so they get their own bump.
+  const bumpOptionalCounter = (
     civId: string,
-    key: 'spiesCaptured' | 'spiesTurned' | 'spiesExpelled' | 'spiesExecuted' | 'incidentsTraced' | 'wentPublic' | 'operationsSuffered',
+    key: 'spiesCaptured' | 'spiesTurned' | 'spiesExpelled' | 'spiesExecuted' | 'incidentsTraced' | 'wentPublic' | 'operationsSuffered'
+      | 'attacksMade' | 'attacksLost',
   ): void => {
     const counters = countersByCiv.get(civId);
     if (counters) counters[key] = (counters[key] ?? 0) + 1;
@@ -568,6 +569,13 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       bumpCounter(event.newOwner, 'capturesMade');
       bumpCounter(event.previousOwner, 'capturesSuffered');
     });
+    // #1934: AI Quality Scorecard -- an attack whose attacker died while the defender survived is a losing attack.
+    bus.on('combat:resolved', event => {
+      bumpOptionalCounter(event.attackerOwnerId, 'attacksMade');
+      if (!event.result.attackerSurvived && event.result.defenderSurvived) {
+        bumpOptionalCounter(event.attackerOwnerId, 'attacksLost');
+      }
+    });
     bus.on('diplomacy:peace-requested', event => {
       bumpCounter(event.fromCivId, 'peaceEventsInvolvingCiv');
       bumpCounter(event.toCivId, 'peaceEventsInvolvingCiv');
@@ -600,35 +608,35 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     bus.on('espionage:operation-landed', event => {
       bumpEspionageEvent('operation-landed');
       bumpOperationLanded(event.civId, event.missionType);
-      bumpEspionageNumber(event.targetCivId, 'operationsSuffered');
+      bumpOptionalCounter(event.targetCivId, 'operationsSuffered');
     });
     bus.on('espionage:incident-traced', event => {
       bumpEspionageEvent('incident-traced');
-      bumpEspionageNumber(event.civId, 'incidentsTraced');
+      bumpOptionalCounter(event.civId, 'incidentsTraced');
     });
     bus.on('espionage:went-public', event => {
       bumpEspionageEvent('went-public');
-      bumpEspionageNumber(event.civId, 'wentPublic');
+      bumpOptionalCounter(event.civId, 'wentPublic');
     });
     bus.on('espionage:spy-captured', event => {
       bumpEspionageEvent('spy-captured');
-      bumpEspionageNumber(event.spyOwner, 'spiesCaptured');
+      bumpOptionalCounter(event.spyOwner, 'spiesCaptured');
     });
     bus.on('espionage:spy-caught-infiltrating', event => {
       bumpEspionageEvent('spy-caught-infiltrating');
-      bumpEspionageNumber(event.spyOwner, 'spiesCaptured');
+      bumpOptionalCounter(event.spyOwner, 'spiesCaptured');
     });
     bus.on('espionage:spy-executed', event => {
       bumpEspionageEvent('spy-executed');
-      bumpEspionageNumber(event.spyOwner, 'spiesExecuted');
+      bumpOptionalCounter(event.spyOwner, 'spiesExecuted');
     });
     bus.on('espionage:spy-expelled', event => {
       bumpEspionageEvent('spy-expelled');
-      bumpEspionageNumber(event.civId, 'spiesExpelled');
+      bumpOptionalCounter(event.civId, 'spiesExpelled');
     });
     bus.on('espionage:spy-detected', event => {
       bumpEspionageEvent('spy-detected');
-      bumpEspionageNumber(event.spyOwner, 'spiesTurned');
+      bumpOptionalCounter(event.spyOwner, 'spiesTurned');
     });
     bus.on('espionage:spy-promoted', () => {
       bumpEspionageEvent('spy-promoted');

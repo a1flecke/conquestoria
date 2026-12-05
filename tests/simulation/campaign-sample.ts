@@ -10,8 +10,8 @@
  *
  * This module is deliberately NOT under `tests/simulation/long-horizon/` (the
  * excluded directory): the fixture that produces samples lives in the ordinary
- * suite, so the sample type has to as well. It is types + one pure function, no
- * `.test.ts`, so nothing collects it.
+ * suite, so the sample type has to as well. It is types + one pure function;
+ * `campaign-sample.test.ts` covers the builder's derived fields.
  */
 import type { GameState, UnitType } from '@/core/types';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
@@ -60,6 +60,10 @@ export interface CampaignCivCounters {
   spiesTurned?: number;
   spiesExpelled?: number;
   spiesExecuted?: number;
+  // #1934: attacks this civ launched, and those where its attacker died while the defender survived. Optional so
+  // pre-existing sample literals stay valid; the AI Quality Scorecard treats an absent value as zero.
+  attacksMade?: number;
+  attacksLost?: number;
 }
 
 export function emptyCivCounters(): CampaignCivCounters {
@@ -79,6 +83,8 @@ export function emptyCivCounters(): CampaignCivCounters {
     spiesTurned: 0,
     spiesExpelled: 0,
     spiesExecuted: 0,
+    attacksMade: 0,
+    attacksLost: 0,
   };
 }
 
@@ -92,6 +98,10 @@ export interface CampaignCivSample extends CampaignCivCounters {
   units: number;
   settlers: number;
   workers: number;
+  /** #1934: sorted ids of this civ's city-founding units, so the scorecard can age each settler. Optional for old literals. */
+  settlerUnitIds?: string[];
+  /** #1934: sorted ids of this civ's cities with no land combat unit of its own on the city tile. Optional for old literals. */
+  undefendedCityIds?: string[];
   completedTechs: number;
   civEra: number;
   hasCurrentResearch: boolean;
@@ -144,6 +154,15 @@ function isWorkerUnitType(type: string): boolean {
   return Boolean(definition?.canBuildImprovements);
 }
 
+function isCityFounderType(type: string): boolean {
+  return Boolean(UNIT_DEFINITIONS[type as keyof typeof UNIT_DEFINITIONS]?.canFoundCity);
+}
+
+function isLandCombatType(type: string): boolean {
+  const definition = UNIT_DEFINITIONS[type as keyof typeof UNIT_DEFINITIONS];
+  return definition !== undefined && definition.strength > 0 && (definition.domain ?? 'land') === 'land';
+}
+
 /**
  * Reduce one completed round to a `CampaignRoundSample`. Pure: reads `state`,
  * never mutates it, returns only plain data.
@@ -173,6 +192,12 @@ export function buildCampaignRoundSample(
           : []),
         ...Object.values(state.opponentAI?.majorCivs?.[civ.id]?.defensePlansByCityId ?? {}),
       ];
+      const ownedUnits = ownedUnitIds
+        .map(id => state.units[id])
+        .filter((unit): unit is NonNullable<typeof unit> => unit !== undefined);
+      const defendedTiles = new Set(ownedUnits
+        .filter(unit => !unit.transportId && isLandCombatType(unit.type))
+        .map(unit => `${unit.position.q},${unit.position.r}`));
       const counters = countersByCiv.get(civ.id) ?? emptyCivCounters();
       const espionage = state.espionage?.[civ.id];
       return {
@@ -188,6 +213,11 @@ export function buildCampaignRoundSample(
         units: ownedUnitIds.length,
         settlers: unitTypes.filter(type => type === 'settler').length,
         workers: unitTypes.filter(isWorkerUnitType).length,
+        settlerUnitIds: ownedUnits.filter(unit => isCityFounderType(unit.type)).map(unit => unit.id).sort(),
+        undefendedCityIds: ownedCityIds.filter(id => {
+          const city = state.cities[id];
+          return city !== undefined && !defendedTiles.has(`${city.position.q},${city.position.r}`);
+        }).sort(),
         completedTechs: civ.techState.completed.length,
         civEra: resolveCivilizationEra(civ.techState.completed),
         hasCurrentResearch: Boolean(civ.techState.currentResearch),

@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest';
+import type { CampaignCivSample, CampaignRoundSample } from './campaign-sample';
+import {
+  DEFAULT_SCORECARD_CONFIG,
+  SCORECARD_CATEGORY_IDS,
+  scoreAIQuality,
+  summarizeScorecards,
+} from './ai-quality-scorecard';
+
+type CivSpec = Partial<CampaignCivSample> & { civId: string };
+
+function civ(spec: CivSpec): CampaignCivSample {
+  return {
+    isHuman: false,
+    isEliminated: false,
+    living: true,
+    cities: 1,
+    population: 3,
+    units: 2,
+    settlers: 0,
+    workers: 0,
+    completedTechs: 0,
+    civEra: 1,
+    hasCurrentResearch: true,
+    availableTechCount: 5,
+    gold: 50,
+    citiesWithEmptyQueue: 0,
+    emptyQueueCityIds: [],
+    convertingCityIds: [],
+    atWarWith: [],
+    activePlanCount: 0,
+    maxPlanNoProgressRounds: 0,
+    nationalIntent: null,
+    capturesMade: 0,
+    capturesSuffered: 0,
+    peaceEventsInvolvingCiv: 0,
+    warDeclarationsInvolvingCiv: 0,
+    settlerUnitIds: [],
+    undefendedCityIds: [],
+    attacksMade: 0,
+    attacksLost: 0,
+    ...spec,
+  };
+}
+
+function round(index: number, civs: CampaignCivSample[]): CampaignRoundSample {
+  return {
+    round: index,
+    turn: index + 1,
+    era: 1,
+    gameOver: false,
+    winner: null,
+    gameOverReason: null,
+    minorCivCount: 0,
+    barbarianCampCount: 0,
+    totalUnits: 0,
+    totalCities: 0,
+    stateBytesBeforeRound: 0,
+    planProgressTransitions: 0,
+    civs,
+  };
+}
+
+/** `count` rounds of one AI civ built from `spec(roundIndex)`. Tech progress is steady unless the spec overrides it. */
+function campaign(count: number, spec: (r: number) => Partial<CampaignCivSample>): CampaignRoundSample[] {
+  return Array.from({ length: count }, (_, r) =>
+    round(r, [civ({ civId: 'ai-1', completedTechs: r, ...spec(r) })]));
+}
+
+describe('AI quality scorecard', () => {
+  it('scores a healthy civ zero in every category', () => {
+    const card = scoreAIQuality(campaign(50, () => ({})));
+    expect(card.mistakeIndex).toBe(0);
+    for (const id of SCORECARD_CATEGORY_IDS) expect(card.categories[id].mistakes).toBe(0);
+    expect(card.outcomes.aiCivRounds).toBe(50);
+  });
+
+  it('counts a settler held past the grace window, one mistake per extra round', () => {
+    const grace = DEFAULT_SCORECARD_CONFIG.settlerGraceRounds;
+    const card = scoreAIQuality(campaign(grace + 5, () => ({ settlers: 1, settlerUnitIds: ['u-s1'] })));
+    expect(card.categories['idle-settler']).toMatchObject({ mistakes: 5, opportunities: grace + 5 });
+  });
+
+  it('restarts the settler clock for a new settler id', () => {
+    const grace = DEFAULT_SCORECARD_CONFIG.settlerGraceRounds;
+    const card = scoreAIQuality(campaign(grace * 2, r => ({
+      settlers: 1,
+      settlerUnitIds: [r < grace ? 'u-s1' : 'u-s2'],
+    })));
+    expect(card.categories['idle-settler'].mistakes).toBe(0);
+  });
+
+  it('counts an idle city only when it is not converting and output was discarded', () => {
+    const card = scoreAIQuality(campaign(10, r => ({
+      cities: 2,
+      emptyQueueCityIds: ['c1', 'c2'],
+      convertingCityIds: ['c2'],
+      production: {
+        produced: 10, appliedToBuild: 0, carriedOver: 0, convertedGold: 5, convertedScience: 0,
+        discarded: r < 5 ? 5 : 0, suppressedByLock: 0, withheldByMaterials: false,
+      },
+    })));
+    expect(card.categories['idle-city']).toMatchObject({ mistakes: 5, opportunities: 20 });
+  });
+
+  it('counts undefended cities only while at war with a major civilization', () => {
+    const card = scoreAIQuality(campaign(10, r => ({
+      cities: 2,
+      undefendedCityIds: ['c1'],
+      atWarWith: r < 4 ? ['ai-2'] : ['mc-sparta'],
+    })));
+    expect(card.categories['undefended-city-at-war']).toMatchObject({ mistakes: 4, opportunities: 8 });
+  });
+
+  it('flags a treasury above the era- and size-scaled hoard line', () => {
+    const { goldHoardFloor } = DEFAULT_SCORECARD_CONFIG;
+    const card = scoreAIQuality(campaign(10, r => ({ gold: r < 3 ? goldHoardFloor + 1 : goldHoardFloor })));
+    expect(card.categories['gold-hoard']).toMatchObject({ mistakes: 3, opportunities: 10 });
+  });
+
+  it('does not call a large treasury a hoard when the empire is large and advanced', () => {
+    const card = scoreAIQuality(campaign(5, () => ({ gold: 5000, cities: 6, civEra: 8 })));
+    expect(card.categories['gold-hoard'].mistakes).toBe(0);
+  });
+
+  it('counts research stalls: no choice made, and a long gap since the last completion', () => {
+    const gap = DEFAULT_SCORECARD_CONFIG.researchGapRounds;
+    const card = scoreAIQuality(campaign(gap + 10, () => ({ completedTechs: 4 })));
+    expect(card.categories['research-stall'].mistakes).toBe(10);
+
+    const noChoice = scoreAIQuality(campaign(10, r => ({ hasCurrentResearch: r >= 3, completedTechs: 0 })));
+    expect(noChoice.categories['research-stall'].mistakes).toBe(3);
+  });
+
+  it('does not count a research stall when nothing is left to research', () => {
+    const card = scoreAIQuality(campaign(80, () => ({ completedTechs: 90, availableTechCount: 0, hasCurrentResearch: false })));
+    expect(card.categories['research-stall']).toMatchObject({ mistakes: 0, opportunities: 0 });
+  });
+
+  it('flags an army far larger than the empire supports', () => {
+    const { unitsPerCity, unitExcessBase } = DEFAULT_SCORECARD_CONFIG;
+    const card = scoreAIQuality(campaign(4, r => ({ cities: 2, units: unitsPerCity * 2 + unitExcessBase + (r < 2 ? 1 : 0) })));
+    expect(card.categories['unit-excess'].mistakes).toBe(2);
+  });
+
+  it('rates losing attacks against attacks made, from cumulative counters', () => {
+    const card = scoreAIQuality(campaign(4, r => ({ attacksMade: r * 2, attacksLost: r })));
+    expect(card.categories['losing-attack']).toMatchObject({ mistakes: 3, opportunities: 6, ratePer100: 50 });
+  });
+
+  it('counts plan rounds without progress past the stuck threshold', () => {
+    const stuck = DEFAULT_SCORECARD_CONFIG.planStuckRounds;
+    const card = scoreAIQuality(campaign(6, r => ({
+      activePlanCount: r === 0 ? 0 : 1,
+      maxPlanNoProgressRounds: r < 3 ? stuck : stuck + 1,
+    })));
+    expect(card.categories['plan-stuck']).toMatchObject({ mistakes: 3, opportunities: 5 });
+  });
+
+  it('counts a weak civilization left alone after the grace period, and not one under attack', () => {
+    const grace = DEFAULT_SCORECARD_CONFIG.weakCivGraceRounds;
+    const samples = Array.from({ length: grace + 10 }, (_, r) => round(r, [
+      civ({ civId: 'ai-1', completedTechs: r, cities: 4, units: 12, atWarWith: r >= grace + 6 ? ['player'] : [] }),
+      civ({ civId: 'player', isHuman: true, completedTechs: r, cities: 1, units: 1 }),
+    ]));
+    const card = scoreAIQuality(samples);
+    expect(card.categories['weak-civ-ignored']).toMatchObject({ mistakes: 6, opportunities: 10 });
+  });
+
+  it('ignores human seats, eliminated civs and rounds before a civ has a city', () => {
+    const samples = Array.from({ length: 20 }, (_, r) => round(r, [
+      civ({ civId: 'player', isHuman: true, gold: 99999, completedTechs: 0 }),
+      civ({ civId: 'ai-2', isEliminated: true, living: false, cities: 0, gold: 99999 }),
+      civ({ civId: 'ai-3', cities: 0, units: 1, settlers: 1, settlerUnitIds: ['u-1'], hasCurrentResearch: false, completedTechs: 0 }),
+    ]));
+    const card = scoreAIQuality(samples);
+    expect(card.categories['gold-hoard'].mistakes).toBe(0);
+    expect(card.categories['research-stall'].mistakes).toBe(0);
+    // A city-less civ that keeps its settler is an expansion failure, so the settler still counts.
+    expect(card.categories['idle-settler'].mistakes).toBe(20 - DEFAULT_SCORECARD_CONFIG.settlerGraceRounds);
+  });
+
+  it('sums category rates into the mistake index and reports per-civ counts', () => {
+    const samples = Array.from({ length: 10 }, (_, r) => round(r, [
+      civ({ civId: 'ai-1', completedTechs: r, gold: DEFAULT_SCORECARD_CONFIG.goldHoardFloor + 1 }),
+      civ({ civId: 'ai-2', completedTechs: r }),
+    ]));
+    const card = scoreAIQuality(samples);
+    expect(card.categories['gold-hoard']).toMatchObject({ mistakes: 10, opportunities: 20, ratePer100: 50 });
+    expect(card.mistakeIndex).toBe(50);
+    expect(card.perCiv.map(c => [c.civId, c.categories['gold-hoard'].mistakes])).toEqual([['ai-1', 10], ['ai-2', 0]]);
+  });
+
+  it('reports campaign outcomes beside the mistakes', () => {
+    const samples = Array.from({ length: 3 }, (_, r) => round(r, [
+      civ({ civId: 'ai-1', completedTechs: 10 + r, cities: 3, capturesMade: r }),
+      civ({ civId: 'ai-2', completedTechs: 5, cities: r < 2 ? 1 : 0, living: r < 2, isEliminated: r >= 2, capturesSuffered: r }),
+    ]));
+    expect(scoreAIQuality(samples).outcomes).toEqual({
+      aiCivRounds: 5,
+      aiCivsAtEnd: 2,
+      aiCivsEliminated: 1,
+      meanAiCitiesAtEnd: 1.5,
+      meanAiCompletedTechsAtEnd: 8.5,
+      aiCapturesMade: 2,
+      aiCapturesSuffered: 2,
+    });
+  });
+
+  it('is deterministic for identical samples', () => {
+    const samples = campaign(30, r => ({ gold: r * 40, settlers: 1, settlerUnitIds: ['u-1'] }));
+    expect(JSON.stringify(scoreAIQuality(samples))).toBe(JSON.stringify(scoreAIQuality(samples)));
+  });
+});
+
+describe('AI quality scorecard summary across scenarios', () => {
+  const hoarder = (rounds: number) => scoreAIQuality(campaign(rounds, () => ({ gold: DEFAULT_SCORECARD_CONFIG.goldHoardFloor + 1 })));
+  const healthy = (rounds: number) => scoreAIQuality(campaign(rounds, () => ({})));
+
+  it('pools raw counts before taking rates, so longer scenarios weigh more', () => {
+    const summary = summarizeScorecards([
+      { scenario: 'lh-b', challenge: 'standard', scorecard: healthy(30) },
+      { scenario: 'lh-a', challenge: 'standard', scorecard: hoarder(10) },
+    ]);
+    expect(summary.matrix.categories['gold-hoard']).toMatchObject({ mistakes: 10, opportunities: 40, ratePer100: 25 });
+    expect(summary.matrix.mistakeIndex).toBe(25);
+    expect(summary.byScenario).toEqual([
+      { scenario: 'lh-a', challenge: 'standard', mistakeIndex: 100 },
+      { scenario: 'lh-b', challenge: 'standard', mistakeIndex: 0 },
+    ]);
+  });
+
+  it('pools each challenge tier separately', () => {
+    const summary = summarizeScorecards([
+      { scenario: 'lh-explorer', challenge: 'explorer', scorecard: hoarder(10) },
+      { scenario: 'lh-veteran', challenge: 'veteran', scorecard: healthy(10) },
+    ]);
+    expect(Object.keys(summary.byChallenge)).toEqual(['explorer', 'veteran']);
+    expect(summary.byChallenge.explorer!.mistakeIndex).toBe(100);
+    expect(summary.byChallenge.veteran!.mistakeIndex).toBe(0);
+  });
+});

@@ -115,6 +115,21 @@ the same rounds on both revisions. Record why a purchase was skipped, including 
 build that would finish that turn using production. The balance can grow during a round
 that includes a purchase.
 
+### The AI Quality Scorecard (#1934)
+
+Each deterministic artifact also carries `scorecard` (`tests/simulation/ai-quality-scorecard.ts`): measured AI
+decision mistakes per 100 opportunities in nine categories (idle settler, idle city, undefended city at war, gold
+hoard, research stall, unit excess, losing attack, plan stuck, weak civ ignored), plus campaign outcomes beside them.
+Each category has its own denominator, so an AI cannot score better by doing less. `mistakeIndex` is the sum of the
+category rates. Roll the matrix up with
+`CAMPAIGN_SCORECARD_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --config vitest.long-horizon.config.ts tests/simulation/long-horizon/campaign-scorecard-summary.test.ts`,
+which writes `.verification/ai-long-horizon/scorecard-summary.json` (matrix, per challenge tier, per scenario).
+
+It is a diagnostic, never a gate or a ratchet input. #1934's "5x better decisions" compares `matrix.mistakeIndex`
+against the Phase 0 baseline recorded on that issue; compare only cards built with the same
+`DEFAULT_SCORECARD_CONFIG`. Explorer is meant to stay gentle, so read `byChallenge` rather than expecting every tier
+to fall alike.
+
 ### The known-gap ratchet
 
 `tests/simulation/long-horizon/known-campaign-gaps.ts` is a **two-way ratchet**,
