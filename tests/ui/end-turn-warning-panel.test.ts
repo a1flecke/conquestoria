@@ -21,7 +21,7 @@ describe('end-turn-warning-panel', () => {
       onCancel: vi.fn(),
     });
 
-    expect(panel.textContent).toContain('2 units still need orders');
+    expect(panel.textContent).toContain('2 units are idle. Unit orders are optional.');
     expect(panel.textContent).toContain('Scout at 2, 3');
     expect(panel.textContent).toContain('Warrior at 4, 1');
   });

@@ -67,11 +67,28 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
   const selection = page.locator('#info-panel');
   await expect(selection).toContainText(/Warrior.*Moves: 2\/2/);
   await expect(map).toHaveAttribute('aria-expanded', 'false');
-  await expect.poll(() => page.evaluate(([from, to]) =>
+  const bothHexesTappable = () => page.evaluate(([from, to]) =>
     [from, to].every(hex => window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.(hex).some(point =>
       document.elementFromPoint(point.x, point.y)?.id === 'game-canvas',
-    )),
-  [source, destination])).toBe(true);
+    )), [source, destination]);
+  await expect.poll(bothHexesTappable).toBe(true);
+
+  const canvas = page.locator('#game-canvas');
+  const { height } = (await canvas.boundingBox())!;
+  for (let drag = 0; drag < 2; drag++) {
+    await page.mouse.move(3, height * 0.4);
+    await page.mouse.down();
+    await page.mouse.move(3, height * 0.88, { steps: 3 });
+    await page.mouse.up();
+  }
+  await expect.poll(bothHexesTappable).toBe(false);
+
+  const move = selection.getByRole('button', { name: 'Move', exact: true });
+  await expect(move).toBeInViewport();
+  await move.tap();
+  await expect(selection.getByRole('status').filter({ hasText: 'Choose a blue or gold outlined tile.' })).toBeVisible();
+  await expect(canvas).toBeFocused();
+  await expect.poll(bothHexesTappable).toBe(true);
   const stack = page.locator('#unit-sprites > [data-member-ids*="issue-365-lead"]:not([data-member-ids="issue-365-lead"])');
   const movedWarrior = page.locator('#unit-sprites > [data-member-ids="issue-365-lead"]');
   await expect(stack.first()).toBeAttached();
@@ -79,6 +96,8 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
   await clickVisibleHex(page, destination, 'tap');
   await expect(movedWarrior.first()).toBeAttached();
   await expect(stack).toHaveCount(0);
+  await expect(selection).toContainText(/Warrior.*Moves: [01]\/2/);
+  await expect(selection.getByText('Choose a blue or gold outlined tile.')).toBeHidden();
 
   await (await revealPrimaryTask(page, 'Cities', 'tap')).task.tap();
   const cities = page.locator('#city-overview-panel');
@@ -106,10 +125,10 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
   const turn = page.locator('#hud').getByText(/^Turn \d+/);
   const initialTurn = Number((await turn.textContent())?.match(/^Turn (\d+)/)?.[1]);
   await navigation.getByRole('button', { name: 'End Turn', exact: true }).tap();
-  const warning = page.getByRole('button', { name: 'End Turn Anyway' });
+  const warning = page.getByRole('dialog', { name: 'End turn with idle units?' });
   const advanced = page.locator('#hud').getByText(new RegExp(`^Turn ${initialTurn + 1} ·`));
-  await expect(warning.or(advanced)).toBeVisible();
-  if (await warning.isVisible()) await warning.tap();
+  await expect(warning).toContainText('Unit orders are optional.');
+  await warning.getByRole('button', { name: 'End Turn Anyway' }).tap();
   await expect(advanced).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });

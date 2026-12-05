@@ -38,7 +38,7 @@ export type SelectionControllerRenderer = Pick<
   | 'animateUnitAppear'
   | 'setStrategicLaunchPreview'
 > & {
-  readonly camera: Pick<RenderLoop['camera'], 'centerOn'>;
+  readonly camera: Pick<RenderLoop['camera'], 'centerOn' | 'frameHexPair'>;
 };
 
 /** Ports shared by every selection slice contract. */
@@ -60,6 +60,7 @@ export interface SelectionCommonDeps {
   readonly ceremonies: CeremonyCoordinator;
   /** Substitutes for `document.getElementById('info-panel')` — see file docblock. */
   readonly getInfoPanel: () => HTMLElement | null;
+  readonly focusMap: () => void;
   readonly showNotification: (message: string, type?: 'info' | 'success' | 'warning') => void;
   readonly updateHUD: () => void;
   readonly clearUnloadState: () => void;
