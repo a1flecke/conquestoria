@@ -1,4 +1,4 @@
-import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
 import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
@@ -399,6 +399,12 @@ export interface AICampaignOptions extends AISimulationOptions {
    */
   prepareState?: (state: GameState) => GameState;
   /**
+   * #1934 arena only: the planner and turn executor the round scheduler uses for each civ. The arena passes a
+   * dispatcher that plays some civs with a frozen earlier AI. Absent everywhere else, so no checked-in campaign
+   * artifact can move.
+   */
+  majorRoundOptions?: ProcessNonHumanRoundOptions;
+  /**
    * Called once per completed round with a PLAIN-DATA reduction of the state —
    * never `GameState` itself. This is what keeps the campaign report
    * deterministic and keeps the analysis layer structurally unable to perturb
@@ -674,7 +680,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     const completed = runCompletedRound(state, bus, {
       improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
       majors: (current, eventBus) => {
-        const result = processNonHumanMajorRound(current, eventBus);
+        const result = processNonHumanMajorRound(current, eventBus, options.majorRoundOptions);
         traces = result.traces;
         planningErrors = result.planningErrors.map(error =>
           `${error.actorId}: ${error.message}`);
