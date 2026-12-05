@@ -26,6 +26,11 @@
   pointer-events: auto;
 }
 
+#game-shell [data-role="hud-yields"] > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 #game-shell > :not(#notifications) {
   pointer-events: auto;
 }
