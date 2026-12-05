@@ -5,6 +5,29 @@ import { revealPrimaryTask } from './helpers/primary-action-bar';
 
 test.use({ hasTouch: true });
 
+test('late-era status controls keep their labels readable on a 320px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/?scenario=freight-coast-01');
+
+  const status = page.locator('[data-role="hud-yields"]');
+  const research = status.getByRole('button', { name: /Natural Philosophy/ });
+  const governance = status.getByRole('button', { name: /Governance/ });
+  await expect(research).toBeVisible();
+  await expect(governance).toBeVisible();
+  await expect.poll(() => status.getByRole('button').evaluateAll(buttons =>
+    buttons.every(button => {
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      const bounds = text.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      return text.getClientRects().length === 1 && bounds.left >= box.left && bounds.right <= box.right;
+    }),
+  )).toBe(true);
+
+  await governance.tap();
+  await expect(page.locator('#governance-panel')).toBeVisible();
+});
+
 test('a 320px phone can resume a campaign and take a turn through the shared shell', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
