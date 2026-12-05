@@ -1,5 +1,6 @@
 import { hexToPixel, pixelToHex } from '@/systems/hex-utils';
 import type { HexCoord } from '@/core/types/hex';
+import { nearestWrappedCoord } from './wrap-rendering';
 
 type CameraListener = () => void;
 const DEFAULT_MIN_ZOOM = 0.3;
@@ -90,6 +91,27 @@ export class Camera {
     this.commit(() => {
       this._x = pixel.x - this._width / (2 * this._zoom);
       this._y = pixel.y - this._height / (2 * this._zoom);
+    });
+  }
+
+  /** Frame a selected unit and a destination in the canvas space below the HUD. */
+  frameHexPair(from: HexCoord, to: HexCoord, wrapWidth: number, topInset: number): void {
+    const height = this._height - topInset;
+    if (this._width <= 0 || height <= 0) return;
+    const start = hexToPixel(from, this.hexSize);
+    const end = hexToPixel(nearestWrappedCoord(from, to, wrapWidth), this.hexSize);
+    const padding = 2 * this.hexSize;
+    const fit = Math.min(
+      this._width / (Math.abs(end.x - start.x) + padding),
+      height / (Math.abs(end.y - start.y) + padding),
+    );
+    this.commit(() => {
+      this._zoom = Math.max(this._minZoom, Math.min(this._zoom, fit));
+      this._targetZoom = this._zoom;
+      this._x = (start.x + end.x - this._width / this._zoom) / 2;
+      this._y = (start.y + end.y - (this._height + topInset) / this._zoom) / 2;
+      this._vx = 0;
+      this._vy = 0;
     });
   }
 

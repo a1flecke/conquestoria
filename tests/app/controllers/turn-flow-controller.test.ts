@@ -1098,8 +1098,9 @@ describe('createTurnFlowController', () => {
   });
 
   describe('showRequiredChoicesIfNeeded callbacks (#787 phase 3 -- single-owner commit)', () => {
-    it('onChooseResearch publishes the queued tech through session subscribers', () => {
+    it('blocks End Turn for missing research until the player queues a real choice', async () => {
       const state = makeFixture();
+      const initialTurn = state.turn;
       state.civilizations['player']!.techState.currentResearch = null;
       const testUiLayer = document.createElement('div');
       const deps = baseDeps(state, {
@@ -1110,9 +1111,11 @@ describe('createTurnFlowController', () => {
       const listener = vi.fn();
       deps.session.subscribe(listener);
 
-      turnFlow.showRequiredChoicesIfNeeded();
+      await turnFlow.endTurn({ allowUnmovedUnits: true });
       const panel = deps.uiLayer.querySelector('#required-choice-panel') as HTMLElement;
       expect(panel).toBeTruthy();
+      expect(panel.textContent).toContain('Required before ending the turn.');
+      expect(deps.session.getState().turn).toBe(initialTurn);
       findSectionButton(panel, 'Choose Research', 0).click();
 
       // currentResearch started null (needsResearchChoice's precondition), so

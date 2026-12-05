@@ -82,7 +82,7 @@ function fakeSelectionRenderer(): SelectionControllerRenderer {
     animateUnitSlide: vi.fn(),
     animateUnitAppear: vi.fn(),
     setStrategicLaunchPreview: vi.fn(),
-    camera: { centerOn: vi.fn() },
+    camera: { centerOn: vi.fn(), frameHexPair: vi.fn() },
   };
 }
 
@@ -112,6 +112,7 @@ function fakeUnitTurnFlow(): UnitTurnFlow {
 /** A real SelectionController, backed by fakes only at the renderer/platform boundary. */
 function makeRealSelectionController(session: GameSession, selection: ReturnType<typeof createSelectionStore>) {
   const deps: SelectionControllerDeps = {
+    focusMap: vi.fn(),
     session,
     selection,
     renderLoop: fakeSelectionRenderer(),

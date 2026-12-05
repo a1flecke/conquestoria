@@ -2,6 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { auditWithAxe, findPointerOnlyControls, focusIsWithin } from './helpers/a11y-audit';
 import { clickVisibleHex } from './helpers/canvas-interaction';
 import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
+import { buildScenario } from '../../src/testing/scenario-builder';
+import { SCENARIOS } from '../../src/testing/scenarios';
+import { buildSelectedUnitHighlights } from '../../src/input/selected-unit-highlights';
+import { mapDistance } from '../../src/systems/hex-utils';
 
 function turnLabel(page: Page, turn: number) {
   return page.locator('#hud').getByText(new RegExp(`^Turn ${turn} ·`));
@@ -198,6 +202,60 @@ test('Slate Narrows explains the disabled review while the trader returns from R
 
 test.describe('Generated coast on touch', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('a 320px phone can move a Naval Trader and then assign its route', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 660 });
+    await page.goto('/?scenario=freight-coast-01');
+    const investment = page.getByRole('dialog', { name: 'Freight investment' });
+    await page.getByRole('button', { name: 'Freight investment', exact: true }).tap();
+    await investment.getByRole('button', { name: 'Review passage' }).tap();
+    await investment.getByRole('button', { name: 'Confirm passage' }).tap();
+    await investment.getByRole('button', { name: 'Find Naval Trader' }).tap();
+
+    const selection = page.locator('#info-panel');
+    const move = selection.getByRole('button', { name: 'Move', exact: true });
+    const establish = selection.getByRole('button', { name: 'Establish Route', exact: true });
+    await expect(selection).toContainText(/Naval Trader.*Moves: 3\/3/);
+    await expect(move).toBeInViewport();
+    await expect(establish).toBeInViewport();
+    await expect(selection.getByRole('button', { name: 'Skip Turn', exact: true })).toBeHidden();
+    await selection.getByRole('button', { name: 'Details', exact: true }).tap();
+    await expect(selection.getByRole('button', { name: 'Skip Turn', exact: true })).toBeVisible();
+    await move.tap();
+    await expect(selection.getByRole('status')).toHaveText('Choose a blue or gold outlined tile.');
+    await expect(selection.getByRole('button', { name: 'Details', exact: true })).toHaveAttribute('aria-expanded', 'false');
+
+    const state = buildScenario(SCENARIOS['freight-coast-01']!);
+    const trader = state.units['coast-trader']!;
+    const destinations = buildSelectedUnitHighlights(state, trader.id).highlights
+      .filter(({ coord, type }) => type === 'move' && mapDistance(state.map, trader.position, coord) === 1)
+      .map(({ coord }) => coord);
+    const visibleDestination = () => page.evaluate(coords => coords.find(coord =>
+      window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.(coord).some(point =>
+        document.elementFromPoint(point.x, point.y)?.id === 'game-canvas',
+      ),
+    ), destinations);
+    await expect.poll(visibleDestination).toBeDefined();
+    const landing = (await visibleDestination())!;
+    await clickVisibleHex(page, landing, 'tap');
+    await expect(selection).toContainText(/Naval Trader.*Moves: 2\/3/);
+    await expect(selection.getByText('Choose a blue or gold outlined tile.')).toBeHidden();
+
+    const canvas = page.locator('#game-canvas');
+    const selectedMapHeight = (await canvas.boundingBox())!.height;
+    await selection.getByRole('button', { name: 'Close unit actions' }).tap();
+    await expect(selection).toBeHidden();
+    // The inspector's observer expands the canvas and recenters its viewport on the next frame.
+    await expect.poll(async () => (await canvas.boundingBox())!.height).toBeGreaterThan(selectedMapHeight);
+    await clickVisibleHex(page, landing, 'tap');
+    await expect(selection).toContainText(/Naval Trader.*Moves: 2\/3/);
+    await establish.tap();
+    const chooser = page.getByRole('dialog', { name: 'Trade Routes (Naval Trader)', exact: true });
+    await chooser.locator('[data-all-destinations] ~ [data-destination-city="coast-supplier"]').tap();
+    await chooser.getByRole('button', { name: 'Confirm', exact: true }).tap();
+    await expect(selection).toContainText('Committed to route');
+    await expect(move).toBeHidden();
+  });
 
   test('the generated detour on a phone offers trade without a purchase', async ({ page }) => {
     page.setDefaultTimeout(12_000);

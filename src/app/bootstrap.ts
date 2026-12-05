@@ -363,6 +363,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     host,
     ceremonies,
     getInfoPanel: () => document.getElementById('info-panel'),
+    focusMap: () => canvas.focus({ preventScroll: true }),
     showNotification,
     updateHUD: () => hud.update(),
     clearUnloadState: () => clearUnloadState(selection),

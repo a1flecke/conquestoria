@@ -38,7 +38,7 @@ export function createRequiredChoicePanel(
   panel.appendChild(title);
 
   const intro = document.createElement('p');
-  intro.textContent = 'Your empire has useful work available. Pick a quick next step to keep momentum going.';
+  intro.textContent = 'Required before ending the turn.';
   intro.style.cssText = 'font-size:13px;opacity:0.8;margin:0 0 16px;';
   panel.appendChild(intro);
 

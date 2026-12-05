@@ -57,6 +57,27 @@ describe('Camera.setMinZoomForMap', () => {
 });
 
 describe('Camera pan, zoom, and centering (#1439 characterization)', () => {
+  it('frames both hexes below the HUD across the wrap seam and cancels any fling', () => {
+    const cam = new Camera();
+    cam.setViewport(150, 200);
+    cam.setZoom(3, 75, 100);
+    cam.vx = 20;
+    const from = { q: 19, r: 4 };
+    const destination = { q: 0, r: 4 };
+    cam.frameHexPair(from, destination, 20, 60);
+
+    const margin = cam.hexSize * cam.zoom;
+    for (const hex of [from, { ...destination, q: 20 }]) {
+      const pixel = hexToPixel(hex, cam.hexSize);
+      const { x, y } = cam.worldToScreen(pixel.x, pixel.y);
+      expect(x).toBeGreaterThanOrEqual(margin - 0.001);
+      expect(x).toBeLessThanOrEqual(cam.width - margin + 0.001);
+      expect(y).toBeGreaterThan(60 + margin);
+      expect(y).toBeLessThan(cam.height - margin);
+    }
+    expect(cam.isMoving()).toBe(false);
+  });
+
   it('pan moves the world by the screen delta divided by the zoom', () => {
     const cam = new Camera();
     cam.setViewport(800, 600);

@@ -95,6 +95,7 @@ export interface CargoBoardItem {
 
 export interface SelectedUnitInfoCallbacks {
   onClose?: () => void;
+  onFocusMove?: () => boolean;
   /** #544 MR2: reopens the first-time supply tutorial message on demand. */
   onReopenSupplyTutorial?: () => void;
   /** #544 MR4: opens the Rally auto-preview/confirm panel. */
@@ -359,21 +360,37 @@ export function renderSelectedUnitInfo(
   }
   infoDiv.appendChild(document.createTextNode(` · HP: ${unit.health}/100 · Moves: ${unit.movementPointsLeft}/${def.movementPoints}`));
 
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.style.cssText = 'cursor:pointer;font-size:18px;opacity:0.6;background:none;border:none;color:white;';
-  closeBtn.textContent = '✕';
+  const closeBtn = createGameButton('✕', 'close');
+  closeBtn.setAttribute('aria-label', 'Close unit actions');
   closeBtn.addEventListener('click', () => callbacks.onClose?.());
 
   topRow.appendChild(infoDiv);
   topRow.appendChild(closeBtn);
+  wrapper.appendChild(topRow);
+
+  let moveButton: HTMLButtonElement | undefined;
+  let quickAction: HTMLButtonElement | undefined;
+  if (callbacks.onFocusMove && unit.owner === state.currentPlayer && !unit.transportId) {
+    moveButton = createGameButton('Move', 'primary');
+    Object.assign(moveButton.style, { padding: '0 10px', flexShrink: '0' });
+    const guidance = document.createElement('div');
+    guidance.setAttribute('role', 'status');
+    guidance.style.cssText = 'color:#dff5ff;font-size:12px;';
+    moveButton.addEventListener('click', () => {
+      if (callbacks.onFocusMove?.()) {
+        infoDiv.hidden = true;
+        guidance.textContent = 'Choose a blue or gold outlined tile.';
+      }
+    });
+    topRow.insertBefore(guidance, closeBtn);
+    topRow.insertBefore(moveButton, closeBtn);
+  }
 
   const descDiv = document.createElement('div');
   descDiv.style.cssText = 'font-size:10px;opacity:0.6;margin-top:2px;';
   descDiv.textContent = resolveSuperweaponContentDescription(unit.type, UNIT_DESCRIPTIONS[unit.type] ?? '', state);
 
   descDiv.dataset.unitReference = 'true';
-  wrapper.appendChild(topRow);
   wrapper.appendChild(descDiv);
 
   // #544 MR3: show the specific commander this unit represents, layered under
@@ -750,6 +767,7 @@ export function renderSelectedUnitInfo(
     const stackText = document.createElement('span');
     stackText.textContent = `Stack: ${friendlyUnitsHere.length} units here`;
     const switchButton = makeButton('Switch unit', '#374151', () => callbacks.onOpenStack?.({ ...unit.position }));
+    quickAction = switchButton;
     stackRow.appendChild(stackText);
     stackRow.appendChild(switchButton);
     wrapper.appendChild(stackRow);
@@ -811,7 +829,8 @@ export function renderSelectedUnitInfo(
 
   if (def.canFoundCity && callbacks.onFoundCity) {
     if (unit.movementPointsLeft > 0 && canFoundCityAt(state, unit.position)) {
-      actionsDiv.appendChild(makeButton('Found City', '#e8c170', callbacks.onFoundCity));
+      quickAction = makeButton('Found City', '#e8c170', callbacks.onFoundCity);
+      actionsDiv.appendChild(quickAction);
     } else {
       const blockerTitle = unit.movementPointsLeft <= 0
         ? 'No movement remaining'
@@ -1009,6 +1028,7 @@ export function renderSelectedUnitInfo(
           btn.title = 'No cities with available route capacity — build a Caravanserai or Marketplace to add slots';
         } else {
           btn.addEventListener('click', () => callbacks.onEstablishRoute!(unitId));
+          quickAction = btn;
         }
         actionsDiv.appendChild(btn);
       }
@@ -1460,7 +1480,7 @@ export function renderSelectedUnitInfo(
   };
   updateScrollCue();
   container.onscroll = updateScrollCue;
-  applyCompactReference(wrapper, topRow, closeBtn, updateScrollCue);
+  applyCompactReference(wrapper, topRow, closeBtn, updateScrollCue, moveButton, quickAction, actionsDiv);
 }
 
 /** Phone widths at or below this fold the panel's reference text so the map stays visible (#1692). */
@@ -1470,14 +1490,17 @@ let unitReferenceExpanded = false;
 
 /**
  * On a phone the full panel covered the selected unit and every tile it could move to. The
- * reference text (description, role, veterancy, upkeep, upgrade requirements) folds behind a
- * Details button there; status lines and every action stay visible.
+ * reference text folds behind Details. When Move is available, show it next to
+ * one common unit action and keep the rest of the commands in Details.
  */
 function applyCompactReference(
   wrapper: HTMLElement,
   topRow: HTMLElement,
   closeBtn: HTMLElement,
   onLayoutChange: () => void,
+  moveButton: HTMLButtonElement | undefined,
+  quickAction: HTMLButtonElement | undefined,
+  actions: HTMLElement,
 ): void {
   if (typeof window === 'undefined' || window.innerWidth > COMPACT_UNIT_PANEL_MAX_WIDTH) return;
   const reference = Array.from(wrapper.children as HTMLCollectionOf<HTMLElement>)
@@ -1490,6 +1513,7 @@ function applyCompactReference(
   toggle.style.cssText = 'margin-left:auto;margin-right:8px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.08);color:white;font-size:12px;cursor:pointer;touch-action:manipulation;';
   const apply = () => {
     for (const element of reference) element.hidden = !unitReferenceExpanded;
+    if (moveButton) actions.style.display = unitReferenceExpanded ? 'flex' : 'none';
     toggle.textContent = unitReferenceExpanded ? 'Hide details' : 'Details';
     toggle.setAttribute('aria-expanded', String(unitReferenceExpanded));
     onLayoutChange();
@@ -1498,6 +1522,22 @@ function applyCompactReference(
     unitReferenceExpanded = !unitReferenceExpanded;
     apply();
   });
-  topRow.insertBefore(toggle, closeBtn);
+  if (moveButton) {
+    const quickRow = document.createElement('div');
+    quickRow.style.cssText = 'display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;';
+    quickRow.appendChild(moveButton);
+    if (quickAction) {
+      quickAction.style.minHeight = '44px';
+      quickRow.appendChild(quickAction);
+    }
+    quickRow.appendChild(toggle);
+    wrapper.insertBefore(quickRow, topRow.nextSibling);
+    moveButton.addEventListener('click', () => {
+      unitReferenceExpanded = false;
+      apply();
+    });
+  } else {
+    topRow.insertBefore(toggle, closeBtn);
+  }
   apply();
 }

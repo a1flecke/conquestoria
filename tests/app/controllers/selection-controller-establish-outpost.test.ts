@@ -63,7 +63,7 @@ function fakeRenderer(): SelectionControllerRenderer {
     animateUnitSlide: vi.fn(),
     animateUnitAppear: vi.fn(),
     setStrategicLaunchPreview: vi.fn(),
-    camera: { centerOn: vi.fn() },
+    camera: { centerOn: vi.fn(), frameHexPair: vi.fn() },
   };
 }
 
@@ -93,6 +93,7 @@ function fakeUnitTurnFlow(): UnitTurnFlow {
 function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> = {}): SelectionControllerDeps {
   const session = overrides.session ?? createGameSession(state);
   return {
+    focusMap: vi.fn(),
     session,
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),
