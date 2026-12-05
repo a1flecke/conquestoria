@@ -34,6 +34,7 @@
     "test:ai-playability:status": "sh scripts/read-durable-test-result.sh ai-playability",
     "test:ai-long": "sh scripts/run-durable-test-suite.sh ai-long --no-lease -- bash scripts/run-ai-long-horizon.sh",
     "test:ai-long:status": "sh scripts/read-durable-test-result.sh ai-long",
+    "test:arena": "vitest run --config vitest.arena.config.ts",
     "perf:report": "bash scripts/run-perf-report.sh",
     "perf:report:durable": "sh scripts/run-durable-test-suite.sh perf --no-lease -- bash scripts/run-perf-report.sh",
     "perf:report:durable:status": "sh scripts/read-durable-test-result.sh perf",
