@@ -192,11 +192,12 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'gold-hoard',
     issue: '#1693',
-    why: 'Measured on the #1916 head after #1902/#1903 landed (full 9-scenario matrix 2026-12-03, run in two pieces and checked from the artifacts). The AIs fight their overseas wars and Persia no longer trains hulls it cannot sail, yet two lh-late-era-medium AIs still bank gold with nothing to buy: Mongolia 131-192 (62 rounds, +23,451), Persia 180-249 (70, +37,004). Babylon (ai-3) and lh-veteran-large ai-4 no longer hoard. Late-era treasury spending remains the economy problem #1693 owns.',
-    scenarios: ['lh-late-era-medium'],
+    why: 'Measured on the #1916 head after #1902/#1903 landed (full 9-scenario matrix 2026-12-03, run in two pieces and checked from the artifacts). The AIs fight their overseas wars and Persia no longer trains hulls it cannot sail, yet two lh-late-era-medium AIs still bank gold with nothing to buy: Mongolia 131-192 (62 rounds, +23,451), Persia 180-249 (70, +37,004). Babylon (ai-3) and lh-veteran-large ai-4 no longer hoard. Late-era treasury spending remains the economy problem #1693 owns. lh-veteran-large ai-5 (Mongolia, 4 cities) joined it once its capture through a closed third-party border stopped training four units a round (full matrix 2026-12-04, every other scenario unchanged): with no soldiers to pay for, it banks a small surplus, 421-480 (60 rounds, +739, 918 gold at the end).',
+    scenarios: ['lh-late-era-medium', 'lh-veteran-large'],
     accepted: [
       { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 62 },
       { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 70 },
+      { scenario: 'lh-veteran-large', civId: 'ai-5', maxRounds: 60 },
     ],
   },
   {

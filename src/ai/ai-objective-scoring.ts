@@ -27,6 +27,12 @@ export interface AIObjectiveTravelCandidate extends Omit<AIObjectiveCandidate, '
   movementPoints: number;
   navalMovementPoints?: number;
   completedMovementTechHash: string;
+  /**
+   * Owners whose land the units that would make this trip may not cross (closed borders, #871). Staffing
+   * costs each unit's route through the same denial, so an objective reachable only through a closed
+   * border must not be scored as reachable: nothing could be assigned to it and its demand never fills.
+   */
+  deniedOwnerIds?: ReadonlySet<string>;
 }
 
 export interface AIObjectiveChoiceContext {
@@ -189,10 +195,12 @@ export function resolveObjectiveTravelCandidates(
     to: HexCoord,
     domain: 'land' | 'naval' | 'air',
     techHash: string,
+    deniedOwnerIds: ReadonlySet<string> | undefined,
   ): number | null => {
-    const cacheKey = [domain, hexKey(from), hexKey(to), techHash].join(':');
+    const deniedKey = deniedOwnerIds && deniedOwnerIds.size > 0 ? [...deniedOwnerIds].sort().join('|') : '';
+    const cacheKey = [domain, hexKey(from), hexKey(to), techHash, deniedKey].join(':');
     if (!pathLengthByKey.has(cacheKey)) {
-      const path = pathfinder(from, to, map, domain);
+      const path = deniedKey ? pathfinder(from, to, map, domain, { deniedOwnerIds }) : pathfinder(from, to, map, domain);
       pathLengthByKey.set(cacheKey, path ? Math.max(0, path.length - 1) : null);
     }
     return pathLengthByKey.get(cacheKey)!;
@@ -212,6 +220,7 @@ export function resolveObjectiveTravelCandidates(
       destination,
       candidate.domain,
       candidate.completedMovementTechHash,
+      candidate.deniedOwnerIds,
     );
 
     const {
@@ -220,6 +229,7 @@ export function resolveObjectiveTravelCandidates(
       movementPoints: _movementPoints,
       navalMovementPoints = movementPoints,
       completedMovementTechHash: _completedMovementTechHash,
+      deniedOwnerIds: _deniedOwnerIds,
       ...objective
     } = candidate;
 
@@ -257,8 +267,10 @@ export function resolveObjectiveTravelCandidates(
       let chosen: RegionCrossing | undefined;
       let travelTurns = Number.POSITIVE_INFINITY;
       for (const crossing of shortlist) {
-        const toEmbark = pathLength(candidate.start, crossing.embarkTile, 'land', candidate.completedMovementTechHash);
-        const fromDisembark = pathLength(crossing.disembarkTile, destination, 'land', candidate.completedMovementTechHash);
+        const toEmbark = pathLength(
+          candidate.start, crossing.embarkTile, 'land', candidate.completedMovementTechHash, candidate.deniedOwnerIds);
+        const fromDisembark = pathLength(
+          crossing.disembarkTile, destination, 'land', candidate.completedMovementTechHash, candidate.deniedOwnerIds);
         if (toEmbark === null || fromDisembark === null) continue;
         const turns = Math.ceil(toEmbark / movementPoints) + Math.ceil(fromDisembark / movementPoints)
           + AMPHIBIOUS_EMBARK_OVERHEAD_TURNS + Math.ceil(crossing.navalDistance / navalMovementPoints);

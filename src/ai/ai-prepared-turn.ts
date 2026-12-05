@@ -97,7 +97,9 @@ import {
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { resolveNationalIntent, scoreIntents } from './ai-national-intent';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import {
+  BORDER_OBEDIENCE, classifyBorderMover, getDeniedTerritoryOwners, getTerritoryClosedToArmies,
+} from '@/systems/territorial-access';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { ESPIONAGE_PROCUREMENT_SOURCE_ID, hasQueuedAISpy } from './ai-production';
 
@@ -782,10 +784,41 @@ function objectiveCandidates(
   const navalMovementPoints = Math.max(2, ...knownUnitTypes.map(type => UNIT_DEFINITIONS[type])
     .filter(definition => definition?.cargoCapacity)
     .map(definition => definition.movementPoints));
+  // A trip only border-obeying units can make (an army) is costed through the borders closed to them, as
+  // staffing costs each unit (`travelDeniedOwners`): otherwise an objective walled off by a third civ's closed
+  // border is chosen, nothing can be assigned, and its demand trains units every round (lh-veteran-large ai-5,
+  // 128 units at 4 cities). The target's own owner stays open: a capture of a peaceful civ's city is the plan
+  // that starts that war. A role any exempt unit (settler, expedition, scout, ship) can fill is not walled.
+  const closedToArmies = getTerritoryClosedToArmies(state, civId);
+  const knownTypes = [...new Set(knownUnitTypes)];
+  const borderBoundByRole = new Map<AIStrategicRole, boolean>();
+  const roleIsBorderBound = (role: AIStrategicRole): boolean => {
+    if (!borderBoundByRole.has(role)) {
+      const fillers = knownTypes.filter(type => canUnitFulfillAIStrategicRole(type, role));
+      borderBoundByRole.set(role, fillers.length > 0
+        && fillers.every(type => BORDER_OBEDIENCE[classifyBorderMover({ type, owner: civId })]));
+    }
+    return borderBoundByRole.get(role)!;
+  };
+  const objectiveDeniedOwners = (candidate: AIObjectiveCandidate): ReadonlySet<string> | undefined => {
+    if (closedToArmies.size === 0) return undefined;
+    const bound = (Object.entries(candidate.requiredRoles) as Array<[AIStrategicRole, number]>)
+      .some(([role, count]) => count > 0 && roleIsBorderBound(role));
+    if (!bound) return undefined;
+    const targetCityId = candidate.objective === 'capture' && candidate.target.kind === 'city'
+      ? candidate.target.id
+      : undefined;
+    const targetOwner = targetCityId
+      ? perception.knownCities.find(city => city.id === targetCityId)?.owner
+      : undefined;
+    if (!targetOwner || !closedToArmies.has(targetOwner)) return closedToArmies;
+    return new Set([...closedToArmies].filter(owner => owner !== targetOwner));
+  };
   const travelInputs: AIObjectiveTravelCandidate[] = candidates.map(candidate => {
     const { travelTurns: _travelTurns, ...withoutTravel } = candidate;
     return {
       ...withoutTravel,
+      deniedOwnerIds: objectiveDeniedOwners(candidate),
       start: { ...startByCandidate.get(candidate)! },
       domain: 'land',
       movementPoints: 2,
