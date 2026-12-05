@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { City } from '@/core/types';
 import { createScenarioState, findVisibleOwnedCity, installAutosave } from './helpers/save-fixture';
-import { openPrimaryPanel, requestEndTurn } from './helpers/primary-action-bar';
+import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 import { hexKey } from '@/systems/hex-utils';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 
@@ -170,7 +170,7 @@ test('the commerce panel is keyboard-complete and fits a narrow screen (#1515)',
   await installAutosave(page, buildFixture());
   await continueCampaign(page);
 
-  const trade = page.getByRole('button', { name: 'Trade', exact: true });
+  const { task: trade } = await revealPrimaryTask(page, 'Trade', 'keyboard');
   await trade.focus();
   await page.keyboard.press('Enter');
   const panel = page.locator('#marketplace-panel');

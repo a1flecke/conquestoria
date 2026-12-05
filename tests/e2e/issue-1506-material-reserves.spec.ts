@@ -69,7 +69,7 @@ async function dismissEndTurnWarning(page: Page): Promise<void> {
 
 async function openCityPanel(page: Page): Promise<void> {
   await dismissEndTurnWarning(page);
-  await openPrimaryPanel(page, 'City', '#city-overview-panel');
+  await openPrimaryPanel(page, 'Cities', '#city-overview-panel');
   await page.locator('#city-overview-panel [data-open-city]').first().click();
   await expect(page.locator('#city-panel')).toBeVisible();
 }

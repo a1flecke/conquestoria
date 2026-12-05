@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { revealPrimaryTask } from './helpers/primary-action-bar';
 import { auditWithAxe, findPointerOnlyControls, focusIsWithin } from './helpers/a11y-audit';
 import { expectCampaignReady, openWithKeyboard, startFixture } from './helpers/campaign-fixture';
 
@@ -6,16 +7,16 @@ import { expectCampaignReady, openWithKeyboard, startFixture } from './helpers/c
 // screens: a named dialog, focus inside it, nothing the pointer can click that the keyboard cannot reach, no axe
 // findings, Escape closes it and focus comes back to the control that opened it.
 
-const PANELS: ReadonlyArray<{ opener: string | RegExp; panel: string; name: string }> = [
+const PANELS: ReadonlyArray<{ opener: string; panel: string; name: string }> = [
   { opener: 'Council', panel: '#council-panel', name: 'Council' },
-  { opener: 'Tech', panel: '#tech-panel', name: 'Research' },
-  { opener: 'City', panel: '#city-overview-panel', name: 'Cities' },
+  { opener: 'Research', panel: '#tech-panel', name: 'Research' },
+  { opener: 'Cities', panel: '#city-overview-panel', name: 'Cities' },
   { opener: 'Intel', panel: '#espionage-panel', name: 'Espionage' },
-  { opener: 'Diplo', panel: '#diplomacy-panel', name: 'Diplomacy' },
+  { opener: 'Factions', panel: '#diplomacy-panel', name: 'Diplomacy' },
   { opener: 'Trade', panel: '#marketplace-panel', name: 'Trade & Supply' },
-  { opener: 'View message log', panel: '#notification-log', name: 'Message log' },
-  { opener: 'Open Victory progress', panel: '#victory-progress-panel', name: 'Victory progress' },
-  { opener: 'Pause menu', panel: '#pause-menu', name: '' },
+  { opener: 'Journal', panel: '#notification-log', name: 'Message log' },
+  { opener: 'Goals', panel: '#victory-progress-panel', name: 'Victory progress' },
+  { opener: 'Game', panel: '#pause-menu', name: '' },
 ];
 
 test.describe('in-game surfaces are keyboard-complete', () => {
@@ -23,7 +24,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     test(`${String(opener)} opens as a named dialog, takes focus, is clean and closes with Escape`, async ({ page }) => {
       test.setTimeout(90_000);
       await startFixture(page);
-      const button = page.getByRole('button', { name: opener, exact: typeof opener === 'string' }).first();
+      const { task: button, returnFocus } = await revealPrimaryTask(page, opener, 'keyboard');
       await openWithKeyboard(page, button, panel);
 
       const dialog = page.locator(panel);
@@ -39,14 +40,14 @@ test.describe('in-game surfaces are keyboard-complete', () => {
 
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
-      await expect(button).toBeFocused();
+      await expect(returnFocus).toBeFocused();
     });
   }
 
   test('a city panel is keyboard-complete: tabs, queueing production, cycling and closing', async ({ page }) => {
     test.setTimeout(120_000);
     await startFixture(page);
-    const cityButton = page.getByRole('button', { name: 'City', exact: true });
+    const { task: cityButton } = await revealPrimaryTask(page, 'Cities', 'keyboard');
     await openWithKeyboard(page, cityButton, '#city-overview-panel');
     const row = page.locator('#city-overview-panel [data-open-city]').first();
     await row.focus();
@@ -85,13 +86,14 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     await expect(panel).toHaveCount(0);
   });
 
-  test('icon-only toolbar buttons have real names and the legend toggle announces its state', async ({ page }) => {
+  test('navigation controls have visible names and the legend toggle announces its state', async ({ page }) => {
     await startFixture(page);
-    for (const name of ['View message log', 'Toggle icon legend', 'Open Wonder Atlas', 'Toggle supply overlay', 'Pause menu']) {
+    await page.getByRole('button', { name: 'Map', exact: true }).click();
+    for (const name of ['Journal', 'Map Legend', 'Wonder Atlas', 'Supply Overlay', 'Game']) {
       await expect(page.getByRole('button', { name, exact: true }), name).toBeVisible();
     }
 
-    const toggle = page.getByRole('button', { name: 'Toggle icon legend', exact: true });
+    const toggle = page.getByRole('button', { name: 'Map Legend', exact: true });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await toggle.focus();
     await page.keyboard.press('Enter');
@@ -107,7 +109,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
   test('the pause menu groups its settings, labels both difficulty selectors, and is a safe modal', async ({ page }) => {
     test.setTimeout(90_000);
     await startFixture(page);
-    await openWithKeyboard(page, page.getByRole('button', { name: 'Pause menu', exact: true }), '#pause-menu');
+    await openWithKeyboard(page, page.getByRole('button', { name: 'Game', exact: true }), '#pause-menu');
     await expect(page.getByRole('button', { name: 'Return to Game' })).toBeFocused();
 
     for (const group of ['Audio', 'Supply Warnings', 'Superweapons', 'Opponent challenge', 'Your personal difficulty']) {
@@ -129,7 +131,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
   test('save from the pause menu with the keyboard, reload, and continue the same campaign', async ({ page }) => {
     test.setTimeout(120_000);
     await startFixture(page);
-    await openWithKeyboard(page, page.getByRole('button', { name: 'Pause menu', exact: true }), '#pause-menu');
+    await openWithKeyboard(page, page.getByRole('button', { name: 'Game', exact: true }), '#pause-menu');
     await page.getByRole('button', { name: 'Save Game' }).focus();
     await page.keyboard.press('Enter');
 
@@ -183,8 +185,8 @@ test.describe('message history on touch', () => {
       target: { kind: 'map', coord, label: 'Barbarian raiders' },
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    const launcher = page.getByRole('button', { name: 'View message log' });
-    await expect(launcher).toContainText('Log');
+    const launcher = page.getByRole('button', { name: 'Journal' });
+    await expect(launcher).toHaveText('Journal');
     await launcher.tap();
     const log = page.getByRole('dialog', { name: 'Message log' });
     await expect(log).toContainText('T41');

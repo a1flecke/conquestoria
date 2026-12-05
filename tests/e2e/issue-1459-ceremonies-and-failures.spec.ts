@@ -159,7 +159,7 @@ test.describe('failure and retry paths are keyboard-complete', () => {
   test('a save that fails keeps the dialog, announces the error, and a retry succeeds', async ({ page }) => {
     test.setTimeout(150_000);
     await startFixture(page);
-    await openWithKeyboard(page, page.getByRole('button', { name: 'Pause menu', exact: true }), '#pause-menu');
+    await openWithKeyboard(page, page.getByRole('button', { name: 'Game', exact: true }), '#pause-menu');
     await page.getByRole('button', { name: 'Save Game' }).focus();
     await page.keyboard.press('Enter');
 

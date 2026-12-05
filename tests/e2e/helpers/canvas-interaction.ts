@@ -56,13 +56,14 @@ async function dismissCurrentNotification(page: Page): Promise<void> {
  * clickable overlay, so dismiss it through the UI and re-resolve the point;
  * fail on any unknown interceptor instead of silently clicking the wrong UI.
  */
-export async function clickVisibleHex(page: Page, coord: HexCoordLike): Promise<void> {
+export async function clickVisibleHex(page: Page, coord: HexCoordLike, input: 'click' | 'tap' = 'click'): Promise<void> {
   for (let dismissedNotifications = 0; dismissedNotifications < 25; dismissedNotifications++) {
     const point = await resolveVisiblePoint(page, coord);
     const target = await inspectHitTarget(page, point);
 
     if (target.canvas) {
-      await page.mouse.click(point.x, point.y);
+      if (input === 'tap') await page.touchscreen.tap(point.x, point.y);
+      else await page.mouse.click(point.x, point.y);
       return;
     }
     if (target.notification) {

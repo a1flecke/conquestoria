@@ -16,14 +16,16 @@ function callbacks(
     onOpenEspionage: () => {},
     onOpenDiplomacy: () => {},
     onOpenMarketplace: () => {},
-    onEndTurn: () => {},
+    onEndTurn: () => {}, onNextUnit: () => {}, onOpenNotificationLog: () => {},
+    onToggleIconLegend: () => {}, onOpenWonderAtlas: () => {}, onOpenVictoryProgress: () => {},
+    onOpenMenu: () => {}, supplyOverlayEnabled: false, onToggleSupplyOverlay: () => false,
     ...overrides,
   };
 }
 
 function buttonNamed(bar: HTMLElement, name: string): HTMLButtonElement {
   const button = Array.from(bar.querySelectorAll('button'))
-    .find(candidate => candidate.getAttribute('aria-label') === name);
+    .find(candidate => candidate.textContent === name);
   if (!button) throw new Error(`Missing primary action button: ${name}`);
   return button;
 }
@@ -33,6 +35,7 @@ describe('primary-action-bar', () => {
     const onOpenCouncil = vi.fn();
 
     const bar = createPrimaryActionBar(callbacks({ onOpenCouncil }));
+    buttonNamed(bar, 'Empire').click();
     const councilButton = buttonNamed(bar, 'Council');
 
     councilButton.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -43,9 +46,11 @@ describe('primary-action-bar', () => {
   it('does not suppress a later valid click behind a timer-backed cooldown', () => {
     const onOpenDiplomacy = vi.fn();
     const bar = createPrimaryActionBar(callbacks({ onOpenDiplomacy }));
-    const diplomacyButton = buttonNamed(bar, 'Diplo');
+    buttonNamed(bar, 'Diplomacy').click();
+    const diplomacyButton = buttonNamed(bar, 'Factions');
 
     diplomacyButton.click();
+    buttonNamed(bar, 'Diplomacy').click();
     diplomacyButton.click();
 
     expect(onOpenDiplomacy).toHaveBeenCalledTimes(2);
@@ -54,6 +59,7 @@ describe('primary-action-bar', () => {
   it('uses the native click semantic instead of treating touchend as a second activation', () => {
     const onOpenCouncil = vi.fn();
     const bar = createPrimaryActionBar(callbacks({ onOpenCouncil }));
+    buttonNamed(bar, 'Empire').click();
     const councilButton = buttonNamed(bar, 'Council');
 
     councilButton.dispatchEvent(new Event('touchend', { bubbles: true, cancelable: true }));
@@ -61,6 +67,26 @@ describe('primary-action-bar', () => {
 
     councilButton.click();
     expect(onOpenCouncil).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a task and return focus tied to stable IDs when it moves and changes label', () => {
+    const onOpenTech = vi.fn();
+    const bar = createPrimaryActionBar(callbacks({ onOpenTech }), [
+      { id: 'map', label: 'Atlas', tasks: [{ id: 'tech', label: 'Discoveries' }] },
+    ]);
+    document.body.appendChild(bar);
+
+    const atlas = buttonNamed(bar, 'Atlas');
+    atlas.click();
+    const research = buttonNamed(bar, 'Discoveries');
+    expect(research.dataset.task).toBe('tech');
+    research.focus();
+    research.click();
+
+    expect(onOpenTech).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(atlas);
+    expect(atlas.getAttribute('aria-expanded')).toBe('false');
+    bar.remove();
   });
 
   it('shows End Turn as busy and blocks duplicate activation until its promise settles', async () => {

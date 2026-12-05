@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+import { startFixture } from './helpers/campaign-fixture';
+import { clickVisibleHex } from './helpers/canvas-interaction';
+import { revealPrimaryTask } from './helpers/primary-action-bar';
+
+test.use({ hasTouch: true });
+
+test('a 320px phone can resume a campaign and take a turn through the shared shell', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const source = { q: 17, r: 4 };
+  const destination = { q: 18, r: 4 };
+  await startFixture(page, {
+    id: 'shell-map-sighting',
+    turn: 41,
+    type: 'warning',
+    read: false,
+    message: 'Barbarian raiders spotted!',
+    target: { kind: 'map', coord: destination, label: 'Barbarian raiders' },
+  });
+  await page.setViewportSize({ width: 320, height: 568 });
+
+  const navigation = page.getByRole('navigation', { name: 'Game navigation' });
+  await expect(navigation.locator(':scope > button')).toHaveText([
+    'Map', 'Empire', 'Diplomacy', 'Journal', 'Game', 'End Turn',
+  ]);
+  const targets = await navigation.locator(':scope > button').evaluateAll(buttons =>
+    buttons.map(button => {
+      const { left, right, width, height } = button.getBoundingClientRect();
+      return { left, right, width, height };
+    }),
+  );
+  for (const target of targets) {
+    expect(target.left).toBeGreaterThanOrEqual(0);
+    expect(target.right).toBeLessThanOrEqual(320);
+    expect(target.width).toBeGreaterThanOrEqual(44);
+    expect(target.height).toBeGreaterThanOrEqual(44);
+  }
+
+  const map = navigation.getByRole('button', { name: 'Map', exact: true });
+  await map.tap();
+  await navigation.getByRole('button', { name: /^Next Unit/ }).tap();
+  const selection = page.locator('#info-panel');
+  await expect(selection).toContainText(/Warrior.*Moves: 2\/2/);
+  await expect(map).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(() => page.evaluate(([from, to]) =>
+    [from, to].every(hex => window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.(hex).some(point =>
+      document.elementFromPoint(point.x, point.y)?.id === 'game-canvas',
+    )),
+  [source, destination])).toBe(true);
+  const stack = page.locator('#unit-sprites > [data-member-ids*="issue-365-lead"]');
+  const movedWarrior = page.locator('#unit-sprites > [data-entity-id="issue-365-lead"]');
+  await expect(stack.first()).toBeAttached();
+  await expect(movedWarrior).toHaveCount(0);
+  await clickVisibleHex(page, destination, 'tap');
+  await expect(movedWarrior.first()).toBeAttached();
+  await expect(stack).toHaveCount(0);
+
+  await (await revealPrimaryTask(page, 'Cities', 'tap')).task.tap();
+  const cities = page.locator('#city-overview-panel');
+  await expect(cities).toBeVisible();
+  await cities.locator('[data-open-city]').first().tap();
+  const city = page.locator('#city-panel');
+  await expect(city.getByText(/^Producing:/)).toBeVisible();
+  await city.getByRole('button', { name: 'Close city panel' }).tap();
+
+  await (await revealPrimaryTask(page, 'Research', 'tap')).task.tap();
+  const research = page.getByRole('dialog', { name: 'Research', exact: true });
+  await expect(research).toBeVisible();
+  await research.locator('#tech-close').tap();
+  await expect(research).toBeHidden();
+
+  const journal = navigation.getByRole('button', { name: 'Journal' });
+  const log = page.getByRole('dialog', { name: 'Message log' });
+  for (let visit = 0; visit < 2; visit++) {
+    await journal.tap();
+    await expect(log).toContainText('Barbarian raiders spotted!');
+    await log.getByRole('button', { name: 'Close message log' }).tap();
+    await expect(log).toBeHidden();
+  }
+
+  const turn = page.locator('#hud').getByText(/^Turn \d+/);
+  const initialTurn = Number((await turn.textContent())?.match(/^Turn (\d+)/)?.[1]);
+  await navigation.getByRole('button', { name: 'End Turn', exact: true }).tap();
+  const warning = page.getByRole('button', { name: 'End Turn Anyway' });
+  const advanced = page.locator('#hud').getByText(new RegExp(`^Turn ${initialTurn + 1} ·`));
+  await expect(warning.or(advanced)).toBeVisible();
+  if (await warning.isVisible()) await warning.tap();
+  await expect(advanced).toBeVisible({ timeout: 30_000 });
+  expect(errors).toEqual([]);
+});

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { auditWithAxe, findPointerOnlyControls, focusIsWithin } from './helpers/a11y-audit';
 import { clickVisibleHex } from './helpers/canvas-interaction';
-import { requestEndTurn } from './helpers/primary-action-bar';
+import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 
 function turnLabel(page: Page, turn: number) {
   return page.locator('#hud').getByText(new RegExp(`^Turn ${turn} ·`));
@@ -49,7 +49,7 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
   const panel = page.getByRole('dialog', { name: 'Freight investment' });
   const city = page.locator('#city-panel');
   const openHome = async () => {
-    await page.getByRole('button', { name: 'City', exact: true }).click();
+    await openPrimaryPanel(page, 'Cities', '#city-overview-panel');
     await page.locator('#city-overview-panel [data-open-city="coast-home"]').click();
     await expect(city).toBeVisible();
   };
@@ -152,7 +152,7 @@ test('a naval route without a coal order still has a detour and explains how to 
   await expect(panel).toContainText('Trade & Supply → Cancel and return');
   await expect(panel).not.toContainText('Awaiting the next coal delivery');
   await panel.getByRole('button', { name: 'Defer' }).click();
-  await page.getByRole('button', { name: 'Trade', exact: true }).click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   const trade = page.getByRole('dialog', { name: 'Trade & Supply' });
   await expect(trade.getByRole('button', {
     name: 'Cancel and return the trade route Greyhaven → Emberport',
@@ -178,7 +178,7 @@ test('Slate Narrows explains the disabled review while the trader returns from R
   await expect(panel.getByText(/Naval Trader is on another route/)).toBeVisible();
   await defer.click();
 
-  await page.getByRole('button', { name: 'Trade', exact: true }).click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   const trade = page.getByRole('dialog', { name: 'Trade & Supply' });
   await trade.getByRole('button', { name: 'Cancel and return the trade route Greyhaven → Redwater' }).click();
   await trade.getByRole('button', { name: 'Close Trade & Supply' }).click();
@@ -228,7 +228,7 @@ test.describe('Generated coast on touch', () => {
 });
 
 async function expectSavedRouteChange(page: Page, action: 'paused' | 'resumed' | 'cancelled' | 'established'): Promise<void> {
-  const open = page.getByRole('button', { name: 'View message log' });
+  const open = page.getByRole('button', { name: 'Journal' });
   const log = page.getByRole('dialog', { name: 'Message log' });
   const close = log.getByRole('button', { name: 'Close message log' });
   // A prior notification may still occupy the toast. Reopen the log to read its latest entries.
@@ -248,8 +248,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 
     const ready = page.getByRole('button', { name: 'Freight investment', exact: true });
     const expectOpeningView = async () => {
       await expect(ready).toBeVisible();
-      const victory = page.getByRole('button', { name: 'Open Victory progress', exact: true });
-      const toolbarBackground = await victory.evaluate(button => getComputedStyle(button).backgroundColor);
+      const game = page.getByRole('button', { name: 'Game', exact: true });
+      const toolbarBackground = await game.evaluate(button => getComputedStyle(button).backgroundColor);
       await expect(ready).toHaveCSS('background-color', toolbarBackground);
       for (const [name, coord] of [
         ['Westport', { q: 0, r: 5 }],
@@ -283,11 +283,10 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await page.goto('/?scenario=freight-strait-a');
   const open = page.getByRole('button', { name: 'Freight investment', exact: true });
   await expect(open).toBeVisible({ timeout: 20_000 });
-  const victoryButton = page.locator('#btn-victory-progress');
   const victory = page.getByRole('dialog', { name: 'Victory progress' });
   const freight = victory.getByRole('region', { name: 'Regional freight project' });
   const closeVictory = () => victory.getByRole('button', { name: 'Close', exact: true }).click();
-  await victoryButton.click();
+  await openPrimaryPanel(page, 'Goals', '#victory-progress-panel');
   await expect(freight).toContainText('Passage closed');
   await expect(freight).toContainText('0 imported coal in reserve');
   await expect(freight).toContainText('No coal last round');
@@ -352,7 +351,7 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await open.click();
   await expect(panel).toContainText('Passage opened');
   await panel.getByRole('button', { name: 'Close', exact: true }).click();
-  await victoryButton.click();
+  await openPrimaryPanel(page, 'Goals', '#victory-progress-panel');
   await expect(freight).toContainText('Passage open');
   await closeVictory();
 
@@ -371,7 +370,7 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
       await expect(panel).toContainText(round === 14 ? '3 imported coal in reserve' : 'Fuel used last round');
       if (round === 14) await expect(panel).toContainText('Coal ready for next fuel allocation');
       await panel.getByRole('button', { name: 'Close', exact: true }).click();
-      await victoryButton.click();
+      await openPrimaryPanel(page, 'Goals', '#victory-progress-panel');
       if (round === 14) {
         await expect(freight).toContainText('3 imported coal in reserve');
         await expect(freight).toContainText('Coal ready for next round');
@@ -392,7 +391,7 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   for (const turn of [16, 17, 18]) await advanceFreightTurn(page, turn);
   await page.reload();
   await expect(turnLabel(page, 18)).toBeVisible();
-  await victoryButton.click();
+  await openPrimaryPanel(page, 'Goals', '#victory-progress-panel');
   await expect(freight).toContainText('Harbor completed');
   await expect(freight).toContainText('No coal last round');
   await expect(freight).toContainText('Westport’s Factory gained +2 production and +1 science');
@@ -417,20 +416,19 @@ test('loaded freight stays paused or resumed after a same-turn reload', async ({
   await expect(passage.getByText('4 rounds', { exact: true })).toBeVisible();
   await investment.getByRole('button', { name: 'Close', exact: true }).click();
 
-  const tradeButton = page.getByRole('button', { name: 'Trade', exact: true });
   const trade = page.getByRole('dialog', { name: 'Trade & Supply' });
   const selectTrader = trade.getByRole('button', { name: 'Select the trade unit on Westport → Eastport' });
   const route = selectTrader.locator('../..');
   const cargo = route.getByText(/Confirmed cargo: 3 Coal/);
   const closeTrade = trade.getByRole('button', { name: 'Close Trade & Supply' });
 
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(route).toContainText('outbound to supplier');
   await expect(route).not.toContainText('round trip 8 rounds');
   await closeTrade.click();
   for (const turn of [11, 12, 13]) await advanceFreightTurn(page, turn);
 
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(route).toContainText('homebound');
   await expect(cargo).toContainText('returning home in 1 round');
   await route.getByRole('button', { name: 'Pause the trade route Westport → Eastport' }).click();
@@ -442,12 +440,12 @@ test('loaded freight stays paused or resumed after a same-turn reload', async ({
   await expectSavedRouteChange(page, 'paused');
   await page.reload();
   await expect(turnLabel(page, 13)).toBeVisible();
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(cargo).toContainText('Held on board until you resume');
   await closeTrade.click();
   await advanceFreightTurn(page, 14);
 
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(cargo).toContainText('Held on board until you resume');
   await route.getByRole('button', { name: 'Resume the trade route Westport → Eastport' }).click();
   await expect(route).toContainText('awaiting next move');
@@ -457,7 +455,7 @@ test('loaded freight stays paused or resumed after a same-turn reload', async ({
   await expectSavedRouteChange(page, 'resumed');
   await page.reload();
   await expect(turnLabel(page, 14)).toBeVisible();
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(cargo).toContainText('Awaiting next move');
   await expect(route.getByRole('button', { name: 'Pause the trade route Westport → Eastport' })).toBeVisible();
   await closeTrade.click();
@@ -466,7 +464,7 @@ test('loaded freight stays paused or resumed after a same-turn reload', async ({
   await page.getByRole('button', { name: 'Freight investment', exact: true }).click();
   await expect(investment).toContainText('3 imported coal in reserve');
   await investment.getByRole('button', { name: 'Close', exact: true }).click();
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(route).toContainText('outbound to supplier');
   await expect(cargo).toHaveCount(0);
   await selectTrader.click();
@@ -492,12 +490,11 @@ test('City cancellation delivers paid cargo and allows the trader to start a new
   await investment.getByRole('button', { name: 'Close', exact: true }).click();
   for (const turn of [11, 12, 13, 14]) await advanceFreightTurn(page, turn);
 
-  const tradeButton = page.getByRole('button', { name: 'Trade', exact: true });
   const trade = page.getByRole('dialog', { name: 'Trade & Supply' });
   const route = trade.getByRole('button', { name: 'Select the trade unit on Westport → Eastport' }).locator('../..');
   const coal = trade.locator('[data-section="trade-supply-supplies"] [data-text^="res-name-"]')
     .filter({ hasText: /Coal$/ }).locator('../..');
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(route).toContainText('Confirmed cargo: 5 Coal');
   await expect(route).toContainText('returning home in 1 round');
   await expect(coal).toContainText('5 incoming');
@@ -515,7 +512,7 @@ test('City cancellation delivers paid cargo and allows the trader to start a new
   await expectSavedRouteChange(page, 'cancelled');
   await page.reload();
   await expect(turnLabel(page, 14)).toBeVisible();
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(route).toContainText('cancelled');
   await expect(route).toContainText('returning home in 1 round');
   await expect(route.locator('[data-route-procurement]')).toHaveCount(0);
@@ -535,7 +532,7 @@ test('City cancellation delivers paid cargo and allows the trader to start a new
   await expect(returningUnit).toContainText('It can establish a route next turn.');
   await expect(returningUnit.getByRole('button', { name: 'Establish Route', exact: true })).toHaveCount(0);
 
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(route).toHaveCount(0);
   await trade.getByRole('button', { name: 'Close Trade & Supply' }).click();
 
@@ -572,7 +569,7 @@ test('City cancellation delivers paid cargo and allows the trader to start a new
   await expectSavedRouteChange(page, 'established');
   await page.reload();
   await expect(turnLabel(page, 16)).toBeVisible();
-  await tradeButton.click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   await expect(route).toContainText('Coal target 10');
   await trade.getByRole('button', { name: 'Close Trade & Supply' }).click();
 
@@ -669,7 +666,7 @@ test('the funded Expedition can establish its ivory outpost through the map', as
 
   await advance(12);
   await advance(13);
-  await page.getByRole('button', { name: 'Trade', exact: true }).click();
+  await openPrimaryPanel(page, 'Trade', '#marketplace-panel');
   const supplies = page.getByRole('dialog', { name: 'Trade & Supply' });
   const owned = supplies.getByText('✓ Owned', { exact: true });
   const ivory = owned.locator('..');
@@ -705,7 +702,8 @@ test.describe('strait comparison on touch', () => {
     const passage = panel.getByRole('region', { name: 'Passage', exact: true });
     await expect(passage).toContainText('Need 40 more spendable gold.');
     await panel.getByRole('button', { name: 'Close', exact: true }).tap();
-    await page.locator('#btn-victory-progress').tap();
+    const { task: goals } = await revealPrimaryTask(page, 'Goals', 'tap');
+    await goals.tap();
     const victory = page.getByRole('dialog', { name: 'Victory progress' });
     const freight = victory.getByRole('region', { name: 'Regional freight project' });
     await expect(freight.getByText('Harbor completed', { exact: true })).toBeInViewport();

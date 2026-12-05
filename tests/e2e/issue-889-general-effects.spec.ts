@@ -43,7 +43,7 @@ async function selectGeneral(page: Page): Promise<void> {
  * welcome toast can still be showing; the log is the durable record and is what is asserted.
  */
 async function expectLoggedResult(page: Page, result: string | RegExp): Promise<void> {
-  const open = page.getByRole('button', { name: 'View message log' });
+  const open = page.getByRole('button', { name: 'Journal' });
   await open.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#notification-log')).toContainText(result);

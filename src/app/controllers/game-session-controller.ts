@@ -167,7 +167,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       onOpenHallOfFame: () => deps.router.open('hall-of-fame'),
       supplyOverlayEnabled: deps.renderLoop.isSupplyOverlayEnabled(),
       onToggleSupplyOverlay: () => deps.renderLoop.toggleSupplyOverlay(),
-      onBottomBarHeightChange: height => deps.hud.setMapViewportBottomInset(height),
+      onMapInsetsChange: (bottom, right) => deps.hud.setMapViewportInsets(bottom, right),
       onOpenMenu: () => {
         showPauseMenu(deps.uiLayer, {
           turn: deps.session.getState().turn,
