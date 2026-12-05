@@ -49,8 +49,8 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
       document.elementFromPoint(point.x, point.y)?.id === 'game-canvas',
     )),
   [source, destination])).toBe(true);
-  const stack = page.locator('#unit-sprites > [data-member-ids*="issue-365-lead"]');
-  const movedWarrior = page.locator('#unit-sprites > [data-entity-id="issue-365-lead"]');
+  const stack = page.locator('#unit-sprites > [data-member-ids*="issue-365-lead"]:not([data-member-ids="issue-365-lead"])');
+  const movedWarrior = page.locator('#unit-sprites > [data-member-ids="issue-365-lead"]');
   await expect(stack.first()).toBeAttached();
   await expect(movedWarrior).toHaveCount(0);
   await clickVisibleHex(page, destination, 'tap');
