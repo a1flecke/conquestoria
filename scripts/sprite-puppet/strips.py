@@ -1008,6 +1008,18 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
             spans = [ground_span(m) for _, m in prepared]
             ref_span = float(np.median([spans[i] for i in (st.get('restFrames') or range(len(prepared)))]))
             frame_scales = [scale * ref_span / sp for sp in spans]
+        if st.get('normalizeRear') and scale is not None:
+            # an animal the generator drew a little larger or smaller in some cells (a lunge, a raised trunk): scale each frame so
+            # the height of its rear 30% (hindquarters and hind legs; the trunk, tusks and a lowered head are in the front) matches
+            # the median of the rest frames, so the body keeps one size across the row
+            def rear(m: np.ndarray) -> float:
+                a = m > 0.5
+                xs = np.where(a.any(0))[0]
+                ys = np.where(a[:, xs[0]:xs[0] + int((xs[-1] - xs[0]) * 0.3) + 1].any(1))[0]
+                return float(ys[-1] - ys[0] + 1)
+            sizes = [rear(m) for _, m in prepared]
+            ref_size = float(np.median([sizes[i] for i in (st.get('restFrames') or range(len(prepared)))]))
+            frame_scales = [scale * ref_size / sz for sz in sizes]
         row = {'state': st['state'], 'fps': st['fps'], 'loop': st.get('loop', True), 'prepared': prepared,
                'frame_scales': frame_scales, 'stones': st.get('stones') or [],
                'steel': float(np.median(steel)), 'scale': scale, 'note': st.get('note', ''),
