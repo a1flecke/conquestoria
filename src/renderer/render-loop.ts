@@ -1118,7 +1118,11 @@ export class RenderLoop {
         const pixel = hexToPixel(renderCoord, this.camera.hexSize);
         const screen = this.camera.worldToScreen(pixel.x, pixel.y);
         const scaledSize = this.camera.hexSize * this.camera.zoom;
-        drawHexHighlight(this.ctx, screen.x, screen.y, scaledSize, style.color, style.outline, style.underOutline);
+        if (style.underOutline) {
+          drawHexHighlight(this.ctx, screen.x, screen.y, scaledSize, style.color, style.outline, style.underOutline);
+        } else {
+          drawHexHighlight(this.ctx, screen.x, screen.y, scaledSize, style.color, style.outline);
+        }
         if (highlight.type === 'zoc-limited') {
           drawZoneOfControlChevrons(this.ctx, screen.x, screen.y, scaledSize);
         }
