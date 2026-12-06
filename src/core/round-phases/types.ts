@@ -58,6 +58,8 @@ export interface RoundPhase {
  */
 export interface RoundPhaseContext {
   readonly bus: EventBus;
+  /** The caller hands over a state nobody else reads, so the prelude works on it instead of a copy (#1934). */
+  readonly ownsInput: boolean;
   readonly previousEraByCiv: Readonly<Record<string, CivilizationEra>>;
   previousEconomyStatusByCiv: NonNullable<GameState['economyStatusByCiv']>;
   readonly grossGoldByCiv: Record<string, number>;
@@ -65,9 +67,14 @@ export interface RoundPhaseContext {
 }
 
 /** The context for one round. `state` is the round's INPUT state (before the working clone is made). */
-export function createRoundPhaseContext(state: GameState, bus: EventBus): RoundPhaseContext {
+export function createRoundPhaseContext(
+  state: GameState,
+  bus: EventBus,
+  options: { readonly ownsInput?: boolean } = {},
+): RoundPhaseContext {
   return {
     bus,
+    ownsInput: options.ownsInput === true,
     previousEraByCiv: Object.fromEntries(
       Object.entries(state.civilizations).map(([civId, civ]) => [civId, resolveCivilizationEra(civ.techState.completed)]),
     ),

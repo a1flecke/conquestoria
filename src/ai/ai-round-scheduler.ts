@@ -45,6 +45,11 @@ export function rotateIdsForRound(ids: readonly string[], turn: number): string[
 export interface ProcessNonHumanRoundOptions {
   prepare?: PrepareMajorCivPlan;
   executePrepared?: ExecutePreparedMajorCivPlan;
+  /**
+   * The caller hands over a state nobody else reads (a completed round's own working copy), so the execution pass
+   * runs on it instead of a copy (#1934). The planning snapshot is still a copy: plans may hold its objects.
+   */
+  ownsInput?: boolean;
 }
 
 export interface ProcessNonHumanRoundResult {
@@ -280,8 +285,9 @@ export function processNonHumanMajorRound(
   const executePrepared = options.executePrepared ?? processPreparedAITurnInPlace;
   // #1934: one clone for the whole execution pass. `working` still shares objects with the caller's `state` (the
   // intel refresh and portfolio writes above are shallow), so it is copied once here and every civilization's turn
-  // then runs in place on that copy, rather than each turn cloning the whole state again.
-  if (actorIds.length > 0) working = structuredClone(working);
+  // then runs in place on that copy, rather than each turn cloning the whole state again. A caller that owns its
+  // input needs no copy: nothing reads the objects `working` shares with it after this point.
+  if (actorIds.length > 0 && !options.ownsInput) working = structuredClone(working);
   for (const civId of actorIds) {
     const prepared = preparedByCiv.get(civId);
     const civ = working.civilizations[civId];

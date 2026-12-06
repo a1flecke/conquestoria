@@ -12,7 +12,8 @@ export { finalizeOpponentRoundState } from './round-phases/finalization';
 export function processTurn(
   state: GameState,
   bus: EventBus,
+  options: { readonly ownsInput?: boolean } = {},
 ): GameState {
-  const context = createRoundPhaseContext(state, bus);
+  const context = createRoundPhaseContext(state, bus, options);
   return ROUND_PHASES.reduce((current, phase) => phase.run(current, context), state);
 }

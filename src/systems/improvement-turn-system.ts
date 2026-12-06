@@ -9,8 +9,16 @@ import {
 import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
 import { hexKey } from '@/systems/hex-utils';
 
-export function processImprovementTurns(state: GameState, bus: EventBus): GameState {
-  let next = structuredClone(state);
+/**
+ * Advances improvement and road work by a turn. Works on a copy of `state`, unless the caller passes `ownsInput`:
+ * a completed round's own working copy, which nobody else reads, is then updated in place (#1934).
+ */
+export function processImprovementTurns(
+  state: GameState,
+  bus: EventBus,
+  options: { readonly ownsInput?: boolean } = {},
+): GameState {
+  let next = options.ownsInput ? state : structuredClone(state);
   for (const [key, tile] of Object.entries(next.map.tiles)) {
     if (tile.improvementTurnsLeft <= 0) continue;
     tile.improvementTurnsLeft -= 1;

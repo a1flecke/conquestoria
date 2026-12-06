@@ -17,10 +17,11 @@ export interface TurnRoundReplay {
 }
 
 export function runCampaignRound(state: GameState, bus: TurnFlowControllerDeps['bus']): CompletedRoundResult {
+  // `runCompletedRound` hands each phase a state it copied itself, so no step needs a copy of its own (#1934).
   return runCompletedRound(state, bus, {
-    improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
-    majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
-    world: (current, eventBus) => processTurn(current, eventBus),
+    improvements: (current, eventBus) => processImprovementTurns(current, eventBus, { ownsInput: true }),
+    majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus, { ownsInput: true }).state,
+    world: (current, eventBus) => processTurn(current, eventBus, { ownsInput: true }),
     postprocess: (beforeRound, current, eventBus) => {
       const afterStrategic = applyStrategicWarningTransitions(beforeRound, current, eventBus);
       const afterCompacts = reconcileMinorCivLeagues(afterStrategic);

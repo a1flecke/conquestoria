@@ -3,6 +3,7 @@ import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { hexKey } from '@/systems/hex-utils';
+import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 
 describe('processImprovementTurns', () => {
   it('completes improvements immutably, clears worker work, logs, and emits once', () => {
@@ -28,6 +29,29 @@ describe('processImprovementTurns', () => {
     expect(next.units[worker.id]?.workerTask).toBeUndefined();
     expect(next.notificationLog?.player.at(-1)?.message).toBe('Farm completed!');
     expect(completed).toHaveBeenCalledOnce();
+  });
+
+  it('with an owned input, works on it in place and gives the same result as on a copy (#1934)', () => {
+    const state = createNewGame(undefined, 'improvement-round-owned', 'small');
+    const worker = Object.values(state.units)[0]!;
+    worker.type = 'worker';
+    const tile = state.map.tiles[hexKey(worker.position)]!;
+    tile.improvement = 'fort';
+    tile.improvementTurnsLeft = 1;
+    tile.improvementOwner = worker.owner;
+    tile.roadTurnsLeft = 1;
+    tile.roadOwner = worker.owner;
+    worker.workerTask = { action: 'fort', coord: { ...tile.coord } };
+    const expected = processImprovementTurns(structuredClone(state), new EventBus());
+
+    const clone = vi.spyOn(globalThis, 'structuredClone');
+    const next = processImprovementTurns(state, new EventBus(), { ownsInput: true });
+    const copiedInput = clone.mock.calls.some(([value]) => value === state);
+    clone.mockRestore();
+
+    expect(copiedInput).toBe(false);
+    assertSimulationEquivalent(next, expected, 'same result');
+    expect(next.map.tiles[hexKey(tile.coord)]?.hasRoad).toBe(true);
   });
 
   it('delivers Fort completion only to its owner during a hot-seat turn', () => {
