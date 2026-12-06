@@ -78,7 +78,13 @@ function run(rounds: number): ScenarioRun {
     samples,
     termination: { reason: 'turn-cap', roundsCompleted: rounds, winner: null, gameOverReason: null },
     saveReloadRounds: [],
-    timings: { roundDurationsMs: [1, 2, 3], elapsedMs: 999 },
+    timings: {
+      roundDurationsMs: [1, 2, 3],
+      gameRoundDurationsMs: [1, 2, 3],
+      majorAIDurationsMs: [1, 1, 1],
+      worldDurationsMs: [0, 1, 2],
+      elapsedMs: 999,
+    },
     finalState: {} as GameState,
   };
 }

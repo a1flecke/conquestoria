@@ -181,6 +181,9 @@ export function runScenario(
     saveReloadRounds: result.saveReloadRounds,
     timings: {
       roundDurationsMs: result.metrics.roundDurationsMs,
+      gameRoundDurationsMs: result.metrics.gameRoundDurationsMs,
+      majorAIDurationsMs: result.metrics.majorAIDurationsMs,
+      worldDurationsMs: result.metrics.worldDurationsMs,
       elapsedMs: result.metrics.elapsedMs,
     },
     finalState: result.finalState,

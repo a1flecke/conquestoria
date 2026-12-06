@@ -71,7 +71,14 @@ export interface AISimulationMetrics {
   maxPathQueriesPerActor: number;
   maxIndependentThreatsByHuman: Record<string, number>;
   visibleWarningLeadRounds: number[];
+  /** Whole fixture round, harness checks included. */
   roundDurationsMs: number[];
+  /** #1934: the game round alone (`runCompletedRound`), without the harness's own per-round checks. */
+  gameRoundDurationsMs: number[];
+  /** #1934: the major civilizations' AI inside that round (`processNonHumanMajorRound`). */
+  majorAIDurationsMs: number[];
+  /** #1934: the world turn inside that round (`processTurn`: city-states, barbarians, pirates, economy). */
+  worldDurationsMs: number[];
   elapsedMs: number;
 }
 
@@ -488,6 +495,9 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     maxIndependentThreatsByHuman: {},
     visibleWarningLeadRounds: [],
     roundDurationsMs: [],
+    gameRoundDurationsMs: [],
+    majorAIDurationsMs: [],
+    worldDurationsMs: [],
     elapsedMs: 0,
   };
   const humanIds = Object.values(state.civilizations)
@@ -677,19 +687,32 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       bus.on(type, () => bumpEspionageEvent(type.slice('espionage:'.length)));
     }
 
+    let majorAIMs = 0;
+    let worldMs = 0;
+    const gameRoundStart = performance.now();
     const completed = runCompletedRound(state, bus, {
       improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
       majors: (current, eventBus) => {
+        const majorsStart = performance.now();
         const result = processNonHumanMajorRound(current, eventBus, options.majorRoundOptions);
+        majorAIMs = performance.now() - majorsStart;
         traces = result.traces;
         planningErrors = result.planningErrors.map(error =>
           `${error.actorId}: ${error.message}`);
         return result.state;
       },
-      world: (current, eventBus) => processTurn(current, eventBus),
+      world: (current, eventBus) => {
+        const worldStart = performance.now();
+        const next = processTurn(current, eventBus);
+        worldMs = performance.now() - worldStart;
+        return next;
+      },
       postprocess: (beforeRound, current, eventBus) =>
         applyStrategicWarningTransitions(beforeRound, current, eventBus),
     });
+    metrics.gameRoundDurationsMs.push(performance.now() - gameRoundStart);
+    metrics.majorAIDurationsMs.push(majorAIMs);
+    metrics.worldDurationsMs.push(worldMs);
     if (!completed.ok) {
       throw new Error(`${options.seed}: completed round ${round + 1} failed`, {
         cause: completed.error,
