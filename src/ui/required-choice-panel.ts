@@ -8,6 +8,7 @@ export interface RequiredChoiceConfig {
   onChooseCityBuild: (cityId: string, itemId: string) => void;
   onOpenTech: () => void;
   onOpenCity: (cityId: string) => void;
+  onBackToMap: () => void;
 }
 
 function buildSectionTitle(text: string): HTMLHeadingElement {
@@ -39,8 +40,13 @@ export function createRequiredChoicePanel(
 
   const intro = document.createElement('p');
   intro.textContent = 'Required before ending the turn.';
-  intro.style.cssText = 'font-size:13px;opacity:0.8;margin:0 0 16px;';
+  intro.style.cssText = 'font-size:13px;opacity:0.8;margin:0 0 8px;';
   panel.appendChild(intro);
+
+  const backToMap = createGameButton('Back to map', 'ghost');
+  backToMap.style.marginBottom = '16px';
+  backToMap.addEventListener('click', config.onBackToMap);
+  panel.appendChild(backToMap);
 
   // Only a section with a decision in it is shown (#1692): the other one used to print
   // "No ... choice is required right now." above or below the real question.
@@ -61,7 +67,7 @@ export function createRequiredChoicePanel(
       detail.style.cssText = 'font-size:11px;opacity:0.75;margin:0 2px 10px;line-height:1.35;';
       researchSection.appendChild(detail);
     });
-    const openTechButton = createGameButton('Open Tech Panel', 'secondary');
+    const openTechButton = createGameButton('Open Research', 'secondary');
     openTechButton.addEventListener('click', () => config.onOpenTech());
     researchSection.appendChild(openTechButton);
     panel.appendChild(researchSection);
@@ -74,16 +80,18 @@ export function createRequiredChoicePanel(
   if (config.cityChoices.length > 0) {
     config.cityChoices.forEach(choice => {
       const row = document.createElement('div');
-      row.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:8px;';
+      row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;';
 
       const buildButton = document.createElement('button');
       buildButton.type = 'button';
       buildButton.textContent = `${choice.cityName}: ${choice.label} · ${choice.turns} turns`;
-      buildButton.style.cssText = 'flex:1;text-align:left;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:inherit;';
+      buildButton.style.cssText = 'flex:1 1 12rem;text-align:left;padding:10px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:inherit;';
       buildButton.addEventListener('click', () => config.onChooseCityBuild(choice.cityId, choice.itemId));
       row.appendChild(buildButton);
 
-      const openCityButton = createGameButton('Open City', 'secondary');
+      const openCityButton = createGameButton(`Build in ${choice.cityName}`, 'secondary');
+      openCityButton.style.maxWidth = '100%';
+      openCityButton.style.overflowWrap = 'anywhere';
       openCityButton.addEventListener('click', () => config.onOpenCity(choice.cityId));
       row.appendChild(openCityButton);
 
@@ -92,8 +100,7 @@ export function createRequiredChoicePanel(
     panel.appendChild(citySection);
   }
 
-  // A decision the player must make: focus enters, Tab stays inside, Escape does not dismiss it.
-  markModal(panel);
+  markModal(panel, { cancel: backToMap, initialFocus: backToMap });
   container.appendChild(panel);
   return panel;
 }

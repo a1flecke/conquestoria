@@ -84,9 +84,9 @@ async function flushMicrotasks(times = 5): Promise<void> {
  * `required-choice-panel.ts` gives no id/data-* attribute to individual
  * research/build buttons -- only each section's `<h3>` heading text is a
  * stable anchor. Within "Choose Research", index 0 is always the first
- * available tech choice (it's appended before "Open Tech Panel"); within
+ * available tech choice (it's appended before "Open Research"); within
  * "Choose Production", index 0 is always the first idle city's build choice
- * (appended before that row's "Open City" button) -- both hold regardless of
+ * (appended before that row's "Build in …" button) -- both hold regardless of
  * how many techs/cities are on offer.
  */
 function findSectionButton(container: HTMLElement, sectionTitle: string, buttonIndex = 0): HTMLButtonElement {
@@ -1098,6 +1098,34 @@ describe('createTurnFlowController', () => {
   });
 
   describe('showRequiredChoicesIfNeeded callbacks (#787 phase 3 -- single-owner commit)', () => {
+    it('lets the player return to the map while still requiring the unresolved choice on End Turn', async () => {
+      const state = makeFixture();
+      state.civilizations['player']!.techState.currentResearch = null;
+      const uiLayer = document.createElement('div');
+      const host = createPanelHost(uiLayer);
+      const deps = baseDeps(state, {
+        uiLayer,
+        getElementById: id => uiLayer.querySelector(`#${id}`),
+        setBlockingOverlay: host.setBlockingOverlay,
+      });
+      const turnFlow = createTurnFlowController(deps);
+      const review = () => uiLayer.querySelector('#required-choice-panel');
+
+      expect(turnFlow.showRequiredChoicesIfNeeded()).toBe(true);
+      expect(review()?.textContent).toContain('Choose Research');
+      expect(host.isInteractionBlocked()).toBe(true);
+      const back = [...review()!.querySelectorAll('button')].find(button => button.textContent === 'Back to map');
+      expect(back).toBeDefined();
+      back!.click();
+
+      expect(review()).toBeNull();
+      expect(host.isInteractionBlocked()).toBe(false);
+      await turnFlow.endTurn({ allowUnmovedUnits: true });
+      expect(deps.session.getState().turn).toBe(state.turn);
+      expect(deps.session.getState().civilizations['player']!.techState.currentResearch).toBeNull();
+      expect(review()?.textContent).toContain('Choose Research');
+    });
+
     it('blocks End Turn for missing research until the player queues a real choice', async () => {
       const state = makeFixture();
       const initialTurn = state.turn;

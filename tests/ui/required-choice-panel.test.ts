@@ -12,6 +12,7 @@ describe('required-choice-panel', () => {
       onChooseCityBuild: vi.fn(),
       onOpenTech: vi.fn(),
       onOpenCity: vi.fn(),
+      onBackToMap: vi.fn(),
     });
 
     expect(panel.textContent).toContain('Choose Research');
@@ -27,6 +28,7 @@ describe('required-choice-panel', () => {
       onChooseCityBuild: vi.fn(),
       onOpenTech: vi.fn(),
       onOpenCity: vi.fn(),
+      onBackToMap: vi.fn(),
     });
     expect(researchOnly.textContent).toContain('Choose Research');
     expect(researchOnly.textContent).toContain('Unlocks Workshop');
@@ -41,6 +43,7 @@ describe('required-choice-panel', () => {
       onChooseCityBuild: vi.fn(),
       onOpenTech: vi.fn(),
       onOpenCity: vi.fn(),
+      onBackToMap: vi.fn(),
     });
     expect(productionOnly.textContent).toContain('Choose Production');
     expect(productionOnly.textContent).not.toContain('Choose Research');
@@ -55,6 +58,7 @@ describe('required-choice-panel', () => {
       onChooseCityBuild: vi.fn(),
       onOpenTech: vi.fn(),
       onOpenCity: vi.fn(),
+      onBackToMap: vi.fn(),
     });
 
     expect(first.textContent).toContain('Fire');
@@ -66,6 +70,7 @@ describe('required-choice-panel', () => {
       onChooseCityBuild: vi.fn(),
       onOpenTech: vi.fn(),
       onOpenCity: vi.fn(),
+      onBackToMap: vi.fn(),
     });
 
     expect(document.querySelectorAll('#required-choice-panel')).toHaveLength(1);
@@ -87,20 +92,30 @@ describe('required-choice-panel', () => {
     expect(document.getElementById('city-panel')).toBeNull();
   });
 
-  it('Open Tech Panel and Open City buttons have styled background and color', () => {
+  it('links to Research and each named city from turn review', () => {
+    const onOpenTech = vi.fn();
+    const onOpenCity = vi.fn();
     const panel = createRequiredChoicePanel(document.body, {
       researchChoices: [{ techId: 'fire', label: 'Fire', turns: 4 }],
-      cityChoices: [{ cityId: 'city-1', cityName: 'Roma', itemId: 'warrior', label: 'Warrior', turns: 3 }],
+      cityChoices: [
+        { cityId: 'city-1', cityName: 'Roma', itemId: 'warrior', label: 'Warrior', turns: 3 },
+        { cityId: 'city-2', cityName: 'Neapolis', itemId: 'shrine', label: 'Shrine', turns: 2 },
+      ],
       onChooseResearch: vi.fn(),
       onChooseCityBuild: vi.fn(),
-      onOpenTech: vi.fn(),
-      onOpenCity: vi.fn(),
+      onOpenTech,
+      onOpenCity,
+      onBackToMap: vi.fn(),
     });
-    const openTech = Array.from(panel.querySelectorAll('button')).find(b => b.textContent === 'Open Tech Panel') as HTMLButtonElement;
-    const openCity = Array.from(panel.querySelectorAll('button')).find(b => b.textContent === 'Open City') as HTMLButtonElement;
-    expect(openTech.style.background).not.toBe('');
-    expect(openTech.style.color).not.toBe('');
-    expect(openCity.style.background).not.toBe('');
-    expect(openCity.style.color).not.toBe('');
+    const buttons = [...panel.querySelectorAll('button')];
+    for (const label of ['Open Research', 'Build in Neapolis', 'Build in Roma']) {
+      const button = buttons.find(candidate => candidate.textContent === label);
+      expect(button, label).toBeDefined();
+      expect(button!.style.background).not.toBe('');
+      expect(button!.style.color).not.toBe('');
+      button!.click();
+    }
+    expect(onOpenTech).toHaveBeenCalledOnce();
+    expect(onOpenCity.mock.calls).toEqual([['city-2'], ['city-1']]);
   });
 });
