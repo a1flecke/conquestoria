@@ -31,6 +31,35 @@ function clickElement(element: Element | null | undefined): void {
   element!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 }
 
+describe('city panel build access', () => {
+  it('offers a shortcut to the first real build option while the queue is empty', () => {
+    const { container, city, state } = makeWonderPanelFixture();
+    city.productionQueue = [];
+    document.body.appendChild(container);
+    const onBuild = vi.fn();
+    try {
+      const view = createCityPanelView(container, city, state, {
+        onBuild, onOpenWonderPanel: () => {}, onClose: () => {},
+      }, 'citizens');
+      const build = view.element.querySelector<HTMLButtonElement>('button.build-item');
+      expect(build).toBeTruthy();
+      const chooseBuild = [...view.element.querySelectorAll('button')].find(button => button.textContent === 'Choose build');
+      expect(chooseBuild).toBeDefined();
+      chooseBuild!.click();
+      expect(view.element.querySelector('#tab-list')?.getAttribute('aria-pressed')).toBe('true');
+      expect(document.activeElement).toBe(build);
+      expect(onBuild).not.toHaveBeenCalled();
+
+      const itemId = build!.dataset.itemId!;
+      view.update({ ...state, cities: { ...state.cities, [city.id]: { ...city, productionQueue: [itemId] } } });
+      expect(collectText(view.element)).toContain('Producing:');
+      expect([...view.element.querySelectorAll('button')].some(button => button.textContent === 'Choose build')).toBe(false);
+    } finally {
+      container.remove();
+    }
+  });
+});
+
 describe('city-panel national projects', () => {
   it('#927: exposes Regional Capital in a non-capital city but never in the true capital', () => {
     const { container, city: capital, state } = makeWonderPanelFixture();

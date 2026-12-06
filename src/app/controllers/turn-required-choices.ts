@@ -30,7 +30,9 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
   const { session, uiLayer, router } = deps;
 
   function closeRequiredChoicePanel(): void {
-    deps.getElementById('required-choice-panel')?.remove();
+    const panel = deps.getElementById('required-choice-panel');
+    if (!panel) return;
+    panel.remove();
     deps.setBlockingOverlay(null);
   }
 
@@ -61,10 +63,9 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
   }
 
   function refreshRequiredChoicesAfterAction(): void {
-    deps.getElementById('required-choice-panel')?.remove();
     closePlanningPanels(document);
     // The overlay stack is reference-counted: release before the next choice pushes, or each one leaks an entry.
-    deps.setBlockingOverlay(null);
+    closeRequiredChoicePanel();
     showRequiredChoicesIfNeeded();
   }
 
@@ -127,6 +128,7 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
     createRequiredChoicePanel(uiLayer, {
       researchChoices,
       cityChoices,
+      onBackToMap: closeRequiredChoicePanel,
       onChooseResearch: (techId) => {
         const civ = deps.currentCiv();
         session.commit({
