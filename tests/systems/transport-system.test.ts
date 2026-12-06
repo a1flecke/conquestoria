@@ -3,6 +3,7 @@ import type { City, GameMap, GameState, HexCoord, HexTile, Unit } from '@/core/t
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
 import { BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import {
   canLoadUnitOntoTransport,
   canUnloadUnitFromTransport,
@@ -304,9 +305,78 @@ describe('transport system', () => {
     expect(result.state.units['warrior-1']).toMatchObject({
       position: { q: 0, r: 1 },
       hasMoved: true,
+      hasActed: false,
+      movementPointsLeft: 1,
+    });
+  });
+
+  it('contested or hostile disembarkation still ends the unit turn (#1941)', () => {
+    const base = state();
+    base.civilizations['ai-1'] = {
+      ...base.civilizations.player,
+      id: 'ai-1',
+      name: 'Rival',
+      cities: [],
+      units: ['enemy-1'],
+      diplomacy: { ...createDiplomacyState(['player', 'ai-1'], 'ai-1'), atWarWith: ['player'] },
+    };
+    base.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+
+    const loaded = loadUnitOntoTransport(base, 'warrior-1', 'transport-1');
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+
+    // 1. Adjacent hostile unit makes the landing contested -> burns remaining MP & ends turn
+    const contestedState: GameState = {
+      ...loaded.state,
+      units: {
+        ...loaded.state.units,
+        'warrior-1': { ...loaded.state.units['warrior-1']!, hasMoved: false, hasActed: false, movementPointsLeft: 2 },
+        'enemy-1': unit({ id: 'enemy-1', owner: 'ai-1', position: { q: 0, r: 0 } }),
+      },
+    };
+    const contestedResult = unloadUnitFromTransport(contestedState, 'transport-1', 'warrior-1', { q: 0, r: 1 });
+    expect(contestedResult.ok).toBe(true);
+    if (!contestedResult.ok) return;
+    expect(contestedResult.state.units['warrior-1']).toMatchObject({
+      position: { q: 0, r: 1 },
+      hasMoved: true,
       hasActed: true,
       movementPointsLeft: 0,
     });
+
+    // 2. Hostile territory at war -> burns remaining MP & ends turn
+    const hostileTerritoryState: GameState = {
+      ...loaded.state,
+      map: {
+        ...loaded.state.map,
+        tiles: {
+          ...loaded.state.map.tiles,
+          '0,1': tile({ q: 0, r: 1 }, 'grassland', 'ai-1'),
+        },
+      },
+      units: {
+        ...loaded.state.units,
+        'warrior-1': { ...loaded.state.units['warrior-1']!, hasMoved: false, hasActed: false, movementPointsLeft: 2 },
+      },
+    };
+    const hostileResult = unloadUnitFromTransport(hostileTerritoryState, 'transport-1', 'warrior-1', { q: 0, r: 1 });
+    expect(hostileResult.ok).toBe(true);
+    if (!hostileResult.ok) return;
+    expect(hostileResult.state.units['warrior-1']).toMatchObject({
+      position: { q: 0, r: 1 },
+      hasMoved: true,
+      hasActed: true,
+      movementPointsLeft: 0,
+    });
+  });
+
+  it('scales transport movement and vision across eras (#1941)', () => {
+    expect(UNIT_DEFINITIONS.transport).toMatchObject({ movementPoints: 3, visionRange: 2 });
+    expect(UNIT_DEFINITIONS.carrack).toMatchObject({ movementPoints: 4, visionRange: 2 });
+    expect(UNIT_DEFINITIONS.galleon).toMatchObject({ movementPoints: 4, visionRange: 3 });
+    expect(UNIT_DEFINITIONS.steamship).toMatchObject({ movementPoints: 5, visionRange: 3 });
+    expect(UNIT_DEFINITIONS.troop_transport).toMatchObject({ movementPoints: 6, visionRange: 3 });
   });
 
   it('rejects same-turn unload after the cargo spent its action loading', () => {

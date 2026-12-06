@@ -26,6 +26,7 @@ import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { createSelectionAutomationSlice } from './selection-automation';
 import { createSelectionVisibilitySlice } from './selection-visibility';
 import { renderUnitInfoWithCommands } from './selection-unit-commands';
+import { executeBoardTransport } from './selection-commands-transport';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
 
 export type { SelectionControllerRenderer } from './selection-shared';
@@ -37,6 +38,7 @@ export interface SelectionController {
   isUnitAnimationLocked(unitId: string | null): boolean;
   animateMovedUnit(unitId: string, path: HexCoord[]): void;
   executeAnimatedUnitMove(unitId: string, move: () => ExecuteUnitMoveResult): ExecuteUnitMoveResult;
+  boardTransport(unitId: string, transportId: string): void;
   startAutoExplore(unitId: string): void;
   cancelAutoExplore(unitId: string): void;
   cancelJourney(unitId: string): void;
@@ -281,6 +283,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     isUnitAnimationLocked,
     animateMovedUnit,
     executeAnimatedUnitMove,
+    boardTransport: (unitId, transportId) => executeBoardTransport(deps, core, unitId, transportId),
     startAutoExplore: automation.startAutoExplore,
     cancelAutoExplore: automation.cancelAutoExplore,
     cancelJourney: automation.cancelJourney,

@@ -9,7 +9,8 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityMessage } from '@/systems/unit-movement-legality';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
-import { getTerritorialAccessDenial, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
+import { classifyTerritorialRelation, getTerritorialAccessDenial, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
+import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 
 export type TransportFailureReason =
@@ -366,6 +367,37 @@ export function canUnloadUnitFromTransport(
   return { ok: true };
 }
 
+/**
+ * True when disembarking onto `destination` is an uncontested friendly landing:
+ * friendly/unclaimed territory (not hostile or closed foreign soil) with no
+ * adjacent hostile non-embarked unit. Uncontested friendly disembarkation costs
+ * 1 MP instead of ending the unit's turn; contested or hostile landings still
+ * consume the rest of the turn.
+ */
+export function isUncontestedFriendlyDisembark(
+  state: GameState,
+  cargo: Unit,
+  destination: HexCoord,
+): boolean {
+  const normalized = normalizeDestination(state, destination);
+  const tile = state.map.tiles[hexKey(normalized)];
+  if (!tile) return false;
+  if (tile.owner && isHostileOwnerTo(state, cargo.owner, tile.owner)) return false;
+  const relation = classifyTerritorialRelation(state, cargo.owner, tile.owner);
+  if (relation === 'war' || relation === 'closed') return false;
+
+  const neighbors = transportNeighbors(state, normalized);
+  const neighborKeys = new Set(neighbors.map(n => hexKey(normalizeDestination(state, n))));
+  for (const candidate of Object.values(state.units)) {
+    if (candidate.transportId) continue;
+    if (!isHostileOwnerTo(state, cargo.owner, candidate.owner)) continue;
+    if (neighborKeys.has(hexKey(normalizeDestination(state, candidate.position)))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function unloadUnitFromTransport(
   state: GameState,
   transportId: string,
@@ -379,6 +411,10 @@ export function unloadUnitFromTransport(
   const cargo = state.units[cargoUnitId]!;
   const { transportId: _transportId, ...cargoWithoutTransport } = cargo;
   const normalizedDestination = normalizeDestination(state, destination);
+  const uncontestedFriendly = isUncontestedFriendlyDisembark(state, cargo, normalizedDestination);
+  const movementPointsLeft = uncontestedFriendly
+    ? Math.max(0, cargo.movementPointsLeft - 1)
+    : 0;
 
   return {
     ok: true,
@@ -393,9 +429,9 @@ export function unloadUnitFromTransport(
         [cargoUnitId]: {
           ...cargoWithoutTransport,
           position: normalizedDestination,
-          movementPointsLeft: 0,
+          movementPointsLeft,
           hasMoved: true,
-          hasActed: true,
+          hasActed: !uncontestedFriendly,
           isFortified: undefined,
           isResting: false,
         },

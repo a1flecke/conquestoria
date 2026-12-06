@@ -854,5 +854,31 @@ describe('SelectionController', () => {
       expect(updated.espionage!.player.spies['spy-1'].status).toBe('embedded');
       expect(listener).toHaveBeenCalled();
     });
+
+    it('omits distant full transports from the land unit action list while keeping adjacent full transports disabled (#1941)', () => {
+      const state = makeFixture();
+      state.map.tiles['0,0'] = { ...state.map.tiles['0,0'], terrain: 'grassland', owner: 'player' };
+      state.map.tiles['1,0'] = { ...state.map.tiles['1,0'], terrain: 'coast', owner: null };
+      state.map.tiles['9,9'] = { ...state.map.tiles['9,9'], terrain: 'ocean', owner: null };
+      placePlayerUnit(state, 'warrior-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
+      // Distant full transport across the map — must NOT appear
+      placePlayerUnit(state, 'far-cargo', { type: 'cavalry', position: { q: 9, r: 9 }, transportId: 'far-galleon' });
+      placePlayerUnit(state, 'far-galleon', { type: 'transport', position: { q: 9, r: 9 }, cargoUnitIds: ['far-cargo'] });
+      // Adjacent full transport — SHOULD appear disabled with slot reason
+      placePlayerUnit(state, 'near-cargo', { type: 'cavalry', position: { q: 1, r: 0 }, transportId: 'near-full' });
+      placePlayerUnit(state, 'near-full', { type: 'transport', position: { q: 1, r: 0 }, cargoUnitIds: ['near-cargo'] });
+
+      document.body.innerHTML = '<div id="info-panel"></div>';
+      const deps = baseDeps(state);
+      const controller = createSelectionController(deps);
+      controller.selectUnit('warrior-1');
+
+      const panel = document.getElementById('info-panel')!;
+      const loadButtons = Array.from(panel.querySelectorAll('button'))
+        .filter(btn => btn.textContent?.includes('Load onto'));
+      expect(loadButtons).toHaveLength(1);
+      expect(loadButtons[0]!.disabled).toBe(true);
+      expect(loadButtons[0]!.textContent).toContain('needs 1 slots, 0 remaining');
+    });
   });
 });

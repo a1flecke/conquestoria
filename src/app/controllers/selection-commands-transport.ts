@@ -10,6 +10,35 @@ import { findAvailablePirateHeadquartersAssault } from '@/input/pirate-headquart
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 
+export function executeBoardTransport(
+  deps: SelectionCommonDeps,
+  core: SelectionCore,
+  uid: string,
+  transportId: string,
+): void {
+  const { session, renderLoop } = deps;
+  const prevPos = session.getState().units[uid]?.position;
+  const result = loadUnitOntoTransport(session.getState(), uid, transportId);
+  if (!result.ok) {
+    deps.showNotification(result.message, 'warning');
+    SFX.error();
+    return;
+  }
+  session.commit(result.state);
+  // Boarding animation: slide cargo unit to transport hex before it disappears
+  const transportUnit = session.getState().units[transportId];
+  if (prevPos && transportUnit) {
+    renderLoop.animateUnitSlide(
+      { ...result.state.units[uid] ?? { id: uid } as Unit, position: prevPos },
+      transportUnit.position,
+    );
+  }
+  core.selectUnit(transportId);
+  const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport']?.name ?? 'Transport';
+  deps.showNotification(`Unit loaded onto ${tName}.`, 'info');
+  SFX.transportLoad();
+}
+
 export function createTransportCommands(
   deps: SelectionCommonDeps,
   core: SelectionCore,
@@ -20,16 +49,21 @@ export function createTransportCommands(
 
   return {
     getTransportOptions: uid => {
-      const selectedUnit = session.getState().units[uid];
+      const state = session.getState();
+      const selectedUnit = state.units[uid];
       const needs = selectedUnit ? getUnitCargoSize(selectedUnit) : 1;
-      return Object.values(session.getState().units)
+      return Object.values(state.units)
         .filter(candidate => {
           const def = UNIT_DEFINITIONS[candidate.type];
-          return (def?.domain ?? 'land') === 'naval' && def?.cargoCapacity !== undefined
-            && candidate.owner === session.getState().currentPlayer;
+          if ((def?.domain ?? 'land') !== 'naval' || def?.cargoCapacity === undefined
+            || candidate.owner !== state.currentPlayer) {
+            return false;
+          }
+          const check = canLoadUnitOntoTransport(state, uid, candidate.id);
+          return check.ok || check.reason === 'no-capacity';
         })
         .map(candidate => {
-          const used  = getTransportCargoUsed(session.getState(), candidate.id);
+          const used  = getTransportCargoUsed(state, candidate.id);
           const cap   = getTransportCapacity(candidate);
           const free  = cap - used;
           const fits  = needs <= free;
@@ -46,8 +80,7 @@ export function createTransportCommands(
               ? `${UNIT_DEFINITIONS[selectedUnit?.type ?? 'warrior']?.name ?? 'This unit'} requires ${needs} cargo slots. A Galleon or larger transport is needed.`
               : undefined,
           };
-        })
-        .filter(o => canLoadUnitOntoTransport(session.getState(), uid, o.transportId).ok || o.disabled);
+        });
     },
     getCargoBoardInfo: transportId => getTransportCargo(session.getState(), transportId).map(cargoUnit => ({
       cargoUnitId: cargoUnit.id,
@@ -78,28 +111,7 @@ export function createTransportCommands(
       return { factionId: pending.factionId, label: `Assault ${faction?.name ?? 'pirate'} enclave` };
     },
     onOpenPirateAssault: (factionId, uid) => deps.openPirateHeadquartersAssault(factionId, uid),
-    onLoadTransport: (uid, transportId) => {
-      const prevPos = session.getState().units[uid]?.position;
-      const result = loadUnitOntoTransport(session.getState(), uid, transportId);
-      if (!result.ok) {
-        deps.showNotification(result.message, 'warning');
-        SFX.error();
-        return;
-      }
-      session.commit(result.state);
-      // Boarding animation: slide cargo unit to transport hex before it disappears
-      const transportUnit = session.getState().units[transportId];
-      if (prevPos && transportUnit) {
-        renderLoop.animateUnitSlide(
-          { ...result.state.units[uid] ?? { id: uid } as Unit, position: prevPos },
-          transportUnit.position,
-        );
-      }
-      core.selectUnit(transportId);
-      const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport']?.name ?? 'Transport';
-      deps.showNotification(`Unit loaded onto ${tName}.`, 'info');
-      SFX.transportLoad();
-    },
+    onLoadTransport: (uid, transportId) => executeBoardTransport(deps, core, uid, transportId),
     onUnloadTransport: (transportId, cargoUnitId, destination) => {
       const result = unloadUnitFromTransport(session.getState(), transportId, cargoUnitId, destination);
       if (!result.ok) {

@@ -107,14 +107,22 @@ describe('naval operational endurance (#883)', () => {
     expect(rested.units.s1!.navalOps!.awayTurns).toBe(idle.units.s1!.navalOps!.awayTurns);
   });
 
-  it('returning to port recovers predictably: near a port eases, in port fully restores', () => {
+  it('returning to port recovers predictably: near a port eases, beside a port fully restores', () => {
     const near = { q: 5 + NAVAL_PORT_RADIUS, r: 5 };
     let state = withUnit(makeState(), ship({ id: 's1', position: near, navalOps: { awayTurns: NAVAL_DEPLETED_AT } }));
+    const nearOps = getNavalOperationalState(state, state.units.s1!);
+    expect(nearOps.supportSource?.kind).toBe('near-port');
+    expect(nearOps.supportSource?.cityName).toBe('Ostia');
+    expect(nearOps.reasons.join(' ')).toMatch(/beside a friendly port/i);
+    expect(nearOps.reasons.join(' ')).not.toMatch(/sail into port/i);
+
     state = resolveNavalOperationsForCiv(state, 'rome');
     expect(state.units.s1!.navalOps!.awayTurns).toBeLessThan(NAVAL_DEPLETED_AT);
-    expect(getNavalOperationalState(state, state.units.s1!).supportSource?.cityName).toBe('Ostia');
 
-    state = withUnit(state, { ...state.units.s1!, position: { q: 5, r: 5 } });
+    // Adjacent water hex (distance 1 from coastal city) counts as docked in-port (#1941)
+    state = withUnit(state, { ...state.units.s1!, position: { q: 6, r: 5 } });
+    const dockedOps = getNavalOperationalState(state, state.units.s1!);
+    expect(dockedOps.supportSource).toMatchObject({ cityId: 'port', cityName: 'Ostia', distance: 1, kind: 'in-port' });
     state = resolveNavalOperationsForCiv(state, 'rome');
     expect(getNavalEnduranceStatus(state.units.s1!)).toBe('ready');
     expect(state.units.s1!.navalOps).toBeUndefined();
@@ -147,14 +155,17 @@ describe('naval operational endurance (#883)', () => {
     expect(next.units.s1!.navalOps!.awayTurns).toBe(9);
   });
 
-  it('carriers and transports participate; civilian traders, minor civs and pirates do not', () => {
+  it('warships and carriers participate; transports, civilian traders, minor civs and pirates do not (#1941)', () => {
     const state = makeState();
     expect(getNavalOperationalState(withUnit(state, ship({ id: 'c', type: 'carrier', position: FAR })), ship({ id: 'c', type: 'carrier', position: FAR })).participates).toBe(true);
-    expect(getNavalOperationalState(state, ship({ id: 't', type: 'troop_transport', position: FAR })).participates).toBe(true);
+    for (const transportType of ['transport', 'carrack', 'galleon', 'steamship', 'troop_transport'] as const) {
+      expect(getNavalOperationalState(state, ship({ id: `t-${transportType}`, type: transportType, position: FAR })).participates).toBe(false);
+    }
     expect(getNavalOperationalState(state, ship({ id: 'n', type: 'naval_trader', position: FAR })).participates).toBe(false);
     expect(getNavalOperationalState(state, ship({ id: 'p', owner: 'pirate', position: FAR })).participates).toBe(false);
     expect(getNavalOperationalState(state, ship({ id: 'm', owner: 'mc-athens', position: FAR })).participates).toBe(false);
     expect(getNavalEnduranceStatus(ship({ id: 'p', owner: 'pirate', position: FAR, navalOps: { awayTurns: 99 } }))).toBe('ready');
+    expect(getNavalEnduranceStatus(ship({ id: 't', type: 'galleon', position: FAR, navalOps: { awayTurns: 99 } }))).toBe('ready');
   });
 
   it('a land unit and its shore-supply assignment are untouched', () => {

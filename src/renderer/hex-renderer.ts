@@ -840,6 +840,7 @@ export function drawHexHighlight(
   size: number,
   color: string,
   outlineColor?: string,
+  underOutlineColor?: string,
 ): void {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -852,9 +853,15 @@ export function drawHexHighlight(
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
+  if (underOutlineColor) {
+    ctx.strokeStyle = underOutlineColor;
+    ctx.lineWidth = 4.5;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
   if (outlineColor) {
     ctx.strokeStyle = outlineColor;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = underOutlineColor ? 2.5 : 3;
     ctx.lineJoin = 'round';
     ctx.stroke();
   }
