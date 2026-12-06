@@ -7,6 +7,7 @@ import { presentStrategicWarning } from '@/ui/strategic-warning-presentation';
 import type { WorldAge } from '@/systems/era-types';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
+import { getLegacyPathDefinition } from '@/systems/legacy-victory-definitions';
 import { deliverViewerWarning, type NotificationSink } from './notification-sink';
 import type { LOSS_SFX } from '@/audio/sfx-catalog';
 
@@ -170,5 +171,43 @@ export function routeWorldRaceCompleted(
         ? `${winner?.name ?? 'A rival civilization'} has won the ${name} race.`
         : `A civilization you have not yet met has won the ${name} race.`;
     sink(civId, message, isWinner ? 'success' : 'info');
+  }
+}
+
+/**
+ * #1125: Legacy Victory milestone notifications.
+ * - Stage 1 & 2 celebrate the achieving civ with its unlocked mid-game reward.
+ * - Stage 2 additionally alerts ONLY other living civilizations that have already met
+ *   the contender (unmet civs receive nothing — zero discovery leak).
+ */
+export function routeLegacyStageReached(
+  state: GameState,
+  event: GameEvents['legacy:stage-reached'],
+  sink: NotificationSink,
+): void {
+  if (event.stage === 3) return; // Victory ceremony announces Stage 3 completion.
+  const def = getLegacyPathDefinition(event.pathId);
+  const stageMeta = def.stages[event.stage - 1];
+  const contender = state.civilizations[event.civId];
+  if (!contender || contender.isEliminated) return;
+
+  sink(
+    event.civId,
+    `${def.icon} ${def.title} — Stage ${event.stage} (${stageMeta.name}) reached! Unlocked ${stageMeta.rewardTitle}: ${stageMeta.rewardSummary}`,
+    'success',
+  );
+
+  if (event.stage === 2) {
+    for (const recipientId of Object.keys(state.civilizations)) {
+      if (recipientId === event.civId) continue;
+      const recipient = state.civilizations[recipientId];
+      if (!recipient || recipient.isEliminated) continue;
+      if (!hasMetCivilization(state, recipientId, event.civId)) continue;
+      sink(
+        recipientId,
+        `${def.icon} Reports say ${contender.name} has become a ${stageMeta.name} — one step from a ${def.title} Victory!`,
+        'warning',
+      );
+    }
   }
 }

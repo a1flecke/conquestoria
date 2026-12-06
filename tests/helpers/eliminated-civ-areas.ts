@@ -143,6 +143,17 @@ export const ELIMINATED_CIV_AREAS: Record<keyof GameState, EliminatedCivArea> = 
     why: 'an eliminated civ cannot be the winner',
     scan: (state, ctx) => isEliminatedId(state.winner, ctx) ? [`winner is the eliminated civ "${state.winner}"`] : [],
   },
+  winners: {
+    kind: 'teardown',
+    why: 'an eliminated civ cannot be a co-winner',
+    scan: (state, ctx) => (state.winners ?? [])
+      .filter(id => isEliminatedId(id, ctx))
+      .map(id => `winners still lists eliminated civ "${id}"`),
+  },
+  legacyVictory: {
+    kind: 'historical',
+    why: 'permanent chronicle of Legacy Victory milestones reached during the campaign',
+  },
   civilizations: {
     kind: 'teardown',
     why: 'the dead civ owns no cities/units/wars/treaties/relationships/events/vassalage/war-goals; no other civ references it, including satelliteSurveillanceTargets',

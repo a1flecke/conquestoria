@@ -171,7 +171,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
       // Exhaustive by construction: a new DiplomaticAction is a compile error here until it is listed.
       const EVERY_ACTION = {
         declare_war: true, request_peace: true, non_aggression_pact: true, trade_agreement: true, open_borders: true,
-        alliance: true, offer_vassalage: true, petition_independence: true, release_vassal: true, defend_vassal: true,
+        alliance: true, legacy_pact: true, offer_vassalage: true, petition_independence: true, release_vassal: true, defend_vassal: true,
         propose_embargo: true, join_embargo: true, leave_embargo: true, propose_league: true, invite_to_league: true,
         petition_league: true, leave_league: true, reabsorb_breakaway: true, arms_control_pact: true,
         demand_tribute: true, demand_withdrawal: true,

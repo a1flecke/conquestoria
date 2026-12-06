@@ -66,6 +66,9 @@ const ADDITIVE_WITHOUT_MIGRATION: Readonly<Record<string, string>> = {
   // Only newly loaded freight stock can acquire a marker, and only home settlement adds a receipt.
   'marketplace.tradeRoutes[].manifest.freightVoyage': '#1125 — optional provenance captured at loading; absent means delivery can proceed without historical evidence.',
   'freightVoyageReceipts': '#1125 — optional settled freight history; absent means no passage voyages recorded.',
+  'winners': '#1125 — optional co-winner list for Legacy Pact victories; absent on solo victories and old saves.',
+  'legacyVictory': '#1125 — optional Legacy Victory milestone chronicle; absent before any civ reaches Stage 1, every reader tolerates absence.',
+  'legacyVictory.milestonesByCiv': '#1125 — optional per-civ Legacy Victory milestone map; absent means stage 0.',
   'commerceMarket.procurementByCiv.*.roundBudget': '#1509 MR12 — optional shared budget; absent means no route budget cap.',
   'commerceMarket.procurementByCiv.*.spentThisTurn': '#1509 MR12 — optional spend counter; absent means zero spent.',
   // #1511 MR14 — delivered luxury coverage and its optional service metadata. A pre-MR14 save has

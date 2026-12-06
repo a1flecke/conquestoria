@@ -36,6 +36,8 @@ import { CONSTRAINT_KIND_ORDER, STRATEGIC_CONSTRAINT_PRESENTATION } from '@/syst
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
+import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
+import type { LegacyPathId } from '@/core/types/legacy-victory';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { isCityProductionLocked } from '@/systems/faction-unrest-model';
@@ -68,8 +70,9 @@ export interface StrategicConstraint {
 
 export interface VictoryTrajectory {
   id: string;
-  lane: 'domination' | 'world-race';
+  lane: 'domination' | 'world-race' | 'legacy';
   raceKind?: WorldRaceKind;
+  legacyPathId?: LegacyPathId;
   title: string;
   stage: VictoryStage;
   summary: string;
@@ -293,6 +296,36 @@ function buildVictory(state: GameState, viewerCivId: string): VictoryTrajectory[
         : !race.own.launchQueued
           ? 'The groundwork is built; the launch is not queued.'
           : `${race.own.hostCityName ?? 'A city'} is ${Math.round(ownFraction * 100)}% toward the launch.`,
+    });
+  }
+
+  const legacyHub = projectLegacyVictoryHubForViewer(state, viewerCivId);
+  for (const card of legacyHub.legacyPaths) {
+    const rival = card.knownRivalContenders[0];
+    let stage: VictoryStage;
+    if (rival && rival.stage >= card.liveStage) {
+      stage = 'at-risk';
+    } else if (card.liveStage >= 2) {
+      stage = 'leading';
+    } else if (card.liveStage === 1) {
+      stage = 'building';
+    } else {
+      stage = 'not-started';
+    }
+    const summary = stage === 'at-risk' && rival
+      ? `${rival.civName} has reached Stage ${rival.stage} in ${card.title}.`
+      : card.liveStage >= 2
+        ? `Stage ${card.liveStage}/3 (${card.currentStageName}) — one step from a ${card.title} Victory.`
+        : card.liveStage === 1
+          ? `Stage 1/3 (${card.currentStageName}) — ${card.nextStageName ?? 'next stage'} is within reach.`
+          : card.tagline;
+    victory.push({
+      id: `legacy-${card.pathId}`,
+      lane: 'legacy',
+      legacyPathId: card.pathId,
+      title: card.title,
+      stage,
+      summary,
     });
   }
 

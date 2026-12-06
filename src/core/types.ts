@@ -64,6 +64,9 @@ export type { IdCounters } from './types/ids';
 export type { TradeRouteInterruptionReason } from './types/commerce';
 /** #1504 MR07: the leaf-owned identifier of what a trade route is for. */
 export type { TradeRouteModeId } from './types/commerce';
+import type { LegacyPathId, LegacyStage, LegacyVictoryState } from './types/legacy-victory';
+export type { LegacyPathId, LegacyStage, LegacyMilestoneRecord, LegacyVictoryState } from './types/legacy-victory';
+export { LEGACY_PATH_IDS } from './types/legacy-victory';
 
 // --- Terrain ---
 
@@ -1896,7 +1899,13 @@ export type MapScript =
   | 'single-continent';
 
 export type StartPlacementMode = 'balanced' | 'historical';
-export type GameOverReason = 'domination' | 'all-humans-eliminated' | 'science';
+export type GameOverReason =
+  | 'domination'
+  | 'all-humans-eliminated'
+  | 'science'
+  | 'economic'
+  | 'cultural'
+  | 'diplomatic';
 
 // --- Game Modes ---
 
@@ -2097,7 +2106,11 @@ export interface GameState extends AiGameState, CouncilGameState, NotificationLo
   currentPlayer: string;     // civ ID whose turn it is
   gameOver: boolean;
   winner: string | null;
+  /** #1125: equal co-winners when a Legacy Pact wins together; absent for solo victories. */
+  winners?: string[];
   gameOverReason?: GameOverReason;
+  /** #1125: per-civ Legacy Victory milestone history; absent before any civ reaches Stage 1. */
+  legacyVictory?: LegacyVictoryState;
   settings: GameSettings;
   marketplace?: MarketplaceState;
   /** #1499 MR02: directional resource-export grants and legacy route allowances. Absent on old saves. */
@@ -2321,7 +2334,14 @@ export interface GameEvents extends DiplomacyEvents, CivilizationEvents, WorldEv
   'unit:destroyed': { unitId: string; position: HexCoord };
   'victory:resolved': {
     winnerId: string;
+    winners?: string[];
     reason: GameOverReason;
+    turn: number;
+  };
+  'legacy:stage-reached': {
+    civId: string;
+    pathId: LegacyPathId;
+    stage: Exclude<LegacyStage, 0>;
     turn: number;
   };
   'city:founded': { city: City; founderId: string };

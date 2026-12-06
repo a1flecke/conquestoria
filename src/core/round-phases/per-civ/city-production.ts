@@ -21,6 +21,12 @@ import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/systems/fact
 import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
+import { isLegendaryQueueItem } from '@/systems/legendary-wonder-production';
+import {
+  getLegacyCityGrowthMultiplier,
+  getLegacyTradeCityProductionMultiplier,
+  getLegacyWonderProductionMultiplier,
+} from '@/systems/legacy-victory-rewards';
 import { announceUnitProduction, completeUnitProduction } from '@/systems/unit-production-completion';
 import { beginCityMaterialOccurrence, consumeCityMaterialCommitment, getCityMaterialProjection, syncCityMaterialCommitment } from '@/systems/city-production-materials';
 import type { CivTurn, CivIncome } from './types';
@@ -111,9 +117,15 @@ function calculateCityTurnYields(state: GameState, turn: CivTurn, cityId: string
     const networkGovernanceScienceForCity = cityId === lowestScienceCityId ? networkGovernanceBonus : 0;
     // Catastrophe-crisis recovery reward: +1 food +1 production while active, transient by design.
     const resilienceBonus = (city.resilienceBonusUntilTurn ?? 0) > state.turn ? 1 : 0;
+    const legacyGrowthMult = getLegacyCityGrowthMultiplier(state, civId, city);
+    const legacyTradeProdMult = getLegacyTradeCityProductionMultiplier(state, civId, cityId);
+    const activeQueueItem = city.productionQueue[0];
+    const legacyWonderProdMult = activeQueueItem && isLegendaryQueueItem(activeQueueItem)
+      ? getLegacyWonderProductionMultiplier(state, civId)
+      : 1;
     const yields = {
-      food:       Math.floor((baseYields.food       + (wonderCityBonuses.food       ?? 0) + (npCivBonuses.food       ?? 0) + empireFlatFoodForCity + resilienceBonus) * unrestMultiplier.food),
-      production: Math.floor((baseYields.production + networkCityBonus.production + (wonderCityBonuses.production ?? 0) + (npCivBonuses.production ?? 0) + empireFlatProductionForCity + resilienceBonus) * unrestMultiplier.production * (1 + (empireTechPercents.production ?? 0) / 100)),
+      food:       Math.floor((baseYields.food       + (wonderCityBonuses.food       ?? 0) + (npCivBonuses.food       ?? 0) + empireFlatFoodForCity + resilienceBonus) * unrestMultiplier.food * legacyGrowthMult),
+      production: Math.floor((baseYields.production + networkCityBonus.production + (wonderCityBonuses.production ?? 0) + (npCivBonuses.production ?? 0) + empireFlatProductionForCity + resilienceBonus) * unrestMultiplier.production * (1 + (empireTechPercents.production ?? 0) / 100) * legacyTradeProdMult * legacyWonderProdMult),
       gold:       Math.floor((baseYields.gold       + (wonderCityBonuses.gold       ?? 0))       * unrestMultiplier.gold * (1 + (empireTechPercents.gold ?? 0) / 100)),
       science:    Math.floor((baseYields.science    + networkCityBonus.science + (wonderCityBonuses.science    ?? 0) + networkGovernanceScienceForCity) * unrestMultiplier.science * (1 + (empireTechPercents.science ?? 0) / 100)),
     };
