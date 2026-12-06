@@ -94,6 +94,15 @@ Never call `dbGet<GameState>()` just to test whether a persisted save exists (`l
 
 Never call `structuredClone(state)` on hot paths that either already own a dedicated working clone (`runCompletedRound` keeps the input `state` as `beforeRound` and clones once for `working`; `processMajorCivStrategicTurnInPlace` already owns its per-civ clone) or only mutate one narrow slice (e.g. `applySatelliteSurveillance` / `applyMassSurveillanceReveal` shallow-copy only `civilizations[viewerCivId].visibility.tiles`). Pinned by `tests/systems/fog-of-war.test.ts` and `tests/perf/algorithmic-budgets.test.ts`.
 
+**A round's phases own its working copy (#1934).** `runCompletedRound` copies the caller's state once and hands that
+copy to its phases, so the campaign round (`runCampaignRound`) passes `{ ownsInput: true }` to the improvement turn,
+the AI round (`processNonHumanMajorRound`, which then skips its execution copy but keeps the planning snapshot: plans
+may hold its objects) and the world turn (`processTurn`, whose prelude then works on its input). Called on their own
+they still copy, so every other caller is unchanged. Pass it only from a step whose input nobody else reads afterwards;
+`tests/app/controllers/turn-round-replay.test.ts` fails if any other production file passes it. Before adding
+`ownsInput` to another step, check that it never reads its input after the copy: `processMinorCivTurn` does
+(`applyVassalageWarConsequences(state, nextState)` compares the two), so it keeps its copy.
+
 ### Full-map walks reuse one key list per round (#1934)
 
 A walk over every tile (`for…in`, `Object.values`/`Object.entries` of `state.map.tiles`) inside a round goes through
