@@ -2,6 +2,7 @@ import type { ResearchOutputBreakdown, ResearchOutputDisplayRowKind } from '@/sy
 import { createGameButton } from '@/ui/ui-kit';
 
 export interface ResearchBreakdownOptions {
+  researchName: string;
   onClose: () => void;
   returnFocusTo?: HTMLElement;
 }
@@ -62,7 +63,7 @@ export function createResearchBreakdown(
   dialog.appendChild(heading);
 
   const description = document.createElement('p');
-  description.textContent = 'Your research each turn, from city work through empire-wide effects.';
+  description.textContent = `Current research: ${options.researchName}`;
   description.style.cssText = 'margin:0 0 12px;line-height:1.4;opacity:0.78;font-size:13px;';
   dialog.appendChild(description);
 

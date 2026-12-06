@@ -31,6 +31,10 @@
   white-space: nowrap;
 }
 
+#game-shell .hud-research-compact {
+  display: none;
+}
+
 #game-shell > :not(#notifications) {
   pointer-events: auto;
 }
@@ -110,6 +114,24 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   pointer-events: auto;
+}
+
+@media (max-width: 480px) {
+  #game-shell [data-action="open-research-breakdown"] {
+    padding-inline: 8px !important;
+  }
+
+  #game-shell .hud-research-full {
+    display: none;
+  }
+
+  #game-shell .hud-research-compact {
+    display: inline;
+  }
+
+  #game-shell #info-panel:has([data-unit-details-toggle]) {
+    max-height: min(40dvh, 210px);
+  }
 }
 
 @media (min-width: 900px) and (min-height: 420px) {
