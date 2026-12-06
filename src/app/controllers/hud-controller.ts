@@ -81,9 +81,13 @@ export function createHudController(deps: HudControllerDeps): HudController {
 
   const getResearchBreakdownSignature = (
     civId: string,
+    researchId: string | null,
     output: ReturnType<typeof calculateCivResearchOutput>,
   ): string =>
-    JSON.stringify([civId, output.rows, output.penaltyMultiplier]);
+    JSON.stringify([civId, researchId, output.rows, output.penaltyMultiplier]);
+
+  const getResearchName = (researchId: string | null): string =>
+    researchId ? getTechById(researchId)?.name ?? researchId : 'None';
 
   const airDefenseButton = createGameButton('🛡 Anti-aircraft coverage', 'secondary');
   airDefenseButton.id = 'btn-air-defense-overlay';
@@ -130,7 +134,8 @@ export function createHudController(deps: HudControllerDeps): HudController {
       }
       const researchOutput = calculateCivResearchOutput(state, civ.id);
       const totalScience = researchOutput.finalScience;
-      const researchSignature = getResearchBreakdownSignature(civ.id, researchOutput);
+      const researchId = civ.techState.currentResearch;
+      const researchSignature = getResearchBreakdownSignature(civ.id, researchId, researchOutput);
       // Refreshes occur during normal rendering as well as after turn changes.
       // Keep an open dialog visible while its owner and canonical output stay
       // unchanged; otherwise remove it before the HUD can show stale or
@@ -144,8 +149,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
       const economyStatus = calculateCivEconomy(state, civ.id);
 
       // The technology's display name, never its raw id (#1692 C3).
-      const currentResearchId = civ.techState.currentResearch;
-      const techName = currentResearchId ? getTechById(currentResearchId)?.name ?? currentResearchId : 'None';
+      const techName = getResearchName(researchId);
       hud.textContent = '';
       const status = getCivilizationStatusForViewer(state, civ.id);
       if (status) {
@@ -179,26 +183,32 @@ export function createHudController(deps: HudControllerDeps): HudController {
       yieldsRow.appendChild(goldBtn);
       drawer?.update(economyStatus, civ.gold);
 
-      const scienceButton = createGameButton(`🔬 ${techName !== 'None' ? techName : 'None'} (+${totalScience})`, 'secondary');
+      const scienceButton = createGameButton('', 'secondary');
+      const fullResearchLabel = document.createElement('span');
+      fullResearchLabel.className = 'hud-research-full';
+      fullResearchLabel.textContent = `🔬 ${techName} (+${totalScience})`;
+      const compactResearchLabel = document.createElement('span');
+      compactResearchLabel.className = 'hud-research-compact';
+      const compactResearchText = `Research +${totalScience}`;
+      compactResearchLabel.textContent = compactResearchText;
+      scienceButton.append(fullResearchLabel, compactResearchLabel);
       scienceButton.dataset.action = 'open-research-breakdown';
-      scienceButton.title = 'Show research details';
+      scienceButton.setAttribute('aria-label', `${compactResearchText}, current research: ${techName}`);
+      scienceButton.title = `Current research: ${techName}`;
       scienceButton.addEventListener('click', () => {
         dismissResearchBreakdown();
         const latestState = deps.session.getState();
         const latestCiv = latestState.civilizations[latestState.currentPlayer];
         if (!latestCiv) return;
-        researchBreakdown = createResearchBreakdown(
-          calculateCivResearchOutput(latestState, latestCiv.id),
-          {
-            returnFocusTo: scienceButton,
-            onClose: () => { researchBreakdown = undefined; },
-          },
-        );
+        const latestResearchId = latestCiv.techState.currentResearch;
+        const latestOutput = calculateCivResearchOutput(latestState, latestCiv.id);
+        researchBreakdown = createResearchBreakdown(latestOutput, {
+          researchName: getResearchName(latestResearchId),
+          returnFocusTo: scienceButton,
+          onClose: () => { researchBreakdown = undefined; },
+        });
         researchBreakdownCivId = latestCiv.id;
-        researchBreakdownSignature = getResearchBreakdownSignature(
-          latestCiv.id,
-          calculateCivResearchOutput(latestState, latestCiv.id),
-        );
+        researchBreakdownSignature = getResearchBreakdownSignature(latestCiv.id, latestResearchId, latestOutput);
         deps.getDrawerMountRoot().appendChild(researchBreakdown);
         researchBreakdown.querySelector<HTMLButtonElement>('[data-action="close-research-breakdown"]')?.focus();
       });

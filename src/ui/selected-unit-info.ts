@@ -926,7 +926,9 @@ export function renderSelectedUnitInfo(
             label = `Build ${getImprovementDisplayName(action)} → ${rd.icon} ${rd.name}${yieldLabel ? ` ${yieldLabel}` : ''}`;
           }
         }
-        actionsDiv.appendChild(makeButton(label, color, () => callbacks.onWorkerAction!(action)));
+        const build = makeButton(label, color, () => callbacks.onWorkerAction!(action));
+        quickAction ??= build;
+        actionsDiv.appendChild(build);
       }
 
       if (tile && completedTechs.includes('fortresses') && !workerActions.includes('fort')) {
@@ -959,7 +961,9 @@ export function renderSelectedUnitInfo(
 
       const roadBlockerReason = getRoadBlockerReason(tile, completedTechs, unit.owner, isCityTile);
       if (roadBlockerReason === 'none') {
-        actionsDiv.appendChild(makeButton('Build Road (2 turns)', '#8a6a3a', () => callbacks.onWorkerAction!('build_road')));
+        const road = makeButton('Build Road (2 turns)', '#8a6a3a', () => callbacks.onWorkerAction!('build_road'));
+        quickAction ??= road;
+        actionsDiv.appendChild(road);
       } else if (roadBlockerReason === 'requires-tech' || roadBlockerReason === 'outside-territory') {
         const btn = makeButton('Build Road (2 turns)', '#8a6a3a');
         btn.disabled = true;
@@ -1490,8 +1494,8 @@ let unitReferenceExpanded = false;
 
 /**
  * On a phone the full panel covered the selected unit and every tile it could move to. The
- * reference text folds behind Details. When Move is available, show it next to
- * one common unit action and keep the rest of the commands in Details.
+ * reference text folds behind Details. Put commands before that text so
+ * expanding it leaves the first actions within reach.
  */
 function applyCompactReference(
   wrapper: HTMLElement,
@@ -1507,10 +1511,12 @@ function applyCompactReference(
     .filter(element => element.dataset?.unitReference === 'true');
   if (reference.length === 0) return;
 
+  if (actions.parentElement === wrapper) wrapper.insertBefore(actions, reference[0]);
+
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.dataset.unitDetailsToggle = 'true';
-  toggle.style.cssText = 'margin-left:auto;margin-right:8px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.08);color:white;font-size:12px;cursor:pointer;touch-action:manipulation;';
+  toggle.style.cssText = 'margin-left:auto;margin-right:8px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.08);color:white;font-size:12px;white-space:nowrap;cursor:pointer;touch-action:manipulation;';
   const apply = () => {
     for (const element of reference) element.hidden = !unitReferenceExpanded;
     if (moveButton) actions.style.display = unitReferenceExpanded ? 'flex' : 'none';

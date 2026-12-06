@@ -22,7 +22,8 @@ const breakdown: ResearchOutputBreakdown = {
 
 describe('research breakdown', () => {
   it('renders the canonical plain-language output rows in an accessible dialog', () => {
-    const panel = createResearchBreakdown(breakdown, { onClose: () => {} });
+    const panel = createResearchBreakdown(breakdown, { researchName: 'Natural Philosophy', onClose: () => {} });
+    expect(panel.textContent).toContain('Current research: Natural Philosophy');
 
     expect(panel.getAttribute('role')).toBe('dialog');
     expect(panel.getAttribute('aria-modal')).toBe('true');
@@ -39,7 +40,7 @@ describe('research breakdown', () => {
     document.body.appendChild(opener);
     opener.focus();
     const onClose = vi.fn();
-    const panel = createResearchBreakdown(breakdown, { onClose, returnFocusTo: opener });
+    const panel = createResearchBreakdown(breakdown, { researchName: 'None', onClose, returnFocusTo: opener });
     document.body.appendChild(panel);
 
     (panel.querySelector('[data-action="close-research-breakdown"]') as HTMLButtonElement).click();

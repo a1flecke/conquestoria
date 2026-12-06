@@ -2,10 +2,15 @@ import { expect, test } from '@playwright/test';
 import { startFixture } from './helpers/campaign-fixture';
 import { clickVisibleHex } from './helpers/canvas-interaction';
 import { revealPrimaryTask } from './helpers/primary-action-bar';
+import { mapDistance } from '../../src/systems/hex-utils';
+import { getMovementStepCost } from '../../src/systems/unit-movement-cost';
+import { getMovementRangeDetails } from '../../src/systems/unit-movement-queries';
+import { buildScenario } from '../../src/testing/scenario-builder';
+import { SCENARIOS } from '../../src/testing/scenarios';
 
 test.use({ hasTouch: true });
 
-test('late-era status controls keep their labels readable on a 320px phone', async ({ page }) => {
+test('late-era research fits inside the 320px phone HUD', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/?scenario=freight-coast-01');
 
@@ -14,18 +19,62 @@ test('late-era status controls keep their labels readable on a 320px phone', asy
   const governance = status.getByRole('button', { name: /Governance/ });
   await expect(research).toBeVisible();
   await expect(governance).toBeVisible();
-  await expect.poll(() => status.getByRole('button').evaluateAll(buttons =>
-    buttons.every(button => {
-      const text = document.createRange();
-      text.selectNodeContents(button);
-      const bounds = text.getBoundingClientRect();
-      const box = button.getBoundingClientRect();
-      return text.getClientRects().length === 1 && bounds.left >= box.left && bounds.right <= box.right;
-    }),
-  )).toBe(true);
+  await expect.poll(() => research.innerText()).toMatch(/^Research \+\d+$/);
+  await expect(research).toBeInViewport({ ratio: 1 });
+  await research.tap();
+  const breakdown = page.getByRole('dialog', { name: 'Research details' });
+  await expect(breakdown).toContainText('Natural Philosophy');
+  await breakdown.getByRole('button', { name: 'Close', exact: true }).tap();
 
+  expect(await governance.evaluate(button => {
+    const text = document.createRange();
+    text.selectNodeContents(button);
+    return text.getClientRects().length;
+  })).toBe(1);
   await governance.tap();
   await expect(page.locator('#governance-panel')).toBeVisible();
+});
+
+test('expanded Worker details leave the first unit action on screen on a short phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 460 });
+  await page.goto('/?scenario=freight-coast-01');
+
+  const navigation = page.getByRole('navigation', { name: 'Game navigation' });
+  await navigation.getByRole('button', { name: 'Map', exact: true }).tap();
+  await navigation.getByRole('button', { name: /^Next Unit/ }).tap();
+
+  const selection = page.locator('#info-panel');
+  const move = selection.getByRole('button', { name: 'Move', exact: true });
+  const autoExplore = selection.getByRole('button', { name: 'Auto-explore', exact: true });
+  const details = selection.getByRole('button', { name: 'Details', exact: true });
+  await expect(selection).toContainText(/Worker.*Moves: 2\/2/);
+  await expect(move).toBeInViewport({ ratio: 1 });
+  await details.tap();
+  await expect(selection.getByText(/^Civilian unit that builds tile improvements/)).toBeVisible();
+  await expect(move).toBeInViewport({ ratio: 1 });
+  await expect(autoExplore).toBeInViewport({ ratio: 1 });
+
+  const state = buildScenario(SCENARIOS['freight-coast-01']!);
+  const worker = Object.values(state.units).find(unit => unit.owner === state.currentPlayer && unit.type === 'worker')!;
+  const destinations = getMovementRangeDetails(state, worker.id).reachable.filter(coord =>
+    mapDistance(state.map, worker.position, coord) === 1
+    && getMovementStepCost(worker, state.map, worker.position, coord) >= worker.movementPointsLeft,
+  );
+  await move.tap();
+  await expect(selection.getByRole('status')).toHaveText('Choose a blue or gold outlined tile.');
+  const visibleDestination = () => page.evaluate(coords => coords.find(coord =>
+    window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.(coord).some(point =>
+      document.elementFromPoint(point.x, point.y)?.id === 'game-canvas',
+    ),
+  ), destinations);
+  await expect.poll(visibleDestination).toBeDefined();
+  await clickVisibleHex(page, (await visibleDestination())!, 'tap');
+  await expect(selection).toContainText(/Worker.*Moves: 0\/2/);
+  await expect(move).toBeHidden();
+  await expect(autoExplore).toBeInViewport({ ratio: 1 });
+  await details.tap();
+  await expect(selection.getByText(/^Civilian unit that builds tile improvements/)).toBeVisible();
+  await expect(autoExplore).toBeInViewport({ ratio: 1 });
 });
 
 test('a 320px phone can resume a campaign and take a turn through the shared shell', async ({ page }) => {
