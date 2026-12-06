@@ -1,0 +1,123 @@
+{
+  "id": "beast_stampede_herd",
+  "family": "mounted",
+  "prompt": {
+    "name": "Stampede Bull",
+    "look": "A colossal wild aurochs bull, the lead animal of a stampeding herd, in strict side view facing right in a wild, frenzied, mid-charge stance with its back arched, one foreleg lifted and its tail lashing: a huge muscular humped shoulder, a thick shaggy dark-brown-black mane and forelock, a broad head thrust forward and low in a snarling, panicked rage with huge bulging wild white-ringed eyes, flared steaming-free nostrils, a foam-flecked open mouth showing teeth, and ears pinned back, two long thick forward-curving pale horn tips, a heavy barrel body on four strong legs with cloven hooves and a tail with a tufted end held out behind. Its coat is dark charcoal-brown with a paler tan muzzle and belly. A very broad band of crimson clay war-paint is smeared across its shoulder and flank like a tribal marking, bright saturated red with ragged edges. It wears nothing else: no collar, no harness, no saddle, no rider, no armour and no weapon. It stands on four separate legs with a visible gap between every pair of legs. Draw only this one animal, no other bulls, no dust, no ground.",
+    "team_area": "the broad crimson clay war-paint band across its shoulder and flank",
+    "identity": "the same colossal dark charcoal-brown shaggy aurochs bull with the pale curved horns, tan muzzle and belly, wild white-ringed eyes and the broad crimson war-paint band across the shoulder and flank",
+    "damage_gear": "a tangled shaggy mane with a few scratches",
+    "damage_gear_critical": "a chipped horn, a torn ear, deep scratches across the flank, a matted dull coat and a drooping tail",
+    "theme": "ancient-to-medieval legendary stampeding wild bull: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "coat": "The bull's hide is dark charcoal-brown with a tan muzzle and belly and pale horns, with no red or reddish-brown tones anywhere, so only the war-paint band takes the red team colour.",
+    "weapon_pose": "The bull stands in a wild frenzied stance, head thrust forward and low, horns forward, hooves on the ground. It carries nothing.",
+    "attack_frames": 6,
+    "attack": "It charges and gores, never graphic. (1) low braced stance, horns forward; (2) it paws the ground with one forehoof, head lowered; (3) it tosses its head back and bunches on its haunches; (4) it charges forward to the right with its head down and horns thrust toward the target; (5) at full stretch with its head and horns driven forward, hooves off the ground; (6) recover to the braced stance. No motion arc, dust, glow, lines or symbols, and no blood.",
+    "defeat_prop": "the red war-paint band still on its flank as it collapses"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 96
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "torso"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "anchor": "torso"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 2 columns by 4 rows: four rows of two, read left to right then top row to bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a strict side-view loop of the bull GALLOPING-TROTTING heavily in place: the legs move in DIAGONAL PAIRS, so the near foreleg and the far hind leg step together while the far foreleg and the near hind leg step together. All FOUR legs are whole and unbroken from shoulder or hip to hoof or hoof in every frame, each ending in its own hoof or hoof on or just above the ground. Call the leg pair nearest the viewer the NEAR legs and the others the FAR legs. Frame 1 REACH: near foreleg stretched far forward with the hoof reaching, far hind leg stretched far forward under the belly, far foreleg and near hind leg stretched back pushing off. Frame 2 DOWN: the reaching legs land flat and the body is at its lowest. Frame 3 PASSING: all four legs nearly vertical under the body, the body at its highest with the back legs just lifting. Frame 4 REACH of the other pair: far foreleg and near hind leg swing forward, near foreleg and far hind leg push back. Frame 5 is the MIRROR of frame 1 with the other diagonal pair forward, frame 6 DOWN, frame 7 PASSING, frame 8 REACH, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite diagonal pair forward). The body bobs slightly and the tail swings gently. The bull carries nothing except its crimson war-paint band across its shoulder and flank, which stays the same in every frame. The face, coat, markings and the red team-colour area and its low braced posture stay identical in every frame. Draw each bull fairly small in its cell. Same animal size and standing height in all eight frames; a wide empty magenta gap, horizontally and vertically, between every frame cell and no part of one animal touching another.",
+      "normalizeRear": true,
+      "aspectRatio": "3:4"
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        2,
+        2,
+        2
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ],
+      "normalizeRear": true,
+      "aspectRatio": "3:4"
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        3
+      ],
+      "loop": false,
+      "normalizeRear": true
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false,
+      "normalizeRear": true
+    }
+  ]
+}
