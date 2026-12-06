@@ -1027,7 +1027,7 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
             ref_area = float(np.median([areas[i] for i in (st.get('restFrames') or range(len(prepared)))]))
             frame_scales = [scale * (ref_area / ar) ** 0.5 for ar in areas]
         row = {'state': st['state'], 'fps': st['fps'], 'loop': st.get('loop', True), 'prepared': prepared,
-               'frame_scales': frame_scales, 'stones': st.get('stones') or [],
+               'frame_scales': frame_scales, 'lift_fracs': st.get('liftFractions'), 'stones': st.get('stones') or [],
                'steel': float(np.median(steel)), 'scale': scale, 'note': st.get('note', ''),
                'anchor': st.get('anchor', default_anchor), 'match': st.get('matchSteelTo'), 'tier_group': None}
         slots.append([row])
@@ -1075,6 +1075,10 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
         r['frames'] = [(p[0], p[1], fs[k], p[2] if r['anchor'] == 'given' else anchor_x(p[1], r['anchor']))
                        for k, p in enumerate(r['prepared'])]
         r['lifts'] = [p[3] if len(p) > 3 else 0.0 for p in r['prepared']]
+        if r.get('lift_fracs'):
+            # a drawn leap or hop: every row's boots go on one baseline, which would flatten a jump, so a state may list how far
+            # each frame's lowest point sits above the ground as a fraction of the rest height
+            r['lifts'] = [float(f) * rest_h / fs[k] for k, f in enumerate(r['lift_fracs'])]
 
     # one cell width for the whole sheet: the widest reach of any frame from its anchor
     reach = 0.0

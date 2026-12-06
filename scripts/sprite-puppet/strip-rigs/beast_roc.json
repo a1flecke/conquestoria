@@ -1,0 +1,129 @@
+{
+  "id": "beast_roc",
+  "family": "mounted",
+  "prompt": {
+    "name": "Storm Roc",
+    "look": "A giant storm roc, an enormous eagle-like raptor the size of a horse, standing on the ground in strict side view facing right in a fierce, menacing hunched stance, chest thrust out, neck stretched forward and low, shoulders raised, head lowered and glaring ahead like a predator ready to strike, with a few old battle scars across the beak and chest. It has a powerful hooked yellow beak, blazing amber eyes glaring under a deep, scowling brow ridge, a savage hooked beak held slightly open as if about to screech with a sharp tongue visible, a ragged crest of raised spiky feathers on the crown, a thick ragged neck ruff bristling outward, a broad barrel chest, two huge wings folded tight against its sides with long dark flight feathers sweeping back over its tail, a fan of long tail feathers held low behind it, and two thick muscular scaly yellow legs with heavy feathered thighs ending in enormous curved black talons gripping the ground in a wide stance. Its plumage is slate blue-grey on the back and wings, shaded darker toward the wing tips, with a pale cream-white chest and belly. A very broad, bold band of crimson clay war-paint covers its whole chest and the front half of its shoulder, roughly a quarter of its body, smeared on like a tribal marking, bright saturated red with a few ragged edges. It wears nothing else: no collar, no harness, no saddle, no rider, no armour and no weapon. It stands on two separate legs with a visible gap between them.",
+    "team_area": "the very broad crimson clay war-paint covering its chest and the front half of its shoulder",
+    "identity": "the same giant slate blue-grey storm roc with the cream chest, hooked yellow beak, amber eyes, folded wings, long tail feathers, black talons and the very broad crimson war-paint across the chest and shoulder",
+    "damage_gear": "a few ruffled and bent feathers along the wing",
+    "damage_gear_critical": "torn and missing wing feathers, a chipped beak, a ragged ruff and a drooping tail",
+    "theme": "ancient-to-medieval legendary giant bird of prey: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "coat": "The roc's plumage is slate blue-grey and cream with a yellow beak and legs and black talons, with no red or reddish-brown tones anywhere, so only the crimson war-paint band takes the red team colour.",
+    "weapon_pose": "The roc stands upright in a braced stance on both legs, wings folded, head forward. It carries nothing.",
+    "attack_frames": 6,
+    "attack": "It makes a full-body raptor strike, never graphic. (1) braced stance, head forward; (2) it crouches low, coils its neck back and lifts its wings slightly away from its body; (3) it springs off the ground, wings flared half open, both legs tucked up under its body and the beak open; (4) it launches forward to the right, wings spread wide for balance, both legs swung far forward with the talons spread open and the beak open and aimed at the target; (5) at full stretch, wings spread wide, neck stretched out, beak wide open and BOTH feet thrust forward together with all talons spread open to strike; (6) it lands back in the braced stance with the wings folding in. In frames 3, 4 and 5 the bird's feet are off or leaving the ground. Every frame is the same size bird at the same body scale. No motion arc, dust, glow, lines or symbols, no lightning, no wind, no feather clouds, and no blood.",
+    "defeat_prop": "the red war-paint band still on its chest as it collapses"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 96
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "torso"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "anchor": "torso"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 2 columns by 4 rows: four rows of two, read left to right then top row to bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a strict side-view loop of the roc STRIDING in place on its TWO legs like a large walking bird: the legs alternate. Both legs are whole and unbroken from the thigh to the foot in every frame, each ending in its own set of curved talons on or just above the ground. Call the leg nearest the viewer the NEAR leg and the other the FAR leg. Frame 1 REACH: the near leg stretched far forward with the talons reaching, the far leg stretched back pushing off. Frame 2 DOWN: the reaching leg lands flat and the body is at its lowest. Frame 3 PASSING: both legs nearly vertical under the body, the body at its highest with the back leg just lifting. Frame 4 REACH of the other leg: the far leg swings forward, the near leg pushes back. Frame 5 is the MIRROR of frame 1 with the other leg forward, frame 6 DOWN, frame 7 PASSING, frame 8 REACH, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite leg forward). The body bobs slightly and the head nods gently with each step. The wings stay folded against the body in every frame. The roc carries nothing except its crimson war-paint band across its chest and shoulder, which stays the same in every frame. The face, plumage, markings and the red team-colour area stay identical in every frame. Draw each roc fairly small in its cell. Same bird size and standing height in all eight frames; a wide empty magenta gap, horizontally and vertically, between every frame cell and no part of one bird touching another.",
+      "aspectRatio": "3:4"
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        2,
+        2,
+        2
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ],
+      "aspectRatio": "4:3",
+      "liftFractions": [
+        0,
+        0,
+        0.2,
+        0.35,
+        0.25,
+        0
+      ]
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        3
+      ],
+      "loop": false,
+      "normalizeArea": true
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false,
+      "normalizeArea": true
+    }
+  ]
+}
