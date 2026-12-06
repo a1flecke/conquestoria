@@ -1,4 +1,4 @@
-import type { GameState, HexCoord, Unit, WorkerActionType } from '@/core/types';
+import type { GameMap, GameState, HexCoord, Unit, WorkerActionType } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import {
   OPPONENT_CHALLENGE_PROFILES,
@@ -90,7 +90,7 @@ import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { removeUnits } from '@/systems/unit-removal-system';
 import {
-  createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, type AIOperationalRouting,
+  carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, type AIOperationalRouting,
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
 
@@ -124,6 +124,28 @@ export interface AITacticalContext {
   assignedUnitIds: readonly string[];
   allowOffensiveActions?: boolean;
   routing?: AIOperationalRouting;
+  /**
+   * #1934: where the shipping question gets the actor's known map for a state. A known map depends only on the
+   * state and the actor, so it may be reused only while that state cannot change: within one ranking call, and
+   * across a lookahead whose scratch states are never written after they are made (`chooseTacticalSequence`, which
+   * reads the routing cache). Never reuse one for a state that is updated in place.
+   */
+  shippingKnownMap?: KnownMapSource;
+}
+
+type KnownMapSource = (state: GameState) => GameMap;
+
+/** One known map per state for `actorId`, for the length of one ranking call. */
+function memoizedKnownMapSource(actorId: string): KnownMapSource {
+  const maps = new WeakMap<GameState, GameMap>();
+  return state => {
+    let map = maps.get(state);
+    if (!map) {
+      map = buildKnownPathMap(state, actorId);
+      maps.set(state, map);
+    }
+    return map;
+  };
 }
 
 export interface RankedAITacticalAction {
@@ -280,7 +302,7 @@ function supportRemainsCohesive(
       && hasAICombatRole(candidate.type)
       // #1866: a unit waiting for a ship cannot follow anyone; holding the force back for it strands both.
       && !((context.plan.requiredRoles.transport ?? 0) > 0
-        && unitNeedsShipping(context.state, context.actorId, context.plan, candidate)));
+        && unitNeedsShipping(context.state, context.actorId, context.plan, candidate, context.shippingKnownMap)));
   if (supports.length === 0) return true;
   return supports.some(support => {
     const movementPoints = Math.max(1, UNIT_DEFINITIONS[support.type].movementPoints);
@@ -973,9 +995,8 @@ function rankCampAssault(
  * ship, whatever the plan's `transport` requirement says (#1434).
  */
 function knownMapForContext(context: AITacticalContext) {
-  return context.routing
-    ? getKnownPathMap(context.state, context.actorId, context.routing)
-    : buildKnownPathMap(context.state, context.actorId);
+  if (context.routing) return getKnownPathMap(context.state, context.actorId, context.routing);
+  return context.shippingKnownMap?.(context.state) ?? buildKnownPathMap(context.state, context.actorId);
 }
 
 function hasLandRouteToTarget(
@@ -1009,9 +1030,14 @@ export function unitNeedsShipping(
   actorId: string,
   plan: AIStrategicPlan,
   unit: Unit,
+  knownMap?: KnownMapSource,
 ): boolean {
   if ((UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') return false;
-  return !hasLandRouteToTarget({ state, actorId, plan, assignedUnitIds: [] }, unit, unit.position);
+  return !hasLandRouteToTarget(
+    { state, actorId, plan, assignedUnitIds: [], shippingKnownMap: knownMap },
+    unit,
+    unit.position,
+  );
 }
 
 /**
@@ -1028,7 +1054,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
   const target = targetPosition(context.plan);
   const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
   if (domain === 'land') {
-    return unitNeedsShipping(context.state, context.actorId, context.plan, unit)
+    return unitNeedsShipping(context.state, context.actorId, context.plan, unit, context.shippingKnownMap)
       ? getPickupShore(context.state, unit, target, routing)
       : null;
   }
@@ -1041,7 +1067,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       .filter((member): member is Unit => Boolean(member) && member.owner === context.actorId
         && (UNIT_DEFINITIONS[member.type].domain ?? 'land') === 'land'
         && (member.transportId === unit.id
-          || (!member.transportId && !unitNeedsShipping(context.state, context.actorId, context.plan, member))));
+          || (!member.transportId && !unitNeedsShipping(context.state, context.actorId, context.plan, member, context.shippingKnownMap))));
     if (canAmphibiousForceAct(context.plan, force)) return null;
   }
   const room = getTransportCapacity(unit) - getTransportCargoUsed(context.state, unit.id);
@@ -1052,7 +1078,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       && passenger.owner === context.actorId && !passenger.transportId
       && (UNIT_DEFINITIONS[passenger.type].domain ?? 'land') === 'land'
       && isLandUnitCompatibleWithShip(passenger, unit) && getUnitCargoSize(passenger) <= room
-      && unitNeedsShipping(context.state, context.actorId, context.plan, passenger))
+      && unitNeedsShipping(context.state, context.actorId, context.plan, passenger, context.shippingKnownMap))
     .map(passenger => getPickupShore(context.state, passenger, target, routing))
     .filter((shore): shore is HexCoord => shore !== null)
     .map(shore => ({ shore, distance: distance(context.state, unit.position, shore), key: hexKey(shore) }))
@@ -1226,7 +1252,7 @@ function rankCivilianAndTransportActions(
     }, 620 - index));
   }
 
-  const planNeedsTransport = unitNeedsShipping(context.state, context.actorId, context.plan, unit);
+  const planNeedsTransport = unitNeedsShipping(context.state, context.actorId, context.plan, unit, context.shippingKnownMap);
   if (!planNeedsTransport || (UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') {
     return [];
   }
@@ -1532,7 +1558,11 @@ export function rankUnitTacticalActions(
   context: AITacticalContext,
   unitId: string,
 ): RankedAITacticalAction[] {
-  context = { ...context, routing: context.routing ?? createOperationalRouting() };
+  context = {
+    ...context,
+    routing: context.routing ?? createOperationalRouting(),
+    shippingKnownMap: context.shippingKnownMap ?? memoizedKnownMapSource(context.actorId),
+  };
   const unit = context.state.units[unitId];
   if (!unit || unit.owner !== context.actorId) {
     return [ranked({ kind: 'hold', unitId }, -1_000)];
@@ -1646,8 +1676,47 @@ function combatSeed(
   return deterministicCombatSeed(state.gameId, state.turn, attackerId, defenderId);
 }
 
+type UnitRecordAction = Extract<AITacticalAction, { kind: 'move' | 'withdraw' | 'rest' | 'hold' }>;
+
 /**
- * Applies one chosen action to a scratch clone for lookahead scoring; it never touches authoritative state.
+ * #1934: the actions that only replace unit records. They copy the unit table and share everything else with
+ * `state` instead of cloning the whole world, which was most of the lookahead's cost. Nothing is written in place:
+ * each changed unit gets a new record.
+ */
+function predictUnitRecordAction(state: GameState, action: UnitRecordAction): GameState {
+  const units = { ...state.units };
+  const next: GameState = { ...state, units };
+  const unit = units[action.unitId];
+  if (!unit) return next;
+  switch (action.kind) {
+    case 'move':
+    case 'withdraw':
+      units[unit.id] = {
+        ...unit,
+        position: { ...action.destination },
+        hasMoved: true,
+        movementPointsLeft: 0,
+      };
+      return unit.cargoUnitIds?.length
+        ? syncTransportCargoPositions(next, unit.id)
+        : next;
+    case 'rest':
+      units[unit.id] = {
+        ...unit,
+        isResting: true,
+        hasActed: true,
+        movementPointsLeft: 0,
+      };
+      return next;
+    case 'hold':
+      units[unit.id] = { ...unit, hasActed: true };
+      return next;
+  }
+}
+
+/**
+ * Applies one chosen action to a scratch state for lookahead scoring; it never touches authoritative state.
+ * The result may share unchanged parts with `state` (#1934), so treat both as read-only.
  * The attack cases run the SAME legality the real executors run (ai-major-turn), so a prediction can never
  * resolve a fight the real turn would refuse (#1219): an illegal attack leaves the scratch state unchanged,
  * like every `ok:false` executor in this switch.
@@ -1657,6 +1726,9 @@ export function applyPredictedAction(
   context: AITacticalContext,
   action: AITacticalAction,
 ): GameState {
+  if (action.kind === 'move' || action.kind === 'withdraw' || action.kind === 'rest' || action.kind === 'hold') {
+    return predictUnitRecordAction(state, action);
+  }
   const next = structuredClone(state);
   const unit = next.units[action.unitId];
   if (!unit) return next;
@@ -1721,17 +1793,6 @@ export function applyPredictedAction(
       );
       return applyCombatOutcomeToState(detached.state, result, seed).state;
     }
-    case 'move':
-    case 'withdraw':
-      next.units[unit.id] = {
-        ...unit,
-        position: { ...action.destination },
-        hasMoved: true,
-        movementPointsLeft: 0,
-      };
-      return unit.cargoUnitIds?.length
-        ? syncTransportCargoPositions(next, unit.id)
-        : next;
     case 'capture-city': {
       const city = next.cities[action.cityId];
       if (!city) return next;
@@ -1786,14 +1847,6 @@ export function applyPredictedAction(
       const result = resolvePatrolMission(next, action.unitId, action.center);
       return result.ok ? result.state : next;
     }
-    case 'rest':
-      next.units[unit.id] = {
-        ...unit,
-        isResting: true,
-        hasActed: true,
-        movementPointsLeft: 0,
-      };
-      return next;
     case 'found-city': {
       const civ = next.civilizations[context.actorId];
       if (!civ || !canFoundCityAt(next, action.destination)) return next;
@@ -1827,17 +1880,25 @@ export function applyPredictedAction(
       const result = applyWorkerAction(next, unit.id, action.action);
       return result.ok ? result.state : next;
     }
-    case 'hold':
-      next.units[unit.id] = { ...unit, hasActed: true };
-      return next;
   }
 }
 
 export function chooseTacticalSequence(
   context: AITacticalContext,
 ): AITacticalAction[] {
-  context = { ...context, routing: context.routing ?? createOperationalRouting() };
-  let scratch = structuredClone(context.state);
+  // Scratch states are never written after they are made, so the routing cache's known map for a scratch state
+  // serves the shipping question too.
+  const routing = context.routing ?? createOperationalRouting();
+  const actorId = context.actorId;
+  context = {
+    ...context,
+    routing,
+    shippingKnownMap: state => getKnownPathMap(state, actorId, routing),
+  };
+  // #1934: a new top-level object, not a clone. Ranking only reads (it also ranks the live state in the decision
+  // trace), and `applyPredictedAction` never writes into its input, so the live state is never touched; the new
+  // identity keeps the per-state caches (routing, shipping known maps) from reusing an entry for the live state.
+  let scratch: GameState = { ...context.state };
   const remaining = new Set(
     context.assignedUnitIds
       .filter(unitId => scratch.units[unitId]?.owner === context.actorId && !scratch.units[unitId]?.hasActed),
@@ -1854,7 +1915,9 @@ export function chooseTacticalSequence(
     if (!selected) break;
     actions.push(selected.action);
     remaining.delete(selected.action.unitId);
-    scratch = applyPredictedAction(scratch, scratchContext, selected.action);
+    const next = applyPredictedAction(scratch, scratchContext, selected.action);
+    carryKnownPathMaps(routing, scratch, next);
+    scratch = next;
   }
   return actions;
 }

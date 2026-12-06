@@ -39,6 +39,13 @@ export { isResourceTileDeniedByHostileOccupation } from './resource-source-eligi
  *
  * Pure function — reads state only, never mutates.
  */
+let resourceDefinitionMap: Map<ResourceType, (typeof RESOURCE_DEFINITIONS)[number]> | undefined;
+
+/** The static catalog by id, built once (#1934); a later duplicate id wins, as `new Map(entries)` always did. */
+function resourceDefinitionsById(): Map<ResourceType, (typeof RESOURCE_DEFINITIONS)[number]> {
+  return (resourceDefinitionMap ??= new Map(RESOURCE_DEFINITIONS.map(d => [d.id, d])));
+}
+
 export function getCivAvailableResources(
   state: GameState,
   civId: string,
@@ -48,7 +55,7 @@ export function getCivAvailableResources(
   if (!civ) return result;
 
   const completedTechs = new Set(civ.techState.completed);
-  const resourceDefMap = new Map(RESOURCE_DEFINITIONS.map(d => [d.id, d]));
+  const resourceDefMap = resourceDefinitionsById();
   const mapTiles = state.map?.tiles ?? {};
 
   for (const cityId of civ.cities ?? []) {
@@ -77,8 +84,10 @@ export function getCivAvailableResources(
   }
 
   // Pass 2 — resource outpost tiles owned by this civ (outside city territory)
-  // Linear scan over all tiles: 60×40 = 2,400 tiles maximum.
-  for (const tile of Object.values(mapTiles)) {
+  // Linear scan over all tiles: 60×40 = 2,400 tiles maximum. `for…in` walks the same keys in the same order as
+  // `Object.values`, without building a 2,400-entry array on every call (#1934).
+  for (const tileKey in mapTiles) {
+    const tile = mapTiles[tileKey]!;
     if (
       tile.improvement !== 'resource_outpost' ||
       tile.improvementTurnsLeft !== 0 ||

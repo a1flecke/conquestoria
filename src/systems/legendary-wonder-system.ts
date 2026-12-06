@@ -66,6 +66,42 @@ export function getLegendaryWonderEligibility(
   cityId: string,
   definition: LegendaryWonderDefinition,
 ): LegendaryWonderEligibility {
+  return evaluateLegendaryWonderEligibility(state, civId, cityId, definition, {
+    project: () => findLegendaryWonderProjectEntry(state, civId, cityId, definition.id)?.[1],
+    availableResources: () => getCivAvailableResources(state, civId),
+  });
+}
+
+/**
+ * #1934: what an eligibility check reads that a caller looping over many wonders or cities can compute once.
+ * Both must answer exactly what `findLegendaryWonderProjectEntry` and `getCivAvailableResources` answer on the
+ * state being checked.
+ */
+interface LegendaryWonderEligibilityInputs {
+  project: () => LegendaryWonderProject | undefined;
+  availableResources: () => Set<ResourceType>;
+}
+
+/** Per-civ memo of `getCivAvailableResources` for one unchanging state. */
+function memoizeAvailableResources(state: GameState): (civId: string) => Set<ResourceType> {
+  const byCiv = new Map<string, Set<ResourceType>>();
+  return civId => {
+    let resources = byCiv.get(civId);
+    if (!resources) {
+      resources = getCivAvailableResources(state, civId);
+      byCiv.set(civId, resources);
+    }
+    return resources;
+  };
+}
+
+function evaluateLegendaryWonderEligibility(
+  state: GameState,
+  civId: string,
+  cityId: string,
+  definition: LegendaryWonderDefinition,
+  inputs: LegendaryWonderEligibilityInputs,
+): LegendaryWonderEligibility {
   const civ = state.civilizations[civId];
   const city = state.cities[cityId];
   if (!civ || !city || city.owner !== civId) {
@@ -73,13 +109,13 @@ export function getLegendaryWonderEligibility(
   }
 
   const blockers: LegendaryWonderBlocker[] = [];
-  const project = findLegendaryWonderProjectEntry(state, civId, cityId, definition.id)?.[1];
+  const project = inputs.project();
   const incompleteStepIds = project?.questSteps.filter(step => !step.completed).map(step => step.id) ?? [];
   if (incompleteStepIds.length > 0) blockers.push({ kind: 'quest-incomplete', incompleteStepIds });
   for (const techId of definition.requiredTechs) {
     if (!civ.techState.completed.includes(techId)) blockers.push({ kind: 'required-tech', techId });
   }
-  const availableResources = getCivAvailableResources(state, civId);
+  const availableResources = inputs.availableResources();
   for (const resource of definition.requiredResources as ResourceType[]) {
     if (!availableResources.has(resource)) blockers.push({ kind: 'resource', resource });
   }
@@ -425,18 +461,69 @@ export function initializeLegendaryWonderProjectsForCity(
   }
 
   const legendaryWonderProjects = sanitizeLegendaryWonderProjects(state);
+  const seedState: GameState = { ...state, legendaryWonderProjects };
+  const changed = seedCityLegendaryWonderProjects(
+    seedState,
+    legendaryWonderProjects,
+    indexFirstProjectEntries(legendaryWonderProjects),
+    getLegendaryWonderDefinitions(),
+    civId,
+    cityId,
+  );
+  return changed ? seedState : state;
+}
+
+type LegendaryWonderProjectTable = Record<string, LegendaryWonderProject>;
+
+/** One key per (owner, city, wonder); `\u0000` cannot occur in an id, so two triples never share a key. */
+function projectTripleKey(ownerId: string, cityId: string, wonderId: string): string {
+  return `${ownerId}\u0000${cityId}\u0000${wonderId}`;
+}
+
+/**
+ * #1934: the table key of the FIRST project (in iteration order) for each (owner, city, wonder) triple: exactly what
+ * `findLegendaryWonderProjectEntry`'s `find` returns, built in one pass instead of one scan per wonder per city.
+ */
+function indexFirstProjectEntries(projects: LegendaryWonderProjectTable): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const [key, project] of Object.entries(projects)) {
+    const triple = projectTripleKey(project.ownerId, project.cityId, project.wonderId);
+    if (!index.has(triple)) index.set(triple, key);
+  }
+  return index;
+}
+
+/**
+ * Seeds or refreshes one city's projects in `projects` (owned by the caller and already sanitized), keeping `index`
+ * equal to `indexFirstProjectEntries(projects)` after every write. `seedState.legendaryWonderProjects` must be
+ * `projects` itself, so every evaluation sees the writes made before it, as the per-city copies used to.
+ * Returns whether anything was written.
+ */
+function seedCityLegendaryWonderProjects(
+  seedState: GameState,
+  projects: LegendaryWonderProjectTable,
+  index: Map<string, string>,
+  definitions: readonly LegendaryWonderDefinition[],
+  civId: string,
+  cityId: string,
+): boolean {
+  const city = seedState.cities[cityId];
+  if (!city || city.owner !== civId) return false;
   let changed = false;
 
-  for (const definition of getLegendaryWonderDefinitions()) {
-    if (!isLegendaryWonderStillAvailable(state, definition.id)) {
+  for (const definition of definitions) {
+    if (!isLegendaryWonderStillAvailable(seedState, definition.id)) {
       continue;
     }
 
-    const existing = findLegendaryWonderProjectEntry({ ...state, legendaryWonderProjects }, civId, cityId, definition.id);
-    if (existing) {
-      const refreshed = syncLegendaryWonderQuestSteps({ ...state, legendaryWonderProjects }, {
-        ...existing[1],
-        questSteps: existing[1].questSteps.map(step => ({
+    const triple = projectTripleKey(civId, cityId, definition.id);
+    const existingKey = index.get(triple);
+    if (existingKey !== undefined) {
+      const existing = projects[existingKey]!;
+      // Same owner, city and wonder, so the index entry stays valid.
+      projects[existingKey] = syncLegendaryWonderQuestSteps(seedState, {
+        ...existing,
+        questSteps: existing.questSteps.map(step => ({
           ...step,
           description: definition.questSteps.find(candidate => candidate.id === step.id)?.description
             ?? getDefaultQuestStepDescription(
@@ -444,36 +531,47 @@ export function initializeLegendaryWonderProjectsForCity(
             ),
         })),
       });
-      legendaryWonderProjects[existing[0]] = refreshed;
       changed = true;
       continue;
     }
 
-    legendaryWonderProjects[buildLegendaryWonderProjectKey(civId, cityId, definition.id)] = createLegendaryWonderProject(
-      { ...state, legendaryWonderProjects },
-      civId,
-      cityId,
-      definition,
-    );
+    const key = buildLegendaryWonderProjectKey(civId, cityId, definition.id);
+    const displaced = projects[key];
+    projects[key] = createLegendaryWonderProject(seedState, civId, cityId, definition);
+    index.set(triple, key);
+    if (displaced) {
+      // The key held another triple's project (never written by the game itself): if it was that triple's first
+      // entry, its first entry is now whichever later key still matches it.
+      const displacedTriple = projectTripleKey(displaced.ownerId, displaced.cityId, displaced.wonderId);
+      if (index.get(displacedTriple) === key) {
+        index.delete(displacedTriple);
+        for (const [candidateKey, candidate] of Object.entries(projects)) {
+          if (projectTripleKey(candidate.ownerId, candidate.cityId, candidate.wonderId) === displacedTriple) {
+            index.set(displacedTriple, candidateKey);
+            break;
+          }
+        }
+      }
+    }
     changed = true;
   }
-
-  return changed
-    ? {
-      ...state,
-      legendaryWonderProjects,
-    }
-    : state;
+  return changed;
 }
 
 export function initializeLegendaryWonderProjectsForAllCities(state: GameState): GameState {
-  let nextState: GameState = {
+  // #1934: one sanitized table, one index and one definition list for every city. Seeding a city never makes a
+  // project fail `shouldKeepLegendaryWonderProject` (only wonders nobody has completed are seeded), so sanitizing it
+  // again before each city, as the per-city entry point does, would not change it.
+  const legendaryWonderProjects = sanitizeLegendaryWonderProjects(state);
+  const nextState: GameState = {
     ...state,
-    legendaryWonderProjects: sanitizeLegendaryWonderProjects(state),
+    legendaryWonderProjects,
     legendaryWonderIntel: sanitizeLegendaryWonderIntel(state),
   };
+  const index = indexFirstProjectEntries(legendaryWonderProjects);
+  const definitions = getLegendaryWonderDefinitions();
   for (const city of Object.values(state.cities)) {
-    nextState = initializeLegendaryWonderProjectsForCity(nextState, city.owner, city.id);
+    seedCityLegendaryWonderProjects(nextState, legendaryWonderProjects, index, definitions, city.owner, city.id);
   }
   return nextState;
 }
@@ -488,14 +586,22 @@ export function getEligibleLegendaryWonders(
     return [];
   }
 
-  return Object.values(seededState.legendaryWonderProjects ?? {})
+  const projects = seededState.legendaryWonderProjects ?? {};
+  const index = indexFirstProjectEntries(projects);
+  let availableResources: Set<ResourceType> | undefined;
+  return Object.values(projects)
     .filter(project => project.ownerId === civId && project.cityId === cityId)
     .map(project => project.wonderId)
     .filter(wonderId => {
       const definition = getLegendaryWonderDefinition(wonderId);
       if (!definition) return false;
-      return !getLegendaryWonderEligibility(seededState, civId, cityId, definition)
-        .blockers.some(blocker => blocker.kind !== 'quest-incomplete');
+      return !evaluateLegendaryWonderEligibility(seededState, civId, cityId, definition, {
+        project: () => {
+          const key = index.get(projectTripleKey(civId, cityId, definition.id));
+          return key === undefined ? undefined : projects[key];
+        },
+        availableResources: () => (availableResources ??= getCivAvailableResources(seededState, civId)),
+      }).blockers.some(blocker => blocker.kind !== 'quest-incomplete');
     });
 }
 
@@ -645,11 +751,27 @@ export function reconcileLegendaryWonderAvailability(state: GameState, bus: Even
   }
   const previousAvailability = nextState.legendaryWonderAvailability ?? {};
   const availability = { ...previousAvailability };
+  // #1934: nextState does not change below, so each lookup is built once: the first project per (owner, wonder) and
+  // per (owner, city, wonder) in iteration order, and each civ's resource access.
+  const projects = nextState.legendaryWonderProjects ?? {};
+  const firstProjectByOwnerWonder = new Map<string, LegendaryWonderProject>();
+  for (const candidate of Object.values(projects)) {
+    const ownerWonder = `${candidate.ownerId}\u0000${candidate.wonderId}`;
+    if (!firstProjectByOwnerWonder.has(ownerWonder)) firstProjectByOwnerWonder.set(ownerWonder, candidate);
+  }
+  const firstProjectKeyByTriple = indexFirstProjectEntries(projects);
+  const availableResourcesFor = memoizeAvailableResources(nextState);
+  const isBuildable = (civId: string, cityId: string, definition: LegendaryWonderDefinition): boolean =>
+    evaluateLegendaryWonderEligibility(nextState, civId, cityId, definition, {
+      project: () => {
+        const key = firstProjectKeyByTriple.get(projectTripleKey(civId, cityId, definition.id));
+        return key === undefined ? undefined : projects[key];
+      },
+      availableResources: () => availableResourcesFor(civId),
+    }).buildable;
   for (const civ of Object.values(nextState.civilizations)) {
     for (const definition of getLegendaryWonderDefinitions()) {
-      const project = Object.values(nextState.legendaryWonderProjects ?? {}).find(candidate =>
-        candidate.ownerId === civ.id && candidate.wonderId === definition.id,
-      );
+      const project = firstProjectByOwnerWonder.get(`${civ.id}\u0000${definition.id}`);
       const completion = nextState.completedLegendaryWonders?.[definition.id];
       let status: import('@/core/types').LegendaryWonderAvailabilityStatus;
       if (completion) status = completion.ownerId === civ.id ? 'completed' : 'lost_race';
@@ -657,7 +779,7 @@ export function reconcileLegendaryWonderAvailability(state: GameState, bus: Even
       else if (project?.phase === 'questing') status = 'questing';
       else if (project?.phase === 'lost_race') status = 'lost_race';
       else {
-        const cityId = civ.cities.find(cityId => getLegendaryWonderEligibility(nextState, civ.id, cityId, definition).buildable);
+        const cityId = civ.cities.find(cityId => isBuildable(civ.id, cityId, definition));
         status = cityId ? 'buildable' : 'blocked';
       }
       const key = getLegendaryWonderAvailabilityKey(civ.id, definition.id);
@@ -666,7 +788,7 @@ export function reconcileLegendaryWonderAvailability(state: GameState, bus: Even
       if (civ.isHuman && previous !== status && (previous !== undefined || status === 'buildable')) {
         const cityActions = status === 'buildable'
           ? civ.cities
-            .filter(cityId => getLegendaryWonderEligibility(nextState, civ.id, cityId, definition).buildable)
+            .filter(cityId => isBuildable(civ.id, cityId, definition))
             .slice(0, 2)
             .map(cityId => ({
               cityId,

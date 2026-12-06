@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import type { GameState, LegendaryWonderProject } from '@/core/types';
 import {
+  initializeLegendaryWonderProjectsForAllCities,
   initializeLegendaryWonderProjectsForCity,
   getEligibleLegendaryWonders,
   getLegendaryWonderEligibility,
@@ -1687,5 +1689,79 @@ describe('legendary-wonder-system — research_count baselines', () => {
     // 13 lifetime science techs >= targetCount 4 — completes immediately, matching
     // pre-MR10 behavior for a project that was already in flight.
     expect(project.questSteps.find(step => step.id === 'science-techs')?.completed).toBe(true);
+  });
+});
+
+// #1934: the all-cities pass seeds every city from one shared index instead of re-scanning the project table per
+// wonder per city. Its result must equal seeding the cities one at a time (what it used to do), including on
+// tables the game never writes itself: one wonder project stored under two keys, and a key holding another
+// city's project, which seeding then overwrites.
+describe('legendary-wonder-system — one index for every city (#1934)', () => {
+  function stale(project: LegendaryWonderProject, overrides: Partial<LegendaryWonderProject>): LegendaryWonderProject {
+    return {
+      ...structuredClone(project),
+      ...overrides,
+      questSteps: project.questSteps.map(step => ({ ...step, description: 'stale' })),
+    };
+  }
+
+  function template(wonderId: string): LegendaryWonderProject {
+    const fixture = makeLegendaryWonderFixture();
+    fixture.legendaryWonderProjects = undefined;
+    const seeded = initializeLegendaryWonderProjectsForCity(fixture, 'player', 'city-river');
+    return Object.values(seeded.legendaryWonderProjects ?? {}).find(project => project.wonderId === wonderId)!;
+  }
+
+  function seedOneCityAtATime(state: GameState): GameState {
+    return Object.values(state.cities).reduce(
+      (next, city) => initializeLegendaryWonderProjectsForCity(next, city.owner, city.id),
+      state,
+    );
+  }
+
+  function expectSameAsOneCityAtATime(state: GameState): Record<string, LegendaryWonderProject> {
+    const projects = initializeLegendaryWonderProjectsForAllCities(state).legendaryWonderProjects ?? {};
+    const reference = seedOneCityAtATime(state).legendaryWonderProjects ?? {};
+    expect(Object.keys(projects)).toEqual(Object.keys(reference));
+    expect(projects).toEqual(reference);
+    return projects;
+  }
+
+  it('refreshes the first of two keys holding the same project, as a scan in table order would', () => {
+    const oracle = template('oracle-of-delphi');
+    const state = makeLegendaryWonderFixture();
+    state.legendaryWonderProjects = {
+      'legacy-oracle': stale(oracle, { ownerId: 'player', cityId: 'city-river' }),
+      'oracle-of-delphi:player:city-river': stale(oracle, { ownerId: 'player', cityId: 'city-river' }),
+    };
+
+    const projects = expectSameAsOneCityAtATime(state);
+
+    expect(projects['legacy-oracle']!.questSteps.every(step => step.description !== 'stale')).toBe(true);
+    expect(projects['oracle-of-delphi:player:city-river']!.questSteps.every(step => step.description === 'stale'))
+      .toBe(true);
+  });
+
+  it('finds the next key for a project whose first key another city overwrites', () => {
+    const canal = template('grand-canal');
+    const state = makeLegendaryWonderFixture();
+    // The player's own Grand Canal key holds the rival's project, and a later key holds it again. Seeding the
+    // player's city (first) overwrites that key, so the rival's city (second) must refresh the later key.
+    state.legendaryWonderProjects = {
+      'grand-canal:player:city-river': stale(canal, { ownerId: 'rival', cityId: 'city-rival' }),
+      'zz-legacy-canal': stale(canal, { ownerId: 'rival', cityId: 'city-rival' }),
+    };
+
+    const projects = expectSameAsOneCityAtATime(state);
+
+    expect(projects['grand-canal:player:city-river']).toMatchObject({ ownerId: 'player', cityId: 'city-river' });
+    expect(projects['zz-legacy-canal']!.questSteps.every(step => step.description !== 'stale')).toBe(true);
+    expect(projects['grand-canal:rival:city-rival']).toBeUndefined();
+  });
+
+  it('seeds a fresh table exactly as seeding each city in turn does', () => {
+    const state = makeLegendaryWonderFixture();
+    state.legendaryWonderProjects = undefined;
+    expectSameAsOneCityAtATime(state);
   });
 });
