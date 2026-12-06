@@ -1,0 +1,122 @@
+{
+  "id": "beast_basilisk",
+  "family": "mounted",
+  "prompt": {
+    "name": "Emerald Basilisk",
+    "look": "A huge jungle basilisk, a giant four-legged lizard the size of a horse, with a long heavy body, a thick tapering tail held low behind it, four strong splayed legs with clawed toes, a broad wedge-shaped head with a crest of tall pointed horn-scales across the crown and neck, a wide jaw lined with small teeth, and pale amber eyes with slit pupils. Its scales are deep emerald green on the back with a paler yellow-green belly and dark green banding. It stands in strict side view facing right in a low, braced stance with its head held forward at shoulder height and its tail trailing behind. A broad band of crimson clay war-paint is smeared across its shoulder and flank like a tribal marking, bright saturated red with a few ragged edges. It wears nothing else: no collar, no harness, no saddle, no rider, no armour and no weapon. It stands on four separate legs with a visible gap between every pair of legs.",
+    "team_area": "the broad crimson clay war-paint band across its shoulder and flank",
+    "identity": "the same huge emerald-green basilisk lizard with the pointed horn-scale crest, amber slit-pupil eyes, yellow-green belly, long tail and the broad crimson war-paint band across the shoulder and flank",
+    "damage_gear": "a few scratched scales along the flank",
+    "damage_gear_critical": "a chipped head crest, deep scratches across the flank, dull cracked scales and a drooping tail",
+    "theme": "ancient-to-medieval legendary giant lizard: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "coat": "The basilisk's scales are emerald green with yellow-green underparts and no red or reddish-brown tones, so only the war-paint band takes the red team colour.",
+    "weapon_pose": "The basilisk stands in a low braced stance, head forward, all four clawed feet flat on the ground. It carries nothing.",
+    "attack_frames": 6,
+    "attack": "It lunges and bites, never graphic, and its tail always stays long, thick and nearly straight, trailing low behind it along the ground; the tail is never coiled, curled or wrapped around the body in any frame. (1) low braced stance, head forward; (2) it draws its head back slightly with its jaws closed and lowers its chest; (3) it crouches low on bent front legs with its crest raised, head forward and the tail straight behind; (4) it lunges forward to the right with its jaws open toward the target; (5) at full stretch with its head and open jaws driven forward, body low and the tail straight behind; (6) recover to the braced stance. Every frame is the same size animal at the same body scale. No motion arc, dust, glow, lines or symbols, no breath or spit, and no blood.",
+    "defeat_prop": "the red war-paint band still on its flank as it collapses"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 96
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "torso"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "anchor": "torso"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 2 columns by 4 rows: four rows of two, read left to right then top row to bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a strict side-view loop of the basilisk WALKING in a heavy lizard crawl in place: the legs move in DIAGONAL PAIRS, so the near foreleg and the far hind leg step together while the far foreleg and the near hind leg step together. All FOUR legs are whole and unbroken from shoulder or hip to claw or claw in every frame, each ending in its own claw or claw on or just above the ground. Call the leg pair nearest the viewer the NEAR legs and the others the FAR legs. Frame 1 REACH: near foreleg stretched far forward with the claw reaching, far hind leg stretched far forward under the belly, far foreleg and near hind leg stretched back pushing off. Frame 2 DOWN: the reaching legs land flat and the body is at its lowest. Frame 3 PASSING: all four legs nearly vertical under the body, the body at its highest with the back legs just lifting. Frame 4 REACH of the other pair: far foreleg and near hind leg swing forward, near foreleg and far hind leg push back. Frame 5 is the MIRROR of frame 1 with the other diagonal pair forward, frame 6 DOWN, frame 7 PASSING, frame 8 REACH, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite diagonal pair forward). The body bobs slightly and the tail swings gently. The basilisk carries nothing except its crimson war-paint band across its shoulder and flank, which stays the same in every frame. The face, coat, markings and the red team-colour area and its low braced posture stay identical in every frame. Draw each basilisk fairly small in its cell. Same animal size and standing height in all eight frames; a wide empty magenta gap, horizontally and vertically, between every frame cell and no part of one animal touching another.",
+      "aspectRatio": "3:4"
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        2,
+        2,
+        2
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ],
+      "aspectRatio": "4:3",
+      "normalizeArea": true
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        3
+      ],
+      "loop": false,
+      "normalizeArea": true
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false,
+      "normalizeArea": true
+    }
+  ]
+}
