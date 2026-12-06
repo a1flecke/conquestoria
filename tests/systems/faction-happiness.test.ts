@@ -144,10 +144,10 @@ describe('processFactionTurn with happiness', () => {
   });
 
   it('beast-slayer\'s feast (MR3 hunt crisis): +2 happiness -> -4 pressure is enough to prevent unrest at a borderline threshold', () => {
-    // Engineered so base pressure (distance 20 capped + war 24 capped = 44) sits just
-    // above UNREST_TRIGGER_PRESSURE (40) — the feast's -4 pressure should be the
+    // Engineered so base pressure (distance 20 capped + war 24 capped + overextension 9 = 53) sits just
+    // above UNREST_TRIGGER_PRESSURE (50) — the feast's -4 pressure (49 <= 50) should be the
     // difference between unrest starting and not.
-    const base = makeMinimalState({ cityCount: 1, cityPosition: { q: 20, r: 0 }, atWarCount: 3, era: 2 });
+    const base = makeMinimalState({ cityCount: 8, cityPosition: { q: 20, r: 0 }, atWarCount: 3, era: 2 });
     const bus = new EventBus();
 
     const withoutFeast = processFactionTurn(base, bus);

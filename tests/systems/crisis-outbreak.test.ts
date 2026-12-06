@@ -77,10 +77,12 @@ describe('outbreak resolver', () => {
       },
     };
     let s: GameState = enemyState;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 9; i++) {
       s = processCrisisTurn({ ...s, turn: s.turn + 1 }, new EventBus());
+      const crisis = s.activeCrises?.['crisis-1'];
+      if (!crisis) break;
+      expect(crisis.cityIds).not.toContain('enemy');
     }
-    expect(s.activeCrises!['crisis-1'].cityIds).not.toContain('enemy');
   });
 
   it('remedy completion clears the city and resolves contained when empty', () => {
@@ -112,26 +114,34 @@ describe('outbreak resolver', () => {
 
   it('spread still proceeds while remedy is paused by sabotage', () => {
     let { state } = withCrisis({
+      turnsInStage: 0,
       sabotage: { byCivId: 'saboteur', untilTurn: 100, discovered: false },
     });
     let s: GameState = state;
-    for (let i = 0; i < 30; i++) {
+    let spreadObserved = false;
+    for (let i = 0; i < 11; i++) {
       s = processCrisisTurn({ ...s, turn: s.turn + 1 }, new EventBus());
+      const crisis = s.activeCrises?.['crisis-1'];
+      if (!crisis) break;
+      if (crisis.cityIds.length > 1) spreadObserved = true;
     }
-    expect(s.activeCrises!['crisis-1'].cityIds.length).toBeGreaterThan(1);
+    expect(spreadObserved).toBe(true);
   });
 
   // #919 MR1: a city with a remedy underway must stop contributing to spread
   // (previously only quarantine did).
   it('a city with a remedy underway does not spread the outbreak', () => {
-    // Control: with no remedy, the single infected city spreads to c2 within a few turns.
+    // Control: with no remedy, the single infected city spreads to c2 within its active window.
     {
-      let s: GameState = withCrisis({ cityIds: ['c1'] }).state;
-      for (let i = 0; i < 30; i++) {
+      let s: GameState = withCrisis({ cityIds: ['c1'], turnsInStage: 0 }).state;
+      let spreadObserved = false;
+      for (let i = 0; i < 11; i++) {
         s = processCrisisTurn({ ...s, turn: s.turn + 1 }, new EventBus());
-        if (!s.activeCrises?.['crisis-1']) break;
+        const crisis = s.activeCrises?.['crisis-1'];
+        if (!crisis) break;
+        if (crisis.cityIds.length > 1) spreadObserved = true;
       }
-      expect(s.activeCrises!['crisis-1'].cityIds.length).toBeGreaterThan(1);
+      expect(spreadObserved).toBe(true);
     }
     // With a remedy pending forever, the infected city never spreads.
     {
@@ -150,7 +160,7 @@ describe('outbreak resolver', () => {
   it('records curedUntilTurn when a remedy completes, widened by epidemic-control', () => {
     const { state } = withCrisis({ cityIds: ['c1', 'c2'], remedyCompletionByCity: { c1: 41 } });
     const base = processCrisisTurn({ ...state, turn: 41 }, new EventBus());
-    expect(base.activeCrises?.['crisis-1'].curedUntilTurn).toEqual({ c1: 44 }); // 41 + 3
+    expect(base.activeCrises?.['crisis-1'].curedUntilTurn).toEqual({ c1: 51 }); // 41 + 10
 
     const civId = state.currentPlayer;
     const withEc: GameState = {
@@ -167,7 +177,7 @@ describe('outbreak resolver', () => {
       },
     };
     const ec = processCrisisTurn({ ...withEc, turn: 41 }, new EventBus());
-    expect(ec.activeCrises?.['crisis-1'].curedUntilTurn).toEqual({ c1: 47 }); // 41 + 6
+    expect(ec.activeCrises?.['crisis-1'].curedUntilTurn).toEqual({ c1: 57 }); // 41 + 16
   });
 
   it('does not re-infect a city while it is inside the post-cure immunity window', () => {
@@ -340,5 +350,41 @@ describe('applyEmpireContainment', () => {
     const { state } = wideOutbreak({ archetype: 'famine', flavorId: 'crop-blight' });
     const res = applyEmpireContainment(state, 'crisis-1', new EventBus());
     expect(res.success).toBe(false);
+  });
+});
+
+describe('#1940 — outbreak resolvability and bounded spread', () => {
+  it('standard plague naturally expires after its burnout ceiling instead of running forever', () => {
+    const { state } = withCrisis({ turnsInStage: 11 });
+    const bus = new EventBus();
+    const events: unknown[] = [];
+    bus.on('crisis:resolved', e => events.push(e));
+    const next = processCrisisTurn(state, bus);
+    expect(next.activeCrises?.['crisis-1']).toBeUndefined();
+    expect(events).toEqual([{ crisisId: 'crisis-1', flavorId: 'plague', civId: 'p1', outcome: 'expired' }]);
+  });
+
+  it('quarantining every afflicted city accelerates outbreak burnout by 2 turns per tick', () => {
+    const { state } = withCrisis({ quarantinedCityIds: ['c1'], turnsInStage: 2 });
+    const next = processCrisisTurn(state, new EventBus());
+    expect(next.activeCrises!['crisis-1'].turnsInStage).toBe(4);
+  });
+
+  it('does not spread an outbreak to a city beyond the maximum spread distance', () => {
+    const { state } = withCrisis({ cityIds: ['c1'] });
+    const farState: GameState = {
+      ...state,
+      cities: {
+        ...state.cities,
+        c2: { ...state.cities.c2, position: { q: 15, r: 0 } },
+      },
+    };
+    let s: GameState = farState;
+    for (let i = 0; i < 10; i++) {
+      s = processCrisisTurn({ ...s, turn: s.turn + 1 }, new EventBus());
+      const crisis = s.activeCrises?.['crisis-1'];
+      if (!crisis) break;
+      expect(crisis.cityIds).toEqual(['c1']);
+    }
   });
 });

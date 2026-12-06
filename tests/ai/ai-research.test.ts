@@ -906,10 +906,10 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
       return Infinity;
     }
 
-    // 15 cities -> empire overextension (15-6)*3 = 27 on every city -> all 15 are above
-    // 0.6 * UNREST_TRIGGER_PRESSURE (24) AND carry an Empire-overextension row -> count = 15.
+    // 16 cities -> empire overextension (16-6)*3 = 30 on every city -> all 16 are at/above
+    // 0.6 * UNREST_TRIGGER_PRESSURE (30) AND carry an Empire-overextension row -> count = 16.
     // #1127: this empire's cities also start with zero buildings at all, so
-    // scienceStarvationTechBonus now ALSO fires (scienceDeficientCityCount = 15) and
+    // scienceStarvationTechBonus now ALSO fires (scienceDeficientCityCount = 16) and
     // genuinely competes with the relief bonus for a few turns -- the civ researches
     // fire -> writing -> mathematics -> philosophy (building real science
     // infrastructure) before finally landing on magistracy at turn 6. This is the
@@ -920,7 +920,7 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
     // #1506 MR09: hard-material recipes now gate early production, so the same empire reaches its
     // science infrastructure a little later in absolute turns. The signal is unchanged: the wide
     // empire still beelines magistracy early, far ahead of the unbounded tall/war controls below.
-    expect(firstMagistracyTurn(buildEmpire(15, 'mr2-research-wide'))).toBeLessThanOrEqual(8);
+    expect(firstMagistracyTurn(buildEmpire(16, 'mr2-research-wide'))).toBeLessThanOrEqual(8);
     // 3 clustered cities, no wars -> no overextension / distance row -> count 0 -> no bonus.
     // It must not match the wide empire's early beeline; later generic selection remains valid.
     expect(firstMagistracyTurn(buildEmpire(3, 'mr2-research-tall'))).toBeGreaterThan(3);

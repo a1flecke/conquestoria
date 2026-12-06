@@ -6,9 +6,9 @@ import type { GameState, City } from '../core/types';
 import { hexDistance } from './hex-utils';
 
 // --- Thresholds ---
-export const UNREST_TRIGGER_PRESSURE = 40;
-export const REVOLT_UNREST_TURNS = 10;       // turns at unrest before revolt escalates (#552)
-export const BREAKAWAY_REVOLT_TURNS = 10;    // turns at revolt before breakaway
+export const UNREST_TRIGGER_PRESSURE = 50;
+export const REVOLT_UNREST_TURNS = 12;       // turns at unrest before revolt escalates (#552 / #1940)
+export const BREAKAWAY_REVOLT_TURNS = 12;    // turns at revolt before breakaway (#1940)
 export const CONQUEST_UNREST_DURATION = 15;  // turns until conquestTurn is cleared
 
 // #919 MR2: the Era-2 administration-ladder nudge. One extra "free" city before

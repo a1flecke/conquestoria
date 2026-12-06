@@ -5,10 +5,10 @@ import type { GameState } from '@/core/types';
 import { resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
 import { getCrisisFlavor } from './crisis-flavor-definitions';
 
-// #919 MR1: after a remedy completes in a city it cannot be re-infected by the same
+// #919 MR1 / #1940: after a remedy completes in a city it cannot be re-infected by the same
 // crisis for this many turns. Base window vs. the epidemic-control (era 6) window.
-export const OUTBREAK_CURE_IMMUNITY_TURNS = 3;
-export const OUTBREAK_CURE_IMMUNITY_TURNS_EPIDEMIC_CONTROL = 6;
+export const OUTBREAK_CURE_IMMUNITY_TURNS = 10;
+export const OUTBREAK_CURE_IMMUNITY_TURNS_EPIDEMIC_CONTROL = 16;
 
 export function cureImmunityWindow(
   civ: { techState: { completed: string[] } } | undefined,

@@ -169,11 +169,11 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
         }
       }
     } else if (updated.unrestLevel === 2) {
-      // Revolt: resolve when rebels nearby are defeated AND pressure drops or city garrisoned
+      // Revolt: resolve when rebels nearby are defeated AND pressure drops or city garrisoned (#1940)
       const nearbyRebels = Object.values(nextState.units).filter(
         u => u.owner === 'rebels' && mapDistance(nextState.map, u.position, city.position) <= 3,
       );
-      if (nearbyRebels.length === 0 && pressure <= UNREST_TRIGGER_PRESSURE) {
+      if (nearbyRebels.length === 0 && (pressure <= UNREST_TRIGGER_PRESSURE || canGarrisonCity(cityId, nextState))) {
         updated = { ...updated, unrestLevel: 0, unrestTurns: 0 };
         nextState = {
           ...nextState,

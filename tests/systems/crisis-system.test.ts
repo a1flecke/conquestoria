@@ -37,8 +37,8 @@ describe('crisis scheduler', () => {
     }
   });
 
-  it('respects turn grace floors (30/20/10)', () => {
-    for (const [challenge, turn] of [['explorer', 29], ['standard', 19], ['veteran', 9]] as const) {
+  it('respects turn grace floors (45/35/20)', () => {
+    for (const [challenge, turn] of [['explorer', 44], ['standard', 34], ['veteran', 19]] as const) {
       const { state } = makeCrisisFixture({ era: 5, turn, challenge });
       expect(Object.keys(processCrisisScheduler(state, new EventBus()).activeCrises ?? {})).toHaveLength(0);
     }
