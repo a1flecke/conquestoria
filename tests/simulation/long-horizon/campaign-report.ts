@@ -9,8 +9,10 @@
  *    date, or filesystem path anywhere in it. Same seed ⇒ byte-identical file,
  *    so "did this change move the AI?" is answerable by diffing.
  *  - `.verification/ai-long-horizon/<seed>.timings.json` — machine-specific
- *    (`roundDurationsMs`, `elapsedMs`, node version, cpu count). NEVER asserted
- *    on; it exists for local human investigation only.
+ *    (`roundDurationsMs`, the #1934 per-round spans `gameRoundDurationsMs` /
+ *    `majorAIDurationsMs` / `worldDurationsMs`, `elapsedMs`, node version, cpu
+ *    count). NEVER asserted on; for local investigation and the #1934 baseline
+ *    (`campaign-timings-summary.test.ts`) only.
  *
  * `buildDeterministicArtifact` is pure (no IO) so the determinism test can
  * compare two runs' artifact objects without going near the disk.
@@ -57,7 +59,13 @@ export interface ScenarioRun {
   samples: readonly CampaignRoundSample[];
   termination: AICampaignResult['termination'];
   saveReloadRounds: readonly number[];
-  timings: { roundDurationsMs: readonly number[]; elapsedMs: number };
+  timings: {
+    roundDurationsMs: readonly number[];
+    gameRoundDurationsMs: readonly number[];
+    majorAIDurationsMs: readonly number[];
+    worldDurationsMs: readonly number[];
+    elapsedMs: number;
+  };
   /** Final `GameState` — continuity tests only; never serialized into an artifact. */
   finalState: GameState;
 }
@@ -187,6 +195,10 @@ export function writeCampaignArtifacts(
       cpuCount: cpus().length,
       elapsedMs: Math.round(run.timings.elapsedMs),
       roundDurationsMs: run.timings.roundDurationsMs.map(ms => Math.round(ms)),
+      // #1934: the spans inside each round, to 0.1 ms (early AI rounds take only a few milliseconds).
+      gameRoundDurationsMs: run.timings.gameRoundDurationsMs.map(ms => Math.round(ms * 10) / 10),
+      majorAIDurationsMs: run.timings.majorAIDurationsMs.map(ms => Math.round(ms * 10) / 10),
+      worldDurationsMs: run.timings.worldDurationsMs.map(ms => Math.round(ms * 10) / 10),
     }, null, 2)}\n`,
   );
 

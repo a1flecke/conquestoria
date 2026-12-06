@@ -130,6 +130,17 @@ against the Phase 0 baseline recorded on that issue; compare only cards built wi
 `DEFAULT_SCORECARD_CONFIG`. Explorer is meant to stay gentle, so read `byChallenge` rather than expecting every tier
 to fall alike.
 
+### Campaign wall-clock (#1934)
+
+Each `<seed>.timings.json` also records, per round, the game round alone (`gameRoundDurationsMs`, the
+`runCompletedRound` call), and inside it the major civilizations' AI (`majorAIDurationsMs`) and the world turn
+(`worldDurationsMs`). `roundDurationsMs` stays the whole fixture round, harness checks included, so their difference is
+what the harness itself costs. Roll the matrix up with
+`CAMPAIGN_TIMINGS_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --config vitest.long-horizon.config.ts tests/simulation/long-horizon/campaign-timings-summary.test.ts`,
+which writes `.verification/ai-long-horizon/timings-summary.json` (median, p95, max and total per span, per scenario
+and pooled over the matrix). #1934's "2x faster" compares `matrix.majorAI.median` with the Phase 0 baseline on that
+issue. Wall-clock is never asserted on; compare only runs on the same host with nothing else running.
+
 ### The arena (#1934)
 
 The scorecard grades an AI against itself; the arena makes two AIs play each other. Each arena game is an
