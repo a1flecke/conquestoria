@@ -139,7 +139,15 @@ what the harness itself costs. Roll the matrix up with
 `CAMPAIGN_TIMINGS_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --config vitest.long-horizon.config.ts tests/simulation/long-horizon/campaign-timings-summary.test.ts`,
 which writes `.verification/ai-long-horizon/timings-summary.json` (median, p95, max and total per span, per scenario
 and pooled over the matrix). #1934's "2x faster" compares `matrix.majorAI.median` with the Phase 0 baseline on that
-issue. Wall-clock is never asserted on; compare only runs on the same host with nothing else running.
+issue. Wall-clock is never asserted on; compare only runs on the same host with nothing else running. A partial
+matrix still summarizes and lists the scenarios it lacks in `missing`; compare two summaries only over the same set.
+
+**CI test time.** #1934's "halve AI test time" is measured from CI's own shard evidence, not a local run.
+Download at least three main runs (`gh run download <id> -p 'test-suite-shard-*-evidence' -D <dir>/<id>`), then
+`CI_TEST_TIMES_DIR=<dir> ./scripts/run-with-mise.sh yarn vitest run tests/scripts/ci-test-times.test.ts` writes
+`.verification/ci-test-times.json`: the critical path (each run's slowest shard, median over runs), every file's
+median time, and the share spent in files that drive an AI or world round (`createAIRoundClassifier`, which follows
+test helpers so a campaign test that reaches the AI through a fixture counts).
 
 ### The arena (#1934)
 
