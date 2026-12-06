@@ -22,7 +22,31 @@ function hasContactMemory(state: GameState, viewerCivId: string, targetCivId: st
   return viewer.diplomacy.treaties?.some(t => t.civA === targetCivId || t.civB === targetCivId) ?? false;
 }
 
-export function hasCurrentVisibleEvidence(state: GameState, viewerCivId: string, targetCivId: string): boolean {
+/**
+ * Every owner with at least one owned tile the viewer can see right now: the answer to `hasCurrentVisibleEvidence`'s
+ * territory clause for all targets from one walk of the map (#1934).
+ */
+export function getOwnersWithVisibleTerritory(state: GameState, viewerCivId: string): Set<string> {
+  const owners = new Set<string>();
+  for (const tile of Object.values(state.map.tiles)) {
+    if (tile.owner && !owners.has(tile.owner) && tile.coord && hasVisibleCoord(state, viewerCivId, tile.coord)) {
+      owners.add(tile.owner);
+    }
+  }
+  return owners;
+}
+
+/**
+ * Whether the viewer sees a city, a unit or territory of the target right now. A caller asking about many targets
+ * for one viewer passes `visibleTerritoryOwners` (`getOwnersWithVisibleTerritory`, evaluated at most once) so the
+ * territory clause does not walk the whole map per target.
+ */
+export function hasCurrentVisibleEvidence(
+  state: GameState,
+  viewerCivId: string,
+  targetCivId: string,
+  visibleTerritoryOwners?: () => ReadonlySet<string>,
+): boolean {
   const target = state.civilizations[targetCivId];
   if (!target) return false;
 
@@ -38,6 +62,7 @@ export function hasCurrentVisibleEvidence(state: GameState, viewerCivId: string,
     if (unit && getObservedUnitForViewer(state, viewerCivId, unit)?.owner === targetCivId) return true;
   }
 
+  if (visibleTerritoryOwners) return visibleTerritoryOwners().has(targetCivId);
   return Object.values(state.map.tiles).some(tile =>
     tile.owner === targetCivId && tile.coord && hasVisibleCoord(state, viewerCivId, tile.coord),
   );

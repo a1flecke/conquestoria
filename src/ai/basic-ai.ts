@@ -631,6 +631,8 @@ function scoreLegendaryWonderOpportunity(state: GameState, civId: string, cityId
 
 interface ProcessAITurnInternalOptions {
   prepared?: PreparedMajorCivPlan;
+  /** The caller owns `state` exclusively and lets this turn change it in place (see `processPreparedAITurnInPlace`). */
+  ownsState?: boolean;
 }
 
 /**
@@ -793,7 +795,7 @@ function processAITurnInternal(
   options: ProcessAITurnInternalOptions = {},
 ): GameState {
   let preparedForTurn = options.prepared;
-  let newState = initializeLegendaryWonderProjectsForAllCities(structuredClone(state));
+  let newState = initializeLegendaryWonderProjectsForAllCities(options.ownsState ? state : structuredClone(state));
   let civ = newState.civilizations[civId];
   if (!civ) return newState;
 
@@ -2181,6 +2183,25 @@ export function processPreparedAITurn(
   return {
     state: processAITurnInternal(state, prepared.civId, bus, {
       prepared,
+    }),
+  };
+}
+
+/**
+ * `processPreparedAITurn` without its whole-state clone (#1934): the turn may change `state` in place. Only for a
+ * caller that owns `state` outright: nothing else reads it afterwards, it shares no object with a state anyone else
+ * holds, and none of it is frozen. The round scheduler clones once per round and then runs every civilization's
+ * turn on that one copy, instead of cloning once per civilization; the result is the same as the cloning version.
+ */
+export function processPreparedAITurnInPlace(
+  state: GameState,
+  prepared: PreparedMajorCivPlan,
+  bus: EventBus,
+): { state: GameState } {
+  return {
+    state: processAITurnInternal(state, prepared.civId, bus, {
+      prepared,
+      ownsState: true,
     }),
   };
 }

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import type { GameState } from '@/core/types';
 import {
+  getOwnersWithVisibleTerritory,
+  hasCurrentVisibleEvidence,
   canInspectTileOwnerForViewer,
   canInspectCityForViewer,
   canInspectUnitForViewer,
@@ -153,5 +155,40 @@ describe('viewer intel', () => {
     expect(canInspectCityForViewer(state, 'player', 'rival-city')).toBe(true);
     expect(canInspectUnitForViewer(state, 'player', 'rival-unit')).toBe(true);
     expect(canInspectTileOwnerForViewer(state, 'player', { q: 2, r: 2 })).toBe(true);
+  });
+
+  /**
+   * #1934: contact sync answers the territory clause for every unmet civilization from one walk of the map. The
+   * one-walk answer must equal the per-target walk for every target: territory seen, territory in fog, and a
+   * civilization with no territory at all.
+   */
+  it('answers visible territory for every target from one walk of the map, exactly as per target', () => {
+    const state = makeState();
+    const addCiv = (id: string) => {
+      state.civilizations[id] = { ...structuredClone(state.civilizations.rival), id, name: id, cities: [], units: [] };
+    };
+    addCiv('borderland');
+    addCiv('hidden');
+    addCiv('landless');
+    const addTile = (q: number, r: number, owner: string) => {
+      state.map.tiles[`${q},${r}`] = { ...structuredClone(state.map.tiles['3,3']), coord: { q, r }, owner };
+    };
+    addTile(5, 5, 'borderland');
+    addTile(6, 6, 'hidden');
+    const vis = state.civilizations.player.visibility.tiles;
+    vis['5,5'] = 'visible';
+    vis['6,6'] = 'fog';
+    vis['2,2'] = 'visible';
+
+    const owners = getOwnersWithVisibleTerritory(state, 'player');
+    expect([...owners].sort()).toEqual(['borderland', 'rival']);
+    for (const target of ['rival', 'borderland', 'hidden', 'landless']) {
+      expect(hasCurrentVisibleEvidence(state, 'player', target, () => owners), target)
+        .toBe(hasCurrentVisibleEvidence(state, 'player', target));
+    }
+
+    const contacts = syncCivilizationContactsFromVisibility(state, 'player');
+    expect(contacts.map(contact => contact.civB).sort()).toEqual(['borderland', 'rival']);
+    expect(state.civilizations.hidden.knownCivilizations ?? []).not.toContain('player');
   });
 });

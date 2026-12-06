@@ -45,7 +45,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
 import { isAIHostileOwner } from './ai-hostility';
-import { buildMajorCivPerception } from './ai-perception';
+import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
 import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/systems/research-output-system';
 import { getOwnedCities } from '@/systems/city-ownership';
@@ -521,12 +521,11 @@ function airDefenseThreatScore(
 
 /**
  * #542: does this civ have a still-remembered (not 'rumored') hostile submarine
- * sighting? Sourced from buildMajorCivPerception, whose own decay math already
+ * sighting? Sourced from the perception layer's units (buildMajorCivPerceivedUnits), whose own decay math already
  * excludes fully-stale memories -- no new confidence threshold is invented here.
  */
 function hasRememberedHostileSubmarineSighting(state: GameState, civId: string): boolean {
-  const perception = buildMajorCivPerception(state, civId);
-  return perception.units.some(unit =>
+  return buildMajorCivPerceivedUnits(state, civId).some(unit =>
     (unit.type === 'submarine' || unit.type === 'missile_submarine')
     && unit.confidence !== 'rumored');
 }

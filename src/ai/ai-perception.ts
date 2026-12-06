@@ -76,6 +76,35 @@ export function refreshMajorCivIntel(state: GameState, civId: string): GameState
   return refreshLastSeenPresentationsForCiv(state, civId);
 }
 
+/** Whose units the AI perception layer tracks: met civilizations, wars, hostile owners and the foe of its hunt. */
+function createRelevantOwnerPredicate(
+  state: GameState,
+  actorId: string,
+  contactedSet: ReadonlySet<string>,
+): (ownerId: string) => boolean {
+  const actor = state.civilizations[actorId];
+  // The foe of a hunt aimed at this civ may be a beast the AI otherwise ignores; it must still be seen,
+  // or a plan against it could never confirm its target.
+  const huntFoeOwners = new Set([...getOwnHuntFoeUnitIds(state, actorId)].map(id => state.units[id]?.owner).filter(Boolean));
+  return (ownerId: string) =>
+    contactedSet.has(ownerId)
+    || actor.diplomacy.atWarWith.includes(ownerId)
+    || isAIHostileOwner(state, actorId, ownerId)
+    || huntFoeOwners.has(ownerId);
+}
+
+/**
+ * Exactly `buildMajorCivPerception(state, actorId).units`, without the cities, resources and own-roster copies the
+ * full perception also builds (#1934). For a caller that only asks about the units the civ knows of.
+ */
+export function buildMajorCivPerceivedUnits(state: GameState, actorId: string): AIPerceivedUnit[] {
+  if (!state.civilizations[actorId]) {
+    throw new Error(`Cannot build perception for missing civilization: ${actorId}`);
+  }
+  const contactedSet = new Set(getContactedCivIds(state, actorId));
+  return collectPerceivedUnits(state, actorId, createRelevantOwnerPredicate(state, actorId, contactedSet));
+}
+
 export function buildMajorCivPerception(
   state: GameState,
   actorId: string,
@@ -94,14 +123,7 @@ export function buildMajorCivPerception(
   const cityStateCities = observedCities.filter(city => classifyOwner(city.owner) === 'minor');
   const knownCityStateIds = new Set(cityStateCities.map(city => city.owner));
   const knownCities = observedCities.filter(city => classifyOwner(city.owner) !== 'minor');
-  // The foe of a hunt aimed at this civ may be a beast the AI otherwise ignores; it must still be seen,
-  // or a plan against it could never confirm its target.
-  const huntFoeOwners = new Set([...getOwnHuntFoeUnitIds(state, actorId)].map(id => state.units[id]?.owner).filter(Boolean));
-  const relevantOwner = (ownerId: string) =>
-    contactedSet.has(ownerId)
-    || actor.diplomacy.atWarWith.includes(ownerId)
-    || isAIHostileOwner(state, actorId, ownerId)
-    || huntFoeOwners.has(ownerId);
+  const relevantOwner = createRelevantOwnerPredicate(state, actorId, contactedSet);
   const ownCities = actor.cities
     .map(id => state.cities[id])
     .filter((city): city is City => city?.owner === actorId)
