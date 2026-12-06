@@ -77,14 +77,20 @@ describe('blocking decision dialogs declare their modal contract (#1459)', () =>
     expect(initialFocusOf(replace)).toBe(cancelOf(replace));
   });
 
-  it('required choices are modal but cannot be dismissed with Escape', () => {
+  it('required choices route Escape back to the map', () => {
+    const onBackToMap = vi.fn();
     const panel = createRequiredChoicePanel(document.body, {
       researchChoices: [{ techId: 'fire', label: 'Fire', turns: 4 }],
       cityChoices: [],
       onChooseResearch: vi.fn(), onChooseCityBuild: vi.fn(), onOpenTech: vi.fn(), onOpenCity: vi.fn(),
+      onBackToMap,
     });
     expect(panel.hasAttribute(MODAL_ATTR)).toBe(true);
-    expect(cancelOf(panel)).toBeNull();
+    const back = cancelOf(panel);
+    expect(back?.textContent).toBe('Back to map');
+    expect(initialFocusOf(panel)).toBe(back);
+    back!.click();
+    expect(onBackToMap).toHaveBeenCalledOnce();
   });
 
   it('the religion boon choice is modal but cannot be dismissed with Escape', () => {

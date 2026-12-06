@@ -1132,8 +1132,10 @@ export function createCityPanelView(
 
     currentProductionHtml = `
       <div style="background:rgba(255,255,255,0.1);border-radius:10px;padding:12px;margin-bottom:16px;">
-        <div style="font-weight:bold;color:#e8c170;">Producing: ${getProductionItemIconHtml(currentItem, productionIconOwner)} <span data-text="prod-name"></span></div>
-        <div style="font-size:12px;opacity:0.7;" data-text="prod-eta"></div>
+        <div data-current-production-summary tabindex="-1">
+          <div style="font-weight:bold;color:#e8c170;">Producing: ${getProductionItemIconHtml(currentItem, productionIconOwner)} <span data-text="prod-name"></span></div>
+          <div style="font-size:12px;opacity:0.7;" data-text="prod-eta"></div>
+        </div>
         <div style="background:rgba(0,0,0,0.3);border-radius:4px;height:8px;margin-top:8px;">
           <div style="background:#6b9b4b;border-radius:4px;height:8px;width:${progress}%;"></div>
         </div>
@@ -1919,8 +1921,12 @@ export function createCityPanelView(
   panel.querySelectorAll('.build-item').forEach(el => {
     el.addEventListener('click', () => {
       const itemId = (el as HTMLElement).dataset.itemId!;
+      const wasIdle = city.productionQueue.length === 0;
       const nextState = callbacks.onBuild(city.id, itemId);
       rerenderPanel(nextState);
+      if (wasIdle && nextState) {
+        view.element.querySelector<HTMLElement>('[data-current-production-summary]')?.focus();
+      }
     });
   });
 
@@ -2132,6 +2138,17 @@ export function createCityPanelView(
   listTab?.addEventListener('click', activateListTab);
   districtsTab?.addEventListener('click', activateDistrictsTab);
   citizensTab?.addEventListener('click', activateCitizensTab);
+
+  const firstBuild = listView.querySelector<HTMLButtonElement>('button.build-item:not(:disabled)');
+  if (city.productionQueue.length === 0 && firstBuild) {
+    const chooseBuild = createGameButton('Choose build', 'primary');
+    chooseBuild.style.marginBottom = '12px';
+    chooseBuild.addEventListener('click', () => {
+      activateListTab();
+      firstBuild.focus();
+    });
+    panel.firstElementChild?.after(chooseBuild);
+  }
 
   wondersTab?.addEventListener('click', () => {
     callbacks.onOpenWonderPanel(city.id);
