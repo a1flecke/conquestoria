@@ -23,7 +23,7 @@ const ARTIFACT_DIR = resolve(process.cwd(), '.verification/ai-long-horizon');
 type TimingsFile = Omit<CampaignTimingsInput, 'scenario'> & { seed: string };
 
 describe.skipIf(!process.env.CAMPAIGN_TIMINGS_FROM_ARTIFACTS)('campaign wall-clock over saved matrix timings (#1934)', () => {
-  it('summarizes every scenario that has per-round spans', () => {
+  it('summarizes every scenario that has per-round spans and names the ones without', () => {
     const entries: CampaignTimingsInput[] = [];
     const missing: string[] = [];
     for (const scenario of LONG_HORIZON_SCENARIOS) {
@@ -35,11 +35,11 @@ describe.skipIf(!process.env.CAMPAIGN_TIMINGS_FROM_ARTIFACTS)('campaign wall-clo
       }
       entries.push({ ...timings, scenario: timings.seed });
     }
-    expect(missing, 'these scenarios have no timings with per-round spans: run them first (yarn test:ai-long -t <seed>)')
-      .toEqual([]);
+    expect(entries.length, 'no timings with per-round spans: run the matrix first (yarn test:ai-long)').toBeGreaterThan(0);
+    // A partial matrix still summarizes, but names what it left out: compare two summaries only over the same scenarios.
     writeFileSync(
       resolve(ARTIFACT_DIR, 'timings-summary.json'),
-      `${JSON.stringify(summarizeCampaignTimings(entries), null, 2)}\n`,
+      `${JSON.stringify({ missing, ...summarizeCampaignTimings(entries) }, null, 2)}\n`,
     );
   });
 });
