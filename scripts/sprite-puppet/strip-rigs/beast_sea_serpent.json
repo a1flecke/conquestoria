@@ -1,0 +1,122 @@
+{
+  "id": "beast_sea_serpent",
+  "family": "mounted",
+  "prompt": {
+    "name": "Sea Serpent",
+    "look": "A colossal sea serpent seen in strict side view facing right, swimming low: a long thick sinuous body forming exactly THREE rounded arches (humps) rising in a row, with a raised neck and a horned wedge-shaped head with a frilled fin crest, sharp teeth and pale yellow slit-pupil eyes, and a long tapering tail ending in a broad fin on the left. The three humps are separated by short stretches where the body dips down, like a snake swimming through water, and the body never crosses over itself. Its scales are deep teal-blue on the back and flanks with a pale cream-grey belly band, a dark navy-charcoal outline, dark charcoal fins and spine ridge. A very broad bold band of crimson war-paint covers the whole neck and the front half of the first hump, roughly a quarter of the body, bright saturated red with ragged edges. It wears nothing else: no collar, no harness, no rider, no armour and no weapon. Draw no sea, no waves, no foam and no water at all: only the serpent on the flat magenta background, with the lower dips of the body simply ending in a flat underside.",
+    "team_area": "the very broad crimson war-paint covering its neck and the front half of its first hump",
+    "identity": "the same colossal deep teal-blue sea serpent with three arched humps, pale cream-grey belly band, dark navy-charcoal outline, charcoal fins and frill crest, pale yellow slit-pupil eyes and the broad crimson war-paint band across the neck and first hump",
+    "damage_gear": "a few scratched scales along the back",
+    "damage_gear_critical": "a chipped fin crest, a torn tail fin, deep scratches across the back and dull cracked scales",
+    "theme": "ancient-to-medieval legendary dragon: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "coat": "The serpent's scales are deep teal-blue with a pale cream-grey belly and charcoal fins, with no red or reddish-brown tones anywhere, so only the crimson war-paint band takes the red team colour.",
+    "weapon_pose": "The serpent floats in a low swimming pose with its neck raised and head forward. It carries nothing.",
+    "attack_frames": 6,
+    "attack": "A clear rising strike, never graphic, always exactly THREE arched humps and one head, body never crossing itself, no water drawn. (1) low swimming pose, neck raised; (2) the neck draws back into an S-curve with jaws closed and the front hump rises; (3) the whole body coils tighter, humps taller, head pulled back high; (4) the strike: the neck lunges forward and down to the right, jaws wide open; (5) full stretch: the neck and head driven far forward, jaws snapping shut, humps flattened behind; (6) recover to the low swimming pose. Every frame is the same size animal. No motion arc, spray, glow, lines or symbols, no fire, no breath and no blood. Draw each serpent SMALL: no wider than 60 percent of its cell even at full stretch, with a wide empty magenta gap on every side and between neighbouring frames, so that no frame ever touches or overlaps another.",
+    "defeat_prop": "the red war-paint band still on its neck as it sinks"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 96
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "torso"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "anchor": "torso"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "SWIM CYCLE (8 frames, a grid of 2 columns by 4 rows: four rows of two, read left to right then top row to bottom row; every one of the 8 frames faces RIGHT and none is mirrored), a strict side-view loop of the sea serpent SWIMMING in place by undulation: a wave of motion travels along its body from head to tail, so the three arched humps slide backward along the body while the head stays forward. There are always exactly THREE humps and one head, the body never crosses itself, and the broad crimson war-paint band stays on the neck and first hump. Frame 1: humps at their base positions, neck raised. Frames 2-4: the wave advances, each hump moves one quarter of a hump-length toward the tail, hump heights rising and falling in turn, the head bobbing slightly. Frame 5 is the half-cycle: the dips and humps have exchanged places. Frames 6-8 continue the wave so frame 8 flows into frame 1. The tail fin sways side to side. No water, waves, foam or spray are drawn. The face, coat, markings and the red team-colour area stay identical in every frame. Draw each serpent fairly small in its cell. Same animal size in all eight frames; a wide empty magenta gap, horizontally and vertically, between every frame cell and no part of one animal touching another.",
+      "aspectRatio": "3:4"
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        2,
+        2,
+        2
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ],
+      "aspectRatio": "3:4",
+      "normalizeArea": true
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        3
+      ],
+      "loop": false,
+      "normalizeArea": true
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false,
+      "normalizeArea": true
+    }
+  ]
+}

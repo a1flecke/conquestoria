@@ -1,0 +1,74 @@
+{
+  "id": "beast_sea_serpent",
+  "status": "shipped: registered in STRIP_UNITS and exported with strips.py export (Nano Banana pipeline)",
+  "generator": "Nano Banana (Google Gemini gemini-nano-banana-2.1, project owner)",
+  "model": "gemini-nano-banana-2.1",
+  "generated_on": "2026-12-06",
+  "prompts": "Generated directly via Google Gemini Nano Banana (gemini-nano-banana-2.1) from scripts/sprite-puppet/strip-rigs/beast_sea_serpent.json using scripts/sprite-nano-banana/pipeline.py. Master (a.png) was generated first on flat #FF00FF magenta with pure red (#E01010) restricted to the designated team-colour area. Style-reference exemplar: horseman (reconstructed idle frame 0 with pure red #E01010 on #FF00FF). Each subsequent sheet (damage, attack/hit/defeat or wreck/sinking/down) was generated in an independent single-image call with a.png attached as the sole authoritative reference. Exact per-sheet prompts are captured verbatim in sheet_prompts below.",
+  "sheet_prompts": {
+    "a": "STYLE REFERENCE (attached image): The attached image is an already-approved unit from the SAME game (horseman). Match ONLY its hand-painted 2D art style, bold dark ink outline weight, flat cel shading with soft highlights, earthy colour richness, silhouette readability at 48 pixels, flat #FF00FF magenta background, and saturated pure-red (#E01010) team-colour convention. DO NOT copy that character, silhouette, outfit, weapon, mount, or vehicle — draw a completely different unit matching the specification below.\n\nERA / VISUAL THEME: ancient-to-medieval legendary dragon: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nI am making art for ONE unit in a family-friendly historical strategy game. Draw ONE image: the master design of this unit.\nEvery later image of this unit will be drawn from it, and the game will animate this drawing by cutting it into parts, so it\nmust follow the pose rules exactly.\n\nTHE UNIT: Sea Serpent. A colossal sea serpent seen in strict side view facing right, swimming low: a long thick sinuous body forming exactly THREE rounded arches (humps) rising in a row, with a raised neck and a horned wedge-shaped head with a frilled fin crest, sharp teeth and pale yellow slit-pupil eyes, and a long tapering tail ending in a broad fin on the left. The three humps are separated by short stretches where the body dips down, like a snake swimming through water, and the body never crosses over itself. Its scales are deep teal-blue on the back and flanks with a pale cream-grey belly band, a dark navy-charcoal outline, dark charcoal fins and spine ridge. A very broad bold band of crimson war-paint covers the whole neck and the front half of the first hump, roughly a quarter of the body, bright saturated red with ragged edges. It wears nothing else: no collar, no harness, no rider, no armour and no weapon. Draw no sea, no waves, no foam and no water at all: only the serpent on the flat magenta background, with the lower dips of the body simply ending in a flat underside.\n\nSTYLE: clean hand-painted 2D game art, bold dark outline, flat cel shading with soft highlights, earthy saturated palette,\nfriendly readable proportions that still read when the unit is 48 pixels tall. No photorealism, no 3D-render look, no pixel art.\n\nVIEW: strict side view, facing RIGHT. The whole unit is inside the image with empty space of about a tenth of the image on\nevery side. No ground, floor, shadow, scenery, text, labels, border or effects.\n\nBACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n\nTEAM COLOUR: paint the very broad crimson war-paint covering its neck and the front half of its first hump saturated pure red (#E01010). That is the ONLY red or red-orange anywhere in the image.\nEverything else (the animal's coat, mane and hooves, skin, leather, wood, metal) is brown, tan, grey, black, white, bronze or dull dark maroon. The game recolours that red to\neach player's colour, so any other red would change colour too.\n\nPOSE FOR ANIMATION (the most important part):\n- The animal stands square on one ground line: all four legs straight and vertical, every hoof flat, and a clear gap between\n  each pair of neighbouring legs. Seen from the side the four legs read as four separate posts; no leg overlaps another.\n- The tail hangs free, ends well above the hooves and does not touch the hind legs. The head is up, the neck arched.\n- The serpent's scales are deep teal-blue with a pale cream-grey belly and charcoal fins, with no red or reddish-brown tones anywhere, so only the crimson war-paint band takes the red team colour.\n- The rider sits upright. His feet, weapon, saddle cloth and any fringe all stay above the animal's knees.\n- The serpent floats in a low swimming pose with its neck raised and head forward. It carries nothing.\n\nGenerate the image now with crisp opaque edges on flat solid #FF00FF magenta.",
+    "c": "Draw ONE image: the ATTACK sprite sheet for Sea Serpent.\n\nThe attached image is the APPROVED MASTER design of this unit. It is the sole authoritative reference.\n\nERA / VISUAL THEME: ancient-to-medieval legendary dragon: clean hand-painted historical 2D strategy art matching the existing strip units.\n\nWHAT TO DRAW:\nATTACK (6 frames, a grid of 3 per row): A clear rising strike, never graphic, always exactly THREE arched humps and one head, body never crossing itself, no water drawn. (1) low swimming pose, neck raised; (2) the neck draws back into an S-curve with jaws closed and the front hump rises; (3) the whole body coils tighter, humps taller, head pulled back high; (4) the strike: the neck lunges forward and down to the right, jaws wide open; (5) full stretch: the neck and head driven far forward, jaws snapping shut, humps flattened behind; (6) recover to the low swimming pose. Every frame is the same size animal. No motion arc, spray, glow, lines or symbols, no fire, no breath and no blood. Draw each serpent SMALL: no wider than 60 percent of its cell even at full stretch, with a wide empty magenta gap on every side and between neighbouring frames, so that no frame ever touches or overlaps another. The animal stays on its four legs with at most a small\n   lean; the first and last frames are the ready stance.\n\nMANDATORY RULES FOR THIS SHEET:\n- Authoritative reference: match the attached master image EXACTLY (the same colossal deep teal-blue sea serpent with three arched humps, pale cream-grey belly band, dark navy-charcoal outline, charcoal fins and frill crest, pale yellow slit-pupil eyes and the broad crimson war-paint band across the neck and first hump). Same art style, bold dark outline, flat cel shading, palette, lighting, proportions, headgear, face, and held items in every frame. Do not redesign anything.\n- Strict side view facing RIGHT, identical scale across every frame. Do NOT zoom in on a crouching, kneeling, or fallen pose.\n- Leave clear empty #FF00FF magenta space (at least 20% of a figure width) between every pair of neighbouring figures and around all four outer edges of the image. No figure touches another figure or the image border.\n- Nothing detached from a figure: no floating arrows, bullets, sparks, dust clouds, debris, motion arcs, or disconnected smoke puffs. Every weapon, shield, flame, or smoke wisp stays physically connected to the figure.\n- BACKGROUND: one completely flat, uniform solid pure magenta (#FF00FF) background filling the entire image behind the unit. NO transparency checkerboard, NO grey-and-white grid, NO gradient, NO drop shadow, NO ambient glow, NO vignette, NO soft semi-transparent edges. Every outline, smoke puff, flame, dust cloud, or effect must be 100% solid, opaque, and hard-edged with a clean dark ink outline against the #FF00FF magenta so nothing blends into purple. Put nothing magenta, pink, or purple anywhere on the unit.\n- Paint the very broad crimson war-paint covering its neck and the front half of its first hump saturated pure red (#E01010), exactly as in the master; it is the ONLY bright red anywhere in the image. Wounds, stains, rust, and fire are dark maroon, brown, grey, yellow-orange, or black — never bright red. Family-friendly, no blood and no gore.\n- No text, labels, numbers, boxes, borders, grid lines, ground planes, or shadows.\n- Do NOT draw a walk, run, gallop, rolling, or flying cycle; the game animates movement itself.\n\nREQUIRED CORRECTIONS FROM PREVIOUS ATTEMPT (fix every item):\n- Owner review feedback: EXACTLY SIX frames: a grid of 2 columns by 3 rows (three rows of two), never eight and never four rows. The six frames MUST differ clearly: 1 low swimming pose, neck raised; 2 neck pulled back into a tight S-curve, head high, jaws closed; 3 head cocked high and back, jaws starting to open; 4 neck lunging far forward-right and down, jaws wide open; 5 FULL STRETCH: neck and head stretched long and low to the right with jaws snapping, humps flattened, the body NEVER crossing or looping over itself; 6 back to the low swimming pose. Draw each serpent small, with wide magenta gaps.\n\nGenerate this single sprite sheet image now on flat solid #FF00FF magenta."
+  },
+  "licence_note": "Covered by the project's non-commercial posture (docs/asset-rights-ledger.md). Generated via the project owner's Gemini API key using Nano Banana (gemini-nano-banana-2.1); counted in the ledger family 'Nano Banana (unit strips)' once shipped.",
+  "originals_committed": false,
+  "originals_note": "The generated originals are not committed (kept under ~/conquestoria-art-originals/strips/beast_sea_serpent). Only the re-encoded sheet.png and mask.png are committed, built by scripts/sprite-puppet/strips.py from decoded pixels (no EXIF/XMP/ICC or C2PA survives; Google SynthID watermark applies to model output).",
+  "scan": "python3 -I scripts/portrait-pixelate/portrait_pixelate.py scan: all 6 passed (PNG magic bytes, nothing after the image stream, clean decode, one frame). ClamAV was not installed, so only the structural checks ran.",
+  "regenerations": "c: archived previous take as c-v2-owner-regen.png (owner note: EXACTLY SIX frames: a grid of 2 columns by 3 rows (three rows of two), never eight and never four rows. The six frames MUST differ clearly: 1 low swimming pose, neck raised; 2 neck pulled back into a tight S-curve, head high, jaws closed; 3 head cocked high and back, jaws starting to open; 4 neck lunging far forward-right and down, jaws wide open; 5 FULL STRETCH: neck and head stretched long and low to the right with jaws snapping, humps flattened, the body NEVER crossing or looping over itself; 6 back to the low swimming pose. Draw each serpent small, with wide magenta gaps.)",
+  "originals": [
+    {
+      "role": "idle (master)",
+      "file": "a",
+      "size": [
+        1024,
+        1024
+      ],
+      "sha256": "c6d85c8e149072f69efcd9733a95dfc45a6ba93297648ee86e02eb77ce38f0bf"
+    },
+    {
+      "role": "damage tiers 0-3 (2 x 2 grid)",
+      "file": "b",
+      "size": [
+        1024,
+        1024
+      ],
+      "sha256": "e111d90b5db385fba4c9a07b20fd9b660b23cac2ca2f9a0863ecb64a217300d3"
+    },
+    {
+      "role": "walk, 8 frames (2 x 4 grid)",
+      "file": "f",
+      "size": [
+        1792,
+        2400
+      ],
+      "sha256": "4df10f76a85255e3239383a3591ac28e621aa146be2000a3ad963492b3c83cca"
+    },
+    {
+      "role": "attack, 6 frames (2 x 3 grid)",
+      "file": "c",
+      "size": [
+        1792,
+        2400
+      ],
+      "sha256": "cca36b2d0bec9643005a5627cd81a58895a64982f791ab73b23caa0106352795"
+    },
+    {
+      "role": "hit, 4 frames (2 x 2 grid)",
+      "file": "d",
+      "size": [
+        1024,
+        1024
+      ],
+      "sha256": "02f6ab6516213b551f2a43fb04d2ece5dfda51d031d3b70beb250f222819de45"
+    },
+    {
+      "role": "defeat, 4 frames (2 x 2 grid)",
+      "file": "e",
+      "size": [
+        1024,
+        1024
+      ],
+      "sha256": "2ca4a5e797eee791d7e6376285db1d250509b7f2f8274370458ca4b8237ce710"
+    }
+  ],
+  "signed_off_on": "2026-12-06"
+}
