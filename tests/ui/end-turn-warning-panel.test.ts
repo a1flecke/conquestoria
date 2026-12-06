@@ -26,22 +26,24 @@ describe('end-turn-warning-panel', () => {
     expect(panel.textContent).toContain('Warrior at 4, 1');
   });
 
-  it('sends the first unmoved unit id when Go to Unit is clicked', () => {
+  it('routes every idle unit row to its own unit, including units beyond the first six', () => {
     const onGoToUnit = vi.fn();
+    const unmovedUnits = Array.from({ length: 8 }, (_, i) => ({
+      unitId: `unit-${i}`, label: 'Scout', positionLabel: `${i}, 3`,
+    }));
 
-    createEndTurnWarningPanel(document.body, {
-      unmovedUnits: [
-        { unitId: 'unit-1', label: 'Scout', positionLabel: '2, 3' },
-        { unitId: 'unit-2', label: 'Warrior', positionLabel: '4, 1' },
-      ],
+    const panel = createEndTurnWarningPanel(document.body, {
+      unmovedUnits,
       onGoToUnit,
       onEndTurnAnyway: vi.fn(),
       onCancel: vi.fn(),
     });
 
-    clickButtonWithText(document.body, 'Go to Unit');
+    expect(panel.querySelectorAll('li button')).toHaveLength(8);
+    clickButtonWithText(panel, 'Scout at 1, 3');
+    clickButtonWithText(panel, 'Scout at 7, 3');
 
-    expect(onGoToUnit).toHaveBeenCalledWith('unit-1');
+    expect(onGoToUnit.mock.calls).toEqual([['unit-1'], ['unit-7']]);
   });
 
   it('calls onEndTurnAnyway only when the bypass button is clicked', () => {

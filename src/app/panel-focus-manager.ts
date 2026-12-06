@@ -134,25 +134,20 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     if (!modal && isInteractionBlocked()) return;
     if (modal && !ownsKeys(topmost, event)) return;
 
-    if (event.key === 'Tab' && modal) {
-      const focusable = [...topmost.querySelectorAll<HTMLElement>(FOCUSABLE)];
-      if (focusable.length === 0) {
-        event.preventDefault();
-        return;
-      }
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      const active = doc.activeElement;
-      if (!topmost.contains(active) || active === topmost) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      } else if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
+    if (event.key === 'Tab' && modal && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      // Some WebKit settings skip buttons during native Tab traversal.
+      // The modal owns the whole loop so its choices stay reachable.
+      event.preventDefault();
+      const focusable = [...topmost.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(control =>
+        control.tabIndex >= 0
+        && !control.matches(':disabled, input[type="hidden"]')
+        && !control.closest('[hidden], [inert]')
+        && (control.checkVisibility?.({ visibilityProperty: true }) ?? true),
+      );
+      const active = focusable.findIndex(control => control === doc.activeElement);
+      const next = active === focusable.length - 1 ? 0 : active + 1;
+      const previous = active > 0 ? active - 1 : focusable.length - 1;
+      focusable[event.shiftKey ? previous : next]?.focus();
       return;
     }
     if (event.key === 'Escape') escapeTarget = topmost;

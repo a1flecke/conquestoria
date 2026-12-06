@@ -100,13 +100,17 @@ test('a keyboard-only player can select, move, open a panel, leave it and end th
   await expect(panel).toHaveCount(0);
   await expect(empire).toBeFocused();
 
-  // End the turn from the keyboard. Two warriors are idle, so the game asks first: the
+  // End the turn from the keyboard. The other warrior is still idle, so the game asks first: the
   // warning is a real dialog that takes focus, answers Escape, and cannot be tabbed out of.
   const warning = page.getByRole('dialog', { name: 'End turn with idle units?' });
   await releaseFocusToMap(page);
   await page.keyboard.press('e');
   await expect(warning).toBeVisible();
-  await expect(warning.getByRole('button', { name: 'Go to Unit' })).toBeFocused();
+  const idle = warning.getByRole('button', { name: /Warrior.*72 HP/ });
+  await expect(warning.getByRole('listitem')).toHaveCount(1);
+  await expect(idle).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(warning.getByRole('button', { name: 'Cancel' })).toBeFocused();
 
   await page.keyboard.press('Escape');
   await expect(warning).toHaveCount(0);
@@ -115,12 +119,14 @@ test('a keyboard-only player can select, move, open a panel, leave it and end th
   await releaseFocusToMap(page);
   await page.keyboard.press('e');
   await expect(warning).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(warning.getByRole('button', { name: 'End Turn Anyway' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(warning.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(idle).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(warning.getByRole('button', { name: 'End Turn Anyway' })).toBeFocused();
+  const endAnyway = warning.getByRole('button', { name: 'End Turn Anyway' });
+  await expect(endAnyway).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(idle).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(endAnyway).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(turnLabel).not.toContainText(`Turn ${startTurn}`, { timeout: 30_000 });
 });

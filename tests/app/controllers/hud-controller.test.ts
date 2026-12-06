@@ -7,6 +7,7 @@ import { createPanelHost } from '@/app/panel-host';
 import { createPanelRouter } from '@/app/panel-router';
 import type { PanelContext, PanelRegistry } from '@/app/panel-registry';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
 import {
   createHudController,
   type HudController,
@@ -55,6 +56,55 @@ function baseDeps(state: GameState, overrides: Partial<HudControllerDeps> = {}):
 }
 
 describe('HudController', () => {
+  it('updates the status by End Turn when orders or required choices change', () => {
+    const state = makeFixture();
+    const deps = baseDeps(state);
+    const hud = createHudController(deps);
+    const status = document.createElement('span');
+    status.id = 'end-turn-status';
+    document.getElementById('game-shell')!.appendChild(status);
+    deps.session.subscribe(() => hud.update());
+    const idle = getUnmovedUnitsForEndTurn(state, state.currentPlayer);
+    expect(idle.length).toBeGreaterThan(0);
+
+    hud.update();
+    expect(status.textContent).toBe(`${idle.length} units idle`);
+
+    const units = { ...state.units };
+    for (const unit of idle) units[unit.id] = { ...unit, skippedTurn: true };
+    deps.session.commit({ ...state, units });
+    expect(status.hidden).toBe(true);
+    expect(status.textContent).toBe('');
+
+    const founded = {
+      ...deps.session.getState(),
+      cities: {},
+      civilizations: { ...state.civilizations, player: { ...state.civilizations.player } },
+    };
+    addPlayerAirDefenseCity(founded);
+    deps.session.commit(founded);
+    expect(status.hidden).toBe(false);
+    expect(status.textContent).toBe('Choice due');
+
+    const player = founded.civilizations.player;
+    const researching = {
+      ...founded,
+      civilizations: {
+        ...founded.civilizations,
+        player: { ...player, techState: { ...player.techState, currentResearch: 'fire' } },
+      },
+    };
+    deps.session.commit(researching);
+    expect(status.textContent).toBe('Choice due');
+
+    const city = deps.session.getState().cities['air-defense-city'];
+    deps.session.commit({
+      ...researching,
+      cities: { [city.id]: { ...city, productionQueue: ['warrior'] } },
+    });
+    expect(status.hidden).toBe(true);
+  });
+
   it('renders the gold total into the HUD and refreshes it after a state commit', () => {
     const state = makeFixture();
     const deps = baseDeps(state);

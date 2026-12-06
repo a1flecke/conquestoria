@@ -97,6 +97,10 @@ describe('primary-action-bar', () => {
     const onEndTurn = vi.fn(() => pendingEndTurn);
     const bar = createPrimaryActionBar(callbacks({ onEndTurn }));
     const endTurnButton = buttonNamed(bar, 'End Turn');
+    const status = endTurnButton.querySelector<HTMLElement>('#end-turn-status')!;
+    expect(endTurnButton.getAttribute('aria-describedby')).toBe(status.id);
+    status.hidden = false;
+    status.textContent = '2 units idle';
 
     endTurnButton.click();
 
@@ -104,6 +108,7 @@ describe('primary-action-bar', () => {
     expect(endTurnButton.disabled).toBe(true);
     expect(endTurnButton.getAttribute('aria-busy')).toBe('true');
     expect(endTurnButton.textContent).toContain('Ending…');
+    status.textContent = '1 unit idle';
 
     endTurnButton.click();
     expect(onEndTurn).toHaveBeenCalledTimes(1);
@@ -115,5 +120,6 @@ describe('primary-action-bar', () => {
     expect(endTurnButton.disabled).toBe(false);
     expect(endTurnButton.hasAttribute('aria-busy')).toBe(false);
     expect(endTurnButton.textContent).toContain('End Turn');
+    expect(endTurnButton.textContent).toContain('1 unit idle');
   });
 });

@@ -287,12 +287,21 @@ describe('panel focus manager (#1459)', () => {
       expect(document.activeElement).toBe(confirm);
     });
 
-    it('lets Tab move normally between the middle controls', async () => {
-      const { keep } = addModal();
+    it('moves Tab through visible enabled controls without relying on browser button tabbing', async () => {
+      const { keep, confirm } = addModal();
+      const hiddenGroup = document.createElement('div');
+      hiddenGroup.hidden = true;
+      hiddenGroup.appendChild(document.createElement('button'));
+      const disabled = document.createElement('button');
+      disabled.disabled = true;
+      const middle = document.createElement('button');
+      confirm.before(hiddenGroup, disabled, middle);
       await flushObserver();
-      const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-      keep.dispatchEvent(event);
-      expect(event.defaultPrevented).toBe(false);
+
+      expect(press('Tab', keep).defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(middle);
+      expect(press('Tab', middle).defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(confirm);
     });
   });
 });

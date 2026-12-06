@@ -27,6 +27,7 @@ test('a phone can plan in the city and Research panels, end the turn, and resume
   const currentBuild = city.getByText(/^Producing:/);
   const research = page.getByRole('dialog', { name: 'Research', exact: true });
   const turnLabel = page.locator('#hud').getByText(/^Turn \d+/);
+  const turnStatus = page.locator('#end-turn-status');
   await expect(turnLabel).toContainText('Turn 42');
   await expect(review.getByRole('heading', { name: 'Choose Production' })).toBeVisible();
   await expect(review.getByRole('heading', { name: 'Choose Research' })).toBeVisible();
@@ -45,6 +46,7 @@ test('a phone can plan in the city and Research panels, end the turn, and resume
   await requestEndTurn(page, review);
   await review.getByRole('button', { name: 'Back to map', exact: true }).tap();
   await expect(review).toBeHidden();
+  await expect(turnStatus).toHaveText('Choice due');
   await clickVisibleHex(page, { q: 19, r: 4 }, 'tap');
   await expect(city.getByRole('heading', { name: cityName })).toBeVisible();
   await expect(chooseBuild).toBeInViewport({ ratio: 1 });
@@ -72,6 +74,7 @@ test('a phone can plan in the city and Research panels, end the turn, and resume
   await expect(research.getByText(/Turns remaining: \d+/)).toBeVisible();
   await expect(researchStatus).toBeVisible();
   await research.locator('#tech-close').tap();
+  await expect(turnStatus).toHaveText('2 units idle');
 
   const nextTurn = page.locator('#hud').getByText(/^Turn 43 ·/);
   const optional = page.getByRole('button', { name: 'End Turn Anyway', exact: true });
@@ -175,9 +178,14 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
   await page.setViewportSize({ width: 320, height: 568 });
 
   const navigation = page.getByRole('navigation', { name: 'Game navigation' });
+  const endTurn = navigation.getByRole('button', { name: 'End Turn', exact: true });
+  const turnStatus = endTurn.locator('#end-turn-status');
+  const warning = page.getByRole('dialog', { name: 'End turn with idle units?' });
+  const selection = page.locator('#info-panel');
   await expect(navigation.locator(':scope > button')).toHaveText([
-    'Map', 'Empire', 'Diplomacy', 'Journal', 'Game', 'End Turn',
+    'Map', 'Empire', 'Diplomacy', 'Journal', 'Game', /^End Turn/,
   ]);
+  await expect(turnStatus).toHaveText('2 units idle');
   const targets = await navigation.locator(':scope > button').evaluateAll(buttons =>
     buttons.map(button => {
       const { left, right, width, height } = button.getBoundingClientRect();
@@ -191,10 +199,16 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
     expect(target.height).toBeGreaterThanOrEqual(44);
   }
 
+  await endTurn.tap();
+  await expect(warning.getByRole('listitem')).toHaveCount(2);
+  await warning.getByRole('button', { name: /Warrior.*72 HP/ }).tap();
+  await expect(warning).toBeHidden();
+  await expect(selection).toContainText(/Warrior.*72\/100/);
+  await expect(turnStatus).toHaveText('2 units idle');
+
   const map = navigation.getByRole('button', { name: 'Map', exact: true });
   await map.tap();
   await navigation.getByRole('button', { name: /^Next Unit/ }).tap();
-  const selection = page.locator('#info-panel');
   await expect(selection).toContainText(/Warrior.*Moves: 2\/2/);
   await expect(map).toHaveAttribute('aria-expanded', 'false');
   const bothHexesTappable = () => page.evaluate(([from, to]) =>
@@ -227,6 +241,7 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
   await expect(movedWarrior.first()).toBeAttached();
   await expect(stack).toHaveCount(0);
   await expect(selection).toContainText(/Warrior.*Moves: [01]\/2/);
+  await expect(turnStatus).toHaveText('1 unit idle');
   await expect(selection.getByText('Choose a blue or gold outlined tile.')).toBeHidden();
 
   await (await revealPrimaryTask(page, 'Cities', 'tap')).task.tap();
@@ -254,8 +269,7 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
 
   const turn = page.locator('#hud').getByText(/^Turn \d+/);
   const initialTurn = Number((await turn.textContent())?.match(/^Turn (\d+)/)?.[1]);
-  await navigation.getByRole('button', { name: 'End Turn', exact: true }).tap();
-  const warning = page.getByRole('dialog', { name: 'End turn with idle units?' });
+  await endTurn.tap();
   const advanced = page.locator('#hud').getByText(new RegExp(`^Turn ${initialTurn + 1} ·`));
   await expect(warning).toContainText('Unit orders are optional.');
   await warning.getByRole('button', { name: 'End Turn Anyway' }).tap();
