@@ -2484,3 +2484,68 @@ describe('fog-of-war and territorial access for land routing and civilian pathin
     });
   });
 });
+
+// #1934: the lookahead plans on a shallow copy of the live state, and a prediction that only replaces unit records
+// copies only the unit table. Both rest on nothing writing into a state it was given.
+describe('lookahead state sharing (#1934)', () => {
+  function deepFreeze<T>(value: T): T {
+    if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+      Object.freeze(value);
+      for (const child of Object.values(value as object)) deepFreeze(child);
+    }
+    return value;
+  }
+
+  function siegeState(): { state: GameState; plan: AIStrategicPlan } {
+    const state = makeState('veteran');
+    addUnit(state, 'archer', 'archer', AI, { q: 0, r: 0 });
+    addUnit(state, 'swordsman', 'swordsman', AI, { q: 1, r: 0 });
+    addUnit(state, 'scout', 'warrior', AI, { q: 0, r: 1 });
+    addUnit(state, 'defender', 'warrior', HUMAN, { q: 2, r: 0 });
+    const city = addCity(state, 'target-city', HUMAN, { q: 3, r: 0 });
+    const plan = makePlan(
+      { kind: 'city', id: city.id, lastKnownPosition: city.position },
+      ['archer', 'swordsman', 'scout'],
+    );
+    return { state, plan };
+  }
+
+  it('plans a whole sequence without writing into the state it was given', () => {
+    const { state, plan } = siegeState();
+    const expected = chooseTacticalSequence(context(structuredClone(state), plan));
+
+    // A write anywhere in the frozen state throws in a module (strict mode).
+    const actions = chooseTacticalSequence(context(deepFreeze(state), plan));
+
+    expect(actions).toEqual(expected);
+    expect(actions.length).toBeGreaterThan(1);
+  });
+
+  it('copies only the unit table for a move, leaving the input as it was', () => {
+    const { state, plan } = siegeState();
+    const before = structuredClone(state);
+    const destination = { q: 0, r: 2 };
+
+    const next = applyPredictedAction(deepFreeze(state), context(state, plan), { kind: 'move', unitId: 'scout', destination });
+
+    expect(state).toEqual(before);
+    expect(next.units).not.toBe(state.units);
+    expect(next.map).toBe(state.map);
+    expect(next.civilizations).toBe(state.civilizations);
+    expect(next.units.archer).toBe(state.units.archer);
+    expect(next.units.scout).toEqual({
+      ...before.units.scout, position: destination, hasMoved: true, movementPointsLeft: 0,
+    });
+  });
+
+  it.each(['rest', 'hold'] as const)('copies only the unit table for %s', kind => {
+    const { state, plan } = siegeState();
+    const before = structuredClone(state);
+
+    const next = applyPredictedAction(deepFreeze(state), context(state, plan), { kind, unitId: 'scout' });
+
+    expect(state).toEqual(before);
+    expect(next.map).toBe(state.map);
+    expect(next.units.scout).toMatchObject({ hasActed: true });
+  });
+});

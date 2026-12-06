@@ -63,6 +63,18 @@ export function getKnownPathMap(state: GameState, owner: string, routing: AIOper
   return knownMapFor(state, owner, routing).map;
 }
 
+/**
+ * #1934: a lookahead step that left `map` and `civilizations` as the very same objects (an action that only replaced
+ * unit records) has exactly the known maps of the step before it, because `buildKnownPathMap` reads nothing else.
+ * Hand those to the new state instead of rebuilding them. Only for scratch states that are never written in place:
+ * a state updated in place could hold the same objects with different contents.
+ */
+export function carryKnownPathMaps(routing: AIOperationalRouting, from: GameState, to: GameState): void {
+  if (to === from || to.map !== from.map || to.civilizations !== from.civilizations || routing.maps.has(to)) return;
+  const known = routing.maps.get(from);
+  if (known) routing.maps.set(to, new Map(known));
+}
+
 function knownMapFor(state: GameState, owner: string, routing: AIOperationalRouting): { map: GameMap; id: number } {
   let actorMaps = routing.maps.get(state);
   if (!actorMaps) {
