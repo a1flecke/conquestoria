@@ -691,10 +691,11 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     let worldMs = 0;
     const gameRoundStart = performance.now();
     const completed = runCompletedRound(state, bus, {
-      improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
+      // As in the campaign round (`runCampaignRound`): each phase owns the round's working copy (#1934).
+      improvements: (current, eventBus) => processImprovementTurns(current, eventBus, { ownsInput: true }),
       majors: (current, eventBus) => {
         const majorsStart = performance.now();
-        const result = processNonHumanMajorRound(current, eventBus, options.majorRoundOptions);
+        const result = processNonHumanMajorRound(current, eventBus, { ...options.majorRoundOptions, ownsInput: true });
         majorAIMs = performance.now() - majorsStart;
         traces = result.traces;
         planningErrors = result.planningErrors.map(error =>
@@ -703,7 +704,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       },
       world: (current, eventBus) => {
         const worldStart = performance.now();
-        const next = processTurn(current, eventBus);
+        const next = processTurn(current, eventBus, { ownsInput: true });
         worldMs = performance.now() - worldStart;
         return next;
       },

@@ -213,6 +213,33 @@ describe('AI round scheduler', () => {
     expect(state.turn).toBeGreaterThan(5);
   });
 
+  it('with an owned input, skips the execution copy and plays the same round (#1934)', () => {
+    let state = createNewGame({
+      civType: 'egypt',
+      mapSize: 'small',
+      opponentCount: 3,
+      gameTitle: 'Scheduler owned input',
+      seed: 'scheduler-owned-input',
+    });
+    const isWholeState = (value: unknown) => Boolean(value && typeof value === 'object'
+      && 'civilizations' in value && 'map' in value && 'units' in value);
+    const run = (input: typeof state, ownsInput: boolean) => {
+      const clone = vi.spyOn(globalThis, 'structuredClone');
+      const result = processNonHumanMajorRound(input, new EventBus(), { ownsInput });
+      const wholeStateCopies = clone.mock.calls.filter(([value]) => isWholeState(value)).length;
+      clone.mockRestore();
+      return { result, wholeStateCopies };
+    };
+    for (let round = 0; round < 6; round += 1) {
+      const copying = run(structuredClone(state), false);
+      const owned = run(structuredClone(state), true);
+      expect(copying.wholeStateCopies - owned.wholeStateCopies, `round ${round}`).toBe(1);
+      assertSimulationEquivalent(owned.result.state, copying.result.state, `round ${round}: same result`);
+      expect(owned.result.traces).toEqual(copying.result.traces);
+      state = processTurn(owned.result.state, new EventBus());
+    }
+  });
+
   it('excludes humans, eliminated AI, and inert empty records but includes cityless settlers', () => {
     const state = createNewGame({
       civType: 'egypt',

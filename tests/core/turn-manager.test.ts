@@ -23,6 +23,7 @@ import { resolveCombatEra } from '@/systems/era-resolution';
 import { isWithinRangeOfNeuralRehabilitationCenter } from '@/systems/unit-modifier-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simTimeout } from '../helpers/sim-timeout';
+import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -64,6 +65,24 @@ function createWrappedGrasslandMap(width: number, height: number): GameState['ma
 }
 
 describe('processTurn', () => {
+  it('with an owned input, skips the working copy and plays the same rounds as on a copy (#1934)', () => {
+    let state = createNewGame({
+      civType: 'rome', mapSize: 'small', opponentCount: 3, gameTitle: 'Owned world turn', seed: 'owned-world-turn',
+    });
+    for (let round = 0; round < 8; round += 1) {
+      const expected = processTurn(structuredClone(state), new EventBus());
+      const owned = structuredClone(state);
+      const clone = vi.spyOn(globalThis, 'structuredClone');
+      const result = processTurn(owned, new EventBus(), { ownsInput: true });
+      const copiedInput = clone.mock.calls.some(([value]) => value === owned);
+      clone.mockRestore();
+      expect(copiedInput, `round ${round}`).toBe(false);
+      assertSimulationEquivalent(result, expected, `round ${round}: same result`);
+      state = result;
+    }
+    expect(state.turn).toBe(9);
+  });
+
   it('records a stable NetworkPlan resolution through the live owner-turn loop for player and AI owners', () => {
     const state = createNewGame('rome', 'network-plan-history-turn-loop', 'small');
     state.cities = {};
