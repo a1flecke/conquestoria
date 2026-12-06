@@ -116,7 +116,7 @@
   pointer-events: auto;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   #game-shell [data-action="open-research-breakdown"] {
     padding-inline: 8px !important;
   }
@@ -128,7 +128,9 @@
   #game-shell .hud-research-compact {
     display: inline;
   }
+}
 
+@media (max-width: 480px) {
   #game-shell #info-panel:has([data-unit-details-toggle]) {
     max-height: min(40dvh, 210px);
   }
