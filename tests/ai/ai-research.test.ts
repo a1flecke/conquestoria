@@ -620,7 +620,7 @@ describe('AI keeps a technology queued when the active one would finish with sci
     expect(aiTech(result.state).researchQueue).toEqual(['writing']);
   });
 
-  it('earned control: the surplus is carried with a queued tech, and discarded without one', () => {
+  it('earned control: queuing promotes immediately while an empty queue leaves currentResearch null with banked overflow (#1413/#1942)', () => {
     const state = setup('r1413-carry');
     const ts = aiTech(state);
     ts.currentResearch = 'fire';
@@ -634,11 +634,12 @@ describe('AI keeps a technology queued when the active one would finish with sci
     expect(afterFix.carriedProgress).toBeGreaterThan(0);
     expect(afterFix.state.currentResearch).not.toBeNull();
 
-    // What the old behaviour left behind: the same civ with an empty queue.
-    const old = processResearch({ ...aiTech(fixed.state), researchQueue: [] }, HIGH_SCIENCE);
-    expect(old.completedTech).toBe('fire');
-    expect(old.carriedProgress).toBe(0);
-    expect(old.state.currentResearch).toBeNull();
+    // Without a queued successor, #1942 banks the overflow while leaving currentResearch null.
+    const unqueued = processResearch({ ...aiTech(fixed.state), researchQueue: [] }, HIGH_SCIENCE);
+    expect(unqueued.completedTech).toBe('fire');
+    expect(unqueued.carriedProgress).toBeGreaterThan(0);
+    expect(unqueued.state.currentResearch).toBeNull();
+    expect(unqueued.state.researchProgress).toBe(unqueued.carriedProgress);
   });
 
   it('bounded consecutive rounds: a high-science AI never ends a round without research while techs remain', () => {
@@ -870,7 +871,7 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
 
     function firstMagistracyTurn(state0: GameState): number {
       let state = state0;
-      for (let turn = 1; turn <= 8; turn++) {
+      for (let turn = 1; turn <= 12; turn++) {
         const before = state.civilizations['ai-1'];
         state = {
           ...state,
@@ -920,7 +921,10 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
     // #1506 MR09: hard-material recipes now gate early production, so the same empire reaches its
     // science infrastructure a little later in absolute turns. The signal is unchanged: the wide
     // empire still beelines magistracy early, far ahead of the unbounded tall/war controls below.
-    expect(firstMagistracyTurn(buildEmpire(16, 'mr2-research-wide'))).toBeLessThanOrEqual(8);
+    // #1942: Archive (+3 sci), Observatory (+4 sci), and smoother Era 3-5 tech costs make
+    // mid-game science buildings slightly more attractive to a zero-building 16-city empire,
+    // so it reaches magistracy a turn or two later while still clearly outpacing the calm/war controls.
+    expect(firstMagistracyTurn(buildEmpire(16, 'mr2-research-wide'))).toBeLessThanOrEqual(11);
     // 3 clustered cities, no wars -> no overextension / distance row -> count 0 -> no bonus.
     // It must not match the wide empire's early beeline; later generic selection remains valid.
     expect(firstMagistracyTurn(buildEmpire(3, 'mr2-research-tall'))).toBeGreaterThan(3);

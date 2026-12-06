@@ -1011,7 +1011,7 @@ describe('city-panel navigation', () => {
     expect(rendered).toContain('Herbalist');
     expect(rendered).toContain('4 turns');
     expect(rendered).toContain('Settler');
-    expect(rendered).toContain('Cost: 24 · 6 turns');
+    expect(rendered).toContain('Cost: 24 · 5 turns');
   });
 
   it('shows higher Settler cost and ETA after the era advances', () => {
@@ -1061,7 +1061,7 @@ describe('city-panel navigation', () => {
     expect(rendered).toContain('Herbalist');
     expect(rendered).toContain('Settler');
     expect(rendered).toContain('Starts in 2 turns');
-    expect(rendered).toContain('Done in 8 turns');
+    expect(rendered).toContain('Done in 7 turns');
   });
 
   it('shows maintenance, net treasury, and rush buy for active production', () => {

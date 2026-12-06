@@ -211,10 +211,21 @@ describe('tech definitions', () => {
   });
 
   it('uses authored graduated thresholds for personal era advancement', () => {
-    expect(getEraAdvancementFraction(2)).toBe(0.5);
-    expect(getEraAdvancementFraction(4)).toBe(0.6);
+    expect(getEraAdvancementFraction(2)).toBe(0.35);
+    expect(getEraAdvancementFraction(3)).toBe(0.35);
+    expect(getEraAdvancementFraction(4)).toBe(0.4);
+    expect(getEraAdvancementFraction(5)).toBe(0.45);
     expect(getEraAdvancementFraction(9)).toBe(0.55);
     expect(getEraAdvancementFraction(13)).toBe(1);
+  });
+
+  it('#1942: flattens the Era 3-5 research cost cliff', () => {
+    const era3Max = Math.max(...TECH_TREE.filter(t => t.era === 3).map(t => t.cost));
+    const era4Median = TECH_TREE.filter(t => t.era === 4).map(t => t.cost).sort((a, b) => a - b)[15]!;
+    const era5Max = Math.max(...TECH_TREE.filter(t => t.era === 5).map(t => t.cost));
+    expect(era3Max).toBeLessThanOrEqual(110);
+    expect(era4Median).toBeLessThanOrEqual(175);
+    expect(era5Max).toBeLessThanOrEqual(450);
   });
 
   it('advances World Age only when a strict majority reaches an era', () => {

@@ -6,15 +6,16 @@ import type { Tech } from '@/core/types';
 // nothing depends on them as legendary-wonder gates. amphibious-warfare stays era 5 —
 // troop_transport timing there is deliberate.
 const RELOCATED_STUBS: Tech[] = [
-  { id: 'amphibious-warfare', name: 'Amphibious Warfare', track: 'maritime', cost: 630, prerequisites: ['caravels', 'naval-warfare'], unlocks: [], unlocksUnits: ['troop_transport', 'marine'], era: 5, countsForEraAdvancement: false },
+  { id: 'amphibious-warfare', name: 'Amphibious Warfare', track: 'maritime', cost: 435, prerequisites: ['caravels', 'naval-warfare'], unlocks: [], unlocksUnits: ['troop_transport', 'marine'], era: 5, countsForEraAdvancement: false, pacing: { band: 'power-spike', role: 'era5-amphibious-unlock', impact: 1, scope: 'empire', snowball: 1, urgency: 1, situationality: 1, unlockBreadth: 1 } },
 ];
 
 const ERA_5_TECHS: Tech[] = [
   // MILITARY (2)
-  { id: 'black-powder', name: 'Black Powder', track: 'military', cost: 630,
+  { id: 'black-powder', name: 'Black Powder', track: 'military', cost: 435,
     prerequisites: ['siege-warfare', 'tactics'],
     unlocks: ['Gunpowder replaces classical siege engines and arms line infantry'],
-    unlocksUnits: ['cannon', 'musketeer'], unlocksBuildings: ['artillery_corps_hq'], era: 5 },
+    unlocksUnits: ['cannon', 'musketeer'], unlocksBuildings: ['artillery_corps_hq'], era: 5,
+    pacing: { band: 'power-spike', role: 'era5-gunpowder-unlock', impact: 1, scope: 'empire', snowball: 1, urgency: 1, situationality: 1, unlockBreadth: 1 } },
   { id: 'professional-army', name: 'Professional Army', track: 'military', cost: 360,
     prerequisites: ['tactics'],
     unlocks: ['Defending units in cities gain +10% strength'], era: 5 },
@@ -28,9 +29,10 @@ const ERA_5_TECHS: Tech[] = [
   // pacing-model.ts), which raises its target research window to 10-16 turns; at cost
   // 100 it resolved in 8 turns, tripping the pacing-audit outlier gate. 185 lands at the
   // window midpoint. See game-balance.md's Pacing Regression Prevention rule.
-  { id: 'colonial-trade', name: 'Colonial Trade', track: 'economy', cost: 630,
+  { id: 'colonial-trade', name: 'Colonial Trade', track: 'economy', cost: 435,
     prerequisites: ['trade-routes', 'banking', 'celestial-navigation'],
-    unlocks: ['Trade routes to foreign civs yield +2 gold'], unlocksUnits: ['naval_trader'], era: 5 },
+    unlocks: ['Trade routes to foreign civs yield +2 gold'], unlocksUnits: ['naval_trader'], era: 5,
+    pacing: { band: 'power-spike', role: 'era5-colonial-trade-unlock', impact: 1, scope: 'empire', snowball: 1, urgency: 1, situationality: 1, unlockBreadth: 1 } },
 
   // SCIENCE (2)
   { id: 'scientific-method', name: 'Scientific Method', track: 'science', cost: 280,

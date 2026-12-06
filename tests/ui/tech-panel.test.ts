@@ -1077,3 +1077,20 @@ describe('tech panel catalogue lookups (#1604)', () => {
     expect(unitScans).toBeLessThan(TRAINABLE_UNITS.length / 4);
   });
 });
+
+describe('banked research overflow banner (#1942)', () => {
+  it('displays banked overflow science when no tech is active', () => {
+    const state = createNewGame(undefined, 'tech-panel-banked-overflow');
+    state.civilizations.player.techState.currentResearch = null;
+    state.civilizations.player.techState.researchProgress = 14;
+    const panel = createTechPanel(document.body, state, {
+      onQueueResearch: () => {},
+      onMoveQueuedResearch: () => {},
+      onRemoveQueuedResearch: () => {},
+      onClose: () => {},
+    });
+    const banner = panel.querySelector('[data-role="banked-research-overflow"]');
+    expect(banner?.textContent).toContain('+14 science');
+    panel.remove();
+  });
+});

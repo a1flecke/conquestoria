@@ -383,7 +383,7 @@ describe('purposeful AI administrative intel', () => {
 
     expect(result.civilizations[civ.id].techState).toMatchObject({
       currentResearch: 'fire',
-      researchProgress: 0,
+      researchProgress: 7,
       researchQueue: ['writing'],
     });
   });

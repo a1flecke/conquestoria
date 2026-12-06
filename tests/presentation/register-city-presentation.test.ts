@@ -50,6 +50,18 @@ describe('city presentation', () => {
     vi.restoreAllMocks();
   });
 
+  it('names banked overflow science when a tech completes with no queued successor (#1942)', () => {
+    const bus = new EventBus();
+    const ctx = makePresentationContext({ state: { currentPlayer: 'p1' } });
+    vi.spyOn(SFX, 'research').mockImplementation(() => {});
+
+    registerCityPresentation(bus, ctx);
+    bus.emit('tech:completed', { civId: 'p1', techId: 'fire', carriedProgress: 8, carriedIntoTechId: null });
+
+    expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('+8 overflow science banked for your next tech'), 'success');
+    vi.restoreAllMocks();
+  });
+
   it('adds no carry clause when the completion carried nothing', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { currentPlayer: 'p1' } });

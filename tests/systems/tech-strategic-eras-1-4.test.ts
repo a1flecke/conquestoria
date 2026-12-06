@@ -82,9 +82,16 @@ describe('Eras 1-4 strategic-choice pass (#1303)', () => {
     expect(tech('banking').unlocks.join(' ')).not.toMatch(/20%/);
   });
 
-  it('keeps the Eras 1-4 yield rows to the two conditional ones', () => {
-    const early = TECH_YIELD_MODIFIERS.filter(m => (TECH_TREE.find(t => t.id === m.techId)?.era ?? 99) <= 4).map(m => m.techId);
-    expect(early.sort()).toEqual(['banking', 'mining-tech']);
+  it('gives every previously dead Era 1-4 track conditional passive yield modifiers with zero flat yields (#1942)', () => {
+    const earlyRows = TECH_YIELD_MODIFIERS.filter(m => (TECH_TREE.find(t => t.id === m.techId)?.era ?? 99) <= 4);
+    expect(earlyRows.length).toBeGreaterThanOrEqual(40);
+    for (const row of earlyRows) {
+      expect(['cityFlat', 'empireFlat', 'empirePercent']).not.toContain(row.effect.kind);
+    }
+    const coveredTracks = new Set(earlyRows.map(m => TECH_TREE.find(t => t.id === m.techId)!.track));
+    for (const track of ['agriculture', 'medicine', 'philosophy', 'arts', 'metallurgy', 'construction', 'communication', 'spirituality']) {
+      expect(coveredTracks, `track ${track} should have Era 1-4 passive yield modifiers`).toContain(track);
+    }
   });
 
   it('does not change unlock chains for the seven techs', () => {

@@ -22,7 +22,9 @@ export const registerCityPresentation: PresentationRegistrar = (bus, ctx) => {
       // leftover science was not wasted. No extra notification, no new sound.
       const carryNote = carriedProgress && carriedProgress > 0 && successorName
         ? ` +${carriedProgress} science carried into ${successorName}.`
-        : '';
+        : carriedProgress && carriedProgress > 0
+          ? ` +${carriedProgress} overflow science banked for your next tech.`
+          : '';
       ctx.notifier.deliver(civId, `Research complete: ${techName}!${carryNote}`, 'success');
       if (techId === 'fishing') {
         ctx.notifier.deliver(civId, 'Fishing unlocked — build a Dock in your coastal cities to boost food and trade.', 'info');

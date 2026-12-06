@@ -13,10 +13,10 @@ export interface EraPacingProfile {
 
 export const ERA_PACING_PROFILES: ReadonlyMap<number, EraPacingProfile> = new Map([
   [1, { era: 1, advancementFraction: 1, productionPerTurn: 4, boundedSciencePerTurn: 2, completionistSciencePerTurn: 1 }],
-  [2, { era: 2, advancementFraction: 0.5, productionPerTurn: 6, boundedSciencePerTurn: 6, completionistSciencePerTurn: 4 }],
-  [3, { era: 3, advancementFraction: 0.5, productionPerTurn: 8, boundedSciencePerTurn: 8, completionistSciencePerTurn: 7 }],
-  [4, { era: 4, advancementFraction: 0.6, productionPerTurn: 10, boundedSciencePerTurn: 9, completionistSciencePerTurn: 10 }],
-  [5, { era: 5, advancementFraction: 0.6, productionPerTurn: 12, boundedSciencePerTurn: 9, completionistSciencePerTurn: 13 }],
+  [2, { era: 2, advancementFraction: 0.35, productionPerTurn: 6, boundedSciencePerTurn: 6, completionistSciencePerTurn: 4 }],
+  [3, { era: 3, advancementFraction: 0.35, productionPerTurn: 8, boundedSciencePerTurn: 8, completionistSciencePerTurn: 7 }],
+  [4, { era: 4, advancementFraction: 0.4, productionPerTurn: 10, boundedSciencePerTurn: 9, completionistSciencePerTurn: 10 }],
+  [5, { era: 5, advancementFraction: 0.45, productionPerTurn: 12, boundedSciencePerTurn: 9, completionistSciencePerTurn: 13 }],
   [6, { era: 6, advancementFraction: 0.6, productionPerTurn: 14, boundedSciencePerTurn: 24, completionistSciencePerTurn: 16 }],
   [7, { era: 7, advancementFraction: 0.6, productionPerTurn: 16, boundedSciencePerTurn: 29, completionistSciencePerTurn: 19 }],
   [8, { era: 8, advancementFraction: 0.6, productionPerTurn: 18, boundedSciencePerTurn: 46, completionistSciencePerTurn: 22 }],

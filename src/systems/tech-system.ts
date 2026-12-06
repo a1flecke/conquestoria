@@ -29,10 +29,13 @@ export function getAvailableTechs(state: TechState): Tech[] {
 }
 
 export function startResearch(state: TechState, techId: string): TechState {
+  // Preserve banked overflow science when choosing a new tech after a completion
+  // (when `currentResearch === null`); switching away from an active tech still resets progress.
+  const carried = state.currentResearch === null ? Math.max(0, state.researchProgress) : 0;
   return {
     ...state,
     currentResearch: techId,
-    researchProgress: 0,
+    researchProgress: carried,
   };
 }
 
@@ -41,10 +44,11 @@ export interface ResearchResult {
   completedTech: string | null;
   /**
    * Science left over after `completedTech` finished, moved into the queued
-   * successor's `researchProgress` (MR4, #917). `0` when nothing completed or
-   * when there was no queued successor to receive the overflow. At most one
-   * technology completes per call, so a successor can briefly hold progress at
-   * or above its own effective cost until the next `processResearch` call.
+   * successor's `researchProgress` — or banked in `researchProgress` while
+   * `currentResearch` is `null` so the next `startResearch` call receives it
+   * (#1942). `0` when nothing completed or when the completion was exact. At
+   * most one technology completes per call, so a successor can briefly hold
+   * progress at or above its own effective cost until the next `processResearch` call.
    */
   carriedProgress: number;
 }
@@ -88,7 +92,7 @@ export function processResearch(state: TechState, sciencePoints: number): Resear
     const nextCompleted = [...state.completed, tech.id];
     const [nextQueuedResearch, ...remainingQueue] = sanitizeResearchQueue(nextCompleted, null, state.researchQueue);
     const overflow = newProgress - effectiveCost;
-    const carriedProgress = nextQueuedResearch ? overflow : 0;
+    const carriedProgress = overflow;
     return {
       state: {
         ...state,
