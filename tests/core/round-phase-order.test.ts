@@ -127,7 +127,7 @@ const SEAMS: readonly Seam[] = [
   [espionage, 'processInterrogation'], [espionage, 'applyBuildingCI'], [detection, 'processDetection'],
   [vassalage, 'processVassalageTurn'], [movement, 'advanceRouteRunners'], [pirates, 'processPiratesForCompletedRound'],
   [leagues, 'checkLeagueDissolution'], [nationalProjects, 'expireNationalProjects'],
-  [victory, 'finalizeDominationVictory'], [victory, 'finalizeScienceVictory'],
+  [victory, 'finalizeDominationVictory'], [victory, 'finalizeScienceVictory'], [victory, 'finalizeLegacyVictory'],
   [autoExplore, 'applyAutoExploreOrder'], [pathfinding, 'findPath'], [movement, 'executeUnitMove'],
 ];
 
@@ -380,7 +380,7 @@ const EXPECTED_AFTER: ReadonlyArray<readonly [phase: string, calls: readonly str
   // The economy settles LAST: every phase above credits gold to it.
   ['economy', ['applyEconomyTurn*']],
   ['finalization', [
-    'reconcileCivilizationLiveness', 'normalizeOpponentAIState', 'pruneExpiredDiplomaticRequests', 'finalizeDominationVictory', 'finalizeScienceVictory',
+    'reconcileCivilizationLiveness', 'normalizeOpponentAIState', 'pruneExpiredDiplomaticRequests', 'finalizeDominationVictory', 'finalizeScienceVictory', 'finalizeLegacyVictory',
   ]],
 ];
 
@@ -409,7 +409,7 @@ const EXPECTED_EVENT_TYPES_TURN_1: readonly string[] = [
   'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered',
   'territory:tile-flipped', 'minor-civ:quest-issued*', 'threat:barbarian-resurgence', 'eventchain:started*',
   'eventchain:choice-made', 'eventchain:started', 'eventchain:choice-made', 'eventchain:started', 'eventchain:choice-made',
-  'espionage:intel-extracted', 'era:advanced', 'economy:treasury-strain*', 'turn:start',
+  'espionage:intel-extracted', 'era:advanced', 'economy:treasury-strain*', 'legacy:stage-reached*', 'turn:start',
 ];
 
 function flatten(blocks: ReadonlyArray<readonly [string, readonly string[]]>): string[] {

@@ -12,6 +12,7 @@ import { getTradeDangerFacts, getRouteDangerConsequences, isRouteServiceSuspende
 import { getRouteModeId, getTradeRouteMode } from './trade-route-modes';
 import type { TradeRouteDelivery } from './trade-route-delivery';
 import { hexDistance, wrappedHexDistance } from './hex-utils';
+import { getLegacyExtraTradeRouteCap, getLegacyTradeGoldMultiplier } from './legacy-victory-rewards';
 
 export function calculateTradeRouteGold(
   distance: number,
@@ -233,12 +234,16 @@ export function getRouteOperatingStatus(
   // Fresh routes and older saves with no record remain operating until first settlement.
   if (route.lastProgressTurn !== undefined && route.lastProgressTurn !== progressTurn) return notOperating('blocked');
 
+  const fromOwner = state.cities[route.fromCityId]?.owner;
+  const legacyGoldMult = fromOwner ? getLegacyTradeGoldMultiplier(state, fromOwner) : 1;
+  const effectiveGold = mode === 'commerce' ? Math.round(promised * legacyGoldMult) : 0;
+
   return {
     routeId,
-    promisedGoldPerTurn: promised,
+    promisedGoldPerTurn: effectiveGold || promised,
     // #1504 MR07: a non-commerce route delivers its mode's yield instead of gold, so its gold is 0
     // even while it is operating. `paying` means "being served this round", not "paying gold".
-    goldPerTurn: mode === 'commerce' ? promised : 0,
+    goldPerTurn: effectiveGold,
     paying: true,
     reason: null,
     mode,
@@ -373,8 +378,9 @@ export function getRouteCapacity(state: GameState, cityId: string): number {
     + (b.includes('bank')          ? 1 : 0)
     + (b.includes('stock_exchange') ? 1 : 0)
     + (completedTechs.includes('mercantilism') ? 1 : 0)
-    + (completedTechs.includes('deep-ocean-research') && isCityCoastal(city, state.map) ? 1 : 0);
-  return Math.min(total, 6);
+    + (completedTechs.includes('deep-ocean-research') && isCityCoastal(city, state.map) ? 1 : 0)
+    + getLegacyExtraTradeRouteCap(state, city.owner);
+  return Math.min(total, 7);
 }
 
 // --- S5: persistent route throughput ---

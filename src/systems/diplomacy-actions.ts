@@ -53,6 +53,7 @@ export type DiplomaticActionOfferDenial =
   | 'not-yet-unlocked'    // era / tech / project gate
   | 'relationship-too-low'
   | 'already-in-force'    // that treaty already exists
+  | 'requires-alliance'   // must be allied first (e.g., Legacy Pact)
   | 'vassal-restricted';  // the actor is a vassal
 
 /** The actions the offer table governs, in the order the panel and the AI see them. */
@@ -63,6 +64,7 @@ export const OFFERED_DIPLOMATIC_ACTIONS = [
   'trade_agreement',
   'open_borders',
   'alliance',
+  'legacy_pact',
   'arms_control_pact',
 ] as const satisfies readonly DiplomaticAction[];
 
@@ -110,6 +112,9 @@ export function checkDiplomaticActionOffer(
     case 'alliance':
       if (!(civilizationEra >= 4 || completedTechs.some(t => ALLIANCE_TECHS.includes(t)))) return deny('not-yet-unlocked');
       return hasTreaty(action) ? deny('already-in-force') : { ok: true };
+    case 'legacy_pact':
+      if (!hasTreaty('alliance')) return deny('requires-alliance');
+      return hasTreaty('legacy_pact') ? deny('already-in-force') : { ok: true };
     case 'arms_control_pact':
       // #545 MR6 review finding: without the not-already-signed check (matching every other treaty type), this
       // action -- and the AI's own evaluateDiplomacy decision to propose it, gated on the same check -- would
@@ -128,6 +133,7 @@ export const DIPLOMATIC_OFFER_DENIAL_MESSAGES: Record<DiplomaticActionOfferDenia
   'not-yet-unlocked': 'Your civilization has not unlocked that yet.',
   'relationship-too-low': 'They do not trust you enough for that yet.',
   'already-in-force': 'That agreement is already in force.',
+  'requires-alliance': 'You must be allied before signing a Legacy Pact.',
   'vassal-restricted': 'Vassalage prevents that action.',
 };
 

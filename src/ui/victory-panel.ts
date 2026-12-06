@@ -31,7 +31,16 @@ export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOp
   const trophy = document.createElement('div');
   const isSharedResult = options.sharedResult === true;
   const isDefeat = !isSharedResult && options.outcome === 'defeat';
-  trophy.textContent = isDefeat ? '⚔️' : '🏆';
+  const reasonIcon = options.reason === 'economic'
+    ? '🪙'
+    : options.reason === 'cultural'
+      ? '🏛️'
+      : options.reason === 'diplomatic'
+        ? '🕊️'
+        : options.reason === 'science'
+          ? '🚀'
+          : '🏆';
+  trophy.textContent = isDefeat ? '⚔️' : reasonIcon;
   trophy.style.cssText = 'font-size:64px;margin-bottom:16px;';
 
   const title = document.createElement('h1');
@@ -54,9 +63,15 @@ export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOp
   rule.style.cssText = 'font-size:14px;color:#ccc;margin:0 0 12px;max-width:420px;line-height:1.5;';
   rule.textContent = options.reason === 'science'
     ? 'A Science Victory is won by completing humanity\'s first interstellar colony mission before any rival.'
-    : options.reason === 'all-humans-eliminated'
-    ? 'The campaign ends when every human-controlled empire has been eliminated.'
-    : 'Domination means becoming the last independent empire: defeat other empires or make them your vassals.';
+    : options.reason === 'economic'
+      ? 'A Golden Trade Empire Victory is won by linking the world in active trade while sustaining unmatched commercial wealth.'
+      : options.reason === 'cultural'
+        ? 'An Age of Wonders Victory is won by constructing enduring Legendary Wonders across eras while leading a thriving, open civilization.'
+        : options.reason === 'diplomatic'
+          ? 'A World Accord Victory is won by uniting major empires and minor kingdoms in lasting, trustworthy peace.'
+          : options.reason === 'all-humans-eliminated'
+            ? 'The campaign ends when every human-controlled empire has been eliminated.'
+            : 'Domination means becoming the last independent empire: defeat other empires or make them your vassals.';
 
   const summary = document.createElement('p');
   summary.style.cssText = 'font-size:16px;color:white;margin:0 0 12px;max-width:420px;line-height:1.5;';

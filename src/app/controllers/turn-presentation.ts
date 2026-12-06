@@ -5,6 +5,7 @@ import { getCouncilInterrupt } from '@/systems/council-system';
 import { collectCouncilInterrupt } from '@/core/hotseat-events';
 import { projectDominationOutcome } from '@/systems/domination-presentation';
 import { projectScienceVictoryOutcome } from '@/systems/science-victory-presentation';
+import { isLegacyVictoryReason, projectLegacyVictoryOutcome } from '@/systems/legacy-victory-presentation';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
 
 export interface TurnPresentation {
@@ -36,21 +37,28 @@ export function createTurnPresentation(deps: TurnFlowControllerDeps): TurnPresen
   function handleVictoryIfNeeded(): boolean {
     const state = session.getState();
     if (!state.gameOver) return false;
-    const outcome = state.gameOverReason === 'science'
-      ? projectScienceVictoryOutcome(state, state.hotSeat ? null : state.currentPlayer)
-      : projectDominationOutcome(state, state.hotSeat ? null : state.currentPlayer);
+    const viewerId = state.hotSeat ? null : state.currentPlayer;
+    const isLegacy = isLegacyVictoryReason(state.gameOverReason);
+    const outcome = isLegacy
+      ? projectLegacyVictoryOutcome(state, viewerId)
+      : state.gameOverReason === 'science'
+        ? projectScienceVictoryOutcome(state, viewerId)
+        : projectDominationOutcome(state, viewerId);
     deps.closeVictoryProgressPanel();
     // The one announcement that a game has ended (game-end music, stingers, ambience), carrying the
     // verdict the outcome screen shows, so audio and the panel cannot disagree about who won.
     bus.emit('game:over', { outcome: outcome.outcome });
     // Queued behind any ceremony that is presenting; the coordinator drops the backlog.
-    ceremonies.enqueueVictory({
-      winnerName: outcome.winnerName,
-      victoryType: outcome.sharedResult
+    const victoryType = isLegacy && 'victoryType' in outcome
+      ? outcome.victoryType
+      : outcome.sharedResult
         ? 'Campaign Finished'
         : state.gameOverReason === 'science'
           ? 'Science Victory'
-          : outcome.outcome === 'victory' ? 'Domination Victory' : 'Campaign Defeat',
+          : outcome.outcome === 'victory' ? 'Domination Victory' : 'Campaign Defeat';
+    ceremonies.enqueueVictory({
+      winnerName: outcome.winnerName,
+      victoryType,
       outcome: outcome.outcome,
       reason: state.gameOverReason ?? 'domination',
       sharedResult: outcome.sharedResult,

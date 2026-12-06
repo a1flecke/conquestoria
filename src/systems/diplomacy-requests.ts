@@ -86,7 +86,7 @@ export function getPendingTreatyProposalsFor(
  * actions controller (outcome-specific feedback) so the set never drifts.
  */
 export const CONSENT_TREATY_TYPES: readonly Exclude<TreatyType, 'vassalage'>[] = [
-  'non_aggression_pact', 'trade_agreement', 'open_borders', 'alliance', 'arms_control_pact',
+  'non_aggression_pact', 'trade_agreement', 'open_borders', 'alliance', 'legacy_pact', 'arms_control_pact',
 ];
 
 /**

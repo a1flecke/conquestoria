@@ -4,6 +4,7 @@ import { decayTreachery } from '@/systems/diplomacy-treachery';
 import { tickTreaties } from '@/systems/diplomacy-treaties';
 import { hasBorderTension } from '@/systems/border-tension';
 import { getVassalageMilitaryCount } from '@/systems/diplomacy-vassal-rules';
+import { getLegacyDiplomaticGainMultiplier } from '@/systems/legacy-victory-rewards';
 import type { CivTurn } from './types';
 
 /**
@@ -24,6 +25,19 @@ export function driftCivDiplomacy(state: GameState, turn: CivTurn, grossGoldByCi
     }
 
     let dipState = processRelationshipDrift(civ.diplomacy, unitsNearBorder);
+    // Diplomatic Stage 1 (Diplomatic Prestige): amplify positive peaceful relationship gains.
+    const gainMult = getLegacyDiplomaticGainMultiplier(state, civId);
+    if (gainMult > 1) {
+      const boostedRelationships = { ...dipState.relationships };
+      for (const [otherId, nextRel] of Object.entries(boostedRelationships)) {
+        const prevRel = civ.diplomacy.relationships[otherId] ?? 0;
+        const delta = nextRel - prevRel;
+        if (delta > 0) {
+          boostedRelationships[otherId] = Math.min(100, Math.round(prevRel + delta * gainMult));
+        }
+      }
+      dipState = { ...dipState, relationships: boostedRelationships };
+    }
     dipState = decayEvents(dipState, state.turn);
     dipState = tickTreaties(dipState);
 

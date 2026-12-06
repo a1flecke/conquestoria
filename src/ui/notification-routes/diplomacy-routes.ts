@@ -24,6 +24,7 @@ export const TREATY_LABELS: Record<TreatyType, string> = {
   trade_agreement: 'Trade Agreement',
   open_borders: 'Open Borders',
   alliance: 'Alliance',
+  legacy_pact: 'Legacy Pact',
   vassalage: 'Vassalage',
   arms_control_pact: 'Arms Control Pact',
   tribute: 'Tribute',

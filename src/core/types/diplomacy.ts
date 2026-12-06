@@ -10,6 +10,7 @@ export type DiplomaticAction =
   | 'trade_agreement'
   | 'open_borders'
   | 'alliance'
+  | 'legacy_pact'
   | 'offer_vassalage'
   | 'petition_independence'
   | 'release_vassal'
@@ -26,7 +27,7 @@ export type DiplomaticAction =
   | 'demand_tribute'
   | 'demand_withdrawal';
 
-export type TreatyType = 'non_aggression_pact' | 'trade_agreement' | 'open_borders' | 'alliance' | 'vassalage' | 'arms_control_pact' | 'tribute';
+export type TreatyType = 'non_aggression_pact' | 'trade_agreement' | 'open_borders' | 'alliance' | 'legacy_pact' | 'vassalage' | 'arms_control_pact' | 'tribute';
 
 /**
  * #1334: the directional terms of a standalone tribute contract (a strong civilization coercing a weaker, known one

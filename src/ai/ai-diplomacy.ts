@@ -157,6 +157,8 @@ export function evaluateDiplomacy(
 
       if (actions.includes('alliance') && relationship > 50) {
         decisions.push({ action: 'alliance', targetCiv: civId });
+      } else if (actions.includes('legacy_pact') && relationship > 60 && personality.diplomacyFocus + posture.diplomaticOpennessBias > 0.5) {
+        decisions.push({ action: 'legacy_pact', targetCiv: civId });
       } else if (actions.includes('trade_agreement') && relationship > 10) {
         decisions.push({ action: 'trade_agreement', targetCiv: civId });
       } else if (actions.includes('non_aggression_pact') && relationship > 0 && personality.diplomacyFocus + posture.diplomaticOpennessBias > 0.4) {

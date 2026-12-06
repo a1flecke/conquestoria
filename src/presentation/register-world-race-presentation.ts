@@ -14,6 +14,7 @@ import {
   routeWorldRaceLaunchBegun,
   routeWorldRaceCompleted,
   routeWorldRaceEntryMooted,
+  routeLegacyStageReached,
 } from '@/ui/notification-routes/world-routes';
 import { buildWorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
 
@@ -34,6 +35,9 @@ export const registerWorldRacePresentation: PresentationRegistrar = (bus, ctx) =
     }),
     bus.on('worldrace:entry-mooted', event => {
       routeWorldRaceEntryMooted(ctx.session.getState(), event, deliver);
+    }),
+    bus.on('legacy:stage-reached', event => {
+      routeLegacyStageReached(ctx.session.getState(), event, deliver);
     }),
   ];
 

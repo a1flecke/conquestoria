@@ -74,6 +74,10 @@ export function evaluateTreatyConsent(input: TreatyConsentInput): TreatyConsent 
       return input.relationship > 40 && input.diplomacyFocus > 0.5
         ? { accepted: true }
         : { accepted: false, reason: 'relations-too-strained' };
+    case 'legacy_pact':
+      return input.relationship > 55 && input.diplomacyFocus > 0.45
+        ? { accepted: true }
+        : { accepted: false, reason: 'relations-too-strained' };
     case 'arms_control_pact':
       return input.relationship > 0 && input.diplomacyFocus > 0.4
         && input.targetHasKnownStrategicCapability && input.actorHasKnownStrategicCapability

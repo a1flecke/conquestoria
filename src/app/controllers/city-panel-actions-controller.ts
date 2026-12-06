@@ -19,6 +19,7 @@ import { getGovernancePresentation } from '@/systems/governance-presentation';
 import { setGovernancePolicy } from '@/systems/governance-policy-system';
 import { assignGovernor, removeGovernor, moveGovernor } from '@/systems/governor-system';
 import { createVictoryProgressPanel, type VictoryProgressSection } from '@/ui/victory-progress-panel';
+import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { createCityPanelView, type CityPanelView } from '@/ui/city-panel';
 import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
@@ -166,7 +167,29 @@ export function createCityPanelActionsController(
           close();
           deps.router.open('espionage');
         },
-      }, projectAdditionalProgress?.(state, viewerId));
+        onOpenTech: () => {
+          close();
+          deps.router.open('tech');
+        },
+        onOpenLegacyRoute: route => {
+          close();
+          if (route === 'diplomacy' || route === 'trade') {
+            deps.router.open('diplomacy');
+            return;
+          }
+          const latest = deps.session.getState();
+          const ownedCity = Object.values(latest.cities).find(c => c.owner === latest.currentPlayer);
+          if (!ownedCity) {
+            deps.showNotification('Found a city first to start building Wonders.', 'info');
+            return;
+          }
+          if (route === 'wonders') {
+            openWonderPanelForCityId(ownedCity.id);
+          } else {
+            openCityPanelForCity(ownedCity);
+          }
+        },
+      }, projectAdditionalProgress?.(state, viewerId), projectLegacyVictoryHubForViewer(state, viewerId));
       deps.uiLayer.appendChild(panel);
     };
     removeVictoryProgressPanel = () => {

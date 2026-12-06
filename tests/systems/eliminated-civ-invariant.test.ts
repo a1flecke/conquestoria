@@ -190,6 +190,7 @@ describe('#1001 every teardown area is actually asserted', () => {
       };
     },
     councilMemory: s => { s.councilMemory = { 'ai-1': {} as never }; },
+    winners: s => { s.winners = ['ai-1']; },
     assessmentDigestByCiv: s => { s.assessmentDigestByCiv = { 'ai-1': { turn: 1, constraints: [], victory: [] } }; },
     activeCrises: s => { s.activeCrises = { c1: { id: 'c1', targetCivId: 'ai-1' } as never }; },
     activeEventChains: s => { s.activeEventChains = { ec1: { id: 'ec1', targetCivId: 'ai-1' } as never }; },
