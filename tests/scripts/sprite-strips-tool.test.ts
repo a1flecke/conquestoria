@@ -864,10 +864,27 @@ describe.skipIf(!haveDeps)('strips.py prompt (#364 prototype)', { timeout: PYTHO
     const specs = readdirSync(rigs).filter((f) => f.endsWith('.json'));
     expect(specs).toContain('spearman.json');
     expect(specs).toContain('archer.json');
+    // One interpreter for the whole catalog, through the code the `prompt` command runs (`json.loads` then
+    // `prompt_command`): a process per spec cost about half a second each and outgrew the test timeout as units
+    // were added. The command line itself is covered by the tests above.
+    const script = [
+      'import json, sys',
+      'from pathlib import Path',
+      'sys.path.insert(0, sys.argv[1])',
+      'import strips',
+      'failed = []',
+      'for path in sys.argv[2:]:',
+      '    try:',
+      '        strips.prompt_command(json.loads(Path(path).read_text()))',
+      '    except SystemExit as error:',
+      '        failed.append(f"{Path(path).name}: {error}")',
+      'print("\\n".join(failed))',
+      'sys.exit(1 if failed else 0)',
+    ].join('\n');
+    const r = spawnSync('python3', ['-I', '-c', script, join(tool, '..'), ...specs.map(file => join(rigs, file))], { encoding: 'utf8' });
+    expect(r.status, `${r.stdout}${r.stderr}`).toBe(0);
     for (const file of specs) {
       const id = file.replace(/\.json$/, '');
-      const r = run(tool, ['prompt', join(rigs, file)]);
-      expect(r.status, `${file}: ${r.stdout}${r.stderr}`).toBe(0);
       for (const which of ['a', 'b']) {
         expect(readFileSync(join(root, `.verification/strips/${id}/prompt-${which}.txt`), 'utf8'), `${file} prompt ${which}`).not.toMatch(/\{\{|\}\}/);
       }
