@@ -139,54 +139,14 @@ describe('getImprovementSpriteV2', () => {
   });
 });
 
-describe('beast_boar v2 sprite', () => {
-  it('resolves for any faction via beast fallback key', () => {
-    // Beast sprites are faction-neutral — they resolve regardless of faction string
+describe('beast_boar strip sprite', () => {
+  // The boar ships as painted PNG strip art (#1627), which resolves before the retired SVG boar.
+  it('resolves to the PNG sprite for any faction', () => {
     const result = getUnitSpriteV2('beast_boar', 'imperials');
     expect(result).not.toBeNull();
     expect(result!).toContain('cq-sprite-wrap');
-    expect(result!).toContain('cq-v2');
-  });
-
-  it('has data-kind="beast" for bespoke animation selectors', () => {
-    const result = getUnitSpriteV2('beast_boar', 'imperials');
-    expect(result!).toContain('data-kind="beast"');
-  });
-
-  it('has data-damage="0" baked in as a safe default', () => {
-    const result = getUnitSpriteV2('beast_boar', 'imperials');
-    expect(result!).toContain('data-damage="0"');
-  });
-
-  it('contains all wound group classes for 4 damage tiers', () => {
-    const result = getUnitSpriteV2('beast_boar', 'imperials');
-    expect(result!).toContain('cq-wound-1');
-    expect(result!).toContain('cq-wound-2');
-    expect(result!).toContain('cq-wound-3');
-  });
-
-  it('contains breath puff classes for idle animation', () => {
-    const result = getUnitSpriteV2('beast_boar', 'imperials');
-    expect(result!).toContain('cq-breath');
-  });
-
-  it('contains all four leg hook classes for walk animation', () => {
-    const result = getUnitSpriteV2('beast_boar', 'imperials');
-    expect(result!).toContain('cq-leg--bf');
-    expect(result!).toContain('cq-leg--ff');
-    expect(result!).toContain('cq-leg--bn');
-    expect(result!).toContain('cq-leg--fn');
-  });
-
-  it('contains head cluster for gore animation', () => {
-    const result = getUnitSpriteV2('beast_boar', 'imperials');
-    expect(result!).toContain('cq-boar-head');
-  });
-
-  it('contains tusk-tip and tusk-stub for near-death breakage', () => {
-    const result = getUnitSpriteV2('beast_boar', 'imperials');
-    expect(result!).toContain('cq-tusk-tip');
-    expect(result!).toContain('cq-tusk-stub');
+    expect(result!).toContain('data-sprite-kind="png"');
+    expect(result!).toContain('/images/units/beast_boar/sheet.png');
   });
 });
 
