@@ -139,11 +139,11 @@ describe('getUnitSpriteV2 dispatch (both renderers coexist)', () => {
   });
 
   it('leaves every other unit on its SVG sprite', () => {
-    for (const type of ['war_hound', 'battleship']) {
+    for (const type of ['beast_basilisk', 'battleship']) {
       const out = getUnitSpriteV2(type, 'imperials')!;
       expect(out, type).toContain('<svg');
       expect(out, type).not.toContain('cq-png');
     }
-    expect(isV2NativeUnit('war_hound')).toBe(true);
+    expect(isV2NativeUnit('beast_basilisk')).toBe(true);
   });
 });

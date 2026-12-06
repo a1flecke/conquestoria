@@ -191,7 +191,10 @@ describe('sprite load scheduling (#1439 phase 4)', () => {
     const outcome = failing.then(() => 'resolved', () => 'rejected');
     await flush();
     // Fail a sprite image specifically: PNG-baked units also load a spritesheet, and a failed sheet does not reject the load.
-    const failedSprite = pending.findIndex(image => (image as unknown as Record<symbol, unknown>)[Symbol.for('conquestoria.spriteDiagnostic')]);
+    const isSprite = (image: HTMLImageElement) => Boolean((image as unknown as Record<symbol, unknown>)[Symbol.for('conquestoria.spriteDiagnostic')]);
+    // Spritesheets queue first and every shipped strip unit adds one, so let them load until a sprite image is in flight.
+    for (let guard = 0; guard < 500 && !pending.some(isSprite) && pending.length > 0; guard += 1) await settle(1);
+    const failedSprite = pending.findIndex(isSprite);
     expect(failedSprite).toBeGreaterThanOrEqual(0);
     const [broken] = pending.splice(failedSprite, 1);
     broken.onerror?.(new Event('error'));
