@@ -13,6 +13,11 @@ import { foundCity } from '@/systems/city-system';
 import type { AIStrategicPlan, Unit } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { makeLivenessGame } from '../systems/helpers/civilization-liveness-fixture';
+import { processPreparedAITurn } from '@/ai/basic-ai';
+import { processTurn } from '@/core/turn-manager';
+import { createEspionageCivState } from '@/systems/espionage-state';
+import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
+import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 
 function prepared(
   state: ReturnType<typeof createNewGame>,
@@ -168,6 +173,44 @@ describe('AI round scheduler', () => {
       },
     });
     expect(seen).toHaveLength(3);
+  });
+
+  /**
+   * #1934: the round clones once and runs every civilization's turn in place on that copy. The result must be the
+   * one a clone per turn gives, and the caller's state must come back untouched.
+   */
+  it('runs every turn on one copy per round with the result of a copy per turn, leaving its input alone', () => {
+    let state = createNewGame({
+      civType: 'egypt',
+      mapSize: 'small',
+      opponentCount: 3,
+      gameTitle: 'Scheduler in place',
+      seed: 'scheduler-in-place',
+    });
+    // Two idle spies and Spy Networks once ai-1 has a capital: its turn stations one there, a write into the
+    // espionage record of the state it runs on, which reaches the caller's state unless the round works on its own
+    // copy. (Removing the round's copy fails the "input untouched" check from round 1.)
+    const addIdleSpies = () => {
+      const civ = state.civilizations['ai-1'];
+      expect(civ.cities.length).toBeGreaterThan(0);
+      civ.techState.completed = [...civ.techState.completed, 'spy-networks'];
+      let espionage = state.espionage?.['ai-1'] ?? createEspionageCivState();
+      ({ state: espionage } = createSpyFromUnit(espionage, 'scheduler-spy-1', 'ai-1', 'spy_scout', 'scheduler-spy-1'));
+      ({ state: espionage } = createSpyFromUnit(espionage, 'scheduler-spy-2', 'ai-1', 'spy_scout', 'scheduler-spy-2'));
+      state.espionage = { ...state.espionage, 'ai-1': espionage };
+    };
+    for (let round = 0; round < 6; round += 1) {
+      if (round === 1) addIdleSpies();
+      const before = structuredClone(state);
+      const inPlace = processNonHumanMajorRound(state, new EventBus());
+      assertSimulationEquivalent(state, before, `round ${round}: input untouched`);
+      const cloning = processNonHumanMajorRound(state, new EventBus(), { executePrepared: processPreparedAITurn });
+      assertSimulationEquivalent(inPlace.state, cloning.state, `round ${round}: same result`);
+      expect(inPlace.traces).toEqual(cloning.traces);
+      state = processTurn(inPlace.state, new EventBus());
+    }
+    expect(Object.values(state.espionage!['ai-1'].spies).map(spy => spy.status)).toContain('embedded');
+    expect(state.turn).toBeGreaterThan(5);
   });
 
   it('excludes humans, eliminated AI, and inert empty records but includes cityless settlers', () => {

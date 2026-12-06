@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, LastSeenTilePresentation, UnitType } from '@/core/types';
-import { buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
+import { buildMajorCivPerceivedUnits, buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
 import { getUnitUnlockTech } from '@/systems/tech-unlock-index';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
@@ -422,5 +422,44 @@ describe('major-civilization perception', () => {
       confidence: 'remembered',
       lastSeenTurn: 10,
     });
+  });
+
+  /**
+   * #1934: the submarine check asks only for the units the civ knows of. The units-only builder must return exactly
+   * the full perception's `units`: met rivals, hostile world units, remembered sightings, and never a city-state
+   * unit, which the full perception collects for its city-state intel and then filters out.
+   */
+  it('builds exactly the full perception units without the rest of the perception', () => {
+    const state = makePerceptionState();
+    const visibility = state.civilizations[ACTOR].visibility;
+    const tank = addRivalUnit(state, 'tank');
+    visibility.tiles[hexKey(OBSERVED)] = 'visible';
+    const remembered = refreshMajorCivIntel(state, ACTOR);
+    remembered.turn += 1;
+    remembered.civilizations[ACTOR].visibility.tiles[hexKey(OBSERVED)] = 'fog';
+    remembered.units[tank.id].position = { q: 12, r: 4 };
+    const archer = createUnit('archer', RIVAL, { q: 3, r: 3 }, remembered.idCounters);
+    archer.id = `${RIVAL}-archer`;
+    remembered.units[archer.id] = archer;
+    remembered.civilizations[RIVAL].units.push(archer.id);
+    remembered.civilizations[ACTOR].visibility.tiles[hexKey(archer.position)] = 'visible';
+    const barbarian = createUnit('warrior', 'barbarian', { q: 5, r: 6 }, remembered.idCounters);
+    barbarian.id = 'visible-barbarian';
+    remembered.units[barbarian.id] = barbarian;
+    remembered.civilizations[ACTOR].visibility.tiles[hexKey(barbarian.position)] = 'visible';
+    const minor = Object.values(remembered.minorCivs).find(entry => !entry.isDestroyed)!;
+    const city = remembered.cities[minor.cityId];
+    const guard = createUnit('warrior', minor.id, city.position, remembered.idCounters);
+    remembered.units[guard.id] = guard;
+    minor.units.push(guard.id);
+    remembered.civilizations[ACTOR].visibility.tiles[hexKey(city.position)] = 'visible';
+
+    const full = buildMajorCivPerception(remembered, ACTOR);
+    expect(full.cityStateIntel.units.map(unit => unit.id)).toContain(guard.id);
+    expect(full.units.map(unit => unit.id)).toEqual(
+      expect.arrayContaining([tank.id, archer.id, barbarian.id]),
+    );
+    expect(buildMajorCivPerceivedUnits(remembered, ACTOR)).toEqual(full.units);
+    expect(() => buildMajorCivPerceivedUnits(remembered, 'nobody')).toThrow();
   });
 });

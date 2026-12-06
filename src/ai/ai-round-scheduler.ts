@@ -1,4 +1,4 @@
-import { processPreparedAITurn } from '@/ai/basic-ai';
+import { processPreparedAITurnInPlace } from '@/ai/basic-ai';
 import type { EventBus } from '@/core/event-bus';
 import {
   createEmptyMajorCivPlanPortfolio,
@@ -277,7 +277,11 @@ export function processNonHumanMajorRound(
     working = usePropagandistActionsForAI(working, civId);
   }
 
-  const executePrepared = options.executePrepared ?? processPreparedAITurn;
+  const executePrepared = options.executePrepared ?? processPreparedAITurnInPlace;
+  // #1934: one clone for the whole execution pass. `working` still shares objects with the caller's `state` (the
+  // intel refresh and portfolio writes above are shallow), so it is copied once here and every civilization's turn
+  // then runs in place on that copy, rather than each turn cloning the whole state again.
+  if (actorIds.length > 0) working = structuredClone(working);
   for (const civId of actorIds) {
     const prepared = preparedByCiv.get(civId);
     const civ = working.civilizations[civId];
@@ -292,7 +296,8 @@ export function processNonHumanMajorRound(
       continue;
     }
     const revalidated = revalidatePreparedPlan(working, prepared);
-    working = withMajorPortfolio(working, civId, revalidated.portfolio);
+    // A copy, so a turn that changes its portfolio in place never reaches into the prepared plan it still reads.
+    working = withMajorPortfolio(working, civId, structuredClone(revalidated.portfolio));
     // #544 MR5: Rally/Last Stand should be active before this civ's own
     // tactical actions resolve (healing before combat, bracing before
     // incoming attacks); Seize the Moment needs hasActed units, which only

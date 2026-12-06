@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from './fog-of-war';
-import { hasCurrentVisibleEvidence } from './viewer-intel';
+import { getOwnersWithVisibleTerritory, hasCurrentVisibleEvidence } from './viewer-intel';
 
 export interface CivilizationContactTransition {
   civA: string;
@@ -64,6 +64,11 @@ export function syncCivilizationContactsFromVisibility(
   if (!civ) return [];
 
   const contacts: CivilizationContactTransition[] = [];
+  // One walk of the map answers the territory question for every unmet civilization; recording a contact changes
+  // neither ownership nor visibility, so it stays valid for the whole loop.
+  let visibleTerritoryOwners: Set<string> | undefined;
+  const getVisibleTerritoryOwners = (): ReadonlySet<string> =>
+    (visibleTerritoryOwners ??= getOwnersWithVisibleTerritory(state, civId));
   for (const otherId of Object.keys(state.civilizations)) {
     if (otherId === civId) continue;
     // #1934: a pair that already lists each other on both sides is one `recordCivilizationContact` would leave
@@ -71,7 +76,7 @@ export function syncCivilizationContactsFromVisibility(
     if (civ.knownCivilizations?.includes(otherId) && state.civilizations[otherId]?.knownCivilizations?.includes(civId)) {
       continue;
     }
-    if (hasMetCivilizationByCurrentEvidence(state, civId, otherId)) {
+    if (hasMetCivilizationByCurrentEvidence(state, civId, otherId, getVisibleTerritoryOwners)) {
       const contact = recordCivilizationContact(state, civId, otherId);
       if (contact) contacts.push(contact);
     }
@@ -92,7 +97,12 @@ export function hasMetCivilization(state: GameState, viewerCivId: string, target
   return hasMetCivilizationByCurrentEvidence(state, viewerCivId, targetCivId);
 }
 
-function hasMetCivilizationByCurrentEvidence(state: GameState, viewerCivId: string, targetCivId: string): boolean {
+function hasMetCivilizationByCurrentEvidence(
+  state: GameState,
+  viewerCivId: string,
+  targetCivId: string,
+  visibleTerritoryOwners?: () => ReadonlySet<string>,
+): boolean {
   const viewer = state.civilizations[viewerCivId];
   const target = state.civilizations[targetCivId];
   if (!viewer || !target) return false;
@@ -102,5 +112,5 @@ function hasMetCivilizationByCurrentEvidence(state: GameState, viewerCivId: stri
   if (viewer.diplomacy.atWarWith.includes(targetCivId)) return true;
   if (viewer.diplomacy.treaties.some(t => t.civA === targetCivId || t.civB === targetCivId)) return true;
 
-  return hasCurrentVisibleEvidence(state, viewerCivId, targetCivId);
+  return hasCurrentVisibleEvidence(state, viewerCivId, targetCivId, visibleTerritoryOwners);
 }
