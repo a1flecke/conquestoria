@@ -1,0 +1,123 @@
+{
+  "id": "beast_wurm",
+  "family": "mounted",
+  "prompt": {
+    "name": "Dune Wurm",
+    "look": "A colossal armoured desert worm seen in strict side view facing right: a thick, legless, tapering segmented body of overlapping ringed plates, resting on the ground with its tail end on the left lying flat and its front half reared high in one menacing arch like a striking snake, ending in a heavy armoured head with a wide-open three-part split maw (three thick jagged jaw-plates, spread apart, ringed with long sharp curved fangs in several rows, a dark throat inside) and NO eyes at all, only a pitted armoured brow. The ringed plates are dark slate-grey-brown with a heavy near-black outline, a row of long, sharp, backward-swept dorsal spikes along the top, scarred and cracked plates, and thick armoured brow ridges set in a savage glare, and pale bone-cream bands between the rings and on the underside. A very broad bold band of crimson clay war-paint covers the three or four rings just behind the head, roughly a quarter of the body, bright saturated red with ragged edges. It wears nothing else: no collar, no harness, no rider, no armour and no weapon. Draw no sand, no dunes, no dust and no ground shadow at all: only the worm on the flat magenta background, with its underside ending in a flat line.",
+    "team_area": "the very broad crimson war-paint covering the rings just behind its head",
+    "identity": "the same colossal dark slate-grey-brown ringed armoured worm with pale bone-cream ring bands, short dorsal spikes, blunt head with the three-part toothed maw, and the broad crimson war-paint band across the rings behind the head",
+    "damage_gear": "a few scratched plates along the back",
+    "damage_gear_critical": "a chipped jaw-plate, cracked and missing ring plates, deep scratches across the back and a dull dented hide",
+    "theme": "ancient-to-medieval legendary desert wurm: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "coat": "The worm's plates are dark slate-grey-brown with pale bone-cream bands and near-black outline, with no red or reddish-brown tones anywhere, so only the crimson war-paint band takes the red team colour.",
+    "weapon_pose": "The worm rears its head high and forward with the maw open and menacing. It carries nothing.",
+    "attack_frames": 6,
+    "attack": "A fast striking bite like a snake, never graphic, always ONE body in ONE arch and ONE head, body never crossing itself, no sand drawn. (1) resting S-arch, head up, jaws closed; (2) wind-up: the head and neck rear back and up, the front of the body coils tight, jaws open; (3) the strike begins: the whole body surges forward, the head drops forward and down toward the right with jaws wide open; (4) the BITE: the head is thrust far forward and low to the right, its jaws SNAPPING SHUT on the target point at the right edge, the neck stretched out forward and the body pulled forward behind it; (5) follow-through: the head still low and forward with the jaws clamped shut, the body stretched long; (6) recoil: the head lifts and pulls back toward the resting arch. The head must be pointing forward and DOWN toward the target in frames 3, 4 and 5, never raised and roaring. Every frame is the same size animal. No motion arc, spray, dust, glow, lines or symbols, no fire, no spit and no blood. Draw each worm SMALL: no wider than 60 percent of its cell even at full stretch, with a wide empty magenta gap on every side and between neighbouring frames, so that no frame ever touches or overlaps another.",
+    "defeat_prop": "the red war-paint band still on its rings as it slumps"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 96
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "torso"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "anchor": "torso"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "CRAWL CYCLE (8 frames, a grid of 2 columns by 4 rows: four rows of two, read left to right then top row to bottom row; every one of the 8 frames faces RIGHT and none is mirrored), a strict side-view loop of the worm CRAWLING in place like an inchworm: the body bunches into a tall arch, then stretches out long and low, with the head leading. There is always exactly ONE body and ONE head, the body never crosses itself, and the broad crimson war-paint band stays on the rings behind the head. Frame 1: long and low, head forward on the ground, tail flat behind. Frames 2-4: the tail end draws forward, the middle of the body rises into a taller and taller arch. Frame 4 is the tallest, tightest arch. Frame 5: the head pushes forward and the arch starts to flatten. Frames 6-8: the body stretches long and low again so frame 8 flows into frame 1. The head bobs slightly. The face, coat, markings and the red team-colour area stay identical in every frame. No sand, dust or ground drawn. Draw each worm fairly small in its cell. Same animal size in all eight frames; a wide empty magenta gap, horizontally and vertically, between every frame cell and no part of one animal touching another.",
+      "aspectRatio": "3:4",
+      "normalizeArea": true
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        2,
+        2,
+        2
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ],
+      "aspectRatio": "3:4",
+      "normalizeArea": true
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        3
+      ],
+      "loop": false,
+      "normalizeArea": true
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false,
+      "normalizeArea": true
+    }
+  ]
+}
