@@ -193,6 +193,10 @@ export function createVictoryProgressPanel(
     intro.style.cssText = 'margin:0 0 10px;font-size:13px;color:#d6d2e8;line-height:1.4;';
     content.appendChild(intro);
 
+    if (additionalProgress) {
+      content.append(createProgressSection(additionalProgress));
+    }
+
     if (legacyHub.legacyPactPartners.length > 0) {
       const pactBanner = document.createElement('div');
       pactBanner.setAttribute('role', 'status');
@@ -254,7 +258,7 @@ export function createVictoryProgressPanel(
     line.textContent = text;
     content.appendChild(line);
   }
-  if (additionalProgress) content.append(createProgressSection(additionalProgress));
+  if (additionalProgress && !legacyHub) content.append(createProgressSection(additionalProgress));
 
   const rows = document.createElement('div');
   rows.setAttribute('aria-label', 'Known empire reports');
