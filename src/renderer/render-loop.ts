@@ -1,4 +1,4 @@
-import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
+import type { GameState, HexCoord, HexTile, Unit, VisibilityMap } from '@/core/types';
 import { Camera } from './camera';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
@@ -232,11 +232,12 @@ export function positionMovingPirateHeadquarters(
 
 export interface HexHighlight {
   coord: HexCoord;
-  type: 'move' | 'attack' | 'air-strike' | 'air-recon' | 'air-patrol' | 'air-intercept' | 'zoc-limited' | 'water-recovery' | 'worker-buildable' | 'worker-owned-blocked' | 'worker-foreign-blocked' | 'paradrop-target' | 'paradrop-flak-risk' | 'air-assault-target' | 'air-assault-flak-risk' | 'supply-projected';
+  type: 'move' | 'board-transport' | 'attack' | 'air-strike' | 'air-recon' | 'air-patrol' | 'air-intercept' | 'zoc-limited' | 'water-recovery' | 'worker-buildable' | 'worker-owned-blocked' | 'worker-foreign-blocked' | 'paradrop-target' | 'paradrop-flak-risk' | 'air-assault-target' | 'air-assault-flak-risk' | 'supply-projected';
 }
 
 const HEX_HIGHLIGHT_COLORS: Record<HexHighlight['type'], string> = {
   move: 'rgba(74, 144, 217, 0.35)',
+  'board-transport': 'rgba(45, 212, 191, 0.34)',
   attack: 'rgba(217, 74, 74, 0.45)',
   'air-strike': '#f97316',
   'air-recon': '#38bdf8',
@@ -279,10 +280,50 @@ const HEX_HIGHLIGHT_COLORS: Record<HexHighlight['type'], string> = {
 
 const HEX_HIGHLIGHT_OUTLINES: Partial<Record<HexHighlight['type'], string>> = {
   'move': '#a8e3ff',
+  'board-transport': '#5eead4',
   'zoc-limited': '#fff0a8',
   'water-recovery': '#fff0a8',
   'supply-projected': '#8fe8b0',
 };
+
+const WATER_MOVE_HIGHLIGHT_STYLE = {
+  color: 'rgba(254, 240, 138, 0.28)',
+  outline: '#fef08a',
+  underOutline: 'rgba(12, 25, 44, 0.72)',
+} as const;
+
+const BOARD_TRANSPORT_UNDER_OUTLINE = 'rgba(12, 25, 44, 0.72)';
+
+export interface HexHighlightStyle {
+  color: string;
+  outline?: string;
+  underOutline?: string;
+}
+
+/**
+ * Resolve fill/outline colors for a hex highlight. On water tiles (`coast` / `ocean`),
+ * blue `move` fills blend into the sea, so naval movement switches to a high-contrast
+ * warm highlight with a dark under-stroke so legal sea destinations stay readable.
+ */
+export function getHexHighlightStyle(
+  type: HexHighlight['type'],
+  terrain?: HexTile['terrain'],
+): HexHighlightStyle {
+  if (type === 'move' && (terrain === 'coast' || terrain === 'ocean')) {
+    return WATER_MOVE_HIGHLIGHT_STYLE;
+  }
+  if (type === 'board-transport') {
+    return {
+      color: HEX_HIGHLIGHT_COLORS[type],
+      outline: HEX_HIGHLIGHT_OUTLINES[type],
+      underOutline: BOARD_TRANSPORT_UNDER_OUTLINE,
+    };
+  }
+  return {
+    color: HEX_HIGHLIGHT_COLORS[type],
+    outline: HEX_HIGHLIGHT_OUTLINES[type],
+  };
+}
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -1070,14 +1111,14 @@ export class RenderLoop {
         ? getHorizontalWrapRenderCoords(highlight.coord, this.state.map.width, this.camera)
         : [highlight.coord];
 
+      const terrain = this.state.map.tiles[hexKey(highlight.coord)]?.terrain;
+      const style = getHexHighlightStyle(highlight.type, terrain);
       for (const renderCoord of renderCoords) {
         if (!this.camera.isHexVisible(renderCoord)) continue;
         const pixel = hexToPixel(renderCoord, this.camera.hexSize);
         const screen = this.camera.worldToScreen(pixel.x, pixel.y);
         const scaledSize = this.camera.hexSize * this.camera.zoom;
-        const color = HEX_HIGHLIGHT_COLORS[highlight.type];
-        const outline = HEX_HIGHLIGHT_OUTLINES[highlight.type];
-        drawHexHighlight(this.ctx, screen.x, screen.y, scaledSize, color, outline);
+        drawHexHighlight(this.ctx, screen.x, screen.y, scaledSize, style.color, style.outline, style.underOutline);
         if (highlight.type === 'zoc-limited') {
           drawZoneOfControlChevrons(this.ctx, screen.x, screen.y, scaledSize);
         }

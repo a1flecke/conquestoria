@@ -170,6 +170,11 @@ export function createMapInteractionController(deps: MapInteractionControllerDep
         return;
       }
 
+      case 'board-transport': {
+        selectionController.boardTransport(intent.unitId, intent.transportId);
+        return;
+      }
+
       case 'move': {
         selectionController.executeAnimatedUnitMove(intent.unitId, () => {
           const moveResult = executeUnitMove(session.getState(), intent.unitId, intent.coord, {

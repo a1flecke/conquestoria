@@ -593,6 +593,27 @@ describe('MapInteractionController', () => {
       const pushedState = vi.mocked(deps.renderLoop.setGameState).mock.calls.at(-1)![0];
       expect(pushedState.civilizations.player.diplomacy.atWarWith).toContain(mcId);
     });
+
+    it('tapping an adjacent friendly transport boards the selected land unit and selects the transport (#1941)', () => {
+      const state = makeFixture();
+      document.body.innerHTML = '<div id="info-panel"></div>';
+      state.map.tiles['0,0'] = { ...state.map.tiles['0,0'], terrain: 'grassland', owner: 'player' };
+      state.map.tiles['1,0'] = { ...state.map.tiles['1,0'], terrain: 'coast', owner: null };
+      placePlayerUnit(state, 'warrior-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
+      placePlayerUnit(state, 'ship-1', { type: 'transport', position: { q: 1, r: 0 }, movementPointsLeft: 3 });
+      makeVisible(state, { q: 0, r: 0 });
+      makeVisible(state, { q: 1, r: 0 });
+
+      const { deps, session, selection } = baseDeps(state);
+      const controller = createMapInteractionController(deps);
+      deps.selectionController.selectUnit('warrior-1');
+
+      controller.handleHexTap({ q: 1, r: 0 });
+
+      expect(session.getState().units['warrior-1']?.transportId).toBe('ship-1');
+      expect(session.getState().units['ship-1']?.cargoUnitIds).toContain('warrior-1');
+      expect(selection.getSelectedUnitId()).toBe('ship-1');
+    });
   });
 
   describe('handleHexLongPress', () => {

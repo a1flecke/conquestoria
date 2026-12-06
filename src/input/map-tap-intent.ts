@@ -6,6 +6,7 @@ import { isWorkerBusy } from '@/systems/unit-movement-system';
 import { hexKey } from '@/systems/hex-utils';
 import { canUnitAttackBeast } from '@/systems/beast-system';
 import { resolvePirateHeadquartersSelection } from '@/input/pirate-headquarters-selection';
+import { findBoardableTransportAtHex } from '@/input/selected-unit-highlights';
 import { resolveFriendlyUnitStackTap } from '@/input/unit-stack-selection';
 import { resolveSelectedUnitTapIntent } from '@/input/selected-unit-tap-intent';
 import { resolveWonderAtlasIntent } from '@/input/wonder-atlas-intent';
@@ -59,6 +60,7 @@ export type MapTapIntent =
   | { readonly kind: 'confirm-war-minor-civ'; readonly attackerId: string; readonly cityId: string; readonly minorCivId: string }
   | { readonly kind: 'assault-minor-civ'; readonly attackerId: string; readonly coord: HexCoord; readonly cityId: string; readonly minorCivId: string }
   | { readonly kind: 'worker-busy'; readonly unitId: string; readonly coord: HexCoord }
+  | { readonly kind: 'board-transport'; readonly unitId: string; readonly transportId: string }
   | { readonly kind: 'move'; readonly unitId: string; readonly coord: HexCoord }
   | { readonly kind: 'open-city'; readonly cityId: string }
   | { readonly kind: 'open-wonder-atlas'; readonly wonderId: string; readonly coord: HexCoord }
@@ -131,6 +133,12 @@ export function resolveMapTapIntent(
   const canAttack = Boolean(selectedUnitId) && selection.attackRange.some(h => hexKey(h) === key);
 
   if (!canMove && !canAttack) {
+    if (selectedUnitId) {
+      const boardableTransportId = findBoardableTransportAtHex(state, selectedUnitId, coord);
+      if (boardableTransportId) {
+        return { kind: 'board-transport', unitId: selectedUnitId, transportId: boardableTransportId };
+      }
+    }
     const stackTap = resolveFriendlyUnitStackTap(state, coord, selectedUnitId);
     if (stackTap.kind === 'open-stack-picker') {
       return { kind: 'open-stack-picker', coord, unitIds: stackTap.unitIds };

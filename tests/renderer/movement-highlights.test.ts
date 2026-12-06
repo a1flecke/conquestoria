@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { HexHighlight } from '@/renderer/render-loop';
+import { getHexHighlightStyle, type HexHighlight } from '@/renderer/render-loop';
 import type { HexCoord } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 
@@ -72,5 +72,24 @@ describe('movement highlights (#4)', () => {
     const h: HexHighlight = { coord: { q: 0, r: 0 }, type: 'move' };
     expect(h.coord).toEqual({ q: 0, r: 0 });
     expect(h.type).toBe('move');
+  });
+
+  it('uses high-contrast water movement highlight with dark under-outline on coast and ocean (#1941)', () => {
+    const landMove = getHexHighlightStyle('move', 'grassland');
+    const coastMove = getHexHighlightStyle('move', 'coast');
+    const oceanMove = getHexHighlightStyle('move', 'ocean');
+
+    expect(coastMove).toEqual(oceanMove);
+    expect(coastMove.color).not.toBe(landMove.color);
+    expect(coastMove.outline).toBeTruthy();
+    expect(coastMove.outline).not.toBe(landMove.outline);
+    expect(coastMove.underOutline).toBeTruthy();
+    expect(landMove.underOutline).toBeUndefined();
+  });
+
+  it('gives board-transport highlights a crisp outline and dark under-outline (#1941)', () => {
+    const style = getHexHighlightStyle('board-transport', 'coast');
+    expect(style.outline).toBeTruthy();
+    expect(style.underOutline).toBeTruthy();
   });
 });

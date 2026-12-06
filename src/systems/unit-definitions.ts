@@ -103,7 +103,7 @@ const UNIT_DEFINITION_BASES: Record<UnitType, UnitDefinitionBase> = {
     landSupplyCapacity: 2, projectsLandSupplyRange: 1,
   },
   carrack: {
-    type: 'carrack', name: 'Carrack', movementPoints: 3,
+    type: 'carrack', name: 'Carrack', movementPoints: 4,
     visionRange: 2, strength: 0, canFoundCity: false,
     canBuildImprovements: false, productionCost: 48,
     domain: 'naval', waterAccess: 'ocean',
@@ -111,24 +111,24 @@ const UNIT_DEFINITION_BASES: Record<UnitType, UnitDefinitionBase> = {
     landSupplyCapacity: 3, projectsLandSupplyRange: 1,
   },
   galleon: {
-    type: 'galleon', name: 'Galleon', movementPoints: 3,
-    visionRange: 2, strength: 0, canFoundCity: false,
+    type: 'galleon', name: 'Galleon', movementPoints: 4,
+    visionRange: 3, strength: 0, canFoundCity: false,
     canBuildImprovements: false, productionCost: 80,
     domain: 'naval', waterAccess: 'ocean',
     cargoCapacity: 4,
     landSupplyCapacity: 4, projectsLandSupplyRange: 1,
   },
   steamship: {
-    type: 'steamship', name: 'Steamship', movementPoints: 3,
-    visionRange: 2, strength: 0, canFoundCity: false,
+    type: 'steamship', name: 'Steamship', movementPoints: 5,
+    visionRange: 3, strength: 0, canFoundCity: false,
     canBuildImprovements: false, productionCost: 100,
     domain: 'naval', waterAccess: 'ocean',
     cargoCapacity: 5,
     landSupplyCapacity: 5, projectsLandSupplyRange: 2,
   },
   troop_transport: {
-    type: 'troop_transport', name: 'Troop Transport', movementPoints: 3,
-    visionRange: 2, strength: 0, canFoundCity: false,
+    type: 'troop_transport', name: 'Troop Transport', movementPoints: 6,
+    visionRange: 3, strength: 0, canFoundCity: false,
     canBuildImprovements: false, productionCost: 120,
     domain: 'naval', waterAccess: 'ocean',
     cargoCapacity: 6,
@@ -631,9 +631,8 @@ const UNIT_DEFINITION_BASES: Record<UnitType, UnitDefinitionBase> = {
     canBuildImprovements: false, productionCost: 220,
     domain: 'land', tradeCapacity: 10,
   },
-  // Trade Routes Overhaul (#553 MR1/4) — Naval Trader line. movementPoints 3 matches
-  // the existing civilian-ship convention (transport/carrack/galleon/steamship/
-  // troop_transport are all flat 3), not the escalating combat-naval line.
+  // Trade Routes Overhaul (#553 MR1/4) — Naval Trader line keeps a flat 3 MP
+  // rather than the escalating transport or combat-naval lines.
   naval_trader: {
     type: 'naval_trader', name: 'Naval Trader', movementPoints: 3,
     visionRange: 2, strength: 0, canFoundCity: false,

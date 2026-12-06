@@ -709,5 +709,25 @@ describe('selected-unit-highlights', () => {
       expect(shipProjected.every(h => Boolean(state.map.tiles[hexKey(h.coord)]))).toBe(true);
       expect(shipResult.highlights.every(h => Boolean(state.map.tiles[hexKey(h.coord)]))).toBe(true);
     });
+
+    it('highlights an adjacent boardable friendly transport for a selected land unit (#1941)', () => {
+      const state = createNewGame(undefined, 'board-highlight-1941', 'small');
+      state.map.tiles['0,0'] = {
+        coord: { q: 0, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null,
+        owner: 'player', improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+      };
+      state.map.tiles['1,0'] = {
+        coord: { q: 1, r: 0 }, terrain: 'coast', elevation: 'lowland', resource: null,
+        owner: null, improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+      };
+      state.units = {
+        warrior: { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'warrior', movementPointsLeft: 2 },
+        ship: { ...createUnit('transport', 'player', { q: 1, r: 0 }, mkC()), id: 'ship', movementPointsLeft: 3 },
+      };
+      state.civilizations.player.units = ['warrior', 'ship'];
+
+      const result = buildSelectedUnitHighlights(state, 'warrior');
+      expect(result.highlights).toContainEqual({ coord: { q: 1, r: 0 }, type: 'board-transport' });
+    });
   });
 });

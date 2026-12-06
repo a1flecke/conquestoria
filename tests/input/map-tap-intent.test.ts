@@ -551,6 +551,39 @@ describe('resolveMapTapIntent', () => {
 
       expect(intent).toEqual({ kind: 'select-unit', unitId: 'unit-2' });
     });
+
+    it('boards an adjacent friendly transport when tapped with a selected land unit (#1941)', () => {
+      const state = makeFixture();
+      state.map.tiles['1,0'] = { ...state.map.tiles['1,0'], terrain: 'coast' };
+      placePlayerUnit(state, 'land-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
+      placePlayerUnit(state, 'ship-1', { type: 'transport', position: { q: 1, r: 0 }, movementPointsLeft: 3 });
+
+      const intent = resolveMapTapIntent(
+        state,
+        snapshot({ selectedUnitId: 'land-1', movementRange: [{ q: 0, r: 1 }] }),
+        { q: 1, r: 0 },
+        false,
+      );
+
+      expect(intent).toEqual({ kind: 'board-transport', unitId: 'land-1', transportId: 'ship-1' });
+    });
+
+    it('falls back to selecting the adjacent transport when it is full (#1941)', () => {
+      const state = makeFixture();
+      state.map.tiles['1,0'] = { ...state.map.tiles['1,0'], terrain: 'coast' };
+      placePlayerUnit(state, 'land-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
+      placePlayerUnit(state, 'cargo-1', { type: 'cavalry', position: { q: 1, r: 0 }, transportId: 'ship-1' });
+      placePlayerUnit(state, 'ship-1', { type: 'transport', position: { q: 1, r: 0 }, cargoUnitIds: ['cargo-1'] });
+
+      const intent = resolveMapTapIntent(
+        state,
+        snapshot({ selectedUnitId: 'land-1', movementRange: [{ q: 0, r: 1 }] }),
+        { q: 1, r: 0 },
+        false,
+      );
+
+      expect(intent).toEqual({ kind: 'select-unit', unitId: 'ship-1' });
+    });
   });
 });
 

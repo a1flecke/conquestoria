@@ -10,7 +10,7 @@ import {
   NO_LAND_UNIT_WATER_RECOVERY,
   type LandUnitWaterRecovery,
 } from '@/systems/unit-water-recovery';
-import { getEmbarkedAssaultTargets } from '@/systems/transport-system';
+import { canLoadUnitOntoTransport, getEmbarkedAssaultTargets } from '@/systems/transport-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { getShoreSupplyCapability } from '@/systems/supply-participation';
 import { LAND_SUPPLY_RADII } from '@/systems/supply-sources';
@@ -177,14 +177,44 @@ export function buildSelectedUnitHighlights(state: GameState, unitId: string): S
   const workerHighlights = buildWorkerGuidanceHighlights(state, unitId, movementRange)
     .filter(highlight => !recoveryKeys.has(hexKey(highlight.coord)));
   const supplyProjectionHighlights = buildSupplyProjectionHighlights(state, unit);
+  const boardTransportHighlights = buildBoardTransportHighlights(state, unitId);
 
   return {
     movementRange,
     zocLimitedRange,
     attackTargets,
-    highlights: [...moveHighlights, ...attackHighlights, ...workerHighlights, ...supplyProjectionHighlights],
+    highlights: [...moveHighlights, ...boardTransportHighlights, ...attackHighlights, ...workerHighlights, ...supplyProjectionHighlights],
     waterRecovery,
   };
+}
+
+export function findBoardableTransportAtHex(
+  state: GameState,
+  unitId: string,
+  coord: HexCoord,
+): string | undefined {
+  const key = hexKey(coord);
+  const candidateIds = Object.values(state.units)
+    .filter(candidate => candidate.id !== unitId
+      && candidate.owner === state.currentPlayer
+      && !candidate.transportId
+      && hexKey(candidate.position) === key)
+    .map(candidate => candidate.id)
+    .sort((a, b) => a.localeCompare(b));
+  return candidateIds.find(candidateId => canLoadUnitOntoTransport(state, unitId, candidateId).ok);
+}
+
+function buildBoardTransportHighlights(state: GameState, unitId: string): HexHighlight[] {
+  const seen = new Set<string>();
+  const highlights: HexHighlight[] = [];
+  for (const candidate of Object.values(state.units)) {
+    if (!canLoadUnitOntoTransport(state, unitId, candidate.id).ok) continue;
+    const key = hexKey(candidate.position);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    highlights.push({ coord: candidate.position, type: 'board-transport' });
+  }
+  return highlights;
 }
 
 /**

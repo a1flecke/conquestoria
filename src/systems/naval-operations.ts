@@ -83,8 +83,16 @@ export function getNavalSupportSource(
   position: HexCoord,
   ports: readonly NavalPort[] = getNavalPorts(state, civId),
 ): NavalSupportSource | null {
-  const inPort = ports.find(port => hexKey(port.position) === hexKey(position));
-  if (inPort) return { cityId: inPort.cityId, cityName: inPort.cityName, distance: 0, kind: 'in-port' };
+  let docked: { port: NavalPort; distance: number } | null = null;
+  for (const port of ports) {
+    const distance = mapDistance(state.map, port.position, position);
+    if (distance > 1) continue;
+    if (!docked || distance < docked.distance
+      || (distance === docked.distance && hexKey(port.position) < hexKey(docked.port.position))) {
+      docked = { port, distance };
+    }
+  }
+  if (docked) return { cityId: docked.port.cityId, cityName: docked.port.cityName, distance: docked.distance, kind: 'in-port' };
   const nearest = nearestPort(state, position, ports);
   if (!nearest || nearest.distance > nearest.port.radius) return null;
   return { cityId: nearest.port.cityId, cityName: nearest.port.cityName, distance: nearest.distance, kind: 'near-port' };
@@ -147,7 +155,7 @@ export function getNavalOperationalState(
 
   const reasons: string[] = [];
   if (supportSource?.kind === 'in-port') reasons.push(`In port at ${supportSource.cityName} — fully restored by next turn.`);
-  else if (supportSource) reasons.push(`Within ${supportSource.cityName}'s port range — recovering ${NAVAL_NEAR_PORT_RECOVERY} per turn; sail into port to restore fully.`);
+  else if (supportSource) reasons.push(`Within ${supportSource.cityName}'s port range — recovering ${NAVAL_NEAR_PORT_RECOVERY} per turn; sail beside a friendly port to restore fully.`);
   else if (nearest) reasons.push(`Away from support — ${nearest.port.cityName} is the nearest port, about ${etaToSupportTurns} turn${etaToSupportTurns === 1 ? '' : 's'} away.`);
   else reasons.push('Away from support — you own no coastal city to resupply from.');
   if (status === 'extended') reasons.push(`Extended operations: ${Math.round((1 - penalty.multiplier) * 100)}% less combat strength.`);
