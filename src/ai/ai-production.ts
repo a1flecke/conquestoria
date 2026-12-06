@@ -9,6 +9,7 @@ import {
 import { estimateCityBuildOutput } from '@/systems/city-work-system';
 import { resolveCompletionCarry } from '@/systems/city-turn';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-race-definitions';
+import { evaluateAILegacyPlan, getAILegacyProductionMultiplier } from './ai-legacy-pursuit';
 import { hasCompletedWorldRaceComponent } from '@/systems/world-race-system';
 import {
   calculateCivUnitMaintenance,
@@ -987,12 +988,21 @@ export function generateAIProductionCandidates(
   // not yet buy materials or plan around a waiting head — that is the procurement policy slice — so
   // proposing an item it cannot enqueue would only stall a city.
   const offered = getQueueableProductionForCity(state, cityId);
-  if (!offered) return candidates;
-  const allowed = new Set<string>([
-    ...offered.buildings.map(building => building.id),
-    ...offered.units.map(unit => unit.type),
-  ]);
-  return candidates.filter(candidate => allowed.has(candidate.itemId));
+  const filtered = offered
+    ? (() => {
+        const allowed = new Set<string>([
+          ...offered.buildings.map(building => building.id),
+          ...offered.units.map(unit => unit.type),
+        ]);
+        return candidates.filter(candidate => allowed.has(candidate.itemId));
+      })()
+    : candidates;
+  const legacyPlan = evaluateAILegacyPlan(state, civId, personality);
+  if (!legacyPlan) return filtered;
+  return filtered.map(candidate => {
+    const mult = getAILegacyProductionMultiplier(legacyPlan, candidate.itemId);
+    return mult === 1 ? candidate : { ...candidate, score: candidate.score * mult };
+  });
 }
 
 export type AIIdleProductionMode = 'gold' | 'science';

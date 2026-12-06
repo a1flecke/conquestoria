@@ -311,6 +311,7 @@ export function applyDiplomaticAction(
     case 'trade_agreement':
     case 'open_borders':
     case 'alliance':
+    case 'legacy_pact':
     case 'arms_control_pact':
       return done(proposeTreatyAgreement(state, actorId, targetCivId, action, bus));
     case 'demand_tribute': {

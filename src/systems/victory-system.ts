@@ -6,6 +6,7 @@ import { canPetitionIndependence } from './diplomacy-vassal-rules';
 import { evaluateDominationFacts, type DominationProgress } from './domination-rules';
 import { buildDominationActorFacts } from './domination-sovereignty';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from './world-race-definitions';
+import { checkLegacyVictory, updateLegacyMilestones } from './legacy-victory-system';
 
 export function getDominationProgress(state: GameState, civId: string): DominationProgress {
   return evaluateDominationFacts(
@@ -77,6 +78,33 @@ export function finalizeScienceVictory(state: GameState, bus: EventBus): GameSta
     return finished;
   }
   return state;
+}
+
+/**
+ * #1125: updates Legacy Victory stage milestones (emitting one-time stage notifications
+ * and Stage-2 rival alerts) and resolves Stage-3 Legacy Victories (solo or Legacy Pact
+ * co-winners) at the shared end-of-round checkpoint right after Domination and Science.
+ */
+export function finalizeLegacyVictory(state: GameState, bus: EventBus): GameState {
+  if (state.gameOver) return state;
+  const withMilestones = updateLegacyMilestones(state, bus);
+  const resolved = checkLegacyVictory(withMilestones);
+  if (!resolved) return withMilestones;
+  const winners = resolved.winners.length > 1 ? [...resolved.winners] : undefined;
+  const finished: GameState = {
+    ...withMilestones,
+    gameOver: true,
+    winner: resolved.winnerId,
+    ...(winners ? { winners } : {}),
+    gameOverReason: resolved.pathId,
+  };
+  bus.emit('victory:resolved', {
+    winnerId: resolved.winnerId,
+    ...(winners ? { winners } : {}),
+    reason: resolved.pathId,
+    turn: withMilestones.turn,
+  });
+  return finished;
 }
 
 function compareIds(a: string, b: string): number {

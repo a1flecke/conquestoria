@@ -2,6 +2,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { projectUnitForPlayer } from './espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
+import { mapTileKeys } from '@/systems/map-tile-keys';
 
 function hasVisibleCoord(state: GameState, viewerCivId: string, coord: HexCoord): boolean {
   const visibility = state.civilizations[viewerCivId]?.visibility;
@@ -28,7 +29,9 @@ function hasContactMemory(state: GameState, viewerCivId: string, targetCivId: st
  */
 export function getOwnersWithVisibleTerritory(state: GameState, viewerCivId: string): Set<string> {
   const owners = new Set<string>();
-  for (const tile of Object.values(state.map.tiles)) {
+  const tiles = state.map.tiles;
+  for (const key of mapTileKeys(tiles)) {
+    const tile = tiles[key]!;
     if (tile.owner && !owners.has(tile.owner) && tile.coord && hasVisibleCoord(state, viewerCivId, tile.coord)) {
       owners.add(tile.owner);
     }

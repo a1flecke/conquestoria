@@ -94,6 +94,16 @@ Never call `dbGet<GameState>()` just to test whether a persisted save exists (`l
 
 Never call `structuredClone(state)` on hot paths that either already own a dedicated working clone (`runCompletedRound` keeps the input `state` as `beforeRound` and clones once for `working`; `processMajorCivStrategicTurnInPlace` already owns its per-civ clone) or only mutate one narrow slice (e.g. `applySatelliteSurveillance` / `applyMassSurveillanceReveal` shallow-copy only `civilizations[viewerCivId].visibility.tiles`). Pinned by `tests/systems/fog-of-war.test.ts` and `tests/perf/algorithmic-budgets.test.ts`.
 
+### Full-map walks reuse one key list per round (#1934)
+
+A walk over every tile (`for…in`, `Object.values`/`Object.entries` of `state.map.tiles`) inside a round goes through
+`mapTileKeys(tiles)` (`src/systems/map-tile-keys.ts`): `for (const key of mapTileKeys(tiles)) { const tile = tiles[key]!; … }`.
+`runCompletedRound` opens the cache (`withMapTileKeyCache`), so every walk of the same tile record in that round shares
+one key array, about five times cheaper than enumerating 6,400 keys again; the order is `for…in` order. Outside a round
+nothing is saved, because tests add map keys in place. Production code never adds or deletes a tile key during a
+round (keys are fixed at map generation); a change that does must not run inside the cache. Pinned by
+`tests/systems/map-tile-keys.test.ts`.
+
 ## 2. Wall-clock report — LOCAL only, never a gate
 
 `yarn perf:report` (`scripts/run-perf-report.sh` → `vitest.perf.config.ts` →

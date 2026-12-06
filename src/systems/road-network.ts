@@ -1,5 +1,6 @@
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapNeighbors } from './hex-utils';
+import { mapTileKeys } from './map-tile-keys';
 import { getCapitalCityId } from './capital-system';
 import { canBuildRoad } from './road-system';
 import { getMovementCostForUnit } from './unit-movement-cost';
@@ -152,7 +153,9 @@ export function resolveTileHasRail(
 
 export function getOwnedRoadTileCount(state: GameState, civId: string): number {
   let count = 0;
-  for (const tile of Object.values(state.map.tiles)) {
+  const tiles = state.map.tiles;
+  for (const key of mapTileKeys(tiles)) {
+    const tile = tiles[key]!;
     if (tile.hasRoad && tile.owner === civId) count += 1;
   }
   return count;

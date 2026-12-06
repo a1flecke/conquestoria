@@ -1,6 +1,7 @@
 import type { EventBus } from '@/core/event-bus';
 import { GameEventBuffer } from '@/core/game-event-buffer';
 import type { GameState } from '@/core/types';
+import { withMapTileKeyCache } from '@/systems/map-tile-keys';
 
 export interface CompletedRoundPhases {
   improvements: (state: GameState, bus: EventBus) => GameState;
@@ -26,6 +27,16 @@ export function runCompletedRound(
   // phases and serves directly as the immutable `beforeRound` snapshot (#1830).
   const beforeRound: Readonly<GameState> = state;
   const events = new GameEventBuffer();
+  // #1934: every full-map walk in the round reuses one key list per tile record (`map-tile-keys.ts`).
+  return withMapTileKeyCache(() => runPhases(state, beforeRound, events, phases));
+}
+
+function runPhases(
+  state: GameState,
+  beforeRound: Readonly<GameState>,
+  events: GameEventBuffer,
+  phases: CompletedRoundPhases,
+): CompletedRoundResult {
   try {
     let working = structuredClone(state);
     working = phases.improvements(working, events);

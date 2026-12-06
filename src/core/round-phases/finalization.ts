@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { finalizeDominationVictory, finalizeScienceVictory } from '@/systems/victory-system';
+import { finalizeDominationVictory, finalizeLegacyVictory, finalizeScienceVictory } from '@/systems/victory-system';
 import { applyPendingOpponentChallenge } from '@/core/opponent-challenge';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
@@ -45,6 +45,7 @@ function runFinalization(state: GameState, context: RoundPhaseContext): GameStat
   newState = pruneExpiredDiplomaticRequests(newState);
   newState = finalizeDominationVictory(newState, bus);
   newState = finalizeScienceVictory(newState, bus);
+  newState = finalizeLegacyVictory(newState, bus);
   newState = finalizeSoloDefeat(newState);
   bus.emit('turn:start', { turn: newState.turn, playerId: newState.currentPlayer });
   return newState;

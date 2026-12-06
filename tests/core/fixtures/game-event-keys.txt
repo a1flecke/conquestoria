@@ -142,6 +142,7 @@ general:last-stand-held
 general:retired
 improvement:completed
 improvement:started
+legacy:stage-reached
 minor-civ:alliance-broken
 minor-civ:allied
 minor-civ:coalition-status

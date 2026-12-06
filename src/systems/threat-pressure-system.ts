@@ -6,6 +6,7 @@ import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
 import { BEAST_DEFINITIONS } from './beast-definitions';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
+import { mapTileKeys } from './map-tile-keys';
 import { createUnit } from './unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from './unit-spawn-placement';
 import { createSimulationRng } from './simulation-rng';
@@ -57,7 +58,7 @@ function humanAssetPositions(state: GameState, humanId: string): HexCoord[] {
     ...Object.values(state.units)
       .filter(unit => unit.owner === humanId && !unit.transportId)
       .map(unit => unit.position),
-    ...Object.values(state.map.tiles)
+    ...mapTileKeys(state.map.tiles).map(key => state.map.tiles[key]!)
       .filter(tile =>
         tile.owner === humanId
         && tile.resource !== null

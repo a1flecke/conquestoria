@@ -2549,3 +2549,38 @@ describe('lookahead state sharing (#1934)', () => {
     expect(next.units.scout).toMatchObject({ hasActed: true });
   });
 });
+
+// #1934: a predicted attack runs on the state it is given, without a whole-state copy: the attack legality, the
+// roll and `applyCombatOutcomeToState` all leave their input as it was.
+describe('a predicted attack does not copy the whole state (#1934)', () => {
+  function deepFreeze<T>(value: T): T {
+    if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
+      Object.freeze(value);
+      for (const child of Object.values(value as object)) deepFreeze(child);
+    }
+    return value;
+  }
+  const context = (state: GameState) => ({ actorId: AI, state }) as AITacticalContext;
+  const attack = { kind: 'attack', unitId: 'att', targetUnitId: 'def' } as const;
+
+  it.each([['wounds', 100], ['kills', 5]] as const)('an attack that %s the defender equals the copied prediction', (_outcome, health) => {
+    const state = makeState();
+    addUnit(state, 'att', 'warrior', AI, { q: 3, r: 3 });
+    addUnit(state, 'def', 'warrior', HUMAN, { q: 4, r: 3 }, { health });
+    const copied = structuredClone(state);
+    const expected = applyPredictedAction(copied, context(copied), attack);
+    const before = structuredClone(state);
+
+    const clone = vi.spyOn(globalThis, 'structuredClone');
+
+    // A write anywhere in the frozen state throws in a module (strict mode).
+    const next = applyPredictedAction(deepFreeze(state), context(state), attack);
+
+    const copiedInput = clone.mock.calls.some(([value]) => value === state);
+    clone.mockRestore();
+    expect(copiedInput).toBe(false);
+    expect(state).toEqual(before);
+    expect(next).toEqual(expected);
+    if (health === 5) expect(next.units.def).toBeUndefined();
+  });
+});

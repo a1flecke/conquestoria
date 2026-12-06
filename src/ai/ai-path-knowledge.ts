@@ -2,6 +2,7 @@ import type { GameMap, GameState, HexTile } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, parseHexKey } from '@/systems/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
+import { mapTileKeys } from '@/systems/map-tile-keys';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
 export function buildKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {
@@ -13,15 +14,15 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Ga
   knownMap.rivers = state.map.rivers.filter(edge =>
     getVisibility(actor.visibility, edge.from) === 'visible'
     || getVisibility(actor.visibility, edge.to) === 'visible');
-  // #1934: this runs for every routing question of every AI turn. It walks the tiles with `for…in` (the keys of
-  // `Object.entries`, in the same order, without a pair array per tile) and copies a visible tile with
-  // `copyPlainValue` rather than `structuredClone`.
+  // #1934: this runs for every routing question of every AI turn. It walks the round's saved tile key list (the keys
+  // of `Object.entries`, in the same order, `map-tile-keys.ts`) and copies a visible tile with `copyPlainValue`
+  // rather than `structuredClone`.
   const visibilityTiles = actor.visibility.tiles;
   const lastSeen = actor.visibility.lastSeen;
   const tiles = state.map.tiles;
   const known = knownMap.tiles;
-  for (const key in tiles) {
-    const tile = tiles[key];
+  for (const key of mapTileKeys(tiles)) {
+    const tile = tiles[key]!;
     const visibility = visibilityTiles[hexKey(tile.coord ?? parseHexKey(key))] ?? 'unexplored';
     if (visibility === 'visible') {
       known[key] = copyPlainValue(tile) as HexTile;

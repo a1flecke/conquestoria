@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "d7217335b1cc",
+        "__whole": "0eeb2d4f4e10",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -29,6 +29,7 @@
         "generatedGenerals": "44136fa355b3",
         "hotSeat": "36ca84e10393",
         "idCounters": "fba4a976d8bc",
+        "legacyVictory": "082dcf553c37",
         "legendaryWonderAvailability": "88cec4fa71cc",
         "legendaryWonderHistory": "7c3ab2230f02",
         "legendaryWonderIntel": "44136fa355b3",
@@ -69,12 +70,12 @@
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "0292326d6221",
-      "trace": "81c2b618f7a8"
+      "events": "035b1c7e0fd6",
+      "trace": "3d40f8392a5a"
     },
     {
       "state": {
-        "__whole": "84a0092a8bda",
+        "__whole": "a7e9880c41e7",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -101,6 +102,7 @@
         "generatedGenerals": "44136fa355b3",
         "hotSeat": "36ca84e10393",
         "idCounters": "6b9a9139ef6c",
+        "legacyVictory": "082dcf553c37",
         "legendaryWonderAvailability": "88cec4fa71cc",
         "legendaryWonderHistory": "7c3ab2230f02",
         "legendaryWonderIntel": "44136fa355b3",
@@ -142,11 +144,11 @@
         "worldRaces": "9c3d03a50f52"
       },
       "events": "2da8a0e524c1",
-      "trace": "d29afa025e95"
+      "trace": "095e0fe66d53"
     },
     {
       "state": {
-        "__whole": "564439c37d65",
+        "__whole": "c70b7e4bd5d1",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -173,6 +175,7 @@
         "generatedGenerals": "44136fa355b3",
         "hotSeat": "36ca84e10393",
         "idCounters": "fa5e5d0c8b96",
+        "legacyVictory": "082dcf553c37",
         "legendaryWonderAvailability": "88cec4fa71cc",
         "legendaryWonderHistory": "7c3ab2230f02",
         "legendaryWonderIntel": "44136fa355b3",
@@ -213,8 +216,8 @@
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "b68e3aaeee5e",
-      "trace": "7f867ec4a990"
+      "events": "a203d8883952",
+      "trace": "6ee42a099162"
     }
   ]
 }

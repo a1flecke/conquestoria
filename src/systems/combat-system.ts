@@ -10,6 +10,7 @@ import type {
 } from '@/core/types';
 import type { CombatExchangeKind, CombatModifierFact } from '@/core/types/combat';
 import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
+import { getLegacyAccordDefenseMultiplier } from './legacy-victory-rewards';
 import { hexKey, mapDistance } from './hex-utils';
 import { isUnitConcealedFrom } from './concealment';
 import { UNIT_DEFINITIONS } from './unit-definitions';
@@ -444,6 +445,22 @@ export function resolveCombatStrengths(
       value: 1.2,
       outcome: 'applied',
     }];
+  }
+  if (state) {
+    const defenderTile = map.tiles[hexKey(defender.position)];
+    const inFriendlyTerritory = defenderTile?.owner === defender.owner;
+    const accordMult = inFriendlyTerritory ? getLegacyAccordDefenseMultiplier(state, defender.owner) : 1;
+    if (accordMult > 1) {
+      strengths.defenderStrength *= accordMult;
+      strengths.defenderModifierFacts = [...(strengths.defenderModifierFacts ?? []), {
+        key: 'legacy-accord:defense-shield',
+        label: 'Accord Shield ×1.10',
+        sourceVisibility: 'public',
+        operation: 'multiplier',
+        value: accordMult,
+        outcome: 'applied',
+      }];
+    }
   }
   return strengths;
 }

@@ -294,21 +294,47 @@ function getTributeCards(state: GameState, civId: string): CouncilCard[] {
 
 function getVictoryLaneCards(assessment: StrategicAssessment): CouncilCard[] {
   // World-race lanes already have their own cards (`getWorldRaceRecommendationCards`), which read the
-  // same assessment stage; only the Domination lane gets a card here, so a lane never appears twice.
+  // same assessment stage; Domination and active Legacy lanes are surfaced here.
   // A "not started" lane is not a recommendation, so it contributes nothing.
+  const cards: CouncilCard[] = [];
   const domination = assessment.victory.find(lane => lane.lane === 'domination');
-  if (!domination || domination.stage === 'not-started') return [];
-  return [{
-    id: 'victory-domination',
-    advisor: 'scholar',
-    bucket: 'to-win',
-    title: 'Domination',
-    summary: domination.summary,
-    why: 'Domination is won by being the last independent empire.',
-    priority: domination.stage === 'at-risk' ? 70 : 50,
-    actionLabel: ACTION_LABEL['open-victory-progress'],
-    action: { kind: 'open-victory-progress' },
-  }];
+  if (domination && domination.stage !== 'not-started') {
+    cards.push({
+      id: 'victory-domination',
+      advisor: 'scholar',
+      bucket: 'to-win',
+      title: 'Domination',
+      summary: domination.summary,
+      why: 'Domination is won by being the last independent empire.',
+      priority: domination.stage === 'at-risk' ? 70 : 50,
+      actionLabel: ACTION_LABEL['open-victory-progress'],
+      action: { kind: 'open-victory-progress' },
+    });
+  }
+
+  for (const lane of assessment.victory) {
+    if (lane.lane !== 'legacy' || lane.stage === 'not-started' || !lane.legacyPathId) continue;
+    const advisor = lane.legacyPathId === 'economic'
+      ? 'treasurer'
+      : lane.legacyPathId === 'cultural'
+        ? 'artisan'
+        : 'chancellor';
+    cards.push({
+      id: `victory-${lane.id}`,
+      advisor,
+      bucket: 'to-win',
+      title: lane.title,
+      summary: lane.summary,
+      why: lane.stage === 'at-risk'
+        ? 'A rival is approaching this Legacy Victory.'
+        : 'Advancing to Stage 3 wins a Legacy Victory.',
+      priority: lane.stage === 'at-risk' ? 68 : lane.stage === 'leading' ? 60 : 48,
+      actionLabel: ACTION_LABEL['open-victory-progress'],
+      action: { kind: 'open-victory-progress' },
+    });
+  }
+
+  return cards;
 }
 
 export function buildCouncilAgenda(state: GameState, civId: string): CouncilAgenda {
