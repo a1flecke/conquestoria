@@ -90,7 +90,8 @@ import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { removeUnits } from '@/systems/unit-removal-system';
 import {
-  carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, type AIOperationalRouting,
+  carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore,
+  withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
 
@@ -134,19 +135,6 @@ export interface AITacticalContext {
 }
 
 type KnownMapSource = (state: GameState) => GameMap;
-
-/** One known map per state for `actorId`, for the length of one ranking call. */
-function memoizedKnownMapSource(actorId: string): KnownMapSource {
-  const maps = new WeakMap<GameState, GameMap>();
-  return state => {
-    let map = maps.get(state);
-    if (!map) {
-      map = buildKnownPathMap(state, actorId);
-      maps.set(state, map);
-    }
-    return map;
-  };
-}
 
 export interface RankedAITacticalAction {
   id: string;
@@ -1558,11 +1546,18 @@ export function rankUnitTacticalActions(
   context: AITacticalContext,
   unitId: string,
 ): RankedAITacticalAction[] {
-  context = {
-    ...context,
-    routing: context.routing ?? createOperationalRouting(),
-    shippingKnownMap: context.shippingKnownMap ?? memoizedKnownMapSource(context.actorId),
-  };
+  const routing = context.routing ?? createOperationalRouting();
+  if (context.shippingKnownMap) return rankUnitTacticalActionsWith({ ...context, routing }, unitId);
+  // #1934: one known map per state for the whole ranking call, shared by the shipping question and the routing
+  // cache's misses, instead of one built for each.
+  return withKnownMapSession(routing, context.actorId, shippingKnownMap =>
+    rankUnitTacticalActionsWith({ ...context, routing, shippingKnownMap }, unitId));
+}
+
+function rankUnitTacticalActionsWith(
+  context: AITacticalContext,
+  unitId: string,
+): RankedAITacticalAction[] {
   const unit = context.state.units[unitId];
   if (!unit || unit.owner !== context.actorId) {
     return [ranked({ kind: 'hold', unitId }, -1_000)];

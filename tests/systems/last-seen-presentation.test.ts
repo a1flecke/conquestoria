@@ -187,6 +187,29 @@ describe('last-seen-presentation', () => {
       .not.toContainEqual(expect.objectContaining({ type: 'spy_scout' }));
   });
 
+  it('records the same city as a single-tile capture, the first in roster order when two share a tile (#1934)', () => {
+    const state = createNewGame(undefined, 'last-seen-city-index', 'small');
+    const city = (id: string, name: string, q: number) => ({
+      id, name, owner: 'ai-1', position: { q, r: 0 }, population: 2, buildings: ['walls'],
+      productionQueue: [], productionProgress: 0, food: 0, foodNeeded: 10, workedTiles: [], ownedTiles: [{ q, r: 0 }],
+      focus: 'balanced' as const, maturity: 'outpost' as const, unrestLevel: 0 as const, unrestTurns: 0, spyUnrestBonus: 0,
+    });
+    state.cities.first = city('first', 'First', 0);
+    state.cities.second = city('second', 'Second', 0);
+    state.cities.other = city('other', 'Other', 2);
+    state.civilizations.player.visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
+
+    const next = refreshLastSeenPresentationsForCiv(state, 'player');
+
+    for (const key of ['0,0', '1,0', '2,0']) {
+      expect(next.civilizations.player.visibility.lastSeen?.[key])
+        .toStrictEqual(createLastSeenTilePresentation(state, 'player', state.map.tiles[key]));
+    }
+    expect(next.civilizations.player.visibility.lastSeen?.['0,0']?.city?.id).toBe('first');
+    expect(next.civilizations.player.visibility.lastSeen?.['2,0']?.city?.id).toBe('other');
+    expect(next.civilizations.player.visibility.lastSeen?.['1,0']?.city).toBeUndefined();
+  });
+
   it('does not update fogged city presentation from live city changes', () => {
     const state = createNewGame(undefined, 'last-seen-city', 'small');
     state.cities.enemyCity = {

@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import { buildKnownPathMap } from '@/ai/ai-path-knowledge';
+import { createNewGame } from '@/core/game-state';
+import type { GameMap, GameState } from '@/core/types';
+import { getVisibility } from '@/systems/fog-of-war';
+import { parseHexKey } from '@/systems/hex-utils';
+import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
+
+const AI = 'ai-1';
+
+/** `buildKnownPathMap` as it was before #1934 made it cheaper, kept verbatim as the reference. */
+function referenceKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {
+  const actor = state.civilizations[civId];
+  const knownMap: GameMap = { ...state.map, tiles: {}, rivers: [] };
+  if (!actor) return knownMap;
+  knownMap.rivers = state.map.rivers.filter(edge =>
+    getVisibility(actor.visibility, edge.from) === 'visible'
+    || getVisibility(actor.visibility, edge.to) === 'visible');
+  for (const [key, tile] of Object.entries(state.map.tiles)) {
+    const coord = tile.coord ?? parseHexKey(key);
+    const visibility = getVisibility(actor.visibility, coord);
+    if (visibility === 'visible') {
+      knownMap.tiles[key] = structuredClone(tile);
+      continue;
+    }
+    const snapshot = actor.visibility.lastSeen?.[key];
+    if (visibility !== 'fog' || !isTrustedObservedLastSeenTile(snapshot)) continue;
+    knownMap.tiles[key] = {
+      coord: { ...snapshot.coord },
+      terrain: snapshot.terrain,
+      elevation: snapshot.elevation,
+      resource: snapshot.resource,
+      improvement: snapshot.improvement,
+      improvementTurnsLeft: snapshot.improvementTurnsLeft,
+      owner: snapshot.owner,
+      hasRiver: snapshot.hasRiver,
+      wonder: snapshot.wonder,
+      hasRoad: snapshot.hasRoad,
+      regionKey: tile.regionKey,
+    };
+  }
+  return knownMap;
+}
+
+/** Every kind of tile the build distinguishes: visible, fog with a trusted or a legacy snapshot, never seen. */
+function mixedKnowledgeState(): GameState {
+  const state = structuredClone(createNewGame({
+    civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Known map', seed: 'path-knowledge',
+  }));
+  const visibility = state.civilizations[AI].visibility;
+  visibility.lastSeen = {};
+  const keys = Object.keys(state.map.tiles);
+  keys.forEach((key, index) => {
+    const tile = state.map.tiles[key];
+    const kind = index % 5;
+    if (kind === 0) visibility.tiles[key] = 'visible';
+    else if (kind === 1 || kind === 2) {
+      visibility.tiles[key] = 'fog';
+      visibility.lastSeen![key] = {
+        coord: { ...tile.coord }, terrain: tile.terrain, elevation: tile.elevation, resource: tile.resource,
+        improvement: tile.improvement, improvementTurnsLeft: tile.improvementTurnsLeft, owner: 'someone-earlier',
+        hasRiver: tile.hasRiver, wonder: tile.wonder, hasRoad: index % 2 === 0,
+        observedTurn: 3, source: kind === 1 ? 'observed' : 'legacy-reconstructed',
+      };
+    } else if (kind === 3) visibility.tiles[key] = 'fog';
+    else delete visibility.tiles[key];
+  });
+  // A visible tile with nested data and an own key holding `undefined`, which `structuredClone` keeps.
+  const visibleKey = keys[0];
+  state.map.tiles[visibleKey] = {
+    ...state.map.tiles[visibleKey],
+    roadOwner: undefined,
+    freightPassage: { kind: 'test', path: [{ q: 1, r: 2 }] } as never,
+  };
+  return state;
+}
+
+describe('buildKnownPathMap (#1934)', () => {
+  it('builds exactly what the reference builds, key order and `undefined` keys included', () => {
+    const state = mixedKnowledgeState();
+    const built = buildKnownPathMap(state, AI);
+    const reference = referenceKnownPathMap(state, AI);
+
+    expect(built).toStrictEqual(reference);
+    expect(JSON.stringify(built)).toBe(JSON.stringify(reference));
+    expect(Object.keys(built.tiles)).toEqual(Object.keys(reference.tiles));
+    for (const key of Object.keys(reference.tiles)) {
+      expect(Object.keys(built.tiles[key])).toEqual(Object.keys(reference.tiles[key]));
+    }
+    // The fixture really reaches every branch.
+    const kinds = new Set(Object.keys(state.map.tiles).map(key => state.civilizations[AI].visibility.tiles[key] ?? 'unexplored'));
+    expect([...kinds].sort()).toEqual(['fog', 'unexplored', 'visible']);
+    expect(Object.keys(built.tiles).length).toBeLessThan(Object.keys(state.map.tiles).length);
+  });
+
+  it('shares no object with the live map', () => {
+    const state = mixedKnowledgeState();
+    const built = buildKnownPathMap(state, AI);
+    const visibleKey = Object.keys(state.map.tiles)[0];
+    const copy = built.tiles[visibleKey] as unknown as { coord: { q: number }; freightPassage: { path: { q: number }[] } };
+
+    copy.coord.q = 999;
+    copy.freightPassage.path[0].q = 999;
+
+    expect(state.map.tiles[visibleKey].coord.q).not.toBe(999);
+    expect((state.map.tiles[visibleKey] as unknown as typeof copy).freightPassage.path[0].q).toBe(1);
+  });
+
+  it('knows nothing for a civilization that does not exist', () => {
+    const state = mixedKnowledgeState();
+    expect(buildKnownPathMap(state, 'nobody')).toStrictEqual(referenceKnownPathMap(state, 'nobody'));
+  });
+});

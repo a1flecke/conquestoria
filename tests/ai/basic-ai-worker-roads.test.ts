@@ -14,7 +14,7 @@ import { getCivAvailableResources } from '@/systems/resource-acquisition-system'
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { getAvailableWorkerActions } from '@/systems/improvement-system';
 import { processAITurn } from '@/ai/basic-ai';
-import { assignWorkerDevelopmentJobs, collectWorkerDevelopmentJobs, processWorkerDevelopment, WORKER_PATH_TRIALS } from '@/ai/ai-worker-development';
+import { assignWorkerDevelopmentJobs, collectWorkerDevelopmentJobs, processWorkerDevelopment, processWorkerDevelopmentInPlace, WORKER_PATH_TRIALS } from '@/ai/ai-worker-development';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { normalizeLoadedState } from '@/storage/save-manager';
@@ -647,6 +647,20 @@ describe('AI land development through actual AI turns (#1427)', () => {
     state.civilizations['ai-1']!.isHuman = true;
     expect(processWorkerDevelopment(state, 'ai-1', new EventBus())).toBe(state);
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
+  });
+
+  it('dispatches in place to exactly the state the public entry returns (#1934)', () => {
+    const state = developmentScenario([0, 3]);
+    state.map.tiles['2,0']!.improvement = 'none';
+    state.map.tiles['5,0']!.improvement = 'none';
+    expect(assignWorkerDevelopmentJobs(state, 'ai-1').some(assignment => assignment.nextStep)).toBe(true);
+    const publicResult = processWorkerDevelopment(state, 'ai-1', new EventBus());
+
+    const owned = structuredClone(state);
+    const inPlaceResult = processWorkerDevelopmentInPlace(owned, 'ai-1', new EventBus());
+
+    expect(inPlaceResult).toEqual(publicResult);
+    expect(JSON.stringify(inPlaceResult)).toBe(JSON.stringify(publicResult));
   });
 
   it('excludes exhausted and loaded workers, and completes a last-charge construction once', () => {

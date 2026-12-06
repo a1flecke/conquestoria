@@ -1,4 +1,5 @@
 import type {
+  City,
   GameState,
   HexCoord,
   HexTile,
@@ -80,13 +81,34 @@ function visibleUnitsByTile(
   return byTile;
 }
 
+type CityAtTile = (tileKey: string) => City | undefined;
+
+/** The city `Object.values(state.cities).find(...)` would return for a tile. */
+function findCityAtTile(state: GameState): CityAtTile {
+  return tileKey => Object.values(state.cities).find(candidate => hexKey(candidate.position) === tileKey);
+}
+
+/**
+ * #1934: the same answer as `findCityAtTile`, built once for a whole refresh: the first city in `state.cities` order
+ * standing on each tile.
+ */
+function indexCitiesByTile(state: GameState): CityAtTile {
+  const byTile = new Map<string, City>();
+  for (const city of Object.values(state.cities)) {
+    const key = hexKey(city.position);
+    if (!byTile.has(key)) byTile.set(key, city);
+  }
+  return tileKey => byTile.get(tileKey);
+}
+
 function createTilePresentation(
   state: GameState,
   tile: HexTile,
   units: LastSeenUnitPresentation[],
+  cityAt: CityAtTile = findCityAtTile(state),
 ): LastSeenTilePresentation {
   const tileKey = hexKey(tile.coord);
-  const city = Object.values(state.cities).find(candidate => hexKey(candidate.position) === tileKey);
+  const city = cityAt(tileKey);
   const hasRail = resolveTileHasRail(
     Boolean(tile.hasRoad),
     tile.owner,
@@ -135,6 +157,7 @@ export function refreshLastSeenPresentationsForCiv(state: GameState, viewerId: s
 
   const lastSeen = { ...(civ.visibility.lastSeen ?? {}) };
   const unitsByTile = visibleUnitsByTile(state, viewerId);
+  const cityAt = indexCitiesByTile(state);
   for (const [key, tile] of Object.entries(state.map.tiles)) {
     const coord = tile.coord ?? parseHexKey(key);
     if (getVisibility(civ.visibility, coord) !== 'visible') continue;
@@ -142,6 +165,7 @@ export function refreshLastSeenPresentationsForCiv(state: GameState, viewerId: s
       state,
       { ...tile, coord },
       unitsByTile.get(key) ?? [],
+      cityAt,
     );
   }
 

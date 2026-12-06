@@ -155,6 +155,25 @@ describe('discovery-system', () => {
     expect(second).toEqual([]);
   });
 
+  it('leaves a pair that already lists each other untouched, and still repairs a one-sided list (#1934)', () => {
+    const { state } = makeBreakawayFixture({ includeThirdCiv: true });
+    state.civilizations.player.knownCivilizations = ['outsider'];
+    state.civilizations.outsider.knownCivilizations = ['player'];
+    const playerKnown = state.civilizations.player.knownCivilizations;
+    const outsiderKnown = state.civilizations.outsider.knownCivilizations;
+
+    expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
+    expect(state.civilizations.player.knownCivilizations).toBe(playerKnown);
+    expect(state.civilizations.outsider.knownCivilizations).toBe(outsiderKnown);
+    expect(playerKnown).toEqual(['outsider']);
+    expect(outsiderKnown).toEqual(['player']);
+
+    state.civilizations.outsider.knownCivilizations = undefined;
+    state.civilizations.player.diplomacy.atWarWith = ['outsider'];
+    expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
+    expect(state.civilizations.outsider.knownCivilizations).toEqual(['player']);
+  });
+
   it('does not return first-contact when the other civ already knows the viewer', () => {
     const { state } = makeBreakawayFixture({ includeThirdCiv: true });
     state.units['unit-outsider'] = {
