@@ -1,0 +1,120 @@
+{
+  "id": "beast_wolf",
+  "family": "mounted",
+  "prompt": {
+    "name": "Dire Wolf",
+    "look": "A huge, lean, powerful dire wolf, bigger than a horse's head-height at the shoulder, with a thick shaggy dark grey and charcoal coat, a pale grey ruff and muzzle, a scarred snout, torn notched ears pricked back, narrow glaring amber eyes and a thick ridge of raised hackles along its neck and back. It stands in strict side view facing right in a low, stalking stance with its head lowered below its shoulders, its lips curled back from bared white fangs in a low snarl, and its bushy tail held low and stiff. A broad band of crimson clay war-paint is smeared across its chest and shoulder like a tribal marking, bright saturated red with a few ragged edges. It wears nothing else: no collar, no harness, no saddle, no rider, no armour and no weapon. It stands on four separate legs with a visible gap between every pair of legs.",
+    "team_area": "the broad crimson clay war-paint band across its chest and shoulder",
+    "identity": "the same huge dark grey dire wolf with the pale ruff, scarred snout, notched ears, amber eyes, bared fangs, raised hackles and the broad crimson war-paint band across the chest and shoulder",
+    "damage_gear": "a ruffled coat with a few scratches",
+    "damage_gear_critical": "a torn ear, deep scratches across the flank, a matted scuffed coat and a limp tail",
+    "theme": "ancient-to-medieval legendary dire wolf: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "coat": "The wolf's coat is dark grey and charcoal with a pale grey ruff and no red or reddish-brown tones, so only the war-paint band takes the red team colour.",
+    "weapon_pose": "The wolf stands in a low stalking stance, head lowered, fangs bared, all four paws flat on the ground. It carries nothing.",
+    "attack_frames": 6,
+    "attack": "It lunges ferociously, never a graphic bite. (1) low stalking stance, fangs bared; (2) it drops lower, ears flat and hackles up; (3) it coils back on its haunches; (4) it leaps forward to the right with its jaws wide open toward the target; (5) landing with its front paws forward and its head thrust out, jaws open; (6) recover to the stalking stance. No motion arc, glow, lines or symbols, and no blood.",
+    "defeat_prop": "the red war-paint band still on its chest as it lies down"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 88
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "anchor": "torso"
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "anchor": "torso"
+    },
+    {
+      "state": "walk",
+      "file": "f",
+      "cells": 8,
+      "grid": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "fps": 10,
+      "anchor": "torso",
+      "prompt": "WALK CYCLE (8 frames, a grid of 2 columns by 4 rows: four rows of two, read left to right then top row to bottom row; the walk faces RIGHT, every one of the 8 frames faces RIGHT and none is mirrored), a strict side-view loop of the wolf TROTTING in place: the legs move in DIAGONAL PAIRS, so the near foreleg and the far hind leg step together while the far foreleg and the near hind leg step together. All FOUR legs are whole and unbroken from shoulder or hip to paw or hoof in every frame, each ending in its own paw or hoof on or just above the ground. Call the leg pair nearest the viewer the NEAR legs and the others the FAR legs. Frame 1 REACH: near foreleg stretched far forward with the paw reaching, far hind leg stretched far forward under the belly, far foreleg and near hind leg stretched back pushing off. Frame 2 DOWN: the reaching legs land flat and the body is at its lowest. Frame 3 PASSING: all four legs nearly vertical under the body, the body at its highest with the back legs just lifting. Frame 4 REACH of the other pair: far foreleg and near hind leg swing forward, near foreleg and far hind leg push back. Frame 5 is the MIRROR of frame 1 with the other diagonal pair forward, frame 6 DOWN, frame 7 PASSING, frame 8 REACH, so frame 8 flows into frame 1. Frames 1 and 5 must look clearly different from each other (opposite diagonal pair forward). The body bobs slightly and the tail swings gently. The wolf carries nothing except its crimson war-paint band on its chest, which stays the same in every frame. The face, coat, markings and the red team-colour area and its low, snarling stalking posture stay identical in every frame. Draw each wolf fairly small in its cell. Same animal size and standing height in all eight frames; a wide empty magenta gap, horizontally and vertically, between every frame cell and no part of one animal touching another.",
+      "normalizeRear": true
+    },
+    {
+      "state": "attack",
+      "file": "c",
+      "cells": 6,
+      "grid": [
+        3,
+        3
+      ],
+      "fps": 9,
+      "loop": false,
+      "restFrames": [
+        0,
+        5
+      ],
+      "normalizeRear": true
+    },
+    {
+      "state": "hit",
+      "file": "d",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 8,
+      "restFrames": [
+        0,
+        3
+      ],
+      "loop": false,
+      "normalizeRear": true
+    },
+    {
+      "state": "defeat",
+      "file": "e",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 5,
+      "restFrames": [
+        0
+      ],
+      "loop": false,
+      "normalizeRear": true
+    }
+  ]
+}
