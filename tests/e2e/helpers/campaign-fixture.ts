@@ -11,16 +11,21 @@ const FIXTURE_TEXT = readFileSync(
   'utf8',
 );
 
-export async function startFixture(page: Page, notice?: NotificationEntry): Promise<void> {
-  await page.addInitScript(({ fixtureText, notice }) => {
+export async function startFixture(
+  page: Page,
+  notice?: NotificationEntry,
+  options: { idlePlanning?: boolean } = {},
+): Promise<void> {
+  await page.addInitScript(({ fixtureText, notice, idlePlanning }) => {
+    if (localStorage.getItem('conquestoria-autosave')) return;
     const fixture = JSON.parse(fixtureText);
     const civ = fixture.civilizations[fixture.currentPlayer];
-    // Keep the game's own required-choice prompt out of the way: it would own the keyboard.
-    civ.techState.currentResearch = 'natural-philosophy';
-    for (const cityId of civ.cities) fixture.cities[cityId].productionQueue = ['warrior'];
+    // The modal owns the keyboard, so most fixture replays start with decisions made.
+    civ.techState.currentResearch = idlePlanning ? null : 'natural-philosophy';
+    for (const cityId of civ.cities) fixture.cities[cityId].productionQueue = idlePlanning ? [] : ['warrior'];
     if (notice) fixture.notificationLog = { [fixture.currentPlayer]: [notice] };
     localStorage.setItem('conquestoria-autosave', JSON.stringify(fixture));
-  }, { fixtureText: FIXTURE_TEXT, notice });
+  }, { fixtureText: FIXTURE_TEXT, notice, idlePlanning: options.idlePlanning ?? false });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue', exact: true }).focus();

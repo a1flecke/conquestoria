@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { startFixture } from './helpers/campaign-fixture';
+import { expectCampaignReady, startFixture } from './helpers/campaign-fixture';
 import { clickVisibleHex } from './helpers/canvas-interaction';
-import { revealPrimaryTask } from './helpers/primary-action-bar';
+import { requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
+import { getProductionDisplayName } from '../../src/systems/city-production-presentation';
+import { getTechById } from '../../src/systems/tech-system';
 import { mapDistance } from '../../src/systems/hex-utils';
 import { getMovementStepCost } from '../../src/systems/unit-movement-cost';
 import { getMovementRangeDetails } from '../../src/systems/unit-movement-queries';
@@ -9,6 +11,83 @@ import { buildScenario } from '../../src/testing/scenario-builder';
 import { SCENARIOS } from '../../src/testing/scenarios';
 
 test.use({ hasTouch: true });
+
+test('a phone can plan in the city and Research panels, end the turn, and resume', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startFixture(page, undefined, { idlePlanning: true });
+  await page.setViewportSize({ width: 320, height: 568 });
+
+  const cityName = 'Alexandria Metropolitan Works';
+  const review = page.getByRole('dialog', { name: 'Choose Your Next Step' });
+  const cityReminder = review.getByRole('button', { name: `Build in ${cityName}`, exact: true });
+  const researchReminder = review.getByRole('button', { name: 'Open Research', exact: true });
+  const city = page.getByRole('dialog', { name: cityName });
+  const chooseBuild = city.getByRole('button', { name: 'Choose build', exact: true });
+  const closeCity = city.getByRole('button', { name: 'Close city panel' });
+  const currentBuild = city.getByText(/^Producing:/);
+  const research = page.getByRole('dialog', { name: 'Research', exact: true });
+  const turnLabel = page.locator('#hud').getByText(/^Turn \d+/);
+  await expect(turnLabel).toContainText('Turn 42');
+  await expect(review.getByRole('heading', { name: 'Choose Production' })).toBeVisible();
+  await expect(review.getByRole('heading', { name: 'Choose Research' })).toBeVisible();
+
+  await expect(cityReminder).toBeVisible();
+  await cityReminder.tap();
+  await expect(city.getByRole('heading', { name: cityName })).toBeVisible();
+  await expect(chooseBuild).toBeInViewport({ ratio: 1 });
+  await chooseBuild.tap();
+  const firstBuild = city.locator('button.build-item').first();
+  await expect(firstBuild).toBeInViewport();
+  const itemId = (await firstBuild.getAttribute('data-item-id'))!;
+  const selectedBuild = getProductionDisplayName(itemId);
+  await closeCity.tap();
+
+  await requestEndTurn(page, review);
+  await review.getByRole('button', { name: 'Back to map', exact: true }).tap();
+  await expect(review).toBeHidden();
+  await clickVisibleHex(page, { q: 19, r: 4 }, 'tap');
+  await expect(city.getByRole('heading', { name: cityName })).toBeVisible();
+  await expect(chooseBuild).toBeInViewport({ ratio: 1 });
+  await chooseBuild.tap();
+  await expect(firstBuild).toHaveAttribute('data-item-id', itemId);
+  await firstBuild.tap();
+  await expect(currentBuild).toContainText(selectedBuild);
+  await expect(currentBuild).toBeInViewport();
+  await expect(city.locator('[data-text="prod-eta"]')).not.toBeEmpty();
+  await expect(chooseBuild).toHaveCount(0);
+  await closeCity.tap();
+
+  await requestEndTurn(page, review);
+  await expect(review.getByRole('heading', { name: 'Choose Production' })).toHaveCount(0);
+  await expect(turnLabel).toContainText('Turn 42');
+  await researchReminder.tap();
+  await expect(research).toBeVisible();
+  const availableTech = research.locator('button.tech-item[data-state="available"]').first();
+  await expect(availableTech).toBeVisible();
+  const techName = getTechById((await availableTech.getAttribute('data-tech-id'))!)!.name;
+  const researchStatus = page.locator('[data-role="hud-yields"]').getByRole('button', { name: `current research: ${techName}` });
+  await availableTech.tap();
+  const activeResearch = research.getByText(`Researching: ${techName}`, { exact: true });
+  await expect(activeResearch).toBeInViewport();
+  await expect(research.getByText(/Turns remaining: \d+/)).toBeVisible();
+  await expect(researchStatus).toBeVisible();
+  await research.locator('#tech-close').tap();
+
+  const nextTurn = page.locator('#hud').getByText(/^Turn 43 ·/);
+  const optional = page.getByRole('button', { name: 'End Turn Anyway', exact: true });
+  await requestEndTurn(page, optional.or(nextTurn));
+  if (await optional.isVisible()) await optional.tap();
+  await expect(nextTurn).toBeVisible({ timeout: 30_000 });
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue', exact: true }).tap();
+  await expectCampaignReady(page);
+  await expect(nextTurn).toBeVisible();
+  await expect(review).toBeHidden();
+  await expect(researchStatus).toBeVisible();
+  await clickVisibleHex(page, { q: 19, r: 4 }, 'tap');
+  await expect(currentBuild).toContainText(selectedBuild);
+});
 
 for (const viewport of [{ width: 320, height: 568 }, { width: 500, height: 260 }]) {
   test(`late-era research fits inside the ${viewport.width}px HUD`, async ({ page }) => {
