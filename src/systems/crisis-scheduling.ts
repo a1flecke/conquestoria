@@ -93,7 +93,10 @@ function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameS
   if (civ.lastCrisisOnsetTurn !== undefined &&
       state.turn - civ.lastCrisisOnsetTurn < profile.crisisCooldownTurns) return state;
   if (civ.isHuman) {
-    if (countActiveCrisesForCiv(state, civId) >= profile.maxIndependentCrisesPerHuman) return state;
+    // #1940: keep human city-crisis concurrency tighter (1 on Explorer/Standard, 2 on Veteran)
+    // without altering external barbarian/pirate threat caps that also read maxIndependentCrisesPerHuman.
+    const humanCityCrisisCap = Math.max(1, profile.maxIndependentCrisesPerHuman - 1);
+    if (countActiveCrisesForCiv(state, civId) >= humanCityCrisisCap) return state;
   } else {
     if (countActiveAiCrises(state) >= AI_CRISIS_WORLD_CAP[state.settings.mapSize]) return state;
   }

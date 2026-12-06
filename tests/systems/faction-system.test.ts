@@ -283,7 +283,7 @@ describe('faction-system', () => {
     const state = makeState({
       cityCount: 1,
       conquestTurn: 0,
-      spyUnrestBonus: 20,
+      spyUnrestBonus: 26,
     });
 
     const events: Array<{ type: string; cityId: string }> = [];
@@ -536,7 +536,7 @@ describe('faction-system', () => {
     expect(criticalEvents).toEqual([]);
   });
 
-  it('does not resolve revolt from a garrison alone while pressure remains high', () => {
+  it('resolves revolt when nearby rebels are cleared and the city is garrisoned (#1940)', () => {
     const state = makeState({
       cityCount: 21,
       cityPosition: { q: 3, r: 3 },
@@ -549,6 +549,40 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
+    expect(result.cities['city-1'].unrestLevel).toBe(0);
+  });
+
+  it('does not resolve revolt from a garrison while rebels remain nearby (#1940)', () => {
+    const base = makeState({
+      cityCount: 21,
+      cityPosition: { q: 3, r: 3 },
+      unrestLevel: 2,
+      unrestTurns: 0,
+      spyUnrestBonus: 20,
+      atWarCount: 2,
+      unitPositions: [{ q: 3, r: 3 }],
+    });
+    const state: GameState = {
+      ...base,
+      units: {
+        ...base.units,
+        'rebel-1': {
+          id: 'rebel-1',
+          type: 'warrior',
+          owner: 'rebels',
+          position: { q: 4, r: 3 },
+          movementPointsLeft: 2,
+          health: 100,
+          experience: 0,
+          hasMoved: false,
+          hasActed: false,
+          isResting: false,
+        },
+      },
+    };
+
+    const result = processFactionTurn(state, bus);
+
     expect(result.cities['city-1'].unrestLevel).toBe(2);
   });
 
@@ -556,8 +590,9 @@ describe('faction-system', () => {
     const state = makeState({
       cityCount: 14,
       unrestLevel: 2,
-      unrestTurns: 10,
+      unrestTurns: BREAKAWAY_REVOLT_TURNS - 1,
       cityPosition: { q: 6, r: 6 },
+      atWarCount: 2,
     });
 
     const result = processFactionTurn(state, bus);
@@ -615,12 +650,10 @@ describe('faction-system', () => {
     });
 
     it('changes the actual unrest-escalation outcome at the trigger boundary', () => {
-      // Recent conquest (25) + war weariness (2 wars * 8 = 16) = 41 > UNREST_TRIGGER_PRESSURE (40):
+      // Recent conquest (25) + war weariness (3 wars * 8 = 24) + spy (5) = 54 > UNREST_TRIGGER_PRESSURE (50):
       // crosses the trigger without the tech. With constitutional-law, Recent conquest
-      // halves to 13, so 13 + 16 = 29 stays under the trigger — proving the row-value
-      // change actually flips processFactionTurn's real escalation decision, not just
-      // the isolated breakdown number.
-      const stateWithoutTech = makeState({ conquestTurn: 0, atWarCount: 2 });
+      // halves to 13, so 13 + 24 + 5 = 42 stays under the trigger.
+      const stateWithoutTech = makeState({ conquestTurn: 0, atWarCount: 3, spyUnrestBonus: 5 });
       const resultWithoutTech = processFactionTurn(stateWithoutTech, bus);
       expect(resultWithoutTech.cities['city-1'].unrestLevel).toBe(1);
 
@@ -902,12 +935,12 @@ describe('appeaseFaction', () => {
 });
 
 describe('faction-system constant exports and era-gating', () => {
-  it('REVOLT_UNREST_TURNS is exported and equals 10', () => {
-    expect(REVOLT_UNREST_TURNS).toBe(10);
+  it('REVOLT_UNREST_TURNS is exported and equals 12', () => {
+    expect(REVOLT_UNREST_TURNS).toBe(12);
   });
 
-  it('BREAKAWAY_REVOLT_TURNS is exported and equals 10', () => {
-    expect(BREAKAWAY_REVOLT_TURNS).toBe(10);
+  it('BREAKAWAY_REVOLT_TURNS is exported and equals 12', () => {
+    expect(BREAKAWAY_REVOLT_TURNS).toBe(12);
   });
 
   it('processFactionTurn clears unrest in era 1 (era-gating active)', () => {
@@ -920,13 +953,11 @@ describe('faction-system constant exports and era-gating', () => {
 
   it('processFactionTurn does NOT clear unrest in era 2 (era-gating lifts)', () => {
     const bus = new EventBus();
-    // cityCount:12 → 13 total cities → empire pressure (13-6)*3=21; 3 wars → 24; total 45 > 40
-    // (#919 MR2 raised the overextension free-city allowance to 6, so cityCount was bumped
-    // 10 → 12 to keep this fixture above the trigger.)
+    // cityCount:15 → 16 total cities → empire pressure (16-6)*3=30; 3 wars → 24; total 54 > 50
     // City starts at unrestLevel 1, era 2 — processFactionTurn should NOT zero it out
-    const state = makeState({ era: 2, unrestLevel: 1, unrestTurns: 1, atWarCount: 3, cityCount: 12 });
+    const state = makeState({ era: 2, unrestLevel: 1, unrestTurns: 1, atWarCount: 3, cityCount: 15 });
     const result = processFactionTurn(state, bus);
-    // With pressure > 40 and no garrison, city stays in unrest (not cleared by clearEraOneUnrest)
+    // With pressure > 50 and no garrison, city stays in unrest (not cleared by clearEraOneUnrest)
     expect(result.cities['city-1']?.unrestLevel).not.toBe(0);
   });
 });
@@ -1041,11 +1072,10 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       const events: Array<{ fromCityId: string; toCityId: string }> = [];
       bus.on('faction:contagion-spread', payload => events.push(payload));
 
-      // conquestTurn:0 + spyUnrestBonus:20 alone already crosses the trigger threshold
-      // (same recipe as the "starts unrest" test above: 25 + 20 = 45 > 40); contagion
-      // (+8) rides along on the same crossing rather than being required to cause it.
+      // conquestTurn:0 + spyUnrestBonus:26 alone already crosses the trigger threshold
+      // (25 + 26 = 51 > 50); contagion (+8) rides along on the same crossing.
       const state = withRevoltingNeighbor(
-        makeState({ era: 2, conquestTurn: 0, spyUnrestBonus: 20 }),
+        makeState({ era: 2, conquestTurn: 0, spyUnrestBonus: 26 }),
       );
       const afterFirstTurn = processFactionTurn(state, bus);
       expect(afterFirstTurn.cities['city-1'].unrestLevel).toBe(1);
@@ -1572,7 +1602,7 @@ describe('#926 — Military Administration unrest relief row', () => {
   });
 
   it('changes the real faction escalation decision at the war-and-conquest boundary', () => {
-    const base = makeState({ conquestTurn: 0, atWarCount: 2 });
+    const base = makeState({ conquestTurn: 0, atWarCount: 3, spyUnrestBonus: 5 });
     const relieved = addBuilding(base, 'city-1', 'military-administration');
     const bus = new EventBus();
     expect(processFactionTurn(base, bus).cities['city-1'].unrestLevel).toBe(1);

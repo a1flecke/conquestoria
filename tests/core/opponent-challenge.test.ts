@@ -132,11 +132,11 @@ describe('resolvePressureSeverityForCiv', () => {
 describe('crisis profile knobs', () => {
   it('carries spec values', () => {
     expect(OPPONENT_CHALLENGE_PROFILES.explorer).toMatchObject({
-      crisisCooldownTurns: 12, crisisGraceMaxEra: 2, crisisGraceMinTurns: 30, crisisSeverityMultiplier: 0.5 });
+      crisisCooldownTurns: 20, crisisGraceMaxEra: 2, crisisGraceMinTurns: 45, crisisSeverityMultiplier: 0.5 });
     expect(OPPONENT_CHALLENGE_PROFILES.standard).toMatchObject({
-      crisisCooldownTurns: 8, crisisGraceMaxEra: 1, crisisGraceMinTurns: 20, crisisSeverityMultiplier: 1.0 });
+      crisisCooldownTurns: 16, crisisGraceMaxEra: 1, crisisGraceMinTurns: 35, crisisSeverityMultiplier: 1.0 });
     expect(OPPONENT_CHALLENGE_PROFILES.veteran).toMatchObject({
-      crisisCooldownTurns: 5, crisisGraceMaxEra: 1, crisisGraceMinTurns: 10, crisisSeverityMultiplier: 1.3 });
+      crisisCooldownTurns: 10, crisisGraceMaxEra: 1, crisisGraceMinTurns: 20, crisisSeverityMultiplier: 1.3 });
   });
 
   it('scales barbarian/pirate pillage aggressiveness across all three difficulty tiers (#541)', () => {
@@ -146,7 +146,7 @@ describe('crisis profile knobs', () => {
   });
 
   it('getChallengeProfileForCiv resolves the per-civ profile', () => {
-    expect(getChallengeProfileForCiv(stateWith('veteran', 'explorer'), 'c1').crisisCooldownTurns).toBe(5);
+    expect(getChallengeProfileForCiv(stateWith('veteran', 'explorer'), 'c1').crisisCooldownTurns).toBe(10);
   });
 
   it('submarineEscortWeight increases with difficulty, matching crisisDispatchWeight\'s shape (#542)', () => {
