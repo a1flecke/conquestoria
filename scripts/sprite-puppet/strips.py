@@ -1020,6 +1020,12 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
             sizes = [rear(m) for _, m in prepared]
             ref_size = float(np.median([sizes[i] for i in (st.get('restFrames') or range(len(prepared)))]))
             frame_scales = [scale * ref_size / sz for sz in sizes]
+        if st.get('normalizeArea') and scale is not None:
+            # an animal with no stable hindquarters to measure (a lizard whose rear is a thin tail): scale each frame so the
+            # area of its opaque body matches the median of the rest frames, so a collapsed or crouched pose keeps one size
+            areas = [float((m > 0.5).sum()) for _, m in prepared]
+            ref_area = float(np.median([areas[i] for i in (st.get('restFrames') or range(len(prepared)))]))
+            frame_scales = [scale * (ref_area / ar) ** 0.5 for ar in areas]
         row = {'state': st['state'], 'fps': st['fps'], 'loop': st.get('loop', True), 'prepared': prepared,
                'frame_scales': frame_scales, 'stones': st.get('stones') or [],
                'steel': float(np.median(steel)), 'scale': scale, 'note': st.get('note', ''),
