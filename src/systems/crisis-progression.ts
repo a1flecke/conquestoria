@@ -28,6 +28,9 @@ import { cureImmunityWindow } from './crisis-effects';
 
 // ── Outbreak resolver ────────────────────────────────────────────────────────
 
+// #1940: outbreaks spread to nearby same-owner cities rather than teleporting across oceans.
+export const OUTBREAK_MAX_SPREAD_DISTANCE = 8;
+
 // #919 MR1: drop expired re-infection-immunity entries so curedUntilTurn stays bounded.
 function pruneExpiredCureImmunity(crisis: ActiveCrisis, turn: number): ActiveCrisis {
   if (!crisis.curedUntilTurn) return crisis;
@@ -45,7 +48,10 @@ function tickOutbreakCrisis(
   const flavor = getCrisisFlavor(crisis.flavorId);
   if (!flavor) return { crisis: null, state };
 
-  let working: ActiveCrisis = { ...crisis, turnsInStage: crisis.turnsInStage + 1 };
+  // #1940: quarantining every afflicted city actively accelerates outbreak burnout (+2/turn).
+  const allQuarantined = crisis.cityIds.length > 0
+    && crisis.cityIds.every(id => crisis.quarantinedCityIds?.includes(id) === true);
+  let working: ActiveCrisis = { ...crisis, turnsInStage: crisis.turnsInStage + (allQuarantined ? 2 : 1) };
   let nextState = state;
   const severity = flavor.severityByChallenge[resolvePressureSeverityForCiv(state, crisis.targetCivId)];
 
@@ -122,7 +128,8 @@ function tickOutbreakCrisis(
       .filter(c =>
         c.owner === owner &&
         !working.cityIds.includes(c.id) &&
-        !(working.curedUntilTurn?.[c.id] !== undefined && working.curedUntilTurn[c.id] >= nextState.turn)); // #919 MR1
+        mapDistance(nextState.map, c.position, city.position) <= OUTBREAK_MAX_SPREAD_DISTANCE &&
+        !(working.curedUntilTurn?.[c.id] !== undefined && working.curedUntilTurn[c.id] >= nextState.turn)); // #919 MR1 / #1940
     if (candidates.length === 0) continue;
     const target = candidates.reduce((closest, c) =>
       mapDistance(nextState.map, c.position, city.position) < mapDistance(nextState.map, closest.position, city.position) ? c : closest);
@@ -150,7 +157,10 @@ function tickFamineCrisis(
   const flavor = getCrisisFlavor(crisis.flavorId);
   if (!flavor) return { crisis: null, state };
 
-  let working: ActiveCrisis = { ...crisis, turnsInStage: crisis.turnsInStage + 1 };
+  // #1940: quarantining every afflicted city actively accelerates outbreak burnout (+2/turn).
+  const allQuarantined = crisis.cityIds.length > 0
+    && crisis.cityIds.every(id => crisis.quarantinedCityIds?.includes(id) === true);
+  let working: ActiveCrisis = { ...crisis, turnsInStage: crisis.turnsInStage + (allQuarantined ? 2 : 1) };
   let nextState = state;
   const severity = flavor.severityByChallenge[resolvePressureSeverityForCiv(state, crisis.targetCivId)];
 
@@ -241,7 +251,8 @@ function tickFamineCrisis(
       .filter(c =>
         c.owner === owner &&
         !working.cityIds.includes(c.id) &&
-        !(working.curedUntilTurn?.[c.id] !== undefined && working.curedUntilTurn[c.id] >= nextState.turn)); // #919 MR1
+        mapDistance(nextState.map, c.position, city.position) <= OUTBREAK_MAX_SPREAD_DISTANCE &&
+        !(working.curedUntilTurn?.[c.id] !== undefined && working.curedUntilTurn[c.id] >= nextState.turn)); // #919 MR1 / #1940
     if (candidates.length === 0) continue;
     const target = candidates.reduce((closest, c) =>
       mapDistance(nextState.map, c.position, city.position) < mapDistance(nextState.map, closest.position, city.position) ? c : closest);

@@ -106,8 +106,8 @@ export const CRISIS_FLAVORS: CrisisFlavor[] = [
     spreadBoostPredicate: (state, city) => nearTerrain(state, city, ['swamp', 'jungle'], 2),
     severityByChallenge: {
       explorer: { yieldPenalty: 0.15, popLossEveryNTurnsIgnored: null, autoExpireTurns: 5 },
-      standard: { yieldPenalty: 0.25, popLossEveryNTurnsIgnored: null, autoExpireTurns: null },
-      veteran:  { yieldPenalty: 0.35, popLossEveryNTurnsIgnored: 3,    autoExpireTurns: null },
+      standard: { yieldPenalty: 0.25, popLossEveryNTurnsIgnored: null, autoExpireTurns: 12 },
+      veteran:  { yieldPenalty: 0.35, popLossEveryNTurnsIgnored: 3,    autoExpireTurns: 16 },
     },
     displayNamesByEra: { 2: 'The Sweating Sickness', 4: 'The Great Pestilence', 6: 'Cholera Outbreak', 9: 'Influenza Pandemic', 11: 'The Novel Contagion' },
     advisorLine: '{name} has reached {city}! Quarantine the city to stop the spread, or fund a remedy effort to cure it.',
@@ -322,8 +322,8 @@ export const CRISIS_FLAVORS: CrisisFlavor[] = [
     spreadBoostPredicate: (state, city) => nearTerrain(state, city, ['coast', 'ocean'], 1),
     severityByChallenge: {
       explorer: { yieldPenalty: 0.15, popLossEveryNTurnsIgnored: null, autoExpireTurns: 5 },
-      standard: { yieldPenalty: 0.25, popLossEveryNTurnsIgnored: null, autoExpireTurns: null },
-      veteran:  { yieldPenalty: 0.35, popLossEveryNTurnsIgnored: 3,    autoExpireTurns: null },
+      standard: { yieldPenalty: 0.25, popLossEveryNTurnsIgnored: null, autoExpireTurns: 12 },
+      veteran:  { yieldPenalty: 0.35, popLossEveryNTurnsIgnored: 3,    autoExpireTurns: 16 },
     },
     displayNamesByEra: { 3: 'The Crimson Waters', 7: 'The Poisoned Tide', 11: 'The Algal Bloom' },
     advisorLine: '{name} fouls the harbor near {city}! Quarantine the city to stop the spread, or fund a remedy effort to cure it.',
