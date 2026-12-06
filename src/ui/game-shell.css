@@ -60,6 +60,18 @@
   touch-action: manipulation;
 }
 
+#end-turn-status:not([hidden]) {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+#game-shell #bottom-bar button[aria-busy="true"] #end-turn-status {
+  display: none;
+}
+
 #game-shell .game-nav-tasks:not([hidden]) {
   position: absolute;
   inset: auto 8px calc(100% + 6px);

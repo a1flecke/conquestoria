@@ -32,7 +32,7 @@ import { getStrategicArsenal, getStrategicArsenalCapacity } from '@/systems/stra
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { getNetworkPanelModel } from '@/ui/network-panel';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
-import { getUnmovedUnits } from '@/systems/unit-order-state';
+import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
 import { createResearchBreakdown } from '@/ui/research-breakdown';
 import {
   FEDERALISM_TECH_ID,
@@ -41,6 +41,7 @@ import {
   setFederalismStance,
 } from '@/systems/faction-federalism';
 import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
+import { hasRequiredTurnChoices } from './turn-required-choices';
 
 /** The narrow slice of `RenderLoop` this controller needs. */
 export type HudRenderer = Pick<RenderLoop, 'isAirDefenseOverlayEnabled' | 'toggleAirDefenseOverlay' | 'resizeCanvas'>;
@@ -311,14 +312,23 @@ export function createHudController(deps: HudControllerDeps): HudController {
         hallOfFameButton.hidden = (state.civilizations[state.currentPlayer]?.generalHistory?.length ?? 0) === 0;
       }
 
-      // Show "Next Unit" button when there are unmoved units
       const nextUnitBtn = deps.getElementById('btn-next-unit');
+      const endTurnStatus = deps.getElementById('end-turn-status');
+      const unmovedCount = nextUnitBtn || endTurnStatus ? getUnmovedUnitsForEndTurn(state, civ.id).length : 0;
       if (nextUnitBtn) {
-        const unmovedCount = getUnmovedUnits(state.units, state.currentPlayer).length;
         nextUnitBtn.hidden = unmovedCount === 0;
         if (unmovedCount > 0) {
           nextUnitBtn.textContent = `Next Unit (${unmovedCount})`;
         }
+      }
+      if (endTurnStatus) {
+        let text = '';
+        if (!state.gameOver) {
+          if (hasRequiredTurnChoices(state)) text = 'Choice due';
+          else if (unmovedCount > 0) text = `${unmovedCount} ${unmovedCount === 1 ? 'unit' : 'units'} idle`;
+        }
+        if (endTurnStatus.textContent !== text) endTurnStatus.textContent = text;
+        endTurnStatus.hidden = text === '';
       }
     },
 

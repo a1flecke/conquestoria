@@ -157,10 +157,13 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         unitId: unit.id,
         label: UNIT_DEFINITIONS[unit.type].name,
         positionLabel: `${unit.position.q}, ${unit.position.r}`,
+        health: unit.health,
       })),
       onGoToUnit: unitId => {
         closeEndTurnWarningPanel();
-        const target = deps.getState().units[unitId];
+        const current = deps.getState();
+        if (current.currentPlayer !== state.currentPlayer || current.turn !== state.turn) return;
+        const target = getUnmovedUnitsForEndTurn(current, current.currentPlayer).find(unit => unit.id === unitId);
         if (!target) return;
         deps.selectUnit(unitId);
         deps.centerOn(target.position);

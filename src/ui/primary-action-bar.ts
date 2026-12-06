@@ -24,19 +24,27 @@ export interface PrimaryActionBarCallbacks {
 
 function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']): HTMLButtonElement {
   const button = createGameButton('End Turn', 'primary');
+  const label = document.createElement('span');
+  label.textContent = 'End Turn';
+  const status = document.createElement('span');
+  status.id = 'end-turn-status';
+  status.hidden = true;
+  button.replaceChildren(label, status);
   button.setAttribute('aria-label', 'End Turn');
+  button.setAttribute('aria-describedby', status.id);
   button.addEventListener('click', async () => {
+    button.focus({ preventScroll: true });
     const pending = onEndTurn();
     if (!pending) return;
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
-    button.textContent = 'Ending…';
+    label.textContent = 'Ending…';
     try {
       await pending;
     } finally {
       button.disabled = false;
       button.removeAttribute('aria-busy');
-      button.textContent = 'End Turn';
+      label.textContent = 'End Turn';
     }
   });
   return button;

@@ -9,6 +9,8 @@ import { getProductionDisplayName } from '@/systems/city-production-presentation
 import { estimateTurnsToComplete } from '@/systems/pacing-model';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
 
+type GameState = ReturnType<TurnFlowControllerDeps['session']['getState']>;
+
 /** One line saying what a technology gives, so the quick pick is not a list of bare names (#1692). */
 export function describeResearchChoice(tech: ReturnType<typeof getAvailableTechs>[number]): string {
   const unlocked = [...(tech.unlocksUnits ?? []), ...(tech.unlocksBuildings ?? [])].map(getProductionDisplayName);
@@ -26,6 +28,20 @@ export interface TurnRequiredChoices {
   showRequiredChoicesIfNeeded: TurnFlowController['showRequiredChoicesIfNeeded'];
 }
 
+function getPendingReligionBoon(state: GameState) {
+  const civId = state.currentPlayer;
+  if (!state.civilizations[civId]?.isHuman) return undefined;
+  const religion = Object.values(state.religions ?? {}).find(entry => entry.ownerCivId === civId);
+  return religion && religion.boon === undefined ? religion : undefined;
+}
+
+export function hasRequiredTurnChoices(state: GameState): boolean {
+  const civId = state.currentPlayer;
+  return Boolean(getPendingReligionBoon(state))
+    || needsResearchChoice(state, civId)
+    || getIdleCityIds(state, civId).some(cityId => getRecommendedIdleCityChoice(state, civId, cityId) !== null);
+}
+
 export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnRequiredChoices {
   const { session, uiLayer, router } = deps;
 
@@ -38,11 +54,8 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
 
   // A founded religion has no effects until its owner picks a boon, so ending the turn re-prompts.
   function showReligionBoonIfNeeded(): boolean {
-    const civId = session.getState().currentPlayer;
-    const civ = session.getState().civilizations[civId];
-    if (!civ?.isHuman) return false;
-    const ownReligion = Object.values(session.getState().religions ?? {}).find(r => r.ownerCivId === civId);
-    if (!ownReligion || ownReligion.boon !== undefined) {
+    const ownReligion = getPendingReligionBoon(session.getState());
+    if (!ownReligion) {
       deps.getElementById('religion-boon-modal')?.remove();
       return false;
     }

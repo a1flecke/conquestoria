@@ -34,7 +34,7 @@ describe('blocking decision dialogs declare their modal contract (#1459)', () =>
     document.body.textContent = '';
   });
 
-  it('end-turn warning: Escape cancels, focus starts on Go to Unit', () => {
+  it('end-turn warning: Escape cancels, focus starts on the first idle unit', () => {
     const onCancel = vi.fn();
     const panel = createEndTurnWarningPanel(document.body, {
       unmovedUnits: [{ unitId: 'u1', label: 'Scout', positionLabel: '1, 1' }],
@@ -42,7 +42,7 @@ describe('blocking decision dialogs declare their modal contract (#1459)', () =>
     });
     expect(panel.hasAttribute(MODAL_ATTR)).toBe(true);
     expect(cancelOf(panel)?.textContent).toBe('Cancel');
-    expect(initialFocusOf(panel)?.textContent).toBe('Go to Unit');
+    expect(initialFocusOf(panel)?.textContent).toBe('Scout at 1, 1');
     cancelOf(panel)!.click();
     expect(onCancel).toHaveBeenCalledTimes(1);
   });

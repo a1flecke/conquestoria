@@ -131,6 +131,7 @@ function makeFlow(initialState: GameState, bus?: EventBus) {
   return {
     flow: createUnitTurnFlow(deps),
     getState: () => session.getState(),
+    commit: (state: GameState) => session.commit(state),
     calls,
     overlayStates,
   };
@@ -235,7 +236,7 @@ describe('unit-turn-flow', () => {
     expect(eliminated).toHaveBeenCalledWith({ civId: 'player', eliminatedBy: null });
   });
 
-  it('opens an end-turn warning and routes Go to Unit through selection and camera centering', () => {
+  it('selects and centers the idle unit chosen in the review without advancing', () => {
     const { flow, calls, overlayStates } = makeFlow(makeState());
 
     const blocked = flow.showEndTurnUnitWarningIfNeeded();
@@ -244,12 +245,27 @@ describe('unit-turn-flow', () => {
     expect(document.body.textContent).toContain('Unit orders are optional.');
     expect(overlayStates).toEqual(['end-turn-warning']);
 
-    clickButtonWithText(document.body, 'Go to Unit');
+    clickButtonWithText(document.body, 'Warrior at 4, 3 · 100 HP');
 
     expect(document.querySelector('#end-turn-warning-panel')).toBeNull();
-    expect(calls.selectUnit).toHaveBeenCalledWith('unit-scout');
-    expect(calls.centerOn).toHaveBeenCalledWith({ q: 2, r: 3 });
+    expect(calls.selectUnit).toHaveBeenCalledExactlyOnceWith('unit-warrior');
+    expect(calls.centerOn).toHaveBeenCalledExactlyOnceWith({ q: 4, r: 3 });
+    expect(calls.endTurn).not.toHaveBeenCalled();
     expect(overlayStates).toEqual(['end-turn-warning', null]);
+  });
+
+  it('does not act on a row from a previous viewer', () => {
+    const { flow, calls, getState, commit } = makeFlow(makeState());
+    flow.showEndTurnUnitWarningIfNeeded();
+    const row = [...document.querySelectorAll('button')].find(button =>
+      button.textContent === 'Warrior at 4, 3 · 100 HP');
+    expect(row).toBeDefined();
+
+    commit({ ...getState(), currentPlayer: 'ai-1' });
+    row!.click();
+
+    expect(calls.selectUnit).not.toHaveBeenCalled();
+    expect(calls.centerOn).not.toHaveBeenCalled();
   });
 
   it('bypasses only the unit warning when End Turn Anyway is clicked', () => {
