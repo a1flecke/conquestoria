@@ -10,30 +10,32 @@ import { SCENARIOS } from '../../src/testing/scenarios';
 
 test.use({ hasTouch: true });
 
-test('late-era research fits inside the 320px phone HUD', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/?scenario=freight-coast-01');
+for (const viewport of [{ width: 320, height: 568 }, { width: 500, height: 260 }]) {
+  test(`late-era research fits inside the ${viewport.width}px HUD`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/?scenario=freight-coast-01');
 
-  const status = page.locator('[data-role="hud-yields"]');
-  const research = status.getByRole('button', { name: /Natural Philosophy/ });
-  const governance = status.getByRole('button', { name: /Governance/ });
-  await expect(research).toBeVisible();
-  await expect(governance).toBeVisible();
-  await expect.poll(() => research.innerText()).toMatch(/^Research \+\d+$/);
-  await expect(research).toBeInViewport({ ratio: 1 });
-  await research.tap();
-  const breakdown = page.getByRole('dialog', { name: 'Research details' });
-  await expect(breakdown).toContainText('Natural Philosophy');
-  await breakdown.getByRole('button', { name: 'Close', exact: true }).tap();
+    const status = page.locator('[data-role="hud-yields"]');
+    const research = status.getByRole('button', { name: /Natural Philosophy/ });
+    const governance = status.getByRole('button', { name: /Governance/ });
+    await expect(research).toBeVisible();
+    await expect(governance).toBeVisible();
+    await expect.poll(() => research.innerText()).toMatch(/^Research \+\d+$/);
+    await expect(research).toBeInViewport({ ratio: 1 });
+    await research.tap();
+    const breakdown = page.getByRole('dialog', { name: 'Research details' });
+    await expect(breakdown).toContainText('Natural Philosophy');
+    await breakdown.getByRole('button', { name: 'Close', exact: true }).tap();
 
-  expect(await governance.evaluate(button => {
-    const text = document.createRange();
-    text.selectNodeContents(button);
-    return text.getClientRects().length;
-  })).toBe(1);
-  await governance.tap();
-  await expect(page.locator('#governance-panel')).toBeVisible();
-});
+    expect(await governance.evaluate(button => {
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      return text.getClientRects().length;
+    })).toBe(1);
+    await governance.tap();
+    await expect(page.locator('#governance-panel')).toBeVisible();
+  });
+}
 
 test('expanded Worker details leave the first unit action on screen on a short phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 460 });
