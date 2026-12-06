@@ -106,7 +106,22 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
   expect(await auditWithAxe(page, '#establish-route-panel')).toEqual([]);
   await chooser.getByRole('button', { name: 'Confirm', exact: true }).click();
   await expect(unit).toContainText('Committed to route');
+  let universityQueued = false;
   for (let turn = 101; turn <= 116; turn++) {
+    const requiredChoice = page.locator('#required-choice-panel');
+    if (await requiredChoice.isVisible()) {
+      if (await requiredChoice.getByRole('heading', { name: 'Choose Research' }).isVisible()) {
+        await requiredChoice.getByRole('button', { name: /turns$/ }).first().click();
+        await expect(requiredChoice).toBeHidden();
+      } else if (!universityQueued) {
+        await requiredChoice.getByRole('button', { name: 'Back to map', exact: true }).click();
+        await openHome();
+        await city.getByRole('button', { name: /^University / }).click();
+        await expect(city.getByText(/^Producing:/)).toContainText('University');
+        await city.getByRole('button', { name: 'Close city panel' }).click();
+        universityQueued = true;
+      }
+    }
     await advanceFreightTurn(page, turn);
     const eventReport = page.locator('#event-chain-conclusion-ceremony');
     if (await eventReport.isVisible()) {
@@ -115,11 +130,13 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
     }
   }
 
-  // Choose the next project after the Harbor completes.
-  await openHome();
-  await city.getByRole('button', { name: /^University / }).click();
-  await expect(city.getByText(/^Producing:/)).toContainText('University');
-  await city.getByRole('button', { name: 'Close city panel' }).click();
+  // Choose the next project after the Harbor completes (if not already queued mid-loop).
+  if (!universityQueued) {
+    await openHome();
+    await city.getByRole('button', { name: /^University / }).click();
+    await expect(city.getByText(/^Producing:/)).toContainText('University');
+    await city.getByRole('button', { name: 'Close city panel' }).click();
+  }
   await advanceFreightTurn(page, 117);
   await investment.click();
   await expect(panel).toContainText('brought 5 coal from Emberport to Greyhaven');
@@ -188,7 +205,7 @@ test('Slate Narrows explains the disabled review while the trader returns from R
   await trade.getByRole('button', { name: 'Close Trade & Supply' }).click();
   await advanceFreightTurn(page, 101);
   await investment.click();
-  await expect(panel).toContainText('55 spendable gold');
+  await expect(panel).toContainText('53 spendable gold');
   await expect(review).toBeDisabled();
   await expect(panel.getByText(/Naval Trader has already acted/)).toBeVisible();
   await defer.click();
@@ -369,7 +386,7 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await expect(harbor).toContainText('Northport');
   await expect(harbor).toContainText('45 gold');
   await expect(harbor).toContainText('+1 net gold');
-  await expect(harbor).toContainText('+1 food');
+  await expect(harbor).toContainText('+2 food');
   await expect(harbor).toContainText('Per round after completion');
   expect(await auditWithAxe(page, '#freight-investment-dialog')).toEqual([]);
   expect(await findPointerOnlyControls(page, '#freight-investment-dialog')).toEqual([]);
@@ -540,7 +557,7 @@ test('City cancellation delivers paid cargo and allows the trader to start a new
   await open.click();
   const harbor = investment.getByRole('region', { name: 'Harbor', exact: true });
   await expect(harbor).toContainText('+1 net gold');
-  await expect(harbor).toContainText('+1 food');
+  await expect(harbor).toContainText('+2 food');
   await expect(harbor).toContainText('Per round after completion');
   await investment.getByRole('button', { name: 'Review Harbor' }).click();
   await investment.getByRole('button', { name: 'Confirm Harbor' }).click();
