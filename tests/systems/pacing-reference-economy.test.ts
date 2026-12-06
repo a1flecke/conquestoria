@@ -213,10 +213,10 @@ describe('representative multi-city reference economy', () => {
       // MR3's deterministic all-era cost table changes when representative
       // infrastructure becomes available, so this timeline-derived diagnostic
       // is deliberately repinned alongside the report's scenario gates.
-      { era: 10, cityCount: 5, total: { science: 572, production: 443 }, averagePerCity: { science: 114.4, production: 88.6 } },
-      { era: 11, cityCount: 5, total: { science: 740, production: 515 }, averagePerCity: { science: 148, production: 103 } },
-      { era: 12, cityCount: 5, total: { science: 960, production: 530 }, averagePerCity: { science: 192, production: 106 } },
-      { era: 13, cityCount: 5, total: { science: 1215, production: 595 }, averagePerCity: { science: 243, production: 119 } },
+      { era: 10, cityCount: 5, total: { science: 558, production: 500 }, averagePerCity: { science: 111.6, production: 100 } },
+      { era: 11, cityCount: 5, total: { science: 700, production: 530 }, averagePerCity: { science: 140, production: 106 } },
+      { era: 12, cityCount: 5, total: { science: 960, production: 565 }, averagePerCity: { science: 192, production: 113 } },
+      { era: 13, cityCount: 5, total: { science: 1215, production: 630 }, averagePerCity: { science: 243, production: 126 } },
     ]);
     // Runs the representative multi-city simulation for four eras; ~21s locally
     // but exceeds the old 60s ceiling on a loaded CI runner (times out on main

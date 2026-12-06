@@ -199,6 +199,9 @@ export function resolveEraRelativeCostBand(tech: Tech, techs: Tech[] = TECH_TREE
 export function resolveTechPacingBand(tech: Tech, techs: Tech[] = TECH_TREE): PacingBand {
   if (tech.pacing) return tech.pacing.band;
   if (tech.era === 1 && tech.prerequisites.length === 0 && tech.cost <= 25) return 'starter';
-  if (tech.era <= 4) { if (tech.prerequisites.length >= 2 && tech.cost >= 90) return 'power-spike'; if (tech.prerequisites.length >= 2 || tech.cost >= 80) return 'specialist'; if (tech.era >= 4 && tech.cost >= 70) return 'power-spike'; return tech.cost >= 55 ? 'infrastructure' : 'core'; }
+  if (tech.era <= 4) {
+    if (tech.era >= 2) return tech.prerequisites.length >= 2 ? 'specialist' : 'core';
+    return tech.prerequisites.length >= 1 ? 'infrastructure' : 'core';
+  }
   return resolveEraRelativeCostBand(tech, techs);
 }

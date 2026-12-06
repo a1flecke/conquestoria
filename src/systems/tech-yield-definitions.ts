@@ -49,9 +49,66 @@ export interface TechYieldModifier {
 }
 
 export const TECH_YIELD_MODIFIERS: TechYieldModifier[] = [
-  // --- Era 3-4 (#1303): the only pre-Era-5 rows; both scale with something the player builds ---
+  // --- Era 1-4 (#1303, #1942): conditional/situational bonuses so every track rewards investment ---
   { techId: 'mining-tech', label: 'Mines yield +1 production', effect: { kind: 'perImprovement', improvement: 'mine', yields: { production: 1 } } },
   { techId: 'banking', label: '+1 gold per trade route between coastal cities', effect: { kind: 'perTradeRoute', gold: 1, coastalOnly: true } },
+  // Agriculture (Eras 2-4)
+  { techId: 'crop-rotation', label: 'Watermills yield +1 food', effect: { kind: 'perImprovement', improvement: 'watermill', yields: { food: 1 } } },
+  { techId: 'fertilization', label: '+1 food in river cities', effect: { kind: 'cityFlatConditional', requiresRiver: true, yields: { food: 1 } } },
+  { techId: 'livestock-breeding', label: 'Pastures yield +1 food', effect: { kind: 'perImprovement', improvement: 'pasture', yields: { food: 1 } } },
+  { techId: 'selective-breeding', label: 'Camps yield +1 food and +1 gold', effect: { kind: 'perImprovement', improvement: 'camp', yields: { food: 1, gold: 1 } } },
+  { techId: 'agricultural-science', label: '+2 food in cities with a granary', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['granary'], yields: { food: 2 } } },
+  // Medicine (Eras 1-4)
+  { techId: 'herbalism', label: '+1 food per herbalist empire-wide', effect: { kind: 'perBuildingId', buildingIds: ['herbalist'], yields: { food: 1 } } },
+  { techId: 'sanitation', label: '+1 food per 5 population in each city', effect: { kind: 'perPopulation', per: 5, yields: { food: 1 } } },
+  { techId: 'midwifery', label: '+1 food in cities with a granary', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['granary'], yields: { food: 1 } } },
+  { techId: 'surgery', label: '+1 food and +1 production in cities with a barracks', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['barracks'], yields: { food: 1, production: 1 } } },
+  { techId: 'quarantine', label: '+1 food in coastal cities', effect: { kind: 'cityFlatConditional', requiresCoastal: true, yields: { food: 1 } } },
+  { techId: 'apothecary', label: '+1 food and +1 gold in cities with an herbalist', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['herbalist'], yields: { food: 1, gold: 1 } } },
+  { techId: 'anatomy', label: '+1 food per 4 population in each city', effect: { kind: 'perPopulation', per: 4, yields: { food: 1 } } },
+  // Philosophy (Eras 2-4)
+  { techId: 'ethics', label: '+1 gold in cities with a monument', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['monument'], yields: { gold: 1 } } },
+  { techId: 'rhetoric', label: '+1 gold in cities with a courthouse', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['courthouse'], yields: { gold: 1 } } },
+  { techId: 'logic', label: '+1 production in cities with a monument', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['monument'], yields: { production: 1 } } },
+  { techId: 'metaphysics', label: '+1 science per natural wonder in empire territory', effect: { kind: 'perOwnedNaturalWonder', science: 1 } },
+  { techId: 'humanism', label: '+2 gold in cities with a forum', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['forum'], yields: { gold: 2 } } },
+  { techId: 'natural-philosophy', label: '+1 science in river cities', effect: { kind: 'cityFlatConditional', requiresRiver: true, yields: { science: 1 } } },
+  // Arts (Eras 2-4)
+  { techId: 'pottery-arts', label: '+1 gold in cities with a granary', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['granary'], yields: { gold: 1 } } },
+  { techId: 'music', label: '+1 gold in cities with a shrine', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['shrine'], yields: { gold: 1 } } },
+  { techId: 'sculpture', label: 'Quarries yield +1 gold', effect: { kind: 'perImprovement', improvement: 'quarry', yields: { gold: 1 } } },
+  { techId: 'drama', label: '+1 gold in cities with a temple', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['temple'], yields: { gold: 1 } } },
+  { techId: 'theater', label: '+2 gold in cities with an amphitheater', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['amphitheater'], yields: { gold: 2 } } },
+  { techId: 'architecture-arts', label: '+1 production and +1 gold in cities containing a wonder', effect: { kind: 'cityFlatConditional', requiresWonder: true, yields: { production: 1, gold: 1 } } },
+  // Maritime (Era 3)
+  { techId: 'harbor-building', label: '+1 production in coastal cities with a dock', effect: { kind: 'cityFlatConditional', requiresCoastal: true, requiresAnyBuilding: ['dock'], yields: { production: 1 } } },
+  // Metallurgy (Eras 1-4)
+  { techId: 'copper-working', label: '+1 production in cities with a bronze workshop', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['bronze-workshop'], yields: { production: 1 } } },
+  { techId: 'bronze-casting', label: '+1 production in cities with an armory', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['armory'], yields: { production: 1 } } },
+  { techId: 'tool-making', label: 'Lumber camps yield +1 production', effect: { kind: 'perImprovement', improvement: 'lumber_camp', yields: { production: 1 } } },
+  { techId: 'iron-smelting', label: '+1 production in cities with an iron foundry', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['iron-foundry'], yields: { production: 1 } } },
+  { techId: 'alloys', label: 'Mines yield +1 gold', effect: { kind: 'perImprovement', improvement: 'mine', yields: { gold: 1 } } },
+  { techId: 'steel-forging', label: '+1 production and +1 gold in cities with a forge', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['forge'], yields: { production: 1, gold: 1 } } },
+  { techId: 'armor-craft', label: '+1 production in cities with a war academy', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['war-academy'], yields: { production: 1 } } },
+  // Construction (Eras 2-4)
+  { techId: 'masonry', label: 'Quarries yield +1 production', effect: { kind: 'perImprovement', improvement: 'quarry', yields: { production: 1 } } },
+  { techId: 'foundations', label: '+1 production in cities with a workshop', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['workshop'], yields: { production: 1 } } },
+  { techId: 'aqueducts', label: '+1 food and +1 production in cities with an aqueduct', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['aqueduct'], yields: { food: 1, production: 1 } } },
+  { techId: 'arches', label: '+1 production in cities with walls', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['walls'], yields: { production: 1 } } },
+  { techId: 'city-planning', label: '+1 food and +1 gold in cities with 5 or more buildings', effect: { kind: 'cityFlatConditional', minBuildings: 5, yields: { food: 1, gold: 1 } } },
+  // Communication (Eras 2-4)
+  { techId: 'pictographs', label: '+1 gold in cities with a library', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['library'], yields: { gold: 1 } } },
+  { techId: 'messengers', label: '+1 gold in cities with a caravanserai', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['caravanserai'], yields: { gold: 1 } } },
+  { techId: 'courier-networks', label: '+1 gold per active trade route in cities with a marketplace', effect: { kind: 'perCityRoute', requiresBuilding: 'marketplace', gold: 1 } },
+  { techId: 'ciphers', label: '+1 gold in cities with a safehouse', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['safehouse'], yields: { gold: 1 } } },
+  { techId: 'diplomats', label: '+1 gold per active trade route in cities with a forum', effect: { kind: 'perCityRoute', requiresBuilding: 'forum', gold: 1 } },
+  // Spirituality (Eras 2-4)
+  { techId: 'shamanism', label: '+1 food in cities with a shrine', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['shrine'], yields: { food: 1 } } },
+  { techId: 'sacred-sites', label: '+1 food on worked forest tiles', effect: { kind: 'terrainYield', terrains: ['forest'], yields: { food: 1 } } },
+  { techId: 'temples', label: '+1 food in cities with a temple', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['temple'], yields: { food: 1 } } },
+  { techId: 'priesthood', label: '+1 food and +1 gold in cities with a shrine', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['shrine'], yields: { food: 1, gold: 1 } } },
+  { techId: 'pilgrimages', label: '+1 gold per active trade route in cities with a temple', effect: { kind: 'perCityRoute', requiresBuilding: 'temple', gold: 1 } },
+  { techId: 'theology-tech', label: '+2 gold in cities with an archive', effect: { kind: 'cityFlatConditional', requiresAnyBuilding: ['archive'], yields: { gold: 2 } } },
   // --- Era 13 ---
   { techId: 'cooperative-platforms', label: '+1 gold per domestic trade route', effect: { kind: 'perTradeRoute', gold: 1, domesticOnly: true } },
   // --- Era 5 ---

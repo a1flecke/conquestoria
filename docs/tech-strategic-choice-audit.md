@@ -20,10 +20,10 @@ Scope: Eras 1–11 are audited for change; Era 12 is reference (listed, left uns
 
 | Era | Techs | cityFlat | empireFlat | empirePercent | Broad combat | Conditional/scaling yield | Unit modifier (scoped) | No table effect |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 30 | 0 | 0 | 0 | 0 | 0 | 2 | 28 |
-| 2 | 31 | 0 | 0 | 0 | 0 | 0 | 0 | 31 |
-| 3 | 31 | 0 | 0 | 0 | 0 | 1 | 0 | 30 |
-| 4 | 30 | 0 | 0 | 0 | 0 | 1 | 2 | 27 |
+| 1 | 30 | 0 | 0 | 0 | 0 | 2 | 2 | 26 |
+| 2 | 31 | 0 | 0 | 0 | 0 | 15 | 0 | 16 |
+| 3 | 31 | 0 | 0 | 0 | 0 | 18 | 0 | 13 |
+| 4 | 30 | 0 | 0 | 0 | 0 | 15 | 2 | 13 |
 | 5 | 31 | 0 | 0 | 0 | 0 | 17 | 3 | 9 |
 | 6 | 30 | 0 | 0 | 0 | 0 | 15 | 3 | 12 |
 | 7 | 31 | 0 | 0 | 0 | 0 | 16 | 2 | 14 |
@@ -48,9 +48,9 @@ Scope: Eras 1–11 are audited for change; Era 12 is reference (listed, left uns
 | Path | Meaning | Techs |
 |---|---|---:|
 | unlock+effect-valued | unlocks valued; own table effect valued by the bounded term | 57 |
-| effect-valued | table effect only, valued by the bounded term | 116 |
+| effect-valued | table effect only, valued by the bounded term | 164 |
 | unlock-valued | valued through unlocks | 97 |
-| era-only | era progress only | 100 |
+| era-only | era progress only | 52 |
 
 The effect term is state-independent (it prices scaling rows at a small assumed count) so it never reads opponent state; it makes a rewritten effect visible to research planning without making any one tech dominate.
 
@@ -160,68 +160,68 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `military-logistics` | 4 | exploration | KEEP | 3 | era-only | - | systems/faction-relief, systems/road-network, systems/supply-sources, systems/unit-movement-cost, systems/unrest-guidance |
 | `foraging` | 1 | agriculture | KEEP | 3 | unlock-valued | - | - |
 | `domestication` | 1 | agriculture | KEEP | 0 | era-only | - | - |
-| `crop-rotation` | 2 | agriculture | KEEP | 3 | era-only | - | systems/city-maturity-system |
+| `crop-rotation` | 2 | agriculture | KEEP | 2 | effect-valued | Watermills yield +1 food | systems/city-maturity-system |
 | `granary-design` | 2 | agriculture | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
-| `fertilization` | 3 | agriculture | KEEP | 3 | era-only | - | systems/city-maturity-system |
-| `livestock-breeding` | 3 | agriculture | KEEP | 0 | era-only | - | - |
-| `selective-breeding` | 4 | agriculture | KEEP | 0 | era-only | - | - |
-| `agricultural-science` | 4 | agriculture | KEEP | 0 | era-only | - | - |
-| `herbalism` | 1 | medicine | KEEP | 0 | era-only | - | - |
+| `fertilization` | 3 | agriculture | KEEP | 2 | effect-valued | +1 food in river cities | systems/city-maturity-system |
+| `livestock-breeding` | 3 | agriculture | KEEP | 2 | effect-valued | Pastures yield +1 food | - |
+| `selective-breeding` | 4 | agriculture | KEEP | 2 | effect-valued | Camps yield +1 food and +1 gold | - |
+| `agricultural-science` | 4 | agriculture | KEEP | 2 | effect-valued | +2 food in cities with a granary | - |
+| `herbalism` | 1 | medicine | KEEP | 2 | effect-valued | +1 food per herbalist empire-wide | - |
 | `bone-setting` | 1 | medicine | KEEP | 0 | era-only | - | - |
-| `sanitation` | 2 | medicine | KEEP | 3 | era-only | - | systems/city-maturity-system |
-| `midwifery` | 2 | medicine | KEEP | 0 | era-only | - | - |
-| `surgery` | 3 | medicine | KEEP | 3 | era-only | - | systems/city-maturity-system |
-| `quarantine` | 3 | medicine | KEEP | 3 | era-only | - | ai/ai-crisis-response, systems/crisis-flavor-definitions |
-| `apothecary` | 4 | medicine | KEEP | 0 | era-only | - | - |
-| `anatomy` | 4 | medicine | KEEP | 0 | era-only | - | - |
+| `sanitation` | 2 | medicine | KEEP | 2 | effect-valued | +1 food per 5 population in each city | systems/city-maturity-system |
+| `midwifery` | 2 | medicine | KEEP | 2 | effect-valued | +1 food in cities with a granary | - |
+| `surgery` | 3 | medicine | KEEP | 2 | effect-valued | +1 food and +1 production in cities with a barracks | systems/city-maturity-system |
+| `quarantine` | 3 | medicine | KEEP | 2 | effect-valued | +1 food in coastal cities | ai/ai-crisis-response, systems/crisis-flavor-definitions |
+| `apothecary` | 4 | medicine | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with an herbalist | - |
+| `anatomy` | 4 | medicine | KEEP | 2 | effect-valued | +1 food per 4 population in each city | - |
 | `oral-tradition` | 1 | philosophy | KEEP | 0 | era-only | - | - |
 | `mythology` | 1 | philosophy | KEEP | 0 | era-only | - | - |
-| `ethics` | 2 | philosophy | KEEP | 0 | era-only | - | - |
-| `rhetoric` | 2 | philosophy | KEEP | 0 | era-only | - | - |
-| `logic` | 3 | philosophy | KEEP | 0 | era-only | - | - |
-| `metaphysics` | 3 | philosophy | KEEP | 0 | era-only | - | - |
-| `humanism` | 4 | philosophy | KEEP | 0 | era-only | - | - |
-| `natural-philosophy` | 4 | philosophy | KEEP | 0 | era-only | - | - |
+| `ethics` | 2 | philosophy | KEEP | 2 | effect-valued | +1 gold in cities with a monument | - |
+| `rhetoric` | 2 | philosophy | KEEP | 2 | effect-valued | +1 gold in cities with a courthouse | - |
+| `logic` | 3 | philosophy | KEEP | 2 | effect-valued | +1 production in cities with a monument | - |
+| `metaphysics` | 3 | philosophy | KEEP | 3 | effect-valued | +1 science per natural wonder in empire territory | - |
+| `humanism` | 4 | philosophy | KEEP | 2 | effect-valued | +2 gold in cities with a forum | - |
+| `natural-philosophy` | 4 | philosophy | KEEP | 2 | effect-valued | +1 science in river cities | - |
 | `cave-painting` | 1 | arts | KEEP | 0 | era-only | - | - |
 | `storytelling` | 1 | arts | KEEP | 0 | era-only | - | - |
-| `pottery-arts` | 2 | arts | KEEP | 0 | era-only | - | - |
-| `music` | 2 | arts | KEEP | 0 | era-only | - | - |
-| `sculpture` | 3 | arts | KEEP | 0 | era-only | - | - |
-| `drama` | 3 | arts | KEEP | 3 | era-only | - | core/types/council, systems/council-system, systems/event-chain-presentation |
-| `theater` | 4 | arts | KEEP | 0 | era-only | - | - |
-| `architecture-arts` | 4 | arts | KEEP | 0 | era-only | - | - |
+| `pottery-arts` | 2 | arts | KEEP | 2 | effect-valued | +1 gold in cities with a granary | - |
+| `music` | 2 | arts | KEEP | 2 | effect-valued | +1 gold in cities with a shrine | - |
+| `sculpture` | 3 | arts | KEEP | 2 | effect-valued | Quarries yield +1 gold | - |
+| `drama` | 3 | arts | KEEP | 2 | effect-valued | +1 gold in cities with a temple | core/types/council, systems/council-system, systems/event-chain-presentation |
+| `theater` | 4 | arts | KEEP | 2 | effect-valued | +2 gold in cities with an amphitheater | - |
+| `architecture-arts` | 4 | arts | KEEP | 2 | effect-valued | +1 production and +1 gold in cities containing a wonder | - |
 | `rafts` | 1 | maritime | KEEP | 0 | era-only | - | - |
 | `fishing` | 1 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `galleys` | 2 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
 | `navigation` | 2 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
 | `triremes` | 3 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
-| `harbor-building` | 3 | maritime | KEEP | 0 | era-only | - | - |
+| `harbor-building` | 3 | maritime | KEEP | 2 | effect-valued | +1 production in coastal cities with a dock | - |
 | `caravels` | 4 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
 | `naval-warfare` | 4 | maritime | KEEP | 0 | era-only | - | - |
-| `copper-working` | 1 | metallurgy | KEEP | 0 | era-only | - | - |
+| `copper-working` | 1 | metallurgy | KEEP | 2 | effect-valued | +1 production in cities with a bronze workshop | - |
 | `smelting` | 1 | metallurgy | KEEP | 0 | era-only | - | - |
-| `bronze-casting` | 2 | metallurgy | KEEP | 0 | era-only | - | - |
-| `tool-making` | 2 | metallurgy | KEEP | 0 | era-only | - | - |
-| `iron-smelting` | 3 | metallurgy | KEEP | 0 | era-only | - | - |
-| `alloys` | 3 | metallurgy | KEEP | 0 | era-only | - | - |
-| `steel-forging` | 4 | metallurgy | KEEP | 0 | era-only | - | - |
-| `armor-craft` | 4 | metallurgy | KEEP | 0 | era-only | - | - |
+| `bronze-casting` | 2 | metallurgy | KEEP | 2 | effect-valued | +1 production in cities with an armory | - |
+| `tool-making` | 2 | metallurgy | KEEP | 2 | effect-valued | Lumber camps yield +1 production | - |
+| `iron-smelting` | 3 | metallurgy | KEEP | 2 | effect-valued | +1 production in cities with an iron foundry | - |
+| `alloys` | 3 | metallurgy | KEEP | 2 | effect-valued | Mines yield +1 gold | - |
+| `steel-forging` | 4 | metallurgy | KEEP | 2 | effect-valued | +1 production and +1 gold in cities with a forge | - |
+| `armor-craft` | 4 | metallurgy | KEEP | 2 | effect-valued | +1 production in cities with a war academy | - |
 | `mud-brick` | 1 | construction | KEEP | 0 | era-only | - | - |
 | `thatching` | 1 | construction | KEEP | 0 | era-only | - | - |
-| `masonry` | 2 | construction | KEEP | 3 | era-only | - | systems/city-maturity-system |
-| `foundations` | 2 | construction | KEEP | 3 | era-only | - | systems/city-maturity-system |
-| `aqueducts` | 3 | construction | KEEP | 3 | era-only | - | systems/city-maturity-system |
-| `arches` | 3 | construction | KEEP | 3 | era-only | - | systems/city-maturity-system |
+| `masonry` | 2 | construction | KEEP | 2 | effect-valued | Quarries yield +1 production | systems/city-maturity-system |
+| `foundations` | 2 | construction | KEEP | 2 | effect-valued | +1 production in cities with a workshop | systems/city-maturity-system |
+| `aqueducts` | 3 | construction | KEEP | 2 | effect-valued | +1 food and +1 production in cities with an aqueduct | systems/city-maturity-system |
+| `arches` | 3 | construction | KEEP | 2 | effect-valued | +1 production in cities with walls | systems/city-maturity-system |
 | `fortresses` | 4 | construction | KEEP | 3 | era-only | - | systems/fortification-system, systems/improvement-system, ui/selected-unit-info |
-| `city-planning` | 4 | construction | KEEP | 3 | era-only | - | systems/city-maturity-system |
+| `city-planning` | 4 | construction | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with 5 or more buildings | systems/city-maturity-system |
 | `drums` | 1 | communication | KEEP | 0 | era-only | - | - |
 | `smoke-signals` | 1 | communication | KEEP | 0 | era-only | - | - |
-| `pictographs` | 2 | communication | KEEP | 0 | era-only | - | - |
-| `messengers` | 2 | communication | KEEP | 0 | era-only | - | - |
-| `courier-networks` | 3 | communication | KEEP | 0 | era-only | - | - |
-| `ciphers` | 3 | communication | KEEP | 0 | era-only | - | - |
+| `pictographs` | 2 | communication | KEEP | 2 | effect-valued | +1 gold in cities with a library | - |
+| `messengers` | 2 | communication | KEEP | 2 | effect-valued | +1 gold in cities with a caravanserai | - |
+| `courier-networks` | 3 | communication | KEEP | 3 | effect-valued | +1 gold per active trade route in cities with a marketplace | - |
+| `ciphers` | 3 | communication | KEEP | 2 | effect-valued | +1 gold in cities with a safehouse | - |
 | `printing` | 4 | communication | KEEP | 3 | unlock-valued | - | - |
-| `diplomats` | 4 | communication | KEEP | 0 | era-only | - | - |
+| `diplomats` | 4 | communication | KEEP | 3 | effect-valued | +1 gold per active trade route in cities with a forum | - |
 | `espionage-scouting` | 1 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog |
 | `lookouts` | 1 | espionage | KEEP | 3 | unlock-valued | - | - |
 | `espionage-informants` | 2 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog |
@@ -232,12 +232,12 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `counter-intelligence` | 4 | espionage | KEEP | 3 | era-only | - | systems/espionage-catalog, systems/espionage-turn, ui/espionage-panel |
 | `animism` | 1 | spirituality | KEEP | 3 | unlock-valued | - | - |
 | `burial-rites` | 1 | spirituality | KEEP | 0 | era-only | - | - |
-| `shamanism` | 2 | spirituality | KEEP | 0 | era-only | - | - |
-| `sacred-sites` | 2 | spirituality | KEEP | 0 | era-only | - | - |
-| `temples` | 3 | spirituality | KEEP | 0 | era-only | - | - |
-| `priesthood` | 3 | spirituality | KEEP | 0 | era-only | - | - |
-| `pilgrimages` | 4 | spirituality | KEEP | 0 | era-only | - | - |
-| `theology-tech` | 4 | spirituality | KEEP | 0 | era-only | - | - |
+| `shamanism` | 2 | spirituality | KEEP | 2 | effect-valued | +1 food in cities with a shrine | - |
+| `sacred-sites` | 2 | spirituality | KEEP | 3 | effect-valued | +1 food on worked forest tiles | - |
+| `temples` | 3 | spirituality | KEEP | 2 | effect-valued | +1 food in cities with a temple | - |
+| `priesthood` | 3 | spirituality | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with a shrine | - |
+| `pilgrimages` | 4 | spirituality | KEEP | 3 | effect-valued | +1 gold per active trade route in cities with a temple | - |
+| `theology-tech` | 4 | spirituality | KEEP | 2 | effect-valued | +2 gold in cities with an archive | - |
 | `amphibious-warfare` | 5 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
 | `black-powder` | 5 | military | KEEP | 3 | unlock-valued | - | - |
 | `professional-army` | 5 | military | KEEP | 3 | era-only | - | systems/combat-system |

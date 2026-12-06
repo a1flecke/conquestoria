@@ -793,15 +793,15 @@ describe('#1125 engineering passage feasibility', () => {
     }
 
     expect(harbor.rounds[0]!.north.gold - deferred.rounds[0]!.north.gold).toBe(3);
-    expect(harbor.rounds[0]!.north.food - deferred.rounds[0]!.north.food).toBe(1);
+    expect(harbor.rounds[0]!.north.food - deferred.rounds[0]!.north.food).toBe(2);
     expect(harbor.rounds[0]!.north.gold - passage.rounds[0]!.north.gold).toBe(3);
-    expect(harbor.rounds[0]!.north.food - passage.rounds[0]!.north.food).toBe(1);
+    expect(harbor.rounds[0]!.north.food - passage.rounds[0]!.north.food).toBe(2);
     expect(harbor.rounds[0]!.turn).toBe(11);
     const harborAvailable = passage.rounds.find(({ harborBuilt, quote, uncommitted: gold }) =>
       harborBuilt || (quote.available && gold >= quote.cost));
     const passageAvailable = harbor.rounds.find(round => round.uncommitted >= passageCost);
-    expect(harborAvailable?.turn).toBe(19);
-    expect(passageAvailable?.turn).toBe(24);
+    expect(harborAvailable?.turn).toBe(18);
+    expect(passageAvailable?.turn).toBe(20);
     for (const replay of [passage, harbor, deferred]) {
       expect(replay.rounds.every(round => round.uncommitted >= 0)).toBe(true);
       expect(replay.state.marketplace!.tradeRoutes.map(route => route.id))

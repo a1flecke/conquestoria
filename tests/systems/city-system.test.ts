@@ -3009,3 +3009,16 @@ describe('getTrainableUnit indexed catalogue lookup (#1604)', () => {
     expect(getTrainableUnit('beast_dragon')).toBeUndefined();
   });
 });
+
+describe('Era 2-4 building cost-to-yield progression (#1942)', () => {
+  it('ensures mid-game buildings deliver clear yield progression over starter buildings', () => {
+    expect(BUILDINGS.aqueduct.yields.food).toBeGreaterThan(BUILDINGS.granary.yields.food);
+    expect(BUILDINGS.aqueduct.productionCost).toBeLessThan(80);
+    expect(BUILDINGS.forge.yields.production).toBeGreaterThan(BUILDINGS.workshop.yields.production);
+    expect(BUILDINGS.archive.productionCost).toBeLessThan(40);
+    expect(BUILDINGS.archive.yields.science + BUILDINGS.archive.yields.gold).toBeGreaterThanOrEqual(3);
+    expect(BUILDINGS.observatory.yields.science).toBeGreaterThan(BUILDINGS.archive.yields.science);
+    expect(BUILDINGS.observatory.productionCost).toBeLessThan(100);
+    expect(BUILDINGS.bank.yields.gold).toBeGreaterThan(BUILDINGS.marketplace.yields.gold);
+  });
+});

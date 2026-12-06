@@ -475,6 +475,12 @@ export function createTechPanel(
   const summary = buildCurrentResearchSummary(currentTech, currentProgress, turnsRemaining);
   if (summary) {
     panel.appendChild(summary);
+  } else if (civ.techState.researchProgress > 0) {
+    const bankedNotice = document.createElement('div');
+    bankedNotice.dataset.role = 'banked-research-overflow';
+    bankedNotice.textContent = `Banked overflow: +${civ.techState.researchProgress} science (applies to next chosen tech)`;
+    bankedNotice.style.cssText = 'background:rgba(94,180,128,0.14);border:1px solid rgba(120,220,155,0.45);border-radius:8px;padding:8px 10px;margin-bottom:12px;color:#d9f6df;font-size:13px;';
+    panel.appendChild(bankedNotice);
   }
 
   const researchPenaltyNotice = buildResearchPenaltyNotice(

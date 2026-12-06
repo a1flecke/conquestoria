@@ -2,16 +2,16 @@
   "turns": [
     {
       "state": {
-        "__whole": "a0ad4bd109d2",
+        "__whole": "d7217335b1cc",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
         "barbarianCamps": "a16fd2e15592",
         "beasts": "4d880da60010",
         "borderConfrontations": "4f53cda18c2b",
-        "cities": "103ee51d84a5",
+        "cities": "dd1047f13287",
         "cityFaith": "44136fa355b3",
-        "civilizations": "ab81b048a5b3",
+        "civilizations": "dcb8ac3015e2",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "44136fa355b3",
@@ -19,7 +19,7 @@
         "defensiveLeagues": "4f53cda18c2b",
         "discoveredWonders": "bc473511e0ac",
         "dominationIntel": "44136fa355b3",
-        "economyStatusByCiv": "a427b76c2c19",
+        "economyStatusByCiv": "dee5d43ff984",
         "embargoes": "4f53cda18c2b",
         "era": "ef2d127de37b",
         "espionage": "9f8f44bbf43a",
@@ -69,21 +69,21 @@
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "3ea6279fea90",
+      "events": "0292326d6221",
       "trace": "81c2b618f7a8"
     },
     {
       "state": {
-        "__whole": "c2a3e8c343fa",
+        "__whole": "84a0092a8bda",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
         "barbarianCamps": "21a1e9782db7",
         "beasts": "4d880da60010",
         "borderConfrontations": "4f53cda18c2b",
-        "cities": "3775fb5b0c57",
+        "cities": "1da75d5e6cca",
         "cityFaith": "44136fa355b3",
-        "civilizations": "348803862d15",
+        "civilizations": "ed8d3356fe7a",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "625f27e9468a",
@@ -91,7 +91,7 @@
         "defensiveLeagues": "4f53cda18c2b",
         "discoveredWonders": "bc473511e0ac",
         "dominationIntel": "44136fa355b3",
-        "economyStatusByCiv": "e783ebb40dab",
+        "economyStatusByCiv": "b67dd673c31a",
         "embargoes": "4f53cda18c2b",
         "era": "ef2d127de37b",
         "espionage": "08c7e5990a55",
@@ -141,21 +141,21 @@
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "50a81574df06",
+      "events": "2da8a0e524c1",
       "trace": "d29afa025e95"
     },
     {
       "state": {
-        "__whole": "11fa668d2579",
+        "__whole": "564439c37d65",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
         "barbarianCamps": "ba0efc6e3f85",
         "beasts": "4d880da60010",
         "borderConfrontations": "4f53cda18c2b",
-        "cities": "27047deadb77",
+        "cities": "5ceafe788e12",
         "cityFaith": "44136fa355b3",
-        "civilizations": "e60201e115c1",
+        "civilizations": "c9345c3f461f",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "414ad4fba133",
@@ -163,7 +163,7 @@
         "defensiveLeagues": "4f53cda18c2b",
         "discoveredWonders": "bc473511e0ac",
         "dominationIntel": "44136fa355b3",
-        "economyStatusByCiv": "16c291073fd1",
+        "economyStatusByCiv": "7be4ba6123cb",
         "embargoes": "4f53cda18c2b",
         "era": "ef2d127de37b",
         "espionage": "17d04b5d4870",
@@ -213,7 +213,7 @@
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "7ed08644cfea",
+      "events": "b68e3aaeee5e",
       "trace": "7f867ec4a990"
     }
   ]

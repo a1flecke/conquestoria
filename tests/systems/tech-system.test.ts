@@ -158,7 +158,8 @@ describe('processResearch', () => {
     expect(result.completedTech).toBe(tech.id);
     expect(result.state.completed).toContain(tech.id);
     expect(result.state.currentResearch).toBeNull();
-    expect(result.state.researchProgress).toBe(0);
+    // #1942: unqueued overflow science (10 - 1 = 9) is banked for the next chosen tech.
+    expect(result.state.researchProgress).toBe(9);
   });
 
   it('advances into queued research after a tech completes', () => {
@@ -228,7 +229,7 @@ describe('processResearch — MR4 bounded queue overflow (#917)', () => {
     expect(result.state.researchProgress).toBe(8);
   });
 
-  it('discards overflow when the completed tech has no queued successor', () => {
+  it('banks overflow when the completed tech has no queued successor and applies it to the next chosen tech (#1942)', () => {
     const fireCost = getEffectiveTechCost(getTechById('fire')!, []);
     const state = {
       ...startResearch(createTechState(), 'fire'),
@@ -240,8 +241,23 @@ describe('processResearch — MR4 bounded queue overflow (#917)', () => {
 
     expect(result.completedTech).toBe('fire');
     expect(result.state.currentResearch).toBeNull();
-    expect(result.carriedProgress).toBe(0);
-    expect(result.state.researchProgress).toBe(0);
+    expect(result.carriedProgress).toBe(8);
+    expect(result.state.researchProgress).toBe(8);
+
+    // Idle turns do not accumulate additional science while no tech is selected.
+    const idleTurn = processResearch(result.state, 10);
+    expect(idleTurn.completedTech).toBeNull();
+    expect(idleTurn.state.researchProgress).toBe(8);
+
+    // Choosing the next tech receives the banked overflow.
+    const nextStarted = startResearch(result.state, 'writing');
+    expect(nextStarted.currentResearch).toBe('writing');
+    expect(nextStarted.researchProgress).toBe(8);
+
+    // Switching away from an active tech still resets progress (no exploit).
+    const switched = startResearch({ ...nextStarted, researchProgress: 20 }, 'pottery');
+    expect(switched.currentResearch).toBe('pottery');
+    expect(switched.researchProgress).toBe(0);
   });
 
   it('carries overflow measured against discounted effective costs', () => {
@@ -339,7 +355,7 @@ describe('processResearch — MR4 bounded queue overflow (#917)', () => {
     expect(result.state.researchProgress).toBe(6);
   });
 
-  it('#1755: clears currentResearch and drops overflow when every queued successor lacks prerequisites', () => {
+  it('#1755/#1942: clears currentResearch and banks overflow when every queued successor lacks prerequisites', () => {
     const fireCost = getTechById('fire')!.cost;
     const state = {
       ...startResearch(createTechState(), 'fire'),
@@ -352,8 +368,8 @@ describe('processResearch — MR4 bounded queue overflow (#917)', () => {
     expect(result.completedTech).toBe('fire');
     expect(result.state.currentResearch).toBeNull();
     expect(result.state.researchQueue).toEqual([]);
-    expect(result.carriedProgress).toBe(0);
-    expect(result.state.researchProgress).toBe(0);
+    expect(result.carriedProgress).toBe(8);
+    expect(result.state.researchProgress).toBe(8);
   });
 });
 

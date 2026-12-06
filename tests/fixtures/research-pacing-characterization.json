@@ -15,7 +15,7 @@
  },
  {
   "id": "bronze-working",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 11
@@ -29,31 +29,31 @@
  },
  {
   "id": "fortification",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 45
+ },
+ {
+  "id": "iron-forging",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
-  "id": "iron-forging",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
   "id": "siege-warfare",
-  "band": "power-spike",
+  "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 95
+  "recommendedCost": 75
  },
  {
   "id": "tactics",
-  "band": "specialist",
+  "band": "core",
   "scope": "military",
   "multiplier": 1,
-  "recommendedCost": 70
+  "recommendedCost": 60
  },
  {
   "id": "gathering",
@@ -71,7 +71,7 @@
  },
  {
   "id": "animal-husbandry",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 11
@@ -85,24 +85,24 @@
  },
  {
   "id": "currency",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 55
+  "recommendedCost": 45
  },
  {
   "id": "mining-tech",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 55
+  "recommendedCost": 45
  },
  {
   "id": "trade-routes",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 75
+  "recommendedCost": 65
  },
  {
   "id": "banking",
@@ -127,7 +127,7 @@
  },
  {
   "id": "wheel",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 11
@@ -141,31 +141,31 @@
  },
  {
   "id": "engineering",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "philosophy",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
+  "id": "philosophy",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 45
+ },
+ {
   "id": "astronomy",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
+ },
+ {
+  "id": "medicine",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
- },
- {
-  "id": "medicine",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 95
  },
  {
   "id": "tribal-council",
@@ -204,31 +204,31 @@
  },
  {
   "id": "diplomacy-tech",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "civil-service",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
-  "id": "drama-poetry",
-  "band": "power-spike",
+  "id": "civil-service",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 95
+  "recommendedCost": 45
+ },
+ {
+  "id": "drama-poetry",
+  "band": "specialist",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 75
  },
  {
   "id": "political-philosophy",
-  "band": "power-spike",
+  "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 95
+  "recommendedCost": 75
  },
  {
   "id": "pathfinding",
@@ -246,7 +246,7 @@
  },
  {
   "id": "sailing",
-  "band": "specialist",
+  "band": "core",
   "scope": "military",
   "multiplier": 1,
   "recommendedCost": 10
@@ -260,38 +260,38 @@
  },
  {
   "id": "road-building",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "bridge-building",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
-  "id": "harbor-tech",
-  "band": "power-spike",
+  "id": "bridge-building",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 70
+  "recommendedCost": 45
+ },
+ {
+  "id": "harbor-tech",
+  "band": "specialist",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 55
  },
  {
   "id": "exploration-tech",
-  "band": "specialist",
+  "band": "core",
   "scope": "military",
   "multiplier": 1,
-  "recommendedCost": 70
+  "recommendedCost": 60
  },
  {
   "id": "military-logistics",
-  "band": "power-spike",
+  "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 95
+  "recommendedCost": 75
  },
  {
   "id": "foraging",
@@ -316,38 +316,38 @@
  },
  {
   "id": "granary-design",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 11
  },
  {
   "id": "fertilization",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 45
+ },
+ {
+  "id": "livestock-breeding",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
-  "id": "livestock-breeding",
-  "band": "power-spike",
+  "id": "selective-breeding",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 70
+  "recommendedCost": 65
  },
  {
-  "id": "selective-breeding",
+  "id": "agricultural-science",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
- },
- {
-  "id": "agricultural-science",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 95
  },
  {
   "id": "herbalism",
@@ -372,38 +372,38 @@
  },
  {
   "id": "midwifery",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 11
  },
  {
   "id": "surgery",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "quarantine",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
+  "id": "quarantine",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 45
+ },
+ {
   "id": "apothecary",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
+ },
+ {
+  "id": "anatomy",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
- },
- {
-  "id": "anatomy",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 95
  },
  {
   "id": "oral-tradition",
@@ -428,38 +428,38 @@
  },
  {
   "id": "rhetoric",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 11
  },
  {
   "id": "logic",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "metaphysics",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
-  "id": "humanism",
-  "band": "power-spike",
+  "id": "metaphysics",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 95
+  "recommendedCost": 45
  },
  {
-  "id": "natural-philosophy",
+  "id": "humanism",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
+ },
+ {
+  "id": "natural-philosophy",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
  },
  {
   "id": "cave-painting",
@@ -491,31 +491,31 @@
  },
  {
   "id": "sculpture",
-  "band": "specialist",
+  "band": "core",
   "scope": "city",
   "multiplier": 0.96,
-  "recommendedCost": 45
+  "recommendedCost": 40
  },
  {
   "id": "drama",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "theater",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 75
+  "recommendedCost": 55
+ },
+ {
+  "id": "theater",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
  },
  {
   "id": "architecture-arts",
-  "band": "power-spike",
+  "band": "specialist",
   "scope": "city",
   "multiplier": 0.96,
-  "recommendedCost": 85
+  "recommendedCost": 65
  },
  {
   "id": "rafts",
@@ -547,31 +547,31 @@
  },
  {
   "id": "triremes",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "harbor-building",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
-  "id": "caravels",
-  "band": "power-spike",
+  "id": "harbor-building",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 95
+  "recommendedCost": 45
  },
  {
-  "id": "naval-warfare",
+  "id": "caravels",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
+ },
+ {
+  "id": "naval-warfare",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
  },
  {
   "id": "copper-working",
@@ -603,31 +603,31 @@
  },
  {
   "id": "iron-smelting",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 45
+ },
+ {
+  "id": "alloys",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
-  "id": "alloys",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
   "id": "steel-forging",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 95
- },
- {
-  "id": "armor-craft",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
+ },
+ {
+  "id": "armor-craft",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
  },
  {
   "id": "mud-brick",
@@ -638,7 +638,7 @@
  },
  {
   "id": "thatching",
-  "band": "core",
+  "band": "infrastructure",
   "scope": "city",
   "multiplier": 0.96,
   "recommendedCost": 10
@@ -652,38 +652,38 @@
  },
  {
   "id": "foundations",
-  "band": "specialist",
+  "band": "core",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 11
  },
  {
   "id": "aqueducts",
-  "band": "power-spike",
+  "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 70
+  "recommendedCost": 55
  },
  {
   "id": "arches",
-  "band": "power-spike",
+  "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 70
+  "recommendedCost": 55
  },
  {
   "id": "fortresses",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
+ },
+ {
+  "id": "city-planning",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
- },
- {
-  "id": "city-planning",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 95
  },
  {
   "id": "drums",
@@ -715,31 +715,31 @@
  },
  {
   "id": "courier-networks",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "ciphers",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
+  "id": "ciphers",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 45
+ },
+ {
   "id": "printing",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
+ },
+ {
+  "id": "diplomats",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
- },
- {
-  "id": "diplomats",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 95
  },
  {
   "id": "espionage-scouting",
@@ -771,31 +771,31 @@
  },
  {
   "id": "spy-networks",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "sabotage",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
+  "id": "sabotage",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 45
+ },
+ {
   "id": "cryptography",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
+ },
+ {
+  "id": "counter-intelligence",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
- },
- {
-  "id": "counter-intelligence",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 95
  },
  {
   "id": "animism",
@@ -827,45 +827,45 @@
  },
  {
   "id": "temples",
-  "band": "power-spike",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 70
- },
- {
-  "id": "priesthood",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 55
  },
  {
+  "id": "priesthood",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 45
+ },
+ {
   "id": "pilgrimages",
+  "band": "core",
+  "scope": "empire",
+  "multiplier": 1.08,
+  "recommendedCost": 65
+ },
+ {
+  "id": "theology-tech",
   "band": "specialist",
   "scope": "empire",
   "multiplier": 1.08,
   "recommendedCost": 75
  },
  {
-  "id": "theology-tech",
+  "id": "amphibious-warfare",
   "band": "power-spike",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 95
- },
- {
-  "id": "amphibious-warfare",
-  "band": "marquee",
-  "scope": "empire",
-  "multiplier": 1.08,
-  "recommendedCost": 185
+  "recommendedCost": 125
  },
  {
   "id": "black-powder",
-  "band": "marquee",
+  "band": "power-spike",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 185
+  "recommendedCost": 125
  },
  {
   "id": "professional-army",
@@ -883,10 +883,10 @@
  },
  {
   "id": "colonial-trade",
-  "band": "marquee",
+  "band": "power-spike",
   "scope": "empire",
   "multiplier": 1.08,
-  "recommendedCost": 185
+  "recommendedCost": 125
  },
  {
   "id": "scientific-method",

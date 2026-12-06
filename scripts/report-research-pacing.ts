@@ -1,4 +1,4 @@
-import type { PacingBand, Tech } from '@/core/types';
+import type { PacingBand } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import {
   getRecommendedTechTurnWindow,
@@ -68,14 +68,9 @@ function getCurrentCostById(): Record<string, number> {
   return Object.fromEntries(TECH_TREE.map(tech => [tech.id, tech.cost]));
 }
 
-function createCostedCatalog(costById: Readonly<Record<string, number>>): Tech[] {
-  return TECH_TREE.map(tech => ({ ...tech, cost: costById[tech.id] ?? tech.cost }));
-}
-
 function recommendCostsFrom(costById: Readonly<Record<string, number>>): Record<string, number> {
-  const catalog = createCostedCatalog(costById);
   const outputs = getResearchScenarioOutputs({ costById });
-  return Object.fromEntries(catalog.map(tech => {
+  return Object.fromEntries(TECH_TREE.map(tech => {
     const standard = scenarioByEra(outputs, tech.era, 'standard');
     const tall = scenarioByEra(outputs, tech.era, 'tall');
     const wide = scenarioByEra(outputs, tech.era, 'wide');
@@ -83,7 +78,7 @@ function recommendCostsFrom(costById: Readonly<Record<string, number>>): Record<
       standardNetScience: standard.netScience,
       tallNetScience: tall.netScience,
       wideNetScience: wide.netScience,
-    }, catalog).recommendedCost];
+    }, TECH_TREE).recommendedCost];
   }));
 }
 

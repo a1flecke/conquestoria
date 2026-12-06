@@ -41,22 +41,22 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
       unlockBreadth: 1,
     },
   },
-  aqueduct: { id: 'aqueduct', name: 'Aqueduct', category: 'food', yields: { food: 2, production: 0, gold: 0, science: 0 }, productionCost: 80, description: 'Brings fresh water for growth', techRequired: 'engineering' },
+  aqueduct: { id: 'aqueduct', name: 'Aqueduct', category: 'food', yields: { food: 4, production: 0, gold: 0, science: 0 }, productionCost: 56, description: 'Brings fresh water for growth', techRequired: 'engineering' },
 
   // Production
   workshop: { id: 'workshop', name: 'Workshop', category: 'production', yields: { food: 0, production: 3, gold: 0, science: 0 }, productionCost: 12, description: 'Tools boost production', techRequired: null, pacing: { band: 'starter', role: 'early-production', impact: 1, scope: 'city', snowball: 1.1, urgency: 1.05, situationality: 1, unlockBreadth: 1 } },
-  forge: { id: 'forge', name: 'Forge', category: 'production', yields: { food: 0, production: 3, gold: 0, science: 0 }, productionCost: 70, description: 'Metalworking facility', techRequired: 'engineering', pacing: { band: 'infrastructure', role: 'production-scaling', impact: 1.2, scope: 'city', snowball: 1.25, urgency: 1, situationality: 1, unlockBreadth: 1 } },
-  lumbermill: { id: 'lumbermill', name: 'Lumbermill', category: 'production', yields: { food: 0, production: 2, gold: 1, science: 0 }, productionCost: 50, description: 'Processes timber efficiently', techRequired: 'state-workforce', pacing: { band: 'infrastructure', role: 'production-economy', impact: 1.1, scope: 'city', snowball: 1.15, urgency: 1, situationality: 1, unlockBreadth: 1 } },
-  'quarry-building': { id: 'quarry-building', name: 'Quarry', category: 'production', yields: { food: 0, production: 2, gold: 0, science: 0 }, productionCost: 55, description: 'Cuts stone for construction', techRequired: 'state-workforce', pacing: { band: 'infrastructure', role: 'production-scaling', impact: 1.1, scope: 'city', snowball: 1.15, urgency: 1, situationality: 1, unlockBreadth: 1 } },
+  forge: { id: 'forge', name: 'Forge', category: 'production', yields: { food: 0, production: 4, gold: 0, science: 0 }, productionCost: 56, description: 'Metalworking facility', techRequired: 'engineering', pacing: { band: 'infrastructure', role: 'production-scaling', impact: 1.2, scope: 'city', snowball: 1.25, urgency: 1, situationality: 1, unlockBreadth: 1 } },
+  lumbermill: { id: 'lumbermill', name: 'Lumbermill', category: 'production', yields: { food: 0, production: 3, gold: 1, science: 0 }, productionCost: 40, description: 'Processes timber efficiently', techRequired: 'state-workforce', pacing: { band: 'infrastructure', role: 'production-economy', impact: 1.1, scope: 'city', snowball: 1.15, urgency: 1, situationality: 1, unlockBreadth: 1 } },
+  'quarry-building': { id: 'quarry-building', name: 'Quarry', category: 'production', yields: { food: 0, production: 3, gold: 0, science: 0 }, productionCost: 42, description: 'Cuts stone for construction', techRequired: 'state-workforce', pacing: { band: 'infrastructure', role: 'production-scaling', impact: 1.1, scope: 'city', snowball: 1.15, urgency: 1, situationality: 1, unlockBreadth: 1 } },
 
   // Science
   library: { id: 'library', name: 'Library', category: 'science', yields: { food: 0, production: 0, gold: 0, science: 3 }, productionCost: 16, description: 'Knowledge repository', techRequired: 'writing' },
-  archive: { id: 'archive', name: 'Archive', category: 'science', yields: { food: 0, production: 0, gold: 0, science: 2 }, productionCost: 60, description: 'Preserves ancient knowledge', techRequired: 'mathematics', pacing: { band: 'infrastructure', role: 'science-scaling', impact: 1.15, scope: 'city', snowball: 1.2, urgency: 1, situationality: 1, unlockBreadth: 1 } },
-  observatory: { id: 'observatory', name: 'Observatory', category: 'science', yields: { food: 0, production: 0, gold: 0, science: 3 }, productionCost: 100, description: 'Studies the stars', techRequired: 'astronomy' },
+  archive: { id: 'archive', name: 'Archive', category: 'science', yields: { food: 0, production: 0, gold: 1, science: 2 }, productionCost: 36, description: 'Preserves ancient knowledge', techRequired: 'mathematics', pacing: { band: 'infrastructure', role: 'science-scaling', impact: 1.15, scope: 'city', snowball: 1.2, urgency: 1, situationality: 1, unlockBreadth: 1 } },
+  observatory: { id: 'observatory', name: 'Observatory', category: 'science', yields: { food: 0, production: 0, gold: 1, science: 3 }, productionCost: 70, description: 'Studies the stars', techRequired: 'astronomy' },
 
   // Economy
   marketplace: { id: 'marketplace', name: 'Marketplace', category: 'economy', yields: { food: 0, production: 0, gold: 4, science: 0 }, productionCost: 50, description: 'Center of trade — adds a trade route slot.', techRequired: 'currency', routeCapacity: 1 },
-  harbor: { id: 'harbor', name: 'Harbor', category: 'economy', yields: { food: 1, production: 0, gold: 3, science: 0 }, productionCost: 80, description: 'Enables sea trade', techRequired: 'harbor-tech', coastalRequired: true },
+  harbor: { id: 'harbor', name: 'Harbor', category: 'economy', yields: { food: 2, production: 0, gold: 3, science: 0 }, productionCost: 56, description: 'Enables sea trade', techRequired: 'harbor-tech', coastalRequired: true },
   dock: { id: 'dock', name: 'Dock', category: 'economy', yields: { food: 2, production: 0, gold: 1, science: 0 }, productionCost: 20, description: 'Harbor for fishing boats. Boosts coastal city food and trade.', techRequired: 'fishing', coastalRequired: true, pacing: { band: 'core', role: 'coastal-food', impact: 1, scope: 'city', snowball: 1.05, urgency: 1, situationality: 1.2, unlockBreadth: 1 } },
 
   // Military
@@ -67,9 +67,9 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
   // Culture
   temple: { id: 'temple', name: 'Temple', category: 'culture', yields: { food: 0, production: 0, gold: 0, science: 1 }, productionCost: 45, description: 'Spiritual center. +1 happiness in this city (reduces unrest pressure). Halves the rate at which a foreign faith can pull this city toward defecting.', techRequired: 'philosophy', happiness: 1 },
   monument: { id: 'monument', name: 'Monument', category: 'culture', yields: { food: 0, production: 0, gold: 1, science: 0 }, productionCost: 30, description: 'Commemorates your civilization', techRequired: 'code-of-laws', pacing: { band: 'infrastructure', role: 'early-culture', impact: 1.05, scope: 'city', snowball: 1.1, urgency: 1, situationality: 1, unlockBreadth: 1 } },
-  amphitheater: { id: 'amphitheater', name: 'Amphitheater', category: 'culture', yields: { food: 0, production: 0, gold: 2, science: 1 }, productionCost: 85, description: 'Entertainment and culture. +1 happiness in this city (reduces unrest pressure).', techRequired: 'drama-poetry', happiness: 1 },
+  amphitheater: { id: 'amphitheater', name: 'Amphitheater', category: 'culture', yields: { food: 0, production: 0, gold: 3, science: 1 }, productionCost: 65, description: 'Entertainment and culture. +1 happiness in this city (reduces unrest pressure).', techRequired: 'drama-poetry', happiness: 1 },
   shrine: { id: 'shrine', name: 'Shrine', category: 'culture', yields: { food: 0, production: 0, gold: 0, science: 1 }, productionCost: 8, description: 'Place of worship', techRequired: null, pacing: { band: 'starter', role: 'early-science', impact: 1, scope: 'city', snowball: 1.1, urgency: 1.1, situationality: 1, unlockBreadth: 1 } },
-  forum: { id: 'forum', name: 'Forum', category: 'culture', yields: { food: 0, production: 0, gold: 2, science: 0 }, productionCost: 70, description: 'Public gathering place', techRequired: 'civil-service', pacing: { band: 'infrastructure', role: 'civic-economy', impact: 1.1, scope: 'city', snowball: 1.1, urgency: 1, situationality: 1, unlockBreadth: 1 } },
+  forum: { id: 'forum', name: 'Forum', category: 'culture', yields: { food: 0, production: 0, gold: 3, science: 0 }, productionCost: 52, description: 'Public gathering place', techRequired: 'civil-service', pacing: { band: 'infrastructure', role: 'civic-economy', impact: 1.1, scope: 'city', snowball: 1.1, urgency: 1, situationality: 1, unlockBreadth: 1 } },
   // #919 MR2 — administration ladder rung 1. Effect is a dedicated negative unrest
   // row (UNREST_RELIEF_SOURCES in faction-system.ts), not a happiness field.
   courthouse: { id: 'courthouse', name: 'Courthouse', category: 'culture', yields: { food: 0, production: 0, gold: 1, science: 0 }, productionCost: 55, techRequired: 'magistracy', description: "Seat of provincial law. Cuts this city's unrest pressure from distance to the capital and from empire overextension (a courthoused city still carries a little).", pacing: { band: 'infrastructure', role: 'stability', impact: 1.05, scope: 'city', snowball: 1.05, urgency: 1.1, situationality: 1.3, unlockBreadth: 1 } },
@@ -127,9 +127,9 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
   // S4b — Strategic resource buildings (horses)
   ranch: {
     id: 'ranch', name: 'Ranch', category: 'food',
-    yields: { food: 2, production: 0, gold: 0, science: 0 },
-    productionCost: 54,
-    description: 'Pasture and breeding grounds. +2 food per turn.',
+    yields: { food: 3, production: 0, gold: 0, science: 0 },
+    productionCost: 42,
+    description: 'Pasture and breeding grounds. +3 food per turn.',
     techRequired: 'animal-husbandry',
     materialCosts: hard('horses'),
    
@@ -148,9 +148,9 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
   // S4b — Strategic resource buildings (iron)
   'iron-foundry': {
     id: 'iron-foundry', name: 'Iron Foundry', category: 'production',
-    yields: { food: 0, production: 3, gold: 0, science: 0 },
-    productionCost: 80,
-    description: 'Advanced smelting facility. +3 production per turn. Pairs with Forge for +6 total.',
+    yields: { food: 0, production: 4, gold: 0, science: 0 },
+    productionCost: 60,
+    description: 'Advanced smelting facility. +4 production per turn. Pairs with Forge for +8 total.',
     techRequired: 'iron-forging',
     materialCosts: hard('iron'),
    
@@ -169,9 +169,9 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
   // S4b — Strategic resource buildings (stone)
   'masonry-works': {
     id: 'masonry-works', name: 'Masonry Works', category: 'production',
-    yields: { food: 0, production: 2, gold: 0, science: 0 },
-    productionCost: 50,
-    description: 'Quarried stone speeds construction. +2 production per turn. Walls cost 20% less.',
+    yields: { food: 0, production: 3, gold: 0, science: 0 },
+    productionCost: 40,
+    description: 'Quarried stone speeds construction. +3 production per turn. Walls cost 20% less.',
     techRequired: 'state-workforce',
     materialCosts: hard('stone'),
    
@@ -199,8 +199,8 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
   },
   bank: {
     id: 'bank', name: 'Bank', category: 'economy',
-    yields: { food: 0, production: 0, gold: 4, science: 0 },
-    productionCost: 90,
+    yields: { food: 0, production: 0, gold: 5, science: 0 },
+    productionCost: 70,
     description: 'Letters of credit enable long-distance commerce without moving gold — adds a trade route slot.',
     techRequired: 'banking',
    

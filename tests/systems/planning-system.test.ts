@@ -90,7 +90,7 @@ describe('planning-system city queues', () => {
     expect(activateNextQueuedResearch(state)).toMatchObject({
       currentResearch: 'fire',
       researchQueue: ['writing'],
-      researchProgress: 0,
+      researchProgress: 8,
     });
   });
 

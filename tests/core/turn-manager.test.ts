@@ -707,7 +707,7 @@ describe('processTurn', () => {
     expect(completions).toEqual(['fire', 'writing']);
   });
 
-  it('reports no carry on the completion event when the finished tech has no queued successor (MR4, #917)', () => {
+  it('banks overflow on the completion event when the finished tech has no queued successor (#1942)', () => {
     let state = createNewGame(undefined, 'turn-research-no-carry', 'small');
     state.currentPlayer = 'player';
     const bus = new EventBus();
@@ -722,15 +722,18 @@ describe('processTurn', () => {
     playerCiv.cities.push(city.id);
 
     playerCiv.techState.currentResearch = 'fire';
-    playerCiv.techState.researchProgress = getEffectiveTechCost(getTechById('fire')!, []) + 25; // overshoot, but…
-    playerCiv.techState.researchQueue = []; // …nothing queued to receive it.
+    playerCiv.techState.researchProgress = getEffectiveTechCost(getTechById('fire')!, []) + 25; // overshoot with…
+    playerCiv.techState.researchQueue = []; // …nothing queued; overflow is banked for next chosen tech.
 
     state = processTurn(state, bus);
 
     expect(state.civilizations.player.techState.completed).toContain('fire');
     expect(state.civilizations.player.techState.currentResearch).toBeNull();
-    expect(state.civilizations.player.techState.researchProgress).toBe(0); // overflow discarded
-    expect(events).toEqual([{ carriedProgress: 0, carriedIntoTechId: null }]);
+    expect(state.civilizations.player.techState.researchProgress).toBeGreaterThan(25);
+    expect(events).toEqual([{
+      carriedProgress: state.civilizations.player.techState.researchProgress,
+      carriedIntoTechId: null,
+    }]);
   });
 
   it('advances each human hot-seat owner by that owner\'s canonical final research only', () => {

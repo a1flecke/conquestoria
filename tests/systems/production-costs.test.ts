@@ -85,10 +85,10 @@ describe('production cost catalog', () => {
     }
   });
 
-  it('applies vaulted-ceilings -10% to a 100-cost building', () => {
-    expect(BUILDINGS.observatory.productionCost).toBe(100);
-    expect(getProductionCostForItem('observatory', { completedTechs: ['vaulted-ceilings'] })).toBe(90);
-    expect(getProductionCostForItem('observatory', { completedTechs: [] })).toBe(100);
+  it('applies vaulted-ceilings -10% to a building', () => {
+    expect(BUILDINGS.observatory.productionCost).toBe(70);
+    expect(getProductionCostForItem('observatory', { completedTechs: ['vaulted-ceilings'] })).toBe(63);
+    expect(getProductionCostForItem('observatory', { completedTechs: [] })).toBe(70);
   });
 
   it('does not apply the buildings-only vaulted-ceilings discount to units', () => {
