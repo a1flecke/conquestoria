@@ -2,6 +2,7 @@ import type { GameState } from '@/core/types';
 import { classifyOwner } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { mapTileKeys } from '@/systems/map-tile-keys';
 
 /**
  * Major civs whose territory `civId` can SEE touching its own (#870).
@@ -16,7 +17,9 @@ export function getKnownSharedBorderOwners(state: GameState, civId: string): Rea
   const owners = new Set<string>();
   const visibility = state.civilizations[civId]?.visibility;
   if (!visibility) return owners;
-  for (const tile of Object.values(state.map.tiles)) {
+  const tiles = state.map.tiles;
+  for (const key of mapTileKeys(tiles)) {
+    const tile = tiles[key]!;
     if (tile.owner !== civId) continue;
     for (const neighbor of mapNeighbors(state.map, tile.coord)) {
       const other = state.map.tiles[hexKey(neighbor)];

@@ -13,6 +13,7 @@ import { getActiveNationalProjectsForCiv } from '@/systems/national-project-syst
 import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { resolveTileHasRail } from '@/systems/road-network';
 import { hexKey, parseHexKey, wrapHexCoord } from '@/systems/hex-utils';
+import { mapTileKeys } from '@/systems/map-tile-keys';
 import { canInspectUnitForViewer } from './viewer-intel';
 import { getVisibleUnitsForPlayer } from './espionage-stealth';
 import { getOwnedUnits } from '@/systems/unit-ownership';
@@ -158,7 +159,9 @@ export function refreshLastSeenPresentationsForCiv(state: GameState, viewerId: s
   const lastSeen = { ...(civ.visibility.lastSeen ?? {}) };
   const unitsByTile = visibleUnitsByTile(state, viewerId);
   const cityAt = indexCitiesByTile(state);
-  for (const [key, tile] of Object.entries(state.map.tiles)) {
+  const tiles = state.map.tiles;
+  for (const key of mapTileKeys(tiles)) {
+    const tile = tiles[key]!;
     const coord = tile.coord ?? parseHexKey(key);
     if (getVisibility(civ.visibility, coord) !== 'visible') continue;
     lastSeen[key] = createTilePresentation(

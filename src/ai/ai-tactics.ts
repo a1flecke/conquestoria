@@ -1710,6 +1710,33 @@ function predictUnitRecordAction(state: GameState, action: UnitRecordAction): Ga
 }
 
 /**
+ * The predicted unit-vs-unit attack, without a whole-state copy (#1934): legality, the roll and
+ * `applyCombatOutcomeToState` all leave their input as it was, so the prediction shares unchanged parts with `state`.
+ */
+function predictUnitAttack(
+  state: GameState,
+  context: AITacticalContext,
+  action: Extract<AITacticalAction, { kind: 'attack' }>,
+): GameState {
+  const unit = state.units[action.unitId];
+  if (!unit) return state;
+  const defender = observedDefender(state, context.actorId, action.targetUnitId);
+  if (!defender) return state;
+  if (!resolveUnitVsUnitAttack(state, unit, defender, { viewerId: context.actorId, requireVisibility: true }).ok) return state;
+  const seed = combatSeed(state, unit.id, defender.id);
+  const result = resolveCombat(
+    unit,
+    defender,
+    state.map,
+    seed,
+    buildObservedCombatContext(state, context.actorId, unit, defender),
+    estimateCombatEraForViewer(state, context.actorId, defender.owner),
+    state,
+  );
+  return applyCombatOutcomeToState(state, result, seed).state;
+}
+
+/**
  * Applies one chosen action to a scratch state for lookahead scoring; it never touches authoritative state.
  * The result may share unchanged parts with `state` (#1934), so treat both as read-only.
  * The attack cases run the SAME legality the real executors run (ai-major-turn), so a prediction can never
@@ -1724,6 +1751,7 @@ export function applyPredictedAction(
   if (action.kind === 'move' || action.kind === 'withdraw' || action.kind === 'rest' || action.kind === 'hold') {
     return predictUnitRecordAction(state, action);
   }
+  if (action.kind === 'attack') return predictUnitAttack(state, context, action);
   const next = structuredClone(state);
   const unit = next.units[action.unitId];
   if (!unit) return next;
@@ -1743,22 +1771,6 @@ export function applyPredictedAction(
     case 'air-strike': {
       const result = resolveAirStrike(next, action.unitId, action.target, 'predict-unintercepted');
       return result.ok ? result.state : next;
-    }
-    case 'attack': {
-      const defender = observedDefender(next, context.actorId, action.targetUnitId);
-      if (!defender) return next;
-      if (!resolveUnitVsUnitAttack(next, unit, defender, { viewerId: context.actorId, requireVisibility: true }).ok) return next;
-      const seed = combatSeed(next, unit.id, defender.id);
-      const result = resolveCombat(
-        unit,
-        defender,
-        next.map,
-        seed,
-        buildObservedCombatContext(next, context.actorId, unit, defender),
-        estimateCombatEraForViewer(next, context.actorId, defender.owner),
-        next,
-      );
-      return applyCombatOutcomeToState(next, result, seed).state;
     }
     case 'bombard-city': {
       const result = resolveUnitCityBombardment(next, {

@@ -106,7 +106,10 @@ export function executeAIUnitAttack(
   bus: EventBus,
   amphibiousAssault = false,
 ): { state: GameState; followUps: AITacticalAction[] } {
-  const next = structuredClone(state);
+  // #1934: no whole-state copy. Every step below returns a new state and leaves its input as it was
+  // (`applyCombatOutcomeToState`, `occupyMajorCity`), so `next` is both the input and the before-fight state the spy
+  // identifications compare against.
+  const next = state;
   const attacker = next.units[attackerId];
   const defender = next.units[targetUnitId];
   if (!attacker || !defender || attacker.owner !== civId) {
