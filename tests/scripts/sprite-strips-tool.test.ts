@@ -857,6 +857,9 @@ describe.skipIf(!haveDeps)('strips.py prompt (#364 prototype)', { timeout: PYTHO
     expect(b).toContain('ATTACK (6 frames');
   });
 
+  // One python process per committed rig, so the work grows with every unit shipped: size the budget from the rig count
+  // (about 0.5 s each solo, 1 s to be safe) rather than the flat block default, which the 65th rig outgrew.
+  const COMMITTED_RIG_COUNT = readdirSync(join(REPO, 'scripts/sprite-puppet/strip-rigs')).filter((f) => f.endsWith('.json')).length;
   it('every committed unit spec produces both prompts with nothing left unfilled', () => {
     const { root, tool } = sandbox();
     const rigs = join(root, 'scripts/sprite-puppet/strip-rigs');
@@ -889,7 +892,7 @@ describe.skipIf(!haveDeps)('strips.py prompt (#364 prototype)', { timeout: PYTHO
         expect(readFileSync(join(root, `.verification/strips/${id}/prompt-${which}.txt`), 'utf8'), `${file} prompt ${which}`).not.toMatch(/\{\{|\}\}/);
       }
     }
-  });
+  }, simTimeout(COMMITTED_RIG_COUNT * 1000));
 
   it('names a missing spec key', () => {
     const { root, tool } = sandbox();
