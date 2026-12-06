@@ -22,6 +22,49 @@ export interface AIOperationalRouting {
   mapIds: Map<string, number>;
   routes: Map<string, HexCoord[] | null>;
   pickupShores: Map<string, HexCoord | null>;
+  /** The known-map session open on this routing, if any (`withKnownMapSession`). */
+  session?: KnownMapSession;
+}
+
+interface KnownMapSession {
+  owner: string;
+  maps: WeakMap<GameState, GameMap>;
+}
+
+/**
+ * #1934: runs `read` with one known map per state for `owner`, shared by every lookup made while it runs: the
+ * routing cache's misses and `read`'s own `source`. Every map in it was built during the call, so it is valid only
+ * while no state it holds is written, which is why it closes when `read` returns. A map the routing cache already
+ * held before the call is not handed to `source`: the caller's state may have been written since it was built.
+ */
+export function withKnownMapSession<T>(
+  routing: AIOperationalRouting,
+  owner: string,
+  read: (source: (state: GameState) => GameMap) => T,
+): T {
+  const outer = routing.session;
+  const session: KnownMapSession = { owner, maps: new WeakMap() };
+  routing.session = session;
+  try {
+    return read(state => sessionKnownMap(session, state, owner));
+  } finally {
+    routing.session = outer;
+  }
+}
+
+function sessionKnownMap(session: KnownMapSession, state: GameState, owner: string): GameMap {
+  let map = session.maps.get(state);
+  if (!map) {
+    map = buildKnownPathMap(state, owner);
+    session.maps.set(state, map);
+  }
+  return map;
+}
+
+/** A fresh known map, taken from the open session when it is for this owner. */
+function freshKnownMap(routing: AIOperationalRouting, state: GameState, owner: string): GameMap {
+  const session = routing.session;
+  return session && session.owner === owner ? sessionKnownMap(session, state, owner) : buildKnownPathMap(state, owner);
 }
 
 export function createOperationalRouting(): AIOperationalRouting {
@@ -44,7 +87,7 @@ export function getKnownOperationalRange(state: GameState, unit: Unit, routing: 
   const units = perceived.units;
   const known: GameState = {
     ...perceived,
-    map: routing.maps.get(state)?.get(unit.owner)?.map ?? buildKnownPathMap(state, unit.owner),
+    map: routing.maps.get(state)?.get(unit.owner)?.map ?? freshKnownMap(routing, state, unit.owner),
     units,
     cities: Object.fromEntries(Object.entries(state.cities).filter(([, city]) => city.owner === unit.owner || visible(city.position))),
     barbarianCamps: Object.fromEntries(Object.entries(state.barbarianCamps ?? {}).filter(([, camp]) => visible(camp.position))),
@@ -83,7 +126,7 @@ function knownMapFor(state: GameState, owner: string, routing: AIOperationalRout
   }
   let knowledge = actorMaps.get(owner);
   if (!knowledge) {
-    const map = buildKnownPathMap(state, owner);
+    const map = freshKnownMap(routing, state, owner);
     const signature = JSON.stringify([owner, Object.entries(map.tiles).map(([key, tile]) =>
       [key, tile.terrain, tile.owner, tile.hasRoad, tile.hasRiver]), map.rivers]);
     let id = routing.mapIds.get(signature);

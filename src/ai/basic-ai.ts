@@ -158,7 +158,7 @@ import { getCrisisRestoreAssignments } from './ai-crisis-response';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { applyPillageToState, canPillageTile } from '@/systems/pillage-system';
 import { isAtWar } from '@/systems/diplomacy-queries';
-import { processWorkerDevelopment } from './ai-worker-development';
+import { processWorkerDevelopmentInPlace } from './ai-worker-development';
 import { chooseAiBoon, chooseBoon } from '@/systems/religion-system';
 import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
 import { getInfiltrationTargetCity, hasSpyInsideCity } from '@/systems/espionage-infiltration-target';
@@ -951,8 +951,8 @@ function processAITurnInternal(
         completedTechs: newState.civilizations[civId]?.techState.completed ?? [],
       });
       if (path && path.length > 1) {
-        const next = structuredClone(newState);
-        const movement = executeUnitMove(next, worker.id, path[1]!, { actor: 'ai', civId, bus });
+        // #1934: `newState` is this turn's own deep clone, and nothing reads the state from before the move again.
+        const movement = executeUnitMove(newState, worker.id, path[1]!, { actor: 'ai', civId, bus });
         if (movement.ok) newState = movement.state;
       }
     }
@@ -962,7 +962,7 @@ function processAITurnInternal(
   // Workers are administrative: strategic military plans have no worker role.
   // Crisis dispatch keeps first access; ordinary development plans worthwhile
   // destinations and reserves each site once, while preserving busy construction.
-  newState = processWorkerDevelopment(newState, civId, bus, crisisRestoreWorkerIds);
+  newState = processWorkerDevelopmentInPlace(newState, civId, bus, crisisRestoreWorkerIds);
   civ = newState.civilizations[civId];
 
   const applyAdministrativePillage = (onlyUnassigned: boolean): void => {
@@ -1029,8 +1029,8 @@ function processAITurnInternal(
           deniedOwnerIds: getDeniedTerritoryOwners(newState, current),
         });
         if (path && path.length > 1) {
-          const next = structuredClone(newState);
-          const movement = executeUnitMove(next, current.id, path[1]!, { actor: 'ai', civId, bus });
+          // #1934: as for the crisis workers above, `newState` is this turn's own clone.
+          const movement = executeUnitMove(newState, current.id, path[1]!, { actor: 'ai', civId, bus });
           if (movement.ok) newState = movement.state;
         }
       }

@@ -1,6 +1,6 @@
-import type { GameMap, GameState } from '@/core/types';
+import type { GameMap, GameState, HexTile } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { parseHexKey } from '@/systems/hex-utils';
+import { hexKey, parseHexKey } from '@/systems/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
@@ -13,16 +13,24 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Ga
   knownMap.rivers = state.map.rivers.filter(edge =>
     getVisibility(actor.visibility, edge.from) === 'visible'
     || getVisibility(actor.visibility, edge.to) === 'visible');
-  for (const [key, tile] of Object.entries(state.map.tiles)) {
-    const coord = tile.coord ?? parseHexKey(key);
-    const visibility = getVisibility(actor.visibility, coord);
+  // #1934: this runs for every routing question of every AI turn. It walks the tiles with `for…in` (the keys of
+  // `Object.entries`, in the same order, without a pair array per tile) and copies a visible tile with
+  // `copyPlainValue` rather than `structuredClone`.
+  const visibilityTiles = actor.visibility.tiles;
+  const lastSeen = actor.visibility.lastSeen;
+  const tiles = state.map.tiles;
+  const known = knownMap.tiles;
+  for (const key in tiles) {
+    const tile = tiles[key];
+    const visibility = visibilityTiles[hexKey(tile.coord ?? parseHexKey(key))] ?? 'unexplored';
     if (visibility === 'visible') {
-      knownMap.tiles[key] = structuredClone(tile);
+      known[key] = copyPlainValue(tile) as HexTile;
       continue;
     }
-    const snapshot = actor.visibility.lastSeen?.[key];
-    if (visibility !== 'fog' || !isTrustedObservedLastSeenTile(snapshot)) continue;
-    knownMap.tiles[key] = {
+    if (visibility !== 'fog') continue;
+    const snapshot = lastSeen?.[key];
+    if (!isTrustedObservedLastSeenTile(snapshot)) continue;
+    known[key] = {
       coord: { ...snapshot.coord },
       terrain: snapshot.terrain,
       elevation: snapshot.elevation,
@@ -38,4 +46,17 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Ga
     };
   }
   return knownMap;
+}
+
+/**
+ * A deep copy of plain JSON data, equal to `structuredClone` for what a `GameState` holds: the same keys in the same
+ * order (an own key holding `undefined` included), arrays and records copied, primitives kept.
+ */
+function copyPlainValue(value: unknown): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(copyPlainValue);
+  const source = value as Record<string, unknown>;
+  const copy: Record<string, unknown> = {};
+  for (const key in source) copy[key] = copyPlainValue(source[key]);
+  return copy;
 }

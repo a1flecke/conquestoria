@@ -66,6 +66,11 @@ export function syncCivilizationContactsFromVisibility(
   const contacts: CivilizationContactTransition[] = [];
   for (const otherId of Object.keys(state.civilizations)) {
     if (otherId === civId) continue;
+    // #1934: a pair that already lists each other on both sides is one `recordCivilizationContact` would leave
+    // untouched and report nothing for, so the evidence (a scan of the whole map at worst) cannot change anything.
+    if (civ.knownCivilizations?.includes(otherId) && state.civilizations[otherId]?.knownCivilizations?.includes(civId)) {
+      continue;
+    }
     if (hasMetCivilizationByCurrentEvidence(state, civId, otherId)) {
       const contact = recordCivilizationContact(state, civId, otherId);
       if (contact) contacts.push(contact);
