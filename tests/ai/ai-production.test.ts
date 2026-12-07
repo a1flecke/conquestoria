@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -25,6 +25,7 @@ import {
   getTrainableUnitsForCity,
 } from '@/systems/city-system';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import * as researchOutput from '@/systems/research-output-system';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
@@ -532,6 +533,31 @@ describe('AI strategic production', () => {
         TRAINABLE_UNITS.some(unit => unit.type === item)
         && getAIStrategicRoles(item as never).includes('siege'));
     expect(queuedSiege).toHaveLength(1);
+  });
+
+  it('scores each idle-city state once: one research baseline per state, the ranking reused until a queue changes (#1934)', () => {
+    const deepFreeze = <T,>(value: T, seen = new WeakSet<object>()): T => {
+      if (!value || typeof value !== 'object' || seen.has(value as object)) return value;
+      seen.add(value as object);
+      for (const child of Object.values(value as object)) deepFreeze(child, seen);
+      return Object.freeze(value);
+    };
+    const state = setupState(['gathering', 'siege-warfare'], ['city-a', 'city-b', 'city-c']);
+    grantResources(state, ['stone']);
+    grantStock(state, 'stone');
+    const baseline = vi.spyOn(researchOutput, 'computeResearchScoringBaseline');
+    try {
+      // Frozen: reusing results is only exact while nothing writes to the state they were computed from.
+      const result = applyAIProduction(deepFreeze(state), 'ai-1', [demand('siege')], aggressive);
+      const queued = ['city-a', 'city-b', 'city-c'].filter(id => result.cities[id].productionQueue.length > 0);
+      expect(queued).toHaveLength(3);
+      // The ranking pass scores all three cities against one state (one baseline). The first city filled takes
+      // its ranking choice unchanged (no scoring), and each later city scores the state the previous enqueue
+      // produced (one baseline each). Before #1934 every city computed its own baseline in both passes: six.
+      expect(baseline).toHaveBeenCalledTimes(3);
+    } finally {
+      baseline.mockRestore();
+    }
   });
 
   it('excludes resource-blocked and non-coastal naval candidates', () => {
