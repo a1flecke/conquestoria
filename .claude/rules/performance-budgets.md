@@ -111,6 +111,17 @@ outside those (a reward unit) replaces the container it changes (`units`, `civ.u
 transition either goes into one of those copies or replaces its own container. `quest-chain-system.test.ts` runs every
 transition on a frozen input with a `structuredClone` spy, so a write to the input or a whole-state copy fails.
 
+### The idle-queue pass scores each state once (#1934)
+
+`fillEmptyAIQueues` (`src/ai/ai-production.ts`) ranks every idle city against one state and then fills them in that
+order. Two results are reused, both exact because nothing in the pass writes to a state in place (each enqueue
+returns a new one): the research baseline, which depends only on the state, is computed once per state object for all
+cities (`ResearchBaselineMemo`), and a city filled while the state is still the ranked one takes its ranking choice
+instead of being scored again (the residual demands change only after an enqueue, which also replaces the state). A
+change that makes candidate scoring read something other than the state and the residual demands must drop the
+ranking reuse. Pinned by `tests/ai/ai-production.test.ts` (a frozen state, three idle cities, three baselines where
+there were six).
+
 ### Full-map walks reuse one key list per round (#1934)
 
 A walk over every tile (`for…in`, `Object.values`/`Object.entries` of `state.map.tiles`) inside a round goes through

@@ -49,6 +49,7 @@ import { isAIHostileOwner } from './ai-hostility';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
 import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/systems/research-output-system';
+import type { ResearchScoringBaseline } from '@/systems/research-output-system';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { majorCivWarOpponentIds } from '@/core/owner-kind';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
@@ -645,12 +646,32 @@ function pickCandidate(
   cityId: string,
   demands: readonly AIForceDemand[],
   personality: PersonalityTraits,
+  baselineMemo?: ResearchBaselineMemo,
 ): AIProductionCandidate | undefined {
-  const candidates = generateWithResidual(state, civId, cityId, demands, personality)
+  const candidates = generateWithResidual(state, civId, cityId, demands, personality, baselineMemo)
     .filter(isUsefulProductionCandidate);
   const fundable = candidates.find(candidate => candidate.fundableNow);
   if (fundable) return fundable;
   return candidates.find(candidate => projectedRecipeFundable(state, civId, candidate.itemId));
+}
+
+/**
+ * #1934: one civ's research baseline depends only on the state, so every city scored against the same state object
+ * can share it. Scoped to one queue pass for one civ, whose states are never written in place (each enqueue returns
+ * a new state), so identity is an exact key.
+ */
+interface ResearchBaselineMemo {
+  state?: GameState;
+  baseline?: ResearchScoringBaseline;
+}
+
+function researchBaselineFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): ResearchScoringBaseline {
+  if (!memo) return computeResearchScoringBaseline(state, civId);
+  if (memo.state !== state || !memo.baseline) {
+    memo.state = state;
+    memo.baseline = computeResearchScoringBaseline(state, civId);
+  }
+  return memo.baseline;
 }
 
 function generateWithResidual(
@@ -659,6 +680,7 @@ function generateWithResidual(
   cityId: string,
   demands: readonly AIForceDemand[],
   personality: PersonalityTraits,
+  baselineMemo?: ResearchBaselineMemo,
 ): AIProductionCandidate[] {
   const civ = state.civilizations[civId];
   const city = state.cities[cityId];
@@ -686,7 +708,7 @@ function generateWithResidual(
   // #1069: computed once per city-scoring call and reused across every building candidate below,
   // instead of each candidate independently re-deriving the whole civ's projected research
   // output from scratch. See docs/superpowers/specs/2026-09-15-issue-1069-ai-round-perf-design.md §5.
-  const researchBaseline = computeResearchScoringBaseline(state, civId);
+  const researchBaseline = researchBaselineFor(state, civId, baselineMemo);
   const productionCostContext = buildProductionCostContext(state, civId, cityId);
   // #1066: a transport can be justified two ways -- an existing combat-cargo
   // demand (the original "ferry my army overseas" case), or an explicit
@@ -1059,9 +1081,10 @@ function fillEmptyAIQueues(
   // projection. Precomputing is provably order-identical: the comparator already read
   // `state` (not `nextState`), and `residual` is still pristine here because it is only
   // mutated inside the enqueue loop below.
+  const baselineMemo: ResearchBaselineMemo = {};
   const bestByCityId = new Map(idle.map(city => [
     city.id,
-    pickCandidate(state, civId, city.id, residual, personality),
+    pickCandidate(state, civId, city.id, residual, personality, baselineMemo),
   ]));
   const idleCities = [...idle].sort((left, right) => {
     const leftEmergency = residual.some(entry =>
@@ -1085,13 +1108,12 @@ function fillEmptyAIQueues(
   for (const city of idleCities) {
     const current = nextState.cities[city.id];
     if (!current || current.productionQueue.length > 0) continue;
-    const selected = pickCandidate(
-      nextState,
-      civId,
-      city.id,
-      residual,
-      personality,
-    );
+    // #1934: until a city's queue or idle mode changes, `nextState` is the ranked state and `residual` is untouched
+    // (it changes only after an enqueue, which also replaces `nextState`), so the ranking's pick is exactly what
+    // scoring again would return.
+    const selected = nextState === state
+      ? bestByCityId.get(city.id)
+      : pickCandidate(nextState, civId, city.id, residual, personality, baselineMemo);
     if (!selected) {
       idleMode ??= chooseAIIdleProductionMode(nextState, civId);
       converted[city.id] = idleMode;
