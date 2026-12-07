@@ -21,6 +21,7 @@ import {
 import { resolveCivilizationEra } from './tech-definitions';
 import { createUnitForCiv } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
+import { withWritableQuestRecords } from './quest-state-copy';
 import {
   createQuestTarget,
   applyQuestObjectiveAction,
@@ -84,7 +85,7 @@ function issueChainStep(
   currentTurn: number,
   pendingWindow?: { statusTurn: number; pendingExpiresOnTurn: number },
 ): ChainTransitionResult {
-  const nextState = structuredClone(state);
+  const nextState = withWritableQuestRecords(state, majorCivId, minorCivId);
   const minorCiv = nextState.minorCivs[minorCivId];
   const step = chain.steps[stepIndex];
   const variant = getQuestStepVariant(chain, stepIndex, resolveCivilizationEra(nextState.civilizations[majorCivId].techState.completed));
@@ -150,7 +151,7 @@ function applyReward(
   majorCivId: string,
   reward: QuestReward,
 ): GameState {
-  const nextState = structuredClone(state);
+  const nextState = withWritableQuestRecords(state, majorCivId, minorCivId);
   const minorCiv = nextState.minorCivs[minorCivId];
   const civ = nextState.civilizations[majorCivId];
   if (!minorCiv || !civ) return nextState;
@@ -160,8 +161,8 @@ function applyReward(
     const position = findRewardSpawnPosition(nextState, majorCivId, reward.freeUnit);
     if (position) {
       const unit = createUnitForCiv(nextState, reward.freeUnit, majorCivId, position, nextState.idCounters);
-      nextState.units[unit.id] = unit;
-      civ.units.push(unit.id);
+      nextState.units = { ...nextState.units, [unit.id]: unit };
+      civ.units = [...civ.units, unit.id];
     }
   }
   // Last, because it replaces the civ record: a tech the science finishes is settled like a researched one (its
@@ -259,7 +260,7 @@ export function reconcileMinorCivQuestTurn(
   if (!minorCiv) return { state, transitions: [] };
   const quest = minorCiv.activeQuests[majorCivId];
   if (quest?.expiresOnTurn !== null && quest?.expiresOnTurn !== undefined && currentTurn > quest.expiresOnTurn) {
-    const nextState = structuredClone(state);
+    const nextState = withWritableQuestRecords(state, majorCivId, minorCivId);
     const nextMinor = nextState.minorCivs[minorCivId];
     delete nextMinor.activeQuests[majorCivId];
     delete nextMinor.chainStatusByCiv[majorCivId];
@@ -280,7 +281,7 @@ export function reconcileMinorCivQuestTurn(
           option,
         );
         if (!target) continue;
-        const nextState = structuredClone(state);
+        const nextState = withWritableQuestRecords(state, majorCivId, minorCivId);
         const retargeted: Quest = {
           ...quest,
           type: target.type,
@@ -292,7 +293,7 @@ export function reconcileMinorCivQuestTurn(
         nextState.minorCivs[minorCivId].activeQuests[majorCivId] = retargeted;
         return { state: nextState, transitions: [{ type: 'retargeted', majorCivId, minorCivId, quest: retargeted }] };
       }
-      const pendingState = structuredClone(state);
+      const pendingState = withWritableQuestRecords(state, majorCivId, minorCivId);
       delete pendingState.minorCivs[minorCivId].activeQuests[majorCivId];
       pendingState.minorCivs[minorCivId].chainStatusByCiv[majorCivId] = {
         chainId: chain.id,
@@ -311,7 +312,7 @@ export function reconcileMinorCivQuestTurn(
   const pending = minorCiv.chainStatusByCiv[majorCivId];
   if (pending?.status === 'pending') {
     if (currentTurn > pending.pendingExpiresOnTurn) {
-      const nextState = structuredClone(state);
+      const nextState = withWritableQuestRecords(state, majorCivId, minorCivId);
       delete nextState.minorCivs[minorCivId].chainStatusByCiv[majorCivId];
       nextState.minorCivs[minorCivId].questCooldownUntilByCiv[majorCivId] = currentTurn + 3;
       return {

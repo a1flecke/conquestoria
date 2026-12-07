@@ -19,6 +19,7 @@ import { findPath } from './unit-pathfinding';
 import { canEstablishRoute } from './trade-caravan-system';
 import { isMinorCivAtWar } from './minor-civ-diplomacy';
 import { areTaggedLandmassesConnected } from './landmass-tagger';
+import { withWritableQuestRecords } from './quest-state-copy';
 import {
   ERA_QUEST_TUNING,
   type QuestEra,
@@ -214,9 +215,10 @@ function applyProgress(
   actorCivId: string,
   goldCost: number = 0,
 ): GameState {
-  const nextState = structuredClone(state);
+  const nextState = withWritableQuestRecords(state, actorCivId, minorCivId);
   if (goldCost > 0) nextState.civilizations[actorCivId].gold -= goldCost;
-  nextState.minorCivs[minorCivId].activeQuests[actorCivId].progress += 1;
+  const activeQuests = nextState.minorCivs[minorCivId].activeQuests;
+  activeQuests[actorCivId] = { ...activeQuests[actorCivId], progress: activeQuests[actorCivId].progress + 1 };
   return nextState;
 }
 
