@@ -84,7 +84,7 @@
    "issueStates": {},
    "liveReferences": [
     "src/core/opponent-challenge.ts",
-    "src/ui/espionage-panel.ts"
+    "src/ui/espionage-panel-model.ts"
    ]
   },
   "docs/superpowers/specs/2026-08-15-gamesession-state-mutation-audit-design.md": {
