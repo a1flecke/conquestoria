@@ -21,8 +21,8 @@ import {
 import { resolveCivilizationEra } from './tech-definitions';
 import { createUnitForCiv } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
-import { withWritableQuestRecords } from './quest-state-copy';
 import {
+  withWritableQuestRecords,
   createQuestTarget,
   applyQuestObjectiveAction,
   isQuestObjectiveComplete,

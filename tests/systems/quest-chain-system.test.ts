@@ -8,7 +8,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
-import { withWritableQuestRecords } from '@/systems/quest-state-copy';
+import { withWritableQuestRecords } from '@/systems/quest-objective-system';
 import {
   applyQuestGameplayAction,
   emitMinorCivQuestTransitions,
