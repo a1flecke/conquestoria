@@ -1,0 +1,107 @@
+{
+  "id": "trireme",
+  "family": "naval",
+  "prompt": {
+    "name": "Trireme (ancient Greek)",
+    "look": "An ancient Greek trireme war galley: a long, sleek, narrow honey-coloured pale-wood hull with a long pointed bronze ram at the bow on the right, a tall curved stern post ending in a curled fan, a painted white eye on the bow, three tiers of oar ports stacked along the hull side with long oars raised and held level, one mast with a small cream square sail furled tight on its yard, a raised rear deck with a small awning, and a small pennant. A broad horizontal band of crimson paint runs along the hull side above the oar ports.",
+    "team_area": "the broad crimson band along the hull side",
+    "identity": "the same honey-coloured wooden hull, bronze ram, painted bow eye, three tiers of oar ports, raised oars, mast with the furled cream sail, rear deck awning, pennant and crimson hull band",
+    "damage_gear": "splintered planking, a broken oar and a torn sail",
+    "damage_gear_critical": "a snapped mast, several broken oars and a shattered stern post",
+    "theme": "ancient Greek trireme: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "running_gear": "The bottom edge of the drawing is ONE perfectly straight horizontal line: the hull is sliced off flat along it like a ship sitting in water, never a rounded keel. Every oar is raised OUT of the water, pointing up and back at about 30 degrees above horizontal, so no oar, ram or rudder reaches below the hull bottom. The mast is upright and the sail is furled tight on its yard as a narrow cream roll.",
+    "running_gear_check": "flat hull bottom, oars raised clear of the water and mast upright"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 76
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ]
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      }
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "ram",
+        "recoil": 0.06
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      }
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ]
+    }
+  ]
+}
