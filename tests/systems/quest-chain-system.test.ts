@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GameState, Quest } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -7,6 +7,8 @@ import { foundCity } from '@/systems/city-lifecycle';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
+import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { withWritableQuestRecords } from '@/systems/quest-state-copy';
 import {
   applyQuestGameplayAction,
   emitMinorCivQuestTransitions,
@@ -220,32 +222,32 @@ describe('minor-civ quest-chain state machine', () => {
   });
 });
 
-describe('free-unit quest reward placement', () => {
-  function rewardState(seed: string) {
-    const { state, minorCivId, minorCiv } = chainState(seed);
-    // A clean square of grassland far from everything, holding one player city.
-    const center = { q: Math.floor(state.map.width / 2), r: state.map.height - 3 };
-    state.barbarianCamps = {};
-    for (const unit of Object.values(state.units)) {
-      if (hexDistance(unit.position, center) <= 1) throw new Error('fixture tile is not clear');
-    }
-    for (const coord of [center, ...hexNeighbors(center)]) {
-      state.map.tiles[hexKey(coord)] = {
-        coord, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
-        owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
-      };
-    }
-    const city = foundCity('player', center, state.map, state.idCounters);
-    state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
-    minorCiv.diplomacy.relationships.player = 0;
-    minorCiv.activeQuests.player = { ...normalGiftQuest(state.turn, 5), reward: { relationshipBonus: 5, freeUnit: 'warrior' } };
-    const garrison = createUnit('warrior', 'player', center, state.idCounters);
-    state.units[garrison.id] = garrison;
-    state.civilizations.player.units.push(garrison.id);
-    return { state, minorCivId, center, garrisonId: garrison.id };
+function rewardState(seed: string) {
+  const { state, minorCivId, minorCiv } = chainState(seed);
+  // A clean square of grassland far from everything, holding one player city.
+  const center = { q: Math.floor(state.map.width / 2), r: state.map.height - 3 };
+  state.barbarianCamps = {};
+  for (const unit of Object.values(state.units)) {
+    if (hexDistance(unit.position, center) <= 1) throw new Error('fixture tile is not clear');
   }
+  for (const coord of [center, ...hexNeighbors(center)]) {
+    state.map.tiles[hexKey(coord)] = {
+      coord, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
+      owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+    };
+  }
+  const city = foundCity('player', center, state.map, state.idCounters);
+  state.cities[city.id] = city;
+  state.civilizations.player.cities = [city.id];
+  minorCiv.diplomacy.relationships.player = 0;
+  minorCiv.activeQuests.player = { ...normalGiftQuest(state.turn, 5), reward: { relationshipBonus: 5, freeUnit: 'warrior' } };
+  const garrison = createUnit('warrior', 'player', center, state.idCounters);
+  state.units[garrison.id] = garrison;
+  state.civilizations.player.units.push(garrison.id);
+  return { state, minorCivId, center, garrisonId: garrison.id };
+}
 
+describe('free-unit quest reward placement', () => {
   const reward = (state: GameState, minorCivId: string) => applyQuestGameplayAction(state, {
     type: 'gift_gold', actorCivId: 'player', minorCivId, amount: 25, turn: state.turn,
   }).state;
@@ -326,5 +328,162 @@ describe('free-unit quest reward placement', () => {
 
     expect(newUnits(state, after)).toEqual([]);
     expect(after.minorCivs[minorCivId].diplomacy.relationships.player).toBe(5);
+  });
+});
+
+describe('quest transitions copy only the records they write (#1934)', () => {
+  function deepFreeze<T>(value: T, seen = new WeakSet<object>()): T {
+    if (!value || typeof value !== 'object' || seen.has(value as object)) return value;
+    seen.add(value as object);
+    for (const child of Object.values(value as object)) deepFreeze(child, seen);
+    return Object.freeze(value);
+  }
+
+  /**
+   * Runs `run` on a frozen input: a write to any object the input owns throws. Returns the result and how many
+   * whole game states were copied with `structuredClone` on the way.
+   */
+  function onFrozenInput<T>(state: GameState, run: (input: GameState) => T): { result: T; wholeStateCopies: number } {
+    const before = structuredClone(state);
+    deepFreeze(state);
+    const clone = vi.spyOn(globalThis, 'structuredClone');
+    try {
+      const result = run(state);
+      const wholeStateCopies = clone.mock.calls
+        .filter(([value]) => !!value && typeof value === 'object' && 'civilizations' in value && 'minorCivs' in value)
+        .length;
+      assertSimulationEquivalent(state, before, 'the input state');
+      return { result, wholeStateCopies };
+    } finally {
+      clone.mockRestore();
+    }
+  }
+
+  it('a gift that completes a quest, grants a unit and a tech and opens the chain writes only its own records', () => {
+    const { state, minorCivId } = rewardState('quest-copy-gift');
+    const minorCiv = state.minorCivs[minorCivId];
+    minorCiv.diplomacy.relationships.player = 25;
+    minorCiv.activeQuests.player = {
+      ...normalGiftQuest(state.turn, 10), reward: { relationshipBonus: 10, freeUnit: 'warrior', science: 50 },
+    };
+    const techState = state.civilizations.player.techState;
+    techState.completed = techState.completed.filter(id => id !== 'gathering');
+    techState.currentResearch = 'gathering';
+    techState.researchProgress = 0;
+    const unitsBefore = Object.keys(state.units).length;
+    const questIdBefore = state.idCounters.nextQuestId;
+
+    const { result, wholeStateCopies } = onFrozenInput(state, input => applyQuestGameplayAction(input, {
+      type: 'gift_gold', actorCivId: 'player', minorCivId, amount: 25, turn: input.turn,
+    }));
+
+    expect(wholeStateCopies).toBe(0);
+    expect(result.transitions.map(transition => transition.type)).toEqual(['completed', 'issued']);
+    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(35);
+    expect(result.state.minorCivs[minorCivId].activeQuests.player).toMatchObject({ chainId: 'festivals-and-exchange', stepIndex: 0 });
+    expect(result.state.civilizations.player.techState.completed).toContain('gathering');
+    expect(Object.keys(result.state.units)).toHaveLength(unitsBefore + 1);
+    expect(result.state.idCounters.nextQuestId).toBe(questIdBefore + 1);
+    // Untouched parts of the world are shared, not copied.
+    expect(result.state.map).toBe(state.map);
+    expect(result.state.cities).toBe(state.cities);
+  });
+
+  it('the final festival stores the alliance without writing to the input', () => {
+    const { state, minorCivId, minorCiv } = chainState('quest-copy-alliance');
+    state.civilizations.player.techState.completed.push('pottery');
+    grantTestResourceAccess(state, 'player', ['wine']);
+    minorCiv.diplomacy.relationships.player = 40;
+    minorCiv.activeQuests.player = {
+      id: 'quest-final', type: 'sponsor_festival', description: 'Sponsor the Grand Festival',
+      target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 25 },
+      progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
+      chainId: 'festivals-and-exchange', stepIndex: 2,
+    };
+
+    const { result, wholeStateCopies } = onFrozenInput(state, input => applyQuestGameplayAction(input, {
+      type: 'sponsor_festival', actorCivId: 'player', minorCivId, turn: input.turn,
+    }));
+
+    expect(wholeStateCopies).toBe(0);
+    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(65);
+    expect(result.state.minorCivs[minorCivId].chainStatusByCiv.player?.status).toBe('allied');
+    expect(result.state.minorCivs[minorCivId].lastNotifiedStatusByCiv.player).toBe('allied');
+  });
+
+  it('progress short of completion writes only the quest', () => {
+    const state = createNewGame(undefined, 'quest-copy-progress', 'small');
+    const minorCivId = Object.keys(state.minorCivs)[0];
+    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    state.minorCivs[minorCivId].activeQuests.player = {
+      id: 'quest-defeat', type: 'defeat_units', description: 'Defeat two enemies',
+      target: { type: 'defeat_units', count: 2, nearPosition: { q: 2, r: 2 }, radius: 4 },
+      reward: { relationshipBonus: 10 }, progress: 0, status: 'active',
+      turnIssued: state.turn, expiresOnTurn: state.turn + 20,
+    };
+
+    const { result, wholeStateCopies } = onFrozenInput(state, input => applyQuestGameplayAction(input, {
+      type: 'unit_defeated', actorCivId: 'player', defeatedOwnerId: 'ai-1',
+      unitId: 'enemy-1', position: { q: 3, r: 2 }, turn: input.turn,
+    }));
+
+    expect(wholeStateCopies).toBe(0);
+    expect(result.transitions.map(transition => transition.type)).toEqual(['progressed']);
+    expect(result.state.minorCivs[minorCivId].activeQuests.player?.progress).toBe(1);
+    expect(result.state.units).toBe(state.units);
+  });
+
+  it('every turn reconciliation (expiry, retarget, pending, cancel, retry) writes only its own records', () => {
+    const expiry = chainState('quest-copy-expiry');
+    expiry.minorCiv.activeQuests.player = { ...normalGiftQuest(expiry.state.turn), expiresOnTurn: 20 };
+
+    const retarget = chainState('quest-copy-retarget', 'sparta');
+    const retargetCity = retarget.state.cities[retarget.minorCiv.cityId].position;
+    retarget.minorCiv.activeQuests.player = {
+      id: 'quest-old-camp', type: 'destroy_camp', description: 'Destroy the old camp',
+      target: { type: 'destroy_camp', campId: 'camp-gone', position: { ...retargetCity } }, reward: { relationshipBonus: 15 },
+      progress: 0, status: 'active', turnIssued: retarget.state.turn, expiresOnTurn: retarget.state.turn + 20,
+      chainId: 'military-assistance', stepIndex: 0,
+    };
+
+    const pendingStatus = {
+      chainId: 'festivals-and-exchange', status: 'pending' as const, statusTurn: 10, pendingStepIndex: 1 as const, pendingExpiresOnTurn: 20,
+    };
+    const cancel = chainState('quest-copy-cancel');
+    cancel.minorCiv.chainStatusByCiv.player = { ...pendingStatus };
+    const retry = chainState('quest-copy-retry');
+    retry.minorCiv.diplomacy.relationships.player = 40;
+    retry.minorCiv.chainStatusByCiv.player = { ...pendingStatus };
+
+    const cases = [
+      { name: 'expiry', fixture: expiry, turn: 21, expected: ['expired'] },
+      { name: 'retarget', fixture: retarget, turn: retarget.state.turn + 1, expected: null },
+      { name: 'cancel', fixture: cancel, turn: 21, expected: ['cancelled'] },
+      { name: 'retry', fixture: retry, turn: 15, expected: ['issued'] },
+    ];
+    for (const { name, fixture, turn, expected } of cases) {
+      const { result, wholeStateCopies } = onFrozenInput(
+        fixture.state,
+        input => reconcileMinorCivQuestTurn(input, fixture.minorCivId, 'player', turn),
+      );
+      expect(wholeStateCopies, name).toBe(0);
+      expect(result.transitions.length, name).toBe(1);
+      if (expected) expect(result.transitions.map(transition => transition.type), name).toEqual(expected);
+      expect(result.state.map, name).toBe(fixture.state.map);
+    }
+  });
+
+  it('never invents a quest record the city-state did not have', () => {
+    const { state, minorCivId } = chainState('quest-copy-absent');
+    const minorCiv = state.minorCivs[minorCivId] as Partial<GameState['minorCivs'][string]>;
+    delete minorCiv.lastNotifiedStatusByCiv;
+
+    const copy = withWritableQuestRecords(state, 'player', minorCivId);
+
+    expect('lastNotifiedStatusByCiv' in copy.minorCivs[minorCivId]).toBe(false);
+    expect(copy.minorCivs[minorCivId].activeQuests).not.toBe(state.minorCivs[minorCivId].activeQuests);
+    expect(copy.civilizations.player).not.toBe(state.civilizations.player);
+    expect(copy.idCounters).not.toBe(state.idCounters);
+    expect(copy.units).toBe(state.units);
   });
 });
