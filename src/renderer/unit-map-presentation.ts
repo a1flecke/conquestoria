@@ -1,4 +1,5 @@
-import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
+import type { GameState, HexCoord, HexTile, Unit, VisibilityMap } from '@/core/types';
+export type { GameState, HexTile, Unit, VisibilityMap };
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { getVisibleUnitsForPlayer } from '@/systems/espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
