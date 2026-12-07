@@ -105,7 +105,7 @@ they still copy, so every other caller is unchanged. Pass it only from a step wh
 
 **A quest transition copies only its quest records (#1934).** Progress, a reward, the next chain step and the four
 turn reconciliations (`quest-objective-system.ts`, `quest-chain-system.ts`) start from
-`withWritableQuestRecords(state, majorCivId, minorCivId)` (`src/systems/quest-state-copy.ts`), which copies the state
+`withWritableQuestRecords(state, majorCivId, minorCivId)` (`src/systems/quest-objective-system.ts`), which copies the state
 shell, `idCounters`, the major civ and the city-state's quest records and relationships, and nothing else. A write
 outside those (a reward unit) replaces the container it changes (`units`, `civ.units`). A new write in a quest
 transition either goes into one of those copies or replaces its own container. `quest-chain-system.test.ts` runs every
