@@ -230,6 +230,7 @@ Prefer the repo wrapper `./scripts/run-with-mise.sh` for project commands. Do no
 The wrapper always executes `package.json`, project scripts, configuration, sources, hooks, and outputs from the **active worktree**. Each worktree owns its generated Yarn PnP map because it represents that worktree's lockfile; Yarn may share its download cache, but never borrow another checkout's `.pnp.cjs`. Standard focused-test paths remain root-relative, for example `tests/systems/city-system.test.ts`.
 
 - `./scripts/dev-server.sh start` starts the Vite dev server for this worktree (recorded, per-worktree port, self-expiring); `./scripts/dev-server.sh stop` ends it and `status` lists every dev server on the host. Do not start `yarn dev` by hand (#1564).
+- `./scripts/github-mcp-podman.sh up|down|status|logs|gemini-config` runs the local GitHub MCP server (GitHub's official image in Podman, HTTP on `127.0.0.1` only, no token in the container) for Gemini. Use it instead of `podman run`; stop only a server you started; never put a GitHub token on a command line or run `gh auth token`; never run bulk Podman destruction (`system reset`, `prune`, `rm --all`). See `docs/github-mcp-podman.md`.
 - `./scripts/run-with-mise.sh yarn build` runs `tsc` and then produces a production bundle with Vite.
 - `./scripts/run-with-mise.sh yarn test` runs the full Vitest suite and hook smoke tests once. It does not type-check; use `yarn build` for TypeScript validation.
 - `./scripts/run-with-mise.sh yarn test:watch` runs Vitest in watch mode during feature work.
@@ -274,6 +275,7 @@ If you touch files in these areas, read the matching rule file before editing:
 - `src/input/**`, primary action controls/controllers, or `tests/e2e/**` interaction helpers -> `.claude/rules/input-reliability.md`
 - `src/renderer/**` -> `.claude/rules/renderer-invalidation.md`
 - `src/renderer/sprites/**` -> `.claude/rules/sprites.md`
+- `scripts/github-mcp-podman.sh`, `docs/github-mcp-podman.md`, or anything that runs Podman or the GitHub MCP server -> `.claude/rules/github-mcp-podman.md`
 
 Use `CLAUDE.md` for repo-wide architecture, command, and gameplay conventions.
 

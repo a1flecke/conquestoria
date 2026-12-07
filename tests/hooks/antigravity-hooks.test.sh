@@ -66,6 +66,11 @@ expect_decision pre-file-op.sh '{"toolCall":{"name":"edit_file","args":{"Path":"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"write_file","args":{"Path":"/Users/tester/.config/opencode/plugins/foo.json"}}}' force_ask "force_ask writing opencode config"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"~/.config/opencode/opencode.jsonc"}}}' allow "allow reading non-secret opencode config"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"edit_file","args":{"Path":"/tmp/workspace/src/core/types.ts"}}}' allow "allow normal repo edit"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"~/.gemini/.env"}}}' deny "deny reading the Gemini .env"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"view_file","args":{"AbsolutePath":"/Users/tester/.gemini/oauth_creds.json"}}}' deny "deny reading Gemini oauth credentials"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"edit_file","args":{"Path":"~/.gemini/settings.json"}}}' force_ask "force_ask editing the Gemini settings.json"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"~/.gemini/settings.json"}}}' allow "allow reading the Gemini settings.json"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"write_file","args":{"Path":"~/.gemini/antigravity/scratch/notes.md"}}}' allow "allow Antigravity's own state under ~/.gemini"
 
 # --- 7. pre-run-command.sh -------------------------------------------------------
 tmp="$(mktemp -d)"
@@ -130,6 +135,9 @@ expect_decision pre-run-command.sh "$(cmd_payload 'tailscale status' "$feat_repo
 expect_decision pre-run-command.sh "$(cmd_payload 'pkill -f vitest' "$feat_repo")" deny "deny pkill via block-pattern-kill.sh"
 expect_decision pre-run-command.sh "$(cmd_payload './scripts/run-with-mise.sh yarn dev' "$feat_repo")" deny "deny raw yarn dev via block-raw-dev-server.sh"
 expect_decision pre-run-command.sh "$(cmd_payload 'git commit -m "direct commit"' "$main_repo")" deny "deny commit on main via block-commit-on-main.sh"
+expect_decision pre-run-command.sh "$(cmd_payload 'podman run ghcr.io/github/github-mcp-server' "$feat_repo")" deny "deny hand-started MCP container via block-unsafe-podman.sh"
+expect_decision pre-run-command.sh "$(cmd_payload 'podman system reset' "$feat_repo")" deny "deny podman system reset via block-unsafe-podman.sh"
+expect_decision pre-run-command.sh "$(cmd_payload './scripts/github-mcp-podman.sh up' "$feat_repo")" allow "allow the managed GitHub MCP script"
 
 # Explicit human approval prompts (force_ask)
 expect_decision pre-run-command.sh "$(cmd_payload 'gh pr review 42 --approve' "$feat_repo")" force_ask "force_ask gh pr review --approve"
