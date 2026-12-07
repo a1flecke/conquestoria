@@ -229,7 +229,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `spy-networks` | 3 | espionage | KEEP | 3 | unlock-valued | - | ai/basic-ai, systems/espionage-catalog |
 | `sabotage` | 3 | espionage | KEEP | 3 | era-only | - | ai/basic-ai, systems/espionage-catalog |
 | `cryptography` | 4 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog |
-| `counter-intelligence` | 4 | espionage | KEEP | 3 | era-only | - | systems/espionage-catalog, systems/espionage-turn, ui/espionage-panel |
+| `counter-intelligence` | 4 | espionage | KEEP | 3 | era-only | - | systems/espionage-catalog, systems/espionage-turn, ui/espionage-panel-model |
 | `animism` | 1 | spirituality | KEEP | 3 | unlock-valued | - | - |
 | `burial-rites` | 1 | spirituality | KEEP | 0 | era-only | - | - |
 | `shamanism` | 2 | spirituality | KEEP | 2 | effect-valued | +1 food in cities with a shrine | - |
@@ -421,9 +421,9 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `highway-network` | 10 | construction | KEEP | 3 | unlock+effect-valued | +1 gold per route in cities with a caravanserai | - |
 | `television` | 10 | communication | KEEP | 2 | unlock+effect-valued | +2 gold in cities with a television station | - |
 | `electronic-computing` | 10 | communication | KEEP | 2 | effect-valued | +3 science in cities with a signals bureau | - |
-| `signals-intelligence` | 10 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-counterintel, systems/espionage-modifier-definitions, ui/espionage-panel |
+| `signals-intelligence` | 10 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-counterintel, systems/espionage-modifier-definitions, ui/espionage-panel-reports |
 | `cold-war-networks` | 10 | espionage | KEEP | 2 | unlock+effect-valued | +2 gold in cities with a security bureau | systems/espionage-catalog |
-| `digital-surveillance` | 10 | espionage | KEEP | 3 | era-only | - | systems/espionage-counterintel, systems/espionage-turn, ui/espionage-panel |
+| `digital-surveillance` | 10 | espionage | KEEP | 3 | era-only | - | systems/espionage-counterintel, systems/espionage-turn, ui/espionage-panel-model |
 | `liberation-theology` | 10 | spirituality | KEEP | 2 | effect-valued | +1 food in cities with a temple | - |
 | `interfaith-council` | 10 | spirituality | KEEP | 2 | effect-valued | +1 science in cities with a shrine | - |
 | `helicopter-warfare` | 11 | military | KEEP | 3 | unlock-valued | - | - |
@@ -478,7 +478,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `green-architecture` | 12 | construction | KEEP | 3 | effect-valued | -10% building maintenance in cities with 6 or more buildings | - |
 | `internet` | 12 | communication | KEEP | 3 | unlock-valued | - | systems/approved-legendary-wonder-roster, systems/legendary-wonder-landmark-catalog |
 | `social-media` | 12 | communication | KEEP | 3 | unlock-valued | - | systems/legendary-wonder-intel-presentation |
-| `cyber-intelligence` | 12 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog, ui/espionage-panel |
+| `cyber-intelligence` | 12 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog, ui/espionage-panel-model |
 | `mass-surveillance` | 12 | espionage | KEEP | 3 | era-only | - | core/round-phases/per-civ/vision-and-contacts |
 | `transhumanism` | 12 | philosophy | KEEP | 3 | effect-valued | combatStrength x1.05 (all units; always; fullHP) | - |
 | `secular-rationalism` | 12 | philosophy | KEEP | 2 | effect-valued | +1 science per culture building empire-wide | - |
