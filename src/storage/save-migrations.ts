@@ -1,4 +1,5 @@
 import type { GameState } from '@/core/types';
+export type { GameState };
 import { CURRENT_SAVE_SCHEMA_VERSION } from './save-schema-version';
 import { ORDERED_MIGRATIONS_BY_VERSION } from './migrations/ordered';
 import { UNCONDITIONAL_PASSES } from './migrations/pipeline';

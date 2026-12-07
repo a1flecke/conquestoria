@@ -1,4 +1,4 @@
-import type { GameState, HexCoord, HexTile, Unit, VisibilityMap } from '@/core/types';
+import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
 import { Camera } from './camera';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
@@ -22,11 +22,9 @@ import { spriteCache } from './sprites/sprite-loader';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
 import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { SpriteOverlay } from './sprite-overlay';
-import type { SpriteEntity } from './sprite-overlay';
 import { buildUnitMapPresentations, getDamage, getFaction } from './unit-map-presentation';
 import { hasPngDeathClip } from './sprites/png/png-sprite-catalog';
 import { isPirateOwner } from '@/core/owner-kind';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import {
   CIVTYPE_TO_FACTION,
   civTypeToFaction,
@@ -36,7 +34,6 @@ import {
   buildPirateHeadquartersMapPresentation,
   buildPirateHeadquartersSpriteEntities,
   drawPirateHeadquartersMapPresentation,
-  type PirateHeadquartersMapEntity,
 } from './pirate-headquarters-presentation';
 import { PirateSpriteStateController, DEATH_STATE_MS } from './pirate-sprite-state';
 import type { CombatResult } from '@/core/types';
@@ -68,309 +65,31 @@ import {
 
 export { CIVTYPE_TO_FACTION, civTypeToFaction };
 
-/** A shape cue so ZOC destinations remain distinct without relying on amber alone. */
-export function drawZoneOfControlChevrons(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-): void {
-  ctx.save();
-  ctx.strokeStyle = '#fff0a8';
-  ctx.lineWidth = Math.max(1.5, size * 0.045);
-  ctx.lineCap = 'round';
-  for (const offset of [-0.18, 0, 0.18]) {
-    const chevronY = y + offset * size;
-    ctx.beginPath();
-    ctx.moveTo(x - size * 0.16, chevronY - size * 0.07);
-    ctx.lineTo(x, chevronY + size * 0.07);
-    ctx.lineTo(x + size * 0.16, chevronY - size * 0.07);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
+import {
+  drawZoneOfControlChevrons,
+  buildUnitEntities,
+  buildMovingUnitEntities,
+  positionMovingPirateHeadquarters,
+} from './render-loop-entities';
+import {
+  type HexHighlight,
+  type HexHighlightStyle,
+  getHexHighlightStyle,
+  prefersReducedMotion,
+  REDUCED_MOTION_QUERY,
+  observeMediaQuery,
+  observeElementSize,
+} from './render-loop-highlights';
 
-/**
- * Not a pure function: mutates `pirateSpriteState` as a side effect (clears expired combat/pirate
- * transients on read, inside PirateSpriteStateController.resolve()). Calling this twice with the
- * same arguments in the same frame can return different results for the second call — call it
- * exactly once per frame, matching the real render loop's usage.
- */
-export function buildUnitEntities(
-  state: GameState,
-  viewerId: string,
-  viewerVisibility: VisibilityMap,
-  movingUnitIds: ReadonlySet<string>,
-  selectedUnitId: string | null = null,
-  pirateSpriteState: PirateSpriteStateController,
-  nowMs: number,
-): SpriteEntity[] {
-  return buildUnitMapPresentations(
-    state,
-    viewerId,
-    viewerVisibility,
-    movingUnitIds,
-    selectedUnitId,
-  ).map(presentation => {
-    const faction = state.pirates?.factions[presentation.leadUnit.owner];
-    // besieging shares blockading's sprite mode/tier (#522) -- the apex threat must
-    // never render as indistinguishable from a harmless patrol.
-    const persistentMode = faction?.behavior === 'besieging' || faction?.behavior === 'blockading'
-      ? 'blockade' as const
-      : faction?.behavior === 'raiding' ? 'raid' as const : 'patrol' as const;
-    const visual = faction
-      ? pirateSpriteState.resolve(presentation.leadUnitId, {
-          mode: persistentMode,
-          damage: presentation.damage as 0 | 1 | 2 | 3,
-          tier: faction.behavior === 'besieging' || faction.behavior === 'blockading' ? 3 : faction.behavior === 'raiding' ? 2 : 1,
-          stage: faction.maritimeStage,
-        }, nowMs)
-      : null;
-    // Non-pirate units have no PirateSpriteVisualState (mode/tier/stage are pirate-only
-    // concepts), but applyCombatVisual() records an attack/hurt/death transient for every
-    // combat's attacker/defender unconditionally, pirate or not — this reads it back for
-    // everyone else so the transient doesn't just expire unread.
-    const combatState = visual?.state
-      ?? pirateSpriteState.resolveTransientState(presentation.leadUnitId, nowMs);
-    // A unit mid-way through a multi-turn improvement build shows a sustained "work" pose
-    // (matching cq-work-bob/.cq-tool's infinite loop) whenever nothing more urgent (an
-    // active combat transient) is already claiming its state -- combat always wins.
-    const entityState = combatState === 'idle' && presentation.leadUnit.workerTask ? 'work' as const : combatState;
-    return {
-      id: presentation.leadUnitId,
-      memberIds: presentation.memberIds,
-      kind: 'unit' as const,
-      subtype: presentation.leadUnit.type,
-      coord: presentation.coord,
-      state: entityState,
-      stateEpoch: combatState === 'idle' ? 0 : pirateSpriteState.resolveTransientEpoch(presentation.leadUnitId, nowMs),
-      faction: presentation.faction,
-      damage: visual?.damage ?? presentation.damage,
-      stackCount: presentation.stackCount,
-      selected: presentation.isSelected,
-      health: presentation.leadUnit.health,
-      fortified: presentation.leadUnit.isFortified,
-      roleMarker: presentation.roleMarker,
-      anchorOffsetFactor: presentation.anchorOffsetFactor,
-      civId: presentation.leadUnit.owner,
-      ...(visual ? { mode: visual.mode, tier: visual.tier, stage: visual.stage } : {}),
-    };
-  });
-}
-
-type TimedMovementAnimation = UnitMovementAnimation & {
-  startTime: number;
-  detachedFromState?: boolean;
+export {
+  drawZoneOfControlChevrons,
+  buildUnitEntities,
+  buildMovingUnitEntities,
+  positionMovingPirateHeadquarters,
+  type HexHighlight,
+  type HexHighlightStyle,
+  getHexHighlightStyle,
 };
-
-function movingUnitDamage(unit: Unit): 0 | 1 | 2 | 3 {
-  if ((UNIT_DEFINITIONS[unit.type]?.strength ?? 0) === 0 || unit.health >= 76) return 0;
-  if (unit.health >= 51) return 1;
-  if (unit.health >= 26) return 2;
-  return 3;
-}
-
-export function buildMovingUnitEntities(
-  state: GameState,
-  animations: TimedMovementAnimation[],
-  nowMs: number,
-  colorLookup: Record<string, string>,
-  viewerVisibility: VisibilityMap,
-): SpriteEntity[] {
-  return animations.flatMap(animation => {
-    if (getVisibility(viewerVisibility, animation.to) !== 'visible') return [];
-    const authoritativeUnit = state.units[animation.unit.id];
-    if (!animation.detachedFromState && (!authoritativeUnit || authoritativeUnit.owner !== animation.unit.owner)) {
-      return [];
-    }
-    const progress = animation.duration <= 0
-      ? 1
-      : Math.max(0, Math.min(1, (nowMs - animation.startTime) / animation.duration));
-    const frame = getMovementAnimationPosition(animation, progress);
-    const unit = authoritativeUnit ?? animation.unit;
-    const visual = resolveUnitVisual(state, unit, colorLookup, frame.motion);
-    return [{
-      id: unit.id,
-      memberIds: [unit.id],
-      kind: 'unit' as const,
-      subtype: unit.type,
-      coord: frame.coord,
-      state: 'walk' as const,
-      faction: getFaction(state, unit.owner),
-      damage: movingUnitDamage(unit),
-      stackCount: 1,
-      health: unit.health,
-      fortified: unit.isFortified,
-      roleMarker: visual.roleMarker,
-      civId: unit.owner,
-    }];
-  });
-}
-
-export function positionMovingPirateHeadquarters(
-  state: GameState,
-  entities: PirateHeadquartersMapEntity[],
-  animations: TimedMovementAnimation[],
-  nowMs: number,
-): PirateHeadquartersMapEntity[] {
-  return entities.map(entity => {
-    if (entity.subtype !== 'deep-sea-flotilla' || entity.mode !== 'current') return entity;
-    const headquarters = state.pirates?.factions[entity.factionId]?.headquarters;
-    if (!headquarters || headquarters.kind !== 'deep-sea-flotilla') return entity;
-    const animation = animations.find(candidate => candidate.unit.id === headquarters.flagshipUnitId);
-    if (!animation) return entity;
-    const progress = animation.duration <= 0
-      ? 1
-      : Math.max(0, Math.min(1, (nowMs - animation.startTime) / animation.duration));
-    return {
-      ...entity,
-      coord: getMovementAnimationPosition(animation, progress).coord,
-      behaviorMode: 'relocating',
-    };
-  });
-}
-
-export interface HexHighlight {
-  coord: HexCoord;
-  type: 'move' | 'board-transport' | 'attack' | 'air-strike' | 'air-recon' | 'air-patrol' | 'air-intercept' | 'zoc-limited' | 'water-recovery' | 'worker-buildable' | 'worker-owned-blocked' | 'worker-foreign-blocked' | 'paradrop-target' | 'paradrop-flak-risk' | 'air-assault-target' | 'air-assault-flak-risk' | 'supply-projected';
-}
-
-const HEX_HIGHLIGHT_COLORS: Record<HexHighlight['type'], string> = {
-  move: 'rgba(74, 144, 217, 0.35)',
-  'board-transport': 'rgba(45, 212, 191, 0.34)',
-  attack: 'rgba(217, 74, 74, 0.45)',
-  'air-strike': '#f97316',
-  'air-recon': '#38bdf8',
-  // Distinct hue from air-recon (cyan-teal vs sky-blue) and air-strike
-  // (orange) -- cyan-teal reads as "search/scan," matching Air Assault's
-  // own teal-for-a-support-verb precedent (#543) rather than reusing
-  // air-recon's color for a mission that does more than plain recon.
-  'air-patrol': '#0891b2',
-  'air-intercept': '#eab308',
-  'zoc-limited': 'rgba(245, 184, 73, 0.55)',
-  'water-recovery': 'rgba(245, 184, 73, 0.55)',
-  'worker-buildable': 'rgba(80, 200, 120, 0.45)',
-  'worker-owned-blocked': 'rgba(232, 193, 112, 0.40)',
-  'worker-foreign-blocked': 'rgba(217, 74, 74, 0.35)',
-  // Deliberately hue-distinct (purple vs red) rather than a red/green pair,
-  // which is the classic colorblind-confusion case -- but this map is a
-  // flat color fill like every other highlight type in this file, with no
-  // per-hex icon/glyph overlay anywhere in this rendering system. The
-  // accompanying text notification (selection-controller.ts's
-  // onStartParadrop) spells out what each color means in words, which is
-  // the accommodation that's actually buildable here without adding a new
-  // icon-overlay rendering feature this file doesn't have for any
-  // highlight type today.
-  'paradrop-target': '#7c3aed',
-  'paradrop-flak-risk': '#dc2626',
-  // Distinct hue from paradrop-target (teal vs purple) so the two verbs
-  // read as different highlight types when a Paratrooper (eligible for
-  // both) is selected in a city with both an Airfield and a Helicopter
-  // Base -- same color-plus-text-notification convention as above, not a
-  // new icon-overlay system.
-  'air-assault-target': '#0d9488',
-  'air-assault-flak-risk': '#dc2626',
-  // Live projected supply coverage (#544 MR2) while a naval logistics unit or
-  // fort-eligible Worker is selected -- distinct hue and lower opacity from
-  // the persistent overlay's own 'full' fill, and paired with a solid
-  // outline (below) since a selection highlight and the persistent overlay
-  // never render the exact same tile indistinguishably.
-  'supply-projected': 'rgba(80, 200, 120, 0.18)',
-};
-
-const HEX_HIGHLIGHT_OUTLINES: Partial<Record<HexHighlight['type'], string>> = {
-  'move': '#a8e3ff',
-  'board-transport': '#5eead4',
-  'zoc-limited': '#fff0a8',
-  'water-recovery': '#fff0a8',
-  'supply-projected': '#8fe8b0',
-};
-
-const WATER_MOVE_HIGHLIGHT_STYLE = {
-  color: 'rgba(254, 240, 138, 0.28)',
-  outline: '#fef08a',
-  underOutline: 'rgba(12, 25, 44, 0.72)',
-} as const;
-
-const BOARD_TRANSPORT_UNDER_OUTLINE = 'rgba(12, 25, 44, 0.72)';
-
-export interface HexHighlightStyle {
-  color: string;
-  outline?: string;
-  underOutline?: string;
-}
-
-/**
- * Resolve fill/outline colors for a hex highlight. On water tiles (`coast` / `ocean`),
- * blue `move` fills blend into the sea, so naval movement switches to a high-contrast
- * warm highlight with a dark under-stroke so legal sea destinations stay readable.
- */
-export function getHexHighlightStyle(
-  type: HexHighlight['type'],
-  terrain?: HexTile['terrain'],
-): HexHighlightStyle {
-  if (type === 'move' && (terrain === 'coast' || terrain === 'ocean')) {
-    return WATER_MOVE_HIGHLIGHT_STYLE;
-  }
-  if (type === 'board-transport') {
-    return {
-      color: HEX_HIGHLIGHT_COLORS[type],
-      outline: HEX_HIGHLIGHT_OUTLINES[type],
-      underOutline: BOARD_TRANSPORT_UNDER_OUTLINE,
-    };
-  }
-  return {
-    color: HEX_HIGHLIGHT_COLORS[type],
-    outline: HEX_HIGHLIGHT_OUTLINES[type],
-  };
-}
-
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined'
-    && typeof window.matchMedia === 'function'
-    && window.matchMedia(REDUCED_MOTION_QUERY).matches;
-}
-
-/**
- * Subscribe to a media query, preferring the modern `addEventListener` pair and falling back to the
- * legacy `addListener` pair. Exactly one of them is registered, so a change never fires the listener
- * twice. Returns an unsubscribe function; a no-op when there is no `matchMedia` (unit tests, SSR).
- */
-function observeMediaQuery(query: string, listener: () => void): () => void {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
-  const mediaQuery = window.matchMedia(query);
-  if (typeof mediaQuery.addEventListener === 'function') {
-    const handler = (): void => listener();
-    mediaQuery.addEventListener('change', handler);
-    return () => mediaQuery.removeEventListener('change', handler);
-  }
-  if (typeof mediaQuery.addListener === 'function') {
-    const handler = (): void => listener();
-    mediaQuery.addListener(handler);
-    return () => mediaQuery.removeListener(handler);
-  }
-  return () => {};
-}
-
-/**
- * Watch an element's rendered size. `ResizeObserver` owns it when it is available; a `window` resize
- * listener is the fallback for engines that lack it. Returns a release function for whichever was used.
- */
-function observeElementSize(target: Element, onResize: () => void): () => void {
-  if (typeof ResizeObserver !== 'undefined') {
-    const observer = new ResizeObserver(() => onResize());
-    observer.observe(target);
-    return () => observer.disconnect();
-  }
-  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    const handler = (): void => onResize();
-    window.addEventListener('resize', handler);
-    return () => window.removeEventListener('resize', handler);
-  }
-  return () => {};
-}
 
 export class RenderLoop {
   private ctx: CanvasRenderingContext2D;
