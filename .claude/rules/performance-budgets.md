@@ -103,6 +103,14 @@ they still copy, so every other caller is unchanged. Pass it only from a step wh
 `ownsInput` to another step, check that it never reads its input after the copy: `processMinorCivTurn` does
 (`applyVassalageWarConsequences(state, nextState)` compares the two), so it keeps its copy.
 
+**A quest transition copies only its quest records (#1934).** Progress, a reward, the next chain step and the four
+turn reconciliations (`quest-objective-system.ts`, `quest-chain-system.ts`) start from
+`withWritableQuestRecords(state, majorCivId, minorCivId)` (`src/systems/quest-state-copy.ts`), which copies the state
+shell, `idCounters`, the major civ and the city-state's quest records and relationships, and nothing else. A write
+outside those (a reward unit) replaces the container it changes (`units`, `civ.units`). A new write in a quest
+transition either goes into one of those copies or replaces its own container. `quest-chain-system.test.ts` runs every
+transition on a frozen input with a `structuredClone` spy, so a write to the input or a whole-state copy fails.
+
 ### Full-map walks reuse one key list per round (#1934)
 
 A walk over every tile (`for…in`, `Object.values`/`Object.entries` of `state.map.tiles`) inside a round goes through
