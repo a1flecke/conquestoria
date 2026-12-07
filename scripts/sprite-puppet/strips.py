@@ -761,7 +761,22 @@ class NavalRig(VehicleRig):
             d.ellipse([sx - ox * u - r * 1.3, by + oy * u - r * 0.6, sx - ox * u + r * 1.3, by + oy * u + r * 0.6], fill=(214, 232, 247, 190))
         return out.filter(ImageFilter.GaussianBlur(0.7 * max(1.0, u)))
 
+    def _ram(self, i: int, n: int) -> Image.Image:
+        """`attack_fx: "ram"` (an ancient galley): no gun. The hull draws back, surges forward by `recoil` (use ~0.06) as the
+        ram strikes, a burst of white foam breaks at the bow on impact, then it settles. The foam is white and pale blue."""
+        t = i / n
+        surge, = puppet.keyframes(t, [(0, 0), (0.25, -0.35), (0.45, 1.0), (0.6, 0.85), (1, 0)])
+        dy = -0.5 * self.bob * (1 - math.cos(4 * math.pi * t))
+        ang = 0.5 * self.rock * math.sin(2 * math.pi * t)
+        hull = puppet.Layer(self._hull(None), pivot=self.keel)
+        parts = [self._place(hull, surge * self.recoil, dy, ang)]
+        if 0.4 <= t <= 0.85:
+            parts.append(self._foam(0.5 + 1.5 * (t - 0.4), surge * self.recoil, dy))
+        return self.cv.compose(parts)
+
     def frame(self, action: str, i: int, n: int) -> Image.Image:
+        if action == 'fire' and self.fx == 'ram':
+            return self._ram(i, n)
         if action not in ('idle', 'move'):
             return super().frame(action, i, n)
         t = i / n
