@@ -29,10 +29,14 @@
     ],
     "ask": [
       "Edit(~/.config/opencode/**)",
-      "Write(~/.config/opencode/**)"
+      "Write(~/.config/opencode/**)",
+      "Edit(~/.gemini/**)",
+      "Write(~/.gemini/**)"
     ],
     "deny": [
-      "Read(~/.config/opencode/service.json)"
+      "Read(~/.config/opencode/service.json)",
+      "Read(~/.gemini/.env)",
+      "Read(~/.gemini/oauth_creds.json)"
     ]
   },
   "hooks": {
@@ -70,6 +74,11 @@
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-raw-dev-server.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-unsafe-podman.sh",
             "timeout": 5
           },
           {

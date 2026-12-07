@@ -11,6 +11,7 @@
 #      - block-commit-on-main.sh
 #      - block-pattern-kill.sh
 #      - block-raw-dev-server.sh
+#      - block-unsafe-podman.sh
 #      - pre-push-review-reminder.sh
 #      - require-green-before-push.sh
 #   3. Explicit approval prompts (force_ask):
@@ -134,6 +135,7 @@ run_claude_hook() {
 run_claude_hook "block-commit-on-main.sh"
 run_claude_hook "block-pattern-kill.sh"
 run_claude_hook "block-raw-dev-server.sh"
+run_claude_hook "block-unsafe-podman.sh"
 run_claude_hook "pre-push-review-reminder.sh"
 run_claude_hook "require-green-before-push.sh"
 

@@ -38,6 +38,7 @@ Always use **`./scripts/dev.sh <task>`** or **`./scripts/run-with-mise.sh yarn <
 - `./scripts/sync-main.sh` — fetch and rebase the current feature branch onto `origin/main`.
 - `./scripts/push-branch.sh` — publish the current feature branch with pinned lease protection once it contains `origin/main`.
 - `./scripts/dev-server.sh start|stop|status|reap` — the **only** way to run a dev server (serves this worktree on its own port, self-expires, and avoids orphaned servers on the shared host). Never start `yarn dev` or `vite` directly.
+- `./scripts/github-mcp-podman.sh up|down|status|logs|gemini-config` — the local GitHub MCP server for Gemini (official image in Podman, HTTP on `127.0.0.1` only, no token in the container). Start/stop only through this script and stop only what you started; never put a GitHub token on a command line, never run `gh auth token`, never read `~/.gemini/.env` or `~/.gemini/oauth_creds.json`, and ask before editing `~/.gemini/settings.json`; prefer the `/readonly` route. See `.claude/rules/github-mcp-podman.md` and `docs/github-mcp-podman.md`.
 - `./scripts/pr-body.sh new|write|check|create|update <name> ...` — create and validate PR bodies in `/tmp/pr-bodies/<name>.md` (never write ad-hoc PR body files elsewhere).
 - `./scripts/run-with-mise.sh yarn verify:launch <full|ai-long|ai-playability|perf>` / `yarn verify:stop <scope>|--all` / `yarn verify:local:status` — launch, stop (by recorded PID only), and inspect heavyweight local verification runs on the shared host.
 
@@ -72,7 +73,7 @@ Several agents (Claude, Codex, OpenCode, Antigravity) share this host concurrent
   - `ship` — validate, rebase, push, and open/update a PR without merging or approving.
 - **Lifecycle hooks (`.agents/hooks.json` + `.agents/hooks/`)**:
   - `SessionStart`: reaps stale dev servers via `.claude/hooks/dev-server-lifecycle.sh start`.
-  - `PreToolUse`: enforces subagent policy, destructive-command / credential / PR-approval guards, and delegates directly to `.claude/hooks/block-commit-on-main.sh`, `block-pattern-kill.sh`, `block-raw-dev-server.sh`, `pre-push-review-reminder.sh`, and `require-green-before-push.sh`.
+  - `PreToolUse`: enforces subagent policy, destructive-command / credential / PR-approval guards, and delegates directly to `.claude/hooks/block-commit-on-main.sh`, `block-pattern-kill.sh`, `block-raw-dev-server.sh`, `block-unsafe-podman.sh`, `pre-push-review-reminder.sh`, and `require-green-before-push.sh`.
   - `PostToolUse` + `PostInvocation`: runs `.claude/hooks/check-src-edit.sh` after `src/` edits and injects any rule violations directly back into the next step.
 
 ## Recommended Antigravity Sandbox Permission Grants
