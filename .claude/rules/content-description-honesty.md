@@ -1,3 +1,13 @@
+---
+paths:
+  - "src/systems/tech-definitions*.ts"
+  - "src/systems/city-building-catalog.ts"
+  - "src/systems/unit-descriptions.ts"
+  - "src/systems/*wonder-definitions.ts"
+  - "tests/systems/description-honesty.test.ts"
+  - "tests/systems/tech-unlocks-consistency.test.ts"
+---
+
 # Content Description Honesty
 
 Living reference for keeping `Tech.unlocks`, `Building.description`, and `UNIT_DESCRIPTIONS` strings truthful about what the game actually does. Grew out of MR12 (#471), which found ~40 era 1–4 tech texts and several building descriptions naming buildings, units, or mechanics that either don't exist, aren't gated the way the text implies, or were never implemented at all (a tech named a building unlocked by a much later tech; a building claimed a mechanic the code never checked; a national-project description implied a combat bonus no code ever computed).

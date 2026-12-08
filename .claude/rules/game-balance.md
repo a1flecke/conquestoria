@@ -1,3 +1,24 @@
+---
+paths:
+  - "src/systems/**"
+  - "src/ai/**"
+  - "src/core/**"
+  - "src/storage/save-manager.ts"
+  - "src/ui/governance-panel.ts"
+  - "src/ui/selected-unit-info*.ts"
+  - "src/ui/campaign-setup.ts"
+  - "src/ui/hotseat-setup.ts"
+  - "src/ui/notification-routes/world-routes.ts"
+  - "scripts/report-research-pacing.ts"
+  - "tests/systems/**"
+  - "tests/ai/**"
+  - "tests/core/**"
+  - "tests/simulation/**"
+  - "tests/storage/minor-civ-graduation-save.test.ts"
+  - "tests/fixtures/research-pacing-characterization.json"
+  - "docs/tech-strategic-choice-audit.md"
+---
+
 # Game Balance Rules
 
 Living reference for yield ceilings, movement stacking policy, and national project invariants. Tests in `tests/systems/national-project-balance.test.ts` and `tests/systems/wonder-definitions.test.ts` enforce these mechanically.
