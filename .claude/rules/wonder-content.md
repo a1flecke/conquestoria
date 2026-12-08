@@ -1,3 +1,27 @@
+---
+paths:
+  - "src/systems/*wonder*"
+  - "src/systems/wonder-codex/**"
+  - "src/systems/wonder-spectacle/**"
+  - "src/systems/city-territory-system.ts"
+  - "src/systems/city-work-system.ts"
+  - "src/systems/city-capture-system.ts"
+  - "src/systems/city-siege-system.ts"
+  - "src/systems/city-removal-records.ts"
+  - "src/systems/breakaway-system.ts"
+  - "src/ui/*wonder*"
+  - "src/renderer/wonders/**"
+  - "tests/**/*wonder*"
+  - "tests/systems/wonder-codex/**"
+  - "tests/systems/city-territory-system.test.ts"
+  - "tests/systems/city-work-system.test.ts"
+  - "tests/systems/city-capture-system.test.ts"
+  - "docs/wonder-codex-source-ledger.md"
+  - "docs/asset-rights-ledger.md"
+  - "scripts/codex-image/**"
+  - "design/wonder-codex-images/**"
+---
+
 # Wonder Content Rules
 
 Living reference for legendary-wonder and natural-wonder correctness invariants. Every rule below is enforced by a generic test that loops over the *current* roster — a new wonder is automatically checked, not just the ones that already exist. See `tests/systems/legendary-wonder-definitions.test.ts`, `tests/systems/wonder-definitions.test.ts`, `tests/systems/city-territory-system.test.ts`, and `tests/systems/city-work-system.test.ts`.

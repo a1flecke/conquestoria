@@ -1,3 +1,17 @@
+---
+paths:
+  - "src/audio/**"
+  - "public/audio/**"
+  - "tests/audio/**"
+  - "scripts/*sfx*"
+  - "docs/audio/**"
+  - "docs/streaming-music-1466.md"
+  - "AUDIO-CREDITS.md"
+  - "src/systems/unit-definitions.ts"
+  - "src/systems/combat-role-definitions.ts"
+  - "tests/e2e/issue-1466-streamed-music.spec.ts"
+---
+
 # Unit SFX Coverage (#612)
 
 A new or changed `UnitType` is checked against its own capabilities, not a roster. The enforcers:

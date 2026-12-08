@@ -1,3 +1,16 @@
+---
+paths:
+  - "src/**/*general*"
+  - "src/ui/selected-unit-info*.ts"
+  - "src/app/controllers/map-pending-intent.ts"
+  - "src/audio/sfx-catalog.ts"
+  - "tests/**/*general*"
+  - "scripts/generate-general-command-sfx.sh"
+  - "scripts/portrait-pixelate/**"
+  - "public/images/generals/**"
+  - "design/general-portraits/**"
+---
+
 # Great General Content Rules
 
 How to add or edit **authored** Great General roster content. Grew out of #886,

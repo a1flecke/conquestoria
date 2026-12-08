@@ -1,3 +1,13 @@
+---
+paths:
+  - "src/renderer/**"
+  - "src/app/**"
+  - "src/main.ts"
+  - "tests/renderer/**"
+  - "tests/e2e/issue-1439-*"
+  - "docs/renderer-idle-redraw-audit.md"
+---
+
 # Renderer Invalidation (#1439)
 
 The campaign canvas is **idle-aware**: `RenderLoop` paints once, then queues frames only while something
