@@ -94,7 +94,8 @@ function playRounds(initial: GameState, tier: OpponentChallenge, seed: number): 
   const graduationTurns: number[] = [];
   for (let round = 0; round < TURNS; round += 1) {
     const before = Object.values(state.civilizations).filter(civ => civ.graduatedFrom).length;
-    state = processTurn(state, bus);
+    // The loop never reads a round's input again, so the turn may work on it instead of copying it (#1934).
+    state = processTurn(state, bus, { ownsInput: true });
     const after = Object.values(state.civilizations).filter(civ => civ.graduatedFrom).length;
     expect(after - before, `round ${round}: more than one graduation in a round`).toBeLessThanOrEqual(1);
     if (after > before) {

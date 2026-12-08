@@ -294,7 +294,8 @@ export function runMinorCivLongRun(
   let lastPosture: MinorCivPosture | undefined;
 
   for (let turn = 0; turn < turns; turn++) {
-    nextState = processTurn(nextState, bus);
+    // After the first turn the loop holds the only reference to its state, so the turn may work on it (#1934).
+    nextState = processTurn(nextState, bus, { ownsInput: turn > 0 });
     if (onSample) {
       nextState = onSample(nextState, nextState.turn);
     }

@@ -124,7 +124,8 @@ describe('round phases (#1240)', () => {
     const turnManager = code(readFileSync(resolve(__dirname, '../../src/core/turn-manager.ts'), 'utf8'));
     expect(turnManager).toContain('ROUND_PHASES.reduce(');
     expect(turnManager.split('\n').filter(line => line.trim()).length).toBeLessThan(25);
-    expect(turnManager).not.toMatch(/from '@\/systems\//);
+    // The one system it may name is the round's tile key cache (#1934): infrastructure every phase shares, not phase logic.
+    expect(turnManager.replace("from '@/systems/map-tile-keys'", '')).not.toMatch(/from '@\/systems\//);
   });
 
   it('every round gets a fresh context: nothing leaks from one round to the next', () => {

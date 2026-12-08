@@ -40,10 +40,11 @@ function countWorldPressureNotifications(seed: string): number {
   bus.on('espionage:sabotage-relief-discovered', () => { count++; });
 
   for (let round = 0; round < TURNS; round++) {
+    // As in the campaign round (`runCampaignRound`): each step works on the copy `runCompletedRound` made (#1934).
     const completed = runCompletedRound(state, bus, {
-      improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
-      majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
-      world: (current, eventBus) => processTurn(current, eventBus),
+      improvements: (current, eventBus) => processImprovementTurns(current, eventBus, { ownsInput: true }),
+      majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus, { ownsInput: true }).state,
+      world: (current, eventBus) => processTurn(current, eventBus, { ownsInput: true }),
     });
     if (!completed.ok) {
       throw new Error(`${seed}: round ${round + 1} failed`, { cause: completed.error });

@@ -11,7 +11,8 @@ function runMinorCivs(state: GameState, context: RoundPhaseContext): GameState {
   let newState = state;
   const { bus } = context;
   // --- Minor civ turn phase ---
-  newState = processMinorCivTurn(newState, bus);
+  // This is the round's working state (the prelude copied the input, or the caller owns it), so no second copy (#1934).
+  newState = processMinorCivTurn(newState, bus, { ownsInput: true });
 
   // --- Barbarian evolution check ---
   const evolution = checkCampEvolution(newState, newState.turn);

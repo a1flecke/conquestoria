@@ -232,11 +232,29 @@ function clearDestroyedMinorCivWars(state: GameState, minorCiv: MinorCivState): 
   }
 }
 
+/**
+ * What `applyVassalageWarConsequences` compares against: every civilization's diplomacy as it stood before this
+ * turn. The turn writes some of it in place, so it is copied; nothing else of the state is (#1934).
+ */
+function diplomacyBeforeTurn(state: GameState): GameState {
+  return {
+    ...state,
+    civilizations: Object.fromEntries(Object.entries(state.civilizations)
+      .map(([civId, civ]) => [civId, { ...civ, diplomacy: structuredClone(civ.diplomacy) }])),
+  };
+}
+
+/**
+ * The city-states' turn. It writes to its working state in place, so it copies its input unless the caller owns
+ * it (`ownsInput`: the world turn's own working state, which nothing reads afterwards, #1934).
+ */
 export function processMinorCivTurn(
   state: GameState,
   bus: EventBus,
+  options: { readonly ownsInput?: boolean } = {},
 ): GameState {
-  let nextState = structuredClone(state);
+  const before = options.ownsInput ? diplomacyBeforeTurn(state) : state;
+  let nextState = options.ownsInput ? state : structuredClone(state);
   // All member-owned grievance decay must settle before compact readiness or an
   // individual member economy observes the shared state for this world turn.
   for (const mcId of Object.keys(nextState.minorCivs).sort()) {
@@ -290,7 +308,7 @@ export function processMinorCivTurn(
 
   nextState = processMinorCivCoalitionsTurn(nextState);
 
-  return reconcileMinorCivLeagues(applyVassalageWarConsequences(state, nextState, bus));
+  return reconcileMinorCivLeagues(applyVassalageWarConsequences(before, nextState, bus));
 }
 
 export interface PurposefulMinorCivPlanResult {

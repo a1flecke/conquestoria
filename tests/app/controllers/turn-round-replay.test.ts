@@ -70,11 +70,12 @@ describe('campaign round (#1934)', () => {
   });
 
   it('is the only production code that tells a step it owns its input', () => {
-    // `runCompletedRound` hands its phases a state it copied itself, so only its phases may skip their own copy.
+    // `runCompletedRound` hands its phases a state it copied itself, so only its phases may skip their own copy. Inside
+    // the world turn, the city-states' turn works on the round's working state (the prelude's copy, or the owned input).
     const root = join(process.cwd(), 'src');
     const owners = sourceFiles(root)
       .filter(path => /ownsInput:\s*true/.test(readFileSync(path, 'utf8')))
       .map(path => relative(process.cwd(), path));
-    expect(owners).toEqual(['src/app/controllers/turn-round-replay.ts']);
+    expect(owners.sort()).toEqual(['src/app/controllers/turn-round-replay.ts', 'src/core/round-phases/minor-civs.ts']);
   });
 });
