@@ -35,7 +35,7 @@ export function getEffectiveDefenseStrength(defender: Unit, map: GameMap): numbe
   return strength;
 }
 
-export function selectDefenderForAttack(defenders: Unit[], map: GameMap): Unit | undefined {
+export function selectDefenderForAttack(defenders: readonly Unit[], map: GameMap): Unit | undefined {
   return [...defenders].sort((a, b) => {
     const aStrength = getEffectiveDefenseStrength(a, map);
     const bStrength = getEffectiveDefenseStrength(b, map);

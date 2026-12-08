@@ -78,24 +78,65 @@ function canAttackOwner(state: GameState, attackerOwner: string, targetOwner: st
   return isHostileOwnerTo(state, attackerOwner, targetOwner);
 }
 
-function unitAt(state: GameState, attacker: Unit, coord: HexCoord): [string, Unit] | null {
-  const targetKey = hexKey(coord);
-  // Cargo aboard a ship and aircraft based at a field are not map units: the hull or the host defends the
-  // tile. Counting a land rider made it the defender of a transport (a strength-0 hull never outranks it),
-  // so a land melee unit could attack a ship at sea, and a warship fought the troops instead of the hull.
-  const defenders = Object.values(state.units).filter(unit =>
-    unit.id !== attacker.id && !isBasedAirUnit(unit) && !unit.transportId && hexKey(unit.position) === targetKey,
-  );
-  const defender = selectDefenderForAttack(defenders, state.map);
-  return defender ? [defender.id, defender] : null;
+type CityTarget = [string, { owner: string; position: HexCoord }];
+
+/** Where a tile's defending units and its city come from: a scan per question, or an index built once. */
+interface AttackTileLookup {
+  /** The tile's map units other than the attacker, in `state.units` order. */
+  unitsAt(targetKey: string): readonly Unit[];
+  /** The first city (in `state.cities` order) on the tile that the attacker does not own. */
+  cityAt(targetKey: string): CityTarget | null;
 }
 
-function cityAt(state: GameState, attacker: Unit, coord: HexCoord): [string, { owner: string; position: HexCoord }] | null {
-  const targetKey = hexKey(coord);
-  const entry = Object.entries(state.cities).find(([, city]) =>
-    city.owner !== attacker.owner && hexKey(city.position) === targetKey,
-  );
-  return entry ? [entry[0], entry[1]] : null;
+// Cargo aboard a ship and aircraft based at a field are not map units: the hull or the host defends the
+// tile. Counting a land rider made it the defender of a transport (a strength-0 hull never outranks it),
+// so a land melee unit could attack a ship at sea, and a warship fought the troops instead of the hull.
+function isTileDefenderCandidate(unit: Unit, attacker: Unit): boolean {
+  return unit.id !== attacker.id && !isBasedAirUnit(unit) && !unit.transportId;
+}
+
+function scanningLookup(state: GameState, attacker: Unit): AttackTileLookup {
+  return {
+    unitsAt: targetKey => Object.values(state.units).filter(unit =>
+      isTileDefenderCandidate(unit, attacker) && hexKey(unit.position) === targetKey,
+    ),
+    cityAt: targetKey => {
+      const entry = Object.entries(state.cities).find(([, city]) =>
+        city.owner !== attacker.owner && hexKey(city.position) === targetKey,
+      );
+      return entry ? [entry[0], entry[1]] : null;
+    },
+  };
+}
+
+/**
+ * The same answers as `scanningLookup`, from one pass over the units and cities (#1934): a range scan asks
+ * about every tile in range, and each question used to walk every unit and city in the game.
+ */
+function indexedLookup(state: GameState, attacker: Unit): AttackTileLookup {
+  const unitsByKey = new Map<string, Unit[]>();
+  for (const unit of Object.values(state.units)) {
+    if (!isTileDefenderCandidate(unit, attacker)) continue;
+    const key = hexKey(unit.position);
+    const list = unitsByKey.get(key);
+    if (list) list.push(unit);
+    else unitsByKey.set(key, [unit]);
+  }
+  const cityByKey = new Map<string, CityTarget>();
+  for (const [cityId, city] of Object.entries(state.cities)) {
+    if (city.owner === attacker.owner) continue;
+    const key = hexKey(city.position);
+    if (!cityByKey.has(key)) cityByKey.set(key, [cityId, city]);
+  }
+  return {
+    unitsAt: targetKey => unitsByKey.get(targetKey) ?? [],
+    cityAt: targetKey => cityByKey.get(targetKey) ?? null,
+  };
+}
+
+function unitAt(state: GameState, lookup: AttackTileLookup, targetKey: string): [string, Unit] | null {
+  const defender = selectDefenderForAttack(lookup.unitsAt(targetKey), state.map);
+  return defender ? [defender.id, defender] : null;
 }
 
 export function canAttackByProfileOnMap(attacker: Unit, target: Unit, map: GameMap): boolean {
@@ -134,6 +175,16 @@ export function canUnitAttackTarget(
   options: AttackTargetOptions = {},
 ): AttackTargetResult {
   if (!attacker) return { ok: false, reason: 'missing-attacker' };
+  return canUnitAttackTargetWith(state, attacker, coord, options, scanningLookup(state, attacker));
+}
+
+function canUnitAttackTargetWith(
+  state: GameState,
+  attacker: Unit,
+  coord: HexCoord,
+  options: AttackTargetOptions,
+  lookup: AttackTileLookup,
+): AttackTargetResult {
   if (!canSpendUnitAction(attacker, state.turn)) return { ok: false, reason: 'no-action-points' };
   if (UNIT_DEFINITIONS[attacker.type].strength <= 0) return { ok: false, reason: 'no-combat-strength' };
 
@@ -146,7 +197,8 @@ export function canUnitAttackTarget(
     return { ok: false, reason: 'not-visible' };
   }
 
-  const targetUnit = unitAt(state, attacker, coord);
+  const targetKey = hexKey(coord);
+  const targetUnit = unitAt(state, lookup, targetKey);
   if (targetUnit) {
     if (targetUnit[1].owner === attacker.owner) return { ok: false, reason: 'friendly-target' };
     if (isUnitConcealedFrom(state, targetUnit[1], attacker.owner)) return { ok: false, reason: 'not-visible' };
@@ -166,7 +218,7 @@ export function canUnitAttackTarget(
     return { ok: true, targetType: 'unit', targetUnitId: targetUnit[0], coord, range };
   }
 
-  const targetCity = cityAt(state, attacker, coord);
+  const targetCity = lookup.cityAt(targetKey);
   if (targetCity) {
     if (isPirateOwner(attacker.owner)) return { ok: false, reason: 'unsupported-target' };
     if (!canAttackOwner(state, attacker.owner, targetCity[1].owner)) return { ok: false, reason: 'not-hostile' };
@@ -222,9 +274,10 @@ export function getAttackTargets(
 
   const profile = getUnitAttackProfile(attacker.type);
   const candidates = mapHexesInRange(state.map, attacker.position, profile.range);
+  const lookup = indexedLookup(state, attacker);
 
   return candidates
     .filter(coord => hexKey(coord) !== hexKey(attacker.position))
-    .map(coord => ({ coord, result: canUnitAttackTarget(state, attacker, coord, options) }))
+    .map(coord => ({ coord, result: canUnitAttackTargetWith(state, attacker, coord, options, lookup) }))
     .filter((target): target is AttackTarget => target.result.ok);
 }

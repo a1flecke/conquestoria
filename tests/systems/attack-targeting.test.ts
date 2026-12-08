@@ -4,7 +4,7 @@ import type { HexCoord, Unit, UnitType } from '@/core/types';
 import {
   canAttackByProfileOnMap, canUnitAttackTarget, getAttackTargets, getUnitAttackProfile, resolveUnitVsUnitAttack,
 } from '@/systems/attack-targeting';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -583,5 +583,54 @@ describe('a loaded transport is defended by its hull, never by its cargo', () =>
 
     expect(canUnitAttackTarget(state, attacker, { q: 1, r: 0 }, { viewerId: 'player' })).toEqual({ ok: false, reason: 'unsupported-target' });
     expect(getAttackTargets(state, attacker, { viewerId: 'player' })).toEqual([]);
+  });
+});
+
+describe('#1934 getAttackTargets indexes the tiles once and agrees with canUnitAttackTarget on every tile', () => {
+  function city(id: string, owner: string, position: HexCoord) {
+    return {
+      id, name: id, owner, position, population: 1, food: 0, foodNeeded: 15,
+      buildings: [], productionQueue: [], productionProgress: 0, ownedTiles: [], workedTiles: [], focus: 'balanced',
+      maturity: 'outpost', unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
+    } as never;
+  }
+
+  it('returns exactly the tiles the one legality check accepts, for every attacker and viewer option', () => {
+    const units: Record<string, Unit> = {
+      archer: unit('archer', 'archer', 'player', { q: 5, r: 5 }),
+      warrior: unit('warrior', 'warrior', 'player', { q: 6, r: 5 }),
+      catapult: unit('catapult', 'catapult', 'player', { q: 5, r: 6 }),
+      trireme: unit('trireme', 'trireme', 'player', { q: 4, r: 5 }),
+      friend: unit('friend', 'warrior', 'player', { q: 6, r: 4 }),
+      // A stack: an attack on the tile fights its strongest defender.
+      stackA: unit('stackA', 'warrior', 'ai-1', { q: 7, r: 5 }),
+      stackB: unit('stackB', 'spearman', 'ai-1', { q: 7, r: 5 }),
+      worker: unit('worker', 'worker', 'ai-1', { q: 7, r: 4 }),
+      scout: unit('scout', 'scout', 'ai-1', { q: 4, r: 7 }),
+      hull: { ...unit('hull', 'transport', 'ai-1', { q: 3, r: 5 }), cargoUnitIds: ['rider'] },
+      rider: { ...unit('rider', 'musketeer', 'ai-1', { q: 3, r: 5 }), transportId: 'hull' },
+      far: unit('far', 'warrior', 'ai-1', { q: 7, r: 7 }),
+    };
+    const visibility: Record<string, 'visible'> = {};
+    for (let q = 0; q < 12; q++) for (let r = 0; r < 12; r++) visibility[`${q},${r}`] = 'visible';
+    const state = stateWithUnits(units, visibility);
+    state.cities.enemyEmpty = city('enemyEmpty', 'ai-1', { q: 6, r: 7 });
+    state.cities.enemyHeld = city('enemyHeld', 'ai-1', { q: 7, r: 5 });
+    state.cities.own = city('own', 'player', { q: 4, r: 6 });
+
+    let accepted = 0;
+    for (const attackerId of ['archer', 'warrior', 'catapult', 'trireme', 'friend']) {
+      const attacker = state.units[attackerId]!;
+      for (const options of [{}, { viewerId: 'player' }, { viewerId: 'player', requireVisibility: false }]) {
+        const expected = mapHexesInRange(state.map, attacker.position, getUnitAttackProfile(attacker.type).range)
+          .filter(coord => hexKey(coord) !== hexKey(attacker.position))
+          .map(coord => ({ coord, result: canUnitAttackTarget(state, attacker, coord, options) }))
+          .filter(target => target.result.ok);
+        expect(getAttackTargets(state, attacker, options)).toEqual(expected);
+        accepted += expected.length;
+      }
+    }
+    // The fixture exercises real targets (a stack, an empty and a held city), not only refusals.
+    expect(accepted).toBeGreaterThan(10);
   });
 });
