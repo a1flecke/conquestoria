@@ -1044,6 +1044,20 @@ export function getLegendaryWonderDefinition(wonderId: string): LegendaryWonderD
   return definition ? cloneLegendaryWonderDefinition(definition) : undefined;
 }
 
+/**
+ * #1934: the catalog's own definition, not a copy, for hot read-only paths (quest-step evaluation runs once per step
+ * of every seeded project every AI turn; copying the definition there cost more than the evaluation). The caller
+ * must never write to it and never keep any part of it in game state; use `getLegendaryWonderDefinition` for that.
+ */
+export function readLegendaryWonderDefinition(wonderId: string): Readonly<LegendaryWonderDefinition> | undefined {
+  return LEGENDARY_WONDER_DEFINITIONS_BY_ID[wonderId];
+}
+
+/** #1934: the catalog's own roster, in roster order, under the same read-only terms as `readLegendaryWonderDefinition`. */
+export function readLegendaryWonderDefinitions(): readonly Readonly<LegendaryWonderDefinition>[] {
+  return LEGENDARY_WONDER_DEFINITIONS;
+}
+
 export function getLateEraWonderTechRequirements(): LateEraWonderTechRequirement[] {
   return LATE_ERA_WONDER_IDS.map(wonderId => {
     const definition = getLegendaryWonderDefinition(wonderId);

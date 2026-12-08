@@ -8,7 +8,7 @@ import type {
   DominationKnowledge,
   DominationPoliticalReport,
 } from './domination-types';
-import { shouldListMajorCivForViewer } from './viewer-intel';
+import { getOwnersWithVisibleTerritory, shouldListMajorCivForViewer } from './viewer-intel';
 
 type ForeignEvidence = Omit<DominationKnownActorFact, 'civName'>;
 
@@ -90,8 +90,14 @@ export function buildDominationKnowledge(state: GameState, observerId: string): 
   const defeatNameById = new Map(defeatFacts.map(fact => [fact.civId, fact.civName]));
 
   const knownIds = new Set<string>([observerId]);
+  // #1934: one walk of the map answers the territory question for every civilization the observer has not met.
+  let visibleTerritoryOwners: Set<string> | undefined;
+  const getVisibleTerritoryOwners = (): ReadonlySet<string> =>
+    (visibleTerritoryOwners ??= getOwnersWithVisibleTerritory(state, observerId));
   for (const civId of Object.keys(state.civilizations)) {
-    if (isMajorCivOwner(civId) && shouldListMajorCivForViewer(state, observerId, civId)) knownIds.add(civId);
+    if (isMajorCivOwner(civId) && shouldListMajorCivForViewer(state, observerId, civId, getVisibleTerritoryOwners)) {
+      knownIds.add(civId);
+    }
   }
   for (const fact of defeatFacts) knownIds.add(fact.civId);
   for (const report of reports) {

@@ -961,7 +961,9 @@
     "tests/renderer/sprites/png/png-sprite-overlay.test.ts": 107.9970703125,
     "tests/renderer/sprites/png/png-sprite-playback.test.ts": 5.37646484375,
     "tests/renderer/sprites/png/png-sprite-strip-overlay.test.ts": 98.2958984375,
-    "tests/systems/minor-civ-turn-owns-input.test.ts": 1600
+    "tests/systems/minor-civ-turn-owns-input.test.ts": 1600,
+    "tests/systems/city-work-projection.test.ts": 100,
+    "tests/systems/city-work-claims-normalization.test.ts": 91
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1047,6 +1049,8 @@
       "tests/systems/city-defense.test.ts",
       "tests/systems/city-occupation-system.test.ts",
       "tests/systems/city-production-materials.test.ts",
+      "tests/systems/city-work-claims-normalization.test.ts",
+      "tests/systems/city-work-projection.test.ts",
       "tests/systems/civ-definitions.test.ts",
       "tests/systems/civ-registry.test.ts",
       "tests/systems/council-system.test.ts",

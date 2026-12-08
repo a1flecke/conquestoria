@@ -7,13 +7,13 @@ import type {
   LastSeenTilePresentation,
   LastSeenUnitPresentation,
 } from '@/core/types';
-import { applyReconReveals, getVisibility, isFog, updateVisibility, getCivCityVisionBonus } from '@/systems/fog-of-war';
+import { applyReconReveals, isFog, updateVisibility, getCivCityVisionBonus } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { resolveTileHasRail } from '@/systems/road-network';
 import { hexKey, parseHexKey, wrapHexCoord } from '@/systems/hex-utils';
-import { mapTileKeys } from '@/systems/map-tile-keys';
+import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 import { canInspectUnitForViewer } from './viewer-intel';
 import { getVisibleUnitsForPlayer } from './espionage-stealth';
 import { getOwnedUnits } from '@/systems/unit-ownership';
@@ -107,8 +107,8 @@ function createTilePresentation(
   tile: HexTile,
   units: LastSeenUnitPresentation[],
   cityAt: CityAtTile = findCityAtTile(state),
+  tileKey: string = hexKey(tile.coord),
 ): LastSeenTilePresentation {
-  const tileKey = hexKey(tile.coord);
   const city = cityAt(tileKey);
   const hasRail = resolveTileHasRail(
     Boolean(tile.hasRoad),
@@ -160,15 +160,22 @@ export function refreshLastSeenPresentationsForCiv(state: GameState, viewerId: s
   const unitsByTile = visibleUnitsByTile(state, viewerId);
   const cityAt = indexCitiesByTile(state);
   const tiles = state.map.tiles;
-  for (const key of mapTileKeys(tiles)) {
+  const keys = mapTileKeys(tiles);
+  const coordKey = mapTileCoordKeys(tiles);
+  const visibilityTiles = civ.visibility.tiles;
+  for (let index = 0; index < keys.length; index++) {
+    const key = keys[index]!;
     const tile = tiles[key]!;
+    // `getVisibility(civ.visibility, coord)`, keyed through the round's saved coordinate keys.
+    const tileKey = coordKey(index, key, tile);
+    if (visibilityTiles[tileKey] !== 'visible') continue;
     const coord = tile.coord ?? parseHexKey(key);
-    if (getVisibility(civ.visibility, coord) !== 'visible') continue;
     lastSeen[key] = createTilePresentation(
       state,
       { ...tile, coord },
       unitsByTile.get(key) ?? [],
       cityAt,
+      tileKey,
     );
   }
 

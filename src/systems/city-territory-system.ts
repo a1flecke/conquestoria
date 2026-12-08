@@ -612,12 +612,65 @@ export function formatCityFoundingBlockerMessage(blockers: CityFoundingBlocker[]
   return 'This location cannot support a city.';
 }
 
-export function buildCityWorkClaimIndex(state: GameState): CityWorkClaimIndex {
+/**
+ * The worked tiles `normalizeCityWorkClaims(state).state.cities[cityId]` would hold, in the same order, without
+ * normalizing every other city (#1934). A city keeps a tile it works only if it wins that tile among every city
+ * working it, so only the claims on this city's own tiles are read.
+ */
+export function normalizeWorkClaimsForCity(state: GameState, cityId: string): HexCoord[] {
+  const city = state.cities[cityId];
+  if (!city) return [];
+  const own: CanonicalWorkedTile[] = [];
+  for (const coord of city.workedTiles ?? []) {
+    const canonical = canonicalizeCityCoord(coord, state.map);
+    own.push({ coord: canonical, key: hexKey(canonical) });
+  }
+  if (own.length === 0) return [];
+
+  const claimsByTile = new Map<string, ClaimCandidate[]>();
+  for (const tile of own) claimsByTile.set(tile.key, []);
+  for (const claimant of Object.values(state.cities)) {
+    for (const coord of claimant.workedTiles ?? []) {
+      const canonical = canonicalizeCityCoord(coord, state.map);
+      const candidates = claimsByTile.get(hexKey(canonical));
+      if (candidates) candidates.push({ city: claimant, coord: canonical });
+    }
+  }
+
+  const allowed = new Set<string>();
+  for (const [key, candidates] of claimsByTile) {
+    const first = candidates[0];
+    if (!first) continue;
+    const tileOwner = state.map.tiles[key]?.owner ?? null;
+    const eligible = candidates.filter(candidate => candidate.city.owner === tileOwner);
+    if (eligible.length === 0) continue;
+    const [winner] = eligible
+      .slice()
+      .sort((left, right) => compareClaimCities(tileOwner, first.coord, state.map, left.city, right.city));
+    if (winner?.city.id === city.id) allowed.add(key);
+  }
+
+  const seen = new Set<string>();
+  const normalized: HexCoord[] = [];
+  for (const { coord, key } of own) {
+    if (!allowed.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    normalized.push(coord);
+  }
+  return normalized;
+}
+
+/**
+ * The first claim on each worked tile, in city order. With `onlyKeys` the index holds only those tiles' claims (the
+ * same claims the full index holds for them), for a caller that looks up a few tiles (#1934).
+ */
+export function buildCityWorkClaimIndex(state: GameState, onlyKeys?: ReadonlySet<string>): CityWorkClaimIndex {
   const index: CityWorkClaimIndex = {};
   for (const city of Object.values(state.cities)) {
     for (const coord of city.workedTiles ?? []) {
       const canonical = canonicalizeCityCoord(coord, state.map);
       const key = hexKey(canonical);
+      if (onlyKeys && !onlyKeys.has(key)) continue;
       if (!index[key]) {
         index[key] = { cityId: city.id, civId: city.owner, coord: canonical };
       }
@@ -643,24 +696,85 @@ interface ClaimCandidate {
   coord: HexCoord;
 }
 
+/** A worked tile's canonical coordinate and its key, computed once per normalization (#1934). */
+interface CanonicalWorkedTile {
+  coord: HexCoord;
+  key: string;
+}
+
+/** Whether `value` is an object whose `for…in` keys are exactly its own `q` then `r`, both finite numbers. */
+function isPlainFiniteCoord(value: unknown): value is HexCoord {
+  if (typeof value !== 'object' || value === null) return false;
+  let count = 0;
+  for (const key in value) {
+    if (count > 1 || (count === 0 && key !== 'q') || (count === 1 && key !== 'r')) return false;
+    count += 1;
+  }
+  if (count !== 2 || !Object.hasOwn(value, 'q') || !Object.hasOwn(value, 'r')) return false;
+  const coord = value as HexCoord;
+  return Number.isFinite(coord.q) && Number.isFinite(coord.r);
+}
+
+/**
+ * `JSON.stringify(next) === JSON.stringify(previous)`, without building either string when every element of both is a
+ * plain `{ q, r }` of finite numbers: then the strings are equal exactly when the lists have the same length and the
+ * same numbers. Anything else is decided by the strings themselves.
+ */
+function sameWorkedTileJson(next: readonly HexCoord[], previous: readonly HexCoord[]): boolean {
+  if (next.length === previous.length) {
+    let plain = true;
+    for (let index = 0; index < next.length; index++) {
+      const left = next[index];
+      const right = previous[index];
+      if (!isPlainFiniteCoord(left) || !isPlainFiniteCoord(right)) {
+        plain = false;
+        break;
+      }
+      if (left.q !== right.q || left.r !== right.r) return false;
+    }
+    if (plain) return true;
+  }
+  return JSON.stringify(next) === JSON.stringify(previous);
+}
+
 export function normalizeCityWorkClaims(state: GameState): CityWorkClaimNormalizationResult {
   const claimsByTile = new Map<string, ClaimCandidate[]>();
   const changedCityIds = new Set<string>();
+  // #1934: every city's canonical worked tiles, in `Object.values(state.cities)` order, so the rewrite below does not
+  // canonicalize and key each tile a second time.
+  const cityList = Object.values(state.cities);
+  const canonicalByCity: CanonicalWorkedTile[][] = [];
 
-  for (const city of Object.values(state.cities)) {
+  for (const city of cityList) {
+    const canonicalTiles: CanonicalWorkedTile[] = [];
     for (const coord of city.workedTiles ?? []) {
       const canonical = canonicalizeCityCoord(coord, state.map);
       const key = hexKey(canonical);
-      const current = claimsByTile.get(key) ?? [];
-      current.push({ city, coord: canonical });
-      claimsByTile.set(key, current);
+      canonicalTiles.push({ coord: canonical, key });
+      const current = claimsByTile.get(key);
+      if (current) current.push({ city, coord: canonical });
+      else claimsByTile.set(key, [{ city, coord: canonical }]);
     }
+    canonicalByCity.push(canonicalTiles);
   }
 
   const allowedByCity = new Map<string, Set<string>>();
   for (const [key, candidates] of claimsByTile.entries()) {
     const canonical = candidates[0].coord;
     const tileOwner = state.map.tiles[key]?.owner ?? null;
+    if (candidates.length === 1) {
+      // #1934: one claimant, as on almost every tile. It wins if it may work the tile, and its coordinate is the
+      // canonical one, so nothing else changes: the general path below gives the same outcome.
+      const only = candidates[0].city;
+      if (only.owner !== tileOwner) {
+        changedCityIds.add(only.id);
+        continue;
+      }
+      const allowed = allowedByCity.get(only.id) ?? new Set<string>();
+      allowed.add(key);
+      allowedByCity.set(only.id, allowed);
+      continue;
+    }
     const eligible = candidates.filter(candidate => candidate.city.owner === tileOwner);
 
     if (eligible.length === 0) {
@@ -685,18 +799,17 @@ export function normalizeCityWorkClaims(state: GameState): CityWorkClaimNormaliz
   }
 
   const cities = { ...state.cities };
-  for (const city of Object.values(state.cities)) {
-    const allowed = allowedByCity.get(city.id) ?? new Set<string>();
+  for (let cityIndex = 0; cityIndex < cityList.length; cityIndex++) {
+    const city = cityList[cityIndex]!;
+    const allowed = allowedByCity.get(city.id);
     const seen = new Set<string>();
-    const normalized = (city.workedTiles ?? [])
-      .map(coord => canonicalizeCityCoord(coord, state.map))
-      .filter(coord => {
-        const key = hexKey(coord);
-        if (!allowed.has(key) || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-    if (JSON.stringify(normalized) !== JSON.stringify(city.workedTiles ?? [])) {
+    const normalized: HexCoord[] = [];
+    for (const { coord, key } of canonicalByCity[cityIndex]!) {
+      if (!allowed?.has(key) || seen.has(key)) continue;
+      seen.add(key);
+      normalized.push(coord);
+    }
+    if (!sameWorkedTileJson(normalized, city.workedTiles ?? [])) {
       cities[city.id] = { ...city, workedTiles: normalized };
       changedCityIds.add(city.id);
     }
