@@ -1489,9 +1489,9 @@ describe('#1200 — the consequences of a kill belong to the shared combat outco
   const EXECUTORS = [
     // #1807: ai-major-turn's local executeAttack moved verbatim into the shared
     // ai-unit-attack-execution module, so the fight applier follows it there.
-    'src/ai/ai-tactics.ts',
+    'src/ai/ai-pirate-response.ts',
+    'src/ai/ai-tactics-prediction.ts',
     'src/ai/ai-unit-attack-execution.ts',
-    'src/ai/basic-ai.ts',
     'src/app/controllers/player-combat-actions.ts',
     'src/core/round-phases/barbarians.ts',
     'src/core/round-phases/beasts.ts',
@@ -1521,7 +1521,7 @@ describe('#1200 — the consequences of a kill belong to the shared combat outco
   it('a camp under a defeated unit is destroyed only by the shared outcome; the remaining callers occupy an EMPTY camp', () => {
     expect(filesMentioning('applyCampDestructionAtTarget')).toEqual([
       'src/ai/ai-major-turn.ts',          // occupy-an-undefended-camp, not a fight result
-      'src/ai/ai-tactics.ts',             // same, as a tactical action
+      'src/ai/ai-tactics-prediction.ts',  // same, as a tactical action
       'src/app/controllers/player-combat-actions.ts', // same, the player's move onto a camp
       'src/systems/barbarian-system.ts',
       'src/systems/combat-reward-system.ts',
@@ -1583,7 +1583,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
    * behind the arms-smuggling, revolt, quest-reward, returning-spy and stampede fixes.
    */
   const REVIEWED_CREATE_UNIT_CALLERS: Record<string, string> = {
-    'src/ai/ai-production.ts': 'a forecast unit in a projected copy of the state, never committed',
+    'src/ai/ai-production-scoring.ts': 'a forecast unit in a projected copy of the state, never committed',
     'src/ai/basic-ai.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/app/controllers/espionage-panel-actions-controller.ts': 'exfiltrate / recall return through findSpyReturnTile',
     'src/app/controllers/player-espionage-capture.ts': 'an expelled spy returns home through findSpyReturnTile',

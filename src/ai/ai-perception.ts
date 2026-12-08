@@ -1,11 +1,19 @@
 import type {
   City,
+  GameMap,
   GameState,
   HexCoord,
   ResourceType,
   Unit,
   UnitType,
+  PersonalityTraits,
+  SpyMissionType,
+  AirBaseRef,
+  EspionageCivState,
+  TrainableUnitEntry,
+  WorkerActionType,
 } from '@/core/types';
+export type { AirBaseRef, City, EspionageCivState, GameMap, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
 import { classifyOwner } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
