@@ -1018,7 +1018,8 @@ describe('barbarian camp evolution', () => {
     state.units = { [evolvingGarrison.id]: evolvingGarrison, [survivingGarrison.id]: survivingGarrison };
     assertNoIllegalBlockingOccupancy(state);
 
-    const next = minorCivsPhase.run(state, createRoundPhaseContext(state, new EventBus()));
+    // A phase works on the round's own copy (the prelude makes it), so it is handed one here too (#1934).
+    const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, new EventBus()));
 
     expect(next.barbarianCamps[evolving.id]).toBeUndefined();
     expect(next.barbarianCamps[surviving.id]).toEqual(surviving);
@@ -1041,7 +1042,7 @@ describe('barbarian camp evolution', () => {
     state.units[raider.id] = raider;
     state.opponentAI!.barbarianHomeCampByUnitId[raider.id] = 'camp-evolve';
 
-    const next = minorCivsPhase.run(state, createRoundPhaseContext(state, new EventBus()));
+    const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, new EventBus()));
 
     const cityState = Object.values(next.minorCivs).find(mc => mc.units.includes(raider.id))!;
     expect(cityState).toBeDefined();
@@ -1297,7 +1298,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     const cityOwner = state.cities[historical.cityId]!.owner;
     const unitIds = Object.keys(state.units).sort();
 
-    const next = minorCivsPhase.run(state, createRoundPhaseContext(state, new EventBus()));
+    const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, new EventBus()));
 
     expect(next.minorCivs[conqueredId]).toEqual(before);
     expect(next.minorCivs[conqueredId]!.id).toBe(conqueredId);
@@ -1361,7 +1362,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     const evolved: string[] = [];
     bus.on('minor-civ:evolved', event => evolved.push(event.minorCivId));
 
-    const next = minorCivsPhase.run(state, createRoundPhaseContext(state, bus));
+    const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, bus));
 
     expect(next.barbarianCamps.camp).toBeDefined();
     expect(next.minorCivs).toEqual(minorCivsBefore);
