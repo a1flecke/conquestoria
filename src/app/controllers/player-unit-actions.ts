@@ -138,7 +138,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       const war = setMinorCivWarState(deps.session.getState(), deps.session.getState().currentPlayer, targetCivId, true, deps.bus);
       if (!war.ok) return;
       deps.session.commit(war.state);
-      emitMinorCivQuestTransitions(deps.bus, war.transitions, deps.session.getState());
+      emitMinorCivQuestTransitions(deps.bus, war.transitions);
       return;
     }
     const targetCiv = deps.session.getState().civilizations[targetCivId];

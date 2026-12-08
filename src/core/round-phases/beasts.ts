@@ -154,7 +154,7 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
       const combatPresentation = buildCombatPresentation(newState, result, attacker, defender);
       const applied = applyCombatOutcomeToState(newState, result, combatSeed, bus);
       newState = applied.state;
-      emitMinorCivQuestTransitions(bus, applied.questTransitions, newState);
+      emitMinorCivQuestTransitions(bus, applied.questTransitions);
       // A beast that died on its own counterattack is slain inside applyCombatOutcomeToState (#1014).
       // If the intruder died, no hoard — the beast attacked, not the player
       bus.emit('combat:resolved', {

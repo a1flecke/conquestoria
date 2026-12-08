@@ -132,7 +132,7 @@ export function executeAIUnitAttack(
   const presentation = buildCombatPresentation(next, combat, attacker, defender);
   const applied = applyCombatOutcomeToState(next, combat, seed, bus);
   let working = applied.state;
-  emitMinorCivQuestTransitions(bus, applied.questTransitions, working);
+  emitMinorCivQuestTransitions(bus, applied.questTransitions);
   bus.emit('combat:resolved', {
     result: combat,
     ...presentation,

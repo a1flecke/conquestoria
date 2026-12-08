@@ -433,7 +433,7 @@ export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bu
         : null;
     if (!action?.ok || !keepsCureReserve(action.state, civId, reserve)) continue;
     next = action.state;
-    emitMinorCivQuestTransitions(bus, action.transitions, next);
+    emitMinorCivQuestTransitions(bus, action.transitions);
   }
   return next;
 }

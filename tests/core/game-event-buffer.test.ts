@@ -1,6 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { GameEventBuffer } from '@/core/game-event-buffer';
+import type { GameEvents, GameState } from '@/core/types';
+
+/**
+ * The events whose payload has a top-level field that can hold a whole `GameState`. The buffer clones every payload it
+ * holds, so one such field costs a whole-state clone per event: minor-civ events carried one until #1934 and it was the
+ * largest clone cost in a long campaign. A listener reads the state the session holds when the event is delivered.
+ */
+type StateCarryingEvents<Events> = {
+  [K in keyof Events]: Extract<Events[K][keyof Events[K]], GameState> extends never ? never : K;
+}[keyof Events];
 
 describe('GameEventBuffer', () => {
   it('retains events until one idempotent commit', () => {
@@ -36,5 +46,13 @@ describe('GameEventBuffer', () => {
     discarded.discard();
     expect(discarded.commitTo(target)).toEqual([]);
     expect(later).toHaveBeenCalledOnce();
+  });
+
+  it('holds no event whose payload carries a whole game state (#1934)', () => {
+    const noneCarryState: [StateCarryingEvents<GameEvents>] extends [never] ? true : false = true;
+    const detected: StateCarryingEvents<{ fine: { turn: number }; heavy: { minorCivId: string; state?: GameState } }> = 'heavy';
+    // @ts-expect-error -- an event without a state field is not reported
+    const notDetected: StateCarryingEvents<{ fine: { turn: number } }> = 'fine';
+    expect([noneCarryState, detected, notDetected]).toEqual([true, 'heavy', 'fine']);
   });
 });

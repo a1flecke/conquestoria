@@ -45,27 +45,36 @@ export interface ChainTransitionResult {
   transitions: ChainTransition[];
 }
 
-export function emitMinorCivQuestTransitions(
-  bus: EventBus | undefined,
-  transitions: ChainTransition[],
-  state?: GameState,
-): void {
+/**
+ * The payload is the transition without its `type`: a listener builds its notice event as `{ type: <event>, ...payload }`,
+ * so a transition kind left in the payload would replace the event type (#1934 found every progressed, retargeted,
+ * pending, cancelled and alliance-broken notice reported as an expiry this way). It carries no `GameState` either: a
+ * listener reads the state the session holds when the event is delivered.
+ */
+function payloadOf<T extends ChainTransition>(transition: T): Omit<T, 'type'> {
+  const { type: _kind, ...payload } = transition;
+  return payload;
+}
+
+export function emitMinorCivQuestTransitions(bus: EventBus | undefined, transitions: ChainTransition[]): void {
   if (!bus) return;
   for (const transition of transitions) {
     switch (transition.type) {
-      case 'issued': bus.emit('minor-civ:quest-issued', { ...transition, state }); break;
-      case 'pending': bus.emit('minor-civ:quest-chain-pending', { ...transition, state }); break;
-      case 'progressed': bus.emit('minor-civ:quest-progressed', { ...transition, state }); break;
-      case 'completed':
-        bus.emit('minor-civ:quest-completed', { ...transition, state });
+      case 'issued': bus.emit('minor-civ:quest-issued', payloadOf(transition)); break;
+      case 'pending': bus.emit('minor-civ:quest-chain-pending', payloadOf(transition)); break;
+      case 'progressed': bus.emit('minor-civ:quest-progressed', payloadOf(transition)); break;
+      case 'completed': {
+        const { completedTechId, ...completed } = payloadOf(transition);
+        bus.emit('minor-civ:quest-completed', completed);
         // The reward's science finished a tech: announced like research (its consequences were applied with the reward).
-        if (transition.completedTechId) bus.emit('tech:completed', { civId: transition.majorCivId, techId: transition.completedTechId });
+        if (completedTechId) bus.emit('tech:completed', { civId: transition.majorCivId, techId: completedTechId });
         break;
-      case 'expired': bus.emit('minor-civ:quest-expired', { ...transition, state }); break;
-      case 'retargeted': bus.emit('minor-civ:quest-retargeted', { ...transition, state }); break;
-      case 'cancelled': bus.emit('minor-civ:quest-cancelled', { ...transition, state }); break;
-      case 'allied': bus.emit('minor-civ:allied', { ...transition, state }); break;
-      case 'alliance-broken': bus.emit('minor-civ:alliance-broken', { ...transition, state }); break;
+      }
+      case 'expired': bus.emit('minor-civ:quest-expired', payloadOf(transition)); break;
+      case 'retargeted': bus.emit('minor-civ:quest-retargeted', payloadOf(transition)); break;
+      case 'cancelled': bus.emit('minor-civ:quest-cancelled', payloadOf(transition)); break;
+      case 'allied': bus.emit('minor-civ:allied', payloadOf(transition)); break;
+      case 'alliance-broken': bus.emit('minor-civ:alliance-broken', payloadOf(transition)); break;
     }
   }
 }

@@ -547,7 +547,7 @@ function executePurposefulMinorCivOrders(
     const presentation = buildCombatPresentation(nextState, result, attacker, defender);
     const applied = applyCombatOutcomeToState(nextState, result, seed, bus);
     nextState = applied.state;
-    emitMinorCivQuestTransitions(bus, applied.questTransitions, nextState);
+    emitMinorCivQuestTransitions(bus, applied.questTransitions);
     bus.emit('combat:resolved', {
       result,
       ...presentation,
@@ -580,7 +580,7 @@ function processQuests(
 
     const reconciled = reconcileMinorCivQuestTurn(nextState, minorCivId, civId, nextState.turn);
     nextState = reconciled.state;
-    emitMinorCivQuestTransitions(bus, reconciled.transitions, nextState);
+    emitMinorCivQuestTransitions(bus, reconciled.transitions);
 
     const current = nextState.minorCivs[minorCivId];
     if (current.activeQuests[civId] || current.chainStatusByCiv[civId]?.status === 'pending') continue;
@@ -603,7 +603,7 @@ function processQuests(
     );
     if (newQuest) {
       current.activeQuests[civId] = newQuest;
-      emitMinorCivQuestTransitions(bus, [{ type: 'issued', minorCivId, majorCivId: civId, quest: newQuest }], nextState);
+      emitMinorCivQuestTransitions(bus, [{ type: 'issued', minorCivId, majorCivId: civId, quest: newQuest }]);
     }
   }
   return nextState;
@@ -672,7 +672,6 @@ function emitRelationshipThresholds(state: GameState, mc: MinorCivState, bus: Ev
         minorCivId: mc.id,
         majorCivId: civId,
         newStatus: currentStatus,
-        state,
       });
     }
   }

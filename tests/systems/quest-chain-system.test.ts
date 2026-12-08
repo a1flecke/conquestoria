@@ -270,7 +270,7 @@ describe('free-unit quest reward placement', () => {
     const result = applyQuestGameplayAction(state, {
       type: 'gift_gold', actorCivId: 'player', minorCivId, amount: 25, turn: state.turn,
     });
-    emitMinorCivQuestTransitions(bus, result.transitions, result.state);
+    emitMinorCivQuestTransitions(bus, result.transitions);
 
     expect(result.state.civilizations.player.techState.completed).toContain('gathering');
     expect(announced).toEqual(['gathering']);

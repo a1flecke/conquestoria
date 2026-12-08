@@ -58,7 +58,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     const conquered = conquestMinorCiv(stateAfterMove, minorCivId, stateAfterMove.currentPlayer);
     deps.session.commit(conquered.state);
     emitMinorCivLeagueNotices(stateAfterMove, conquered.state, deps.bus);
-    emitMinorCivQuestTransitions(deps.bus, conquered.transitions, deps.session.getState());
+    emitMinorCivQuestTransitions(deps.bus, conquered.transitions);
     if (conquered.conquered) deps.bus.emit('minor-civ:destroyed', { minorCivId, conquerorId: deps.session.getState().currentPlayer });
     deps.showNotification(`${cityName} has been conquered!`, 'success');
     SFX.tap();
@@ -251,7 +251,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     );
     if (destroyedCamp.campId) {
       deps.session.commit(destroyedCamp.state);
-      emitMinorCivQuestTransitions(deps.bus, destroyedCamp.questTransitions, deps.session.getState());
+      emitMinorCivQuestTransitions(deps.bus, destroyedCamp.questTransitions);
       const label = banditLordName ? `${banditLordName}'s camp` : 'Barbarian camp';
       deps.showNotification(`${label} destroyed! +${destroyedCamp.reward} gold`, 'success');
       deps.advisorSystem.resetMessage('treasurer_camp_reward');
@@ -356,7 +356,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
         defenderCaptureKind: applied.defenderCaptureKind,
         spyIdentifications: buildCombatSpyIdentifications(before, applied.state, attacker, defender),
       });
-      emitMinorCivQuestTransitions(deps.bus, applied.questTransitions, deps.session.getState());
+      emitMinorCivQuestTransitions(deps.bus, applied.questTransitions);
 
       if (applied.attackerDefeated) {
         deps.showNotification('Our unit was destroyed!', 'warning');
@@ -403,7 +403,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
               const conquered = conquestMinorCiv(beforeConquest, cityAtTarget.owner, beforeConquest.currentPlayer);
               deps.session.commit(conquered.state);
               emitMinorCivLeagueNotices(beforeConquest, conquered.state, deps.bus);
-              emitMinorCivQuestTransitions(deps.bus, conquered.transitions, deps.session.getState());
+              emitMinorCivQuestTransitions(deps.bus, conquered.transitions);
               if (conquered.conquered) {
                 deps.bus.emit('minor-civ:destroyed', { minorCivId: cityAtTarget.owner, conquerorId: deps.session.getState().currentPlayer });
               }

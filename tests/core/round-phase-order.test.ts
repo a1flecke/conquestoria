@@ -31,7 +31,6 @@ import type { GameState } from '@/core/types';
 import { startInterrogation } from '@/systems/espionage-system';
 import { digestMigratedState, describeDigestDrift, type MigrationDigest } from '../storage/fixtures/save-compat/migration-digest';
 import { buildCrowdedGame } from '../perf/fixtures/crowded-state';
-import { SIMULATION_EQUIVALENCE_EXCLUSIONS } from '../helpers/deterministic-state';
 
 import * as legendary from '@/systems/legendary-wonder-system';
 import * as elimination from '@/systems/civilization-elimination-system';
@@ -147,22 +146,6 @@ function canonicalize(value: unknown): unknown {
 }
 const shortHash = (value: unknown): string =>
   createHash('sha256').update(JSON.stringify(canonicalize(value) ?? null)).digest('hex').slice(0, 12);
-
-/**
- * Some event payloads carry a whole `GameState` (`minor-civ:quest-issued` does), and a state holds the one field that is
- * non-reproducible BY DESIGN: `playthroughId`, salted with `Date.now()`. Remove exactly the fields the project's
- * canonical simulation comparator excludes (`SIMULATION_EQUIVALENCE_EXCLUSIONS`), at any depth, and nothing else.
- */
-function withoutNonReproducibleFields(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(withoutNonReproducibleFields);
-  if (value === null || typeof value !== 'object') return value;
-  const out: Record<string, unknown> = {};
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if ((SIMULATION_EQUIVALENCE_EXCLUSIONS as readonly string[]).includes(key)) continue;
-    out[key] = withoutNonReproducibleFields(child);
-  }
-  return out;
-}
 
 /** Run `turns` consecutive `processTurn`s, spying every seam (call-through) only while the pipeline runs. */
 function recordTurns(initial: GameState, turns: number): RecordedTurn[] {
@@ -432,7 +415,8 @@ function digestTurns(turns: readonly RecordedTurn[]): GoldenFile {
       const trace = traceOf(turn.calls);
       return {
         state: digestMigratedState(turn.state),
-        events: shortHash(turn.events.map(event => [event.type, withoutNonReproducibleFields(event.payload)])),
+        // No event carries a `GameState` (#1934), so a payload holds no `Date.now()`-salted field to strip.
+        events: shortHash(turn.events.map(event => [event.type, event.payload])),
         trace: shortHash(trace),
       };
     }),

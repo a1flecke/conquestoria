@@ -21,7 +21,7 @@ const runMinorCivGraduation: RoundPhase['run'] = (state, context: RoundPhaseCont
   if (!result.ok) return state;
 
   const { transition } = result;
-  emitMinorCivQuestTransitions(context.bus, transition.allianceTransitions, result.state);
+  emitMinorCivQuestTransitions(context.bus, transition.allianceTransitions);
   context.bus.emit('minor-civ:graduated', {
     minorCivId: transition.minorCivId,
     civId: transition.civId,

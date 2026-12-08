@@ -111,6 +111,14 @@ outside those (a reward unit) replaces the container it changes (`units`, `civ.u
 transition either goes into one of those copies or replaces its own container. `quest-chain-system.test.ts` runs every
 transition on a frozen input with a `structuredClone` spy, so a write to the input or a whole-state copy fails.
 
+**An event never carries a `GameState` (#1934).** A round's events are buffered with a `structuredClone` of each
+payload (`GameEventBuffer.emit`) and delivered after the round's state is adopted, so a payload holding the state paid
+a whole-state clone per event and the listener read a stale copy anyway. The minor-civ events carried one and cost
+13.3 s of clones across six long campaigns (5.6 s in veteran-large to round 120). A listener reads `getState()`, the
+state the session holds when the event is delivered, and delivery (`deliver`, #551) queues the hot-seat entry; a
+listener never queues one itself. `tests/core/game-event-buffer.test.ts` fails to compile if any `GameEvents` payload
+gains a field that can hold a `GameState`.
+
 ### The idle-queue pass scores each state once (#1934)
 
 `fillEmptyAIQueues` (`src/ai/ai-production.ts`) ranks every idle city against one state and then fills them in that
