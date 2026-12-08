@@ -77,7 +77,11 @@
       "rig": {
         "kind": "naval",
         "action": "fire",
-        "source": "a"
+        "source": "a",
+        "muzzle": [
+          0.53,
+          0.905
+        ]
       }
     },
     {
