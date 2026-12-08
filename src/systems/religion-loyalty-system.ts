@@ -103,7 +103,7 @@ export function executeLoyaltyDefection(
   if (next.minorCivs[fromCivId]) {
     const result = peacefullyAbsorbMinorCiv(next, fromCivId, pressuringCivId);
     next = result.state;
-    emitMinorCivQuestTransitions(bus, result.transitions, next);
+    emitMinorCivQuestTransitions(bus, result.transitions);
     if (result.absorbed) {
       bus.emit('minor-civ:destroyed', { minorCivId: fromCivId, conquerorId: pressuringCivId });
     }

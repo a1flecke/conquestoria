@@ -264,7 +264,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       return;
     }
     deps.session.commit(result.state);
-    emitMinorCivQuestTransitions(deps.bus, result.transitions, deps.session.getState());
+    emitMinorCivQuestTransitions(deps.bus, result.transitions);
     deps.showNotification('Gift delivered.', 'info');
     deps.openDiplomacyPanel();
   }
@@ -276,7 +276,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       return;
     }
     deps.session.commit(result.state);
-    emitMinorCivQuestTransitions(deps.bus, result.transitions, deps.session.getState());
+    emitMinorCivQuestTransitions(deps.bus, result.transitions);
     deps.showNotification('Festival sponsored.', 'success');
     deps.openDiplomacyPanel();
   }
@@ -311,7 +311,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     if (!result.ok) return;
     deps.session.commit(result.state);
     emitMinorCivLeagueNotices(before, result.state, deps.bus);
-    emitMinorCivQuestTransitions(deps.bus, result.transitions, deps.session.getState());
+    emitMinorCivQuestTransitions(deps.bus, result.transitions);
     deps.showNotification(currentlyAtWar ? 'Peace with city-state' : 'War declared on city-state!', currentlyAtWar ? 'success' : 'warning');
     deps.openDiplomacyPanel();
   }
@@ -386,7 +386,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
         });
       }
       deps.session.commit(next);
-      emitMinorCivQuestTransitions(deps.bus, routeResult.questTransitions, deps.session.getState());
+      emitMinorCivQuestTransitions(deps.bus, routeResult.questTransitions);
       deps.bus.emit('trade:route-created', { route: routeResult.route });
       deps.selectionController.selectUnit(caravanId);
       saveTradeRouteChange(deps, deps.session.getState(), 'Trade route established.', 'success');

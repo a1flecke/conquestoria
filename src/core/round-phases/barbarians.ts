@@ -103,7 +103,7 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
     const combatPresentation = buildCombatPresentation(newState, result, attacker, defender);
     const applied = applyCombatOutcomeToState(newState, result, combatSeed, bus);
     newState = applied.state;
-    emitMinorCivQuestTransitions(bus, applied.questTransitions, newState);
+    emitMinorCivQuestTransitions(bus, applied.questTransitions);
     bus.emit('combat:resolved', {
       result,
       ...combatPresentation,

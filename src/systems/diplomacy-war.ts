@@ -162,7 +162,7 @@ export function addWarPair(state: GameState, attackerId: string, defenderId: str
     else {
       const ended = endMinorCivQuestForWar({ ...next.minorCivs[defenderId], diplomacy }, attackerId, state.turn);
       next = { ...next, minorCivs: { ...next.minorCivs, [defenderId]: ended.minor } };
-      if (ended.brokenChainId) bus?.emit('minor-civ:alliance-broken', { minorCivId: defenderId, majorCivId: attackerId, chainId: ended.brokenChainId, state: next });
+      if (ended.brokenChainId) bus?.emit('minor-civ:alliance-broken', { minorCivId: defenderId, majorCivId: attackerId, chainId: ended.brokenChainId });
     }
   }
   // #991: a persistent named war record -- major-vs-major only (see

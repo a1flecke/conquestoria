@@ -181,7 +181,7 @@ function attackTarget(
   const applied = applyCombatOutcomeToState(state, result, seed, bus);
   const appliedState = applied.state;
   if (bus) {
-    emitMinorCivQuestTransitions(bus, applied.questTransitions, appliedState);
+    emitMinorCivQuestTransitions(bus, applied.questTransitions);
     for (const reward of applied.rewards) bus.emit('combat:reward-earned', { reward });
   }
   const transportKill = !result.defenderSurvived && UNIT_DEFINITIONS[defender.type]?.cargoCapacity !== undefined

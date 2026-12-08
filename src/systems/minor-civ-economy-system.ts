@@ -823,7 +823,7 @@ export function processMinorCivEconomyTurn(
           completedTurn: nextState.turn,
         },
       });
-      bus?.emit('minor-civ:production-completed', { ...completed, state: nextState });
+      bus?.emit('minor-civ:production-completed', completed);
       return { state: nextState, completed };
     }
 
@@ -996,7 +996,7 @@ export function processMinorCivEconomyTurn(
   });
 
   if (completed) {
-    bus?.emit('minor-civ:production-completed', { ...completed, state: nextState });
+    bus?.emit('minor-civ:production-completed', completed);
   }
   return { state: nextState, completed };
 }

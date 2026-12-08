@@ -72,7 +72,7 @@ export function confirmWarOnMinorCiv(deps: MapInteractionControllerDeps, intent:
         // atWarWith), and executeMinorCivConquest below can return early with no
         // refresh of its own (#787 phase 14, #1015).
         session.commit(war.state);
-        emitMinorCivQuestTransitions(bus, war.transitions, session.getState());
+        emitMinorCivQuestTransitions(bus, war.transitions);
         deps.executeMinorCivConquest(selectedId, coord, intent.minorCivId, intent.cityId);
       },
       onCancel: () => selectionController.selectUnit(selectedId),

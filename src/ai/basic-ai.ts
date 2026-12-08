@@ -503,7 +503,7 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
       const combatPresentation = buildCombatPresentation(nextState, combat, warship, adjacentPirate);
       const applied = applyCombatOutcomeToState(nextState, combat, seed, bus);
       nextState = applied.state;
-      emitMinorCivQuestTransitions(bus, applied.questTransitions, nextState);
+      emitMinorCivQuestTransitions(bus, applied.questTransitions);
       bus.emit('combat:resolved', {
         result: combat,
         ...combatPresentation,
@@ -1244,7 +1244,7 @@ function processAITurnInternal(
         const terms = getAIProcurementTerms(newState, civId, candidate.id);
         if (terms) newState = setRouteProcurement(newState, routeResult.route.id, terms);
       }
-      emitMinorCivQuestTransitions(bus, routeResult.questTransitions, newState);
+      emitMinorCivQuestTransitions(bus, routeResult.questTransitions);
       const currentRoute = newState.marketplace?.tradeRoutes.find(route => route.id === routeResult.route.id)
         ?? routeResult.route;
       bus.emit('trade:route-created', { route: currentRoute });

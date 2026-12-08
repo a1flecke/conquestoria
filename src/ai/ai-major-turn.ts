@@ -181,7 +181,7 @@ function executeMinorCityCapture(
   if (!movement.ok) return { state, succeeded: false };
   const conquest = conquestMinorCiv(movement.state, city.owner, civId);
   if (!conquest.conquered) return { state, succeeded: false };
-  emitMinorCivQuestTransitions(bus, conquest.transitions, conquest.state);
+  emitMinorCivQuestTransitions(bus, conquest.transitions);
   bus.emit('minor-civ:destroyed', {
     minorCivId: city.owner,
     conquerorId: civId,
@@ -320,7 +320,7 @@ function executeAction(
       };
       const destroyed = applyCampDestructionAtTarget(withMovedUnit, civId, camp.position, withMovedUnit.turn);
       if (!destroyed.campId) return { state, succeeded: false, followUps: [] };
-      emitMinorCivQuestTransitions(bus, destroyed.questTransitions, destroyed.state);
+      emitMinorCivQuestTransitions(bus, destroyed.questTransitions);
       bus.emit('barbarian:camp-destroyed', { campId: destroyed.campId, reward: destroyed.reward });
       return { state: destroyed.state, succeeded: true, followUps: [] };
     }
