@@ -1,4 +1,4 @@
-import type { CityFocus, CivBonusEffect, GameState, HexCoord, ResourceYield } from '@/core/types';
+import type { City, CityFocus, CivBonusEffect, GameState, HexCoord, ResourceYield } from '@/core/types';
 import { hexKey } from './hex-utils';
 import { calculateCityYields } from './resource-system';
 import { getTileYield } from './tile-yield';
@@ -8,6 +8,7 @@ import {
   buildCityWorkClaimIndex,
   canonicalizeCityCoord,
   normalizeCityWorkClaims,
+  normalizeWorkClaimsForCity,
   type TileWorkClaim,
 } from './city-territory-system';
 
@@ -63,13 +64,16 @@ export function getWorkableTilesForCity(state: GameState, cityId: string): Worka
   const city = state.cities[cityId];
   if (!city) return [];
 
-  const claims = buildCityWorkClaimIndex(state);
+  // #1934: only this city's own tiles are ever looked up, so only their claims are indexed.
+  const owned = city.ownedTiles.map(rawCoord => {
+    const coord = canonicalizeCityCoord(rawCoord, state.map);
+    return { coord, key: hexKey(coord) };
+  });
+  const claims = buildCityWorkClaimIndex(state, new Set(owned.map(entry => entry.key)));
   const seen = new Set<string>();
   const tiles: WorkableCityTile[] = [];
 
-  for (const rawCoord of city.ownedTiles) {
-    const coord = canonicalizeCityCoord(rawCoord, state.map);
-    const key = hexKey(coord);
+  for (const { coord, key } of owned) {
     if (seen.has(key)) continue;
     seen.add(key);
     if (sameCoord(coord, city.position)) continue;
@@ -201,14 +205,29 @@ function countUnassigned(cityPopulation: number, workedTiles: HexCoord[]): numbe
   return Math.max(0, cityPopulation - workedTiles.length);
 }
 
+/** The tiles a city on `focus` works, before the claims of other cities are settled. */
+function pickWorkedTilesForFocus(state: GameState, cityId: string, focus: Exclude<CityFocus, 'custom'>): HexCoord[] {
+  const available = getWorkableTilesForCity(state, cityId).filter(tile => tile.available);
+  return focus === 'balanced'
+    ? pickBalancedTiles(available, state.cities[cityId].population)
+    : pickFocusedTiles(state, cityId, available, focus);
+}
+
+/** The worked tiles a custom-focus city keeps, before the claims of other cities are settled. */
+function keepValidWorkedTiles(state: GameState, cityId: string): HexCoord[] {
+  const city = state.cities[cityId];
+  const validKeys = new Set(getWorkableTilesForCity(state, cityId).filter(tile => tile.available).map(tile => hexKey(tile.coord)));
+  return city.workedTiles
+    .map(coord => canonicalizeCityCoord(coord, state.map))
+    .filter(coord => validKeys.has(hexKey(coord)))
+    .slice(0, city.population);
+}
+
 export function assignCityFocus(state: GameState, cityId: string, focus: Exclude<CityFocus, 'custom'>): CityWorkMutationResult {
   const city = state.cities[cityId];
   if (!city) return { state, changed: false, reason: 'missing-city', unassignedCitizens: 0 };
 
-  const available = getWorkableTilesForCity(state, cityId).filter(tile => tile.available);
-  const workedTiles = focus === 'balanced'
-    ? pickBalancedTiles(available, city.population)
-    : pickFocusedTiles(state, cityId, available, focus);
+  const workedTiles = pickWorkedTilesForFocus(state, cityId, focus);
   const cities = {
     ...state.cities,
     [cityId]: { ...city, focus, workedTiles },
@@ -260,11 +279,7 @@ export function normalizeWorkedTilesForCity(state: GameState, cityId: string): C
   const city = state.cities[cityId];
   if (!city) return { state, changed: false, reason: 'missing-city', unassignedCitizens: 0 };
 
-  const validKeys = new Set(getWorkableTilesForCity(state, cityId).filter(tile => tile.available).map(tile => hexKey(tile.coord)));
-  const workedTiles = city.workedTiles
-    .map(coord => canonicalizeCityCoord(coord, state.map))
-    .filter(coord => validKeys.has(hexKey(coord)))
-    .slice(0, city.population);
+  const workedTiles = keepValidWorkedTiles(state, cityId);
   const cities = { ...state.cities, [cityId]: { ...city, workedTiles } };
   const normalized = normalizeCityWorkClaims({ ...state, cities });
   const normalizedCity = normalized.state.cities[cityId];
@@ -283,6 +298,21 @@ export function normalizeCityWorkAfterTerritoryChange(state: GameState, cityId: 
     : assignCityFocus(state, cityId, city.focus);
 }
 
+/**
+ * The city as `normalizeCityWorkAfterTerritoryChange` would leave it (`assignCityFocus` for a set focus,
+ * `normalizeWorkedTilesForCity` for a custom one), without building the new state (#1934). Only its worked tiles
+ * change, and `normalizeWorkClaimsForCity` settles them against the other cities' claims exactly as a whole-state
+ * normalization would.
+ */
+export function projectWorkedCity(state: GameState, cityId: string): City {
+  const city = state.cities[cityId];
+  const assigned = city.focus === 'custom'
+    ? { ...city, workedTiles: keepValidWorkedTiles(state, cityId) }
+    : { ...city, focus: city.focus, workedTiles: pickWorkedTilesForFocus(state, cityId, city.focus) };
+  const workedTiles = normalizeWorkClaimsForCity({ ...state, cities: { ...state.cities, [cityId]: assigned } }, cityId);
+  return { ...assigned, workedTiles };
+}
+
 /** Output before assigning production to a build or to idle conversion. Still a city-work estimate. */
 function projectCityOutput(
   state: GameState,
@@ -297,15 +327,13 @@ function projectCityOutput(
   const ownerBonus = bonusEffect
     ?? resolveCivDefinition(state, state.civilizations?.[city.owner]?.civType ?? '')?.bonusEffect;
 
-  const workResult = city.focus === 'custom'
-    ? normalizeWorkedTilesForCity(state, cityId)
-    : assignCityFocus(state, cityId, city.focus);
-  const projectedCity = workResult.state.cities[cityId] ?? city;
-  const completedTechs = workResult.state.civilizations?.[projectedCity.owner]?.techState.completed ?? [];
-  const hostsCompletedLegendaryWonder = Object.values(workResult.state.completedLegendaryWonders ?? {})
+  const projectedCity = projectWorkedCity(state, cityId);
+  const completedTechs = state.civilizations?.[projectedCity.owner]?.techState.completed ?? [];
+  const hostsCompletedLegendaryWonder = Object.values(state.completedLegendaryWonders ?? {})
     .some(w => w.cityId === cityId);
-  const baseYields = calculateCityYields(projectedCity, workResult.state.map, ownerBonus, completedTechs, { hostsCompletedLegendaryWonder }, state.turn);
-  const networkBonus = getNetworkCityYieldBonus(workResult.state, cityId, baseYields);
+  const baseYields = calculateCityYields(projectedCity, state.map, ownerBonus, completedTechs, { hostsCompletedLegendaryWonder }, state.turn);
+  // Normalizing worked tiles changes nothing else, so the network bonus reads the state it was given.
+  const networkBonus = getNetworkCityYieldBonus(state, cityId, baseYields);
   // Catastrophe-crisis recovery reward — must match turn-manager.ts's own +1/+1 so the
   // displayed projection never diverges from what processTurn actually applies.
   const resilienceBonus = (city.resilienceBonusUntilTurn ?? 0) > state.turn ? 1 : 0;

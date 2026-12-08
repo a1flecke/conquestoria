@@ -8,7 +8,12 @@ import type {
   ResourceYield,
 } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
-import { getLegendaryWonderDefinition, getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
+import {
+  getLegendaryWonderDefinition,
+  getLegendaryWonderDefinitions,
+  readLegendaryWonderDefinition,
+  readLegendaryWonderDefinitions,
+} from '@/systems/legendary-wonder-definitions';
 import { applyResearchBonus, getTechById } from '@/systems/tech-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { mapDistance } from '@/systems/hex-utils';
@@ -147,11 +152,15 @@ function shouldKeepLegendaryWonderProject(state: GameState, project: LegendaryWo
 }
 
 function sanitizeLegendaryWonderProjects(state: GameState): Record<string, LegendaryWonderProject> {
-  return Object.fromEntries(
-    Object.entries(state.legendaryWonderProjects ?? {}).filter(([, project]) =>
-      shouldKeepLegendaryWonderProject(state, project),
-    ),
-  );
+  // #1934: a loop, not entries/filter/fromEntries: same keys in the same order (project keys are never integer-like),
+  // without building two intermediate arrays of the whole table on every call.
+  const projects = state.legendaryWonderProjects ?? {};
+  const kept: Record<string, LegendaryWonderProject> = {};
+  for (const key in projects) {
+    const project = projects[key]!;
+    if (shouldKeepLegendaryWonderProject(state, project)) kept[key] = project;
+  }
+  return kept;
 }
 
 function findLegendaryWonderProjectEntry(
@@ -314,7 +323,7 @@ function createLegendaryWonderProject(
 }
 
 function evaluateLegendaryWonderStep(state: GameState, project: LegendaryWonderProject, stepId: string): boolean {
-  const definition = getLegendaryWonderDefinition(project.wonderId);
+  const definition = readLegendaryWonderDefinition(project.wonderId);
   const step = definition?.questSteps.find(candidate => candidate.id === stepId);
   const city = state.cities[project.cityId];
   const civ = state.civilizations[project.ownerId];
@@ -355,16 +364,16 @@ function evaluateLegendaryWonderStep(state: GameState, project: LegendaryWonderP
       && (progress.secondaryCurrent === undefined || progress.secondaryCurrent >= (progress.secondaryTarget ?? 0));
   }
 
-  const discoveredWonderCount = Object.values(state.wonderDiscoverers ?? {})
-    .filter(discoverers => discoverers.includes(project.ownerId))
-    .length;
-  const ownedTradeRoutes = (state.marketplace?.tradeRoutes ?? []).filter(route => route.fromCityId === project.cityId || civ.cities.includes(route.fromCityId));
   switch (step.type) {
     case 'discover_wonder':
-      return discoveredWonderCount >= (step.targetCount ?? 1);
+      return Object.values(state.wonderDiscoverers ?? {})
+        .filter(discoverers => discoverers.includes(project.ownerId))
+        .length >= (step.targetCount ?? 1);
     case 'trade_route':
     case 'trade-routes-established':
-      return ownedTradeRoutes.filter(route => routeMatchesLegendaryWonderRequirement(
+      return (state.marketplace?.tradeRoutes ?? [])
+        .filter(route => route.fromCityId === project.cityId || civ.cities.includes(route.fromCityId))
+        .filter(route => routeMatchesLegendaryWonderRequirement(
         state, route, step.routeRequirement ?? 'any', step.minimumRouteDistance ?? 0,
       )).length >= (step.targetCount ?? 1);
     case 'research_count': {
@@ -430,15 +439,16 @@ function describeLegendaryWonderStep(
 }
 
 function syncLegendaryWonderQuestSteps(state: GameState, project: LegendaryWonderProject): LegendaryWonderProject {
-  const definition = getLegendaryWonderDefinition(project.wonderId);
+  const definition = readLegendaryWonderDefinition(project.wonderId);
   return {
     ...project,
     questSteps: project.questSteps.map(step => {
       const definitionStep = definition?.questSteps.find(candidate => candidate.id === step.id);
-      const evaluated = evaluateLegendaryWonderStep(state, project, step.id);
+      // #1934: a completed step stays completed (except a resource count), and evaluating has no effect, so a
+      // completed step is not evaluated again.
       const completed = definitionStep?.type === 'resource-count'
-        ? evaluated
-        : step.completed || evaluated;
+        ? evaluateLegendaryWonderStep(state, project, step.id)
+        : step.completed || evaluateLegendaryWonderStep(state, project, step.id);
       return {
         ...step,
         description: completed
@@ -466,7 +476,7 @@ export function initializeLegendaryWonderProjectsForCity(
     seedState,
     legendaryWonderProjects,
     indexFirstProjectEntries(legendaryWonderProjects),
-    getLegendaryWonderDefinitions(),
+    readLegendaryWonderDefinitions(),
     civId,
     cityId,
   );
@@ -486,7 +496,8 @@ function projectTripleKey(ownerId: string, cityId: string, wonderId: string): st
  */
 function indexFirstProjectEntries(projects: LegendaryWonderProjectTable): Map<string, string> {
   const index = new Map<string, string>();
-  for (const [key, project] of Object.entries(projects)) {
+  for (const key in projects) {
+    const project = projects[key]!;
     const triple = projectTripleKey(project.ownerId, project.cityId, project.wonderId);
     if (!index.has(triple)) index.set(triple, key);
   }
@@ -569,7 +580,7 @@ export function initializeLegendaryWonderProjectsForAllCities(state: GameState):
     legendaryWonderIntel: sanitizeLegendaryWonderIntel(state),
   };
   const index = indexFirstProjectEntries(legendaryWonderProjects);
-  const definitions = getLegendaryWonderDefinitions();
+  const definitions = readLegendaryWonderDefinitions();
   for (const city of Object.values(state.cities)) {
     seedCityLegendaryWonderProjects(nextState, legendaryWonderProjects, index, definitions, city.owner, city.id);
   }
@@ -587,19 +598,17 @@ export function getEligibleLegendaryWonders(
   }
 
   const projects = seededState.legendaryWonderProjects ?? {};
-  const index = indexFirstProjectEntries(projects);
   let availableResources: Set<ResourceType> | undefined;
   return Object.values(projects)
     .filter(project => project.ownerId === civId && project.cityId === cityId)
     .map(project => project.wonderId)
     .filter(wonderId => {
-      const definition = getLegendaryWonderDefinition(wonderId);
+      const definition = readLegendaryWonderDefinition(wonderId);
       if (!definition) return false;
       return !evaluateLegendaryWonderEligibility(seededState, civId, cityId, definition, {
-        project: () => {
-          const key = index.get(projectTripleKey(civId, cityId, definition.id));
-          return key === undefined ? undefined : projects[key];
-        },
+        // #1934: the project is read only for the quest-incomplete blocker, which this filter ignores, so it is not
+        // looked up (that took an index of the whole project table per call).
+        project: () => undefined,
         availableResources: () => (availableResources ??= getCivAvailableResources(seededState, civId)),
       }).blockers.some(blocker => blocker.kind !== 'quest-incomplete');
     });
@@ -820,7 +829,18 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
   const updatedProjects: Record<string, LegendaryWonderProject> = {};
   const updatedCities = { ...seededState.cities };
   const materialTransitionCityIds = new Set<string>();
-  const updatedCivilizations = structuredClone(seededState.civilizations);
+  // #1934: the tick writes only a civilization's gold and its (replaced) tech state, so each civilization it pays is
+  // copied once, on its first write, instead of deep-copying them all every round.
+  const updatedCivilizations: GameState['civilizations'] = { ...seededState.civilizations };
+  const copiedCivIds = new Set<string>();
+  const writableCivilization = (civId: string): Civilization | undefined => {
+    const civilization = updatedCivilizations[civId];
+    if (!civilization || copiedCivIds.has(civId)) return civilization;
+    copiedCivIds.add(civId);
+    const copy = { ...civilization };
+    updatedCivilizations[civId] = copy;
+    return copy;
+  };
   const completedLegendaryWonders = { ...(seededState.completedLegendaryWonders ?? {}) };
   let legendaryWonderIntel = sanitizeLegendaryWonderIntel(seededState);
   const completedResearches: Array<{ civId: string; techId: string }> = [];
@@ -858,7 +878,7 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
           continue;
         }
 
-        const completedTech = applyLegendaryWonderReward(state, updatedCivilizations, project.ownerId, definition.reward);
+        const completedTech = applyLegendaryWonderReward(state, writableCivilization(project.ownerId), definition.reward);
         if (completedTech) {
           _bus.emit('tech:completed', { civId: project.ownerId, techId: completedTech });
           completedResearches.push({ civId: project.ownerId, techId: completedTech });
@@ -911,7 +931,7 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
           const rivalInvestment = getEffectiveLegendaryWonderInvestment(seededState, rivalProject);
           const goldRefund = Math.floor(rivalInvestment / 2);
           const rivalCity = updatedCities[rivalProject.cityId];
-          const rivalCivilization = updatedCivilizations[rivalProject.ownerId];
+          const rivalCivilization = writableCivilization(rivalProject.ownerId);
 
           updatedProjects[rivalProjectId] = {
             ...rivalProject,
@@ -1140,11 +1160,9 @@ export function getLegendaryWonderProjectDefinition(state: GameState, wonderId: 
 
 function applyLegendaryWonderReward(
   state: GameState,
-  civilizations: GameState['civilizations'],
-  ownerId: string,
+  civilization: Civilization | undefined,
   reward: NonNullable<ReturnType<typeof getLegendaryWonderDefinition>>['reward'],
 ): string | null {
-  const civilization = civilizations[ownerId];
   if (!civilization) {
     return null;
   }

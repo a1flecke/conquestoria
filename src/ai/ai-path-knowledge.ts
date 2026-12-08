@@ -1,8 +1,7 @@
 import type { GameMap, GameState, HexTile } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey, parseHexKey } from '@/systems/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
-import { mapTileKeys } from '@/systems/map-tile-keys';
+import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
 export function buildKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {
@@ -21,9 +20,12 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Ga
   const lastSeen = actor.visibility.lastSeen;
   const tiles = state.map.tiles;
   const known = knownMap.tiles;
-  for (const key of mapTileKeys(tiles)) {
+  const keys = mapTileKeys(tiles);
+  const coordKey = mapTileCoordKeys(tiles);
+  for (let index = 0; index < keys.length; index++) {
+    const key = keys[index]!;
     const tile = tiles[key]!;
-    const visibility = visibilityTiles[hexKey(tile.coord ?? parseHexKey(key))] ?? 'unexplored';
+    const visibility = visibilityTiles[coordKey(index, key, tile)] ?? 'unexplored';
     if (visibility === 'visible') {
       known[key] = copyPlainValue(tile) as HexTile;
       continue;

@@ -2,7 +2,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { projectUnitForPlayer } from './espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
-import { mapTileKeys } from '@/systems/map-tile-keys';
+import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 
 function hasVisibleCoord(state: GameState, viewerCivId: string, coord: HexCoord): boolean {
   const visibility = state.civilizations[viewerCivId]?.visibility;
@@ -29,10 +29,16 @@ function hasContactMemory(state: GameState, viewerCivId: string, targetCivId: st
  */
 export function getOwnersWithVisibleTerritory(state: GameState, viewerCivId: string): Set<string> {
   const owners = new Set<string>();
+  const visibilityTiles = state.civilizations[viewerCivId]?.visibility?.tiles;
+  if (!visibilityTiles) return owners;
   const tiles = state.map.tiles;
-  for (const key of mapTileKeys(tiles)) {
+  const keys = mapTileKeys(tiles);
+  const coordKey = mapTileCoordKeys(tiles);
+  for (let index = 0; index < keys.length; index++) {
+    const key = keys[index]!;
     const tile = tiles[key]!;
-    if (tile.owner && !owners.has(tile.owner) && tile.coord && hasVisibleCoord(state, viewerCivId, tile.coord)) {
+    // `hasVisibleCoord(state, viewerCivId, tile.coord)`, keyed through the round's saved coordinate keys.
+    if (tile.owner && !owners.has(tile.owner) && tile.coord && visibilityTiles[coordKey(index, key, tile)] === 'visible') {
       owners.add(tile.owner);
     }
   }
@@ -75,9 +81,10 @@ export function shouldListMajorCivForViewer(
   state: GameState,
   viewerCivId: string,
   targetCivId: string,
+  visibleTerritoryOwners?: () => ReadonlySet<string>,
 ): boolean {
   return hasContactMemory(state, viewerCivId, targetCivId)
-    || hasCurrentVisibleEvidence(state, viewerCivId, targetCivId);
+    || hasCurrentVisibleEvidence(state, viewerCivId, targetCivId, visibleTerritoryOwners);
 }
 
 export function canInspectCityForViewer(

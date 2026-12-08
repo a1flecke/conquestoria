@@ -142,7 +142,18 @@ A walk over every tile (`for…in`, `Object.values`/`Object.entries` of `state.m
 so every walk of the same tile record in that round shares one key array, about five times cheaper than enumerating
 6,400 keys again; the order is `for…in` order. Outside a round nothing is saved, because tests add map keys in place. Production code never adds or deletes a tile key during a
 round (keys are fixed at map generation); a change that does must not run inside the cache. Pinned by
-`tests/systems/map-tile-keys.test.ts`.
+`tests/systems/map-tile-keys.test.ts`. A walk that looks a tile up by its coordinate (a visibility map) takes
+`mapTileCoordKeys(tiles)` beside it: `coordKey(index, key, tile)` is `hexKey(tile.coord ?? parseHexKey(key))`, saved for
+the round and checked against the tile's `q`/`r` on every use, so a replaced tile is keyed afresh.
+
+### A city's projection settles only that city (#1934)
+
+`projectCityOutput` (every yield projection, research and gold estimate) no longer builds the state
+`assignCityFocus` / `normalizeWorkedTilesForCity` would return: `projectWorkedCity` picks the city's tiles the same way
+and settles them with `normalizeWorkClaimsForCity`, which reads only the claims on that city's own tiles. A change to how
+`normalizeCityWorkClaims` resolves a contested tile must change `normalizeWorkClaimsForCity` too; both are pinned against
+a verbatim copy of the old whole-state pass (`city-work-claims-normalization.test.ts`) and against the whole-state path
+(`city-work-projection.test.ts`).
 
 ## 2. Wall-clock report — LOCAL only, never a gate
 

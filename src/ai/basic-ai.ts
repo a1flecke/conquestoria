@@ -1131,15 +1131,18 @@ function processAITurnInternal(
     ).length;
     if (activeWonderBuilds >= 2) continue;
 
+    // #1934: only a wonder with a ready-to-build project here can be started, and the eligibility check (which
+    // seeds a copy of the whole project table) changes no state, so a city with none skips it.
+    const readyWonderIds = new Set<string>();
+    for (const project of Object.values(newState.legendaryWonderProjects ?? {})) {
+      if (project.ownerId === civId && project.cityId === cityId && project.phase === 'ready_to_build') {
+        readyWonderIds.add(project.wonderId);
+      }
+    }
+    if (readyWonderIds.size === 0) continue;
+
     const wonderCandidates = getEligibleLegendaryWonders(newState, civId, cityId)
-      .filter(wonderId =>
-        Object.values(newState.legendaryWonderProjects ?? {}).some(project =>
-          project.ownerId === civId
-          && project.cityId === cityId
-          && project.wonderId === wonderId
-          && project.phase === 'ready_to_build',
-        ),
-      )
+      .filter(wonderId => readyWonderIds.has(wonderId))
       .sort((left, right) =>
         scoreLegendaryWonderOpportunity(newState, civId, cityId, right)
         - scoreLegendaryWonderOpportunity(newState, civId, cityId, left),

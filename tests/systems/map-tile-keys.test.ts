@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mapTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
+import { mapTileCoordKeys, mapTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
+import { hexKey, parseHexKey } from '@/systems/hex-utils';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -54,5 +55,40 @@ describe('mapTileKeys (#1934)', () => {
     expect(seen).toHaveLength(6);
     for (const keys of seen) expect(keys).toBe(seen[0]);
     expect(mapTileKeys(state.map.tiles)).not.toBe(seen[0]);
+  });
+});
+
+describe('mapTileCoordKeys (#1934)', () => {
+  type Tile = { coord?: { q: number; r: number } };
+  const expected = (key: string, tile: Tile) => hexKey(tile.coord ?? parseHexKey(key));
+  const walk = (tiles: Record<string, Tile>) => {
+    const keys = mapTileKeys(tiles);
+    const coordKey = mapTileCoordKeys(tiles);
+    return keys.map((key, index) => coordKey(index, key, tiles[key]!));
+  };
+
+  it('answers hexKey(tile.coord ?? parseHexKey(key)) inside and outside a round', () => {
+    const tiles: Record<string, Tile> = tileRecord();
+    tiles['7,7'] = {};
+    tiles['8,8'] = { coord: { q: 1, r: 2 } };
+    const want = Object.keys(tiles).map(key => expected(key, tiles[key]!));
+    expect(walk(tiles)).toEqual(want);
+    withMapTileKeyCache(() => {
+      expect(walk(tiles)).toEqual(want);
+      expect(walk(tiles)).toEqual(want);
+    });
+  });
+
+  it('keys a replaced tile from its new coordinate within the same round', () => {
+    const tiles: Record<string, Tile> = tileRecord();
+    withMapTileKeyCache(() => {
+      expect(walk(tiles)[0]).toBe('0,0');
+      tiles['0,0'] = { coord: { q: 3, r: 1 } };
+      expect(walk(tiles)[0]).toBe('3,1');
+      tiles['0,0'] = {};
+      expect(walk(tiles)[0]).toBe('0,0');
+      tiles['0,0'] = { coord: { q: 0, r: 0 } };
+      expect(walk(tiles)[0]).toBe('0,0');
+    });
   });
 });
