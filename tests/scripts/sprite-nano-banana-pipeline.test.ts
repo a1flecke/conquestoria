@@ -220,7 +220,7 @@ class MockGeminiHandler(BaseHTTPRequestHandler):
         assert self.path == '/v1/interactions', self.path
         assert self.headers.get('x-goog-api-key') == 'test-key-123'
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])).decode('utf-8'))
-        assert body['model'] == 'gemini-nano-banana-2.1'
+        assert body['model'] == 'gemini-nano-banana-3'
         assert body['store'] is False
         inputs = body['input']
         prompt = inputs[-1]['text']
@@ -275,7 +275,7 @@ t.start()
 try:
     res = pipeline.produce_unit(
         spec_path,
-        model='nano-banana-2.1',
+        model='nano-banana-3',
         max_retries=2,
         originals_override=str(originals),
         repo_root=root,
@@ -742,7 +742,7 @@ try:
     r_ai = subprocess.run([sys.executable, '-I', pipeline_py, 'produce', 'testbiped', '--stage', 'master', '--originals', str(originals / 'case-a'), '--json'],
                           capture_output=True, text=True, env=base_env, check=True)
     j_ai = json.loads(r_ai.stdout)
-    assert j_ai['ok'] is True and j_ai['backend'] == 'aistudio' and j_ai['model'] == 'gemini-nano-banana-2.1'
+    assert j_ai['ok'] is True and j_ai['backend'] == 'aistudio' and j_ai['model'] == 'gemini-nano-banana-3'
     assert 'failoverReason' not in j_ai
     assert hits['aistudio'] == 1 and hits['vertex'] == 0
 
@@ -751,11 +751,11 @@ try:
     r_fo = subprocess.run([sys.executable, '-I', pipeline_py, 'produce', 'testbiped', '--stage', 'master', '--originals', str(originals / 'case-b'), '--json'],
                           capture_output=True, text=True, env=base_env, check=True)
     j_fo = json.loads(r_fo.stdout)
-    assert j_fo['ok'] is True and j_fo['backend'] == 'vertex' and j_fo['model'] == 'gemini-nano-banana-2.1'
+    assert j_fo['ok'] is True and j_fo['backend'] == 'vertex' and j_fo['model'] == 'gemini-nano-banana-3'
     assert 'failoverReason' in j_fo and '429' in j_fo['failoverReason']
     assert 'falling back to Vertex AI' in Path(j_fo['logPath']).read_text()
     assert hits['aistudio'] == 2 and hits['vertex'] == 1
-    assert hits['vertex_paths'][-1] == '/vertex/v1/projects/conquestoria-image-gen/locations/global/publishers/google/models/gemini-nano-banana-2.1:generateContent'
+    assert hits['vertex_paths'][-1] == '/vertex/v1/projects/conquestoria-image-gen/locations/global/publishers/google/models/gemini-nano-banana-3:generateContent'
 
     # (c) Forced --backend vertex skips AI Studio completely even when GEMINI_API_KEY is present
     mode['aistudio_status'] = 200

@@ -36,8 +36,8 @@ subcommands (all accept --json except where noted):
 
 Environment variables:
   NANO_BANANA_BACKEND     vertex (default; waits out 429s) | auto (AI Studio first, then Vertex) | aistudio
-  AISTUDIO_IMAGE_MODEL    AI Studio model ID/alias (default: gemini-nano-banana-2.1)
-  VERTEX_IMAGE_MODEL      Vertex AI model ID/alias (default: gemini-nano-banana-2.1)
+  AISTUDIO_IMAGE_MODEL    AI Studio model ID/alias (default: gemini-nano-banana-3)
+  VERTEX_IMAGE_MODEL      Vertex AI model ID/alias (default: gemini-nano-banana-3)
   GOOGLE_CLOUD_PROJECT    Vertex AI project (default: gen-lang-client-0840262071)
   GOOGLE_CLOUD_LOCATION   Vertex AI location (default: global)
 USAGE
