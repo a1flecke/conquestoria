@@ -6,6 +6,10 @@ import type { GameState } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { processMinorCivTurn } from '@/systems/minor-civ-system';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { simTimeout } from '../helpers/sim-timeout';
+
+// Solo: ~1.6 s for both tests; simTimeout applies the shared loaded-host factor (#608).
+const ROUNDS_TIMEOUT_MS = simTimeout(2_000);
 
 /**
  * #1934: the world turn hands the city-states' turn its own working state (`ownsInput`), so the turn skips its
@@ -76,5 +80,5 @@ describe('city-states\' turn on an owned state (#1934)', () => {
       expect(owning.emitted).toEqual(copying.emitted);
       state = processTurn(state, new EventBus());
     }
-  });
+  }, ROUNDS_TIMEOUT_MS);
 });
