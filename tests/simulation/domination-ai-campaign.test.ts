@@ -167,17 +167,18 @@ function runCampaign(start: GameState, reloadAtSaveRound: boolean): CampaignResu
       ['player-1', 'player-2'].map(civId => [civId, [...state.civilizations[civId].cities]]),
     );
     let roundTraces: AIDecisionTrace[] = [];
+    // As in the campaign round (`runCampaignRound`): each step works on the copy `runCompletedRound` made (#1934).
     const completed = runCompletedRound(state, new EventBus(), {
-      improvements: processImprovementTurns,
+      improvements: (current, bus) => processImprovementTurns(current, bus, { ownsInput: true }),
       majors: (current, bus) => {
-        const result = processNonHumanMajorRound(current, bus);
+        const result = processNonHumanMajorRound(current, bus, { ownsInput: true });
         if (result.planningErrors.length > 0) {
           throw new Error(`${SEED}: planning failed: ${JSON.stringify(result.planningErrors)}`);
         }
         roundTraces = result.traces;
         return result.state;
       },
-      world: processTurn,
+      world: (current, bus) => processTurn(current, bus, { ownsInput: true }),
       postprocess: applyStrategicWarningTransitions,
     });
     if (!completed.ok) throw completed.error;

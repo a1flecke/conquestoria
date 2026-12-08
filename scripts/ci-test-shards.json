@@ -956,7 +956,8 @@
     "tests/renderer/sprites/png/png-sprite-layout.test.ts": 7.550537109375,
     "tests/renderer/sprites/png/png-sprite-overlay.test.ts": 107.9970703125,
     "tests/renderer/sprites/png/png-sprite-playback.test.ts": 5.37646484375,
-    "tests/renderer/sprites/png/png-sprite-strip-overlay.test.ts": 98.2958984375
+    "tests/renderer/sprites/png/png-sprite-strip-overlay.test.ts": 98.2958984375,
+    "tests/systems/minor-civ-turn-owns-input.test.ts": 1600
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1326,6 +1327,7 @@
       "tests/systems/minor-civ-economy-system.test.ts",
       "tests/systems/minor-civ-graduation-characterization.test.ts",
       "tests/systems/minor-civ-league-system.test.ts",
+      "tests/systems/minor-civ-turn-owns-input.test.ts",
       "tests/systems/movement-resolver.test.ts",
       "tests/systems/national-project-balance.test.ts",
       "tests/systems/national-project-system.test.ts",

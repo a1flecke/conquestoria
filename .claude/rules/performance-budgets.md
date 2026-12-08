@@ -100,8 +100,12 @@ the AI round (`processNonHumanMajorRound`, which then skips its execution copy b
 may hold its objects) and the world turn (`processTurn`, whose prelude then works on its input). Called on their own
 they still copy, so every other caller is unchanged. Pass it only from a step whose input nobody else reads afterwards;
 `tests/app/controllers/turn-round-replay.test.ts` fails if any other production file passes it. Before adding
-`ownsInput` to another step, check that it never reads its input after the copy: `processMinorCivTurn` does
-(`applyVassalageWarConsequences(state, nextState)` compares the two), so it keeps its copy.
+`ownsInput` to another step, check that it never reads its input after the copy, or copy only what it reads: the
+city-states' turn (`processMinorCivTurn`) works on the world turn's own state (`round-phases/minor-civs.ts`, the second
+file that test allows) and copies only each civilization's diplomacy, which `applyVassalageWarConsequences` compares
+with the result. `tests/systems/minor-civ-turn-owns-input.test.ts` plays it both ways, including a vassal joining its
+overlord's new war. A test loop that never reads a round's input again may pass `ownsInput` too (from its second round
+when the first input is a fixture the caller reuses).
 
 **A quest transition copies only its quest records (#1934).** Progress, a reward, the next chain step and the four
 turn reconciliations (`quest-objective-system.ts`, `quest-chain-system.ts`) start from
@@ -134,9 +138,9 @@ there were six).
 
 A walk over every tile (`for…in`, `Object.values`/`Object.entries` of `state.map.tiles`) inside a round goes through
 `mapTileKeys(tiles)` (`src/systems/map-tile-keys.ts`): `for (const key of mapTileKeys(tiles)) { const tile = tiles[key]!; … }`.
-`runCompletedRound` opens the cache (`withMapTileKeyCache`), so every walk of the same tile record in that round shares
-one key array, about five times cheaper than enumerating 6,400 keys again; the order is `for…in` order. Outside a round
-nothing is saved, because tests add map keys in place. Production code never adds or deletes a tile key during a
+`runCompletedRound` opens the cache (`withMapTileKeyCache`), and so does `processTurn` for a world turn called on its own,
+so every walk of the same tile record in that round shares one key array, about five times cheaper than enumerating
+6,400 keys again; the order is `for…in` order. Outside a round nothing is saved, because tests add map keys in place. Production code never adds or deletes a tile key during a
 round (keys are fixed at map generation); a change that does must not run inside the cache. Pinned by
 `tests/systems/map-tile-keys.test.ts`.
 
