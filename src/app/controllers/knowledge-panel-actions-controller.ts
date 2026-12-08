@@ -105,6 +105,7 @@ export function createKnowledgePanelActionsController(
       ? getNotificationsForPlayer(deps.session.getState().notificationLog ?? {}, deps.session.getState().currentPlayer)
       : [];
     const panel = createNotificationLogPanel(entries, {
+      currentTurn: deps.session.getState()?.turn,
       onClose: () => panel.remove(),
       onFocusTarget: target => {
         panel.remove();
