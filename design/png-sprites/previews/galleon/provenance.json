@@ -1,6 +1,6 @@
 {
   "id": "galleon",
-  "status": "draft preview: awaiting owner sign-off (not shipped, not registered in STRIP_UNITS)",
+  "status": "shipped: registered in STRIP_UNITS and exported with strips.py export (Nano Banana pipeline)",
   "generator": "Nano Banana (Google Gemini gemini-nano-banana-2.1, project owner)",
   "model": "gemini-nano-banana-2.1",
   "generated_on": "2026-12-07",
@@ -43,5 +43,6 @@
       ],
       "sha256": "a13c4da93c66a3f8cd09be8429b3f390e6439441522b489ec8280171eb8929c9"
     }
-  ]
+  ],
+  "signed_off_on": "2026-12-08"
 }
