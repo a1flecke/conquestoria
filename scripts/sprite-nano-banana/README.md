@@ -34,10 +34,10 @@ Set `NANO_BANANA_BACKEND=auto` (or pass `--backend auto`) to try **AI Studio** f
    |---|---|---|
    | `NANO_BANANA_BACKEND` | `vertex` | `vertex`, `auto` (AI Studio → Vertex AI failover), or `aistudio` (also `--backend`) |
    | `NANO_BANANA_RATE_LIMIT_MAX_WAIT_S` | `1800` | Most seconds to wait out Vertex 429s for one request before failing |
-   | `AISTUDIO_IMAGE_MODEL` | `gemini-nano-banana-2.1` | Model ID/alias used on AI Studio (also `--model`) |
-   | `VERTEX_IMAGE_MODEL` | `gemini-nano-banana-2.1` | Model ID/alias used on Vertex AI (also `--vertex-model`) |
+   | `AISTUDIO_IMAGE_MODEL` | `gemini-nano-banana-3` | Model ID/alias used on AI Studio (also `--model`) |
+   | `VERTEX_IMAGE_MODEL` | `gemini-nano-banana-3` | Model ID/alias used on Vertex AI (also `--vertex-model`) |
    | `GOOGLE_CLOUD_PROJECT` | `gen-lang-client-0840262071` | GCP project ID for Vertex AI (`conquestoria-image-gen`) |
-   | `GOOGLE_CLOUD_LOCATION` | `global` | GCP region for Vertex AI (`global` for Nano Banana 2.1 / Gemini 3; `us-central1` for `gemini-2.5-flash-image`) |
+   | `GOOGLE_CLOUD_LOCATION` | `global` | GCP region for Vertex AI (`global` for Nano Banana 3 / 2.1 / Gemini 3; `us-central1` for `gemini-2.5-flash-image`) |
 
 ## Agent-Driven Flow (Recommended — Zero Browser, Minimal Tokens)
 
@@ -87,7 +87,8 @@ Choose a Nano Banana model with `--model <alias-or-id>` or `NANO_BANANA_MODEL`:
 
 | Alias | Model ID | Best for |
 |---|---|---|
-| `nano-banana-2.1` *(default)* | `gemini-nano-banana-2.1` | Default high-efficiency workhorse with strong style & multi-image reference consistency (1K/2K/4K) |
+| `nano-banana-3` *(default)* | `gemini-nano-banana-3` | Newest (2026-12-08); global endpoint only |
+| `nano-banana-2.1` | `gemini-nano-banana-2.1` | Default high-efficiency workhorse with strong style & multi-image reference consistency (1K/2K/4K) |
 | `nano-banana-pro` | `gemini-3-pro-image` | Complex silhouettes, intricate weapon/pose adherence |
 | `nano-banana-2-lite` | `gemini-3.1-flash-lite-image` | Fastest / lowest-cost rapid iteration |
 | `nano-banana-2` | `gemini-3.1-flash-image` | Previous-gen 4K workhorse (prefer `nano-banana-2.1`) |

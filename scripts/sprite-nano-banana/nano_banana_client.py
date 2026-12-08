@@ -14,7 +14,7 @@ Backends:
 Environment variables:
   NANO_BANANA_BACKEND     `vertex` (default), `auto` (AI Studio first, then Vertex), `aistudio`, `rest`, or `cli`
   GEMINI_API_KEY          AI Studio API key (or GOOGLE_API_KEY as fallback)
-  AISTUDIO_IMAGE_MODEL    AI Studio model ID/alias (default: gemini-nano-banana-2.1; NANO_BANANA_MODEL also supported)
+  AISTUDIO_IMAGE_MODEL    AI Studio model ID/alias (default: gemini-nano-banana-3; NANO_BANANA_MODEL also supported)
   VERTEX_IMAGE_MODEL      Vertex AI model ID/alias (default: gemini-3.1-flash-image)
   GOOGLE_CLOUD_PROJECT    Vertex AI GCP project (default: conquestoria-image-gen)
   GOOGLE_CLOUD_LOCATION   Vertex AI region (default: us-central1)
@@ -43,8 +43,8 @@ from typing import Sequence
 from PIL import Image
 
 DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1'
-DEFAULT_MODEL = 'gemini-nano-banana-2.1'
-DEFAULT_VERTEX_MODEL = 'gemini-nano-banana-2.1'
+DEFAULT_MODEL = 'gemini-nano-banana-3'
+DEFAULT_VERTEX_MODEL = 'gemini-nano-banana-3'
 DEFAULT_TEXT_MODEL = 'gemini-4-hydrogen'
 DEFAULT_VERTEX_TEXT_MODEL = 'gemini-2.5-flash'
 DEFAULT_VERTEX_PROJECT = 'gen-lang-client-0840262071'
@@ -52,6 +52,7 @@ DEFAULT_VERTEX_LOCATION = 'global'
 
 MODEL_ALIASES: dict[str, str] = {
     'default': DEFAULT_MODEL,
+    'nano-banana-3': 'gemini-nano-banana-3',
     'nano-banana-2.1': 'gemini-nano-banana-2.1',
     'nano-banana-pro': 'gemini-3-pro-image',
     'nano-banana-2-lite': 'gemini-3.1-flash-lite-image',
@@ -60,6 +61,7 @@ MODEL_ALIASES: dict[str, str] = {
 
 VERTEX_MODEL_ALIASES: dict[str, str] = {
     'default': DEFAULT_VERTEX_MODEL,
+    'nano-banana-3': 'gemini-nano-banana-3',
     'nano-banana-2.1': 'gemini-nano-banana-2.1',
     'nano-banana-2': 'gemini-3.1-flash-image',
     'nano-banana-pro': 'gemini-3-pro-image',
