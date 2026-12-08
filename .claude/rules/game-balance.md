@@ -795,12 +795,13 @@ only** -- never what conversion does or what a graduated civilization receives (
   anyone else; the diplomacy panel shows "Formerly a city-state" only to a viewer in `knownBy`, so a civ that meets the graduate later
   by sight learns neither. No art, audio or toast was added.
 
-- **Campaign validation (PR 7, flag on):** `tests/simulation/minor-civ-graduation-campaign.test.ts` runs 260 rounds of the real `processTurn`
+- **Campaign validation (PR 7, flag on):** `tests/simulation/minor-civ-graduation-campaign-<tier>.test.ts` (one file per tier, so the
+  CI shards balance, #1934; shared body in `minor-civ-graduation-campaign.ts`, Domination in `minor-civ-graduation-domination.test.ts`) runs 260 rounds of the real `processTurn`
   path with `cityStateGraduation: 'on'` for 6 seeds per tier, in two worlds that are *upper bounds* (idle, peaceful, mature world, every
   city-state ripe), not AI-economy outcomes. The test asserts only the tuning-independent invariants (<= 1 per cadence turn, only on
   cadence turns, <= `GRADUATION_MAX_PER_GAME`, every state valid every round, same seed -> same result) and a Domination check with a
-  graduate (it is a living independent rival, nobody is handed a victory by its appearance). `GRADUATION_CAMPAIGN_REPORT=<file path>`
-  writes the table.
+  graduate (it is a living independent rival, nobody is handed a victory by its appearance). `GRADUATION_CAMPAIGN_REPORT=<directory>`
+  writes each tier's table to `<directory>/<tier>.json`.
 - **Final tuning (PR 7b, owner-approved numbers above).** The first measurement (before retuning) showed a ripe city-state graduating in
   3 of 6 standard and 5-8 of 6 veteran campaigns while explorer never did (its first draw was turn 250). The owner approved: explorer
   `minWorldAge` 5 -> 4 and `minAgeTurns` 200 -> 150 (a first draw at turn 200, so there is some risk on every tier); standard

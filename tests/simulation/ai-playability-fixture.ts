@@ -163,17 +163,53 @@ export function initializeScenario(options: AISimulationOptions): GameState {
   return founded;
 }
 
-function assertFiniteSerializable(state: GameState, seed: string): void {
-  const json = JSON.stringify(state);
-  if (!json) throw new Error(`${seed}: state is not serializable`);
-  const visit = (value: unknown, path: string): void => {
-    if (typeof value === 'number' && !Number.isFinite(value)) {
-      throw new Error(`${seed}: non-finite number at ${path}`);
+/** A write to a frozen object (strict mode) throws one of these `TypeError`s. */
+export function isWriteToFrozenState(error: unknown): boolean {
+  return error instanceof TypeError
+    && /read only property|not extensible|Cannot delete property|Cannot redefine property|Cannot define property/.test(error.message);
+}
+
+/**
+ * One walk over the whole state: it must be plain save data (finite numbers, strings, booleans, plain objects and
+ * arrays, no cycle). With `freeze`, every object in it is also frozen, so a later write to it throws (#1934: this
+ * replaced a `JSON.stringify` of the state before and after each round, which cost three whole-state strings a
+ * round and could not see a write that put the old value back).
+ */
+export function assertPlainSaveData(state: GameState, seed: string, freeze: boolean): void {
+  const keys: string[] = [];
+  const onPath = new Set<object>();
+  const where = (): string => ['state', ...keys].join('.');
+  const visit = (value: unknown): void => {
+    switch (typeof value) {
+      case 'number':
+        if (!Number.isFinite(value)) throw new Error(`${seed}: non-finite number at ${where()}`);
+        return;
+      case 'string':
+      case 'boolean':
+      case 'undefined':
+        return;
+      case 'object':
+        break;
+      default:
+        throw new Error(`${seed}: ${typeof value} at ${where()} is not save data`);
     }
-    if (!value || typeof value !== 'object') return;
-    for (const [key, child] of Object.entries(value)) visit(child, `${path}.${key}`);
+    if (value === null) return;
+    const prototype: unknown = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== Array.prototype && prototype !== null) {
+      throw new Error(`${seed}: ${where()} is not a plain object or array`);
+    }
+    if (onPath.has(value)) throw new Error(`${seed}: cycle at ${where()}`);
+    onPath.add(value);
+    const record = value as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      keys.push(key);
+      visit(record[key]);
+      keys.pop();
+    }
+    onPath.delete(value);
+    if (freeze) Object.freeze(value);
   };
-  visit(state, 'state');
+  visit(state);
 }
 
 function assertOwnersAndReferences(state: GameState, seed: string): void {
@@ -550,7 +586,10 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
   for (let round = 0; round < options.turns; round++) {
     const roundStart = performance.now();
     const beforePlans = plansForState(state);
-    const beforeInput = JSON.stringify(state);
+    // The round must not write to its input: freezing it makes any write throw (checked below). The size is only
+    // for an observer's sample, so it is measured only when there is one.
+    const stateBytesBeforeRound = options.observe ? JSON.stringify(state).length : 0;
+    assertPlainSaveData(state, options.seed, true);
     let traces: AIDecisionTrace[] = [];
     let planningErrors: string[] = [];
     const bus = new EventBus();
@@ -715,12 +754,11 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     metrics.majorAIDurationsMs.push(majorAIMs);
     metrics.worldDurationsMs.push(worldMs);
     if (!completed.ok) {
-      throw new Error(`${options.seed}: completed round ${round + 1} failed`, {
+      // The round's input is frozen, so a write to it surfaces here as the round's own failure.
+      const reason = isWriteToFrozenState(completed.error) ? 'input mutated' : 'failed';
+      throw new Error(`${options.seed}: completed round ${round + 1} ${reason}`, {
         cause: completed.error,
       });
-    }
-    if (JSON.stringify(state) !== beforeInput) {
-      throw new Error(`${options.seed}: completed-round input mutated`);
     }
     state = completed.state;
     const commitErrors = completed.events.commitTo(bus);
@@ -828,7 +866,6 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       }
     }
 
-    assertFiniteSerializable(state, options.seed);
     assertOwnersAndReferences(state, options.seed);
     assertBilateralWar(state); // #995 — major-war state stays bilateral across every AI diplomacy transition
     assertCityRosters(state); // #997 — city.owner stays consistent with the major/minor city roster across AI founding/capture/breakaway
@@ -843,14 +880,13 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     metrics.roundDurationsMs.push(performance.now() - roundStart);
     metrics.turns += 1;
 
-    // #1005 — plain-data observation of the completed round. `beforeInput` is the
-    // state as it ENTERED this round (the fixture's own mutation-check string), so
-    // `stateBytesBeforeRound` costs no extra stringify.
+    // #1005 — plain-data observation of the completed round. `stateBytesBeforeRound` is the size of the state as it
+    // ENTERED this round.
     if (options.observe) {
       options.observe(buildCampaignRoundSample(
         round,
         state,
-        beforeInput.length,
+        stateBytesBeforeRound,
         metrics.planProgressTransitions,
         countersByCiv,
         productionByCiv,
@@ -874,6 +910,8 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       saveReloadRounds.push(round + 1);
     }
   }
+  // Every round's input was checked as it entered its round; the final state has not entered one.
+  assertPlainSaveData(state, options.seed, false);
   metrics.elapsedMs = performance.now() - startedAt;
   Object.assign(metrics, modernForceMetrics(state));
   // `lateEraForceAssertions` defaults on for the `simulateLateEraAIRounds` path
