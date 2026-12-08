@@ -7,6 +7,7 @@
 // is what stops "roads, terrain costs, and unit speed match ETA" from being a promise.
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { UNIT_DEFINITIONS } from './unit-definitions';
+import { isTradeUnitType } from './trade-role-targeting';
 import { findPathToCity } from './unit-pathfinding';
 import { getMovementStepCost, isPassableForParams, movementStepCostParamsForType } from './unit-movement-cost';
 import { getBlockingMapEntityAt } from './unit-movement-legality';
@@ -16,6 +17,18 @@ import { hexKey, mapDistance } from './hex-utils';
 /** Whether this route runner uses naval service points and travel. */
 export function isNavalRouteRunner(unit: Unit): boolean {
   return UNIT_DEFINITIONS[unit.type]?.domain === 'naval';
+}
+
+/** Uncommitted trade units owned by `owner`, sorted deterministically by unit id. */
+export function getUncommittedTradeUnits(state: GameState, owner: string): Unit[] {
+  return Object.values(state.units ?? {})
+    .filter(unit => unit.owner === owner && !unit.committedToRouteId && isTradeUnitType(unit.type))
+    .sort((left, right) => left.id.localeCompare(right.id));
+}
+
+/** Display name for a trade unit from canonical unit definitions. */
+export function getTraderUnitDisplayName(unit: Unit): string {
+  return UNIT_DEFINITIONS[unit.type]?.name ?? unit.type;
 }
 
 /**

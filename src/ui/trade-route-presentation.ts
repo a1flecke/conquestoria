@@ -4,7 +4,12 @@ import { getRouteControlOptions, type RouteControlAction } from '@/systems/trade
 import { getEntitledRouteDanger, getTradeDangerFacts, type TradeDangerFacts } from '@/systems/trade-danger-adapters';
 import { getRouteManifestQuantity } from '@/systems/resource-shipment-system';
 import { getProcurementRemaining, getRouteManifestPaid } from '@/systems/resource-procurement';
-import { getRouteLegRounds, isNavalRouteRunner } from '@/systems/trade-route-travel';
+import {
+  getRouteLegRounds,
+  getTraderUnitDisplayName,
+  getUncommittedTradeUnits,
+  isNavalRouteRunner,
+} from '@/systems/trade-route-travel';
 import { findTradeGood } from '@/systems/trade-good-definitions';
 import { createGameButton } from '@/ui/ui-kit';
 
@@ -159,6 +164,16 @@ function renderRouteRow(
     dangerLine.appendChild(document.createTextNode(entitledDanger.label));
     summary.appendChild(dangerLine);
   }
+  const remedy = !status.paying
+    ? getRouteRemedyCopy(status.reason, awaitingNextMove, Boolean(entitledDanger))
+    : null;
+  if (remedy) {
+    const remedyLine = document.createElement('span');
+    remedyLine.dataset.routeRemedy = 'true';
+    remedyLine.style.cssText = 'font-size:11px;color:#d6d2e8;opacity:0.8;';
+    remedyLine.textContent = remedy;
+    summary.appendChild(remedyLine);
+  }
   row.appendChild(summary);
 
   // #1502 MR05: the owner's controls, rendered from the same query the executor re-checks, so a
@@ -184,6 +199,55 @@ function renderRouteRow(
   return row;
 }
 
+function getRouteRemedyCopy(
+  reason: TradeRouteNonOperatingReason | null | undefined,
+  awaitingNextMove: boolean,
+  hasEntitledDanger: boolean,
+): string | null {
+  if (reason === 'paused') return 'Paused — use Resume to restart deliveries.';
+  if (reason === 'endpoint-lost') return 'Destination unavailable — use Cancel & return to free this trader.';
+  if (reason === 'blockaded' && hasEntitledDanger) return 'Blockaded — clear the blockade or pause/cancel to protect cargo.';
+  if (reason === 'blocked' && !awaitingNextMove) return 'Path obstructed — select the trader to inspect or use Cancel & return.';
+  return null;
+}
+
+function renderIdleTradersSection(
+  idleTraders: readonly Unit[],
+  onSelectUnit?: (unitId: string) => void,
+): HTMLElement {
+  const box = document.createElement('div');
+  box.dataset.idleTraders = 'true';
+  box.style.cssText = 'background:rgba(232,193,112,0.08);border:1px solid rgba(232,193,112,0.28);border-radius:8px;padding:10px 12px;margin-bottom:12px;';
+
+  const title = document.createElement('div');
+  title.style.cssText = 'font-size:12px;font-weight:bold;color:#e8c170;margin-bottom:6px;';
+  title.textContent = `Ready Traders (${idleTraders.length})`;
+  box.appendChild(title);
+
+  for (const unit of idleTraders) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;';
+    const unitName = getTraderUnitDisplayName(unit);
+    const label = document.createElement('span');
+    label.style.cssText = 'font-size:12px;color:#f4f0e8;';
+    label.textContent = `${unitName} · ready for route`;
+    row.appendChild(label);
+    if (onSelectUnit) {
+      const btn = createGameButton('Select to set route', 'secondary');
+      btn.dataset.selectIdleTrader = unit.id;
+      btn.setAttribute('aria-label', `Select ${unitName} to set route`);
+      btn.style.fontSize = '11px';
+      btn.addEventListener('click', event => {
+        event.stopPropagation();
+        onSelectUnit(unit.id);
+      });
+      row.appendChild(btn);
+    }
+    box.appendChild(row);
+  }
+  return box;
+}
+
 /**
  * Builds the "Active Trade Routes" section for the Marketplace panel: every route the
  * player owns (as fromCityId), grouped by origin city, across the whole civilization.
@@ -195,6 +259,11 @@ export function buildPlayerRouteListSection(
   onRouteControl?: RouteControlHandler,
 ): HTMLElement {
   const wrapper = document.createElement('div');
+
+  const idleTraders = getUncommittedTradeUnits(state, currentPlayer);
+  if (idleTraders.length > 0) {
+    wrapper.appendChild(renderIdleTradersSection(idleTraders, onSelectUnit));
+  }
 
   const heading = document.createElement('div');
   heading.textContent = 'Active Trade Routes';
@@ -208,11 +277,38 @@ export function buildPlayerRouteListSection(
 
   if (playerRoutes.length === 0) {
     const empty = document.createElement('div');
-    empty.textContent = 'No active routes. Train a Caravan to establish one.';
+    empty.textContent = idleTraders.length > 0
+      ? 'No active routes yet. Select a ready trader above to establish one.'
+      : 'No active routes. Train a Caravan to establish one.';
     empty.style.cssText = 'font-size:12px;opacity:0.5;text-align:center;padding:16px 0;';
     wrapper.appendChild(empty);
     return wrapper;
   }
+
+  // #1503 MR06: one danger read for the whole section, not one map scan per row.
+  const danger = getTradeDangerFacts(state);
+
+  let activeCount = 0;
+  let interruptedCount = 0;
+  let operatingGoldPerTurn = 0;
+  for (const route of playerRoutes) {
+    const servedLastRound = route.lastProgressTurn === state.turn - 1 && route.lastSettledTurn === state.turn - 1;
+    const status = getRouteOperatingStatus(state, route.id, danger, servedLastRound ? state.turn - 1 : state.turn);
+    if (status.paying) {
+      activeCount += 1;
+      operatingGoldPerTurn += status.promisedGoldPerTurn;
+    } else {
+      interruptedCount += 1;
+    }
+  }
+  const healthSummary = document.createElement('div');
+  healthSummary.dataset.routeHealthSummary = 'true';
+  healthSummary.style.cssText = 'font-size:11px;color:#d6d2e8;opacity:0.85;margin-bottom:8px;';
+  const parts = [`${activeCount} active`];
+  if (interruptedCount > 0) parts.push(`${interruptedCount} interrupted`);
+  parts.push(`+${operatingGoldPerTurn.toFixed(1)} gold/turn`);
+  healthSummary.textContent = parts.join(' · ');
+  wrapper.appendChild(healthSummary);
 
   // Group by fromCityId
   const groups = new Map<string, typeof playerRoutes>();
@@ -221,9 +317,6 @@ export function buildPlayerRouteListSection(
     arr.push(route);
     groups.set(route.fromCityId, arr);
   }
-
-  // #1503 MR06: one danger read for the whole section, not one map scan per row.
-  const danger = getTradeDangerFacts(state);
 
   for (const [cityId, routes] of groups) {
     const city = state.cities[cityId];

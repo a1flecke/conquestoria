@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createMarketplacePanel } from '@/ui/marketplace-panel';
+import { buildPlayerRouteListSection } from '@/ui/trade-route-presentation';
+import { createNewGame } from '@/core/game-state';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import type { ReserveLedger } from '@/core/types/commerce';
@@ -989,6 +991,186 @@ describe('createMarketplacePanel material reserves (#1506 MR09)', () => {
     const copperText = document.querySelector<HTMLElement>('[data-reserve-good="resource:copper"]')!.textContent ?? '';
     expect(copperText).toContain('8 migration assistance');
     expect(copperText).toContain('restricted');
+  });
+});
+
+describe('trade route presentation (#1932)', () => {
+  function seedCity(state: ReturnType<typeof createNewGame>, id: string, owner: string, name: string, q: number, r: number): void {
+    state.cities[id] = {
+      id,
+      name,
+      owner,
+      position: { q, r },
+      population: 3,
+      food: 0,
+      foodToGrow: 20,
+      production: 0,
+      buildings: [],
+      currentProduction: null,
+      productionQueue: [],
+      ownedTiles: [{ q, r }],
+      workedTiles: [{ q, r }],
+      defense: 10,
+      health: 100,
+      maxHealth: 100,
+      foundedTurn: 1,
+      isCapital: true,
+      yields: { food: 4, production: 3, gold: 2, science: 2 },
+      unrest: 0,
+    } as unknown as ReturnType<typeof createNewGame>['cities'][string];
+    state.civilizations[owner]!.cities.push(id);
+  }
+
+  it('lists uncommitted player traders with a direct select-to-set-route button and excludes enemy or committed traders', () => {
+    const state = createNewGame(undefined, 'trade-ux-idle-traders', 'small');
+    const player = state.currentPlayer;
+    const enemy = Object.keys(state.civilizations).find(id => id !== player)!;
+    seedCity(state, 'city-player', player, 'Carthage', 2, 2);
+    const playerCity = state.cities['city-player']!;
+
+    state.units['idle-caravan'] = {
+      id: 'idle-caravan',
+      type: 'caravan',
+      owner: player,
+      position: { ...playerCity.position },
+      health: 100,
+      movementPointsLeft: 2,
+      hasActed: false,
+      hasMoved: false,
+      isResting: false,
+      experience: 0,
+    };
+    state.units['committed-caravan'] = {
+      id: 'committed-caravan',
+      type: 'caravan',
+      owner: player,
+      position: { ...playerCity.position },
+      health: 100,
+      movementPointsLeft: 2,
+      hasActed: false,
+      hasMoved: false,
+      isResting: false,
+      experience: 0,
+      committedToRouteId: 'route-1',
+    };
+    state.units['enemy-caravan'] = {
+      id: 'enemy-caravan',
+      type: 'caravan',
+      owner: enemy,
+      position: { q: 0, r: 0 },
+      health: 100,
+      movementPointsLeft: 2,
+      hasActed: false,
+      hasMoved: false,
+      isResting: false,
+      experience: 0,
+    };
+
+    const onSelectUnit = vi.fn();
+    const section = buildPlayerRouteListSection(state, player, onSelectUnit);
+
+    const idleBox = section.querySelector('[data-idle-traders="true"]');
+    expect(idleBox).not.toBeNull();
+    const buttons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-select-idle-trader]'));
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.dataset.selectIdleTrader).toBe('idle-caravan');
+    expect(section.textContent).toContain('Select a ready trader above to establish one');
+
+    buttons[0]!.click();
+    expect(onSelectUnit).toHaveBeenCalledOnce();
+    expect(onSelectUnit).toHaveBeenCalledWith('idle-caravan');
+  });
+
+  it('shows a route health summary and actionable remedy copy for paused and endpoint-lost routes', () => {
+    const state = createNewGame(undefined, 'trade-ux-health-remedy', 'small');
+    const player = state.currentPlayer;
+    const enemy = Object.keys(state.civilizations).find(id => id !== player)!;
+    seedCity(state, 'city-player', player, 'Carthage', 2, 2);
+    seedCity(state, 'city-other', enemy, 'Tyre', 4, 2);
+    const playerCityId = 'city-player';
+    const playerCity = state.cities[playerCityId]!;
+    const otherCity = state.cities['city-other']!;
+
+    state.units['trader-active'] = {
+      id: 'trader-active',
+      type: 'caravan',
+      owner: player,
+      position: { ...playerCity.position },
+      health: 100,
+      movementPointsLeft: 2,
+      hasActed: false,
+      hasMoved: false,
+      isResting: false,
+      experience: 0,
+      committedToRouteId: 'route-active',
+    };
+    state.units['trader-paused'] = {
+      id: 'trader-paused',
+      type: 'caravan',
+      owner: player,
+      position: { ...playerCity.position },
+      health: 100,
+      movementPointsLeft: 2,
+      hasActed: false,
+      hasMoved: false,
+      isResting: false,
+      experience: 0,
+      committedToRouteId: 'route-paused',
+    };
+    state.units['trader-lost'] = {
+      id: 'trader-lost',
+      type: 'caravan',
+      owner: player,
+      position: { ...playerCity.position },
+      health: 100,
+      movementPointsLeft: 2,
+      hasActed: false,
+      hasMoved: false,
+      isResting: false,
+      experience: 0,
+      committedToRouteId: 'route-lost',
+    };
+
+    state.marketplace = {
+      ...(state.marketplace ?? { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0 }),
+      tradeRoutes: [
+        {
+          id: 'route-active',
+          fromCityId: playerCityId,
+          toCityId: otherCity.id,
+          goldPerTrip: 12,
+          turnsPerTrip: 3,
+          lastProgressTurn: state.turn,
+          lastSettledTurn: state.turn,
+        },
+        {
+          id: 'route-paused',
+          fromCityId: playerCityId,
+          toCityId: otherCity.id,
+          goldPerTrip: 15,
+          turnsPerTrip: 3,
+          paused: true,
+        },
+        {
+          id: 'route-lost',
+          fromCityId: playerCityId,
+          toCityId: 'missing-city',
+          goldPerTrip: 18,
+          turnsPerTrip: 3,
+          endpointLost: true,
+        },
+      ],
+    };
+
+    const section = buildPlayerRouteListSection(state, player, vi.fn(), vi.fn());
+    const health = section.querySelector('[data-route-health-summary="true"]');
+    expect(health).not.toBeNull();
+    expect(health?.textContent).toContain('1 active');
+    expect(health?.textContent).toContain('2 interrupted');
+
+    const remedies = Array.from(section.querySelectorAll('[data-route-remedy="true"]')).map(el => el.textContent);
+    expect(remedies.some(text => text?.includes('Resume'))).toBe(true);
+    expect(remedies.some(text => text?.includes('Cancel & return'))).toBe(true);
   });
 });
 
