@@ -119,3 +119,81 @@ describe('notification log keyboard access (#1459)', () => {
     expect(plain.querySelector('button')).toBeNull();
   });
 });
+
+describe('Journal turn summaries, filters, and incident consolidation (#1932)', () => {
+  it('shows a turn summary and filters by All, This turn, and Alerts', () => {
+    const panel = createNotificationLogPanel([
+      { id: 'e1', message: 'Carthage finished Granary.', type: 'success', turn: 10, read: true, linkedCityId: 'city-1' },
+      { id: 'e2', message: 'Trade route delivered +12 gold.', type: 'info', turn: 12, read: false },
+      { id: 'e3', message: 'Barbarian raiders spotted!', type: 'warning', turn: 12, read: false, target: { kind: 'map', coord: { q: 3, r: 4 }, label: 'Raiders' } },
+    ], {
+      currentTurn: 12,
+      onClose: vi.fn(),
+      onFocusTarget: vi.fn(),
+      onOpenCity: vi.fn(),
+    });
+
+    const summary = panel.querySelector('[data-journal-summary="true"]');
+    expect(summary?.textContent).toContain('Turn 12');
+    expect(summary?.textContent).toContain('2 new');
+    expect(summary?.textContent).toContain('1 alert');
+
+    const turnHeaders = Array.from(panel.querySelectorAll('[data-journal-turn-header]')).map(el => el.textContent);
+    expect(turnHeaders).toEqual(['Turn 12 · This turn', 'Turn 10']);
+
+    const thisTurnBtn = panel.querySelector<HTMLButtonElement>('[data-journal-filter="this-turn"]')!;
+    const alertsBtn = panel.querySelector<HTMLButtonElement>('[data-journal-filter="alerts"]')!;
+    const allBtn = panel.querySelector<HTMLButtonElement>('[data-journal-filter="all"]')!;
+    expect(allBtn.getAttribute('aria-pressed')).toBe('true');
+
+    thisTurnBtn.click();
+    expect(thisTurnBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(panel.textContent).toContain('Trade route delivered +12 gold.');
+    expect(panel.textContent).toContain('Barbarian raiders spotted!');
+    expect(panel.textContent).not.toContain('Carthage finished Granary.');
+
+    alertsBtn.click();
+    expect(alertsBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(panel.textContent).toContain('Barbarian raiders spotted!');
+    expect(panel.textContent).not.toContain('Trade route delivered +12 gold.');
+
+    allBtn.click();
+    expect(panel.textContent).toContain('Carthage finished Granary.');
+  });
+
+  it('consolidates multiple notices for the same incident on the same turn and expands them without jumping', () => {
+    const onOpenCity = vi.fn();
+    const onFocusTarget = vi.fn();
+    const coordTarget = { kind: 'map' as const, coord: { q: 6, r: 2 }, label: 'Northern Pass' };
+    const panel = createNotificationLogPanel([
+      { id: 'c1', message: 'Carthage grew to size 5.', type: 'info', turn: 12, read: false, linkedCityId: 'city-1' },
+      { id: 'c2', message: 'Carthage is facing unrest!', type: 'warning', turn: 12, read: false, linkedCityId: 'city-1' },
+      { id: 'm1', message: 'Scout spotted raiders at Northern Pass.', type: 'info', turn: 12, read: false, target: coordTarget },
+      { id: 'm2', message: 'Raiders pillaged farm at Northern Pass.', type: 'warning', turn: 12, read: false, target: coordTarget },
+      // Different turn — must NOT consolidate with turn 12 city-1 notices.
+      { id: 'c0', message: 'Carthage built Monument.', type: 'success', turn: 11, read: true, linkedCityId: 'city-1' },
+    ], {
+      currentTurn: 12,
+      onClose: vi.fn(),
+      onFocusTarget,
+      onOpenCity,
+    });
+
+    const toggles = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-incident-toggle]'));
+    expect(toggles).toHaveLength(2);
+    expect(toggles[0]!.textContent).toContain('+1 related');
+    expect(toggles[0]!.getAttribute('aria-expanded')).toBe('false');
+
+    // Expanding related notices must NOT fire onOpenCity or onFocusTarget.
+    toggles[0]!.click();
+    expect(toggles[0]!.getAttribute('aria-expanded')).toBe('true');
+    expect(toggles[0]!.textContent).toContain('Hide related');
+    expect(onOpenCity).not.toHaveBeenCalled();
+    expect(onFocusTarget).not.toHaveBeenCalled();
+
+    // City-linked rows show an explicit 'Open city' anchor label.
+    const cityAnchors = Array.from(panel.querySelectorAll('[data-journal-anchor="city"]'));
+    expect(cityAnchors.length).toBeGreaterThanOrEqual(2);
+    expect(cityAnchors[0]!.textContent).toBe('Open city');
+  });
+});
