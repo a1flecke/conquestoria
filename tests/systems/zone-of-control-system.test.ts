@@ -5,6 +5,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { calculateCombatStrengths } from '@/systems/combat-system';
 import {
+  createZoneOfControlProbe,
   getCombatAdjacentOccupiedTileCount,
   getZoneOfControlAt,
   isZocEligibleCombatUnit,
@@ -46,6 +47,41 @@ describe('zone of control', () => {
     expect(getZoneOfControlAt(state, scout, { q: 5, r: 5 }).limited).toBe(false);
     expect(getZoneOfControlAt(state, air, { q: 5, r: 5 }).limited).toBe(false);
     expect(getMovementRangeDetails(state, scout.id).zocLimited).toEqual([]);
+  });
+
+  it('#1934: the per-mover probe answers exactly what getZoneOfControlAt answers, on every tile', () => {
+    const state = createNewGame(undefined, 'zoc-probe', 'small');
+    const at = (id: string, type: Parameters<typeof createUnit>[0], owner: string, q: number, r: number) =>
+      ({ ...createUnit(type, owner, { q, r }, mkC()), id });
+    state.units = {
+      warrior: at('warrior', 'warrior', 'player', 5, 5),
+      scout: at('scout', 'scout', 'player', 5, 6),
+      galley: at('galley', 'galley', 'player', 3, 5),
+      biplane: at('biplane', 'biplane', 'player', 6, 6),
+      enemy: at('enemy', 'warrior', 'ai-1', 7, 5),
+      enemyArcher: at('enemyArcher', 'archer', 'ai-1', 4, 7),
+      enemyScout: at('enemyScout', 'scout', 'ai-1', 6, 3),
+      enemyWorker: at('enemyWorker', 'worker', 'ai-1', 8, 6),
+      enemyShip: at('enemyShip', 'galley', 'ai-1', 2, 6),
+      enemyRider: { ...at('enemyRider', 'warrior', 'ai-1', 2, 6), transportId: 'enemyShip' },
+      raider: at('raider', 'warrior', 'barbarian', 8, 3),
+      neighbour: at('neighbour', 'warrior', 'ai-2', 3, 3),
+    };
+    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+
+    let limited = 0;
+    for (const moverId of ['warrior', 'scout', 'galley', 'biplane', 'enemy', 'raider']) {
+      const mover = state.units[moverId]!;
+      const probe = createZoneOfControlProbe(state, mover);
+      for (let q = 0; q < 12; q++) {
+        for (let r = 0; r < 12; r++) {
+          const expected = getZoneOfControlAt(state, mover, { q, r }).limited;
+          expect(probe({ q, r }), `${moverId} at ${q},${r}`).toBe(expected);
+          if (expected) limited++;
+        }
+      }
+    }
+    expect(limited).toBeGreaterThan(10);
   });
 
   it('counts occupied adjacent combat tiles rather than units in a stack', () => {

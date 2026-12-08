@@ -4,7 +4,7 @@ import {
   mapNeighbors,
 } from './hex-utils';
 import { isHostileOwnerTo } from './owner-hostility';
-import { getZoneOfControlAt } from './zone-of-control-system';
+import { createZoneOfControlProbe } from './zone-of-control-system';
 import {
   isEnterableMovementTile,
   getMovementStepCostFor,
@@ -196,6 +196,7 @@ export function getMovementRangeDetails(
   const hostileOwners = new Set(Object.values(state.units)
     .filter(candidate => isHostileOwnerTo(state, unit.owner, candidate.owner))
     .map(candidate => candidate.owner));
+  const zoneOfControlAt = createZoneOfControlProbe(state, unit);
   const reachable: HexCoord[] = [];
   const zocLimited: HexCoord[] = [];
   const visited = new Map<string, number>();
@@ -245,7 +246,7 @@ export function getMovementRangeDetails(
       // reachable tap target -- exclude it even from direct adjacency so the tap
       // falls through to the plain "assault it by sea" explanation.
       if (blockingEntity && (!fromStart || blockingEntity.reason === 'pirate-enclave')) continue;
-      const zoc = !hostileOccupant && !blockingEntity && getZoneOfControlAt(state, unit, neighbor).limited;
+      const zoc = !hostileOccupant && !blockingEntity && zoneOfControlAt(neighbor);
       const terminal = hostileOccupant || Boolean(blockingEntity) || zoc;
       const previous = visited.get(key) ?? -1;
       if (effectiveRemaining <= previous) continue;

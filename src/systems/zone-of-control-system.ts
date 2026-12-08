@@ -39,6 +39,27 @@ export function getZoneOfControlAt(
   return { limited: sourceUnitIds.length > 0, sourceUnitIds };
 }
 
+/**
+ * #1934: `getZoneOfControlAt(state, mover, destination).limited` for many destinations of one mover, as the movement
+ * range asks it for every tile it reaches. The units that exert a zone on this mover are found once, by position,
+ * instead of once per destination. Valid for as long as `state` is not written.
+ */
+export function createZoneOfControlProbe(
+  state: Readonly<GameState>,
+  mover: Unit,
+): (destination: HexCoord) => boolean {
+  if (!isZocEligibleCombatUnit(mover)) return () => false;
+  const moverDomain = domainOf(mover);
+  const sourceKeys = new Set<string>();
+  for (const candidate of Object.values(state.units)) {
+    if (isZocEligibleCombatUnit(candidate)
+      && domainOf(candidate) === moverDomain
+      && isHostileOwnerTo(state, mover.owner, candidate.owner)) sourceKeys.add(hexKey(candidate.position));
+  }
+  if (sourceKeys.size === 0) return () => false;
+  return destination => mapNeighbors(state.map, destination).some(neighbor => sourceKeys.has(hexKey(neighbor)));
+}
+
 export function getCombatAdjacentOccupiedTileCount(
   state: Readonly<GameState>,
   ownerId: string,

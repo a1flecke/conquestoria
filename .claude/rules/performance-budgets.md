@@ -155,6 +155,31 @@ and settles them with `normalizeWorkClaimsForCity`, which reads only the claims 
 a verbatim copy of the old whole-state pass (`city-work-claims-normalization.test.ts`) and against the whole-state path
 (`city-work-projection.test.ts`).
 
+### Operational routing remembers what a state shows each civilization (#1934)
+
+`OperationalRouting` (`src/ai/ai-operational-routing.ts`) already kept one known map per state; it now also keeps, per
+state object, the hexes a civilization's land units must route around (`blocked`, keyed by owner and spy-or-not, with
+the sorted list its route keys use) and what that civilization perceives (`perception`: the fog-filtered state and its
+occupancy count). A unit's own side never blocks it, so the answer depends only on the owner and whether the unit is a
+spy. Both are exact for the same reason `maps` is: a state is never written in place, so a state object asked twice
+gives the same answer. A routing object lives for one civilization's strategic turn, one seize, or one call. A change
+that lets the answer depend on the unit itself (its position, its type beyond spy) must widen the key.
+
+### A movement range asks Zone of Control from one index (#1934)
+
+`getMovementRangeDetails` used to call `getZoneOfControlAt` for every tile it reached, and each call walked every unit in
+the game. `createZoneOfControlProbe(state, mover)` (`zone-of-control-system.ts`) collects the hostile, ZoC-eligible,
+same-domain units' hexes once per range and answers each tile from its neighbours. A change to what radiates ZoC changes
+both; `zone-of-control-system.test.ts` pins the probe against `getZoneOfControlAt` on every tile of a mixed fixture.
+
+### An attack scan indexes the tiles once (#1934)
+
+`getAttackTargets` asks `canUnitAttackTarget`'s rules about every tile in range. It now groups the units and cities by
+tile once per call (`indexedLookup`) and gives the same rules that index; a single `canUnitAttackTarget` call still scans
+(`scanningLookup`). Both answer the same questions in the same order (units in `state.units` order, the first non-own
+city in `state.cities` order), so the chosen defender is unchanged. `attack-targeting.test.ts` pins `getAttackTargets`
+against `canUnitAttackTarget` on every tile of a dense fixture.
+
 ## 2. Wall-clock report — LOCAL only, never a gate
 
 `yarn perf:report` (`scripts/run-perf-report.sh` → `vitest.perf.config.ts` →
