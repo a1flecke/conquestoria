@@ -27,7 +27,8 @@ it('uses the lower participant personal era for combat pacing', () => {
 it('routes every AI and minor-civ combat resolution through the shared personal-era resolver', () => {
   const projectRoot = resolve(__dirname, '..', '..');
   const callers = [
-    'src/ai/basic-ai.ts',
+    // #1879: coastal pirate-response combat moved from basic-ai into ai-pirate-response.
+    'src/ai/ai-pirate-response.ts',
     // #1807: the AI combat execution moved from ai-major-turn's local executeAttack
     // into the shared ai-unit-attack-execution module (verbatim extraction).
     'src/ai/ai-unit-attack-execution.ts',

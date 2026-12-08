@@ -226,8 +226,8 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `lookouts` | 1 | espionage | KEEP | 3 | unlock-valued | - | - |
 | `espionage-informants` | 2 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog |
 | `disguise` | 2 | espionage | KEEP | 0 | era-only | - | - |
-| `spy-networks` | 3 | espionage | KEEP | 3 | unlock-valued | - | ai/basic-ai, systems/espionage-catalog |
-| `sabotage` | 3 | espionage | KEEP | 3 | era-only | - | ai/basic-ai, systems/espionage-catalog |
+| `spy-networks` | 3 | espionage | KEEP | 3 | unlock-valued | - | ai/ai-spy-decisions, systems/espionage-catalog |
+| `sabotage` | 3 | espionage | KEEP | 3 | era-only | - | ai/ai-spy-decisions, systems/espionage-catalog |
 | `cryptography` | 4 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog |
 | `counter-intelligence` | 4 | espionage | KEEP | 3 | era-only | - | systems/espionage-catalog, systems/espionage-turn, ui/espionage-panel-model |
 | `animism` | 1 | spirituality | KEEP | 3 | unlock-valued | - | - |

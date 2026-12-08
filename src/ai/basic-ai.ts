@@ -1,15 +1,12 @@
 import type {
-  EspionageCivState,
   GameState,
   Unit,
-  HexCoord,
   PersonalityTraits,
-  SpyMissionType,
   City,
   UnitType,
 } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
-import { hexKey, wrappedHexDistance, hexDistance, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { cityFollowsOwnFaith } from '@/systems/city-system';
 import { preach, isPreachTargetEligible } from '@/systems/religion-system';
 import { foundCityInState } from '@/systems/city-founding-system';
@@ -17,7 +14,6 @@ import { canFoundCityAt } from '@/systems/city-territory-system';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath } from '@/systems/unit-pathfinding';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
@@ -29,12 +25,7 @@ import {
   getUnloadDestinations,
   unloadUnitFromTransport,
 } from '@/systems/transport-system';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { resolveCombatEra } from '@/systems/era-resolution';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasDiscoveredMinorCiv, hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
@@ -73,7 +64,6 @@ import {
   isKnownIndependentDominationTarget,
 } from './ai-domination';
 import {
-  getAvailableMissions,
   embedSpy,
   runCounterIntelSweep,
   attemptInfiltration,
@@ -88,7 +78,7 @@ import {
   getSpyCaptureRelationshipPenalty,
 } from '@/systems/espionage-system';
 import { startMissionForCiv } from '@/systems/espionage-remote-targets';
-import { getAiGrudgeBonuses, applyAiGoPublic } from './ai-espionage-grudges';
+import { applyAiGoPublic } from './ai-espionage-grudges';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { createSimulationRng } from '@/systems/simulation-rng';
 import { appeaseFaction } from '@/systems/faction-commands';
@@ -122,17 +112,7 @@ import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import { classifyOwner, isAlwaysHostilePair } from '@/core/owner-kind';
-import { getPirateWatersPresentation, type PirateFactionPresentation } from '@/systems/pirate-presentation';
-import {
-  assaultPirateEnclave,
-  getEnclaveAssaultPreview,
-  hirePirateFlotilla,
-  payPirateTribute,
-} from '@/systems/pirate-actions';
-import { derivePirateBlockades } from '@/systems/pirate-behavior';
-import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
-import type { MajorCivPerception } from './ai-perception';
 import { processMajorCivStrategicTurnInPlace } from './ai-major-turn';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { processAIResettlement } from './ai-resettlement';
@@ -143,7 +123,7 @@ import {
   type PreparedMajorCivPlan,
 } from './ai-prepared-turn';
 import { buildKnownPathMap } from './ai-path-knowledge';
-import { chooseSaferAnchorage, isAIHostileOwner } from './ai-hostility';
+import { chooseSaferAnchorage } from './ai-hostility';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
 import { hasAICombatRole, hasAITradeRole, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-unit-roles';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
@@ -192,60 +172,24 @@ function getPersonality(state: GameState, civType: string): PersonalityTraits {
   };
 }
 
-function shouldAiStationDefensiveSpy(state: GameState, civId: string): boolean {
-  const civ = state.civilizations[civId];
-  const espState = state.espionage?.[civId];
-  if (!civ || !espState) return false;
+import { applyPirateAiResponse, personalitySafe } from './ai-pirate-response';
+import {
+  chooseAiMission,
+  chooseAiSpyTarget,
+  emitAiMissionStarted,
+  hasStationedSpyIntel,
+  rankAiMissions,
+  shouldAiRecruitSpy,
+  shouldAiStationDefensiveSpy,
+} from './ai-spy-decisions';
 
-  const hasStage3Espionage = civ.techState.completed.includes('spy-networks') || civ.techState.completed.includes('sabotage');
-  if (!hasStage3Espionage) return false;
-
-  // #1722: never garrison the civ's last mobile operative. An embedded spy cannot start a
-  // mission and the AI never unembeds one, so spending the only operative on the capital
-  // left the civ with no espionage at all. Counting non-embedded (not just non-captured)
-  // keeps the reserve true even if the capital moves after a capture.
-  const mobileSpies = Object.values(espState.spies)
-    .filter(spy => spy.status !== 'captured' && spy.status !== 'embedded').length;
-  if (mobileSpies < 2) return false;
-
-  const capitalId = getCapitalCityId(state, civId);
-  if (!capitalId) return false;
-
-  return (espState.counterIntelligence[capitalId] ?? 0) === 0;
-}
-
-/**
- * #1693: the one place an AI spy mission start becomes observable.
- *
- * `startMissionForCiv` (over `startMission`) is the only authority on whether a mission actually started, and the
- * accepted spy record is the only authority on *which* mission — so the event is emitted
- * from that result, never from the candidate the AI considered first. The payload stays
- * `civId`/`spyId`/`missionType`: it never names the (hidden) target. A refused start
- * leaves the record unchanged, so it emits nothing.
- */
-function emitAiMissionStarted(
-  bus: EventBus,
-  civId: string,
-  spyId: string,
-  acceptedEspionage: EspionageCivState,
-): void {
-  const missionType = acceptedEspionage.spies[spyId]?.currentMission?.type;
-  if (!missionType) return;
-  bus.emit('espionage:mission-started', { civId, spyId, missionType });
-}
-
-function hasStationedSpyIntel(state: GameState, civId: string, targetCivId: string, targetCityId: string): boolean {
-  const espionageState = state.espionage?.[civId];
-  if (!espionageState) {
-    return false;
-  }
-
-  return Object.values(espionageState.spies).some(spy =>
-    spy.status === 'stationed'
-    && spy.targetCivId === targetCivId
-    && spy.targetCityId === targetCityId,
-  );
-}
+export {
+  applyPirateAiResponse,
+  chooseAiMission,
+  chooseAiSpyTarget,
+  rankAiMissions,
+  shouldAiRecruitSpy,
+};
 
 interface AbandonLegendaryWonderRaceResult {
   state: GameState;
@@ -348,191 +292,6 @@ function abandonLostLegendaryWonderRace(state: GameState, civId: string): Abando
   }
 
   return { state: nextState, lostEvents };
-}
-
-function personalitySafe(state: GameState, civId: string): PersonalityTraits {
-  return getPersonality(state, state.civilizations[civId]?.civType ?? 'generic');
-}
-
-function pirateDistance(state: GameState, from: HexCoord, to: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(from, to, state.map.width)
-    : hexDistance(from, to);
-}
-
-function isCombatWarship(unit: Unit): boolean {
-  const definition = UNIT_DEFINITIONS[unit.type];
-  return definition?.domain === 'naval' && definition.strength > 0 && definition.cargoCapacity === undefined;
-}
-
-function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: HexCoord, bus: EventBus): GameState {
-  const range = getMovementRangeDetails(state, unit.id).reachable;
-  const best = range
-    .map(coord => ({ coord, distance: pirateDistance(state, coord, target) }))
-    .filter(candidate => candidate.distance < pirateDistance(state, unit.position, target))
-    .sort((left, right) => left.distance - right.distance
-      || left.coord.q - right.coord.q || left.coord.r - right.coord.r)[0];
-  if (!best) return state;
-  // #1025: route through the canonical movement resolver rather than mutating
-  // position via the low-level mover — the destination already came from the
-  // canonical reachable set, so this only formalises the contract (and picks up
-  // visibility/discovery side effects the raw mutation skipped). Thread `bus` so
-  // the resulting mutations (fog reveal, first-contact) match their events, the
-  // same as every other executeUnitMove call in this file.
-  const next = structuredClone(state);
-  const result = executeUnitMove(next, unit.id, best.coord, { actor: 'ai', civId, bus });
-  return result.ok ? result.state : state;
-}
-
-function isFavorablePirateFight(attacker: Unit, defender: Unit): boolean {
-  const attackerStrength = (UNIT_DEFINITIONS[attacker.type]?.strength ?? 0) * attacker.health / 100;
-  const defenderStrength = (UNIT_DEFINITIONS[defender.type]?.strength ?? 0) * defender.health / 100;
-  return attackerStrength >= defenderStrength * 1.15;
-}
-
-function activeBlockadeFactionIds(state: GameState, civId: string): Set<string> {
-  return new Set(derivePirateBlockades(state)
-    .filter(blockade => blockade.victimCivId === civId)
-    .map(blockade => blockade.factionId));
-}
-
-function shouldAiAvoidPirateFaction(state: GameState, civId: string, factionId: string): boolean {
-  return !isAIHostileOwner(state, civId, factionId);
-}
-
-function knownPirateResponseUnitIds(
-  state: GameState,
-  civId: string,
-  factionPresentations: PirateFactionPresentation[],
-): Set<string> {
-  return new Set(factionPresentations
-    .filter(faction => !shouldAiAvoidPirateFaction(state, civId, faction.factionId))
-    .flatMap(faction => faction.observedUnitIds));
-}
-
-function choosePirateGoal(
-  state: GameState,
-  civId: string,
-  factionPresentations: PirateFactionPresentation[],
-  warship: Unit,
-): HexCoord | null {
-  const headquarters = factionPresentations
-    .filter(faction => !shouldAiAvoidPirateFaction(state, civId, faction.factionId))
-    .filter(faction => faction.headquarters?.current && faction.headquarters.kind === 'coastal-enclave')
-    .filter(faction => !faction.observedUnitIds.some(unitId => {
-      const ship = state.units[unitId];
-      return Boolean(ship && pirateDistance(state, ship.position, faction.headquarters!.position) === 1);
-    }))
-    .map(faction => faction.headquarters!.position)
-    .sort((left, right) => pirateDistance(state, warship.position, left) - pirateDistance(state, warship.position, right))[0];
-  if (headquarters) return headquarters;
-
-  const blockadeShip = factionPresentations
-    .filter(faction => !shouldAiAvoidPirateFaction(state, civId, faction.factionId))
-    // besieging (#522) is included here -- without it, an AI civ's counter-pirate
-    // warships would never be directed at the single most dangerous pirate threat.
-    .filter(faction => faction.behavior === 'blockading' || faction.behavior === 'besieging')
-    .flatMap(faction => faction.observedUnitIds)
-    .map(unitId => state.units[unitId])
-    .filter((unit): unit is Unit => Boolean(unit))
-    .sort((left, right) => pirateDistance(state, warship.position, left.position) - pirateDistance(state, warship.position, right.position))[0];
-  if (blockadeShip) return blockadeShip.position;
-
-  const loadedTransport = state.civilizations[civId]?.units
-    .map(unitId => state.units[unitId])
-    .filter((unit): unit is Unit => Boolean(unit?.cargoUnitIds?.length))
-    .sort((left, right) => pirateDistance(state, warship.position, left.position) - pirateDistance(state, warship.position, right.position))[0];
-  return loadedTransport?.position ?? null;
-}
-
-export function applyPirateAiResponse(state: GameState, civId: string, bus: EventBus): GameState {
-  const civ = state.civilizations[civId];
-  const presentation = getPirateWatersPresentation(state, civId);
-  if (!civ || !presentation.available) return state;
-  let nextState = state;
-  const blockadingFactionIds = activeBlockadeFactionIds(nextState, civId);
-
-  for (const faction of presentation.factions) {
-    if (blockadingFactionIds.has(faction.factionId) && faction.tributeQuote.available) {
-      const tribute = payPirateTribute(nextState, faction.factionId, civId);
-      if (tribute.success) nextState = tribute.state;
-    }
-  }
-
-  const afterTribute = getPirateWatersPresentation(nextState, civId);
-  for (const faction of afterTribute.factions) {
-    const target = faction.contractTargets.find(candidate => civ.diplomacy.atWarWith.includes(candidate.civId));
-    if (!target || nextState.civilizations[civId].gold < target.cost * 2) continue;
-    const hired = hirePirateFlotilla(nextState, faction.factionId, civId, target.civId);
-    if (hired.success) {
-      nextState = hired.state;
-      break;
-    }
-  }
-
-  const currentPresentation = getPirateWatersPresentation(nextState, civId);
-  const knownPirateUnitIds = knownPirateResponseUnitIds(nextState, civId, currentPresentation.factions);
-  const warshipIds = nextState.civilizations[civId].units.filter(unitId => {
-    const unit = nextState.units[unitId];
-    return Boolean(unit && isCombatWarship(unit) && !unit.hasActed && unit.movementPointsLeft > 0);
-  });
-
-  for (const unitId of warshipIds) {
-    let warship = nextState.units[unitId];
-    if (!warship) continue;
-    const adjacentPirate = [...knownPirateUnitIds]
-      .map(pirateUnitId => nextState.units[pirateUnitId])
-      .filter((unit): unit is Unit => Boolean(unit) && pirateDistance(nextState, warship.position, unit.position) === 1)
-      .filter(unit => isFavorablePirateFight(warship, unit))
-      // #1219: favourability is only a preference. Whether this warship may fight this ship is the canonical
-      // unit-vs-unit legality (domain, profile, action points, visibility, and being the tile's defender),
-      // evaluated here against the same state the fight below resolves on.
-      .filter(unit => resolveUnitVsUnitAttack(nextState, warship, unit, { viewerId: civId, requireVisibility: true }).ok)
-      .sort((left, right) => left.id.localeCompare(right.id))[0];
-    if (adjacentPirate) {
-      const seed = deterministicCombatSeed(nextState.gameId, nextState.turn, warship.id, adjacentPirate.id);
-      const combat = resolveCombat(
-        warship,
-        adjacentPirate,
-        nextState.map,
-        seed,
-        buildCombatContextForDefender(nextState, warship, adjacentPirate),
-        resolveCombatEra(nextState, warship, adjacentPirate),
-        nextState,
-      );
-      const combatPresentation = buildCombatPresentation(nextState, combat, warship, adjacentPirate);
-      const applied = applyCombatOutcomeToState(nextState, combat, seed, bus);
-      nextState = applied.state;
-      emitMinorCivQuestTransitions(bus, applied.questTransitions);
-      bus.emit('combat:resolved', {
-        result: combat,
-        ...combatPresentation,
-        attackerCaptureKind: applied.attackerCaptureKind,
-        defenderCaptureKind: applied.defenderCaptureKind,
-      });
-      for (const reward of applied.rewards) bus.emit('combat:reward-earned', { reward });
-      continue;
-    }
-
-    const assaultFaction = currentPresentation.factions.find(faction =>
-      !shouldAiAvoidPirateFaction(nextState, civId, faction.factionId)
-      &&
-      faction.headquarters?.current
-      && faction.headquarters.kind === 'coastal-enclave'
-      && getEnclaveAssaultPreview(nextState, faction.factionId, unitId).available,
-    );
-    if (assaultFaction) {
-      const assault = assaultPirateEnclave(nextState, assaultFaction.factionId, unitId);
-      if (assault.success) nextState = assault.state;
-      continue;
-    }
-
-    warship = nextState.units[unitId];
-    if (!warship) continue;
-    const goal = choosePirateGoal(nextState, civId, currentPresentation.factions, warship);
-    if (goal) nextState = moveWarshipToward(nextState, civId, warship, goal, bus);
-  }
-  return nextState;
 }
 
 function chooseLegendaryWonderFallback(
@@ -2208,152 +1967,6 @@ export function processPreparedAITurnInPlace(
 
 // --- AI Espionage Decision Functions ---
 
-export function shouldAiRecruitSpy(state: GameState, aiCivId: string): boolean {
-  const civ = state.civilizations[aiCivId];
-  if (!civ) return false;
-  const hasEspTech = civ.techState.completed.some(t => t.startsWith('espionage-'));
-  if (!hasEspTech) return false;
-  const espState = state.espionage?.[aiCivId];
-  if (!espState) return false;
-  const activeSpies = Object.values(espState.spies).filter(s => s.status !== 'captured').length;
-  return activeSpies < espState.maxSpies;
-}
-
-export function chooseAiSpyTarget(
-  state: GameState,
-  aiCivId: string,
-  perception?: MajorCivPerception,
-): { civId: string; cityId: string; position: HexCoord } | null {
-  const aiDip = state.civilizations[aiCivId]?.diplomacy;
-  if (!aiDip) return null;
-
-  // #419 PR 3: remembered, proven attackers (the AI's own record only) rank above an indifferent neighbour.
-  const grudges = getAiGrudgeBonuses(state, aiCivId);
-  const targets: Array<{ civId: string; score: number }> = [];
-  for (const [civId, relationship] of Object.entries(aiDip.relationships)) {
-    if (civId === aiCivId) continue;
-    const hasKnownCity = perception
-      ? perception.knownCities.some(city =>
-          city.owner === civId
-          && city.position !== null
-          && city.confidence !== 'rumored')
-      : state.civilizations[civId]?.cities.some(cityId =>
-          Boolean(state.cities[cityId]));
-    if (!hasKnownCity) continue;
-    let score = Math.abs(Math.min(0, relationship));
-    if (aiDip.atWarWith.includes(civId)) score += 100;
-    score += grudges[civId] ?? 0;
-    targets.push({ civId, score });
-  }
-
-  targets.sort((a, b) => b.score - a.score);
-  if (targets.length === 0) return null;
-
-  const bestCivId = targets[0].civId;
-  const city = perception
-    ? perception.knownCities
-        .filter(candidate =>
-          candidate.owner === bestCivId
-          && candidate.position !== null
-          && candidate.confidence !== 'rumored')
-        .sort((left, right) =>
-          (right.observedTurn ?? -1) - (left.observedTurn ?? -1)
-          || left.id.localeCompare(right.id))[0]
-    : getCapitalCity(state, bestCivId);
-  if (!city) return null;
-
-  return {
-    civId: bestCivId,
-    cityId: city.id,
-    position: city.position!,
-  };
-}
-
-const AGGRESSIVE_STAGE5_MISSION_ORDER: SpyMissionType[] = [
-  'flip_loyalty', 'cyber_attack', 'misinformation_campaign', 'satellite_surveillance',
-  'election_interference', 'expose_scandal', 'intercept_courier', 'bribe_official', 'steal_tech', 'sabotage_production',
-  'arms_smuggling', 'incite_unrest', 'signals_intercept', 'gather_intel', 'monitor_troops',
-  'monitor_diplomacy', 'identify_resources', 'scout_area',
-];
-const AGGRESSIVE_MISSION_ORDER: SpyMissionType[] = [
-  'flip_loyalty', 'signals_intercept', 'intercept_courier', 'bribe_official', 'steal_tech', 'sabotage_production', 'arms_smuggling',
-  'incite_unrest', 'gather_intel', 'monitor_troops',
-  'monitor_diplomacy', 'identify_resources', 'scout_area',
-];
-const DIPLOMATIC_MISSION_ORDER: SpyMissionType[] = [
-  'forge_documents', 'expose_scandal', 'flip_loyalty', 'bribe_official', 'intercept_courier', 'incite_unrest', 'fund_rebels',
-  'gather_intel', 'monitor_diplomacy', 'identify_resources',
-  'monitor_troops', 'scout_area', 'steal_tech',
-];
-// #1087: also the deter/recover defensive-leaning order -- no offensive first-strike
-// missions (flip_loyalty, cyber_attack, arms_smuggling) appear at all, so it already
-// satisfies "defensive-leaning" without inventing new authored content for the purpose.
-const NEUTRAL_MISSION_ORDER: SpyMissionType[] = [
-  'gather_intel', 'monitor_diplomacy', 'identify_resources',
-  'monitor_troops', 'scout_area', 'steal_tech',
-  'sabotage_production', 'incite_unrest', 'intercept_courier', 'bribe_official', 'expose_scandal', 'signals_intercept',
-];
-
-export function chooseAiMission(
-  state: GameState,
-  aiCivId: string,
-): SpyMissionType | null {
-  return rankAiMissions(state, aiCivId)[0] ?? null;
-}
-
-/**
- * Every mission the AI could run, best first: its personality/intent order, then anything else available.
- * `chooseAiMission` is the head of this list; the infiltrated-spy path walks it until a start is accepted (#419 PR 3).
- */
-export function rankAiMissions(
-  state: GameState,
-  aiCivId: string,
-): SpyMissionType[] {
-  const civ = state.civilizations[aiCivId];
-  if (!civ) return [];
-  // sabotage_relief is human-initiated only in this arc (spec §Interactions: "Aid,
-  // exploit, and sabotage are human-initiated only... AI-initiated versions are a
-  // future extension") -- excluded here rather than relying on it never sorting first.
-  const available: SpyMissionType[] = getAvailableMissions(civ.techState.completed)
-    .filter(mission => mission !== 'sabotage_relief');
-  if (available.length === 0) return [];
-
-  const personality = getPersonality(state, civ.civType ?? 'generic');
-  const traits = new Set(personality.traits);
-  // #1087: a civ currently pursuing conquest (dominate) plays aggressive espionage
-  // regardless of base personality, and a civ under threat or recovering (deter/recover)
-  // plays defensively regardless of base personality -- the civ's current *situation*
-  // overrides its fixed trait, which the pre-#1087 trait-only branch could never express.
-  // expand/develop keep the original trait-based fallback unchanged.
-  const intent = state.opponentAI?.nationalIntentByCiv[aiCivId]?.current ?? 'develop';
-  const hasStage5 = available.includes('cyber_attack') || available.includes('misinformation_campaign');
-
-  let preferredOrder: SpyMissionType[];
-  if (intent === 'deter' || intent === 'recover') {
-    preferredOrder = NEUTRAL_MISSION_ORDER;
-  } else if (hasStage5 && (civ.civType === 'annuvin' || intent === 'dominate' || traits.has('aggressive'))) {
-    preferredOrder = AGGRESSIVE_STAGE5_MISSION_ORDER;
-  } else if (intent === 'dominate' || traits.has('aggressive')) {
-    preferredOrder = AGGRESSIVE_MISSION_ORDER;
-  } else if (traits.has('diplomatic') || traits.has('trader')) {
-    preferredOrder = DIPLOMATIC_MISSION_ORDER;
-  } else {
-    preferredOrder = NEUTRAL_MISSION_ORDER;
-  }
-
-  const ranked = preferredOrder.filter(mission => available.includes(mission));
-  return [...ranked, ...available.filter(mission => !ranked.includes(mission))];
-}
-
-/**
- * #1338: the AI's Imperial Levy policy. Pure, owned/current information only,
- * difficulty-independent, and expressed through the one canonical command.
- *
- * Considers the light levy on a city held by recent conquest when the civ is under
- * real gold pressure and the city's post-levy unrest would stay safely below the
- * trigger threshold. Ends it when that margin becomes unsafe or the gold need
- * passes. Only recently-conquered cities are inspected.
- */
 export function applyAiCityLevyPolicy(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
   if (!civ) return state;

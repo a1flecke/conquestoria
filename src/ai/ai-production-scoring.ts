@@ -1,0 +1,366 @@
+import type { GameState, TrainableUnitEntry } from './ai-perception';
+import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-race-definitions';
+import { hasCompletedWorldRaceComponent } from '@/systems/world-race-system';
+import { calculateCivUnitMaintenance, calculateMaintenance, getEconomyStatusForCiv } from '@/systems/economy-system';
+import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { computeUnrestPressure } from '@/systems/faction-pressure';
+import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
+import { UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { createUnit } from '@/systems/unit-lifecycle';
+import { getAirBaseRoster } from '@/systems/air-operations-system';
+import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { getVisibility } from '@/systems/fog-of-war';
+import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { isAIHostileOwner } from './ai-hostility';
+import { buildMajorCivPerceivedUnits } from './ai-perception';
+import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
+import { getOwnedCities } from '@/systems/city-ownership';
+import { majorCivWarOpponentIds } from '@/core/owner-kind';
+
+export function projectedUnitMaintenanceImpact(
+  state: GameState,
+  civId: string,
+  cityId: string,
+  type: (typeof TRAINABLE_UNITS)[number]['type'],
+): number {
+  const city = state.cities[cityId];
+  const civ = state.civilizations[civId];
+  if (!city || !civ) return 0;
+  const before = calculateCivUnitMaintenance(state, civId).upkeep;
+  const counters = structuredClone(state.idCounters);
+  const unit = createUnit(type, civId, city.position, counters);
+  unit.id = `forecast:${cityId}:${type}`;
+  const projected: GameState = {
+    ...state,
+    units: { ...state.units, [unit.id]: unit },
+    civilizations: {
+      ...state.civilizations,
+      [civId]: {
+        ...civ,
+        units: [...civ.units, unit.id],
+      },
+    },
+  };
+  return Math.max(0, calculateCivUnitMaintenance(projected, civId).upkeep - before);
+}
+
+export function projectedBuildingMaintenanceImpact(
+  state: GameState,
+  civId: string,
+  cityId: string,
+  buildingId: string,
+): number {
+  const city = state.cities[cityId];
+  if (!city) return 0;
+  const before = calculateMaintenance(state, civId);
+  const projected: GameState = {
+    ...state,
+    cities: {
+      ...state.cities,
+      [cityId]: {
+        ...city,
+        buildings: [...city.buildings, buildingId],
+      },
+    },
+  };
+  const after = calculateMaintenance(projected, civId);
+  return Math.max(
+    0,
+    after.buildingUpkeep + after.unitUpkeep
+      - before.buildingUpkeep - before.unitUpkeep,
+  );
+}
+
+// A milestone national project (#591 MR4) has no civYieldBonus by contract -- its
+// effect is a one-time state mutation (e.g. founding a religion), not an ongoing
+// yield. Scoring it via yields alone would value it at 0, deeply undercutting its
+// production cost in the candidate score formula below and making the AI functionally
+// never build it. Flat value roughly matching a mid-tier same-era normal NP (e.g.
+// era 3's iron_legion at 2.5, philosophers_circle at 3.75) -- generic to the
+// `milestone` flag, not sacred_council-specific, so any future milestone NP scores
+// reasonably without a new branch here.
+const MILESTONE_NP_ECONOMY_VALUE = 4;
+
+export function economyValue(buildingId: string, researchValueScore?: number): number {
+  const building = BUILDINGS[buildingId];
+  if (building?.nationalProject?.milestone) return MILESTONE_NP_ECONOMY_VALUE;
+  const yields = building?.nationalProject
+    ? building.civYieldBonus ?? building.yields
+    : building?.yields;
+  const yieldScore = yields
+    ? (yields.food ?? 0)
+      + (yields.production ?? 0) * 1.25
+      + (yields.gold ?? 0) * 1.5
+      + (researchValueScore ?? (yields.science ?? 0) * 1.25)
+    : 0;
+  // Happiness (#552): weighted flat, same scalar as +1 gold — there is no
+  // per-city "need" signal already threaded through this scoring function to
+  // condition on (e.g. current unrest pressure), so a flat weight is the
+  // simplest change that makes the AI value the same buildings players do,
+  // without inventing a new signal path. Revisit if a future MR adds one.
+  const happinessScore = (building?.happiness ?? 0) * 1.5;
+  return yieldScore + happinessScore;
+}
+
+const STRATEGIC_ARSENAL_VALUE_PER_WAR = 35;
+const STRATEGIC_ARSENAL_VALUE_MAX_WARS = 3;
+
+/**
+ * #545: bounded, capability-driven value signal for any arsenalCapacityGated item
+ * (only `warhead` today) -- without this, such an item nets a reliably negative
+ * score under generic economyValue scoring (zero yields), and the AI would never
+ * build one. Threat-conditioned (scales with current war count, capped) rather than
+ * a flat bonus, matching this file's existing airDefenseThreatScore precedent and
+ * the general principle (seen across other 4X AI design) that WMD-class production
+ * eagerness should be driven by real strategic context, not a flat economic value.
+ * Generic via Building.arsenalCapacityGated -- not an id branch; a future similar
+ * item is covered automatically. Buildings only (units never carry
+ * arsenalCapacityGated), so the two unit-candidate call sites always pass 0.
+ */
+export function strategicArsenalValueScore(state: GameState, civId: string, buildingId: string): number {
+  const building = BUILDINGS[buildingId];
+  if (!building?.arsenalCapacityGated) return 0;
+  const civ = state.civilizations[civId];
+  // Nuclear-arsenal value scales with MAJOR-civ wars only — a city-state coalition
+  // war should not pull the AI toward silos (#1041).
+  const warCount = Math.min(majorCivWarOpponentIds(civ?.diplomacy.atWarWith).length, STRATEGIC_ARSENAL_VALUE_MAX_WARS);
+  return warCount * STRATEGIC_ARSENAL_VALUE_PER_WAR;
+}
+
+export function reserveAllows(
+  state: GameState,
+  civId: string,
+  maintenanceImpact: number,
+  emergency: boolean,
+  economyScore: number,
+): boolean {
+  const civ = state.civilizations[civId];
+  if (!civ) return false;
+  const status = getEconomyStatusForCiv(state, civId);
+  const maintenance = calculateMaintenance(state, civId);
+  const projectedMaintenance = maintenance.buildingUpkeep
+    + maintenance.unitUpkeep
+    + maintenanceImpact;
+  const reserveRounds = status.strainLevel === 'none' ? 1 : 2;
+  const hasReserve = civ.gold >= projectedMaintenance * reserveRounds;
+
+  if (status.strainLevel === 'critical') {
+    return emergency || (economyScore > 0 && maintenanceImpact === 0);
+  }
+  if (status.strainLevel === 'high') {
+    return hasReserve && (emergency || economyScore > 0);
+  }
+  return hasReserve;
+}
+
+export function defensiveEspionageScore(
+  state: GameState,
+  civId: string,
+  cityId: string,
+  buildingId: string,
+): number {
+  const value = BUILDINGS[buildingId]?.defensiveEspionageAiValue ?? 0;
+  if (value <= 0) return 0;
+  const threats = Object.values(state.espionage?.[civId]?.detectedThreats ?? {});
+  return threats.some(threat =>
+    threat.cityId === cityId && threat.expiresOnTurn >= state.turn,
+  ) ? value : 0;
+}
+
+// #919 MR2: 2 unrest pressure ≈ 1 happiness in faction-system's maths; the happiness
+// AI scalar is 1.5, so 1.5 / 2 = 0.75 per point of simulated pressure drop.
+const UNREST_RELIEF_AI_WEIGHT = 0.75;
+// Scale the relief score up when the city is already meaningfully pressured — a
+// Courthouse in a calm tall empire genuinely is near-worthless. Conditioning on real
+// pressure here is defensible (unlike the deliberately-flat happiness term).
+const UNREST_RELIEF_AI_URGENCY_MULT = 2;
+
+// Pure: a copy of `state` with `buildingId` appended to that city's buildings.
+export function withBuilding(state: GameState, cityId: string, buildingId: string): GameState {
+  const city = state.cities[cityId];
+  if (!city) return state;
+  const building = BUILDINGS[buildingId];
+  const builtNationalProjects = building?.nationalProject && building.uniquePerEmpire
+    ? {
+        ...(state.builtNationalProjects ?? {}),
+        [`${city.owner}:${buildingId}`]: {
+          civId: city.owner,
+          cityId,
+          eraBuilt: resolveCivilizationEra(state.civilizations[city.owner]?.techState.completed ?? []),
+        },
+      }
+    : state.builtNationalProjects;
+  return {
+    ...state,
+    builtNationalProjects,
+    cities: {
+      ...state.cities,
+      [cityId]: { ...city, buildings: [...city.buildings, buildingId] },
+    },
+  };
+}
+
+// #919 MR2: generic — scores any building registered in UNREST_RELIEF_SOURCES by the
+// empire-wide unrest-pressure drop it would produce. A local building such as a
+// Courthouse naturally only changes its host city; a future regional source can
+// improve several cities without needing an AI id branch.
+export function unrestReliefScore(
+  state: GameState,
+  civId: string,
+  cityId: string,
+  buildingId: string,
+): number {
+  if (!UNREST_RELIEF_SOURCES.some(source => source.buildingId === buildingId)) return 0;
+  const ownerHappiness = getCivHappinessFromResources(state, civId);
+  const cityIds = state.civilizations[civId]?.cities
+    .filter(candidateId => state.cities[candidateId]?.owner === civId) ?? [];
+  const beforeByCity = cityIds.map(candidateId => computeUnrestPressure(candidateId, state, ownerHappiness));
+  const before = beforeByCity.reduce((sum, pressure) => sum + pressure, 0);
+  if (before <= 0) return 0; // nothing to relieve — skip the simulated pass
+  const simulatedState = withBuilding(state, cityId, buildingId);
+  const after = cityIds
+    .map(candidateId => computeUnrestPressure(candidateId, simulatedState, ownerHappiness))
+    .reduce((sum, pressure) => sum + pressure, 0);
+  const drop = Math.max(0, before - after);
+  if (drop === 0) return 0;
+  const urgent = beforeByCity.some(pressure => pressure >= 0.6 * UNREST_TRIGGER_PRESSURE);
+  return drop * UNREST_RELIEF_AI_WEIGHT * (urgent ? UNREST_RELIEF_AI_URGENCY_MULT : 1);
+}
+
+// #992: data-table-driven, like unrestReliefScore above — a new race adds a row to
+// WORLD_RACE_DEFINITIONS, never a building-id branch here. Scores the component and
+// launch buildings only while this civ can still plausibly win: a race someone else has
+// already won gets zero (the building would be dequeued/refunded anyway once queued —
+// see world-race-system.ts — so bidding it up here would only waste a turn of production
+// choice). The launch building additionally scores 0 until its own component prerequisite
+// is built, matching `requiresBuildings`' real legality gate rather than guessing early.
+const WORLD_RACE_COMPONENT_AI_WEIGHT = 8;
+const WORLD_RACE_LAUNCH_AI_WEIGHT = 14;
+
+export function worldRaceScore(state: GameState, civId: string, buildingId: string): number {
+  for (const kind of getAllWorldRaceKinds()) {
+    const definition = getWorldRaceDefinition(kind);
+    const race = state.worldRaces?.[kind];
+    if (race?.winnerCivId && race.winnerCivId !== civId) continue;
+    if (buildingId === definition.componentBuildingId) return WORLD_RACE_COMPONENT_AI_WEIGHT;
+    if (buildingId === definition.launchBuildingId) {
+      return hasCompletedWorldRaceComponent(state, civId, kind) ? WORLD_RACE_LAUNCH_AI_WEIGHT : 0;
+    }
+  }
+  return 0;
+}
+
+export function getVisibleAirDefenseThreatenedCityIds(
+  state: GameState,
+  civId: string,
+): ReadonlySet<string> {
+  const civ = state.civilizations[civId];
+  if (!civ) return new Set();
+  const cities = getOwnedCities(state, civId);
+  const threatenedCityIds = new Set<string>();
+
+  for (const unit of Object.values(state.units)) {
+    const definition = UNIT_DEFINITIONS[unit.type];
+    const range = definition.airOperation?.operationalRange;
+    const isVisibleHostileStrikeAircraft = unit.owner !== civId
+      && isAIHostileOwner(state, civId, unit.owner)
+      && definition.domain === 'air'
+      && definition.airOperation?.missions.includes('strike')
+      && range !== undefined
+      && getVisibility(civ.visibility, unit.position) === 'visible';
+    if (!isVisibleHostileStrikeAircraft || range === undefined) continue;
+    for (const city of cities) {
+      const distance = state.map.wrapsHorizontally
+        ? wrappedHexDistance(unit.position, city.position, state.map.width)
+        : hexDistance(unit.position, city.position);
+      if (distance <= range) threatenedCityIds.add(city.id);
+    }
+  }
+
+  return threatenedCityIds;
+}
+
+export function airDefenseThreatScore(
+  threatenedCityIds: ReadonlySet<string>,
+  cityId: string,
+  buildingId: string,
+): number {
+  const capability = BUILDINGS[buildingId]?.airDefenseProvider;
+  return capability && threatenedCityIds.has(cityId)
+    ? Math.min(120, capability.defenseModifier * 10)
+    : 0;
+}
+
+/**
+ * #542: does this civ have a still-remembered (not 'rumored') hostile submarine
+ * sighting? Sourced from the perception layer's units (buildMajorCivPerceivedUnits), whose own decay math already
+ * excludes fully-stale memories -- no new confidence threshold is invented here.
+ */
+export function hasRememberedHostileSubmarineSighting(state: GameState, civId: string): boolean {
+  return buildMajorCivPerceivedUnits(state, civId).some(unit =>
+    (unit.type === 'submarine' || unit.type === 'missile_submarine')
+    && unit.confidence !== 'rumored');
+}
+
+export function submarineThreatScore(
+  hasThreat: boolean,
+  civId: string,
+  state: GameState,
+  itemId: string,
+): number {
+  if (!hasThreat || itemId !== 'destroyer') return 0;
+  return 40 * getChallengeProfileForCiv(state, civId).submarineEscortWeight;
+}
+
+/**
+ * #582: nudges carrier-air-wing composition toward diversity and toward
+ * Patrol specifically when a real (perceived, not omniscient) submarine
+ * threat exists. Reuses hasRememberedHostileSubmarineSighting unchanged --
+ * no new confidence threshold, no raw GameState submarine read.
+ *
+ * Only considers carriers with at least one open deck slot (a full carrier
+ * isn't a real destination for a new aircraft yet); "how stacked would this
+ * role be" uses the LEAST-stacked such carrier (the best-case destination
+ * for a new unit of this type), not a sum across every carrier the civ
+ * owns -- an unrelated carrier's composition shouldn't discourage building
+ * a role this specific decision has nothing to do with. The submarine-
+ * threat bonus applies once (not once per open carrier) -- it answers "is
+ * there a real reason to want a patrol aircraft at all," not "how many
+ * carriers could it go to." Scaled by the same submarineEscortWeight
+ * challenge-profile term submarineThreatScore already uses, so Patrol
+ * urgency scales with difficulty the same way Destroyer urgency does --
+ * without this, an Explorer-tier AI would react to a sighting exactly as
+ * strongly as a Veteran-tier one, unlike every other submarine-threat
+ * response in this file.
+ */
+export function carrierCompositionScore(
+  state: GameState,
+  civId: string,
+  unit: TrainableUnitEntry,
+): number {
+  const definition = UNIT_DEFINITIONS[unit.type];
+  if (!definition.airOperation?.carrierEligible) return 0;
+  const openCarriers = Object.values(state.units)
+    .filter(candidate => candidate.owner === civId && UNIT_DEFINITIONS[candidate.type].carrierDeckCapacity !== undefined)
+    .map(carrier => ({
+      roster: getAirBaseRoster(state, { kind: 'carrier', unitId: carrier.id }),
+      capacity: UNIT_DEFINITIONS[carrier.type].carrierDeckCapacity ?? 0,
+    }))
+    .filter(({ roster, capacity }) => roster.length < capacity);
+  if (openCarriers.length === 0) return 0;
+
+  const leastStackedSameRoleCount = Math.min(...openCarriers.map(({ roster }) =>
+    roster.filter(aboard => aboard.type === unit.type).length));
+  // discourage stacking one role on one deck; the `> 0` guard avoids
+  // producing -0 (Math.min/negation of 0 -> -0) when nothing is stacked.
+  let score = leastStackedSameRoleCount > 0 ? -leastStackedSameRoleCount * 15 : 0;
+
+  if (definition.airOperation.missions.includes('patrol') && hasRememberedHostileSubmarineSighting(state, civId)) {
+    score += 40 * getChallengeProfileForCiv(state, civId).submarineEscortWeight;
+  }
+  return score;
+}
+
+/** Is this item's whole hard recipe covered by the civ's free stock right now? */
