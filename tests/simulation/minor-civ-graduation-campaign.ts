@@ -1,12 +1,11 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { processTurn } from '@/core/turn-manager';
 import type { GameState, OpponentChallenge } from '@/core/types';
-import { getDominationProgress, checkDominationVictory } from '@/systems/victory-system';
-import { graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
 import {
   GRADUATION_CADENCE_TURNS,
   GRADUATION_MAX_PER_GAME,
@@ -22,21 +21,23 @@ import { advancePlayerCivToEra } from '../systems/helpers/minor-civ-scenario-fix
  * #497 PR 7 -- campaign validation of city-state graduation with the opt-in flag ON.
  *
  * Graduation is rare by design. This runs the real `processTurn` path with `cityStateGraduation: 'on'` over many
- * campaign seeds in every challenge tier and measures how often a city-state actually graduates, so the provisional
+ * campaign seeds in a challenge tier and measures how often a city-state actually graduates, so the provisional
  * numbers in MINOR_CIV_GRADUATION_TUNING are judged against evidence rather than a feeling. Nothing here plays the
  * civilizations (the world is idle), so the counts are a property of the gates and the draw, not of an AI economy.
  *
  * The asserted envelope is deliberately wide: it pins the invariants that must hold at any tuning (at most one per
  * cadence turn, never beyond the per-game cap, every state valid every round, same seed -> same result). The measured
  * rates are reported, not asserted, because the owner approves the final numbers (decision D6).
- * Set GRADUATION_CAMPAIGN_REPORT=<file path> to write the measured table.
+ *
+ * One test file per tier calls `describeGraduationCampaignTier` (#1934: the campaigns of all three tiers took about
+ * 200 s in one CI shard, more than any shard can absorb; one file per tier lets the shards balance).
+ * Set GRADUATION_CAMPAIGN_REPORT=<directory> to write each tier's measured table to `<directory>/<tier>.json`.
  */
 
-const TIERS: readonly OpponentChallenge[] = ['explorer', 'standard', 'veteran'];
 const SEEDS_PER_TIER = 6;
 const TURNS = 260;
 const MATURE_ERA = 5;
-// Solo: ~1.5 s per 260-turn seed x 18 seeds, plus a determinism rerun of one; simTimeout applies the shared loaded-host factor.
+// Solo: ~1.5 s per 260-turn seed x 6 seeds; simTimeout applies the shared loaded-host factor.
 const CAMPAIGN_TIMEOUT_MS = simTimeout(45_000);
 const MEDIUM_SEEDS_PER_TIER = 6;
 // A medium world is heavier per round than the single-city-state fixture; sized from the first measured run.
@@ -67,11 +68,15 @@ function runCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
   return playRounds(state, tier, seed);
 }
 
-/** A medium world in which EVERY city-state is ripe at the tier's own thresholds: the realistic upper bound per game. */
-function runMediumCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
-  const state = createNewGame({
+function mediumGame(tier: OpponentChallenge, seed: number): GameState {
+  return createNewGame({
     civType: 'rome', mapSize: 'medium', opponentCount: 1, gameTitle: 'Graduation envelope', seed: `graduation-medium-${tier}-${seed}`,
   });
+}
+
+/** A medium world in which EVERY city-state is ripe at the tier's own thresholds: the realistic upper bound per game. */
+function runMediumCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
+  const state = mediumGame(tier, seed);
   state.opponentChallenge = tier;
   state.settings.cityStateGraduation = 'on';
   state.turn = 1;
@@ -111,86 +116,57 @@ function playRounds(initial: GameState, tier: OpponentChallenge, seed: number): 
   };
 }
 
-describe('#497 PR 7 -- graduation over many campaigns with the flag on', () => {
-  const measured: Record<string, { campaigns: number; graduated: number; firstTurns: number[] }> = {};
+/** Registers one tier's campaigns, plus the determinism check when asked (one tier carries it). */
+export function describeGraduationCampaignTier(tier: OpponentChallenge, options: { determinism: boolean }): void {
+  describe(`#497 PR 7 -- graduation over many ${tier} campaigns with the flag on`, () => {
+    let single: { campaigns: number; graduated: number; firstTurns: number[] } | undefined;
+    let medium: { campaigns: number; cityStates: number; perGame: number[] } | undefined;
+    let firstSeed: CampaignResult | undefined;
 
-  for (const tier of TIERS) {
     it(`${tier}: never exceeds the cap, one per cadence turn, every state valid`, () => {
       const results = Array.from({ length: SEEDS_PER_TIER }, (_, seed) => runCampaign(tier, seed));
       for (const result of results) {
         expect(result.graduateIds.length).toBeLessThanOrEqual(GRADUATION_MAX_PER_GAME);
         expect(new Set(result.graduationTurns).size).toBe(result.graduationTurns.length);
       }
-      measured[tier] = {
+      firstSeed = results[0];
+      single = {
         campaigns: results.length,
         graduated: results.reduce((total, result) => total + result.graduateIds.length, 0),
         firstTurns: results.flatMap(result => result.graduationTurns.slice(0, 1)),
       };
     }, CAMPAIGN_TIMEOUT_MS);
-  }
 
-  // A realistic map holds several city-states. Every one is ripe here, so this is the upper bound a player can meet:
-  // the planner still picks at most one per cadence turn and the per-game cap still applies.
-  const mediumMeasured: Record<string, { campaigns: number; cityStates: number; perGame: number[] }> = {};
-  for (const tier of TIERS) {
+    // A realistic map holds several city-states. Every one is ripe here, so this is the upper bound a player can meet:
+    // the planner still picks at most one per cadence turn and the per-game cap still applies.
     it(`${tier}: a medium map with every city-state ripe stays within the cap`, () => {
       const results = Array.from({ length: MEDIUM_SEEDS_PER_TIER }, (_, seed) => runMediumCampaign(tier, seed));
       for (const result of results) {
         expect(result.graduateIds.length).toBeLessThanOrEqual(GRADUATION_MAX_PER_GAME);
       }
-      mediumMeasured[tier] = {
+      medium = {
         campaigns: results.length,
-        cityStates: Object.keys(createNewGame({
-          civType: 'rome', mapSize: 'medium', opponentCount: 1, gameTitle: 'Graduation envelope', seed: `graduation-medium-${tier}-0`,
-        }).minorCivs).length,
+        cityStates: Object.keys(mediumGame(tier, 0).minorCivs).length,
         perGame: results.map(result => result.graduateIds.length),
       };
     }, MEDIUM_TIMEOUT_MS);
-  }
 
-  it('is deterministic: the same seed graduates the same city-state on the same turn', () => {
-    const first = runCampaign('standard', 0);
-    const second = runCampaign('standard', 0);
-    expect(second).toEqual(first);
-  }, CAMPAIGN_TIMEOUT_MS);
+    if (options.determinism) {
+      it('is deterministic: the same seed graduates the same city-state on the same turn', () => {
+        // Seed 0 was already played above; replay it (or play it twice when this test runs on its own).
+        const first = firstSeed ?? runCampaign(tier, 0);
+        expect(runCampaign(tier, 0)).toEqual(first);
+      }, CAMPAIGN_TIMEOUT_MS);
+    }
 
-  it('reports the measured graduation rate per tier (set GRADUATION_CAMPAIGN_REPORT=<file path> to write it)', () => {
-    const reportPath = process.env.GRADUATION_CAMPAIGN_REPORT;
-    if (reportPath) writeFileSync(reportPath, `${JSON.stringify({ single: measured, medium: mediumMeasured }, null, 1)}\n`);
-    expect(Object.keys(measured).sort()).toEqual([...TIERS].sort());
-    expect(Object.keys(mediumMeasured).sort()).toEqual([...TIERS].sort());
+    it('reports the measured graduation rate (set GRADUATION_CAMPAIGN_REPORT=<directory> to write it)', () => {
+      const reportDir = process.env.GRADUATION_CAMPAIGN_REPORT;
+      if (reportDir) {
+        mkdirSync(reportDir, { recursive: true });
+        writeFileSync(join(reportDir, `${tier}.json`), `${JSON.stringify({ single, medium }, null, 1)}\n`);
+      }
+      expect(single).toBeDefined();
+      expect(medium).toBeDefined();
+    });
   });
-});
-
-describe('#497 PR 7 -- Domination with a graduated civilization', () => {
-  function graduatedWorld(): { before: GameState; after: GameState; civId: string } {
-    const { state, minorCivId } = ripeGraduationState('graduation-domination');
-    const result = graduateMinorCiv(state, minorCivId);
-    if (!result.ok) throw new Error(`conversion refused: ${result.reason}`);
-    return { before: state, after: result.state, civId: result.transition.civId };
-  }
-
-  it('counts the graduate as a living independent rival, so it can never be skipped over', () => {
-    const { before, after, civId } = graduatedWorld();
-    const progressBefore = getDominationProgress(before, 'player');
-    const progressAfter = getDominationProgress(after, 'player');
-    expect(progressBefore.unresolvedRivalIds).not.toContain(civId);
-    expect(progressAfter.rivalCount).toBe(progressBefore.rivalCount + 1);
-    expect(progressAfter.unresolvedRivalIds).toContain(civId);
-    expect(progressAfter.conditionMet).toBe(false);
-  });
-
-  it('does not hand anyone a Domination victory only because a city-state graduated', () => {
-    const { before, after } = graduatedWorld();
-    expect(checkDominationVictory(before)).toBeNull();
-    expect(checkDominationVictory(after)).toBeNull();
-  });
-
-  it('the graduate itself is a contender whose own progress starts with no rival secured', () => {
-    const { after, civId } = graduatedWorld();
-    const progress = getDominationProgress(after, civId);
-    expect(progress.contenderId).toBe(civId);
-    expect(progress.securedRivalCount).toBe(0);
-    expect(progress.conditionMet).toBe(false);
-  });
-});
+}
