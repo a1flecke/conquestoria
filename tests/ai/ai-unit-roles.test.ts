@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAIStrategicRoles, hasAICombatRole, hasAITradeRole } from '@/ai/ai-unit-roles';
+import { getAIStrategicRoles, hasAICombatRole, hasAITradeRole, isLandPathfinderHull } from '@/ai/ai-unit-roles';
 import type { UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { isSpyUnitType } from '@/systems/espionage-system';
@@ -135,6 +135,15 @@ describe('AI strategic unit roles', () => {
     for (const type of ['air_freighter', 'jet_freighter', 'global_air_cargo'] satisfies UnitType[]) {
       expect(getAIStrategicRoles(type), type).toEqual(['trade']);
       expect(hasAITradeRole(type), type).toBe(true);
+    }
+  });
+});
+
+describe('isLandPathfinderHull (#1866)', () => {
+  it('is the fast land scout and nothing that fights, settles or flies', () => {
+    expect(isLandPathfinderHull('scout')).toBe(true);
+    for (const type of ['warrior', 'expedition', 'armored_car', 'observation_balloon', 'trireme', 'recon_aircraft'] as UnitType[]) {
+      expect(isLandPathfinderHull(type), type).toBe(false);
     }
   });
 });

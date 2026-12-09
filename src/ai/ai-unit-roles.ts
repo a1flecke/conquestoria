@@ -5,6 +5,8 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canHullEnterOcean } from '@/systems/unit-movement-cost';
 
 export const NAVAL_RECONNAISSANCE_SOURCE_ID = 'naval-reconnaissance';
+/** #1866: the one-scout demand that keeps a civ exploring its own landmass until it has met who lives there. */
+export const LAND_RECONNAISSANCE_SOURCE_ID = 'land-reconnaissance';
 
 const COMBAT_ROLES = new Set<AIStrategicRole>([
   'capture',
@@ -84,6 +86,18 @@ export function isNavalReconnaissanceHull(type: UnitType): boolean {
   return canHullEnterOcean(type)
     && !UNIT_DEFINITIONS[type].carrierDeckCapacity
     && getAIStrategicRoles(type).includes('naval-combat');
+}
+
+/**
+ * #1866: a unit whose only job is finding the rest of the world on foot: a land unit that can defend itself, does
+ * nothing but reconnaissance, and is fast enough to cover a continent (the Scout; not the slow, costly balloon, the
+ * combat Armored Car or the outpost-founding expedition). It explores with no leash and is never a city guard.
+ */
+export function isLandPathfinderHull(type: UnitType): boolean {
+  const definition = UNIT_DEFINITIONS[type];
+  if ((definition.domain ?? 'land') !== 'land' || definition.strength <= 0 || definition.movementPoints < 2) return false;
+  const roles = getAIStrategicRoles(type);
+  return roles.length > 0 && roles.every(role => role === 'recon');
 }
 
 export function hasAITradeRole(type: UnitType): boolean {
