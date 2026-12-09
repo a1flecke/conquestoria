@@ -17,6 +17,8 @@ describe('victory progress panel', () => {
     const content = panel.textContent!;
     expect(content.indexOf('To win')).toBeGreaterThan(-1);
     expect(content.indexOf('Regional freight project')).toBeGreaterThan(content.indexOf('To win'));
+    const milestoneBadge = panel.querySelector('[data-milestone-badge="true"]');
+    expect(milestoneBadge?.textContent).toContain('does not end the game');
   });
 
   it('renders safe known rows in a scrollable panel and closes', () => {

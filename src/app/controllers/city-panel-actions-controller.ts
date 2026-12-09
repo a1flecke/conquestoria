@@ -173,8 +173,12 @@ export function createCityPanelActionsController(
         },
         onOpenLegacyRoute: route => {
           close();
-          if (route === 'diplomacy' || route === 'trade') {
+          if (route === 'diplomacy') {
             deps.router.open('diplomacy');
+            return;
+          }
+          if (route === 'trade') {
+            deps.router.open('marketplace');
             return;
           }
           const latest = deps.session.getState();

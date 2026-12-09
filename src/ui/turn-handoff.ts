@@ -312,6 +312,17 @@ export function showTurnHandoff(
       try {
         await options.onReady(summary);
         remove();
+        const doc = container.ownerDocument;
+        const active = doc.activeElement;
+        if (active === null || active === doc.body || active === doc.documentElement) {
+          const shellRoot = container.closest?.('#game-shell')
+            ?? doc.getElementById('game-shell')
+            ?? container;
+          const focusTarget = shellRoot.querySelector<HTMLElement>(
+            '#bottom-bar button:not(:disabled):not([hidden]), #hud button:not(:disabled):not([hidden]), button:not(:disabled):not([hidden])',
+          );
+          focusTarget?.focus({ preventScroll: true });
+        }
       } catch {
         openError.textContent = 'Could not open the turn. Please try again.';
         openError.hidden = false;

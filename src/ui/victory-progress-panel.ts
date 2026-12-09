@@ -22,9 +22,16 @@ function createProgressSection(model: VictoryProgressSection): HTMLElement {
   const section = document.createElement('section');
   section.setAttribute('aria-label', model.title);
   section.style.cssText = 'background:#27252f;border:1px solid #625440;border-radius:8px;padding:10px 12px;margin:12px 0;';
+  const headingRow = document.createElement('div');
+  headingRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 4px;';
   const heading = document.createElement('h3');
   heading.textContent = model.title;
-  heading.style.cssText = 'color:#ffdb9d;margin:0 0 4px;';
+  heading.style.cssText = 'color:#ffdb9d;margin:0;';
+  const milestoneBadge = document.createElement('span');
+  milestoneBadge.dataset.milestoneBadge = 'true';
+  milestoneBadge.textContent = 'Strategic Milestone — does not end the game';
+  milestoneBadge.style.cssText = 'font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#323042;color:#d6d2e8;border:1px solid #575270;';
+  headingRow.append(heading, milestoneBadge);
   const subtitle = document.createElement('p');
   subtitle.textContent = model.subtitle;
   const statuses = document.createElement('dl');
@@ -41,7 +48,7 @@ function createProgressSection(model: VictoryProgressSection): HTMLElement {
     pair.append(label, status);
     statuses.appendChild(pair);
   }
-  section.append(heading, subtitle, statuses);
+  section.append(headingRow, subtitle, statuses);
   return section;
 }
 
