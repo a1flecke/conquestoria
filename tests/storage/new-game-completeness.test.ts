@@ -262,6 +262,23 @@ describe('freshly created games need no legacy fixups', () => {
     }
   });
 
+  it('#1693: a fresh game has no grandContests, the load path does not create one, and absence plays like a fresh calendar', () => {
+    // The calendar is additive: absent at creation and left absent by every normalizer, so a first autosave-then-reload
+    // changes nothing. The first flag-on turn creates it, identically with or without a reload in between.
+    const state = SOLO();
+    expect(state.grandContests).toBeUndefined();
+    expect(normalizeLoadedState(structuredClone(state)).grandContests).toBeUndefined();
+
+    const flagOn: GameState = { ...state, settings: { ...state.settings, grandContests: 'on' } };
+    const direct = processTurn(structuredClone(flagOn), new EventBus());
+    const reloaded = processTurn(normalizeLoadedState(structuredClone(flagOn)), new EventBus());
+    expect(direct.grandContests).toEqual({ active: {}, history: {}, awards: [], nextOpenAfterTurn: 0 });
+    expect(reloaded.grandContests).toEqual(direct.grandContests);
+
+    const flagOff = processTurn(structuredClone(state), new EventBus());
+    expect(flagOff.grandContests).toBeUndefined();
+  });
+
   it('ratchet: the load pipeline adds exactly these fields to a fresh game, and no others', () => {
     // A fresh game is now stamped at the current schema (#1004), so
     // normalizeLoadedState runs ZERO numbered migrations over it — only the

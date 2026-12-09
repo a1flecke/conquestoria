@@ -867,6 +867,37 @@ export function assertMinorCivGraduationIntegrity(state: GameState): void {
   if (problems.length > 0) throw new InvariantError(`minor-civ-graduation-integrity invariant violated:\n  - ${problems.join('\n  - ')}`);
 }
 
+/**
+ * #1693 Grand Contests: one contest at a time, and every row names a real civilization. A published standing exists
+ * only for an entrant (standings are a once-per-round snapshot of the entrants), an entrant never has a negative gift,
+ * and its wealth is at least 1 so its share is always defined. An award may name an eliminated civilization (it is
+ * chronicle), but never one that does not exist.
+ */
+export function assertGrandContestIntegrity(state: GameState): void {
+  const contests = state.grandContests;
+  if (!contests) return;
+  const problems: string[] = [];
+  const active = Object.values(contests.active);
+  if (active.length > 1) problems.push(`at most one active contest is allowed, found ${active.map(c => c.id).join(', ')}`);
+  for (const contest of active) {
+    for (const [civId, row] of Object.entries(contest.entrants)) {
+      if (!state.civilizations[civId]) problems.push(`${contest.id} entrant names missing civilization "${civId}"`);
+      if (row.civId !== civId) problems.push(`${contest.id} entrant keyed "${civId}" says it is "${row.civId}"`);
+      if (!(row.donated >= 0)) problems.push(`${contest.id} entrant "${civId}" donated ${row.donated}`);
+      if (!(row.wealth >= 1)) problems.push(`${contest.id} entrant "${civId}" has wealth ${row.wealth}`);
+    }
+    for (const civId of Object.keys(contest.published)) {
+      if (!contest.entrants[civId]) problems.push(`${contest.id} published row "${civId}" has no entrant`);
+    }
+  }
+  for (const award of contests.awards) {
+    if (!state.civilizations[award.civId]) {
+      problems.push(`award ${award.contestId}#${award.edition} names missing civilization "${award.civId}"`);
+    }
+  }
+  if (problems.length > 0) throw new InvariantError(`grand-contest-integrity invariant violated:\n  - ${problems.join('\n  - ')}`);
+}
+
 /** Historical facts may outlive their actors. Unconcluded records, however,
  * must still describe living combatants with actual opposing war edges.
  * Legacy wars without a historical record are intentionally not backfilled. */
@@ -948,6 +979,7 @@ export const SAVE_STATE_INVARIANTS: ReadonlyArray<{ name: string; check: (state:
   { name: 'no-illegal-blocking-occupancy', check: assertNoIllegalBlockingOccupancy },
   { name: 'units-on-enterable-terrain', check: assertUnitsOnEnterableTerrain },
   { name: 'minor-civ-graduation-integrity', check: assertMinorCivGraduationIntegrity },
+  { name: 'grand-contest-integrity', check: assertGrandContestIntegrity },
 ];
 
 /**

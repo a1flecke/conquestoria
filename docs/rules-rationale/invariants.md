@@ -74,6 +74,7 @@ every implicit assumption an invariant... short enough to read").
 |---|---|---|
 | `builtNationalProjects`, city `productionQueue`/`buildings` | A `uniquePerEmpire` item is never simultaneously built/queued in two cities of one civ | `SAVE_STATE_INVARIANTS: national-project-uniqueness` (**#1080, closed**) |
 | `marketplace.tradeRoutes` / `.purchasedResources` | A route/purchase names a real, living civ | `SAVE_STATE_INVARIANTS: marketplace-references` (**#1083, closed**) |
+| `grandContests` (#1693) | At most one active contest; entrants and awards name real civs; a published standing exists only for an entrant; `donated >= 0`, `wealth >= 1`; an eliminated civ leaves the open contest (awards stay as chronicle) | `SAVE_STATE_INVARIANTS: grand-contest-integrity` + `ELIMINATED_CIV_AREAS.grandContests` (teardown in `eliminateCivilization`) |
 | `nationalProjectChoices` | A dead civ makes no resource choice | `ELIMINATED_CIV_AREAS.nationalProjectChoices` (teardown) |
 | `economyStatusByCiv` | A dead civ has no economy status | `ELIMINATED_CIV_AREAS.economyStatusByCiv` (teardown) |
 | `idCounters` | Every counter has both a `scanIdCounters` reconstruction block and an `emptyIdCounters` default | `ID_COUNTER_SPECS` (`src/core/id-counters.ts`) `satisfies Record<keyof IdCounters, IdCounterSpec>` — a new `IdCounters` field is a type error until it defines both `initial` and `scanMax`; `emptyIdCounters()`, `scanIdCounters()`, and `normalizeIdCounters` all derive from that table (**#1082, closed**) |

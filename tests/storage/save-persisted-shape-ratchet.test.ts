@@ -177,6 +177,13 @@ const ADDITIVE_WITHOUT_MIGRATION: Readonly<Record<string, string>> = {
   // `pendingDiplomacyRequests` queue (new kind `withdrawal`, validated by the load-time table), and no old data needs
   // reinterpretation. `tests/systems/border-confrontation.test.ts` proves an absent field loads and processes turns.
   'borderConfrontations': '#1766 — additive optional confrontation history; absent means none; every reader uses ?? [].',
+  // #1693 — Grand Contests. Both fields are optional and every reader tolerates absence: the flag reads absent as
+  // off, and processGrandContestsTurn creates the empty calendar on the first turn the flag is on (an old save simply
+  // starts the calendar then). No old data needs reinterpretation. No fixture enables the flag, so these entries are
+  // the written proof; tests/storage/grand-contest-save-continuity.test.ts plays an old save with the flag on, round-trips
+  // a mid-window contest through the real save-file path, and checks N+M continuity.
+  'grandContests': '#1693 — additive optional contest calendar; absent means none yet; created on the first flag-on turn.',
+  'settings.grandContests': '#1693 — additive optional feature flag; absent reads as off.',
 };
 
 describe('#1023 persisted-save-shape ratchet', () => {
