@@ -180,6 +180,27 @@ tile once per call (`indexedLookup`) and gives the same rules that index; a sing
 city in `state.cities` order), so the chosen defender is unchanged. `attack-targeting.test.ts` pins `getAttackTargets`
 against `canUnitAttackTarget` on every tile of a dense fixture.
 
+### A move's last-seen refresh visits only what it revealed (#1934)
+
+After every move (`executeValidatedUnitMove`) and every `updateAndRefreshVisibility`, the last-seen refresh used to walk
+all 6,400 map tiles to find the visible ones. `updateVisibility` now returns `visibleKeys` (the keys it marked
+`'visible'`; it downgrades every earlier one to `'fog'`, so these are all of them), and
+`refreshLastSeenPresentationsForCiv(state, civId, update)` visits only those while the state still holds that exact
+visibility object and each key names its own tile (a tile's coordinate is the key it is stored under; nothing rewrites
+it). Newly remembered tiles are added in map key order, as the walk adds them. Without the update, or when either check
+fails, it walks the map as before. An in-place write to the visibility's tiles between the update and the refresh
+would make `visibleKeys` stale, so pass the update only straight from `updateVisibility`.
+`last-seen-presentation.test.ts` pins the result against the walk, key order included.
+
+### A civilization's perception indexes its remembered resources (#1934)
+
+`buildMajorCivPerception` merged each visible resource tile into the remembered ones with a `findIndex` over every
+remembered resource, building a `hexKey` per comparison. It now keeps each entry's position key and the first index of
+each key, so a visible tile replaces the same entry the scan found, and the final sort compares those saved keys. The
+round scheduler only needs the cities a civilization knows of, so it calls `buildMajorCivKnownCities`, the same
+collection the full perception uses. `ai-perception.test.ts` pins the resources against a verbatim copy of the old
+scan and the known cities against the full perception.
+
 ## 2. Wall-clock report — LOCAL only, never a gate
 
 `yarn perf:report` (`scripts/run-perf-report.sh` → `vitest.perf.config.ts` →
