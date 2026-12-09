@@ -1,0 +1,109 @@
+{
+  "id": "destroyer",
+  "family": "naval",
+  "prompt": {
+    "name": "Destroyer",
+    "look": "A mid-20th-century destroyer warship in side view: a long, low, slender battleship-grey steel hull with a sharply raked bow on the right and a flat stern on the left, a raised forecastle carrying a single twin-barrelled gun turret pointing right, a compact bridge superstructure with a lattice mast and radar, two slim raked funnels amidships, a second gun turret near the stern and a small torpedo mount. A broad horizontal band of crimson paint runs along the middle of the hull side.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same long slender grey destroyer hull with raked bow on the right, forward twin gun turret, compact bridge with lattice mast, two raked funnels, stern turret, torpedo mount and crimson hull band",
+    "damage_gear": "scorch marks, dented hull plating and a bent railing",
+    "damage_gear_critical": "a collapsed funnel, a shell hole in the hull and a twisted mast with smoke",
+    "theme": "20th century destroyer: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "running_gear": "The whole hull is cut off by one perfectly straight, horizontal waterline that is the bottom edge of the drawing, the hull sliced flat with no water, waves or foam drawn. The bow points right, the mast and funnels are upright, and nothing hangs below the line.",
+    "running_gear_check": "mast and funnels upright above a flat waterline"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 35
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ]
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      }
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "muzzle": [
+          0.8,
+          0.7
+        ]
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      }
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ]
+    }
+  ]
+}
