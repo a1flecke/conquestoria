@@ -493,8 +493,8 @@ export function createDiplomacyPanel(
     const settlementOfferHtml = row.settlementOfferState === 'incoming' && row.settlementOfferId
       ? `<div style="margin-bottom:8px;background:rgba(232,193,112,0.12);border-radius:6px;padding:6px 8px;">
           <div style="font-size:11px;margin-bottom:6px;">Settlement proposed: <span data-text="settlement-offer-summary-${row.civIdx}"></span></div>
-          <button class="diplo-accept-settlement" data-request-id="${safeSettlementOfferId}" style="padding:5px 10px;background:rgba(74,155,74,0.3);border:1px solid #4a9b4a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Accept</button>
-          <button class="diplo-reject-settlement" data-request-id="${safeSettlementOfferId}" style="padding:5px 10px;background:rgba(217,148,74,0.25);border:1px solid #d9944a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Reject</button>
+          <button type="button" class="diplo-accept-settlement" data-request-id="${safeSettlementOfferId}" style="min-height:44px;padding:6px 12px;background:rgba(74,155,74,0.3);border:1px solid #4a9b4a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Accept</button>
+          <button type="button" class="diplo-reject-settlement" data-request-id="${safeSettlementOfferId}" style="min-height:44px;padding:6px 12px;background:rgba(217,148,74,0.25);border:1px solid #d9944a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Reject</button>
         </div>`
       : row.settlementOfferState === 'outgoing'
         ? '<div style="margin-bottom:8px;"><span style="display:inline-block;padding:6px 12px;background:rgba(232,193,112,0.2);border:1px solid rgba(232,193,112,0.5);border-radius:6px;color:#e8c170;font-size:11px;">Settlement Offered</span></div>'
@@ -503,8 +503,8 @@ export function createDiplomacyPanel(
     let actionsHtml = '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
     if (row.peaceRequestState === 'incoming' && row.peaceRequestId) {
       const safePeaceRequestId = escapeHtmlAttr(row.peaceRequestId);
-      actionsHtml += `<button class="diplo-accept-peace" data-request-id="${safePeaceRequestId}" data-action="accept-peace-request" style="padding:6px 12px;background:rgba(74,155,74,0.3);border:1px solid #4a9b4a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Accept Peace</button>`;
-      actionsHtml += `<button class="diplo-reject-peace" data-request-id="${safePeaceRequestId}" data-action="reject-peace-request" style="padding:6px 12px;background:rgba(217,148,74,0.25);border:1px solid #d9944a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Reject Peace</button>`;
+      actionsHtml += `<button type="button" class="diplo-accept-peace" data-request-id="${safePeaceRequestId}" data-action="accept-peace-request" style="min-height:44px;padding:6px 12px;background:rgba(74,155,74,0.3);border:1px solid #4a9b4a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Accept Peace</button>`;
+      actionsHtml += `<button type="button" class="diplo-reject-peace" data-request-id="${safePeaceRequestId}" data-action="reject-peace-request" style="min-height:44px;padding:6px 12px;background:rgba(217,148,74,0.25);border:1px solid #d9944a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Reject Peace</button>`;
     } else if (row.peaceRequestState === 'outgoing') {
       actionsHtml += '<span data-role="peace-requested-pill" style="display:inline-block;padding:6px 12px;background:rgba(232,193,112,0.2);border:1px solid rgba(232,193,112,0.5);border-radius:6px;color:#e8c170;font-size:11px;">Peace Requested</span>';
     }
@@ -512,21 +512,24 @@ export function createDiplomacyPanel(
       const btnColor = a.isHostile ? 'rgba(217,74,74,0.3)' : 'rgba(255,255,255,0.1)';
       const borderColor = a.isHostile ? '#d94a4a' : 'rgba(255,255,255,0.2)';
       const safeAction = escapeHtmlAttr(a.action);
-      actionsHtml += `<button class="diplo-action" data-civ-id="${safeCivId}" data-action="${safeAction}" style="padding:6px 12px;background:${btnColor};border:1px solid ${borderColor};border-radius:6px;color:white;cursor:pointer;font-size:11px;text-transform:capitalize;" data-text="action-label-${row.civIdx}-${aIdx}"></button>`;
+      actionsHtml += `<button type="button" class="diplo-action" data-civ-id="${safeCivId}" data-action="${safeAction}" style="min-height:44px;padding:6px 12px;background:${btnColor};border:1px solid ${borderColor};border-radius:6px;color:white;cursor:pointer;font-size:11px;text-transform:capitalize;" data-text="action-label-${row.civIdx}-${aIdx}"></button>`;
     });
     // #988
     if (row.canDeclareWarGoal) {
-      actionsHtml += `<button class="diplo-open-war-goal" data-civ-id="${safeCivId}" style="padding:6px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:white;cursor:pointer;font-size:11px;">Declare War Goal</button>`;
+      actionsHtml += `<button type="button" class="diplo-open-war-goal" data-civ-id="${safeCivId}" style="min-height:44px;padding:6px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:white;cursor:pointer;font-size:11px;">Declare War Goal</button>`;
     }
     if (row.canProposeSettlement) {
       const label = row.activeWarId ? 'War Conference' : 'Propose Settlement';
       const safeWarId = escapeHtmlAttr(row.activeWarId ?? '');
-      actionsHtml += `<button class="diplo-open-settlement" data-civ-id="${safeCivId}" data-war-id="${safeWarId}" style="padding:6px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:white;cursor:pointer;font-size:11px;">${label}</button>`;
+      actionsHtml += `<button type="button" class="diplo-open-settlement" data-civ-id="${safeCivId}" data-war-id="${safeWarId}" style="min-height:44px;padding:6px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:white;cursor:pointer;font-size:11px;">${label}</button>`;
     }
     actionsHtml += '</div>';
 
+    const hasPending = row.peaceRequestState === 'incoming'
+      || row.settlementOfferState === 'incoming'
+      || row.incomingTreatyProposals.length > 0;
     civRowsHtml += `
-      <div style="background:rgba(255,255,255,0.08);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div data-diplo-card="major" data-diplo-war="${row.atWar}" data-diplo-pending="${hasPending}" style="background:rgba(255,255,255,0.08);border-radius:10px;padding:14px;margin-bottom:12px;">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
           <div style="width:24px;height:24px;border-radius:50%;background:${safeCivColor};"></div>
           <div>
@@ -563,13 +566,13 @@ export function createDiplomacyPanel(
 
   let minorCivsHtml = '';
   if (minorCivRows.length > 0) {
-    minorCivsHtml = `<h3 style="font-size:15px;color:#e8c170;margin:20px 0 10px;">City-States</h3>`;
+    minorCivsHtml = `<h3 data-diplo-minor-heading="true" style="font-size:15px;color:#e8c170;margin:20px 0 10px;">City-States</h3>`;
     for (const row of minorCivRows) {
       const isFocused = row.mcId === callbacks.focusMinorCivId;
       const focusStyle = isFocused ? 'outline:2px solid #e8c170;' : '';
       const safeMcId = escapeHtmlAttr(row.mcId);
       const safeDefColor = sanitizeHexColor(row.defColor);
-      minorCivsHtml += `<div data-mc-row-id="${safeMcId}" style="background:rgba(255,255,255,0.05);border-radius:8px;padding:10px;margin-bottom:8px;${focusStyle}">`;
+      minorCivsHtml += `<div data-diplo-card="minor" data-diplo-war="${row.atWar}" data-diplo-pending="false" data-mc-row-id="${safeMcId}" style="background:rgba(255,255,255,0.05);border-radius:8px;padding:10px;margin-bottom:8px;${focusStyle}">`;
       minorCivsHtml += `<div style="display:flex;justify-content:space-between;align-items:center;">`;
       minorCivsHtml += `<span style="font-size:13px;">${row.archIcon} <strong style="color:${safeDefColor};" data-text="mc-name-${row.mcIdx}"></strong></span>`;
       minorCivsHtml += `<span style="font-size:12px;color:${row.statusColor};" data-text="mc-status-${row.mcIdx}"></span>`;
@@ -598,17 +601,61 @@ export function createDiplomacyPanel(
     }
   }
 
+  const totalVisibleFactions = civRows.length + minorCivRows.length;
+  const warCount = civRows.filter(r => r.atWar).length + minorCivRows.filter(r => r.atWar).length;
+  const pendingCount = civRows.filter(
+    r => r.peaceRequestState === 'incoming' || r.settlementOfferState === 'incoming' || r.incomingTreatyProposals.length > 0,
+  ).length;
+  const filterBtnBase = 'min-height:44px;padding:6px 12px;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;';
+  const filterBtnActive = `${filterBtnBase}border:1px solid rgba(232,193,112,0.55);background:rgba(232,193,112,0.22);color:#f6d88b;`;
+  const filterBtnIdle = `${filterBtnBase}border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;`;
+  const filtersHtml = totalVisibleFactions > 1 && (warCount > 0 || pendingCount > 0 || minorCivRows.length > 0)
+    ? `<div data-diplo-filters="true" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+        <button type="button" data-diplo-filter="all" aria-pressed="true" style="${filterBtnActive}">All (${totalVisibleFactions})</button>
+        ${warCount > 0 ? `<button type="button" data-diplo-filter="war" aria-pressed="false" style="${filterBtnIdle}">At War (${warCount})</button>` : ''}
+        ${pendingCount > 0 ? `<button type="button" data-diplo-filter="pending" aria-pressed="false" style="${filterBtnIdle}">Pending (${pendingCount})</button>` : ''}
+        ${minorCivRows.length > 0 ? `<button type="button" data-diplo-filter="minor" aria-pressed="false" style="${filterBtnIdle}">City-States (${minorCivRows.length})</button>` : ''}
+      </div>`
+    : '';
+
   const html = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <h2 style="font-size:18px;color:#e8c170;margin:0;">Diplomacy</h2>
       <button type="button" id="diplo-close" aria-label="Close diplomacy" style="min-width:44px;min-height:44px;color:inherit;font:inherit;border:none;background:none;cursor:pointer;font-size:24px;">✕</button>
     </div>
+    ${filtersHtml}
     ${religionSummaryHtml}
     ${civRowsHtml}
     ${minorCivsHtml}
   `;
 
   panel.innerHTML = html;
+
+  const diploFilterButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-diplo-filter]'));
+  const diploCards = Array.from(panel.querySelectorAll<HTMLElement>('[data-diplo-card]'));
+  const minorHeading = panel.querySelector<HTMLElement>('[data-diplo-minor-heading="true"]');
+  for (const btn of diploFilterButtons) {
+    btn.addEventListener('click', () => {
+      const selected = btn.dataset.diploFilter ?? 'all';
+      for (const other of diploFilterButtons) {
+        const pressed = other === btn;
+        other.setAttribute('aria-pressed', String(pressed));
+        other.style.background = pressed ? 'rgba(232,193,112,0.22)' : 'rgba(255,255,255,0.08)';
+        other.style.borderColor = pressed ? 'rgba(232,193,112,0.55)' : 'rgba(255,255,255,0.18)';
+        other.style.color = pressed ? '#f6d88b' : '#fff';
+      }
+      let visibleMinors = 0;
+      for (const card of diploCards) {
+        const show = selected === 'all'
+          || (selected === 'war' && card.dataset.diploWar === 'true')
+          || (selected === 'pending' && card.dataset.diploPending === 'true')
+          || (selected === 'minor' && card.dataset.diploCard === 'minor');
+        card.hidden = !show;
+        if (show && card.dataset.diploCard === 'minor') visibleMinors += 1;
+      }
+      if (minorHeading) minorHeading.hidden = visibleMinors === 0;
+    });
+  }
 
   // Inject all dynamic text via textContent (XSS-safe), found through one index rather than a DOM walk per row
   const slot = createSlotIndex(panel);

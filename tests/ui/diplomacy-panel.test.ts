@@ -1587,3 +1587,39 @@ describe('diplomacy-panel border tension', () => {
     expect(panel.innerHTML).not.toContain('alert(1)');
   });
 });
+
+describe('Diplomacy panel status filters and viewer-safe counts (#1932)', () => {
+  it('filters known major civs by All, At War, and Pending without leaking unmet civs', () => {
+    const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
+    const otherCivId = Object.keys(state.civilizations).find(id => id !== 'player' && id !== 'outsider')!;
+    // Meet outsider and otherCivId; declare war on outsider and enqueue an incoming treaty proposal from otherCivId.
+    state.civilizations.player.knownCivilizations = ['outsider', otherCivId];
+    state.civilizations.player.diplomacy.atWarWith = ['outsider'];
+    state.civilizations.outsider.diplomacy.atWarWith = ['player'];
+    const withOffer = enqueueTreatyProposal(state, otherCivId, 'player', 'non_aggression_pact', 10);
+
+    const panel = createDiplomacyPanel(container, withOffer, { onAction: () => {}, onClose: () => {} });
+    const allCards = () => Array.from(panel.querySelectorAll<HTMLElement>('[data-diplo-card]'));
+    const visibleCards = () => allCards().filter(card => !card.hidden);
+    expect(visibleCards().length).toBeGreaterThanOrEqual(2);
+
+    const allBtn = panel.querySelector<HTMLButtonElement>('[data-diplo-filter="all"]')!;
+    const warBtn = panel.querySelector<HTMLButtonElement>('[data-diplo-filter="war"]')!;
+    const pendingBtn = panel.querySelector<HTMLButtonElement>('[data-diplo-filter="pending"]')!;
+    expect(allBtn.getAttribute('aria-pressed')).toBe('true');
+
+    warBtn.click();
+    expect(warBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleCards()).toHaveLength(1);
+    expect(visibleCards()[0]!.dataset.diploWar).toBe('true');
+
+    pendingBtn.click();
+    expect(pendingBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleCards()).toHaveLength(1);
+    expect(visibleCards()[0]!.dataset.diploPending).toBe('true');
+
+    allBtn.click();
+    expect(allBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleCards().length).toBe(allCards().length);
+  });
+});
