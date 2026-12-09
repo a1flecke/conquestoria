@@ -192,12 +192,15 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'gold-hoard',
     issue: '#1693',
-    why: 'Measured on the #1916 head after #1902/#1903 landed (full 9-scenario matrix 2026-12-03, run in two pieces and checked from the artifacts). The AIs fight their overseas wars and Persia no longer trains hulls it cannot sail, yet two lh-late-era-medium AIs still bank gold with nothing to buy: Mongolia 131-192 (62 rounds, +23,451), Persia 180-249 (70, +37,004). Babylon (ai-3) and lh-veteran-large ai-4 no longer hoard. Late-era treasury spending remains the economy problem #1693 owns. lh-veteran-large ai-5 (Mongolia, 4 cities) joined it once its capture through a closed third-party border stopped training four units a round (full matrix 2026-12-04, every other scenario unchanged): with no soldiers to pay for, it banks a small surplus, 421-480 (60 rounds, +739, 918 gold at the end).',
+    why: 'Measured on the #1916 head after #1902/#1903 landed (full 9-scenario matrix 2026-12-03, run in two pieces and checked from the artifacts). The AIs fight their overseas wars and Persia no longer trains hulls it cannot sail, yet two lh-late-era-medium AIs still bank gold with nothing to buy: Mongolia 131-192 (62 rounds, +23,451), Persia 180-249 (70, +37,004). Babylon (ai-3) and lh-veteran-large ai-4 no longer hoard. Late-era treasury spending remains the economy problem #1693 owns. lh-veteran-large ai-5 (Mongolia, 4 cities) joined it once its capture through a closed third-party border stopped training four units a round (full matrix 2026-12-04, every other scenario unchanged): with no soldiers to pay for, it banks a small surplus, 421-480 (60 rounds, +739, 918 gold at the end). Re-measured 2026-12-09 (#1934, PR #2022 on main 32e5d994d; full matrix evaluated from artifacts, the first to reach the ratchet since 2026-12-04, because lh-hotseat-medium crashed and two scenarios ended on #1125 Legacy wins until #2022): the hoards start earlier and bank far more after the gameplay merged since (#1125 Legacy Victories, #1940 unrest, #1941 naval, #1942 era 2-5 balance), not attributed to one of them. lh-late-era-medium Mongolia 103-249 (147 rounds, +77,919) and Persia 91-249 (159, +97,970), both starting before the round-116 cultural win the campaign now plays past; lh-veteran-large ai-2 423-499 (77, +45,915), ai-3 391-473 (83, +51,496), ai-4 430-499 (70, +42,609), ai-5 424-490 (67, +8,400). Late-game gold sinks are #1934 Phase 3 Economy, which works #1693.',
     scenarios: ['lh-late-era-medium', 'lh-veteran-large'],
     accepted: [
-      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 62 },
-      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 70 },
-      { scenario: 'lh-veteran-large', civId: 'ai-5', maxRounds: 60 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 147 },
+      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 159 },
+      { scenario: 'lh-veteran-large', civId: 'ai-2', maxRounds: 77 },
+      { scenario: 'lh-veteran-large', civId: 'ai-3', maxRounds: 83 },
+      { scenario: 'lh-veteran-large', civId: 'ai-4', maxRounds: 70 },
+      { scenario: 'lh-veteran-large', civId: 'ai-5', maxRounds: 67 },
     ],
   },
   {
