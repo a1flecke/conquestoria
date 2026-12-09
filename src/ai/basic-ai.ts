@@ -898,8 +898,22 @@ function processAITurnInternal(
   }
   civ = newState.civilizations[civId];
 
+  // #1866: a scout whose nearest unexplored land is beyond auto-explore's search walks there with the same `journey`
+  // standing order the player's move-to command uses; on arrival it is idle again and resumes exploring.
+  const journeyingPathfinderIds = new Set<string>();
+  for (const { unitId, destination } of preparedForTurn.pathfinderJourneys ?? []) {
+    const scout = newState.units[unitId];
+    if (!scout || scout.owner !== civId || assignedThisRound.has(unitId)) continue;
+    newState = {
+      ...newState,
+      units: { ...newState.units, [unitId]: { ...scout, automation: { mode: 'journey', destination: { ...destination } } } },
+    };
+    journeyingPathfinderIds.add(unitId);
+  }
+  civ = newState.civilizations[civId];
+
   const idleExplorerIds = getIdleExplorerUnitIds(civ, newState.units, preparedForTurn)
-    .filter(unitId => !homeGuardUnitIds.has(unitId) && !homewardShipIds.has(unitId));
+    .filter(unitId => !homeGuardUnitIds.has(unitId) && !homewardShipIds.has(unitId) && !journeyingPathfinderIds.has(unitId));
   const reconnaissance = preparedForTurn.seekNavalReconnaissance && civ.diplomacy.atWarWith.length === 0
     ? chooseNavalReconnaissanceOrder(newState, idleExplorerIds)
     : null;

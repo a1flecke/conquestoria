@@ -40,6 +40,8 @@ import { getCivAvailableResources } from '@/systems/resource-acquisition-system'
 import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
+import { findLandFrontier } from '@/ai/ai-exploration';
+import { buildKnownPathMap } from '@/ai/ai-path-knowledge';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -4004,5 +4006,53 @@ describe('AI fog-of-war discovery and diplomatic contact gates (#1903)', () => {
 
     expect(next.embargoes[0]!.participants).toEqual([otherId]);
     expect(next.defensiveLeagues[0]!.members).toEqual([otherId]);
+  });
+});
+
+describe('the land pathfinder scout (#1866)', () => {
+  /**
+   * ai-1 alone on an all-grassland small map, one city and one scout on row 2. Every tile on a row below
+   * `exploredRows` is explored; the rest is unexplored, so the nearest unexplored land is `exploredRows - 2` rows away.
+   */
+  function scoutAlone(exploredRows: number) {
+    const state = createNewGame(undefined, 'land-pathfinder-scout', 'small');
+    for (const tile of Object.values(state.map.tiles)) Object.assign(tile, { terrain: 'grassland', resource: null, improvement: 'none', owner: null });
+    state.units = {};
+    state.cities = {};
+    state.barbarianCamps = {};
+    for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
+    const civ = state.civilizations['ai-1']!;
+    const start = Object.values(state.map.tiles).filter(tile => tile.coord.r === 2)
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[5]!.coord;
+    const city = foundCity(civ.id, start, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    const scout = createUnit('scout', civ.id, start, state.idCounters);
+    state.units[scout.id] = scout;
+    civ.units = [scout.id];
+    civ.visibility.tiles = Object.fromEntries(Object.values(state.map.tiles)
+      .filter(tile => tile.coord.r < exploredRows)
+      .map(tile => [hexKey(tile.coord), 'visible' as const]));
+    return { state, civ, city, scout };
+  }
+
+  it('explores past the 8-tile leash from its nearest city', () => {
+    const { state, city, scout } = scoutAlone(12);
+    const result = processAITurn(state, 'ai-1', new EventBus());
+    const moved = result.units[scout.id]!;
+    expect(mapDistance(state.map, city.position, moved.position)).toBeGreaterThan(0);
+    expect(moved.automation?.mode).toBe('auto-explore');
+  });
+
+  it('travels to the nearest land frontier when none lies within auto-explore\'s search', () => {
+    const { state, civ, scout } = scoutAlone(22);
+    const frontier = findLandFrontier(
+      buildKnownPathMap(state, civ.id),
+      [scout.position],
+      coord => civ.visibility.tiles[hexKey(coord)] === undefined,
+    );
+    expect(frontier?.r).toBe(21);
+    const result = processAITurn(state, 'ai-1', new EventBus());
+    expect(result.units[scout.id]!.automation).toEqual({ mode: 'journey', destination: frontier });
   });
 });
