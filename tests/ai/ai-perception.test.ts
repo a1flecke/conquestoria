@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import type { GameState, LastSeenTilePresentation, UnitType } from '@/core/types';
-import { buildMajorCivPerceivedUnits, buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
+import type { GameState, LastSeenTilePresentation, ResourceType, UnitType } from '@/core/types';
+import {
+  buildMajorCivKnownCities,
+  buildMajorCivPerceivedUnits,
+  buildMajorCivPerception,
+  refreshMajorCivIntel,
+} from '@/ai/ai-perception';
+import { getVisibility } from '@/systems/fog-of-war';
+import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { getTrustedLastSeenSnapshots } from '@/systems/viewer-military-intel';
 import { getUnitUnlockTech } from '@/systems/tech-unlock-index';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { buildDiplomaticStrengthEstimates, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { foundCity } from '@/systems/city-lifecycle';
 import {
   createEspionageCivState,
   createSpyFromUnit,
@@ -461,5 +470,130 @@ describe('major-civilization perception', () => {
     );
     expect(buildMajorCivPerceivedUnits(remembered, ACTOR)).toEqual(full.units);
     expect(() => buildMajorCivPerceivedUnits(remembered, 'nobody')).toThrow();
+  });
+});
+
+/**
+ * #1934: the verbatim resource pass `buildMajorCivPerception` used before it indexed remembered positions: a
+ * `findIndex` over every remembered resource for each visible resource tile, then a sort on `hexKey(position)`.
+ */
+function referenceKnownResources(state: GameState, actorId: string) {
+  const actor = state.civilizations[actorId]!;
+  const knownTypes = new Set<string>(RESOURCE_DEFINITIONS.map(definition => definition.id));
+  const remembered = new Map<string, ReturnType<typeof buildMajorCivPerception>['knownResources'][number]>();
+  for (const { key, snapshot } of getTrustedLastSeenSnapshots(state, actorId)) {
+    if (snapshot.resource !== null && knownTypes.has(snapshot.resource)) {
+      remembered.set(key, {
+        resource: snapshot.resource as ResourceType,
+        position: { q: snapshot.coord.q, r: snapshot.coord.r },
+        owner: snapshot.owner,
+        confidence: 'remembered',
+        observedTurn: snapshot.observedTurn,
+      });
+    }
+  }
+  const known = [...remembered.values()];
+  for (const [key, tile] of Object.entries(state.map.tiles)) {
+    if (tile.resource === null || !knownTypes.has(tile.resource) || getVisibility(actor.visibility, tile.coord) !== 'visible') {
+      continue;
+    }
+    const visible = {
+      resource: tile.resource as ResourceType,
+      position: { q: tile.coord.q, r: tile.coord.r },
+      owner: tile.owner,
+      confidence: 'visible' as const,
+      observedTurn: state.turn,
+    };
+    const index = known.findIndex(resource => hexKey(resource.position) === key);
+    if (index >= 0) known[index] = visible;
+    else known.push(visible);
+  }
+  known.sort((left, right) => hexKey(left.position).localeCompare(hexKey(right.position)));
+  return known;
+}
+
+describe('perception parts built on their own (#1934)', () => {
+  it('knows the same resources as the scan it replaced: remembered, visible, and remembered then seen again', () => {
+    const state = makePerceptionState();
+    const visibility = state.civilizations[ACTOR].visibility;
+    const resourceKeys = Object.keys(state.map.tiles).filter(key => state.map.tiles[key]!.resource !== null).slice(0, 8);
+    expect(resourceKeys.length).toBe(8);
+    resourceKeys.forEach((key, index) => {
+      const tile = state.map.tiles[key]!;
+      // Even tiles are visible now; tiles 1-4 also hold a trusted memory (2 and 4 are visible and remembered).
+      visibility.tiles[key] = index % 2 === 0 ? 'visible' : 'fog';
+      if (index >= 1 && index <= 4) {
+        visibility.lastSeen![key] = {
+          coord: { ...tile.coord },
+          terrain: tile.terrain,
+          elevation: tile.elevation,
+          resource: tile.resource,
+          improvement: tile.improvement,
+          improvementTurnsLeft: tile.improvementTurnsLeft,
+          owner: tile.owner,
+          hasRiver: tile.hasRiver,
+          wonder: tile.wonder,
+          observedTurn: state.turn - 3,
+          source: 'observed',
+        };
+      }
+    });
+
+    const known = buildMajorCivPerception(state, ACTOR).knownResources;
+
+    expect(known.map(resource => resource.confidence)).toEqual(expect.arrayContaining(['visible', 'remembered']));
+    expect(known).toEqual(referenceKnownResources(state, ACTOR));
+  });
+
+  it('replaces a remembered resource exactly as the scan did when a tile key and its coordinate disagree', () => {
+    // Well-formed state never pairs a visible tile with a trusted memory (memories are only trusted on fog), so the
+    // scan's replacement only runs for a tile whose map key names another hex than its own coordinate.
+    const state = makePerceptionState();
+    const visibility = state.civilizations[ACTOR].visibility;
+    const [remembered, seen, alsoSeen] = Object.keys(state.map.tiles)
+      .filter(key => state.map.tiles[key]!.resource !== null).slice(0, 3);
+    const rememberedTile = state.map.tiles[remembered!]!;
+    visibility.tiles[remembered!] = 'fog';
+    visibility.lastSeen![remembered!] = {
+      coord: { ...rememberedTile.coord },
+      terrain: rememberedTile.terrain,
+      elevation: rememberedTile.elevation,
+      resource: rememberedTile.resource,
+      improvement: rememberedTile.improvement,
+      improvementTurnsLeft: rememberedTile.improvementTurnsLeft,
+      owner: rememberedTile.owner,
+      hasRiver: rememberedTile.hasRiver,
+      wonder: rememberedTile.wonder,
+      observedTurn: state.turn - 1,
+      source: 'observed',
+    };
+    visibility.tiles[seen!] = 'visible';
+    visibility.tiles[alsoSeen!] = 'visible';
+    // The remembered hex's map entry now claims the coordinate of a visible hex.
+    state.map.tiles[remembered!] = { ...rememberedTile, coord: { ...state.map.tiles[seen!]!.coord } };
+
+    const known = buildMajorCivPerception(state, ACTOR).knownResources;
+
+    expect(known.some(resource => resource.confidence === 'remembered')).toBe(false);
+    expect(known).toEqual(referenceKnownResources(state, ACTOR));
+  });
+
+  it('builds exactly the full perception known cities without the rest of the perception', () => {
+    const state = makePerceptionState();
+    const visibility = state.civilizations[ACTOR].visibility;
+    const rivalCapital = foundCity(RIVAL, { q: 12, r: 4 }, state.map, state.idCounters);
+    state.cities[rivalCapital.id] = rivalCapital;
+    state.civilizations[RIVAL].cities.push(rivalCapital.id);
+    visibility.tiles[hexKey(rivalCapital.position)] = 'visible';
+    const minor = Object.values(state.minorCivs).find(entry => !entry.isDestroyed)!;
+    visibility.tiles[hexKey(state.cities[minor.cityId]!.position)] = 'visible';
+    const seen = refreshMajorCivIntel(state, ACTOR);
+
+    const full = buildMajorCivPerception(seen, ACTOR);
+
+    expect(full.knownCities.length).toBeGreaterThan(0);
+    expect(full.cityStateIntel.cities.length).toBeGreaterThan(0);
+    expect(buildMajorCivKnownCities(seen, ACTOR)).toEqual(full.knownCities);
+    expect(() => buildMajorCivKnownCities(seen, 'nobody')).toThrow();
   });
 });

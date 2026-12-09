@@ -1,0 +1,109 @@
+{
+  "id": "galleon",
+  "family": "naval",
+  "prompt": {
+    "name": "Galleon",
+    "look": "A 16th-century galleon sailing warship: a long, lean dark-oak hull with a tall multi-deck stern castle with stern windows and a low beaked forecastle at the bow on the right, three upright masts with square cream sails set and full plus a small lateen sail on the rear mast, a bowsprit with a spritsail, two rows of black gun ports along the hull and a small pennant on the main mast. A broad horizontal band of crimson paint runs along the middle of the hull side, above the lower gun ports.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same dark-oak lean hull with tall stern castle and low beaked bow, three masts with cream square sails, lateen sail, bowsprit, two rows of gun ports, pennant and crimson hull band",
+    "damage_gear": "splintered planking, a torn sail and scorch marks",
+    "damage_gear_critical": "a snapped mast, shredded sails, holes in the hull and a broken stern castle",
+    "theme": "16th century galleon: clean hand-painted historical 2D strategy art matching the existing strip units.",
+    "running_gear": "The whole hull is cut off by one perfectly straight, horizontal waterline that is the bottom edge of the drawing, the hull sliced flat with no water, waves or foam drawn. The masts are upright, the sails set, the bowsprit points right above the line, and nothing hangs below the line.",
+    "running_gear_check": "masts upright and sails set above a flat waterline"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 76
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ]
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      }
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "muzzle": [
+          0.68,
+          0.915
+        ]
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      }
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ]
+    }
+  ]
+}

@@ -14,6 +14,9 @@ import {
   setDisguise,
 } from '@/systems/espionage-system';
 import { hexKey } from '@/systems/hex-utils';
+import { updateVisibility } from '@/systems/fog-of-war';
+import { getOwnedUnits } from '@/systems/unit-ownership';
+import type { GameState } from '@/core/types';
 
 describe('last-seen-presentation', () => {
   it('recognizes only structurally valid observed snapshots as trusted AI intel', () => {
@@ -349,5 +352,90 @@ describe('reconstructLastSeenFromMap', () => {
     expect(state.civilizations.player.visibility.lastSeen?.['0,0']?.terrain).toBe('forest');
     // Unexplored tile must remain absent
     expect(state.civilizations.player.visibility.lastSeen?.['1,0']).toBeUndefined();
+  });
+});
+
+// #1934: a refresh given the visibility update visits only the revealed tiles; it must equal the full map walk,
+// key order included (new keys are added in map key order).
+describe('refreshLastSeenPresentationsForCiv with the visibility update (#1934)', () => {
+  function walkAndRevealed(state: GameState, civId: string): { walked: GameState; revealed: GameState } {
+    const civ = state.civilizations[civId]!;
+    const update = updateVisibility(civ.visibility, getOwnedUnits(state, civId), state.map);
+    const next: GameState = {
+      ...state,
+      civilizations: { ...state.civilizations, [civId]: { ...civ, visibility: update.visibility } },
+    };
+    return {
+      walked: refreshLastSeenPresentationsForCiv(next, civId),
+      revealed: refreshLastSeenPresentationsForCiv(next, civId, update),
+    };
+  }
+
+  function expectSameMemory(walked: GameState, revealed: GameState, civId: string): void {
+    const a = walked.civilizations[civId]!.visibility.lastSeen ?? {};
+    const b = revealed.civilizations[civId]!.visibility.lastSeen ?? {};
+    expect(Object.keys(b)).toEqual(Object.keys(a));
+    expect(b).toEqual(a);
+  }
+
+  it('equals the map walk as units move, with old, new and interleaved keys', () => {
+    let state = createNewGame(undefined, 'last-seen-revealed-keys', 'small');
+    const civId = 'player';
+    const unitId = getOwnedUnits(state, civId)[0]!.id;
+    const start = state.units[unitId]!.position;
+    // Keep only every third remembered tile, so revealed tiles mix remembered and new ones.
+    const memory = state.civilizations[civId]!.visibility.lastSeen ?? {};
+    state.civilizations[civId]!.visibility.lastSeen = Object.fromEntries(
+      Object.entries(memory).filter((_, index) => index % 3 === 0),
+    );
+    let newKeysSeen = 0;
+    for (let step = 0; step < 6; step++) {
+      const position = { q: start.q + step, r: start.r - Math.floor(step / 2) };
+      state = { ...state, units: { ...state.units, [unitId]: { ...state.units[unitId]!, position } } };
+      const before = Object.keys(state.civilizations[civId]!.visibility.lastSeen ?? {}).length;
+      const { walked, revealed } = walkAndRevealed(state, civId);
+      expectSameMemory(walked, revealed, civId);
+      newKeysSeen += Object.keys(walked.civilizations[civId]!.visibility.lastSeen ?? {}).length - before;
+      state = walked;
+    }
+    expect(newKeysSeen).toBeGreaterThan(1);
+  });
+
+  it('walks the map when the state no longer holds the update\'s visibility', () => {
+    const state = createNewGame(undefined, 'last-seen-stale-update', 'small');
+    const civ = state.civilizations.player!;
+    const update = updateVisibility(civ.visibility, getOwnedUnits(state, 'player'), state.map);
+    const tiles = { ...update.visibility.tiles };
+    const far = Object.keys(state.map.tiles).find(key => tiles[key] !== 'visible')!;
+    tiles[far] = 'visible';
+    const next: GameState = {
+      ...state,
+      civilizations: { ...state.civilizations, player: { ...civ, visibility: { ...update.visibility, tiles } } },
+    };
+
+    const refreshed = refreshLastSeenPresentationsForCiv(next, 'player', update);
+
+    expect(refreshed.civilizations.player!.visibility.lastSeen?.[far]).toBeDefined();
+    expect(refreshed).toEqual(refreshLastSeenPresentationsForCiv(next, 'player'));
+  });
+
+  it('walks the map when a revealed key does not name its own tile', () => {
+    const state = createNewGame(undefined, 'last-seen-moved-coord', 'small');
+    const civ = state.civilizations.player!;
+    const update = updateVisibility(civ.visibility, getOwnedUnits(state, 'player'), state.map);
+    const revealedKey = update.visibleKeys[0]!;
+    const otherKey = Object.keys(state.map.tiles).find(key => !update.visibleKeys.includes(key))!;
+    // The tile stored under `otherKey` claims the revealed coordinate; the walk remembers it under its own key.
+    const tiles = { ...state.map.tiles, [otherKey]: { ...state.map.tiles[otherKey]!, coord: state.map.tiles[revealedKey]!.coord } };
+    tiles[revealedKey] = { ...tiles[revealedKey]!, coord: { q: 999, r: 999 } };
+    const next: GameState = {
+      ...state,
+      map: { ...state.map, tiles },
+      civilizations: { ...state.civilizations, player: { ...civ, visibility: update.visibility } },
+    };
+
+    const refreshed = refreshLastSeenPresentationsForCiv(next, 'player', update);
+
+    expect(refreshed).toEqual(refreshLastSeenPresentationsForCiv(next, 'player'));
   });
 });

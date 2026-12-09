@@ -66,6 +66,19 @@ export function getCivCityVisionBonus(
   };
 }
 
+/** What `updateVisibility` returns. */
+export interface VisibilityUpdate {
+  visibility: VisibilityMap;
+  /** Tiles that were unexplored and are now visible. */
+  newlyRevealed: HexCoord[];
+  /**
+   * #1934: every key `visibility.tiles` holds as `'visible'`, once each, in the order they were revealed. The update
+   * downgrades every earlier `'visible'` to `'fog'`, so these are exactly the tiles this update revealed. True of
+   * `visibility` as returned; a later in-place write to its tiles makes it stale.
+   */
+  visibleKeys: readonly string[];
+}
+
 /**
  * Recalculates visibility for a player based on their units and cities.
  * Pure: returns a new `VisibilityMap` plus newly revealed tiles (were
@@ -78,7 +91,7 @@ export function updateVisibility(
   cityPositions: HexCoord[] = [],
   getVisionBonus?: (unit: Unit) => number,
   getCityVisionBonus?: (cityPosition: HexCoord) => number,
-): { visibility: VisibilityMap; newlyRevealed: HexCoord[] } {
+): VisibilityUpdate {
   // Downgrade all 'visible' to 'fog' into a fresh tiles object.
   const tiles: VisibilityMap['tiles'] = {};
   for (const key of Object.keys(vis.tiles)) {
@@ -87,6 +100,7 @@ export function updateVisibility(
   const nextVis: VisibilityMap = { ...vis, tiles };
 
   const newlyRevealed: HexCoord[] = [];
+  const visibleKeys: string[] = [];
 
   const revealTile = (coord: HexCoord) => {
     const canonical = canonicalVisibilityCoord(coord, map);
@@ -94,7 +108,9 @@ export function updateVisibility(
     if (!map.tiles[key]) return; // off map
 
     const prev = nextVis.tiles[key];
+    if (prev === 'visible') return;
     nextVis.tiles[key] = 'visible';
+    visibleKeys.push(key);
     if (!prev || prev === 'unexplored') {
       newlyRevealed.push(canonical);
     }
@@ -131,7 +147,7 @@ export function updateVisibility(
     }
   }
 
-  return { visibility: nextVis, newlyRevealed };
+  return { visibility: nextVis, newlyRevealed, visibleKeys };
 }
 
 export function getTerrainVisionBonus(terrain: string): number {

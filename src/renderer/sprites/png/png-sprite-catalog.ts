@@ -70,6 +70,13 @@ import { sprite as beast_hydra } from './generated/beast_hydra.manifest';
 import { sprite as beast_sea_serpent } from './generated/beast_sea_serpent.manifest';
 import { sprite as beast_wurm } from './generated/beast_wurm.manifest';
 import { sprite as beast_stampede_herd } from './generated/beast_stampede_herd.manifest';
+import { sprite as galley } from './generated/galley.manifest';
+import { sprite as trireme } from './generated/trireme.manifest';
+import { sprite as pirate_galley } from './generated/pirate_galley.manifest';
+import { sprite as carrack } from './generated/carrack.manifest';
+import { sprite as galleon } from './generated/galleon.manifest';
+import { sprite as frigate } from './generated/frigate.manifest';
+import { sprite as pirate_frigate } from './generated/pirate_frigate.manifest';
 
 /**
  * Units drawn from PNG spritesheets instead of serialized SVG. This is the migration seam: a unit listed here is
@@ -86,7 +93,7 @@ const PUPPET_UNITS: Readonly<Record<string, PngSpriteManifest>> = {
 };
 
 /** Strip units: drawn strips exported by `strips.py export`, already in the player's shape. */
-const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, axeman, ballista, beast_basilisk, beast_boar, beast_dragon, beast_handler, beast_hydra, beast_roc, beast_sea_serpent, beast_stampede_herd, beast_wolf, beast_wurm, biplane, cannon, caravan, catapult, cavalry, chariot, crossbowman, cuirassier, cyber_unit, drone_controller, exosuit_infantry, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, mechanized_infantry, merchant_wagon, missionary, mobile_aa, musketeer, observation_balloon, paratrooper, pikeman, pre_dreadnought, propagandist, rifleman, rocket_artillery, rogue_elephant, rogue_handler, scout, scout_hound, settler, shadow_warden, spearman, spy_agent, spy_hacker, spy_informant, spy_intelligence_officer, spy_operative, spy_scout, spy_station_chief, submarine, swordsman, tank, trebuchet, war_elephant, war_hound, warrior, worker];
+const STRIP_UNITS: readonly PngUnitSprite[] = [anti_tank_gun, archer, armored_car, artillery, axeman, ballista, beast_basilisk, beast_boar, beast_dragon, beast_handler, beast_hydra, beast_roc, beast_sea_serpent, beast_stampede_herd, beast_wolf, beast_wurm, biplane, cannon, caravan, carrack, catapult, cavalry, chariot, crossbowman, cuirassier, cyber_unit, drone_controller, exosuit_infantry, frigate, galleon, galley, great_general, grenadier, horseman, infantry, ironclad, knight, machine_gunner, main_battle_tank, marine, mechanized_infantry, merchant_wagon, missionary, mobile_aa, musketeer, observation_balloon, paratrooper, pikeman, pirate_frigate, pirate_galley, pre_dreadnought, propagandist, rifleman, rocket_artillery, rogue_elephant, rogue_handler, scout, scout_hound, settler, shadow_warden, spearman, spy_agent, spy_hacker, spy_informant, spy_intelligence_officer, spy_operative, spy_scout, spy_station_chief, submarine, swordsman, tank, trebuchet, trireme, war_elephant, war_hound, warrior, worker];
 
 const PNG_UNIT_SPRITES: Readonly<Record<string, PngUnitSprite>> = Object.fromEntries([
   ...Object.entries(PUPPET_UNITS).map(([id, manifest]) => [id, fromPuppetManifest(manifest)] as const),

@@ -17,6 +17,7 @@ export type { AirBaseRef, City, EspionageCivState, GameMap, GameState, HexCoord,
 import { classifyOwner } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
+import { mapTileKeys } from '@/systems/map-tile-keys';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { getUnitUnlockTech } from '@/systems/tech-unlock-index';
@@ -113,6 +114,20 @@ export function buildMajorCivPerceivedUnits(state: GameState, actorId: string): 
   return collectPerceivedUnits(state, actorId, createRelevantOwnerPredicate(state, actorId, contactedSet));
 }
 
+const KNOWN_CITY_OPTIONS = { includeRumoredSeat: true, includeObservedMinorCities: true } as const;
+
+/**
+ * Exactly `buildMajorCivPerception(state, actorId).knownCities`, without the units, resources and own-roster copies the
+ * full perception also builds (#1934). For a caller that only asks which cities the civ knows of.
+ */
+export function buildMajorCivKnownCities(state: GameState, actorId: string): PerceivedCity[] {
+  if (!state.civilizations[actorId]) {
+    throw new Error(`Cannot build perception for missing civilization: ${actorId}`);
+  }
+  return collectPerceivedCities(state, actorId, getContactedCivIds(state, actorId), KNOWN_CITY_OPTIONS)
+    .filter(city => classifyOwner(city.owner) !== 'minor');
+}
+
 export function buildMajorCivPerception(
   state: GameState,
   actorId: string,
@@ -124,10 +139,7 @@ export function buildMajorCivPerception(
 
   const contacted = getContactedCivIds(state, actorId);
   const contactedSet = new Set(contacted);
-  const observedCities = collectPerceivedCities(state, actorId, contacted, {
-    includeRumoredSeat: true,
-    includeObservedMinorCities: true,
-  });
+  const observedCities = collectPerceivedCities(state, actorId, contacted, KNOWN_CITY_OPTIONS);
   const cityStateCities = observedCities.filter(city => classifyOwner(city.owner) === 'minor');
   const knownCityStateIds = new Set(cityStateCities.map(city => city.owner));
   const knownCities = observedCities.filter(city => classifyOwner(city.owner) !== 'minor');
@@ -161,7 +173,21 @@ export function buildMajorCivPerception(
   }
 
   const knownResources = [...rememberedResources.values()];
-  for (const [key, tile] of Object.entries(state.map.tiles)) {
+  // #1934: `positionKeys[i]` is `hexKey(knownResources[i].position)`, and `firstIndex` the first index holding each, so
+  // a visible tile finds the entry `knownResources.findIndex(resource => hexKey(resource.position) === key)` would
+  // find without scanning every remembered resource again.
+  const positionKeys = knownResources.map(resource => hexKey(resource.position));
+  const indexPositions = () => {
+    const first = new Map<string, number>();
+    positionKeys.forEach((positionKey, index) => {
+      if (!first.has(positionKey)) first.set(positionKey, index);
+    });
+    return first;
+  };
+  let firstIndex = indexPositions();
+  const tiles = state.map.tiles;
+  for (const key of mapTileKeys(tiles)) {
+    const tile = tiles[key]!;
     if (
       !isKnownResourceType(tile.resource)
       || getVisibility(actor.visibility, tile.coord) !== 'visible'
@@ -175,12 +201,25 @@ export function buildMajorCivPerception(
       confidence: 'visible' as const,
       observedTurn: state.turn,
     };
-    const index = knownResources.findIndex(resource => hexKey(resource.position) === key);
-    if (index >= 0) knownResources[index] = visible;
-    else knownResources.push(visible);
+    const visibleKey = hexKey(visible.position);
+    const index = firstIndex.get(key) ?? -1;
+    if (index >= 0) {
+      knownResources[index] = visible;
+      if (visibleKey !== key) {
+        positionKeys[index] = visibleKey;
+        firstIndex = indexPositions();
+      }
+    } else {
+      knownResources.push(visible);
+      positionKeys.push(visibleKey);
+      if (!firstIndex.has(visibleKey)) firstIndex.set(visibleKey, knownResources.length - 1);
+    }
   }
-  knownResources.sort((left, right) =>
-    hexKey(left.position).localeCompare(hexKey(right.position)));
+  // Sorted by `hexKey(position)` as before, with each key built once (a stable sort given the same comparisons).
+  const sortedResources = knownResources
+    .map((resource, index) => ({ resource, positionKey: positionKeys[index]! }))
+    .sort((left, right) => left.positionKey.localeCompare(right.positionKey))
+    .map(entry => entry.resource);
 
   const knownOpponentCapabilities: MajorCivPerception['knownOpponentCapabilities'] = {};
   for (const civId of contacted) {
@@ -211,7 +250,7 @@ export function buildMajorCivPerception(
       units: observedUnits.filter(unit => knownCityStateIds.has(unit.owner)),
     },
     knownCivIds: contacted,
-    knownResources,
+    knownResources: sortedResources,
     knownOpponentCapabilities,
   };
 }

@@ -556,6 +556,30 @@ print(json.dumps(res))
     for (const f of out.move.lowest) expect(f, note).toBeGreaterThan(0.6); // low in the picture, at the waterline
   }, 30000);
 
+  it('a ram attack surges the hull forward and breaks foam at the bow, with no muzzle flash or smoke (the ancient galley)', () => {
+    const { root } = sandbox();
+    const out = navalPy(root, `
+img = Image.new('RGBA', (700, 480), (0, 0, 0, 0)); vehicle(img, band=False)
+res = {}
+for fx in ('muzzle', 'ram'):
+    right, white, yellow = [], [], []
+    for rgba, mask, f, lift in m.walk_frames(np.array(img), {'kind': 'naval', 'action': 'fire', 'attack_fx': fx, 'recoil': 0.06, 'bob': 0}, 8):
+        h, s, v = m.puppet.rgb_to_hsv_arrays(rgba[..., :3])
+        solid = rgba[..., 3] > 0.5
+        ys, xs = np.where(solid & (np.abs(rgba[..., 0] - 90 / 255) < 0.08) & (rgba[..., 2] < 0.5))
+        right.append(int(xs.max()))
+        white.append(int((solid & (s < 0.2) & (v > 0.9)).sum()))
+        yellow.append(int((solid & (h > 0.1) & (h < 0.17) & (s > 0.5) & (v > 0.8)).sum()))
+    res[fx] = {'right': right, 'white': white, 'yellow': yellow}
+print(json.dumps(res))
+`);
+    const note = JSON.stringify(out);
+    expect(Math.max(...out.ram.yellow), note).toBe(0); // never a gun flash
+    expect(Math.max(...out.ram.white), note).toBeGreaterThan(40); // foam at the impact
+    expect(Math.max(...out.ram.right) - out.ram.right[0], note).toBeGreaterThan(8); // the hull surges forward
+    expect(Math.max(...out.muzzle.right) - out.muzzle.right[0], note).toBeLessThanOrEqual(8); // a gun kicks it back instead
+  }, 30000);
+
   it('fire still flashes once and build emits idle, move, fire and hit rows', () => {
     const { root, sources, tool } = sandbox();
     draw(`${VEHICLE}

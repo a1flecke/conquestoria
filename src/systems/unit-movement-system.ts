@@ -242,7 +242,7 @@ export function executeValidatedUnitMove(
       },
     },
   };
-  nextState = refreshLastSeenPresentationsForCiv(nextState, options.civId);
+  nextState = refreshLastSeenPresentationsForCiv(nextState, options.civId, visibilityResult);
   const revealedTiles = visibilityResult.newlyRevealed;
   const contacts = syncCivilizationContactsFromVisibility(nextState, options.civId);
   for (const contact of contacts) {

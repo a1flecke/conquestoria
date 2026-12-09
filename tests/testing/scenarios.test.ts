@@ -638,6 +638,48 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-beast-stampede-herd-hurt']).toMatchObject({ type: 'beast_stampede_herd', owner: 'player', health: 30 });
   });
 
+  it('places a player galley at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-galley']).toMatchObject({ type: 'galley', owner: 'player', health: 100 });
+    expect(state.units['showcase-galley-hurt']).toMatchObject({ type: 'galley', owner: 'player', health: 30 });
+  });
+
+  it('places a player trireme at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-trireme']).toMatchObject({ type: 'trireme', owner: 'player', health: 100 });
+    expect(state.units['showcase-trireme-hurt']).toMatchObject({ type: 'trireme', owner: 'player', health: 30 });
+  });
+
+  it('places a player pirate galley at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-pirate-galley']).toMatchObject({ type: 'pirate_galley', owner: 'player', health: 100 });
+    expect(state.units['showcase-pirate-galley-hurt']).toMatchObject({ type: 'pirate_galley', owner: 'player', health: 30 });
+  });
+
+  it('places a player carrack at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-carrack']).toMatchObject({ type: 'carrack', owner: 'player', health: 100 });
+    expect(state.units['showcase-carrack-hurt']).toMatchObject({ type: 'carrack', owner: 'player', health: 30 });
+  });
+
+  it('places a player galleon at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-galleon']).toMatchObject({ type: 'galleon', owner: 'player', health: 100 });
+    expect(state.units['showcase-galleon-hurt']).toMatchObject({ type: 'galleon', owner: 'player', health: 30 });
+  });
+
+  it('places a player frigate at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-frigate']).toMatchObject({ type: 'frigate', owner: 'player', health: 100 });
+    expect(state.units['showcase-frigate-hurt']).toMatchObject({ type: 'frigate', owner: 'player', health: 30 });
+  });
+
+  it('places a player pirate frigate at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-pirate-frigate']).toMatchObject({ type: 'pirate_frigate', owner: 'player', health: 100 });
+    expect(state.units['showcase-pirate-frigate-hurt']).toMatchObject({ type: 'pirate_frigate', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(SCENARIOS['strip-units-showcase']);
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });
