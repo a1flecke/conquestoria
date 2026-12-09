@@ -174,6 +174,21 @@ def clean_rgba(rgb: np.ndarray, m: np.ndarray, box) -> tuple[np.ndarray, np.ndar
     return rgba, m[y0:y1, x0:x1]
 
 
+def drop_magenta(rgba: np.ndarray) -> np.ndarray:
+    """Replace pixels whose hue is magenta/purple (the generator's key colour bleeding into smoke) by grey of the same value."""
+    rgb = rgba[..., :3]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    sat = (mx - mn) / (mx + 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    # magenta/purple: green is the lowest channel and both red and blue sit well above it
+    bad = (sat > 0.2) & (g <= mn + 1e-6) & (r - g > 0.1) & (b - g > 0.1)
+    out = rgba.copy()
+    grey = mx * 0.55
+    for c in range(3):
+        out[..., c] = np.where(bad, grey, rgb[..., c])
+    return out
+
+
 def steel_area(rgba: np.ndarray, m: np.ndarray) -> int:
     """Pixels of grey metal (shield rim and boss, spear head): a size reference that is the same in every pose."""
     rgb = rgba[..., :3]
@@ -1010,6 +1025,10 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
         except FigureError as e:
             raise SystemExit(str(e))
         prepared = [clean_rgba(*f) for f in figs]
+        if st.get('despillMagenta'):
+            # smoke and flame the generator blended with the magenta key come back purple inside the figure, where the edge fill
+            # cannot reach: grey every clearly magenta pixel (the team colour is red, so it is never in this band)
+            prepared = [(drop_magenta(rgba), m) for rgba, m in prepared]
         heights = [m.shape[0] for _, m in prepared]
         steel = [steel_area(rgba, m) for rgba, m in prepared]
         scale = None
