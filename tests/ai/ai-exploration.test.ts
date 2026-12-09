@@ -309,7 +309,10 @@ describe('findLandFrontier (#1866)', () => {
     const width = rows[0]!.length;
     rows.forEach((row, r) => [...row].forEach((cell, q) => {
       if (cell === '.') return;
-      tiles[hexKey({ q, r })] = { coord: { q, r }, terrain: cell === 'o' ? 'ocean' : 'grassland', elevation: 0 } as GameMap['tiles'][string];
+      tiles[hexKey({ q, r })] = {
+        coord: { q, r }, terrain: cell === 'o' ? 'ocean' : 'grassland', elevation: 'lowland', resource: null,
+        improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+      };
     }));
     const map = { width, height: rows.length, wrapsHorizontally: wraps, tiles, rivers: [] } as unknown as GameMap;
     return { map, unexplored: coord => tiles[hexKey(coord)] === undefined };

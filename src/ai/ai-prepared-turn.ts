@@ -8,7 +8,8 @@ import type {
   MajorCivPlanPortfolio,
   NationalIntentState,
 } from '@/core/types/ai';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, mapDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
 import type { HexCoord } from '@/core/types/hex';
 import {
   civHasCoastalCity,
@@ -109,6 +110,12 @@ export interface PreparedMajorCivPlan {
   nationalIntent: NationalIntentState;
   primaryCrossing?: RegionCrossing;
   seekNavalReconnaissance?: boolean;
+  /**
+   * #1866: a land scout whose nearest unexplored land is beyond auto-explore's own search radius, and where to walk to
+   * reach it. Auto-explore never gives up (it wanders by recency), so without this a scout on a mostly explored
+   * continent never reached its far edges.
+   */
+  pathfinderJourneys?: ReadonlyArray<{ unitId: string; destination: HexCoord }>;
   /**
    * #1693: the best expansion site this civ knows of when the primary plan is something else. A settler is
    * no combat asset, so it must not wait for the single primary slot: an idle settler is sent here
@@ -1266,6 +1273,7 @@ export function prepareMajorCivStrategicPlan(
   // can walk to and has never seen. Without it, exploration was left to idle soldiers leashed to 8 tiles of home, so a
   // civ never met neighbours further away and never weighed a war against them. Like port scouting, it waits while a
   // reachable crisis needs this civ's production. The frontier search runs only when the civ has no scout owned or queued.
+  const isUnexploredByCiv = (coord: HexCoord) => getVisibility(civ.visibility, coord) === 'unexplored';
   const landReconnaissanceDemand = !crisisProduction
     && trainable.some(unit => isLandPathfinderHull(unit.type))
     && !perception.ownUnits.some(unit => isLandPathfinderHull(unit.type))
@@ -1273,7 +1281,7 @@ export function prepareMajorCivStrategicPlan(
     && findLandFrontier(
       knownMap,
       perception.ownCities.map(city => city.position),
-      coord => getVisibility(civ.visibility, coord) === 'unexplored',
+      isUnexploredByCiv,
     ) !== null
     ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
     : [];
@@ -1282,6 +1290,14 @@ export function prepareMajorCivStrategicPlan(
     ...Object.values(assignments.assignmentsByPlanId).flat(),
     ...assignments.recoveryUnitIds,
   ]);
+  const pathfinderJourneys = perception.ownUnits.flatMap(unit => {
+    if (!isLandPathfinderHull(unit.type) || assignedOrRecovering.has(unit.id) || unit.transportId) return [];
+    if (unit.automation?.mode === 'journey') return [];
+    const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv);
+    return frontier && mapDistance(state.map, unit.position, frontier) > EXPLORE_TARGET_SEARCH_RADIUS
+      ? [{ unitId: unit.id, destination: frontier }]
+      : [];
+  });
   const freeFrontlineUnits = countHomeGuardUnits(perception.ownUnits.filter(unit =>
     !unit.transportId
     && !assignedOrRecovering.has(unit.id)
@@ -1418,6 +1434,7 @@ export function prepareMajorCivStrategicPlan(
     traces: [choice.trace, intentTrace],
     nationalIntent,
     seekNavalReconnaissance,
+    pathfinderJourneys,
     primaryCrossing: preparedAssignments.portfolio.primaryPlan
       ? amphibiousCrossingByPlanId.get(preparedAssignments.portfolio.primaryPlan.id)
       : undefined,
