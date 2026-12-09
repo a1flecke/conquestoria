@@ -7,13 +7,12 @@
  * chooseRoadBuilderUnit is the direct precedent) rather than an inline filter
  * chain buried in basic-ai.ts.
  */
-import type { Civilization, GameMap, GameState, HexCoord, Unit } from '@/core/types';
+import type { Civilization, GameState, HexCoord, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { chooseAutoExploreMove, type AutoExploreLeash } from '@/systems/auto-explore-system';
 import { isLandPathfinderHull, isNavalReconnaissanceHull } from './ai-unit-roles';
-import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
-import { getMovementCost } from '@/systems/unit-movement-cost';
+import { mapDistance } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 /**
@@ -120,47 +119,6 @@ export function chooseNavalReconnaissanceOrder(
       frontierOnly: true,
     });
     if (order) return order;
-  }
-  return null;
-}
-
-/**
- * #1866: the nearest land tile, walking over known land from `origins`, that borders a tile this civ has never
- * explored: where a scout should go to see more of its own landmass. Null once everything reachable on foot has been
- * seen. Reads only the civ's own known map and visibility (`isUnexplored`), so it cannot learn anything hidden. Breadth
- * first, so the first frontier found is the nearest; neighbours are visited in `mapNeighbors` order, origins in the
- * order given.
- */
-export function findLandFrontier(
-  knownMap: GameMap,
-  origins: readonly HexCoord[],
-  isUnexplored: (coord: HexCoord) => boolean,
-): HexCoord | null {
-  const walkable = (key: string): boolean => {
-    const tile = knownMap.tiles[key];
-    return tile !== undefined && Number.isFinite(getMovementCost(tile.terrain));
-  };
-  const visited = new Set<string>();
-  let layer: HexCoord[] = [];
-  for (const origin of origins) {
-    const key = hexKey(origin);
-    if (visited.has(key) || !walkable(key)) continue;
-    visited.add(key);
-    layer.push(origin);
-  }
-  while (layer.length > 0) {
-    const next: HexCoord[] = [];
-    for (const current of layer) {
-      const neighbors = mapNeighbors(knownMap, current);
-      if (neighbors.some(neighbor => isUnexplored(neighbor))) return current;
-      for (const neighbor of neighbors) {
-        const key = hexKey(neighbor);
-        if (visited.has(key) || !walkable(key)) continue;
-        visited.add(key);
-        next.push(neighbor);
-      }
-    }
-    layer = next;
   }
   return null;
 }

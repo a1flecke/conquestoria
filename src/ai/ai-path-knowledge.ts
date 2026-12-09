@@ -1,4 +1,6 @@
-import type { GameMap, GameState, HexTile } from '@/core/types';
+import type { GameMap, GameState, HexCoord, HexTile } from '@/core/types';
+import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { getMovementCost } from '@/systems/unit-movement-cost';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
@@ -62,4 +64,45 @@ function copyPlainValue(value: unknown): unknown {
   const copy: Record<string, unknown> = {};
   for (const key in source) copy[key] = copyPlainValue(source[key]);
   return copy;
+}
+
+/**
+ * #1866: the nearest land tile, walking over known land from `origins`, that borders a tile this civ has never
+ * explored: where a scout should go to see more of its own landmass. Null once everything reachable on foot has been
+ * seen. Reads only the civ's own known map and visibility (`isUnexplored`), so it cannot learn anything hidden. Breadth
+ * first, so the first frontier found is the nearest; neighbours are visited in `mapNeighbors` order, origins in the
+ * order given.
+ */
+export function findLandFrontier(
+  knownMap: GameMap,
+  origins: readonly HexCoord[],
+  isUnexplored: (coord: HexCoord) => boolean,
+): HexCoord | null {
+  const walkable = (key: string): boolean => {
+    const tile = knownMap.tiles[key];
+    return tile !== undefined && Number.isFinite(getMovementCost(tile.terrain));
+  };
+  const visited = new Set<string>();
+  let layer: HexCoord[] = [];
+  for (const origin of origins) {
+    const key = hexKey(origin);
+    if (visited.has(key) || !walkable(key)) continue;
+    visited.add(key);
+    layer.push(origin);
+  }
+  while (layer.length > 0) {
+    const next: HexCoord[] = [];
+    for (const current of layer) {
+      const neighbors = mapNeighbors(knownMap, current);
+      if (neighbors.some(neighbor => isUnexplored(neighbor))) return current;
+      for (const neighbor of neighbors) {
+        const key = hexKey(neighbor);
+        if (visited.has(key) || !walkable(key)) continue;
+        visited.add(key);
+        next.push(neighbor);
+      }
+    }
+    layer = next;
+  }
+  return null;
 }
