@@ -51,6 +51,7 @@ export function applyCampDestruction(
   delete nextState.barbarianCamps[campId];
   if (nextState.barbarianCampPressure) delete nextState.barbarianCampPressure[campId];
   nextState.legendaryWonderHistory = {
+    ...nextState.legendaryWonderHistory,
     discoveredSites: nextState.legendaryWonderHistory?.discoveredSites ?? [],
     destroyedStrongholds: [
       ...(nextState.legendaryWonderHistory?.destroyedStrongholds ?? []),

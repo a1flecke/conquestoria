@@ -112,6 +112,19 @@ describe('destroyCamp', () => {
     expect(reward).toBeGreaterThan(0);
   });
 
+  it('keeps the military facts and plan resolutions already recorded when a camp falls', () => {
+    const state = createNewGame('egypt', 'wonder-history-camp-keeps');
+    const fact = { id: 'fact-1', kind: 'surviving-combat-win' as const, civId: 'player', unitId: 'unit-1', role: 'frontline' as const, turn: 3 };
+    const resolution = { civId: 'player', planId: 'mesh', definitionId: 'research-mesh', cityId: 'city-1', stable: true, turn: 2 };
+    state.legendaryWonderHistory = { destroyedStrongholds: [], discoveredSites: [], militaryFacts: [fact], networkPlanResolutions: [resolution] };
+    state.barbarianCamps = { 'camp-1': { id: 'camp-1', position: { q: 4, r: 4 }, strength: 5, spawnCooldown: 0 } };
+
+    const history = applyCampDestruction(state, 'player', 'camp-1', 25).state.legendaryWonderHistory;
+
+    expect(history?.militaryFacts).toEqual([fact]);
+    expect(history?.networkPlanResolutions).toEqual([resolution]);
+  });
+
   it('records the destroying civ and camp position when a barbarian camp falls', () => {
     const state = createNewGame('egypt', 'wonder-history');
     state.legendaryWonderHistory = { destroyedStrongholds: [], discoveredSites: [] };
