@@ -131,12 +131,16 @@ describe('primary-action-bar', () => {
     const council = buttonNamed(bar, 'Council');
 
     expect(endTurn.dataset.shortcut).toBe('E');
+    expect(endTurn.getAttribute('aria-label')).toBe('End Turn');
     expect(endTurn.getAttribute('aria-keyshortcuts')).toBe('E');
     expect(nextUnit.dataset.shortcut).toBe('N');
+    expect(nextUnit.getAttribute('aria-label')).toBe('Next Unit');
     expect(nextUnit.getAttribute('aria-keyshortcuts')).toBe('N');
     expect(research.dataset.shortcut).toBe('T');
+    expect(research.getAttribute('aria-label')).toBe('Research');
     expect(research.getAttribute('aria-keyshortcuts')).toBe('T');
     expect(council.dataset.shortcut).toBe('C');
+    expect(council.getAttribute('aria-label')).toBe('Council');
     expect(council.getAttribute('aria-keyshortcuts')).toBe('C');
   });
 });

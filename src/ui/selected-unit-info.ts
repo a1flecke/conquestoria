@@ -619,6 +619,7 @@ export function renderSelectedUnitInfo(
     if (unit.movementPointsLeft > 0 && canFoundCityAt(state, unit.position)) {
       quickAction = makeButton('Found City', '#e8c170', callbacks.onFoundCity);
       quickAction.dataset.shortcut = 'B';
+      quickAction.setAttribute('aria-label', 'Found City');
       quickAction.setAttribute('aria-keyshortcuts', 'B');
       quickAction.title = 'Found City (B)';
       actionsDiv.appendChild(quickAction);
@@ -1081,12 +1082,14 @@ export function renderSelectedUnitInfo(
     if (unit.isFortified) {
       const btn = makeButton('Unfortify', '#6b7a8a', () => callbacks.onFortify!(unitId));
       btn.dataset.shortcut = 'F';
+      btn.setAttribute('aria-label', 'Unfortify');
       btn.setAttribute('aria-keyshortcuts', 'F');
       btn.title = 'Unfortify (F)';
       actionsDiv.appendChild(btn);
     } else if (!unit.hasMoved && !unit.hasActed && unit.movementPointsLeft > 0) {
       const btn = makeButton('Fortify', '#3b5268', () => callbacks.onFortify!(unitId));
       btn.dataset.shortcut = 'F';
+      btn.setAttribute('aria-label', 'Fortify');
       btn.setAttribute('aria-keyshortcuts', 'F');
       btn.title = 'Fortify (F)';
       actionsDiv.appendChild(btn);
