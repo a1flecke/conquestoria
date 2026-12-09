@@ -145,6 +145,19 @@ describe('civilization elimination', () => {
     expect(result).toEqual({ state, eliminated: false });
   });
 
+  it('clears the dead civ per-landmass threat cooldowns and keeps everyone else', () => {
+    const state = stateWithDefeatedActor();
+    state.resurgentCampCooldownByCivLandmass = { 'player-2:continent-0': 9, 'player-1:continent-0': 7 };
+    state.pirateFleetCooldownByCivLandmass = { 'player-2:island-1': 9, 'player-1:island-1': 7 };
+
+    const result = eliminateCivilization(state, 'player-2', 'player-1');
+
+    expect(result.eliminated).toBe(true);
+    if (!result.eliminated) return;
+    expect(result.state.resurgentCampCooldownByCivLandmass).toEqual({ 'player-1:continent-0': 7 });
+    expect(result.state.pirateFleetCooldownByCivLandmass).toEqual({ 'player-1:island-1': 7 });
+  });
+
   it('is idempotent after the first transition', () => {
     const first = eliminateCivilization(stateWithDefeatedActor(), 'player-2', 'player-1');
     expect(first.eliminated).toBe(true);

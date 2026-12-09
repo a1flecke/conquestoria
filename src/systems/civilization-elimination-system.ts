@@ -343,6 +343,12 @@ export function eliminateCivilization(
   for (const [key, record] of Object.entries(next.builtNationalProjects ?? {})) {
     if (record.civId === civId || key.startsWith(`${civId}:`)) delete next.builtNationalProjects![key];
   }
+  // Threat cooldowns keyed `${civId}:${landmassId}` (independent-threat pacing for that civ's landmasses) die with it.
+  for (const cooldowns of [next.resurgentCampCooldownByCivLandmass, next.pirateFleetCooldownByCivLandmass]) {
+    for (const key of Object.keys(cooldowns ?? {})) {
+      if (key.startsWith(`${civId}:`)) delete cooldowns![key];
+    }
+  }
   next.pendingGeneralCandidateChoices = (next.pendingGeneralCandidateChoices ?? [])
     .filter(choice => (choice as { civId?: string }).civId !== civId);
 
