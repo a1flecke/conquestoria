@@ -1693,3 +1693,28 @@ describe('applyAIFuelConservation', () => {
     expect(applyAIFuelConservation(state, 'ai-1')).toBe(state);
   });
 });
+
+describe('land reconnaissance production (#1866)', () => {
+  const landRecon = () => demand('recon', 1, 45, ['land-reconnaissance']);
+  const reconCandidates = (state: GameState) =>
+    generateAIProductionCandidates(state, 'ai-1', 'city-a', [landRecon()], expansionist)
+      .filter(candidate => candidate.fulfilledRole === 'recon')
+      .map(candidate => candidate.itemId);
+
+  it('is met only by the scout, not an armored car, balloon or expedition', () => {
+    const state = setupState(['foraging', 'motorized-transport', 'balloon-corps']);
+    expect(reconCandidates(state)).toEqual(['scout']);
+  });
+
+  it('is skipped by a city whose queue is not empty', () => {
+    const state = setupState();
+    state.cities['city-a']!.productionQueue = ['warrior'];
+    expect(reconCandidates(state)).toEqual([]);
+  });
+
+  it('queues a scout in an idle city', () => {
+    const state = setupState();
+    const result = applyAIProduction(state, 'ai-1', [landRecon()], expansionist);
+    expect(result.cities['city-a']!.productionQueue).toEqual(['scout']);
+  });
+});
