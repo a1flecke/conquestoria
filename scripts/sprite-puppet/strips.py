@@ -1015,7 +1015,9 @@ def build(spec_path: Path, sources: Path, out_dir: Path) -> None:
         scale = None
         if not st.get('matchSteelTo'):
             ref = st.get('restFrames') or list(range(len(prepared)))
-            scale = rest_h / float(np.median([heights[i] for i in ref]))
+            # a drawing whose proportions differ from the master's (a long hull drawn lower) may name its own rest height so
+            # the unit keeps one length across states
+            scale = float(st.get('restHeight', rest_h)) / float(np.median([heights[i] for i in ref]))
         frame_scales = None
         if st.get('normalizeGroundSpan') and scale is not None:
             # a drawn unit whose wheels never move (a siege engine) is drawn at a slightly different size in every cell by the

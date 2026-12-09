@@ -51,7 +51,8 @@
       "restFrames": [
         0,
         1
-      ]
+      ],
+      "restHeight": 29
     },
     {
       "state": "move",
@@ -103,7 +104,8 @@
       "loop": false,
       "restFrames": [
         0
-      ]
+      ],
+      "restHeight": 29
     }
   ]
 }
