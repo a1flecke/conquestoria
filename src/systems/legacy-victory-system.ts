@@ -583,6 +583,15 @@ export function evaluateLegacyPath(
   }
 }
 
+/**
+ * #1693: the treasury an economic legacy civ must hold for stage 3. Grand Contests warn a donor that would drop below
+ * it, and an AI pursuing the economic path keeps it in reserve.
+ */
+export function getEconomicStage3TreasuryThreshold(state: GameState, civId: string): number {
+  return computeLegacyThresholds(getLivingOtherMajors(state, civId).length, getLivingMinorIds(state).length)
+    .economic.stage3Treasury;
+}
+
 export function evaluateAllLegacyPaths(
   state: GameState,
   civId: string,
