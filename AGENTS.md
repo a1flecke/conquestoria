@@ -281,6 +281,11 @@ If you touch files in these areas, read the matching rule file before editing:
 - `docs/superpowers/specs/**`, `docs/superpowers/plans/**`, or any spec-driven implementation -> `.claude/rules/spec-fidelity.md`
 - `src/**` or `docs/superpowers/**` for partial MR/slice work -> `.claude/rules/incremental-mr-completion.md`
 - `.claude/**` or `tests/hooks/**` -> `.claude/rules/hooks-and-tooling.md`
+- The verification lease, capacity lanes, proof reuse, stall watchdog, `verify:launch` / `verify:stop` -> `.claude/rules/verification-scheduler.md`
+- `scripts/dev-server.sh` and its hooks -> `.claude/rules/dev-servers.md`
+- `scripts/dev.sh`, `scripts/sync-main.sh`, `scripts/push-branch.sh` -> `.claude/rules/task-dispatcher.md`
+- `scripts/run-with-mise.sh`, Yarn version, peer dependencies, `vite.config.ts` -> `.claude/rules/toolchain.md`
+- Local test selections and CI shards -> `.claude/rules/test-selection.md`
 - `src/input/**`, primary action controls/controllers, or `tests/e2e/**` interaction helpers -> `.claude/rules/input-reliability.md`
 - `src/renderer/**` -> `.claude/rules/renderer-invalidation.md`
 - Balance (yields, costs, movement, unrest, logistics, city-states, production, pacing) -> the matching `.claude/rules/balance-*.md` file; each file's `paths:` frontmatter lists the files it governs
@@ -347,7 +352,7 @@ Test-selection rule:
 
 CI-shard rule for agents:
 
-- Before adding, removing, or renaming a default-discovered Vitest test, place it by the CI-selection table in `.claude/rules/hooks-and-tooling.md`, refresh `scripts/ci-test-shards.json` through `yarn test:profile:default` then the explicit four-name `yarn test:ci-shards:allocate`, and run `tests/scripts/ci-test-shard-selection.test.ts`. Every default-discovered test must appear in exactly one CI shard. For a measured critical-shard split, retain every noncritical assignment byte-for-byte, use successful retained GitHub JSON reporter timings only for the critical shard, pass all retained names through `--fixed-shards`, and allocate only the critical shard plus its new companion; never guess from file counts, raise timeouts, or weaken tests.
+- Before adding, removing, or renaming a default-discovered Vitest test, place it by the CI-selection table in `.claude/rules/test-selection.md`, refresh `scripts/ci-test-shards.json` through `yarn test:profile:default` then the explicit four-name `yarn test:ci-shards:allocate`, and run `tests/scripts/ci-test-shard-selection.test.ts`. Every default-discovered test must appear in exactly one CI shard. For a measured critical-shard split, retain every noncritical assignment byte-for-byte, use successful retained GitHub JSON reporter timings only for the critical shard, pass all retained names through `--fixed-shards`, and allocate only the critical shard plus its new companion; never guess from file counts, raise timeouts, or weaken tests.
 - Classify a costly multi-city, multi-era, multi-seed, or long-running simulation in the local `intensive-simulations` selection as well; that local classification is independent of its required CI shard assignment.
 - Keep browser coverage under `tests/e2e/` and the browser workflow; never put it in a Vitest CI shard. Keep shell hook coverage under `tests/hooks/` and run `yarn test:hooks`.
 
@@ -389,7 +394,7 @@ build -- so run `yarn verify:pr` on the exact commit you are about to push.
 If a push terminal stream is incomplete after its process exits, verify the remote branch ref equals local `HEAD` before treating the push as successful; do not infer success from partial hook output.
 Do not point two worktrees at a shared durable-artifact directory. Heavy
 Vitest runs are admitted through host capacity lanes (#1166,
-`.claude/rules/hooks-and-tooling.md` -> "Capacity lanes, collision locks,
+`.claude/rules/verification-scheduler.md` -> "Capacity lanes, collision locks,
 and proof reuse"): push/PR verification uses a reserved foreground slot,
 and everything else (`yarn test`, `test:durable`, `test:ai-long`) shares
 background slots, so a long diagnostic never blocks a push. If a command

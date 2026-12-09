@@ -2,7 +2,7 @@
 
 Status: **implemented and validated on the real host (2026-10-02)**; the measurements
 are in `docs/verification-scheduler-benchmark.md`. Retained as design rationale (cited by
-`.claude/rules/hooks-and-tooling.md`). Follow-up to #1133.
+`.claude/rules/verification-scheduler.md`). Follow-up to #1133.
 
 ## Problem, restated
 
@@ -47,7 +47,7 @@ change. Reasons, weighted as the issue asks:
   no queue ordering, no priority inversion handling, no borrowing, no weighted
   costs. Every new invariant is covered by a deterministic test that uses
   explicit release files or fake `sleep`/`yarn` probes rather than timing
-  (see the invariant table in `.claude/rules/hooks-and-tooling.md`).
+  (see the invariant table in `.claude/rules/verification-scheduler.md`).
 - **Portability.** No new runtime assumption: the pre-push hook still needs
   nothing beyond POSIX `sh`, `ps`, `mkdir`, and `git` before admission.
 

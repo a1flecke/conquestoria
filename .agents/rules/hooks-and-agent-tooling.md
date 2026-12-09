@@ -1,11 +1,16 @@
 ---
 trigger: glob
-globs: "**/.claude/**, **/.agents/**, **/.opencode/**, **/tests/hooks/**, **/AGENTS.md, **/CLAUDE.md, **/GEMINI.md, **/scripts/dev.sh, **/scripts/run-with-mise.sh"
+globs: "**/.claude/**, **/.agents/**, **/.opencode/**, **/tests/hooks/**, **/AGENTS.md, **/CLAUDE.md, **/GEMINI.md, **/scripts/**, **/package.json, **/mise.toml, **/.yarnrc.yml, **/vite.config.ts, **/.github/workflows/**"
 description: "Canonical Conquestoria rules for agent hooks, tooling, policy parity, and OpenCode config."
 ---
 
 Before editing agent instructions, hooks, tooling scripts, or hook tests, read:
-- `.claude/rules/hooks-and-tooling.md` — hook contracts, smoke-test checklist, agent policy parity (`scripts/check-agent-policy-parity.mjs`), shared-host verification lanes, dev servers, and PR bodies.
+- `.claude/rules/hooks-and-tooling.md` — hook contracts, smoke-test checklist, agent policy parity (`scripts/check-agent-policy-parity.mjs`), the pre-push gate, and PR bodies.
+- `.claude/rules/verification-scheduler.md` — the host lease, capacity lanes, proof reuse, status, the stall watchdog, launching and stopping runs.
+- `.claude/rules/dev-servers.md` — `scripts/dev-server.sh` and its hooks.
+- `.claude/rules/task-dispatcher.md` — `scripts/dev.sh`, `scripts/sync-main.sh`, `scripts/push-branch.sh`.
+- `.claude/rules/toolchain.md` — the worktree command runner, Yarn version parity, peer dependencies, caches.
+- `.claude/rules/test-selection.md` — local test selections and the CI shard contract.
 - `.claude/rules/opencode-config.md` — guardrails for `~/.config/opencode/**` and `trustedScripts`.
 
 Run `./scripts/dev.sh verify-impact` to check required hook verification before finishing.

@@ -226,7 +226,7 @@ trap 'cancel_durable TERM 143' TERM
 # before the host-wide verification lease below -- this is the one
 # caller in the repo that acquires both, and it always does so in this
 # order, so there is no inversion risk with any other caller (see
-# ".claude/rules/hooks-and-tooling.md" -> "Host verification lease").
+# ".claude/rules/verification-scheduler.md" -> "Host verification lease").
 # The host lease serializes actually running the heavyweight suite across
 # every worktree on this machine; it does not touch this worktree's
 # `.verification/` evidence directory or lock at all.

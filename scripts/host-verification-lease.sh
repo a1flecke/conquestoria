@@ -2,7 +2,7 @@
 # Host-wide verification lease and resource budget (#892, #1133).
 #
 # A local development host can run several linked worktrees at once (see
-# `.claude/rules/hooks-and-tooling.md`). *Suite-scale* verification --
+# `.claude/rules/verification-scheduler.md`). *Suite-scale* verification --
 # `yarn test:durable` and the local pre-push test+build gate -- spawns a
 # full Vitest worker pool per invocation; two of those overlapping on one
 # host can starve each other's worker processes and produce spurious

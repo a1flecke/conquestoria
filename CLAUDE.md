@@ -67,7 +67,12 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
 - `.claude/rules/end-to-end-wiring.md` — computed-data-must-render
 - `.claude/rules/spec-fidelity.md` — spec conjunctions, gating preservation, visible-UI contract preservation, and the **plan/spec lifecycle**: delivered plans are deleted in the PR that completes them, every surviving plan/spec is classified in `docs/docs-lifecycle-manifest.json`
 - `.claude/rules/incremental-mr-completion.md` — partial-MR PR title/body requirements and dead-end UX prevention
-- `.claude/rules/hooks-and-tooling.md` — hook stdin/jq contract, exit codes, and required smoke tests; **shared-host launch/stop of verification runs (never `pkill`/`killall`)** and **PR bodies in `/tmp/pr-bodies`**
+- `.claude/rules/hooks-and-tooling.md` — hook stdin/jq contract, exit codes, and required smoke tests; **shared-host launch/stop of verification runs (never `pkill`/`killall`)** and **PR bodies in `/tmp/pr-bodies`**. Rules only; the history is in `docs/rules-rationale/hooks-and-tooling.md` (#2005). Split out of it:
+  - `.claude/rules/verification-scheduler.md` — host lease, capacity lanes, proof reuse, status, stall watchdog, `verify:launch` / `verify:stop`
+  - `.claude/rules/dev-servers.md` — `scripts/dev-server.sh`, its lifetime and hooks
+  - `.claude/rules/task-dispatcher.md` — `scripts/dev.sh`, `scripts/sync-main.sh`, `scripts/push-branch.sh`
+  - `.claude/rules/toolchain.md` — worktree command runner, Yarn version parity, peer dependencies, caches
+  - `.claude/rules/test-selection.md` — local test selections and the CI shard contract
 - `.claude/rules/input-reliability.md` — one semantic activation event, promise-owned single-flight mutations and busy UI, event-time touch classification, and outcome-driven Playwright actions
 - `.claude/rules/action-contracts.md` — one legality source per action family: previews/AI consume it, executors re-run it, typed denials; links the audited inventory
 - `.claude/rules/movement-actions.md` — the worked example: `resolveUnitMoveIntent` → `ValidatedUnitMove` → `executeValidatedUnitMove`
