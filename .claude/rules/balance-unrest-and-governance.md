@@ -132,11 +132,7 @@ consumed generically by `getUnrestPressureBreakdown` in `faction-pressure.ts`)
 plus a governance-load cost (`src/systems/governance-capacity.ts`). None of
 these touch the #927 relief ladder's own rows or `UNREST_RELIEF_SOURCES` table.
 
-| Policy | Pleases | Angers | Pressure row | Amount | Load cost |
-|---|---|---|---|---:|---:|
-| Conscription Levy | military | commons | Conscription Levy | +3 | 1 |
-| Free Trade Charter | merchants | clergy | Free Trade Charter | +2 | 1 |
-| Local Autonomy Writ | commons | military | Local Autonomy Writ | −3 | 1 |
+Values: `docs/balance-knobs.md` → "Governance policies and governors", generated from `GOVERNANCE_POLICY_DEFINITIONS` (#2005). Never restate a value here; the generator reads it from source.
 
 **Administrative capacity** (`getGovernanceCapacity`) is structural only — 3
 base, +1 each (max +4) for an owned Courthouse, an owned Regional Capital,
@@ -163,7 +159,7 @@ is a thin reframing of the existing toggle, not a parallel mechanism. Toggling
 posture still goes through `setFederalismStance`/`canToggleFederalism`
 unchanged.
 
-**Rule:** any new governance policy must add a row above, and must not
+**Rule:** any new governance policy is one `GOVERNANCE_POLICY_DEFINITIONS` entry (the generated doc lists it), and must not
 introduce a policy-id branch anywhere in `faction-pressure.ts`, `faction-relief.ts`,
 `governance-capacity.ts`, `basic-ai.ts`, or `governance-panel.ts` — all four
 are generic over `GOVERNANCE_POLICY_DEFINITIONS`.
@@ -177,11 +173,11 @@ non-goals). "Capped set of assignable administrators" is answered by spending
 rather than a second, parallel scarcity counter — the issue's own cross-link
 note: "a governor assignment is a capacity expenditure under a posture".
 
-| Knob | Value | Meaning |
-|---|---:|---|
-| `GOVERNOR_LOAD_COST` | 2 | Governance load one assignment consumes — heavier than a policy's 1, reflecting a bigger one-city administrative commitment. |
-| `GOVERNOR_UNREST_RELIEF` | 6 | Flat unrest-pressure relief on the governed city, as its own `'Governor'` row in `getUnrestPressureBreakdown` — independent of the #927 ladder's own rows/formulas. |
-| `GOVERNOR_REASSIGNMENT_LOCK_TURNS` | 5 | Anti-thrash lock in either direction (assign or remove), same rationale as `GOVERNANCE_POLICY_LOCK_TURNS`/`FEDERALISM_LOCK_TURNS` — makes placement "a real decision" rather than a free per-turn optimization. |
+Values: `docs/balance-knobs.md` → "Governance policies and governors", generated from `GOVERNOR_LOAD_COST / GOVERNOR_UNREST_RELIEF / GOVERNOR_REASSIGNMENT_LOCK_TURNS` (#2005). Never restate a value here; the generator reads it from source.
+
+- A governor costs more load than a policy (a bigger one-city commitment); its relief is its own `'Governor'` row in
+  `getUnrestPressureBreakdown`, independent of the #927 ladder's rows; the reassignment lock applies in either
+  direction, like `GOVERNANCE_POLICY_LOCK_TURNS` / `FEDERALISM_LOCK_TURNS`.
 
 `assignGovernor` / `removeGovernor` / `moveGovernor` (`governor-system.ts`) are
 the only mutation paths and are the sole place capacity/lock validation
@@ -193,7 +189,7 @@ civ no longer owns is already inert — the former owner's capacity frees up
 automatically, and the captor never inherits it, matching Regional Capital's
 "captor does not inherit it" precedent with zero capture-path code.
 
-**Rule:** any change to governor scarcity, cost, or relief must update this
-table, and must not introduce a city-id or civ-id branch anywhere in
+**Rule:** any change to governor scarcity, cost, or relief regenerates
+`docs/balance-knobs.md`, and must not introduce a city-id or civ-id branch anywhere in
 `governor-system.ts`, `governance-capacity.ts`, `basic-ai.ts`, or
 `governance-panel.ts`.

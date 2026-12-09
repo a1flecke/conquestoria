@@ -34,7 +34,7 @@ civilization, human, AI or city-state, at every difficulty:
 | Kept after a completion | `min(progress + yield − cost, yield)`: the leftover, capped at this turn's output |
 | Where it goes | The city's stored progress: the next queued item, or whatever is enqueued later (an empty-queue enqueue keeps progress) |
 | Forfeited | Leftover above the cap. It is always progress stored *before* this turn (lumps, earlier carry), never this turn's output |
-| 3D Printing (`FORFEITED_PRODUCTION_GOLD_TECH`) | Forfeited production becomes gold at `FORFEITED_PRODUCTION_GOLD_RATE` = **0.25**, `floor`ed (`forfeitGoldBonus`, credited with the turn's income) |
+| 3D Printing (`FORFEITED_PRODUCTION_GOLD_TECH`) | Forfeited production becomes gold at `FORFEITED_PRODUCTION_GOLD_RATE` (value: `docs/balance-knobs.md`), `floor`ed (`forfeitGoldBonus`, credited with the turn's income) |
 
 Accounting: this turn's output still satisfies `produced = appliedToBuild + carriedOver + convertedGold +
 convertedScience + discarded`; `forfeitedStored` and `forfeitedGold` are reported beside it, never inside it (the gold

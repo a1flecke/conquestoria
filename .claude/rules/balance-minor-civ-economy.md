@@ -24,17 +24,13 @@ sections immediately below it (Population Ceiling #948, Era Advancement #948, Em
 cover their own topics in full detail and are cross-referenced here rather than duplicated.
 
 **Rule:** any new minor-civ economy knob (a cap, multiplier, interval, cost, cooldown, or
-threshold) must add a row to one of the tables in this section or one of the three sections below
-it, the same convention as the wonder/national-project/unrest-relief inventories elsewhere in this
-file.
+threshold) lives in one of the exported tuning tables (`MINOR_CIV_ECONOMY_TUNING`,
+`MINOR_CIV_COALITION_TUNING`, `MINOR_CIV_LEAGUE_RULES`, `MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND`) and is rendered
+by `tests/helpers/balance-knobs-report.ts` into `docs/balance-knobs.md`; regenerate that doc in the same PR.
 
 ### Production multiplier, queue interval, retry limits (`MINOR_CIV_ECONOMY_TUNING`)
 
-| Challenge | Production multiplier | Queue decision interval (turns) | Recovery turns | Pending-spawn max attempts |
-|---|---:|---:|---:|---:|
-| Explorer | 0.75 | 5 | 8 | 3 |
-| Standard | 1.00 | 4 | 6 | 3 |
-| Veteran | 1.15 | 3 | 5 | 4 |
+Values: `docs/balance-knobs.md` → "Minor-civ economy tuning", generated from `MINOR_CIV_ECONOMY_TUNING` (#2005). Never restate a value here; the generator reads it from source.
 
 `recoveryTurns` is consumed by the Emergency Levy section below. `pendingSpawnMaxAttempts` bounds
 `MinorCivEconomyState.pendingUnitSpawn` retries when a completed production unit has no legal
@@ -43,10 +39,14 @@ forever (`processMinorCivEconomyTurn`).
 
 ### Regional compact peaceful preference (#496)
 
-| Knob | Value | Scope | Rationale |
-|---|---:|---|---|
-| `MINOR_CIV_LEAGUE_RULES.peacefulScoreBonus` | +12 | A settled compact member's already legal, nonnegative production candidate | A compact may express its charter through its own queue without changing unit caps, production, yields, legality, or active queue progress. A candidate receives the bonus once when it matches either the charter's yield category or explicit building ID. |
-| `MINOR_CIV_LEAGUE_RULES.defenseScoreBonus` | +25 | A settled compact member after its live concern has completed the difficulty-scaled warning delay | Raises only already legal, nonnegative non-scout land units and `walls`/`barracks`; it never changes caps, posture, queue progress, or force creation. |
+Values: `docs/balance-knobs.md` → "Regional compacts", generated from `MINOR_CIV_LEAGUE_RULES` (#2005). Never restate a value here; the generator reads it from source.
+
+- `peacefulScoreBonus` applies once to a settled compact member's already legal, nonnegative production candidate
+  that matches the charter's yield category or explicit building ID. It never changes unit caps, production, yields,
+  legality or active queue progress.
+- `defenseScoreBonus` applies to a settled member after its live concern has completed the difficulty-scaled warning
+  delay, and raises only already legal, nonnegative non-scout land units and `walls`/`barracks`. It never changes caps,
+  posture, queue progress or force creation.
 
 The bonus is absent while the member is not `settled`, has no compact, or the compact is in a
 nonquiet readiness state. During an active preparation concern, the +25 defense preference
@@ -55,11 +55,7 @@ rejected negative scores, so neither can revive cap-excluded units or otherwise 
 
 ### Per-posture unit cap (`getMinorCivUnitCap`)
 
-| Challenge | settled | fortifying | mobilizing | recovering |
-|---|---:|---:|---:|---:|
-| Explorer | 1 | 2 | 3 | 1 |
-| Standard | 2 | 3 | 4 | 2 |
-| Veteran | 2 | 4 | 5 | 2 |
+Values: `docs/balance-knobs.md` → "Minor-civ economy tuning", generated from `MINOR_CIV_ECONOMY_TUNING.caps` (#2005). Never restate a value here; the generator reads it from source.
 
 **Militaristic archetype bonus:** `+1` to the cap while `fortifying` or `mobilizing` only (no
 bonus while `settled` or `recovering`). This is the one deliberate archetype-driven asymmetry in
@@ -159,21 +155,14 @@ radius, another civ's hidden production queue, or anything behind normal fog-of-
 rules that a player wouldn't otherwise see. Difficulty does not widen or narrow this — see
 "Difficulty policy" above.
 
-### Regional grievance and coalition thresholds (`minor-civ-coalition-system.ts`)
+### Regional grievance and coalition thresholds (`MINOR_CIV_COALITION_TUNING`)
 
-| Constant | Value | Meaning |
-|---|---:|---|
-| `CONQUEST_PRESSURE` | 35 | Pressure added to every minor civ within the regional radius when a neighboring minor civ is conquered |
-| `REPEATED_CONQUEST_PRESSURE` | +15 | Extra pressure if the same conqueror struck another minor civ within `REPEATED_CONQUEST_WINDOW` (12 turns) |
-| `WARY_PRESSURE` | 20 | Threshold used by `evaluateMinorCivEconomyPosture` for `wary` pressure to imply `fortifying` |
-| `MOBILIZING_PRESSURE` | 45 | Grievance status becomes `mobilizing` at or above this pressure |
-| `COALITION_TALKS_PRESSURE` | 70 | Grievance status becomes `coalition-talks`; also the threshold for a minor civ to become a coalition-formation candidate |
-| `EMERGENCY_LEVY_PRESSURE_THRESHOLD` | 80 | Feeds `getMinorCivMobilizationBudget.allowsEmergencyLevy` — see Emergency Levy section |
-| Pressure decay/turn | 3 (Explorer) / 2 (Standard) / 1 (Veteran) | `pressureDecayPerTurn`, blocked for 4 turns after a conquest event (`decayBlockedUntilTurn`) |
-| Coalition-talks countdown | 6 (Explorer) / 4 (Standard) / 3 (Veteran) | `coalitionTalksCountdown` — turns a `forming` coalition waits before declaring war |
+Values: `docs/balance-knobs.md` → "Regional grievance and coalitions", generated from `MINOR_CIV_COALITION_TUNING` (#2005). Never restate a value here; the generator reads it from source.
 
-A region needs population ≥ 6 total or ≥ 2 living combat units among candidate coalition members
-(`isRegionMatureForCoalition`) before a coalition can form at all — this is why a coalition
+Pressure decay is blocked for `decayBlockedTurnsAfterConquest` turns after a conquest (`decayBlockedUntilTurn`).
+
+A region needs `matureRegionPopulation` total population or `matureRegionCombatUnits` living combat units among
+candidate coalition members (`isRegionMatureForCoalition`) before a coalition can form at all — this is why a coalition
 member's own long-run trace (see envelope below) reliably resolves out of `forming` well inside
 90 turns rather than stalling indefinitely.
 
@@ -207,12 +196,7 @@ other civ is untouched.
 `resolveNeutralPressureEra` — the same canonical era/maturity source already
 used for minor-civ production eligibility, not a second era resolver:
 
-| Pressure era | Population ceiling |
-|---|---:|
-| 1-2 | 6 |
-| 3-5 | 10 |
-| 6-8 | 14 |
-| 9+ | 18 |
+Values: `docs/balance-knobs.md` → "Minor-civ population ceiling", generated from `MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND` (#2005). Never restate a value here; the generator reads it from source.
 
 Every band stays at or below the reference-economy single-city max-development
 proxy (population 12, `tests/systems/helpers/pacing-reference-economy.ts`) or

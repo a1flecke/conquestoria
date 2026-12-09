@@ -21,7 +21,7 @@ import {
 } from '@/systems/city-system';
 import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
 import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
-import { getMinorCivMobilizationBudget } from '@/systems/minor-civ-coalition-system';
+import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
@@ -448,7 +448,7 @@ export function evaluateMinorCivEconomyPosture(state: GameState, minorCivId: str
   }
 
   const liveUnitCount = getOwnedUnitCount(state, minorCiv.id);
-  if (grievances.some(grievance => grievance.status === 'wary' && grievance.pressure >= 20) || liveUnitCount === 0) {
+  if (grievances.some(grievance => grievance.status === 'wary' && grievance.pressure >= MINOR_CIV_COALITION_TUNING.waryFortifyPressure) || liveUnitCount === 0) {
     return 'fortifying';
   }
 

@@ -28,14 +28,7 @@ last PR landed; git history has it).
 `MINOR_CIV_GRADUATION_TUNING` / `GRADUATION_*` and must not be restated in logic. Difficulty changes **timing, probability and caps
 only** -- never what conversion does or what a graduated civilization receives (same split as the minor-civ economy's "Difficulty policy").
 
-| Knob | explorer | standard | veteran | Meaning |
-|---|---:|---:|---:|---|
-| `minWorldAge` | 4 | 4 | 3 | `resolveWorldAge(state)` must reach this |
-| `minAgeTurns` | 150 | 150 | 120 | turns since `MinorCivState.foundedTurn` |
-| `populationHeadroom` | 0 | 1 | 2 | population >= `getMinorCivPopulationCeiling - headroom` |
-| `minBuildings` | 6 | 5 | 4 | buildings in the city |
-| `baseProbability` | 0.03 | 0.04 | 0.06 | chance per cadence turn at score 0 |
-| `maxProbability` | 0.06 | 0.08 | 0.12 | chance per cadence turn at score 1 |
+Values: `docs/balance-knobs.md` → "City-state graduation", generated from `MINOR_CIV_GRADUATION_TUNING` (#2005). Never restate a value here; the generator reads it from source.
 
 - **Cadence:** only on a turn that is a positive multiple of `GRADUATION_CADENCE_TURNS` (50). **At most one** city-state per cadence turn.
 - **World gates** (planner, in order): game over; off-cadence; world too young; living majors at the cap (`GRADUATION_MAX_LIVING_MAJORS`:
@@ -114,5 +107,5 @@ only** -- never what conversion does or what a graduated civilization receives (
   because switching it on mid-campaign changes who the other civilizations are. The hot seat card rewrites the whole override
   object, so a new hot seat override must be added to both of its writers.
 
-**Rule:** a new graduation knob goes in the rules leaf and in this table; a new gate is one reason in `MinorCivGraduationIneligibleReason`
+**Rule:** a new graduation knob goes in the rules leaf and in `tests/helpers/balance-knobs-report.ts` (regenerate `docs/balance-knobs.md`); a new gate is one reason in `MinorCivGraduationIneligibleReason`
 plus its test; nothing but the round phase may call `planMinorCivGraduations` or `graduateMinorCiv` from `src/`.
