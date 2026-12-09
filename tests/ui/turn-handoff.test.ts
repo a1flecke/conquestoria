@@ -259,6 +259,55 @@ describe('turn handoff', () => {
     expect(shell.hasAttribute('aria-hidden')).toBe(false);
   });
 
+  it('moves keyboard focus into the restored game shell after dismissing the handoff (#1932)', async () => {
+    const { state, shell, layer } = makeFixture();
+    const bottomBar = document.createElement('div');
+    bottomBar.id = 'bottom-bar';
+    const mapButton = document.createElement('button');
+    mapButton.type = 'button';
+    mapButton.textContent = 'Map';
+    bottomBar.appendChild(mapButton);
+    shell.appendChild(bottomBar);
+
+    showTurnHandoff(layer, state, 'player-2', 'Bob', {
+      initiallyReady: true,
+      onReady: vi.fn(),
+    });
+    document.querySelector<HTMLButtonElement>('#handoff-confirm')!.click();
+    document.querySelector<HTMLButtonElement>('#handoff-start')!.click();
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('#turn-handoff')).toBeNull();
+    });
+    expect(document.activeElement).toBe(mapButton);
+  });
+
+  it('preserves focus if onReady opened a modal dialog before the handoff closes (#1932)', async () => {
+    const { state, shell, layer } = makeFixture();
+    const modalBtn = document.createElement('button');
+    modalBtn.type = 'button';
+    modalBtn.textContent = 'Choose Production';
+    layer.appendChild(modalBtn);
+    const shellBtn = document.createElement('button');
+    shellBtn.type = 'button';
+    shellBtn.textContent = 'Map';
+    shell.appendChild(shellBtn);
+
+    showTurnHandoff(layer, state, 'player-2', 'Bob', {
+      initiallyReady: true,
+      onReady: () => {
+        modalBtn.focus();
+      },
+    });
+    document.querySelector<HTMLButtonElement>('#handoff-confirm')!.click();
+    document.querySelector<HTMLButtonElement>('#handoff-start')!.click();
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('#turn-handoff')).toBeNull();
+    });
+    expect(document.activeElement).toBe(modalBtn);
+  });
+
   it('uses bounded scrollable layout and touch-sized controls for phone and laptop viewports', () => {
     const { state, layer } = makeFixture();
     showTurnHandoff(layer, state, 'player-2', 'Bob the Very Patient Cartographer', {
