@@ -42,6 +42,8 @@ import { getUnitMovementBudget } from '@/systems/unit-movement-legality';
 import { makeAutoExploreFixture } from '../systems/helpers/auto-explore-fixture';
 import { dbGet } from '@/storage/db';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { foundCityInState } from '@/systems/city-founding-system';
+import { EventBus } from '@/core/event-bus';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 
 const customCiv: CustomCivDefinition = {
@@ -545,6 +547,43 @@ describe('save-manager autosave listing', () => {
 
     const renormalized = normalizeLoadedStateForTest(normalized);
     expect(renormalized.pirates.factions).toEqual(normalized.pirates.factions);
+  });
+
+  it('keeps the fleet of a live corsair hunt as it is across a reload (#1866)', () => {
+    // The shape `createPirateFleetNear` (threat-pressure-system) gives a corsair hunt's fleet: a `pirate`-owned
+    // trireme on open ocean and its `pirateFleets` record, which the hunt names by id.
+    const game = createNewGame(undefined, 'hunt-fleet-reload', 'small');
+    const settlerId = game.civilizations[game.currentPlayer].units.find(id => game.units[id]?.type === 'settler')!;
+    const founded = foundCityInState(game, settlerId, new EventBus());
+    const fresh = founded.state;
+    const targetCity = fresh.cities[founded.cityId]!;
+    const ocean = Object.values(fresh.map.tiles).find(tile => tile.terrain === 'ocean')!;
+    const ship = createUnit('trireme', 'pirate', ocean.coord, fresh.idCounters);
+    const fleetId = `fleet-${ship.id}`;
+    const state: GameState = {
+      ...fresh,
+      units: { ...fresh.units, [ship.id]: ship },
+      pirateFleets: {
+        [fleetId]: {
+          id: fleetId, unitId: ship.id, targetCivId: fresh.currentPlayer, targetCityId: targetCity.id,
+          landmassId: fresh.map.tiles[hexKey(targetCity.position)]!.regionKey!, era: 3, plunderCooldown: 0,
+        },
+      },
+      activeCrises: {
+        ...fresh.activeCrises,
+        'crisis-hunt': {
+          id: 'crisis-hunt', flavorId: 'corsair-armada', archetype: 'hunt', targetCivId: fresh.currentPlayer,
+          cityIds: [targetCity.id], tileKeys: [], startedTurn: fresh.turn, stage: 'menacing', turnsInStage: 1,
+          huntEntityId: fleetId, foeName: 'The Reaver',
+        },
+      },
+    };
+
+    const reloaded = normalizeLoadedStateForTest(state);
+
+    expect(reloaded.pirateFleets).toEqual(state.pirateFleets);
+    expect(reloaded.units[ship.id]).toEqual(ship);
+    expect(Object.keys(reloaded.pirates?.factions ?? {})).toEqual(Object.keys(state.pirates?.factions ?? {}));
   });
 
   it('includes autosave as the first list entry when requested', async () => {
