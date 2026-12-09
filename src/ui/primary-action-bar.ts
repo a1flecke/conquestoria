@@ -98,6 +98,7 @@ export function createPrimaryActionBar(
     if (task.buttonId) button.id = task.buttonId;
     if (task.shortcut) {
       button.dataset.shortcut = task.shortcut;
+      button.setAttribute('aria-label', label);
       button.setAttribute('aria-keyshortcuts', task.shortcut);
       button.title = task.title ? `${task.title} (${task.shortcut})` : `${label} (${task.shortcut})`;
     } else if (task.title) {

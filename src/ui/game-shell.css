@@ -164,7 +164,7 @@
   #game-shell #bottom-bar button[data-shortcut]::after,
   #game-shell .game-nav-tasks button[data-shortcut]::after,
   #game-shell #info-panel button[data-shortcut]::after {
-    content: attr(data-shortcut);
+    content: attr(data-shortcut) / "";
     display: inline-block;
     margin-left: 6px;
     padding: 1px 5px;
