@@ -37,6 +37,11 @@ export type { WorldEvents } from './types/events-world';
 import type { SessionEvents } from './types/events-session';
 export type { SessionEvents } from './types/events-session';
 import type { BeastId, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, WorldRaceKind } from './types/world';
+import type { GrandContestState } from './types/grand-contests';
+export type {
+  ActiveGrandContest, GrandContestAward, GrandContestEffect, GrandContestEffectKind, GrandContestEntrant, GrandContestId,
+  GrandContestMedal, GrandContestStanding, GrandContestState,
+} from './types/grand-contests';
 export type { BeastHoardChoice, BeastId, CrisisOutcome, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, VillageOutcomeType, WorldRaceKind } from './types/world';
 export type { HexCoord } from './types/hex';
 export type { LuxuryResource, ResourceType, StrategicResource, ImprovementType, BuildableImprovementType, WorkerActionType } from './types/resources';
@@ -2176,6 +2181,8 @@ export interface GameState extends AiGameState, CouncilGameState, NotificationLo
    * repair, this field never existed before this schema). */
   activeEventChains?: Record<string, ActiveEventChain>;
   worldRaces?: Partial<Record<WorldRaceKind, ActiveWorldRace>>;
+  /** #1693 Grand Contests: the contest calendar, the open contest and every award. Absent means none yet. */
+  grandContests?: GrandContestState;
   /** Non-diplomatic world-pressure actors; normalized on load. */
   crisisForces?: Record<string, CrisisForce>;
   /** Target-scoped Beast Stampede recurrence and lifecycle state; normalized on load. */
@@ -2298,6 +2305,11 @@ export interface GameSettings {
    * until the choice panel ships, so every existing save and new game plays as before.
    */
   homelandPicker?: 'off' | 'on';
+  /**
+   * #1693 Grand Contests. Optional; an absent value reads as off until the contest screens ship -- never read this
+   * field directly, use isGrandContestsEnabled.
+   */
+  grandContests?: 'off' | 'on';
   /**
    * Start style (design 2026-11-25, B3): how close to the best layout starts must be, how strongly civilizations lean
    * toward land that suits them, and whether weak starts are topped up. Chosen at creation only. Optional: absent on

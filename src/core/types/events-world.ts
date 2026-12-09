@@ -2,6 +2,7 @@
 // emit/listen behavior are unchanged. Leaf: type-only imports of other leaves, never the barrel.
 import type { PirateFactionId, PirateHeadquarters, PirateMaritimeStage } from '../pirate-state';
 import type { HexCoord } from './hex';
+import type { GrandContestId, GrandContestMedal } from './grand-contests';
 import type { BeastHoardChoice, BeastId, CrisisOutcome, CrisisStage, RogueElephantHostOutcome, StampedeOutcome, VillageOutcomeType, WorldRaceKind } from './world';
 
 export interface WorldEvents {
@@ -64,6 +65,15 @@ export interface WorldEvents {
   'worldrace:launch-begun':  { kind: WorldRaceKind; turn: number };
   'worldrace:completed':     { kind: WorldRaceKind; winnerCivId: string; hostCityId: string; turn: number };
   'worldrace:entry-mooted':  { kind: WorldRaceKind; civId: string; cityId: string; goldRefund: number };
+  // #1693 Grand Contests. 'opened', 'closing-soon' and 'closed' are world-scoped; 'donated' names its donor.
+  'grand-contest:opened':       { contestId: GrandContestId; edition: number; closesAfterTurn: number };
+  'grand-contest:donated':      { civId: string; contestId: GrandContestId; edition: number; amount: number };
+  'grand-contest:closing-soon': { contestId: GrandContestId; edition: number; turnsLeft: number };
+  'grand-contest:closed':       {
+    contestId: GrandContestId;
+    edition: number;
+    results: Array<{ civId: string; medal: GrandContestMedal | null; champion: boolean }>;
+  };
   /** One-time, target-scoped Beast Stampede presentation transition. */
   'stampede:lifecycle':
     | { kind: 'warning'; targetCivId: string }

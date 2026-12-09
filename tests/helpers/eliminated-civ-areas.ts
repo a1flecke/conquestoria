@@ -435,6 +435,16 @@ export const ELIMINATED_CIV_AREAS: Record<keyof GameState, EliminatedCivArea> = 
       .filter(([, c]) => isEliminatedId(c.targetCivId, ctx))
       .map(([id, c]) => `activeEventChains["${id}"] still targets eliminated civ "${c.targetCivId}"`),
   },
+  grandContests: {
+    kind: 'teardown',
+    why: '#1693: a dead civ no longer competes, so it leaves the open contest; its past awards stay as a chronicle and are inert (a dead civ has no cities or units for a prize to touch)',
+    scan: (state, ctx) => Object.values(state.grandContests?.active ?? {}).flatMap(contest => [
+      ...Object.keys(contest.entrants).filter(id => isEliminatedId(id, ctx))
+        .map(id => `grandContests.active["${contest.id}"].entrants still names eliminated civ "${id}"`),
+      ...Object.keys(contest.published).filter(id => isEliminatedId(id, ctx))
+        .map(id => `grandContests.active["${contest.id}"].published still names eliminated civ "${id}"`),
+    ]),
+  },
   crisisForces: {
     kind: 'teardown',
     why: 'a crisis force targeting a dead civ has no target',
