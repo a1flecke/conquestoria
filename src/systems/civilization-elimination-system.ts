@@ -113,6 +113,12 @@ export function eliminateCivilization(
   for (const [frontierKey, frontier] of Object.entries(next.territoryFrontiers ?? {})) {
     if (frontier.holderCivId === civId || frontier.challengerCivId === civId) delete next.territoryFrontiers![frontierKey];
   }
+  // #1693 — a dead civ no longer competes: it leaves any open Grand Contest (its gift is forfeit). Past awards stay
+  // as a chronicle; they are inert because a prize reads only a living civ.
+  for (const contest of Object.values(next.grandContests?.active ?? {})) {
+    delete contest.entrants[civId];
+    delete contest.published[civId];
+  }
 
   next = removeUnits(next, removedUnits, { reason: 'eliminated' }).state;
   next.civilizations[civId] = {

@@ -1492,7 +1492,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
     expect(() => check(overCommitted.state)).toThrow(/reserved more native/);
   });
 
-  it('SAVE_STATE_INVARIANTS lists exactly the seventeen documented checks', () => {
+  it('SAVE_STATE_INVARIANTS lists exactly the eighteen documented checks', () => {
     expect(SAVE_STATE_INVARIANTS.map(inv => inv.name).sort()).toEqual([
       'active-war-history',
       'air-base-integrity',
@@ -1500,6 +1500,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
       'bilateral-war',
       'cargo-reciprocity',
       'city-rosters',
+      'grand-contest-integrity',
       'marketplace-references',
       'material-reserves',
       'minor-civ-graduation-integrity',

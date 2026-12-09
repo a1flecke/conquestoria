@@ -206,6 +206,16 @@ describe('#1001 every teardown area is actually asserted', () => {
     minorCivCoalitions: s => { s.minorCivCoalitions = { k1: { id: 'k1', targetCivId: 'ai-1', memberIds: [], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; },
     minorCivRegionalCooldowns: s => { s.minorCivRegionalCooldowns = { r1: { targetCivId: 'ai-1', memberIds: [], cooldownUntil: 5 } }; },
     territoryFrontiers: s => { s.territoryFrontiers = { t1: { holderCivId: 'ai-1', challengerCivId: 'player' } as never }; },
+    grandContests: s => {
+      s.grandContests = {
+        active: { 'grand-exhibition#1': {
+          id: 'grand-exhibition#1', contestId: 'grand-exhibition', edition: 1, openedTurn: 1, closesAfterTurn: 11,
+          entrants: { 'ai-1': { civId: 'ai-1', wealth: 100, donated: 0, joinedTurn: 1, lastDonationTurn: null } },
+          published: { 'ai-1': { share: 0, medal: null } },
+        } },
+        history: {}, awards: [], nextOpenAfterTurn: 0,
+      };
+    },
     nationalProjectChoices: s => { s.nationalProjectChoices = { 'ai-1': 'iron' as never }; },
     builtNationalProjects: s => { s.builtNationalProjects = { 'ai-1:foo': { civId: 'ai-1', cityId: 'x', eraBuilt: 1 } }; },
     legendaryWonderProjects: s => { s.legendaryWonderProjects = { w1: { wonderId: 'w', ownerId: 'ai-1', cityId: 'x' } as never }; },
