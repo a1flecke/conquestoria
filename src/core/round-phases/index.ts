@@ -20,6 +20,7 @@ import { leaguesPhase } from './leagues';
 import { eraProgressionPhase } from './era-progression';
 import { beastRewardsPhase } from './beast-rewards';
 import { economyPhase } from './economy';
+import { grandContestsPhase } from './grand-contests';
 import { finalizationPhase } from './finalization';
 
 export { createRoundPhaseContext } from './types';
@@ -37,6 +38,7 @@ export type { RoundPhase, RoundPhaseContext, RoundPhaseId } from './types';
  *  - `per-civ` is the only phase that visits civs one at a time; it credits gold into the round context.
  *  - `territory-frontier` runs after cities produce, `espionage` reads the visibility `per-civ` just refreshed.
  *  - `economy` settles last because every phase above it credits gold to it.
+ *  - `grand-contests` reads the treasury the economy just settled: a newly enrolled civ's contest wealth is fixed from it.
  *  - `finalization` advances the turn counter, checks victories and announces the new turn.
  *
  * Adding a phase: one module, one id in `RoundPhaseId`, one entry here, and the order literals in the #1239 test.
@@ -63,5 +65,6 @@ export const ROUND_PHASES: readonly RoundPhase[] = [
   eraProgressionPhase,
   beastRewardsPhase,
   economyPhase,
+  grandContestsPhase,
   finalizationPhase,
 ];

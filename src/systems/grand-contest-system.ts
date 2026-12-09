@@ -1,0 +1,135 @@
+import type { EventBus } from '@/core/event-bus';
+import type { ActiveGrandContest, GameState, GrandContestAward, GrandContestState } from '@/core/types';
+import { getCapitalCityId } from './capital-system';
+import { calculateCivEconomy } from './economy-system';
+import {
+  computeGrandContestHalfwayTurn, isGrandContestAwardInForce, selectNextContest,
+} from './grand-contest-calendar';
+import { GRAND_CONTEST_RULES } from './grand-contest-definitions';
+import { getGrandContestEligibility } from './grand-contest-eligibility';
+import { computeContestWealth, rankContestEntrants } from './grand-contest-scoring';
+import { isGrandContestsEnabled } from './grand-contests-flag';
+import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-lifecycle-engine';
+
+/**
+ * #1693 Grand Contests, once per completed round (the `grand-contests` round phase, after the economy has settled
+ * every treasury). `state.turn` is the round just completed. In order:
+ *  1. tick the open contest: enrol newly eligible civs, publish the round-end standings, warn three turns before the
+ *     close, and on the closing turn award medals and record the edition;
+ *  2. push every prize's fade date later if the next edition has moved later (never earlier);
+ *  3. open the next contest when the calendar allows.
+ */
+export function processGrandContestsTurn(state: GameState, bus: EventBus): GameState {
+  if (!isGrandContestsEnabled(state.settings)) return state;
+  let next: GameState = state.grandContests ? state : { ...state, grandContests: emptyGrandContestState() };
+  next = runStagedLifecycleTurn(next, bus, ACTIVE_CONTESTS, tickContest);
+  next = pushFadesLater(next);
+  return openNextContest(next, bus);
+}
+
+function emptyGrandContestState(): GrandContestState {
+  return { active: {}, history: {}, awards: [], nextOpenAfterTurn: 0 };
+}
+
+const ACTIVE_CONTESTS: StagedLifecycleAccessor<ActiveGrandContest> = {
+  get: state => state.grandContests?.active,
+  set: (state, active) => ({ ...state, grandContests: { ...state.grandContests!, active } }),
+};
+
+function withGrandContests(state: GameState, patch: Partial<GrandContestState>): GameState {
+  return { ...state, grandContests: { ...state.grandContests!, ...patch } };
+}
+
+/** Enrols every eligible civ not yet in, with its wealth fixed from this moment. */
+function enrolEligibleCivs(state: GameState, contest: ActiveGrandContest): ActiveGrandContest {
+  let entrants = contest.entrants;
+  for (const civId of Object.keys(state.civilizations).sort()) {
+    if (entrants[civId] || !getGrandContestEligibility(state, civId, contest.contestId).eligible) continue;
+    const projection = calculateCivEconomy(state, civId);
+    const wealth = computeContestWealth({
+      treasury: state.civilizations[civId]!.gold,
+      projectedNetGold: projection.netGoldPerTurn,
+      grossGoldPerTurn: projection.grossGoldPerTurn,
+      turnsRemaining: contest.closesAfterTurn - state.turn,
+    });
+    entrants = { ...entrants, [civId]: { civId, wealth, donated: 0, joinedTurn: state.turn, lastDonationTurn: null } };
+  }
+  return entrants === contest.entrants ? contest : { ...contest, entrants };
+}
+
+function publishStandings(contest: ActiveGrandContest): ActiveGrandContest {
+  const published = Object.fromEntries(
+    rankContestEntrants(contest).map(r => [r.civId, { share: r.share, medal: r.medal }]),
+  );
+  return { ...contest, published };
+}
+
+function tickContest(
+  state: GameState,
+  record: ActiveGrandContest,
+  bus: EventBus,
+): { record: ActiveGrandContest | null; state: GameState } {
+  const contest = publishStandings(enrolEligibleCivs(state, record));
+  const turnsLeft = contest.closesAfterTurn - state.turn;
+  if (turnsLeft === GRAND_CONTEST_RULES.closingSoonTurns) {
+    bus.emit('grand-contest:closing-soon', { contestId: contest.contestId, edition: contest.edition, turnsLeft });
+  }
+  if (turnsLeft > 0) return { record: contest, state };
+  return { record: null, state: closeContest(state, contest, bus) };
+}
+
+function closeContest(state: GameState, contest: ActiveGrandContest, bus: EventBus): GameState {
+  const gc = state.grandContests!;
+  const ranked = rankContestEntrants(contest);
+  const { [contest.id]: _closed, ...stillActive } = gc.active;
+  // The calendar as it stands once this edition is over: the fade dates are measured against it.
+  const closedState = withGrandContests(state, {
+    active: stillActive,
+    history: { ...gc.history, [contest.contestId]: { lastEdition: contest.edition, lastClosedTurn: state.turn } },
+    nextOpenAfterTurn: state.turn + GRAND_CONTEST_RULES.gapTurns,
+  });
+  const halfwayTurn = computeGrandContestHalfwayTurn(closedState, { contestId: contest.contestId, awardedTurn: state.turn });
+  const awards: GrandContestAward[] = ranked.filter(r => r.medal !== null).map(r => {
+    const award: GrandContestAward = {
+      contestId: contest.contestId, edition: contest.edition, civId: r.civId, medal: r.medal, champion: r.champion,
+      awardedTurn: state.turn, halfwayTurn,
+    };
+    // The trophy stands in the champion's capital; a champion that holds no capital gets the prize without it.
+    const capitalId = r.champion ? getCapitalCityId(state, r.civId) : null;
+    return capitalId ? { ...award, landmarkCityId: capitalId } : award;
+  });
+  bus.emit('grand-contest:closed', {
+    contestId: contest.contestId,
+    edition: contest.edition,
+    results: ranked.map(r => ({ civId: r.civId, medal: r.medal, champion: r.champion })),
+  });
+  return withGrandContests(closedState, { awards: [...gc.awards, ...awards] });
+}
+
+function pushFadesLater(state: GameState): GameState {
+  const gc = state.grandContests!;
+  let changed = false;
+  const awards = gc.awards.map(award => {
+    if (!isGrandContestAwardInForce(state, award)) return award;
+    const halfwayTurn = Math.max(award.halfwayTurn, computeGrandContestHalfwayTurn(state, award));
+    if (halfwayTurn === award.halfwayTurn) return award;
+    changed = true;
+    return { ...award, halfwayTurn };
+  });
+  return changed ? withGrandContests(state, { awards }) : state;
+}
+
+function openNextContest(state: GameState, bus: EventBus): GameState {
+  const gc = state.grandContests!;
+  if (Object.keys(gc.active).length > 0 || state.turn < gc.nextOpenAfterTurn) return state;
+  const contestId = selectNextContest(state);
+  if (!contestId) return state;
+  const edition = (gc.history[contestId]?.lastEdition ?? 0) + 1;
+  const opened: ActiveGrandContest = {
+    id: `${contestId}#${edition}`, contestId, edition, openedTurn: state.turn,
+    closesAfterTurn: state.turn + GRAND_CONTEST_RULES.windowTurns, entrants: {}, published: {},
+  };
+  const contest = publishStandings(enrolEligibleCivs(state, opened));
+  bus.emit('grand-contest:opened', { contestId, edition, closesAfterTurn: contest.closesAfterTurn });
+  return withGrandContests(state, { active: { [contest.id]: contest } });
+}

@@ -35,6 +35,7 @@ const EXPECTED_IDS: Record<RoundPhaseId, true> = {
   'era-progression': true,
   'beast-rewards': true,
   economy: true,
+  'grand-contests': true,
   finalization: true,
 };
 
