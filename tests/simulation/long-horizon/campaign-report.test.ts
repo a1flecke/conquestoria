@@ -76,7 +76,7 @@ function run(rounds: number): ScenarioRun {
       minRounds: rounds,
     },
     samples,
-    termination: { reason: 'turn-cap', roundsCompleted: rounds, winner: null, gameOverReason: null },
+    termination: { reason: 'turn-cap', roundsCompleted: rounds, winner: null, gameOverReason: null, playedOnAfterVictory: null },
     saveReloadRounds: [],
     timings: {
       roundDurationsMs: [1, 2, 3],

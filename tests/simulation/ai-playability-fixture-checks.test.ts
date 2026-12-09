@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { assertPlainSaveData, isWriteToFrozenState } from './ai-playability-fixture';
+import { assertPlainSaveData, clearPlayOnVictory, isWriteToFrozenState, withLivingObserverSeat } from './ai-playability-fixture';
 
 /**
  * #1934: the campaign fixture checks each round's input with one walk instead of three whole-state `JSON.stringify`
@@ -70,5 +70,51 @@ describe('campaign fixture state checks (#1934)', () => {
   it('does not classify an ordinary failure as a write to the input', () => {
     expect(isWriteToFrozenState(new TypeError('Cannot read properties of undefined'))).toBe(false);
     expect(isWriteToFrozenState(new Error('Cannot assign to read only property'))).toBe(false);
+  });
+});
+
+describe('the observer seat of an all-AI campaign (#1934)', () => {
+  function seats(civs: Record<string, { isHuman: boolean; isEliminated?: boolean }>, currentPlayer: string): GameState {
+    return asState({ currentPlayer, civilizations: Object.fromEntries(Object.entries(civs).map(([id, civ]) => [id, { id, ...civ }])) });
+  }
+
+  it('moves the chair off a conquered civ to the first living one', () => {
+    const state = seats({ player: { isHuman: false, isEliminated: true }, 'ai-2': { isHuman: false }, 'ai-1': { isHuman: false } }, 'player');
+    expect(withLivingObserverSeat(state).currentPlayer).toBe('ai-1');
+  });
+
+  it('leaves a living chair alone', () => {
+    const state = seats({ player: { isHuman: false }, 'ai-1': { isHuman: false, isEliminated: true } }, 'player');
+    expect(withLivingObserverSeat(state)).toBe(state);
+  });
+
+  it('leaves a game with a human seat alone, so the real elimination rules stay under test', () => {
+    const state = seats({ player: { isHuman: true, isEliminated: true }, 'ai-1': { isHuman: false } }, 'player');
+    expect(withLivingObserverSeat(state)).toBe(state);
+  });
+});
+
+describe('playing on after a victory (#1934)', () => {
+  function ended(fields: Record<string, unknown>): GameState {
+    return asState({ turn: 120, currentPlayer: 'player', ...fields });
+  }
+
+  it('clears a Legacy win that leaves rivals standing and reports it', () => {
+    const result = clearPlayOnVictory(
+      ended({ gameOver: true, winner: 'ai-2', winners: ['ai-2', 'ai-3'], gameOverReason: 'cultural' }), 116);
+    expect(result.victory).toEqual({ round: 116, winner: 'ai-2', gameOverReason: 'cultural' });
+    expect(result.state).toEqual({ turn: 120, currentPlayer: 'player', gameOver: false, winner: null });
+  });
+
+  it('keeps domination and solo defeat final, so they still end the campaign', () => {
+    for (const gameOverReason of ['domination', 'all-humans-eliminated']) {
+      const state = ended({ gameOver: true, winner: 'ai-1', gameOverReason });
+      expect(clearPlayOnVictory(state, 50)).toEqual({ state, victory: null });
+    }
+  });
+
+  it('leaves a game in progress alone', () => {
+    const state = ended({ gameOver: false, winner: null });
+    expect(clearPlayOnVictory(state, 10)).toEqual({ state, victory: null });
   });
 });

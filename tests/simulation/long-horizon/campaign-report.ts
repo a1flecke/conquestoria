@@ -99,6 +99,8 @@ export interface DeterministicArtifact {
     roundsCompleted: number;
     winner: string | null;
     gameOverReason: string | null;
+    /** #1934: the first victory the campaign played past (`playOnAfterVictory`), or `null`. */
+    playedOnAfterVictory: { round: number; winner: string | null; gameOverReason: string } | null;
   };
   report: CampaignReport;
   /** #1934: AI Quality Scorecard over every round (not just the decimated series). */
@@ -148,6 +150,7 @@ export function buildDeterministicArtifact(
       roundsCompleted: run.termination.roundsCompleted,
       winner: run.termination.winner,
       gameOverReason: run.termination.gameOverReason,
+      playedOnAfterVictory: run.termination.playedOnAfterVictory,
     },
     report: analyzeCampaign(run.samples, config),
     scorecard: scoreAIQuality(run.samples),

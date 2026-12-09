@@ -348,6 +348,15 @@ AI with `aiPlaysHumanSeats` (the seat is played like any AI civ, so solo defeat 
 `minRounds`; `lh-veteran-small` deliberately keeps an idle human seat so solo defeat stays exercised. A lower
 `minRounds` needs a written reason in the row comment.
 
+**Playing on after a win (#1934).** A Legacy or Science victory leaves the other AIs standing, so every matrix
+campaign plays on past it (`playOnAfterVictory`, set in `toCampaignOptions`): `clearPlayOnVictory` records the first
+win in `termination.playedOnAfterVictory` and clears the game-over fields, and the campaign runs to its turn cap.
+Domination and solo defeat stay final. Like the observer seat, rounds after the win are a state players never reach
+(the game has no play-on mode); the point is that a scenario keeps covering its span. Before it, #1125's Legacy wins
+cut `lh-standard-medium` to 317 of 400 rounds and `lh-late-era-medium` to 116 of 250. When the AI plays the human
+seat and the civ in `currentPlayer` is conquered, `withLivingObserverSeat` moves the chair to the first living civ,
+since no real game reaches an eliminated `currentPlayer`.
+
 ### Determinism
 
 Every scenario must be reproducible from its seed and its deterministic artifact

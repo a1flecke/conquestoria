@@ -170,6 +170,19 @@ export function isWriteToFrozenState(error: unknown): boolean {
 }
 
 /**
+ * With `aiPlaysHumanSeats` no seat is human, so `currentPlayer` is only an observer's chair. A real game never reaches
+ * an eliminated `currentPlayer` (a solo human's fall ends it, hot seat skips a dead seat), but here the civ in that
+ * chair can be conquered while the game goes on, which the eliminated-civ invariant rejects. Move the chair to the
+ * first living civilization; a state whose chair is still alive, or that has a human seat, is returned unchanged.
+ */
+export function withLivingObserverSeat(state: GameState): GameState {
+  if (!state.civilizations[state.currentPlayer]?.isEliminated) return state;
+  if (Object.values(state.civilizations).some(civ => civ.isHuman)) return state;
+  const living = Object.keys(state.civilizations).sort().find(id => !state.civilizations[id]!.isEliminated);
+  return living ? { ...state, currentPlayer: living } : state;
+}
+
+/**
  * One walk over the whole state: it must be plain save data (finite numbers, strings, booleans, plain objects and
  * arrays, no cycle). With `freeze`, every object in it is also frozen, so a later write to it throws (#1934: this
  * replaced a `JSON.stringify` of the state before and after each round, which cost three whole-state strings a
@@ -405,6 +418,28 @@ function assertLateEraForce(state: GameState, seed: string): void {
 
 export type CampaignTerminationReason = 'victory' | 'turn-cap';
 
+export interface PlayedOnVictory {
+  round: number;
+  winner: string | null;
+  gameOverReason: string;
+}
+
+/** Victories that end play for good: nobody but the winner is left, or no human is (solo defeat). */
+const FINAL_GAME_OVER_REASONS: ReadonlySet<string> = new Set(['domination', 'all-humans-eliminated']);
+
+/**
+ * For `playOnAfterVictory`: a state whose game ended in a victory that leaves rivals standing comes back with the
+ * game-over fields cleared, plus that victory; any other state comes back unchanged with `null`.
+ */
+export function clearPlayOnVictory(state: GameState, round: number): { state: GameState; victory: PlayedOnVictory | null } {
+  if (!state.gameOver || !state.gameOverReason || FINAL_GAME_OVER_REASONS.has(state.gameOverReason)) {
+    return { state, victory: null };
+  }
+  const victory = { round, winner: state.winner ?? null, gameOverReason: state.gameOverReason };
+  const { winners: _winners, gameOverReason: _reason, ...rest } = state;
+  return { state: { ...rest, gameOver: false, winner: null }, victory };
+}
+
 export interface AICampaignOptions extends AISimulationOptions {
   /** Start every civ in a deterministic Era-9 posture (the `simulateLateEraAIRounds` path). */
   lateEra?: boolean;
@@ -420,6 +455,14 @@ export interface AICampaignOptions extends AISimulationOptions {
   lateEraForceAssertions?: boolean;
   /** Stop the campaign the round `state.gameOver` turns true, instead of running the full turn cap. */
   stopOnGameOver?: boolean;
+  /**
+   * Keep playing after a victory that leaves rivals standing (a Legacy path, Science): the first win is recorded in
+   * `termination.playedOnAfterVictory`, the game-over fields are cleared, and the campaign runs on to its turn cap, so
+   * a long-horizon scenario keeps covering its whole span (#1934). Rounds after the win are a state real players never
+   * reach (the game has no play-on mode), like the observer seat of `aiPlaysHumanSeats`. Domination and solo defeat
+   * still end the campaign: nothing is left to play.
+   */
+  playOnAfterVictory?: boolean;
   /**
    * Hand every human seat to the AI before the first round, so nothing in the campaign is idle.
    * A solo campaign with an idle human now ends in solo defeat once the AIs take the human's
@@ -463,6 +506,8 @@ export interface AICampaignResult {
     roundsCompleted: number;
     winner: string | null;
     gameOverReason: string | null;
+    /** The first victory a `playOnAfterVictory` campaign played past; `null` when none happened. */
+    playedOnAfterVictory: PlayedOnVictory | null;
   };
   /** Echo of the reload points that actually fired (for the report artifact). */
   saveReloadRounds: readonly number[];
@@ -581,6 +626,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
   };
   const saveReloadRounds: number[] = [];
   let terminationReason: CampaignTerminationReason = 'turn-cap';
+  let playedOnAfterVictory: PlayedOnVictory | null = null;
 
   const startedAt = performance.now();
   for (let round = 0; round < options.turns; round++) {
@@ -760,7 +806,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
         cause: completed.error,
       });
     }
-    state = completed.state;
+    state = options.aiPlaysHumanSeats ? withLivingObserverSeat(completed.state) : completed.state;
     const commitErrors = completed.events.commitTo(bus);
     if (commitErrors.length > 0) {
       throw new Error(`${options.seed}: event commit failed`, { cause: commitErrors[0] });
@@ -894,6 +940,12 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       ));
     }
 
+    if (options.playOnAfterVictory && state.gameOver) {
+      // The round's sample above already recorded the win; clear it so the next round plays on.
+      const cleared = clearPlayOnVictory(state, round + 1);
+      state = cleared.state;
+      playedOnAfterVictory ??= cleared.victory;
+    }
     if (options.stopOnGameOver && state.gameOver) {
       terminationReason = 'victory';
       break;
@@ -937,6 +989,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       roundsCompleted: metrics.turns,
       winner: state.winner ?? null,
       gameOverReason: state.gameOverReason ?? null,
+      playedOnAfterVictory,
     },
     saveReloadRounds,
     finalState: state,

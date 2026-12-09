@@ -6,6 +6,7 @@ import {
   createStartedLegendaryWonderIntelEntry,
   createHostLocationLegendaryWonderIntelEntry,
   getLegendaryWonderIntelForViewer,
+  recordKnownHumanLegendaryWonderCompletionIntel,
   recordLegendaryWonderIntel,
   sanitizeLegendaryWonderIntel,
 } from '@/systems/legendary-wonder-intel';
@@ -195,5 +196,27 @@ describe('#1002 legendary-wonder rival intel through the shared viewer-safety ha
         apply: s => { s.legendaryWonderIntel = recordLegendaryWonderIntel(s, 'player', started(60)); },
       }],
     });
+  });
+});
+
+describe('completion intel skips eliminated humans (#1934)', () => {
+  const completion = { wonderId: 'oracle-of-delphi', civId: 'rival', completionTurn: 80, learnedTurn: 80 };
+
+  function knownToRival(eliminated: boolean): GameState {
+    const state = makeLegendaryWonderFixture();
+    state.civilizations.rival.knownCivilizations = ['player'];
+    state.civilizations.player.isEliminated = eliminated;
+    return state;
+  }
+
+  it('records a rival completion for a living human the rival knows', () => {
+    const intel = recordKnownHumanLegendaryWonderCompletionIntel(knownToRival(false), completion);
+    expect(intel.player).toEqual([expect.objectContaining({ wonderId: 'oracle-of-delphi', civId: 'rival' })]);
+  });
+
+  it('gives an eliminated human no ledger, even though rivals still remember meeting them', () => {
+    // Elimination keeps contact memory (it is history), so contact alone used to qualify a dead seat.
+    const intel = recordKnownHumanLegendaryWonderCompletionIntel(knownToRival(true), completion);
+    expect(intel).not.toHaveProperty('player');
   });
 });
