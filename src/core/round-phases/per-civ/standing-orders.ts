@@ -98,13 +98,22 @@ export function applyStandingOrders(state: GameState, turn: CivTurn, completedTe
         newState.units[unitId] = { ...unit, automation: undefined };
         bus.emit('unit:journey-blocked', { unitId, position: { ...unit.position } });
       } else {
-        const nextStep = path[1];
-        const movement = executeUnitMove(newState, unitId, nextStep, { actor: 'automation', civId, bus });
-        if (movement.ok) newState = movement.state;
-        if (hexKey(nextStep) === hexKey(destination)) {
-          const movedUnit = newState.units[unitId];
-          if (movedUnit) {
-            newState.units[unitId] = { ...movedUnit, automation: undefined };
+        // Walk the path while the unit has movement left, as a player moving it by hand would: one step a turn left a
+        // scout crossing the map at a third of its speed and a settler at half (#1866). Each step is still its own
+        // validated move, so a step the unit cannot afford, a Zone of Control stop or a newly blocked tile ends the
+        // turn's walk where it is.
+        for (const step of path.slice(1)) {
+          const walker = newState.units[unitId];
+          if (!walker || walker.movementPointsLeft <= 0) break;
+          const movement = executeUnitMove(newState, unitId, step, { actor: 'automation', civId, bus });
+          if (!movement.ok) break;
+          newState = movement.state;
+          if (hexKey(step) === hexKey(destination)) {
+            const movedUnit = newState.units[unitId];
+            if (movedUnit) {
+              newState = { ...newState, units: { ...newState.units, [unitId]: { ...movedUnit, automation: undefined } } };
+            }
+            break;
           }
         }
       }
