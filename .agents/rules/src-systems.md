@@ -14,6 +14,16 @@ Before editing gameplay systems, core turn flow, AI, or storage files, read the 
   - `.claude/rules/start-placement.md`
 - For `diplomacy-*`, `faction-*` or `trade-*` modules (which module owns what, and their layering):
   - `.claude/rules/system-module-maps.md`
+- For war and peace transitions, vassalage, or anything reading `atWarWith`:
+  - `.claude/rules/diplomacy-war.md`
+- For code that creates a unit on the map or changes a unit's owner where it stands:
+  - `.claude/rules/spawn-occupancy.md`
+- For naval cargo, carriers or based aircraft:
+  - `.claude/rules/transport-cargo.md`
+- For civilization elimination, or a new persisted `GameState` field:
+  - `.claude/rules/civ-elimination.md`
+- For `src/core/round-phases/**` or `src/core/turn-manager.ts`:
+  - `.claude/rules/round-phases.md`
 - For `src/systems/**` or `src/core/**`:
   - `.claude/rules/strategy-game-mechanics.md`
   - `.claude/rules/action-contracts.md` (also applies to `src/ai/**`)

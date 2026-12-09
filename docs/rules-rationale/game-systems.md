@@ -1,7 +1,8 @@
 # Why the game-systems rules exist
 
 The background for `.claude/rules/game-systems.md` and the rules split out of it in #2005:
-`save-compatibility.md`, `start-placement.md`, `system-module-maps.md` and `service-worker.md`. The rule files are
+`save-compatibility.md`, `start-placement.md`, `system-module-maps.md`, `diplomacy-war.md`, `spawn-occupancy.md`,
+`transport-cargo.md`, `civ-elimination.md`, `round-phases.md` and `service-worker.md`. The rule files are
 authoritative and hold only what to do; this document records why, and the incidents that taught it. When this
 document and a rule or the code disagree, the rule and the code win. Headings match the rule sections they explain.
 

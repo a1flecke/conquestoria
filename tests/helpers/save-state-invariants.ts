@@ -478,7 +478,7 @@ export function assertVassalageReciprocity(state: GameState): void {
         continue;
       }
       // Depth-1 star: an overlord has no overlord of its own, and a vassal
-      // has no vassals of its own (see `.claude/rules/game-systems.md#1054`).
+      // has no vassals of its own (see `.claude/rules/diplomacy-war.md#an-overlord-controls-its-vassals-war-and-peace-1054`).
       const overlordOfOverlord = civ.diplomacy?.vassalage?.overlord;
       if (overlordOfOverlord != null) {
         problems.push(`"${civId}" is an overlord of "${vassalId}" but itself has an overlord ("${overlordOfOverlord}")`);
@@ -733,7 +733,7 @@ export function assertOpponentAIPortfolioIntegrity(state: GameState): void {
  * plays for a new diplomacy caller that forgets to update both sides.
  *
  * Transported cargo (`unit.transportId`) and based aircraft (`isBasedAirUnit`) are not occupying
- * map units (`.claude/rules/game-systems.md`'s "Transport Cargo" / two-carriage-model sections) —
+ * map units (`.claude/rules/transport-cargo.md`'s two-carriage-model sections) —
  * skipped here exactly as `buildUnitOccupancy` already skips them for movement's own stacking
  * check, so a carrier's air wing or a transport's cargo manifest never double-reports the same
  * tile its hull already covers.

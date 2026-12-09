@@ -11,7 +11,8 @@ paths:
 What to do, and what enforces it. Why each rule exists, and the incidents behind it:
 `docs/rules-rationale/game-systems.md`. Narrower rules split out of this file (#2005), each loading for the files it
 governs: `save-compatibility.md` (saves, migrations, game creation), `start-placement.md` (start quality, homelands,
-geographic map data), `system-module-maps.md` (diplomacy, faction and trade module layering) and `service-worker.md`.
+geographic map data), `system-module-maps.md` (diplomacy, faction and trade module layering), `diplomacy-war.md`,
+`spawn-occupancy.md`, `transport-cargo.md`, `civ-elimination.md`, `round-phases.md` and `service-worker.md`.
 
 ## Deterministic Simulation RNG (#1021)
 - Never `Math.random()` in simulation code; only `src/audio/sfx.ts` (UI/audio) is exempt.
@@ -73,33 +74,13 @@ Module ownership and layering for `diplomacy-*`, `faction-*` and `trade-*`: `.cl
 need belongs in `diplomacy-queries`.
 
 ### Major-war state is bilateral by construction (#995)
-- Major↔major war and peace go only through `declareMajorWar(state, a, b, bus?)` / `makeMajorPeace(state, a, b, bus?)`
-  (`diplomacy-war.ts`, re-exported by the `diplomacy-system.ts` barrel). They write both `atWarWith` arrays and dedupe.
-  The single-side `declareWar()` / `makePeace()` are module-internal: the source rule blocks a new caller outside
-  `diplomacy-war.ts`, and `architecture-boundaries.test.ts` pins the barrel's import list. The minor-civ war paths
-  (`minor-civ-actions.ts`, `minor-civ-coalition-system.ts`) are the only sanctioned external callers.
-- Call `assertBilateralWar(state)` (`tests/helpers/save-state-invariants.ts`) at the end of any test that drives
-  diplomacy transitions.
-- `normalizeBilateralWar` (`CORRUPTION_REPAIRS`, `src/storage/migrations/steps/bilateral-war.ts`) repairs malformed
-  saves and must stay a no-op on any save the game wrote.
-
-### An overlord controls its vassals' war *and* peace (#1054)
-- Every path that ends a war on an overlord's behalf frees that overlord's vassals from the same war in the same
-  transition. `getActiveVassalIds(state, overlordId)` (`diplomacy-vassal-rules.ts`) is the one definition of whom a
-  peace speaks for; vassalage is depth 1, never recursive.
-- Joining: `applyVassalageWarConsequences` drags each vassal into the overlord's wars, building the bloc × bloc cross
-  product. Major peace: `makeMajorPeace` clears `warBlocMembers(a) × warBlocMembers(b)`, not just the principal pair.
-  Minor peace: `setMinorCivWarState(..., atWar: false)` frees the major's vassals from that city-state war.
-- Reconciliation is scoped to the peace pair: a vassal's war with a third party stays. Each freed vassal gets
-  `diplomacy:vassal-auto-peace` through `routeVassalAutoPeace` (never resolves a discovery-gated name).
-- A released ex-vassal (`vassalage.overlord === null`) keeps its inherited wars; that is pinned, not a bug.
-- The exit runs on the peace transition, not as a per-turn sweep, and needs no save-shape change.
-
-### `atWarWith` also carries minor-civ war ids
-- A major civ's `diplomacy.atWarWith` also holds city-state (`mc-…`) war ids, never barbarians, pirates or rebels.
-  Anything that means "how many major wars / empires" (war weariness, guidance copy, hot-seat enemy list, AI war-count
-  scoring) reads `majorCivWarOpponentIds(atWarWith)` (`src/core/owner-kind.ts`), never `atWarWith.length` (#1041). A
-  specific `atWarWith.includes(id)` check is fine.
+- Major↔major war and peace go only through `declareMajorWar` / `makeMajorPeace` (`diplomacy-war.ts`); a treaty is
+  signed by both sides (`commitTreatyAgreement`). The source rule and `check-src-edit.sh` block a new single-side
+  `declareWar()` / `makePeace()` / `signTreaty()` caller.
+- Every path that ends a war on an overlord's behalf frees that overlord's vassals from the same war (#1054).
+- A major civ's `atWarWith` also holds city-state (`mc-…`) ids: "how many major wars / empires" reads
+  `majorCivWarOpponentIds(atWarWith)` (`src/core/owner-kind.ts`), never `atWarWith.length` (#1041).
+- Full rules: `.claude/rules/diplomacy-war.md` (loads for `diplomacy-*`, the minor-civ war paths and their tests).
 
 ## Domination authority
 - `domination-sovereignty.ts` and `victory-system.ts` are authoritative world queries. UI and AI code consume
@@ -134,13 +115,9 @@ need belongs in `diplomacy-queries`.
   `state.civilizations[id] = …` or nested fields. Enforced by the source rule and `check-src-edit.sh`.
 - Spread-copy (`{ ...state, cities: { ...state.cities, [id]: { ...city, field } } }`); chain updates by threading
   `let nextState = state;`. Spawn helpers return the new `units` map.
-- **The phase order is a contract (#1239, #1240).** `ROUND_PHASES` (`src/core/round-phases/index.ts`) is the only
-  place it is written. A new phase is one module named for its id, one `RoundPhaseId`, one `ROUND_PHASES` entry and the
-  order literals in `tests/core/round-phase-order.test.ts`. No phase imports another; a value that crosses phases goes
-  through `RoundPhaseContext` with one writer (listed in `round-phases/types.ts`); only the prelude clones the whole
-  state. Change an order literal only in the PR that changes the behaviour, and say why. Regenerate the state digests
-  (`UPDATE_1239_REFERENCE=1`) only for an intended behaviour change, never to make a refactor pass. Shape pinned by
-  `tests/core/round-phases-structure.test.ts`.
+- The order of `processTurn`'s phases is a contract written only in `ROUND_PHASES`
+  (`src/core/round-phases/index.ts`), pinned by `tests/core/round-phase-order.test.ts`. Full rules:
+  `.claude/rules/round-phases.md`.
 
 ## Diplomacy Lifecycle
 - A civ introduced mid-game (breakaway, rebellion statehood) gets a `diplomacy.relationships` entry with every existing
@@ -149,69 +126,31 @@ need belongs in `diplomacy-queries`.
   treaties in the same operation.
 
 ### Elimination must be complete across every subsystem (#1001)
-- Once `civ.isEliminated`, the civ has no live owned entity and no active obligation anywhere in `GameState`.
-  `eliminateCivilization` (`src/systems/civilization-elimination-system.ts`) is the single teardown.
-- A new persisted `GameState` field does not compile until it is classified in `ELIMINATED_CIV_AREAS`
-  (`tests/helpers/eliminated-civ-areas.ts`) as `teardown`, `historical` or `structural`;
-  `eliminated-civ-invariant.test.ts` checks every `teardown` area is scrubbed and every `historical` record survives.
-- Call `assertEliminatedCivHasNoLiveEntities` after any test that eliminates a civ.
-- Historical records (`discoveredWonders`, `wonderDiscoverers`, `completedLegendaryWonders`, `legendaryWonderHistory`,
-  `generatedGenerals`, a founded `religions` entry, `hotSeat` seat config, `notificationLog`) are kept, never deleted.
-- Per-turn and per-load loops over `state.civilizations` skip eliminated civs. The one tolerated exception is the empty
-  `createEmptyAutonomyCivState()` shell from the `autonomy-network` normalizer.
+- An eliminated civ keeps no live entity or obligation; `eliminateCivilization` is the single teardown and every new
+  `GameState` field must be classified in `ELIMINATED_CIV_AREAS` (a compile error until it is). Full rules:
+  `.claude/rules/civ-elimination.md`.
 
 ## No Dead Return Fields
 - A field a function's return type declares holds real data. Never return a placeholder (`0`, `null`, `''`) with a
   "computed elsewhere" comment: compute it or remove the field. Enforced by the source rule and `check-src-edit.sh`.
 
 ## Spawn Occupancy
-- Code that adds a unit to the map outside city production (rebels, quest rewards, espionage, returning spies, world
-  actors) uses `src/systems/unit-spawn-placement.ts` (`isLegalSpawnTile`, `filterLegalSpawnTiles`, `findLegalSpawnTile`,
-  `findSpyReturnTile`). With no legal tile, spawn nothing: never stack with another owner or place on terrain the unit
-  cannot enter. `stacking: 'empty-only'` also refuses the owner's own units; `'same-owner'` allows friendly stacking.
-- City-produced map units use `findCityUnitSpawnTile` (#1724): centre first, then the six neighbours. When it returns
-  `null`, create nothing and return an explicit outcome: production reports `no-legal-city-spawn-tile` without
-  consuming an id, a Great General choice is forfeited under the no-capital anti-soft-lock contract (no credit), and an
-  allied `free_unit` gift is skipped for that cadence. Air units are based, not placed.
-- A unit that changes owner where it stands (`withNewOwner`) is placed too (#1698): `isUnitStranded` is the one test
-  and `settleStrandedUnits` / `findStrandedUnitExit` the one exit (nearest legal tile within 3, else the capital;
-  nothing is deleted). A transfer of many units settles every unit that changed hands and every unit left in the
-  transferred city or territory.
-- Enforced by the "unit placement" block in `architecture-boundaries.test.ts` (every `createUnit` and `withNewOwner`
-  caller with its reason, so a new path fails until reviewed) and the `units-on-enterable-terrain` save invariant.
+- Never stack a placed unit with another owner's unit or put it on terrain it cannot enter; with no legal tile, place
+  nothing. Spawns go through `src/systems/unit-spawn-placement.ts`. A new `createUnit` or `withNewOwner` caller fails
+  the "unit placement" block in `architecture-boundaries.test.ts` until it is reviewed. Full rules:
+  `.claude/rules/spawn-occupancy.md`.
 
 ## Movement Validation
 - Movement execution validates the destination in the shared movement system before mutating state; UI highlights are
   advisory, never the only blocker. Failures return a structured reason.
 - Transported cargo is not an occupying map unit: it contributes no visibility, unmoved-unit or order prompts.
-- `resolveUnitMoveIntent` / `validateUnitMove` (`unit-movement-validation.ts`) are the omniscient legality check;
-  `executeValidatedUnitMove` (`unit-movement-system.ts`) executes. `getMovementBlockerReason`
-  (`unit-movement-explainer.ts`, imported directly, never via `unit-system`) resolves then redacts; it is never a second
-  legality implementation. `unit-system.ts` is a shrink-only facade nothing imports: import the owning module. Details:
-  `.claude/rules/movement-actions.md`.
+- `resolveUnitMoveIntent` is the one legality check, `executeValidatedUnitMove` the one executor, and
+  `unit-system.ts` a facade nothing imports. Full rules: `.claude/rules/movement-actions.md`.
 
 ## Transport Cargo
-- Load/unload rules, capacity, cargo position sync and destruction cascades live in shared system helpers, never in
-  UI-only branches. Loading and unloading consume the land unit's action state, not the ship's.
-- `removeUnits` (`unit-removal-system.ts`, #1198) is the only way a unit leaves `GameState`; it removes cargo and based
-  aircraft with their carrier.
-
-### Two carriage models, kept separate on purpose (#1000)
-- Naval cargo is a dual reference (`transport.cargoUnitIds` ⇔ `cargo.transportId`; `isNavalTransportUnit` is the one
-  "is this a transport" definition). Aircraft are a single reference (`aircraft.airBase`; the roster is derived by
-  `getAirBaseRoster`). Never unify them; the comparison table and reasons are in the rationale document.
-
-### The reciprocity contract both must satisfy
-- Call `assertCargoReciprocity` and `assertAirBaseIntegrity` (`tests/helpers/save-state-invariants.ts`) at the end of
-  any test that loads or unloads cargo, moves a loaded hull, or rebases or destroys a carrier.
-- Naval: both references agree, both endpoints live, same owner, cargo is a land non-transport unit aboard at most one
-  ship, total `getUnitCargoSize` ≤ capacity, and cargo sits on the hull's tile. Air: the `airBase` host is a live city
-  or carrier-capable hull of the same owner, on the aircraft's tile, and the roster fits `getAirBaseCapacity`.
-- `normalizeCargoReciprocity` (`src/storage/migrations/steps/cargo-reciprocity.ts`, `CORRUPTION_REPAIRS`) repairs
-  hand-edited saves: a trimmed land rider becomes a free unit on its tile; a based aircraft whose base is gone is
-  removed (matching `resolveAirBaseLoss`).
-- A third carriage model uses a dual reference only if a hot path needs the back-pointer, adds its checks to the
-  matching `assert*` / `normalize*`, and never goes into `resolveUnitMoveIntent` (carriage is not a walk).
+- Cargo and based aircraft rules live in shared helpers, never in UI branches; `removeUnits` (`unit-removal-system.ts`)
+  is the only way a unit leaves `GameState`. Call `assertCargoReciprocity` / `assertAirBaseIntegrity` after a test that
+  moves cargo or carriers. Full rules, including the two carriage models: `.claude/rules/transport-cargo.md`.
 
 ## Data-Driven Economy Upkeep (#1830)
 - Never gate late-era upkeep on a hardcoded allowlist. `getBuildingUpkeep()` / `getUnitUpkeep()`

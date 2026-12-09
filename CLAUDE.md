@@ -56,6 +56,11 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
   - `.claude/rules/save-compatibility.md` — load-canonical game creation, schema version, the three save registries, persisted-shape changes
   - `.claude/rules/start-placement.md` — start quality, start style, turn-1 homeland choice, geographic map data
   - `.claude/rules/system-module-maps.md` — diplomacy, faction and trade module ownership and layering
+  - `.claude/rules/diplomacy-war.md` — bilateral major war, vassal war and peace (#1054), minor-civ ids in `atWarWith`
+  - `.claude/rules/spawn-occupancy.md` — where created or re-owned units may be placed
+  - `.claude/rules/transport-cargo.md` — naval cargo and based aircraft: the two carriage models and their reciprocity contract
+  - `.claude/rules/civ-elimination.md` — complete elimination and the `ELIMINATED_CIV_AREAS` classification
+  - `.claude/rules/round-phases.md` — the `processTurn` phase order contract
   - `.claude/rules/service-worker.md` — `public/sw.js` caching invariants
 - `.claude/rules/ui-panels.md` — hot-seat `currentPlayer`, **cities[0] is never the answer**, **privacy and discovery**, **no silent destructive UI**, **panel rerender after interaction**, XSS-safe rendering, **no bare buttons**
 - `.claude/rules/strategy-game-mechanics.md` — combat, tech gating, victory

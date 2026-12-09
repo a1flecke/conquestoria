@@ -120,7 +120,7 @@ schema version — **is itself an enumerable invariant catalog**: each entry's `
 the exact shape it repairs and why leaving it un-repaired would break the game. This is already
 self-documenting and generated (`docs/save-compatibility.md`, `UPDATE_SAVE_COMPAT_DOC=1`), so it is
 referenced here rather than duplicated. `normalizeVassalage` is the entry most relevant to this MR —
-see `.claude/rules/game-systems.md#an-overlord-controls-its-vassals-war-and-peace-1054` for the
+see `.claude/rules/diplomacy-war.md#an-overlord-controls-its-vassals-war-and-peace-1054` for the
 gameplay contract it repairs and this file's own vassalage-reciprocity row above for the live-state
 assert that now backs it.
 
