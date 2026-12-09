@@ -81,7 +81,7 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
 - `.claude/rules/session-publication.md` — `GameSession` publication: `commit`/`update`/`batch`, the closed set of silent-write reasons, no hand-written renderer/HUD refresh
 - `.claude/rules/renderer-invalidation.md` — idle-aware canvas: the observable owners for a new canvas-visible input, time-bound work completes in `advance()`, time-varying visuals report to the paint clock (#1439)
 - `.claude/rules/sprites.md` — unit/building/terrain/improvement extension recipes, FactionPalette contract, catalog coverage, animation class reference, terrain tile contracts
-- `.claude/rules/balance-*.md` — the balance rules, one file per subsystem (#2005), each scoped to the files it governs:
+- `.claude/rules/balance-*.md` — the balance rules, one file per subsystem (#2005), each scoped to the files it governs; constant values are in the generated `docs/balance-knobs.md`, never restated in a rule:
   - `.claude/rules/balance-wonders-and-projects.md` — wonder/national-project yield ceilings, the per-city allowlist, the NP lifecycle and production-discount table, the new-content checklist
   - `.claude/rules/balance-movement.md` — movement bonus stacking policy
   - `.claude/rules/balance-city-assault.md` — city attack, siege, bombardment and capture (`resolveCityInteraction`, #974)

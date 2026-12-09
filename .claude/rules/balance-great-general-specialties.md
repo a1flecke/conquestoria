@@ -75,7 +75,7 @@ signature command. Cost: a 12-turn cooldown and a weaker Last Stand (1.10). Ever
 | `breach.durationTurns` | 2 | The turn it is issued and the next one. `City.breach.expiresTurn = turn + 1`; swept at the end of the round that reaches it (`expireCityBreaches`, beside the HP regeneration), so presence means active |
 | garrison mitigation | 0.5 → 1 | A deliberate bombardment fires through a garrison at full strength instead of half (breaching civ only) |
 | counter-fire | → 0 | Walls do not shoot back at the breaching civ: bombardment (preview and shot) and the assault counter-fire |
-| `CITY_BREACH_ASSAULT_MULTIPLIER` | 1.2 | The breaching civ's land assault strength, inside `calculateCityAssaultStrengths`, so every preview, executor and AI evaluation agrees |
+| `CITY_BREACH_ASSAULT_MULTIPLIER` | `docs/balance-knobs.md` | The breaching civ's land assault strength, inside `calculateCityAssaultStrengths`, so every preview, executor and AI evaluation agrees |
 
 It deliberately changes **none** of the #974 ceilings: the 20 HP/turn bombardment cap, capture legality (adjacent
 only, ungarrisoned, major owner), the defense floor and counter-fire against other civs are untouched, so a siege still

@@ -17,15 +17,27 @@ import { resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 
 export const MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS = 14;
-const CONQUEST_PRESSURE = 35;
-const REPEATED_CONQUEST_PRESSURE = 15;
-const REPEATED_CONQUEST_WINDOW = 12;
-const MOBILIZING_PRESSURE = 45;
-const COALITION_TALKS_PRESSURE = 70;
-// Pressure at/above which a target grievance is severe enough to justify an emergency levy
-// (consumed by getMinorCivMobilizationBudget's allowsEmergencyLevy — see #951; actual levy
-// mutation now lives entirely in minor-civ-economy-system.ts, this file only surfaces the signal).
-const EMERGENCY_LEVY_PRESSURE_THRESHOLD = 80;
+/**
+ * Every regional-grievance and coalition knob, in one table so `docs/balance-knobs.md` can be generated from it (#2005).
+ * `emergencyLevyPressure` is the pressure at/above which a target grievance justifies an emergency levy (consumed by
+ * getMinorCivMobilizationBudget's allowsEmergencyLevy — see #951; the levy mutation itself lives entirely in
+ * minor-civ-economy-system.ts, this file only surfaces the signal).
+ */
+export const MINOR_CIV_COALITION_TUNING = {
+  conquestPressure: 35,
+  repeatedConquestPressure: 15,
+  repeatedConquestWindowTurns: 12,
+  decayBlockedTurnsAfterConquest: 4,
+  waryFortifyPressure: 20,
+  mobilizingPressure: 45,
+  coalitionTalksPressure: 70,
+  emergencyLevyPressure: 80,
+  matureRegionPopulation: 6,
+  matureRegionCombatUnits: 2,
+  pressureDecayPerTurn: { explorer: 3, standard: 2, veteran: 1 },
+  coalitionTalksCountdownTurns: { explorer: 6, standard: 4, veteran: 3 },
+} as const;
+const TUNING = MINOR_CIV_COALITION_TUNING;
 
 const GRIEVANCE_STATUSES = new Set<MinorCivRegionalGrievanceStatus>([
   'wary',
@@ -54,23 +66,17 @@ function getMinorCivArchetype(minorCiv: MinorCivState) {
 
 function resolveGrievanceStatus(pressure: number, era: number): MinorCivRegionalGrievanceStatus {
   if (era <= 1) return 'wary';
-  if (pressure >= COALITION_TALKS_PRESSURE) return 'coalition-talks';
-  if (pressure >= MOBILIZING_PRESSURE) return 'mobilizing';
+  if (pressure >= TUNING.coalitionTalksPressure) return 'coalition-talks';
+  if (pressure >= TUNING.mobilizingPressure) return 'mobilizing';
   return 'wary';
 }
 
 function pressureDecayPerTurn(state: GameState): number {
-  const challenge = resolveOpponentChallenge(state);
-  if (challenge === 'explorer') return 3;
-  if (challenge === 'veteran') return 1;
-  return 2;
+  return TUNING.pressureDecayPerTurn[resolveOpponentChallenge(state)];
 }
 
 function coalitionTalksCountdown(state: GameState): number {
-  const challenge = resolveOpponentChallenge(state);
-  if (challenge === 'explorer') return 6;
-  if (challenge === 'veteran') return 3;
-  return 4;
+  return TUNING.coalitionTalksCountdownTurns[resolveOpponentChallenge(state)];
 }
 
 // Exported so minor-civ-economy-system.ts (the sole emergency-levy mutation owner, #951) can gate
@@ -107,7 +113,7 @@ export function getMinorCivMobilizationBudget(state: GameState, minorCivId: stri
     status: top?.status ?? null,
     wantsDefender: Boolean(top && (top.status === 'mobilizing' || top.status === 'coalition-talks')),
     allowsEmergencyLevy: Boolean(top && (
-      top.pressure >= EMERGENCY_LEVY_PRESSURE_THRESHOLD
+      top.pressure >= TUNING.emergencyLevyPressure
       || isDirectWarGrievance(state, minorCiv, top.targetCivId)
     )),
   };
@@ -125,13 +131,13 @@ function pressureForConquest(
   minorCiv: MinorCivState,
   targetCivId: string,
 ): number {
-  let pressure = CONQUEST_PRESSURE;
+  let pressure = TUNING.conquestPressure;
   const existing = minorCiv.regionalGrievanceByCiv?.[targetCivId];
   const recentConquest = existing?.causes.some(cause => (
     cause.type === 'minor-civ-conquest'
-    && state.turn - cause.turn <= REPEATED_CONQUEST_WINDOW
+    && state.turn - cause.turn <= TUNING.repeatedConquestWindowTurns
   ));
-  if (recentConquest) pressure += REPEATED_CONQUEST_PRESSURE;
+  if (recentConquest) pressure += TUNING.repeatedConquestPressure;
   if (getMinorCivArchetype(minorCiv) === 'militaristic') pressure += 5;
   return pressure;
 }
@@ -169,7 +175,7 @@ export function applyRegionalGrievanceForMinorCivConquest(
       status: resolveGrievanceStatus(nextPressure, resolveNeutralPressureEra(state, city.position, conquerorId) ?? 1),
       lastUpdatedTurn: state.turn,
       lastConquestTurn: state.turn,
-      decayBlockedUntilTurn: state.turn + 4,
+      decayBlockedUntilTurn: state.turn + TUNING.decayBlockedTurnsAfterConquest,
       causes: [...(existing?.causes ?? []), nextCause].slice(-8),
     };
     nextState = {
@@ -259,7 +265,7 @@ function isRegionMatureForCoalition(state: GameState, memberIds: string[]): bool
     totalPopulation += state.cities[minorCiv.cityId]?.population ?? 0;
     livingCombatUnits += getOwnedUnitCount(state, memberId);
   }
-  return totalPopulation >= 6 || livingCombatUnits >= 2;
+  return totalPopulation >= TUNING.matureRegionPopulation || livingCombatUnits >= TUNING.matureRegionCombatUnits;
 }
 
 function hasBlockingRegionalCooldown(state: GameState, targetCivId: string, memberIds: string[]): boolean {
@@ -350,7 +356,7 @@ export function processMinorCivCoalitionsTurn(state: GameState): GameState {
     for (const [targetCivId, grievance] of Object.entries(minorCiv.regionalGrievanceByCiv ?? {})) {
       if (
         grievance.status === 'coalition-talks'
-        && grievance.pressure >= COALITION_TALKS_PRESSURE
+        && grievance.pressure >= TUNING.coalitionTalksPressure
         && !existingTargets.has(targetCivId)
       ) {
         candidatesByTarget[targetCivId] ??= [];

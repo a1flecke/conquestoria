@@ -35,15 +35,16 @@ action anywhere but here.
 **Capture is adjacent-only for every unit.** `beginMajorCityAssault` rejects distance ≠ 1;
 gating a preview on `profile.range` instead produces an offer the executor refuses.
 
-**Constants** (`city-siege-system.ts` / `city-bombardment-system.ts`):
+Values: `docs/balance-knobs.md` → "City siege and bombardment", generated from `city-siege-system.ts / city-bombardment-system.ts` (#2005). Never restate a value here; the generator reads it from source.
 
-| Constant | Value | Why |
-|---|---|---|
-| `CITY_HP_DEFENSE_FLOOR` | `0.4` | Remaining HP scales assault defense: `0.4 + 0.6 × hp/100`. **Exactly 1.0 at full HP**, so no pre-#974 tuned number moves. A wrecked metropolis is much easier to storm but never free. |
-| `CITY_BOMBARDMENT_COEFFICIENT` | `0.4` | Per-shot damage `strength × health% × 0.4`. Per-shot naval damage is unchanged from before #974. |
-| `CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN` | `20` | Per city, per turn, across **all** attackers and domains. Friendly stacking is uncapped in this codebase, so without it a stack of cheap units floors any city in one turn. 99/20 ⇒ a siege takes ≥5 turns at every era. |
-| `CITY_BOMBARDMENT_GARRISON_MITIGATION` | `0.5` | A garrison halves bombardment rather than nullifying it, keeping "station a defender" real counterplay. A garrison is a map unit of the owner on the city tile (`getCityGarrisonUnit`): aircraft based at its airfield and cargo aboard a ship never count, here, for barbarian and pirate sieges, or for capture. |
-| `CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS` | `1` | A bombarded city does not repair. Regen is otherwise only suppressed within 1 hex, so a unit shelling from range 2 would never out-pace 5 HP/turn. |
+- The HP defense scale is exactly 1 at full HP, so no pre-#974 tuned number moves; a wrecked city is easier to storm
+  but never free.
+- The bombardment HP cap is per city, per turn, across **all** attackers and domains: friendly stacking is uncapped,
+  so without it a stack of cheap units floors any city in one turn.
+- A garrison scales bombardment rather than nullifying it. A garrison is a map unit of the owner on the city tile
+  (`getCityGarrisonUnit`): aircraft based at its airfield and cargo aboard a ship never count, here, for barbarian and
+  pirate sieges, or for capture.
+- A bombarded city does not repair for the suppression window.
 
 **Ambient siege vs an aimed shot.** A unit deliberately spending its action bombards
 *through* a garrison (`ignoreGarrison: true`). Barbarian and pirate ambient siege ticks keep
@@ -66,5 +67,5 @@ baseline so a fleet with no landing force still wears a coastal city down — ma
 no AI-only city exception; the AI uses the same `resolveCityInteraction` legality the player
 does.
 
-**Rule:** any new city action, constant, or bombardment caller must add a row above and be
-reachable through `resolveCityInteraction`.
+**Rule:** any new city action or bombardment caller must add a row above and be reachable through
+`resolveCityInteraction`; a new constant is added to `tests/helpers/balance-knobs-report.ts`.
