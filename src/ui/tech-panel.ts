@@ -540,10 +540,12 @@ export function createTechPanel(
       const canMoveUp = index > 0 && canMoveQueuedResearch(civ.techState, index, index - 1);
       const canMoveDown = index < civ.techState.researchQueue.length - 1 && canMoveQueuedResearch(civ.techState, index, index + 1);
 
+      const techDisplayName = tech?.name ?? techId;
       const up = document.createElement('button');
       up.type = 'button';
       up.dataset.queueAction = 'up';
       up.dataset.queueIndex = String(index);
+      up.setAttribute('aria-label', `Move ${techDisplayName} earlier in queue`);
       up.textContent = '↑';
       up.disabled = !canMoveUp;
       up.style.cssText = canMoveUp ? queueBtnStyle : queueBtnDisabledStyle;
@@ -552,6 +554,7 @@ export function createTechPanel(
       down.type = 'button';
       down.dataset.queueAction = 'down';
       down.dataset.queueIndex = String(index);
+      down.setAttribute('aria-label', `Move ${techDisplayName} later in queue`);
       down.textContent = '↓';
       down.disabled = !canMoveDown;
       down.style.cssText = canMoveDown ? queueBtnStyle : queueBtnDisabledStyle;
@@ -560,6 +563,7 @@ export function createTechPanel(
       remove.type = 'button';
       remove.dataset.queueAction = 'remove';
       remove.dataset.queueIndex = String(index);
+      remove.setAttribute('aria-label', `Remove ${techDisplayName} from queue`);
       remove.textContent = '✕';
       remove.style.cssText = queueBtnStyle;
 
@@ -573,9 +577,29 @@ export function createTechPanel(
 
   panel.appendChild(queueSection);
 
+  const controlsBar = document.createElement('div');
+  controlsBar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;';
+
   const zoomControls = document.createElement('div');
-  zoomControls.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;';
-  panel.appendChild(zoomControls);
+  zoomControls.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+  controlsBar.appendChild(zoomControls);
+
+  let searchQuery = '';
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.dataset.techSearch = 'true';
+  searchInput.setAttribute('aria-label', 'Search technologies');
+  searchInput.placeholder = 'Search techs or unlocks…';
+  searchInput.style.cssText = 'flex:1 1 180px;min-width:150px;min-height:44px;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.08);color:#fff;font:inherit;font-size:13px;box-sizing:border-box;';
+  controlsBar.appendChild(searchInput);
+
+  const searchCount = document.createElement('span');
+  searchCount.dataset.techSearchCount = 'true';
+  searchCount.hidden = true;
+  searchCount.style.cssText = 'font-size:12px;color:#e8c170;white-space:nowrap;';
+  controlsBar.appendChild(searchCount);
+
+  panel.appendChild(controlsBar);
 
   const body = document.createElement('div');
   body.style.cssText = 'display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;';
@@ -611,16 +635,29 @@ export function createTechPanel(
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.zoom = option.value;
+      button.setAttribute('aria-pressed', String(option.value === zoom));
       button.textContent = option.label;
       button.style.cssText = option.value === zoom
-        ? 'padding:8px 10px;background:#e8c170;border:0;border-radius:6px;color:#1f1a12;font-weight:bold;cursor:pointer;'
-        : 'padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:6px;color:white;cursor:pointer;';
+        ? 'min-height:44px;padding:8px 10px;background:#e8c170;border:0;border-radius:6px;color:#1f1a12;font-weight:bold;cursor:pointer;'
+        : 'min-height:44px;padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:6px;color:white;cursor:pointer;';
       button.addEventListener('click', () => {
         zoom = option.value;
         renderTree();
       });
       zoomControls.appendChild(button);
     }
+  };
+
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value;
+    renderTree();
+  });
+
+  const matchesSearch = (node: TechProgressionNode, normalizedQuery: string): boolean => {
+    if (node.tech.name.toLowerCase().includes(normalizedQuery)) return true;
+    if (node.tech.track.toLowerCase().includes(normalizedQuery)) return true;
+    if (getEraLabel(node.era).toLowerCase().includes(normalizedQuery)) return true;
+    return getUnlockLines(node.tech).some(line => line.toLowerCase().includes(normalizedQuery));
   };
 
   let hasScrolledToFocus = false;
@@ -634,7 +671,42 @@ export function createTechPanel(
         ?? null;
     }
 
-    const visibleNodes = progression.nodes.filter(node => progression.visibleIds.has(node.tech.id));
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const baseVisibleNodes = progression.nodes.filter(node => progression.visibleIds.has(node.tech.id));
+    const visibleNodes = normalizedQuery.length > 0
+      ? baseVisibleNodes.filter(node => matchesSearch(node, normalizedQuery))
+      : baseVisibleNodes;
+
+    if (normalizedQuery.length > 0) {
+      searchCount.hidden = false;
+      searchCount.textContent = `${visibleNodes.length} ${visibleNodes.length === 1 ? 'match' : 'matches'}`;
+    } else {
+      searchCount.hidden = true;
+      searchCount.textContent = '';
+    }
+
+    if (normalizedQuery.length > 0 && visibleNodes.length === 0) {
+      trackSidebar.textContent = '';
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding:16px;font-size:13px;color:#d6d2e8;display:flex;flex-direction:column;align-items:flex-start;gap:10px;';
+      const msg = document.createElement('p');
+      msg.style.margin = '0';
+      msg.textContent = `No technologies match "${searchQuery.trim()}".`;
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.dataset.clearTechSearch = 'true';
+      clearBtn.textContent = 'Clear search';
+      clearBtn.style.cssText = 'min-height:44px;padding:8px 14px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);border-radius:8px;color:#fff;font:inherit;cursor:pointer;';
+      clearBtn.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        renderTree();
+        searchInput.focus();
+      });
+      empty.append(msg, clearBtn);
+      mapWrap.appendChild(empty);
+      return;
+    }
     const visibleIds = new Set(visibleNodes.map(node => node.tech.id));
     const edgeLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     edgeLayer.setAttribute('data-role', 'tech-dependency-edges');

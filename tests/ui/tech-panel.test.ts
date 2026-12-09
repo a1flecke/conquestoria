@@ -1094,3 +1094,66 @@ describe('banked research overflow banner (#1942)', () => {
     panel.remove();
   });
 });
+
+describe('Research panel search, zoom pressed state, and queue aria labels (#1932)', () => {
+  it('filters visible technologies by name or unlock, shows match count, and supports clearing search', () => {
+    const state = createNewGame(undefined, 'tech-panel-search-1932');
+    const panel = createTechPanel(document.body, state, {
+      onQueueResearch: () => {},
+      onMoveQueuedResearch: () => {},
+      onRemoveQueuedResearch: () => {},
+      onClose: () => {},
+    });
+
+    const initialCount = panel.querySelectorAll('[data-tech-id]').length;
+    expect(initialCount).toBeGreaterThan(3);
+
+    const search = panel.querySelector<HTMLInputElement>('[data-tech-search="true"]')!;
+    expect(search).not.toBeNull();
+
+    search.value = 'bronze';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const filteredIds = Array.from(panel.querySelectorAll<HTMLElement>('[data-tech-id]')).map(el => el.dataset.techId);
+    expect(filteredIds).toContain('bronze-working');
+    expect(filteredIds.length).toBeLessThan(initialCount);
+    expect(panel.querySelector('[data-tech-search-count="true"]')?.textContent).toContain(String(filteredIds.length));
+
+    search.value = 'zzznomatchzzz';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(panel.querySelectorAll('[data-tech-id]')).toHaveLength(0);
+    const clearBtn = panel.querySelector<HTMLButtonElement>('[data-clear-tech-search="true"]')!;
+    expect(clearBtn).not.toBeNull();
+    clearBtn.click();
+    expect(search.value).toBe('');
+    expect(panel.querySelectorAll('[data-tech-id]').length).toBe(initialCount);
+    panel.remove();
+  });
+
+  it('sets aria-pressed on zoom buttons and descriptive aria-labels on queue reorder/remove buttons', () => {
+    const state = createNewGame(undefined, 'tech-panel-a11y-1932');
+    state.civilizations.player.techState.currentResearch = 'fire';
+    state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+
+    const panel = createTechPanel(document.body, state, {
+      onQueueResearch: () => {},
+      onMoveQueuedResearch: () => {},
+      onRemoveQueuedResearch: () => {},
+      onClose: () => {},
+    });
+
+    const focusBtn = panel.querySelector<HTMLButtonElement>('[data-zoom="focus"]')!;
+    const allBtn = panel.querySelector<HTMLButtonElement>('[data-zoom="all"]')!;
+    expect(focusBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(allBtn.getAttribute('aria-pressed')).toBe('false');
+    allBtn.click();
+    expect(panel.querySelector('[data-zoom="all"]')?.getAttribute('aria-pressed')).toBe('true');
+
+    const upBtn = panel.querySelector<HTMLButtonElement>('[data-queue-action="up"][data-queue-index="1"]')!;
+    const downBtn = panel.querySelector<HTMLButtonElement>('[data-queue-action="down"][data-queue-index="0"]')!;
+    const removeBtn = panel.querySelector<HTMLButtonElement>('[data-queue-action="remove"][data-queue-index="0"]')!;
+    expect(upBtn.getAttribute('aria-label')).toContain('earlier');
+    expect(downBtn.getAttribute('aria-label')).toContain('later');
+    expect(removeBtn.getAttribute('aria-label')).toContain('Remove');
+    panel.remove();
+  });
+});
