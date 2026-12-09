@@ -1,3 +1,4 @@
+import { getGrandContestCivBonus } from './grand-contest-prizes';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, Spy, Unit, UnitType } from '@/core/types';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/systems/air-operations-system';
@@ -88,6 +89,8 @@ export function completeUnitProduction(
     && !isSpyUnitType(unitType)
     && !(UNIT_CLASS_BY_TYPE[unitType] ?? []).includes('civilian');
   if (isLandCombatUnit && city.buildings.includes('barracks')) unit.experience += 10;
+  // #1693 Grand Contest veterancy prizes: every new combat unit, land, sea or air (the gene-therapy combat predicate).
+  if (isGeneTherapyEligibleUnitType(unitType)) unit.experience += getGrandContestCivBonus(next, civId)['unit-xp'];
   const training = applyLegendaryWonderTrainingEffects(next, {
     civId,
     unitType,

@@ -2,7 +2,7 @@ import type { GameState, City } from '@/core/types';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
-import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { getCivTotalHappiness } from '@/systems/civ-happiness';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getTopUnrestLever } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/ui/unrest-guidance-copy';
@@ -42,10 +42,7 @@ export function createCityOverviewPanel(
   }
 
   function unrestPressureFor(city: City): number {
-    const civ = state.civilizations[city.owner];
-    const feasting = (civ?.feastUntilTurn ?? 0) > state.turn;
-    const ownerHappiness = getCivHappinessFromResources(state, city.owner) + (feasting ? 2 : 0);
-    return computeUnrestPressure(city.id, state, ownerHappiness);
+    return computeUnrestPressure(city.id, state, getCivTotalHappiness(state, city.owner));
   }
 
   function isCityIdle(city: City): boolean {

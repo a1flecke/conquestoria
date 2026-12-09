@@ -1,3 +1,4 @@
+import { getGrandContestCivBonus, type GrandContestCivBonus } from '@/systems/grand-contest-prizes';
 import type { GameState, City } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { completeBuildingProduction } from '@/systems/building-production-completion';
@@ -33,6 +34,8 @@ import type { CivTurn, CivIncome } from './types';
 
 interface CityYieldContext {
   readonly npCivBonuses: ReturnType<typeof getNationalProjectCivYieldBonus>;
+  /** #1693: Grand Contest prizes; food and production apply to every city, like a national project's. */
+  readonly contestBonus: GrandContestCivBonus;
   readonly empireTechPercents: ReturnType<typeof getEmpireTechPercents>;
   readonly empireFlatTechYields: ReturnType<typeof getEmpireFlatTechYields>;
   readonly empireFlatTargetCityId: string | undefined;
@@ -47,6 +50,7 @@ function createCityYieldContext(state: GameState, turn: CivTurn): CityYieldConte
   const { civId, civ, civDef } = turn;
 
   const npCivBonuses = getNationalProjectCivYieldBonus(state, civId);
+  const contestBonus = getGrandContestCivBonus(state, civId);
   const empireTechPercents = getEmpireTechPercents(civ.techState.completed);
 
   // MR6 "empire-wide" texts without a per-city/all-cities qualifier resolve to a single flat
@@ -74,6 +78,7 @@ function createCityYieldContext(state: GameState, turn: CivTurn): CityYieldConte
   }
   return {
     npCivBonuses,
+    contestBonus,
     empireTechPercents,
     empireFlatTechYields,
     empireFlatTargetCityId,
@@ -90,6 +95,7 @@ function calculateCityTurnYields(state: GameState, turn: CivTurn, cityId: string
   const { civId, civ, civDef } = turn;
   const {
     npCivBonuses,
+    contestBonus,
     empireTechPercents,
     empireFlatTechYields,
     empireFlatTargetCityId,
@@ -124,8 +130,8 @@ function calculateCityTurnYields(state: GameState, turn: CivTurn, cityId: string
       ? getLegacyWonderProductionMultiplier(state, civId)
       : 1;
     const yields = {
-      food:       Math.floor((baseYields.food       + (wonderCityBonuses.food       ?? 0) + (npCivBonuses.food       ?? 0) + empireFlatFoodForCity + resilienceBonus) * unrestMultiplier.food * legacyGrowthMult),
-      production: Math.floor((baseYields.production + networkCityBonus.production + (wonderCityBonuses.production ?? 0) + (npCivBonuses.production ?? 0) + empireFlatProductionForCity + resilienceBonus) * unrestMultiplier.production * (1 + (empireTechPercents.production ?? 0) / 100) * legacyTradeProdMult * legacyWonderProdMult),
+      food:       Math.floor((baseYields.food       + (wonderCityBonuses.food       ?? 0) + (npCivBonuses.food       ?? 0) + contestBonus.food + empireFlatFoodForCity + resilienceBonus) * unrestMultiplier.food * legacyGrowthMult),
+      production: Math.floor((baseYields.production + networkCityBonus.production + (wonderCityBonuses.production ?? 0) + (npCivBonuses.production ?? 0) + contestBonus.production + empireFlatProductionForCity + resilienceBonus) * unrestMultiplier.production * (1 + (empireTechPercents.production ?? 0) / 100) * legacyTradeProdMult * legacyWonderProdMult),
       gold:       Math.floor((baseYields.gold       + (wonderCityBonuses.gold       ?? 0))       * unrestMultiplier.gold * (1 + (empireTechPercents.gold ?? 0) / 100)),
       science:    Math.floor((baseYields.science    + networkCityBonus.science + (wonderCityBonuses.science    ?? 0) + networkGovernanceScienceForCity) * unrestMultiplier.science * (1 + (empireTechPercents.science ?? 0) / 100)),
     };

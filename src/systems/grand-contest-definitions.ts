@@ -1,4 +1,4 @@
-import type { GrandContestEffect, GrandContestEffectKind, GrandContestId } from '@/core/types';
+import type { GrandContestEffect, GrandContestEffectKind, GrandContestId } from '@/core/types/grand-contests';
 import type { LegendaryLandmarkFamily } from './legendary-wonder-landmark-types';
 
 /**

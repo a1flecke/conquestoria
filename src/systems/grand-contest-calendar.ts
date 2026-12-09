@@ -1,4 +1,5 @@
-import type { GameState, GrandContestAward, GrandContestId } from '@/core/types';
+import type { GameState } from '@/core/types';
+import type { GrandContestAward, GrandContestId } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_RULES, GRAND_CONTEST_ROSTER, type GrandContestDefinition } from './grand-contest-definitions';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
 

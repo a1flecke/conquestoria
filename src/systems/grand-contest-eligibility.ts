@@ -1,4 +1,5 @@
-import type { GameState, GrandContestId } from '@/core/types';
+import type { GameState } from '@/core/types';
+import type { GrandContestId } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from './grand-contest-definitions';
 import { resolveCivilizationEra } from './tech-definitions';
 
