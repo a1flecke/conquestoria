@@ -188,10 +188,10 @@
   },
   "docs/superpowers/specs/2026-09-27-issue-1166-verification-scheduler-design.md": {
    "category": "durable-reference",
-   "reason": "Scheduler design decisions (shell vs Node, lanes, proof reuse) cited by hooks-and-tooling.md.",
+   "reason": "Scheduler design decisions (shell vs Node, lanes, proof reuse) cited by verification-scheduler.md.",
    "issueStates": {},
    "liveReferences": [
-    ".claude/rules/hooks-and-tooling.md"
+    ".claude/rules/verification-scheduler.md"
    ]
   }
  },
