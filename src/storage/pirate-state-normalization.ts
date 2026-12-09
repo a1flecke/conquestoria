@@ -374,8 +374,17 @@ export function normalizePirateState(state: GameState): PirateState {
 }
 
 export function migrateLegacyPirateFleets(state: GameState): GameState {
-  const legacyFleets = Object.values(state.pirateFleets ?? {}).sort((a, b) => a.id.localeCompare(b.id));
-  const legacyUnitIds = new Set(legacyFleets.map(fleet => fleet.unitId));
+  // A corsair hunt still raises a `pirate`-owned fleet (`createPirateFleetNear`) and names it in
+  // `huntEntityId`. That fleet is live state, not a legacy one: converting it on load changed the game
+  // a reload continued and left the hunt with no foe.
+  const huntFleetIds = new Set(Object.values(state.activeCrises ?? {})
+    .filter(crisis => crisis.archetype === 'hunt' && crisis.huntEntityId)
+    .map(crisis => crisis.huntEntityId!));
+  const allFleets = Object.values(state.pirateFleets ?? {}).sort((a, b) => a.id.localeCompare(b.id));
+  const huntFleets = allFleets.filter(fleet => huntFleetIds.has(fleet.id));
+  const legacyFleets = allFleets.filter(fleet => !huntFleetIds.has(fleet.id));
+  const huntUnitIds = new Set(huntFleets.map(fleet => fleet.unitId));
+  const legacyUnitIds = new Set(allFleets.map(fleet => fleet.unitId));
   const hasOrphanedLegacyUnits = Object.values(state.units ?? {}).some(
     unit => unit.owner === 'pirate' && !legacyUnitIds.has(unit.id),
   );
@@ -388,7 +397,7 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
   const pirates = normalizePirateState(state);
   const factions = { ...pirates.factions };
   const units = Object.fromEntries(
-    Object.entries(state.units ?? {}).filter(([, unit]) => unit.owner !== 'pirate'),
+    Object.entries(state.units ?? {}).filter(([, unit]) => unit.owner !== 'pirate' || huntUnitIds.has(unit.id)),
   );
   const scannedCounters = scanIdCounters({ ...state, pirates });
   let nextFactionNumber = Math.max(
@@ -442,7 +451,7 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
   return {
     ...state,
     units,
-    pirateFleets: {},
+    pirateFleets: Object.fromEntries(huntFleets.map(fleet => [fleet.id, fleet])),
     pirateFleetCooldownByCivLandmass: {},
     pirates: {
       ...pirates,
