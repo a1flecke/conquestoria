@@ -185,7 +185,7 @@ def _find_two_free_hexes(showcase_block: str, family: str) -> tuple[tuple[int, i
     found: list[tuple[int, int]] = []
     for r in rows:
         q_start = 4 if (family == 'naval' and r == 3) else 0
-        for q in range(q_start, 15):
+        for q in range(q_start, 20):
             if (q, r) not in used:
                 found.append((q, r))
                 used.add((q, r))

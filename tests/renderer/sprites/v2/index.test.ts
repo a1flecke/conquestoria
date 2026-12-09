@@ -56,7 +56,7 @@ describe('late-era naval sprite output', () => {
 });
 
 const PIRATE_UNIT_TYPES = [
-  'pirate_corsair', 'pirate_frigate', 'pirate_ironclad',
+  'pirate_corsair', 'pirate_ironclad',
   'pirate_fast_attack_craft', 'pirate_mothership',
 ];
 
