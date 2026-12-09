@@ -6,7 +6,7 @@ import {
 } from '@/core/opponent-ai-state';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
-import { buildMajorCivPerception, refreshMajorCivIntel } from './ai-perception';
+import { buildMajorCivKnownCities, refreshMajorCivIntel } from './ai-perception';
 import { assignNetworkIntentsForAI } from './ai-network-intents';
 import { usePropagandistActionsForAI } from './ai-propagandist';
 import type {
@@ -273,9 +273,9 @@ export function processNonHumanMajorRound(
   const traces = preparedPlans.flatMap(prepared => prepared.traces);
   working = writePreparedPortfolios(refreshed, preparedPlans);
   for (const civId of stableActorIds) {
-    const perception = buildMajorCivPerception(working, civId);
+    const knownCities = buildMajorCivKnownCities(working, civId);
     working = assignNetworkIntentsForAI(working, civId, {
-      knownCityIds: new Set(perception.knownCities
+      knownCityIds: new Set(knownCities
         .filter(city => city.position !== null)
         .map(city => city.id)),
     });
