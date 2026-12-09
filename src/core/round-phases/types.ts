@@ -30,6 +30,7 @@ export type RoundPhaseId =
   | 'era-progression'
   | 'beast-rewards'
   | 'economy'
+  | 'grand-contests'
   | 'finalization';
 
 /**

@@ -86,6 +86,7 @@ import * as nationalProjects from '@/systems/national-project-system';
 import * as victory from '@/systems/victory-system';
 import * as autoExplore from '@/systems/auto-explore-system';
 import * as pathfinding from '@/systems/unit-pathfinding';
+import * as grandContests from '@/systems/grand-contest-system';
 
 const REGEN = process.env.UPDATE_1239_REFERENCE === '1';
 const GOLDEN_PATH = resolve(process.cwd(), 'tests/core/fixtures/round-phase-golden.json');
@@ -128,6 +129,7 @@ const SEAMS: readonly Seam[] = [
   [leagues, 'checkLeagueDissolution'], [nationalProjects, 'expireNationalProjects'],
   [victory, 'finalizeDominationVictory'], [victory, 'finalizeScienceVictory'], [victory, 'finalizeLegacyVictory'],
   [autoExplore, 'applyAutoExploreOrder'], [pathfinding, 'findPath'], [movement, 'executeUnitMove'],
+  [grandContests, 'processGrandContestsTurn'],
 ];
 
 interface SeamCall { name: string; civId?: string }
@@ -363,6 +365,8 @@ const EXPECTED_AFTER: ReadonlyArray<readonly [phase: string, calls: readonly str
   ['beast-rewards', ['applyHoardChoice']],
   // The economy settles LAST: every phase above credits gold to it.
   ['economy', ['applyEconomyTurn*']],
+  // #1693: Grand Contests read the treasury the economy just settled.
+  ['grand-contests', ['processGrandContestsTurn']],
   ['finalization', [
     'reconcileCivilizationLiveness', 'normalizeOpponentAIState', 'pruneExpiredDiplomaticRequests', 'finalizeDominationVictory', 'finalizeScienceVictory', 'finalizeLegacyVictory',
   ]],

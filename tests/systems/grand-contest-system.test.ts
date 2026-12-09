@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest';
+import { EventBus } from '@/core/event-bus';
+import type { GameState } from '@/core/types';
+import { calculateCivEconomy } from '@/systems/economy-system';
+import { donateToContest } from '@/systems/grand-contest-actions';
+import { computeContestWealth } from '@/systems/grand-contest-scoring';
+import { processGrandContestsTurn } from '@/systems/grand-contest-system';
+import {
+  createContestGame, entrant, EXHIBITION_ONLY_TECHS, giveCapital, majorIds, recordContestEvents, setActiveContest,
+  setGold, setTechs,
+} from '../helpers/grand-contest-fixture';
+
+const KEY = 'grand-exhibition#1';
+
+function exhibitionWith(state: GameState, closesAfterTurn: number, ...entries: Array<[string, number, number]>) {
+  for (const [civId] of entries) setTechs(state, civId, EXHIBITION_ONLY_TECHS);
+  return setActiveContest(state, 'grand-exhibition', {
+    closesAfterTurn, entrants: entries.map(([civId, wealth, donated]) => entrant(civId, wealth, donated)),
+  });
+}
+
+describe('Grand Contest round phase (#1693)', () => {
+  it('enrols late-eligible civs at round end with wealth from that moment', () => {
+    const state = createContestGame();
+    const [p1, p2] = majorIds(state);
+    exhibitionWith(state, state.turn + 6, [p1!, 2000, 0]);
+    setTechs(state, p2!, EXHIBITION_ONLY_TECHS);
+    setGold(state, p2!, 700);
+    const projection = calculateCivEconomy(state, p2!);
+    const expected = computeContestWealth({
+      treasury: 700, projectedNetGold: projection.netGoldPerTurn, grossGoldPerTurn: projection.grossGoldPerTurn,
+      turnsRemaining: 6,
+    });
+    const next = processGrandContestsTurn(state, new EventBus());
+    expect(next.grandContests!.active[KEY]!.entrants[p2!]).toEqual({
+      civId: p2, wealth: expected, donated: 0, joinedTurn: state.turn, lastDonationTurn: null,
+    });
+    expect(next.grandContests!.active[KEY]!.published[p2!]).toEqual({ share: 0, medal: null });
+  });
+
+  it('wealth never changes after enrolment', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    exhibitionWith(state, state.turn + 6, [p1!, 2000, 0]);
+    setGold(state, p1!, 99999);
+    expect(processGrandContestsTurn(state, new EventBus()).grandContests!.active[KEY]!.entrants[p1!]!.wealth).toBe(2000);
+  });
+
+  it('published updates only in the phase, not on donation', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    exhibitionWith(state, state.turn + 6, [p1!, 2000, 0]);
+    setGold(state, p1!, 1000);
+    const donated = donateToContest(state, p1!, 600, new EventBus());
+    if (!donated.ok) throw new Error(donated.reason);
+    expect(donated.state.grandContests!.active[KEY]!.published[p1!]).toBeUndefined();
+    const next = processGrandContestsTurn(donated.state, new EventBus());
+    expect(next.grandContests!.active[KEY]!.published[p1!]).toEqual({ share: 0.3, medal: 'silver' });
+  });
+
+  it('emits closing-soon exactly once, three turns before close', () => {
+    let state = createContestGame();
+    const [p1] = majorIds(state);
+    const closesAfterTurn = state.turn + 6;
+    exhibitionWith(state, closesAfterTurn, [p1!, 2000, 0]);
+    const bus = new EventBus();
+    const events = recordContestEvents(bus);
+    const seenAt: number[] = [];
+    bus.on('grand-contest:closing-soon', () => seenAt.push(state.turn));
+    for (let i = 0; i < 6; i++) {
+      state = processGrandContestsTurn(state, bus);
+      state = { ...state, turn: state.turn + 1 };
+    }
+    expect(seenAt).toEqual([closesAfterTurn - 3]);
+    expect(events.filter(e => e.type === 'grand-contest:closing-soon').map(e => e.payload))
+      .toEqual([{ contestId: 'grand-exhibition', edition: 1, turnsLeft: 3 }]);
+  });
+
+  it('close awards medals, one champion, history, and gap', () => {
+    const state = createContestGame();
+    const [p1, p2, p3] = majorIds(state);
+    const capitalId = giveCapital(state, p1!);
+    exhibitionWith(state, state.turn, [p1!, 2000, 1000], [p2!, 2000, 300], [p3!, 2000, 0]);
+    const bus = new EventBus();
+    const events = recordContestEvents(bus);
+    const next = processGrandContestsTurn(state, bus);
+    const gc = next.grandContests!;
+    expect(gc.active).toEqual({});
+    expect(gc.history).toEqual({ 'grand-exhibition': { lastEdition: 1, lastClosedTurn: state.turn } });
+    expect(gc.nextOpenAfterTurn).toBe(state.turn + 3);
+    expect(gc.awards.map(a => [a.civId, a.medal, a.champion, a.landmarkCityId])).toEqual([
+      [p1, 'gold', true, capitalId],
+      [p2, 'bronze', false, undefined],
+    ]);
+    for (const award of gc.awards) {
+      expect(award).toMatchObject({ contestId: 'grand-exhibition', edition: 1, awardedTurn: state.turn });
+      // Alone in the calendar, the earliest reopening is the 30-turn cooldown; the fade starts halfway there.
+      expect(award.halfwayTurn).toBe(state.turn + 15);
+    }
+    expect(events).toEqual([{
+      type: 'grand-contest:closed',
+      payload: {
+        contestId: 'grand-exhibition', edition: 1,
+        results: [
+          { civId: p1, medal: 'gold', champion: true },
+          { civId: p2, medal: 'bronze', champion: false },
+          { civId: p3, medal: null, champion: false },
+        ],
+      },
+    }]);
+  });
+
+  it('champion without a capital gets an award with no landmarkCityId', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    exhibitionWith(state, state.turn, [p1!, 2000, 1000]);
+    const award = processGrandContestsTurn(state, new EventBus()).grandContests!.awards[0]!;
+    expect(award.champion).toBe(true);
+    expect(award).not.toHaveProperty('landmarkCityId');
+  });
+
+  it('halfwayTurn never decreases across rounds', () => {
+    let state = createContestGame();
+    const [p1] = majorIds(state);
+    setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
+    state.grandContests = {
+      ...state.grandContests!,
+      history: { 'grand-exhibition': { lastEdition: 1, lastClosedTurn: state.turn } },
+      awards: [{
+        contestId: 'grand-exhibition', edition: 1, civId: p1!, medal: 'gold', champion: true,
+        awardedTurn: state.turn, halfwayTurn: state.turn + 100,
+      }],
+      nextOpenAfterTurn: state.turn + 3,
+    };
+    const start = state.turn;
+    for (let i = 0; i < 5; i++) {
+      state = { ...processGrandContestsTurn(state, new EventBus()), turn: state.turn + 1 };
+      expect(state.grandContests!.awards[0]!.halfwayTurn).toBe(start + 100);
+    }
+  });
+
+  it('halfwayTurn moves later when the next edition is pushed back', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
+    state.turn = 35;
+    state.grandContests = {
+      ...state.grandContests!,
+      history: { 'grand-exhibition': { lastEdition: 1, lastClosedTurn: 10 } },
+      awards: [{
+        contestId: 'grand-exhibition', edition: 1, civId: p1!, medal: 'gold', champion: true,
+        awardedTurn: 10, halfwayTurn: 25,
+      }],
+      nextOpenAfterTurn: 50,
+    };
+    // Reopening now waits for nextOpenAfterTurn (50); halfway from turn 10 is turn 30.
+    expect(processGrandContestsTurn(state, new EventBus()).grandContests!.awards[0]!.halfwayTurn).toBe(30);
+  });
+
+  it('flag off returns the same state object and emits nothing', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
+    state.settings = { ...state.settings, grandContests: 'off' };
+    const bus = new EventBus();
+    const events = recordContestEvents(bus);
+    expect(processGrandContestsTurn(state, bus)).toBe(state);
+    expect(events).toEqual([]);
+  });
+});
