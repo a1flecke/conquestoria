@@ -1,7 +1,7 @@
 window.STRIP_MANIFEST = {
   "id": "destroyer",
   "family": "naval",
-  "cellWidth": 208,
+  "cellWidth": 176,
   "cellHeight": 192,
   "cols": 8,
   "rows": 10,
