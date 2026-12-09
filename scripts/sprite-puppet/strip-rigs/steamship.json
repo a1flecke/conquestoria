@@ -1,0 +1,108 @@
+{
+  "id": "steamship",
+  "family": "naval",
+  "prompt": {
+    "name": "Steamship",
+    "look": "A 19th-century iron steamship in side view: a long black-and-grey iron hull with a raked bow on the right and a rounded stern on the left, one tall black funnel amidships trailing no smoke, a large paddle-wheel housing amidships, two sturdy bare masts with a few furled sails, a small wheelhouse and a lifeboat hung on the side. Draw NO flags and NO thin rope rigging lines or shrouds: every mast and spar is a solid thick shape attached to the hull. A broad horizontal band of crimson paint runs along the hull side.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same long iron steamship hull with raked bow on the right, one tall funnel, paddle-wheel housing, two bare masts with furled sails, no flags and no rigging lines, small wheelhouse, lifeboat and crimson hull band",
+    "damage_gear": "scorch marks, a torn sail and a dented hull plate. Draw NO flags and NO thin rope rigging lines: every mast, spar and sail stays solidly attached to the hull as one connected silhouette",
+    "damage_gear_critical": "a snapped mast, a collapsed funnel, a hole in the hull and smoke",
+    "theme": "19th-century paddle-and-screw steamship",
+    "running_gear": "The whole hull is cut off by one perfectly straight, horizontal waterline that is the bottom edge of the drawing, the hull sliced flat with no water, waves or foam drawn. The bow points right, the masts are upright, and nothing hangs below the line.",
+    "running_gear_check": "masts upright above a flat waterline"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 45
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      }
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "none"
+      }
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      }
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true
+    }
+  ]
+}
