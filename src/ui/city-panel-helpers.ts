@@ -1,5 +1,5 @@
 import type { City, CityFocus, GameState, HexCoord, ResourceType } from '@/core/types';
-import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { getCivTotalHappiness } from '@/systems/civ-happiness';
 import type { RouteControlHandler } from './trade-route-presentation';
 import { canUpgradeUnit } from '@/systems/unit-upgrade-system';
 import { getCivMaterialLedger } from '@/systems/resource-material-state';
@@ -88,11 +88,8 @@ export function getRushBuyReasonText(reason: RushBuyDisabledReason | null): stri
 }
 
 export function civHappinessForBreakdown(state: GameState, civId: string): number {
-  // Mirrors processFactionTurn's per-civ happiness precompute (faction-system.ts)
-  // so the panel's breakdown matches what turn processing actually used.
-  const civ = state.civilizations[civId];
-  const feasting = (civ?.feastUntilTurn ?? 0) > state.turn;
-  return getCivHappinessFromResources(state, civId) + (feasting ? 2 : 0);
+  // The same figure processFactionTurn uses, so the panel's breakdown matches the turn.
+  return getCivTotalHappiness(state, civId);
 }
 
 export interface CityPanelView {

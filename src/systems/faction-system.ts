@@ -10,7 +10,7 @@ import { createUnit } from './unit-lifecycle';
 import { REBEL_SPAWN_OFFSETS, filterLegalSpawnTiles, spawnNeighbours } from './unit-spawn-placement';
 import { mapDistance } from './hex-utils';
 import { createBreakawayFromCity } from './breakaway-system';
-import { getCivHappinessFromResources } from './resource-acquisition-system';
+import { getCivTotalHappiness } from './civ-happiness';
 import { resolveCivilizationEra } from './tech-definitions';
 import { computeUnrestPressure, getContagionSpread } from './faction-pressure';
 import {
@@ -82,10 +82,8 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
 
   // Pre-compute happiness per civ to avoid O(cities²) tile scans inside the city loop
   const civHappiness: Record<string, number> = {};
-  for (const [civId, civ] of Object.entries(nextState.civilizations)) {
-    // Beast-slayer's feast (Hunt crisis, MR3): +2 happiness while feastUntilTurn is active.
-    const feasting = (civ.feastUntilTurn ?? 0) > nextState.turn;
-    civHappiness[civId] = getCivHappinessFromResources(nextState, civId) + (feasting ? 2 : 0);
+  for (const civId of Object.keys(nextState.civilizations)) {
+    civHappiness[civId] = getCivTotalHappiness(nextState, civId);
   }
 
   for (const cityId of Object.keys(nextState.cities)) {

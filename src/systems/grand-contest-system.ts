@@ -1,5 +1,6 @@
 import type { EventBus } from '@/core/event-bus';
-import type { ActiveGrandContest, GameState, GrandContestAward, GrandContestState } from '@/core/types';
+import type { GameState } from '@/core/types';
+import type { ActiveGrandContest, GrandContestAward, GrandContestState } from '@/core/types/grand-contests';
 import { getCapitalCityId } from './capital-system';
 import { calculateCivEconomy } from './economy-system';
 import {

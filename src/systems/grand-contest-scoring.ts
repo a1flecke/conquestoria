@@ -1,4 +1,4 @@
-import type { ActiveGrandContest, GrandContestEntrant, GrandContestMedal } from '@/core/types';
+import type { ActiveGrandContest, GrandContestEntrant, GrandContestMedal } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_RULES } from './grand-contest-definitions';
 
 /**

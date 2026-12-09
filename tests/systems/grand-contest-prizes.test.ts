@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { EventBus } from '@/core/event-bus';
+import type { GameState, GrandContestAward, GrandContestId, GrandContestMedal } from '@/core/types';
+import { runCityProduction } from '@/core/round-phases/per-civ/city-production';
+import { resolveCivDefinition } from '@/systems/civ-registry';
+import { GRAND_CONTEST_ROSTER } from '@/systems/grand-contest-definitions';
+import {
+  getActiveGrandContestPrizes, getGrandContestCivBonus, getGrandContestPrizeStrength,
+} from '@/systems/grand-contest-prizes';
+import { createContestGame, giveCapital, majorIds, setActiveContest } from '../helpers/grand-contest-fixture';
+
+const AWARD_TURN = 20;
+
+function award(
+  civId: string,
+  contestId: GrandContestId,
+  medal: GrandContestMedal | null,
+  champion = false,
+  edition = 1,
+): GrandContestAward {
+  return { contestId, edition, civId, medal, champion, awardedTurn: AWARD_TURN, halfwayTurn: AWARD_TURN + 15 };
+}
+
+/** Records the awards and marks each edition as the latest one run, so every award is in force. */
+function withAwards(state: GameState, awards: GrandContestAward[]): GameState {
+  const history = { ...state.grandContests!.history };
+  for (const a of awards) history[a.contestId] = { lastEdition: a.edition, lastClosedTurn: a.awardedTurn };
+  state.grandContests = { ...state.grandContests!, history, awards: [...state.grandContests!.awards, ...awards] };
+  state.turn = AWARD_TURN + 1;
+  return state;
+}
+
+describe('Grand Contest prizes (#1693)', () => {
+  it('a gold medallist gets the gold medal amount, not bronze + silver + gold', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    withAwards(state, [award(p1!, 'grand-exhibition', 'gold')]);
+    expect(getGrandContestCivBonus(state, p1!)).toEqual({ food: 0, production: 3, happiness: 0, 'unit-xp': 0 });
+  });
+
+  it('a champion gets the champion effect and its medal effect', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    withAwards(state, [award(p1!, 'grand-exhibition', 'silver', true)]);
+    expect(getGrandContestCivBonus(state, p1!)).toEqual({ food: 0, production: 2, happiness: 2, 'unit-xp': 0 });
+    expect(getActiveGrandContestPrizes(state, p1!).map(p => p.effect)).toEqual([
+      { kind: 'production', amount: 2 },
+      { kind: 'happiness', amount: 2 },
+    ]);
+  });
+
+  it('strength is 1 before halfwayTurn, 0.5 after, 0 once the next edition opens', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    const prize = award(p1!, 'grand-exhibition', 'gold');
+    withAwards(state, [prize]);
+    state.turn = prize.halfwayTurn - 1;
+    expect(getGrandContestPrizeStrength(state, prize)).toBe(1);
+    state.turn = prize.halfwayTurn;
+    expect(getGrandContestPrizeStrength(state, prize)).toBe(0.5);
+    expect(getGrandContestCivBonus(state, p1!).production).toBe(1);
+
+    setActiveContest(state, 'grand-exhibition', { edition: 2, closesAfterTurn: state.turn + 10 });
+    expect(getGrandContestPrizeStrength(state, prize)).toBe(0);
+    expect(getActiveGrandContestPrizes(state, p1!)).toEqual([]);
+
+    state.grandContests = {
+      ...state.grandContests!, active: {},
+      history: { 'grand-exhibition': { lastEdition: 2, lastClosedTurn: state.turn } },
+    };
+    expect(getGrandContestPrizeStrength(state, prize)).toBe(0);
+  });
+
+  it('half strength floors (happiness 1 × 0.5 → 0)', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    const prize = award(p1!, 'bazaar-gala', 'bronze');
+    withAwards(state, [prize]);
+    expect(getGrandContestCivBonus(state, p1!).happiness).toBe(1);
+    state.turn = prize.halfwayTurn;
+    expect(getGrandContestCivBonus(state, p1!).happiness).toBe(0);
+  });
+
+  it('summed prizes clamp at the stack caps (food 6, production 6, happiness 6, unit-xp 20)', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    withAwards(state, GRAND_CONTEST_ROSTER.map(def => award(p1!, def.id, 'gold', true)));
+    expect(getGrandContestCivBonus(state, p1!)).toEqual({ food: 6, production: 6, happiness: 6, 'unit-xp': 20 });
+  });
+
+  it('a captured landmark city does not move the effect: the winning civ keeps it, the captor gets none', () => {
+    const state = createContestGame();
+    const [p1, p2] = majorIds(state);
+    const capitalId = giveCapital(state, p1!);
+    withAwards(state, [{ ...award(p1!, 'grand-exhibition', 'gold', true), landmarkCityId: capitalId }]);
+    state.cities = { ...state.cities, [capitalId]: { ...state.cities[capitalId]!, owner: p2! } };
+    expect(getGrandContestCivBonus(state, p1!)).toEqual({ food: 0, production: 3, happiness: 2, 'unit-xp': 0 });
+    expect(getGrandContestCivBonus(state, p2!)).toEqual({ food: 0, production: 0, happiness: 0, 'unit-xp': 0 });
+  });
+
+  it('flag off: zero bonus everywhere', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    withAwards(state, [award(p1!, 'grand-exhibition', 'gold', true)]);
+    state.settings = { ...state.settings, grandContests: 'off' };
+    expect(getGrandContestCivBonus(state, p1!)).toEqual({ food: 0, production: 0, happiness: 0, 'unit-xp': 0 });
+  });
+
+  it('an eliminated civ gets no bonus', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    withAwards(state, [award(p1!, 'grand-exhibition', 'gold', true)]);
+    state.civilizations[p1!] = { ...state.civilizations[p1!]!, isEliminated: true };
+    expect(getGrandContestCivBonus(state, p1!)).toEqual({ food: 0, production: 0, happiness: 0, 'unit-xp': 0 });
+  });
+
+  it('city yields include contest food and production per city', () => {
+    const base = createContestGame('grand-contest-yields');
+    const [p1] = majorIds(base);
+    const cityA = giveCapital(base, p1!, { q: 2, r: 2 });
+    const cityB = giveCapital(base, p1!, { q: 8, r: 6 });
+    for (const id of [cityA, cityB]) {
+      // A Workshop (12) is not finished by one turn of a new city's production, and the city cannot grow, so the
+      // stored food and production differ by exactly the turn's yields.
+      base.cities[id] = { ...base.cities[id]!, productionQueue: ['workshop'], productionProgress: 0, food: 0, foodNeeded: 1000 };
+    }
+
+    function stored(state: GameState): Record<string, { food: number; production: number }> {
+      const civ = state.civilizations[p1!]!;
+      const turn = { civId: p1!, civ, currentCivState: civ, civDef: resolveCivDefinition(state, civ.civType ?? ''), unitIdsAtTurnStart: [] };
+      const after = runCityProduction(structuredClone(state), turn, new EventBus()).state;
+      return Object.fromEntries([cityA, cityB].map(id => [id, { food: after.cities[id]!.food, production: after.cities[id]!.productionProgress }]));
+    }
+
+    const without = stored(base);
+    // World Harvest Fair gold medal: +3 food. Grand Exhibition gold medal: +3 production. Both per city.
+    const withPrizes = stored(withAwards(structuredClone(base), [
+      award(p1!, 'harvest-fair', 'gold'),
+      award(p1!, 'grand-exhibition', 'gold'),
+    ]));
+    for (const id of [cityA, cityB]) {
+      expect(withPrizes[id]!.food - without[id]!.food, `${id} food`).toBe(3);
+      expect(withPrizes[id]!.production - without[id]!.production, `${id} production`).toBe(3);
+    }
+  });
+});

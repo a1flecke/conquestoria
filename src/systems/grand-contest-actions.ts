@@ -1,5 +1,6 @@
 import type { EventBus } from '@/core/event-bus';
-import type { ActiveGrandContest, GameState, GrandContestId } from '@/core/types';
+import type { GameState } from '@/core/types';
+import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-contests';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
 import { isGrandContestsEnabled } from './grand-contests-flag';
 import { evaluateLegacyPath, getEconomicStage3TreasuryThreshold } from './legacy-victory-system';

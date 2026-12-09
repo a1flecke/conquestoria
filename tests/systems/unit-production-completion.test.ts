@@ -408,3 +408,47 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
     expect(recharged.units[completion.unit.id].geneTherapyReady, 'a civilian never re-arms').toBeUndefined();
   });
 });
+
+describe('completeUnitProduction — Grand Contest unit XP (#1693)', () => {
+  // The one completion serves the turn path and the gold rush-buy alike (#1202), so both entry points get it here.
+  const landCombat = TRAINABLE_UNITS.map(e => e.type)
+    .find(type => (UNIT_DEFINITIONS[type]?.strength ?? 0) > 0 && (UNIT_DEFINITIONS[type]?.domain ?? 'land') === 'land')!;
+  const airCombat = TRAINABLE_UNITS.map(e => e.type)
+    .find(type => (UNIT_DEFINITIONS[type]?.strength ?? 0) > 0 && UNIT_DEFINITIONS[type]?.airOperation)!;
+
+  function withFlightGold(fixture: Fixture, flag: 'on' | 'off' = 'on'): Fixture {
+    const { state, civId } = fixture;
+    state.settings = { ...state.settings, grandContests: flag };
+    // Festival of Flight gold medal: +15 experience on new combat units.
+    state.grandContests = {
+      active: {},
+      history: { 'festival-of-flight': { lastEdition: 1, lastClosedTurn: state.turn } },
+      awards: [{
+        contestId: 'festival-of-flight', edition: 1, civId, medal: 'gold', champion: false,
+        awardedTurn: state.turn, halfwayTurn: state.turn + 15,
+      }],
+      nextOpenAfterTurn: 0,
+    };
+    return fixture;
+  }
+
+  function experienceOf(fixture: Fixture, unitType: UnitType): number {
+    const completion = completeUnitProduction(fixture.state, { civId: fixture.civId, cityId: fixture.cityId, unitType });
+    if (!completion.ok) throw new Error(`${unitType} did not complete: ${completion.reason}`);
+    return completion.unit.experience;
+  }
+
+  it('a combat unit of any domain gets contest unit XP; a settler does not', () => {
+    expect(experienceOf(withFlightGold(fixtureFor(landCombat, 'contest-xp')), landCombat))
+      .toBe(experienceOf(fixtureFor(landCombat, 'contest-xp'), landCombat) + 15);
+    expect(experienceOf(withFlightGold(fixtureFor(airCombat, 'contest-xp')), airCombat))
+      .toBe(experienceOf(fixtureFor(airCombat, 'contest-xp'), airCombat) + 15);
+    expect(experienceOf(withFlightGold(fixtureFor('settler', 'contest-xp')), 'settler'))
+      .toBe(experienceOf(fixtureFor('settler', 'contest-xp'), 'settler'));
+  });
+
+  it('flag off: no contest unit XP', () => {
+    expect(experienceOf(withFlightGold(fixtureFor(landCombat, 'contest-xp'), 'off'), landCombat))
+      .toBe(experienceOf(fixtureFor(landCombat, 'contest-xp'), landCombat));
+  });
+});
