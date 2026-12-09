@@ -357,3 +357,70 @@ describe('city overview panel keyboard access (#1459)', () => {
     expect(onOpenCity).toHaveBeenCalledWith('city-1');
   });
 });
+
+describe('city overview outliner filters, empire totals, and map focus (#1932)', () => {
+  it('shows empire totals and filters cities by All, Idle, and Unrest', () => {
+    const state = makeFixtureState({
+      cities: [
+        { id: 'c1', owner: 'player', name: 'Alpha', population: 6, unrestLevel: 0 },
+        { id: 'c2', owner: 'player', name: 'Beta', population: 4, unrestLevel: 1 },
+        { id: 'c3', owner: 'player', name: 'Gamma', population: 3, unrestLevel: 0 },
+      ],
+    });
+    state.cities['c1'] = { ...state.cities['c1']!, productionQueue: ['warrior'] };
+    state.cities['c2'] = { ...state.cities['c2']!, productionQueue: ['shrine'] };
+    state.cities['c3'] = { ...state.cities['c3']!, productionQueue: [], idleProduction: null };
+
+    const container = document.createElement('div');
+    createCityOverviewPanel(container, state, {
+      onOpenCity: vi.fn(),
+      onAppeaseFaction: vi.fn(),
+      onConcedeToMovement: vi.fn(),
+      onClose: vi.fn(),
+    });
+
+    const totals = container.querySelector('[data-empire-totals="true"]');
+    expect(totals?.textContent).toContain('3 cities');
+    expect(totals?.textContent).toContain('Pop 13');
+
+    const idleFilter = container.querySelector<HTMLButtonElement>('[data-city-filter="idle"]')!;
+    const unrestFilter = container.querySelector<HTMLButtonElement>('[data-city-filter="unrest"]')!;
+    const allFilter = container.querySelector<HTMLButtonElement>('[data-city-filter="all"]')!;
+    expect(allFilter.getAttribute('aria-pressed')).toBe('true');
+
+    idleFilter.click();
+    expect(container.querySelector('[data-city-filter="idle"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(Array.from(container.querySelectorAll('[data-city-row]')).map(el => el.getAttribute('data-city-row'))).toEqual(['c3']);
+
+    container.querySelector<HTMLButtonElement>('[data-city-filter="unrest"]')!.click();
+    expect(Array.from(container.querySelectorAll('[data-city-row]')).map(el => el.getAttribute('data-city-row'))).toEqual(['c2']);
+
+    container.querySelector<HTMLButtonElement>('[data-city-filter="all"]')!.click();
+    expect(container.querySelectorAll('[data-city-row]')).toHaveLength(3);
+    expect(unrestFilter.tagName).toBe('BUTTON');
+  });
+
+  it('offers a Show on map button that focuses the city without opening the city panel', () => {
+    const state = makeFixtureState({
+      cities: [{ id: 'c1', owner: 'player', name: 'Alpha', population: 5 }],
+    });
+    const container = document.createElement('div');
+    const onOpenCity = vi.fn();
+    const onFocusCity = vi.fn();
+    createCityOverviewPanel(container, state, {
+      onOpenCity,
+      onFocusCity,
+      onAppeaseFaction: vi.fn(),
+      onConcedeToMovement: vi.fn(),
+      onClose: vi.fn(),
+    });
+
+    const focusBtn = container.querySelector<HTMLButtonElement>('[data-focus-city="c1"]')!;
+    expect(focusBtn.textContent).toBe('Show on map');
+    expect(focusBtn.getAttribute('aria-label')).toBe('Show Alpha on map');
+    focusBtn.click();
+    expect(onFocusCity).toHaveBeenCalledOnce();
+    expect(onFocusCity).toHaveBeenCalledWith('c1');
+    expect(onOpenCity).not.toHaveBeenCalled();
+  });
+});

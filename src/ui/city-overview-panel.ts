@@ -11,12 +11,14 @@ import { getProductionDisplayName, getProductionIconForItem } from '@/systems/ci
 
 export interface CityOverviewPanelCallbacks {
   onOpenCity: (cityId: string) => void;
+  onFocusCity?: (cityId: string) => void;
   onAppeaseFaction: (cityId: string) => void;
   onConcedeToMovement: (cityId: string) => void;
   onClose: () => void;
 }
 
-type SortKey = 'name' | 'population' | 'unrest';
+type SortKey = 'name' | 'population' | 'unrest' | 'production';
+type FilterKey = 'all' | 'idle' | 'unrest';
 
 // New for #552: the bottom-bar "City" button opens this list first instead of
 // jumping straight to one city — replaces clicking through cities one at a
@@ -30,6 +32,7 @@ export function createCityOverviewPanel(
   callbacks: CityOverviewPanelCallbacks,
 ): HTMLDivElement {
   let sortKey: SortKey = 'unrest';
+  let filterKey: FilterKey = 'all';
   const panel = document.createElement('div');
   panel.id = 'city-overview-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(8,12,20,0.96);overflow-y:auto;padding:16px;';
@@ -45,11 +48,18 @@ export function createCityOverviewPanel(
     return computeUnrestPressure(city.id, state, ownerHappiness);
   }
 
+  function isCityIdle(city: City): boolean {
+    return city.productionQueue.length === 0 && !city.idleProduction;
+  }
+
   function sortedCities(): City[] {
     const cities = ownedCities();
     return cities.sort((a, b) => {
       if (sortKey === 'name') return a.name.localeCompare(b.name);
       if (sortKey === 'population') return b.population - a.population;
+      if (sortKey === 'production') {
+        return calculateProjectedCityYields(state, b.id).production - calculateProjectedCityYields(state, a.id).production;
+      }
       // 'unrest': revolt (2) first, then unrest (1), then stable (0); within a
       // tier, higher current pressure first so the worst cities lead the list.
       if (a.unrestLevel !== b.unrestLevel) return b.unrestLevel - a.unrestLevel;
@@ -71,8 +81,8 @@ export function createCityOverviewPanel(
     header.appendChild(closeBtn);
     panel.appendChild(header);
 
-    const cities = sortedCities();
-    if (cities.length === 0) {
+    const allCities = sortedCities();
+    if (allCities.length === 0) {
       const empty = document.createElement('div');
       empty.textContent = 'No cities founded yet!';
       empty.style.cssText = 'opacity:0.7;font-size:13px;';
@@ -80,15 +90,75 @@ export function createCityOverviewPanel(
       return;
     }
 
+    let totalPop = 0;
+    let totalFood = 0;
+    let totalProd = 0;
+    let totalGold = 0;
+    let totalSci = 0;
+    let idleCount = 0;
+    let unrestCount = 0;
+    for (const city of allCities) {
+      totalPop += city.population;
+      const y = calculateProjectedCityYields(state, city.id);
+      totalFood += y.food;
+      totalProd += y.production;
+      totalGold += y.gold;
+      totalSci += y.science;
+      if (isCityIdle(city)) idleCount += 1;
+      if (city.unrestLevel > 0) unrestCount += 1;
+    }
+
+    const totals = document.createElement('div');
+    totals.dataset.empireTotals = 'true';
+    totals.style.cssText = 'font-size:12px;color:#d6d2e8;background:rgba(255,255,255,0.05);border-radius:8px;padding:8px 10px;margin-bottom:10px;';
+    totals.textContent = `${allCities.length} ${allCities.length === 1 ? 'city' : 'cities'} · Pop ${totalPop} · 🌾+${totalFood} ⚒️+${totalProd} 💰+${totalGold} 🔬+${totalSci}`;
+    panel.appendChild(totals);
+
+    const filterRow = document.createElement('div');
+    filterRow.dataset.cityFilters = 'true';
+    filterRow.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;';
+    ([
+      { key: 'all' as const, label: `All (${allCities.length})` },
+      { key: 'idle' as const, label: `Idle (${idleCount})` },
+      { key: 'unrest' as const, label: `Unrest (${unrestCount})` },
+    ]).forEach(({ key, label }) => {
+      const btn = createGameButton(label, filterKey === key ? 'primary' : 'secondary');
+      btn.dataset.cityFilter = key;
+      btn.setAttribute('aria-pressed', String(filterKey === key));
+      btn.addEventListener('click', () => { filterKey = key; render(); });
+      filterRow.appendChild(btn);
+    });
+    panel.appendChild(filterRow);
+
     const sortRow = document.createElement('div');
-    sortRow.style.cssText = 'display:flex;gap:8px;margin-bottom:12px;';
-    (['unrest', 'name', 'population'] as SortKey[]).forEach(key => {
-      const label = key === 'unrest' ? 'Sort: Unrest' : key === 'name' ? 'Sort: Name' : 'Sort: Population';
+    sortRow.style.cssText = 'display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;';
+    (['unrest', 'name', 'population', 'production'] as SortKey[]).forEach(key => {
+      const label = key === 'unrest'
+        ? 'Sort: Unrest'
+        : key === 'name'
+          ? 'Sort: Name'
+          : key === 'population'
+            ? 'Sort: Population'
+            : 'Sort: Production';
       const btn = createGameButton(label, sortKey === key ? 'primary' : 'secondary');
       btn.addEventListener('click', () => { sortKey = key; render(); });
       sortRow.appendChild(btn);
     });
     panel.appendChild(sortRow);
+
+    const cities = allCities.filter(city => {
+      if (filterKey === 'idle') return isCityIdle(city);
+      if (filterKey === 'unrest') return city.unrestLevel > 0;
+      return true;
+    });
+
+    if (cities.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'opacity:0.7;font-size:13px;padding:12px 0;';
+      empty.textContent = filterKey === 'idle' ? 'No idle cities.' : 'No cities in unrest.';
+      panel.appendChild(empty);
+      return;
+    }
 
     for (const city of cities) {
       panel.appendChild(renderCityRow(city));
@@ -120,12 +190,26 @@ export function createCityOverviewPanel(
       callbacks.onOpenCity(city.id);
     });
     top.appendChild(nameLine);
+    const topRight = document.createElement('div');
+    topRight.style.cssText = 'display:flex;align-items:center;gap:8px;';
     if (statusLabel) {
       const status = document.createElement('div');
       status.textContent = statusLabel;
       status.style.cssText = `color:${statusColor};font-weight:bold;font-size:12px;`;
-      top.appendChild(status);
+      topRight.appendChild(status);
     }
+    if (callbacks.onFocusCity) {
+      const focusBtn = createGameButton('Show on map', 'ghost');
+      focusBtn.dataset.focusCity = city.id;
+      focusBtn.setAttribute('aria-label', `Show ${city.name} on map`);
+      focusBtn.style.fontSize = '11px';
+      focusBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        callbacks.onFocusCity?.(city.id);
+      });
+      topRight.appendChild(focusBtn);
+    }
+    if (topRight.childElementCount > 0) top.appendChild(topRight);
     row.appendChild(top);
 
     const yieldsLine = document.createElement('div');

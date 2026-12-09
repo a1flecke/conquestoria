@@ -246,6 +246,11 @@ export function createCityPanelActionsController(
         const city = deps.session.getState().cities[cityId];
         if (city) openCityPanelForCity(city);
       },
+      onFocusCity: (cityId) => {
+        deps.getElementById('city-overview-panel')?.remove();
+        const city = deps.session.getState().cities[cityId];
+        if (city) deps.renderLoop.camera.centerOn(city.position);
+      },
       onAppeaseFaction: (cityId) => {
         deps.diplomacyActions.handleAppeaseFaction(cityId);
         openCityOverviewPanel(); // re-render with updated unrest/gold state
