@@ -1,0 +1,155 @@
+// #1693 Grand Contests: what one seat is shown. Validation reads the whole state; this projection does not.
+import { sanitizeHexColor } from '@/core/html-safety';
+import type { GrandContestEffect, GrandContestMedal } from '@/core/types/grand-contests';
+import { hasMetCivilization } from './discovery-system';
+import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './grand-contest-actions';
+import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from './grand-contest-definitions';
+import { getGrandContestEligibility } from './grand-contest-eligibility';
+import { isGrandContestsEnabled } from './grand-contests-flag';
+import { getContestShare, getGoldToReachShare, getMedalForShare } from './grand-contest-scoring';
+import { TECH_TREE } from './tech-definitions';
+
+type GameState = Parameters<typeof canDonateToContest>[0];
+
+export interface GrandContestRowView {
+  /** Null for a civilization the viewer has not met. */
+  civId: string | null;
+  name: string;
+  color: string | null;
+  isViewer: boolean;
+  share: number;
+  medal: GrandContestMedal | null;
+  /** The gold given, for the viewer's own row only. */
+  donated: number | null;
+}
+
+export type GrandContestViewerStatus =
+  | { kind: 'entrant'; options: Array<{ label: string; amount: number; warnings: DonateWarning[] }> }
+  | { kind: 'joins-at-turn-end' }
+  | { kind: 'locked'; reasonText: string };
+
+export interface GrandContestPanelView {
+  contestName: string;
+  icon: string;
+  editionLabel: string;
+  tagline: string;
+  turnsLeft: number;
+  prizes: { bronze: string; silver: string; gold: string; champion: string };
+  /** The viewer's own row first (live), then every other entrant in published order. */
+  rows: GrandContestRowView[];
+  viewerStatus: GrandContestViewerStatus;
+}
+
+export interface GrandContestMedalCaseEntry {
+  contestName: string;
+  editionLabel: string;
+  medal: GrandContestMedal | null;
+  champion: boolean;
+  turn: number;
+}
+
+const MEDALS_LOW_TO_HIGH = ['bronze', 'silver', 'gold'] as const satisfies readonly GrandContestMedal[];
+const MEDAL_LABEL: Record<GrandContestMedal, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
+export const UNKNOWN_CIVILIZATION_NAME = 'Unknown civilization';
+
+/** Prize text, generated from the effect so it can never disagree with what the prize does. */
+export function describeGrandContestEffect(effect: GrandContestEffect): string {
+  switch (effect.kind) {
+    case 'food': return `+${effect.amount} food in every city`;
+    case 'production': return `+${effect.amount} production in every city`;
+    case 'happiness': return `+${effect.amount} happiness`;
+    case 'unit-xp': return `New combat units start with +${effect.amount} experience`;
+  }
+}
+
+export function formatEditionLabel(edition: number): string {
+  const lastTwo = edition % 100;
+  const last = edition % 10;
+  const suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th' : last === 1 ? 'st' : last === 2 ? 'nd' : last === 3 ? 'rd' : 'th';
+  return `${edition}${suffix} edition`;
+}
+
+function rowFor(state: GameState, viewerId: string, civId: string, share: number, medal: GrandContestMedal | null): GrandContestRowView {
+  const civ = state.civilizations[civId];
+  if (!civ || !hasMetCivilization(state, viewerId, civId)) {
+    return { civId: null, name: UNKNOWN_CIVILIZATION_NAME, color: null, isViewer: false, share, medal, donated: null };
+  }
+  return { civId, name: civ.name, color: sanitizeHexColor(civ.color), isViewer: false, share, medal, donated: null };
+}
+
+function viewerStatusFor(state: GameState, viewerId: string): GrandContestViewerStatus {
+  const contest = getOpenGrandContest(state)!;
+  const live = contest.entrants[viewerId];
+  if (live) {
+    const share = getContestShare(live);
+    const held = getMedalForShare(share);
+    const heldRank = held ? MEDALS_LOW_TO_HIGH.indexOf(held) : -1;
+    const options = MEDALS_LOW_TO_HIGH.slice(heldRank + 1).flatMap(medal => {
+      const amount = getGoldToReachShare(live, GRAND_CONTEST_RULES.medalShares[medal]);
+      const check = canDonateToContest(state, viewerId, amount);
+      return check.ok ? [{ label: `Reach ${MEDAL_LABEL[medal]}: ${amount} gold`, amount, warnings: check.warnings }] : [];
+    });
+    return { kind: 'entrant', options };
+  }
+  const eligibility = getGrandContestEligibility(state, viewerId, contest.contestId);
+  if (eligibility.eligible) return { kind: 'joins-at-turn-end' };
+  if (eligibility.reason === 'missing-tech') {
+    const techName = TECH_TREE.find(tech => tech.id === eligibility.techId)?.name ?? eligibility.techId;
+    return { kind: 'locked', reasonText: `Unlocks with ${techName}` };
+  }
+  if (eligibility.reason === 'below-era') return { kind: 'locked', reasonText: `Unlocks in Era ${eligibility.minEra}` };
+  return { kind: 'locked', reasonText: 'Your civilization can no longer compete' };
+}
+
+/**
+ * The open contest as `viewerId` sees it, or null when contests are off or none is open. The viewer's own row reads
+ * its live entrant (its gold is its own); every other row reads `published`, the standing announced at the last round
+ * end, so a rival's gift this round is never shown early.
+ */
+export function buildGrandContestPanelView(state: GameState, viewerId: string): GrandContestPanelView | null {
+  if (!isGrandContestsEnabled(state.settings)) return null;
+  const contest = getOpenGrandContest(state);
+  if (!contest) return null;
+  const def = GRAND_CONTEST_DEFINITIONS[contest.contestId];
+
+  const rows: GrandContestRowView[] = [];
+  const live = contest.entrants[viewerId];
+  const viewer = state.civilizations[viewerId];
+  if (live && viewer) {
+    const share = getContestShare(live);
+    rows.push({
+      civId: viewerId, name: viewer.name, color: sanitizeHexColor(viewer.color), isViewer: true,
+      share, medal: getMedalForShare(share), donated: live.donated,
+    });
+  }
+  for (const [civId, standing] of Object.entries(contest.published)) {
+    if (civId === viewerId) continue;
+    rows.push(rowFor(state, viewerId, civId, standing.share, standing.medal));
+  }
+
+  const medalPrize = (index: 0 | 1 | 2) => describeGrandContestEffect({ kind: def.medalEffectKind, amount: def.medalAmounts[index] });
+  return {
+    contestName: def.name,
+    icon: def.icon,
+    editionLabel: formatEditionLabel(contest.edition),
+    tagline: def.tagline,
+    turnsLeft: contest.closesAfterTurn - state.turn,
+    prizes: { bronze: medalPrize(0), silver: medalPrize(1), gold: medalPrize(2), champion: describeGrandContestEffect(def.championEffect) },
+    rows,
+    viewerStatus: viewerStatusFor(state, viewerId),
+  };
+}
+
+/** Every award the viewer has won, newest first. Awards are a chronicle: they stay after their prize fades. */
+export function buildGrandContestMedalCase(state: GameState, viewerId: string): GrandContestMedalCaseEntry[] {
+  return (state.grandContests?.awards ?? [])
+    .filter(award => award.civId === viewerId)
+    .map(award => ({
+      contestName: GRAND_CONTEST_DEFINITIONS[award.contestId].name,
+      editionLabel: formatEditionLabel(award.edition),
+      medal: award.medal,
+      champion: award.champion,
+      turn: award.awardedTurn,
+    }))
+    .sort((a, b) => b.turn - a.turn);
+}

@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import type { GameState } from '@/core/types';
+import type { GrandContestEffect } from '@/core/types/grand-contests';
+import { GRAND_CONTEST_DEFINITIONS } from '@/systems/grand-contest-definitions';
+import {
+  buildGrandContestMedalCase, buildGrandContestPanelView, describeGrandContestEffect, formatEditionLabel,
+} from '@/systems/grand-contest-presentation';
+import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
+import { TECH_TREE } from '@/systems/tech-definitions';
+import {
+  ERA_8_TECHS, EXHIBITION_ONLY_TECHS, createContestGame, entrant, majorIds, setActiveContest, setGold, setTechs,
+} from '../helpers/grand-contest-fixture';
+
+const WEALTH = 1000;
+
+/** Everyone at era 8, all three in an open Grand Exhibition, and every pair of civilizations has met. */
+function openExhibition(): { state: GameState; viewer: string; rivals: string[] } {
+  const state = createContestGame('grand-contest-presentation');
+  const ids = majorIds(state);
+  for (const id of ids) setTechs(state, id, ERA_8_TECHS);
+  for (const a of ids) for (const b of ids) if (a !== b) meet(state, a, b);
+  setActiveContest(state, 'grand-exhibition', {
+    edition: 3, closesAfterTurn: state.turn + 7,
+    entrants: ids.map(id => entrant(id, WEALTH, 0, state.turn)),
+  });
+  const viewer = state.currentPlayer;
+  return { state, viewer, rivals: ids.filter(id => id !== viewer) };
+}
+
+function meet(state: GameState, a: string, b: string): void {
+  const civ = state.civilizations[a]!;
+  state.civilizations[a] = { ...civ, knownCivilizations: [...new Set([...(civ.knownCivilizations ?? []), b])] };
+}
+
+function unmeet(state: GameState, a: string, b: string): void {
+  for (const [x, y] of [[a, b], [b, a]] as const) {
+    const civ = state.civilizations[x]!;
+    state.civilizations[x] = { ...civ, knownCivilizations: (civ.knownCivilizations ?? []).filter(id => id !== y) };
+  }
+}
+
+const contestOf = (state: GameState) => Object.values(state.grandContests!.active)[0]!;
+
+describe('Grand Contest panel view (#1693)', () => {
+  it('viewer row is live, rival rows come from published', () => {
+    const { state, viewer, rivals } = openExhibition();
+    const contest = contestOf(state);
+    contest.entrants[viewer] = { ...contest.entrants[viewer]!, donated: 120 };
+    contest.entrants[rivals[0]!] = { ...contest.entrants[rivals[0]!]!, donated: 600 };
+    contest.published = { [rivals[0]!]: { share: 0.3, medal: 'silver' }, [viewer]: { share: 0, medal: null }, [rivals[1]!]: { share: 0, medal: null } };
+
+    const view = buildGrandContestPanelView(state, viewer)!;
+    expect(view.rows[0]).toMatchObject({ civId: viewer, isViewer: true, share: 0.12, medal: 'bronze', donated: 120 });
+    expect(view.rows[1]).toMatchObject({ civId: rivals[0], isViewer: false, share: 0.3, medal: 'silver', donated: null });
+    expect(view.rows.map(r => r.civId)).toEqual([viewer, rivals[0], rivals[1]]);
+    expect(view).toMatchObject({ contestName: 'Grand Exhibition', editionLabel: '3rd edition', turnsLeft: 7 });
+  });
+
+  it("a second hot-seat human does not see the first's same-round donation on the rival row", () => {
+    const { state, viewer, rivals } = openExhibition();
+    const second = rivals[0]!;
+    const before = buildGrandContestPanelView(state, second)!;
+    const contest = contestOf(state);
+    contest.entrants[viewer] = { ...contest.entrants[viewer]!, donated: 500, lastDonationTurn: state.turn };
+
+    const after = buildGrandContestPanelView(state, second)!;
+    expect(after.rows.find(r => r.civId === viewer)).toEqual(before.rows.find(r => r.civId === viewer));
+  });
+
+  it('unmet rivals are anonymous', () => {
+    const { state, viewer, rivals } = openExhibition();
+    unmeet(state, viewer, rivals[1]!);
+    contestOf(state).published = { [rivals[1]!]: { share: 0.2, medal: 'bronze' } };
+    const row = buildGrandContestPanelView(state, viewer)!.rows.find(r => !r.isViewer)!;
+    expect(row).toEqual({ civId: null, name: 'Unknown civilization', color: null, isViewer: false, share: 0.2, medal: 'bronze', donated: null });
+  });
+
+  it('a met rival shows its name and a sanitized colour', () => {
+    const { state, viewer, rivals } = openExhibition();
+    state.civilizations[rivals[0]!] = { ...state.civilizations[rivals[0]!]!, color: 'red;background:url(x)' };
+    contestOf(state).published = { [rivals[0]!]: { share: 0.2, medal: 'bronze' } };
+    const row = buildGrandContestPanelView(state, viewer)!.rows.find(r => r.civId === rivals[0])!;
+    expect(row.name).toBe(state.civilizations[rivals[0]!]!.name);
+    expect(row.color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it('locked viewer sees "Unlocks with <tech name>", and the era text when only the era is missing', () => {
+    const { state, viewer } = openExhibition();
+    delete contestOf(state).entrants[viewer];
+    setTechs(state, viewer, ERA_8_TECHS.filter(id => id !== 'engineering-exhibition'));
+    const techName = TECH_TREE.find(t => t.id === 'engineering-exhibition')!.name;
+    expect(buildGrandContestPanelView(state, viewer)!.viewerStatus).toEqual({ kind: 'locked', reasonText: `Unlocks with ${techName}` });
+
+    setTechs(state, viewer, ['engineering-exhibition']);
+    expect(buildGrandContestPanelView(state, viewer)!.viewerStatus).toEqual({ kind: 'locked', reasonText: 'Unlocks in Era 8' });
+  });
+
+  it('an eligible viewer with no entrant record joins at the end of the turn', () => {
+    const { state, viewer } = openExhibition();
+    delete contestOf(state).entrants[viewer];
+    setTechs(state, viewer, EXHIBITION_ONLY_TECHS);
+    expect(buildGrandContestPanelView(state, viewer)!.viewerStatus).toEqual({ kind: 'joins-at-turn-end' });
+  });
+
+  it('quick options reach the medal exactly and omit unaffordable tiers', () => {
+    const { state, viewer } = openExhibition();
+    const contest = contestOf(state);
+    contest.entrants[viewer] = { ...contest.entrants[viewer]!, donated: 150 };
+    const live = contest.entrants[viewer]!;
+    setGold(state, viewer, getGoldToReachShare(live, 0.25));
+
+    const status = buildGrandContestPanelView(state, viewer)!.viewerStatus;
+    expect(status.kind).toBe('entrant');
+    if (status.kind !== 'entrant') return;
+    expect(status.options).toEqual([
+      { label: `Reach Silver: ${getGoldToReachShare(live, 0.25)} gold`, amount: getGoldToReachShare(live, 0.25), warnings: [] },
+    ]);
+    for (const option of status.options) {
+      expect((live.donated + option.amount) / live.wealth).toBeGreaterThanOrEqual(0.25);
+      expect((live.donated + option.amount - 1) / live.wealth).toBeLessThan(0.25);
+    }
+
+    setGold(state, viewer, 10_000);
+    const rich = buildGrandContestPanelView(state, viewer)!.viewerStatus;
+    expect(rich.kind === 'entrant' && rich.options.map(o => o.label.split(':')[0])).toEqual(['Reach Silver', 'Reach Gold']);
+  });
+
+  it('prize text matches effect data for every roster entry', () => {
+    const expected = (effect: GrandContestEffect): string => {
+      switch (effect.kind) {
+        case 'food': return `+${effect.amount} food in every city`;
+        case 'production': return `+${effect.amount} production in every city`;
+        case 'happiness': return `+${effect.amount} happiness`;
+        case 'unit-xp': return `New combat units start with +${effect.amount} experience`;
+      }
+    };
+    for (const def of Object.values(GRAND_CONTEST_DEFINITIONS)) {
+      const { state, viewer } = openExhibition();
+      contestOf(state).contestId = def.id;
+      const prizes = buildGrandContestPanelView(state, viewer)!.prizes;
+      expect(prizes).toEqual({
+        bronze: expected({ kind: def.medalEffectKind, amount: def.medalAmounts[0] }),
+        silver: expected({ kind: def.medalEffectKind, amount: def.medalAmounts[1] }),
+        gold: expected({ kind: def.medalEffectKind, amount: def.medalAmounts[2] }),
+        champion: expected(def.championEffect),
+      });
+      expect(describeGrandContestEffect(def.championEffect)).toBe(expected(def.championEffect));
+    }
+  });
+
+  it('formats ordinal edition labels', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101].map(formatEditionLabel)).toEqual([
+      '1st edition', '2nd edition', '3rd edition', '4th edition', '11th edition', '12th edition', '13th edition',
+      '21st edition', '22nd edition', '23rd edition', '101st edition',
+    ]);
+  });
+
+  it('returns null with no open contest or with the flag off', () => {
+    const { state, viewer } = openExhibition();
+    expect(buildGrandContestPanelView({ ...state, settings: { ...state.settings, grandContests: 'off' } }, viewer)).toBeNull();
+    expect(buildGrandContestPanelView({ ...state, grandContests: { ...state.grandContests!, active: {} } }, viewer)).toBeNull();
+  });
+
+  it("the medal case lists only the viewer's own awards, newest first", () => {
+    const { state, viewer, rivals } = openExhibition();
+    state.grandContests!.awards = [
+      { contestId: 'harvest-fair', edition: 1, civId: viewer, medal: 'silver', champion: false, awardedTurn: 5, halfwayTurn: 20 },
+      { contestId: 'grand-exhibition', edition: 2, civId: rivals[0]!, medal: 'gold', champion: true, awardedTurn: 9, halfwayTurn: 25 },
+      { contestId: 'grand-exhibition', edition: 2, civId: viewer, medal: 'gold', champion: true, awardedTurn: 9, halfwayTurn: 25 },
+    ];
+    expect(buildGrandContestMedalCase(state, viewer)).toEqual([
+      { contestName: 'Grand Exhibition', editionLabel: '2nd edition', medal: 'gold', champion: true, turn: 9 },
+      { contestName: 'World Harvest Fair', editionLabel: '1st edition', medal: 'silver', champion: false, turn: 5 },
+    ]);
+  });
+});
