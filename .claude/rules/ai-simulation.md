@@ -80,6 +80,11 @@ Expansion is a real strategic-plan objective, not an administrative side-channel
 - **A crisis response is a plan only if it can be staffed (#1704 B7).** `crisisDispatchPlanCandidates` emits a `repel`
   candidate only when the civ owns a unit with the needed role (`naval-combat` for a pirate fleet, `frontline` for a
   stampede); otherwise it seeds a one-unit `crisis-response-readiness` demand.
+- **Land pathfinder scouts (#1866).** Leashed exploration never met distant civs, and an AI never weighs war against a
+  civ it has not met. A civ with no scout owned or queued, a trainable one (`isLandPathfinderHull`) and a land frontier
+  on its own known map (`findLandFrontier`) seeds one `recon` demand (`LAND_RECONNAISSANCE_SOURCE_ID`, priority 45),
+  only from a free queue and not while a reachable crisis needs production. The scout explores unleashed; a frontier
+  beyond auto-explore's search gets a `journey` (`pathfinderJourneys`). Difficulty-invariant.
 - `expansionDrive` gates *whether* a civ expands in exactly one place —
   `getExpansionCitySoftCap`, a 2-to-6 city soft cap on new settling (not on empire size;
   conquest is unaffected). Everywhere else it only weights *how much*.
