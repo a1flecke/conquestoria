@@ -510,6 +510,8 @@ describe('#1866 major-war crossing readiness', () => {
     civ.knownCivilizations = [];
     civ.gold = 500;
     const city = state.cities[civ.cities[0]!]!;
+    // #1866: unexplored home land would ask for a cheaper land scout first; owning one isolates the ocean scout.
+    addUnit(state, 'land-scout', 'scout', AI, city.position);
     const demand = () => prepareMajorCivStrategicPlan(state, AI).forceDemands.find(entry =>
       entry.sourcePlanIds.includes('naval-reconnaissance'));
     // A reported hostile more than three travel turns inland should not cancel port scouting.

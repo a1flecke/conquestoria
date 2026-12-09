@@ -94,8 +94,9 @@ export function isNavalReconnaissanceHull(type: UnitType): boolean {
  * combat Armored Car or the outpost-founding expedition). It explores with no leash and is never a city guard.
  */
 export function isLandPathfinderHull(type: UnitType): boolean {
-  const definition = UNIT_DEFINITIONS[type];
-  if ((definition.domain ?? 'land') !== 'land' || definition.strength <= 0 || definition.movementPoints < 2) return false;
+  // A city queue item may be a building id, so the lookup can miss.
+  const definition = UNIT_DEFINITIONS[type] as (typeof UNIT_DEFINITIONS)[UnitType] | undefined;
+  if (!definition || (definition.domain ?? 'land') !== 'land' || definition.strength <= 0 || definition.movementPoints < 2) return false;
   const roles = getAIStrategicRoles(type);
   return roles.length > 0 && roles.every(role => role === 'recon');
 }

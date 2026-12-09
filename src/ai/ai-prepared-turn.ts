@@ -75,8 +75,9 @@ import {
 } from './ai-plan-portfolio';
 import {
   canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
-  isNavalReconnaissanceHull, NAVAL_RECONNAISSANCE_SOURCE_ID,
+  isLandPathfinderHull, isNavalReconnaissanceHull, LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
 } from './ai-unit-roles';
+import { findLandFrontier } from './ai-exploration';
 import { isAIHostileOwner } from './ai-hostility';
 import {
   resolveOpponentChallenge,
@@ -1261,6 +1262,21 @@ export function prepareMajorCivStrategicPlan(
     && !perception.ownCities.some(city => city.productionQueue.some(item => isNavalReconnaissanceHull(item as UnitType)))
     ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
     : [];
+  // #1866: one scout at a time, for every personality and difficulty, while the civ's own known map still shows land it
+  // can walk to and has never seen. Without it, exploration was left to idle soldiers leashed to 8 tiles of home, so a
+  // civ never met neighbours further away and never weighed a war against them. Like port scouting, it waits while a
+  // reachable crisis needs this civ's production. The frontier search runs only when the civ has no scout owned or queued.
+  const landReconnaissanceDemand = !crisisProduction
+    && trainable.some(unit => isLandPathfinderHull(unit.type))
+    && !perception.ownUnits.some(unit => isLandPathfinderHull(unit.type))
+    && !perception.ownCities.some(city => city.productionQueue.some(item => isLandPathfinderHull(item as UnitType)))
+    && findLandFrontier(
+      knownMap,
+      perception.ownCities.map(city => city.position),
+      coord => getVisibility(civ.visibility, coord) === 'unexplored',
+    ) !== null
+    ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
+    : [];
   // #1693: a land combat unit no plan claims this round is a reserve the overflow demand can draw on.
   const assignedOrRecovering = new Set([
     ...Object.values(assignments.assignmentsByPlanId).flat(),
@@ -1273,6 +1289,7 @@ export function prepareMajorCivStrategicPlan(
     && !unit.committedToRouteId));
   const demandSeeds: PreparedForceDemandSeed[] = [
       ...navalReconnaissanceDemand,
+      ...landReconnaissanceDemand,
       // #1064: a readiness demand means "I own ZERO units of role R, so I cannot even
       // consider this objective". Owning one satisfies it. Before this it re-seeded
       // desired:1/assigned:0 every turn, and residualDemands only discounts QUEUED

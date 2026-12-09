@@ -176,6 +176,10 @@ describe('prepared major-civilization planning', () => {
         state.units[guard.id] = guard;
         civ.units.push(guard.id);
       }
+      // #1866: a civ with unexplored land asks for a scout, which outranks a first spy; owning one keeps that out.
+      const scout = createUnit('scout', civ.id, state.cities[civ.cities[0]!]!.position, state.idCounters);
+      state.units[scout.id] = scout;
+      civ.units.push(scout.id);
       state.espionage = { ...state.espionage, [civ.id]: { ...createEspionageCivState(), maxSpies: 2 } };
       return { state, civ };
     }
@@ -1406,6 +1410,8 @@ describe('prepared major-civilization planning', () => {
     expect(prepared.forceDemands.find(demand => demand.role === 'naval-combat')).toMatchObject({
       missing: 1, eligibleUnitTypesByCity: { [port.id]: ['galley'] },
     });
+    // #1866: like port scouting, the land scout waits while a reachable crisis needs this civ's production.
+    expect(prepared.forceDemands.some(demand => demand.sourcePlanIds.includes('land-reconnaissance'))).toBe(false);
 
     // The pirate adds the galley request and nothing on land: frontline demand, the warrior's value and the
     // queue are exactly what the same port asks for with no pirate at all (it owns no land combat unit yet).
@@ -3112,5 +3118,60 @@ describe('clearing a barbarian camp near an own city', () => {
 
     expect(campCandidateIds({ ...state, opponentChallenge: challenge })).toEqual(standard);
     expect(standard).toEqual(['repel:camp:near-camp']);
+  });
+});
+
+describe('land reconnaissance demand (#1866)', () => {
+  /** ai-1 with one city at its start and only the tiles within two of it explored, so its own landmass has a frontier. */
+  function civWithFrontier(seed = 'land-recon-demand') {
+    const state = createNewGame(undefined, seed, 'small');
+    state.turn = 10;
+    const civ = state.civilizations['ai-1']!;
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    for (const unitId of [...civ.units]) {
+      if (state.units[unitId]!.type === 'scout') {
+        delete state.units[unitId];
+        civ.units = civ.units.filter(id => id !== unitId);
+      }
+    }
+    civ.visibility.tiles = {};
+    for (const coord of mapHexesInRange(state.map, anchor, 2)) civ.visibility.tiles[hexKey(coord)] = 'visible';
+    return { state, civ, city };
+  }
+  const demand = (state: GameState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
+    .find(entry => entry.sourcePlanIds.includes('land-reconnaissance'));
+
+  it('asks for one scout while unexplored land it can walk to remains', () => {
+    const { state } = civWithFrontier();
+    expect(demand(state)).toMatchObject({ role: 'recon', missing: 1 });
+  });
+
+  it('is absent while the civ owns a scout', () => {
+    const { state, civ, city } = civWithFrontier();
+    const scout = createUnit('scout', civ.id, city.position, state.idCounters);
+    state.units[scout.id] = scout;
+    civ.units.push(scout.id);
+    expect(demand(state)?.missing ?? 0).toBe(0);
+  });
+
+  it('is absent while one is queued', () => {
+    const { state, city } = civWithFrontier();
+    city.productionQueue = ['scout'];
+    expect(demand(state)?.missing ?? 0).toBe(0);
+  });
+
+  it('is absent without a frontier: everything is explored', () => {
+    const { state, civ } = civWithFrontier();
+    for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[hexKey(state.map.tiles[key]!.coord)] = 'visible';
+    expect(demand(state)).toBeUndefined();
+  });
+
+  it('scout stays trainable in Era 9, so a late-era civ can still ask for one', () => {
+    const { state, civ } = civWithFrontier();
+    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
+    expect(demand(state)).toMatchObject({ role: 'recon', missing: 1 });
   });
 });
