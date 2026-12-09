@@ -269,6 +269,11 @@ If you touch files in these areas, read the matching rule file before editing:
 - `src/storage/**`, `src/core/game-state.ts`, or a persisted `GameState` field -> `.claude/rules/save-compatibility.md`
 - Start placement, start style, homeland choice, geographic map data -> `.claude/rules/start-placement.md`
 - `diplomacy-*`, `faction-*`, `trade-*` module ownership and layering -> `.claude/rules/system-module-maps.md`
+- War and peace transitions, vassalage, `atWarWith` -> `.claude/rules/diplomacy-war.md`
+- Placing a created or re-owned unit (`unit-spawn-placement.ts`, `createUnit`, `withNewOwner`) -> `.claude/rules/spawn-occupancy.md`
+- Naval cargo, carriers and based aircraft -> `.claude/rules/transport-cargo.md`
+- Civilization elimination -> `.claude/rules/civ-elimination.md`
+- `src/core/round-phases/**`, `src/core/turn-manager.ts` -> `.claude/rules/round-phases.md`
 - `public/sw.js`, `scripts/version-sw-cache.mjs` -> `.claude/rules/service-worker.md`
 - `src/ui/**`, `src/renderer/**`, `src/main.ts` -> `.claude/rules/ui-panels.md`
 - `src/systems/**`, `src/core/**` for mechanic-completeness, wonder-race, and storage rules -> `.claude/rules/strategy-game-mechanics.md`
