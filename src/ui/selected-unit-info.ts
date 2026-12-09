@@ -618,6 +618,9 @@ export function renderSelectedUnitInfo(
   if (def.canFoundCity && callbacks.onFoundCity) {
     if (unit.movementPointsLeft > 0 && canFoundCityAt(state, unit.position)) {
       quickAction = makeButton('Found City', '#e8c170', callbacks.onFoundCity);
+      quickAction.dataset.shortcut = 'B';
+      quickAction.setAttribute('aria-keyshortcuts', 'B');
+      quickAction.title = 'Found City (B)';
       actionsDiv.appendChild(quickAction);
     } else {
       const blockerTitle = unit.movementPointsLeft <= 0
@@ -1076,9 +1079,17 @@ export function renderSelectedUnitInfo(
 
   if (def.strength > 0 && callbacks.onFortify) {
     if (unit.isFortified) {
-      actionsDiv.appendChild(makeButton('Unfortify', '#6b7a8a', () => callbacks.onFortify!(unitId)));
+      const btn = makeButton('Unfortify', '#6b7a8a', () => callbacks.onFortify!(unitId));
+      btn.dataset.shortcut = 'F';
+      btn.setAttribute('aria-keyshortcuts', 'F');
+      btn.title = 'Unfortify (F)';
+      actionsDiv.appendChild(btn);
     } else if (!unit.hasMoved && !unit.hasActed && unit.movementPointsLeft > 0) {
-      actionsDiv.appendChild(makeButton('Fortify', '#3b5268', () => callbacks.onFortify!(unitId)));
+      const btn = makeButton('Fortify', '#3b5268', () => callbacks.onFortify!(unitId));
+      btn.dataset.shortcut = 'F';
+      btn.setAttribute('aria-keyshortcuts', 'F');
+      btn.title = 'Fortify (F)';
+      actionsDiv.appendChild(btn);
     }
   }
 

@@ -122,4 +122,21 @@ describe('primary-action-bar', () => {
     expect(endTurnButton.textContent).toContain('End Turn');
     expect(endTurnButton.textContent).toContain('1 unit idle');
   });
+
+  it('exposes live keyboard shortcut hints via data-shortcut and aria-keyshortcuts without altering button labels (#1932)', () => {
+    const bar = createPrimaryActionBar(callbacks());
+    const endTurn = buttonNamed(bar, 'End Turn');
+    const nextUnit = buttonNamed(bar, 'Next Unit');
+    const research = buttonNamed(bar, 'Research');
+    const council = buttonNamed(bar, 'Council');
+
+    expect(endTurn.dataset.shortcut).toBe('E');
+    expect(endTurn.getAttribute('aria-keyshortcuts')).toBe('E');
+    expect(nextUnit.dataset.shortcut).toBe('N');
+    expect(nextUnit.getAttribute('aria-keyshortcuts')).toBe('N');
+    expect(research.dataset.shortcut).toBe('T');
+    expect(research.getAttribute('aria-keyshortcuts')).toBe('T');
+    expect(council.dataset.shortcut).toBe('C');
+    expect(council.getAttribute('aria-keyshortcuts')).toBe('C');
+  });
 });

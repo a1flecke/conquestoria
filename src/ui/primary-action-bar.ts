@@ -30,6 +30,9 @@ function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']):
   status.id = 'end-turn-status';
   status.hidden = true;
   button.replaceChildren(label, status);
+  button.dataset.shortcut = 'E';
+  button.setAttribute('aria-keyshortcuts', 'E');
+  button.title = 'End Turn (E)';
   button.setAttribute('aria-label', 'End Turn');
   button.setAttribute('aria-describedby', status.id);
   button.addEventListener('click', async () => {
@@ -93,7 +96,13 @@ export function createPrimaryActionBar(
     const button = createGameButton(label, 'secondary');
     button.dataset.task = task.id;
     if (task.buttonId) button.id = task.buttonId;
-    if (task.title) button.title = task.title;
+    if (task.shortcut) {
+      button.dataset.shortcut = task.shortcut;
+      button.setAttribute('aria-keyshortcuts', task.shortcut);
+      button.title = task.title ? `${task.title} (${task.shortcut})` : `${label} (${task.shortcut})`;
+    } else if (task.title) {
+      button.title = task.title;
+    }
     button.hidden = task.initiallyHidden ?? false;
     button.addEventListener('click', () => {
       if (!task.keepOpen) close(isGroupItem);

@@ -7,6 +7,7 @@ type TaskDefinition<Id extends TaskId> = {
   readonly label: string;
   readonly buttonId?: string;
   readonly title?: string;
+  readonly shortcut?: string;
   readonly initiallyHidden?: boolean;
   readonly keepOpen?: boolean;
 };
@@ -21,7 +22,7 @@ export const GAME_NAVIGATION = [
     id: 'map',
     label: 'Map',
     tasks: [
-      { id: 'next-unit', label: 'Next Unit', buttonId: 'btn-next-unit', initiallyHidden: true },
+      { id: 'next-unit', label: 'Next Unit', buttonId: 'btn-next-unit', shortcut: 'N', initiallyHidden: true },
       { id: 'icon-legend', label: 'Map Legend', buttonId: 'btn-icon-legend', keepOpen: true },
       { id: 'supply-overlay', label: 'Supply Overlay', buttonId: 'btn-supply-overlay', keepOpen: true },
       { id: 'wonder-atlas', label: 'Wonder Atlas', buttonId: 'btn-wonder-atlas' },
@@ -33,9 +34,9 @@ export const GAME_NAVIGATION = [
     label: 'Empire',
     tasks: [
       { id: 'city-overview', label: 'Cities' },
-      { id: 'tech', label: 'Research' },
+      { id: 'tech', label: 'Research', shortcut: 'T' },
       { id: 'marketplace', label: 'Trade' },
-      { id: 'council', label: 'Council' },
+      { id: 'council', label: 'Council', shortcut: 'C' },
       { id: 'victory-progress', label: 'Goals', buttonId: 'btn-victory-progress' },
       { id: 'hall-of-fame', label: 'Hall of Fame', buttonId: 'btn-hall-of-fame', title: 'Great Generals — Hall of Fame', initiallyHidden: true },
     ],
