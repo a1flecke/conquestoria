@@ -8,6 +8,12 @@ Before editing gameplay systems, core turn flow, AI, or storage files, read the 
 - Always for `src/systems/**`, `src/core/**`, `src/ai/**`, `src/storage/**`:
   - `.claude/rules/game-systems.md`
   - `.claude/rules/invariants.md`
+- For `src/storage/**`, `src/core/game-state.ts`, or anything that adds or changes a persisted `GameState` field:
+  - `.claude/rules/save-compatibility.md`
+- For start placement, start style, the turn-1 homeland choice, or geographic map data (`start-*`, `homeland-*`, `geo-*`, `map-generator.ts`):
+  - `.claude/rules/start-placement.md`
+- For `diplomacy-*`, `faction-*` or `trade-*` modules (which module owns what, and their layering):
+  - `.claude/rules/system-module-maps.md`
 - For `src/systems/**` or `src/core/**`:
   - `.claude/rules/strategy-game-mechanics.md`
   - `.claude/rules/action-contracts.md` (also applies to `src/ai/**`)

@@ -319,7 +319,7 @@ for the full detail on each:
 - **#1092 (fixed)** — a load-time territory recompute bug that froze contested border
   tiles to their previous owner across a save/reload instead of matching live play, only
   reachable once AI civs have contested, closely-packed borders. See
-  `.claude/rules/game-systems.md`'s "Load-time territory recompute must match live
+  `.claude/rules/save-compatibility.md`'s "Load-time territory recompute must match live
   attrition" for the fix.
 - **#1093** (`tech-frozen`, registered in `known-campaign-gaps.ts`) — a civ with techs
   objectively available completes none for 135+ rounds in `lh-late-era-medium`, once

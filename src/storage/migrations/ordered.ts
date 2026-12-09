@@ -56,7 +56,7 @@ import { migrateRetiredMarketAccess } from './steps/retired-market-access';
  * integrity") fails on one at test time, which is where you want to find it.
  *
  * Adding an entry here means bumping `CURRENT_SAVE_SCHEMA_VERSION` in the same
- * change (see `.claude/rules/game-systems.md`).
+ * change (see `.claude/rules/save-compatibility.md`).
  */
 export const ORDERED_MIGRATIONS: readonly OrderedMigration[] = [
   {

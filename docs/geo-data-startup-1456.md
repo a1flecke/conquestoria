@@ -3,7 +3,7 @@
 The Earth, Old World and New World tile/river tables were three static imports in `src/core/game-state.ts` and
 `src/systems/map-generator.ts`. The issue said their production cost had not been measured. This is that
 measurement, the decision it supports, and what changed. The loader's contract is in
-`.claude/rules/game-systems.md` ("Geographic map data is loaded on demand").
+`.claude/rules/start-placement.md` ("Geographic map data is loaded on demand").
 
 ## 1. What was shipping (baseline `576465c7`)
 

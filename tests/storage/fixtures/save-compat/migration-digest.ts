@@ -44,8 +44,8 @@ export type MigrationDigest = Record<string, string>;
  * with `Date.now()` on purpose, so two builds of the same fixture differ. This
  * is the same field the project's canonical state comparator excludes
  * (`SIMULATION_EQUIVALENCE_EXCLUSIONS` in tests/helpers/deterministic-state.ts);
- * see the "Deterministic Simulation Contract" section of
- * .claude/rules/game-systems.md for why it is separate from `gameId`.
+ * see the `createPlaythroughId` bullet in the "Deterministic Simulation RNG"
+ * section of .claude/rules/game-systems.md for why it is separate from `gameId`.
  *
  * `saveSchemaVersion` is deliberately NOT excluded here (unlike in the
  * simulation comparator): for a migration digest it is deterministic, and

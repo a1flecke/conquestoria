@@ -41,7 +41,7 @@ const UPDATING = process.env.UPDATE_PERSISTED_SHAPE === '1';
  *
  * Empty today — every persisted field currently in the snapshot predates this
  * ratchet. The first entry will be added by whoever first ships an additive
- * field under rule (2) of `.claude/rules/game-systems.md` → "A persistent
+ * field under rule (2) of `.claude/rules/save-compatibility.md` → "A persistent
  * GameState shape change needs a migration or a proof it does not (#1006)".
  */
 const ADDITIVE_WITHOUT_MIGRATION: Readonly<Record<string, string>> = {
