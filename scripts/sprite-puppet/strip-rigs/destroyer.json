@@ -105,7 +105,8 @@
       "restFrames": [
         0
       ],
-      "restHeight": 29
+      "restHeight": 29,
+      "despillMagenta": true
     }
   ]
 }
