@@ -67,3 +67,29 @@ export function recordContestEvents(bus: EventBus): Array<{ type: ContestEventNa
   for (const type of names) bus.on(type, payload => seen.push({ type, payload }));
   return seen;
 }
+
+/**
+ * Puts `civId` at Economic Legacy stage 2 (one city, two foreign trade routes, net income 320), or stage 1 with a
+ * single partner, so its Goals Hub shows the stage-3 treasury target.
+ */
+export function withEconomicStage(state: GameState, civId: string, partners: 1 | 2): GameState {
+  const [rivalA, rivalB] = Object.keys(state.civilizations).filter(id => id !== civId);
+  const city = foundCity(civId, { q: 2, r: 2 }, state.map, state.idCounters);
+  state.cities = { ...state.cities, [city.id]: city };
+  state.civilizations[civId] = { ...state.civilizations[civId]!, cities: [...state.civilizations[civId]!.cities, city.id] };
+  state.marketplace = {
+    ...(state.marketplace ?? { prices: {}, trends: {}, tradeRoutes: [] }),
+    tradeRoutes: [
+      { id: 'r1', fromCityId: city.id, toCityId: city.id, goldPerTrip: 30, turnsPerTrip: 3, foreignCivId: rivalA },
+      { id: 'r2', fromCityId: city.id, toCityId: city.id, goldPerTrip: 30, turnsPerTrip: 3, foreignCivId: partners === 2 ? rivalB : rivalA },
+    ],
+  };
+  state.economyStatusByCiv = {
+    ...(state.economyStatusByCiv ?? {}),
+    [civId]: {
+      turn: state.turn, grossGoldIncome: 350, buildingMaintenance: 20, unitMaintenance: 10, netGoldPerTurn: 320,
+      unpaidMaintenance: 0, strainLevel: 'none',
+    },
+  };
+  return state;
+}

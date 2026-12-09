@@ -3,7 +3,7 @@ import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-contests';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
 import { isGrandContestsEnabled } from './grand-contests-flag';
-import { evaluateLegacyPath, getEconomicStage3TreasuryThreshold } from './legacy-victory-system';
+import { getShownEconomicTreasuryTargetForViewer } from './legacy-victory-presentation';
 
 /**
  * #1693 Grand Contest donations. `canDonateToContest` is the one legality source (the panel, the quick-donate
@@ -60,8 +60,8 @@ export function canDonateToContest(state: GameState, civId: string, amount: numb
   if (amount > civ.gold) return { ok: false, reason: 'insufficient-gold' };
 
   const warnings: DonateWarning[] = [];
-  if (civ.gold - amount < getEconomicStage3TreasuryThreshold(state, civId)
-    && evaluateLegacyPath(state, civId, 'economic').liveStage >= 2) {
+  const economicTarget = getShownEconomicTreasuryTargetForViewer(state, civId);
+  if (economicTarget !== null && civ.gold - amount < economicTarget) {
     warnings.push('economic-victory-threshold');
   }
   return { ok: true, contestId: contest.contestId, warnings };

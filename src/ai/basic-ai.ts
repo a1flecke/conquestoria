@@ -129,6 +129,7 @@ import { hasAICombatRole, hasAITradeRole, NAVAL_RECONNAISSANCE_SOURCE_ID } from 
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { applyAIFuelConservation, applyAIProduction, refillAIQueuesEmptiedByPurchase, releaseAISpyQueueHeads } from './ai-production';
 import { applyAIGoldSpending } from './ai-treasury';
+import { applyAIGrandContestDonations } from './ai-grand-contests';
 import { applyAIResearch } from './ai-research';
 import { getAIProcurementTerms, processAIResourceMarketplace } from './ai-resource-marketplace';
 import { applyAIExportPolicies, getAITradeDestination, getAITradeRouteDemand } from './ai-trade-strategy';
@@ -1180,6 +1181,8 @@ function processAITurnInternal(
     return head ? [{ cityId, purchasedItemId: head }] : [];
   });
   newState = applyAIGoldSpending(newState, civId, bus);
+  // #1693: a Grand Contest gift comes from gold left after purchases, never ahead of them.
+  newState = applyAIGrandContestDonations(newState, civId, bus);
   newState = applyAIFuelConservation(newState, civId);
   const spentState = newState;
   newState = refillAIQueuesEmptiedByPurchase(
