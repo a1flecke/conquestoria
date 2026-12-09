@@ -855,7 +855,7 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
   manhattan_project: {
     id: 'manhattan_project', name: 'Atomic Weapons Program', category: 'military',
     // #545: milestone NP (permanent, one-time trigger) — no civYieldBonus per
-    // .claude/rules/game-balance.md's "Milestone National Projects" (matches
+    // .claude/rules/balance-wonders-and-projects.md's "Milestone National Projects" (matches
     // sacred_council's exact pattern). The +6 production this building used to
     // carry moved to nuclear_arsenal (see that definition above) so era-10's
     // combined production total across the two buildings is unchanged.
@@ -1009,7 +1009,7 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
     civYieldBonus: { food: 5 },
   },
   // #992: the "launch" stage of the First Satellite world race
-  // (world-race-definitions.ts). A milestone NP -- see game-balance.md's
+  // (world-race-definitions.ts). A milestone NP -- see balance-wonders-and-projects.md's
   // "Milestone National Projects" -- so it never expires and carries no
   // civYieldBonus/cityYieldBonus of its own; the race's one-time winner
   // reward is applied directly by world-race-system.ts at the moment a

@@ -274,6 +274,7 @@ If you touch files in these areas, read the matching rule file before editing:
 - `.claude/**` or `tests/hooks/**` -> `.claude/rules/hooks-and-tooling.md`
 - `src/input/**`, primary action controls/controllers, or `tests/e2e/**` interaction helpers -> `.claude/rules/input-reliability.md`
 - `src/renderer/**` -> `.claude/rules/renderer-invalidation.md`
+- Balance (yields, costs, movement, unrest, logistics, city-states, production, pacing) -> the matching `.claude/rules/balance-*.md` file; each file's `paths:` frontmatter lists the files it governs
 - `src/renderer/sprites/**` -> `.claude/rules/sprites.md`
 - `scripts/github-mcp-podman.sh`, `docs/github-mcp-podman.md`, or anything that runs Podman or the GitHub MCP server -> `.claude/rules/github-mcp-podman.md`
 

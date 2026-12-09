@@ -230,7 +230,7 @@ export interface MissionResult {
 const SCOUT_VISION_RADIUS = 3;
 const TROOP_MONITOR_RADIUS = 4;
 // #442 MR1 bribe_official: capped both as a fraction and an absolute amount so a single
-// mission can't cripple a civ's treasury in one hit (game-balance.md "never permanently
+// mission can't cripple a civ's treasury in one hit (design principle: "never permanently
 // cripple a city/civ from one successful spy action").
 const BRIBE_GOLD_FRACTION = 0.15;
 const BRIBE_GOLD_CAP = 200;

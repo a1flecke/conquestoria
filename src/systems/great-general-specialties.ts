@@ -10,7 +10,7 @@
  * No General-ID branches: divergence is data in GENERAL_SPECIALTIES +
  * GENERAL_SPECIALTY_ASSIGNMENTS only. Adding a 6th specialty = one catalog
  * entry + some assignments; zero consumer edits (see
- * .claude/rules/game-balance.md "Great General Specialty Bounds").
+ * .claude/rules/balance-great-general-specialties.md "Great General Specialty Bounds").
  */
 import type { GeneralDefinition } from '@/systems/great-general-definitions';
 

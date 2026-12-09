@@ -67,7 +67,17 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
 - `.claude/rules/session-publication.md` — `GameSession` publication: `commit`/`update`/`batch`, the closed set of silent-write reasons, no hand-written renderer/HUD refresh
 - `.claude/rules/renderer-invalidation.md` — idle-aware canvas: the observable owners for a new canvas-visible input, time-bound work completes in `advance()`, time-varying visuals report to the paint clock (#1439)
 - `.claude/rules/sprites.md` — unit/building/terrain/improvement extension recipes, FactionPalette contract, catalog coverage, animation class reference, terrain tile contracts
-- `.claude/rules/game-balance.md` — wonder/national-project yield ceilings, movement stacking policy, national-project production-discount table pattern, **canonical production-cost context (Civilization Era vs World Age)**
+- `.claude/rules/balance-*.md` — the balance rules, one file per subsystem (#2005), each scoped to the files it governs:
+  - `.claude/rules/balance-wonders-and-projects.md` — wonder/national-project yield ceilings, the per-city allowlist, the NP lifecycle and production-discount table, the new-content checklist
+  - `.claude/rules/balance-movement.md` — movement bonus stacking policy
+  - `.claude/rules/balance-city-assault.md` — city attack, siege, bombardment and capture (`resolveCityInteraction`, #974)
+  - `.claude/rules/balance-unrest-and-governance.md` — happiness, unrest relief ladder, Appease/Concede, governance policies, governors
+  - `.claude/rules/balance-logistics.md` — passage vs support, naval endurance, air readiness
+  - `.claude/rules/balance-minor-civ-economy.md` — city-state economy knobs, population ceiling, era grants, emergency levy
+  - `.claude/rules/balance-city-state-graduation.md` — city-state graduation (#497)
+  - `.claude/rules/balance-production.md` — production overflow and the **canonical production-cost context (Civilization Era vs World Age)**
+  - `.claude/rules/balance-great-general-specialties.md` — Great General specialty bounds and Breach the Walls
+  - `.claude/rules/balance-pacing-and-tech.md` — pacing regression gates and tech-effect rules
 - `.claude/rules/wonder-content.md` — legendary/natural wonder gating, name collisions, quest-step baselines, codex ledger sync
 - `.claude/rules/audio-sfx.md` — capability-derived unit SFX coverage, named shared families, synthetic-cue provenance/manifest (#612)
 - `.claude/rules/content-description-honesty.md` — keeping `Tech.unlocks`/`Building.description`/`UNIT_DESCRIPTIONS` text honest about implemented mechanics

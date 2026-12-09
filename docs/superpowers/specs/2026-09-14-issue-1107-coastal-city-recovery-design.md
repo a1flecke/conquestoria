@@ -190,13 +190,13 @@ After the seed swap and mechanism land: `expansion-frozen` for the affected civ 
 
 ## Mandatory design review
 
-- **Balance:** No yield/cost/combat numbers change. The only new magnitude is the site-selection bonus, which is bounded to civs with zero coastal cities and cannot leak into ordinary expansion scoring for anyone else. Not subject to `.claude/rules/game-balance.md`'s wonder/national-project ceilings (this isn't a reward, it's an AI decision-scoring weight) — no finding.
+- **Balance:** No yield/cost/combat numbers change. The only new magnitude is the site-selection bonus, which is bounded to civs with zero coastal cities and cannot leak into ordinary expansion scoring for anyone else. Not subject to `.claude/rules/balance-wonders-and-projects.md`'s wonder/national-project ceilings (this isn't a reward, it's an AI decision-scoring weight) — no finding.
 - **Fun:** Fixes a real, player-visible-in-spectation AI incompetence (a civ visibly failing to ever build ships despite adjacent water) without removing any challenge — the civ still has to actually found/hold a legal coastal city. No finding.
 - **Ages/play-styles:** No age-specific or archetype-specific behavior added; bonus magnitude is flat across personalities exactly as the non-goals require. No finding.
 - **Difficulty:** Confirmed no difficulty-tier input anywhere in the new code path (`civHasCoastalCity`, the bonus, the wiring) — legality and magnitude are identical Explorer/Standard/Veteran, matching the assignment's "urgency may vary by difficulty, legality may not" instruction as "neither varies here." No finding.
 - **AI usage:** Reuses #1064's existing expand/force-demand pattern with no new candidate type, no new plan-priority tier, no risk of exceeding `assertLegalChoices`' 12-candidate trace cap (still exactly one `expand` candidate per turn). No finding.
 - **UI/UX:** None added; confirmed no player-facing surface touched. No finding.
-- **Architecture/extensibility:** Two single-function additions to already-canonical owning files, one new parameter threaded through one existing call site — no new module, no new event, no new system boundary. Matches this codebase's `.claude/rules/game-balance.md`-style precedent of "extend the existing table/function, don't add a parallel path." No finding.
+- **Architecture/extensibility:** Two single-function additions to already-canonical owning files, one new parameter threaded through one existing call site — no new module, no new event, no new system boundary. Matches this codebase's `.claude/rules/balance-*.md`-style precedent of "extend the existing table/function, don't add a parallel path." No finding.
 - **Data:** No new data files, no new catalog entries. The scenario-seed change adds one optional field (`mapSeed`) to `LongHorizonScenario` — additive, not breaking, and only the one row (`lh-late-era-medium`) sets it. No finding.
 - **SFX:** None applicable. No finding.
 - **Save/updates:** Confirmed no migration needed (see Migration section) — no finding.

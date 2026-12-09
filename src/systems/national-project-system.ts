@@ -143,7 +143,7 @@ function scaleYield(y: Partial<ResourceYield>, multiplier: number): Partial<Reso
   return result;
 }
 
-// Per-city-scaling allowlist — see .claude/rules/game-balance.md
+// Per-city-scaling allowlist — see .claude/rules/balance-wonders-and-projects.md
 function computePerCityGold(buildingId: string, state: GameState, civId: string): number | null {
   if (buildingId === 'grand_bazaar') {
     const cityCount = getOwnedCityCount(state, civId);

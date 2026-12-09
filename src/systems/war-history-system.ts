@@ -76,7 +76,7 @@ export function findActiveWarBetween(state: GameState, civA: string, civB: strin
 
 /**
  * #1693: rounds a war may run with no city changing hands between the two sides before either counts it a stalemate.
- * Long enough for a real campaign to land a capture (a siege takes at least five turns, `game-balance.md` #974),
+ * Long enough for a real campaign to land a capture (a siege takes at least five turns, `balance-city-assault.md` #974),
  * short of the long-horizon `stagnant-war` detector's 40.
  */
 export const WAR_STALEMATE_ROUNDS = 30;

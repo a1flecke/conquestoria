@@ -14,7 +14,7 @@ Living reference for keeping `Tech.unlocks`, `Building.description`, and `UNIT_D
 
 ## Why This Recurs
 
-Unlike wonders and national projects (which have `.claude/rules/wonder-content.md` and `.claude/rules/game-balance.md` with mechanically-enforced ceilings and collision checks), general tech/building/unit description text has no structural check tying prose to behavior — a description is just a string literal. It is easy to write a plausible-sounding effect while implementing something narrower (or nothing), and nothing fails until a human re-reads the text against the code, which is exactly what the MR12 audit did retroactively.
+Unlike wonders and national projects (which have `.claude/rules/wonder-content.md` and `.claude/rules/balance-wonders-and-projects.md` with mechanically-enforced ceilings and collision checks), general tech/building/unit description text has no structural check tying prose to behavior — a description is just a string literal. It is easy to write a plausible-sounding effect while implementing something narrower (or nothing), and nothing fails until a human re-reads the text against the code, which is exactly what the MR12 audit did retroactively.
 
 ## The Guardrail That Exists, and Its Known Limit
 
@@ -27,7 +27,7 @@ Unlike wonders and national projects (which have `.claude/rules/wonder-content.m
 When writing or editing a `Tech.unlocks` entry, `Building.description`, or `UNIT_DESCRIPTIONS` string that names a concrete effect (a percentage, a named building/unit, a combat bonus, a discount, a defensive mechanic):
 
 - [ ] Grep the codebase for the mechanism the text claims (a discount table, a yield modifier, a combat-modifier row, a building-gate check) and confirm it actually exists and is wired to the entity you're describing — not just a similarly-named entity elsewhere.
-- [ ] If the mechanism doesn't exist yet: either implement it in the same change, or rewrite the text to describe only what is real (see `.claude/rules/wonder-content.md`'s and `game-balance.md`'s "no per-city/per-route scaling unless implemented" pattern — same principle, applied to prose instead of yields).
+- [ ] If the mechanism doesn't exist yet: either implement it in the same change, or rewrite the text to describe only what is real (see `.claude/rules/wonder-content.md`'s and `balance-wonders-and-projects.md`'s "no per-city/per-route scaling unless implemented" pattern — same principle, applied to prose instead of yields).
 - [ ] Add a positive test asserting the claimed effect is real (a discount-multiplier assertion, a modifier-delta assertion, etc.) — do not rely on `description-honesty.test.ts` to validate new text; it only guards against reusing removed phrases.
 - [ ] If the text names another entity (a building, unit, or tech), verify that entity's actual gating tech/era matches what the text implies — a tech whose text promises "Concert Hall" when Concert Hall is gated by a much later tech is exactly the MR12 bug class.
 - [ ] If you knowingly leave a description that intentionally doesn't map to a mechanic (rare — e.g. a deliberately deferred feature note), say so in a comment near the definition so the next author doesn't "fix" it into a new dead promise, and consider whether it needs a denylist entry so it can never resurface as a real claim.

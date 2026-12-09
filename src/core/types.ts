@@ -966,7 +966,7 @@ export interface NationalProject {
   homeEra: number;
   // #591 MR4: one-time permanent-trigger project (e.g. Sacred Council). Buildable from
   // homeEra onward with NO upper build-window bound, and NEVER expires. See
-  // .claude/rules/game-balance.md "Milestone National Projects".
+  // .claude/rules/balance-wonders-and-projects.md "Milestone National Projects".
   milestone?: true;
 }
 
@@ -998,7 +998,7 @@ export interface Building {
   nationalProject?: NationalProject;  // present when this building is a national project
   civYieldBonus?: Partial<ResourceYield>;  // empire-wide yield bonus while active
   obsoletedByTech?: string;  // once this tech completes, building is hidden from queue, silently dequeued, upkeep-free
-  happiness?: number;  // per-city unrest-pressure reduction while built (#552); NOT for nationalProject buildings — those must be empire-wide, see game-balance.md
+  happiness?: number;  // per-city unrest-pressure reduction while built (#552); NOT for nationalProject buildings — those must be empire-wide, see balance-wonders-and-projects.md
   /** AI priority granted only when this city has a live detected hostile-spy threat. */
   defensiveEspionageAiValue?: number;
   airDefenseProvider?: AirDefenseProviderCapability;

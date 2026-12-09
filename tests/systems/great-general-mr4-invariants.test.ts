@@ -103,7 +103,7 @@ describe('#544 MR4 — hot-seat privacy', () => {
   });
 });
 
-describe('#544 MR4 — movement bonus stacking policy (game-balance.md)', () => {
+describe('#544 MR4 — movement bonus stacking policy (balance-movement.md)', () => {
   it('Seize the Moment grants exactly its bounded budget, never a full refresh (#1807)', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'move-1' });
     state.units['gen-1'] = makeGeneral();

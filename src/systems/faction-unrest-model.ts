@@ -34,7 +34,7 @@ export interface UnrestPressureRow {
 // governors) append an entry here — never a branch in getUnrestPressureBreakdown.
 // `id` is source identity; buildingId and researchUnlockTechId declare how the
 // source is acquired so AI production/research can score it generically. Keep every
-// entry registered in .claude/rules/game-balance.md's "Unrest Relief Inventory" table.
+// entry registered in .claude/rules/balance-unrest-and-governance.md's "Unrest Relief Inventory" table.
 export interface UnrestReliefSource {
   id: string;
   buildingId?: string;

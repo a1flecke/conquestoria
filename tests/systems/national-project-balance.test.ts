@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BUILDINGS } from '@/systems/city-system';
 
-// Per-city/per-route allowlist — must match .claude/rules/game-balance.md
+// Per-city/per-route allowlist — must match .claude/rules/balance-wonders-and-projects.md
 const PER_CITY_ALLOWLIST = new Set(['grand_bazaar', 'colonial_administration']);
 
 const nationalProjects = Object.values(BUILDINGS).filter(b => b.nationalProject);

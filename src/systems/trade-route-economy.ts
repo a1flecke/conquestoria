@@ -389,7 +389,7 @@ export function getRouteCapacity(state: GameState, cityId: string): number {
 // better hull are worth, as a *persistent* gold-per-trip bonus. These used to be finite extra trips
 // ("+2 trips"), which meant a route's reward expired and the trader had to be replaced; MR05 made
 // ordinary routes run indefinitely, so the same sources now pay throughput for as long as the route
-// operates. Magnitudes are deliberately unchanged per source (see game-balance.md).
+// operates. Magnitudes are deliberately unchanged per source (see balance-pacing-and-tech.md).
 const TRADE_UNIT_THROUGHPUT_BONUS: Partial<Record<UnitType, number>> = {
   naval_trader: 0, steamship_trader: 1, cargo_freighter: 2, container_ship: 3,
   merchant_wagon: 1, freight_convoy: 2,

@@ -624,7 +624,7 @@ function processAITurnInternal(
   // defenders, exactly like a 'mobilizing' minor civ. This intentionally does
   // NOT add a science- or food-leaning focus -- neither has an equivalently
   // direct, already-computed per-city justification, and a science lean in
-  // particular risks moving research pacing (`.claude/rules/game-balance.md`
+  // particular risks moving research pacing (`.claude/rules/balance-pacing-and-tech.md`
   // "Pacing Regression Prevention") without the evidence that would require.
   // Only reassigns when the desired focus actually differs from the current
   // one, so this adds no per-round tile-scan cost to an already-settled city

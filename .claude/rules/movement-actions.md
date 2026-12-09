@@ -24,7 +24,7 @@ paths:
 
 # Movement Action Contract (#1025)
 
-The generalisation of `game-balance.md`'s `resolveCityInteraction` convention to the
+The generalisation of `balance-city-assault.md`'s `resolveCityInteraction` convention to the
 **movement action family**. Grew out of #1025, after the movement legality rule had to be
 re-established for a different executor four separate times (#843, #845, #965, #970).
 

@@ -131,10 +131,10 @@ interface NationalProjectProductionDiscount {
 }
 
 // National-project production discounts — empire-wide, fade-scaled with the project's
-// yield multiplier. See .claude/rules/game-balance.md for the national-project ceiling policy;
+// yield multiplier. See .claude/rules/balance-wonders-and-projects.md for the national-project ceiling policy;
 // these are cost discounts, not yields, so they are outside that yield ceiling.
 // Adding a new discount is purely additive: append a row here — do not add another
-// `if (project.id === '...')` branch (see .claude/rules/game-balance.md National Project
+// `if (project.id === '...')` branch (see .claude/rules/balance-wonders-and-projects.md National Project
 // Production Discounts section for why this table exists instead of per-id branching).
 const NP_PRODUCTION_DISCOUNTS: NationalProjectProductionDiscount[] = [
   { nationalProjectId: 'tribal_muster_ground', appliesTo: ERA_1_2_MELEE_UNIT_TYPES, discount: 0.10 },
@@ -165,7 +165,7 @@ function getNationalProjectDiscountMultiplier(
  * The complete input set `getProductionCostForItem` prices an item from.
  *
  * Every key is required so a caller cannot silently omit one. #984 (and the
- * national-project note in `.claude/rules/game-balance.md` before it) came from
+ * national-project note in `.claude/rules/balance-wonders-and-projects.md` before it) came from
  * the opposite shape: an all-optional option bag that seven call sites
  * assembled by hand, three of which quietly dropped a field or filled `era`
  * with World Age instead of the owning civilization's era. Where a field is

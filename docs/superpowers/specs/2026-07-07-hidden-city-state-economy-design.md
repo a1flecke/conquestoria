@@ -629,7 +629,7 @@ issue is one focused delivery, not a design revision):
 
 - `#948` — population ceiling and era-upgrade fix (see table above).
 - `#949` — long-run simulation and balance-scenario test coverage; there was none before this.
-- `#950` — a `.claude/rules/game-balance.md` "Minor-Civ Economy" section documenting every tuning
+- `#950` — a `.claude/rules/balance-minor-civ-economy.md` "Minor-Civ Economy" section documenting every tuning
   knob; before this, they lived only in code.
 - `#951` — mobilization consolidation (see table above).
 - `#952` — minor-civ production restricted to land-domain units only; naval/air were previously
