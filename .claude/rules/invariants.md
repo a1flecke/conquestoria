@@ -19,7 +19,7 @@ sentence in `.claude/rules/`. A grep for that vocabulary across the rules files 
 the overwhelming majority of them balance/content prose (yield ceilings, movement-bonus stacking
 caps, era-scaled costs) that is not a cross-system state relationship and is already enforced by its
 own dedicated tests (`national-project-balance.test.ts`, `wonder-definitions.test.ts`,
-`road-system.test.ts`, and the rest of `game-balance.md`'s own test references). Those are
+`road-system.test.ts`, and the rest of `balance-*.md`'s own test references). Those are
 deliberately **out of scope here** — see that non-goal in #1003's own issue body ("do not brand
 every implicit assumption an invariant... short enough to read").
 
@@ -55,7 +55,7 @@ every implicit assumption an invariant... short enough to read").
 | `currentPlayer` | Turn cycling never hands the turn to an eliminated civ | `ELIMINATED_CIV_AREAS.currentPlayer` (teardown) |
 | `map` / any occupying-entity check | No successful action leaves an illegal blocking entity on a tile | discipline + partial `getBlockingMapEntityAt` centralization; **#994 open** |
 | `units.*.position` vs `map.tiles` | Every ship floats on water its hull can sail (no ship on land outside its own **coastal** port, no coast-only hull on open ocean, pirates included); a land unit on water is tolerated only while it has an adjacent land escape, the recoverable #447 state with its own UX (`unit-water-recovery.ts`); a land unit in open water with no land neighbour is corruption. A spy never stands on a city its owner does not hold | `SAVE_STATE_INVARIANTS: units-on-enterable-terrain` (`isUnitOnEnterableTerrain`) and `no-illegal-blocking-occupancy`; new units placed through `unit-spawn-placement.ts` (which never puts a land unit on water); every `createUnit` caller pinned with its reason in `architecture-boundaries.test.ts` ("unit placement"); schema 39 (spies) and 40 (ships) fix older saves |
-| Any legality-checked action | A legal preview stays executable under unchanged state; a rejected action cannot succeed via an alternate executor | **#998 / #999 open** — `resolveCityInteraction`'s single-source-of-truth pattern (`.claude/rules/game-balance.md`) is the model other action families should converge on; **#1025 open** owns generalizing it (movement's slice already landed, #1042) |
+| Any legality-checked action | A legal preview stays executable under unchanged state; a rejected action cannot succeed via an alternate executor | **#998 / #999 open** — `resolveCityInteraction`'s single-source-of-truth pattern (`.claude/rules/balance-city-assault.md`) is the model other action families should converge on; **#1025 open** owns generalizing it (movement's slice already landed, #1042) |
 | `hotSeat`, `currentPlayer`, presentation everywhere | A viewer never sees information their fog/discovery state doesn't allow | Differential harness `tests/helpers/viewer-safety.ts` (`expectViewerSafety` / `expectHotSeatDifferential`, required earned control) + knowledge fixtures, used by strategic warnings, movement explainer, diplomacy panel, legendary-wonder intel, world pressure and the #435 reader-side regression; structural rule `tests/helpers/viewer-safety-boundaries.ts` (enforced in `architecture-boundaries.test.ts`) — see `.claude/rules/ui-panels.md#viewer-safety-contract-1002` (**#1002, closed**) |
 | Any code centralizing "which cities/units does X actually own" | Stop re-deriving ownership ad hoc from stale rosters | **#1019 (cities) / #1020 (units) open** |
 

@@ -10,7 +10,7 @@ describe('pacing reference economy (Part C exact-value pin)', () => {
   // These numbers are captured from a real run of getReferenceEconomyOutput at each era, for
   // both profiles — see tests/systems/helpers/pacing-reference-economy.ts for the derivation
   // methodology and why two profiles exist. If a future MR adds a new tech-yield bonus and this
-  // test fails, that is Part C working as designed (see .claude/rules/game-balance.md's Pacing
+  // test fails, that is Part C working as designed (see .claude/rules/balance-pacing-and-tech.md's Pacing
   // Regression Prevention section): update BOTH this expectation and the matching
   // RESEARCH_OUTPUT_BY_ERA entry in pacing-model.ts together, with a one-line justification.
   // #591 MR4: eras 7-13 shifted upward. Sacred Council (a milestone national project) is

@@ -242,7 +242,7 @@ unaffected rather than materially engaged:
 - **Difficulty modes**: not affected — the measurement was run at Veteran/large (the documented
   worst-case scenario), but the conclusion (idle-city accumulation is a gameplay shape, not a perf
   bug) generalizes across difficulty; #1094 already owns the difficulty-invariant treatment of
-  production-idle behavior per `.claude/rules/game-balance.md`'s minor-civ economy "Difficulty
+  production-idle behavior per `.claude/rules/balance-minor-civ-economy.md`'s minor-civ economy "Difficulty
   policy" precedent (challenge tiers tune quantity/timing, never eligibility) — the same principle
   applies to major-civ idle behavior, though that is #1094's design to make, not this doc's.
 - **Computer players (AI)**: directly the subject of this investigation. I verified the AI's

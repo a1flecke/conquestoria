@@ -23,7 +23,7 @@ export interface WorldRaceDefinition {
    * presentation/AI can reference it without re-deriving it from the building catalog. */
   launchResource: ResourceType;
   /** One-time reward applied directly to the winner at completion — never an ongoing yield
-   * (milestone national projects carry no civYieldBonus/cityYieldBonus, see game-balance.md). */
+   * (milestone national projects carry no civYieldBonus/cityYieldBonus, see balance-wonders-and-projects.md). */
   winnerReward: { summary: string; goldBonus: number };
   /**
    * #986: when set, winning this race is ALSO a victory condition -- read only by

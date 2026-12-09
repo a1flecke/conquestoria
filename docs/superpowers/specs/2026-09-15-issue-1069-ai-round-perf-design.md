@@ -328,7 +328,7 @@ Both touched call chains (`processAIUpgrades` via `ai-major-turn.ts:911`, `apply
 `generateWithResidual` via `basic-ai.ts:1063`, which is itself inside the major-civ per-civ turn
 function — confirmed by its `PersonalityTraits`/`preparedForTurn` usage, which minor civs don't
 have) are **major-civ-only**. Minor civs (city-states) run an entirely separate economy
-(`minor-civ-economy-system.ts`, `.claude/rules/game-balance.md`'s "Minor-Civ Economy" section) —
+(`minor-civ-economy-system.ts`, `.claude/rules/balance-minor-civ-economy.md`'s "Minor-Civ Economy" section) —
 neither fix touches it.
 
 - **Deterministic behavior:** neither fix introduces `Math.random()`, `createSimulationRng`, or

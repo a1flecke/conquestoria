@@ -7,7 +7,7 @@ import type { GovernanceFaction, GovernancePolicyId } from './governance-types';
  * simulation". Each policy is a flat, deterministic, attributable unrest
  * pressure row (added inside faction-system.ts's getUnrestPressureBreakdown,
  * the same row-model convention as every existing pressure/relief source —
- * see .claude/rules/game-balance.md's "Governance Policy Inventory") plus a
+ * see .claude/rules/balance-unrest-and-governance.md's "Governance Policy Inventory") plus a
  * fixed governance-load cost. None of these touch the #927 relief ladder's
  * own rows (Distance from capital / Empire overextension / War weariness /
  * Recent conquest) or its UNREST_RELIEF_SOURCES table — a policy's pressure

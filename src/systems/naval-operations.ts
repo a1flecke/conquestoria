@@ -28,7 +28,7 @@ import { hexKey, mapDistance } from './hex-utils';
  * movement allowance (`unit-lifecycle.ts`), the AI withdrawal rule and the selected-unit panel.
  *
  * Support is OWN ports only. Open Borders and alliance grant passage (`territorial-access.ts`), not
- * replenishment -- see `.claude/rules/game-balance.md` "Passage vs Support Inventory".
+ * replenishment -- see `.claude/rules/balance-logistics.md` "Passage vs Support Inventory".
  */
 
 export * from './naval-endurance';

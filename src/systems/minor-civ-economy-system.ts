@@ -68,7 +68,7 @@ export const MINOR_CIV_ECONOMY_TUNING = {
 // rather than introducing a second era resolver. Values stay at or below the reference-economy
 // single-city max-development proxy (population 12, tests/systems/helpers/pacing-reference-economy.ts)
 // at every band, and are difficulty-invariant because food yield itself has no existing
-// challenge-tier tuning in MINOR_CIV_ECONOMY_TUNING. See .claude/rules/game-balance.md.
+// challenge-tier tuning in MINOR_CIV_ECONOMY_TUNING. See .claude/rules/balance-minor-civ-economy.md.
 export const MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND: ReadonlyArray<{ maxEra: number; ceiling: number }> = [
   { maxEra: 2, ceiling: 6 },
   { maxEra: 5, ceiling: 10 },
@@ -88,7 +88,7 @@ export function getMinorCivPopulationCeiling(state: GameState, minorCivId: strin
 // production-backed and unbounded in scope; the levy is a rare, heavily-gated bypass that trades
 // population for an immediate weak defender when a city-state faces a genuine immediate threat
 // and normal production has not (yet) produced a defender this turn. See "City-State Emergency
-// Levy" in .claude/rules/game-balance.md for the full gate rationale.
+// Levy" in .claude/rules/balance-minor-civ-economy.md for the full gate rationale.
 //
 // Population floor: city-states are placed at population 3 (minor-civ-system.ts); requiring
 // population > 2 preserves the pre-#951 conscription gate exactly (a fresh city-state can levy

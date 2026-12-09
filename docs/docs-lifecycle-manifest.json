@@ -247,7 +247,7 @@
   },
   "docs/superpowers/plans/2026-11-03-issue-497-city-state-graduation.md": {
    "category": "delivered-stale",
-   "reason": "Delivered in seven PRs (#1645-#1657) plus the new-game option; the durable contract lives in .claude/rules/game-balance.md (City-State Graduation). Git history is the record.",
+   "reason": "Delivered in seven PRs (#1645-#1657) plus the new-game option; the durable contract lives in .claude/rules/balance-city-state-graduation.md (City-State Graduation). Git history is the record.",
    "issues": [
     497
    ]
@@ -3829,7 +3829,7 @@
   },
   "docs/superpowers/specs/2026-11-09-issue-1426-production-overflow-design.md": {
    "category": "delivered-stale",
-   "reason": "Delivered by the three #1426 PRs (#1689 rule, #1690 AI refill, and the validation PR). The rule lives in .claude/rules/game-balance.md (Production Overflow) and city-turn.ts; git history is the design archive.",
+   "reason": "Delivered by the three #1426 PRs (#1689 rule, #1690 AI refill, and the validation PR). The rule lives in .claude/rules/balance-production.md (Production Overflow) and city-turn.ts; git history is the design archive.",
    "issues": [
     1426
    ]

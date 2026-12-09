@@ -233,7 +233,7 @@ describe('applyWorkerAction: build_road', () => {
   });
 });
 
-describe('road movement cost stacking (see .claude/rules/game-balance.md)', () => {
+describe('road movement cost stacking (see .claude/rules/balance-movement.md)', () => {
   const map = {
     width: 5,
     height: 5,

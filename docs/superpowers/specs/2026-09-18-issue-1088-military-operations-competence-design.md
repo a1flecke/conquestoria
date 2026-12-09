@@ -217,7 +217,7 @@ still wins the tie by construction). §10's test requirement covers this explici
 Covered in full in §2–§3. Restated: a captured city gets zero assigned defenders and no
 defense plan for at least one full round (observed: two), and its former attackers are
 redirected toward a new, unrelated, possibly distant objective the very next round, with
-no heal/garrison/supply grace — this is precisely `.claude/rules/game-balance.md`'s
+no heal/garrison/supply grace — this is precisely `.claude/rules/balance-*.md`'s
 "no half-finished implementations" pattern turned into an AI-behavior bug: the phase
 that was *supposed* to garrison/heal/hold exists in name and in its downstream tactical
 fallout, but structurally never gets to run.
@@ -444,7 +444,7 @@ proper implementation.**
   immediately). Net effect is a wash in aggregate pacing; it trades "free recapture
   window" for "briefly slower conquest cadence," both of which are small in magnitude
   (bounded by the existing 2-turn completion rule) and neither of which touches any
-  yield/cost table this repo's balance rules govern. No `.claude/rules/game-balance.md`
+  yield/cost table this repo's balance rules govern. No `.claude/rules/balance-wonders-and-projects.md`
   ceiling is implicated (no yield, no cost, no movement bonus).
 - **New mechanics:** none — reuses `nextPlanPhase`'s existing, already-implemented
   consolidation-completion rule verbatim; the fix is entirely "let existing logic run

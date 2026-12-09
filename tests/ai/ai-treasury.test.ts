@@ -310,7 +310,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
       // Zero-purchase shape is exact and gold-arithmetic-independent (getRushBuyQuote
       // denies on `civ.gold < rushCost` before any yield/maintenance number matters),
       // so it isolates whether a challenge tier gets a different call-count shortcut
-      // -- per `.claude/rules/game-balance.md`'s Production Cost Context section,
+      // -- per `.claude/rules/balance-production.md`'s Production Cost Context section,
       // difficulty must change neither a production cost nor its legality.
       const state = setupState(FOUR_CITIES, { challenge });
       state.civilizations['ai-1']!.gold = 0;

@@ -66,8 +66,8 @@ same reason `invariants.md` excludes them: they are enforced by their own generi
 | Location | Contract | Cat. | Enforcement / issue |
 |---|---|---|---|
 | `game-systems.md` (was) | `applyProductionBonus()` must be called when processing production | **S** | Called inside `getProductionCostForItem` via the canonical `ProductionCostContext` (#984). The stale sentence is rewritten. |
-| `game-balance.md` | New city action / bombardment caller adds a row and routes through `resolveCityInteraction` | **S** | Single source of truth consumed by highlights, preview, executor and AI (#974) |
-| `game-balance.md` | New unrest source / governance policy / minor-civ knob adds a table row | **S** | Data tables read generically (`UNREST_RELIEF_SOURCES`, `GOVERNANCE_POLICY_DEFINITIONS`); AI valuation keys off them |
+| `balance-city-assault.md` | New city action / bombardment caller adds a row and routes through `resolveCityInteraction` | **S** | Single source of truth consumed by highlights, preview, executor and AI (#974) |
+| `balance-unrest-and-governance.md`, `balance-minor-civ-economy.md` | New unrest source / governance policy / minor-civ knob adds a table row | **S** | Data tables read generically (`UNREST_RELIEF_SOURCES`, `GOVERNANCE_POLICY_DEFINITIONS`); AI valuation keys off them |
 | `end-to-end-wiring.md:39` items 1,2,5,6 | A new `UnitType` must be wired in N places | **S** | Generic catalog-wiring / candidate-comparison / dequeue tests |
 | `end-to-end-wiring.md:39` items 3,4 | Production-completion side effects; death cleanup | **F** | #1202 (item 4's text was also stale: it named `main.ts` death branches) |
 | `end-to-end-wiring.md:64`, `wonder-content.md`, `content-description-honesty.md` | Icon/ledger/description sync | **S/D** | Generic loop tests per registry; description honesty is a documented tripwire, not a checker (see its own file) |

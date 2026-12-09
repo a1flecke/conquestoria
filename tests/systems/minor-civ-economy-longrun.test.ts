@@ -171,7 +171,7 @@ describe('#949 — flagship 100+ turn simulations', () => {
 
     expect(() => assertNoRunaway(trace)).not.toThrow();
     // Rare and bounded: gated by a 10-turn cooldown plus a real population cost (see
-    // .claude/rules/game-balance.md "City-State Emergency Levy (#951)").
+    // .claude/rules/balance-minor-civ-economy.md "City-State Emergency Levy (#951)").
     expect(trace.levyCount).toBeGreaterThan(0);
     expect(trace.levyCount).toBeLessThanOrEqual(FLAGSHIP_TURNS / 10);
     const recoveringTurns = trace.samples.filter(sample => sample.recovering).length;

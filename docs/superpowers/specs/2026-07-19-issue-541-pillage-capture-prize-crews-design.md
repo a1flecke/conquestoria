@@ -125,7 +125,7 @@ pillage posts a notification: `Pillaged {improvement name} for {N} gold`.
 
 Pillage gold is a **one-time combat reward**, not a recurring yield — the
 wonder/national-project `civYieldBonus`/`cityYieldBonus` ceilings in
-`game-balance.md` do not apply to it. Its own ceiling is: capped by the
+`balance-wonders-and-projects.md` do not apply to it. Its own ceiling is: capped by the
 `GOLD_PER_PILLAGE_BUILD_TURN` constant above, structurally impossible on
 your own currently-owned tiles (the eligibility rule already excludes
 them), one pillage per unit per turn (the action-consumption rule already
@@ -143,7 +143,7 @@ capturable: `settler`, `worker`, `missionary`, `caravan`, `merchant_wagon`,
 the existing class tag (rather than a hand-maintained type list) means a
 future civilian unit is covered automatically, matching this codebase's
 existing convention of data-table-driven behavior (e.g. the
-`NP_PRODUCTION_DISCOUNTS` table in `game-balance.md`).
+`NP_PRODUCTION_DISCOUNTS` table in `balance-wonders-and-projects.md`).
 
 ### Mechanism
 
@@ -422,7 +422,7 @@ the addendum's "player-side rules identical at all levels."
   boundary so a future contributor doesn't misapply those ceilings here.
 - Run the full-catalog pacing outlier gate
   (`tests/systems/pacing-audit.test.ts`) since pillage introduces a new
-  gold source, per `game-balance.md`'s "Pacing Regression Prevention"
+  gold source, per `balance-pacing-and-tech.md`'s "Pacing Regression Prevention"
   section.
 
 ## Verification

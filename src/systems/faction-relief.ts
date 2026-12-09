@@ -175,7 +175,7 @@ export function getBureaucracyReliefAmount(
   // Reuses the same per-evaluation connected-cities cache Road & Post Network
   // populates via getOwnedRoadConnectedCities, instead of re-running the capital
   // connectivity BFS a third time for this civ (Regional Capital's own formula
-  // already runs it uncached; see game-balance.md's Bureaucracy row for context).
+  // already runs it uncached; see balance-unrest-and-governance.md's Bureaucracy row for context).
   const road = civ.techState.completed.includes('military-logistics')
     && getOwnedRoadConnectedCities(state, city.owner, context).has(city.id)
     ? getRoadPostNetworkReliefAmount(city, rows) : 0;

@@ -8,7 +8,7 @@ paths:
 
 # Action Contracts (#1025)
 
-The `resolveCityInteraction` convention (`game-balance.md` #974), generalised to **every gameplay action
+The `resolveCityInteraction` convention (`balance-city-assault.md` #974), generalised to **every gameplay action
 family**. It came out of #1025: movement legality had to be re-established for a different executor four times
 (#843, #845, #965, #970) before it got a structure that made a fifth bypass impossible. The audited list of
 families, executors, legality sources and statuses is

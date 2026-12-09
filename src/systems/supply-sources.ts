@@ -85,7 +85,7 @@ export function getCivSupplySourceCandidates(state: GameState, civId: string): C
  * which tier applies is derived purely from the checking civ's completed
  * techs. Gates on military-logistics/railway-expansion -- the same two
  * techs the movement-cost discount already uses, never both stacking
- * (.claude/rules/game-balance.md's "Roads discount, they don't stack").
+ * (.claude/rules/balance-movement.md's "Roads discount, they don't stack").
  * Deliberately NOT a network trace: checks only coord and its immediate
  * wrap-aware neighbors via mapNeighbors, so a long chain of connected road
  * tiles cannot extend supply an unbounded distance (contract §9: "do not

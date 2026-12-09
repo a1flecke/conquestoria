@@ -269,7 +269,7 @@ describe('#1027 — the diplomacy era-gate stays fixed', () => {
   it('no diplomacy file reads World Age where a civilization era is required', () => {
     // Every real call site was audited clean of `.era` reads outside comments
     // as of #1027 -- this is a deliberately blunt, whole-file ban (mirrors
-    // `.claude/rules/game-balance.md`'s #984 guard) rather than a narrower
+    // `.claude/rules/balance-production.md`'s #984 guard) rather than a narrower
     // per-call-site regex, because these four files have no other legitimate
     // reason to read World Age at all.
     for (const file of DIPLOMACY_FILES) {

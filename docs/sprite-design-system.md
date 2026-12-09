@@ -181,7 +181,7 @@ units/buildings have bespoke, non-placeholder sprites** — the 5 units (`combat
 `autonomous_frigate`, `exosuit_infantry`, `propagandist`, `drone_controller`) and all 15
 buildings, including the 3 national projects (`national_ai_assurance_program`,
 `circular_manufacturing_network`, `mars_robotics_initiative`), which read as empire-scale
-campuses per `.claude/rules/game-balance.md`'s national-project conventions. #652 is fully
+campuses per `.claude/rules/balance-wonders-and-projects.md`'s national-project conventions. #652 is fully
 shipped; `sprite-catalog.ts` has no remaining Era 13 alias comments.
 
 **Ambient effect classes (`.cq-glow`, `.cq-fire`, `.cq-smoke`, `.cq-spark`, `.cq-dust`,

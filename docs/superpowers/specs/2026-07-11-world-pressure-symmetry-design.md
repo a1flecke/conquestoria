@@ -79,7 +79,7 @@ At `opponentChallenge: 'veteran'`, AI civs respond to crises immediately and fun
    The single viewer-safe read path for all AI-pressure UI (see Visibility).
 
 6. **`CRISIS_INTERACTION_DEFINITIONS`** (new typed data table, stage 5/6)
-   One row per hook: `{ id, techRequired, kind: 'overt' | 'covert', targetReputationDelta, witnessReputationDelta, oncePerCrisisPerActor }`. The resolver consumes rows generically — adding a future hook is a row, not a branch (same pattern as `NP_PRODUCTION_DISCOUNTS` in `city-system.ts`, per `.claude/rules/game-balance.md`).
+   One row per hook: `{ id, techRequired, kind: 'overt' | 'covert', targetReputationDelta, witnessReputationDelta, oncePerCrisisPerActor }`. The resolver consumes rows generically — adding a future hook is a row, not a branch (same pattern as `NP_PRODUCTION_DISCOUNTS` in `city-system.ts`, per `.claude/rules/balance-wonders-and-projects.md`).
 
 7. **Feature flags** (on `GameState.settings`): `aiPressure: 'off' | 'pirates' | 'full'`, `aiPressureVisibility: boolean`, `aiCrisisInteractions: 'off' | 'benign' | 'full'` (`'benign'` = hunt-their-foe + aid only). Read exclusively through a `resolveWorldPressureFlags(settings)` helper that supplies defaults, so legacy saves without the fields resolve to the current defaults with no migration. Each MR merges with its surfaces dark until the stage completes; the stage's final MR flips the default.
 
@@ -203,7 +203,7 @@ Each MR is self-contained, green, and player-unbroken; flags keep incomplete sta
 - **Fairness smoke test:** the 150-turn reference game asserting the 50–120% crisis-count band and measurable AI yield/pop loss (guards against the policy accidentally neutralizing all pressure).
 - **Interaction limits:** once-per-crisis aid and one-active-sabotage negative tests; dispatch-objective expiry when the crisis resolves.
 - **AI restoration:** at veteran, an AI civ's workers restore devastated tiles within the recovery window and earn the resilience bonus; at explorer, the delay makes them miss it (both asserted — the delay knob must have teeth).
-- **Pacing gate:** `tests/systems/pacing-audit.test.ts` full-catalog run in stage 7, and at any stage that touches yields (`.claude/rules/game-balance.md` requirement).
+- **Pacing gate:** `tests/systems/pacing-audit.test.ts` full-catalog run in stage 7, and at any stage that touches yields (`.claude/rules/balance-pacing-and-tech.md` requirement).
 - **Reputation:** bilateral-update assertions for every interaction (both civs' relationship records move; witness set computed from mutual contact; human witnesses notified).
 
 ## Open items deferred to the implementation plan

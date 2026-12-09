@@ -9,7 +9,7 @@ const GOLD_APPEASE_COST_PER_POP = 15;
 // Concede (ideological concession) is priced as a multiple of the Appease cost.
 // The civics-discounted multiplier MUST stay > 1 so Concede always costs strictly
 // more than Appease and the two stay a real choice (#918). See
-// .claude/rules/game-balance.md "Unrest Instant-Action Costs (Appease vs Concede)".
+// .claude/rules/balance-unrest-and-governance.md "Unrest Instant-Action Costs (Appease vs Concede)".
 export const CONCESSION_COST_MULTIPLIER = 2;
 export const CONCESSION_COST_MULTIPLIER_CIVICS = 1.5;
 export const CONCESSION_IMMUNITY_TURNS = 15; // uprising: turns of no-new-unrest after conceding

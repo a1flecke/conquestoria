@@ -29,7 +29,7 @@ export const NAP_TECHS = ['diplomacy-tech']; // its unlock text: "Unlock Non-Agg
  * makes every call site spell out `civilizationEra: <expr>`, and the
  * `CivilizationEra` brand makes writing `civilizationEra: state.era` a
  * compile error rather than a silent bug (#1016/#1017). See
- * `.claude/rules/game-balance.md`'s Production Cost Context section (#984)
+ * `.claude/rules/balance-production.md`'s Production Cost Context section (#984)
  * for the same lesson applied to a different system.
  */
 export interface DiplomacyActionContext {

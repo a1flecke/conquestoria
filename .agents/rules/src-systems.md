@@ -17,8 +17,18 @@ Before editing gameplay systems, core turn flow, AI, or storage files, read the 
   - `.claude/rules/ai-simulation.md`
 - For turn orchestration, pathfinding, movement cost/legality, fog, elimination, AI schedulers, or `src/storage/**`:
   - `.claude/rules/performance-budgets.md`
-- For content, balance, wonders, tech/building/unit descriptions, or Great Generals:
-  - `.claude/rules/game-balance.md`
+- For balance, read the subsystem file that matches what you are changing (each file's `paths:` frontmatter lists the files it governs):
+  - `.claude/rules/balance-wonders-and-projects.md` — wonder and national-project yields, discounts, new content
+  - `.claude/rules/balance-movement.md` — movement bonus stacking
+  - `.claude/rules/balance-city-assault.md` — city attack, siege, bombardment, capture
+  - `.claude/rules/balance-unrest-and-governance.md` — happiness, unrest relief, governance, governors
+  - `.claude/rules/balance-logistics.md` — passage, supply, naval endurance, air readiness
+  - `.claude/rules/balance-minor-civ-economy.md` — city-state economy
+  - `.claude/rules/balance-city-state-graduation.md` — city-state graduation
+  - `.claude/rules/balance-production.md` — production overflow and production cost context
+  - `.claude/rules/balance-great-general-specialties.md` — Great General specialties
+  - `.claude/rules/balance-pacing-and-tech.md` — pacing gates and tech effects
+- For content, wonders, tech/building/unit descriptions, or Great Generals:
   - `.claude/rules/wonder-content.md`
   - `.claude/rules/content-description-honesty.md`
   - `.claude/rules/great-general-content.md`

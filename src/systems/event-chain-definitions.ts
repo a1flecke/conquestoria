@@ -54,7 +54,7 @@ export interface EventChainDefinition {
 // Threshold and cost scale with era so the chain stays relevant as gold
 // reserves inflate across a campaign — a flat threshold would only ever fire
 // in the earliest eras. First-pass tuning, not a balance-reviewed constant
-// table (`.claude/rules/game-balance.md`'s ceilings are about wonder/national-
+// table (`.claude/rules/balance-wonders-and-projects.md`'s ceilings are about wonder/national-
 // project yields, which this chain does not grant).
 export function getFinancialPanicGoldThreshold(civEra: number): number {
   return 15 * (civEra + 1);

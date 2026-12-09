@@ -189,7 +189,7 @@ export function getMovementStepCostFor(
 
   if (params.domain === 'land' && tile.hasRoad) {
     // Roads cost 1 movement regardless of terrain; Military Logistics OR Railway
-    // Expansion halves that to 0.5 — the two do not stack (see game-balance.md).
+    // Expansion halves that to 0.5 — the two do not stack (see balance-movement.md).
     terrainCost = hasRoadMovementDiscount(completedTechs) ? 0.5 : 1;
   } else {
     terrainCost = terrainCostForParams(params, tile.terrain);

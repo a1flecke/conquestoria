@@ -28,7 +28,7 @@ export interface CrisisInteractionDefinition {
 
 // One row per hook (spec §Interactions) -- the resolver consumes rows generically, so a
 // future hook is a row, not a branch (same pattern as NP_PRODUCTION_DISCOUNTS in
-// city-system.ts, per .claude/rules/game-balance.md). MR6 shipped the first two rows;
+// city-system.ts, per .claude/rules/balance-wonders-and-projects.md). MR6 shipped the first two rows;
 // MR7 appends exploit_weakness and sabotage_relief.
 export const CRISIS_INTERACTION_DEFINITIONS: CrisisInteractionDefinition[] = [
   { id: 'hunt_their_foe', techRequired: null, kind: 'overt', targetReputationDelta: 15, witnessReputationDelta: 4, oncePerCrisisPerActor: true },

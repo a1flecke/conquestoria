@@ -77,7 +77,7 @@ Production is locked through `isCityProductionLocked`, read by `city-production.
 | 8 | Ransomware | 4 Missing, rejected | Its distinguishing feature, a pay/refuse choice, is the existing rush-buy decision; a transfer to the attacker makes the rich richer. |
 | D1 | Network segmentation (Signals Hub) | 1 Delivered | Signals Hub raises the drain block to 75%. |
 | D2 | Threat-intel sharing (allied CDC bonus) | 4 Park | Reads alliance state; no evidence the alliance layer needs it. |
-| D3 | Incident response / Cyber Command NP | 5 Poor fit as a flat NP | A flat empire-wide percentage is the yield-style bonus `game-balance.md` caps. The *information* half is the recommendation below. |
+| D3 | Incident response / Cyber Command NP | 5 Poor fit as a flat NP | A flat empire-wide percentage is the yield-style bonus `balance-wonders-and-projects.md` caps. The *information* half is the recommendation below. |
 | D4 | Zero-trust (spy missions cost 2x) | 3 Redundant | The modifier table already lowers success per building. |
 | D5 | Offensive deterrence / mirror | 4 Reserve | Needs attribution; depends on the recommended slice. |
 | D6 | Air-gap isolation | 4 Reserve | A real trade-off (immune to drain, loses trade gold). Needs a choice surface and a trade-route hook. |

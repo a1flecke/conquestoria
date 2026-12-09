@@ -136,7 +136,7 @@ const TRAINABLE_UNIT_DEFINITIONS: Array<TrainableUnitEntry & { pacing?: Building
   // have priced Global Air Cargo only 4 gold above Jet Freighter (230), an almost
   // nonexistent tier gap that undercuts the top-tier unit's "biggest investment" feel
   // (compare the land/naval trade lines' much larger tier-to-tier cost jumps). See
-  // game-balance.md's Pacing Regression Prevention rule.
+  // balance-pacing-and-tech.md's Pacing Regression Prevention rule.
   { type: 'global_air_cargo', name: 'Global Air Cargo', cost: 286, techRequired: 'digital-economy' },
   // Resource Accessibility MR 2b — exploration unit
   { type: 'expedition', name: 'Expedition', cost: 18, techRequired: 'foraging' },
