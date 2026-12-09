@@ -3359,3 +3359,75 @@ describe('#1506 MR09 — upgrade rows carry material shortages', () => {
     expect(upgrades).toEqual([knight.id]);
   });
 });
+
+describe('City Panel build filter, search, and queue accessibility (#1932)', () => {
+  it('gives queue reorder/remove buttons 44px touch targets and descriptive aria-labels', () => {
+    const { container, city, state } = makeWonderPanelFixture();
+    city.productionQueue = ['warrior', 'shrine', 'worker'];
+
+    const panel = createCityPanel(container, city, state, {
+      onBuild: () => {},
+      onMoveQueueItem: () => {},
+      onRemoveQueueItem: () => {},
+      onOpenWonderPanel: () => {},
+      onClose: () => {},
+    });
+
+    const up = panel.querySelector<HTMLButtonElement>('[data-queue-action="up"][data-queue-index="1"]')!;
+    const down = panel.querySelector<HTMLButtonElement>('[data-queue-action="down"][data-queue-index="1"]')!;
+    const remove = panel.querySelector<HTMLButtonElement>('[data-queue-action="remove"][data-queue-index="1"]')!;
+    expect(up.getAttribute('aria-label')).toBe('Move Shrine earlier in queue');
+    expect(down.getAttribute('aria-label')).toBe('Move Shrine later in queue');
+    expect(remove.getAttribute('aria-label')).toBe('Remove Shrine from queue');
+    expect(up.style.minHeight).toBe('44px');
+    expect(up.style.minWidth).toBe('44px');
+  });
+
+  it('filters build options by All, Buildings, Units, and live search with a clear recovery button', () => {
+    const { container, city, state } = makeWonderPanelFixture();
+    const panel = createCityPanel(container, city, state, {
+      onBuild: () => {},
+      onOpenWonderPanel: () => {},
+      onClose: () => {},
+    });
+
+    const allBuildItems = () => Array.from(panel.querySelectorAll<HTMLButtonElement>('button.build-item'));
+    const visibleBuildItems = () => allBuildItems().filter(btn => !btn.hidden);
+    const totalCount = allBuildItems().length;
+    expect(totalCount).toBeGreaterThan(2);
+
+    const unitsFilter = panel.querySelector<HTMLButtonElement>('[data-build-filter="units"]')!;
+    const buildingsFilter = panel.querySelector<HTMLButtonElement>('[data-build-filter="buildings"]')!;
+    const allFilter = panel.querySelector<HTMLButtonElement>('[data-build-filter="all"]')!;
+    expect(allFilter.getAttribute('aria-pressed')).toBe('true');
+
+    unitsFilter.click();
+    expect(unitsFilter.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleBuildItems().length).toBeGreaterThan(0);
+    expect(visibleBuildItems().every(btn => btn.dataset.buildCategory === 'unit')).toBe(true);
+
+    buildingsFilter.click();
+    expect(buildingsFilter.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleBuildItems().every(btn => btn.dataset.buildCategory === 'building')).toBe(true);
+
+    allFilter.click();
+    expect(visibleBuildItems().length).toBe(totalCount);
+
+    const search = panel.querySelector<HTMLInputElement>('[data-city-build-search="true"]')!;
+    search.value = 'warrior';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(visibleBuildItems().some(btn => btn.dataset.itemId === 'warrior')).toBe(true);
+    expect(visibleBuildItems().length).toBeLessThan(totalCount);
+
+    search.value = 'zzznomatchzzz';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(visibleBuildItems()).toHaveLength(0);
+    const empty = panel.querySelector<HTMLElement>('[data-city-build-empty="true"]')!;
+    expect(empty.hidden).toBe(false);
+    const clearBtn = empty.querySelector<HTMLButtonElement>('[data-clear-build-filter="true"]')!;
+    clearBtn.click();
+    expect(search.value).toBe('');
+    expect(visibleBuildItems().length).toBe(totalCount);
+    expect(empty.hidden).toBe(true);
+  });
+});

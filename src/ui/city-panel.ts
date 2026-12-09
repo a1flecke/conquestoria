@@ -689,7 +689,7 @@ export function createCityPanelView(
     }
     // A real button: a clickable div cannot be focused or activated from the keyboard, and this is how a city
     // queues production (#1459).
-    buildItemPlaceholders += `<button type="button" class="build-item" data-item-id="${b.id}" style="display:block;width:100%;color:inherit;font:inherit;text-align:left;background:rgba(255,255,255,0.1);${npBorder}border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;">
+    buildItemPlaceholders += `<button type="button" class="build-item" data-build-category="building" data-item-id="${b.id}" style="display:block;width:100%;color:inherit;font:inherit;text-align:left;background:rgba(255,255,255,0.1);${npBorder}border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;">
       <span style="display:block;font-weight:bold;font-size:13px;">${getProductionItemIconHtml(b.id, productionIconOwner)} <span data-text="build-name-${idx}"></span></span>
       <span style="display:block;font-size:11px;opacity:0.7;">${yieldStr}${turns} turns${upkeepStr}${deadline}</span>
       ${resourceRequirementLine(b.id, b.resourceRequired)}
@@ -939,7 +939,7 @@ export function createCityPanelView(
     const u = availableUnits[idx];
     const cost = getDisplayedCost(u.type);
     const turns = yields.production > 0 ? Math.ceil(cost / yields.production) : '∞';
-    unitPlaceholders += `<button type="button" class="build-item" data-item-id="${u.type}" style="display:block;width:100%;color:inherit;font:inherit;text-align:left;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;">
+    unitPlaceholders += `<button type="button" class="build-item" data-build-category="unit" data-item-id="${u.type}" style="display:block;width:100%;color:inherit;font:inherit;text-align:left;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;">
       <span style="display:block;font-weight:bold;font-size:13px;">${getProductionItemIconHtml(u.type, productionIconOwner)} <span data-text="unit-name-${idx}"></span></span>
       <span style="display:block;font-size:11px;opacity:0.7;">Cost: ${cost} · ${turns} turns</span>
       <span style="display:block;font-size:11px;opacity:0.82;margin-top:3px;" data-unit-role-summary="${u.type}"></span>
@@ -1098,8 +1098,8 @@ export function createCityPanelView(
     }
   }
 
-  const queueBtnStyle = 'padding:4px 8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:white;cursor:pointer;font-size:13px;';
-  const queueBtnDisabledStyle = 'padding:4px 8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:4px;color:rgba(255,255,255,0.3);font-size:13px;cursor:not-allowed;';
+  const queueBtnStyle = 'min-width:44px;min-height:44px;padding:4px 8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:white;cursor:pointer;font-size:13px;';
+  const queueBtnDisabledStyle = 'min-width:44px;min-height:44px;padding:4px 8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:4px;color:rgba(255,255,255,0.3);font-size:13px;cursor:not-allowed;';
   const lastQueueIdx = city.productionQueue.length - 1;
   let queueRowsHtml = '';
   for (let idx = 1; idx < city.productionQueue.length; idx++) {
@@ -1244,9 +1244,19 @@ export function createCityPanelView(
       ${cityWonderProject ? `<div style="margin-bottom:12px;font-size:12px;opacity:0.75;">Wonder carryover: ${cityWonderProject.transferableProduction}</div>` : ''}
       ${city.buildings.length > 0 ? `<div style="margin-bottom:16px;"><h3 style="font-size:14px;margin:0 0 8px;">Buildings</h3>${buildingPlaceholders}</div>` : ''}
       <div><h3 style="font-size:14px;margin:0 0 8px;">Build</h3>
+        <div data-city-build-controls="true" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+          <button type="button" data-build-filter="all" aria-pressed="true" style="min-height:44px;padding:6px 12px;border-radius:6px;border:1px solid rgba(232,193,112,0.55);background:rgba(232,193,112,0.22);color:#f6d88b;font:inherit;font-size:12px;cursor:pointer;">All</button>
+          <button type="button" data-build-filter="buildings" aria-pressed="false" style="min-height:44px;padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font:inherit;font-size:12px;cursor:pointer;">Buildings</button>
+          <button type="button" data-build-filter="units" aria-pressed="false" style="min-height:44px;padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;font:inherit;font-size:12px;cursor:pointer;">Units</button>
+          <input type="search" data-city-build-search="true" aria-label="Filter build options" placeholder="Search buildings or units…" style="flex:1 1 160px;min-width:140px;min-height:44px;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font:inherit;font-size:12px;box-sizing:border-box;" />
+        </div>
+        <div data-city-build-empty="true" hidden style="padding:12px;margin-bottom:10px;border-radius:8px;background:rgba(255,255,255,0.05);font-size:12px;color:#d6d2e8;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span>No matching build options.</span>
+          <button type="button" data-clear-build-filter="true" style="min-height:44px;padding:6px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.1);color:#fff;font:inherit;font-size:12px;cursor:pointer;">Clear filter</button>
+        </div>
         ${buildItemPlaceholders}
         ${compactWonderSectionHtml}
-        <div style="margin-top:12px;font-size:12px;opacity:0.5;margin-bottom:8px;">Units</div>
+        <div data-section="trainable-units-heading" style="margin-top:12px;font-size:12px;opacity:0.5;margin-bottom:8px;">Units</div>
         <div data-section="trainable-units">${unitPlaceholders}</div>
         ${lockedSectionHtml}
       </div>
@@ -1528,7 +1538,16 @@ export function createCityPanelView(
   }
 
   city.productionQueue.forEach((itemId, index) => {
-    setText(`queue-name-${index}`, getProductionDisplayName(itemId));
+    const displayName = getProductionDisplayName(itemId);
+    setText(`queue-name-${index}`, displayName);
+    if (index > 0) {
+      panel.querySelector<HTMLElement>(`[data-queue-action="up"][data-queue-index="${index}"]`)
+        ?.setAttribute('aria-label', `Move ${displayName} earlier in queue`);
+      panel.querySelector<HTMLElement>(`[data-queue-action="down"][data-queue-index="${index}"]`)
+        ?.setAttribute('aria-label', `Move ${displayName} later in queue`);
+      panel.querySelector<HTMLElement>(`[data-queue-action="remove"][data-queue-index="${index}"]`)
+        ?.setAttribute('aria-label', `Remove ${displayName} from queue`);
+    }
     const material = materialQueueRows[index];
     if (material && material.rows.length > 0) {
       const parts = material.rows.map(row => `${row.icon} ${row.name}: ${row.available}/${row.required} (${row.free} free)${row.missing > 0 ? ` · missing ${row.missing}` : ' available'}`);
@@ -1845,6 +1864,58 @@ export function createCityPanelView(
         view.element.querySelector<HTMLElement>('[data-current-production-summary]')?.focus();
       }
     });
+  });
+
+  const buildFilterButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-build-filter]'));
+  const buildSearchInput = panel.querySelector<HTMLInputElement>('[data-city-build-search="true"]');
+  const buildEmptyNotice = panel.querySelector<HTMLElement>('[data-city-build-empty="true"]');
+  const buildClearBtn = panel.querySelector<HTMLButtonElement>('[data-clear-build-filter="true"]');
+  const unitsHeading = panel.querySelector<HTMLElement>('[data-section="trainable-units-heading"]');
+  let activeBuildFilter: 'all' | 'buildings' | 'units' = 'all';
+
+  const applyBuildFilter = () => {
+    const query = (buildSearchInput?.value ?? '').trim().toLowerCase();
+    for (const btn of buildFilterButtons) {
+      const pressed = btn.dataset.buildFilter === activeBuildFilter;
+      btn.setAttribute('aria-pressed', String(pressed));
+      btn.style.background = pressed ? 'rgba(232,193,112,0.22)' : 'rgba(255,255,255,0.08)';
+      btn.style.borderColor = pressed ? 'rgba(232,193,112,0.55)' : 'rgba(255,255,255,0.18)';
+      btn.style.color = pressed ? '#f6d88b' : '#fff';
+    }
+    let visibleCount = 0;
+    let visibleUnits = 0;
+    panel.querySelectorAll<HTMLButtonElement>('button.build-item').forEach(item => {
+      const cat = item.dataset.buildCategory;
+      const matchesCat = activeBuildFilter === 'all'
+        || (activeBuildFilter === 'buildings' && cat === 'building')
+        || (activeBuildFilter === 'units' && cat === 'unit');
+      const matchesQuery = query.length === 0 || (item.textContent ?? '').toLowerCase().includes(query);
+      const visible = matchesCat && matchesQuery;
+      item.hidden = !visible;
+      if (visible) {
+        visibleCount += 1;
+        if (cat === 'unit') visibleUnits += 1;
+      }
+    });
+    if (unitsHeading) unitsHeading.hidden = visibleUnits === 0;
+    if (buildEmptyNotice) buildEmptyNotice.hidden = visibleCount > 0;
+  };
+
+  for (const btn of buildFilterButtons) {
+    btn.addEventListener('click', () => {
+      const filter = btn.dataset.buildFilter;
+      if (filter === 'all' || filter === 'buildings' || filter === 'units') {
+        activeBuildFilter = filter;
+        applyBuildFilter();
+      }
+    });
+  }
+  buildSearchInput?.addEventListener('input', applyBuildFilter);
+  buildClearBtn?.addEventListener('click', () => {
+    activeBuildFilter = 'all';
+    if (buildSearchInput) buildSearchInput.value = '';
+    applyBuildFilter();
+    buildSearchInput?.focus();
   });
 
   panel.querySelectorAll<HTMLElement>('[data-wonder-card]').forEach(el => {
