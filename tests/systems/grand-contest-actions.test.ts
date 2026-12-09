@@ -3,7 +3,7 @@ import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameEvents, GameState } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { foundCity } from '@/systems/city-lifecycle';
+import { withEconomicStage } from '../helpers/grand-contest-fixture';
 import { evaluateLegacyPath, getEconomicStage3TreasuryThreshold } from '@/systems/legacy-victory-system';
 import {
   canDonateToContest, donateToContest, GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY,
@@ -46,27 +46,9 @@ function contestState(options: Options = {}): GameState {
 }
 
 /** One city and two trade routes. Two foreign partners reach economic stage 2 (one city keeps it off stage 3). */
-function withEconomicStage(state: GameState, partners: 1 | 2): GameState {
-  const civId = state.currentPlayer;
-  const [rivalA, rivalB] = Object.keys(state.civilizations).filter(id => id !== civId);
-  const city = foundCity(civId, { q: 2, r: 2 }, state.map, state.idCounters);
-  state.cities = { ...state.cities, [city.id]: city };
-  state.civilizations[civId] = { ...state.civilizations[civId]!, cities: [...state.civilizations[civId]!.cities, city.id] };
-  state.marketplace = {
-    ...(state.marketplace ?? { prices: {}, trends: {}, tradeRoutes: [] }),
-    tradeRoutes: [
-      { id: 'r1', fromCityId: city.id, toCityId: city.id, goldPerTrip: 30, turnsPerTrip: 3, foreignCivId: rivalA },
-      { id: 'r2', fromCityId: city.id, toCityId: city.id, goldPerTrip: 30, turnsPerTrip: 3, foreignCivId: partners === 2 ? rivalB : rivalA },
-    ],
-  };
-  state.economyStatusByCiv = {
-    ...(state.economyStatusByCiv ?? {}),
-    [civId]: {
-      turn: state.turn, grossGoldIncome: 350, buildingMaintenance: 20, unitMaintenance: 10, netGoldPerTurn: 320,
-      unpaidMaintenance: 0, strainLevel: 'none',
-    },
-  };
-  return state;
+function stageState(partners: 1 | 2): GameState {
+  const state = contestState();
+  return withEconomicStage(state, state.currentPlayer, partners);
 }
 
 function recordDonations(bus: EventBus): GameEvents['grand-contest:donated'][] {
@@ -144,7 +126,7 @@ describe('Grand Contest donation contract (#1693)', () => {
   });
 
   it('warns but allows when the donation would drop an economic stage-2 civ below the stage-3 treasury', () => {
-    const state = withEconomicStage(contestState(), 2);
+    const state = stageState(2);
     const civId = state.currentPlayer;
     const threshold = getEconomicStage3TreasuryThreshold(state, civId);
     state.civilizations[civId] = { ...state.civilizations[civId]!, gold: threshold + 100 };
@@ -157,7 +139,7 @@ describe('Grand Contest donation contract (#1693)', () => {
   });
 
   it('no warning for a civ at economic stage 1', () => {
-    const state = withEconomicStage(contestState(), 1);
+    const state = stageState(1);
     const civId = state.currentPlayer;
     const threshold = getEconomicStage3TreasuryThreshold(state, civId);
     state.civilizations[civId] = { ...state.civilizations[civId]!, gold: threshold + 100 };

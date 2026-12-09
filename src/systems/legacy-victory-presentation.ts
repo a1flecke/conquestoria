@@ -5,7 +5,9 @@ import { hasMetCivilization } from '@/systems/discovery-system';
 import { hasAllianceTreaty, hasTreatyBetween } from '@/systems/diplomacy-queries';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 import { getLegacyPathDefinition, type LegacyActionRoute } from './legacy-victory-definitions';
-import { evaluateLegacyPath, getLegacyVictoryTitle, type LegacyCriterionStatus } from './legacy-victory-system';
+import {
+  evaluateLegacyPath, getEconomicStage3TreasuryThreshold, getLegacyVictoryTitle, type LegacyCriterionStatus,
+} from './legacy-victory-system';
 
 type GameState = Parameters<typeof evaluateLegacyPath>[0];
 type GameOverReason = GameState['gameOverReason'];
@@ -247,4 +249,14 @@ export function projectLegacyVictoryHubForViewer(
     sciencePath,
     legacyPactPartners,
   };
+}
+
+/**
+ * #1693: the Economic stage-3 treasury target the viewer's own Goals Hub shows, or null while it does not show it
+ * (the treasury criterion appears once the viewer's Economic path reaches stage 2). The Grand Contest donation warning
+ * and the AI's contest reserve both read it, so neither knows more than the player's own hub.
+ */
+export function getShownEconomicTreasuryTargetForViewer(state: GameState, viewerId: string): number | null {
+  if (evaluateLegacyPath(state, viewerId, 'economic').liveStage < 2) return null;
+  return getEconomicStage3TreasuryThreshold(state, viewerId);
 }

@@ -1,0 +1,79 @@
+// #1693 Grand Contests: how an AI civilization gives gold to the open contest.
+import type { EventBus } from '@/core/event-bus';
+import type { GrandContestEntrant } from '@/core/types/grand-contests';
+import { resolveCivDefinition } from '@/systems/civ-registry';
+import { donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
+import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
+import { isGrandContestsEnabled } from '@/systems/grand-contests-flag';
+import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/systems/grand-contest-scoring';
+import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
+import { evaluateAILegacyPlan } from './ai-legacy-pursuit';
+import { getAITreasuryReserve } from './ai-treasury';
+
+type GameState = Parameters<typeof donateToContest>[0];
+
+/** A beaten published leader is beaten by this much share, so a tie never counts as taking the champion's place. */
+const CHAMPION_MARGIN = 0.01;
+const MEDALS_LOW_TO_HIGH = ['bronze', 'silver', 'gold'] as const;
+
+/** The medal share a civilization's personality aims for: traders and diplomats want gold, warlords settle for bronze. */
+function ambitionShare(state: GameState, civId: string): number {
+  const civType = state.civilizations[civId]?.civType ?? 'generic';
+  const traits = new Set(resolveCivDefinition(state, civType)?.personality.traits ?? []);
+  const shares = GRAND_CONTEST_RULES.medalShares;
+  if (traits.has('trader') || traits.has('diplomatic')) return shares.gold;
+  if (traits.has('aggressive')) return shares.bronze;
+  return shares.silver;
+}
+
+/**
+ * Gold the civ can give without touching its running reserve, or the economic-victory treasury it is building. That
+ * treasury is the target its own Goals Hub shows (from Economic stage 2), so the AI knows no more than a player would.
+ */
+function spareGold(state: GameState, civId: string): number {
+  const civ = state.civilizations[civId]!;
+  const economicReserve = evaluateAILegacyPlan(state, civId)?.preferredPath === 'economic'
+    ? getShownEconomicTreasuryTargetForViewer(state, civId) ?? 0
+    : 0;
+  return civ.gold - getAITreasuryReserve(state, civId) - economicReserve;
+}
+
+/** The exact gift for the highest medal above the one it holds that `spare` can buy, or 0 when none is in reach. */
+function bestMedalGiftWithin(entrant: GrandContestEntrant, spare: number): number {
+  const held = getMedalForShare(getContestShare(entrant));
+  const heldRank = held ? MEDALS_LOW_TO_HIGH.indexOf(held) : -1;
+  for (let rank = MEDALS_LOW_TO_HIGH.length - 1; rank > heldRank; rank -= 1) {
+    const need = getGoldToReachShare(entrant, GRAND_CONTEST_RULES.medalShares[MEDALS_LOW_TO_HIGH[rank]!]);
+    if (need > 0 && need <= spare) return need;
+  }
+  return 0;
+}
+
+/**
+ * Gives this round's gift, if any. Deterministic and the same on every difficulty. The civ reads its rivals only
+ * through the published standings (the once-per-round snapshot every player sees), never their live gifts, and the
+ * gold moves only through `donateToContest`, the action a human player uses.
+ */
+export function applyAIGrandContestDonations(state: GameState, civId: string, bus: EventBus): GameState {
+  if (!isGrandContestsEnabled(state.settings)) return state;
+  const contest = getOpenGrandContest(state);
+  const entrant = contest?.entrants[civId];
+  if (!contest || !entrant) return state;
+
+  const spare = spareGold(state, civId);
+  if (spare <= 0) return state;
+
+  let target = ambitionShare(state, civId);
+  const leader = Math.max(0, ...Object.entries(contest.published)
+    .filter(([otherId]) => otherId !== civId)
+    .map(([, standing]) => standing.share));
+  const chase = Math.min(1, leader + CHAMPION_MARGIN);
+  if (chase > target && getGoldToReachShare(entrant, chase) <= spare) target = chase;
+
+  const need = getGoldToReachShare(entrant, target);
+  const gift = need <= spare ? need : bestMedalGiftWithin(entrant, spare);
+  if (gift <= 0) return state;
+
+  const result = donateToContest(state, civId, gift, bus);
+  return result.ok ? result.state : state;
+}

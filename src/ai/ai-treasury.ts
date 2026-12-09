@@ -69,6 +69,18 @@ function totalMaintenanceFor(state: GameState, civId: string): number {
   return maintenance.buildingUpkeep + maintenance.unitUpkeep;
 }
 
+function treasuryReserveFrom(maintenance: number, cureReserve: number): number {
+  return maintenance * RESERVE_ROUNDS + cureReserve;
+}
+
+/**
+ * The gold an AI civilization never spends on a discretionary purchase: `RESERVE_ROUNDS` rounds of maintenance plus
+ * the crisis cure it is saving for. Rush-buying and Grand Contest gifts (#1693) both keep it.
+ */
+export function getAITreasuryReserve(state: GameState, civId: string): number {
+  return treasuryReserveFrom(totalMaintenanceFor(state, civId), getAiCrisisRemedyReserve(state, civId));
+}
+
 /**
  * Rush-buys active production in every one of `civId`'s cities where it is
  * legal (`getRushBuyQuote`) and leaves the civ's treasury with its ordinary
@@ -126,7 +138,7 @@ export function applyAIGoldSpending(state: GameState, civId: string, bus: EventB
     cachedMaintenance ??= totalMaintenanceFor(nextState, civId);
     cureReserve ??= getAiCrisisRemedyReserve(nextState, civId);
     const civGold = nextState.civilizations[civId]!.gold;
-    if (civGold - quote.cost < cachedMaintenance * RESERVE_ROUNDS + cureReserve) continue;
+    if (civGold - quote.cost < treasuryReserveFrom(cachedMaintenance, cureReserve)) continue;
     // #1415: last, because it is the only check that projects city yields -- it runs only for a purchase that
     // would otherwise happen. A purchase production makes redundant forfeits the turn's output.
     if (completesFromOwnProduction(nextState, civId, cityId)) continue;
