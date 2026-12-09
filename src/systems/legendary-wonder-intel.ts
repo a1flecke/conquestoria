@@ -190,7 +190,8 @@ export function recordKnownHumanLegendaryWonderCompletionIntel(
   if (!completingCiv) return legendaryWonderIntel;
 
   for (const viewer of Object.values(state.civilizations)) {
-    if (!viewer.isHuman || viewer.id === completed.civId) continue;
+    // An eliminated seat keeps its contact memory (history), so contact alone would give it a fresh ledger.
+    if (!viewer.isHuman || viewer.isEliminated || viewer.id === completed.civId) continue;
     if (!shouldListMajorCivForViewer(state, viewer.id, completed.civId)) continue;
     legendaryWonderIntel = recordLegendaryWonderIntel(
       { ...state, legendaryWonderIntel },

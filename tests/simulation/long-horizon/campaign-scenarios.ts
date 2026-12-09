@@ -157,6 +157,9 @@ function toCampaignOptions(
     lateEraForceAssertions: false,
     stopOnGameOver: scenario.stopOnGameOver,
     aiPlaysHumanSeats: scenario.aiPlaysHumanSeats ?? false,
+    // A Legacy or Science win leaves the other AIs playing; covering the rest of the span is the point of a scenario
+    // (#1934: lh-standard-medium and lh-late-era-medium ended at rounds 317 and 116 once #1125 added Legacy wins).
+    playOnAfterVictory: true,
     ...extra,
   };
 }
