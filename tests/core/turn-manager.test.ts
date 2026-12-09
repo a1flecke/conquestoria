@@ -2062,14 +2062,33 @@ describe('journey automation', () => {
     return { state, unitId: 'scout-1' };
   }
 
-  it('advances unit one step toward destination each turn', () => {
-    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
+  it('advances unit toward destination each turn', () => {
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 5, r: 1 });
     const bus = new EventBus();
     const result = processTurn(state, bus);
     const unit = result.units[unitId];
     expect(unit).toBeDefined();
     expect(unit!.position.q).toBeGreaterThan(0);
     expect(unit!.automation).toBeDefined();
+  });
+
+  it('spends the whole turn of movement on the journey, not one step', () => {
+    // A scout has 3 movement points and grassland costs 1: a journey used to take one step a turn whatever the unit
+    // had left, so a scout crossed the map at a third of its speed and a settler at half (#1866).
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
+    const result = processTurn(state, new EventBus());
+    const unit = result.units[unitId]!;
+    expect(unit.position).toEqual({ q: 3, r: 1 });
+    expect(unit.automation).toBeUndefined();
+  });
+
+  it('stops for the turn when the unit runs out of movement, and keeps the journey', () => {
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 5, r: 1 });
+    const result = processTurn(state, new EventBus());
+    const unit = result.units[unitId]!;
+    expect(unit.position).toEqual({ q: 3, r: 1 });
+    expect(unit.movementPointsLeft).toBe(0);
+    expect(unit.automation).toEqual({ mode: 'journey', destination: { q: 5, r: 1 } });
   });
 
   it('clears automation when destination is reached', () => {
