@@ -266,6 +266,10 @@ Commerce rules and extension recipes live in `docs/commerce.md`. The instant mar
 If you touch files in these areas, read the matching rule file before editing:
 
 - `src/systems/**`, `src/core/**`, `src/ai/**` -> `.claude/rules/game-systems.md`
+- `src/storage/**`, `src/core/game-state.ts`, or a persisted `GameState` field -> `.claude/rules/save-compatibility.md`
+- Start placement, start style, homeland choice, geographic map data -> `.claude/rules/start-placement.md`
+- `diplomacy-*`, `faction-*`, `trade-*` module ownership and layering -> `.claude/rules/system-module-maps.md`
+- `public/sw.js`, `scripts/version-sw-cache.mjs` -> `.claude/rules/service-worker.md`
 - `src/ui/**`, `src/renderer/**`, `src/main.ts` -> `.claude/rules/ui-panels.md`
 - `src/systems/**`, `src/core/**` for mechanic-completeness, wonder-race, and storage rules -> `.claude/rules/strategy-game-mechanics.md`
 - `src/**` -> `.claude/rules/end-to-end-wiring.md`

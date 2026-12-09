@@ -604,7 +604,7 @@ export function createNewGame(
     // normalizer unconditionally materializes this as {} on every load (it must, to
     // repair a stale choice for a since-lost project). Leaving it absent here made a
     // fresh game's first autosave-then-reload a real state change -- see "Game
-    // creation must produce load-canonical state" in game-systems.md.
+    // creation must produce load-canonical state" in save-compatibility.md.
     nationalProjectChoices: {},
     // Same class of bug, found immediately after fixing the above: normalizeGeneratedGenerals
     // also unconditionally materializes {} when this is undefined.
@@ -811,7 +811,7 @@ export function createHotSeatGame(
     // normalizer unconditionally materializes this as {} on every load (it must, to
     // repair a stale choice for a since-lost project). Leaving it absent here made a
     // fresh game's first autosave-then-reload a real state change -- see "Game
-    // creation must produce load-canonical state" in game-systems.md.
+    // creation must produce load-canonical state" in save-compatibility.md.
     nationalProjectChoices: {},
     // Same class of bug, found immediately after fixing the above: normalizeGeneratedGenerals
     // also unconditionally materializes {} when this is undefined.

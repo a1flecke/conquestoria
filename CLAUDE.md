@@ -52,7 +52,11 @@ This is enforced by the user and is not optional.
 ## Rules Index
 
 Detailed rules live in `.claude/rules/` and auto-apply based on the files you edit. Every rule needs `paths:` frontmatter naming the files it governs: a rule without it loads into every session, and `tests/scripts/agent-rule-context-budget.test.ts` keeps `CLAUDE.md` plus unscoped rules under 40 KB (#2005).
-- `.claude/rules/game-systems.md` — RNG, events-vs-state, diplomacy, unit types, **immutable turn processing**, **diplomacy lifecycle**, **no dead return fields**, **spawn occupancy**
+- `.claude/rules/game-systems.md` — RNG, events-vs-state, diplomacy, unit types, **immutable turn processing**, **diplomacy lifecycle**, **no dead return fields**, **spawn occupancy**. Rules only; the reasons and incidents are in `docs/rules-rationale/game-systems.md` (#2005). Split out of it:
+  - `.claude/rules/save-compatibility.md` — load-canonical game creation, schema version, the three save registries, persisted-shape changes
+  - `.claude/rules/start-placement.md` — start quality, start style, turn-1 homeland choice, geographic map data
+  - `.claude/rules/system-module-maps.md` — diplomacy, faction and trade module ownership and layering
+  - `.claude/rules/service-worker.md` — `public/sw.js` caching invariants
 - `.claude/rules/ui-panels.md` — hot-seat `currentPlayer`, **cities[0] is never the answer**, **privacy and discovery**, **no silent destructive UI**, **panel rerender after interaction**, XSS-safe rendering, **no bare buttons**
 - `.claude/rules/strategy-game-mechanics.md` — combat, tech gating, victory
 - `.claude/rules/end-to-end-wiring.md` — computed-data-must-render

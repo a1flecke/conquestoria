@@ -24,7 +24,7 @@ const LAUNCH = 'first_satellite_launch';
  * #992 — a save predating the world-race framework simply lacks `state.worldRaces` and
  * the `worldRaceProgress` field on an intel report; both are computed lazily by
  * `processWorldRacesTurn`/`gather_intel`, so there is nothing for a load-time normalizer
- * to backfill (see .claude/rules/game-systems.md's "additive without migration" contract).
+ * to backfill (see .claude/rules/save-compatibility.md's "additive without migration" contract).
  * This proves the in-progress shape that DOES exist round-trips through a real
  * serialize/parse boundary unchanged, and that processing a turn afterward matches an
  * uninterrupted run byte-for-byte (Deterministic Simulation Contract clause 2).

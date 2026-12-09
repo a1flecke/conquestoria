@@ -302,7 +302,7 @@ describe('every canonical writer round-trips through save/load (#1370)', () => {
 
 describe('identity-on-game-written-state: every kind survives normalizeVassalage byte-identical (#1370)', () => {
   /**
-   * The corruption-repair admission criterion (game-systems.md / storage #1023):
+   * The corruption-repair admission criterion (save-compatibility.md / storage #1023):
    * a request the game itself wrote must survive a load unmodified. This is the
    * per-kind identity claim for the post-#1367 repair: applying the relevant
    * corruption repair (`normalizeVassalage`, which now owns request repair)
