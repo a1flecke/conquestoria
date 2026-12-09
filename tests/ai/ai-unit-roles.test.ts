@@ -146,4 +146,8 @@ describe('isLandPathfinderHull (#1866)', () => {
       expect(isLandPathfinderHull(type), type).toBe(false);
     }
   });
+
+  it('is false for a queue item that is not a unit (a building id)', () => {
+    expect(isLandPathfinderHull('granary' as UnitType)).toBe(false);
+  });
 });
