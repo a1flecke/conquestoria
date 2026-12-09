@@ -60,7 +60,15 @@ export function appendLegendaryWonderNetworkPlanResolutions(
       && record.turn === resolution.turn,
   ));
   if (additions.length === 0) return state;
-  return { ...state, legendaryWonderHistory: { destroyedStrongholds: state.legendaryWonderHistory?.destroyedStrongholds ?? [], discoveredSites: state.legendaryWonderHistory?.discoveredSites ?? [], networkPlanResolutions: [...records, ...additions] } };
+  return {
+    ...state,
+    legendaryWonderHistory: {
+      ...state.legendaryWonderHistory,
+      destroyedStrongholds: state.legendaryWonderHistory?.destroyedStrongholds ?? [],
+      discoveredSites: state.legendaryWonderHistory?.discoveredSites ?? [],
+      networkPlanResolutions: [...records, ...additions],
+    },
+  };
 }
 
 /** Appends transition-owned military facts once; callers must not reconstruct them later. */
@@ -80,11 +88,9 @@ export function appendLegendaryWonderMilitaryFacts(
   return {
     ...state,
     legendaryWonderHistory: {
+      ...state.legendaryWonderHistory,
       destroyedStrongholds: state.legendaryWonderHistory?.destroyedStrongholds ?? [],
       discoveredSites: state.legendaryWonderHistory?.discoveredSites ?? [],
-      ...(state.legendaryWonderHistory?.networkPlanResolutions
-        ? { networkPlanResolutions: state.legendaryWonderHistory.networkPlanResolutions }
-        : {}),
       militaryFacts: [...records, ...additions],
     },
   };

@@ -20,6 +20,19 @@ describe('legendary-wonder history', () => {
     expect(appendLegendaryWonderNetworkPlanResolutions(recorded, [resolution])).toEqual(recorded);
   });
 
+  it('keeps every earlier record when it appends a resolution', () => {
+    const state = createNewGame('rome', 'wonder-history-keeps-facts', 'small');
+    const fact = { id: 'fact-1', kind: 'surviving-combat-win' as const, civId: 'player', unitId: 'unit-1', role: 'frontline' as const, turn: 3 };
+    const withFact = appendLegendaryWonderMilitaryFacts(state, [fact]);
+    const cityId = state.civilizations.player.cities[0]!;
+    const resolution = { civId: 'player', planId: 'mesh', definitionId: 'research-mesh', cityId, stable: true, turn: state.turn };
+
+    const recorded = appendLegendaryWonderNetworkPlanResolutions(withFact, [resolution]);
+
+    expect(recorded.legendaryWonderHistory?.militaryFacts).toEqual([fact]);
+    expect(recorded.legendaryWonderHistory?.networkPlanResolutions).toEqual([resolution]);
+  });
+
   it('does not infer a resolution from an active plan when supplied no facts', () => {
     const state = createNewGame('rome', 'wonder-history-no-inference', 'small');
     const cityId = state.civilizations.player.cities[0]!;
