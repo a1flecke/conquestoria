@@ -29,7 +29,7 @@ import {
   getCivAvailableResources,
   getOutpostSiteDenial,
 } from '@/systems/resource-acquisition-system';
-import { buildKnownPathMap } from './ai-path-knowledge';
+import { buildKnownPathMap, findLandFrontier } from './ai-path-knowledge';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { worldAgeFromNumber } from '@/systems/era-types';
@@ -78,7 +78,6 @@ import {
   canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
   isLandPathfinderHull, isNavalReconnaissanceHull, LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
 } from './ai-unit-roles';
-import { findLandFrontier } from './ai-exploration';
 import { isAIHostileOwner } from './ai-hostility';
 import {
   resolveOpponentChallenge,

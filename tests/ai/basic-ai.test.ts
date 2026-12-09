@@ -40,8 +40,7 @@ import { getCivAvailableResources } from '@/systems/resource-acquisition-system'
 import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
-import { findLandFrontier } from '@/ai/ai-exploration';
-import { buildKnownPathMap } from '@/ai/ai-path-knowledge';
+import { buildKnownPathMap, findLandFrontier } from '@/ai/ai-path-knowledge';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

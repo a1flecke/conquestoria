@@ -383,11 +383,13 @@ describe('#1064 expansion determinism', () => {
   // site, shifting these numbers again. #1426 (production carries forward) plus #1688 (the AI
   // refills a queue its own purchase emptied) shifted them once more: expansion-save-reload now
   // cycles through expand-plan windows at 18-23, gap 24-25, 26-35, gap 36-37, 38-47, gap 48-49,
-  // 50-53, gap 54-55, 56-60 (re-measured with a fresh probe of this exact seed). MIDPOINT must land inside
+  // 50-53, gap 54-55, 56-60 (re-measured with a fresh probe of this exact seed). #1866's land scouts moved them
+  // to 14-20, gap 21-29, 30-36, gap 37-39, 40-57, gap 58,
+  // 59-60 (re-measured with a probe of this seed, 2026-12-09). MIDPOINT must land inside
   // a wide active window, not just past the first one. Do not guess these numbers if the
   // seeds, the exploration mechanism, or AI production/spending change -- re-derive them.
   const ROUNDS = 60;      // comfortably past every observed second/third-city round for both seeds
-  const MIDPOINT = 27;    // centered in expansion-save-reload's 24-29 active-plan window (re-measured after start quality, design 2026-11-25)
+  const MIDPOINT = 45;    // inside expansion-save-reload's widest active-plan window, 40-57 (re-measured after #1866's land scouts)
 
   it('reaches equivalent state from the same seed with expansion active', () => {
     const a = advance(freshGame('expansion-determinism'), ROUNDS);

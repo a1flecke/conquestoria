@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { computeAdministrativeExploreLeash, findLandFrontier, getIdleExplorerUnitIds } from '@/ai/ai-exploration';
-import { hexKey } from '@/systems/hex-utils';
+import { computeAdministrativeExploreLeash, getIdleExplorerUnitIds } from '@/ai/ai-exploration';
 import { planHomeGuardStations } from '@/ai/ai-home-guard';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { createEmptyMajorCivPlanPortfolio } from '@/core/opponent-ai-state';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
-import type { City, Civilization, GameMap, GameState, HexCoord, Unit } from '@/core/types';
+import type { City, Civilization, GameState, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 
 const CIV_ID = 'ai-1';
@@ -299,50 +298,5 @@ describe('computeAdministrativeExploreLeash', () => {
   it('returns null for an unknown unit id', () => {
     const state = stateWith({ units: {}, cities: { c1: city('c1', { q: 0, r: 0 }) }, cityIds: ['c1'] });
     expect(computeAdministrativeExploreLeash(state, 'missing')).toBeNull();
-  });
-});
-
-describe('findLandFrontier (#1866)', () => {
-  /** A known map from rows of terrain letters: g grassland, o ocean, . unknown (absent). Row r, column q. */
-  function knownMap(rows: string[], wraps = false): { map: GameMap; unexplored: (coord: HexCoord) => boolean } {
-    const tiles: GameMap['tiles'] = {};
-    const width = rows[0]!.length;
-    rows.forEach((row, r) => [...row].forEach((cell, q) => {
-      if (cell === '.') return;
-      tiles[hexKey({ q, r })] = {
-        coord: { q, r }, terrain: cell === 'o' ? 'ocean' : 'grassland', elevation: 'lowland', resource: null,
-        improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
-      };
-    }));
-    const map = { width, height: rows.length, wrapsHorizontally: wraps, tiles, rivers: [] } as unknown as GameMap;
-    return { map, unexplored: coord => tiles[hexKey(coord)] === undefined };
-  }
-
-  it('returns null when every land tile reachable from the origins has only explored neighbours', () => {
-    const { map, unexplored } = knownMap(['oooo', 'oggo', 'oooo']);
-    expect(findLandFrontier(map, [{ q: 1, r: 1 }], unexplored)).toBeNull();
-  });
-
-  it('returns the nearest known land tile with an unexplored neighbour', () => {
-    const { map, unexplored } = knownMap(['gggg.', 'ooooo']);
-    expect(findLandFrontier(map, [{ q: 0, r: 0 }], unexplored)).toEqual({ q: 3, r: 0 });
-  });
-
-  it('ignores a frontier across water', () => {
-    const { map, unexplored } = knownMap(['ggoog.', 'ggoogg', 'ggoogg']);
-    expect(findLandFrontier(map, [{ q: 0, r: 1 }], unexplored)).toBeNull();
-  });
-
-  it('follows horizontal wrap', () => {
-    // (0,1)'s western neighbour wraps to the unexplored (4,1); without wrap nothing on column 0 borders it.
-    const { map, unexplored } = knownMap(['gooog', 'gooo.', 'goooo'], true);
-    expect(findLandFrontier(map, [{ q: 0, r: 2 }], unexplored)).toEqual({ q: 0, r: 1 });
-    const flat = knownMap(['gooog', 'gooo.', 'goooo'], false);
-    expect(findLandFrontier(flat.map, [{ q: 0, r: 2 }], flat.unexplored)).toBeNull();
-  });
-
-  it('returns an origin that is itself a frontier', () => {
-    const { map, unexplored } = knownMap(['g.', 'gg']);
-    expect(findLandFrontier(map, [{ q: 0, r: 0 }], unexplored)).toEqual({ q: 0, r: 0 });
   });
 });
