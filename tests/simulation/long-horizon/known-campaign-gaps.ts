@@ -171,6 +171,16 @@ export interface AcceptedOccurrence {
  * reproduces. Four scenarios now give the human seat to the AI (`aiPlaysHumanSeats`) and every row carries a
  * `minRounds` floor, so a campaign that ends early fails instead of silently dropping coverage.
  *
+ * 2026-12-09, #1693 Grand Contests on (full 9-scenario matrix in one invocation, ratchet evaluated in-test): every
+ * accepted `gold-hoard` occurrence stopped reproducing (`lh-late-era-medium` ai-1/ai-2, `lh-veteran-large` ai-2..ai-5)
+ * and no scenario reports a new one, so the entry is removed. Contests open once a civ reaches era 8 and break the
+ * uninterrupted treasury growth the detector measures: `lh-late-era-medium` ai-1 drops 21,690 -> 2,874 gold between
+ * rounds 210 and 240 and ends at 6,348 (ai-2 8,719), where #2022's run had them bank +77,919 and +97,970.
+ * Treasuries still swell while a civ is in eras 6-7 (below the contest floor) and between editions:
+ * `lh-veteran-large` ai-2 dips 25,524 -> 14,679 after it reaches era 8, then ends at 39,813. The same run no longer
+ * reproduces #1922's `tech-frozen` (`lh-late-era-medium` ai-3), so that entry is removed too, and the register is
+ * empty.
+ *
  * `lh-late-era-medium` uses `mapSeed: 'lh-1107-search-0'`; why that map was chosen (a recoverable 43-tile landmass
  * for `ai-1`) is in `docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md`.
  *
@@ -188,31 +198,7 @@ export interface AcceptedOccurrence {
  *     ratchet's first direction still fails the run for any finding that is not covered, so an empty register can
  *     never hide a new stall.
  */
-export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
-  {
-    code: 'gold-hoard',
-    issue: '#1693',
-    why: 'Measured on the #1916 head after #1902/#1903 landed (full 9-scenario matrix 2026-12-03, run in two pieces and checked from the artifacts). The AIs fight their overseas wars and Persia no longer trains hulls it cannot sail, yet two lh-late-era-medium AIs still bank gold with nothing to buy: Mongolia 131-192 (62 rounds, +23,451), Persia 180-249 (70, +37,004). Babylon (ai-3) and lh-veteran-large ai-4 no longer hoard. Late-era treasury spending remains the economy problem #1693 owns. lh-veteran-large ai-5 (Mongolia, 4 cities) joined it once its capture through a closed third-party border stopped training four units a round (full matrix 2026-12-04, every other scenario unchanged): with no soldiers to pay for, it banks a small surplus, 421-480 (60 rounds, +739, 918 gold at the end). Re-measured 2026-12-09 (#1934, PR #2022 on main 32e5d994d; full matrix evaluated from artifacts, the first to reach the ratchet since 2026-12-04, because lh-hotseat-medium crashed and two scenarios ended on #1125 Legacy wins until #2022): the hoards start earlier and bank far more after the gameplay merged since (#1125 Legacy Victories, #1940 unrest, #1941 naval, #1942 era 2-5 balance), not attributed to one of them. lh-late-era-medium Mongolia 103-249 (147 rounds, +77,919) and Persia 91-249 (159, +97,970), both starting before the round-116 cultural win the campaign now plays past; lh-veteran-large ai-2 423-499 (77, +45,915), ai-3 391-473 (83, +51,496), ai-4 430-499 (70, +42,609), ai-5 424-490 (67, +8,400). Late-game gold sinks are #1934 Phase 3 Economy, which works #1693.',
-    scenarios: ['lh-late-era-medium', 'lh-veteran-large'],
-    accepted: [
-      { scenario: 'lh-late-era-medium', civId: 'ai-1', maxRounds: 147 },
-      { scenario: 'lh-late-era-medium', civId: 'ai-2', maxRounds: 159 },
-      { scenario: 'lh-veteran-large', civId: 'ai-2', maxRounds: 77 },
-      { scenario: 'lh-veteran-large', civId: 'ai-3', maxRounds: 83 },
-      { scenario: 'lh-veteran-large', civId: 'ai-4', maxRounds: 70 },
-      { scenario: 'lh-veteran-large', civId: 'ai-5', maxRounds: 67 },
-    ],
-  },
-  {
-    code: 'tech-frozen',
-    issue: '#1922',
-    why: 'Babylon (ai-3, lh-late-era-medium) stays at 2 cities all campaign: its settler idles in the capital because expansion only happens through the primary plan, which retaliation captures and resource plans always outscore. With two cities its first Era-9 tech lands at round 89-90 (held at 278 for rounds 0-89). Measured on the #1916 head 2026-12-03; the pre-rebase run finished that tech one round earlier, inside the window.',
-    scenarios: ['lh-late-era-medium'],
-    accepted: [
-      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 90 },
-    ],
-  },
-];
+export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [];
 
 export type UnknownFindingReason = 'unregistered' | 'new-civ' | 'worsened';
 
