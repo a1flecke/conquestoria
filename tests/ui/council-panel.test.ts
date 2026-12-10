@@ -451,7 +451,7 @@ describe('council-panel visual structure', () => {
 
     // Default: all sections visible
     expect(filterButtons[0].getAttribute('aria-pressed')).toBe('true');
-    expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'drama', 'memory', 'disagreements']));
+    expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'council-drama', 'memory', 'disagreements']));
 
     // Do Now filter
     filterButtons[1].click();
@@ -469,11 +469,11 @@ describe('council-panel visual structure', () => {
     // Drama & Memory filter
     filterButtons[3].click();
     expect(filterButtons[3].getAttribute('aria-pressed')).toBe('true');
-    expect(visibleSections()).toEqual(['drama', 'memory', 'disagreements']);
+    expect(visibleSections()).toEqual(['council-drama', 'memory', 'disagreements']);
 
     // Back to All
     filterButtons[0].click();
     expect(filterButtons[0].getAttribute('aria-pressed')).toBe('true');
-    expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'drama', 'memory', 'disagreements']));
+    expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'council-drama', 'memory', 'disagreements']));
   });
 });

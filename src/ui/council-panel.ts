@@ -37,7 +37,7 @@ function matchesCouncilSectionFilter(sectionKey: string, filter: CouncilSectionF
   if (filter === 'all') return true;
   if (filter === 'do-now') return sectionKey === 'since-last-turn' || sectionKey === 'do-now';
   if (filter === 'strategy') return sectionKey === 'soon' || sectionKey === 'to-win';
-  return sectionKey === 'drama' || sectionKey === 'memory' || sectionKey === 'disagreements';
+  return sectionKey === 'council-drama' || sectionKey === 'memory' || sectionKey === 'disagreements';
 }
 
 function createBucket(
@@ -293,7 +293,7 @@ export function createCouncilPanel(
   sections.push(createBucket('do-now', 'Do Now', agenda.doNow, BUCKET_COLORS['Do Now'], callbacks.onCardAction));
   sections.push(createBucket('soon', 'Soon', agenda.soon, BUCKET_COLORS['Soon'], callbacks.onCardAction));
   sections.push(createBucket('to-win', 'To Win', agenda.toWin, BUCKET_COLORS['To Win'], callbacks.onCardAction));
-  sections.push(createBucket('drama', 'Council Drama', agenda.drama, BUCKET_COLORS['Council Drama'], callbacks.onCardAction));
+  sections.push(createBucket('council-drama', 'Council Drama', agenda.drama, BUCKET_COLORS['Council Drama'], callbacks.onCardAction));
 
   // --- Memory ---
   sections.push(createMemorySection(
