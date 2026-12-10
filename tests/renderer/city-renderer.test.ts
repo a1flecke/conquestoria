@@ -13,6 +13,7 @@ import { hexKey, hexToPixel } from '@/systems/hex-utils';
 import { getLegendaryWonderMapEntries } from '@/systems/legendary-wonder-map-presentation';
 import { makeBreakawayFixture } from '../systems/helpers/breakaway-fixture';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
+import { CONTEST_TROPHY_RING } from '@/renderer/city-render-passes';
 
 class MockCanvasContext {
   operations: string[] = [];
@@ -955,5 +956,26 @@ describe('drawCities — top-left idle badge', () => {
     drawCities(ctx, state, makeCamera(), 'player');
 
     expect((ctx as unknown as MockCanvasContext).operations).toContain('save');
+  });
+
+  it('the renderer draws a Grand Contest trophy on its city, and none without one (#1693)', () => {
+    const state = createNewGame(undefined, 'contest-trophy-render-test');
+    const settler = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
+    const city = foundCity('player', settler.position, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    state.civilizations.player.cities.push(city.id);
+    state.civilizations.player.visibility = { tiles: { [hexKey(city.position)]: 'visible' }, lastSeen: {} };
+
+    const without = new MockCanvasContext();
+    drawCities(without as unknown as CanvasRenderingContext2D, state, makeCamera(), 'player', { nowMs: 1000 });
+    expect(without.operations).not.toContain(`stroke:${CONTEST_TROPHY_RING}`);
+
+    state.grandContests = {
+      active: {}, history: {}, nextOpenAfterTurn: 0,
+      awards: [{ contestId: 'grand-exhibition', edition: 1, civId: 'player', medal: 'gold', champion: true, awardedTurn: 1, halfwayTurn: 9, landmarkCityId: city.id }],
+    };
+    const withTrophy = new MockCanvasContext();
+    drawCities(withTrophy as unknown as CanvasRenderingContext2D, state, makeCamera(), 'player', { nowMs: 1000 });
+    expect(withTrophy.operations).toContain(`stroke:${CONTEST_TROPHY_RING}`);
   });
 });

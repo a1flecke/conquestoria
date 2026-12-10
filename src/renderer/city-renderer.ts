@@ -2,6 +2,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import { hexToPixel } from '@/systems/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { getGrandContestTrophyMapEntries, type GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
 import type { WorldPressurePresentation } from '@/systems/world-pressure-presentation';
 import type { LoyaltyPressurePresentation } from '@/systems/loyalty-pressure-presentation';
 import type { ReligionBadgePresentation } from '@/systems/religion-badge-presentation';
@@ -158,6 +159,12 @@ function createCityRenderItems(
     landmarksByCoord.set(key, [...(landmarksByCoord.get(key) ?? []), entry]);
   }
 
+  const trophiesByCoord = new Map<string, GrandContestTrophyMapEntry[]>();
+  for (const trophy of getGrandContestTrophyMapEntries(state, playerCivId)) {
+    const key = `${trophy.coord.q},${trophy.coord.r}`;
+    trophiesByCoord.set(key, [...(trophiesByCoord.get(key) ?? []), trophy]);
+  }
+
   const items: CityRenderItem[] = [];
   const viewerSpies = Object.values(state.espionage?.[playerCivId]?.spies ?? {});
   const projections = getCityRenderProjection(state, playerCivId);
@@ -214,6 +221,7 @@ function createCityRenderItems(
             )),
         },
         landmarkEntries,
+        contestTrophies: trophiesByCoord.get(`${projection.position.q},${projection.position.r}`) ?? [],
         lowZoom: camera.zoom < LOD_SPRITE_ZOOM_THRESHOLD,
         reducedMotion,
         nowMs,
