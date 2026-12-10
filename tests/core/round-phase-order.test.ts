@@ -326,7 +326,8 @@ const EXPECTED_HUMAN_CIV_STEPS: readonly string[] = [
   ...CIV_START, ...CIV_ECONOMY_AND_UPKEEP, 'applyAutoExploreOrder', ...CIV_VISION_AND_CANDIDATES,
 ];
 const EXPECTED_AI_CIV_STEPS: readonly string[] = [
-  ...CIV_START, 'beginNetworkPlansForVictimTurn', ...CIV_ECONOMY_AND_UPKEEP, 'findPath', 'executeUnitMove',
+  // An AI civ's journey walks the turn's whole movement, one validated move per step (#1866), so `executeUnitMove*`.
+  ...CIV_START, 'beginNetworkPlansForVictimTurn', ...CIV_ECONOMY_AND_UPKEEP, 'findPath', 'executeUnitMove*',
   ...CIV_VISION_AND_CANDIDATES,
 ];
 
@@ -386,10 +387,11 @@ const EXPECTED_EVENT_TYPES_TURN_1: readonly string[] = [
   'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered',
   'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered',
   'city:production-disposition*', 'unit:move', 'civilization:first-contact', 'fog:revealed', 'wonder:discovered',
-  'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*',
-  'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*',
-  'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*',
-  'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered',
+  // The four AI civs: each journey's second step that turn adds a move and its reveal (#1866).
+  'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*', 'unit:move', 'fog:revealed',
+  'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*', 'unit:move', 'fog:revealed',
+  'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*', 'unit:move', 'fog:revealed',
+  'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered', 'unit:move', 'fog:revealed',
   'territory:tile-flipped', 'minor-civ:quest-issued*', 'threat:barbarian-resurgence', 'eventchain:started*',
   'eventchain:choice-made', 'eventchain:started', 'eventchain:choice-made', 'eventchain:started', 'eventchain:choice-made',
   'espionage:intel-extracted', 'era:advanced', 'economy:treasury-strain*', 'legacy:stage-reached*', 'turn:start',
