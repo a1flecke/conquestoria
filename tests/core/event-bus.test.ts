@@ -36,6 +36,43 @@ describe('EventBus', () => {
     expect(() => bus.emit('turn:start', { turn: 1, playerId: 'p1' })).not.toThrow();
   });
 
+  // #1999: one throwing presentation listener must not skip the listeners after it.
+  it('runs every listener when an earlier one throws, then rethrows that error', () => {
+    const failure = new Error('presentation listener failed');
+    const recorded: number[] = [];
+    bus.on('turn:start', () => {
+      throw failure;
+    });
+    bus.on('turn:start', data => recorded.push(data.turn));
+
+    expect(() => bus.emit('turn:start', { turn: 3, playerId: 'p1' })).toThrow(failure);
+    expect(recorded).toEqual([3]);
+  });
+
+  it('reports every failing listener of one emit together, after all listeners ran', () => {
+    const first = new Error('first');
+    const second = new Error('second');
+    const after = vi.fn();
+    bus.on('turn:end', () => {
+      throw first;
+    });
+    bus.on('turn:end', () => {
+      throw second;
+    });
+    bus.on('turn:end', after);
+
+    let thrown: unknown;
+    try {
+      bus.emit('turn:end', { turn: 1, playerId: 'p1' });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(after).toHaveBeenCalledOnce();
+    expect(thrown).toBeInstanceOf(AggregateError);
+    expect((thrown as AggregateError).errors).toEqual([first, second]);
+  });
+
   it('once listener fires only once', () => {
     const listener = vi.fn();
     bus.once('tech:completed', listener);
