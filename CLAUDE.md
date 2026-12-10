@@ -51,7 +51,7 @@ This is enforced by the user and is not optional.
 
 ## Rules Index
 
-Detailed rules live in `.claude/rules/` and auto-apply based on the files you edit. Every rule needs `paths:` frontmatter naming the files it governs: a rule without it loads into every session, and `tests/scripts/agent-rule-context-budget.test.ts` keeps `CLAUDE.md` plus unscoped rules under 40 KB and each rule file under 8 KB — the rules already over that may only shrink, and rationale goes to `docs/rules-rationale/` (#2005).
+Detailed rules live in `.claude/rules/` and auto-apply based on the files you edit. Every rule needs `paths:` frontmatter naming the files it governs: a rule without it loads into every session, and `tests/scripts/agent-rule-context-budget.test.ts` keeps `CLAUDE.md` plus unscoped rules under 40 KB and each rule file under 8 KB, with no exceptions; rationale goes to `docs/rules-rationale/` (#2005).
 - `.claude/rules/game-systems.md` — RNG, events-vs-state, diplomacy, unit types, **immutable turn processing**, **diplomacy lifecycle**, **no dead return fields**, **spawn occupancy**. Rules only; the reasons and incidents are in `docs/rules-rationale/game-systems.md` (#2005). Split out of it:
   - `.claude/rules/save-compatibility.md` — load-canonical game creation, schema version, the three save registries, persisted-shape changes
   - `.claude/rules/start-placement.md` — start quality, start style, turn-1 homeland choice, geographic map data
