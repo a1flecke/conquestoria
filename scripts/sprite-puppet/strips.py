@@ -932,6 +932,8 @@ def load_source_figure(spec: dict, sources: Path, ref: str) -> np.ndarray:
         if st.get('file') == name:
             figs = load_figures(find_source(sources, name), st['cells'], st.get('grid'))
             rgba, _ = clean_rgba(*figs[int(idx or 0)])
+            if st.get('despillMagenta'):  # a rig cut from this drawing (move, fire, hit) must not bring the bleed back
+                rgba = drop_magenta(rgba)
             return (rgba * 255 + 0.5).astype(np.uint8)
     raise SystemExit(f'source reference "{ref}": no state in the spec uses image "{name}"')
 
