@@ -8,7 +8,7 @@ import { isGrandContestsEnabled } from '@/systems/grand-contests-flag';
 import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/systems/grand-contest-scoring';
 import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
 import { evaluateAILegacyPlan } from './ai-legacy-pursuit';
-import { getAITreasuryReserve } from './ai-treasury';
+import { getAIPendingPurchaseCost, getAITreasuryReserve } from './ai-treasury';
 
 type GameState = Parameters<typeof donateToContest>[0];
 
@@ -27,15 +27,18 @@ function ambitionShare(state: GameState, civId: string): number {
 }
 
 /**
- * Gold the civ can give without touching its running reserve, or the economic-victory treasury it is building. That
- * treasury is the target its own Goals Hub shows (from Economic stage 2), so the AI knows no more than a player would.
+ * Gold the civ can give without touching its running reserve, the economic-victory treasury it is building, or the
+ * price of buying what its cities are building now. That treasury is the target its own Goals Hub shows (from
+ * Economic stage 2), so the AI knows no more than a player would. The purchase prices are read last, and only for a
+ * civ with gold to spare, because each is a rush-buy quote.
  */
 function spareGold(state: GameState, civId: string): number {
   const civ = state.civilizations[civId]!;
   const economicReserve = evaluateAILegacyPlan(state, civId)?.preferredPath === 'economic'
     ? getShownEconomicTreasuryTargetForViewer(state, civId) ?? 0
     : 0;
-  return civ.gold - getAITreasuryReserve(state, civId) - economicReserve;
+  const beforePurchases = civ.gold - getAITreasuryReserve(state, civId) - economicReserve;
+  return beforePurchases <= 0 ? beforePurchases : beforePurchases - getAIPendingPurchaseCost(state, civId);
 }
 
 /** The exact gift for the highest medal above the one it holds that `spare` can buy, or 0 when none is in reach. */

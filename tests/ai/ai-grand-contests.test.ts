@@ -1,13 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { applyAIGrandContestDonations } from '@/ai/ai-grand-contests';
+import { processAITurn } from '@/ai/basic-ai';
+import * as contestActions from '@/systems/grand-contest-actions';
+import * as rushBuy from '@/systems/rush-buy-system';
+import { hexKey, hexNeighbors } from '@/systems/hex-utils';
 import { evaluateAILegacyPlan } from '@/ai/ai-legacy-pursuit';
 import { getAITreasuryReserve } from '@/ai/ai-treasury';
 import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
 import { getEconomicStage3TreasuryThreshold } from '@/systems/legacy-victory-system';
 import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
-import { ERA_8_TECHS, createContestGame, entrant, recordContestEvents, setActiveContest, setGold, setTechs, withEconomicStage } from '../helpers/grand-contest-fixture';
+import { getRushBuyQuote } from '@/systems/economy-system';
+import { completesFromOwnProduction } from '@/systems/rush-buy-system';
+import { ERA_8_TECHS, createContestGame, entrant, giveCapital, recordContestEvents, setActiveContest, setGold, setTechs, withEconomicStage } from '../helpers/grand-contest-fixture';
 
 /**
  * #1693: an AI civilization in an open Grand Contest gives only what it can spare, aims for the medal its personality
@@ -96,6 +102,71 @@ describe('AI Grand Contest donations (#1693)', () => {
     expect(evaluateAILegacyPlan(early, AI)?.preferredPath).toBe('economic');
     expect(getShownEconomicTreasuryTargetForViewer(early, AI)).toBeNull();
     expect(donated(applyAIGrandContestDonations(early, AI, new EventBus()))).toBe(needFor(early, 0.5));
+  });
+
+  it("keeps the gold to buy what its cities are building now: a young civ's treasury is its purchase budget", () => {
+    // One rush-buy completes one item per city per turn, so gold left after this round's purchases still has to buy
+    // the head each city builds next. Found in lh-late-era-medium: a one-city Era-9 start gave its founding treasury
+    // to the turn-1 contest and could not afford the next unit for 30 rounds.
+    const building = (extra: (s: GameState) => number): { state: GameState; cost: number } => {
+      const state = contestFor('greece', () => 0);
+      const cityId = giveCapital(state, AI);
+      state.cities[cityId] = { ...state.cities[cityId]!, productionQueue: ['settler'], productionProgress: 0 };
+      setGold(state, AI, 1_000_000);
+      const quote = getRushBuyQuote(state, AI, cityId);
+      expect(quote.available).toBe(true);
+      expect(completesFromOwnProduction(state, AI, cityId)).toBe(false);
+      setGold(state, AI, reserveOf(state) + economicReserve(state) + quote.cost + extra(state));
+      return { state, cost: quote.cost };
+    };
+
+    const short = building(s => needFor(s, 0.5) - 1);
+    const afterShort = applyAIGrandContestDonations(short.state, AI, new EventBus());
+    expect(donated(afterShort)).toBeLessThan(needFor(short.state, 0.5));
+    expect(afterShort.civilizations[AI]!.gold).toBeGreaterThanOrEqual(reserveOf(short.state) + short.cost);
+
+    // Earned control: with the purchase covered too, it gives the full gift.
+    const enough = building(s => needFor(s, 0.5));
+    expect(donated(applyAIGrandContestDonations(enough.state, AI, new EventBus()))).toBe(needFor(enough.state, 0.5));
+  });
+
+  it('a whole AI turn decides its gift after refilling the queue a purchase emptied', () => {
+    const state = contestFor('greece', () => 5000);
+    const civ = state.civilizations[AI]!;
+    const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
+    const cityId = giveCapital(state, AI, settler.position);
+    for (const coord of [settler.position, ...hexNeighbors(settler.position)]) {
+      const tile = state.map.tiles[hexKey(coord)];
+      if (tile && (tile.terrain === 'coast' || tile.terrain === 'ocean')) tile.terrain = 'plains';
+    }
+    state.civilizations[AI] = { ...state.civilizations[AI]!, units: civ.units.filter(id => id !== settler.id) };
+    delete state.units[settler.id];
+    state.cities[cityId] = { ...state.cities[cityId]!, population: 4, productionQueue: ['warrior'], productionProgress: 0 };
+
+    const purchases: string[] = [];
+    const queueAtGift: string[][] = [];
+    const buy = rushBuy.rushBuyActiveProduction;
+    const give = contestActions.donateToContest;
+    const buySpy = vi.spyOn(rushBuy, 'rushBuyActiveProduction').mockImplementation((...args) => {
+      const result = buy(...args);
+      if (result.success) purchases.push(args[2]);
+      return result;
+    });
+    const giveSpy = vi.spyOn(contestActions, 'donateToContest').mockImplementation((...args) => {
+      queueAtGift.push([...(args[0].cities[cityId]?.productionQueue ?? [])]);
+      return give(...args);
+    });
+    try {
+      processAITurn(state, AI, new EventBus());
+    } finally {
+      buySpy.mockRestore();
+      giveSpy.mockRestore();
+    }
+
+    // Earned controls: the purchase emptied the only queue, and the AI did give this turn.
+    expect(purchases).toContain(cityId);
+    expect(queueAtGift).toHaveLength(1);
+    expect(queueAtGift[0]!.length).toBeGreaterThan(0);
   });
 
   it('chases the champion when it can beat the published leader', () => {
