@@ -122,6 +122,7 @@ When planning interactive UI or queue work, use `docs/superpowers/plans/README.m
 - **Source, tests and canonical rules** (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/**`) describe what exists. When a doc and the code disagree, the code wins.
 - **`docs/superpowers/{plans,specs}/`** hold only what `docs/docs-lifecycle-manifest.json` lists: `active` work owned by an open issue, and `durable-reference` rationale that source, tests or rules cite. A delivered plan is **deleted** (git history is the archive), not annotated and kept. Treat any surviving doc as a snapshot and verify its claims against source before relying on them.
 - Other `docs/*.md` (inventories, sprite design system, benchmarks, ledgers) are current engineering references and are kept honest in the PR that changes what they describe.
+- **A generated document is pinned fresh or not checked in (#2004).** One whose header says it is generated is listed in `GENERATED_DOCS` (`tests/scripts/generated-docs-manifest.test.ts`) with a test that regenerates it and fails on any difference. Measured output that changes with most edits (the maintainability report) is written on demand to `.verification/`, never committed.
 - `node scripts/docs-lifecycle.mjs check` (offline; run by the hooks job) enforces the above; see `.claude/rules/spec-fidelity.md` ("Plan And Spec Lifecycle").
 
 ## Architecture
