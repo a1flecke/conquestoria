@@ -2,6 +2,8 @@
 import { sanitizeHexColor } from '@/core/html-safety';
 import type { GrandContestEffect, GrandContestId, GrandContestMedal } from '@/core/types/grand-contests';
 import { hasMetCivilization } from './discovery-system';
+import { getVisibility } from './fog-of-war';
+import type { LegendaryLandmarkFamily } from './legendary-wonder-landmark-types';
 import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './grand-contest-actions';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from './grand-contest-definitions';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
@@ -228,4 +230,33 @@ export function buildGrandContestMedalMomentItem(state: GameState, event: Contes
     civId: viewerId, contestId: event.contestId, edition: event.edition, contestName: def.name, icon: def.icon,
     champion: own.champion, headline: describeGrandContestResultForViewer(state, event, viewerId).message, prizeLines,
   };
+}
+
+export interface GrandContestTrophyMapEntry {
+  cityId: string;
+  coord: { q: number; r: number };
+  family: LegendaryLandmarkFamily;
+  label: string;
+}
+
+/**
+ * #1693: a champion's trophy, standing in the city that was its capital when it won. The trophy belongs to the city, so
+ * it stays through a capture, and goes only if the city is destroyed. Shown on any city the viewer has explored (a
+ * trophy is a public monument), oldest first.
+ */
+export function getGrandContestTrophyMapEntries(state: GameState, viewerId: string): GrandContestTrophyMapEntry[] {
+  const visibility = state.civilizations[viewerId]?.visibility;
+  if (!visibility) return [];
+  const entries: GrandContestTrophyMapEntry[] = [];
+  for (const award of state.grandContests?.awards ?? []) {
+    if (!award.champion || !award.landmarkCityId) continue;
+    const city = state.cities[award.landmarkCityId];
+    if (!city || getVisibility(visibility, city.position) === 'unexplored') continue;
+    const def = GRAND_CONTEST_DEFINITIONS[award.contestId];
+    entries.push({
+      cityId: city.id, coord: { ...city.position }, family: def.landmarkFamily,
+      label: `${def.name}, ${formatEditionLabel(award.edition)}`,
+    });
+  }
+  return entries;
 }

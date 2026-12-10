@@ -4,10 +4,12 @@ import type { GrandContestEffect } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_DEFINITIONS } from '@/systems/grand-contest-definitions';
 import {
   buildGrandContestMedalCase, buildGrandContestMedalMomentItem, buildGrandContestPanelView, describeGrandContestEffect,
-  formatEditionLabel,
+  formatEditionLabel, getGrandContestTrophyMapEntries,
 } from '@/systems/grand-contest-presentation';
 import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
 import { TECH_TREE } from '@/systems/tech-definitions';
+import { hexKey } from '@/systems/hex-utils';
+import type { GrandContestAward } from '@/core/types/grand-contests';
 import {
   ERA_8_TECHS, EXHIBITION_ONLY_TECHS, createContestGame, entrant, giveCapital, majorIds, setActiveContest, setGold, setTechs,
 } from '../helpers/grand-contest-fixture';
@@ -227,6 +229,55 @@ describe('buildGrandContestMedalMomentItem (#1693)', () => {
     state.currentPlayer = p1;
     state.civilizations[p1] = { ...state.civilizations[p1]!, isHuman: false };
     expect(buildGrandContestMedalMomentItem(state, event)).toBeNull();
+  });
+});
+
+describe('getGrandContestTrophyMapEntries (#1693)', () => {
+  const award = (over: Partial<GrandContestAward>): GrandContestAward => ({
+    contestId: 'grand-exhibition', edition: 1, civId: 'x', medal: 'gold', champion: true, awardedTurn: 10, halfwayTurn: 25, ...over,
+  });
+  function world() {
+    const state = createContestGame('trophy-entries');
+    const [p1, p2] = majorIds(state);
+    const capitalId = giveCapital(state, p1!);
+    const city = state.cities[capitalId]!;
+    state.civilizations[p2!] = {
+      ...state.civilizations[p2!]!,
+      visibility: { ...state.civilizations[p2!]!.visibility, tiles: { ...state.civilizations[p2!]!.visibility.tiles, [hexKey(city.position)]: 'fog' } },
+    };
+    state.grandContests = {
+      ...state.grandContests!,
+      awards: [
+        award({ civId: p1!, landmarkCityId: capitalId }),
+        award({ civId: p1!, contestId: 'harvest-fair', edition: 3, landmarkCityId: capitalId, awardedTurn: 60 }),
+        award({ civId: p1!, champion: false, medal: 'silver' }),
+        award({ civId: p2!, landmarkCityId: 'city-gone', edition: 2 }),
+      ],
+    };
+    return { state, p1: p1!, p2: p2!, capitalId, city };
+  }
+
+  it('one trophy per champion award, labelled with the edition', () => {
+    const { state, p2, capitalId, city } = world();
+    expect(getGrandContestTrophyMapEntries(state, p2)).toEqual([
+      { cityId: capitalId, coord: city.position, family: GRAND_CONTEST_DEFINITIONS['grand-exhibition'].landmarkFamily, label: 'Grand Exhibition, 1st edition' },
+      { cityId: capitalId, coord: city.position, family: GRAND_CONTEST_DEFINITIONS['harvest-fair'].landmarkFamily, label: 'World Harvest Fair, 3rd edition' },
+    ]);
+  });
+
+  it('a trophy stays on its city after capture', () => {
+    const { state, p1, p2, capitalId } = world();
+    state.cities[capitalId] = { ...state.cities[capitalId]!, owner: p2 };
+    state.civilizations[p1] = { ...state.civilizations[p1]!, cities: [] };
+    expect(getGrandContestTrophyMapEntries(state, p2).map(e => e.cityId)).toEqual([capitalId, capitalId]);
+  });
+
+  it('undiscovered cities show no trophy', () => {
+    const { state, p2, city } = world();
+    const tiles = { ...state.civilizations[p2]!.visibility.tiles };
+    delete tiles[hexKey(city.position)];
+    state.civilizations[p2] = { ...state.civilizations[p2]!, visibility: { ...state.civilizations[p2]!.visibility, tiles } };
+    expect(getGrandContestTrophyMapEntries(state, p2)).toEqual([]);
   });
 });
 });

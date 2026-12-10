@@ -1,6 +1,8 @@
 import type { City, CrisisArchetype, HexCoord, UnitType } from '@/core/types';
 import { getOccupiedCityMood } from '@/systems/city-occupation-system';
 import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
+import type { GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
+import type { LegendaryLandmarkFamily, LegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-types';
 import { drawLegendaryWonderLandmarkGlyph } from '@/renderer/wonders/legendary-wonder-renderer';
 import {
   selectPrimaryCityWonder,
@@ -43,6 +45,8 @@ export interface CityRenderItem {
     hasInfiltratedSpy: boolean;
   };
   landmarkEntries: LegendaryWonderMapEntry[];
+  /** #1693: Grand Contest trophies standing in this city, oldest first. */
+  contestTrophies?: GrandContestTrophyMapEntry[];
   lowZoom: boolean;
   reducedMotion: boolean;
   nowMs: number;
@@ -311,8 +315,47 @@ export function drawCityIconPass(ctx: CanvasRenderingContext2D, item: CityRender
   }
 }
 
+/** #1693: the ring that marks a Grand Contest trophy (gold, unlike the wonder ring). */
+export const CONTEST_TROPHY_RING = 'rgba(244,210,122,0.95)';
+
+/** A trophy reuses the legendary landmark glyph: the contest's family, a compact victory motif, gold, and no motion. */
+function contestTrophyMetadata(family: LegendaryLandmarkFamily): LegendaryWonderLandmarkMetadata {
+  return {
+    wonderId: `grand-contest-trophy:${family}`, family, variant: 'compact', motif: 'victory',
+    palette: { base: '#7a5a22', accent: '#f4d27a', glow: '#f4d27a' },
+    scale: 1, aura: 'none', motion: 'none', constructionGhost: 'outline',
+  };
+}
+
+function drawContestTrophies(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
+  const trophies = item.contestTrophies ?? [];
+  const newest = trophies[trophies.length - 1];
+  if (!newest || item.projection.renderMode === 'landmark-only') return;
+  const radius = item.size * (item.lowZoom ? 0.11 : 0.14);
+  const x = item.screen.x - item.size * 0.4;
+  const y = item.screen.y - item.size * 0.3;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(24,18,8,0.92)';
+  ctx.fill();
+  ctx.strokeStyle = CONTEST_TROPHY_RING;
+  ctx.lineWidth = Math.max(1, radius * 0.16);
+  ctx.stroke();
+  drawLegendaryWonderLandmarkGlyph({
+    ctx, cx: x, cy: y, radius, metadata: contestTrophyMetadata(newest.family), state: 'completed',
+    reducedMotion: item.reducedMotion, nowMs: item.nowMs,
+  });
+  if (trophies.length > 1 && !item.lowZoom) {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f8e7af';
+    drawFittedText(ctx, `+${trophies.length - 1}`, x - radius * 0.72, y + radius * 0.72, radius * 1.4, Math.max(8, item.size * 0.13), 5, 'bold');
+  }
+}
+
 export function drawCityLandmarkPass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
   markPass(ctx, 'landmarks');
+  drawContestTrophies(ctx, item);
   if (item.landmarkEntries.length === 0) return;
   const selection = item.projection.renderMode === 'landmark-only'
     ? selectPrimaryCityWonder(item.landmarkEntries)
