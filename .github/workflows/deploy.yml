@@ -79,7 +79,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
 
       - name: Install dependencies
         run: yarn install --immutable
@@ -117,7 +117,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -160,7 +160,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -203,7 +203,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -246,7 +246,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -289,7 +289,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -350,7 +350,7 @@ jobs:
         if: steps.pirate-audio-changes.outputs.pirate_audio_changed == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -386,7 +386,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -434,7 +434,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
           cache: yarn
           cache-dependency-path: yarn.lock
 
@@ -459,7 +459,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '24.13.1'
+          node-version: '26.4.0'
 
       - name: Setup Rust
         run: |

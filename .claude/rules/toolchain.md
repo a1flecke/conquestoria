@@ -11,6 +11,8 @@ paths:
   - "tests/hooks/build-run-macos-app.test.sh"
   - "tests/hooks/yarn-version-parity.test.sh"
   - "tests/hooks/yarn-install-clean.test.sh"
+  - "tests/hooks/toolchain-pins.test.sh"
+  - ".github/workflows/*.yml"
 ---
 
 # Toolchain Rules
@@ -31,6 +33,11 @@ Split out of `hooks-and-tooling.md` (#2005): the worktree command runner, Yarn v
   (`.yarn/releases/yarn-<version>.cjs`) name the same version. Bump all three together, refresh the artifact, and
   reinstall once so the lockfile's `__metadata.version` matches. `scripts/check-yarn-version-parity.mjs`
   (`./scripts/dev.sh yarn-parity`, also in CI's hooks job and `tests/hooks/yarn-version-parity.test.sh`) enforces it.
+
+## Node version parity (#1983)
+- `mise.toml`'s `[tools] node` is the one Node version: every `node-version:` in `.github/workflows/*.yml` names it, so
+  CI verifies on the Node agents use locally. Bump them together; `tests/hooks/toolchain-pins.test.sh` (hooks job)
+  fails otherwise.
 
 ## Peer dependency requirements
 - Under Yarn PnP the requester provides a peer; for a root dependency that is the root `package.json`. Declare such a
