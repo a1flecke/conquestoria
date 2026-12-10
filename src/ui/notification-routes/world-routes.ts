@@ -8,6 +8,8 @@ import type { WorldAge } from '@/systems/era-types';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { getLegacyPathDefinition } from '@/systems/legacy-victory-definitions';
+import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
+import { describeGrandContestResultForViewer } from '@/systems/grand-contest-presentation';
 import { deliverViewerWarning, type NotificationSink } from './notification-sink';
 import type { LOSS_SFX } from '@/audio/sfx-catalog';
 
@@ -209,5 +211,42 @@ export function routeLegacyStageReached(
         'warning',
       );
     }
+  }
+}
+
+// #1693 Grand Contests. Recipient rule for all three: every living major civilization (a contest is world news). The
+// closing result is per seat; a champion is named only to a seat that has met it.
+function livingMajorCivIds(state: GameState): string[] {
+  return Object.values(state.civilizations).filter(civ => !civ.isEliminated).map(civ => civ.id);
+}
+
+export function routeGrandContestOpened(
+  state: GameState,
+  event: GameEvents['grand-contest:opened'],
+  sink: NotificationSink,
+): void {
+  const name = GRAND_CONTEST_DEFINITIONS[event.contestId].name;
+  const message = `The ${name} has begun! Give gold over the next ${GRAND_CONTEST_RULES.windowTurns} turns to win medals.`;
+  for (const civId of livingMajorCivIds(state)) sink(civId, message, 'info');
+}
+
+export function routeGrandContestClosingSoon(
+  state: GameState,
+  event: GameEvents['grand-contest:closing-soon'],
+  sink: NotificationSink,
+): void {
+  const name = GRAND_CONTEST_DEFINITIONS[event.contestId].name;
+  const message = `${event.turnsLeft} ${event.turnsLeft === 1 ? 'turn' : 'turns'} left in the ${name}.`;
+  for (const civId of livingMajorCivIds(state)) sink(civId, message, 'info');
+}
+
+export function routeGrandContestClosed(
+  state: GameState,
+  event: GameEvents['grand-contest:closed'],
+  sink: NotificationSink,
+): void {
+  for (const civId of livingMajorCivIds(state)) {
+    const { message, type } = describeGrandContestResultForViewer(state, event, civId);
+    sink(civId, message, type);
   }
 }

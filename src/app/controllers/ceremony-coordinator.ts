@@ -56,6 +56,8 @@ import type { EventChainConclusionMomentItem } from '@/systems/event-chain-prese
 import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
 import type { VictoryPanelOptions } from '@/ui/victory-panel';
 import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
+import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
+import { createGrandContestMedalCeremony, GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/ui/grand-contest-medal-ceremony';
 import { showGeneralRetirementCeremony } from '@/ui/general-retirement-ceremony';
 import { createWonderDiscoveryRevealQueue, type WonderDiscoveryRevealQueueOptions } from '@/ui/wonder-discovery-queue';
 import {
@@ -78,6 +80,8 @@ export interface CeremonyCoordinator {
   enqueueWorldRaceConclusion(item: WorldRaceConclusionMomentItem): void;
   /** Queue a Great General's retirement moment (#889). Owner-scoped, never deferred by an animated move, dropped on a hot-seat handoff. */
   enqueueGeneralRetirement(item: GeneralRetirementMomentItem): void;
+  /** #1693: the seat's own Grand Contest medal or championship. */
+  enqueueGrandContestMedal(item: GrandContestMedalMomentItem): void;
   /**
    * Queue the game's terminal victory/defeat moment. Clears every other
    * queue's backlog immediately and blocks every further `enqueue*` call
@@ -125,6 +129,7 @@ export interface CeremonyCoordinatorDeps {
   /** Opens the Hall of Fame from the retirement card (#889). Omitted => the card offers only Continue. */
   readonly openHallOfFame?: () => void;
   readonly presentGeneralRetirement?: (item: GeneralRetirementMomentItem) => Promise<void>;
+  readonly presentGrandContestMedal?: (item: GrandContestMedalMomentItem) => Promise<void>;
   readonly presentVictory?: (options: VictoryPanelOptions) => Promise<void>;
 }
 
@@ -211,6 +216,23 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
     present: presentGeneralRetirement,
   });
 
+  const presentGrandContestMedal = deps.presentGrandContestMedal
+    ?? ((item: GrandContestMedalMomentItem) => new Promise<void>(resolve => {
+      deps.host.setBlockingOverlay(GRAND_CONTEST_MEDAL_CEREMONY_ID);
+      createGrandContestMedalCeremony(deps.host.layer, item, {
+        onResolve: () => {
+          deps.host.setBlockingOverlay(null);
+          resolve();
+        },
+      });
+    }));
+
+  const grandContestMedalQueue = createBigMomentQueue<GrandContestMedalMomentItem>({
+    isInteractionBlocked: () => deps.host.isInteractionBlocked(),
+    keyFor: item => `${item.civId}:${item.contestId}#${item.edition}`,
+    present: presentGrandContestMedal,
+  });
+
   const presentVictory = deps.presentVictory
     ?? ((options: VictoryPanelOptions) => new Promise<void>(resolve => {
       deps.host.setBlockingOverlay('victory-panel');
@@ -240,6 +262,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
     eventChainQueue.pump();
     worldRaceConclusionQueue.pump();
     generalRetirementQueue.pump();
+    grandContestMedalQueue.pump();
     victoryQueue.pump();
   });
 
@@ -271,6 +294,11 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
       generalRetirementQueue.enqueue(item);
       generalRetirementQueue.notifyActionSettled();
     },
+    enqueueGrandContestMedal(item) {
+      if (terminal) return;
+      grandContestMedalQueue.enqueue(item);
+      grandContestMedalQueue.notifyActionSettled();
+    },
     enqueueVictory(options) {
       terminal = true;
       wonderDiscoveryQueue.clear();
@@ -278,6 +306,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
       eventChainQueue.clear();
       worldRaceConclusionQueue.clear();
       generalRetirementQueue.clear();
+      grandContestMedalQueue.clear();
       victoryQueue.enqueue(options);
       victoryQueue.notifyActionSettled();
     },
@@ -295,6 +324,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
       eventChainQueue.clear();
       worldRaceConclusionQueue.clear();
       generalRetirementQueue.clear();
+      grandContestMedalQueue.clear();
     },
     clearForNewGame() {
       deferUntilMoveSettles = false;
@@ -310,6 +340,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
       eventChainQueue.reset();
       worldRaceConclusionQueue.reset();
       generalRetirementQueue.reset();
+      grandContestMedalQueue.reset();
       victoryQueue.reset();
     },
   };

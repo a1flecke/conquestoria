@@ -22,6 +22,7 @@ import { registerCityPresentation } from '@/presentation/register-city-presentat
 import { registerFactionCrisisPresentation } from '@/presentation/register-faction-crisis-presentation';
 import { registerEventChainPresentation } from '@/presentation/register-event-chain-presentation';
 import { registerWorldRacePresentation } from '@/presentation/register-world-race-presentation';
+import { registerGrandContestPresentation } from '@/presentation/register-grand-contest-presentation';
 import { registerEspionagePresentation } from '@/presentation/register-espionage-presentation';
 import { registerBeastPresentation } from '@/presentation/register-beast-presentation';
 import { registerStampedePresentation } from '@/presentation/register-stampede-presentation';
@@ -111,6 +112,7 @@ const ALL_REGISTRARS: readonly PresentationRegistrar[] = [
   registerFactionCrisisPresentation,
   registerEventChainPresentation,
   registerWorldRacePresentation,
+  registerGrandContestPresentation,
   registerEspionagePresentation,
   registerBeastPresentation,
   registerStampedePresentation,

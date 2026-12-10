@@ -76,7 +76,7 @@ export function createGrandContestPanel(
   document.getElementById(GRAND_CONTEST_PANEL_ID)?.remove();
 
   const panel = document.createElement('div');
-  panel.id = GRAND_CONTEST_PANEL_ID;
+  panel.id = 'grand-contest-panel';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', view.contestName);
   panel.style.cssText = 'position:absolute;inset:0;background:rgba(10,10,20,0.92);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;';

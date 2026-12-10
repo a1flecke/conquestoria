@@ -1,4 +1,5 @@
 import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
+import type { GrandContestMedalCaseEntry } from '@/systems/grand-contest-presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import { createGeneralPortrait } from '@/ui/general-portrait';
 
@@ -85,10 +86,30 @@ function renderCard(entry: HallOfFameEntry): HTMLDetailsElement {
   return card;
 }
 
+const MEDAL_WORD = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' } as const;
+
+/** #1693: the viewer's own Grand Contest awards, in the order given (newest first). */
+function renderMedalCase(medals: readonly GrandContestMedalCaseEntry[]): HTMLElement {
+  const section = document.createElement('section');
+  section.style.cssText = 'margin-top:24px;';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Grand Contests';
+  heading.style.cssText = 'font-size:16px;color:#e8c170;margin:0 0 8px;';
+  section.appendChild(heading);
+  for (const medal of medals) {
+    const titles = [medal.medal ? MEDAL_WORD[medal.medal] : null, medal.champion ? 'Champion' : null].filter(Boolean).join(' · ');
+    const row = line(`${medal.champion ? '🏆' : '🏅'} ${medal.contestName}, ${medal.editionLabel} — ${titles} (Turn ${medal.turn})`, 'font-size:13px;margin:4px 0;');
+    row.dataset.role = 'medal-case-entry';
+    section.appendChild(row);
+  }
+  return section;
+}
+
 export function createHallOfFamePanel(
   container: HTMLElement,
   entries: HallOfFameEntry[],
   callbacks: HallOfFamePanelCallbacks,
+  medals: readonly GrandContestMedalCaseEntry[] = [],
 ): HTMLElement {
   container.querySelector('#hall-of-fame-panel')?.remove();
 
@@ -188,6 +209,7 @@ export function createHallOfFamePanel(
       panel.appendChild(card);
     }
   }
+  if (medals.length > 0) panel.appendChild(renderMedalCase(medals));
 
   container.appendChild(panel);
   return panel;

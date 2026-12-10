@@ -114,6 +114,7 @@ function fakeCeremonies(overrides: Partial<CeremonyCoordinator> = {}): CeremonyC
     enqueueEventChainConclusion: vi.fn(),
     enqueueWorldRaceConclusion: vi.fn(),
     enqueueGeneralRetirement: vi.fn(),
+    enqueueGrandContestMedal: vi.fn(),
     enqueueVictory: vi.fn(),
     beginDeferredAction: vi.fn(),
     endAction: vi.fn(),

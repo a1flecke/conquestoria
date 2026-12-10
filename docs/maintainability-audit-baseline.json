@@ -24,6 +24,7 @@
    "src/presentation/register-event-chain-presentation.ts",
    "src/presentation/register-faction-crisis-presentation.ts",
    "src/presentation/register-general-presentation.ts",
+   "src/presentation/register-grand-contest-presentation.ts",
    "src/presentation/register-network-presentation.ts",
    "src/presentation/register-raider-presentation.ts",
    "src/presentation/register-religion-presentation.ts",
@@ -89,7 +90,7 @@
   },
   {
    "pair": "app -> systems",
-   "count": 224
+   "count": 225
   },
   {
    "pair": "app -> testing",
@@ -97,7 +98,7 @@
   },
   {
    "pair": "app -> ui",
-   "count": 82
+   "count": 83
   },
   {
    "pair": "audio -> renderer",
@@ -161,11 +162,11 @@
   },
   {
    "pair": "presentation -> systems",
-   "count": 20
+   "count": 21
   },
   {
    "pair": "presentation -> ui",
-   "count": 21
+   "count": 22
   },
   {
    "pair": "renderer -> core",
@@ -225,7 +226,7 @@
   },
   {
    "pair": "ui -> systems",
-   "count": 330
+   "count": 332
   }
  ]
 }

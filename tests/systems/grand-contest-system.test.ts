@@ -102,7 +102,7 @@ describe('Grand Contest round phase (#1693)', () => {
       payload: {
         contestId: 'grand-exhibition', edition: 1,
         results: [
-          { civId: p1, medal: 'gold', champion: true },
+          { civId: p1, medal: 'gold', champion: true, landmarkCityId: capitalId },
           { civId: p2, medal: 'bronze', champion: false },
           { civId: p3, medal: null, champion: false },
         ],
