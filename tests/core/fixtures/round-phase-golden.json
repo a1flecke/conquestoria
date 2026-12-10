@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "0eeb2d4f4e10",
+        "__whole": "5bc6e50e12ff",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -11,7 +11,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "dd1047f13287",
         "cityFaith": "44136fa355b3",
-        "civilizations": "dcb8ac3015e2",
+        "civilizations": "d76f9db5274f",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "44136fa355b3",
@@ -46,7 +46,7 @@
         "nationalProjectChoices": "44136fa355b3",
         "networkCivicPressureByCity": "44136fa355b3",
         "notificationLog": "1a039b051086",
-        "opponentAI": "ab07d502d63e",
+        "opponentAI": "dba4e25d77d9",
         "opponentChallenge": "cb2842d6687d",
         "pendingDiplomacyRequests": "4f53cda18c2b",
         "pendingEvents": "44136fa355b3",
@@ -64,18 +64,18 @@
         "tribalVillages": "d003e7a126f9",
         "turn": "d4735e3a265e",
         "tutorial": "8036676ee8e5",
-        "units": "b070cbc4dd83",
+        "units": "ef8dbf6f22d2",
         "wars": "77b5821c1dcf",
         "winner": "74234e98afe7",
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "082b21f9140e",
-      "trace": "3d40f8392a5a"
+      "events": "6df7ec478611",
+      "trace": "5e7e7942702d"
     },
     {
       "state": {
-        "__whole": "a7e9880c41e7",
+        "__whole": "94102a5047f3",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -84,7 +84,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "1da75d5e6cca",
         "cityFaith": "44136fa355b3",
-        "civilizations": "ed8d3356fe7a",
+        "civilizations": "aab16cda5120",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "625f27e9468a",
@@ -119,7 +119,7 @@
         "nationalProjectChoices": "44136fa355b3",
         "networkCivicPressureByCity": "44136fa355b3",
         "notificationLog": "1a039b051086",
-        "opponentAI": "a798f905350a",
+        "opponentAI": "2318e809473c",
         "opponentChallenge": "cb2842d6687d",
         "pendingDiplomacyRequests": "4f53cda18c2b",
         "pendingEvents": "44136fa355b3",
@@ -137,18 +137,18 @@
         "tribalVillages": "d003e7a126f9",
         "turn": "4e07408562be",
         "tutorial": "8036676ee8e5",
-        "units": "369f60b227ee",
+        "units": "6208b1901d7d",
         "wars": "77b5821c1dcf",
         "winner": "74234e98afe7",
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "2da8a0e524c1",
-      "trace": "095e0fe66d53"
+      "events": "40825a9c34b2",
+      "trace": "a98a0756de8e"
     },
     {
       "state": {
-        "__whole": "c70b7e4bd5d1",
+        "__whole": "9a8e66c3f30b",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -157,7 +157,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "5ceafe788e12",
         "cityFaith": "44136fa355b3",
-        "civilizations": "c9345c3f461f",
+        "civilizations": "ab0f2f64ef77",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "414ad4fba133",
@@ -192,7 +192,7 @@
         "nationalProjectChoices": "44136fa355b3",
         "networkCivicPressureByCity": "44136fa355b3",
         "notificationLog": "1a039b051086",
-        "opponentAI": "a48af3afdc1c",
+        "opponentAI": "ce6f2c162f25",
         "opponentChallenge": "cb2842d6687d",
         "pendingDiplomacyRequests": "4f53cda18c2b",
         "pendingEvents": "44136fa355b3",
@@ -210,14 +210,14 @@
         "tribalVillages": "d003e7a126f9",
         "turn": "4b227777d4dd",
         "tutorial": "8036676ee8e5",
-        "units": "fc25cf130bd3",
+        "units": "9e62b43a42c5",
         "wars": "77b5821c1dcf",
         "winner": "74234e98afe7",
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "c93760906f7d",
-      "trace": "6ee42a099162"
+      "events": "eba2ede35a72",
+      "trace": "b2d9471066fe"
     }
   ]
 }
