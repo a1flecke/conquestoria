@@ -1181,8 +1181,6 @@ function processAITurnInternal(
     return head ? [{ cityId, purchasedItemId: head }] : [];
   });
   newState = applyAIGoldSpending(newState, civId, bus);
-  // #1693: a Grand Contest gift comes from gold left after purchases, never ahead of them.
-  newState = applyAIGrandContestDonations(newState, civId, bus);
   newState = applyAIFuelConservation(newState, civId);
   const spentState = newState;
   newState = refillAIQueuesEmptiedByPurchase(
@@ -1192,6 +1190,9 @@ function processAITurnInternal(
     productionDemands,
     personality,
   );
+  // #1693: a Grand Contest gift comes from gold left after purchases, never ahead of them: after this round's
+  // purchases and after the refill, so the gift also keeps the price of each city's next head.
+  newState = applyAIGrandContestDonations(newState, civId, bus);
   civ = newState.civilizations[civId];
 
   // --- Handle diplomacy ---

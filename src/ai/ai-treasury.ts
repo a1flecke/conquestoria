@@ -82,6 +82,29 @@ export function getAITreasuryReserve(state: GameState, civId: string): number {
 }
 
 /**
+ * #1693: the gold to rush-buy what each of `civId`'s cities is building now, wherever `applyAIGoldSpending` would buy
+ * it (a legal quote, or one short only of gold, for an item the city will not finish from its own production). A
+ * purchase completes one item per city per turn, so the gold left after this round's purchases is still a young civ's
+ * budget for its next ones; a Grand Contest gift keeps it. A mature hoard is far larger than these prices.
+ */
+export function getAIPendingPurchaseCost(state: GameState, civId: string): number {
+  const civ = state.civilizations[civId];
+  if (!civ) return 0;
+  let ownerStatus: EconomyProjection | null = null;
+  let total = 0;
+  for (const cityId of civ.cities) {
+    const city = state.cities[cityId];
+    if (!city || city.owner !== civId || city.productionQueue.length === 0) continue;
+    ownerStatus ??= calculateCivEconomy(state, civId);
+    const quote = getRushBuyQuote(state, civId, cityId, ownerStatus);
+    if (!quote.available && quote.reason !== 'not-enough-gold') continue;
+    if (completesFromOwnProduction(state, civId, cityId)) continue;
+    total += quote.cost;
+  }
+  return total;
+}
+
+/**
  * Rush-buys active production in every one of `civId`'s cities where it is
  * legal (`getRushBuyQuote`) and leaves the civ's treasury with its ordinary
  * maintenance reserve intact afterward. Cities are processed in the civ's own
