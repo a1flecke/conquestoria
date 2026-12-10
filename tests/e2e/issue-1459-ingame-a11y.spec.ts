@@ -44,6 +44,33 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     });
   }
 
+  test('the Grand Contest badge opens a named, clean contest panel whose donation is keyboard-complete (#1693)', async ({ page }) => {
+    test.setTimeout(90_000);
+    await startFixture(page, undefined, { grandContestOpen: true });
+    const badge = page.locator('[data-action="open-grand-contest"]');
+    await expect(badge).toBeVisible();
+    await openWithKeyboard(page, badge, '#grand-contest-panel');
+
+    const dialog = page.locator('#grand-contest-panel');
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => focusIsWithin(page, '#grand-contest-panel')).toBe(true);
+    await expect(dialog).toHaveAttribute('role', 'dialog');
+    expect(await dialog.getAttribute('aria-label'), 'the contest panel needs an accessible name').toBeTruthy();
+    expect(await auditWithAxe(page, '#grand-contest-panel'), 'axe findings on the contest panel').toEqual([]);
+    expect(await findPointerOnlyControls(page, '#grand-contest-panel'), 'pointer-only controls').toEqual([]);
+    await expect(page.locator('#required-choice-panel')).toHaveCount(0);
+
+    // Give gold with the keyboard alone: a quick option, then its confirmation if the economy warns.
+    const quick = dialog.locator('[data-action="contest-quick-donate"]').first();
+    await quick.focus();
+    await page.keyboard.press('Enter');
+    if (/^Confirm/.test((await quick.textContent()) ?? '')) await page.keyboard.press('Enter');
+    await expect(dialog.locator('[data-role="contest-row"]').first()).toContainText('Bronze · 100 gold given');
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
+
   test('a city panel is keyboard-complete: tabs, queueing production, cycling and closing', async ({ page }) => {
     test.setTimeout(120_000);
     await startFixture(page);

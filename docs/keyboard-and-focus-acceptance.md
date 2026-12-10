@@ -10,9 +10,9 @@ How it is verified (Chromium, no pointer after the page loads, except where note
 |---|---|
 | `tests/e2e/issue-1459-keyboard-only.spec.ts` | Select, move, open a panel, leave it, end the turn (map cursor + shared panel contract) |
 | `tests/e2e/issue-1459-pregame-keyboard.spec.ts` | Main menu -> new game -> solo setup -> civilization picker -> start, backing out one screen at a time, the custom-civilization editor, and every hot-seat setup stage |
-| `tests/e2e/issue-1459-ingame-a11y.spec.ts` | Council, Tech, Cities, Espionage, Diplomacy, Marketplace, message log, Victory, pause menu and a city panel; save with the keyboard, reload, continue |
+| `tests/e2e/issue-1459-ingame-a11y.spec.ts` | Council, Tech, Cities, Espionage, Diplomacy, Marketplace, message log, Victory, pause menu, a city panel and the Grand Contest panel (opened from its HUD badge, with a keyboard-only donation); save with the keyboard, reload, continue |
 | `tests/e2e/issue-1459-hotseat-later-stages.spec.ts` | Hot seat after the names: civilization pick, pass-the-device, personal difficulty, review, handoff, start |
-| `tests/e2e/issue-1459-ceremonies-and-failures.spec.ts` | Wonder discovery and completion, beast slay, event-chain and world-race ceremonies mounted in a running campaign; a failing save and a failing map load, each retried by keyboard |
+| `tests/e2e/issue-1459-ceremonies-and-failures.spec.ts` | Wonder discovery and completion, beast slay, event-chain, world-race and Grand Contest medal ceremonies mounted in a running campaign; a failing save and a failing map load, each retried by keyboard |
 | `tests/e2e/issue-1459-hotseat-handoff.spec.ts` | The hot-seat handoff is a keyboard-complete dialog that hides the game from assistive technology |
 | `tests/ui/pointer-only-controls.test.ts` | Source guard: no clickable `div`/`span` |
 | `tests/ui/modal-contract.test.ts`, `tests/app/panel-focus-manager.test.ts` | What each dialog declares; focus restore across stacked screens |
@@ -58,7 +58,7 @@ view is off it). It scrolls the camera when it leaves the screen. A caption (`ro
 | Open / close a panel | toolbar button, `Escape`; focus enters, returns to the opener | ingame spec for 9 panels |
 | City: queue production, switch section, cycle city, close | build items, section buttons (`aria-pressed`), `Previous`/`Next city`, `Close city panel`; also `Cities` overview -> `Open <city>` | ingame spec, `tests/ui/city-panel-keyboard.test.ts` |
 | Decision dialogs (end-turn warning, delete, worker warnings, required choices, boon, city capture, Great General and beast-hoard choices, foreign-city entry, Great General commands) | focus on the safe control, Tab trapped, `Escape` = Cancel where one exists | `modal-contract.test.ts`; end-turn warning also by the keyboard-only spec |
-| Ceremonies (wonder discovery/completion, beast slay, event-chain and world-race conclusions) | already focus themselves and answer `Escape`; now also named dialogs with a Tab trap | `modal-contract.test.ts` declares the contract; ceremonies spec drives it in a browser |
+| Ceremonies (wonder discovery/completion, beast slay, event-chain and world-race conclusions, Grand Contest medals) | already focus themselves and answer `Escape`; now also named dialogs with a Tab trap | `modal-contract.test.ts` declares the contract; ceremonies spec drives it in a browser |
 | Pause menu: resume, settings, new game | `Return to Game` first, `Escape` returns, the new-game confirmation starts on `Cancel`; every settings block is a named group | ingame spec |
 | Manual save, failed-save recovery, reload | pause menu -> `Save Game` -> name -> `Save`; reload; `Continue` | ingame spec (success path); failure path by `tests/ui/save-panel.test.ts` |
 | Hot-seat handoff | focus starts inside; the whole UI layer is `inert` + `aria-hidden`; `I'm <player>` then `Start Turn` by keyboard; focus is not stranded after | handoff spec |
