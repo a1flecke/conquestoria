@@ -1107,3 +1107,50 @@ describe('espionage-panel: Caught in the Act (#419 automation)', () => {
     expect(findAll(panel, el => el.dataset?.section === 'traced-incidents')).toHaveLength(0);
   });
 });
+
+describe('Espionage panel section filters and 44px touch targets (#1932)', () => {
+  beforeEach(installMockDocument);
+  afterEach(restoreMockDocument);
+
+  it('filters sections by All, Spies, Missions, and Intel & Threats and sets 44px touch targets on buttons', () => {
+    const state = makeEspUiState();
+    const panel = createEspionagePanel(state, { onClose: () => {} }) as unknown;
+
+    const closeBtn = findAll(panel, el => el.dataset?.action === 'close-panel')[0] as {
+      type?: string;
+      style?: { cssText?: string };
+    };
+    expect(closeBtn.type).toBe('button');
+    expect(closeBtn.style?.cssText).toContain('min-height:44px');
+
+    const allBtn = findAll(panel, el => el.dataset?.espionageFilter === 'all')[0] as { click(): void; attributes: Record<string, string> };
+    const spiesBtn = findAll(panel, el => el.dataset?.espionageFilter === 'spies')[0] as { click(): void; attributes: Record<string, string> };
+    const missionsBtn = findAll(panel, el => el.dataset?.espionageFilter === 'missions')[0] as { click(): void; attributes: Record<string, string> };
+    const intelBtn = findAll(panel, el => el.dataset?.espionageFilter === 'intel')[0] as { click(): void; attributes: Record<string, string> };
+
+    const missionsSection = findAll(panel, el => el.dataset?.section === 'missions')[0] as { hidden?: boolean };
+    const spiesSection = findAll(panel, el => el.dataset?.section === 'spies')[0] as { hidden?: boolean };
+    const intelSection = findAll(panel, el => el.dataset?.section === 'intelligence-reports')[0] as { hidden?: boolean };
+
+    expect(allBtn.attributes['aria-pressed']).toBe('true');
+
+    spiesBtn.click();
+    expect(spiesBtn.attributes['aria-pressed']).toBe('true');
+    expect(spiesSection.hidden).toBe(false);
+    expect(missionsSection.hidden).toBe(true);
+    expect(intelSection.hidden).toBe(true);
+
+    missionsBtn.click();
+    expect(missionsSection.hidden).toBe(false);
+    expect(spiesSection.hidden).toBe(true);
+
+    intelBtn.click();
+    expect(intelSection.hidden).toBe(false);
+    expect(missionsSection.hidden).toBe(true);
+
+    allBtn.click();
+    expect(missionsSection.hidden).toBe(false);
+    expect(spiesSection.hidden).toBe(false);
+    expect(intelSection.hidden).toBe(false);
+  });
+});
