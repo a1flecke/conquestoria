@@ -171,15 +171,15 @@ export interface AcceptedOccurrence {
  * reproduces. Four scenarios now give the human seat to the AI (`aiPlaysHumanSeats`) and every row carries a
  * `minRounds` floor, so a campaign that ends early fails instead of silently dropping coverage.
  *
- * 2026-12-09, #1693 Grand Contests on (full 9-scenario matrix in one invocation, ratchet evaluated in-test): every
- * accepted `gold-hoard` occurrence stopped reproducing (`lh-late-era-medium` ai-1/ai-2, `lh-veteran-large` ai-2..ai-5)
- * and no scenario reports a new one, so the entry is removed. Contests open once a civ reaches era 8 and break the
- * uninterrupted treasury growth the detector measures: `lh-late-era-medium` ai-1 drops 21,690 -> 2,874 gold between
- * rounds 210 and 240 and ends at 6,348 (ai-2 8,719), where #2022's run had them bank +77,919 and +97,970.
- * Treasuries still swell while a civ is in eras 6-7 (below the contest floor) and between editions:
- * `lh-veteran-large` ai-2 dips 25,524 -> 14,679 after it reaches era 8, then ends at 39,813. The same run no longer
- * reproduces #1922's `tech-frozen` (`lh-late-era-medium` ai-3), so that entry is removed too, and the register is
- * empty.
+ * 2026-12-10, #1693 Grand Contests on (full matrix in one invocation on the #1693 head, after rebasing onto #1866's
+ * journey and settler fixes): every accepted `gold-hoard` occurrence stopped reproducing (`lh-late-era-medium`
+ * ai-1/ai-2, `lh-veteran-large` ai-2..ai-5) and no scenario reports a new one, so that entry is removed. Contests open
+ * once a civ reaches era 8 and break the uninterrupted treasury growth the detector measures: final treasuries are
+ * 7,940 and 8,820 for `lh-late-era-medium` ai-1/ai-2 (#2022's run had them bank +77,919 and +97,970) and at most
+ * 5,903 for any `lh-veteran-large` AI. One contest regression was found and fixed on the way: in an Era-9 start the
+ * first contest opens on turn 1, and a one-city AI gave its founding treasury to it, delaying ai-1's first tech to
+ * round 70; a gift now also keeps the price of each city's next purchase. #1922's `tech-frozen` (ai-3) still
+ * reproduces at 85 rounds with contests on and at 84 with them off, so its entry stays.
  *
  * `lh-late-era-medium` uses `mapSeed: 'lh-1107-search-0'`; why that map was chosen (a recoverable 43-tile landmass
  * for `ai-1`) is in `docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md`.
@@ -198,7 +198,17 @@ export interface AcceptedOccurrence {
  *     ratchet's first direction still fails the run for any finding that is not covered, so an empty register can
  *     never hide a new stall.
  */
-export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [];
+export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
+  {
+    code: 'tech-frozen',
+    issue: '#1922',
+    why: 'Babylon (ai-3, lh-late-era-medium) stays at 2 cities all campaign: its settler idles in the capital because expansion only happens through the primary plan, which retaliation captures and resource plans always outscore. With two cities its first Era-9 tech lands late (held at 278 for 85 rounds on the #1693 head, 84 with Grand Contests off, 89-90 on the #1916 head 2026-12-03).',
+    scenarios: ['lh-late-era-medium'],
+    accepted: [
+      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 90 },
+    ],
+  },
+];
 
 export type UnknownFindingReason = 'unregistered' | 'new-civ' | 'worsened';
 
