@@ -29,6 +29,8 @@ Before editing gameplay systems, core turn flow, AI, or storage files, read the 
   - `.claude/rules/action-contracts.md` (also applies to `src/ai/**`)
 - For unit movement files (`unit-movement-*.ts`, `unit-system.ts`, `unit-low-level-move.ts`, `unit-lifecycle.ts`):
   - `.claude/rules/movement-actions.md`
+- For `territorial-access.ts`, the movement validation/queries/pathfinding modules, transport, airborne, `diplomacy-*.ts` or `src/ai/**`:
+  - `.claude/rules/territorial-access.md`
 - For `src/ai/**`, `src/core/**`, or `tests/simulation/**`:
   - `.claude/rules/ai-simulation.md`
 - For `tests/simulation/**`, the long-horizon or arena configs, or `scripts/run-ai-long-horizon.sh` / `scripts/prepare-arena-baseline.sh`:

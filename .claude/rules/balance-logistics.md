@@ -27,7 +27,7 @@ The balance rules are split by subsystem into `.claude/rules/balance-*.md` (#200
 
 Three answers, three homes, never one boolean: **sovereignty** is `tile.owner` (city-territory);
 **passage** ("may this armed land unit be there?") is `territorial-access.ts`
-(`classifyTerritorialRelation`, see `.claude/rules/movement-actions.md`); **support** ("what does
+(`classifyTerritorialRelation`, see `.claude/rules/territorial-access.md`); **support** ("what does
 the host owe it there?") is decided per capability, below. Both later answers read the *same*
 `TerritorialRelation`, so they cannot disagree about who the owner is or what treaty exists.
 

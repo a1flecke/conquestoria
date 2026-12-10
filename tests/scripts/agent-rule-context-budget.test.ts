@@ -44,11 +44,9 @@ const OVERSIZED_RULE_CAPS_BYTES: Record<string, number> = {
   'game-systems': 12_288,
   'great-general-content': 17_408,
   'hooks-and-tooling': 13_312,
-  'movement-actions': 20_480,
   'performance-budgets': 16_384,
   sprites: 25_600,
   'start-placement': 15_360,
-  'ui-panels': 17_408,
   'verification-scheduler': 14_336,
   'wonder-content': 13_312,
 };

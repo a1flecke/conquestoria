@@ -62,7 +62,9 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
   - `.claude/rules/civ-elimination.md` — complete elimination and the `ELIMINATED_CIV_AREAS` classification
   - `.claude/rules/round-phases.md` — the `processTurn` phase order contract
   - `.claude/rules/service-worker.md` — `public/sw.js` caching invariants
-- `.claude/rules/ui-panels.md` — hot-seat `currentPlayer`, **cities[0] is never the answer**, **privacy and discovery**, **no silent destructive UI**, **panel rerender after interaction**, XSS-safe rendering, **no bare buttons**
+- `.claude/rules/ui-panels.md` — hot-seat `currentPlayer`, **cities[0] is never the answer**, **privacy and discovery**, **no silent destructive UI**, **panel rerender after interaction**, XSS-safe rendering, **no bare buttons**, the viewer-safety contract. Split out of it:
+  - `.claude/rules/battle-forecast.md` — the attack and air-strike forecasts: one formula, viewer-safe projections (#1135, #1213)
+  - `.claude/rules/notification-routes.md` — which domain router owns an event family, and the router layering (#1250)
 - `.claude/rules/strategy-game-mechanics.md` — combat, tech gating, victory
 - `.claude/rules/end-to-end-wiring.md` — computed-data-must-render
 - `.claude/rules/spec-fidelity.md` — spec conjunctions, gating preservation, visible-UI contract preservation, and the **plan/spec lifecycle**: delivered plans are deleted in the PR that completes them, every surviving plan/spec is classified in `docs/docs-lifecycle-manifest.json`
@@ -75,7 +77,8 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
   - `.claude/rules/test-selection.md` — local test selections and the CI shard contract
 - `.claude/rules/input-reliability.md` — one semantic activation event, promise-owned single-flight mutations and busy UI, event-time touch classification, and outcome-driven Playwright actions
 - `.claude/rules/action-contracts.md` — one legality source per action family: previews/AI consume it, executors re-run it, typed denials; links the audited inventory
-- `.claude/rules/movement-actions.md` — the worked example: `resolveUnitMoveIntent` → `ValidatedUnitMove` → `executeValidatedUnitMove`
+- `.claude/rules/movement-actions.md` — the worked example: `resolveUnitMoveIntent` → `ValidatedUnitMove` → `executeValidatedUnitMove`. Split out of it:
+  - `.claude/rules/territorial-access.md` — may an armed land unit enter another polity's territory: the relation and mover matrices, consumers, egress (#871)
 - `.claude/rules/opencode-config.md` — the OpenCode approver plugin and `~/.config/opencode`: who may edit it, releases live in `plugin-releases/` (never `plugins/`, which is auto-loaded), the verified upgrade + idle-restart procedure, and what may be added to `trustedScripts` (never `run-with-mise.sh`)
 - `.claude/rules/caller-discipline.md` — how "caller must remember" contracts are turned into structure; the inventory, the mechanisms, and the decision procedure for a new contract
 - `.claude/rules/session-publication.md` — `GameSession` publication: `commit`/`update`/`batch`, the closed set of silent-write reasons, no hand-written renderer/HUD refresh
