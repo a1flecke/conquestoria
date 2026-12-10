@@ -3809,6 +3809,46 @@ describe('AI Imperial Levy policy (#1338)', () => {
     expect(Object.values(result.cities).filter(city => city.owner === aiId)).toHaveLength(1);
   });
 
+  describe('a settler that arrived spent waits to found where it stands (#1866)', () => {
+    // A journey spends the turn's whole movement, so a side settler reaches its site with none left and cannot found
+    // until the next turn. It used to count as idle and be sent to whatever site was now best, round after round.
+    function spentSettlerAt(position: { q: number; r: number }) {
+      const state = createNewGame(undefined, 'ai-spent-settler-waits', 'small');
+      const aiId = 'ai-1';
+      for (const tile of Object.values(state.map.tiles)) {
+        tile.terrain = 'grassland';
+        tile.elevation = 'lowland';
+        tile.owner = null;
+      }
+      const aiCity = foundCity(aiId, { q: 2, r: 2 }, state.map, mkC());
+      state.cities = { [aiCity.id]: aiCity };
+      state.civilizations[aiId].cities = [aiCity.id];
+      const settler = createUnit('settler', aiId, position, mkC());
+      settler.id = 'settler-spent';
+      settler.movementPointsLeft = 0;
+      state.units = { [settler.id]: settler };
+      state.civilizations[aiId].units = [settler.id];
+      const prepared = prepareMajorCivStrategicPlan(state, aiId);
+      prepared.portfolio.primaryPlan = null;
+      prepared.assignments.assignmentsByPlanId = {};
+      prepared.settlementSite = { id: 'settle:12,2', anchor: { q: 12, r: 2 } };
+      return { state, prepared, settlerId: settler.id };
+    }
+
+    it('keeps a spent settler on a tile it can found on, with no new journey', () => {
+      const { state, prepared, settlerId } = spentSettlerAt({ q: 6, r: 2 });
+      const result = processPreparedAITurn(state, prepared, new EventBus()).state;
+      expect(result.units[settlerId]!.position).toEqual({ q: 6, r: 2 });
+      expect(result.units[settlerId]!.automation).toBeUndefined();
+    });
+
+    it('still sends a spent settler on when it cannot found where it stands', () => {
+      const { state, prepared, settlerId } = spentSettlerAt({ q: 3, r: 2 });
+      const result = processPreparedAITurn(state, prepared, new EventBus()).state;
+      expect(result.units[settlerId]!.automation).toEqual({ mode: 'journey', destination: { q: 12, r: 2 } });
+    });
+  });
+
   it('does not dump cargo from a plan-assigned transport during the administrative transport loop (#1901)', () => {
     const state = createNewGame(undefined, 'ai-planned-transport-no-early-dump', 'small');
     const aiId = 'ai-1';
