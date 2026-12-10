@@ -415,4 +415,65 @@ describe('council-panel visual structure', () => {
     const headings = Array.from(sections).map(s => s.querySelector('h3')?.textContent ?? '');
     expect(headings).toEqual(expect.arrayContaining(['Do Now', 'Soon', 'To Win', 'Council Drama']));
   });
+
+  it('provides 44px touch-safe controls and filters Council sections across all four filter modes', () => {
+    const { state, container } = makeCouncilFixture();
+    const panel = createCouncilPanel(container, state, {
+      onClose: () => {},
+      onTalkLevelChange: () => {},
+    });
+
+    const closeBtn = panel.querySelector('header button') as HTMLButtonElement;
+    expect(closeBtn.type).toBe('button');
+    expect(closeBtn.style.minHeight).toBe('44px');
+    expect(closeBtn.style.minWidth).toBe('44px');
+
+    const talkButtons = Array.from(panel.querySelectorAll('button[data-talk-level]')) as HTMLButtonElement[];
+    expect(talkButtons.length).toBe(4);
+    for (const btn of talkButtons) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const filterBar = panel.querySelector('[data-council-filters="true"]');
+    expect(filterBar).toBeTruthy();
+    const filterButtons = Array.from(panel.querySelectorAll('button[data-council-filter]')) as HTMLButtonElement[];
+    expect(filterButtons.map(b => b.dataset.councilFilter)).toEqual(['all', 'do-now', 'strategy', 'memory']);
+    for (const btn of filterButtons) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const visibleSections = () =>
+      Array.from(panel.querySelectorAll('section[data-section]'))
+        .filter(sec => !(sec as HTMLElement).hidden)
+        .map(sec => (sec as HTMLElement).dataset.section);
+
+    // Default: all sections visible
+    expect(filterButtons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'drama', 'memory', 'disagreements']));
+
+    // Do Now filter
+    filterButtons[1].click();
+    expect(filterButtons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(filterButtons[0].getAttribute('aria-pressed')).toBe('false');
+    expect(visibleSections()).toContain('do-now');
+    expect(visibleSections()).not.toContain('soon');
+    expect(visibleSections()).not.toContain('memory');
+
+    // Strategy filter
+    filterButtons[2].click();
+    expect(filterButtons[2].getAttribute('aria-pressed')).toBe('true');
+    expect(visibleSections()).toEqual(['soon', 'to-win']);
+
+    // Drama & Memory filter
+    filterButtons[3].click();
+    expect(filterButtons[3].getAttribute('aria-pressed')).toBe('true');
+    expect(visibleSections()).toEqual(['drama', 'memory', 'disagreements']);
+
+    // Back to All
+    filterButtons[0].click();
+    expect(filterButtons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'drama', 'memory', 'disagreements']));
+  });
 });

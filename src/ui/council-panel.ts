@@ -31,8 +31,24 @@ const BUCKET_COLORS: Record<string, string> = {
 
 const TALK_LEVELS: CouncilTalkLevel[] = ['quiet', 'normal', 'chatty', 'chaos'];
 
-function createBucket(title: string, cards: CouncilCard[], accent: string, onCardAction?: (cardId: string, action?: CouncilCardAction) => void): HTMLElement {
+type CouncilSectionFilter = 'all' | 'do-now' | 'strategy' | 'memory';
+
+function matchesCouncilSectionFilter(sectionKey: string, filter: CouncilSectionFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'do-now') return sectionKey === 'since-last-turn' || sectionKey === 'do-now';
+  if (filter === 'strategy') return sectionKey === 'soon' || sectionKey === 'to-win';
+  return sectionKey === 'drama' || sectionKey === 'memory' || sectionKey === 'disagreements';
+}
+
+function createBucket(
+  sectionKey: string,
+  title: string,
+  cards: CouncilCard[],
+  accent: string,
+  onCardAction?: (cardId: string, action?: CouncilCardAction) => void,
+): HTMLElement {
   const section = document.createElement('section');
+  section.dataset.section = sectionKey;
   section.style.cssText = `margin-top:14px;padding:10px 12px;background:rgba(255,255,255,0.03);border-left:4px solid ${accent};border-radius:8px;`;
 
   const heading = document.createElement('h3');
@@ -122,11 +138,13 @@ function createSinceLastTurnSection(changes: AssessmentChange[]): HTMLElement {
 }
 
 function createMemorySection(
+  sectionKey: string,
   title: string,
   entries: ReturnType<typeof getCouncilMemoryEntries>,
   state: GameState,
 ): HTMLElement {
   const section = document.createElement('section');
+  section.dataset.section = sectionKey;
   section.style.cssText = 'margin-top:14px;padding:10px 12px;background:rgba(0,0,0,0.2);border-radius:8px;opacity:0.85;';
 
   const heading = document.createElement('h3');
@@ -182,11 +200,9 @@ export function createCouncilPanel(
   title.style.cssText = 'margin:0;font-size:18px;color:#e8c170;';
   header.appendChild(title);
 
-  const closeButton = document.createElement('button');
-  closeButton.type = 'button';
-  closeButton.textContent = '✕';
+  const closeButton = createGameButton('✕', 'close');
   closeButton.setAttribute('aria-label', 'Close council');
-  closeButton.style.cssText = 'background:transparent;border:none;color:#f4f1e8;font-size:18px;cursor:pointer;opacity:0.65;';
+  closeButton.style.fontSize = '18px';
   closeButton.addEventListener('click', () => callbacks.onClose());
   header.appendChild(closeButton);
 
@@ -194,7 +210,7 @@ export function createCouncilPanel(
 
   // --- Talk-level pills ---
   const talkLevelBar = document.createElement('div');
-  talkLevelBar.style.cssText = 'display:flex;gap:6px;margin-bottom:12px;';
+  talkLevelBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;';
   const activeLevel = state.settings.councilTalkLevel;
 
   const buttons: HTMLButtonElement[] = [];
@@ -205,7 +221,7 @@ export function createCouncilPanel(
     button.textContent = level;
     const isActive = level === activeLevel;
     button.setAttribute('aria-pressed', String(isActive));
-    button.style.cssText = `padding:6px 14px;border-radius:999px;border:none;cursor:pointer;font-size:12px;font-weight:bold;text-transform:capitalize;background:${isActive ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${isActive ? '#1a1a2e' : '#f4f1e8'};`;
+    button.style.cssText = `min-height:44px;padding:0 14px;border-radius:999px;border:none;cursor:pointer;font-size:12px;font-weight:bold;text-transform:capitalize;background:${isActive ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${isActive ? '#1a1a2e' : '#f4f1e8'};`;
     button.addEventListener('click', () => {
       // Immediate visual feedback (don't wait for state-driven re-render)
       for (const b of buttons) {
@@ -221,27 +237,79 @@ export function createCouncilPanel(
   }
   panel.appendChild(talkLevelBar);
 
-  // --- Agenda buckets ---
+  // --- Agenda & Memory data ---
   const agenda = buildCouncilAgenda(state, state.currentPlayer);
   const changes = getAssessmentChangesForViewer(state, state.currentPlayer);
-  if (changes.length > 0) panel.appendChild(createSinceLastTurnSection(changes));
-  panel.appendChild(createBucket('Do Now', agenda.doNow, BUCKET_COLORS['Do Now'], callbacks.onCardAction));
-  panel.appendChild(createBucket('Soon', agenda.soon, BUCKET_COLORS['Soon'], callbacks.onCardAction));
-  panel.appendChild(createBucket('To Win', agenda.toWin, BUCKET_COLORS['To Win'], callbacks.onCardAction));
-  panel.appendChild(createBucket('Council Drama', agenda.drama, BUCKET_COLORS['Council Drama'], callbacks.onCardAction));
+  const memoryEntries = getCouncilMemoryEntries(state, state.currentPlayer);
+
+  // --- Section filter bar ---
+  const filterBar = document.createElement('div');
+  filterBar.dataset.councilFilters = 'true';
+  filterBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;';
+
+  const filterDefs: Array<{ id: CouncilSectionFilter; label: string }> = [
+    { id: 'all', label: 'All' },
+    { id: 'do-now', label: `Do Now (${agenda.doNow.length})` },
+    { id: 'strategy', label: `Strategy (${agenda.soon.length + agenda.toWin.length})` },
+    { id: 'memory', label: `Drama & Memory (${agenda.drama.length + memoryEntries.length})` },
+  ];
+
+  const sections: HTMLElement[] = [];
+  const filterButtons: HTMLButtonElement[] = [];
+  let activeFilter: CouncilSectionFilter = 'all';
+
+  const applySectionFilter = (nextFilter: CouncilSectionFilter): void => {
+    activeFilter = nextFilter;
+    for (const btn of filterButtons) {
+      const isActive = btn.dataset.councilFilter === activeFilter;
+      btn.setAttribute('aria-pressed', String(isActive));
+      btn.style.background = isActive ? '#e8c170' : 'rgba(255,255,255,0.08)';
+      btn.style.color = isActive ? '#1a1a2e' : '#f4f1e8';
+      btn.style.borderColor = isActive ? '#e8c170' : 'rgba(255,255,255,0.18)';
+    }
+    for (const sec of sections) {
+      const visible = matchesCouncilSectionFilter(sec.dataset.section ?? '', activeFilter);
+      sec.hidden = !visible;
+      sec.style.display = visible ? '' : 'none';
+    }
+  };
+
+  for (const def of filterDefs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.councilFilter = def.id;
+    btn.textContent = def.label;
+    const isActive = def.id === activeFilter;
+    btn.setAttribute('aria-pressed', String(isActive));
+    btn.style.cssText = `min-height:44px;padding:0 14px;border-radius:999px;border:1px solid ${isActive ? '#e8c170' : 'rgba(255,255,255,0.18)'};cursor:pointer;font-size:12px;font-weight:bold;background:${isActive ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${isActive ? '#1a1a2e' : '#f4f1e8'};`;
+    btn.addEventListener('click', () => applySectionFilter(def.id));
+    filterBar.appendChild(btn);
+    filterButtons.push(btn);
+  }
+  panel.appendChild(filterBar);
+
+  // --- Agenda buckets ---
+  if (changes.length > 0) sections.push(createSinceLastTurnSection(changes));
+  sections.push(createBucket('do-now', 'Do Now', agenda.doNow, BUCKET_COLORS['Do Now'], callbacks.onCardAction));
+  sections.push(createBucket('soon', 'Soon', agenda.soon, BUCKET_COLORS['Soon'], callbacks.onCardAction));
+  sections.push(createBucket('to-win', 'To Win', agenda.toWin, BUCKET_COLORS['To Win'], callbacks.onCardAction));
+  sections.push(createBucket('drama', 'Council Drama', agenda.drama, BUCKET_COLORS['Council Drama'], callbacks.onCardAction));
 
   // --- Memory ---
-  const memoryEntries = getCouncilMemoryEntries(state, state.currentPlayer);
-  panel.appendChild(createMemorySection(
+  sections.push(createMemorySection(
+    'memory',
     'Council Memory',
     memoryEntries.filter(entry => entry.kind !== 'advisor-disagreement'),
     state,
   ));
-  panel.appendChild(createMemorySection(
+  sections.push(createMemorySection(
+    'disagreements',
     'Council Disagreements',
     memoryEntries.filter(entry => entry.kind === 'advisor-disagreement'),
     state,
   ));
+
+  for (const sec of sections) panel.appendChild(sec);
 
   container.appendChild(panel);
   return panel;
