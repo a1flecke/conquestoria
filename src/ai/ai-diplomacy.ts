@@ -27,6 +27,7 @@ import { hasMetCivilization } from '@/systems/discovery-system';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system';
 import { getKnownSharedBorderOwners } from './ai-known-borders';
+import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
 import type { MajorCivPerception } from './ai-perception';
 
@@ -635,6 +636,10 @@ export function getPersonalityWarTargets(
     // peace improves relations by only 10, so without this the same war restarted the next round (#1693).
     if (civ.diplomacy.events.some(event => event.type === 'peace_made' && event.otherCiv === otherId
       && state.turn - event.turn < WAR_STALEMATE_ROUNDS)) continue;
+    // #1934: a rival that pays this civ tribute has bought its peace, and one still deciding on a demand is owed an
+    // answer before the war the demand threatens.
+    const tributeStanding = getTributeDemandStanding(state, civId, otherId);
+    if (tributeStanding === 'paying' || tributeStanding === 'pending') continue;
     const context = contexts[otherId];
     if (!context?.hasMet || !hasWarTheater(context)) continue;
     const actions = getAvailableActions(civ.diplomacy, otherId, {

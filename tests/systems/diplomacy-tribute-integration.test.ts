@@ -8,9 +8,11 @@ import { applyDiplomaticAction, acceptDiplomaticRequest, resolveDiplomaticAction
 import {
   TRIBUTE_COOLDOWN_ROUNDS,
   TRIBUTE_DENIAL_MESSAGES,
+  TRIBUTE_GRIEVANCE_ROUNDS,
   TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY,
   getLiveTributeBetween,
   getTributeDemandEligibility,
+  getTributeDemandStanding,
   type TributeDenialReason,
 } from '@/systems/diplomacy-tribute';
 import { buildViewerMilitaryIntel } from '@/systems/diplomatic-strength';
@@ -171,6 +173,28 @@ describe('the AI demand candidate (#1334)', () => {
   });
 });
 
+describe('the AI does not ask again while a refusal stands (#1934)', () => {
+  it('leaves a spurned demand standing as its grievance, and asks again only once the grievance lapses', () => {
+    let state = makeTributeState();
+    letTargetSeeDemander(state);
+    for (let i = 0; i < 12; i++) addUnit(state, TARGET, 'swordsman', { q: 14, r: 10 }, `reserve-${i}`);
+    state = { ...state, turn: 20 };
+    const refused = demand(state);
+    expect(refused.ok).toBe(true);
+    state = refused.state;
+    expect(getTributeDemandStanding(state, DEMANDER, TARGET)).toBe('spurned');
+
+    const asked = (turn: number) => {
+      const next = { ...state, turn };
+      return chooseTributeDemandTarget(next, DEMANDER, buildViewerMilitaryIntel(next, DEMANDER));
+    };
+    expect(getTributeDemandEligibility({ ...state, turn: 20 + TRIBUTE_COOLDOWN_ROUNDS }, DEMANDER, TARGET).ok).toBe(true);
+    expect(asked(20 + TRIBUTE_COOLDOWN_ROUNDS)).toBeNull();
+    expect(asked(20 + TRIBUTE_GRIEVANCE_ROUNDS)).toBeNull();
+    expect(asked(20 + TRIBUTE_GRIEVANCE_ROUNDS + 1)).toBe(TARGET);
+  });
+});
+
 describe('Council, notifications and hot-seat privacy (#1334)', () => {
   function withThird(state: GameState): GameState {
     const third = structuredClone(state.civilizations[TARGET]);
@@ -223,6 +247,7 @@ describe('Council, notifications and hot-seat privacy (#1334)', () => {
     routeTributeRefused(state, { demanderId: DEMANDER, payerId: TARGET }, sink);
     expect(sent.map(n => n.to).sort()).toEqual([DEMANDER, TARGET].sort());
     for (const n of sent) expect(n.message).toContain('no war was declared');
+    expect(sent.find(n => n.to === TARGET)!.message).toContain('may now come for you, even from far away');
     sent.length = 0;
     routeTributeAccepted(state, { demanderId: DEMANDER, payerId: TARGET, goldPerRound: 8, rounds: 10 }, sink);
     expect(sent.map(n => n.to).sort()).toEqual([DEMANDER, TARGET].sort());
