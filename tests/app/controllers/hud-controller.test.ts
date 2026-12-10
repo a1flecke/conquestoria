@@ -8,6 +8,7 @@ import { createPanelRouter } from '@/app/panel-router';
 import type { PanelContext, PanelRegistry } from '@/app/panel-registry';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
+import { setActiveContest } from '../../helpers/grand-contest-fixture';
 import {
   createHudController,
   type HudController,
@@ -433,6 +434,41 @@ describe('HudController', () => {
       const btn = federalismButton()!;
       expect(btn.disabled).toBe(true);
       expect(btn.title).toMatch(/locked until turn/i);
+    });
+  });
+
+  describe('Grand Contest badge (#1693)', () => {
+    const badge = () => document.querySelector<HTMLButtonElement>('[data-action="open-grand-contest"]');
+    function contestState(flag: 'on' | 'off', open: boolean): GameState {
+      const state = makeFixture();
+      state.settings = { ...state.settings, grandContests: flag };
+      state.grandContests = { active: {}, history: {}, awards: [], nextOpenAfterTurn: 0 };
+      if (open) setActiveContest(state, 'grand-exhibition', { closesAfterTurn: state.turn + 7 });
+      return state;
+    }
+
+    it('shows the contest icon and turns left while contests are on and one is open', () => {
+      const deps = baseDeps(contestState('on', true));
+      createHudController(deps).update();
+      expect(badge()?.textContent).toBe('🎡 7 turns left');
+      expect(badge()?.getAttribute('aria-label')).toContain('Grand Exhibition');
+    });
+
+    it('is absent with no open contest, and absent with the flag off even if one is open', () => {
+      const closed = baseDeps(contestState('on', false));
+      createHudController(closed).update();
+      expect(badge()).toBeNull();
+
+      const off = baseDeps(contestState('off', true));
+      createHudController(off).update();
+      expect(badge()).toBeNull();
+    });
+
+    it('opens the contest through the panel router', () => {
+      const deps = baseDeps(contestState('on', true));
+      createHudController(deps).update();
+      badge()!.click();
+      expect(deps.router.open).toHaveBeenCalledExactlyOnceWith('grand-contest');
     });
   });
 });

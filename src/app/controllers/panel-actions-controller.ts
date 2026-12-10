@@ -43,6 +43,7 @@ export interface PanelActionsController {
   openUnitStackPicker(coord: HexCoord, unitIds: string[]): void;
   openNetworkIntentPanel(sourceUnitId: string): void;
   openNetworkPanel(): void;
+  openGrandContestPanel(): void;
   openCityPanelForCity(city: City): void;
   openEspionagePanel(): void;
   openStrategicArsenalPanel(): void;
@@ -97,6 +98,7 @@ export function createPanelActionsController(deps: PanelActionsControllerDeps): 
     openUnitStackPicker: city.openUnitStackPicker,
     openNetworkIntentPanel: worldThreat.openNetworkIntentPanel,
     openNetworkPanel: worldThreat.openNetworkPanel,
+    openGrandContestPanel: worldThreat.openGrandContestPanel,
     openCityPanelForCity: city.openCityPanelForCity,
     openEspionagePanel: espionage.openEspionagePanel,
     openStrategicArsenalPanel: city.openStrategicArsenalPanel,

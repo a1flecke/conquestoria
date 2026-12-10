@@ -21,6 +21,9 @@ import { beginAutonomySurge, requestAutonomyPosture } from '@/systems/autonomy-p
 import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
 import { createNetworkPanel, getNetworkPanelModel } from '@/ui/network-panel';
 import { SFX } from '@/audio/sfx';
+import { canDonateToContest, donateToContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
+import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
+import { createGrandContestPanel, GRAND_CONTEST_PANEL_ID } from '@/ui/grand-contest-panel';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
 
 export interface WorldThreatPanelActionsController {
@@ -28,6 +31,7 @@ export interface WorldThreatPanelActionsController {
   openPirateHeadquartersAssault(factionId: string, unitId: string): void;
   openNetworkIntentPanel(sourceUnitId: string): void;
   openNetworkPanel(): void;
+  openGrandContestPanel(): void;
 }
 
 export function createWorldThreatPanelActionsController(
@@ -258,10 +262,42 @@ export function createWorldThreatPanelActionsController(
 
   void cross; // symmetry with the other group factories (no peer cross-calls)
 
+  /**
+   * #1693: the open Grand Contest for the current seat. A gift goes through `donateToContest` (the same contract the
+   * AI uses), is published with `session.commit`, and the panel re-opens so the seat's bar moves at once.
+   */
+  function openGrandContestPanel(): void {
+    const render = (): void => {
+      const state = deps.session.getState();
+      const viewerId = state.currentPlayer;
+      const view = buildGrandContestPanelView(state, viewerId);
+      if (!view) {
+        deps.getElementById(GRAND_CONTEST_PANEL_ID)?.remove();
+        return;
+      }
+      createGrandContestPanel(deps.uiLayer, view, {
+        checkDonation: amount => canDonateToContest(deps.session.getState(), viewerId, amount),
+        onDonate: amount => {
+          const result = donateToContest(deps.session.getState(), viewerId, amount, deps.bus);
+          if (!result.ok) {
+            deps.showNotification(GRAND_CONTEST_REFUSAL_COPY[result.reason], 'warning');
+            return;
+          }
+          deps.session.commit(result.state);
+          deps.showNotification(`You gave ${amount} gold to the ${view.contestName}.`, 'success');
+          render();
+        },
+        onClose: () => {},
+      });
+    };
+    render();
+  }
+
   return {
     openPirateWaters,
     openPirateHeadquartersAssault,
     openNetworkIntentPanel,
     openNetworkPanel,
+    openGrandContestPanel,
   };
 }
