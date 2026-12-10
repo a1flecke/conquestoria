@@ -662,6 +662,9 @@ function processAITurnInternal(
       && unit.type === 'settler'
       && !unit.transportId
       && !recoveryUnitIds.has(unit.id));
+  // #1866: a journey spends the turn's whole movement, so a settler reaches its site with none left. It founds next
+  // turn where it stands; it is not idle, and must not be sent on to whatever site is best this round.
+  const settlersWaitingToFound = new Set<string>();
   for (const settler of settlers) {
     const enRouteJourney = settler.automation?.mode === 'journey'
       && hexKey(settler.position) !== hexKey(settler.automation.destination);
@@ -669,16 +672,15 @@ function processAITurnInternal(
       && expandPlan?.target.kind === 'region'
       && hexKey(settler.position) !== hexKey(expandPlan.target.anchor);
     if (enRouteJourney || assignedToExpand) continue;
-    if (
-      !settler.hasActed
-      && settler.movementPointsLeft > 0
-      && canFoundCityAt(newState, settler.position)
-    ) {
+    if (!canFoundCityAt(newState, settler.position)) continue;
+    if (!settler.hasActed && settler.movementPointsLeft > 0) {
       newState = foundCityInState(newState, settler.id, bus).state;
       civ = newState.civilizations[civId];
+    } else {
+      settlersWaitingToFound.add(settler.id);
     }
   }
-  newState = sendIdleSettlerToSite(newState, civId, preparedForTurn, recoveryUnitIds);
+  newState = sendIdleSettlerToSite(newState, civId, preparedForTurn, new Set([...recoveryUnitIds, ...settlersWaitingToFound]));
   civ = newState.civilizations[civId];
 
   // Boon choice (#591 MR4) is administrative, not plan-driven -- an AI civ with a
