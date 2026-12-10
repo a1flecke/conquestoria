@@ -109,7 +109,7 @@ A PostToolUse hook (`.claude/hooks/check-src-edit.sh`) greps every Write/Edit un
 
 ## Skills
 
-Project-level skills live in `.claude/skills/` and are invoked by the Skill tool:
+Project skill references:
 - `.claude/skills/button-styling.md` — `createGameButton()` API reference; invoke before writing any button in `src/ui/`
 - `.claude/skills/generate-sprite-prompt.md` — invoke whenever the user asks to add sprites, terrain tiles, animations, improvement markers, or wonder graphics, or asks you to generate a Claude Design prompt for any visual asset
 
@@ -119,6 +119,7 @@ When planning interactive UI or queue work, use `docs/superpowers/plans/README.m
 
 ## Documentation Authority (#1024)
 
+- Keep volatile factual counts out of policy unless supported by a named probe in `scripts/check-agent-policy-parity.mjs`. The claims rule checks its documented count sentence shapes and their visible numbers. Cite authoritative source for other factual claims.
 - **Source, tests and canonical rules** (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/**`) describe what exists. When a doc and the code disagree, the code wins.
 - **`docs/superpowers/{plans,specs}/`** hold only what `docs/docs-lifecycle-manifest.json` lists: `active` work owned by an open issue, and `durable-reference` rationale that source, tests or rules cite. A delivered plan is **deleted** (git history is the archive), not annotated and kept. Treat any surviving doc as a snapshot and verify its claims against source before relying on them.
 - Other `docs/*.md` (inventories, sprite design system, benchmarks, ledgers) are current engineering references and are kept honest in the PR that changes what they describe.
@@ -126,7 +127,7 @@ When planning interactive UI or queue work, use `docs/superpowers/plans/README.m
 - `node scripts/docs-lifecycle.mjs check` (offline; run by the hooks job) enforces the above; see `.claude/rules/spec-fidelity.md` ("Plan And Spec Lifecycle").
 
 ## Architecture
-- Event-driven: systems communicate via EventBus, not direct imports
+- Systems call canonical helpers directly and follow the import boundaries in `tests/app/architecture/rules.ts`. Publish outcomes through EventBus for subscribers such as notifications and replay; do not use events as gameplay commands.
 - All game state is a single serializable plain object (no class instances)
 - Canvas 2D renders the hex map; DOM/CSS handles all UI panels
 - Mobile-first: touch input is primary, mouse/keyboard secondary
@@ -141,6 +142,7 @@ When planning interactive UI or queue work, use `docs/superpowers/plans/README.m
 - Tests live in tests/ mirroring src/ structure
 - Use vitest for testing
 - Keep files focused and small — one clear responsibility per file. A `src/` file over **1,000 lines** is in `scripts/data/file-size-baseline.json` and may grow at most **25 lines** past it (#1978, `tests/scripts/file-size-ratchet.test.ts`): split it instead; if growth is justified, `./scripts/dev.sh file-size-refresh` and say why in the PR. Shrinkage must be recorded the same way.
+- For non-declaration `.ts` files under `src/`, the stricter ceiling also applies: The authored TypeScript source size limit is 2,000 lines. <!-- claim: source-line-limit --> Existing oversized files have shrink-only ceilings in `docs/source-size-ratchet.json`; refreshing the 1,000-line baseline cannot raise these ceilings.
 - Use mise for all tool installation (node, yarn, etc.)
 - Do not bypass the type system with `as unknown as`, `@ts-ignore`, or `@ts-expect-error` in `src/` (compile-time negative fixtures in `tests/` are the legitimate exception) — fix the types instead
 

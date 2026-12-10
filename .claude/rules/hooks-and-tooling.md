@@ -35,9 +35,8 @@ each loading for the files it governs: `verification-scheduler.md`, `dev-servers
 - [ ] Executable (`hook-scripts-executable.test.sh`): "permission denied" is non-blocking, so the guard silently stops
 
 ## Agent policy parity (#1231)
-- `scripts/check-agent-policy-parity.mjs` (`tests/hooks/agent-policy-parity.test.sh`) detects literal contradictions
-  in shared command and invariant semantics across the agent instruction files; it is not a prose linter, and the
-  script, not prose, is the rule table. Among its rules: `canonical-list` (every `.claude/rules/*.md` is in the
+- `scripts/check-agent-policy-parity.mjs` (`tests/hooks/agent-policy-parity.test.sh`) checks literal contradictions
+  and supported marked claims. The script is the rule table. Among its rules: `canonical-list` (every `.claude/rules/*.md` is in the
   `CLAUDE.md` Rules Index and routed by an `.agents/rules` pointer) and `required-gates-defer-to-impact` (#1362: prose
   never requires a command that `scripts/data/verification-impact.json` gates unless it points at `yarn verify:impact`).
 - Add a rule as one `RULES` entry plus a failing fixture in the hook test.

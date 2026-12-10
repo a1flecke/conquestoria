@@ -254,7 +254,7 @@ Dual-release commands:
 - `./scripts/run-with-mise.sh yarn test:web-smoke` runs the browser smoke test for the shared web frontend.
 
 ## Architecture Notes
-Respect the event-driven design: systems communicate through the event bus, while state mutations still happen directly in state-updating code. Shared gameplay consequences must live in canonical system helpers, not only in `main.ts` UI handlers. If the player, AI, and turn loop can all trigger the same outcome, the mutation path should be shared and the UI layer should only add viewer-specific notifications.
+Systems call canonical helpers directly and follow the import boundaries in `tests/app/architecture/rules.ts`. Publish outcomes through EventBus for subscribers such as notification routing and replay; gameplay commands belong in their owning system or turn flow. Shared gameplay consequences must live in canonical system helpers, not only in `main.ts` UI handlers. If the player, AI, and turn loop can all trigger the same outcome, the mutation path should be shared and the UI layer should only add viewer-specific notifications.
 
 Keep gameplay state serializable plain objects, not class instances. Use axial hex coordinates `(q, r)` throughout gameplay code and convert to pixels only inside renderer code. Canvas 2D renders the hex map; DOM/CSS handles UI panels. Mobile-first and offline-first assumptions still apply.
 

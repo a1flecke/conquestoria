@@ -1,0 +1,8 @@
+{
+  "limit": 2000,
+  "exceptions": {
+    "src/ai/basic-ai.ts": 2017,
+    "src/core/types.ts": 2617,
+    "src/ui/city-panel.ts": 2161
+  }
+}

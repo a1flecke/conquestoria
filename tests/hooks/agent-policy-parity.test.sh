@@ -178,4 +178,34 @@ expect_fail "$d" opencode-plugin-loading fixture.md 'location' 'whole-server plu
 printf 'Verify the configured plugin identity per active location and recent hook decisions.\n' > "$d/fixture.md"
 expect_ok "$d" opencode-plugin-loading fixture.md 'location-scoped evidence'
 
+# Claims compare the visible number with the fixture tree.
+d="$tmp/claims"; mk_repo "$d"
+mkdir -p "$d/tests/sub" "$d/tests/fake.test.ts"
+touch "$d/tests/a.test.ts" "$d/tests/sub/b.test.tsx" "$d/tests/helpers.ts"
+printf 'There are 2 TypeScript test files under `tests/`. <!-- claim: test-file-count -->\n' >> "$d/CLAUDE.md"
+expect_ok "$d" claims CLAUDE.md 'accurate test file count'
+printf 'There are 3 TypeScript test files under `tests/`. <!-- claim: test-file-count -->\n' > "$d/CLAUDE.md"
+expect_fail "$d" claims CLAUDE.md '3.*2' 'false visible count'
+printf 'Only ~20 of the ~410 test files are slow.\n' > "$d/CLAUDE.md"
+expect_fail "$d" claims CLAUDE.md 'claim' 'unmarked count'
+printf '<!-- claim: test-file-count -->\n' > "$d/CLAUDE.md"
+expect_fail "$d" claims CLAUDE.md 'claim' 'orphan marker'
+printf 'There are 2 TypeScript test files under `tests/`. <!-- claim: unknown -->\n' > "$d/CLAUDE.md"
+expect_fail "$d" claims CLAUDE.md 'unknown' 'unknown marker'
+printf 'There are 2 TypeScript test files under `tests/`. <!-- claim: test-file-count --><!-- claim: test-file-count -->\n' > "$d/CLAUDE.md"
+expect_fail "$d" claims CLAUDE.md 'claim' 'duplicate marker'
+printf '```md\nThere are 99 TypeScript test files under `tests/`. <!-- claim: test-file-count -->\n```\n' > "$d/CLAUDE.md"
+expect_ok "$d" claims CLAUDE.md 'fenced example'
+d="$tmp/claims-missing"; mk_repo "$d"
+printf 'There are 2 TypeScript test files under `tests/`. <!-- claim: test-file-count -->\n' >> "$d/CLAUDE.md"
+expect_fail "$d" claims CLAUDE.md 'input unavailable' 'missing input'
+d="$tmp/claims-limit"; mk_repo "$d"
+mkdir -p "$d/docs"
+printf '{"limit":2000}\n' > "$d/docs/source-size-ratchet.json"
+printf 'The authored TypeScript source size limit is 2,000 lines. <!-- claim: source-line-limit -->\n' >> "$d/CLAUDE.md"
+expect_ok "$d" claims CLAUDE.md 'accurate source size limit'
+printf 'The authored TypeScript source size limit is 2,001 lines. <!-- claim: source-line-limit -->\n' > "$d/CLAUDE.md"
+expect_fail "$d" claims CLAUDE.md '2001.*2000' 'false source size limit'
+printf 'The authored TypeScript source size limit is 2,000 lines.\n' > "$d/CLAUDE.md"
+expect_fail "$d" claims CLAUDE.md 'marker' 'unmarked source size limit'
 echo ok

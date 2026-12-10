@@ -1717,12 +1717,60 @@ describe('#1013 — the import graph cannot drift silently', () => {
           writeFileSync(join(dir, path), source);
         }
         writeFileSync(join(dir, 'docs/maintainability-audit-baseline.json'), JSON.stringify({ schema: 1, ...baseline }));
+        writeFileSync(join(dir, 'docs/source-size-ratchet.json'), JSON.stringify({ limit: 2000, exceptions: {} }));
         return spawnSync(process.execPath, [join(dir, 'scripts/maintainability-audit.mjs'), '--check'], { cwd: dir, encoding: 'utf8' });
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
     };
     const none = { runtimeCycles: [], allEdgeCycles: [], crossLayerEdges: [] };
+    it('rejects a new source file above the size ceiling', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'source-size-'));
+      try {
+        mkdirSync(join(dir, 'scripts'), { recursive: true });
+        mkdirSync(join(dir, 'docs'), { recursive: true });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'scripts/maintainability-audit.mjs'), readFileSync(script, 'utf8'));
+        writeFileSync(join(dir, 'docs/source-size-ratchet.json'), JSON.stringify({ limit: 2, exceptions: {} }));
+        writeFileSync(join(dir, 'src/large.ts'), 'a\nb\nc\n');
+        const result = spawnSync(process.execPath, [join(dir, 'scripts/maintainability-audit.mjs'), '--source-size-check'], { encoding: 'utf8' });
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('src/large.ts');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+    it('enforces shrinking exceptions and rejects a raised base policy', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'source-size-ratchet-'));
+      try {
+        mkdirSync(join(dir, 'scripts'), { recursive: true });
+        mkdirSync(join(dir, 'docs'), { recursive: true });
+        mkdirSync(join(dir, 'src'), { recursive: true });
+        writeFileSync(join(dir, 'scripts/maintainability-audit.mjs'), readFileSync(script, 'utf8'));
+        const policy = join(dir, 'docs/source-size-ratchet.json');
+        const previous = join(dir, 'previous.json');
+        const source = join(dir, 'src/large.ts');
+        const run = (...args: string[]) => spawnSync(process.execPath, [join(dir, 'scripts/maintainability-audit.mjs'), '--source-size-check', ...args], { encoding: 'utf8' });
+        writeFileSync(source, 'a\nb\nc\n');
+        writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: { 'src/large.ts': 3 } }));
+        writeFileSync(previous, readFileSync(policy));
+        expect(run('--previous-source-size-policy', previous).status).toBe(0);
+        writeFileSync(source, 'a\nb\nc\nd\n');
+        expect(run().stderr).toContain('exceeds');
+        writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: { 'src/large.ts': 4 } }));
+        expect(run('--previous-source-size-policy', previous).stderr).toContain('exception increased');
+        writeFileSync(policy, JSON.stringify({ limit: 3, exceptions: { 'src/large.ts': 4 } }));
+        expect(run('--previous-source-size-policy', previous).stderr).toContain('limit increased');
+        writeFileSync(source, 'a\nb\n');
+        expect(run().stderr).toContain('tighten or remove');
+        writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: {} }));
+        expect(run().status).toBe(0);
+        writeFileSync(join(dir, 'src/world-map-data.ts'), 'a\nb\nc\n');
+        expect(run().status).toBe(0);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
     const ring = {
       'src/systems/a.ts': "import { b } from './b';\nexport const a = b;",
       'src/systems/b.ts': "import { a } from './a';\nexport const b = a;",
@@ -1786,6 +1834,7 @@ describe('#1361 — the core type compatibility barrel is shrink-only', () => {
       mkdirSync(join(dir, 'docs'), { recursive: true });
       writeFileSync(join(dir, 'scripts/maintainability-audit.mjs'), readFileSync(script, 'utf8'));
       writeFileSync(join(dir, 'docs/maintainability-audit-baseline.json'), JSON.stringify({ schema: 1, runtimeCycles: [], allEdgeCycles: [], crossLayerEdges: [] }));
+      writeFileSync(join(dir, 'docs/source-size-ratchet.json'), JSON.stringify({ limit: 2000, exceptions: {} }));
       if (maxima) writeFileSync(join(dir, 'docs/core-types-barrel-ratchet.json'), JSON.stringify({ schema: 1, ...maxima }));
       for (const [path, source] of Object.entries(files)) {
         mkdirSync(join(dir, path, '..'), { recursive: true });

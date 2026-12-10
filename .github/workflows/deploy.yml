@@ -282,6 +282,7 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Enable Corepack
         run: corepack enable
@@ -301,6 +302,22 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --immutable
+
+      - name: Check source size ceilings
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            git cat-file -e "$BASE_SHA^{commit}"
+            if git cat-file -e "$BASE_SHA:docs/source-size-ratchet.json" 2>/dev/null; then
+              git show "$BASE_SHA:docs/source-size-ratchet.json" > "$RUNNER_TEMP/source-size-base.json"
+              node scripts/maintainability-audit.mjs --source-size-check --previous-source-size-policy "$RUNNER_TEMP/source-size-base.json"
+            else
+              node scripts/maintainability-audit.mjs --source-size-check
+            fi
+          else
+            node scripts/maintainability-audit.mjs --source-size-check
+          fi
 
       - name: Run hook tests
         run: node scripts/ci-record-phase-timing.mjs --output artifacts/ci-timing/hooks.json --phase hooks -- yarn test:hooks

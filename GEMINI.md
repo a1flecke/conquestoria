@@ -93,7 +93,7 @@ Antigravity derives terminal sandbox mounts from user/project **Permission Grant
 ## Core Architecture & Conventions
 
 See `CLAUDE.md` for the full rules index and architecture details. Key invariants to keep in mind at all times:
-- **Event-driven, plain-object state**: Systems communicate through `EventBus`; `GameState` is a serializable plain object (no class instances). Turn-processing systems return new `GameState` values rather than mutating state in place.
+- **Architecture and plain-object state**: Follow the system import and EventBus guidance in `CLAUDE.md` and `.claude/rules/game-systems.md`. `GameState` is a serializable plain object (no class instances). Turn-processing systems return new `GameState` values rather than mutating state in place.
 - **Axial hex coordinates `(q, r)`** everywhere in gameplay code; pixel conversion happens only in `src/renderer/`.
 - **Hot-seat multiplayer**: Never hardcode `'player'` for ownership checks — always use `state.currentPlayer`. Major↔major war, peace, and treaties are bilateral (`declareMajorWar` / `makeMajorPeace`).
 - **Deterministic RNG**: Never use `Math.random()` in `src/`; use seeded simulation RNG (`createSimulationRng()`).
