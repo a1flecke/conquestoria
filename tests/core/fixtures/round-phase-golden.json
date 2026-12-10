@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "5bc6e50e12ff",
+        "__whole": "b77e2bed6e34",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -27,6 +27,7 @@
         "gameOver": "fcbcf165908d",
         "gameTitle": "bc0b5d37a7a4",
         "generatedGenerals": "44136fa355b3",
+        "grandContests": "920d2e2bb392",
         "hotSeat": "36ca84e10393",
         "idCounters": "fba4a976d8bc",
         "legacyVictory": "082dcf553c37",
@@ -75,7 +76,7 @@
     },
     {
       "state": {
-        "__whole": "94102a5047f3",
+        "__whole": "5ec0442784d2",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -100,6 +101,7 @@
         "gameOver": "fcbcf165908d",
         "gameTitle": "bc0b5d37a7a4",
         "generatedGenerals": "44136fa355b3",
+        "grandContests": "920d2e2bb392",
         "hotSeat": "36ca84e10393",
         "idCounters": "6b9a9139ef6c",
         "legacyVictory": "082dcf553c37",
@@ -148,7 +150,7 @@
     },
     {
       "state": {
-        "__whole": "9a8e66c3f30b",
+        "__whole": "952903109566",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -173,6 +175,7 @@
         "gameOver": "fcbcf165908d",
         "gameTitle": "bc0b5d37a7a4",
         "generatedGenerals": "44136fa355b3",
+        "grandContests": "920d2e2bb392",
         "hotSeat": "36ca84e10393",
         "idCounters": "fa5e5d0c8b96",
         "legacyVictory": "082dcf553c37",

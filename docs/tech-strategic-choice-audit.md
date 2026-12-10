@@ -336,12 +336,12 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `industrial-monopoly` | 8 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per owned luxury resource | - |
 | `global-logistics` | 8 | economy | KEEP | 3 | era-only | - | systems/city-maturity-system |
 | `germ-biology` | 8 | science | KEEP | 2 | unlock+effect-valued | +1 food per city with a bacteriology lab | - |
-| `engineering-exhibition` | 8 | science | KEEP | 2 | unlock+effect-valued | +1 science in cities with a workshop or factory | - |
+| `engineering-exhibition` | 8 | science | KEEP | 2 | unlock+effect-valued | +1 science in cities with a workshop or factory | systems/grand-contest-definitions |
 | `labor-rights` | 8 | civics | KEEP | 2 | unlock+effect-valued | +1 food per city with a marketplace | - |
 | `public-records` | 8 | civics | KEEP | 2 | unlock+effect-valued | +1 science in cities with an archive | - |
 | `transcontinental-rail` | 8 | exploration | KEEP | 3 | era-only | - | systems/tech-yield-system |
 | `imperial-survey` | 8 | exploration | KEEP | 3 | effect-valued | vision +1 (class:recon; always; none) | - |
-| `refrigeration` | 8 | agriculture | KEEP | 2 | effect-valued | +1 food per 3 population in each city | - |
+| `refrigeration` | 8 | agriculture | KEEP | 2 | effect-valued | +1 food per 3 population in each city | systems/grand-contest-definitions |
 | `scientific-breeding` | 8 | agriculture | KEEP | 2 | effect-valued | +1 food per plantation improvement; +1 food per granary | - |
 | `antiseptic-surgery` | 8 | medicine | KEEP | 3 | effect-valued | healing +3 (all units; always; inFriendlyCity) | - |
 | `public-health-service` | 8 | medicine | KEEP | 3 | unlock-valued | - | - |
@@ -367,7 +367,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `petroleum-industry` | 9 | economy | KEEP | 3 | unlock-valued | - | systems/improvement-system |
 | `fordist-manufacturing` | 9 | economy | KEEP | 3 | unlock-valued | - | - |
 | `quantum-theory` | 9 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a university | - |
-| `aviation` | 9 | science | KEEP | 3 | unlock-valued | - | - |
+| `aviation` | 9 | science | KEEP | 3 | unlock-valued | - | systems/grand-contest-definitions |
 | `universal-suffrage` | 9 | civics | KEEP | 2 | effect-valued | +1 food per 6 population in each city | systems/unrest-guidance |
 | `welfare-state` | 9 | civics | KEEP | 3 | unlock-valued | - | - |
 | `motorized-transport` | 9 | exploration | KEEP | 3 | unlock-valued | - | - |
@@ -397,14 +397,14 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `jet-aviation` | 10 | military | KEEP | 3 | unlock-valued | - | - |
 | `nuclear-weapons` | 10 | military | KEEP | 3 | unlock-valued | - | - |
 | `keynesian-economics` | 10 | economy | KEEP | 2 | unlock+effect-valued | +2 gold in cities with a bank | - |
-| `consumer-boom` | 10 | economy | KEEP | 2 | effect-valued | +1 gold per 4 population in each city | - |
+| `consumer-boom` | 10 | economy | KEEP | 2 | effect-valued | +1 gold per 4 population in each city | systems/grand-contest-definitions |
 | `nuclear-physics` | 10 | science | KEEP | 2 | unlock+effect-valued | +3 science in cities with a research institute | - |
 | `nuclear-theory` | 10 | science | KEEP | 2 | effect-valued | +2 science in cities with an atomic laboratory | - |
 | `radar-systems` | 10 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a radar station | - |
 | `decolonization` | 10 | civics | KEEP | 3 | effect-valued | +1 gold per trade route to a foreign civilization | systems/faction-federalism |
 | `international-institutions` | 10 | civics | KEEP | 2 | unlock+effect-valued | +1 gold and +1 science in cities with a UN delegation | - |
 | `rocketry` | 10 | exploration | KEEP | 2 | unlock+effect-valued | +2 science in cities with a rocket program | - |
-| `polar-operations` | 10 | exploration | KEEP | 3 | effect-valued | +1 food and +1 production in tundra and snow tiles | - |
+| `polar-operations` | 10 | exploration | KEEP | 3 | effect-valued | +1 food and +1 production in tundra and snow tiles | systems/grand-contest-definitions |
 | `pesticides` | 10 | agriculture | KEEP | 2 | effect-valued | +1 food per farm improvement | - |
 | `mechanized-agriculture` | 10 | agriculture | KEEP | 2 | effect-valued | +2 production in cities with a granary | - |
 | `penicillin` | 10 | medicine | KEEP | 3 | effect-valued | healing +3 (all units; always; inFriendlyTerritory) | - |
@@ -434,7 +434,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `molecular-biology` | 11 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a genetic research lab | - |
 | `arms-control-negotiations` | 11 | civics | KEEP | 2 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | - |
 | `civil-rights-legislation` | 11 | civics | KEEP | 2 | unlock+effect-valued | +2 food in developed cities (10 or more constructions) | - |
-| `space-exploration` | 11 | exploration | KEEP | 3 | unlock-valued | - | systems/world-race-definitions |
+| `space-exploration` | 11 | exploration | KEEP | 3 | unlock-valued | - | systems/grand-contest-definitions, systems/world-race-definitions |
 | `deep-sea-drilling` | 11 | exploration | KEEP | 3 | effect-valued | +1 gold and +1 production on worked ocean tiles | - |
 | `green-revolution-crops` | 11 | agriculture | KEEP | 2 | unlock+effect-valued | +1 food per 4 population in each city | - |
 | `aquaculture` | 11 | agriculture | KEEP | 3 | effect-valued | +1 food on worked coast and ocean tiles | - |
@@ -461,7 +461,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `globalization` | 12 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | - |
 | `digital-economy` | 12 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per active trade route in cities with a fintech hub | - |
 | `genomics` | 12 | science | KEEP | 3 | unlock+effect-valued | +1 food per 3 science generated per turn (pre-bonus) | systems/resource-system |
-| `cloud-computing` | 12 | science | KEEP | 3 | unlock-valued | - | systems/tech-system |
+| `cloud-computing` | 12 | science | KEEP | 3 | unlock-valued | - | systems/grand-contest-definitions, systems/tech-system |
 | `digital-rights` | 12 | civics | KEEP | 2 | effect-valued | +1 science per espionage building empire-wide | - |
 | `network-governance` | 12 | civics | KEEP | 3 | unlock+effect-valued | +2 science to your lowest-science city | - |
 | `gps-navigation` | 12 | exploration | KEEP | 3 | era-only | - | systems/unit-movement-cost |

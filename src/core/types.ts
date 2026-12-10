@@ -2306,8 +2306,8 @@ export interface GameSettings {
    */
   homelandPicker?: 'off' | 'on';
   /**
-   * #1693 Grand Contests. Optional; an absent value reads as off until the contest screens ship -- never read this
-   * field directly, use isGrandContestsEnabled.
+   * #1693 Grand Contests. Optional; an absent value reads as on (saves from before the feature join in), and only
+   * 'off' disables them -- never read this field directly, use isGrandContestsEnabled.
    */
   grandContests?: 'off' | 'on';
   /**

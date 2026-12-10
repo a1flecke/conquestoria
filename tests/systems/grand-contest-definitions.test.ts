@@ -49,9 +49,9 @@ describe('Grand Contest roster (#1693)', () => {
     for (const def of definitions) expect(LEGENDARY_LANDMARK_FAMILIES).toContain(def.landmarkFamily);
   });
 
-  it("isGrandContestsEnabled is false for undefined settings and for 'off', true for 'on'", () => {
-    expect(isGrandContestsEnabled(undefined)).toBe(false);
-    expect(isGrandContestsEnabled({} as GameSettings)).toBe(false);
+  it("isGrandContestsEnabled is on when absent (every save joins in), off only for 'off'", () => {
+    expect(isGrandContestsEnabled(undefined)).toBe(true);
+    expect(isGrandContestsEnabled({} as GameSettings)).toBe(true);
     expect(isGrandContestsEnabled({ grandContests: 'off' } as GameSettings)).toBe(false);
     expect(isGrandContestsEnabled({ grandContests: 'on' } as GameSettings)).toBe(true);
   });

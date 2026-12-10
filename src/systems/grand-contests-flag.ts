@@ -1,8 +1,8 @@
 /**
  * #1693: the single answer to "are Grand Contests running in this game?". Never read `settings.grandContests`
- * directly. While the contest screens are being built, an absent value reads as off, so every existing save and new
- * game plays as before.
+ * directly. Always on: an absent value reads as on, so a save made before the feature joins in at its next round (the
+ * calendar starts empty and the first contest opens once a civilization qualifies). Only an explicit 'off' disables it.
  */
 export function isGrandContestsEnabled(settings: { grandContests?: 'off' | 'on' } | undefined): boolean {
-  return settings?.grandContests === 'on';
+  return settings?.grandContests !== 'off';
 }
