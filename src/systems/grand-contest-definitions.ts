@@ -6,8 +6,16 @@ import type { LegendaryLandmarkFamily } from './legendary-wonder-landmark-types'
  * their own production, upgrades run out, and every other purchase is priced for the early game. A contest is a
  * repeating world event that every advanced civilization can pour gold into.
  *
- * Medals are scored by the SHARE of a civ's wealth it gives, not raw gold, so a small empire can win against a rich
- * one. Prizes fade at the next edition of the same contest, so a bonus is kept only by competing again.
+ * Why scoring is by share: medals are scored by the SHARE of a civ's wealth it gives (donated / wealth fixed at entry),
+ * not raw gold. Raw gold would hand every edition to the richest empire and make the contest a second economic
+ * victory; by share, a small or poorer empire wins by committing a large part of what it has. Wealth has an income
+ * floor (`wealthFloorIncomeTurns`) so a civ cannot win cheaply by emptying its treasury just before it enrols.
+ *
+ * Why prizes fade at the next edition: a prize is at full strength until halfway to the next edition of the same
+ * contest, at half after that, and gone when that edition opens (the national-project full -> half -> none pattern).
+ * A permanent prize would turn early winners' leads into a snowball and leave nothing to play for in later editions;
+ * fading means a bonus is kept only by competing again. The halfway point only ever moves later, so a prize never
+ * loses strength early, and the repeat cooldown guarantees it lasts about 30 turns. The trophy landmark stays.
  */
 export const GRAND_CONTEST_RULES = {
   /** Shared era floor; each contest adds its own entry technology on top. */

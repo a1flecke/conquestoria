@@ -20,6 +20,13 @@ import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-l
  *  2. push every prize's fade date later if the next edition has moved later (never earlier);
  *  3. open the next contest when the calendar allows.
  */
+/*
+ * Why standings are published at round end: a donor's own bar moves the moment it gives, but rivals' bars (and what
+ * the AI reads) come only from `published`, written here once per completed round for everyone at once. The AI always
+ * moves after the human players, so live standings would let it outbid them at the last moment, and in hot seat the
+ * later seat would see the earlier seat's gift. With one round-end snapshot no seat has an edge, and the final round
+ * of a window is a sealed bid.
+ */
 export function processGrandContestsTurn(state: GameState, bus: EventBus): GameState {
   if (!isGrandContestsEnabled(state.settings)) return state;
   let next: GameState = state.grandContests ? state : { ...state, grandContests: emptyGrandContestState() };

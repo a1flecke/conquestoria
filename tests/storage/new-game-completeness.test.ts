@@ -264,7 +264,7 @@ describe('freshly created games need no legacy fixups', () => {
 
   it('#1693: a fresh game has no grandContests, the load path does not create one, and absence plays like a fresh calendar', () => {
     // The calendar is additive: absent at creation and left absent by every normalizer, so a first autosave-then-reload
-    // changes nothing. The first flag-on turn creates it, identically with or without a reload in between.
+    // changes nothing. The first turn creates it (contests are on unless 'off'), identically with or without a reload.
     const state = SOLO();
     expect(state.grandContests).toBeUndefined();
     expect(normalizeLoadedState(structuredClone(state)).grandContests).toBeUndefined();
@@ -275,8 +275,10 @@ describe('freshly created games need no legacy fixups', () => {
     expect(direct.grandContests).toEqual({ active: {}, history: {}, awards: [], nextOpenAfterTurn: 0 });
     expect(reloaded.grandContests).toEqual(direct.grandContests);
 
-    const flagOff = processTurn(structuredClone(state), new EventBus());
-    expect(flagOff.grandContests).toBeUndefined();
+    // Always on: an absent setting (every save from before the feature) plays exactly like 'on'.
+    expect(processTurn(structuredClone(state), new EventBus()).grandContests).toEqual(direct.grandContests);
+    const flagOff: GameState = { ...state, settings: { ...state.settings, grandContests: 'off' } };
+    expect(processTurn(structuredClone(flagOff), new EventBus()).grandContests).toBeUndefined();
   });
 
   it('ratchet: the load pipeline adds exactly these fields to a fresh game, and no others', () => {

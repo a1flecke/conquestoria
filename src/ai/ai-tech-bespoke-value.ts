@@ -132,6 +132,7 @@ export const BESPOKE_TECH_EFFECTS: readonly BespokeTechEffect[] = [
  */
 export const INTENTIONALLY_ZERO_VALUE_TECHS: Readonly<Record<string, string>> = {
   tactics: 'effect lives in the unit-modifier table (valued there); unrest-guidance only reads it for advice copy',
+  aviation: 'entry tech of the Festival of Flight Grand Contest (#1693): an optional gold sink with fading prizes, not worth steering research toward; its units are valued through unlocks',
   philosophy: 'unrest-guidance advice copy; its buildings are valued through unlocks',
   'code-of-laws': 'unrest-guidance advice copy; its building is valued through unlocks',
   magistracy: 'courthouse relief is valued by unrestReliefTechBonus (UNREST_RELIEF_SOURCES)',
