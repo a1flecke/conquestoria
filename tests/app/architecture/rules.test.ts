@@ -104,8 +104,8 @@ describe('#1241 — the graph parser', () => {
       runtimeCycles: string[][];
     };
     const repo = loadRepoImportGraph();
-    // The audit covers production .ts under src/ minus generated map data.
-    const production = new Set(repo.modules.filter(id => id.startsWith('src/') && repo.pathOf(id).endsWith('.ts') && !/-map-data$/.test(id)));
+    // The audit covers every production .ts under src/ (generated map data is JSON since #1456).
+    const production = new Set(repo.modules.filter(id => id.startsWith('src/') && repo.pathOf(id).endsWith('.ts')));
     const mine = findCycleComponents(repo, production, 'runtime')
       .map(component => component.map(id => repo.pathOf(id)).sort())
       .sort((a, b) => (a.join('|') < b.join('|') ? -1 : 1));

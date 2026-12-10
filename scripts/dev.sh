@@ -52,7 +52,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   known-gap-owners          node scripts/known-gap-owners.mjs verify (read-only: owners of the long-horizon known gaps are OPEN on GitHub)
   known-gap-owners-refresh  node scripts/known-gap-owners.mjs refresh (rewrites tests/simulation/long-horizon/known-gap-owners.json)
   maintainability-check     node scripts/maintainability-audit.mjs --check (read-only drift check)
-  maintainability-report    node scripts/maintainability-audit.mjs --report (rewrites docs/maintainability-audit-report.md)
+  maintainability-report    node scripts/maintainability-audit.mjs --report (writes .verification/maintainability-audit-report.md)
   maintainability-baseline  node scripts/maintainability-audit.mjs --baseline (rewrites docs/maintainability-audit-baseline.json)
   src-rules          bash scripts/check-src-rule-violations.sh --all (full-tree source rule sweep)
   log <task> [N]    last N lines (default 200, max 5000) of that task's saved log
