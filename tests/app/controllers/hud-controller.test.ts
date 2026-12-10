@@ -252,6 +252,31 @@ describe('HudController', () => {
     expect(button.hidden).toBe(true);
   });
 
+  it('reveals #btn-hall-of-fame for a Grand Contest medal without a General, per viewer (#1693)', () => {
+    const state = makeFixture();
+    const deps = baseDeps(state);
+    const button = document.createElement('button');
+    button.id = 'btn-hall-of-fame';
+    button.hidden = true;
+    document.body.appendChild(button);
+    const hud = createHudController(deps);
+    state.civilizations.player.generalHistory = [];
+    state.grandContests = {
+      active: {}, history: {}, nextOpenAfterTurn: 0,
+      awards: [{ contestId: 'grand-exhibition', edition: 1, civId: 'player', medal: 'bronze', champion: false, awardedTurn: 1, halfwayTurn: 9 }],
+    };
+    deps.session.commit(state);
+    hud.update();
+    expect(button.hidden).toBe(false);
+
+    const otherId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    state.currentPlayer = otherId;
+    state.civilizations[otherId].generalHistory = [];
+    deps.session.commit(state);
+    hud.update();
+    expect(button.hidden).toBe(true);
+  });
+
   it('places the anti-aircraft toggle in the Map controls', () => {
     const state = makeFixture();
     const deps = baseDeps(state);

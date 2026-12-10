@@ -58,7 +58,7 @@ const SURFACE: Array<[name: string, module: object, exports: string[]]> = [
     'routeCityDefected', 'routeLoyaltyWarning', 'routeReligionCityConverted', 'routeReligionFounded',
   ]],
   ['world-routes', worldRoutes, [
-    'routeEraAdvanced', 'routeLegacyStageReached', 'routeLegendaryWonder', 'routeMinorCivGraduated', 'routeStrategicWarning', 'routeWorldRaceCompleted',
+    'routeEraAdvanced', 'routeGrandContestClosed', 'routeGrandContestClosingSoon', 'routeGrandContestOpened', 'routeLegacyStageReached', 'routeLegendaryWonder', 'routeMinorCivGraduated', 'routeStrategicWarning', 'routeWorldRaceCompleted',
     'routeWorldRaceEntryMooted', 'routeWorldRaceLaunchBegun', 'routeWorldRaceUnlocked',
   ]],
 ];
@@ -74,8 +74,8 @@ describe('#1250 — the notification routers keep their audited public surface',
     const values = SURFACE.flatMap(([, , exports]) => exports);
     expect(new Set(values).size, 'no export is owned by two modules').toBe(values.length);
     // 62 pre-split exports, of which 1 is a type (NotificationSink) that has no runtime value: 61; +4 tribute routes (#1334); +1 city-state graduation (#497); +1 hostile-operation notice (#419); +3 spy career/counterintelligence notices (#419 Shadows & Secrets).
-    // Plus the air-combat spy identification route, and the world-race entry-mooted notice; +2 debrief outcomes (double agent exposed, debrief clean); +6 border-confrontation notices (#1766); +1 Legacy Victory milestone route (#1125).
-    expect(values).toHaveLength(83);
+    // Plus the air-combat spy identification route, and the world-race entry-mooted notice; +2 debrief outcomes (double agent exposed, debrief clean); +6 border-confrontation notices (#1766); +1 Legacy Victory milestone route (#1125); +3 Grand Contest routes (#1693).
+    expect(values).toHaveLength(86);
   });
 
   it('the compatibility barrel is gone and must not come back', () => {

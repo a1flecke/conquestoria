@@ -174,6 +174,7 @@ describe('hot-seat veil teardown (#1014 follow-up: derived, not hand-listed)', (
     'legendary-wonder-completion-ceremony': 'queued ceremony; ceremonies.clearForHandoff drops it',
     'event-chain-conclusion-ceremony': 'queued ceremony; ceremonies.clearForHandoff drops it',
     'world-race-conclusion-ceremony': 'queued ceremony; ceremonies.clearForHandoff drops it',
+    'grand-contest-medal-ceremony': 'queued ceremony; ceremonies.clearForHandoff drops it',
     'beast-slay-ceremony': 'queued ceremony; ceremonies.clearForHandoff drops it',
     'strategic-launch-flow': 'closed by closeStrategicLaunchFlow at the handoff',
     'wonder-codex-panel': 'registered as wonder-atlas',

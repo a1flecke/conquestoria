@@ -4,6 +4,7 @@ import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-revea
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
+import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { createPanelHost } from '@/app/panel-host';
 import { createCeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -30,7 +31,7 @@ import {
  * privacy rule this test should freeze.
  */
 
-type Kind = 'wonder' | 'legendary' | 'chain' | 'retirement';
+type Kind = 'wonder' | 'legendary' | 'chain' | 'retirement' | 'medal';
 
 interface Moment {
   seat: 'A' | 'B';
@@ -70,6 +71,12 @@ function defaultItem(moment: Moment): unknown {
       return {
         civId, generalDefinitionId: `gen-${moment.seat}`, name: 'A General', careerLine: 'Retired.', ...moment.fields,
       } satisfies GeneralRetirementMomentItem;
+    case 'medal':
+      return {
+        civId, contestId: 'grand-exhibition', edition: 1, contestName: 'Grand Exhibition', icon: '🎡',
+        headline: 'You earned Silver in the Grand Exhibition.', prizeLines: ['+2 production in every city'], champion: false,
+        ...moment.fields,
+      } satisfies GrandContestMedalMomentItem;
   }
 }
 
@@ -95,6 +102,7 @@ const surface: ViewerSurface<World, string[]> = {
       presentLegendaryCompletion: record('legendary') as never,
       presentEventChainConclusion: record('chain') as never,
       presentGeneralRetirement: record('retirement') as never,
+      presentGrandContestMedal: record('medal') as never,
     });
     const enqueue = (moment: Moment): void => {
       const item = defaultItem(moment);
@@ -103,6 +111,7 @@ const surface: ViewerSurface<World, string[]> = {
         case 'legendary': coordinator.enqueueLegendaryCompletion(item as LegendaryWonderCompletionCeremonyItem); break;
         case 'chain': coordinator.enqueueEventChainConclusion(item as EventChainConclusionMomentItem); break;
         case 'retirement': coordinator.enqueueGeneralRetirement(item as GeneralRetirementMomentItem); break;
+        case 'medal': coordinator.enqueueGrandContestMedal(item as GrandContestMedalMomentItem); break;
       }
     };
 
@@ -130,6 +139,7 @@ const aMoments: Moment[] = [
   { seat: 'A', kind: 'legendary', fields: {} },
   { seat: 'A', kind: 'chain', fields: {} },
   { seat: 'A', kind: 'retirement', fields: {} },
+  { seat: 'A', kind: 'medal', fields: {} },
 ];
 
 describe('ceremony hand-over is viewer-safe (differential)', () => {
@@ -142,11 +152,13 @@ describe('ceremony hand-over is viewer-safe (differential)', () => {
         edit("A's legendary completion changes", w => { Object.assign(w.moments[1].fields, { name: 'Hidden Wonder', rewardSummary: '+999 research' }); }),
         edit("A's chain conclusion changes", w => { Object.assign(w.moments[2].fields, { optionLabel: 'Secret Option' }); }),
         edit("A's retirement names a different General", w => { Object.assign(w.moments[3].fields, { name: 'Secret General', careerLine: 'A private career.' }); }),
+        edit("A's contest medal changes", w => { Object.assign(w.moments[4].fields, { headline: 'You won the Grand Exhibition!', champion: true }); }),
         edit("A queues another moment", addMoment({ seat: 'A', kind: 'chain', fields: { chainId: 'chain-A2', title: 'Another Crisis' } })),
       ],
       earned: [
         edit("B has a moment of its own", addMoment({ seat: 'B', kind: 'chain', fields: {} })),
         edit("B has a retirement of its own", addMoment({ seat: 'B', kind: 'retirement', fields: {} })),
+        edit("B has a contest medal of its own", addMoment({ seat: 'B', kind: 'medal', fields: {} })),
       ],
     });
   });
@@ -156,7 +168,7 @@ describe('ceremony hand-over is viewer-safe (differential)', () => {
       world: { moments: [...aMoments, { seat: 'B', kind: 'legendary', fields: {} }] },
       viewers: ['A', 'B'],
       knownOnlyTo: 'B',
-      mutation: edit("B's own completion changes", w => { Object.assign(w.moments[4].fields, { rewardSummary: '+1 research' }); }),
+      mutation: edit("B's own completion changes", w => { Object.assign(w.moments[5].fields, { rewardSummary: '+1 research' }); }),
     });
   });
 });

@@ -1,6 +1,6 @@
 // #1693 Grand Contests: what one seat is shown. Validation reads the whole state; this projection does not.
 import { sanitizeHexColor } from '@/core/html-safety';
-import type { GrandContestEffect, GrandContestMedal } from '@/core/types/grand-contests';
+import type { GrandContestEffect, GrandContestId, GrandContestMedal } from '@/core/types/grand-contests';
 import { hasMetCivilization } from './discovery-system';
 import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './grand-contest-actions';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from './grand-contest-definitions';
@@ -167,4 +167,65 @@ export function getGrandContestBadge(state: GameState): GrandContestBadgeView | 
   if (!contest) return null;
   const def = GRAND_CONTEST_DEFINITIONS[contest.contestId];
   return { icon: def.icon, contestName: def.name, turnsLeft: contest.closesAfterTurn - state.turn };
+}
+
+type ContestClosedEvent = { contestId: GrandContestId; results: Array<{ civId: string; medal: GrandContestMedal | null; champion: boolean; landmarkCityId?: string }> };
+
+/**
+ * What a closing contest tells one seat: its own champion title or medal, otherwise who won (named only if met). The
+ * single source of this copy, shared by the notification and the ceremony.
+ */
+export function describeGrandContestResultForViewer(
+  state: GameState,
+  event: ContestClosedEvent,
+  viewerId: string,
+): { message: string; type: 'success' | 'info' } {
+  const name = GRAND_CONTEST_DEFINITIONS[event.contestId].name;
+  const own = event.results.find(r => r.civId === viewerId);
+  if (own?.champion) {
+    const city = own.landmarkCityId ? state.cities[own.landmarkCityId] : undefined;
+    return { type: 'success', message: city ? `You won the ${name}! A trophy now stands in ${city.name}.` : `You won the ${name}!` };
+  }
+  if (own?.medal) return { type: 'success', message: `You earned ${MEDAL_LABEL[own.medal]} in the ${name}.` };
+  const champion = event.results.find(r => r.champion);
+  if (!champion) return { type: 'info', message: `The ${name} ended without a champion.` };
+  const championName = hasMetCivilization(state, viewerId, champion.civId)
+    ? state.civilizations[champion.civId]?.name ?? UNKNOWN_CIVILIZATION_NAME
+    : UNKNOWN_CIVILIZATION_NAME;
+  return { type: 'info', message: `${championName} won the ${name}.` };
+}
+
+/** #1693: the ceremony card for a seat that won a medal or the championship in a closing contest. */
+export interface GrandContestMedalMomentItem {
+  civId: string;
+  contestId: GrandContestId;
+  edition: number;
+  contestName: string;
+  icon: string;
+  champion: boolean;
+  headline: string;
+  /** What the seat now has, generated from the prize effects. */
+  prizeLines: string[];
+}
+
+/**
+ * The moment for the seat on screen (`state.currentPlayer`), only if it is human and won something. Other seats'
+ * results reach them as notifications; a queued moment never crosses a hot-seat handoff (`clearForHandoff`).
+ */
+export function buildGrandContestMedalMomentItem(state: GameState, event: ContestClosedEvent & { edition: number }): GrandContestMedalMomentItem | null {
+  const viewerId = state.currentPlayer;
+  if (!state.civilizations[viewerId]?.isHuman) return null;
+  const own = event.results.find(r => r.civId === viewerId);
+  if (!own || (!own.medal && !own.champion)) return null;
+  const def = GRAND_CONTEST_DEFINITIONS[event.contestId];
+  const prizeLines: string[] = [];
+  if (own.medal) {
+    const tier = MEDALS_LOW_TO_HIGH.indexOf(own.medal);
+    prizeLines.push(describeGrandContestEffect({ kind: def.medalEffectKind, amount: def.medalAmounts[tier]! }));
+  }
+  if (own.champion) prizeLines.push(describeGrandContestEffect(def.championEffect));
+  return {
+    civId: viewerId, contestId: event.contestId, edition: event.edition, contestName: def.name, icon: def.icon,
+    champion: own.champion, headline: describeGrandContestResultForViewer(state, event, viewerId).message, prizeLines,
+  };
 }

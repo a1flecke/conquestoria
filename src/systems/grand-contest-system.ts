@@ -99,10 +99,16 @@ function closeContest(state: GameState, contest: ActiveGrandContest, bus: EventB
     const capitalId = r.champion ? getCapitalCityId(state, r.civId) : null;
     return capitalId ? { ...award, landmarkCityId: capitalId } : award;
   });
+  const landmarkByCiv = new Map(awards.filter(a => a.landmarkCityId).map(a => [a.civId, a.landmarkCityId!]));
   bus.emit('grand-contest:closed', {
     contestId: contest.contestId,
     edition: contest.edition,
-    results: ranked.map(r => ({ civId: r.civId, medal: r.medal, champion: r.champion })),
+    results: ranked.map(r => {
+      const landmarkCityId = landmarkByCiv.get(r.civId);
+      return landmarkCityId
+        ? { civId: r.civId, medal: r.medal, champion: r.champion, landmarkCityId }
+        : { civId: r.civId, medal: r.medal, champion: r.champion };
+    }),
   });
   return withGrandContests(closedState, { awards: [...gc.awards, ...awards] });
 }

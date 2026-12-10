@@ -185,4 +185,34 @@ describe('hall of fame panel', () => {
     expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
     expect(visibleIds()).toEqual(['gen_a', 'gen_b']);
   });
+
+  describe('Grand Contests medal case (#1693)', () => {
+    const medals = [
+      { contestName: 'World Harvest Fair', editionLabel: '1st edition', medal: 'silver' as const, champion: false, turn: 140 },
+      { contestName: 'Grand Exhibition', editionLabel: '2nd edition', medal: 'gold' as const, champion: true, turn: 120 },
+    ];
+
+    it("medal case lists the viewer's awards in the order given (newest first), champion marked", () => {
+      createHallOfFamePanel(container, [], { onClose: () => {} }, medals);
+      const rows = [...container.querySelectorAll('[data-role="medal-case-entry"]')].map(r => r.textContent);
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toContain('World Harvest Fair');
+      expect(rows[0]).toContain('Silver');
+      expect(rows[0]).toContain('Turn 140');
+      expect(rows[1]).toContain('Grand Exhibition');
+      expect(rows[1]).toContain('Champion');
+      expect(container.textContent).toContain('Grand Contests');
+    });
+
+    it('no medal case section without awards', () => {
+      createHallOfFamePanel(container, [makeEntry()], { onClose: () => {} });
+      expect(container.textContent).not.toContain('Grand Contests');
+    });
+
+    it('a civilization with medals and no Generals sees its medals, not a dead end', () => {
+      createHallOfFamePanel(container, [], { onClose: () => {} }, medals);
+      expect(container.querySelectorAll('[data-role="medal-case-entry"]')).toHaveLength(2);
+      expect(container.textContent).toContain('No Great Generals have served yet.');
+    });
+  });
 });

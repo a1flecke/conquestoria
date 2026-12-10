@@ -72,7 +72,8 @@ export interface WorldEvents {
   'grand-contest:closed':       {
     contestId: GrandContestId;
     edition: number;
-    results: Array<{ civId: string; medal: GrandContestMedal | null; champion: boolean }>;
+    /** `landmarkCityId`: the champion's capital, where its trophy stands (absent for a champion with no capital). */
+    results: Array<{ civId: string; medal: GrandContestMedal | null; champion: boolean; landmarkCityId?: string }>;
   };
   /** One-time, target-scoped Beast Stampede presentation transition. */
   'stampede:lifecycle':

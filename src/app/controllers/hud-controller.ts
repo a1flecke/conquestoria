@@ -42,7 +42,7 @@ import {
 } from '@/systems/faction-federalism';
 import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
 import { hasRequiredTurnChoices } from './turn-required-choices';
-import { getGrandContestBadge } from '@/systems/grand-contest-presentation';
+import { buildGrandContestMedalCase, getGrandContestBadge } from '@/systems/grand-contest-presentation';
 
 /** The narrow slice of `RenderLoop` this controller needs. */
 export type HudRenderer = Pick<RenderLoop, 'isAirDefenseOverlayEnabled' | 'toggleAirDefenseOverlay' | 'resizeCanvas'>;
@@ -326,7 +326,9 @@ export function createHudController(deps: HudControllerDeps): HudController {
       // currentPlayer-scoped, so a hot-seat handoff re-evaluates it.
       const hallOfFameButton = deps.getElementById('btn-hall-of-fame');
       if (hallOfFameButton) {
-        hallOfFameButton.hidden = (state.civilizations[state.currentPlayer]?.generalHistory?.length ?? 0) === 0;
+        // #1693: a Grand Contest medal also earns the Hall (its medal case), with or without a General.
+        hallOfFameButton.hidden = (state.civilizations[state.currentPlayer]?.generalHistory?.length ?? 0) === 0
+          && buildGrandContestMedalCase(state, state.currentPlayer).length === 0;
       }
 
       const nextUnitBtn = deps.getElementById('btn-next-unit');

@@ -16,6 +16,7 @@ import { getBestiaryEntriesForPlayer } from '@/systems/beast-presentation';
 import { createBestiaryPanel } from '@/ui/bestiary-panel';
 import { getHallOfFameForViewer } from '@/systems/great-general-hall-of-fame';
 import { createHallOfFamePanel } from '@/ui/hall-of-fame-panel';
+import { buildGrandContestMedalCase } from '@/systems/grand-contest-presentation';
 import { createWonderAtlasPanel } from '@/ui/wonder-atlas-panel';
 import { createNotificationLogPanel } from '@/ui/notification-log-panel';
 import { getNotificationsForPlayer } from '@/core/notification-log';
@@ -67,6 +68,7 @@ export function createKnowledgePanelActionsController(
       deps.uiLayer,
       getHallOfFameForViewer(state, state.currentPlayer),
       { onClose: () => {} },
+      buildGrandContestMedalCase(state, state.currentPlayer),
     );
   }
 

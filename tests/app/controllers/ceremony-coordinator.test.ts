@@ -7,6 +7,7 @@ import type { WonderDiscoveryCeremonyAction } from '@/ui/wonder-discovery-ceremo
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import type { VictoryPanelOptions } from '@/ui/victory-panel';
 import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
+import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { createPanelHost } from '@/app/panel-host';
 import { createCeremonyCoordinator, type CeremonyCoordinatorDeps } from '@/app/controllers/ceremony-coordinator';
@@ -96,6 +97,7 @@ function baseDeps(overrides: Partial<CeremonyCoordinatorDeps> = {}): CeremonyCoo
     presentEventChainConclusion: () => new Promise(() => {}),
     presentVictory: () => new Promise(() => {}),
     presentGeneralRetirement: () => new Promise(() => {}),
+    presentGrandContestMedal: () => new Promise(() => {}),
     ...overrides,
   };
 }
@@ -524,6 +526,66 @@ describe('ceremony coordinator', () => {
       expect(host.isInteractionBlocked()).toBe(false);
       expect(openHallOfFame).toHaveBeenCalledTimes(1);
       expect(layer.querySelector('#general-retirement-ceremony')).toBeNull();
+    });
+  });
+
+  describe('Grand Contest medal moment (#1693)', () => {
+    const medal = (over: Partial<GrandContestMedalMomentItem> = {}): GrandContestMedalMomentItem => ({
+      civId: 'player', contestId: 'grand-exhibition', edition: 1, contestName: 'Grand Exhibition', icon: '🎡',
+      headline: 'You earned Gold in the Grand Exhibition.', prizeLines: ['+3 production in every city'], champion: false, ...over,
+    });
+
+    it('presents a queued medal once, deduped by contest edition', async () => {
+      const shown: string[] = [];
+      const coordinator = createCeremonyCoordinator(baseDeps({
+        presentGrandContestMedal: item => { shown.push(`${item.contestId}#${item.edition}`); return Promise.resolve(); },
+      }));
+      coordinator.enqueueGrandContestMedal(medal());
+      coordinator.enqueueGrandContestMedal(medal());
+      coordinator.enqueueGrandContestMedal(medal({ edition: 2 }));
+      for (let i = 0; i < 6; i++) await Promise.resolve();
+      expect(shown).toEqual(['grand-exhibition#1', 'grand-exhibition#2']);
+    });
+
+    it("clearForHandoff drops a queued medal so it never plays on the next player's screen", () => {
+      const host = createPanelHost(document.createElement('div'));
+      const presentGrandContestMedal = vi.fn((): Promise<void> => new Promise(() => {}));
+      const coordinator = createCeremonyCoordinator(baseDeps({ host, presentGrandContestMedal }));
+      host.setBlockingOverlay('city-panel');
+      coordinator.enqueueGrandContestMedal(medal());
+      coordinator.clearForHandoff();
+      host.setBlockingOverlay(null);
+      expect(presentGrandContestMedal).not.toHaveBeenCalled();
+    });
+
+    it('is a no-op after victory, and a new game starts clean', () => {
+      const presentGrandContestMedal = vi.fn((): Promise<void> => new Promise(() => {}));
+      const coordinator = createCeremonyCoordinator(baseDeps({ presentGrandContestMedal }));
+      coordinator.enqueueVictory({} as VictoryPanelOptions);
+      coordinator.enqueueGrandContestMedal(medal());
+      expect(presentGrandContestMedal).not.toHaveBeenCalled();
+      coordinator.clearForNewGame();
+      coordinator.enqueueGrandContestMedal(medal());
+      expect(presentGrandContestMedal).toHaveBeenCalledTimes(1);
+    });
+
+    it('the real card blocks the UI while open, shows the headline and prizes, and frees the UI on Continue', () => {
+      const layer = document.createElement('div');
+      document.body.appendChild(layer);
+      const host = createPanelHost(layer);
+      const coordinator = createCeremonyCoordinator({
+        host, reducedMotion: () => false, requestMapHighlight: vi.fn(), playDiscoveryAudio: vi.fn(),
+        openAtlas: vi.fn(), openCity: vi.fn(), openJournal: vi.fn(),
+      });
+      coordinator.enqueueGrandContestMedal(medal({ champion: true, headline: 'You won the Grand Exhibition! A trophy now stands in Roma.', prizeLines: ['+3 production in every city', '+2 happiness'] }));
+      const card = layer.querySelector<HTMLElement>('#grand-contest-medal-ceremony')!;
+      expect(card.textContent).toContain('You won the Grand Exhibition! A trophy now stands in Roma.');
+      expect(card.textContent).toContain('+2 happiness');
+      expect(host.isInteractionBlocked()).toBe(true);
+      card.querySelector<HTMLButtonElement>('[data-grand-contest-medal-action="continue"]')!.click();
+      expect(layer.querySelector('#grand-contest-medal-ceremony')).toBeNull();
+      expect(host.isInteractionBlocked()).toBe(false);
+      layer.remove();
     });
   });
 });

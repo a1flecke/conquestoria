@@ -3,12 +3,13 @@ import type { GameState } from '@/core/types';
 import type { GrandContestEffect } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_DEFINITIONS } from '@/systems/grand-contest-definitions';
 import {
-  buildGrandContestMedalCase, buildGrandContestPanelView, describeGrandContestEffect, formatEditionLabel,
+  buildGrandContestMedalCase, buildGrandContestMedalMomentItem, buildGrandContestPanelView, describeGrandContestEffect,
+  formatEditionLabel,
 } from '@/systems/grand-contest-presentation';
 import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import {
-  ERA_8_TECHS, EXHIBITION_ONLY_TECHS, createContestGame, entrant, majorIds, setActiveContest, setGold, setTechs,
+  ERA_8_TECHS, EXHIBITION_ONLY_TECHS, createContestGame, entrant, giveCapital, majorIds, setActiveContest, setGold, setTechs,
 } from '../helpers/grand-contest-fixture';
 
 const WEALTH = 1000;
@@ -173,4 +174,59 @@ describe('Grand Contest panel view (#1693)', () => {
       { contestName: 'World Harvest Fair', editionLabel: '1st edition', medal: 'silver', champion: false, turn: 5 },
     ]);
   });
+
+describe('buildGrandContestMedalMomentItem (#1693)', () => {
+  function closedFor(state: GameState) {
+    const [p1, p2, p3] = majorIds(state);
+    const capitalId = giveCapital(state, p1!);
+    return {
+      ids: [p1!, p2!, p3!] as const, capitalId,
+      event: {
+        contestId: 'grand-exhibition' as const, edition: 2,
+        results: [
+          { civId: p1!, medal: 'gold' as const, champion: true, landmarkCityId: capitalId },
+          { civId: p2!, medal: 'silver' as const, champion: false },
+          { civId: p3!, medal: null, champion: false },
+        ],
+      },
+    };
+  }
+
+  it('queues only for a human medallist: the champion gets its title, trophy city and both prizes', () => {
+    const state = createContestGame('medal-moment');
+    const { ids: [p1], capitalId, event } = closedFor(state);
+    state.currentPlayer = p1;
+    state.civilizations[p1] = { ...state.civilizations[p1]!, isHuman: true };
+    expect(buildGrandContestMedalMomentItem(state, event)).toEqual({
+      civId: p1, contestId: 'grand-exhibition', edition: 2, contestName: 'Grand Exhibition', icon: '🎡', champion: true,
+      headline: `You won the Grand Exhibition! A trophy now stands in ${state.cities[capitalId]!.name}.`,
+      prizeLines: [
+        describeGrandContestEffect({ kind: GRAND_CONTEST_DEFINITIONS['grand-exhibition'].medalEffectKind, amount: GRAND_CONTEST_DEFINITIONS['grand-exhibition'].medalAmounts[2] }),
+        describeGrandContestEffect(GRAND_CONTEST_DEFINITIONS['grand-exhibition'].championEffect),
+      ],
+    });
+  });
+
+  it('a medallist gets its medal prize only', () => {
+    const state = createContestGame('medal-moment');
+    const { ids: [, p2], event } = closedFor(state);
+    state.currentPlayer = p2;
+    state.civilizations[p2] = { ...state.civilizations[p2]!, isHuman: true };
+    const item = buildGrandContestMedalMomentItem(state, event)!;
+    expect(item.headline).toBe('You earned Silver in the Grand Exhibition.');
+    expect(item.prizeLines).toHaveLength(1);
+    expect(item.champion).toBe(false);
+  });
+
+  it('nothing for a seat without a medal, and nothing for a non-human seat', () => {
+    const state = createContestGame('medal-moment');
+    const { ids: [p1, , p3], event } = closedFor(state);
+    state.currentPlayer = p3;
+    state.civilizations[p3] = { ...state.civilizations[p3]!, isHuman: true };
+    expect(buildGrandContestMedalMomentItem(state, event)).toBeNull();
+    state.currentPlayer = p1;
+    state.civilizations[p1] = { ...state.civilizations[p1]!, isHuman: false };
+    expect(buildGrandContestMedalMomentItem(state, event)).toBeNull();
+  });
+});
 });
