@@ -88,6 +88,20 @@ const CEREMONIES: readonly CeremonyCase[] = [
       }, { onResolve: () => { window.__ceremonyResolved = (window.__ceremonyResolved ?? 0) + 1; } });
     `,
   },
+  {
+    // #1693: a Grand Contest medal or championship.
+    name: 'grand contest medal',
+    id: 'grand-contest-medal-ceremony',
+    escapeResolves: true,
+    mount: `
+      const { createGrandContestMedalCeremony } = await import('${BASE}/ui/grand-contest-medal-ceremony.ts');
+      createGrandContestMedalCeremony(layer, {
+        civId: 'player', contestId: 'grand-exhibition', edition: 1, contestName: 'Grand Exhibition', icon: '🏛️',
+        champion: true, headline: 'Gold medal and champion of the Grand Exhibition',
+        prizeLines: ['+2 production in every city', 'A trophy stands in your capital'],
+      }, { onResolve: () => { window.__ceremonyResolved = (window.__ceremonyResolved ?? 0) + 1; } });
+    `,
+  },
 ];
 
 async function mountCeremony(page: Page, source: string): Promise<void> {
