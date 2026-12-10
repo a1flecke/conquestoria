@@ -153,3 +153,18 @@ export function buildGrandContestMedalCase(state: GameState, viewerId: string): 
     }))
     .sort((a, b) => b.turn - a.turn);
 }
+
+export interface GrandContestBadgeView {
+  icon: string;
+  contestName: string;
+  turnsLeft: number;
+}
+
+/** The HUD badge: shown only while contests are on and one is open. An open contest is world news, the same for every seat. */
+export function getGrandContestBadge(state: GameState): GrandContestBadgeView | null {
+  if (!isGrandContestsEnabled(state.settings)) return null;
+  const contest = getOpenGrandContest(state);
+  if (!contest) return null;
+  const def = GRAND_CONTEST_DEFINITIONS[contest.contestId];
+  return { icon: def.icon, contestName: def.name, turnsLeft: contest.closesAfterTurn - state.turn };
+}

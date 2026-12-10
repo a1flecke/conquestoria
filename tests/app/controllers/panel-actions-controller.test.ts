@@ -11,6 +11,8 @@ import { createEspionageCivState, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS, START_
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { NotificationMapTarget } from '@/core/notification-log';
 import type { CouncilTalkLevel, GameState, HexCoord, Spy } from '@/core/types';
+import { GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
+import { entrant, ERA_8_TECHS, setActiveContest, setGold, setTechs } from '../../helpers/grand-contest-fixture';
 import {
   createPanelActionsController,
   type PanelActionsControllerDeps,
@@ -1691,6 +1693,71 @@ describe('PanelActionsController', () => {
       const updated = deps.session.getState();
       expect(Object.values(updated.units).some(u => u.type === 'spy_scout')).toBe(true);
       expect(listener).toHaveBeenCalled();
+    });
+  });
+
+  describe('openGrandContestPanel (#1693)', () => {
+    function contestFixture(): GameState {
+      const { state } = makeFixture('grand-contest-panel');
+      state.settings = { ...state.settings, grandContests: 'on' };
+      state.grandContests = { active: {}, history: {}, awards: [], nextOpenAfterTurn: 0 };
+      setTechs(state, 'player', ERA_8_TECHS);
+      setGold(state, 'player', 1000);
+      setActiveContest(state, 'grand-exhibition', { closesAfterTurn: state.turn + 6, entrants: [entrant('player', 1000, 0)] });
+      return state;
+    }
+    const quick = (deps: ReturnType<typeof build>['deps'], i: number) =>
+      deps.uiLayer.querySelectorAll<HTMLButtonElement>('[data-action="contest-quick-donate"]')[i]!;
+
+    it('builds nothing when contests are off', () => {
+      const state = contestFixture();
+      state.settings = { ...state.settings, grandContests: 'off' };
+      const { deps, controller } = build(state);
+      controller.openGrandContestPanel();
+      expect(deps.uiLayer.querySelector('#grand-contest-panel')).toBeNull();
+    });
+
+    it('a quick donation spends gold, publishes, and re-renders the bar', () => {
+      const { deps, controller } = build(contestFixture());
+      controller.openGrandContestPanel();
+      const amount = Number(quick(deps, 0).dataset.amount);
+      expect(amount).toBe(100); // bronze is 10% of 1000 wealth
+      quick(deps, 0).click();
+
+      const after = deps.session.getState();
+      expect(after.civilizations.player.gold).toBe(900);
+      expect(Object.values(after.grandContests!.active)[0]!.entrants.player!.donated).toBe(100);
+      expect(deps.renderLoop.setGameState).toHaveBeenCalledWith(after);
+      expect(deps.hud.update).toHaveBeenCalled();
+      expect(deps.uiLayer.querySelectorAll('#grand-contest-panel')).toHaveLength(1);
+      expect(deps.uiLayer.querySelector('[data-role="contest-row"]')!.textContent).toContain('100 gold given');
+    });
+
+    it('a refused custom amount shows the refusal copy and changes nothing', () => {
+      const { deps, controller } = build(contestFixture());
+      controller.openGrandContestPanel();
+      const before = deps.session.getState();
+      deps.uiLayer.querySelector<HTMLInputElement>('[data-role="contest-custom-amount"]')!.value = '5000';
+      deps.uiLayer.querySelector<HTMLButtonElement>('[data-action="contest-custom-donate"]')!.click();
+      expect(deps.uiLayer.querySelector('[data-role="contest-message"]')!.textContent).toBe(GRAND_CONTEST_REFUSAL_COPY['insufficient-gold']);
+      expect(deps.session.getState()).toBe(before);
+    });
+
+    it('donates for the current seat in hot seat, never for "player"', () => {
+      const state = contestFixture();
+      const other = Object.keys(state.civilizations).find(id => id !== 'player')!;
+      setTechs(state, other, ERA_8_TECHS);
+      setGold(state, other, 2000);
+      setActiveContest(state, 'grand-exhibition', {
+        closesAfterTurn: state.turn + 6, entrants: [entrant('player', 1000, 0), entrant(other, 2000, 0)],
+      });
+      state.currentPlayer = other;
+      const { deps, controller } = build(state);
+      controller.openGrandContestPanel();
+      quick(deps, 0).click();
+      const after = deps.session.getState();
+      expect(after.civilizations[other]!.gold).toBe(1800);
+      expect(after.civilizations.player.gold).toBe(1000);
     });
   });
 });

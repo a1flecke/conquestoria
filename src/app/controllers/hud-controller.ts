@@ -42,6 +42,7 @@ import {
 } from '@/systems/faction-federalism';
 import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
 import { hasRequiredTurnChoices } from './turn-required-choices';
+import { getGrandContestBadge } from '@/systems/grand-contest-presentation';
 
 /** The narrow slice of `RenderLoop` this controller needs. */
 export type HudRenderer = Pick<RenderLoop, 'isAirDefenseOverlayEnabled' | 'toggleAirDefenseOverlay' | 'resizeCanvas'>;
@@ -274,6 +275,22 @@ export function createHudController(deps: HudControllerDeps): HudController {
         arsenalButton.textContent = `☢ ${getStrategicArsenal(civ)}/${getStrategicArsenalCapacity(state, civ.id)}`;
         arsenalButton.addEventListener('click', () => deps.router.open('strategic-arsenal'));
         yieldsRow.appendChild(arsenalButton);
+      }
+
+      // #1693: the open Grand Contest, shown only while contests are on and one is open. Opens the panel through the
+      // registry, so a hot-seat handoff closes it like every other main panel.
+      const contestBadge = getGrandContestBadge(state);
+      if (contestBadge) {
+        const contestButton = document.createElement('button');
+        contestButton.type = 'button';
+        contestButton.dataset.action = 'open-grand-contest';
+        contestButton.style.cssText = 'background:transparent;color:inherit;border:1px solid rgba(232,193,112,0.45);border-radius:6px;font:inherit;padding:4px 8px;min-height:44px;';
+        const turnsText = `${contestBadge.turnsLeft} ${contestBadge.turnsLeft === 1 ? 'turn' : 'turns'} left`;
+        contestButton.textContent = `${contestBadge.icon} ${turnsText}`;
+        contestButton.title = `${contestBadge.contestName}: ${turnsText}. Open the contest.`;
+        contestButton.setAttribute('aria-label', `${contestBadge.contestName}, ${turnsText}`);
+        contestButton.addEventListener('click', () => deps.router.open('grand-contest'));
+        yieldsRow.appendChild(contestButton);
       }
 
       const happiness = getCivHappinessFromResources(state, civ.id);
