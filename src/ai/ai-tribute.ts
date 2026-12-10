@@ -4,11 +4,14 @@
  * is rebuilt per target). There is no AI-only strength shortcut, no difficulty input and no personality gate: a demand
  * is legal or it is not, and the pending/active/cooldown rules cap it at one demand per pair per ten rounds.
  *
+ * A target that refused or ignored this civ's last demand is not asked again while that grievance stands (#1934): the
+ * refusal is the warning before a distant war (`refused-tribute`), and a fresh demand would reopen it as a question.
+ *
  * At most one demand is chosen per civ per round: the target the civ believes it outmatches the most (ratio of its own
  * strength to the target's upper uncertainty bound), ties broken by civ id for determinism.
  */
 import type { GameState } from '@/core/types';
-import { getTributeDemandEligibility } from '@/systems/diplomacy-tribute';
+import { getTributeDemandEligibility, getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/systems/diplomatic-strength';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 
@@ -25,6 +28,7 @@ export function chooseTributeDemandTarget(
   let best: { id: string; ratio: number } | null = null;
   for (const targetId of [...intel.knownCivIds].sort()) {
     if (excludedTargets.has(targetId)) continue;
+    if (getTributeDemandStanding(state, civId, targetId) === 'spurned') continue;
     if (!getTributeDemandEligibility(state, civId, targetId, { intel }).ok) continue;
     const theirs = estimatePerceivedCivStrength(intel, targetId, era).uncertaintyUpper;
     const ratio = theirs > 0 ? own / theirs : Number.POSITIVE_INFINITY;

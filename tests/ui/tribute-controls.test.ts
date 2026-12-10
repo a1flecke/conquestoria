@@ -59,7 +59,7 @@ describe('tribute controls (#1334)', () => {
     expect(mount(war, TARGET).host.textContent).toBe('');
   });
 
-  it('shows a human target the exact incoming terms with accept and refuse, and says refusing does not start a war', () => {
+  it('shows a human target the exact incoming terms with accept and refuse, and what refusing or ignoring risks', () => {
     const state = makeTributeState();
     state.civilizations[TARGET].isHuman = true;
     const made = applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', new EventBus());
@@ -69,6 +69,9 @@ describe('tribute controls (#1334)', () => {
     const { host, buttons, cbs } = mount(made.state, DEMANDER);
     expect(host.textContent).toContain(`${terms.goldPerRound} gold per round for ${terms.rounds} rounds`);
     expect(host.textContent).toContain('no war starts automatically');
+    // #1934: a refused or ignored demand is the warning an AI gives before a distant war.
+    expect(host.textContent).toContain('Ignoring it counts as refusing');
+    expect(host.textContent).toContain('even from far away');
     buttons().find(b => b.textContent === 'Accept Demand')!.click();
     expect(cbs.onAcceptTreatyProposal).toHaveBeenCalledWith(made.state.pendingDiplomacyRequests![0].id);
   });

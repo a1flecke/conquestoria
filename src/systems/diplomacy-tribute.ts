@@ -9,7 +9,8 @@
  * bound so incomplete intel can never make a coercive demand legal.
  *
  * Lifecycle: demand -> (target accepts) -> mirrored `tribute` treaty -> one payment per round -> expiry. Refusal costs
- * relations and never starts a war. A war, a vassalage, or an elimination between the pair ends the contract; the
+ * relations and never starts a war by itself; refusing or ignoring a demand leaves the demander a grievance
+ * (`getTributeDemandStanding`) that lets an AI go to war from much further away (#1934). A war, a vassalage, or an elimination between the pair ends the contract; the
  * contract is always read through `isTributeContractLive`, so a stale mirror can never charge.
  */
 import type { EventBus } from '@/core/event-bus';
@@ -22,7 +23,7 @@ import { commitTributeAgreement } from './diplomacy-treaties';
 import { modifyRelationship } from './diplomacy-state';
 import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type ViewerMilitaryIntel } from './diplomatic-strength';
 import { resolveCivilizationEra } from './tech-definitions';
-import { isDiplomaticRequestLive } from './diplomacy-requests';
+import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from './diplomacy-requests';
 
 /** Iron Age: the first era that can field credible coercive force. */
 export const TRIBUTE_MIN_ERA = 3;
@@ -35,6 +36,11 @@ export const TRIBUTE_BASE_GOLD = 5;
 export const TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY = 10;
 /** Rounds from the most recent demand between a pair before another may be made. */
 export const TRIBUTE_COOLDOWN_ROUNDS = 10;
+/**
+ * #1934: rounds a refused or ignored demand stays a grievance the demander may go to war over, however far away the
+ * target is (`getTributeDemandStanding`). It covers mobilizing and marching a long way; after it the demander may ask again.
+ */
+export const TRIBUTE_GRIEVANCE_ROUNDS = 40;
 /** Upper bound a loaded contract's per-round gold may carry (era 13 pays 18); a larger value is not a value this game writes. */
 export const TRIBUTE_MAX_GOLD_PER_ROUND = 50;
 
@@ -200,6 +206,39 @@ export function getTributeDemandEligibility(
   return { ok: true, terms: getTributeTerms(demanderId, targetId, demanderEra) };
 }
 
+const TRIBUTE_DEMAND_ISSUED_EVENT = 'tribute_demand_issued';
+
+/**
+ * What `targetId` did with the most recent tribute demand `demanderId` made of it (#1934), read only from what the
+ * demander itself knows: its own diplomatic history, the request it sent and the contract between them.
+ * - `none`: no demand within `TRIBUTE_GRIEVANCE_ROUNDS`, a paid tribute that has run its course, or a peace made since;
+ * - `pending`: the target has not answered yet and the demand is still live;
+ * - `paying`: the target accepted and the contract is live;
+ * - `spurned`: the target refused, or let the demand expire unanswered. Ignoring a demand is refusing it.
+ * A spurned demand is the warning the AI gives before a distant war (`refused-tribute`).
+ */
+export type TributeDemandStanding = 'none' | 'pending' | 'paying' | 'spurned';
+
+export function getTributeDemandStanding(state: GameState, demanderId: string, targetId: string): TributeDemandStanding {
+  if (getLiveTributeBetween(state, demanderId, targetId)?.tribute.payerId === targetId) return 'paying';
+  const events = state.civilizations[demanderId]?.diplomacy.events ?? [];
+  let demandTurn: number | null = null;
+  for (const event of events) {
+    if (event.type === TRIBUTE_DEMAND_ISSUED_EVENT && event.otherCiv === targetId
+      && (demandTurn === null || event.turn > demandTurn)) demandTurn = event.turn;
+  }
+  if (demandTurn === null || state.turn - demandTurn > TRIBUTE_GRIEVANCE_ROUNDS) return 'none';
+  const since = (type: string) => events.some(event =>
+    event.type === type && event.otherCiv === targetId && event.turn >= demandTurn);
+  if (since('tribute_accepted') || since('peace_made')) return 'none';
+  if (since('tribute_refused')) return 'spurned';
+  const live = (state.pendingDiplomacyRequests ?? []).some(request =>
+    request.type === 'tribute' && request.fromCivId === demanderId && request.toCivId === targetId
+    && request.turnIssued === demandTurn && isDiplomaticRequestLive(state, request));
+  if (live) return 'pending';
+  return state.turn - demandTurn >= PENDING_DIPLOMATIC_REQUEST_TTL_TURNS ? 'spurned' : 'none';
+}
+
 export type TributeDemandResult =
   | { ok: true; state: GameState; request: PendingDiplomaticRequest }
   | { ok: false; state: GameState; reason: TributeDenialReason };
@@ -245,6 +284,8 @@ export function demandTribute(
   let next: GameState = { ...state, pendingDiplomacyRequests: [...(state.pendingDiplomacyRequests ?? []), request] };
   next = withEvent(next, demanderId, 'tribute_demanded', targetId);
   next = withEvent(next, targetId, 'tribute_demanded', demanderId);
+  // The pair's shared events do not say which side asked; only the demander's own record carries this one.
+  next = withEvent(next, demanderId, TRIBUTE_DEMAND_ISSUED_EVENT, targetId);
   bus?.emit('diplomacy:tribute-demanded', { demanderId, targetId, goldPerRound: terms.goldPerRound, rounds: terms.rounds });
   return { ok: true, state: next, request };
 }

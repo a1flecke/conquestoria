@@ -32,6 +32,7 @@ import {
 import { buildKnownPathMap, findLandFrontier } from './ai-path-knowledge';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -361,6 +362,9 @@ function objectiveCandidates(
     // #1693: a rival this civ's personality would go to war with is a capture target too. Without this the
     // planner never consulted `shouldDeclareWar`, whose verdict diplomacy then discarded for want of a plan.
     const personalityWarTarget = !minorTarget && personalityWarTargets.has(city.owner);
+    // #1934: the ladder. A rival that refused or ignored this civ's tribute demand has been warned, and may be fought
+    // from much further away (`REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS`); an unwarned war keeps the ordinary reach.
+    const warnedWarTarget = personalityWarTarget && getTributeDemandStanding(state, civId, city.owner) === 'spurned';
     if (!activeWar && (minorTarget
       ? expectedLossRatio > 1
       : !recentAttack && (!(peacefulDominationTarget || personalityWarTarget) || expectedLossRatio > 1))) continue;
@@ -398,9 +402,11 @@ function objectiveCandidates(
           ? ['continue-active-war']
           // #1866: a war this civ's personality wants is worth a trip too. Without a distant reason an overseas
           // capture scored below zero on distance alone and `startsWar` dropped it, so a warlike civ never planned one.
-          : personalityWarTarget
-            ? ['personality-war']
-            : [],
+          : warnedWarTarget
+            ? ['refused-tribute']
+            : personalityWarTarget
+              ? ['personality-war']
+              : [],
       reasonCodes: peacefulDominationTarget ? doctrine.reasonCodes : [],
       requiredRoles: (
         city.defense !== 'open'

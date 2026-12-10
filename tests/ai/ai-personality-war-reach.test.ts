@@ -3,6 +3,7 @@ import {
   getWarTravelTurnLimit,
   hasReadyAmphibiousCapture,
   PERSONALITY_WAR_MAX_TRAVEL_TURNS,
+  REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS,
 } from '@/ai/ai-amphibious-routing';
 import { choosePrimaryObjective, scoreObjectiveCandidate, type AIObjectiveCandidate } from '@/ai/ai-objective-scoring';
 import { createNewGame } from '@/core/game-state';
@@ -12,19 +13,20 @@ import { hexKey } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 /**
- * #1866: a war the civ's personality wants may reach further than any other new war. On the traced late-era map
+ * #1866: a war the civ's personality wants may reach further than any other new war, and further still once the rival
+ * has refused or ignored a tribute demand (the warning before a distant war). On the traced late-era map
  * every rival city was 14 turns away; the quadratic travel penalty sank those captures below zero and the 12-turn
  * declaration cap would have refused them anyway, so a warlike civ never went to war.
  */
 
-function capture(travelTurns: number, reasons: AIPlanReason[], strategicValue = 75): AIObjectiveCandidate {
+function capture(travelTurns: number, reasons: AIPlanReason[], strategicValue = 75, expectedLossRatio = 0): AIObjectiveCandidate {
   return {
     objective: 'capture',
     target: { kind: 'city', id: `city-${travelTurns}`, lastKnownPosition: { q: travelTurns, r: 0 } },
     theaterId: 'region-1',
     travelTurns,
     strategicValue,
-    expectedLossRatio: 0,
+    expectedLossRatio,
     supplyDistance: travelTurns,
     explicitDistantReasons: reasons,
     requiredRoles: { capture: 1 },
@@ -32,18 +34,39 @@ function capture(travelTurns: number, reasons: AIPlanReason[], strategicValue = 
 }
 
 describe('personality war reach (#1866)', () => {
-  it('scores a 14-turn personality war above zero, and an ordinary new war at the same range below it', () => {
-    expect(scoreObjectiveCandidate(capture(14, ['personality-war']))).toBeGreaterThan(0);
-    expect(scoreObjectiveCandidate(capture(14, []))).toBeLessThan(0);
-    expect(scoreObjectiveCandidate(capture(14, ['continue-active-war'])))
-      .toBeLessThan(scoreObjectiveCandidate(capture(14, ['personality-war'])));
+  it('scores a 10-turn personality war above zero, and an ordinary new war at the same range below it', () => {
+    expect(scoreObjectiveCandidate(capture(10, ['personality-war']))).toBeGreaterThan(0);
+    expect(scoreObjectiveCandidate(capture(10, []))).toBeLessThan(0);
+    expect(scoreObjectiveCandidate(capture(10, ['continue-active-war'])))
+      .toBeLessThan(scoreObjectiveCandidate(capture(10, ['personality-war'])));
   });
 
   it('still prefers a nearer war, and stops reaching past its limit', () => {
-    expect(scoreObjectiveCandidate(capture(8, ['personality-war'])))
-      .toBeGreaterThan(scoreObjectiveCandidate(capture(14, ['personality-war'])));
+    expect(scoreObjectiveCandidate(capture(6, ['personality-war'])))
+      .toBeGreaterThan(scoreObjectiveCandidate(capture(10, ['personality-war'])));
     expect(scoreObjectiveCandidate(capture(PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1, ['personality-war'])))
       .toBeLessThan(0);
+    expect(scoreObjectiveCandidate(capture(REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS + 1, ['refused-tribute'])))
+      .toBeLessThan(0);
+  });
+
+  // The traced lh-standard-large miss: two AIs wanted war on a one-city rival 25-26 turns away, and the capture
+  // scored about -544, because the linear allowance ran out of value at about 18 turns, well short of its 24.
+  it('scores every trip a reach promises above zero, for a target that costs little', () => {
+    for (let turns = 1; turns <= PERSONALITY_WAR_MAX_TRAVEL_TURNS; turns += 1) {
+      expect(scoreObjectiveCandidate(capture(turns, ['personality-war'], 75, 0.5)), `${turns} turns`).toBeGreaterThan(0);
+    }
+    for (let turns = 1; turns <= REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS; turns += 1) {
+      expect(scoreObjectiveCandidate(capture(turns, ['refused-tribute'], 75, 0.5)), `${turns} turns`).toBeGreaterThan(0);
+    }
+  });
+
+  it('reaches further only after the rival refused or ignored a tribute demand', () => {
+    expect(REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS).toBeGreaterThanOrEqual(26);
+    expect(scoreObjectiveCandidate(capture(20, ['personality-war']))).toBeLessThan(0);
+    expect(scoreObjectiveCandidate(capture(20, ['refused-tribute']))).toBeGreaterThan(0);
+    expect(scoreObjectiveCandidate(capture(10, ['refused-tribute'])))
+      .toBeGreaterThan(scoreObjectiveCandidate(capture(20, ['refused-tribute'])));
   });
 
   it('lets a distant personality war win the primary slot over a modest local plan', () => {
@@ -52,15 +75,17 @@ describe('personality war reach (#1866)', () => {
     };
     const result = choosePrimaryObjective({
       actorId: 'ai-1', turn: 150,
-      candidates: [local, capture(14, ['personality-war'])],
+      candidates: [local, capture(10, ['personality-war'])],
       availableRoles: { capture: 2 },
     });
-    expect(result.plan).toMatchObject({ target: { id: 'city-14' } });
+    expect(result.plan).toMatchObject({ target: { id: 'city-10' } });
     expect(result.plan?.reasonCodes).toContain('personality-war');
   });
 
-  it('gives only a personality war the longer declaration reach', () => {
+  it('gives only a war over a refused tribute demand the longer declaration reach', () => {
+    expect(getWarTravelTurnLimit({ reasonCodes: ['refused-tribute'] })).toBe(REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS);
     expect(getWarTravelTurnLimit({ reasonCodes: ['personality-war'] })).toBe(PERSONALITY_WAR_MAX_TRAVEL_TURNS);
+    expect(PERSONALITY_WAR_MAX_TRAVEL_TURNS).toBe(12);
     expect(getWarTravelTurnLimit({ reasonCodes: ['continue-active-war'] })).toBe(12);
     expect(getWarTravelTurnLimit({ reasonCodes: [] })).toBe(12);
   });
@@ -111,14 +136,16 @@ describe('personality war reach (#1866)', () => {
       targetRegionKey: 'region-1', embarkTile: { q: 0, r: 0 }, disembarkTile: { q: DISTANCE, r: 0 }, navalDistance: 0,
     };
 
-    it('accepts a 14-turn march for a personality war', () => {
-      const { state, plan } = setup(['personality-war']);
+    it('accepts a 14-turn march for a war over a refused tribute demand', () => {
+      const { state, plan } = setup(['refused-tribute']);
       expect(hasReadyAmphibiousCapture(state, state.map, plan, RIVAL, crossing)).toBe(true);
     });
 
     it('refuses the same march for any other war', () => {
-      const { state, plan } = setup(['continue-active-war']);
-      expect(hasReadyAmphibiousCapture(state, state.map, plan, RIVAL, crossing)).toBe(false);
+      for (const reason of ['continue-active-war', 'personality-war'] as const) {
+        const { state, plan } = setup([reason]);
+        expect(hasReadyAmphibiousCapture(state, state.map, plan, RIVAL, crossing), reason).toBe(false);
+      }
     });
   });
 });

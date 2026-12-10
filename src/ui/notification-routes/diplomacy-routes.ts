@@ -268,7 +268,7 @@ export function routeTributeRefused(state: GameState, event: GameEvents['diploma
   const demander = state.civilizations[event.demanderId]?.name ?? 'A rival';
   const payer = state.civilizations[event.payerId]?.name ?? 'A rival';
   sink(event.demanderId, `${payer} refused your tribute demand. Relations worsened; no war was declared.`, 'warning');
-  sink(event.payerId, `You refused ${demander}'s tribute demand. Relations worsened; no war was declared.`, 'info');
+  sink(event.payerId, `You refused ${demander}'s tribute demand. Relations worsened; no war was declared, but ${demander} may now come for you, even from far away.`, 'warning');
 }
 
 export function routeTributeEnded(state: GameState, event: GameEvents['diplomacy:tribute-ended'], sink: NotificationSink): void {

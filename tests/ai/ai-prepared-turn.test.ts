@@ -17,6 +17,7 @@ import {
 } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
+import { acceptTributeDemand, demandTribute, refuseTributeDemand } from '@/systems/diplomacy-tribute';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
 import { buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -539,6 +540,49 @@ describe('prepared major-civilization planning', () => {
       const prepared = prepareMajorCivStrategicPlan(state, civ.id);
       expect(prepared.portfolio.primaryPlan).not.toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
       expect(prepared.traces[0]!.candidates.some(candidate => candidate.id === `capture:city:${targetCity.id}`)).toBe(false);
+    });
+
+    function demandOfPlayer(state: GameState, civId: string) {
+      const demand = demandTribute(state, civId, 'player');
+      if (!demand.ok) throw new Error(`demand denied: ${demand.reason}`);
+      return demand;
+    }
+    function spurned(state: GameState, civId: string): GameState {
+      const demand = demandOfPlayer(state, civId);
+      const refused = refuseTributeDemand(demand.state, 'player', demand.request.id);
+      if (!refused.ok) throw new Error(`refusal failed: ${refused.reason}`);
+      return refused.state;
+    }
+
+    it('starts a war beyond the ordinary reach only once the rival spurned a tribute demand (#1934)', () => {
+      // The ladder: a distant rival is asked for tribute first. Refusing or ignoring it is the warning; until then a
+      // city more than PERSONALITY_WAR_MAX_TRAVEL_TURNS away is not worth starting a war over.
+      const { state, civ, targetCity } = warIntentState('war-intent-distant', {
+        civType: 'mongolia', relationship: -50, mapSize: 'large', nearest: true,
+        minDistance: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1), minPathSteps: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1),
+      });
+      const captureId = `capture:city:${targetCity.id}`;
+      const unwarned = prepareMajorCivStrategicPlan(state, civ.id);
+      expect(unwarned.traces[0]!.candidates.some(candidate => candidate.id === captureId)).toBe(false);
+
+      const warned = spurned(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(warned, civ.id);
+      const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === captureId);
+      expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['refused-tribute'] });
+      expect(candidate!.score).toBeGreaterThan(0);
+    });
+
+    it('does not plan war on a rival that pays its tribute, or is still deciding whether to (#1934)', () => {
+      const { state, civ } = warIntentState('war-intent-tribute', { civType: 'mongolia', relationship: -50, minDistance: 4, nearest: true });
+      const targets = (next: GameState) => getPersonalityWarTargets(next, civ.id, buildMajorCivPerception(next, civ.id),
+        resolveCivDefinition(next, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop);
+      expect(targets(state).has('player')).toBe(true);
+      const demand = demandOfPlayer(state, civ.id);
+      expect(targets(demand.state).has('player')).toBe(false);
+      const accepted = acceptTributeDemand(demand.state, 'player', demand.request.id);
+      if (!accepted.ok) throw new Error(`accept failed: ${accepted.reason}`);
+      expect(targets(accepted.state).has('player')).toBe(false);
+      expect(targets(spurned(state, civ.id)).has('player')).toBe(true);
     });
 
     it('a warlike civilization offers a war over a city a real trip away (#1866)', () => {

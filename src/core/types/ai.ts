@@ -44,6 +44,7 @@ export type AIPlanReason =
   | 'retaliate-recent-attack'
   | 'continue-active-war'
   | 'personality-war'
+  | 'refused-tribute'
   | 'alliance-obligation'
   | 'critical-resource'
   | 'no-local-alternative'

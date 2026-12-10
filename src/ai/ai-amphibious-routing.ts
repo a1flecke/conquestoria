@@ -240,16 +240,23 @@ export function transportCrossingTurns(
 const MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS = 12;
 
 /**
- * #1866: a war the civ's own personality wants (`personality-war`) is worth a longer voyage. On a map where every
- * rival is 14 turns away a warlike civ otherwise never starts one. The objective score treats the trip linearly up
- * to this reach (`scoreObjectiveCandidate`) and the declaration gate accepts an expedition up to the same reach,
- * so the planner never prepares a war the gate then refuses.
+ * #1866: a war the civ's own personality wants (`personality-war`) is worth a real trip, as far as any other war
+ * reaches. The objective score treats the trip linearly up to this reach (`scoreObjectiveCandidate`).
  */
-export const PERSONALITY_WAR_MAX_TRAVEL_TURNS = 24;
+export const PERSONALITY_WAR_MAX_TRAVEL_TURNS = MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS;
+
+/**
+ * #1934: a distant war needs a warning first. A rival that refused or ignored this civ's tribute demand
+ * (`refused-tribute`, see `getTributeDemandStanding`) may be fought this far away: in lh-standard-large a one-city
+ * rival sat 25-26 turns from the two AIs that wanted to fight it. The objective score treats the trip linearly up to
+ * this reach and the declaration gate accepts an expedition up to the same reach, so the planner never prepares a war
+ * the gate then refuses.
+ */
+export const REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS = 32;
 
 export function getWarTravelTurnLimit(plan: Pick<AIStrategicPlan, 'reasonCodes'>): number {
-  return plan.reasonCodes.includes('personality-war')
-    ? PERSONALITY_WAR_MAX_TRAVEL_TURNS
+  return plan.reasonCodes.includes('refused-tribute')
+    ? REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS
     : MAX_AMPHIBIOUS_WAR_TRAVEL_TURNS;
 }
 

@@ -3,7 +3,12 @@ import type { AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } fr
 import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
-import { PERSONALITY_WAR_MAX_TRAVEL_TURNS, tilesReachingByLand, type RegionCrossing } from './ai-amphibious-routing';
+import {
+  PERSONALITY_WAR_MAX_TRAVEL_TURNS,
+  REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS,
+  tilesReachingByLand,
+  type RegionCrossing,
+} from './ai-amphibious-routing';
 
 export interface AIObjectiveCandidate {
   objective: AIStrategicObjective;
@@ -62,6 +67,7 @@ const DISTANT_ELIGIBILITY_REASONS = new Set<AIPlanReason>([
   'retaliate-recent-attack',
   'continue-active-war',
   'personality-war',
+  'refused-tribute',
   'alliance-obligation',
   'critical-resource',
   'no-local-alternative',
@@ -105,15 +111,21 @@ export function scoreObjectiveCandidate(candidate: AIObjectiveCandidate): number
   const strategicValue = finiteClamped(candidate.strategicValue, 0, 100);
   const expectedLossRatio = finiteClamped(candidate.expectedLossRatio, 0, 2);
   const supplyDistance = finiteClamped(candidate.supplyDistance, 0, Number.MAX_SAFE_INTEGER);
-  // #1866: a war the personality wants pays for the trip linearly, up to the reach the declaration gate accepts
-  // (`PERSONALITY_WAR_MAX_TRAVEL_TURNS`); beyond it the ordinary quadratic penalty applies again.
-  const longWar = candidate.explicitDistantReasons.includes('personality-war')
+  // #1866: a war the personality wants pays for the trip linearly, up to its reach; beyond it the ordinary quadratic
+  // penalty applies again. #1934: a war over a refused tribute demand reaches further, and so that every trip within
+  // its reach scores above zero for a cheap target, it pays half the rate and its supply line is the trip itself, not
+  // a second charge (at 4 a turn plus supply, value ran out at about 18 turns of a promised 24).
+  const warnedWar = candidate.explicitDistantReasons.includes('refused-tribute')
+    && travelTurns <= REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS;
+  const longWar = !warnedWar && candidate.explicitDistantReasons.includes('personality-war')
     && travelTurns <= PERSONALITY_WAR_MAX_TRAVEL_TURNS;
-  const distancePenalty = longWar
-    ? 4 * travelTurns
-    : 4 * travelTurns + 0.75 * travelTurns * travelTurns;
+  const distancePenalty = warnedWar
+    ? 2 * travelTurns
+    : longWar
+      ? 4 * travelTurns
+      : 4 * travelTurns + 0.75 * travelTurns * travelTurns;
   const lossPenalty = 35 * expectedLossRatio;
-  const supplyPenalty = 2 * supplyDistance;
+  const supplyPenalty = warnedWar ? 0 : 2 * supplyDistance;
   const distantReasonBonus = candidate.explicitDistantReasons.length > 0 ? 35 : 0;
   return strategicValue
     + distantReasonBonus

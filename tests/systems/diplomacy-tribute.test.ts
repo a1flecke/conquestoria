@@ -8,15 +8,18 @@ import {
   TRIBUTE_DURATION_ROUNDS,
   TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY,
   TRIBUTE_RELATIONSHIP_FLOOR,
+  TRIBUTE_GRIEVANCE_ROUNDS,
   TRIBUTE_STRENGTH_RATIO,
   acceptTributeDemand,
   demandTribute,
   getLiveTributeBetween,
   getTributeDemandEligibility,
+  getTributeDemandStanding,
   refuseTributeDemand,
   settleTributeForCiv,
 } from '@/systems/diplomacy-tribute';
-import { acceptDiplomaticRequest, declareMajorWar, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
+import { acceptDiplomaticRequest, declareMajorWar, makeMajorPeace, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
+import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { tickTreaties } from '@/systems/diplomacy-treaties';
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
@@ -262,6 +265,53 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
     const demand = wire(state);
     expect(getLiveTributeBetween(demand.state, DEMANDER, TARGET)).toBeUndefined();
     expect((demand.state.pendingDiplomacyRequests ?? []).filter(r => r.type === 'tribute')).toHaveLength(1);
+  });
+});
+
+describe('tribute demand standing: what the target did with the demand (#1934)', () => {
+  const standing = (state: GameState) => getTributeDemandStanding(state, DEMANDER, TARGET);
+  const later = (state: GameState, rounds: number): GameState => ({ ...state, turn: state.turn + rounds });
+  const refusedState = () => {
+    const demand = wire(makeState());
+    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id, bus());
+    if (!refused.ok) throw new Error('refusal failed');
+    return refused.state;
+  };
+
+  it('is none before any demand, pending while the target decides, and paying once it accepts', () => {
+    const state = makeState();
+    expect(standing(state)).toBe('none');
+    expect(standing(wire(state).state)).toBe('pending');
+    expect(standing(signed(state))).toBe('paying');
+  });
+
+  it('is spurned after a refusal, and after a demand left unanswered until it expired', () => {
+    expect(standing(refusedState())).toBe('spurned');
+    const demand = wire(makeState());
+    expect(standing(later(demand.state, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS - 1))).toBe('pending');
+    expect(standing(later(demand.state, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS))).toBe('spurned');
+  });
+
+  it('belongs to the demander: the civ that refused holds no grievance of its own', () => {
+    const refused = refusedState();
+    expect(getTributeDemandStanding(refused, TARGET, DEMANDER)).toBe('none');
+    const demand = wire(makeState());
+    expect(getTributeDemandStanding(later(demand.state, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS), TARGET, DEMANDER)).toBe('none');
+  });
+
+  it('lapses after the grievance window, and a peace between them settles it', () => {
+    const refused = refusedState();
+    expect(standing(later(refused, TRIBUTE_GRIEVANCE_ROUNDS))).toBe('spurned');
+    expect(standing(later(refused, TRIBUTE_GRIEVANCE_ROUNDS + 1))).toBe('none');
+    const atWar = declareMajorWar(later(refused, 3), DEMANDER, TARGET);
+    expect(standing(makeMajorPeace(later(atWar, 2), DEMANDER, TARGET))).toBe('none');
+  });
+
+  it('a paid tribute is over when its contract ends, and leaves no grievance', () => {
+    let state = signed(makeState());
+    for (let index = 0; index < TRIBUTE_DURATION_ROUNDS; index += 1) state = round(state).state;
+    expect(getLiveTributeBetween(state, DEMANDER, TARGET)).toBeUndefined();
+    expect(standing(later(state, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS))).toBe('none');
   });
 });
 

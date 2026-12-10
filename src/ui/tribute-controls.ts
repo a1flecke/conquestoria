@@ -70,7 +70,7 @@ export function createTributeControls(state: GameState, otherId: string, callbac
 
   if (incoming?.tribute) {
     const expires = PENDING_DIPLOMATIC_REQUEST_TTL_TURNS - (state.turn - incoming.turnIssued);
-    text(`${other.name} demands ${incoming.tribute.goldPerRound} gold per round for ${rounds(incoming.tribute.rounds)}. If you accept, you pay that each round and cannot pay more or less. If you refuse, relations worsen, but no war starts automatically. Expires in ${expires} turns.`);
+    text(`${other.name} demands ${incoming.tribute.goldPerRound} gold per round for ${rounds(incoming.tribute.rounds)}. If you accept, you pay that each round and cannot pay more or less. If you refuse, relations worsen, but no war starts automatically. Ignoring it counts as refusing. A refusal gives them a reason to come for you later, even from far away. Expires in ${expires} turns.`);
     button('Accept Demand', () => callbacks.onAcceptTreatyProposal?.(incoming.id));
     button('Refuse (no war)', () => callbacks.onDeclineTreatyProposal?.(incoming.id));
     return box;
