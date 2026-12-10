@@ -44,33 +44,20 @@ the host owe it there?") is decided per capability, below. Both later answers re
 
 Reading the table:
 
-- **Open Borders grants passage, not logistics.** `LandSupplyTerritoryClass` gained `permitted`,
-  which attrits exactly like `hostile` (`advanceOverextensionStage` lists the attrition-free classes
-  explicitly — `friendly`, `allied`, `unclaimed` — so a new class attrits until decided
-  otherwise). No number was retuned: Open Borders' supply behaviour is bit-for-bit what it was
-  when the treaty was inert (it was classified `hostile`); what changed is that the intent is now
-  an explicit, tested class, the player is told why (`selected-unit-info.ts`), and the AI can value
-  the treaty. Alliance is the *additional* value: no attrition on the ally's land.
-- **Vassalage** joins alliance as `allied` (overlord and vassal are bound by protection). This is
-  the only behavioural change in supply: units of either standing on the other's land no longer
-  attrit.
-- **Supply sources stay the civ's own** (`getCivSupplySourceCandidates`): no relationship — not
-  even alliance — makes a partner's city or fort a source. Healing reads `tile.owner === civId`
-  only; air basing requires the same owner; naval shore supply is the civ's own ships. Pinned by
-  `tests/app/architecture-boundaries.test.ts` "#870". Do not add a treaty read to any of them
-  without adding a row here first.
-- **Trade routes** are abstract (`findPathToCity` measures a route between cities); caravans are
-  civilian and exempt from border obedience (#871), so the route model is unchanged.
-- **Naval port support (#883) is own ports only.** Open Borders and alliance grant *passage*, not replenishment: `getNavalPorts` reads the civ's own coastal cities, never a treaty. Air basing beyond same-owner stays #884.
-- **AI:** `evaluateDiplomacy` proposes Open Borders only to a friendly civ (relationship >
-  `OPEN_BORDERS_PROPOSAL_MIN_RELATIONSHIP`, 25, above the target's own consent floor of 20) whose
-  border it can **see** (`getKnownSharedBorderOwners` — built from the civ's own visibility, never
-  hidden ownership), never over an alliance proposal, never when already held. Thresholds are
-  identical across difficulty tiers.
-- **Treaty ending while units are inside:** #871's stateless egress decides movement; supply
-  reclassifies the next round from the *current* relationship (Open Borders gone → `hostile`,
-  the stage counter continues). Graceful egress does not preserve supply. Derived every call:
-  nothing persisted, no cache.
+- **Open Borders grants passage, not logistics:** its land is the `permitted` supply class, which attrits like
+  `hostile`. `advanceOverextensionStage` lists the attrition-free classes explicitly (`friendly`, `allied`,
+  `unclaimed`), so a new class attrits until decided otherwise. Alliance, and vassalage (both `allied`), add no
+  attrition on the partner's land.
+- **Supply sources stay the civ's own** (`getCivSupplySourceCandidates`): no relationship makes a partner's city or
+  fort a source. Healing reads `tile.owner === civId`; air basing needs the same owner; naval port support
+  (`getNavalPorts`, #883) is own ports only. Pinned by `architecture-boundaries.test.ts` "#870"; never add a treaty read
+  to any of them without a row here first.
+- **Trade routes** are abstract and caravans are civilian (exempt from border obedience), so the route model is unchanged.
+- **AI** proposes Open Borders only to a friendly civ above `OPEN_BORDERS_PROPOSAL_MIN_RELATIONSHIP` whose border it can
+  **see** (`getKnownSharedBorderOwners`, from its own visibility), never over an alliance proposal or when already
+  held; thresholds are difficulty-invariant.
+- **A treaty ending with units inside:** #871's stateless egress decides movement, and supply reclassifies next round
+  from the current relationship. Nothing is persisted or cached.
 
 **Rule:** any new support right (a new heal source, a new basing rule, a treaty-granted supply
 source) adds a column or row here, reads `classifyTerritorialRelation` (never a treaty type
