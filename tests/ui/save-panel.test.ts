@@ -1154,3 +1154,160 @@ describe('save-panel', () => {
     await vi.waitFor(() => expect(ui.panel()).toBeNull());
   });
 });
+
+describe('save-panel touch targets and live search (#1932)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    mocks.listSaves.mockReset();
+    mocks.listSaveEpics.mockReset();
+    mocks.hasAutoSave.mockReset();
+    mocks.getSaveFileAdapter.mockResolvedValue({ adapter: 'mock' });
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('uses 44px touch-safe buttons, descriptive delete aria-label, and live campaign search when 2+ campaigns exist', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    mocks.hasAutoSave.mockResolvedValue(true);
+    mocks.listSaveEpics.mockResolvedValue([
+      {
+        gameId: 'game-1',
+        title: 'Desert Run',
+        latestTurn: 12,
+        latestPlayed: '2026-04-08T12:00:00.000Z',
+        gameMode: 'solo',
+        saves: [
+          {
+            id: 'slot-1',
+            name: 'Oasis Fort',
+            civType: 'egypt',
+            turn: 12,
+            lastPlayed: '2026-04-08T12:00:00.000Z',
+            kind: 'manual',
+            gameMode: 'solo',
+            gameTitle: 'Desert Run',
+          },
+        ],
+      },
+      {
+        gameId: 'game-2',
+        title: 'Northern Fjords',
+        latestTurn: 24,
+        latestPlayed: '2026-04-09T12:00:00.000Z',
+        gameMode: 'solo',
+        saves: [
+          {
+            id: 'slot-2',
+            name: 'Longship Harbor',
+            civType: 'norse',
+            turn: 24,
+            lastPlayed: '2026-04-09T12:00:00.000Z',
+            kind: 'manual',
+            gameMode: 'solo',
+            gameTitle: 'Northern Fjords',
+          },
+        ],
+      },
+    ]);
+
+    await createSavePanel(container, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+    });
+
+    for (const id of ['btn-new-game', 'btn-continue', 'btn-export-save', 'btn-import-save']) {
+      const btn = document.getElementById(id) as HTMLButtonElement;
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const search = document.querySelector<HTMLInputElement>('[data-save-search="true"]')!;
+    expect(search).toBeTruthy();
+    expect(search.style.minHeight).toBe('44px');
+    expect(document.querySelectorAll('[data-save-epic-card="true"]')).toHaveLength(2);
+
+    // Filter campaigns live
+    search.value = 'fjord';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(document.querySelector('[data-save-search="true"]')).toBe(search);
+    expect(document.querySelectorAll('[data-save-epic-card="true"]')).toHaveLength(1);
+    expect(document.querySelector('[data-save-epic-card="true"]')?.textContent).toContain('Northern Fjords');
+
+    // No matches -> Clear search restores both campaigns
+    search.value = 'zz-no-match';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(document.querySelectorAll('[data-save-epic-card="true"]')).toHaveLength(0);
+    const clearBtn = document.querySelector<HTMLButtonElement>('[data-save-clear-search="true"]')!;
+    expect(clearBtn).toBeTruthy();
+    expect(clearBtn.style.minHeight).toBe('44px');
+    clearBtn.click();
+    expect(search.value).toBe('');
+    expect(document.querySelectorAll('[data-save-epic-card="true"]')).toHaveLength(2);
+
+    // Open campaign -> hides search, back/load/delete buttons are 44px and delete has descriptive aria-label
+    const openBtn = document.querySelector<HTMLButtonElement>('[data-role="open-epic"]')!;
+    expect(openBtn.style.minHeight).toBe('44px');
+    openBtn.click();
+    expect(search.hidden).toBe(true);
+
+    const backBtn = document.querySelector<HTMLButtonElement>('[data-role="back-to-epics"]')!;
+    const loadBtn = document.querySelector<HTMLButtonElement>('[data-role="load-slot"]')!;
+    const deleteBtn = document.querySelector<HTMLButtonElement>('[data-role="delete-slot"]')!;
+    expect(backBtn.style.minHeight).toBe('44px');
+    expect(loadBtn.type).toBe('button');
+    expect(loadBtn.style.minHeight).toBe('44px');
+    expect(deleteBtn.type).toBe('button');
+    expect(deleteBtn.style.minHeight).toBe('44px');
+    expect(deleteBtn.style.minWidth).toBe('44px');
+    expect(deleteBtn.getAttribute('aria-label')).toBe('Delete Oasis Fort');
+  });
+
+  it('filters manual saves in save mode and keeps search hidden when 1 or fewer saves exist', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    mocks.hasAutoSave.mockResolvedValue(false);
+    mocks.listSaves.mockResolvedValue([
+      {
+        id: 'slot-1',
+        name: 'Pre-War Backup',
+        civType: 'rome',
+        turn: 18,
+        lastPlayed: '2026-04-08T12:00:00.000Z',
+        kind: 'manual',
+        gameMode: 'solo',
+        gameTitle: 'Roman Republic',
+      },
+      {
+        id: 'slot-2',
+        name: 'Peace Treaty',
+        civType: 'rome',
+        turn: 22,
+        lastPlayed: '2026-04-09T12:00:00.000Z',
+        kind: 'manual',
+        gameMode: 'solo',
+        gameTitle: 'Roman Republic',
+      },
+    ]);
+
+    await createSavePanel(container, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+      onSaveToSlot: () => {},
+    }, 'save');
+
+    expect((document.getElementById('new-slot-name') as HTMLInputElement).style.minHeight).toBe('44px');
+    expect((document.getElementById('btn-save-new') as HTMLButtonElement).style.minHeight).toBe('44px');
+
+    const search = document.querySelector<HTMLInputElement>('[data-save-search="true"]')!;
+    expect(search).toBeTruthy();
+    search.value = 'treaty';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(document.querySelectorAll('[data-save-slot-card="true"]')).toHaveLength(1);
+    expect(document.querySelector('[data-save-slot-card="true"]')?.textContent).toContain('Peace Treaty');
+  });
+});

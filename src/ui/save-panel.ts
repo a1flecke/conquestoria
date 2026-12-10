@@ -72,6 +72,26 @@ export async function createSavePanel(
 
   const saveSlots = panel.querySelector('#save-slots');
   const heading = panel.querySelector('#save-panel-heading');
+  let searchQuery = '';
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.dataset.saveSearch = 'true';
+  searchInput.placeholder = mode === 'save' ? 'Search saves...' : 'Search campaigns...';
+  searchInput.setAttribute('aria-label', mode === 'save' ? 'Search saves' : 'Search campaigns');
+  searchInput.style.cssText = 'min-height:44px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:white;font-size:13px;width:100%;box-sizing:border-box;margin-bottom:10px;';
+
+  const syncSearchVisibility = (show: boolean): void => {
+    if (!saveSlots?.parentElement) return;
+    if (show) {
+      if (!searchInput.isConnected) {
+        saveSlots.parentElement.insertBefore(searchInput, saveSlots);
+      }
+      searchInput.hidden = false;
+    } else if (searchInput.isConnected) {
+      searchInput.hidden = true;
+    }
+  };
+
   const renderEmpty = (message: string): void => {
     if (!saveSlots) return;
     const empty = document.createElement('div');
@@ -79,14 +99,46 @@ export async function createSavePanel(
     empty.textContent = message;
     saveSlots.appendChild(empty);
   };
+  const renderNoSearchMatches = (): void => {
+    if (!saveSlots) return;
+    const empty = document.createElement('div');
+    empty.dataset.saveEmptySearch = 'true';
+    empty.style.cssText = 'font-size:12px;opacity:0.85;text-align:center;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;';
+    const msg = document.createElement('div');
+    msg.textContent = 'No saved games match your search.';
+    empty.appendChild(msg);
+    const clearBtn = createGameButton('Clear search', 'secondary');
+    clearBtn.dataset.saveClearSearch = 'true';
+    clearBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      if (mode === 'save') renderSaveMode();
+      else renderEpicList(epics);
+    });
+    empty.appendChild(clearBtn);
+    saveSlots.appendChild(empty);
+  };
   const renderSaveMode = (): void => {
     if (!saveSlots) return;
+    syncSearchVisibility(saves.length > 1);
     saveSlots.textContent = '';
     if (saves.length === 0) {
       renderEmpty('No saved games yet');
       return;
     }
-    for (const save of saves) {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? saves.filter(save =>
+          `${save.name} ${save.gameTitle ?? ''} ${save.civType} turn ${save.turn} ${save.playerNames?.join(' ') ?? ''}`
+            .toLowerCase()
+            .includes(q),
+        )
+      : saves;
+    if (filtered.length === 0) {
+      renderNoSearchMatches();
+      return;
+    }
+    for (const save of filtered) {
       saveSlots.appendChild(createSlotCard(save, 'save'));
     }
   };
@@ -94,12 +146,25 @@ export async function createSavePanel(
     if (!saveSlots) return;
     activeGameId = null;
     if (heading) heading.textContent = 'Saved Games';
+    syncSearchVisibility(items.length > 1);
     saveSlots.textContent = '';
     if (items.length === 0) {
       renderEmpty('No saved games yet');
       return;
     }
-    for (const epic of items) {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? items.filter(epic =>
+          `${epic.title} ${epic.gameMode} ${epic.playerNames?.join(' ') ?? ''} turn ${epic.latestTurn}`
+            .toLowerCase()
+            .includes(q),
+        )
+      : items;
+    if (filtered.length === 0) {
+      renderNoSearchMatches();
+      return;
+    }
+    for (const epic of filtered) {
       saveSlots.appendChild(createEpicCard(epic));
     }
   };
@@ -107,11 +172,12 @@ export async function createSavePanel(
     if (!saveSlots) return;
     activeGameId = epic.gameId;
     if (heading) heading.textContent = epic.title;
+    syncSearchVisibility(false);
     saveSlots.textContent = '';
     const back = document.createElement('button');
     back.type = 'button';
     back.dataset.role = 'back-to-epics';
-    back.style.cssText = 'align-self:flex-start;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:11px;cursor:pointer;';
+    back.style.cssText = 'align-self:flex-start;min-height:44px;padding:0 12px;border-radius:6px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:12px;cursor:pointer;';
     back.textContent = 'Back to campaigns';
     saveSlots.appendChild(back);
 
@@ -123,6 +189,12 @@ export async function createSavePanel(
       saveSlots.appendChild(createSlotCard(save, 'start'));
     }
   };
+
+  searchInput.addEventListener('input', () => {
+    searchQuery = searchInput.value;
+    if (mode === 'save') renderSaveMode();
+    else renderEpicList(epics);
+  });
 
   if (mode === 'save') renderSaveMode();
   else renderEpicList(epics);
@@ -382,8 +454,8 @@ export async function createSavePanel(
 function renderStartButtons(hasAuto: boolean): string {
   return `
     <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">
-      <button id="btn-new-game" style="padding:12px 24px;border-radius:10px;background:#e8c170;border:none;color:#1a1a2e;font-weight:bold;font-size:14px;cursor:pointer;">New Game</button>
-      ${hasAuto ? '<button id="btn-continue" style="padding:12px 24px;border-radius:10px;background:#2f6fb0;border:none;color:white;font-weight:bold;font-size:14px;cursor:pointer;">Continue</button>' : ''}
+      <button id="btn-new-game" type="button" style="min-height:44px;padding:12px 24px;border-radius:10px;background:#e8c170;border:none;color:#1a1a2e;font-weight:bold;font-size:14px;cursor:pointer;">New Game</button>
+      ${hasAuto ? '<button id="btn-continue" type="button" style="min-height:44px;padding:12px 24px;border-radius:10px;background:#2f6fb0;border:none;color:white;font-weight:bold;font-size:14px;cursor:pointer;">Continue</button>' : ''}
     </div>
   `;
 }
@@ -393,8 +465,8 @@ function renderBackupButtons(): string {
     <div style="margin-top:24px;border-top:1px solid rgba(255,255,255,0.08);padding-top:16px;">
       <div style="font-size:11px;color:rgba(255,255,255,0.7);text-align:center;margin-bottom:8px;">Backup &amp; Restore</div>
       <div style="display:flex;gap:8px;justify-content:center;">
-        <button id="btn-export-save" style="padding:8px 16px;border-radius:8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:12px;cursor:pointer;">Export Save</button>
-        <button id="btn-import-save" style="padding:8px 16px;border-radius:8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:12px;cursor:pointer;">Import Save</button>
+        <button id="btn-export-save" type="button" style="min-height:44px;padding:8px 16px;border-radius:8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:12px;cursor:pointer;">Export Save</button>
+        <button id="btn-import-save" type="button" style="min-height:44px;padding:8px 16px;border-radius:8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:12px;cursor:pointer;">Import Save</button>
       </div>
       <div id="save-panel-status" role="status" aria-live="polite" style="min-height:16px;margin-top:8px;text-align:center;font-size:11px;color:#f0a060;"></div>
     </div>
@@ -411,8 +483,8 @@ function renderSaveStatusRegions(): string {
 function renderNewSlotInput(): string {
   return `
     <div style="display:flex;gap:8px;margin-bottom:12px;">
-      <input id="new-slot-name" type="text" aria-label="Save name" placeholder="Save name..." style="flex:1;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:white;font-size:13px;" />
-      <button id="btn-save-new" style="padding:8px 16px;border-radius:8px;background:#3f7a2a;border:none;color:white;font-weight:bold;cursor:pointer;">Save</button>
+      <input id="new-slot-name" type="text" aria-label="Save name" placeholder="Save name..." style="flex:1;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:white;font-size:13px;" />
+      <button id="btn-save-new" type="button" style="min-height:44px;padding:8px 16px;border-radius:8px;background:#3f7a2a;border:none;color:white;font-weight:bold;cursor:pointer;">Save</button>
     </div>
   `;
 }
@@ -443,7 +515,7 @@ function createEpicCard(epic: SaveEpic): HTMLElement {
   open.type = 'button';
   open.dataset.role = 'open-epic';
   open.dataset.gameId = epic.gameId;
-  open.style.cssText = 'padding:6px 12px;border-radius:6px;background:#2f6fb0;border:none;color:white;font-size:11px;cursor:pointer;';
+  open.style.cssText = 'min-height:44px;min-width:44px;padding:0 14px;border-radius:6px;background:#2f6fb0;border:none;color:white;font-size:12px;cursor:pointer;';
   open.textContent = 'Open';
   card.appendChild(open);
 
@@ -485,25 +557,28 @@ function createSlotCard(save: SaveSlotMeta, mode: 'start' | 'save'): HTMLElement
   buttons.style.cssText = 'display:flex;gap:6px;';
 
   const primaryButton = document.createElement('button');
+  primaryButton.type = 'button';
   primaryButton.dataset.role = mode === 'start' ? 'load-slot' : 'overwrite-slot';
   primaryButton.dataset.slotId = save.id;
   primaryButton.dataset.slotKind = save.kind === 'autosave' ? 'autosave' : 'manual';
   primaryButton.dataset.slotName = save.name;
   primaryButton.style.cssText = mode === 'start'
-    ? 'padding:6px 12px;border-radius:6px;background:#2f6fb0;border:none;color:white;font-size:11px;cursor:pointer;'
-    : 'padding:6px 12px;border-radius:6px;background:#3f7a2a;border:none;color:white;font-size:11px;cursor:pointer;';
+    ? 'min-height:44px;min-width:44px;padding:0 14px;border-radius:6px;background:#2f6fb0;border:none;color:white;font-size:12px;cursor:pointer;'
+    : 'min-height:44px;min-width:44px;padding:0 14px;border-radius:6px;background:#3f7a2a;border:none;color:white;font-size:12px;cursor:pointer;';
   primaryButton.textContent = mode === 'start' ? 'Load' : 'Overwrite';
   buttons.appendChild(primaryButton);
 
-  const deleteButton = document.createElement('button');
+  const deleteButton = createGameButton('✕', 'danger');
   deleteButton.dataset.role = 'delete-slot';
   deleteButton.dataset.slotId = save.id;
   deleteButton.dataset.slotKind = save.kind === 'autosave' ? 'autosave' : 'manual';
   deleteButton.dataset.slotName = save.name;
   deleteButton.dataset.slotTurn = String(save.turn);
   if (save.gameTitle) deleteButton.dataset.slotGameTitle = save.gameTitle;
-  deleteButton.style.cssText = 'padding:6px 12px;border-radius:6px;background:#b73636;border:none;color:white;font-size:11px;cursor:pointer;';
-  deleteButton.textContent = '✕';
+  deleteButton.setAttribute('aria-label', `Delete ${save.name}`);
+  deleteButton.style.padding = '0 12px';
+  deleteButton.style.borderRadius = '6px';
+  deleteButton.style.fontSize = '12px';
   buttons.appendChild(deleteButton);
 
   row.appendChild(buttons);
