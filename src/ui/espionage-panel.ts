@@ -210,8 +210,9 @@ function appendSpyCard(
       const current = spy.cooldownMode ?? 'stay_low';
       const label = current === 'passive_observe' ? 'Passive Observe (higher risk)' : 'Stay Low (safer)';
       const btn = createEl('button', `Mode: ${label}`);
+      btn.type = 'button';
       btn.dataset.action = 'toggle-mode';
-      btn.style.cssText = 'padding:6px 10px;border:1px solid rgba(255,255,255,0.16);border-radius:8px;background:rgba(255,255,255,0.06);color:#f5f7fb;font-size:11px;cursor:pointer;';
+      btn.style.cssText = 'min-height:44px;padding:6px 12px;border:1px solid rgba(255,255,255,0.16);border-radius:8px;background:rgba(255,255,255,0.06);color:#f5f7fb;font-size:11px;cursor:pointer;';
       btn.title = 'Stay Low: 2% detection risk per turn. Passive Observe: 4% but grants basic intel at cooldown end.';
       btn.addEventListener('click', () => callbacks.onToggleCooldownMode?.(spy.id));
       actionRow.appendChild(btn);
@@ -250,6 +251,11 @@ export function createEspionagePanel(
   headerRow.appendChild(headerActions);
   panel.appendChild(headerRow);
 
+  const filterBar = createEl('div');
+  filterBar.dataset.espionageFilters = 'true';
+  filterBar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+  panel.appendChild(filterBar);
+
   const missionBlock = createEl('section');
   missionBlock.dataset.section = 'missions';
   appendSectionHeader(missionBlock, 'Mission Tiers', 'Available operations grouped by stage.');
@@ -287,6 +293,44 @@ export function createEspionagePanel(
   appendRecentDetections(panel, data.recentDetections);
   appendIntelligenceReportsGroup(panel, data);
   appendInterrogationProgress(panel, state);
+
+  const sectionGroupFor = (sectionId: string | undefined): 'spies' | 'missions' | 'intel' | null => {
+    if (sectionId === 'missions') return 'missions';
+    if (sectionId === 'spies' || sectionId === 'captured-agents' || sectionId === 'defense') return 'spies';
+    if (sectionId) return 'intel';
+    return null;
+  };
+  const filterDefs: Array<{ id: 'all' | 'spies' | 'missions' | 'intel'; label: string }> = [
+    { id: 'all', label: 'All' },
+    { id: 'spies', label: `Spies (${data.activeSpyCount})` },
+    { id: 'missions', label: 'Missions' },
+    { id: 'intel', label: 'Intel & Threats' },
+  ];
+  const filterButtons: HTMLButtonElement[] = [];
+  const applyFilter = (selected: 'all' | 'spies' | 'missions' | 'intel') => {
+    for (const btn of filterButtons) {
+      const pressed = btn.dataset.espionageFilter === selected;
+      btn.setAttribute('aria-pressed', String(pressed));
+      btn.style.background = pressed ? 'rgba(232,193,112,0.22)' : 'rgba(255,255,255,0.06)';
+      btn.style.borderColor = pressed ? 'rgba(232,193,112,0.55)' : 'rgba(255,255,255,0.16)';
+      btn.style.color = pressed ? '#f6d88b' : '#f5f7fb';
+    }
+    for (const child of Array.from(panel.children) as HTMLElement[]) {
+      const group = sectionGroupFor(child.dataset?.section);
+      if (!group) continue;
+      child.hidden = selected !== 'all' && group !== selected;
+    }
+  };
+  for (const def of filterDefs) {
+    const btn = createEl('button', def.label);
+    btn.type = 'button';
+    btn.dataset.espionageFilter = def.id;
+    btn.style.cssText = 'min-height:44px;padding:6px 12px;border:1px solid rgba(255,255,255,0.16);border-radius:8px;background:rgba(255,255,255,0.06);color:#f5f7fb;font-size:11px;cursor:pointer;';
+    btn.addEventListener('click', () => applyFilter(def.id));
+    filterButtons.push(btn);
+    filterBar.appendChild(btn);
+  }
+  applyFilter('all');
 
   return panel;
 }

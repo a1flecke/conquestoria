@@ -42,8 +42,9 @@ export function appendActionButton(
   onClick: () => void,
 ): void {
   const button = createEl('button', label);
+  button.type = 'button';
   button.dataset.action = action;
-  button.style.cssText = 'padding:6px 10px;border:1px solid rgba(255,255,255,0.16);border-radius:8px;background:rgba(255,255,255,0.06);color:#f5f7fb;font-size:11px;cursor:pointer;';
+  button.style.cssText = 'min-height:44px;padding:6px 12px;border:1px solid rgba(255,255,255,0.16);border-radius:8px;background:rgba(255,255,255,0.06);color:#f5f7fb;font-size:11px;cursor:pointer;';
   button.addEventListener('click', onClick);
   parent.appendChild(button);
 }
