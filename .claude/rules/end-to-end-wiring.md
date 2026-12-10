@@ -8,7 +8,10 @@ paths:
 ## Never compute without rendering
 - If you calculate data (e.g., movement range, attack targets, fog of war), it MUST be passed to the renderer and visually displayed
 - If you create a utility function, it MUST be called from at least one code path — dead code is a bug
-- **Espionage informational missions** are a recurring instance of this bug class: `resolveMissionResult` in `espionage-missions.ts` computing a real `MissionResult` payload that is only ever attached to the generic `espionage:mission-succeeded` bus event — which has **no listener anywhere**. A mission "succeeding" in game logic is not the same as the player receiving the intel it claims to gather. When adding a new informational `SpyMissionType` (one whose payoff is "the player learns X," not a state-mutating disruption): (1) persist a small, bounded, snapshot-only report on the *acting* civ's own `EspionageCivState` in the `case 'mission_succeeded'` block of `espionage-turn.ts` (never on the target's), following the `signalsIntelligence`/`troopObservations`/`intelReports`/`resourceReports`/`diplomacyReports` field convention there; (2) emit a dedicated notification (or extend `espionage:intel-report-acquired`) so the player gets immediate feedback; (3) render it in `espionage-panel.ts`. See `tests/systems/espionage-system.test.ts`'s "informational mission report persistence" describe block for the regression pattern this must satisfy.
+- **Informational spy missions** (the payoff is "the player learns X"): persist a small snapshot-only report on the
+  *acting* civ's `EspionageCivState` in `espionage-turn.ts`'s `mission_succeeded` case, notify the player, and render it
+  in `espionage-panel.ts`. A result attached only to `espionage:mission-succeeded` reaches nobody: that event has no
+  listener. Pattern: `espionage-system.test.ts` "informational mission report persistence".
 - After implementing any system logic, trace the data flow: **state → compute → UI/renderer → user sees it**
 - If you extract or add a replacement UI helper for an existing player-visible flow, wire the real entry path to that helper in the same change. Shipping the old inline flow while the new module sits unused is still a broken feature.
 - For extracted entry flows, tests must cover real interaction behavior, not just isolated render shape. A passing test that never exercises the live path or callback contract is insufficient.
@@ -37,16 +40,17 @@ paths:
 
 ## Trainable units must be wired end-to-end
 
-Adding a `UnitType` to `TRAINABLE_UNITS` (`src/systems/city-unit-catalog.ts`) no longer means remembering six places. Each wiring is owned by a mechanism and a test that fails when it is missing (#1202):
+Each wiring for a `TRAINABLE_UNITS` entry has one owner and a test that fails when it is missing (#1202; the full table
+with test names is in `docs/rules-rationale/end-to-end-wiring.md`):
 
-| # | Wiring | Owner | Fails when missing |
-|---|---|---|---|
-| 1 | `UNIT_DEFINITIONS` + `UNIT_DESCRIPTIONS` | `unit-definitions.ts`, `unit-descriptions.ts` | per-unit catalog tests (`trade-system.test.ts`, `city-system.test.ts`) |
-| 2 | Renderer icon | `resolveUnitVisual().fallbackIcon` (`src/renderer/unit-visual-resolver.ts`) | `unit-visual-resolver.test.ts` "provides a concrete fallback icon for every defined unit type" (loops **all** `UNIT_DEFINITIONS`, a superset of the catalog). Bespoke sprite art is a separate, optional layer (`.claude/rules/sprites.md`). |
-| 3 | Production-completion side effects (missionary charges, naval/air bonuses, gene therapy, barracks/wonder XP, air basing, **the spy's `state.espionage` record**) | `completeUnitProduction` (`src/systems/unit-production-completion.ts`) — the **only** completion, used by the turn path (the per-civ `city-production` step, `src/core/round-phases/per-civ/city-production.ts`) and the gold rush-buy (`economy-system.ts`); the buy path used to be a partial second copy | `unit-production-completion.test.ts`: every `TRAINABLE_UNITS` entry is produced, rosters/cargo/air-base invariants hold, its lifecycle category's companion contract holds, and a **footprint guard** fails if production writes any `GameState` key its category has not declared. `architecture-boundaries.test.ts` "#1202" pins the single owner. |
-| 4 | Death cleanup | `removeUnits` (`src/systems/unit-removal-system.ts`, #1198) — the only way a unit leaves `GameState`; a hand-rolled delete is a source-rule violation | `unit-production-completion.test.ts` removal matrix (one representative per lifecycle category: ordinary, settler, missionary, spy, air-based, carrier, transport, trade) plus the #1198 architecture sweep |
-| 5 | AI usage | catalog-driven candidates in `src/ai/ai-production.ts`, `ai-unit-roles.ts` | catalog-vs-candidate comparison tests |
-| 6 | Tech-gated dequeue | `processCity` consults `getTrainableUnitsForCiv` | `processCity` tests |
+1. `UNIT_DEFINITIONS` + `UNIT_DESCRIPTIONS`.
+2. Renderer icon: `resolveUnitVisual().fallbackIcon`, tested for every defined unit; bespoke art is optional (`sprites.md`).
+3. Completion side effects: `completeUnitProduction` (`unit-production-completion.ts`) is the **only** completion, for
+   the turn path and rush-buy; its test's footprint guard fails if production writes a `GameState` key the unit's
+   category has not declared.
+4. Death cleanup: `removeUnits` (#1198).
+5. AI usage: catalog-driven candidates (`ai-production.ts`, `ai-unit-roles.ts`), compared against the catalog by test.
+6. Tech-gated dequeue: `processCity` consults `getTrainableUnitsForCiv`.
 
 - **A new kind of unit with companion state** (a unit that needs its own record, like the spy's) is added in one place: `completeUnitProduction` creates it, `removeUnits` scrubs it, and `categoryOf` + `FOOTPRINT` in `unit-production-completion.test.ts` gain a category with its companion contract. Until then the footprint guard fails the new unit — it cannot ship uncategorised.
 - Categories are **derived from typed definition metadata** (`isSpyUnitType`, `airOperation`, `carrierDeckCapacity`, `isNavalTransportUnit`, `hasAITradeRole`, `canFoundCity`), never a hand-kept list of unit names.
@@ -65,9 +69,9 @@ Adding a `UnitType` to `TRAINABLE_UNITS` (`src/systems/city-unit-catalog.ts`) no
 - When you add a `BUILDING` with `techRequired`, add its `id` to that tech's `unlocksBuildings` array in `src/systems/tech-definitions.ts`.
 - The completeness tests in `tests/systems/tech-unlocks-consistency.test.ts` will fail if either is omitted — treat a failing completeness test as a required fix, not a warning.
 - Civ-specific unit replacements (`civTypeRequired` set) are excluded from `unlocksUnits` and from the completeness test.
-- `Tech.unlocks` must contain **effect text only** (e.g. `'Farms yield +1 food'`, `'Reveal Copper resource'`) — never a bare building or unit name. Entity names belong exclusively in `unlocksUnits`/`unlocksBuildings`. A test in `tech-unlocks-consistency.test.ts` enforces this: any string in `unlocks` that exactly matches a building or unit name will fail the suite.
+- `Tech.unlocks` holds **effect text only** (`'Farms yield +1 food'`), never a bare building or unit name; names go in `unlocksUnits`/`unlocksBuildings` (enforced in `tech-unlocks-consistency.test.ts`).
 
 ## Production icons must be wired end-to-end
 - When you add an entry to `BUILDINGS` in `src/systems/city-building-catalog.ts` or to `TRAINABLE_UNITS` in `src/systems/city-unit-catalog.ts`, you MUST also add a matching entry to `PRODUCTION_ICONS` in `src/systems/city-production-presentation.ts` (#1008).
-- The icon-coverage regression tests in `tests/systems/city-system.test.ts` will fail if a building or unit lacks an icon, but the rule catches it before the failed test cycle.
+- Icon-coverage tests in `tests/systems/city-system.test.ts` fail without it.
 - Legendary wonders intentionally fall through to `PRODUCTION_ICON_FALLBACK` (`'🏗️'`); they are not required to have entries in this map until a follow-up issue adds wonder-specific icons.
