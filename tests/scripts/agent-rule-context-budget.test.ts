@@ -37,12 +37,10 @@ const RULE_FILE_BUDGET_BYTES = 8_192;
  * cap, and delete the entry once the file fits the budget. Raise a cap only with a reason in the PR.
  */
 const OVERSIZED_RULE_CAPS_BYTES: Record<string, number> = {
-  'ai-simulation': 27_648,
   'balance-city-state-graduation': 12_288,
   'balance-logistics': 9_216,
   'balance-minor-civ-economy': 23_552,
   'balance-unrest-and-governance': 13_312,
-  'end-to-end-wiring': 11_264,
   'game-systems': 12_288,
   'great-general-content': 17_408,
   'hooks-and-tooling': 13_312,

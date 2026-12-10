@@ -1,0 +1,64 @@
+# AI campaign diagnostics: scorecard, wall-clock, CI test time and the arena (#1934)
+
+How to produce and read the explicit-run AI diagnostics. The rules that govern them (diagnostics only, never a gate;
+explicit-run only; isolation guards) are in `.claude/rules/ai-long-horizon-suite.md`. Kept honest in the PR that changes
+the harness it describes.
+
+## The AI Quality Scorecard (#1934)
+
+Each deterministic artifact also carries `scorecard` (`tests/simulation/ai-quality-scorecard.ts`): measured AI
+decision mistakes per 100 opportunities in nine categories (idle settler, idle city, undefended city at war, gold
+hoard, research stall, unit excess, losing attack, plan stuck, weak civ ignored), plus campaign outcomes beside them.
+Each category has its own denominator, so an AI cannot score better by doing less. `mistakeIndex` is the sum of the
+category rates. Roll the matrix up with
+`CAMPAIGN_SCORECARD_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --config vitest.long-horizon.config.ts tests/simulation/long-horizon/campaign-scorecard-summary.test.ts`,
+which writes `.verification/ai-long-horizon/scorecard-summary.json` (matrix, per challenge tier, per scenario).
+
+It is a diagnostic, never a gate or a ratchet input. #1934's "5x better decisions" compares `matrix.mistakeIndex`
+against the Phase 0 baseline recorded on that issue; compare only cards built with the same
+`DEFAULT_SCORECARD_CONFIG`. Explorer is meant to stay gentle, so read `byChallenge` rather than expecting every tier
+to fall alike.
+
+## Campaign wall-clock (#1934)
+
+Each `<seed>.timings.json` also records, per round, the game round alone (`gameRoundDurationsMs`, the
+`runCompletedRound` call), and inside it the major civilizations' AI (`majorAIDurationsMs`) and the world turn
+(`worldDurationsMs`). `roundDurationsMs` stays the whole fixture round, harness checks included, so their difference is
+what the harness itself costs. Roll the matrix up with
+`CAMPAIGN_TIMINGS_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --config vitest.long-horizon.config.ts tests/simulation/long-horizon/campaign-timings-summary.test.ts`,
+which writes `.verification/ai-long-horizon/timings-summary.json` (median, p95, max and total per span, per scenario
+and pooled over the matrix). #1934's "2x faster" compares `matrix.majorAI.median` with the Phase 0 baseline on that
+issue. Wall-clock is never asserted on; compare only runs on the same host with nothing else running. A partial
+matrix still summarizes and lists the scenarios it lacks in `missing`; compare two summaries only over the same set.
+
+**CI test time.** #1934's "halve AI test time" is measured from CI's own shard evidence, not a local run.
+Download at least three main runs (`gh run download <id> -p 'test-suite-shard-*-evidence' -D <dir>/<id>`), then
+`CI_TEST_TIMES_DIR=<dir> ./scripts/run-with-mise.sh yarn vitest run tests/scripts/ci-test-times.test.ts` writes
+`.verification/ci-test-times.json`: the critical path (each run's slowest shard, median over runs), every file's
+median time, and the share spent in files that drive an AI or world round (`createAIRoundClassifier`, which follows
+test helpers so a campaign test that reaches the AI through a fixture counts).
+
+## The arena (#1934)
+
+The scorecard grades an AI against itself; the arena makes two AIs play each other. Each arena game is an
+ordinary AI campaign (`runAICampaign`, every seat played by the AI) in which the round scheduler's planner and turn
+executor are chosen per civilization (`majorRoundOptions`, used by nothing else): two civs play the current tree, two
+play a frozen earlier tree. Every seed is played twice with the seats swapped. The winner of a game is the side with
+more cities, then population, then completed techs; `currentWinRate` (wins plus half the draws) is #1934's "wins at
+least 80%" measure. The frozen tree is a whole `src/` extracted by `scripts/prepare-arena-baseline.sh <ref>` into
+`.verification/arena-baseline/`; `vitest.arena.config.ts` resolves `@/` per tree, so frozen modules only load frozen
+modules and the two AIs share nothing but the plain-data state.
+
+```sh
+./scripts/prepare-arena-baseline.sh <ref>
+./scripts/run-with-mise.sh yarn test:arena
+```
+
+It writes `.verification/arena/report.json` (deterministic). Explicit-run only, like the long-horizon suite:
+`vite.config.ts` excludes `tests/simulation/arena/**` and `tests/scripts/arena-isolation.test.ts` keeps it out of every
+default path. The round shell (intel refresh, network intents, propagandists, General commands, plan revalidation) and
+the world run current code for both sides; a frozen tree whose plan or state shape current code cannot read fails
+loudly. Two controls guard the harness itself: routing every civ through the dispatcher with the current AI must
+equal a plain campaign, and a frozen copy of the current tree must mirror itself exactly in every seat-swapped pair
+(run once with `prepare-arena-baseline.sh HEAD` on a clean tree).
+

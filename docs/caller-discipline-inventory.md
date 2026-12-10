@@ -11,7 +11,7 @@ git grep -nEi "caller must|callers must|must be called|remember to|must also|bot
 ```
 
 That returns ~37 hits in `src/` and ~45 in the rules files at this commit. `.claude/rules/invariants.md`
-already catalogues *relational state* invariants (a different axis, ~300 "must/never" sentences, mostly
+(catalogue: `docs/rules-rationale/invariants.md`) covers *relational state* invariants (a different axis, ~300 "must/never" sentences, mostly
 balance prose that has its own tests); this inventory is the complementary list of **API/sequence**
 contracts. Yield ceilings, movement-bonus stacking and content tables are out of scope here for the
 same reason `invariants.md` excludes them: they are enforced by their own generic tests.

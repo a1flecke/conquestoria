@@ -1,0 +1,66 @@
+# AI simulation: history and measurements
+
+Moved out of `.claude/rules/ai-simulation.md` (#2005). A snapshot: `campaign-scenarios.ts`'s header and row comments
+hold the current per-scenario wall-clock, and `known-campaign-gaps.ts` the current gap register.
+
+## Long-horizon runtime (#1126, #1454)
+
+**Runtime (updated by #1126, supersedes this section's old "~20 minutes"
+claim, which was stale since #1094):** the matrix's per-scenario wall-clock is
+documented in `campaign-scenarios.ts`'s own header and row comments — read
+those for the current numbers rather than this file, which does not duplicate
+them to avoid a second place to go stale. `lh-veteran-large` remains the
+matrix's worst case; the matrix's historical ≤25-minute-sequential intent
+**is still not met**, but as of #1126's re-measurement the remaining cost is
+now fully attributed: `calculateCityYields`/production-and-research-scoring
+work grows super-linearly with round count (not entity count — city/unit
+counts stay nearly flat across the same window) because the number of idle
+cities re-scored from scratch every round genuinely grows as a campaign
+progresses, ramping up roughly 14x before plateauing around round 100-125 of
+a 150-round sample. This is the already-tracked `production-idle`/`gold-hoard`
+gameplay gap (**#1094** — civs exhausting buildable content or hitting their
+expansion soft cap, not a redundant computation) — **#1126 is closed as fully
+attributed, not as fixed**; #1094 owns any future gameplay-side improvement.
+Run the full matrix expecting up to roughly 60-90 minutes wall-clock on a
+comparable machine, more under heavy concurrent-agent host contention (a
+documented condition on this project's usual dev host — see
+`.claude/rules/hooks-and-tooling.md`'s "#608" section).
+`scripts/run-ai-long-horizon.sh`'s outer wrapper is sized accordingly.
+
+**Measured 2026-10-13 (#1454, main a990bc08, 10-core Apple Silicon host with otherwise light load): that
+expectation no longer holds.** Seven scenarios took 66 minutes (veteran-medium alone 30), and `lh-veteran-large`
+took **108 minutes** — over `SCENARIO_TIMEOUT_MS` (80 minutes), so Vitest reported the test as timed out after the
+campaign had finished and written its artifact — while the single full invocation hit the wrapper's 8400 s cap
+(exit 124) with two scenarios unstarted. Running the pieces separately (`yarn test:ai-long -t lh-veteran-large`, then
+`-t "lh-hotseat-medium|lh-late-era-medium"`) completes everything; the other two took 2.5 and 11.7 minutes. Resizing
+`SCENARIO_TIMEOUT_MS` / the wrapper cap belongs to the long-horizon runtime work (#1125), not to the register.
+
+## What #1064's expansion fix exposed
+
+**#1064 fixes expansion for every civ that forms a plan, not universally.** Before this
+MR every AI civ was permanently stuck at one city, so no AI civ ever reached a multi-city
+economy or a high tech count within a fixed-round campaign, and no scenario ever ran long
+enough post-expansion to exercise a save/reload boundary against a contested border. Once
+expansion actually works, several *pre-existing* gaps become reachable for the first time
+— none caused by, or fixable within, #1064 — see `known-campaign-gaps.ts`'s file header
+for the full detail on each:
+
+- **`expansion-frozen` still reproduces in `lh-late-era-medium`** for civs that form zero
+  strategic plans across the whole 250-round campaign — believed to share
+  `unit-count-runaway`'s already-tracked, not-yet-triaged root cause (#1066): #1064's
+  exploration loop feeds the belief layer once a plan exists, it cannot make
+  `prepareMajorCivStrategicPlan` itself produce one.
+- **(Historical; superseded by the #1407 full-matrix re-measurement, see `known-campaign-gaps.ts`: `production-idle` now reproduces only in `lh-late-era-medium` ai-1, `gold-hoard` in four scoped civ occurrences.)** `production-idle`/`gold-hoard` reproduced on every medium/large-map scenario (never
+  on the three small-map scenarios) — the "residual idle" contingency #1064's own design
+  doc anticipated (§2.20): a civ that expansion now genuinely works for eventually reaches
+  its soft cap or exhausts buildable content on a bigger map. See #1094.
+- **#1092 (fixed)** — a load-time territory recompute bug that froze contested border
+  tiles to their previous owner across a save/reload instead of matching live play, only
+  reachable once AI civs have contested, closely-packed borders. See
+  `.claude/rules/save-compatibility.md`'s "Load-time territory recompute must match live
+  attrition" for the fix.
+- **#1093** (`tech-frozen`, registered in `known-campaign-gaps.ts`) — a civ with techs
+  objectively available completes none for 135+ rounds in `lh-late-era-medium`, once
+  expansion lets it reach a far higher tech count within the scenario's fixed round budget
+  than was ever reachable before. A separate, pre-existing stall in `ai-research.ts`
+  untouched by any #1064 change.
