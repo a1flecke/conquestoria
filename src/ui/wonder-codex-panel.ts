@@ -61,6 +61,8 @@ export function createWonderCodexPanel(
   let selectedWonderId = callbacks.initialWonderId;
   let mobileShowingCatalog = mode === 'mobile' && !callbacks.initialWonderId;
   let audibleNaturalWonderId: string | null = null;
+  let catalogKindFilter: 'all' | 'natural' | 'legendary' = 'all';
+  let catalogQuery = '';
 
   const panel = document.createElement('section');
   panel.id = 'wonder-codex-panel';
@@ -120,29 +122,121 @@ export function createWonderCodexPanel(
       );
       return catalog;
     }
-    for (const entry of entries) {
-      const button = createGameButton('', 'secondary');
-      button.dataset.codexEntryId = entry.id;
-      styleCatalogButton(button, entry.id === selectedWonderId);
-      const medallion = document.createElement('span');
-      medallion.textContent = entry.visual.medallionGlyph;
-      medallion.style.cssText = `width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:${entry.visual.palette.base};color:#fff;box-shadow:0 0 10px ${entry.visual.palette.glow};`;
-      button.appendChild(medallion);
-      const copy = document.createElement('span');
-      appendText(copy, 'strong', entry.title, 'display:block;font-size:13px;');
-      appendText(copy, 'span', entry.stateLabel, 'display:block;font-size:11px;opacity:0.72;margin-top:2px;');
-      if (entry.rivalIntelCount && entry.rivalIntelBadgeLabel) {
-        const badge = appendText(copy, 'span', entry.rivalIntelBadgeLabel, 'display:inline-block;margin-top:5px;padding:2px 6px;border:1px solid rgba(232,193,112,0.36);border-radius:999px;font-size:10px;color:#f4d188;background:rgba(232,193,112,0.10);');
-        badge.dataset.rivalIntelBadge = 'true';
+
+    const searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.dataset.codexSearch = 'true';
+    searchInput.placeholder = 'Search wonders...';
+    searchInput.setAttribute('aria-label', 'Search wonders');
+    searchInput.value = catalogQuery;
+    searchInput.style.cssText = 'min-height:44px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.06);color:#f8f1df;font-size:13px;width:100%;box-sizing:border-box;';
+    catalog.appendChild(searchInput);
+
+    const naturalCount = entries.filter(e => e.kind === 'natural').length;
+    const legendaryCount = entries.filter(e => e.kind === 'legendary').length;
+    const filterBar = document.createElement('div');
+    filterBar.dataset.codexFilters = 'true';
+    filterBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
+
+    const filterDefs: Array<{ id: 'all' | 'natural' | 'legendary'; label: string }> = [
+      { id: 'all', label: `All (${entries.length})` },
+      { id: 'natural', label: `Natural (${naturalCount})` },
+      { id: 'legendary', label: `Legendary (${legendaryCount})` },
+    ];
+    const filterButtons: HTMLButtonElement[] = [];
+
+    const syncFilterButtonStyles = (): void => {
+      for (const btn of filterButtons) {
+        const active = btn.dataset.codexFilter === catalogKindFilter;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.style.background = active ? '#e8c170' : 'rgba(255,255,255,0.08)';
+        btn.style.color = active ? '#1a1a2e' : '#f8f1df';
+        btn.style.borderColor = active ? '#e8c170' : 'rgba(255,255,255,0.18)';
       }
-      button.appendChild(copy);
-      button.addEventListener('click', () => {
-        selectedWonderId = entry.id;
-        mobileShowingCatalog = false;
-        render();
+    };
+
+    const list = document.createElement('div');
+    list.dataset.codexList = 'true';
+    list.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+
+    const renderList = (): void => {
+      list.textContent = '';
+      const q = catalogQuery.trim().toLowerCase();
+      const filtered = entries.filter(entry => {
+        if (catalogKindFilter !== 'all' && entry.kind !== catalogKindFilter) return false;
+        if (!q) return true;
+        return `${entry.title} ${entry.subtitle} ${entry.stateLabel}`.toLowerCase().includes(q);
       });
-      catalog.appendChild(button);
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.dataset.codexEmptyFilter = 'true';
+        empty.style.cssText = 'padding:12px 8px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;';
+        appendText(empty, 'p', 'No wonders match the current filter.', 'margin:0;font-size:12px;opacity:0.7;');
+        const clearBtn = createGameButton('Clear filter', 'secondary');
+        clearBtn.dataset.codexClearFilter = 'true';
+        clearBtn.addEventListener('click', () => {
+          catalogKindFilter = 'all';
+          catalogQuery = '';
+          searchInput.value = '';
+          syncFilterButtonStyles();
+          renderList();
+        });
+        empty.appendChild(clearBtn);
+        list.appendChild(empty);
+        return;
+      }
+
+      for (const entry of filtered) {
+        const button = createGameButton('', 'secondary');
+        button.dataset.codexEntryId = entry.id;
+        styleCatalogButton(button, entry.id === selectedWonderId);
+        const medallion = document.createElement('span');
+        medallion.textContent = entry.visual.medallionGlyph;
+        medallion.style.cssText = `width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:${entry.visual.palette.base};color:#fff;box-shadow:0 0 10px ${entry.visual.palette.glow};`;
+        button.appendChild(medallion);
+        const copy = document.createElement('span');
+        appendText(copy, 'strong', entry.title, 'display:block;font-size:13px;');
+        appendText(copy, 'span', entry.stateLabel, 'display:block;font-size:11px;opacity:0.72;margin-top:2px;');
+        if (entry.rivalIntelCount && entry.rivalIntelBadgeLabel) {
+          const badge = appendText(copy, 'span', entry.rivalIntelBadgeLabel, 'display:inline-block;margin-top:5px;padding:2px 6px;border:1px solid rgba(232,193,112,0.36);border-radius:999px;font-size:10px;color:#f4d188;background:rgba(232,193,112,0.10);');
+          badge.dataset.rivalIntelBadge = 'true';
+        }
+        button.appendChild(copy);
+        button.addEventListener('click', () => {
+          selectedWonderId = entry.id;
+          mobileShowingCatalog = false;
+          render();
+        });
+        list.appendChild(button);
+      }
+    };
+
+    for (const def of filterDefs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.codexFilter = def.id;
+      btn.textContent = def.label;
+      const active = def.id === catalogKindFilter;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.style.cssText = `min-height:44px;padding:0 10px;border-radius:999px;border:1px solid ${active ? '#e8c170' : 'rgba(255,255,255,0.18)'};background:${active ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${active ? '#1a1a2e' : '#f8f1df'};font-size:12px;font-weight:bold;cursor:pointer;`;
+      btn.addEventListener('click', () => {
+        catalogKindFilter = def.id;
+        syncFilterButtonStyles();
+        renderList();
+      });
+      filterBar.appendChild(btn);
+      filterButtons.push(btn);
     }
+
+    searchInput.addEventListener('input', () => {
+      catalogQuery = searchInput.value;
+      renderList();
+    });
+
+    catalog.appendChild(filterBar);
+    catalog.appendChild(list);
+    renderList();
     return catalog;
   }
 

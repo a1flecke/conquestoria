@@ -238,4 +238,67 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
     // Confirm player-2's catalog does not bleed player's intel into any entry
     expect(panel.querySelectorAll('[data-rival-intel-badge]')).toHaveLength(0);
   });
+
+  it('filters catalog entries by kind and live search with 44px controls and Clear filter recovery', () => {
+    const state = makeLegendaryWonderFixture();
+    state.currentPlayer = 'player';
+    const firstTile = Object.values(state.map.tiles)[0];
+    firstTile.wonder = 'great_volcano';
+    state.discoveredWonders = { ...state.discoveredWonders, great_volcano: 'player' };
+    state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };
+
+    const panel = createWonderCodexPanel(document.body, state, {
+      mode: 'desktop',
+      onViewOnMap: vi.fn(),
+      onOpenCity: vi.fn(),
+      onClose: vi.fn(),
+    });
+
+    const search = panel.querySelector<HTMLInputElement>('[data-codex-search="true"]')!;
+    expect(search).toBeTruthy();
+    expect(search.style.minHeight).toBe('44px');
+
+    const filterBtns = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-codex-filter]'));
+    expect(filterBtns.map(b => b.dataset.codexFilter)).toEqual(['all', 'natural', 'legendary']);
+    for (const btn of filterBtns) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const entryIds = () =>
+      Array.from(panel.querySelectorAll<HTMLElement>('[data-codex-entry-id]')).map(el => el.dataset.codexEntryId);
+
+    // Default: both natural and legendary visible
+    expect(filterBtns[0].getAttribute('aria-pressed')).toBe('true');
+    expect(entryIds()).toContain('great_volcano');
+    expect(entryIds()).toContain('oracle-of-delphi');
+
+    // Filter to Natural only
+    click(filterBtns[1]);
+    expect(filterBtns[1].getAttribute('aria-pressed')).toBe('true');
+    expect(filterBtns[0].getAttribute('aria-pressed')).toBe('false');
+    expect(entryIds()).toContain('great_volcano');
+    expect(entryIds()).not.toContain('oracle-of-delphi');
+
+    // Filter to Legendary only
+    click(filterBtns[2]);
+    expect(filterBtns[2].getAttribute('aria-pressed')).toBe('true');
+    expect(entryIds()).toContain('oracle-of-delphi');
+    expect(entryIds()).not.toContain('great_volcano');
+
+    // Live search with no match -> Clear filter restores everything without replacing search input
+    search.value = 'zz-no-match-wonder';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(panel.querySelector('[data-codex-search="true"]')).toBe(search);
+    expect(entryIds()).toEqual([]);
+    const clearBtn = panel.querySelector<HTMLButtonElement>('[data-codex-clear-filter="true"]')!;
+    expect(clearBtn).toBeTruthy();
+    expect(clearBtn.style.minHeight).toBe('44px');
+
+    click(clearBtn);
+    expect(search.value).toBe('');
+    expect(filterBtns[0].getAttribute('aria-pressed')).toBe('true');
+    expect(entryIds()).toContain('great_volcano');
+    expect(entryIds()).toContain('oracle-of-delphi');
+  });
 });
