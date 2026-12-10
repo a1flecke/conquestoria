@@ -3,7 +3,7 @@
 // production `src/` module graph. It replaces the one-off audit in the issue with a
 // script whose output can be regenerated and diffed.
 //
-// What it measures (no line-count merge gate):
+// What it measures (the separate source-size ceiling is checked in --check):
 //   * per-module: lines, export count, export density, direct production fan-in
 //     (runtime and including type-only), and the layers it imports across.
 //   * responsibility signals: a documented, deterministic heuristic over export
@@ -69,6 +69,47 @@ const fileSet = new Set(allFiles);
 // since #1456 it is JSON under src/systems/geo-data/, so the old pattern matched only the hand-written loader
 // `geo-map-data.ts` and silently left it out of the cycle and cross-layer analysis (#2004).
 const productionFiles = allFiles;
+
+function checkSourceSize() {
+  const policyPath = resolve(REPO_ROOT, 'docs/source-size-ratchet.json');
+  const policy = JSON.parse(readFileSync(policyPath, 'utf8'));
+  if (!Number.isSafeInteger(policy.limit) || policy.limit < 1 || !policy.exceptions || Array.isArray(policy.exceptions) || typeof policy.exceptions !== 'object') throw new Error('invalid source-size policy');
+  const problems = [];
+  const actualPaths = new Set();
+  for (const file of productionFiles) {
+    const path = rel(file);
+    const source = readFileSync(file, 'utf8');
+    const length = source.length === 0 ? 0 : source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
+    actualPaths.add(path);
+    const maximum = policy.exceptions[path] ?? policy.limit;
+    if (!Number.isSafeInteger(maximum) || maximum < policy.limit) problems.push(`${path}: invalid ceiling ${maximum}`);
+    else if (length > maximum) problems.push(`${path}: ${length} lines exceeds ${maximum}`);
+    else if (path in policy.exceptions && (length <= policy.limit || length !== maximum)) problems.push(`${path}: tighten or remove stale exception ${maximum}, current length ${length}`);
+  }
+  for (const path of Object.keys(policy.exceptions)) if (!actualPaths.has(path)) problems.push(`${path}: stale exception`);
+  const previousPath = optionValue('--previous-source-size-policy');
+  if (previousPath) {
+    const previous = JSON.parse(readFileSync(resolve(previousPath), 'utf8'));
+    if (!Number.isSafeInteger(previous.limit) || previous.limit < 1 || !previous.exceptions || Array.isArray(previous.exceptions) || typeof previous.exceptions !== 'object'
+      || Object.values(previous.exceptions).some(value => !Number.isSafeInteger(value) || value <= previous.limit)) {
+      throw new Error('invalid previous source-size policy');
+    }
+    if (policy.limit > previous.limit) problems.push('source-size limit increased');
+    for (const [path, limit] of Object.entries(policy.exceptions)) {
+      if (!(path in previous.exceptions) || limit > previous.exceptions[path]) problems.push(`${path}: exception increased or added`);
+    }
+  }
+  return problems;
+}
+
+if (has('--source-size-check')) {
+  try {
+    const problems = checkSourceSize();
+    if (problems.length) { for (const problem of problems) console.error(problem); process.exit(1); }
+    console.log('source-size policy ok');
+    process.exit(0);
+  } catch (error) { console.error(`source-size policy: ${error.message}`); process.exit(1); }
+}
 
 // ---------------------------------------------------------------------------
 // Module edges (type-only vs runtime)
@@ -393,7 +434,7 @@ if (has('--check')) {
     process.exit(2);
   }
   const saved = JSON.parse(readFileSync(baselineFile, 'utf8'));
-  const problems = [];
+  const problems = checkSourceSize();
   // A cycle is identified by its (sorted) membership and a cross-layer entry by its pair AND count, so a
   // new cycle, a grown SCC, or a new edge inside an already-listed layer pair all drift the baseline.
   // (Keying cycles by `entry.pair` made every cycle key `undefined`, so only an empty baseline ever bit.)
@@ -429,7 +470,7 @@ if (has('--check')) {
   compare('all-edge cycle', allEdgeCycles, saved.allEdgeCycles ?? []);
   compare('cross-layer edge', crossLayerEdges, saved.crossLayerEdges ?? []);
   // Asymmetric shrink-only contract: growth past a maximum fails, improvement passes (and the maximum is then
-  // tightened by hand). Line count is informational and deliberately not a gate.
+  // tightened by hand). The separate source-size ceiling is checked above.
   const ratchetFile = resolve(REPO_ROOT, RATCHET_PATH);
   if (coreTypes && existsSync(ratchetFile)) {
     const ratchet = JSON.parse(readFileSync(ratchetFile, 'utf8'));

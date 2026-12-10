@@ -2,8 +2,8 @@
 
 This is the narrative companion to the measured report (`./scripts/dev.sh maintainability-report`). It answers the
 question issue #1013 asks — *which production modules carry excessive
-responsibility or drift across boundaries, and what evidence says so* — without
-turning line count into a merge gate. **No production module is refactored here**;
+responsibility or drift across boundaries, and what evidence says so*. The source
+size ceiling is checked separately from this responsibility ranking. **No production module is refactored here**;
 the deliverable is the measurement, the structural guard, and focused follow-up
 issues.
 
@@ -24,7 +24,7 @@ sorted; the guard test runs `--json` twice and asserts byte-identical output).
 This document holds no measured numbers: anything quoted here would drift. For the current ranking, cycles and
 cross-layer edges, run the report.
 
-## Why line count is the wrong lens
+## Responsibility scoring
 
 Raw size says little: a cohesive data catalog can be long and harmless, and the script treats `src/core/types.ts`
 separately (a shared type module is legitimately large). Modules are scored on:
@@ -50,7 +50,7 @@ The #1013 audit's top findings and their outcome (the measured tables it was bas
 - `src/core/turn-manager.ts` became a reduce over `ROUND_PHASES`, one module per phase (#1239, #1240).
 - Large but well-encapsulated modules (few exports, one importer: `city-panel.ts`, `basic-ai.ts`,
   `selected-unit-info.ts`) were judged a cohesion question, not an API-surface one. Their growth is a size question,
-  gated by the file-size ratchet rather than by this audit.
+  gated by the file-size ratchet and the source-size ceiling.
 
 `src/core/types.ts` is reported separately so it cannot distort the ranking. Generated map data is JSON
 (`src/systems/geo-data/`, #1456), so it is not a module at all; the audit analyses every `.ts` under `src/`.
@@ -84,7 +84,7 @@ all-edge-cycle, or cross-layer-edge sets differ from
 `docs/maintainability-audit-baseline.json`. It also proves `--json` is
 deterministic and that the check bites (a synthetic empty baseline is rejected).
 This is the "at least one automated check" the issue requires. It deliberately
-does **not** gate on line count or export density. The broader declarative
+also checks the source-size ceiling, but does not gate on export density. The broader declarative
 import-graph rule layer is #1241; this is the immediate, minimal guard for this
 audit.
 
@@ -101,14 +101,15 @@ Filed from this audit (no production refactoring here):
 ## Non-goals
 
 - No module is split in this change.
-- This audit does not gate on line count or export density. Growth of files over 1,000 lines is gated separately
-  by the size ratchet (#1978, `scripts/file-size-ratchet.mjs`), which judges size only, not responsibility.
-- `src/core/types.ts` and generated `*-map-data.ts` are out of scope.
+- Export density is informational. The 2,000-line source-size ceiling and its shrink-only exceptions are a merge gate;
+  the separate 1,000-line ratchet (#1978, `scripts/file-size-ratchet.mjs`) flags growth for review. Refreshing its
+  baseline does not relax the ceiling. Both size checks measure size, not responsibility.
+- `src/core/types.ts` is reported separately; generated map data is JSON and is outside the TypeScript audit.
 
 ## Core type compatibility barrel (#1361)
 
 `src/core/types.ts` is a temporary compatibility barrel. The audit reports its **type-inclusive fan-in** (`fanInAll`) next to runtime fan-in, because almost all of its coupling is type-only. `node scripts/maintainability-audit.mjs --core-types` prints `lines`, `localDeclarations` (definitions physically declared there — `export … from` re-exports do not count), `exports`, `runtimeFanIn`, `allEdgeFanIn`, `productionImporters` and the cycles containing it.
 
-`docs/core-types-barrel-ratchet.json` holds shrink-only maxima (`maxLocalDeclarations`, `maxProductionImporters`). `--check` fails on growth. After an extraction PR, tighten the maxima to the new measured values (a test fails if they are left loose). Line count is informational only.
+`docs/core-types-barrel-ratchet.json` holds shrink-only maxima (`maxLocalDeclarations`, `maxProductionImporters`). `--check` fails on growth. After an extraction PR, tighten the maxima to the new measured values (a test fails if they are left loose). The separate source-size ceiling also applies.
 
 Bounded-context leaves live in `src/core/types/` (`ai`, plus primitive support leaves `hex` and `resources`). A leaf owns its definitions; `core/types.ts` only re-exports them. `tests/core/type-leaf-ownership.test.ts` rejects a production import of a moved symbol through the barrel — add a leaf name to `GUARDED_TYPE_LEAVES` when you extract one. Leaves import only other leaves (type-only), never the barrel, so no type cycle is introduced.

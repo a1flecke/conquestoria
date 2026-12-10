@@ -5,7 +5,7 @@
 // invariants: CLAUDE.md, AGENTS.md, .claude/rules/*, and .opencode/*. Two agents
 // can each follow their own file perfectly and still behave differently (the
 // deleted GEMINI.md did exactly that). This script detects *contradictions* in a
-// small, literal, fixture-tested rule set. It is not a prose linter and does not
+// small, literal, fixture-tested rule set, including supported marked claims. It does not
 // try to make the files identical: CLAUDE.md + .claude/rules are canonical
 // policy, AGENTS.md is tool-neutral workflow entry guidance, and .opencode/* is
 // OpenCode-specific config/commands. Parity means their shared command and
@@ -142,6 +142,57 @@ function ruleFiles() {
 // ---------------------------------------------------------------------------
 
 const RULES = [
+  {
+    id: 'claims',
+    summary: 'supported numeric policy claims must match their probes',
+    check(file, text) {
+      if (!/^(?:AGENTS\.md|CLAUDE\.md|GEMINI\.md|\.claude\/rules\/.*\.md)$/.test(file)) return [];
+      const problems = [];
+      let fenced = false;
+      let frontmatter = false;
+      const seen = new Set();
+      const countTests = dir => readdirSync(dir, { withFileTypes: true }).reduce((count, entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) return count + countTests(path);
+        return count + (entry.isFile() && /\.test\.tsx?$/.test(entry.name) ? 1 : 0);
+      }, 0);
+      linesOf(text).forEach((line, index) => {
+        if (index === 0 && line.trim() === '---') { frontmatter = true; return; }
+        if (frontmatter) { if (line.trim() === '---') frontmatter = false; return; }
+        if (/^\s*```/.test(line)) { fenced = !fenced; return; }
+        if (fenced) return;
+        const markers = [...line.matchAll(/<!--\s*claim:\s*([^\s>]+)\s*-->/g)];
+        const problem = detail => problems.push({ line: index + 1, detail });
+        if (markers.length > 1) { problem('duplicate claim markers'); return; }
+        if (!markers.length) {
+          if (/\b(?:of the\s+)?~?\d[\d,]*\s+(?:TypeScript )?test files\b/i.test(line)
+            || /The authored TypeScript source size limit is [\d,]+ lines\./.test(line)) problem('numeric policy claim needs a claim marker');
+          return;
+        }
+        const id = markers[0][1];
+        if (seen.has(id)) { problem(`duplicate claim ${id}`); return; }
+        seen.add(id);
+        let match;
+        let actual;
+        try {
+          if (id === 'test-file-count') {
+            match = line.match(/There are ([\d,]+) TypeScript test files under `tests\/`\./);
+            actual = countTests(abs('tests'));
+          } else if (id === 'source-line-limit') {
+            match = line.match(/The authored TypeScript source size limit is ([\d,]+) lines\./);
+            actual = JSON.parse(readFileSync(abs('docs/source-size-ratchet.json'), 'utf8')).limit;
+          } else { problem(`unknown claim ${id}`); return; }
+        } catch (error) { problem(`claim ${id} input unavailable: ${error.message}`); return; }
+        if (!match || !/^(?:\d+|[1-9]\d{0,2}(?:,\d{3})+)$/.test(match[1])) {
+          problem(`claim ${id} has no valid matching sentence`);
+          return;
+        }
+        const stated = Number(match[1].replaceAll(',', ''));
+        if (!Number.isSafeInteger(actual) || stated !== actual) problem(`claim ${id} states ${stated} but measured ${actual}`);
+      });
+      return problems;
+    },
+  },
   {
     id: 'no-mise-activate',
     summary: 'no agent surface may present `eval "$(mise activate ...)"` as the way to run commands',
