@@ -1755,6 +1755,7 @@ describe('#1013 — the import graph cannot drift silently', () => {
         writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: { 'src/large.ts': 3 } }));
         writeFileSync(previous, readFileSync(policy));
         expect(run('--previous-source-size-policy', previous).status).toBe(0);
+        expect(run('--previous-source-size-policy').stderr).toContain('requires a path');
         writeFileSync(source, 'a\nb\nc\nd\n');
         expect(run().stderr).toContain('exceeds');
         writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: { 'src/large.ts': 4 } }));
@@ -1765,6 +1766,10 @@ describe('#1013 — the import graph cannot drift silently', () => {
         expect(run().stderr).toContain('tighten or remove');
         writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: {} }));
         expect(run().status).toBe(0);
+        writeFileSync(join(dir, 'src/ambient.d.ts'), 'a\nb\nc\n');
+        expect(run().status).toBe(0);
+        writeFileSync(join(dir, 'src/panel.tsx'), 'a\nb\nc');
+        expect(run().stderr).toContain('src/panel.tsx: 3 lines exceeds 2');
         writeFileSync(join(dir, 'src/world-map-data.ts'), 'a\nb\nc\n');
         expect(run().stderr).toContain('src/world-map-data.ts: 3 lines exceeds 2');
       } finally {

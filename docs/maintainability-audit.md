@@ -104,6 +104,9 @@ Filed from this audit (no production refactoring here):
 - Export density is informational. The 2,000-line source-size ceiling and its shrink-only exceptions are a merge gate;
   the separate 1,000-line ratchet (#1978, `scripts/file-size-ratchet.mjs`) flags growth for review. Refreshing its
   baseline does not relax the ceiling. Both size checks measure size, not responsibility.
+- The ceiling covers authored `.ts` and `.tsx` files under `src/`. When introducing the ceiling, CI requires the
+  PR to leave `src/` unchanged from its base so the first exceptions reflect already merged code. Later PRs
+  can only tighten or remove those exceptions.
 - `src/core/types.ts` is reported separately; generated map data is JSON and is outside the TypeScript audit.
 
 ## Core type compatibility barrel (#1361)
