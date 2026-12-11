@@ -70,7 +70,7 @@ describe('Grand Contest notifications (#1693)', () => {
     expect(byCiv[p3!]).toEqual({ civId: p3, type: 'info', message: `${state.civilizations[p1!]!.name} won the Grand Exhibition.` });
   });
 
-  it('a rival champion unmet by the viewer is "Unknown civilization"', () => {
+  it('a rival champion unmet by the viewer is not named, not even as a placeholder', () => {
     const state = createContestGame();
     const [p1, , p3] = majorIds(state);
     setMet(state, p3!, p1!, false);
@@ -78,7 +78,7 @@ describe('Grand Contest notifications (#1693)', () => {
     routeGrandContestClosed(state, {
       contestId: 'grand-exhibition', edition: 1, results: [{ civId: p1!, medal: 'bronze', champion: true }],
     }, sink);
-    expect(calls.find(c => c.civId === p3)!.message).toBe('Unknown civilization won the Grand Exhibition.');
+    expect(calls.find(c => c.civId === p3)!.message).toBe('A civilization you have not yet met won the Grand Exhibition.');
     // A champion with no capital has no trophy to point at.
     expect(calls.find(c => c.civId === p1)!.message).toBe('You won the Grand Exhibition!');
   });

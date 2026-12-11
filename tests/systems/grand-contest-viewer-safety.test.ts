@@ -54,6 +54,31 @@ describe('Grand Contest panel viewer safety (#1693)', () => {
     });
   });
 
+  it("an unmet civ's entry and standing never reach the panel; meeting it does", () => {
+    const { state, a, b, c } = world();
+    state.civilizations[a] = { ...state.civilizations[a]!, knownCivilizations: [b] };
+    state.civilizations[c] = { ...state.civilizations[c]!, knownCivilizations: [b] };
+    expectViewerSafety(surface, {
+      world: state,
+      viewerId: a,
+      hidden: [
+        { label: `unmet ${c}'s published standing rises to gold`, apply: w => { contestOf(w).published[c] = { share: 0.6, medal: 'gold' }; } },
+        {
+          label: `unmet ${c} leaves the contest`,
+          apply: w => {
+            const contest = contestOf(w);
+            delete contest.entrants[c];
+            delete contest.published[c];
+          },
+        },
+      ],
+      earned: [{
+        label: `${a} meets ${c}`,
+        apply: w => { w.civilizations[a] = { ...w.civilizations[a]!, knownCivilizations: [b, c] }; },
+      }],
+    });
+  });
+
   it("hot seat: a seat's own gift reaches that seat and not the other", () => {
     const { state, a, b } = world();
     expectHotSeatDifferential(surface, {
