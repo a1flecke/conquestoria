@@ -17,7 +17,7 @@ import {
 } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
-import { acceptTributeDemand, demandTribute, refuseTributeDemand } from '@/systems/diplomacy-tribute';
+import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
 import { buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -31,7 +31,7 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processPreparedAITurn } from '@/ai/basic-ai';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { getWrappedHexNeighbors, hexDistance, hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import { getWrappedHexNeighbors, hexDistance, hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
 import { foundCity } from '@/systems/city-system';
 import { getTrainableUnitsForCity } from '@/systems/city-availability';
 import {
@@ -572,6 +572,20 @@ describe('prepared major-civilization planning', () => {
       expect(candidate!.score).toBeGreaterThan(0);
     });
 
+    it('keeps the long reach in the war a spurned demand led to (#1934)', () => {
+      // lh-standard-large: ai-4 demanded, was ignored and declared war, and then scored the 26-turn capture as an
+      // ordinary active war (-552), so the war it had declared was never fought.
+      const { state, civ, targetCity } = warIntentState('war-intent-distant', {
+        civType: 'mongolia', relationship: -50, mapSize: 'large', nearest: true,
+        minDistance: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1), minPathSteps: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1),
+      });
+      const atWar = declareMajorWar(spurned(state, civ.id), civ.id, 'player');
+      const prepared = prepareMajorCivStrategicPlan(atWar, civ.id);
+      const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
+      expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['refused-tribute'] });
+      expect(candidate!.score).toBeGreaterThan(0);
+    });
+
     it('does not plan war on a rival that pays its tribute, or is still deciding whether to (#1934)', () => {
       const { state, civ } = warIntentState('war-intent-tribute', { civType: 'mongolia', relationship: -50, minDistance: 4, nearest: true });
       const targets = (next: GameState) => getPersonalityWarTargets(next, civ.id, buildMajorCivPerception(next, civ.id),
@@ -583,6 +597,93 @@ describe('prepared major-civilization planning', () => {
       if (!accepted.ok) throw new Error(`accept failed: ${accepted.reason}`);
       expect(targets(accepted.state).has('player')).toBe(false);
       expect(targets(spurned(state, civ.id)).has('player')).toBe(true);
+    });
+
+    describe('scouting a war target whose army it has never seen (#1934)', () => {
+      // The ladder's first rung is a tribute demand, and a demand needs an observed army: in lh-standard-large the
+      // AIs that wanted war on the player had seen its city but never a unit of it, so they could never ask.
+      function unseenArmyState(seed: string, relationship = -50, civType = 'mongolia') {
+        const setup = warIntentState(seed, { civType, relationship, minDistance: 10, nearest: true });
+        const { state, civ } = setup;
+        for (const unitId of state.civilizations.player.units) delete state.units[unitId];
+        state.civilizations.player.units = [];
+        const anchor = state.cities[civ.cities[0]!]!.position;
+        const scout = { ...createUnit('scout', civ.id, anchor, state.idCounters), id: 'war-scout' };
+        state.units[scout.id] = scout;
+        civ.units.push(scout.id);
+        return { ...setup, scout };
+      }
+      const journeyTo = (prepared: ReturnType<typeof prepareMajorCivStrategicPlan>, unitId: string) =>
+        prepared.pathfinderJourneys?.find(journey => journey.unitId === unitId)?.destination;
+
+      it('sends its scout to look at the city of a rival it wants to fight', () => {
+        const { state, civ, targetCity } = unseenArmyState('war-scout-sent');
+        expect(getTributeDemandEligibility(state, civ.id, 'player')).toMatchObject({ ok: false, reason: 'unknown-military' });
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+        expect(destination).toBeDefined();
+        expect(hexDistance(destination!, targetCity.position)).toBeLessThanOrEqual(2);
+        expect(hexKey(destination!)).not.toBe(hexKey(targetCity.position));
+      });
+
+      it('heads for the nearest land it knows when it knows none beside the city', () => {
+        // lh-standard-large ai-2 had located the player's city without ever exploring the land around it.
+        const { state, civ, targetCity } = unseenArmyState('war-scout-unexplored');
+        const anchor = state.cities[civ.cities[0]!]!.position;
+        civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles)
+          .filter(key => {
+            const [q, r] = key.split(',').map(Number);
+            return hexDistance(anchor, { q: q!, r: r! }) <= 3;
+          })
+          .map(key => [key, 'visible' as const]));
+        civ.visibility.tiles[hexKey(targetCity.position)] = 'visible';
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+        expect(destination).toBeDefined();
+        expect(hexDistance(destination!, anchor)).toBeLessThanOrEqual(3);
+        expect(hexDistance(destination!, targetCity.position)).toBeLessThan(hexDistance(anchor, targetCity.position));
+      });
+
+      it('picks a spot its scout can walk to, not one reached only through the city', () => {
+        // lh-standard-large: the spot chosen beside the player's city lay on its far side, reachable only through the
+        // city a scout may not enter, so the scout stood next to it for 100 rounds.
+        const { state, civ, targetCity } = unseenArmyState('war-scout-cut-off');
+        const behind = Object.values(state.map.tiles)
+          .filter(tile => mapDistance(state.map, tile.coord, targetCity.position) === 1)
+          .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!.coord;
+        for (const tile of Object.values(state.map.tiles)) {
+          const distance = mapDistance(state.map, tile.coord, targetCity.position);
+          if (distance >= 1 && distance <= 2 && hexKey(tile.coord) !== hexKey(behind)) tile.terrain = 'ocean';
+        }
+        state.map.tiles[hexKey(behind)]!.terrain = 'grassland';
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+        expect(destination).toBeDefined();
+        expect(hexKey(destination!)).not.toBe(hexKey(behind));
+        expect(findPath(state.units['war-scout']!.position, destination!, state.map, 'land',
+          { blockedHexKeys: new Set([hexKey(targetCity.position)]) })).not.toBeNull();
+      });
+
+      it('does not once it has seen the rival\'s army', () => {
+        const { state, civ, targetCity } = unseenArmyState('war-scout-seen');
+        const guard = { ...createUnit('warrior', 'player', targetCity.position, state.idCounters), id: 'seen-guard' };
+        state.units[guard.id] = guard;
+        state.civilizations.player.units.push(guard.id);
+        expect(getTributeDemandEligibility(state, civ.id, 'player').ok).toBe(true);
+        expect(journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout')).toBeUndefined();
+      });
+
+      it('does not scout a rival it has no wish to fight', () => {
+        const { state, civ } = unseenArmyState('war-scout-friend', 60);
+        expect(getPersonalityWarTargets(state, civ.id, buildMajorCivPerception(state, civ.id),
+          resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(false);
+        expect(journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout')).toBeUndefined();
+      });
+
+      it('asks for a scout when it has none, though no unexplored land is left', () => {
+        const { state, civ } = unseenArmyState('war-scout-wanted');
+        delete state.units['war-scout'];
+        civ.units = civ.units.filter(id => id !== 'war-scout');
+        const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+        expect(prepared.forceDemands.some(demand => demand.role === 'recon' && demand.missing > 0)).toBe(true);
+      });
     });
 
     it('a warlike civilization offers a war over a city a real trip away (#1866)', () => {
