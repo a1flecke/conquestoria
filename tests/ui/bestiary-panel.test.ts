@@ -73,4 +73,47 @@ describe('bestiary panel', () => {
     createBestiaryPanel(container, [unknownEntry, sightedEntry], { onClose: () => {}, slayerNameFor: () => '' });
     expect(container.querySelectorAll('#bestiary-panel [data-bestiary-entry]')).toHaveLength(2);
   });
+
+  it('#1932: filters bestiary entries by status with 44px controls, live counts, and Show all recovery', () => {
+    createBestiaryPanel(
+      container,
+      [
+        { ...unknownEntry, lairId: 'lair-1' },
+        { ...sightedEntry, lairId: 'lair-2' },
+      ],
+      { onClose: () => {}, slayerNameFor: () => 'Rome' },
+    );
+
+    const filterBtns = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-bestiary-filter]'));
+    expect(filterBtns.map(b => b.dataset.bestiaryFilter)).toEqual(['all', 'sighted', 'slain', 'unknown']);
+    expect(filterBtns.map(b => b.textContent)).toEqual(['All (2)', 'Sighted (1)', 'Slain (0)', 'Unknown (1)']);
+    for (const btn of filterBtns) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const visibleIds = () =>
+      Array.from(container.querySelectorAll<HTMLElement>('[data-bestiary-entry]'))
+        .filter(el => !el.hidden)
+        .map(el => el.dataset.bestiaryEntry);
+
+    expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleIds()).toEqual(['lair-1', 'lair-2']);
+
+    // Filter to Sighted
+    filterBtns[1]!.click();
+    expect(filterBtns[1]!.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleIds()).toEqual(['lair-2']);
+
+    // Filter to Slain (0 matches) -> empty state with 44px Show all
+    filterBtns[2]!.click();
+    expect(visibleIds()).toEqual([]);
+    const emptyEl = container.querySelector<HTMLElement>('[data-bestiary-empty-filter="true"]')!;
+    expect(emptyEl.hidden).toBe(false);
+    const resetBtn = container.querySelector<HTMLButtonElement>('[data-bestiary-reset-filter="true"]')!;
+    expect(resetBtn.style.minHeight).toBe('44px');
+    resetBtn.click();
+    expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleIds()).toEqual(['lair-1', 'lair-2']);
+  });
 });

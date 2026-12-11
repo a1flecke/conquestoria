@@ -142,4 +142,47 @@ describe('hall of fame panel', () => {
     expect(plain.querySelector('[data-general-portrait]')).toBeNull();
     expect(plain.textContent).toBe('🦅 Julius Caesar · Era 2 · Fallen');
   });
+
+  it('#1932: filters Great Generals by status with 44px controls, live counts, and Show all recovery', () => {
+    createHallOfFamePanel(
+      container,
+      [
+        makeEntry({ generalDefinitionId: 'gen_a', name: 'Scipio', status: 'active' }),
+        makeEntry({ generalDefinitionId: 'gen_b', name: 'Caesar', status: 'fallen' }),
+      ],
+      { onClose: () => {} },
+    );
+
+    const filterBtns = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-hall-of-fame-filter]'));
+    expect(filterBtns.map(b => b.dataset.hallOfFameFilter)).toEqual(['all', 'active', 'retired', 'fallen']);
+    expect(filterBtns.map(b => b.textContent)).toEqual(['All (2)', 'Active (1)', 'Retired (0)', 'Fallen (1)']);
+    for (const btn of filterBtns) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const visibleIds = () =>
+      Array.from(container.querySelectorAll<HTMLElement>('[data-hall-of-fame-entry]'))
+        .filter(el => !el.hidden)
+        .map(el => el.dataset.hallOfFameEntry);
+
+    expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleIds()).toEqual(['gen_a', 'gen_b']);
+
+    // Filter to Active
+    filterBtns[1]!.click();
+    expect(filterBtns[1]!.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleIds()).toEqual(['gen_a']);
+
+    // Filter to Retired (0 matches) -> empty state with 44px Show all
+    filterBtns[2]!.click();
+    expect(visibleIds()).toEqual([]);
+    const emptyEl = container.querySelector<HTMLElement>('[data-hall-of-fame-empty-filter="true"]')!;
+    expect(emptyEl.hidden).toBe(false);
+    const resetBtn = container.querySelector<HTMLButtonElement>('[data-hall-of-fame-reset-filter="true"]')!;
+    expect(resetBtn.style.minHeight).toBe('44px');
+    resetBtn.click();
+    expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleIds()).toEqual(['gen_a', 'gen_b']);
+  });
 });

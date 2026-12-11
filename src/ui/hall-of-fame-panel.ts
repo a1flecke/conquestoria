@@ -22,6 +22,7 @@ function line(text: string, css: string): HTMLDivElement {
 function renderCard(entry: HallOfFameEntry): HTMLDetailsElement {
   const card = document.createElement('details');
   card.dataset.hallOfFameEntry = entry.generalDefinitionId;
+  card.dataset.hallOfFameStatus = entry.status;
   card.open = entry.status === 'active';
   card.style.cssText = 'margin-bottom:12px;background:rgba(255,255,255,0.06);border-radius:10px;padding:12px;';
 
@@ -29,7 +30,7 @@ function renderCard(entry: HallOfFameEntry): HTMLDetailsElement {
   // Keep the native ▸/▾ disclosure marker — it is the cue that a collapsed
   // card can be opened. Only the roster identity lives here; the deed summary
   // and stats are in the expanded body so a 20-General roster stays scannable.
-  summary.style.cssText = 'cursor:pointer;font-size:14px;color:#e8c170;';
+  summary.style.cssText = 'cursor:pointer;font-size:14px;color:#e8c170;padding:6px 0;';
   const eraText = entry.era === null ? '' : ` · Era ${entry.era}`;
   // #889: the crest comes from the view-model's presentation (the one resolver), never re-derived here. A record
   // with no resolvable definition keeps the plain-text row.
@@ -108,7 +109,7 @@ export function createHallOfFamePanel(
   header.appendChild(closeButton);
   panel.appendChild(header);
 
-  panel.appendChild(line('Every Great General who has served your civilization.', 'font-size:13px;opacity:0.8;margin:0 0 16px;'));
+  panel.appendChild(line('Every Great General who has served your civilization.', 'font-size:13px;opacity:0.8;margin:0 0 12px;'));
 
   if (entries.length === 0) {
     panel.appendChild(line(
@@ -116,7 +117,76 @@ export function createHallOfFamePanel(
       'text-align:center;opacity:0.75;margin-top:32px;font-size:14px;',
     ));
   } else {
-    for (const entry of entries) panel.appendChild(renderCard(entry));
+    type HallOfFameFilter = 'all' | HallOfFameEntry['status'];
+    const activeCount = entries.filter(e => e.status === 'active').length;
+    const retiredCount = entries.filter(e => e.status === 'retired').length;
+    const fallenCount = entries.filter(e => e.status === 'fallen').length;
+
+    const filterBar = document.createElement('div');
+    filterBar.dataset.hallOfFameFilters = 'true';
+    filterBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;';
+
+    const filterDefs: Array<{ id: HallOfFameFilter; label: string }> = [
+      { id: 'all', label: `All (${entries.length})` },
+      { id: 'active', label: `Active (${activeCount})` },
+      { id: 'retired', label: `Retired (${retiredCount})` },
+      { id: 'fallen', label: `Fallen (${fallenCount})` },
+    ];
+    const filterButtons: HTMLButtonElement[] = [];
+    const cards: HTMLDetailsElement[] = [];
+    let activeFilter: HallOfFameFilter = 'all';
+
+    const emptyFilterEl = document.createElement('div');
+    emptyFilterEl.dataset.hallOfFameEmptyFilter = 'true';
+    emptyFilterEl.hidden = true;
+    emptyFilterEl.style.cssText = 'display:none;flex-direction:column;align-items:flex-start;gap:10px;padding:12px;background:rgba(255,255,255,0.04);border-radius:10px;margin-bottom:12px;';
+    emptyFilterEl.appendChild(line('No Great Generals match this filter.', 'font-size:13px;opacity:0.8;'));
+
+    const applyFilter = (next: HallOfFameFilter): void => {
+      activeFilter = next;
+      for (const btn of filterButtons) {
+        const active = btn.dataset.hallOfFameFilter === activeFilter;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.style.background = active ? '#e8c170' : 'rgba(255,255,255,0.08)';
+        btn.style.color = active ? '#1f1a12' : '#f4f1e8';
+        btn.style.borderColor = active ? '#e8c170' : 'rgba(255,255,255,0.18)';
+      }
+      let shown = 0;
+      for (const card of cards) {
+        const visible = activeFilter === 'all' || card.dataset.hallOfFameStatus === activeFilter;
+        card.hidden = !visible;
+        card.style.display = visible ? '' : 'none';
+        if (visible) shown++;
+      }
+      emptyFilterEl.hidden = shown > 0;
+      emptyFilterEl.style.display = shown > 0 ? 'none' : 'flex';
+    };
+
+    const resetBtn = createGameButton('Show all', 'secondary');
+    resetBtn.dataset.hallOfFameResetFilter = 'true';
+    resetBtn.addEventListener('click', () => applyFilter('all'));
+    emptyFilterEl.appendChild(resetBtn);
+
+    for (const def of filterDefs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.hallOfFameFilter = def.id;
+      btn.textContent = def.label;
+      const active = def.id === activeFilter;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.style.cssText = `min-height:44px;padding:0 12px;border-radius:999px;border:1px solid ${active ? '#e8c170' : 'rgba(255,255,255,0.18)'};background:${active ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${active ? '#1f1a12' : '#f4f1e8'};font-size:12px;font-weight:bold;cursor:pointer;`;
+      btn.addEventListener('click', () => applyFilter(def.id));
+      filterBar.appendChild(btn);
+      filterButtons.push(btn);
+    }
+
+    panel.appendChild(filterBar);
+    panel.appendChild(emptyFilterEl);
+    for (const entry of entries) {
+      const card = renderCard(entry);
+      cards.push(card);
+      panel.appendChild(card);
+    }
   }
 
   container.appendChild(panel);
