@@ -208,4 +208,46 @@ printf 'The authored TypeScript source size limit is 2,001 lines. <!-- claim: so
 expect_fail "$d" claims CLAUDE.md '2001.*2000' 'false source size limit'
 printf 'The authored TypeScript source size limit is 2,000 lines.\n' > "$d/CLAUDE.md"
 expect_fail "$d" claims CLAUDE.md 'marker' 'unmarked source size limit'
+
+# skill-parity (#2007): one source per shared skill, Claude's discoverable layout, and a written reason for any
+# skill only one side has.
+mk_skill() { # mk_skill <file> <name> [extra frontmatter line]
+  mkdir -p "$(dirname "$1")"
+  printf -- '---\nname: %s\ndescription: A fixture skill.\n%s---\n\n# Skill\n' "$2" "${3:+$3
+}" > "$1"
+}
+d="$tmp/skills"; mk_repo "$d"
+mk_skill "$d/.claude/skills/shared/SKILL.md" shared
+mkdir -p "$d/.agents/skills/shared"
+ln -s ../../../.claude/skills/shared/SKILL.md "$d/.agents/skills/shared/SKILL.md"
+mk_skill "$d/.agents/skills/agent-only/SKILL.md" agent-only 'parity-exemption: Needs a tool only the other agent has.'
+expect_ok "$d" skill-parity CLAUDE.md 'shared skill symlinked and an explained agent-only skill'
+
+d="$tmp/skills-flat"; mk_repo "$d"
+mk_skill "$d/.claude/skills/flat.md" flat
+expect_fail "$d" skill-parity CLAUDE.md 'flat skill file is not discovered' 'flat Claude skill file'
+
+d="$tmp/skills-copy"; mk_repo "$d"
+mk_skill "$d/.claude/skills/shared/SKILL.md" shared
+mk_skill "$d/.agents/skills/shared/SKILL.md" shared
+expect_fail "$d" skill-parity CLAUDE.md 'separate copy' 'agent skill copied instead of symlinked'
+
+d="$tmp/skills-one-sided"; mk_repo "$d"
+mk_skill "$d/.agents/skills/agent-only/SKILL.md" agent-only
+expect_fail "$d" skill-parity CLAUDE.md 'parity-exemption' 'agent-only skill without a reason'
+mk_skill "$d/.agents/skills/agent-only/SKILL.md" agent-only 'parity-exemption: n/a'
+expect_fail "$d" skill-parity CLAUDE.md 'parity-exemption' 'agent-only skill with a token reason'
+rm -rf "$d/.agents"; mk_skill "$d/.claude/skills/claude-only/SKILL.md" claude-only
+expect_fail "$d" skill-parity CLAUDE.md 'symlink to it' 'Claude-only skill without a reason'
+
+d="$tmp/skills-stale"; mk_repo "$d"
+mk_skill "$d/.claude/skills/shared/SKILL.md" shared 'parity-exemption: Left over from when it was Claude-only.'
+mkdir -p "$d/.agents/skills/shared"
+ln -s ../../../.claude/skills/shared/SKILL.md "$d/.agents/skills/shared/SKILL.md"
+expect_fail "$d" skill-parity CLAUDE.md 'stale' 'exemption kept after the skill became shared'
+
+d="$tmp/skills-name"; mk_repo "$d"
+mk_skill "$d/.claude/skills/right/SKILL.md" wrong 'parity-exemption: Fixture for the name check only.'
+expect_fail "$d" skill-parity CLAUDE.md 'must be `right`' 'frontmatter name differs from directory'
+
 echo ok

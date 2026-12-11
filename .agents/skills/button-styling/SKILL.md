@@ -1,1 +1,1 @@
-../../../.claude/skills/button-styling.md
+../../../.claude/skills/button-styling/SKILL.md

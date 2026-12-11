@@ -67,10 +67,12 @@ Several agents (Claude, Codex, OpenCode, Antigravity) share this host concurrent
 
 - **Path-scoped rules (`.agents/rules/*.md`)**: Glob-triggered pointers that automatically direct you to the canonical `.claude/rules/*.md` files for every area you touch. Read the pointed canonical rule files before editing.
 - **Skills (`.agents/skills/*/SKILL.md`)**:
-  - `button-styling` — `createGameButton()` design system for `src/ui/` (symlinked to `.claude/skills/button-styling.md`).
-  - `generate-sprite-prompt` — visual asset prompt workflow (symlinked to `.claude/skills/generate-sprite-prompt.md`).
-  - `work-issue` — end-to-end issue implementation workflow in an isolated worktree.
-  - `ship` — validate, rebase, push, and open/update a PR without merging or approving.
+  - `button-styling` — `createGameButton()` design system for `src/ui/` (symlinked to `.claude/skills/button-styling/SKILL.md`).
+  - `generate-sprite-prompt` — visual asset prompt workflow (symlinked to `.claude/skills/generate-sprite-prompt/SKILL.md`).
+  - `work-issue` — end-to-end issue implementation workflow in an isolated worktree (symlinked to `.claude/skills/work-issue/SKILL.md`).
+  - `ship` — validate, rebase, push, and open/update a PR without merging or approving (agent-only; see its `parity-exemption`).
+  - `nano-banana-sprites` — Nano Banana unit strip sprite production with in-editor sign-off (agent-only; see its `parity-exemption`).
+  - A skill shared with Claude lives in `.claude/skills/<name>/SKILL.md` with an `.agents/skills/<name>/SKILL.md` symlink; the `skill-parity` check in `scripts/check-agent-policy-parity.mjs` enforces it (#2007).
 - **Lifecycle hooks (`.agents/hooks.json` + `.agents/hooks/`)**:
   - `SessionStart`: reaps stale dev servers via `.claude/hooks/dev-server-lifecycle.sh start`.
   - `PreToolUse`: enforces subagent policy, destructive-command / credential / PR-approval guards, and delegates directly to `.claude/hooks/block-commit-on-main.sh`, `block-pattern-kill.sh`, `block-raw-dev-server.sh`, `block-unsafe-podman.sh`, `pre-push-review-reminder.sh`, and `require-green-before-push.sh`.

@@ -77,7 +77,7 @@ in the same PR.
 
 ## When a new sprite/terrain/prompt need comes up
 
-Use the `.claude/skills/generate-sprite-prompt.md` skill for live-catalog (`units.tsx`/
+Use the `.claude/skills/generate-sprite-prompt/SKILL.md` skill for live-catalog (`units.tsx`/
 `buildings.tsx`) sprites, or hand-write a v2-native prompt (see git history for #759 batch 1's
 prompt as a template) for animation-hook rigging work. Append the new prompt to this file the same
 way this one was — dated, scoped to the specific issue — and prune it back out once shipped rather

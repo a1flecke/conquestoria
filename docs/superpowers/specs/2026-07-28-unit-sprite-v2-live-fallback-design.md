@@ -298,7 +298,7 @@ Contents:
   `UNIT_SPRITES` directly, which is private) — as the canonical, always-current way to regenerate
   the fallback-tier roster, plus today's snapshot (the 24 units enumerated above) for immediate
   actionability, explicitly labeled as a snapshot, not a source of truth.
-- **Claude Design prompt recipe**: pointing at `.claude/skills/generate-sprite-prompt.md`, plus
+- **Claude Design prompt recipe**: pointing at `.claude/skills/generate-sprite-prompt/SKILL.md`, plus
   what's different about v2-native art specifically — the `{faction, state, phase}` prop
   convention (vs. live `{palette, svgOnly}`), the 6 archetype body/armor styles each unit needs,
   the walk-cycle/attack/wound-tier CSS class contract (`cq-leg-l`, `cq-weapon`, `cq-wound-1..3`,
