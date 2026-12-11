@@ -96,12 +96,26 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     (preferred ?? panel).focus({ preventScroll: true });
   };
 
+  /**
+   * The opener, or the control that replaced it. A panel action that commits state can make the HUD rebuild the very
+   * button that opened the panel (#1693: a contest gift rebuilds the contest badge); a rebuilt control keeps its
+   * `data-action`, so it is found again, but only when exactly one control outside the managed panels carries it.
+   */
+  const liveOpener = (opener: HTMLElement | null): HTMLElement | null => {
+    if (!opener || opener.isConnected) return opener;
+    const action = opener.dataset.action;
+    if (!action) return null;
+    const matches = [...doc.querySelectorAll<HTMLElement>('[data-action]')]
+      .filter(control => control.dataset.action === action && !managedPanels().some(panel => panel.contains(control)));
+    return matches.length === 1 ? matches[0]! : null;
+  };
+
   const leave = (id: string): void => {
-    const opener = openers.get(id) ?? null;
+    const opener = liveOpener(openers.get(id) ?? null);
     openers.delete(id);
     const active = doc.activeElement;
     const focusLost = active === null || active === doc.body;
-    if (focusLost && opener?.isConnected) opener.focus({ preventScroll: true });
+    if (focusLost && opener) opener.focus({ preventScroll: true });
   };
 
   const observer = new MutationObserver(records => {

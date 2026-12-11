@@ -67,8 +67,11 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     if (/^Confirm/.test((await quick.textContent()) ?? '')) await page.keyboard.press('Enter');
     await expect(dialog.locator('[data-role="contest-row"]').first()).toContainText('Bronze · 100 gold given');
 
+    // The gift rebuilt the HUD, badge included; Escape still returns focus to the badge, not the page body.
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-action') ?? null))
+      .toBe('open-grand-contest');
   });
 
   test('a city panel is keyboard-complete: tabs, queueing production, cycling and closing', async ({ page }) => {

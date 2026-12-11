@@ -120,6 +120,40 @@ describe('panel focus manager (#1459)', () => {
     expect(document.activeElement).toBe(chooser);
   });
 
+  it('returns focus to the rebuilt opener when a panel action rebuilt it (same data-action, #1693)', async () => {
+    opener.dataset.action = 'open-council';
+    const panel = addPanel(layer, 'council-panel');
+    await flushObserver();
+
+    // A gift commits state; the HUD rebuilds its row, so the button that opened the panel is replaced.
+    const rebuilt = document.createElement('button');
+    rebuilt.dataset.action = 'open-council';
+    opener.replaceWith(rebuilt);
+    // The panel re-renders itself after the action, as the contest panel does.
+    panel.remove();
+    addPanel(layer, 'council-panel');
+    await flushObserver();
+
+    press('Escape');
+    await flushObserver();
+    expect(document.activeElement).toBe(rebuilt);
+  });
+
+  it('does not guess between two rebuilt controls that share the opener\'s data-action', async () => {
+    opener.dataset.action = 'open-council';
+    const panel = addPanel(layer, 'council-panel');
+    await flushObserver();
+    const first = document.createElement('button');
+    first.dataset.action = 'open-council';
+    const second = document.createElement('button');
+    second.dataset.action = 'open-council';
+    opener.replaceWith(first, second);
+    panel.remove();
+    await flushObserver();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('does not steal focus the user has since moved elsewhere', async () => {
     const panel = addPanel(layer, 'council-panel');
     await flushObserver();
