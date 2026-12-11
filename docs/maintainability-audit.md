@@ -101,7 +101,8 @@ Filed from this audit (no production refactoring here):
 ## Non-goals
 
 - No module is split in this change.
-- Line count / export density is not a merge gate.
+- This audit does not gate on line count or export density. Growth of files over 1,000 lines is gated separately
+  by the size ratchet (#1978, `scripts/file-size-ratchet.mjs`), which judges size only, not responsibility.
 - `src/core/types.ts` and generated `*-map-data.ts` are out of scope.
 
 ## Core type compatibility barrel (#1361)
