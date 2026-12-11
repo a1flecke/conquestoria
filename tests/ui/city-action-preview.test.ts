@@ -166,4 +166,18 @@ describe('#966 city action preview', () => {
     expect(formatCityDefenseText('Athens', 54.4, 32.6)).toBe('Athens defenses (54 → 33 damaged)');
     expect(formatCityDefenseText('Athens', 54.4, 54.4)).toBe('Athens defenses (54)');
   });
+
+  it('#1932: renders action and cancel buttons with type="button" and 44px touch targets', () => {
+    const { container } = render({
+      available: [{ kind: 'bombard', hpLoss: 10, counterFire: 0, label: 'Attack the city — −10 HP' }],
+      denied: [],
+    });
+
+    const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('button'));
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    for (const btn of buttons) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+  });
 });

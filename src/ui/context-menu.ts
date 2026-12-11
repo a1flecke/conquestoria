@@ -15,8 +15,9 @@ export interface ContextMenuCallbacks {
 function makeMenuButton(label: string, onClick?: () => void): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
+  button.setAttribute('role', 'menuitem');
   button.textContent = label;
-  button.style.cssText = 'display:block;width:100%;padding:8px 12px;background:none;border:none;color:white;text-align:left;cursor:pointer;';
+  button.style.cssText = 'display:block;width:100%;min-height:44px;padding:10px 12px;background:transparent;border:none;color:white;text-align:left;cursor:pointer;';
   if (onClick) {
     button.addEventListener('click', onClick);
   }
@@ -34,6 +35,7 @@ export function createContextMenu(
 
   const menu = document.createElement('div');
   menu.dataset.contextMenu = 'true';
+  menu.setAttribute('role', 'menu');
   menu.style.cssText = 'position:relative;margin-top:8px;padding:6px;background:rgba(0,0,0,0.92);border:1px solid rgba(255,255,255,0.18);border-radius:10px;min-width:180px;';
 
   if (interactions?.isInteractionBlocked()) {

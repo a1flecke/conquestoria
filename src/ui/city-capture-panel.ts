@@ -47,14 +47,14 @@ export function createCityCapturePanel(
   const occupyButton = document.createElement('button');
   occupyButton.type = 'button';
   occupyButton.dataset.action = 'occupy';
-  occupyButton.style.cssText = 'flex:1;padding:12px 14px;border:none;border-radius:10px;background:#7d9d4e;color:#111;font-weight:700;cursor:pointer;';
+  occupyButton.style.cssText = 'flex:1;min-height:44px;padding:12px 14px;border:none;border-radius:10px;background:#7d9d4e;color:#111;font-weight:700;cursor:pointer;';
   occupyButton.textContent = 'Occupy';
   occupyButton.addEventListener('click', options.onOccupy);
 
   const razeButton = document.createElement('button');
   razeButton.type = 'button';
   razeButton.dataset.action = 'raze';
-  razeButton.style.cssText = 'flex:1;padding:12px 14px;border:none;border-radius:10px;background:#b24a36;color:#fff;font-weight:700;cursor:pointer;';
+  razeButton.style.cssText = 'flex:1;min-height:44px;padding:12px 14px;border:none;border-radius:10px;background:#b24a36;color:#fff;font-weight:700;cursor:pointer;';
   razeButton.textContent = 'Raze';
   razeButton.addEventListener('click', options.onRaze);
 
