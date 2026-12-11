@@ -29,7 +29,7 @@ import {
   getCivAvailableResources,
   getOutpostSiteDenial,
 } from '@/systems/resource-acquisition-system';
-import { buildKnownPathMap, findLandFrontier } from './ai-path-knowledge';
+import { buildKnownPathMap, findLandFrontier, findSeaFrontier } from './ai-path-knowledge';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
@@ -1268,20 +1268,29 @@ export function prepareMajorCivStrategicPlan(
     && (personality.warLikelihood >= 0.55 || personality.expansionDrive >= 0.65)
     && (knownRivals.length === 0 || knownRivals.some(owner => !locatedRivals.has(owner)));
   const crisisProduction = reachableCrisisProduction(state, perception, crisisDispatch.navalTargets, pathTurns);
-  const navalReconnaissanceDemand = seekNavalReconnaissance
+  const isUnexploredByCiv = (coord: HexCoord) => getVisibility(civ.visibility, coord) === 'unexplored';
+  // #1934: a civ alone on its landmass meets no one on foot, so for every personality one ocean ship goes looking while
+  // the sea it could sail from its ports is not all seen (lh-standard-medium: no AI met the island player in 300
+  // rounds). The older reason, a rival known but not located, still asks too.
+  const navalScoutHull = trainable.find(unit => isNavalReconnaissanceHull(unit.type))?.type;
+  const navalReconnaissanceDemand = navalScoutHull
     && !crisisProduction
     && !assignments.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
     && !perception.ownUnits.some(unit => isNavalReconnaissanceHull(unit.type))
-    && trainable.some(unit => isNavalReconnaissanceHull(unit.type))
     && civHasCoastalCity(state, civId)
     && !perception.ownCities.some(city => city.productionQueue.some(item => isNavalReconnaissanceHull(item as UnitType)))
+    && (seekNavalReconnaissance || findSeaFrontier(
+      knownMap,
+      perception.ownCities.map(city => city.position),
+      isUnexploredByCiv,
+      navalScoutHull,
+    ) !== null)
     ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
     : [];
   // #1866: one scout at a time, for every personality and difficulty, while the civ's own known map still shows land it
   // can walk to and has never seen. Without it, exploration was left to idle soldiers leashed to 8 tiles of home, so a
   // civ never met neighbours further away and never weighed a war against them. Like port scouting, it waits while a
   // reachable crisis needs this civ's production. The frontier search runs only when the civ has no scout owned or queued.
-  const isUnexploredByCiv = (coord: HexCoord) => getVisibility(civ.visibility, coord) === 'unexplored';
   // #1934: a rival this civ wants to fight but has never seen the army of cannot be warned (a tribute demand needs an
   // observed army), so a scout goes to look at its city first. That need asks for a scout too.
   const warScout = chooseWarScoutTarget(state, civId, perception, knownMap, personalityWarTargets,
@@ -1317,7 +1326,17 @@ export function prepareMajorCivStrategicPlan(
       .filter(unit => hexKey(unit.position) !== hexKey(warScout.destination))
       .map(unit => ({ unitId: unit.id, destination: { ...warScout.destination } }))
     : [];
-  const pathfinderJourneys = [...warScoutJourneys, ...freeScouts.flatMap(unit => {
+  // #1934: a free ocean ship sails to the nearest unexplored edge of the sea, however far from home, and on arrival is
+  // sent to the next. The older port scouting stepped it only within 24 tiles of home, so once that ring was seen it lay
+  // in port for the rest of the game.
+  const seaScoutJourneys = perception.ownUnits
+    .filter(unit => isNavalReconnaissanceHull(unit.type) && !assignedOrRecovering.has(unit.id)
+      && unit.automation?.mode !== 'journey' && !(unit.cargoUnitIds?.length))
+    .flatMap(unit => {
+      const frontier = findSeaFrontier(knownMap, [unit.position], isUnexploredByCiv, unit.type);
+      return frontier && hexKey(frontier) !== hexKey(unit.position) ? [{ unitId: unit.id, destination: frontier }] : [];
+    });
+  const pathfinderJourneys = [...warScoutJourneys, ...seaScoutJourneys, ...freeScouts.flatMap(unit => {
     if (warScoutJourneys.some(journey => journey.unitId === unit.id)) return [];
     if (unit.automation?.mode === 'journey') return [];
     const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv);

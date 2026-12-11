@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildKnownPathMap, findLandFrontier } from '@/ai/ai-path-knowledge';
+import { buildKnownPathMap, findLandFrontier, findSeaFrontier } from '@/ai/ai-path-knowledge';
 import { createNewGame } from '@/core/game-state';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -112,9 +112,8 @@ describe('buildKnownPathMap (#1934)', () => {
   });
 });
 
-describe('findLandFrontier (#1866)', () => {
-  /** A known map from rows of terrain letters: g grassland, o ocean, . unknown (absent). Row r, column q. */
-  function knownMap(rows: string[], wraps = false): { map: GameMap; unexplored: (coord: HexCoord) => boolean } {
+/** A known map from rows of terrain letters: g grassland, o ocean, . unknown (absent). Row r, column q. */
+function knownMap(rows: string[], wraps = false): { map: GameMap; unexplored: (coord: HexCoord) => boolean } {
     const tiles: GameMap['tiles'] = {};
     const width = rows[0]!.length;
     rows.forEach((row, r) => [...row].forEach((cell, q) => {
@@ -126,8 +125,9 @@ describe('findLandFrontier (#1866)', () => {
     }));
     const map = { width, height: rows.length, wrapsHorizontally: wraps, tiles, rivers: [] } as unknown as GameMap;
     return { map, unexplored: coord => tiles[hexKey(coord)] === undefined };
-  }
+}
 
+describe('findLandFrontier (#1866)', () => {
   it('returns null when every land tile reachable from the origins has only explored neighbours', () => {
     const { map, unexplored } = knownMap(['oooo', 'oggo', 'oooo']);
     expect(findLandFrontier(map, [{ q: 1, r: 1 }], unexplored)).toBeNull();
@@ -154,5 +154,27 @@ describe('findLandFrontier (#1866)', () => {
   it('returns an origin that is itself a frontier', () => {
     const { map, unexplored } = knownMap(['g.', 'gg']);
     expect(findLandFrontier(map, [{ q: 0, r: 0 }], unexplored)).toEqual({ q: 0, r: 0 });
+  });
+});
+
+describe('findSeaFrontier (#1934)', () => {
+  it('sails out of a port on land to the nearest known water bordering unexplored tiles', () => {
+    const { map, unexplored } = knownMap(['goooo.', 'gooooo']);
+    expect(findSeaFrontier(map, [{ q: 0, r: 0 }], unexplored, 'trireme')).toEqual({ q: 4, r: 0 });
+  });
+
+  it('ignores unexplored tiles reachable only across land', () => {
+    const { map, unexplored } = knownMap(['goog.', 'googg', 'googg']);
+    expect(findSeaFrontier(map, [{ q: 0, r: 1 }], unexplored, 'trireme')).toBeNull();
+  });
+
+  it('never answers with the port itself, though it borders unexplored land', () => {
+    const { map, unexplored } = knownMap(['g.', 'oo']);
+    expect(findSeaFrontier(map, [{ q: 0, r: 0 }], unexplored, 'trireme')).toEqual({ q: 0, r: 1 });
+  });
+
+  it('keeps a coast-only hull off open ocean', () => {
+    const { map, unexplored } = knownMap(['goooo.', 'gooooo']);
+    expect(findSeaFrontier(map, [{ q: 0, r: 0 }], unexplored, 'galley')).toBeNull();
   });
 });
