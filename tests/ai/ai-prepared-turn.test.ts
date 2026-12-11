@@ -3266,6 +3266,86 @@ describe('clearing a barbarian camp near an own city', () => {
   });
 });
 
+describe('sea reconnaissance for contact (#1934)', () => {
+  /**
+   * A peaceful Greek ai-1 with one port: the sea east of its city is open ocean, and only the tiles within three of the
+   * city are explored. Greece is neither warlike nor expansionist, so the older port scouting never looked; a civ on
+   * its own island then never met anyone (lh-standard-medium).
+   */
+  function islandPort(seed = 'sea-recon') {
+    const state = createNewGame(undefined, seed, 'small');
+    state.turn = 40;
+    const civ = state.civilizations['ai-1']!;
+    civ.civType = 'greece';
+    civ.knownCivilizations = [];
+    civ.techState.completed = ['triremes'];
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    for (const tile of Object.values(state.map.tiles)) {
+      const distance = mapDistance(state.map, tile.coord, anchor);
+      const east = tile.coord.q > anchor.q || (tile.coord.q === anchor.q && tile.coord.r < anchor.r);
+      if (distance >= 1 && distance <= 10 && east) {
+        tile.terrain = 'ocean';
+        tile.resource = null;
+        tile.improvement = 'none';
+        tile.wonder = null;
+      }
+    }
+    for (const unitId of [...civ.units]) {
+      const unit = state.units[unitId]!;
+      if (state.map.tiles[hexKey(unit.position)]!.terrain === 'ocean') {
+        delete state.units[unitId];
+        civ.units = civ.units.filter(id => id !== unitId);
+      }
+    }
+    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    civ.visibility.tiles = {};
+    for (const coord of mapHexesInRange(state.map, anchor, 3)) civ.visibility.tiles[hexKey(coord)] = 'visible';
+    const sea = mapHexesInRange(state.map, anchor, 1)
+      .find(coord => state.map.tiles[hexKey(coord)]?.terrain === 'ocean')!;
+    return { state, civ, city, sea };
+  }
+  const demand = (state: GameState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
+    .find(entry => entry.sourcePlanIds.includes('naval-reconnaissance'));
+  const addShip = (state: GameState, position: HexCoord) => {
+    const ship = { ...createUnit('trireme', 'ai-1', position, state.idCounters), id: 'sea-scout' };
+    state.units[ship.id] = ship;
+    state.civilizations['ai-1']!.units.push(ship.id);
+    return ship;
+  };
+
+  it('asks a peaceful civ for one ocean ship while sea it can sail is unexplored', () => {
+    const { state } = islandPort();
+    expect(demand(state)).toMatchObject({ role: 'naval-combat', missing: 1 });
+  });
+
+  it('does not once every tile of sea it can reach is explored', () => {
+    const { state, civ } = islandPort();
+    for (const tile of Object.values(state.map.tiles)) civ.visibility.tiles[hexKey(tile.coord)] = 'visible';
+    expect(demand(state)?.missing ?? 0).toBe(0);
+  });
+
+  it('sends its ocean ship to the nearest unexplored edge of the sea, however far from home', () => {
+    const { state, civ, sea } = islandPort();
+    addShip(state, sea);
+    const destination = prepareMajorCivStrategicPlan(state, 'ai-1').pathfinderJourneys
+      ?.find(journey => journey.unitId === 'sea-scout')?.destination;
+    expect(destination).toBeDefined();
+    expect(state.map.tiles[hexKey(destination!)]!.terrain).toBe('ocean');
+    expect(mapHexesInRange(state.map, destination!, 1)
+      .some(coord => state.map.tiles[hexKey(coord)] && civ.visibility.tiles[hexKey(coord)] === undefined)).toBe(true);
+  });
+
+  it('leaves a ship already on its way alone', () => {
+    const { state, sea } = islandPort();
+    const ship = addShip(state, sea);
+    state.units[ship.id] = { ...ship, automation: { mode: 'journey', destination: { ...sea } } };
+    expect(prepareMajorCivStrategicPlan(state, 'ai-1').pathfinderJourneys
+      ?.some(journey => journey.unitId === ship.id) ?? false).toBe(false);
+  });
+});
+
 describe('land reconnaissance demand (#1866)', () => {
   /** ai-1 with one city at its start and only the tiles within two of it explored, so its own landmass has a frontier. */
   function civWithFrontier(seed = 'land-recon-demand') {

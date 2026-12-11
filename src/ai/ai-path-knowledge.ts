@@ -1,6 +1,6 @@
-import type { GameMap, GameState, HexCoord, HexTile } from '@/core/types';
+import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
-import { getMovementCost } from '@/systems/unit-movement-cost';
+import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
@@ -78,15 +78,47 @@ export function findLandFrontier(
   origins: readonly HexCoord[],
   isUnexplored: (coord: HexCoord) => boolean,
 ): HexCoord | null {
-  const walkable = (key: string): boolean => {
-    const tile = knownMap.tiles[key];
+  return findFrontier(knownMap, origins.filter(origin => {
+    const tile = knownMap.tiles[hexKey(origin)];
     return tile !== undefined && Number.isFinite(getMovementCost(tile.terrain));
+  }), isUnexplored, tile => Number.isFinite(getMovementCost(tile.terrain)));
+}
+
+/**
+ * #1934: the sea counterpart of `findLandFrontier`: the nearest known water tile `hull` can sail, from `origins` (a port
+ * on land, or the ship itself), that borders a tile this civ has never explored. Where a ship should go to see more of
+ * the world: a civ alone on its landmass meets no one any other way. The port itself is never the answer.
+ */
+export function findSeaFrontier(
+  knownMap: GameMap,
+  origins: readonly HexCoord[],
+  isUnexplored: (coord: HexCoord) => boolean,
+  hull: UnitType,
+): HexCoord | null {
+  const sailable = (tile: HexTile) => Number.isFinite(getMovementCostForUnitInContext({ type: hull }, tile.terrain));
+  return findFrontier(knownMap, origins.filter(origin => knownMap.tiles[hexKey(origin)] !== undefined), isUnexplored, sailable);
+}
+
+/**
+ * Breadth first from `origins` over known tiles `canEnter` accepts, to the first such tile with an unexplored neighbour.
+ * Origins start the search whether or not they can be entered (a port city on land), but only an enterable tile is
+ * ever the answer.
+ */
+function findFrontier(
+  knownMap: GameMap,
+  origins: readonly HexCoord[],
+  isUnexplored: (coord: HexCoord) => boolean,
+  canEnter: (tile: HexTile) => boolean,
+): HexCoord | null {
+  const enterable = (key: string): boolean => {
+    const tile = knownMap.tiles[key];
+    return tile !== undefined && canEnter(tile);
   };
   const visited = new Set<string>();
   let layer: HexCoord[] = [];
   for (const origin of origins) {
     const key = hexKey(origin);
-    if (visited.has(key) || !walkable(key)) continue;
+    if (visited.has(key)) continue;
     visited.add(key);
     layer.push(origin);
   }
@@ -94,10 +126,10 @@ export function findLandFrontier(
     const next: HexCoord[] = [];
     for (const current of layer) {
       const neighbors = mapNeighbors(knownMap, current);
-      if (neighbors.some(neighbor => isUnexplored(neighbor))) return current;
+      if (enterable(hexKey(current)) && neighbors.some(neighbor => isUnexplored(neighbor))) return current;
       for (const neighbor of neighbors) {
         const key = hexKey(neighbor);
-        if (visited.has(key) || !walkable(key)) continue;
+        if (visited.has(key) || !enterable(key)) continue;
         visited.add(key);
         next.push(neighbor);
       }

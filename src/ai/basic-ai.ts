@@ -17,6 +17,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
+import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
@@ -908,6 +909,10 @@ function processAITurnInternal(
       ...newState,
       units: { ...newState.units, [unitId]: { ...scout, automation: { mode: 'journey', destination: { ...destination } } } },
     };
+    // #1934: it sets off now with the movement it has left, as a player's move-to order does, not a round later.
+    if (scout.movementPointsLeft > 0 && !scout.hasActed) {
+      newState = advanceJourney(newState, unitId, destination, civId, newState.civilizations[civId]!.techState.completed, bus);
+    }
     journeyingPathfinderIds.add(unitId);
   }
   civ = newState.civilizations[civId];

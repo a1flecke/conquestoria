@@ -68,11 +68,13 @@ export const LONG_HORIZON_SCENARIOS: readonly LongHorizonScenario[] = [
     personalities: ['aggressive', 'expansionist', 'trader'], lateEra: false, stopOnGameOver: true, minRounds: 200,
     aiPlaysHumanSeats: true,
   },
-  // measured 502s (2026-12-03)
+  // measured 502s (2026-12-03). The AI plays the human seat: once the AIs scouted by sea they met the idle seat alone on
+  // its island and conquered it at round 175 (#1934); before, no AI met it in 400 rounds.
   {
     seed: 'lh-standard-medium', challenge: 'standard', mapSize: 'medium',
     humanCount: 1, aiCount: 3, turns: 400,
     personalities: ['diplomatic', 'trader', 'expansionist'], lateEra: false, stopOnGameOver: true, minRounds: 400,
+    aiPlaysHumanSeats: true,
   },
   // measured 690s to its round-266 solo defeat (2026-12-03). The AI plays the human seat: the AIs
   // conquered the idle seat at round 266 once they fought the wars they had been preparing (#1866).
