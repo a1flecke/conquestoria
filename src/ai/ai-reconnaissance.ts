@@ -1,0 +1,121 @@
+/**
+ * The planner's scouting (#1866, #1934): which scouts a civ asks for, and where its free scouts go beyond the reach of
+ * auto-explore. It reads only the civ's own perception and known map (fog-safe), and is difficulty-invariant.
+ */
+import type { HexCoord } from '@/core/types/hex';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
+import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
+import { civHasCoastalCity } from '@/systems/city-system';
+import { getVisibility } from '@/systems/fog-of-war';
+import { findLandFrontier, findSeaFrontier } from './ai-path-knowledge';
+import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
+import { incrementalDemandSeed, type PreparedForceDemandSeed } from './ai-demand-seeds';
+import type { MajorCivPerception } from './ai-perception';
+import {
+  isLandPathfinderHull, isNavalReconnaissanceHull, LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
+} from './ai-unit-roles';
+
+type GameState = Parameters<typeof chooseWarScoutTarget>[0];
+type KnownMap = Parameters<typeof chooseWarScoutTarget>[3];
+type UnitType = Parameters<typeof isLandPathfinderHull>[0];
+
+export interface ReconnaissanceInput {
+  state: GameState;
+  civId: string;
+  perception: MajorCivPerception;
+  knownMap: KnownMap;
+  trainableTypes: readonly UnitType[];
+  /** The round's force demands; an unmet naval-combat demand already asks for a ship. */
+  forceDemands: ReadonlyArray<{ role: string; missing: number }>;
+  /** Units a plan claims this round, or that are recovering: never sent scouting. */
+  assignedOrRecovering: ReadonlySet<string>;
+  /** A reachable crisis needs this civ's production first. */
+  crisisProduction: boolean;
+  /** The older port-scouting reason: a rival known but not located. */
+  seekNavalReconnaissance: boolean;
+  warTargetIds: ReadonlySet<string>;
+}
+
+export interface PreparedReconnaissance {
+  demandSeeds: PreparedForceDemandSeed[];
+  pathfinderJourneys: Array<{ unitId: string; destination: HexCoord }>;
+}
+
+export function prepareReconnaissance(input: ReconnaissanceInput): PreparedReconnaissance {
+  const { state, civId, perception, knownMap, assignedOrRecovering } = input;
+  const visibility = state.civilizations[civId].visibility;
+  const isUnexploredByCiv = (coord: HexCoord) => getVisibility(visibility, coord) === 'unexplored';
+  const cityPositions = perception.ownCities.map(city => city.position);
+  const queues = (matches: (type: UnitType) => boolean) =>
+    perception.ownCities.some(city => city.productionQueue.some(item => matches(item as UnitType)));
+
+  // #1934: a civ alone on its landmass meets no one on foot, so for every personality one ocean ship goes looking while
+  // the sea it could sail from its ports is not all seen (lh-standard-medium: no AI met the island player in 300
+  // rounds). The older reason, a rival known but not located, still asks too.
+  const navalScoutHull = input.trainableTypes.find(isNavalReconnaissanceHull);
+  const navalDemand = navalScoutHull
+    && !input.crisisProduction
+    && !input.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
+    && !perception.ownUnits.some(unit => isNavalReconnaissanceHull(unit.type))
+    && civHasCoastalCity(state, civId)
+    && !queues(isNavalReconnaissanceHull)
+    && (input.seekNavalReconnaissance
+      || findSeaFrontier(knownMap, cityPositions, isUnexploredByCiv, navalScoutHull) !== null)
+    ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
+    : [];
+
+  // #1866: one scout at a time, for every personality and difficulty, while the civ's own known map still shows land it
+  // can walk to and has never seen. Without it, exploration was left to idle soldiers leashed to 8 tiles of home, so a
+  // civ never met neighbours further away and never weighed a war against them. Like port scouting, it waits while a
+  // reachable crisis needs this civ's production. The frontier search runs only when the civ has no scout owned or queued.
+  // #1934: a rival this civ wants to fight but has never seen the army of cannot be warned (a tribute demand needs an
+  // observed army), so a scout goes to look at its city first. That need asks for a scout too.
+  const warScout = chooseWarScoutTarget(state, civId, perception, knownMap, input.warTargetIds,
+    perception.ownUnits.filter(unit => isLandPathfinderHull(unit.type) && !unit.transportId).map(unit => unit.position));
+  const landDemand = !input.crisisProduction
+    && input.trainableTypes.some(isLandPathfinderHull)
+    && !perception.ownUnits.some(unit => isLandPathfinderHull(unit.type))
+    && !queues(isLandPathfinderHull)
+    && (warScout !== null || findLandFrontier(knownMap, cityPositions, isUnexploredByCiv) !== null)
+    ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
+    : [];
+
+  const freeScouts = perception.ownUnits
+    .filter(unit => isLandPathfinderHull(unit.type) && !assignedOrRecovering.has(unit.id) && !unit.transportId);
+  // The nearest free scout goes to look, even off a journey to the frontier; none goes while one already stands
+  // within sight of the city or is on its way there.
+  const warScoutJourneys = warScout && !freeScouts.some(unit =>
+    mapDistance(state.map, unit.position, warScout.cityPosition) <= WAR_SCOUT_SIGHT_RANGE
+    || (unit.automation?.mode === 'journey' && hexKey(unit.automation.destination) === hexKey(warScout.destination)))
+    ? [...freeScouts]
+      .sort((left, right) => mapDistance(state.map, left.position, warScout.destination)
+        - mapDistance(state.map, right.position, warScout.destination) || left.id.localeCompare(right.id))
+      .slice(0, 1)
+      // A scout already standing there explores from it instead, revealing land nearer the city.
+      .filter(unit => hexKey(unit.position) !== hexKey(warScout.destination))
+      .map(unit => ({ unitId: unit.id, destination: { ...warScout.destination } }))
+    : [];
+  // #1934: a free ocean ship sails to the nearest unexplored edge of the sea, however far from home, and on arrival is
+  // sent to the next. The older port scouting stepped it only within 24 tiles of home, so once that ring was seen it lay
+  // in port for the rest of the game.
+  const seaScoutJourneys = perception.ownUnits
+    .filter(unit => isNavalReconnaissanceHull(unit.type) && !assignedOrRecovering.has(unit.id)
+      && unit.automation?.mode !== 'journey' && !(unit.cargoUnitIds?.length))
+    .flatMap(unit => {
+      const frontier = findSeaFrontier(knownMap, [unit.position], isUnexploredByCiv, unit.type);
+      return frontier && hexKey(frontier) !== hexKey(unit.position) ? [{ unitId: unit.id, destination: frontier }] : [];
+    });
+  const landScoutJourneys = freeScouts.flatMap(unit => {
+    if (warScoutJourneys.some(journey => journey.unitId === unit.id)) return [];
+    if (unit.automation?.mode === 'journey') return [];
+    const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv);
+    return frontier && mapDistance(state.map, unit.position, frontier) > EXPLORE_TARGET_SEARCH_RADIUS
+      ? [{ unitId: unit.id, destination: frontier }]
+      : [];
+  });
+
+  return {
+    demandSeeds: [...navalDemand, ...landDemand],
+    pathfinderJourneys: [...warScoutJourneys, ...seaScoutJourneys, ...landScoutJourneys],
+  };
+}

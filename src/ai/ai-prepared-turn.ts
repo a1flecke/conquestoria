@@ -8,8 +8,7 @@ import type {
   MajorCivPlanPortfolio,
   NationalIntentState,
 } from '@/core/types/ai';
-import { hexDistance, hexKey, mapDistance, wrappedHexDistance } from '@/systems/hex-utils';
-import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
+import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
 import type { HexCoord } from '@/core/types/hex';
 import {
   civHasCoastalCity,
@@ -29,11 +28,11 @@ import {
   getCivAvailableResources,
   getOutpostSiteDenial,
 } from '@/systems/resource-acquisition-system';
-import { buildKnownPathMap, findLandFrontier, findSeaFrontier } from './ai-path-knowledge';
+import { buildKnownPathMap } from './ai-path-knowledge';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
-import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
+import { prepareReconnaissance } from './ai-reconnaissance';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -78,7 +77,6 @@ import {
 } from './ai-plan-portfolio';
 import {
   canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
-  isLandPathfinderHull, isNavalReconnaissanceHull, LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
 } from './ai-unit-roles';
 import { isAIHostileOwner } from './ai-hostility';
 import {
@@ -1268,90 +1266,28 @@ export function prepareMajorCivStrategicPlan(
     && (personality.warLikelihood >= 0.55 || personality.expansionDrive >= 0.65)
     && (knownRivals.length === 0 || knownRivals.some(owner => !locatedRivals.has(owner)));
   const crisisProduction = reachableCrisisProduction(state, perception, crisisDispatch.navalTargets, pathTurns);
-  const isUnexploredByCiv = (coord: HexCoord) => getVisibility(civ.visibility, coord) === 'unexplored';
-  // #1934: a civ alone on its landmass meets no one on foot, so for every personality one ocean ship goes looking while
-  // the sea it could sail from its ports is not all seen (lh-standard-medium: no AI met the island player in 300
-  // rounds). The older reason, a rival known but not located, still asks too.
-  const navalScoutHull = trainable.find(unit => isNavalReconnaissanceHull(unit.type))?.type;
-  const navalReconnaissanceDemand = navalScoutHull
-    && !crisisProduction
-    && !assignments.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
-    && !perception.ownUnits.some(unit => isNavalReconnaissanceHull(unit.type))
-    && civHasCoastalCity(state, civId)
-    && !perception.ownCities.some(city => city.productionQueue.some(item => isNavalReconnaissanceHull(item as UnitType)))
-    && (seekNavalReconnaissance || findSeaFrontier(
-      knownMap,
-      perception.ownCities.map(city => city.position),
-      isUnexploredByCiv,
-      navalScoutHull,
-    ) !== null)
-    ? incrementalDemandSeed('naval-combat', NAVAL_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
-    : [];
-  // #1866: one scout at a time, for every personality and difficulty, while the civ's own known map still shows land it
-  // can walk to and has never seen. Without it, exploration was left to idle soldiers leashed to 8 tiles of home, so a
-  // civ never met neighbours further away and never weighed a war against them. Like port scouting, it waits while a
-  // reachable crisis needs this civ's production. The frontier search runs only when the civ has no scout owned or queued.
-  // #1934: a rival this civ wants to fight but has never seen the army of cannot be warned (a tribute demand needs an
-  // observed army), so a scout goes to look at its city first. That need asks for a scout too.
-  const warScout = chooseWarScoutTarget(state, civId, perception, knownMap, personalityWarTargets,
-    perception.ownUnits.filter(unit => isLandPathfinderHull(unit.type) && !unit.transportId).map(unit => unit.position));
-  const landReconnaissanceDemand = !crisisProduction
-    && trainable.some(unit => isLandPathfinderHull(unit.type))
-    && !perception.ownUnits.some(unit => isLandPathfinderHull(unit.type))
-    && !perception.ownCities.some(city => city.productionQueue.some(item => isLandPathfinderHull(item as UnitType)))
-    && (warScout !== null || findLandFrontier(
-      knownMap,
-      perception.ownCities.map(city => city.position),
-      isUnexploredByCiv,
-    ) !== null)
-    ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
-    : [];
   // #1693: a land combat unit no plan claims this round is a reserve the overflow demand can draw on.
   const assignedOrRecovering = new Set([
     ...Object.values(assignments.assignmentsByPlanId).flat(),
     ...assignments.recoveryUnitIds,
   ]);
-  const freeScouts = perception.ownUnits
-    .filter(unit => isLandPathfinderHull(unit.type) && !assignedOrRecovering.has(unit.id) && !unit.transportId);
-  // The nearest free scout goes to look, even off a journey to the frontier; none goes while one already stands
-  // within sight of the city or is on its way there.
-  const warScoutJourneys = warScout && !freeScouts.some(unit =>
-    mapDistance(state.map, unit.position, warScout.cityPosition) <= WAR_SCOUT_SIGHT_RANGE
-    || (unit.automation?.mode === 'journey' && hexKey(unit.automation.destination) === hexKey(warScout.destination)))
-    ? [...freeScouts]
-      .sort((left, right) => mapDistance(state.map, left.position, warScout.destination)
-        - mapDistance(state.map, right.position, warScout.destination) || left.id.localeCompare(right.id))
-      .slice(0, 1)
-      // A scout already standing there explores from it instead, revealing land nearer the city.
-      .filter(unit => hexKey(unit.position) !== hexKey(warScout.destination))
-      .map(unit => ({ unitId: unit.id, destination: { ...warScout.destination } }))
-    : [];
-  // #1934: a free ocean ship sails to the nearest unexplored edge of the sea, however far from home, and on arrival is
-  // sent to the next. The older port scouting stepped it only within 24 tiles of home, so once that ring was seen it lay
-  // in port for the rest of the game.
-  const seaScoutJourneys = perception.ownUnits
-    .filter(unit => isNavalReconnaissanceHull(unit.type) && !assignedOrRecovering.has(unit.id)
-      && unit.automation?.mode !== 'journey' && !(unit.cargoUnitIds?.length))
-    .flatMap(unit => {
-      const frontier = findSeaFrontier(knownMap, [unit.position], isUnexploredByCiv, unit.type);
-      return frontier && hexKey(frontier) !== hexKey(unit.position) ? [{ unitId: unit.id, destination: frontier }] : [];
-    });
-  const pathfinderJourneys = [...warScoutJourneys, ...seaScoutJourneys, ...freeScouts.flatMap(unit => {
-    if (warScoutJourneys.some(journey => journey.unitId === unit.id)) return [];
-    if (unit.automation?.mode === 'journey') return [];
-    const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv);
-    return frontier && mapDistance(state.map, unit.position, frontier) > EXPLORE_TARGET_SEARCH_RADIUS
-      ? [{ unitId: unit.id, destination: frontier }]
-      : [];
-  })];
+  const reconnaissance = prepareReconnaissance({
+    state, civId, perception, knownMap,
+    trainableTypes: trainable.map(unit => unit.type),
+    forceDemands: assignments.forceDemands,
+    assignedOrRecovering,
+    crisisProduction: Boolean(crisisProduction),
+    seekNavalReconnaissance,
+    warTargetIds: personalityWarTargets,
+  });
+  const pathfinderJourneys = reconnaissance.pathfinderJourneys;
   const freeFrontlineUnits = countHomeGuardUnits(perception.ownUnits.filter(unit =>
     !unit.transportId
     && !assignedOrRecovering.has(unit.id)
     && !unit.workerTask
     && !unit.committedToRouteId));
   const demandSeeds: PreparedForceDemandSeed[] = [
-      ...navalReconnaissanceDemand,
-      ...landReconnaissanceDemand,
+      ...reconnaissance.demandSeeds,
       // #1064: a readiness demand means "I own ZERO units of role R, so I cannot even
       // consider this objective". Owning one satisfies it. Before this it re-seeded
       // desired:1/assigned:0 every turn, and residualDemands only discounts QUEUED
