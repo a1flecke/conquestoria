@@ -8,6 +8,7 @@ import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './g
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from './grand-contest-definitions';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
 import { isGrandContestsEnabled } from './grand-contests-flag';
+import { getActiveGrandContestPrizes } from './grand-contest-prizes';
 import { getContestShare, getGoldToReachShare, getMedalForShare } from './grand-contest-scoring';
 import { TECH_TREE } from './tech-definitions';
 
@@ -61,6 +62,23 @@ export function describeGrandContestEffect(effect: GrandContestEffect): string {
     case 'happiness': return `+${effect.amount} happiness`;
     case 'unit-xp': return `New combat units start with +${effect.amount} experience`;
   }
+}
+
+/**
+ * #2045: one line per Grand Contest prize `civId` holds now, for its own city panel: what it gives and how long. A
+ * prize is full strength until its halfway turn, then half, and ends when the next edition of its contest opens.
+ * Empty while contests are off, as the prizes then give nothing.
+ */
+export function describeActiveGrandContestPrizes(state: GameState, civId: string): string[] {
+  if (!isGrandContestsEnabled(state.settings)) return [];
+  return getActiveGrandContestPrizes(state, civId).map(prize => {
+    const def = GRAND_CONTEST_DEFINITIONS[prize.award.contestId];
+    const tier = prize.source === 'champion' || !prize.award.medal ? 'Champion' : `${MEDAL_LABEL[prize.award.medal]} medal`;
+    const lasts = prize.strength === 1
+      ? `Full strength until turn ${prize.award.halfwayTurn}, then half.`
+      : `Half strength until the next ${def.name} opens.`;
+    return `${def.icon} ${def.name}, ${tier}: ${describeGrandContestEffect(prize.effect)}. ${lasts}`;
+  });
 }
 
 export function formatEditionLabel(edition: number): string {

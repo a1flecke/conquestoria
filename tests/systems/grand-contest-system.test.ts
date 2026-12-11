@@ -3,6 +3,7 @@ import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { calculateCivEconomy } from '@/systems/economy-system';
 import { donateToContest } from '@/systems/grand-contest-actions';
+import { getGrandContestPrizeStrength } from '@/systems/grand-contest-prizes';
 import { computeContestWealth } from '@/systems/grand-contest-scoring';
 import { processGrandContestsTurn } from '@/systems/grand-contest-system';
 import {
@@ -155,6 +156,52 @@ describe('Grand Contest round phase (#1693)', () => {
     };
     // Reopening now waits for nextOpenAfterTurn (50); halfway from turn 10 is turn 30.
     expect(processGrandContestsTurn(state, new EventBus()).grandContests!.awards[0]!.halfwayTurn).toBe(30);
+  });
+
+  it('tells the winner once when its prize drops to half and once when it ends (#2045)', () => {
+    let state = createContestGame();
+    const [p1] = majorIds(state);
+    setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
+    const start = state.turn;
+    state.grandContests = {
+      ...state.grandContests!,
+      history: { 'grand-exhibition': { lastEdition: 1, lastClosedTurn: start - 100 } },
+      awards: [{
+        contestId: 'grand-exhibition', edition: 1, civId: p1!, medal: 'gold', champion: true,
+        awardedTurn: start - 100, halfwayTurn: start + 3,
+      }],
+      nextOpenAfterTurn: start + 10,
+    };
+    const bus = new EventBus();
+    const faded: Array<{ round: number; payload: unknown }> = [];
+    bus.on('grand-contest:prize-faded', payload => faded.push({ round: state.turn, payload }));
+    for (let i = 0; i < 15; i++) state = { ...processGrandContestsTurn(state, bus), turn: state.turn + 1 };
+
+    // Announced in the round before the turn it takes effect: half from turn start+3, gone once edition 2 opens.
+    expect(faded).toEqual([
+      { round: start + 2, payload: { civId: p1, contestId: 'grand-exhibition', edition: 1, strength: 0.5 } },
+      { round: start + 10, payload: { civId: p1, contestId: 'grand-exhibition', edition: 1, strength: 0 } },
+    ]);
+  });
+
+  it('a later fade date never returns a half-strength prize to full (#2045)', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
+    state.turn = 35;
+    state.grandContests = {
+      ...state.grandContests!,
+      history: { 'grand-exhibition': { lastEdition: 1, lastClosedTurn: 30 } },
+      awards: [{
+        contestId: 'grand-exhibition', edition: 1, civId: p1!, medal: 'gold', champion: true,
+        awardedTurn: 30, halfwayTurn: 34,
+      }],
+      nextOpenAfterTurn: 90,
+    };
+    // Reopening now waits for turn 90, which alone would put halfway at turn 60.
+    const next = processGrandContestsTurn(state, new EventBus());
+    const award = next.grandContests!.awards[0]!;
+    expect(getGrandContestPrizeStrength({ ...next, turn: 36 }, award)).toBe(0.5);
   });
 
   it('flag off returns the same state object and emits nothing', () => {

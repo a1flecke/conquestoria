@@ -20,6 +20,8 @@ import { SESSION_SHOWN_TIPS } from '@/ui/advisor-system';
 import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { createGameButton } from './ui-kit';
+import { createCityContestPrizesSection } from './city-panel-contest-prizes';
+import { describeActiveGrandContestPrizes } from '@/systems/grand-contest-presentation';
 import { getAnimatedBuildingIconHtml, getProductionItemIconHtml } from './city-panel-building-icon';
 import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/renderer/sprites/sprite-system';
 import { buildCityRouteRows, getOutgoingRoutesForCity } from './trade-route-presentation';
@@ -1213,6 +1215,7 @@ export function createCityPanelView(
       ${techYieldParts.map((_, idx) => `<div style="font-size:12px;opacity:0.85;" data-tech-yield="${idx}"></div>`).join('')}
     </div>` : ''}
     ${resourceBonusSectionHtml}
+    <div data-slot="contest-prizes"></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:12px;color:#d9d3c0;">
       <span title="" data-maintenance-summary>Free support: ${cityFreeBuildings} buildings, ${economyStatus.breakdown.freeUnits} units</span>
       <span title="" data-maintenance-summary>Paid upkeep: -${cityMaintenance.upkeep} city / -${economyStatus.unitMaintenance} empire</span>
@@ -1402,6 +1405,10 @@ export function createCityPanelView(
     el.textContent = `→ ${icon} ${text}`;
   });
 
+  // #2045: the owner's Grand Contest prizes (the panel only opens for the viewer's own city).
+  const prizeSlot = panel.querySelector('[data-slot="contest-prizes"]');
+  const prizeSection = createCityContestPrizesSection(describeActiveGrandContestPrizes(state, city.owner));
+  if (prizeSection) prizeSlot?.replaceWith(prizeSection); else prizeSlot?.remove();
   // Populate resource bonus rows via textContent (XSS-safe)
   for (const def of happinessResources) {
     const el = slot('data-res-happiness', def.id);

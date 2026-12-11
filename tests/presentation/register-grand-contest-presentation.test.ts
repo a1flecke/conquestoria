@@ -38,12 +38,20 @@ describe('Grand Contest presentation (#1693)', () => {
     expect(lost.ctx.ceremonies.enqueueGrandContestMedal).not.toHaveBeenCalled();
   });
 
+  it("a fading prize is delivered to the winner's seat only (#2045)", () => {
+    const { ids, ctx, bus } = setup(ids => ids[1]!);
+    bus.emit('grand-contest:prize-faded', { civId: ids[0]!, contestId: 'grand-exhibition', edition: 1, strength: 0.5 });
+    expect(ctx.deliver).toHaveBeenCalledTimes(1);
+    expect(ctx.deliver).toHaveBeenCalledWith(ids[0], expect.stringContaining('half strength'), 'info');
+  });
+
   it('disposing removes every subscription this registrar added', () => {
     const { ctx, bus, dispose } = setup(ids => ids[0]!);
     dispose();
     bus.emit('grand-contest:opened', { contestId: 'grand-exhibition', edition: 1, closesAfterTurn: 20 });
     bus.emit('grand-contest:closing-soon', { contestId: 'grand-exhibition', edition: 1, turnsLeft: 3 });
     bus.emit('grand-contest:closed', { contestId: 'grand-exhibition', edition: 1, results: [] });
+    bus.emit('grand-contest:prize-faded', { civId: 'player', contestId: 'grand-exhibition', edition: 1, strength: 0 });
     expect(ctx.deliver).not.toHaveBeenCalled();
   });
 });

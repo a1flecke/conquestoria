@@ -9,7 +9,7 @@ import { hasMetCivilization } from '@/systems/discovery-system';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { getLegacyPathDefinition } from '@/systems/legacy-victory-definitions';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
-import { describeGrandContestResultForViewer } from '@/systems/grand-contest-presentation';
+import { describeGrandContestResultForViewer, formatEditionLabel } from '@/systems/grand-contest-presentation';
 import { deliverViewerWarning, type NotificationSink } from './notification-sink';
 import type { LOSS_SFX } from '@/audio/sfx-catalog';
 
@@ -249,4 +249,20 @@ export function routeGrandContestClosed(
     const { message, type } = describeGrandContestResultForViewer(state, event, civId);
     sink(civId, message, type);
   }
+}
+
+// #2045: a fading prize is the winner's own news. Recipient rule: the award's civilization only, while it is alive.
+export function routeGrandContestPrizeFaded(
+  state: GameState,
+  event: GameEvents['grand-contest:prize-faded'],
+  sink: NotificationSink,
+): void {
+  const civ = state.civilizations[event.civId];
+  if (!civ || civ.isEliminated) return;
+  const def = GRAND_CONTEST_DEFINITIONS[event.contestId];
+  const contest = `the ${def.name} (${formatEditionLabel(event.edition)})`;
+  const message = event.strength === 0
+    ? `${def.icon} The next ${def.name} has opened, so your prizes from ${contest} have ended. Win them back!`
+    : `${def.icon} Your prizes from ${contest} are now at half strength, until the next ${def.name} opens.`;
+  sink(event.civId, message, 'info');
 }

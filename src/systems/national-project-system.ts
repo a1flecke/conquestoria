@@ -2,6 +2,7 @@ import type { GameState, ResourceType, ResourceYield } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { getOwnedCityCount } from './city-ownership';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { getGrandContestCivBonus } from './grand-contest-prizes';
 
 export function getNationalProjectMultiplier(currentEra: number, eraBuilt: number): 0 | 0.5 | 1 {
   const delta = currentEra - eraBuilt;
@@ -249,5 +250,26 @@ export function removeNationalProjectsHostedBy(state: GameState, cityId: string)
     ...state,
     builtNationalProjects,
     cities: city ? { ...state.cities, [cityId]: { ...city, buildings: city.buildings.filter(id => !lostBuildingIds.has(id)) } } : state.cities,
+  };
+}
+
+export interface CivWideCityYieldBonus {
+  food: number;
+  production: number;
+}
+
+/**
+ * #2045: the flat food and production every city of a civ gets from civ-wide sources: national projects'
+ * `civYieldBonus` and Grand Contest prizes. The turn (`city-production.ts`) and the city projection
+ * (`calculateProjectedCityYields`, read by the city panel, city list, HUD, build ETAs and the AI) both add this one
+ * figure, before the city's multipliers, so what a city is shown to make is what the turn gives it. A national
+ * project's gold is income, not a city yield: `calculateCivEconomy` adds it once per civ.
+ */
+export function getCivWideCityYieldBonus(state: GameState, civId: string): CivWideCityYieldBonus {
+  const nationalProjects = getNationalProjectCivYieldBonus(state, civId);
+  const contestPrizes = getGrandContestCivBonus(state, civId);
+  return {
+    food: (nationalProjects.food ?? 0) + contestPrizes.food,
+    production: (nationalProjects.production ?? 0) + contestPrizes.production,
   };
 }

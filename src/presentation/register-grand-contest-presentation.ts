@@ -2,7 +2,7 @@
  * #1693 Grand Contest notifications and the medal ceremony. Opening, the three-turns-left warning and the close go to
  * every living major civilization (the routers own the recipients and the per-seat copy). The close additionally queues
  * the medal ceremony for the seat on screen when it is human and won something; a queued moment never crosses a
- * hot-seat handoff (`ceremonies.clearForHandoff`).
+ * hot-seat handoff (`ceremonies.clearForHandoff`). A prize dropping to half or ending is told to its winner only (#2045).
  */
 import type { PresentationRegistrar } from '@/presentation/register-all';
 import { type NotificationSink } from '@/ui/notification-routes/notification-sink';
@@ -10,6 +10,7 @@ import {
   routeGrandContestClosed,
   routeGrandContestClosingSoon,
   routeGrandContestOpened,
+  routeGrandContestPrizeFaded,
 } from '@/ui/notification-routes/world-routes';
 import { buildGrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
 
@@ -28,6 +29,9 @@ export const registerGrandContestPresentation: PresentationRegistrar = (bus, ctx
       routeGrandContestClosed(state, event, deliver);
       const moment = buildGrandContestMedalMomentItem(state, event);
       if (moment) ctx.ceremonies.enqueueGrandContestMedal(moment);
+    }),
+    bus.on('grand-contest:prize-faded', event => {
+      routeGrandContestPrizeFaded(ctx.session.getState(), event, deliver);
     }),
   ];
 

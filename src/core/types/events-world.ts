@@ -75,6 +75,8 @@ export interface WorldEvents {
     /** `landmarkCityId`: the champion's capital, where its trophy stands (absent for a champion with no capital). */
     results: Array<{ civId: string; medal: GrandContestMedal | null; champion: boolean; landmarkCityId?: string }>;
   };
+  /** #2045: an award's prize changes strength from the coming turn: 0.5 at its halfway turn, 0 once the next edition opens. */
+  'grand-contest:prize-faded':  { civId: string; contestId: GrandContestId; edition: number; strength: 0.5 | 0 };
   /** One-time, target-scoped Beast Stampede presentation transition. */
   'stampede:lifecycle':
     | { kind: 'warning'; targetCivId: string }

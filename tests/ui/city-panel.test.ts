@@ -96,6 +96,22 @@ describe('city-panel national projects', () => {
     expect(collectText(panel)).toContain('Rogue Elephant Host is approaching; prepare defenses before it attacks.');
   });
 
+  it("lists the owner's Grand Contest prizes, and has no prize section without one (#2045)", () => {
+    const { container, city, state } = makeWonderPanelFixture();
+    const callbacks = { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} };
+    expect(createCityPanel(container, city, state, callbacks).querySelector('[data-section="contest-prizes"]')).toBeNull();
+
+    state.grandContests = {
+      active: {}, nextOpenAfterTurn: 0,
+      history: { 'harvest-fair': { lastEdition: 1, lastClosedTurn: state.turn } },
+      awards: [{ contestId: 'harvest-fair', edition: 1, civId: city.owner, medal: 'gold', champion: false, awardedTurn: state.turn, halfwayTurn: state.turn + 15 }],
+    };
+    const section = createCityPanel(container, city, state, callbacks).querySelector<HTMLElement>('[data-section="contest-prizes"]');
+    expect(section).not.toBeNull();
+    expect(collectText(section!)).toContain('Grand Contest prizes');
+    expect(collectText(section!)).toContain(`🌾 World Harvest Fair, Gold medal: +3 food in every city. Full strength until turn ${state.turn + 15}, then half.`);
+  });
+
   it('renders Bunker only after Reinforced Concrete and Walls, with its full defensive rule', () => {
     const { container, city, state } = makeWonderPanelFixture();
     state.civilizations.player.techState.completed.push('reinforced-concrete');

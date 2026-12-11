@@ -23,6 +23,8 @@ export function getGrandContestPrizeStrength(state: GameState, award: GrandConte
 
 export interface ActiveGrandContestPrize {
   award: GrandContestAward;
+  /** Whether this effect is the award's medal tier or its championship. */
+  source: 'medal' | 'champion';
   effect: GrandContestEffect;
   strength: 0.5 | 1;
 }
@@ -36,9 +38,9 @@ export function getActiveGrandContestPrizes(state: GameState, civId: string): Ac
     const definition = GRAND_CONTEST_DEFINITIONS[award.contestId];
     if (award.medal) {
       const amount = definition.medalAmounts[MEDAL_TIER[award.medal]];
-      prizes.push({ award, effect: { kind: definition.medalEffectKind, amount }, strength });
+      prizes.push({ award, source: 'medal', effect: { kind: definition.medalEffectKind, amount }, strength });
     }
-    if (award.champion) prizes.push({ award, effect: definition.championEffect, strength });
+    if (award.champion) prizes.push({ award, source: 'champion', effect: definition.championEffect, strength });
   }
   return prizes;
 }
