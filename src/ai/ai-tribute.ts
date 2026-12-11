@@ -92,7 +92,7 @@ export function chooseWarScoutTarget(
     const eligibility = getTributeDemandEligibility(state, civId, targetCivId, { intel: perception });
     if (eligibility.ok || eligibility.reason !== 'unknown-military') continue;
     const city = perception.knownCities
-      .filter((known): known is typeof known & { position: HexCoord } => known.owner === targetCivId && known.position !== undefined)
+      .filter((known): known is typeof known & { position: HexCoord } => known.owner === targetCivId && known.position !== null)
       .sort((left, right) => nearestOrigin(left.position) - nearestOrigin(right.position)
         || hexKey(left.position).localeCompare(hexKey(right.position)))[0];
     if (!city) continue;

@@ -20,6 +20,7 @@ import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
 import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
 import { buildMajorCivPerception, refreshMajorCivIntel } from '@/ai/ai-perception';
+import { chooseWarScoutTarget } from '@/ai/ai-tribute';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -659,6 +660,22 @@ describe('prepared major-civilization planning', () => {
         expect(hexKey(destination!)).not.toBe(hexKey(behind));
         expect(findPath(state.units['war-scout']!.position, destination!, state.map, 'land',
           { blockedHexKeys: new Set([hexKey(targetCity.position)]) })).not.toBeNull();
+      });
+
+      it('passes over a rival it knows only by rumour, with no city it can place', () => {
+        // lh-veteran-medium round 232: a war target whose only known city was its rumoured seat (no position) crashed
+        // the planner.
+        const { state, civ } = unseenArmyState('war-scout-rumour');
+        const perception = buildMajorCivPerception(state, civ.id);
+        const rumoured = {
+          ...perception,
+          knownCities: [
+            ...perception.knownCities.filter(city => city.owner !== 'player'),
+            { id: 'rumor:player:seat', owner: 'player', position: null, confidence: 'rumored' as const, observedTurn: null },
+          ],
+        };
+        expect(chooseWarScoutTarget(state, civ.id, rumoured, buildKnownPathMap(state, civ.id), new Set(['player']),
+          [state.units['war-scout']!.position])).toBeNull();
       });
 
       it('does not once it has seen the rival\'s army', () => {
