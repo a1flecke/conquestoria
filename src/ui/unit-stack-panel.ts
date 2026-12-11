@@ -43,7 +43,7 @@ function findFriendlyCityAtCoord(state: GameState, coord: HexCoord) {
 function makeButton(): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.style.cssText = 'width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:white;text-align:left;cursor:pointer;';
+  button.style.cssText = 'width:100%;min-height:44px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.08);color:white;text-align:left;cursor:pointer;';
   return button;
 }
 
@@ -77,9 +77,9 @@ export function renderUnitStackPanel(
 
   const closeButton = document.createElement('button');
   closeButton.type = 'button';
-  closeButton.textContent = 'x';
+  closeButton.textContent = '✕';
   closeButton.setAttribute('aria-label', 'Close unit stack');
-  closeButton.style.cssText = 'cursor:pointer;font-size:18px;opacity:0.7;background:none;border:none;color:white;';
+  closeButton.style.cssText = 'min-height:44px;min-width:44px;cursor:pointer;font-size:18px;opacity:0.75;background:transparent;border:none;color:white;';
   closeButton.addEventListener('click', () => callbacks.onClose?.());
   topRow.appendChild(closeButton);
   wrapper.appendChild(topRow);
@@ -97,8 +97,13 @@ export function renderUnitStackPanel(
     const row = makeButton();
     row.dataset.unitStackItem = 'true';
     row.dataset.unitId = unit.id;
-    row.dataset.selected = String(unit.id === options.selectedUnitId);
-    row.setAttribute('aria-pressed', String(unit.id === options.selectedUnitId));
+    const isSelected = unit.id === options.selectedUnitId;
+    row.dataset.selected = String(isSelected);
+    row.setAttribute('aria-pressed', String(isSelected));
+    if (isSelected) {
+      row.style.borderColor = '#e8c170';
+      row.style.background = 'rgba(232,193,112,0.16)';
+    }
 
     const nameLine = document.createElement('div');
     nameLine.style.cssText = 'display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;';

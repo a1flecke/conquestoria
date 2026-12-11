@@ -126,6 +126,16 @@ describe('createTreasuryDrawer', () => {
     const netEl = (drawer.element as unknown as MockEl).querySelector('[data-row="net"]');
     expect(netEl?.style['color']).toBe('#f87171');
   });
+
+  it('#1932: close button has type="button", descriptive aria-label, and 44px touch target', () => {
+    const drawer = createTreasuryDrawer();
+    const header = (drawer.element as unknown as MockEl).children[0]!;
+    const closeBtn = header.children[1]!;
+    expect((closeBtn as unknown as { type?: string }).type).toBe('button');
+    expect(closeBtn.getAttribute('aria-label')).toBe('Close treasury');
+    expect(closeBtn.style['cssText']).toContain('min-height:44px');
+    expect(closeBtn.style['cssText']).toContain('min-width:44px');
+  });
 });
 
 function collectText(node: MockEl): string {

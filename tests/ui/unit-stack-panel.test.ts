@@ -214,4 +214,26 @@ describe('#974 Hold Siege status', () => {
     expect(container.textContent).toContain('Holding siege');
     expect(container.textContent).not.toContain('Auto-explore');
   });
+
+  it('#1932: uses 44px touch-safe controls and highlights the selected unit row', () => {
+    const state = stateWithStack();
+    const container = document.createElement('div');
+    renderUnitStackPanel(container, state, { q: 2, r: 1 }, ['warrior', 'worker'], {
+      onSelectUnit: () => {},
+    }, { selectedUnitId: 'warrior' });
+
+    const closeBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Close unit stack"]')!;
+    expect(closeBtn.textContent).toBe('✕');
+    expect(closeBtn.style.minHeight).toBe('44px');
+    expect(closeBtn.style.minWidth).toBe('44px');
+
+    const rows = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-unit-stack-item]'));
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.type).toBe('button');
+      expect(row.style.minHeight).toBe('44px');
+    }
+    const selectedRow = rows.find(r => r.dataset.unitId === 'warrior')!;
+    expect(selectedRow.style.borderColor).toBeTruthy();
+  });
 });

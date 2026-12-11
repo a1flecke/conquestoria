@@ -111,8 +111,9 @@ export function renderCityActionPreview(
   const actionButton = (id: string, label: string, background: string, onClick: () => void) => {
     const button = document.createElement('button');
     button.id = id;
+    button.type = 'button';
     button.textContent = label;
-    button.style.cssText = `flex:1;min-width:120px;padding:8px;border-radius:8px;background:${background};border:none;color:white;font-weight:bold;cursor:pointer;`;
+    button.style.cssText = `flex:1;min-width:120px;min-height:44px;padding:8px 12px;border-radius:8px;background:${background};border:none;color:white;font-weight:bold;cursor:pointer;`;
     button.addEventListener('click', onClick);
     btnRow.appendChild(button);
   };
@@ -142,8 +143,9 @@ export function renderCityActionPreview(
 
   const cancelBtn = document.createElement('button');
   cancelBtn.id = 'btn-cancel-assault';
+  cancelBtn.type = 'button';
   cancelBtn.textContent = 'Cancel';
-  cancelBtn.style.cssText = 'flex:1;padding:8px;border-radius:8px;background:rgba(255,255,255,0.15);border:none;color:white;cursor:pointer;';
+  cancelBtn.style.cssText = 'flex:1;min-height:44px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.15);border:none;color:white;cursor:pointer;';
   cancelBtn.addEventListener('click', callbacks.onCancel);
   btnRow.appendChild(cancelBtn);
 

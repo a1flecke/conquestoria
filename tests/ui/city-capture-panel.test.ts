@@ -109,4 +109,20 @@ describe('city-capture-panel', () => {
     expect(onOccupy).toHaveBeenCalledTimes(1);
     expect(onRaze).not.toHaveBeenCalled();
   });
+
+  it('#1932: occupy and raze buttons enforce 44px touch targets', () => {
+    const container = document.createElement('div');
+    const panel = createCityCapturePanel(container, {
+      cityName: 'Athens',
+      occupiedPopulation: 3,
+      razeGold: 53,
+      onOccupy: () => {},
+      onRaze: () => {},
+    }) as unknown as MockElement;
+
+    const occupy = panel.querySelector('[data-action="occupy"]')!;
+    const raze = panel.querySelector('[data-action="raze"]')!;
+    expect(occupy.style.cssText).toContain('min-height:44px');
+    expect(raze.style.cssText).toContain('min-height:44px');
+  });
 });

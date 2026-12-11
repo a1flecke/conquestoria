@@ -33,6 +33,8 @@ export function createTreasuryDrawer(): TreasuryDrawer {
   header.appendChild(title);
 
   const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.setAttribute('aria-label', 'Close treasury');
   closeBtn.textContent = '×';
   closeBtn.style.cssText =
     'background:rgba(255,255,255,0.1);color:#e0d6c8;border:none;border-radius:4px;' +
