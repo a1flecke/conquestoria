@@ -1766,7 +1766,7 @@ describe('#1013 — the import graph cannot drift silently', () => {
         writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: {} }));
         expect(run().status).toBe(0);
         writeFileSync(join(dir, 'src/world-map-data.ts'), 'a\nb\nc\n');
-        expect(run().status).toBe(0);
+        expect(run().stderr).toContain('src/world-map-data.ts: 3 lines exceeds 2');
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
