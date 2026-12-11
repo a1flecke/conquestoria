@@ -305,6 +305,49 @@ describe('city founding territory rules', () => {
     expect(result.state.map.tiles[hexKey(overlap)].owner).toBe('ai-1');
   });
 
+  describe('a civilization\'s land stays with its strongest claiming city (#1934)', () => {
+    // lh-standard-medium: a camp that evolved into a city-state after the round's territory pass ran a founding
+    // recompute, which gave every tile to the first of its civ's cities in iteration order. Loading re-assigns them to
+    // the strongest, so a save made then played differently once reloaded.
+    function twoCityCiv(seed: string) {
+      const state = createNewGame(undefined, seed);
+      state.cities = {};
+      const weak = addCity(state, 'player', 10, 10);
+      const strong = addCity(state, 'player', 14, 10);
+      const shared = { q: 12, r: 10 };
+      state.map.tiles[hexKey(shared)] = { ...state.map.tiles[hexKey(shared)], terrain: 'grassland', owner: 'player' };
+      state.cities[weak.id] = { ...weak, population: 1, maturity: 'outpost', ownedTiles: [] };
+      state.cities[strong.id] = { ...strong, population: 8, maturity: 'town', ownedTiles: [shared] };
+      return { state, weak, strong, shared };
+    }
+    const holderOf = (state: GameState, coord: { q: number; r: number }) =>
+      Object.values(state.cities).filter(city => city.ownedTiles.some(owned => hexKey(owned) === hexKey(coord))).map(city => city.id);
+
+    it('a founding recompute does not move a tile to a weaker city of the same civ', () => {
+      const { state, strong, shared } = twoCityCiv('territory-founding-strongest');
+      const turn = recalculateTerritory(state, { reason: 'turn', preserveCurrentHolderOnTie: true }).state;
+      expect(holderOf(turn, shared)).toEqual([strong.id]);
+      const founding = recalculateTerritory(turn, { reason: 'founding', preserveForeignHolders: true }).state;
+      expect(holderOf(founding, shared)).toEqual([strong.id]);
+    });
+
+    it('a tile held against a close rival stays with the holder\'s strongest city', () => {
+      const { state, strong, shared } = twoCityCiv('territory-hold-strongest');
+      const rival = addCity(state, 'ai-1', 12, 13);
+      state.cities[rival.id] = { ...rival, ownedTiles: [] };
+      // Make the rival's claim on the shared tile beat the holder's strongest by less than the soft-trim margin.
+      const strongPressure = calculateCityPressureForTile(state, state.cities[strong.id]!, shared);
+      let population = 1;
+      while (calculateCityPressureForTile(state, { ...state.cities[rival.id]!, population }, shared) <= strongPressure) population += 1;
+      state.cities[rival.id] = { ...state.cities[rival.id]!, population };
+      expect(calculateCityPressureForTile(state, state.cities[rival.id]!, shared) - strongPressure)
+        .toBeLessThan(TERRITORY_PRESSURE_BALANCE.softTrimMargin);
+      const turn = recalculateTerritory(state, { reason: 'turn', preserveCurrentHolderOnTie: true }).state;
+      expect(turn.map.tiles[hexKey(shared)]!.owner).toBe('player');
+      expect(holderOf(turn, shared)).toEqual([strong.id]);
+    });
+  });
+
   describe('#1092 load-time recompute matches live turn attrition', () => {
     it('flips an uncontradicted overlap on load exactly like a live turn recompute would', () => {
       // Same fixture as "flips an overlap when rival pressure margin is at least two"
