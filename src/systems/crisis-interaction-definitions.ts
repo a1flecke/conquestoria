@@ -80,6 +80,8 @@ export function getActiveCrisisForCiv(
 export function getWitnessCivIds(state: GameState, actorId: string, targetId: string): string[] {
   return Object.keys(state.civilizations)
     .filter(civId => civId !== actorId && civId !== targetId)
+    // #1934: having met both parties outlives a civ; an eliminated one sees nothing and holds no relationship.
+    .filter(civId => !state.civilizations[civId].isEliminated)
     .filter(civId => hasMetCivilization(state, civId, actorId) && hasMetCivilization(state, civId, targetId))
     .sort();
 }
@@ -92,7 +94,8 @@ export function applyBilateralRelationshipDelta(
 ): GameState {
   const civA = state.civilizations[civAId];
   const civB = state.civilizations[civBId];
-  if (!civA || !civB) return state;
+  // #1934: an eliminated civ holds no relationship record (`eliminateCivilization` cleared them); never recreate one.
+  if (!civA || !civB || civA.isEliminated || civB.isEliminated) return state;
   return {
     ...state,
     civilizations: {
