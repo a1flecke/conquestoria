@@ -38,12 +38,86 @@ export function createBestiaryPanel(
 
   const intro = document.createElement('p');
   intro.textContent = 'Legendary beasts of this land. Sight them to learn their nature; slay them to claim their hoards.';
-  intro.style.cssText = 'font-size:13px;opacity:0.8;margin:0 0 16px;';
+  intro.style.cssText = 'font-size:13px;opacity:0.8;margin:0 0 12px;';
   panel.appendChild(intro);
+
+  const cards: HTMLElement[] = [];
+  let emptyFilterEl: HTMLElement | null = null;
+
+  if (entries.length > 0) {
+    type BestiaryFilter = 'all' | BestiaryEntry['status'];
+    const sightedCount = entries.filter(e => e.status === 'sighted').length;
+    const slainCount = entries.filter(e => e.status === 'slain').length;
+    const unknownCount = entries.filter(e => e.status === 'unknown').length;
+
+    const filterBar = document.createElement('div');
+    filterBar.dataset.bestiaryFilters = 'true';
+    filterBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;';
+
+    const filterDefs: Array<{ id: BestiaryFilter; label: string }> = [
+      { id: 'all', label: `All (${entries.length})` },
+      { id: 'sighted', label: `Sighted (${sightedCount})` },
+      { id: 'slain', label: `Slain (${slainCount})` },
+      { id: 'unknown', label: `Unknown (${unknownCount})` },
+    ];
+    const filterButtons: HTMLButtonElement[] = [];
+    let activeFilter: BestiaryFilter = 'all';
+
+    const applyFilter = (next: BestiaryFilter): void => {
+      activeFilter = next;
+      for (const btn of filterButtons) {
+        const active = btn.dataset.bestiaryFilter === activeFilter;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.style.background = active ? '#e8c170' : 'rgba(255,255,255,0.08)';
+        btn.style.color = active ? '#1f1a12' : '#f4f1e8';
+        btn.style.borderColor = active ? '#e8c170' : 'rgba(255,255,255,0.18)';
+      }
+      let shown = 0;
+      for (const card of cards) {
+        const visible = activeFilter === 'all' || card.dataset.bestiaryStatus === activeFilter;
+        card.hidden = !visible;
+        card.style.display = visible ? 'flex' : 'none';
+        if (visible) shown++;
+      }
+      if (emptyFilterEl) {
+        emptyFilterEl.hidden = shown > 0;
+        emptyFilterEl.style.display = shown > 0 ? 'none' : 'flex';
+      }
+    };
+
+    for (const def of filterDefs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.bestiaryFilter = def.id;
+      btn.textContent = def.label;
+      const active = def.id === activeFilter;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.style.cssText = `min-height:44px;padding:0 12px;border-radius:999px;border:1px solid ${active ? '#e8c170' : 'rgba(255,255,255,0.18)'};background:${active ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${active ? '#1f1a12' : '#f4f1e8'};font-size:12px;font-weight:bold;cursor:pointer;`;
+      btn.addEventListener('click', () => applyFilter(def.id));
+      filterBar.appendChild(btn);
+      filterButtons.push(btn);
+    }
+    panel.appendChild(filterBar);
+
+    emptyFilterEl = document.createElement('div');
+    emptyFilterEl.dataset.bestiaryEmptyFilter = 'true';
+    emptyFilterEl.hidden = true;
+    emptyFilterEl.style.cssText = 'display:none;flex-direction:column;align-items:flex-start;gap:10px;padding:12px;background:rgba(255,255,255,0.04);border-radius:10px;margin-bottom:12px;';
+    const emptyMsg = document.createElement('div');
+    emptyMsg.textContent = 'No beasts match this filter.';
+    emptyMsg.style.cssText = 'font-size:13px;opacity:0.8;';
+    emptyFilterEl.appendChild(emptyMsg);
+    const resetBtn = createGameButton('Show all', 'secondary');
+    resetBtn.dataset.bestiaryResetFilter = 'true';
+    resetBtn.addEventListener('click', () => applyFilter('all'));
+    emptyFilterEl.appendChild(resetBtn);
+    panel.appendChild(emptyFilterEl);
+  }
 
   for (const entry of entries) {
     const card = document.createElement('section');
     card.dataset.bestiaryEntry = entry.lairId;
+    card.dataset.bestiaryStatus = entry.status;
     card.style.cssText = 'display:flex;gap:12px;align-items:center;margin-bottom:12px;background:rgba(255,255,255,0.06);border-radius:10px;padding:12px;';
 
     const art = document.createElement('div');
@@ -95,6 +169,7 @@ export function createBestiaryPanel(
       body.appendChild(hint);
     }
     card.appendChild(body);
+    cards.push(card);
     panel.appendChild(card);
   }
 
