@@ -217,4 +217,69 @@ describe('#928 createGovernancePanel — governors', () => {
     createGovernancePanel(container, presentation, vi.fn(), vi.fn(), vi.fn(), vi.fn());
     expect(Array.from(container.querySelectorAll('select'))).toHaveLength(1);
   });
+
+  it('#1932: renders capacity progressbar, 44px section filters with live counts, and 44px labeled move select', () => {
+    const container = document.createElement('div');
+    const base = makePresentation();
+    const presentation = makePresentation({
+      loadTotal: 2,
+      capacityTotal: 3,
+      policies: [
+        { ...base.policies[0]!, active: true },
+        base.policies[1]!,
+        base.policies[2]!,
+      ],
+      governorCities: [
+        { cityId: 'city-1', cityName: 'Capital', pressure: 45, governed: true, canToggle: true, lockedUntilTurn: null },
+        { cityId: 'city-2', cityName: 'Outpost', pressure: 15, governed: false, canToggle: true, lockedUntilTurn: null },
+      ],
+    });
+
+    createGovernancePanel(container, presentation, vi.fn(), vi.fn(), vi.fn(), vi.fn());
+
+    const bar = container.querySelector('[role="progressbar"]')!;
+    expect(bar).toBeTruthy();
+    expect(bar.getAttribute('aria-valuenow')).toBe('2');
+    expect(bar.getAttribute('aria-valuemax')).toBe('3');
+
+    const select = container.querySelector('select')!;
+    expect(select.style.minHeight).toBe('44px');
+    expect(select.getAttribute('aria-label')).toBe('Move governor from Capital to');
+
+    const filterBtns = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-governance-filter]'));
+    expect(filterBtns.map(b => b.dataset.governanceFilter)).toEqual(['all', 'policies', 'governors']);
+    expect(filterBtns[1]!.textContent).toBe('Policies (1/3)');
+    expect(filterBtns[2]!.textContent).toBe('Governors (1/2)');
+    for (const btn of filterBtns) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const policiesSection = container.querySelector<HTMLElement>('[data-governance-section="policies"]')!;
+    const governorsSection = container.querySelector<HTMLElement>('[data-governance-section="governors"]')!;
+
+    // Default: both sections visible
+    expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(policiesSection.hidden).toBe(false);
+    expect(governorsSection.hidden).toBe(false);
+
+    // Policies only
+    filterBtns[1]!.click();
+    expect(filterBtns[1]!.getAttribute('aria-pressed')).toBe('true');
+    expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('false');
+    expect(policiesSection.hidden).toBe(false);
+    expect(governorsSection.hidden).toBe(true);
+
+    // Governors only
+    filterBtns[2]!.click();
+    expect(filterBtns[2]!.getAttribute('aria-pressed')).toBe('true');
+    expect(policiesSection.hidden).toBe(true);
+    expect(governorsSection.hidden).toBe(false);
+
+    // Back to All
+    filterBtns[0]!.click();
+    expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(policiesSection.hidden).toBe(false);
+    expect(governorsSection.hidden).toBe(false);
+  });
 });
