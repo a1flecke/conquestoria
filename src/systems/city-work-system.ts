@@ -4,6 +4,7 @@ import { calculateCityYields } from './resource-system';
 import { getTileYield } from './tile-yield';
 import { getNetworkCityYieldBonus } from './network-infrastructure-plans';
 import { resolveCivDefinition } from './civ-registry';
+import { getCivWideCityYieldBonus } from './national-project-system';
 import {
   buildCityWorkClaimIndex,
   canonicalizeCityCoord,
@@ -337,10 +338,12 @@ function projectCityOutput(
   // Catastrophe-crisis recovery reward — must match turn-manager.ts's own +1/+1 so the
   // displayed projection never diverges from what processTurn actually applies.
   const resilienceBonus = (city.resilienceBonusUntilTurn ?? 0) > state.turn ? 1 : 0;
+  // #2045: national projects and Grand Contest prizes, the same figure the turn adds to every city.
+  const civWide = getCivWideCityYieldBonus(state, city.owner);
   return {
     ...baseYields,
-    food: baseYields.food + resilienceBonus,
-    production: baseYields.production + resilienceBonus + networkBonus.production,
+    food: baseYields.food + resilienceBonus + civWide.food,
+    production: baseYields.production + resilienceBonus + networkBonus.production + civWide.production,
     gold: baseYields.gold,
     science: baseYields.science + networkBonus.science,
   };

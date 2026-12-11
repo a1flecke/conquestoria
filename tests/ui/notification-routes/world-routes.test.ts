@@ -4,6 +4,7 @@ import {
   routeGrandContestClosed,
   routeGrandContestClosingSoon,
   routeGrandContestOpened,
+  routeGrandContestPrizeFaded,
 } from '@/ui/notification-routes/world-routes';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 import { createContestGame, giveCapital, majorIds } from '../../helpers/grand-contest-fixture';
@@ -91,5 +92,29 @@ describe('Grand Contest notifications (#1693)', () => {
       contestId: 'grand-exhibition', edition: 1, results: [{ civId: p1!, medal: null, champion: false }],
     }, sink);
     expect(new Set(calls.map(c => c.message))).toEqual(new Set(['The Grand Exhibition ended without a champion.']));
+  });
+});
+
+// #2045: a fading prize is the winner's own news. Recipient rule: the award's civilization only, while it is alive.
+describe('Grand Contest prize fade notifications (#2045)', () => {
+  it('tells only the winner when its prize drops to half, and when it ends', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    const { sink, calls } = sinkCalls();
+    routeGrandContestPrizeFaded(state, { civId: p1!, contestId: 'grand-exhibition', edition: 2, strength: 0.5 }, sink);
+    routeGrandContestPrizeFaded(state, { civId: p1!, contestId: 'grand-exhibition', edition: 2, strength: 0 }, sink);
+    expect(calls).toEqual([
+      { civId: p1, type: 'info', message: '🎡 Your prizes from the Grand Exhibition (2nd edition) are now at half strength, until the next Grand Exhibition opens.' },
+      { civId: p1, type: 'info', message: '🎡 The next Grand Exhibition has opened, so your prizes from the Grand Exhibition (2nd edition) have ended. Win them back!' },
+    ]);
+  });
+
+  it('an eliminated winner is told nothing', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    state.civilizations[p1!] = { ...state.civilizations[p1!]!, isEliminated: true };
+    const { sink, calls } = sinkCalls();
+    routeGrandContestPrizeFaded(state, { civId: p1!, contestId: 'grand-exhibition', edition: 1, strength: 0 }, sink);
+    expect(calls).toEqual([]);
   });
 });

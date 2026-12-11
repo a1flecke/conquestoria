@@ -3,6 +3,10 @@ import { EventBus } from '@/core/event-bus';
 import type { GameState, GrandContestAward, GrandContestId, GrandContestMedal } from '@/core/types';
 import { runCityProduction } from '@/core/round-phases/per-civ/city-production';
 import { resolveCivDefinition } from '@/systems/civ-registry';
+import { calculateProjectedCityYields } from '@/systems/city-work-system';
+import { getNationalProjectCivYieldBonus } from '@/systems/national-project-system';
+import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { GRAND_CONTEST_ROSTER } from '@/systems/grand-contest-definitions';
 import {
   getActiveGrandContestPrizes, getGrandContestCivBonus, getGrandContestPrizeStrength,
@@ -142,5 +146,61 @@ describe('Grand Contest prizes (#1693)', () => {
       expect(withPrizes[id]!.food - without[id]!.food, `${id} food`).toBe(3);
       expect(withPrizes[id]!.production - without[id]!.production, `${id} production`).toBe(3);
     }
+  });
+
+  it('the city projection shows the civ-wide food and production the turn applies: contest prizes and national projects (#2045)', () => {
+    const base = createContestGame('grand-contest-projection');
+    const [p1] = majorIds(base);
+    const cityA = giveCapital(base, p1!, { q: 2, r: 2 });
+    const cityB = giveCapital(base, p1!, { q: 8, r: 6 });
+    for (const id of [cityA, cityB]) {
+      base.cities[id] = { ...base.cities[id]!, productionQueue: ['workshop'], productionProgress: 0, food: 0, foodNeeded: 1000 };
+    }
+
+    function turnApplied(state: GameState): Record<string, { food: number; production: number }> {
+      const civ = state.civilizations[p1!]!;
+      const turn = { civId: p1!, civ, currentCivState: civ, civDef: resolveCivDefinition(state, civ.civType ?? ''), unitIdsAtTurnStart: [] };
+      const after = runCityProduction(structuredClone(state), turn, new EventBus()).state;
+      return Object.fromEntries([cityA, cityB].map(id => [id, { food: after.cities[id]!.food, production: after.cities[id]!.productionProgress }]));
+    }
+    function projected(state: GameState): Record<string, { food: number; production: number }> {
+      return Object.fromEntries([cityA, cityB].map(id => {
+        const yields = calculateProjectedCityYields(state, id);
+        return [id, { food: yields.food, production: yields.production }];
+      }));
+    }
+
+    const bonused = withAwards(structuredClone(base), [award(p1!, 'harvest-fair', 'gold'), award(p1!, 'grand-exhibition', 'silver')]);
+    const era = resolveCivilizationEra(bonused.civilizations[p1!]!.techState.completed);
+    bonused.builtNationalProjects = {
+      ...bonused.builtNationalProjects,
+      [`${p1}:sacred_grove`]: { civId: p1!, cityId: cityA, eraBuilt: era },
+      [`${p1}:tribal_muster_ground`]: { civId: p1!, cityId: cityA, eraBuilt: era },
+    };
+    // Earned control: both bonuses are live, so a projection that ignores them cannot pass by accident.
+    expect(getGrandContestCivBonus(bonused, p1!)).toMatchObject({ food: 3, production: 2 });
+    expect(getNationalProjectCivYieldBonus(bonused, p1!)).toMatchObject({ food: 1, production: 1 });
+
+    const plain = { turn: turnApplied(base), projected: projected(base) };
+    const withBonus = { turn: turnApplied(bonused), projected: projected(bonused) };
+    for (const id of [cityA, cityB]) {
+      for (const kind of ['food', 'production'] as const) {
+        const turnDelta = withBonus.turn[id]![kind] - plain.turn[id]![kind];
+        expect(turnDelta, `${id} turn ${kind}`).toBeGreaterThan(0);
+        expect(withBonus.projected[id]![kind] - plain.projected[id]![kind], `${id} projected ${kind}`).toBe(turnDelta);
+      }
+    }
+  });
+
+  it("a city turning production into science shows the contest production prize in the civ's research (#2045)", () => {
+    const base = createContestGame('grand-contest-idle-science');
+    const [p1] = majorIds(base);
+    const city = giveCapital(base, p1!, { q: 2, r: 2 });
+    base.cities[city] = { ...base.cities[city]!, productionQueue: [], idleProduction: 'science' };
+
+    const before = calculateCivResearchOutput(base, p1!).finalScience;
+    // Grand Exhibition gold medal: +3 production in every city, all of it turned into science here.
+    const after = calculateCivResearchOutput(withAwards(structuredClone(base), [award(p1!, 'grand-exhibition', 'gold')]), p1!).finalScience;
+    expect(after - before).toBe(3);
   });
 });

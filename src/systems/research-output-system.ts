@@ -5,7 +5,9 @@ import { isCityProductionLocked, getUnrestYieldMultiplier } from './faction-unre
 import { getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
 import { getLegendaryWonderCityYieldBonus } from './legendary-wonder-system';
 import { getNetworkCityYieldBonus } from './network-infrastructure-plans';
-import { getNationalProjectCivYieldBonus } from './national-project-system';
+import {
+  getCivWideCityYieldBonus, getNationalProjectCivYieldBonus, type CivWideCityYieldBonus,
+} from './national-project-system';
 import { getOwnedCities } from './city-ownership';
 import { getOccupiedCityYieldMultiplier } from './city-occupation-system';
 import { getCrisisYieldMultiplier } from './crisis-system';
@@ -51,7 +53,8 @@ export interface CalculateCivResearchOutputOptions {
  */
 interface CivResearchProjectionInputs {
   readonly civDefinitionBonusEffect: CivBonusEffect | undefined;
-  readonly nationalProjectBonus: ReturnType<typeof getNationalProjectCivYieldBonus>;
+  /** National projects and Grand Contest prizes: the production every city gets, as the turn adds it (#2045). */
+  readonly civWideBonus: CivWideCityYieldBonus;
   readonly empireTechPercents: ReturnType<typeof getEmpireTechPercents>;
   readonly empireFlatTechYields: ReturnType<typeof getEmpireFlatTechYields>;
   readonly empireFlatTargetCityId: string | undefined;
@@ -62,7 +65,7 @@ function civResearchProjectionInputs(state: GameState, civId: string): CivResear
   const completedTechs = civ?.techState.completed ?? [];
   return {
     civDefinitionBonusEffect: resolveCivDefinition(state, civ?.civType ?? '')?.bonusEffect,
-    nationalProjectBonus: getNationalProjectCivYieldBonus(state, civId),
+    civWideBonus: getCivWideCityYieldBonus(state, civId),
     empireTechPercents: getEmpireTechPercents(completedTechs),
     empireFlatTechYields: getEmpireFlatTechYields(completedTechs),
     empireFlatTargetCityId: getOwnedCities(state, civId).map(city => city.id).sort()[0],
@@ -122,7 +125,7 @@ function projectOneCityScience(
     (baseYields.production
       + networkCityBonus.production
       + (wonderCityBonuses.production ?? 0)
-      + (inputs.nationalProjectBonus.production ?? 0)
+      + inputs.civWideBonus.production
       + (cityId === inputs.empireFlatTargetCityId ? inputs.empireFlatTechYields.production : 0)
       + ((city.resilienceBonusUntilTurn ?? 0) > projectedState.turn ? 1 : 0))
     * productionMultiplier
@@ -326,7 +329,7 @@ export function getMarginalCivResearchGain(
   // #1069: when a precomputed baseline is available and provably still valid for this candidate
   // (no active network-governance bonus that could shift WHICH city is "lowest science" if this
   // one city's raw science changes; not itself a unique national project, whose civ-level
-  // `nationalProjectBonus` feeds EVERY city's production/idleScienceBonus, not just this one; no
+  // `civWideBonus` feeds EVERY city's production/idleScienceBonus, not just this one; no
   // active city-sourced network-infrastructure plan, whose effect on a DIFFERENT (linked) city can
   // depend on THIS city's buildings -- see `hasActiveCitySourcedNetworkPlan`'s doc comment, a real
   // gap this patch cannot see without rescanning) -- patch just the modified city's science into

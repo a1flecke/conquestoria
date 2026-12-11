@@ -144,6 +144,7 @@ grand-contest:closed
 grand-contest:closing-soon
 grand-contest:donated
 grand-contest:opened
+grand-contest:prize-faded
 improvement:completed
 improvement:started
 legacy:stage-reached

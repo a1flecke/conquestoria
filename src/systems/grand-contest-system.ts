@@ -8,6 +8,7 @@ import {
 } from './grand-contest-calendar';
 import { GRAND_CONTEST_RULES } from './grand-contest-definitions';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
+import { getGrandContestPrizeStrength } from './grand-contest-prizes';
 import { computeContestWealth, rankContestEntrants } from './grand-contest-scoring';
 import { isGrandContestsEnabled } from './grand-contests-flag';
 import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-lifecycle-engine';
@@ -17,8 +18,10 @@ import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-l
  * every treasury). `state.turn` is the round just completed. In order:
  *  1. tick the open contest: enrol newly eligible civs, publish the round-end standings, warn three turns before the
  *     close, and on the closing turn award medals and record the edition;
- *  2. push every prize's fade date later if the next edition has moved later (never earlier);
- *  3. open the next contest when the calendar allows.
+ *  2. push every prize's fade date later if the next edition has moved later (never earlier, and never so far that a
+ *     prize already at half strength returns to full);
+ *  3. open the next contest when the calendar allows;
+ *  4. tell each winner whose prize changes strength from the coming turn (#2045).
  */
 /*
  * Why standings are published at round end: a donor's own bar moves the moment it gives, but rivals' bars (and what
@@ -32,7 +35,27 @@ export function processGrandContestsTurn(state: GameState, bus: EventBus): GameS
   let next: GameState = state.grandContests ? state : { ...state, grandContests: emptyGrandContestState() };
   next = runStagedLifecycleTurn(next, bus, ACTIVE_CONTESTS, tickContest);
   next = pushFadesLater(next);
-  return openNextContest(next, bus);
+  next = openNextContest(next, bus);
+  emitPrizeFades(state, next, bus);
+  return next;
+}
+
+/**
+ * #2045: one `prize-faded` event per award whose strength on the coming turn is below its strength on the turn just
+ * played: half at its halfway turn, nothing once the next edition opens. Awards only ever append, so an award keeps its
+ * index; one made this round is announced by the close instead. A strength never rises again (`pushFadesLater`), so
+ * each change is announced once.
+ */
+function emitPrizeFades(before: GameState, after: GameState, bus: EventBus): void {
+  const comingTurn = { ...after, turn: after.turn + 1 };
+  (before.grandContests?.awards ?? []).forEach((award, index) => {
+    const was = getGrandContestPrizeStrength(before, award);
+    const now = getGrandContestPrizeStrength(comingTurn, after.grandContests!.awards[index]!);
+    if (now >= was) return;
+    bus.emit('grand-contest:prize-faded', {
+      civId: award.civId, contestId: award.contestId, edition: award.edition, strength: now === 0 ? 0 : 0.5,
+    });
+  });
 }
 
 function emptyGrandContestState(): GrandContestState {
@@ -125,7 +148,9 @@ function pushFadesLater(state: GameState): GameState {
   let changed = false;
   const awards = gc.awards.map(award => {
     if (!isGrandContestAwardInForce(state, award)) return award;
-    const halfwayTurn = Math.max(award.halfwayTurn, computeGrandContestHalfwayTurn(state, award));
+    const pushed = Math.max(award.halfwayTurn, computeGrandContestHalfwayTurn(state, award));
+    // A prize already at half strength stays there: its fade date may move, but not past the turn just played.
+    const halfwayTurn = award.halfwayTurn <= state.turn ? Math.min(pushed, state.turn) : pushed;
     if (halfwayTurn === award.halfwayTurn) return award;
     changed = true;
     return { ...award, halfwayTurn };

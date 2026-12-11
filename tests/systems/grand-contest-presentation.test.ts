@@ -3,7 +3,8 @@ import type { GameState } from '@/core/types';
 import type { GrandContestEffect } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_DEFINITIONS } from '@/systems/grand-contest-definitions';
 import {
-  buildGrandContestMedalCase, buildGrandContestMedalMomentItem, buildGrandContestPanelView, describeGrandContestEffect,
+  buildGrandContestMedalCase, buildGrandContestMedalMomentItem, buildGrandContestPanelView, describeActiveGrandContestPrizes,
+  describeGrandContestEffect,
   formatEditionLabel, getGrandContestTrophyMapEntries,
 } from '@/systems/grand-contest-presentation';
 import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
@@ -280,4 +281,42 @@ describe('getGrandContestTrophyMapEntries (#1693)', () => {
     expect(getGrandContestTrophyMapEntries(state, p2)).toEqual([]);
   });
 });
+});
+
+describe('active Grand Contest prizes, as the city panel lists them (#2045)', () => {
+  function withAward(award: Omit<GrandContestAward, 'awardedTurn' | 'halfwayTurn'>, turn: number): { state: GameState; civId: string } {
+    const state = createContestGame('grand-contest-prize-lines');
+    state.grandContests = {
+      ...state.grandContests!,
+      history: { [award.contestId]: { lastEdition: award.edition, lastClosedTurn: 20 } },
+      awards: [{ ...award, awardedTurn: 20, halfwayTurn: 35 }],
+    };
+    state.turn = turn;
+    return { state, civId: award.civId };
+  }
+
+  it('a medal at full strength says when it drops to half', () => {
+    const civId = 'player';
+    const { state } = withAward({ contestId: 'grand-exhibition', edition: 2, civId, medal: 'gold', champion: false }, 30);
+    expect(describeActiveGrandContestPrizes(state, civId)).toEqual([
+      '🎡 Grand Exhibition, Gold medal: +3 production in every city. Full strength until turn 35, then half.',
+    ]);
+  });
+
+  it('after the halfway turn it says half strength, until the next edition opens', () => {
+    const civId = 'player';
+    const { state } = withAward({ contestId: 'grand-exhibition', edition: 2, civId, medal: 'silver', champion: true }, 35);
+    expect(describeActiveGrandContestPrizes(state, civId)).toEqual([
+      '🎡 Grand Exhibition, Silver medal: +2 production in every city. Half strength until the next Grand Exhibition opens.',
+      `🎡 Grand Exhibition, Champion: ${describeGrandContestEffect(GRAND_CONTEST_DEFINITIONS['grand-exhibition'].championEffect)}. Half strength until the next Grand Exhibition opens.`,
+    ]);
+  });
+
+  it('nothing once the next edition has opened, and nothing for another civ', () => {
+    const civId = 'player';
+    const { state } = withAward({ contestId: 'grand-exhibition', edition: 2, civId, medal: 'gold', champion: false }, 30);
+    expect(describeActiveGrandContestPrizes(state, 'ai-1')).toEqual([]);
+    state.grandContests = { ...state.grandContests!, history: { 'grand-exhibition': { lastEdition: 3, lastClosedTurn: 50 } } };
+    expect(describeActiveGrandContestPrizes(state, civId)).toEqual([]);
+  });
 });
