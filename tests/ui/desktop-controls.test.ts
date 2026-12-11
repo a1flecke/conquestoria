@@ -88,4 +88,15 @@ describe('desktop controls', () => {
     expect(layer.root.textContent).toContain('Forest');
     expect(layer.root.innerHTML).not.toContain('<script');
   });
+
+  it('#1932: renders context menu with role="menu" and 44px role="menuitem" buttons', () => {
+    const { state, container, unitId } = makeDesktopControlFixture();
+    const menu = createContextMenu(container, state, { unitId });
+
+    expect(menu.getAttribute('role')).toBe('menu');
+    const item = menu.querySelector<HTMLButtonElement>('button[role="menuitem"]')!;
+    expect(item).toBeTruthy();
+    expect(item.type).toBe('button');
+    expect(item.style.minHeight).toBe('44px');
+  });
 });
