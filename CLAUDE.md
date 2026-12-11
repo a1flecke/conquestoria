@@ -140,7 +140,7 @@ When planning interactive UI or queue work, use `docs/superpowers/plans/README.m
 - All positions are in hex coordinates; pixel conversion happens only in renderer
 - Tests live in tests/ mirroring src/ structure
 - Use vitest for testing
-- Keep files focused and small — one clear responsibility per file
+- Keep files focused and small — one clear responsibility per file. A `src/` file over **1,000 lines** is in `scripts/data/file-size-baseline.json` and may grow at most **25 lines** past it (#1978, `tests/scripts/file-size-ratchet.test.ts`): split it instead; if growth is justified, `./scripts/dev.sh file-size-refresh` and say why in the PR. Shrinkage must be recorded the same way.
 - Use mise for all tool installation (node, yarn, etc.)
 - Do not bypass the type system with `as unknown as`, `@ts-ignore`, or `@ts-expect-error` in `src/` (compile-time negative fixtures in `tests/` are the legitimate exception) — fix the types instead
 
