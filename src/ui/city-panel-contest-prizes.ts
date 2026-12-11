@@ -1,9 +1,23 @@
+import { describeActiveGrandContestPrizes } from '@/systems/grand-contest-presentation';
+
 /**
- * #2045: the city panel's Grand Contest prize section: one line per prize the city's owner holds now, or nothing when
- * it holds none. The lines come from `describeActiveGrandContestPrizes`; the food and production they name are already
- * in the city's yields above (`calculateProjectedCityYields`).
+ * #2045: fills the city panel's `[data-slot="contest-prizes"]` with the owner's Grand Contest prizes, or removes the
+ * slot when the owner holds none. The food and production they name are already in the city's yields above
+ * (`calculateProjectedCityYields`).
  */
-export function createCityContestPrizesSection(lines: readonly string[]): HTMLElement | null {
+export function mountCityContestPrizes(
+  panel: ParentNode,
+  state: Parameters<typeof describeActiveGrandContestPrizes>[0],
+  ownerId: string,
+): void {
+  const slot = panel.querySelector('[data-slot="contest-prizes"]');
+  const section = createCityContestPrizesSection(describeActiveGrandContestPrizes(state, ownerId));
+  if (section) slot?.replaceWith(section);
+  else slot?.remove();
+}
+
+/** One line per prize, or nothing when there are none. */
+function createCityContestPrizesSection(lines: readonly string[]): HTMLElement | null {
   if (lines.length === 0) return null;
   const section = document.createElement('div');
   section.dataset.section = 'contest-prizes';

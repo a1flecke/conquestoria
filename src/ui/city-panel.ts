@@ -9,10 +9,9 @@ import {
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
-import { RESOURCE_DEFINITIONS, getResourceAccessBenefit } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS, getResourceAccessBenefit, getResourceAccessLabel, getResourceEffectLabel } from '@/systems/resource-definitions';
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { getRouteCapacity } from '@/systems/trade-route-economy';
-import { getResourceAccessLabel, getResourceEffectLabel } from '@/systems/resource-definitions';
 import { getCityWorkedResourceEffects } from '@/systems/resource-system';
 import { getCityFuelStatus } from '@/systems/resource-fuel-system';
 import { getResourceAdvantagesForItem } from '@/systems/resource-advantages';
@@ -20,8 +19,7 @@ import { SESSION_SHOWN_TIPS } from '@/ui/advisor-system';
 import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { createGameButton } from './ui-kit';
-import { createCityContestPrizesSection } from './city-panel-contest-prizes';
-import { describeActiveGrandContestPrizes } from '@/systems/grand-contest-presentation';
+import { mountCityContestPrizes } from './city-panel-contest-prizes';
 import { getAnimatedBuildingIconHtml, getProductionItemIconHtml } from './city-panel-building-icon';
 import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/renderer/sprites/sprite-system';
 import { buildCityRouteRows, getOutgoingRoutesForCity } from './trade-route-presentation';
@@ -55,8 +53,7 @@ import { getOccupiedCityMood, getOccupiedCityYieldMultiplier } from '@/systems/c
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getIdleProductionDecision, getProductionDecision, getQueueMoveConsequence } from '@/systems/production-decision';
 import { getCityMaterialProjection } from '@/systems/city-production-materials';
-import { getCityMaterialQueueRows } from '@/systems/resource-reserve-presentation';
-import { getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
+import { getCityMaterialQueueRows, getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
 import { selectSoftMaterialTerms } from '@/systems/soft-material-terms';
 import { describeHeadChangeLoss, describeProductionDecision, headChangeConfirmLabel } from './production-decision-copy';
 import { getFortificationCapacity } from '@/systems/fortification-system';
@@ -1214,8 +1211,7 @@ export function createCityPanelView(
       <div style="font-size:13px;font-weight:bold;color:#e8c170;margin-bottom:6px;">From technology</div>
       ${techYieldParts.map((_, idx) => `<div style="font-size:12px;opacity:0.85;" data-tech-yield="${idx}"></div>`).join('')}
     </div>` : ''}
-    ${resourceBonusSectionHtml}
-    <div data-slot="contest-prizes"></div>
+    ${resourceBonusSectionHtml}<div data-slot="contest-prizes"></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:12px;color:#d9d3c0;">
       <span title="" data-maintenance-summary>Free support: ${cityFreeBuildings} buildings, ${economyStatus.breakdown.freeUnits} units</span>
       <span title="" data-maintenance-summary>Paid upkeep: -${cityMaintenance.upkeep} city / -${economyStatus.unitMaintenance} empire</span>
@@ -1405,10 +1401,7 @@ export function createCityPanelView(
     el.textContent = `→ ${icon} ${text}`;
   });
 
-  // #2045: the owner's Grand Contest prizes (the panel only opens for the viewer's own city).
-  const prizeSlot = panel.querySelector('[data-slot="contest-prizes"]');
-  const prizeSection = createCityContestPrizesSection(describeActiveGrandContestPrizes(state, city.owner));
-  if (prizeSection) prizeSlot?.replaceWith(prizeSection); else prizeSlot?.remove();
+  mountCityContestPrizes(panel, state, city.owner); // #2045: the panel only opens for the viewer's own city
   // Populate resource bonus rows via textContent (XSS-safe)
   for (const def of happinessResources) {
     const el = slot('data-res-happiness', def.id);
