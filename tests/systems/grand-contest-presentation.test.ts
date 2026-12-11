@@ -70,12 +70,12 @@ describe('Grand Contest panel view (#1693)', () => {
     expect(after.rows.find(r => r.civId === viewer)).toEqual(before.rows.find(r => r.civId === viewer));
   });
 
-  it('unmet rivals are anonymous', () => {
+  it('an unmet rival has no row at all: an anonymous line would still reveal it (viewer-safety contract)', () => {
     const { state, viewer, rivals } = openExhibition();
     unmeet(state, viewer, rivals[1]!);
-    contestOf(state).published = { [rivals[1]!]: { share: 0.2, medal: 'bronze' } };
-    const row = buildGrandContestPanelView(state, viewer)!.rows.find(r => !r.isViewer)!;
-    expect(row).toEqual({ civId: null, name: 'Unknown civilization', color: null, isViewer: false, share: 0.2, medal: 'bronze', donated: null });
+    contestOf(state).published = { [rivals[0]!]: { share: 0.1, medal: 'bronze' }, [rivals[1]!]: { share: 0.2, medal: 'bronze' } };
+    const rows = buildGrandContestPanelView(state, viewer)!.rows.filter(r => !r.isViewer);
+    expect(rows.map(r => r.civId)).toEqual([rivals[0]]);
   });
 
   it('a met rival shows its name and a sanitized colour', () => {

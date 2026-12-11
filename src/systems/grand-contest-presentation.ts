@@ -14,8 +14,8 @@ import { TECH_TREE } from './tech-definitions';
 type GameState = Parameters<typeof canDonateToContest>[0];
 
 export interface GrandContestRowView {
-  /** Null for a civilization the viewer has not met. */
-  civId: string | null;
+  /** Only civilizations the viewer has met have a row. */
+  civId: string;
   name: string;
   color: string | null;
   isViewer: boolean;
@@ -52,7 +52,6 @@ export interface GrandContestMedalCaseEntry {
 
 const MEDALS_LOW_TO_HIGH = ['bronze', 'silver', 'gold'] as const satisfies readonly GrandContestMedal[];
 const MEDAL_LABEL: Record<GrandContestMedal, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
-export const UNKNOWN_CIVILIZATION_NAME = 'Unknown civilization';
 
 /** Prize text, generated from the effect so it can never disagree with what the prize does. */
 export function describeGrandContestEffect(effect: GrandContestEffect): string {
@@ -71,11 +70,13 @@ export function formatEditionLabel(edition: number): string {
   return `${edition}${suffix} edition`;
 }
 
-function rowFor(state: GameState, viewerId: string, civId: string, share: number, medal: GrandContestMedal | null): GrandContestRowView {
+/**
+ * A rival's row, or null for a civ the viewer has not met: an anonymous row would still reveal that it exists, so it
+ * has none (the viewer-safety contract, as in the world-race panel's known rivals).
+ */
+function rowFor(state: GameState, viewerId: string, civId: string, share: number, medal: GrandContestMedal | null): GrandContestRowView | null {
   const civ = state.civilizations[civId];
-  if (!civ || !hasMetCivilization(state, viewerId, civId)) {
-    return { civId: null, name: UNKNOWN_CIVILIZATION_NAME, color: null, isViewer: false, share, medal, donated: null };
-  }
+  if (!civ || !hasMetCivilization(state, viewerId, civId)) return null;
   return { civId, name: civ.name, color: sanitizeHexColor(civ.color), isViewer: false, share, medal, donated: null };
 }
 
@@ -126,7 +127,8 @@ export function buildGrandContestPanelView(state: GameState, viewerId: string): 
   }
   for (const [civId, standing] of Object.entries(contest.published)) {
     if (civId === viewerId) continue;
-    rows.push(rowFor(state, viewerId, civId, standing.share, standing.medal));
+    const row = rowFor(state, viewerId, civId, standing.share, standing.medal);
+    if (row) rows.push(row);
   }
 
   const medalPrize = (index: 0 | 1 | 2) => describeGrandContestEffect({ kind: def.medalEffectKind, amount: def.medalAmounts[index] });
@@ -192,9 +194,12 @@ export function describeGrandContestResultForViewer(
   const champion = event.results.find(r => r.champion);
   if (!champion) return { type: 'info', message: `The ${name} ended without a champion.` };
   const championName = hasMetCivilization(state, viewerId, champion.civId)
-    ? state.civilizations[champion.civId]?.name ?? UNKNOWN_CIVILIZATION_NAME
-    : UNKNOWN_CIVILIZATION_NAME;
-  return { type: 'info', message: `${championName} won the ${name}.` };
+    ? state.civilizations[champion.civId]?.name
+    : undefined;
+  return {
+    type: 'info',
+    message: championName ? `${championName} won the ${name}.` : `A civilization you have not yet met won the ${name}.`,
+  };
 }
 
 /** #1693: the ceremony card for a seat that won a medal or the championship in a closing contest. */

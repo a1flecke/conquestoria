@@ -13,7 +13,7 @@ function view(overrides: Partial<GrandContestPanelView> = {}): GrandContestPanel
     rows: [
       { civId: 'player', name: 'Rome', color: '#aa0000', isViewer: true, share: 0.12, medal: 'bronze', donated: 120 },
       { civId: 'ai-1', name: 'Egypt', color: '#00aa00', isViewer: false, share: 0.3, medal: 'silver', donated: null },
-      { civId: null, name: 'Unknown civilization', color: null, isViewer: false, share: 0, medal: null, donated: null },
+      { civId: 'ai-2', name: 'Persia', color: null, isViewer: false, share: 0, medal: null, donated: null },
     ],
     viewerStatus: { kind: 'entrant', options: [
       { label: 'Reach Silver: 130 gold', amount: 130, warnings: [] },
@@ -51,7 +51,7 @@ describe('Grand Contest panel (#1693)', () => {
     expect(rows[0]!.textContent).toContain('120 gold given');
     expect(rows[1]!.textContent).toContain('Egypt');
     expect(rows[1]!.textContent).not.toContain('gold given');
-    expect(rows[2]!.textContent).toContain('Unknown civilization');
+    expect(rows[2]!.textContent).toContain('Persia');
     for (const row of rows) {
       expect([...row.querySelectorAll<HTMLElement>('[data-tick]')].map(t => t.dataset.tick)).toEqual(['bronze', 'silver', 'gold']);
       expect([...row.querySelectorAll<HTMLElement>('[data-tick]')].map(t => t.style.left)).toEqual(['10%', '25%', '50%']);
