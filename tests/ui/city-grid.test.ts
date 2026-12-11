@@ -17,7 +17,8 @@ describe('createCityWorkSection', () => {
     try {
       const map = generateMap(30, 30, 'city-work-section-test');
       const city = foundCity('player', { q: 15, r: 15 }, map, mkC());
-      const state = { cities: { [city.id]: city }, map } as unknown as GameState;
+      // #2045: the projection reads the owner's civ-wide bonuses, so the state carries a (here empty) civilization map.
+      const state = { cities: { [city.id]: city }, civilizations: {}, map } as unknown as GameState;
 
       const panel = createCityWorkSection(city, map, {
         state,
