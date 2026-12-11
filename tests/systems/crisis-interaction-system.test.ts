@@ -89,6 +89,17 @@ describe('getWitnessCivIds', () => {
     state.civilizations.civB.knownCivilizations = ['civA'];
     expect(getWitnessCivIds(state, 'civA', 'civB')).toEqual([]);
   });
+
+  it('never counts an eliminated civ as a witness, though it once met both parties (#1934)', () => {
+    const state = threeCivState();
+    state.civilizations.civC.isEliminated = true;
+    state.civilizations.civC.diplomacy.relationships = {};
+    for (const id of ['civA', 'civB', 'civD'] as const) delete state.civilizations[id].diplomacy.relationships.civC;
+    expect(getWitnessCivIds(state, 'civA', 'civB')).toEqual([]);
+    const next = applyInteractionReputation(state, 'civA', 'civB', getCrisisInteractionDefinition('exploit_weakness')!);
+    expect(next.civilizations.civC.diplomacy.relationships).toEqual({});
+    expect(next.civilizations.civA.diplomacy.relationships.civC).toBeUndefined();
+  });
 });
 
 describe('applyInteractionReputation', () => {
@@ -128,6 +139,15 @@ describe('applyInteractionReputation', () => {
 });
 
 describe('applyBilateralRelationshipDelta (#545 MR4: exported for strike-reputation reuse)', () => {
+  it('writes nothing when either civ is eliminated: a dead civ holds no relationship (#1934)', () => {
+    const state = threeCivState();
+    state.civilizations.civB.isEliminated = true;
+    state.civilizations.civB.diplomacy.relationships = {};
+    delete state.civilizations.civA.diplomacy.relationships.civB;
+    expect(applyBilateralRelationshipDelta(state, 'civA', 'civB', -10)).toBe(state);
+    expect(applyBilateralRelationshipDelta(state, 'civB', 'civA', -10)).toBe(state);
+  });
+
   it('is directly callable and applies a symmetric bilateral delta', () => {
     const state = threeCivState();
     const next = applyBilateralRelationshipDelta(state, 'civA', 'civB', -10);
