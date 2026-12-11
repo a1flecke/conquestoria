@@ -301,7 +301,7 @@ describe('getUnitSpriteV2 — live fallback for uncovered unit types', () => {
   // for its dedicated native-path coverage.
   // #621: tank, rifleman and submarine moved to painted PNG units (isPngUnit), which getUnitSpriteV2 resolves before this path.
   // #759 batch 2: cannon and grenadier became painted strips (#1627, cannon-grenadier-native.test.ts); these two remain fallback-tier.
-  const FALLBACK_TIER_SAMPLE = ['carrier', 'jet_fighter'];
+  const FALLBACK_TIER_SAMPLE = ['bomber', 'jet_fighter'];
 
   it.each(FALLBACK_TIER_SAMPLE)('%s renders via the live fallback, not v2-native', (type) => {
     expect(isV2NativeUnit(type)).toBe(false);
