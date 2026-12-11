@@ -33,6 +33,7 @@ import { buildKnownPathMap, findLandFrontier } from './ai-path-knowledge';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
+import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -364,7 +365,9 @@ function objectiveCandidates(
     const personalityWarTarget = !minorTarget && personalityWarTargets.has(city.owner);
     // #1934: the ladder. A rival that refused or ignored this civ's tribute demand has been warned, and may be fought
     // from much further away (`REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS`); an unwarned war keeps the ordinary reach.
-    const warnedWarTarget = personalityWarTarget && getTributeDemandStanding(state, civId, city.owner) === 'spurned';
+    // The war a refusal led to keeps that reach until peace, or it is declared and then never fought.
+    const warnedWarTarget = !minorTarget && (personalityWarTarget || activeWar)
+      && getTributeDemandStanding(state, civId, city.owner) === 'spurned';
     if (!activeWar && (minorTarget
       ? expectedLossRatio > 1
       : !recentAttack && (!(peacefulDominationTarget || personalityWarTarget) || expectedLossRatio > 1))) continue;
@@ -399,7 +402,7 @@ function objectiveCandidates(
       explicitDistantReasons: recentAttack
         ? ['retaliate-recent-attack']
         : activeWar
-          ? ['continue-active-war']
+          ? [warnedWarTarget ? 'refused-tribute' : 'continue-active-war']
           // #1866: a war this civ's personality wants is worth a trip too. Without a distant reason an overseas
           // capture scored below zero on distance alone and `startsWar` dropped it, so a warlike civ never planned one.
           : warnedWarTarget
@@ -1013,9 +1016,9 @@ export function prepareMajorCivStrategicPlan(
     availableResources,
   );
   const counterplay = getDominationCounterplay(knowledge);
+  const personalityWarTargets = getPersonalityWarTargets(state, civId, perception, personality, posture);
   const candidates = objectiveCandidates(state, civId, perception, knownMap, doctrine, knowledge,
-    personality, trainable.map(entry => entry.type), posture,
-    getPersonalityWarTargets(state, civId, perception, personality, posture));
+    personality, trainable.map(entry => entry.type), posture, personalityWarTargets);
   const availableRoles = availableRoleCounts(perception);
   // City-specific trainability is only relevant to an actual capture deficit. Most
   // peaceful/no-shortfall turns avoid this per-city production-legality pass entirely.
@@ -1279,15 +1282,19 @@ export function prepareMajorCivStrategicPlan(
   // civ never met neighbours further away and never weighed a war against them. Like port scouting, it waits while a
   // reachable crisis needs this civ's production. The frontier search runs only when the civ has no scout owned or queued.
   const isUnexploredByCiv = (coord: HexCoord) => getVisibility(civ.visibility, coord) === 'unexplored';
+  // #1934: a rival this civ wants to fight but has never seen the army of cannot be warned (a tribute demand needs an
+  // observed army), so a scout goes to look at its city first. That need asks for a scout too.
+  const warScout = chooseWarScoutTarget(state, civId, perception, knownMap, personalityWarTargets,
+    perception.ownUnits.filter(unit => isLandPathfinderHull(unit.type) && !unit.transportId).map(unit => unit.position));
   const landReconnaissanceDemand = !crisisProduction
     && trainable.some(unit => isLandPathfinderHull(unit.type))
     && !perception.ownUnits.some(unit => isLandPathfinderHull(unit.type))
     && !perception.ownCities.some(city => city.productionQueue.some(item => isLandPathfinderHull(item as UnitType)))
-    && findLandFrontier(
+    && (warScout !== null || findLandFrontier(
       knownMap,
       perception.ownCities.map(city => city.position),
       isUnexploredByCiv,
-    ) !== null
+    ) !== null)
     ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
     : [];
   // #1693: a land combat unit no plan claims this round is a reserve the overflow demand can draw on.
@@ -1295,14 +1302,29 @@ export function prepareMajorCivStrategicPlan(
     ...Object.values(assignments.assignmentsByPlanId).flat(),
     ...assignments.recoveryUnitIds,
   ]);
-  const pathfinderJourneys = perception.ownUnits.flatMap(unit => {
-    if (!isLandPathfinderHull(unit.type) || assignedOrRecovering.has(unit.id) || unit.transportId) return [];
+  const freeScouts = perception.ownUnits
+    .filter(unit => isLandPathfinderHull(unit.type) && !assignedOrRecovering.has(unit.id) && !unit.transportId);
+  // The nearest free scout goes to look, even off a journey to the frontier; none goes while one already stands
+  // within sight of the city or is on its way there.
+  const warScoutJourneys = warScout && !freeScouts.some(unit =>
+    mapDistance(state.map, unit.position, warScout.cityPosition) <= WAR_SCOUT_SIGHT_RANGE
+    || (unit.automation?.mode === 'journey' && hexKey(unit.automation.destination) === hexKey(warScout.destination)))
+    ? [...freeScouts]
+      .sort((left, right) => mapDistance(state.map, left.position, warScout.destination)
+        - mapDistance(state.map, right.position, warScout.destination) || left.id.localeCompare(right.id))
+      .slice(0, 1)
+      // A scout already standing there explores from it instead, revealing land nearer the city.
+      .filter(unit => hexKey(unit.position) !== hexKey(warScout.destination))
+      .map(unit => ({ unitId: unit.id, destination: { ...warScout.destination } }))
+    : [];
+  const pathfinderJourneys = [...warScoutJourneys, ...freeScouts.flatMap(unit => {
+    if (warScoutJourneys.some(journey => journey.unitId === unit.id)) return [];
     if (unit.automation?.mode === 'journey') return [];
     const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv);
     return frontier && mapDistance(state.map, unit.position, frontier) > EXPLORE_TARGET_SEARCH_RADIUS
       ? [{ unitId: unit.id, destination: frontier }]
       : [];
-  });
+  })];
   const freeFrontlineUnits = countHomeGuardUnits(perception.ownUnits.filter(unit =>
     !unit.transportId
     && !assignedOrRecovering.has(unit.id)

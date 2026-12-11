@@ -1,4 +1,4 @@
-import type { GameState } from '@/core/types';
+import type { GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -9,7 +9,11 @@ import { executeUnitMove } from '@/systems/unit-movement-system';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import type { CivTurn } from './types';
+
+/** Refusals fresh movement next turn clears; anything else in the way of the first step ends a journey. */
+const JOURNEY_WAITS_FOR_MOVEMENT: ReadonlySet<string> = new Set(['insufficient-movement', 'already-acted']);
 
 /**
  * #974 Hold Siege: one turn's worth of a standing bombardment order.
@@ -91,33 +95,73 @@ export function applyStandingOrders(state: GameState, turn: CivTurn, completedTe
     } else if (unit?.automation?.mode === 'hold-siege') {
       newState = applyHoldSiegeOrder(newState, unitId, unit.automation.cityId, bus);
     } else if (unit?.automation?.mode === 'journey') {
-      const destination = unit.automation.destination;
-      const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
-      const path = findPath(unit.position, destination, newState.map, domain, { unit, completedTechs: completedTechs, deniedOwnerIds: getDeniedTerritoryOwners(newState, unit) });
-      if (!path || path.length < 2) {
-        newState.units[unitId] = { ...unit, automation: undefined };
-        bus.emit('unit:journey-blocked', { unitId, position: { ...unit.position } });
-      } else {
-        // Walk the path while the unit has movement left, as a player moving it by hand would: one step a turn left a
-        // scout crossing the map at a third of its speed and a settler at half (#1866). Each step is still its own
-        // validated move, so a step the unit cannot afford, a Zone of Control stop or a newly blocked tile ends the
-        // turn's walk where it is.
-        for (const step of path.slice(1)) {
-          const walker = newState.units[unitId];
-          if (!walker || walker.movementPointsLeft <= 0) break;
-          const movement = executeUnitMove(newState, unitId, step, { actor: 'automation', civId, bus });
-          if (!movement.ok) break;
-          newState = movement.state;
-          if (hexKey(step) === hexKey(destination)) {
-            const movedUnit = newState.units[unitId];
-            if (movedUnit) {
-              newState = { ...newState, units: { ...newState.units, [unitId]: { ...movedUnit, automation: undefined } } };
-            }
-            break;
-          }
+      newState = advanceJourney(newState, unitId, unit.automation.destination, civId, completedTechs, bus);
+    }
+  }
+  return newState;
+}
+
+/** A journey re-plans around this many tiles another unit turns out to hold before it gives up for the turn. */
+const JOURNEY_REPLANS = 3;
+
+/**
+ * Walks a unit's journey for the turn, as a player moving it by hand would: one step a turn left a scout crossing the
+ * map at a third of its speed and a settler at half (#1866). Each step is its own validated move, so a step the unit
+ * cannot afford or a Zone of Control stop ends the turn's walk where it is.
+ *
+ * #1934: the path avoids the tiles the unit may never enter (a foreign city, a camp), and re-plans around a tile another
+ * unit holds; a path through either was refused at that step every turn and never cleared. A journey whose first step
+ * is refused for anything but this turn's movement or another unit in the way is ended and reported, not left to repeat
+ * forever; a unit boxed in by other units keeps its order, since they move.
+ */
+function advanceJourney(
+  state: GameState,
+  unitId: string,
+  destination: HexCoord,
+  civId: string,
+  completedTechs: string[],
+  bus: EventBus,
+): GameState {
+  let newState = state;
+  const start = newState.units[unitId]!;
+  const domain = UNIT_DEFINITIONS[start.type]?.domain ?? 'land';
+  const blocked = getBlockingMapEntityKeys(newState, start);
+  const deniedOwnerIds = getDeniedTerritoryOwners(newState, start);
+  const block = () => {
+    const blockedUnit = newState.units[unitId];
+    if (!blockedUnit) return newState;
+    bus.emit('unit:journey-blocked', { unitId, position: { ...blockedUnit.position } });
+    return { ...newState, units: { ...newState.units, [unitId]: { ...blockedUnit, automation: undefined } } };
+  };
+  for (let replans = 0; replans <= JOURNEY_REPLANS; replans += 1) {
+    const walker = newState.units[unitId];
+    if (!walker) return newState;
+    const path = findPath(walker.position, destination, newState.map, domain, {
+      unit: walker,
+      completedTechs,
+      deniedOwnerIds,
+      blockedHexKeys: blocked,
+    });
+    if (!path || path.length < 2) return hexKey(walker.position) === hexKey(start.position) ? block() : newState;
+    for (const step of path.slice(1)) {
+      const mover = newState.units[unitId];
+      if (!mover || mover.movementPointsLeft <= 0) return newState;
+      const movement = executeUnitMove(newState, unitId, step, { actor: 'automation', civId, bus });
+      if (!movement.ok) {
+        if (movement.reason === 'occupied' && hexKey(step) !== hexKey(destination)) {
+          blocked.add(hexKey(step));
+          break;
         }
+        const stuckAtStart = hexKey(mover.position) === hexKey(start.position);
+        return stuckAtStart && !JOURNEY_WAITS_FOR_MOVEMENT.has(movement.reason) ? block() : newState;
+      }
+      newState = movement.state;
+      if (hexKey(step) === hexKey(destination)) {
+        const arrived = newState.units[unitId];
+        return arrived ? { ...newState, units: { ...newState.units, [unitId]: { ...arrived, automation: undefined } } } : newState;
       }
     }
   }
+  // Boxed in by other units on every side it tried: they move, so the order waits for next turn.
   return newState;
 }

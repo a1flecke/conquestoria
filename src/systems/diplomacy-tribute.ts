@@ -211,7 +211,8 @@ const TRIBUTE_DEMAND_ISSUED_EVENT = 'tribute_demand_issued';
 /**
  * What `targetId` did with the most recent tribute demand `demanderId` made of it (#1934), read only from what the
  * demander itself knows: its own diplomatic history, the request it sent and the contract between them.
- * - `none`: no demand within `TRIBUTE_GRIEVANCE_ROUNDS`, a paid tribute that has run its course, or a peace made since;
+ * - `none`: no demand within `TRIBUTE_GRIEVANCE_ROUNDS` (a war over it keeps it standing), a paid tribute that has run
+ *   its course, or a peace made since;
  * - `pending`: the target has not answered yet and the demand is still live;
  * - `paying`: the target accepted and the contract is live;
  * - `spurned`: the target refused, or let the demand expire unanswered. Ignoring a demand is refusing it.
@@ -227,10 +228,13 @@ export function getTributeDemandStanding(state: GameState, demanderId: string, t
     if (event.type === TRIBUTE_DEMAND_ISSUED_EVENT && event.otherCiv === targetId
       && (demandTurn === null || event.turn > demandTurn)) demandTurn = event.turn;
   }
-  if (demandTurn === null || state.turn - demandTurn > TRIBUTE_GRIEVANCE_ROUNDS) return 'none';
+  if (demandTurn === null) return 'none';
   const since = (type: string) => events.some(event =>
     event.type === type && event.otherCiv === targetId && event.turn >= demandTurn);
   if (since('tribute_accepted') || since('peace_made')) return 'none';
+  // A grievance the demander went to war over stands until that war ends in peace.
+  const atWar = isAtWar(state.civilizations[demanderId].diplomacy, targetId);
+  if (!atWar && state.turn - demandTurn > TRIBUTE_GRIEVANCE_ROUNDS) return 'none';
   if (since('tribute_refused')) return 'spurned';
   const live = (state.pendingDiplomacyRequests ?? []).some(request =>
     request.type === 'tribute' && request.fromCivId === demanderId && request.toCivId === targetId

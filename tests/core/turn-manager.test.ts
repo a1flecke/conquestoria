@@ -2117,6 +2117,41 @@ describe('journey automation', () => {
     expect(result.units[unitId]!.automation).toBeUndefined();
   });
 
+  it('walks around a tile it may not enter, instead of into it (#1934)', () => {
+    // A path planned through a camp or a foreign city was refused at that step every turn, and the order was never
+    // cleared: an AI scout sent beside a rival's city stood next to it for 100 rounds.
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
+    state.barbarianCamps = { 'camp-1': { id: 'camp-1', position: { q: 2, r: 1 }, strength: 1, spawnCooldown: 99 } };
+    let next = processTurn(state, new EventBus());
+    next = processTurn(next, new EventBus());
+    expect(next.units[unitId]!.position).toEqual({ q: 3, r: 1 });
+    expect(next.units[unitId]!.automation).toBeUndefined();
+  });
+
+  it('walks around a unit standing in its way (#1934)', () => {
+    // lh-standard-large: a scout's path ran through a tile another civ's unit held, so its first step was refused
+    // every round and the journey never started.
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
+    const squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };
+    state.units[squatter.id] = squatter;
+    let next = processTurn(state, new EventBus());
+    next = processTurn(next, new EventBus());
+    expect(next.units[unitId]!.position).toEqual({ q: 3, r: 1 });
+  });
+
+  it('ends a journey whose next step is refused, and says so (#1934)', () => {
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 1, r: 1 });
+    const squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };
+    state.units[squatter.id] = squatter;
+    const bus = new EventBus();
+    const blocked: string[] = [];
+    bus.on('unit:journey-blocked', payload => blocked.push(payload.unitId));
+    const result = processTurn(state, bus);
+    expect(result.units[unitId]!.position).toEqual({ q: 0, r: 1 });
+    expect(result.units[unitId]!.automation).toBeUndefined();
+    expect(blocked).toEqual([unitId]);
+  });
+
   it('#751: journey planning respects hull class — a coastal-only ship never plans a path across ocean', () => {
     const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 5, r: 1 });
     const galley: Unit = { ...state.units[unitId]!, type: 'galley' };

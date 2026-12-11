@@ -307,6 +307,12 @@ describe('tribute demand standing: what the target did with the demand (#1934)',
     expect(standing(makeMajorPeace(later(atWar, 2), DEMANDER, TARGET))).toBe('none');
   });
 
+  it('stands through the war it led to, however long, until a peace settles it', () => {
+    const atWar = declareMajorWar(later(refusedState(), 5), DEMANDER, TARGET);
+    expect(standing(later(atWar, TRIBUTE_GRIEVANCE_ROUNDS * 2))).toBe('spurned');
+    expect(standing(makeMajorPeace(later(atWar, TRIBUTE_GRIEVANCE_ROUNDS * 2), DEMANDER, TARGET))).toBe('none');
+  });
+
   it('a paid tribute is over when its contract ends, and leaves no grievance', () => {
     let state = signed(makeState());
     for (let index = 0; index < TRIBUTE_DURATION_ROUNDS; index += 1) state = round(state).state;
