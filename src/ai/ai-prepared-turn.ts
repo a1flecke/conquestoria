@@ -33,6 +33,7 @@ export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { prepareReconnaissance } from './ai-reconnaissance';
+import { restrictLandDemandsToStagingLandmass } from './ai-demand-reach';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -1248,6 +1249,12 @@ export function prepareMajorCivStrategicPlan(
         return { ...demand, eligibleUnitTypesByCity: eligible };
       }),
     };
+    // #1934: and a land unit only from a city on the landmass of the plan it would staff (`ai-demand-reach`).
+    const planList = [...Object.values(portfolioResult.portfolio.defensePlansByCityId), portfolioResult.portfolio.primaryPlan];
+    const staging = new Map(planList.flatMap(plan => plan ? [[plan.id, [plan.rallyPoint ?? planTargetPosition(plan),
+      ...(crossings.has(plan.id) ? [crossings.get(plan.id)!.embarkTile] : [])]] as const] : []));
+    assignments = { ...assignments, forceDemands: restrictLandDemandsToStagingLandmass(
+      assignments.forceDemands, staging, perception.ownCities, knownMap) };
   }
   const primaryCaptureRequiredRoles = portfolioResult.portfolio.primaryPlan?.objective === 'capture'
     ? portfolioResult.portfolio.primaryPlan.requiredRoles

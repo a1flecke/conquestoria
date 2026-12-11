@@ -21,6 +21,11 @@ export interface AIForceDemand {
   priority: number;
   sourcePlanIds: string[];
   eligibleUnitTypesByCity?: Readonly<Record<string, readonly UnitType[]>>;
+  /** #1934: each source plan's own shortfall in this role (the merged `missing` cannot say which plan is short). */
+  missingByPlanId?: Readonly<Record<string, number>>;
+  /** #1934: cities that may not train a land unit for this demand (no short plan on their landmass); other domains,
+   * and a city founded after planning, are unaffected. */
+  landUnitExcludedCityIds?: readonly string[];
 }
 
 export interface AIUnitAssignmentContext {
@@ -350,7 +355,11 @@ export function assignUnitsToPortfolio(
   }
 
   const demandByRole = new Map<AIStrategicRole, AIForceDemand>();
+  const missingByRoleAndPlan = new Map<AIStrategicRole, Record<string, number>>();
   for (const plan of plans) {
+    // #1934: a consolidating plan has taken its city, whose own defence plan garrisons it. Its creation-time
+    // capturer and transport are no longer needed, and ordering them trained units for a city already held.
+    if (plan.phase === 'consolidating') continue;
     for (const [role, desiredRaw] of Object.entries(desiredSlotsByPlanId[plan.id] ?? {}) as Array<[AIStrategicRole, number]>) {
       const desired = Math.max(0, Math.floor(desiredRaw));
       const assigned = Math.min(desired, (countAIStrategicRoleCapabilities(
@@ -373,11 +382,15 @@ export function assignUnitsToPortfolio(
       existing.priority = Math.max(existing.priority, planPriority(plan, context));
       existing.sourcePlanIds.push(plan.id);
       demandByRole.set(role, existing);
+      const byPlan = missingByRoleAndPlan.get(role) ?? {};
+      byPlan[plan.id] = desired - assigned;
+      missingByRoleAndPlan.set(role, byPlan);
     }
   }
+  for (const [role, byPlan] of missingByRoleAndPlan) demandByRole.get(role)!.missingByPlanId = byPlan;
   for (const planId of capacityBlockedPlanIds) {
     const plan = plans.find(candidate => candidate.id === planId);
-    if (!plan) continue;
+    if (!plan || plan.phase === 'consolidating') continue;
     const existing = demandByRole.get('transport') ?? {
       role: 'transport',
       desired: 0,

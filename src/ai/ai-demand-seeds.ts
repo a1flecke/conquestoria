@@ -44,6 +44,8 @@ export function mergePreparedForceDemands(
       priority: 0,
       sourcePlanIds: [],
     };
+    // #1934: a plan demand's city restriction covers only the plans' shortfall; any city may serve a seed.
+    delete existing.landUnitExcludedCityIds;
     existing.desired += Math.max(0, Math.floor(addition.desired ?? 1));
     existing.assigned += Math.max(0, Math.floor(addition.assigned ?? 0));
     existing.missing = Math.max(0, existing.desired - existing.assigned);
