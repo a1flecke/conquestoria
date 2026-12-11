@@ -22,7 +22,7 @@
 // to tests/hooks/agent-policy-parity.test.sh, then a paragraph to
 // .claude/rules/hooks-and-tooling.md is optional (code is authoritative).
 
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -130,6 +130,48 @@ function gatedCommands(map) {
 }
 
 const REQUIREMENT_PHRASE = /(before declaring|before you declare|before (?:you )?(?:push|pr|merge|finish|report)|always run|must run|\bis required\b|\bare required\b|required before|run it after|\bmust be run\b|never skip)/i;
+
+// #2007: Claude Code discovers a project skill only as `.claude/skills/<name>/SKILL.md`; the other agents read
+// `.agents/skills/<name>/SKILL.md`. A shared skill has one source (the Claude file) and an `.agents` symlink to it;
+// a skill only one side has says why in a `parity-exemption:` frontmatter line.
+const SKILL_ROOTS = { claude: '.claude/skills', agents: '.agents/skills' };
+const MIN_EXEMPTION_LENGTH = 20;
+
+function frontmatter(text) {
+  const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text);
+  const fields = {};
+  if (!match) return fields;
+  for (const line of match[1].split('\n')) {
+    const field = /^([a-z][a-z0-9-]*):\s*(.*)$/.exec(line);
+    if (field) fields[field[1]] = field[2].trim();
+  }
+  return fields;
+}
+
+function skillsUnder(side, problems) {
+  const rel = SKILL_ROOTS[side];
+  const skills = new Map();
+  if (!existsSync(abs(rel)) || !statSync(abs(rel)).isDirectory()) return skills;
+  for (const entry of readdirSync(abs(rel)).sort()) {
+    const entryRel = `${rel}/${entry}`;
+    const stat = lstatSync(abs(entryRel));
+    if (stat.isFile() && entry.endsWith('.md')) {
+      problems.push({ file: entryRel, line: 0, detail: `flat skill file is not discovered; move it to \`${rel}/${entry.slice(0, -3)}/SKILL.md\`` });
+      continue;
+    }
+    if (!stat.isDirectory()) continue;
+    const skillRel = `${entryRel}/SKILL.md`;
+    if (!existsSync(abs(skillRel))) {
+      problems.push({ file: entryRel, line: 0, detail: 'skill directory has no readable `SKILL.md`' });
+      continue;
+    }
+    const fields = frontmatter(readFileSync(abs(skillRel), 'utf8'));
+    if (fields.name !== entry) problems.push({ file: skillRel, line: 0, detail: `frontmatter \`name:\` must be \`${entry}\`, the directory name` });
+    if (!fields.description) problems.push({ file: skillRel, line: 0, detail: 'frontmatter has no `description:`' });
+    skills.set(entry, { rel: skillRel, fields, symlink: lstatSync(abs(skillRel)).isSymbolicLink() });
+  }
+  return skills;
+}
 
 function ruleFiles() {
   const dir = abs('.claude/rules');
@@ -365,6 +407,38 @@ const RULES = [
           if (!pointerText.includes(`.claude/rules/${name}`)) {
             problems.push({ file: '.agents/rules', line: 0, detail: `\`.claude/rules/${name}\` is not routed by any \`.agents/rules/*.md\` pointer` });
           }
+        }
+      }
+      return problems;
+    },
+  },
+  {
+    id: 'skill-parity',
+    scope: 'repo',
+    summary: 'every skill is .claude/skills/<name>/SKILL.md shared by an .agents symlink, or records a parity-exemption',
+    check() {
+      const problems = [];
+      const claude = skillsUnder('claude', problems);
+      const agents = skillsUnder('agents', problems);
+      for (const name of [...new Set([...claude.keys(), ...agents.keys()])].sort()) {
+        const own = claude.get(name);
+        const shared = agents.get(name);
+        if (own && shared) {
+          const linked = shared.symlink && realpathSync(abs(shared.rel)) === realpathSync(abs(own.rel));
+          if (!linked) {
+            problems.push({ file: shared.rel, line: 0, detail: `is a separate copy; make it a symlink to \`../../../${own.rel}\` so the two cannot drift` });
+          }
+          for (const skill of [own, shared]) {
+            if (skill.fields['parity-exemption']) {
+              problems.push({ file: skill.rel, line: 0, detail: 'stale `parity-exemption:`: the skill exists for Claude and the other agents' });
+            }
+          }
+          continue;
+        }
+        const only = own ?? shared;
+        const missing = own ? `\`${SKILL_ROOTS.agents}/${name}/SKILL.md\` (a symlink to it)` : `\`${SKILL_ROOTS.claude}/${name}/SKILL.md\``;
+        if ((only.fields['parity-exemption'] ?? '').length < MIN_EXEMPTION_LENGTH) {
+          problems.push({ file: only.rel, line: 0, detail: `has no ${missing}; add it, or a \`parity-exemption:\` frontmatter line saying why not` });
         }
       }
       return problems;

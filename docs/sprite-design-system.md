@@ -524,4 +524,4 @@ https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/core/types.ts
 
 The complete prompt template lives at `docs/claude-design-sprites-prompt.md`.
 
-To generate a new prompt for additional sprites, use the `.claude/skills/generate-sprite-prompt.md` skill.
+To generate a new prompt for additional sprites, use the `.claude/skills/generate-sprite-prompt/SKILL.md` skill.

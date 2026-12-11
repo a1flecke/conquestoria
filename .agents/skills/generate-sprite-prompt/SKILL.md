@@ -1,1 +1,1 @@
-../../../.claude/skills/generate-sprite-prompt.md
+../../../.claude/skills/generate-sprite-prompt/SKILL.md

@@ -1,6 +1,7 @@
 ---
 name: nano-banana-sprites
 description: Automated, token-lean Conquestoria unit sprite production using Nano Banana with in-Antigravity visual sign-off. Use whenever the user asks to generate, replace, or ship a painted unit strip sprite.
+parity-exemption: Not provided for Claude Code. The procedure is built around Antigravity's in-editor image sign-off at each stage; Claude's sprite path is the generate-sprite-prompt skill (Claude Design). Port it only with a sign-off step Claude can show the user (#2007).
 ---
 
 # Nano Banana Sprite Production (Agent Workflow)

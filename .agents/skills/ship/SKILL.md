@@ -1,6 +1,7 @@
 ---
 name: ship
 description: Validate, rebase, push, and open or update a pull request for the current Conquestoria feature branch without merging or approving it.
+parity-exemption: Not provided for Claude Code, which ships a built-in `ship` skill; a project skill of the same name would collide with it. Claude follows CLAUDE.md's push and PR steps instead (#2007).
 ---
 
 # Ship Branch

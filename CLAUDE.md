@@ -109,9 +109,10 @@ A PostToolUse hook (`.claude/hooks/check-src-edit.sh`) greps every Write/Edit un
 
 ## Skills
 
-Project skill references:
-- `.claude/skills/button-styling.md` — `createGameButton()` API reference; invoke before writing any button in `src/ui/`
-- `.claude/skills/generate-sprite-prompt.md` — invoke whenever the user asks to add sprites, terrain tiles, animations, improvement markers, or wonder graphics, or asks you to generate a Claude Design prompt for any visual asset
+Project skills live in `.claude/skills/<name>/SKILL.md`, the only layout Claude Code discovers (https://code.claude.com/docs/en/skills). Each is shared with the other agents through an `.agents/skills/<name>/SKILL.md` symlink; an agent-only skill records why in a `parity-exemption` frontmatter line. The `skill-parity` rule in `scripts/check-agent-policy-parity.mjs` enforces both (#2007):
+- `.claude/skills/button-styling/SKILL.md` — `createGameButton()` API reference; invoke before writing any button in `src/ui/`
+- `.claude/skills/work-issue/SKILL.md` — implement a GitHub issue end-to-end in a worktree through verification and a PR (never merging)
+- `.claude/skills/generate-sprite-prompt/SKILL.md` — invoke whenever the user asks to add sprites, terrain tiles, animations, improvement markers, or wonder graphics, or asks you to generate a Claude Design prompt for any visual asset
 
 When planning interactive UI or queue work, use `docs/superpowers/plans/README.md` as the minimum checklist for player-visible state transitions, misleading derived labels, and replayable interaction coverage.
 

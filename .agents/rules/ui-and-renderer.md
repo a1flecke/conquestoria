@@ -7,7 +7,7 @@ description: "Canonical Conquestoria UI panel, renderer invalidation, sprite, se
 Before editing UI, renderer, presentation, app controller, input, or E2E interaction files, read the matching canonical rules:
 - For `src/ui/**`, `src/renderer/**`, `src/main.ts`:
   - `.claude/rules/ui-panels.md`
-  - Activate the `button-styling` skill (`.claude/skills/button-styling.md`) before creating or editing buttons in `src/ui/`.
+  - Activate the `button-styling` skill (`.claude/skills/button-styling/SKILL.md`) before creating or editing buttons in `src/ui/`.
 - For any `*forecast*` file in `src/` or `tests/`:
   - `.claude/rules/battle-forecast.md`
 - For `src/ui/notification-*.ts`, `src/ui/notification-routes/**`, `src/presentation/**`:
