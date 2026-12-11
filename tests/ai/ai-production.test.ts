@@ -262,6 +262,16 @@ describe('strategicArsenalValueScore (#545)', () => {
 });
 
 describe('AI strategic production', () => {
+  it('trains a land unit for a demand only in a city whose land units can reach the plan (#1934)', () => {
+    const state = setupState(['archery'], ['city-a', 'city-b']);
+    const demands = [{ ...demand('ranged', 1, 560, ['defend-island']), landUnitExcludedCityIds: ['city-a'] }];
+    const fills = (cityId: string) => generateAIProductionCandidates(state, 'ai-1', cityId, demands, aggressive)
+      .some(candidate => candidate.fulfilledRole === 'ranged');
+
+    expect(fills('city-a')).toBe(false);
+    expect(fills('city-b')).toBe(true);
+  });
+
   it('generates SAM Site only from the AI city with both research and local prerequisites', () => {
     const state = setupState(['radar-systems', 'rocketry']);
     state.cities['city-a']!.buildings = ['anti_air_battery', 'radar_station'];

@@ -468,6 +468,45 @@ describe('AI unit assignment', () => {
     expect(result.forceDemands.find(demand => demand.role === 'capture')?.missing).toBe(1);
   });
 
+  it('orders nothing for a consolidating plan: its city is taken and its own defence plan garrisons it (#1934)', () => {
+    const result = assignUnitsToPortfolio({
+      portfolio: {
+        ...createEmptyMajorCivPortfolio(),
+        primaryPlan: { ...plan('taken', 'capture', { capture: 1, transport: 1 }), phase: 'consolidating' },
+      },
+      units: [],
+      profile: { maxPrimaryForce: 4, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {},
+      eliminationDefensePlanIds: [],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: { taken: true },
+    });
+
+    expect(result.forceDemands.filter(demand => demand.missing > 0)).toEqual([]);
+  });
+
+  it('records each plan’s own shortfall on its demand, so production can serve the plans that are short (#1934)', () => {
+    const result = assignUnitsToPortfolio({
+      portfolio: {
+        ...createEmptyMajorCivPortfolio(),
+        defensePlansByCityId: {
+          home: plan('defend-home', 'defend', { ranged: 1 }),
+          island: plan('defend-island', 'defend', { ranged: 1 }),
+        },
+      },
+      units: [unit('archer', 'archer', { 'defend-home': 0, 'defend-island': Number.POSITIVE_INFINITY })],
+      profile: { maxPrimaryForce: 4, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {},
+      eliminationDefensePlanIds: [],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: {},
+    });
+
+    expect(result.forceDemands.find(demand => demand.role === 'ranged')).toMatchObject({
+      missing: 1, missingByPlanId: { 'defend-home': 0, 'defend-island': 1 },
+    });
+  });
+
   it('uses stable IDs to break equal assignment ties and caps the primary force', () => {
     const primary = {
       ...plan('primary', 'capture', { frontline: 3 }),

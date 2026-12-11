@@ -181,6 +181,7 @@ function canMeetProductionDemand(
     && canUnitFulfillAIStrategicRole(unitType, entry.role);
   return entry.missing > 0 && (roles.includes(entry.role) || frontlineFallback)
     && (!entry.eligibleUnitTypesByCity || entry.eligibleUnitTypesByCity[cityId]?.includes(unitType) === true)
+    && (!entry.landUnitExcludedCityIds?.includes(cityId) || (UNIT_DEFINITIONS[unitType].domain ?? 'land') !== 'land')
     && (!entry.sourcePlanIds.includes(ESPIONAGE_PROCUREMENT_SOURCE_ID) || isSpyUnitType(unitType))
     && (!entry.sourcePlanIds.includes(NAVAL_RECONNAISSANCE_SOURCE_ID) || isNavalReconnaissanceHull(unitType))
     && (!entry.sourcePlanIds.includes(LAND_RECONNAISSANCE_SOURCE_ID) || isLandPathfinderHull(unitType));

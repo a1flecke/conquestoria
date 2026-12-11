@@ -953,6 +953,16 @@ describe('prepared major-civilization planning', () => {
     }));
   });
 
+  it('lifts a plan demand’s city restriction once a seed adds to it: any city may serve the seed (#1934)', () => {
+    const [frontline] = mergePreparedForceDemands([{
+      role: 'frontline', desired: 1, assigned: 0, missing: 1, priority: 560,
+      sourcePlanIds: ['defend-island'], missingByPlanId: { 'defend-island': 1 }, landUnitExcludedCityIds: ['mainland'],
+    }], [{ role: 'frontline', sourceId: 'defense-overflow:city-4', priority: 600 }]);
+
+    expect(frontline).toMatchObject({ missing: 2 });
+    expect(frontline.landUnitExcludedCityIds).toBeUndefined();
+  });
+
   it('counts a free combat unit against an overflow defense city (#1693)', () => {
     expect(defenseOverflowDemandSeeds(['city-4', 'city-5'], 1)).toEqual([
       { role: 'frontline', sourceId: 'defense-overflow:city-4', priority: 600, desired: 1, assigned: 1 },
