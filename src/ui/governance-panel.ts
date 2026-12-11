@@ -46,13 +46,79 @@ export function createGovernancePanel(
 
   const capacityLine = document.createElement('div');
   capacityLine.textContent = `Administrative capacity: ${presentation.loadTotal} / ${presentation.capacityTotal} used`;
-  capacityLine.style.cssText = 'margin-bottom:14px;font-size:14px;opacity:0.9;';
+  capacityLine.style.cssText = 'margin-bottom:8px;font-size:14px;opacity:0.9;';
   card.appendChild(capacityLine);
+
+  const capPct = presentation.capacityTotal > 0
+    ? Math.min(100, Math.round((presentation.loadTotal / presentation.capacityTotal) * 100))
+    : 0;
+  const capacityBar = document.createElement('div');
+  capacityBar.setAttribute('role', 'progressbar');
+  capacityBar.setAttribute('aria-label', 'Administrative capacity used');
+  capacityBar.setAttribute('aria-valuemin', '0');
+  capacityBar.setAttribute('aria-valuemax', String(presentation.capacityTotal));
+  capacityBar.setAttribute('aria-valuenow', String(presentation.loadTotal));
+  capacityBar.style.cssText = 'height:8px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;margin-bottom:14px;';
+  const capacityFill = document.createElement('div');
+  capacityFill.style.cssText = `height:100%;width:${capPct}%;background:${capPct >= 100 ? '#d94a4a' : '#e8c170'};transition:width 0.15s ease;`;
+  capacityBar.appendChild(capacityFill);
+  card.appendChild(capacityBar);
+
+  type GovernanceFilter = 'all' | 'policies' | 'governors';
+  const activePolicyCount = presentation.policies.filter(p => p.active).length;
+  const governedCount = presentation.governorCities.filter(c => c.governed).length;
+  const filterBar = document.createElement('div');
+  filterBar.dataset.governanceFilters = 'true';
+  filterBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;';
+
+  const policiesSection = document.createElement('section');
+  policiesSection.dataset.governanceSection = 'policies';
+  const governorsSection = document.createElement('section');
+  governorsSection.dataset.governanceSection = 'governors';
+
+  const filterDefs: Array<{ id: GovernanceFilter; label: string }> = [
+    { id: 'all', label: 'All' },
+    { id: 'policies', label: `Policies (${activePolicyCount}/${presentation.policies.length})` },
+    { id: 'governors', label: `Governors (${governedCount}/${presentation.governorCities.length})` },
+  ];
+  const filterButtons: HTMLButtonElement[] = [];
+  let activeFilter: GovernanceFilter = 'all';
+
+  const applyFilter = (next: GovernanceFilter): void => {
+    activeFilter = next;
+    for (const btn of filterButtons) {
+      const active = btn.dataset.governanceFilter === activeFilter;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.style.background = active ? '#e8c170' : 'rgba(255,255,255,0.08)';
+      btn.style.color = active ? '#1f1a12' : '#f4f1e8';
+      btn.style.borderColor = active ? '#e8c170' : 'rgba(255,255,255,0.18)';
+    }
+    const showPolicies = activeFilter === 'all' || activeFilter === 'policies';
+    const showGovernors = activeFilter === 'all' || activeFilter === 'governors';
+    policiesSection.hidden = !showPolicies;
+    policiesSection.style.display = showPolicies ? '' : 'none';
+    governorsSection.hidden = !showGovernors;
+    governorsSection.style.display = showGovernors ? '' : 'none';
+  };
+
+  for (const def of filterDefs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.governanceFilter = def.id;
+    btn.textContent = def.label;
+    const active = def.id === activeFilter;
+    btn.setAttribute('aria-pressed', String(active));
+    btn.style.cssText = `min-height:44px;padding:0 12px;border-radius:999px;border:1px solid ${active ? '#e8c170' : 'rgba(255,255,255,0.18)'};background:${active ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${active ? '#1f1a12' : '#f4f1e8'};font-size:12px;font-weight:bold;cursor:pointer;`;
+    btn.addEventListener('click', () => applyFilter(def.id));
+    filterBar.appendChild(btn);
+    filterButtons.push(btn);
+  }
+  card.appendChild(filterBar);
 
   const policiesTitle = document.createElement('div');
   policiesTitle.textContent = 'Policies:';
   policiesTitle.style.cssText = 'font-weight:bold;margin:6px 0 8px;';
-  card.appendChild(policiesTitle);
+  policiesSection.appendChild(policiesTitle);
 
   for (const policy of presentation.policies) {
     const row = document.createElement('div');
@@ -88,19 +154,20 @@ export function createGovernancePanel(
     toggleButton.addEventListener('click', () => onTogglePolicy(policy.id, !policy.active));
     row.appendChild(toggleButton);
 
-    card.appendChild(row);
+    policiesSection.appendChild(row);
   }
+  card.appendChild(policiesSection);
 
   const governorsTitle = document.createElement('div');
   governorsTitle.textContent = 'Governors:';
   governorsTitle.style.cssText = 'font-weight:bold;margin:16px 0 8px;';
-  card.appendChild(governorsTitle);
+  governorsSection.appendChild(governorsTitle);
 
   if (presentation.governorCities.length === 0) {
     const none = document.createElement('div');
     none.textContent = 'No cities to govern.';
     none.style.cssText = 'font-size:12px;opacity:0.7;';
-    card.appendChild(none);
+    governorsSection.appendChild(none);
   }
 
   for (const governorCity of presentation.governorCities) {
@@ -125,7 +192,7 @@ export function createGovernancePanel(
     toggleButton.addEventListener('click', () => onToggleGovernor(governorCity.cityId, !governorCity.governed));
     row.appendChild(toggleButton);
 
-    card.appendChild(row);
+    governorsSection.appendChild(row);
 
     if (governorCity.governed) {
       const destinations = presentation.governorCities.filter(
@@ -136,7 +203,8 @@ export function createGovernancePanel(
         moveRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin:-4px 0 8px 10px;';
 
         const select = document.createElement('select');
-        select.style.cssText = 'flex:1;background:rgba(0,0,0,0.3);color:#f4f1e8;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:4px;min-height:32px;';
+        select.setAttribute('aria-label', `Move governor from ${governorCity.cityName} to`);
+        select.style.cssText = 'flex:1;background:rgba(0,0,0,0.3);color:#f4f1e8;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:0 10px;min-height:44px;';
         for (const destination of destinations) {
           const option = document.createElement('option');
           option.value = destination.cityId;
@@ -152,10 +220,11 @@ export function createGovernancePanel(
         moveButton.addEventListener('click', () => onMoveGovernor(governorCity.cityId, select.value));
         moveRow.appendChild(moveButton);
 
-        card.appendChild(moveRow);
+        governorsSection.appendChild(moveRow);
       }
     }
   }
+  card.appendChild(governorsSection);
 
   container.appendChild(panel);
   return panel;
