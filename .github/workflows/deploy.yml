@@ -331,6 +331,8 @@ jobs:
           changed_files="$(git diff --name-only "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}")"
           pirate_audio_changed=false
 
+          # The case pattern is generated from PIRATE_AUDIO_SOURCES (src/audio/pirate-audio-sources.ts) and pinned by
+          # tests/audio/pirate-audio-ci-filter.test.ts (#2002): on a mismatch the test prints the line to paste here.
           while IFS= read -r file; do
             case "$file" in
               scripts/generate-pirate-sfx.sh|src/audio/pirate-audio-sources.ts|tests/audio/pirate-sfx-generator.test.ts|public/audio/sfx/pirates/*|public/audio/stinger/pirates/*|public/audio/sfx/naval-move-step.ogg|public/audio/sfx/galley-attack-swing.ogg|public/audio/sfx/galley-attack-impact.ogg|public/audio/sfx/trireme-attack-swing.ogg|public/audio/sfx/trireme-attack-impact.ogg|public/audio/sfx/catapult-siege-fire.ogg|public/audio/sfx/catapult-siege-impact.ogg|public/audio/sfx/ballista-siege-fire.ogg|public/audio/sfx/ballista-siege-impact.ogg|public/audio/sfx/carrack-death.ogg|public/audio/sfx/galleon-death.ogg|public/audio/sfx/steamship-death.ogg|public/audio/sfx/transport-death.ogg|public/audio/sfx/transport-load.ogg|public/audio/sfx/transport-unload.ogg|package.json|yarn.lock|.yarnrc.yml|.yarn/*|.github/workflows/deploy.yml)
