@@ -30,6 +30,9 @@ function contestFor(civType: string, extraGold: (state: GameState) => number): G
   state.civilizations[AI] = { ...state.civilizations[AI]!, civType };
   setTechs(state, AI, ERA_8_TECHS);
   setTechs(state, RIVAL, ERA_8_TECHS);
+  // The two have met, so each sees the other's published standing (the panel shows met rivals only).
+  state.civilizations[AI] = { ...state.civilizations[AI]!, knownCivilizations: [RIVAL] };
+  state.civilizations[RIVAL] = { ...state.civilizations[RIVAL]!, knownCivilizations: [AI] };
   setActiveContest(state, 'grand-exhibition', {
     closesAfterTurn: state.turn + 8,
     entrants: [entrant(AI, WEALTH, 0, state.turn), entrant(RIVAL, WEALTH, 0, state.turn)],
@@ -179,6 +182,18 @@ describe('AI Grand Contest donations (#1693)', () => {
     const poor = contestFor('mongolia', s => reserveOf(s) + economicReserve(s) + needFor(s, 0.2));
     publish(poor, RIVAL, 0.3);
     expect(donated(applyAIGrandContestDonations(poor, AI, new EventBus()))).toBe(needFor(poor, 0.1));
+  });
+
+  it('chases only a leader it has met, like a player who sees only met rivals', () => {
+    const unmet = contestFor('mongolia', s => reserveOf(s) + economicReserve(s) + 5000);
+    publish(unmet, RIVAL, 0.3);
+    for (const civId of [AI, RIVAL]) unmet.civilizations[civId] = { ...unmet.civilizations[civId]!, knownCivilizations: [] };
+    expect(donated(applyAIGrandContestDonations(unmet, AI, new EventBus()))).toBe(needFor(unmet, 0.1));
+
+    // Earned control: once met, the same leader is chased.
+    const met = contestFor('mongolia', s => reserveOf(s) + economicReserve(s) + 5000);
+    publish(met, RIVAL, 0.3);
+    expect(donated(applyAIGrandContestDonations(met, AI, new EventBus()))).toBe(needFor(met, 0.31));
   });
 
   it("ignores a rival's same-round donation not yet published", () => {

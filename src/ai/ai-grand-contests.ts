@@ -2,6 +2,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GrandContestEntrant } from '@/core/types/grand-contests';
 import { resolveCivDefinition } from '@/systems/civ-registry';
+import { hasMetCivilization } from '@/systems/discovery-system';
 import { donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
 import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
 import { isGrandContestsEnabled } from '@/systems/grand-contests-flag';
@@ -54,7 +55,7 @@ function bestMedalGiftWithin(entrant: GrandContestEntrant, spare: number): numbe
 
 /**
  * Gives this round's gift, if any. Deterministic and the same on every difficulty. The civ reads its rivals only
- * through the published standings (the once-per-round snapshot every player sees), never their live gifts, and the
+ * through the published standings of civs it has met (what a player's panel shows), never their live gifts, and the
  * gold moves only through `donateToContest`, the action a human player uses.
  */
 export function applyAIGrandContestDonations(state: GameState, civId: string, bus: EventBus): GameState {
@@ -67,8 +68,9 @@ export function applyAIGrandContestDonations(state: GameState, civId: string, bu
   if (spare <= 0) return state;
 
   let target = ambitionShare(state, civId);
+  // Only rivals it has met, the rows a player's own contest panel shows.
   const leader = Math.max(0, ...Object.entries(contest.published)
-    .filter(([otherId]) => otherId !== civId)
+    .filter(([otherId]) => otherId !== civId && hasMetCivilization(state, civId, otherId))
     .map(([, standing]) => standing.share));
   const chase = Math.min(1, leader + CHAMPION_MARGIN);
   if (chase > target && getGoldToReachShare(entrant, chase) <= spare) target = chase;
