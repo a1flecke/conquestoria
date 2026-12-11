@@ -313,6 +313,10 @@ jobs:
               git show "$BASE_SHA:docs/source-size-ratchet.json" > "$RUNNER_TEMP/source-size-base.json"
               node scripts/maintainability-audit.mjs --source-size-check --previous-source-size-policy "$RUNNER_TEMP/source-size-base.json"
             else
+              if ! git diff --quiet "$BASE_SHA" HEAD -- src/; then
+                echo "Introduce the source-size policy separately from changes under src/." >&2
+                exit 1
+              fi
               node scripts/maintainability-audit.mjs --source-size-check
             fi
           else

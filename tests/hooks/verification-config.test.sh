@@ -221,6 +221,10 @@ printf '%s' "$hooks_job" | grep -Fq -- '--previous-source-size-policy' || {
   echo "Source size comparison does not check the base policy"
   exit 1
 }
+printf '%s' "$hooks_job" | grep -Fq 'git diff --quiet "$BASE_SHA" HEAD -- src/' || {
+  echo "Initial source size baseline can include changes from the PR"
+  exit 1
+}
 
 web_build_job="$(
   sed -n '/^  web-build:/,/^  test-suite-shard-a:/p' "$ROOT/.github/workflows/deploy.yml"

@@ -56,12 +56,13 @@ function walk(dir) {
     .flatMap(entry => {
       const full = resolve(dir, entry.name);
       if (entry.isDirectory()) return walk(full);
-      return entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts') ? [full] : [];
+      return entry.isFile() && /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [full] : [];
     })
     .sort();
 }
 
-const allFiles = walk(SRC_ROOT);
+const sizeFiles = walk(SRC_ROOT);
+const allFiles = sizeFiles.filter(file => file.endsWith('.ts'));
 const rel = file => relative(REPO_ROOT, file).split('\\').join('/');
 const fileSet = new Set(allFiles);
 
@@ -70,44 +71,54 @@ const fileSet = new Set(allFiles);
 // `geo-map-data.ts` and silently left it out of the cycle and cross-layer analysis (#2004).
 const productionFiles = allFiles;
 
+function readSizePolicy(path) {
+  const policy = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Number.isSafeInteger(policy?.limit) || policy.limit < 1
+    || !policy.exceptions || typeof policy.exceptions !== 'object' || Array.isArray(policy.exceptions)
+    || Object.values(policy.exceptions).some(value => !Number.isSafeInteger(value) || value <= policy.limit)) {
+    throw new Error(`invalid source-size policy in ${path}`);
+  }
+  return policy;
+}
+
 function checkSourceSize() {
-  const policyPath = resolve(REPO_ROOT, 'docs/source-size-ratchet.json');
-  const policy = JSON.parse(readFileSync(policyPath, 'utf8'));
-  if (!Number.isSafeInteger(policy.limit) || policy.limit < 1 || !policy.exceptions || Array.isArray(policy.exceptions) || typeof policy.exceptions !== 'object') throw new Error('invalid source-size policy');
+  const policy = readSizePolicy(resolve(REPO_ROOT, 'docs/source-size-ratchet.json'));
   const problems = [];
   const actualPaths = new Set();
-  for (const file of productionFiles) {
+  for (const file of sizeFiles) {
     const path = rel(file);
     const source = readFileSync(file, 'utf8');
     const length = source.length === 0 ? 0 : source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
     actualPaths.add(path);
     const maximum = policy.exceptions[path] ?? policy.limit;
-    if (!Number.isSafeInteger(maximum) || maximum < policy.limit) problems.push(`${path}: invalid ceiling ${maximum}`);
-    else if (length > maximum) problems.push(`${path}: ${length} lines exceeds ${maximum}`);
-    else if (path in policy.exceptions && (length <= policy.limit || length !== maximum)) problems.push(`${path}: tighten or remove stale exception ${maximum}, current length ${length}`);
+    if (length > maximum) problems.push(`${path}: ${length} lines exceeds ${maximum}`);
+    else if (Object.hasOwn(policy.exceptions, path) && length < maximum) problems.push(`${path}: tighten or remove stale exception ${maximum}, current length ${length}`);
   }
   for (const path of Object.keys(policy.exceptions)) if (!actualPaths.has(path)) problems.push(`${path}: stale exception`);
   const previousPath = optionValue('--previous-source-size-policy');
-  if (previousPath) {
-    const previous = JSON.parse(readFileSync(resolve(previousPath), 'utf8'));
-    if (!Number.isSafeInteger(previous.limit) || previous.limit < 1 || !previous.exceptions || Array.isArray(previous.exceptions) || typeof previous.exceptions !== 'object'
-      || Object.values(previous.exceptions).some(value => !Number.isSafeInteger(value) || value <= previous.limit)) {
-      throw new Error('invalid previous source-size policy');
-    }
+  if (has('--previous-source-size-policy')) {
+    if (!previousPath || previousPath.startsWith('--')) throw new Error('--previous-source-size-policy requires a path');
+    const previous = readSizePolicy(resolve(previousPath));
     if (policy.limit > previous.limit) problems.push('source-size limit increased');
     for (const [path, limit] of Object.entries(policy.exceptions)) {
-      if (!(path in previous.exceptions) || limit > previous.exceptions[path]) problems.push(`${path}: exception increased or added`);
+      if (!Object.hasOwn(previous.exceptions, path) || limit > previous.exceptions[path]) problems.push(`${path}: exception increased or added`);
     }
   }
   return problems;
 }
 
-if (has('--source-size-check')) {
+if (has('--source-size-check') || has('--check')) {
   try {
     const problems = checkSourceSize();
-    if (problems.length) { for (const problem of problems) console.error(problem); process.exit(1); }
-    console.log('source-size policy ok');
-    process.exit(0);
+    if (problems.length) {
+      console.error('Source-size policy drifted from docs/source-size-ratchet.json:');
+      for (const problem of problems) console.error(`  - ${problem}`);
+      process.exit(1);
+    }
+    if (has('--source-size-check')) {
+      console.log('source-size policy ok');
+      process.exit(0);
+    }
   } catch (error) { console.error(`source-size policy: ${error.message}`); process.exit(1); }
 }
 
@@ -434,7 +445,7 @@ if (has('--check')) {
     process.exit(2);
   }
   const saved = JSON.parse(readFileSync(baselineFile, 'utf8'));
-  const problems = checkSourceSize();
+  const problems = [];
   // A cycle is identified by its (sorted) membership and a cross-layer entry by its pair AND count, so a
   // new cycle, a grown SCC, or a new edge inside an already-listed layer pair all drift the baseline.
   // (Keying cycles by `entry.pair` made every cycle key `undefined`, so only an empty baseline ever bit.)
