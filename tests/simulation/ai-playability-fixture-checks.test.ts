@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { assertPlainSaveData, clearPlayOnVictory, isWriteToFrozenState, withLivingObserverSeat } from './ai-playability-fixture';
+import { assertPlainSaveData, clearPlayOnVictory, isWriteToFrozenState, withLivingHotSeat, withLivingObserverSeat } from './ai-playability-fixture';
 
 /**
  * #1934: the campaign fixture checks each round's input with one walk instead of three whole-state `JSON.stringify`
@@ -91,6 +91,43 @@ describe('the observer seat of an all-AI campaign (#1934)', () => {
   it('leaves a game with a human seat alone, so the real elimination rules stay under test', () => {
     const state = seats({ player: { isHuman: true, isEliminated: true }, 'ai-1': { isHuman: false } }, 'player');
     expect(withLivingObserverSeat(state)).toBe(state);
+  });
+});
+
+describe('a fallen hot-seat chair (#1934)', () => {
+  // Two human seats and an AI; the AIs now conquer a human seat, which the real turn flow skips
+  // (resolveHotSeatPostSimulation). Liveness reads cities, so a living seat owns one.
+  function hotSeat(eliminated: string[], currentPlayer: string): GameState {
+    const ids = ['player-1', 'player-2', 'ai-1'];
+    return asState({
+      turn: 90,
+      currentPlayer,
+      gameOver: false,
+      winner: null,
+      hotSeat: { playerCount: 2, players: ids.map(slotId => ({ slotId, isHuman: slotId.startsWith('player'), name: slotId, civType: 'egypt' })) },
+      civilizations: Object.fromEntries(ids.map(id => [id, { id, isHuman: id.startsWith('player'), isEliminated: eliminated.includes(id) }])),
+      cities: Object.fromEntries(ids.filter(id => !eliminated.includes(id)).map(id => ['c-' + id, { id: 'c-' + id, owner: id }])),
+      units: {},
+    });
+  }
+
+  it('hands the turn to the next living human seat', () => {
+    expect(withLivingHotSeat(hotSeat(['player-1'], 'player-1')).currentPlayer).toBe('player-2');
+  });
+
+  it('ends the game when no human seat is left', () => {
+    const result = withLivingHotSeat(hotSeat(['player-1', 'player-2'], 'player-1'));
+    expect(result).toMatchObject({ gameOver: true, winner: null, gameOverReason: 'all-humans-eliminated' });
+  });
+
+  it('leaves a living chair alone', () => {
+    const state = hotSeat(['player-2'], 'player-1');
+    expect(withLivingHotSeat(state)).toBe(state);
+  });
+
+  it('leaves a solo game alone, so solo defeat stays with the world turn', () => {
+    const state = asState({ currentPlayer: 'player', civilizations: { player: { id: 'player', isHuman: true, isEliminated: true } } });
+    expect(withLivingHotSeat(state)).toBe(state);
   });
 });
 

@@ -3,6 +3,7 @@ import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
 import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { EventBus } from '@/core/event-bus';
+import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
 import type {
@@ -167,6 +168,16 @@ export function initializeScenario(options: AISimulationOptions): GameState {
 export function isWriteToFrozenState(error: unknown): boolean {
   return error instanceof TypeError
     && /read only property|not extensible|Cannot delete property|Cannot redefine property|Cannot define property/.test(error.message);
+}
+
+/**
+ * In hot seat the turn flow hands a conquered human seat's turn to the next living one, and ends the game when none is
+ * left (`resolveHotSeatPostSimulation`, run by the turn-flow controller after each round, which the campaign does not
+ * drive). Apply it when the civ in the chair has been eliminated; any other state is returned unchanged.
+ */
+export function withLivingHotSeat(state: GameState): GameState {
+  if (!state.hotSeat || !state.civilizations[state.currentPlayer]?.isEliminated) return state;
+  return resolveHotSeatPostSimulation(state, state.currentPlayer).state;
 }
 
 /**
@@ -806,7 +817,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
         cause: completed.error,
       });
     }
-    state = options.aiPlaysHumanSeats ? withLivingObserverSeat(completed.state) : completed.state;
+    state = options.aiPlaysHumanSeats ? withLivingObserverSeat(completed.state) : withLivingHotSeat(completed.state);
     const commitErrors = completed.events.commitTo(bus);
     if (commitErrors.length > 0) {
       throw new Error(`${options.seed}: event commit failed`, { cause: commitErrors[0] });
