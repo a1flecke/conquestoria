@@ -276,6 +276,41 @@ describe('getKnownExpansionSites', () => {
   });
 });
 
+// #1922: Babylon's six best-scoring sites lay across water from its cities, so the shortlist of three held no site a
+// settler could walk to. Without a reachable site there was no expand candidate, no settler demand, and Babylon stayed
+// at two cities for the whole game beside dozens of legal sites on its own continent.
+describe('getKnownExpansionSites ranks a site on its own landmass before one across water (#1922)', () => {
+  /** A desert home landmass around ORIGIN and a richer grassland island to the east, each tagged with its landmass. */
+  function twoLandmasses(homeSites = true): GameMap {
+    const home = [...patch(0, 0, 1, 'desert'), ...(homeSites ? patch(-5, 0, 1, 'desert') : [])];
+    const island = patch(6, 0, 1, 'grassland');
+    const map = knownMap([...home, ...island]);
+    for (const tile of home) map.tiles[hexKey(tile)]!.regionKey = 'continent-home';
+    for (const tile of island) map.tiles[hexKey(tile)]!.regionKey = 'island-far';
+    return map;
+  }
+
+  it('shortlists a home site even when every site across water scores higher', () => {
+    const map = twoLandmasses();
+    const unranked = knownMap([...patch(0, 0, 1, 'desert'), ...patch(-5, 0, 1, 'desert'), ...patch(6, 0, 1, 'grassland')]);
+    expect(map.tiles[hexKey(getKnownExpansionSites(unranked, [ORIGIN], [ORIGIN], 1)[0]!.anchor)]!.regionKey)
+      .toBe('island-far');
+
+    const sites = getKnownExpansionSites(map, [ORIGIN], [ORIGIN], 3);
+
+    expect(sites.map(site => map.tiles[hexKey(site.anchor)]!.regionKey)).toEqual(['continent-home', 'continent-home', 'continent-home']);
+  });
+
+  it('still offers a site across water when its own landmass has none left', () => {
+    const map = twoLandmasses(false);
+
+    const sites = getKnownExpansionSites(map, [ORIGIN], [ORIGIN], 3);
+
+    expect(sites.length).toBeGreaterThan(0);
+    expect(sites.every(site => map.tiles[hexKey(site.anchor)]!.regionKey === 'island-far')).toBe(true);
+  });
+});
+
 describe('getExpansionCitySoftCap', () => {
   it('returns 2 at expansionDrive 0 and 6 at 1', () => {
     expect(getExpansionCitySoftCap(0)).toBe(2);

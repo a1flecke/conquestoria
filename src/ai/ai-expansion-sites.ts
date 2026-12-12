@@ -86,6 +86,11 @@ function scoreNeighbourhood(knownMap: GameMap, centre: HexCoord): number {
  * `needsCoastalAccess` adds `COASTAL_ACCESS_RECOVERY_BONUS` to any candidate that is
  * itself coastal (#1107), so a civ with no coastal city prefers regaining sea access.
  *
+ * A site on the landmass of one of the `anchors` ranks before any site across water (#1922): a settler walks to the
+ * first, while the second needs a crossing the civ may not be able to make. Only three sites are shortlisted, so when
+ * the best-scoring ones all lay across water the result held no site a settler could reach, and the civ never planned
+ * another city. A site across water is still offered once its own landmass has too few. An untagged tile ranks as home.
+ *
  * `pinnedAnchor` keeps a caller's already-committed site in the result even when it has
  * fallen out of the top `limit`, so the caller can decide whether to stay committed. It
  * is appended, so the result can hold up to `limit + 1` entries when the pinned site did
@@ -137,9 +142,17 @@ export function getKnownExpansionSites(
     sites.push({ anchor: { ...coord }, score });
   }
 
-  const ranked = sites.sort((left, right) =>
-    right.score - left.score
-    || hexKey(left.anchor).localeCompare(hexKey(right.anchor)));
+  const homeRegions = new Set(anchors.flatMap(anchor => knownMap.tiles[hexKey(anchor)]?.regionKey ?? []));
+  const keyed = sites.map(site => {
+    const key = hexKey(site.anchor);
+    const regionKey = knownMap.tiles[key]?.regionKey;
+    const acrossWater = regionKey !== undefined && homeRegions.size > 0 && !homeRegions.has(regionKey) ? 1 : 0;
+    return { site, key, acrossWater };
+  });
+  const ranked = keyed.sort((left, right) =>
+    left.acrossWater - right.acrossWater
+    || right.site.score - left.site.score
+    || left.key.localeCompare(right.key)).map(entry => entry.site);
   const shortlisted = ranked.slice(0, limit);
   // #1107 -- guarantee the pinned site is in the result regardless of the
   // limit-based truncation above, so a civ can never be forced off a
