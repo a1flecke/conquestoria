@@ -1095,5 +1095,6 @@ describe('#544 MR5 — General command runs during the AI round', () => {
 
     // Target must remain untouched because the mobilizing plan withholds offensive actions.
     expect(result.state.units['target-1']?.health).toBe(100);
+    expect(result.state.units['attacker-1']?.seizeGrantedBy).toBeUndefined();
   });
 });

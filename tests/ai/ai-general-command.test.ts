@@ -406,11 +406,15 @@ describe('#544 MR5 — shared spend layer', () => {
     state.civilizations[aiId]!.units = ['gen-1', 'unit-1'];
     state.civilizations.player!.units = [...state.civilizations.player!.units, 'enemy-1'];
 
+    state.civilizations[aiId]!.visibility.tiles['2,0'] = 'unexplored';
+    expect(processAIGeneralCommand(state, aiId, 'post-tactical').units['unit-1']!.seizeGrantedBy).toBeUndefined();
+    state.civilizations[aiId]!.visibility.tiles['2,0'] = 'visible';
     const result = processAIGeneralCommand(state, aiId, 'post-tactical');
     // #1807: the grant is a typed marker plus a bounded budget; hasActed stays set.
     expect(result.units['unit-1']!.hasActed).toBe(true);
     expect(result.units['unit-1']!.seizeGrantedBy).toMatchObject({ turn: result.turn });
-    expect(result.units['unit-1']!.movementPointsLeft).toBe(1);
+    expect(result.units['unit-1']!.movementPointsLeft).toBe(0);
+    expect(result.units['enemy-1']?.health ?? 0).toBeLessThan(100);
   });
 
   it('#1807 — a granted AI unit attacks in the same round through the canonical executor', () => {

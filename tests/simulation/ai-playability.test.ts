@@ -141,11 +141,11 @@ describe('purposeful AI playability simulation', () => {
 
   it('detects removed callers, stale exceptions and denials even outside the usage floor', () => {
     const totals = emptyUsage();
-    totals.load = { attempts: 100, successes: 99, denials: 1 };
+    totals.reorder = { attempts: 100, successes: 99, denials: 1 };
     expect(usageFailures(totals, [])).toEqual([]);
-    totals.load = { attempts: 100, successes: 98, denials: 2 };
+    totals.reorder = { attempts: 100, successes: 98, denials: 2 };
     expect(campaignUsageFailures('short', totals)).toEqual(expect.arrayContaining([
-      'move: zero uses in 0 attempts', 'load: remove stale exception #1934', 'load: 2/100 denied',
+      'move: zero uses in 0 attempts', 'reorder: remove stale exception #1934', 'reorder: 2/100 denied',
     ]));
   });
   const scenarios = process.env.AI_SIM_EXTENDED === '1'

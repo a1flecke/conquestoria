@@ -1,7 +1,7 @@
 {
   "limit": 2000,
   "exceptions": {
-    "src/ai/basic-ai.ts": 2019,
+    "src/ai/basic-ai.ts": 2008,
     "src/core/types.ts": 2629,
     "src/renderer/sprites/buildings.tsx": 4239,
     "src/renderer/sprites/units.tsx": 3419,

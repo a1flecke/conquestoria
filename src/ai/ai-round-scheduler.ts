@@ -22,7 +22,7 @@ import {
 } from './ai-prepared-turn';
 import type { AIDecisionTrace } from './ai-decision-trace';
 import { processAIGeneralCommand } from './ai-general-command';
-import { processSeizedUnitActions } from './ai-major-turn';
+import { plannedSeizeAttack, processSeizedUnitActions } from './ai-major-turn';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import {
   emitCivilizationLivenessTransitions,
@@ -310,7 +310,13 @@ export function processNonHumanMajorRound(
     // exist after the tactical plan below has actually moved/attacked.
     working = processAIGeneralCommand(working, civId, 'pre-tactical', bus);
     working = executePrepared(working, revalidated, bus).state;
-    working = processAIGeneralCommand(working, civId, 'post-tactical', bus, { deferSeizeSpending: true });
+    working = processAIGeneralCommand(working, civId, 'post-tactical', bus, {
+      deferSeizeSpending: true,
+      plannedAttack: (probe, unitId) => {
+        const action = plannedSeizeAttack(probe, revalidated, unitId);
+        return action === undefined ? undefined : action !== null;
+      },
+    });
     // Seize's grant is issued after the tactical pass by definition (it needs units that
     // have already acted), so its one extra attack has to be spent here or the charge buys
     // nothing.
