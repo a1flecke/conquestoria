@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { claimIncomingStock, createEmptyReserveLedger, deliverIncomingStock, getStoredQuantity } from '@/systems/resource-reserve-system';
+import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
 import {
@@ -2602,6 +2604,3 @@ describe('beast slay is a consequence of the kill, not of the caller (#1014)', (
     expect(again.state.civilizations[slayerCivId].gold).toBe(goldAfterCombat);
   });
 });
-import { claimIncomingStock, createEmptyReserveLedger, deliverIncomingStock, getStoredQuantity } from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
-

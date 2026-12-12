@@ -97,7 +97,7 @@ export function usageFailures(usage: Usage, required: readonly Family[]): string
 
 // Only observe synchronous executor calls during major AI turns. A simulated
 // lookahead invokes the very same executors but cannot spend a real action.
-export function captureAIUsage<T>(run: () => T) {
+export function captureAIUsage<T>(run: () => T, onPurchase?: (civId: string, cost: number) => void) {
   const usage = emptyUsage();
   let active = false;
   const grants = new Set<string>();
@@ -200,7 +200,10 @@ export function captureAIUsage<T>(run: () => T) {
       if (state.civilizations[input.civId]?.isHuman === false) record('complete', result.ok, result);
       return result;
     });
-    watch(rush, 'rushBuyActiveProduction', 'rush', success);
+    watch(rush, 'rushBuyActiveProduction', 'rush', (result, _state, civId) => {
+      if (result.success) onPurchase?.(civId, result.cost);
+      return result.success;
+    });
     watch(donations, 'donateToContest', 'donate', ok);
     watch(upgrades, 'applyUnitUpgradeToState', 'upgrade', result => result.upgraded);
     watch(healing, 'restUnit', 'rest', (after, before) => after !== before);

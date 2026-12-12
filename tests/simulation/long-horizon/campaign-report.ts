@@ -103,6 +103,8 @@ export interface DeterministicArtifact {
     playedOnAfterVictory: { round: number; winner: string | null; gameOverReason: string } | null;
   };
   report: CampaignReport;
+  /** Successful purchases can be invisible in end-of-round balances. */
+  rushSpending: Array<{ round: number; civId: string; gold: number }>;
   /** #1934: AI Quality Scorecard over every round (not just the decimated series). */
   scorecard: AIQualityScorecard;
   sampleSeries: DecimatedSample[];
@@ -153,6 +155,8 @@ export function buildDeterministicArtifact(
       playedOnAfterVictory: run.termination.playedOnAfterVictory,
     },
     report: analyzeCampaign(run.samples, config),
+    rushSpending: run.samples.flatMap(sample => sample.civs.flatMap(civ => civ.rushGoldSpent
+      ? [{ round: sample.round, civId: civ.civId, gold: civ.rushGoldSpent }] : [])),
     scorecard: scoreAIQuality(run.samples),
     sampleSeries: decimateSamples(run.samples),
   };

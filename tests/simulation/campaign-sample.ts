@@ -107,6 +107,8 @@ export interface CampaignCivSample extends CampaignCivCounters {
   hasCurrentResearch: boolean;
   availableTechCount: number;
   gold: number;
+  /** Actual rush spending during this round, when the AI usage observer is installed. */
+  rushGoldSpent?: number;
   citiesWithEmptyQueue: number;
   /**
    * Sorted ids of the cities counted by `citiesWithEmptyQueue`, and the subset converting their output via
