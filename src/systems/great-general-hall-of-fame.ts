@@ -76,16 +76,13 @@ export function describeMoment(event: GeneralCareerEvent): string | null {
  */
 export function selectMemorableMoments(entry: GeneralHistoryEntry, cap = 5): HallOfFameMoment[] {
   const events = entry.careerEvents ?? [];
+  // #1922: describe before the cut, so an event with no words never takes the place of one that has them.
   const moments = events
-    .map(event => ({ event, importance: classifyCareerEventImportance(event) }))
-    .filter(x => x.importance >= 1)
+    .map(event => ({ event, importance: classifyCareerEventImportance(event), text: describeMoment(event) }))
+    .filter((x): x is typeof x & { text: string } => x.importance >= 1 && x.text !== null)
     .sort((a, b) => b.importance - a.importance || a.event.turn - b.event.turn)
     .slice(0, cap)
-    .map(x => {
-      const text = describeMoment(x.event);
-      return text === null ? null : { turn: x.event.turn, text };
-    })
-    .filter((m): m is HallOfFameMoment => m !== null)
+    .map((x): HallOfFameMoment => ({ turn: x.event.turn, text: x.text }))
     .sort((a, b) => a.turn - b.turn);
 
   if (moments.length === 0) {

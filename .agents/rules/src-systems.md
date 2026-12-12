@@ -35,6 +35,8 @@ Before editing gameplay systems, core turn flow, AI, or storage files, read the 
   - `.claude/rules/ai-simulation.md`
 - For `tests/simulation/**`, the long-horizon or arena configs, or `scripts/run-ai-long-horizon.sh` / `scripts/prepare-arena-baseline.sh`:
   - `.claude/rules/ai-long-horizon-suite.md`
+- For a ranked list cut to bound a costly test (a `.slice(0, n)` shortlist) in `src/ai/**`, `src/systems/**` or `src/core/**`:
+  - `.claude/rules/bounded-search.md`
 - For turn orchestration, pathfinding, movement cost/legality, fog, elimination, AI schedulers, or `src/storage/**`:
   - `.claude/rules/performance-budgets.md`
 - For balance, read the subsystem file that matches what you are changing (each file's `paths:` frontmatter lists the files it governs):

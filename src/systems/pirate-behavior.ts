@@ -99,7 +99,6 @@ export interface PirateMutationResult {
 
 export const PIRATE_BEHAVIOR_SEARCH_LIMITS = {
   radius: 20,
-  units: 24,
   cities: 12,
 } as const;
 
@@ -210,12 +209,14 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   const transports: Unit[] = [];
   const merchantHulls: Unit[] = [];
   const combatNaval: Unit[] = [];
+  const navalUnits: Unit[] = [];
   for (const unit of allUnits) {
     // Read the candidate's type once: a suspiciously cheap getter (or an expensively resolved unit)
     // must not be read twice per faction, and the end-to-end budget test pins that.
     const type = unit.type;
     const definition = UNIT_DEFINITIONS[type];
     if (definition?.domain !== 'naval') continue;
+    navalUnits.push(unit);
     // #1503 MR06: prizes are troop transports (cargo capacity) *and* merchant trade hulls. The
     // old set was derived from `cargoCapacity` alone, so the whole naval trader line was invisible
     // to pirates. The hull roster now comes from the shared trade-role query, so a new tier is
@@ -234,14 +235,15 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
     prize.owner === escort.owner
     && distance(state, prize.position, escort.position) <= 1,
   )).map(escort => escort.id));
-  const victimUnits = allUnits.filter(unit =>
+  // #1922: only a ship can be a pirate's target, and each pick below takes the nearest of one kind. The list used to be
+  // every unit in range cut to the nearest 24, so a coast's land army, or a screen of warships, filled the cut and hid
+  // every prize behind it.
+  const victimUnits = navalUnits.filter(unit =>
     !unit.transportId
     && distance(state, from, unit.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
     && isEligibleVictim(state, factionId, unit.owner)
     && isAlwaysHostilePair(factionId, unit.owner),
-  ).sort((a, b) => distance(state, from, a.position) - distance(state, from, b.position)
-    || a.id.localeCompare(b.id))
-    .slice(0, PIRATE_BEHAVIOR_SEARCH_LIMITS.units);
+  );
   const unescortedPrize = nearestByPosition(state, from,
     victimUnits.filter(unit => prizes.includes(unit) && !escortedPrizeIds.has(unit.id)));
   if (unescortedPrize) {

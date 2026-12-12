@@ -4,10 +4,10 @@
   "shrinkAllowance": 25,
   "files": {
     "src/ai/ai-major-turn.ts": 1070,
-    "src/ai/ai-prepared-turn.ts": 1429,
-    "src/ai/ai-tactics.ts": 1650,
-    "src/ai/basic-ai.ts": 2017,
-    "src/core/types.ts": 2617,
+    "src/ai/ai-prepared-turn.ts": 1392,
+    "src/ai/ai-tactics.ts": 1643,
+    "src/ai/basic-ai.ts": 2040,
+    "src/core/types.ts": 2629,
     "src/renderer/render-loop.ts": 1227,
     "src/renderer/sprites/buildings.tsx": 4239,
     "src/renderer/sprites/units.tsx": 3419,
@@ -18,7 +18,7 @@
     "src/systems/legendary-wonder-definitions.ts": 1073,
     "src/systems/legendary-wonder-system.ts": 1255,
     "src/systems/minor-civ-economy-system.ts": 1002,
-    "src/systems/minor-civ-system.ts": 1075,
+    "src/systems/minor-civ-system.ts": 1076,
     "src/ui/city-panel.ts": 2161,
     "src/ui/selected-unit-info.ts": 1290
   }

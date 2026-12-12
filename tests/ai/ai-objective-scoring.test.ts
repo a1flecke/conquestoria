@@ -202,6 +202,31 @@ describe('AI objective scoring', () => {
     expect(queries).toBeLessThanOrEqual(24);
   });
 
+  // #1922: the eight nearest targets of an objective were kept before any route was searched, so eight nearer targets on
+  // land no route reaches filled the cut and hid a reachable one.
+  it('keeps a target it can reach past more nearer targets than the cut on land no route reaches', () => {
+    const island = Array.from({ length: 9 }, (_, index) => ({ q: 2 + (index % 3), r: 2 + Math.floor(index / 3) }));
+    const tiles: Record<string, unknown> = {
+      '0,0': { coord: { q: 0, r: 0 }, regionKey: 'home' },
+      '12,0': { coord: { q: 12, r: 0 }, regionKey: 'home' },
+    };
+    for (const coord of island) tiles[hexKey(coord)] = { coord, regionKey: 'island' };
+    const map = { width: 40, height: 20, wrapsHorizontally: false, rivers: [], tiles } as unknown as GameMap;
+    const input = (id: string, position: HexCoord): AIObjectiveTravelCandidate => ({
+      ...candidate(id, 0, 50, { target: { kind: 'city', id, lastKnownPosition: position } }),
+      start: { q: 0, r: 0 },
+      domain: 'land',
+      movementPoints: 2,
+      completedMovementTechHash: 'none',
+    });
+    const inputs = [...island.map((coord, index) => input(`island-${index}`, coord)), input('home', { q: 12, r: 0 })];
+
+    const resolved = resolveObjectiveTravelCandidates(map, inputs, () => [], (from, to) =>
+      (map.tiles[hexKey(to)]?.regionKey === 'home' ? [from, to] : null));
+
+    expect(resolved.find(entry => entry.target.kind === 'city' && entry.target.id === 'home')?.travelTurns).toBe(1);
+  });
+
   it('falls back to a composed sea route when the direct land path fails and a crossing exists', () => {
     const map = {
       width: 40, height: 20, wrapsHorizontally: false, rivers: [],

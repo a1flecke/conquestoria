@@ -202,7 +202,7 @@ export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
   {
     code: 'tech-frozen',
     issue: '#1922',
-    why: 'Babylon (ai-3, lh-late-era-medium) stays at 2 cities all campaign: its settler idles in the capital because expansion only happens through the primary plan, which retaliation captures and resource plans always outscore. With two cities its first Era-9 tech lands late (held at 278 for 85 rounds on the #1693 head, 84 with Grand Contests off, 89-90 on the #1916 head 2026-12-03).',
+    why: 'Babylon (ai-3, lh-late-era-medium) completes its first Era-9 tech late: the scenario starts it at 278 techs, and it held there for 85 rounds on the #1693 head, 84 with Grand Contests off, 89-90 on the #1916 head and 96 on the #1934 Phase 3 head (crisis luck from main 9e0e28335). Its two-city stall was not an idle settler: its three best known expansion sites lay across water, so the shortlist held none it could reach and it never asked for a settler. Fixed on the #1934 Phase 3 branch (it now reaches its four-city cap by round 100, back to 85 rounds); the late first tech remains, with Babylon at war and building defence first from round 12.',
     scenarios: ['lh-late-era-medium'],
     accepted: [
       { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 90 },

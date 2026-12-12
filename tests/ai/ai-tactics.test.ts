@@ -2158,6 +2158,30 @@ describe('#883 naval endurance: AI fleets recover instead of sailing to exhausti
     expect(chooseIdleDepletedShipReturn(state, 'fleet')).toBeNull();
   });
 
+  // #1922: the three nearest ports were taken by straight-line distance before any route was searched, so three ports on
+  // another sea filled the list and a ship with a reachable port stayed depleted at sea.
+  it('heads for a port on its own sea past nearer ports on another sea', () => {
+    const { state } = navalState();
+    for (const tile of Object.values(state.map.tiles)) {
+      if (tile.coord.q < 2) tile.terrain = 'grassland';
+      if (tile.coord.q === 6) tile.terrain = 'hills';
+    }
+    addCity(state, 'west-2', AI, { q: 1, r: 2 });
+    addCity(state, 'west-4', AI, { q: 1, r: 4 });
+    state.map.tiles[hexKey({ q: 20, r: 0 })]!.terrain = 'grassland';
+    const island = addCity(state, 'island', AI, { q: 20, r: 0 });
+    const start = { q: 10, r: 0 };
+    addUnit(state, 'fleet', 'frigate', AI, start, { movementPointsLeft: 3, navalOps: { awayTurns: 16 } });
+    expect(Object.values(state.cities).filter(city => city.id !== island.id)
+      .every(city => hexDistance(start, city.position) < hexDistance(start, island.position))).toBe(true);
+
+    const homeward = chooseIdleDepletedShipReturn(state, 'fleet');
+
+    expect(homeward).toMatchObject({ kind: 'withdraw', unitId: 'fleet' });
+    const destination = homeward?.kind === 'withdraw' ? homeward.destination : start;
+    expect(hexDistance(destination, island.position)).toBeLessThan(hexDistance(start, island.position));
+  });
+
   it('does not turn a depleted fleet with no port into a land-bound retreat', () => {
     const state = makeState('standard');
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';

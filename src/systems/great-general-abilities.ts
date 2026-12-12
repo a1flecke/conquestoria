@@ -536,6 +536,7 @@ export function issueSeizeTheMoment(
   // grant can still serve.
   const toActivate = selectedUnitIds
     .filter(id => eligibleById.get(id)?.spendable === true)
+    // shortlist-cut: the player's own selection, filtered for spendability first; the loop skips only a vanished unit
     .slice(0, cap);
   // #544 MR4 review fix, extended by #1807: confirming Seize with no valid selection
   // (empty array, every selected id turned out ineligible, or every eligible selection

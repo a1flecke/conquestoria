@@ -81,6 +81,7 @@ import {
   withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
+import { chooseNavalHomeRoute } from './ai-naval-homeward';
 
 
 
@@ -376,8 +377,6 @@ function rankWithdrawals(
 }
 
 /** Ports a withdrawing ship weighs; each costs one shared operational route query. */
-const NAVAL_WITHDRAWAL_PORT_ROUTES = 3;
-
 /**
  * #1866: a ship goes home by water. The straight-line rule below stops wherever land lies between a ship and its port
  * (no reachable tile is nearer as the crow flies), and a ship resting at sea outside port range never recovers, so it
@@ -411,13 +410,7 @@ function chooseNavalHomewardMove(
   routing: AIOperationalRouting,
 ): AITacticalAction | null {
   if (ports.length === 0 || ports.some(port => hexKey(port) === hexKey(unit.position))) return null;
-  const route = [...ports]
-    .sort((left, right) => distance(state, unit.position, left) - distance(state, unit.position, right)
-      || hexKey(left).localeCompare(hexKey(right)))
-    .slice(0, NAVAL_WITHDRAWAL_PORT_ROUTES)
-    .map(port => getOperationalRoute(state, unit, port, routing))
-    .filter((candidate): candidate is HexCoord[] => candidate !== null && candidate.length > 1)
-    .sort((left, right) => left.length - right.length)[0];
+  const route = chooseNavalHomeRoute(state, unit, ports, routing);
   if (!route) return null;
   const reachable = new Set(movementRange(state, unit.owner, unit)
     .filter(coord => !isBlockedMoveDestination(state, unit, coord))

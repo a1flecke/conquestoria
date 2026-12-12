@@ -13,7 +13,7 @@ import {
   recordPirateContractRaid,
 } from '@/systems/pirate-actions';
 import { processPirateEcology } from '@/systems/pirate-ecology';
-import { choosePirateIntent, PIRATE_BEHAVIOR_SEARCH_LIMITS } from '@/systems/pirate-behavior';
+import { choosePirateIntent } from '@/systems/pirate-behavior';
 import { deliverPirateActivationWarnings } from '@/systems/pirate-notifications';
 import { getPirateWatersPresentation, refreshPirateIntel } from '@/systems/pirate-presentation';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
@@ -278,9 +278,8 @@ describe('pirate performance budgets', () => {
     }
 
     for (const factionId of Object.keys(state.pirates.factions)) choosePirateIntent(state, factionId);
-    expect(candidateTypeReads).toBeLessThanOrEqual(
-      Object.keys(state.pirates.factions).length * PIRATE_BEHAVIOR_SEARCH_LIMITS.units * 3,
-    );
+    // Each faction reads each candidate's type once, however many candidates there are.
+    expect(candidateTypeReads).toBeLessThanOrEqual(Object.keys(state.pirates.factions).length * 40);
     const scansBeforeProjection = tileScans;
     expect(getPirateWatersPresentation(state, 'player').factions).toHaveLength(5);
     expect(tileScans).toBe(scansBeforeProjection);

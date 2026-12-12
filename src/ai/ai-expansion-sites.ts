@@ -153,6 +153,7 @@ export function getKnownExpansionSites(
     left.acrossWater - right.acrossWater
     || right.site.score - left.site.score
     || left.key.localeCompare(right.key)).map(entry => entry.site);
+  // shortlist-cut: membership: the pinned site is added if missing; reachable sites already rank first (#1922)
   const shortlisted = ranked.slice(0, limit);
   // #1107 -- guarantee the pinned site is in the result regardless of the
   // limit-based truncation above, so a civ can never be forced off a

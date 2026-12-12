@@ -17,6 +17,8 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
 import { getMovementCost } from '@/systems/unit-movement-cost';
 import { findPath } from '@/systems/unit-pathfinding';
+import { tilesReachingByLand } from './ai-amphibious-routing';
+import { takeFeasible } from './ai-feasible-shortlist';
 import type { MajorCivPerception } from './ai-perception';
 
 export function chooseTributeDemandTarget(
@@ -52,7 +54,8 @@ export function chooseTributeDemandTarget(
 /** A scout this close to the city sees it and whatever stands in it. */
 export const WAR_SCOUT_SIGHT_RANGE = 2;
 /** Known land beyond sight of the city is tried nearest first, this many tiles at most (each costs a path search). */
-const FALLBACK_CANDIDATES = 6;
+/** Route searches spent finding a spot to send a scout to, over land already known to join it to the scout. */
+const SCOUT_ROUTE_CHECKS = 6;
 
 export interface WarScoutTarget {
   targetCivId: string;
@@ -87,30 +90,49 @@ export function chooseWarScoutTarget(
   const reachable = (destination: HexCoord) => starts.some(start =>
     hexKey(start) === hexKey(destination)
     || findPath(start, destination, knownMap, 'land', { blockedHexKeys: foreignCityKeys }) !== null);
+  // #1922: land a scout could walk to over land its owner knows, joined to some start. Testing it before the route
+  // searches keeps the bound on those searches from being spent on land fog cuts off from every scout.
+  let walkable: Set<string> | null = null;
+  const canWalkTo = (coord: HexCoord): boolean => {
+    if (!walkable) {
+      const reached = new Set<string>();
+      for (const start of starts) {
+        if (reached.has(hexKey(start))) continue;
+        for (const key of tilesReachingByLand(knownMap, start)) reached.add(key);
+      }
+      walkable = reached;
+    }
+    return walkable.has(hexKey(coord));
+  };
   for (const targetCivId of [...warTargetIds].sort()) {
     if (getTributeDemandStanding(state, civId, targetCivId) === 'spurned') continue;
     const eligibility = getTributeDemandEligibility(state, civId, targetCivId, { intel: perception });
     if (eligibility.ok || eligibility.reason !== 'unknown-military') continue;
-    const city = perception.knownCities
+    // #1922: every city of the rival the civ can place, nearest first. Only the nearest used to be tried, so a rival whose
+    // nearest city lay beyond any land the civ knew was passed over though another of its cities was within reach.
+    const cities = perception.knownCities
       .filter((known): known is typeof known & { position: HexCoord } => known.owner === targetCivId && known.position !== null)
       .sort((left, right) => nearestOrigin(left.position) - nearestOrigin(right.position)
-        || hexKey(left.position).localeCompare(hexKey(right.position)))[0];
-    if (!city) continue;
-    const byCloseness = (coords: HexCoord[]) => coords.sort((left, right) =>
-      mapDistance(state.map, left, city.position) - mapDistance(state.map, right, city.position)
-      || nearestOrigin(left) - nearestOrigin(right)
-      || hexKey(left).localeCompare(hexKey(right)));
-    // Beside the city if the civ knows land there that a scout can reach; otherwise the known land nearest it on the
-    // city's own landmass, from where the scout sees more and is sent closer the next round.
-    const landmass = knownMap.tiles[hexKey(city.position)]?.regionKey;
-    const beside = byCloseness(mapHexesInRange(knownMap, city.position, WAR_SCOUT_SIGHT_RANGE).filter(standable));
-    const approach = landmass === undefined ? [] : byCloseness(Object.values(knownMap.tiles)
-      .filter(tile => tile.regionKey === landmass && mapDistance(state.map, tile.coord, city.position) > WAR_SCOUT_SIGHT_RANGE)
-      .map(tile => tile.coord)
-      .filter(standable))
-      .slice(0, FALLBACK_CANDIDATES);
-    const destination = [...beside, ...approach].find(reachable);
-    if (destination) return { targetCivId, cityPosition: { ...city.position }, destination: { ...destination } };
+        || hexKey(left.position).localeCompare(hexKey(right.position)));
+    for (const city of cities) {
+      const byCloseness = (coords: HexCoord[]) => coords.sort((left, right) =>
+        mapDistance(state.map, left, city.position) - mapDistance(state.map, right, city.position)
+        || nearestOrigin(left) - nearestOrigin(right)
+        || hexKey(left).localeCompare(hexKey(right)));
+      // Beside the city if the civ knows land there that a scout can reach; otherwise the known land nearest it on the
+      // city's own landmass, from where the scout sees more and is sent closer the next round.
+      const landmass = knownMap.tiles[hexKey(city.position)]?.regionKey;
+      const beside = byCloseness(mapHexesInRange(knownMap, city.position, WAR_SCOUT_SIGHT_RANGE)
+        .filter(coord => standable(coord) && canWalkTo(coord)));
+      const approach = landmass === undefined ? [] : byCloseness(Object.values(knownMap.tiles)
+        .filter(tile => tile.regionKey === landmass && mapDistance(state.map, tile.coord, city.position) > WAR_SCOUT_SIGHT_RANGE)
+        .map(tile => tile.coord)
+        .filter(coord => standable(coord) && canWalkTo(coord)));
+      const [destination] = takeFeasible([...beside, ...approach], {
+        want: 1, maxChecks: SCOUT_ROUTE_CHECKS, isFeasible: reachable,
+      });
+      if (destination) return { targetCivId, cityPosition: { ...city.position }, destination: { ...destination } };
+    }
   }
   return null;
 }

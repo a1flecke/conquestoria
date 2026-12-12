@@ -172,6 +172,21 @@ export function resolveObjectiveTravelCandidates(
   getLandfalls?: (candidate: AIObjectiveTravelCandidate, regionKey: string) => readonly RegionCrossing[],
   pathfinder: typeof findPath = findPath,
 ): AIObjectiveCandidate[] {
+  // #1922: the cuts below bound the path searches, so they rank first what a route can reach: a target on the start's
+  // own landmass, then one across water with a known landing, then one no known route reaches; distance orders each
+  // tier. Ordered by distance alone, eight nearer targets on land no route reaches filled an objective's cut and hid
+  // every reachable target behind them. Keys are computed once per candidate.
+  const keys = new Map(candidates.map(candidate => {
+    const destination = targetPosition(candidate.target);
+    const startRegion = map.tiles[hexKey(candidate.start)]?.regionKey;
+    const targetRegion = map.tiles[hexKey(destination)]?.regionKey;
+    const tier = candidate.domain !== 'land' || startRegion === undefined || targetRegion === undefined
+      || startRegion === targetRegion ? 0
+      : (getLandfalls?.(candidate, targetRegion) ?? []).length > 0 ? 1 : 2;
+    return [candidate, { tier, distance: getObjectiveApproximateDistance(map, candidate.start, destination) }] as const;
+  }));
+  const byReachThenDistance = (left: AIObjectiveTravelCandidate, right: AIObjectiveTravelCandidate) =>
+    keys.get(left)!.tier - keys.get(right)!.tier || keys.get(left)!.distance - keys.get(right)!.distance;
   const perObjective = new Map<AIStrategicObjective, AIObjectiveTravelCandidate[]>();
   for (const candidate of candidates) {
     const group = perObjective.get(candidate.objective) ?? [];
@@ -181,24 +196,11 @@ export function resolveObjectiveTravelCandidates(
 
   const approximate = [...perObjective.values()]
     .flatMap(group => group
-      .sort((left, right) => {
-        const distanceDelta = getObjectiveApproximateDistance(
-          map,
-          left.start,
-          targetPosition(left.target),
-        ) - getObjectiveApproximateDistance(map, right.start, targetPosition(right.target));
-        return distanceDelta || targetStableKey(left.target).localeCompare(targetStableKey(right.target));
-      })
+      .sort((left, right) => byReachThenDistance(left, right)
+        || targetStableKey(left.target).localeCompare(targetStableKey(right.target)))
       .slice(0, 8))
-    .sort((left, right) => {
-      const distanceDelta = getObjectiveApproximateDistance(
-        map,
-        left.start,
-        targetPosition(left.target),
-      ) - getObjectiveApproximateDistance(map, right.start, targetPosition(right.target));
-      return distanceDelta || candidateId({ ...left, travelTurns: 0 })
-        .localeCompare(candidateId({ ...right, travelTurns: 0 }));
-    })
+    .sort((left, right) => byReachThenDistance(left, right)
+      || candidateId({ ...left, travelTurns: 0 }).localeCompare(candidateId({ ...right, travelTurns: 0 })))
     .slice(0, 24);
 
   const pathLengthByKey = new Map<string, number | null>();
@@ -274,6 +276,7 @@ export function resolveObjectiveTravelCandidates(
           approximate: approximateLength(crossing),
         }))
         .sort((a, b) => a.blocked - b.blocked || a.approximate - b.approximate)
+        // shortlist-cut: landings joined to the target over known land rank first (#1866); the cut bounds path searches
         .slice(0, 8)
         .map(entry => entry.crossing);
       let chosen: RegionCrossing | undefined;

@@ -208,6 +208,24 @@ describe('pirate escort and targeting', () => {
     expect(choosePirateIntent(state, 'pirate-1')).toBeNull();
   });
 
+  // #1922: the search kept the nearest 24 units of any kind, so a land army or a screen of warships nearer than a prize
+  // filled it and hid the prize.
+  it('sees a prize behind more nearer units than the old cut of 24, land or sea', () => {
+    const state = stateWithMap(oceanGrid(0, 14));
+    addUnit(state, unit('pirate', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
+    for (let index = 0; index < 25; index++) {
+      const type = index % 2 === 0 ? 'warrior' : 'galley';
+      addUnit(state, unit(`screen-${index}`, type, 'ai-1', { q: 1 + (index % 5), r: 2 + Math.floor(index / 5) }));
+    }
+    addUnit(state, unit('transport', 'transport', 'player', { q: 12, r: 1 }));
+    state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      kind: 'deep-sea-flotilla', flagshipUnitId: 'pirate',
+      relocation: { planned: null, lastRelocatedRound: null },
+    }, ['pirate']);
+
+    expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'transport' });
+  });
+
   it('requires a same-tile or adjacent friendly combat-capable naval escort', () => {
     const state = stateWithMap(oceanGrid());
     const transport = unit('transport', 'transport', 'player', { q: 5, r: 5 });

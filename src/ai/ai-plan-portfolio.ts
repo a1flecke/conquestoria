@@ -350,6 +350,7 @@ export function refreshMajorCivPortfolio(
   const urgentThreats = rankUrgentThreats(context.cityThreats);
   const urgentCityIds = new Set(urgentThreats.map(threat => threat.cityId));
   const retainedThreats = rankRetainedThreats(context, urgentCityIds);
+  // shortlist-cut: membership: the threats left out are the ones without a plan
   const plannedThreats = [...urgentThreats, ...retainedThreats].slice(0, 4);
   const defensePlansByCityId = Object.fromEntries(plannedThreats.map(threat => {
     const existing = context.portfolio.defensePlansByCityId[threat.cityId];
