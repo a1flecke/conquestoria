@@ -177,17 +177,10 @@ export function getTerritoryRadiusForCity(state: GameState, city: City): number 
 
 export const MAX_CULTURAL_TERRITORY_RADIUS = 3;
 
-function getStrongestChallengerClaim(
-  claims: TerritoryClaim[],
-  holderCivId: string,
-): TerritoryClaim | null {
-  return claims
-    .filter(claim => claim.civId !== holderCivId)
-    .sort((left, right) => {
-      if (right.pressure !== left.pressure) return right.pressure - left.pressure;
-      if (left.radiusBand !== right.radiusBand) return left.radiusBand - right.radiusBand;
-      return left.cityId.localeCompare(right.cityId);
-    })[0] ?? null;
+function compareClaims(left: TerritoryClaim, right: TerritoryClaim): number {
+  return right.pressure - left.pressure
+    || left.radiusBand - right.radiusBand
+    || left.cityId.localeCompare(right.cityId);
 }
 
 export function generateTerritoryClaimsForCity(
@@ -216,18 +209,9 @@ function chooseTerritoryWinner(
   previousOwner: string | null,
   options: TerritoryRecalculationOptions,
 ): TerritoryClaim | null {
-  if (options.preserveForeignHolders && previousOwner) {
-    const holderClaim = claims.find(claim => claim.civId === previousOwner);
-    if (holderClaim) return holderClaim;
-    return null;
-  }
-
   const holderClaim = previousOwner ? claims.find(claim => claim.civId === previousOwner) ?? null : null;
-  const strongest = claims.slice().sort((left, right) => {
-    if (right.pressure !== left.pressure) return right.pressure - left.pressure;
-    if (left.radiusBand !== right.radiusBand) return left.radiusBand - right.radiusBand;
-    return left.cityId.localeCompare(right.cityId);
-  })[0] ?? null;
+  if (options.preserveForeignHolders && previousOwner) return holderClaim;
+  const strongest = claims[0] ?? null;
   if (
     options.preserveCurrentHolderOnTie
     && holderClaim
@@ -333,6 +317,9 @@ export function recalculateTerritory(
 
   for (const key of keysToResolve) {
     const claims = claimsByTile.get(key) ?? [];
+    // Rank once, including the competingClaims published to frontier progress.
+    // The first claim for each civilization must be its strongest, even at founding.
+    if (claims.length > 1) claims.sort(compareClaims);
     const tile = state.map.tiles[key];
     if (!tile) continue;
 
@@ -380,7 +367,7 @@ export function recalculateTerritory(
       });
     } else if (previousOwner && winner?.civId === previousOwner && claims.length > 1) {
       const holderClaim = claims.find(claim => claim.civId === previousOwner) ?? null;
-      const challengerClaim = getStrongestChallengerClaim(claims, previousOwner);
+      const challengerClaim = claims.find(claim => claim.civId !== previousOwner);
       if (holderClaim && challengerClaim && challengerClaim.pressure > holderClaim.pressure) {
         contestedResolutions.push({
           coord: tile.coord,

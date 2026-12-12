@@ -32,7 +32,7 @@ import { foundCity } from './city-system';
 import { collectUsedCityNames } from './city-name-system';
 import { generateQuest } from './quest-system';
 import { isMinorCivAtWar, isMinorCivHostileToOwner } from './minor-civ-diplomacy';
-import { processMinorCivEconomyTurn } from './minor-civ-economy-system';
+import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender } from './combat-context';
 import { hasDiscoveredMinorCiv } from './discovery-system';
@@ -185,6 +185,7 @@ export function placeMinorCivs(
       garrisonCooldown: 0,
       lastEraUpgrade: 1,
       foundedTurn: state.turn,
+      economy: createDefaultMinorCivEconomyState(state),
     };
 
     result.minorCivs[mcState.id] = mcState;
@@ -1005,6 +1006,8 @@ export function checkCampEvolution(
       garrisonCooldown: 0,
       lastEraUpgrade: resolveNeutralPressureEra(state, camp.position) ?? 1,
       foundedTurn: currentTurn,
+      // The economy phase has already run. This city joins it next round.
+      economy: createDefaultMinorCivEconomyState({ turn: currentTurn + 1 }),
     };
 
     return {

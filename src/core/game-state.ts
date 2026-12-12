@@ -73,7 +73,7 @@ export const MAP_DIMENSIONS = {
  * pressure ledgers that `createEmptyOpponentAIState` leaves empty; running it
  * here keeps `opponentAI` identical across that first save. Other, larger
  * load-path canonicalisations of minor-civ bookkeeping (territory,
- * notification-status maps, economy defaults) are deliberately NOT reproduced
+ * notification-status maps) are deliberately NOT reproduced
  * here — untangling save-path normalization is #1023's scope; #1004's
  * save/reload contract runs both sides of the comparison through the real
  * load path so those one-time canonicalisations cancel out.
@@ -130,7 +130,9 @@ function loadLoadedGeoMap(
   wrapsHorizontally: boolean,
 ): GameMap {
   const data = getLoadedGeoMapData(script);
-  return loadGeoMap(data.tiles[size], data.rivers[size], dims, wrapsHorizontally);
+  const map = loadGeoMap(data.tiles[size], data.rivers[size], dims, wrapsHorizontally);
+  map.tiles = tagLandmassRegions(map);
+  return map;
 }
 
 /** What the start style changes at creation (design 2026-11-25, B3), resolved once per game. */

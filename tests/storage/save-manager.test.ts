@@ -230,6 +230,7 @@ describe('save-manager autosave listing', () => {
     const state = createNewGame(undefined, 'pirate-ship-only-sighting', 'small');
     state.pirates!.factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Ghost Fleet', spawnedRound: 10, behavior: 'patrolling',
+      blockadeStreakByCity: {},
       maritimeStage: 1, notoriety: 0, shipIds: ['pirate-ship-1'],
       headquarters: { kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100 },
       tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
@@ -244,12 +245,14 @@ describe('save-manager autosave listing', () => {
 
     await saveGame('pirate-ship-only-slot', 'Pirate Ship Only Save', state);
     const loadedOnce = await loadGame('pirate-ship-only-slot');
+    expect(loadedOnce?.pirates?.factions['pirate-1']?.blockadeStreakByCity).toEqual({});
     expect(loadedOnce?.pirates?.intelByCiv['ai-1']?.['pirate-1']).toEqual(
       state.pirates!.intelByCiv['ai-1']['pirate-1'],
     );
 
     await saveGame('pirate-ship-only-slot', 'Pirate Ship Only Save', loadedOnce!);
     const loadedTwice = await loadGame('pirate-ship-only-slot');
+    expect(loadedTwice?.pirates?.factions['pirate-1']?.blockadeStreakByCity).toEqual({});
     expect(loadedTwice?.pirates?.intelByCiv['ai-1']?.['pirate-1']).toEqual(
       state.pirates!.intelByCiv['ai-1']['pirate-1'],
     );

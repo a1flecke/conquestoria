@@ -23,7 +23,7 @@ export type MinorCivLeaguePreference =
 
 export function createMinorCivLeagueState(state: GameState): MinorCivLeagueState {
   const challenge = resolveOpponentChallenge(state);
-  const grace = state.turn + MINOR_CIV_LEAGUE_RULES.admissionGraceTurns;
+  const grace = graceTurn(state.turn);
   return {
     leagues: {},
     nextId: 1,
@@ -84,8 +84,8 @@ function sameMembers(left: readonly string[], right: readonly string[]): boolean
   return left.length === right.length && left.every((memberId, index) => memberId === right[index]);
 }
 
-function graceTurn(state: GameState): number {
-  return Math.min(Number.MAX_SAFE_INTEGER, state.turn + MINOR_CIV_LEAGUE_RULES.admissionGraceTurns);
+function graceTurn(turn: number): number {
+  return Math.min(Number.MAX_SAFE_INTEGER, turn + MINOR_CIV_LEAGUE_RULES.admissionGraceTurns);
 }
 
 function hasLiveConcernSource(state: GameState, league: MinorCivLeague): boolean {
@@ -175,7 +175,7 @@ export function reconcileMinorCivLeagues(state: GameState): GameState {
     changed = true;
   }
   for (const memberId of removedLivingMembers) {
-    const nextGraceTurn = graceTurn(state);
+    const nextGraceTurn = graceTurn(state.turn);
     if (eligibleAfterTurnByMinorCiv[memberId] !== nextGraceTurn) {
       eligibleAfterTurnByMinorCiv[memberId] = nextGraceTurn;
       changed = true;
@@ -338,8 +338,8 @@ function formOrJoinCompacts(state: GameState): GameState {
   };
 }
 
-/** Runs at most one deterministic compact admission check per world turn. */
-export function processMinorCivLeagueTurn(state: GameState): GameState {
+/** Register new members without advancing admissions or processing a second league turn. */
+export function registerMinorCivLeagueEligibility(state: GameState, firstTurn = state.turn): GameState {
   let nextState = state.minorCivLeagues
     ? state
     : { ...state, minorCivLeagues: createMinorCivLeagueState(state) };
@@ -348,7 +348,7 @@ export function processMinorCivLeagueTurn(state: GameState): GameState {
   let registeredNewMinor = false;
   for (const minorCivId of getLivingIndependentMinorIds(nextState)) {
     if (eligibleAfterTurnByMinorCiv[minorCivId] === undefined) {
-      eligibleAfterTurnByMinorCiv[minorCivId] = graceTurn(nextState);
+      eligibleAfterTurnByMinorCiv[minorCivId] = graceTurn(firstTurn);
       registeredNewMinor = true;
     }
   }
@@ -359,7 +359,12 @@ export function processMinorCivLeagueTurn(state: GameState): GameState {
     };
   }
 
-  nextState = reconcileMinorCivLeagues(nextState);
+  return nextState;
+}
+
+/** Runs at most one deterministic compact admission check per world turn. */
+export function processMinorCivLeagueTurn(state: GameState): GameState {
+  let nextState = reconcileMinorCivLeagues(registerMinorCivLeagueEligibility(state));
   const reconciled = nextState.minorCivLeagues!;
   if (reconciled.lastProcessedTurn === nextState.turn
     || nextState.turn < MINOR_CIV_LEAGUE_RULES.minWorldTurn

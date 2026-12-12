@@ -1364,6 +1364,24 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     expect(state.barbarianCamps.camp).toBeDefined();
   });
 
+  it('publishes economy and league grace before an evolved camp can be saved', () => {
+    const { state } = emptyStateWithTemplate('evolve-save-boundary');
+    state.barbarianCamps = oneEligibleCamp();
+    const bus = new EventBus();
+    const evolved: string[] = [];
+    bus.on('minor-civ:evolved', event => evolved.push(event.minorCivId));
+    const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, bus));
+    expect(evolved).toHaveLength(1);
+    const id = evolved[0];
+    const completed = { ...next, turn: next.turn + 1 };
+    const loaded = normalizeLoadedStateForTest(JSON.parse(JSON.stringify(completed)));
+    expect(completed.minorCivs[id].economy).toBeDefined();
+    expect(completed.minorCivs[id].economy).toEqual(loaded.minorCivs[id].economy);
+    expect(completed.minorCivLeagues?.eligibleAfterTurnByMinorCiv[id]).toBeGreaterThan(completed.turn);
+    expect(completed.minorCivLeagues?.eligibleAfterTurnByMinorCiv[id])
+      .toBe(loaded.minorCivLeagues?.eligibleAfterTurnByMinorCiv[id]);
+  });
+
   it('leaves an eligible camp in place through the round phase when every definition is used', () => {
     const { state, template } = emptyStateWithTemplate('evolve-definitions-exhausted-phase');
     for (const definition of MINOR_CIV_DEFINITIONS) {

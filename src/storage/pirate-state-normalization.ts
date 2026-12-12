@@ -296,7 +296,7 @@ export function normalizePirateState(state: GameState): PirateState {
             ? { lastFlagshipAttackedRound: Math.max(0, Number(transitionGuards.lastFlagshipAttackedRound)) }
             : {}),
         },
-        ...(Object.keys(blockadeStreakByCity).length > 0 ? { blockadeStreakByCity } : {}),
+        ...(isRecord(rawFaction.blockadeStreakByCity) ? { blockadeStreakByCity } : {}),
       };
       if (isRecord(rawFaction.tributeByCiv)) {
         for (const [civId, tribute] of Object.entries(rawFaction.tributeByCiv)) {

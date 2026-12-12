@@ -25,6 +25,12 @@ export interface BaselineSave {
   eliminatedCivId: string;
 }
 
+// The saves pinned by the compatibility matrix predate creation-time economy
+// initialization (#1985). Keep exercising the legacy missing-field path.
+function restoreLegacyMinorCivs(state: GameState): void {
+  for (const minor of Object.values(state.minorCivs)) delete minor.economy;
+}
+
 export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
   const state = createNewGame({
     civType: 'generic',
@@ -33,6 +39,7 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
     seed,
     gameTitle: 'save compat baseline',
   });
+  restoreLegacyMinorCivs(state);
 
   const ids = freshIds();
   const foundFor = (civId: string): string => {
@@ -97,6 +104,7 @@ const HOT_SEAT_CONFIG: HotSeatConfig = {
  */
 export function buildHotSeatBaselineSave(seed = 'save-compat-hotseat'): BaselineSave {
   const state = createHotSeatGame(HOT_SEAT_CONFIG, seed, 'save compat hot seat', 'standard');
+  restoreLegacyMinorCivs(state);
   const ids = freshIds();
 
   const civIds = Object.keys(state.civilizations).filter(id => state.civilizations[id].isHuman);
