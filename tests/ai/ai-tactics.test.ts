@@ -1854,6 +1854,13 @@ describe('#1064 settler movement', () => {
     expect(path).not.toBeNull();
     expect(move).toBeDefined();
     expect(move!.action).toMatchObject({ kind: 'move', destination: path![1] });
+    const position = path![1]!;
+    state.civilizations[AI].visibility.tiles[hexKey(position)] = 'visible';
+    state.barbarianCamps.camp = { id: 'camp', position, strength: 4, spawnCooldown: 3 };
+    const blocked = rankUnitTacticalActions(context(state, plan), settler.id);
+    expect(blocked.map(entry => entry.action)).not.toContainEqual(
+      expect.objectContaining({ kind: 'move', destination: position }),
+    );
   });
 
   it('prefers founding over moving when the tile is legal', () => {

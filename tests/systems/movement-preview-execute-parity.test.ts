@@ -127,6 +127,20 @@ function movementParityCase(state: GameState, moverId: string, label: string) {
 }
 
 describe('#998 movement preview⇒execute parity', () => {
+  it('uses the reachable detour around a hostile intermediate unit for both AI and player', () => {
+    const { state, moverId } = obstructedFixture();
+    const hostile = Object.values(state.units).find(unit => unit.owner === 'civ-b')!;
+    hostile.position = { q: 1, r: 2 };
+    hostile.type = 'settler'; // Blocks transit without projecting a zone of control.
+    const target = { q: 2, r: 2 };
+    expect(getMovementRangeDetails(state, moverId).reachable).toContainEqual(target);
+    for (const actor of ['ai', 'player'] as const) {
+      const result = resolveUnitMoveIntent(state, moverId, target, { actor, civId: 'civ-a' });
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.command.path).not.toContainEqual(hostile.position);
+    }
+  });
+
   it('every reachable hex resolves to a real, executable action (move, city tap, or camp tap)', () => {
     const { state, moverId } = obstructedFixture();
     const details = getMovementRangeDetails(state, moverId);

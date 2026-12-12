@@ -197,7 +197,7 @@ function knownMapFor(state: GameState, owner: string, routing: AIOperationalRout
  * answer reads only the unit's owner and whether it is a spy (a unit never blocks itself because it never blocks its
  * own side), so it is kept per state for every unit sharing both, like the known map.
  */
-function knownBlockedHexKeys(state: GameState, unit: Unit, routing: AIOperationalRouting): KnownBlockers {
+export function knownBlockedHexKeys(state: GameState, unit: Unit, routing: AIOperationalRouting): KnownBlockers {
   const key = `${unit.owner}\u0000${isSpyUnitType(unit.type) ? 'spy' : 'unit'}`;
   let byKey = routing.blocked.get(state);
   if (!byKey) {

@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import * as tradeExecutor from '@/systems/quest-aware-trade-system';
 import {
   applyAiCityLevyPolicy,
   canDeclareWarForPreparedPlan,
@@ -2529,7 +2530,14 @@ describe('#553 MR1-3/4 — idle trade-unit AI parity (caravan, Naval Trader, lan
   ] as const)('idle %s gets a route proposed by basic-ai.ts (%s crossing)', (unitType, crossing) => {
     const state = makeIdleTradeUnitAiState({ unitType, crossing });
     const bus = new EventBus();
-    const newState = processAITurn(state, 'ai-1', bus);
+    const executor = vi.spyOn(tradeExecutor, 'establishQuestAwareRoute');
+    let newState: GameState;
+    try {
+      newState = processAITurn(state, 'ai-1', bus);
+      expect(executor.mock.results.map(result => result.type === 'return' && result.value.ok)).toEqual([true]);
+    } finally {
+      executor.mockRestore();
+    }
     const tradeUnit = newState.units['ai-trade-1'];
     expect(tradeUnit?.committedToRouteId, `${unitType} should have a route committed`).toBeTruthy();
     expect(newState.marketplace!.tradeRoutes).toHaveLength(1);

@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { captureAIUsage, emptyUsage, inventory, usageFailures } from './ai-action-usage';
+import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import { createSpyFromUnit } from '@/systems/espionage-system';
 import {
@@ -118,6 +121,33 @@ function extendedScenarios(): AISimulationOptions[] {
 }
 
 describe('purposeful AI playability simulation', () => {
+  const matrix = campaignUsage(process.env.AI_SIM_EXTENDED === '1' ? 'extended' : 'short');
+  function measured<T>(seed: string, run: () => T) {
+    const { result, usage } = captureAIUsage(run);
+    matrix.record(seed, usage);
+    return result;
+  }
+  afterAll(() => { expect(matrix.failures(scenarios.length + 2)).toEqual([]); });
+
+  it('covers every inventory row with an AI executor', () => {
+    const families = readFileSync('docs/action-contract-inventory.md', 'utf8')
+      .split('## Inventory')[1]!.split('\n')
+      .filter(line => line.startsWith('| '))
+      .map(line => line.split('|').map(cell => cell.trim()))
+      .filter(cells => cells[3] !== 'AI executor' && !cells[3]!.startsWith('—'))
+      .map(cells => cells[1]!.split(' (')[0]);
+    expect(families.sort()).toEqual(Object.keys(inventory).sort());
+  });
+
+  it('detects removed callers, stale exceptions and denials even outside the usage floor', () => {
+    const totals = emptyUsage();
+    totals.load = { attempts: 100, successes: 99, denials: 1 };
+    expect(usageFailures(totals, [])).toEqual([]);
+    totals.load = { attempts: 100, successes: 98, denials: 2 };
+    expect(campaignUsageFailures('short', totals)).toEqual(expect.arrayContaining([
+      'move: zero uses in 0 attempts', 'load: remove stale exception #1934', 'load: 2/100 denied',
+    ]));
+  });
   const scenarios = process.env.AI_SIM_EXTENDED === '1'
     ? extendedScenarios()
     : SHORT_SCENARIOS;
@@ -125,7 +155,7 @@ describe('purposeful AI playability simulation', () => {
   it.each(scenarios)(
     '$seed completes bounded production rounds without violating strategic invariants',
     options => {
-      const metrics = simulateAIRounds(options);
+      const metrics = measured(options.seed, () => simulateAIRounds(options));
 
       expect(metrics.turns).toBe(options.turns);
       expect(metrics.maxObjectiveCandidatesPerActor).toBeLessThanOrEqual(12);
@@ -152,8 +182,14 @@ describe('purposeful AI playability simulation', () => {
     120_000,
   );
 
+  it('never submits a policy the empire lacks capacity for (#1989, turn 52)', () => {
+    const { usage } = captureAIUsage(() => simulateAIRounds({ ...extendedScenarios()[0]!, turns: 52 }));
+    expect(usage.policy.successes).toBeGreaterThan(0);
+    expect(usage.policy.denials).toBe(0);
+  }, 120_000);
+
   it('keeps a viable modern mixed force in the deterministic Era 9 fixture', () => {
-    const metrics = simulateLateEraAIRounds({
+    const metrics = measured('playability-era-9', () => simulateLateEraAIRounds({
       seed: 'playability-era-9',
       challenge: 'standard',
       turns: 20,
@@ -161,7 +197,7 @@ describe('purposeful AI playability simulation', () => {
       humanCount: 1,
       aiCount: 2,
       personalitySet: ['aggressive', 'trader'],
-    });
+    }));
 
     for (const share of Object.values(metrics.modernUnitShareByCiv)) {
       expect(share).toBeGreaterThanOrEqual(0.6);
@@ -177,7 +213,7 @@ describe('purposeful AI playability simulation', () => {
   // that actually happened.
   it('records an actual AI mission start in the campaign counters (#1693)', () => {
     const samples: CampaignRoundSample[] = [];
-    const result = runAICampaign({
+    const result = measured('mission-metrics-1693', () => runAICampaign({
       seed: 'mission-metrics-1693',
       challenge: 'explorer',
       turns: 1,
@@ -187,7 +223,7 @@ describe('purposeful AI playability simulation', () => {
       personalitySet: ['diplomatic', 'trader'],
       observe: sample => samples.push(sample),
       prepareState: seedMissionReadyAiSpy,
-    });
+    }));
 
     const spyOwner = Object.values(result.finalState.civilizations)
       .filter(civ => !civ.isHuman)

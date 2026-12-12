@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LONG_HORIZON_SCENARIOS } from './campaign-scenarios';
+import { emptyUsage, mergeUsage } from '../ai-action-usage';
+import { campaignUsageFailures } from '../ai-usage-policy';
 import {
   evaluateGapRatchet,
   findInvalidGapRegistrations,
@@ -31,6 +33,15 @@ describe.skipIf(!process.env.CAMPAIGN_RATCHET_FROM_ARTIFACTS)('known-gap ratchet
   it('every scenario has an artifact', () => {
     const missing = LONG_HORIZON_SCENARIOS.filter(s => !existsSync(resolve(ARTIFACT_DIR, `${s.seed}.json`))).map(s => s.seed);
     expect(missing, 'run the missing scenarios first (yarn test:ai-long -t <seed>)').toEqual([]);
+  });
+
+  it('enforces the same AI usage and refusal limits when the matrix ran in pieces', () => {
+    const totals = emptyUsage();
+    for (const { seed } of LONG_HORIZON_SCENARIOS) {
+      const path = resolve(process.cwd(), '.verification/ai-action-usage/long', seed + '.json');
+      mergeUsage(totals, JSON.parse(readFileSync(path, 'utf8')));
+    }
+    expect(campaignUsageFailures('long', totals)).toEqual([]);
   });
 
   it('the register is well-formed and the ratchet is clean in both directions', () => {
