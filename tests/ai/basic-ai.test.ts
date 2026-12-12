@@ -3197,6 +3197,20 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     expect(hexDistance(movedUnit!.position, targetPos)).toBeLessThan(hexDistance(farPos, targetPos));
     // Charges must be untouched -- it moved, it did not preach yet (still out of range).
     expect(movedUnit!.chargesRemaining).toBe(missionary.chargesRemaining);
+
+    // The direct route is now blocked. An equally visible land corridor
+    // beside it still reaches preaching range.
+    const blocked = movedUnit!.position;
+    state.barbarianCamps.camp = { id: 'camp', position: blocked, strength: 5, spawnCooldown: 2 };
+    state.civilizations['ai-1'].visibility.tiles[hexKey(blocked)] = 'visible';
+    for (let q = farPos.q; q <= targetPos.q; q++) {
+      const coord = { q, r: farPos.r + 1 };
+      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(farPos)]!, coord, owner: null };
+      state.civilizations['ai-1'].visibility.tiles[hexKey(coord)] = 'visible';
+    }
+    const detour = processAITurn(state, 'ai-1', new EventBus()).units[missionaryId]!;
+    expect(detour.position).not.toEqual(farPos);
+    expect(detour.position).not.toEqual(blocked);
   });
 
   // Regression: the friendly-minor-civ branch of chooseMissionaryDispatchTarget must

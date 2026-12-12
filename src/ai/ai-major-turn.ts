@@ -455,6 +455,24 @@ function executeAction(
   }
 }
 
+/** Undefined delegates an unassigned unit to the standalone attack selector. */
+export function plannedSeizeAttack(state: GameState, prepared: PreparedMajorCivPlan, unitId: string) {
+  const plans = [
+    ...Object.values(prepared.portfolio.defensePlansByCityId)
+      .sort((left, right) => left.id.localeCompare(right.id)),
+    ...(prepared.portfolio.primaryPlan ? [prepared.portfolio.primaryPlan] : []),
+  ];
+  const plan = plans.find(candidate =>
+    (prepared.assignments.assignmentsByPlanId[candidate.id] ?? candidate.assignedUnitIds).includes(unitId));
+  if (!plan) return undefined;
+  return chooseAttackActionForUnit({
+    state, actorId: prepared.civId, plan: executionPlan(state, plan),
+    assignedUnitIds: prepared.assignments.assignmentsByPlanId[plan.id] ?? plan.assignedUnitIds,
+    allowOffensiveActions: !(isOffensivePlan(plan) && (plan.phase === 'scouting' || plan.phase === 'mobilizing')),
+    routing: createOperationalRouting(),
+  }, unitId);
+}
+
 /**
  * Spends a Seize the Moment grant the round scheduler issued after the prepared tactical
  * sequence. Without this pass the charge grants an action nothing ever uses: the unit that
@@ -473,11 +491,6 @@ export function processSeizedUnitActions(
 ): GameState {
   const civId = prepared.civId;
   let working = state;
-  const plans = [
-    ...Object.values(prepared.portfolio.defensePlansByCityId)
-      .sort((left, right) => left.id.localeCompare(right.id)),
-    ...(prepared.portfolio.primaryPlan ? [prepared.portfolio.primaryPlan] : []),
-  ];
   const seized = (working.civilizations[civId]?.units ?? [])
     .map(id => working.units[id])
     .filter((unit): unit is Unit =>
@@ -491,28 +504,13 @@ export function processSeizedUnitActions(
     if (!current || current.seizeGrantedBy?.turn !== working.turn || current.seizeGrantedBy.spent === true) {
       continue;
     }
-    const plan = plans.find(candidate =>
-      (prepared.assignments.assignmentsByPlanId[candidate.id] ?? candidate.assignedUnitIds)
-        .includes(seizedUnit.id));
-    if (!plan) {
+    const action = plannedSeizeAttack(working, prepared, seizedUnit.id);
+    if (action === undefined) {
       // Unassigned units have no plan withholding offensive actions; fall back to the
       // canonical grant spender so their charge is not wasted.
       working = spendSeizeGrantsForAI(working, civId, bus, [seizedUnit.id]);
       continue;
     }
-    const assignedUnitIds = prepared.assignments.assignmentsByPlanId[plan.id] ?? plan.assignedUnitIds;
-    const context: AITacticalContext = {
-      state: working,
-      actorId: civId,
-      plan: executionPlan(working, plan),
-      assignedUnitIds,
-      allowOffensiveActions: !(
-        isOffensivePlan(plan)
-        && (plan.phase === 'scouting' || plan.phase === 'mobilizing')
-      ),
-      routing: createOperationalRouting(),
-    };
-    const action = chooseAttackActionForUnit(context, seizedUnit.id);
     if (!action) continue;
     const executed = executeAction(working, action, civId, bus);
     if (!executed.succeeded) continue;

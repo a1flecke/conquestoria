@@ -14,7 +14,7 @@ import { canFoundCityAt } from '@/systems/city-territory-system';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { findPath } from '@/systems/unit-pathfinding';
+import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
 import { planHomeGuardStations } from './ai-home-guard';
@@ -31,7 +31,6 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasDiscoveredMinorCiv, hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
 import { hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
@@ -44,7 +43,7 @@ import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 import { chooseWarGoal } from './ai-war-goals';
 import { declareWarGoal, getWarGoalStatus } from '@/systems/war-goal-system';
 import { getRivalryProfile } from '@/systems/rivalry-system';
-import { proposeSettlement } from '@/systems/settlement-system';
+import { proposeSettlement, validateSettlementOffer } from '@/systems/settlement-system';
 
 import { joinEmbargo } from '@/systems/diplomacy-embargoes';
 import { inviteToLeague } from '@/systems/diplomacy-leagues';
@@ -710,10 +709,7 @@ function processAITurnInternal(
       const result = applyWorkerAction(newState, worker.id, 'restore_land');
       if (result.ok) newState = result.state;
     } else if (worker.movementPointsLeft > 0) {
-      const path = findPath(worker.position, tile.coord, newState.map, 'land', {
-        unit: worker,
-        completedTechs: newState.civilizations[civId]?.techState.completed ?? [],
-      });
+      const path = getOperationalRoute(newState, worker, tile.coord, createOperationalRouting());
       if (path && path.length > 1) {
         // #1934: `newState` is this turn's own deep clone, and nothing reads the state from before the move again.
         const movement = executeUnitMove(newState, worker.id, path[1]!, { actor: 'ai', civId, bus });
@@ -769,6 +765,7 @@ function processAITurnInternal(
       .filter((unit): unit is Unit =>
         Boolean(unit)
         && unit.type === 'missionary'
+        && !unit.transportId
         && !unit.hasActed
         && (unit.chargesRemaining ?? 0) > 0
         && (unit.missionaryCooldownUntilTurn ?? 0) <= newState.turn);
@@ -786,12 +783,7 @@ function processAITurnInternal(
         const result = preach(newState, current.id, targetCityId, bus);
         if (result.ok) newState = result.state;
       } else if (current.movementPointsLeft > 0) {
-        const knownMap = buildKnownPathMap(newState, civId);
-        const path = findPath(current.position, targetCity.position, knownMap, 'land', {
-          unit: current,
-          completedTechs: newState.civilizations[civId]?.techState.completed ?? [],
-          deniedOwnerIds: getDeniedTerritoryOwners(newState, current),
-        });
+        const path = getOperationalRoute(newState, current, targetCity.position, createOperationalRouting());
         if (path && path.length > 1) {
           // #1934: as for the crisis workers above, `newState` is this turn's own clone.
           const movement = executeUnitMove(newState, current.id, path[1]!, { actor: 'ai', civId, bus });
@@ -1415,9 +1407,10 @@ function processAITurnInternal(
       const ownStrength = selfStrength.midpoint;
       const advantage = ownStrength > 0 && theirStrength > 0 ? ownStrength / theirStrength : 1;
       if (advantage < FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD) continue;
+      const terms = [{ kind: 'vassalize', vassalId: opponentId, overlordId: civId }] as const;
+      if (!validateSettlementOffer(newState, civId, opponentId, terms).ok) continue;
       newState = proposeSettlement(
-        newState, civId, opponentId,
-        [{ kind: 'vassalize', vassalId: opponentId, overlordId: civId }],
+        newState, civId, opponentId, terms,
         bus,
         {
           relationship: getRelationship(newState.civilizations[civId].diplomacy, opponentId),
@@ -1578,11 +1571,7 @@ function processAITurnInternal(
       const targetPosition = target.position!;
       // Spies work on a city from the tile next to it; one already there has arrived.
       if (mapDistance(newState.map, spyUnit.position, targetPosition) <= 1) continue;
-      const knownMap = buildKnownPathMap(newState, civId);
-      const path = findPath(spyUnit.position, targetPosition, knownMap, 'land', {
-        unit: spyUnit,
-        completedTechs: newState.civilizations[civId].techState.completed ?? [],
-      });
+      const path = getOperationalRoute(newState, spyUnit, targetPosition, createOperationalRouting());
       if (!path || path.length < 2) continue;
       const next = path[1];
       const nextKey = `${next.q},${next.r}`;

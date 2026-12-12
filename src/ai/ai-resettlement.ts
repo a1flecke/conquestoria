@@ -7,6 +7,7 @@ import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transport-system';
 import { findPath } from '@/systems/unit-pathfinding';
+import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 
@@ -93,18 +94,19 @@ export function processAIResettlement(
   const map = planningMap(state, civId, settler);
   const deniedOwnerIds = getDeniedTerritoryOwners(state, settler);
   const legalCandidates = visibleFoundingSites(state, civId, settler);
-  const pathOptions = { unit: settler, completedTechs: civ.techState.completed, deniedOwnerIds };
+  const blockedHexKeys = knownBlockedHexKeys(state, settler, createOperationalRouting()).keys;
+  const pathOptions = { unit: settler, completedTechs: civ.techState.completed, deniedOwnerIds, blockedHexKeys };
   const legalPath = legalCandidates
     .map(destination => ({ destination, path: findPath(settler.position, destination, map, 'land', pathOptions) }))
     .filter((candidate): candidate is { destination: HexCoord; path: HexCoord[] } =>
-      candidate.path !== null && candidate.path.length > 1)
+      candidate.path !== null && candidate.path.length > 1 && !blockedHexKeys.has(hexKey(candidate.destination)))
     .sort((left, right) => left.path.length - right.path.length
       || hexKey(left.destination).localeCompare(hexKey(right.destination)))[0];
   // If every visible tile is within 3 hexes of existing cities, walk away from them to escape the exclusion zone (#1902).
   const path = legalPath ?? visibleEscapeSites(state, civId, settler)
     .map(destination => ({ destination, path: findPath(settler.position, destination, map, 'land', pathOptions) }))
     .find((candidate): candidate is { destination: HexCoord; path: HexCoord[] } =>
-      candidate.path !== null && candidate.path.length > 1);
+      candidate.path !== null && candidate.path.length > 1 && !blockedHexKeys.has(hexKey(candidate.destination)));
   if (!path) return state;
 
   const next = structuredClone(state);

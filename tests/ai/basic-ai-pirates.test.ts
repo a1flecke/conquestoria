@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as movement from '@/systems/unit-movement-system';
 import { applyPirateAiResponse } from '@/ai/basic-ai';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -64,6 +65,25 @@ function revealFaction(state: GameState, overrides: Record<string, unknown> = {}
 }
 
 describe('AI pirate response', () => {
+  it('does not treat an adjacent unfavorable attack as a movement destination', () => {
+    const state = fixture();
+    const faction = addFaction(state);
+    const pirate = addUnit(state, 'pirate-a', 'pirate_frigate', faction.id, { q: 1, r: 0 });
+    faction.shipIds = [pirate.id];
+    const ship = addUnit(state, 'escort', 'trireme', 'ai-1', { q: 0, r: 0 });
+    ship.health = 10;
+    state.civilizations['ai-1'].visibility.tiles[hexKey(pirate.position)] = 'visible';
+    revealFaction(state, { observedUnitIds: [pirate.id] });
+    const moves = vi.spyOn(movement, 'executeUnitMove');
+    try {
+      const after = applyPirateAiResponse(state, 'ai-1', new EventBus());
+      expect(after.units[ship.id].position).toEqual(ship.position);
+      expect(moves).not.toHaveBeenCalled();
+    } finally {
+      moves.mockRestore();
+    }
+  });
+
   it('escorts a loaded transport with an available combat warship', () => {
     const state = fixture();
     addFaction(state);

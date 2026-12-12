@@ -45,7 +45,7 @@ export function getIdleExplorerUnitIds(
     // Any standing order (auto-explore, a journey home, a held siege) already owns this unit's move.
     if (unit.automation) return false;
     // #1330: aircraft act through air missions and rebasing, never by walking off their base.
-    if (unit.airBase) return false;
+    if (unit.airBase || unit.transportId) return false;
     if (UNIT_DEFINITIONS[unit.type].strength <= 0) return false;
     if (unavailable.has(unitId)) return false;
     if (unit.committedToRouteId) return false;

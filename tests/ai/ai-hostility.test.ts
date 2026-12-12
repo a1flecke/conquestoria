@@ -134,6 +134,17 @@ function harbor(options: { port?: boolean; pirate?: boolean; pirateVisible?: boo
 }
 
 describe('#1877 a transport no plan holds does not wait in reach of a known pirate', () => {
+  it('does not withdraw onto a visible foreign ship', () => {
+    const state = harbor();
+    const ship = state.units.ship!;
+    const first = chooseSaferAnchorage(state, AI, ship)!;
+    expect(first).not.toBeNull();
+    addUnit(state, 'other', 'transport', 'player', first);
+    state.civilizations[AI]!.diplomacy.atWarWith = ['player'];
+    state.civilizations.player.diplomacy.atWarWith = [AI];
+    expect(chooseSaferAnchorage(state, AI, ship)).not.toEqual(first);
+  });
+
   it('is exposed where it waits, and withdraws out of reach toward home waters', () => {
     const state = harbor();
     const ship = state.units.ship!;

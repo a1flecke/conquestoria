@@ -22,6 +22,7 @@ import {
   issueLastStand,
   issueRally,
   issueSeizeTheMoment,
+  SEIZE_GRANT_MOVEMENT_POINTS,
 } from '@/systems/great-general-abilities';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
 import { hasAICombatRole } from '@/ai/ai-unit-roles';
@@ -131,7 +132,9 @@ export function evaluateRallyOpportunity(state: GameState, generalUnitId: string
  */
 const SEIZE_COMBAT_UNIT_VALUE = 40;
 
-export function evaluateSeizeOpportunity(state: GameState, generalUnitId: string): GeneralCommandOpportunity | null {
+export function evaluateSeizeOpportunity(
+  state: GameState, generalUnitId: string, canSpend?: (unit: Unit) => boolean,
+): GeneralCommandOpportunity | null {
   const { eligibility, eligible, capacity } = getSeizeTheMomentEligibleUnits(state, generalUnitId);
   if (!eligibility.eligible) return null;
 
@@ -143,7 +146,7 @@ export function evaluateSeizeOpportunity(state: GameState, generalUnitId: string
   const activated = eligible
     .filter(entry => {
       const unit = state.units[entry.unitId];
-      return entry.spendable && Boolean(unit && hasAICombatRole(unit.type));
+      return entry.spendable && hasAICombatRole(unit.type) && (!canSpend || canSpend(unit));
     })
     .slice(0, capacity);
   if (activated.length === 0) return null;
@@ -292,7 +295,9 @@ const MINIMUM_OPPORTUNITY_VALUE = 3;
  * eagerness, and picking the best past both the danger penalty and the
  * MINIMUM_OPPORTUNITY_VALUE floor.
  */
-export function chooseGeneralCommandAction(state: GameState, generalUnitId: string): GeneralCommandOpportunity | null {
+export function chooseGeneralCommandAction(
+  state: GameState, generalUnitId: string, canSpend?: (unit: Unit) => boolean,
+): GeneralCommandOpportunity | null {
   const general = state.units[generalUnitId];
   if (!general) return null;
   const profile = OPPONENT_CHALLENGE_PROFILES[resolveOpponentChallenge(state)];
@@ -302,7 +307,7 @@ export function chooseGeneralCommandAction(state: GameState, generalUnitId: stri
 
   const opportunities = [
     evaluateRallyOpportunity(state, generalUnitId),
-    evaluateSeizeOpportunity(state, generalUnitId),
+    evaluateSeizeOpportunity(state, generalUnitId, canSpend),
     evaluateLastStandOpportunity(state, generalUnitId),
     evaluateBreachOpportunity(state, generalUnitId),
   ].filter((o): o is GeneralCommandOpportunity => o !== null);
@@ -413,11 +418,28 @@ export function processAIGeneralCommand(
   civId: string,
   phase: 'pre-tactical' | 'post-tactical',
   bus?: EventBus,
-  options?: { deferSeizeSpending?: boolean },
+  options?: {
+    deferSeizeSpending?: boolean;
+    plannedAttack?: (probe: GameState, unitId: string) => boolean | undefined;
+  },
 ): GameState {
   let working = state;
   for (const general of getEraGenerals(working, civId)) {
-    const chosen = chooseGeneralCommandAction(working, general.id);
+    // The human picker also offers repositioning. Both AI spending passes
+    // only attack, so value a grant only if the relevant pass has a target.
+    const chosen = chooseGeneralCommandAction(working, general.id, unit => {
+      const probe = {
+        ...unit, movementPointsLeft: Math.max(unit.movementPointsLeft, SEIZE_GRANT_MOVEMENT_POINTS),
+        seizeGrantedBy: { generalDefinitionId: general.generalDefinitionId!, turn: working.turn },
+      };
+      const stateWithGrant = { ...working, units: { ...working.units, [unit.id]: probe } };
+      const planned = options?.plannedAttack?.(stateWithGrant, unit.id);
+      if (planned !== undefined) return planned;
+      return getAttackTargets(stateWithGrant, probe, { viewerId: civId })
+        .some(target => target.result.targetType === 'unit')
+        || (isCityBombardUnit(probe.type) && Object.values(working.cities).some(city =>
+          city.owner !== civId && canUnitBombardCity(stateWithGrant, probe, city, { requireVisibility: true }).ok));
+    });
     if (!chosen) continue;
     if (phase === 'pre-tactical' && chosen.ability === 'seize_the_moment') continue;
     if (phase === 'post-tactical' && chosen.ability !== 'seize_the_moment') continue;

@@ -13,16 +13,19 @@ const later: Family[] = ['assault', 'pillage', 'upgrade', 'peace'];
 const required: Record<Matrix, Family[]> = {
   short: common,
   extended: [...common, ...later],
-  long: [...common, ...later],
+  long: [
+    ...common.filter(family => family !== 'donate'), ...later,
+    'load', 'unload', 'bombard', 'lastStand', 'seize',
+  ],
 };
 
 // Missing from natural runs, not necessarily unsupported by the AI. #1934
 // owns AI decision gaps. #1973 owns missing opportunities in test fixtures.
 // The scheduler's forced Seize scenario separately requires a spent grant.
 export const AI_DOES_NOT_USE: Partial<Record<Family, `#${number}`>> = {
-  load: '#1934', unload: '#1934', paradrop: '#1934', airAssault: '#1934',
-  bombard: '#1934', reorder: '#1934', reabsorb: '#1934', settlement: '#1934',
-  rally: '#1973', lastStand: '#1973', breach: '#1973', seize: '#1973',
+  paradrop: '#1934', airAssault: '#1934',
+  reorder: '#1934', reabsorb: '#1934', settlement: '#1934',
+  rally: '#1973', breach: '#1973',
   strike: '#1934', recon: '#1934', patrol: '#1934', intercept: '#1934', rebase: '#1934',
   governor: '#1934', relocate: '#1934', publish: '#1973', route: '#1934', procurement: '#1934',
 };

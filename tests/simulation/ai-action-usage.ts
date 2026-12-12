@@ -58,7 +58,12 @@ export const inventory = {
 } as const;
 
 export type Family = (typeof inventory)[keyof typeof inventory][number] | 'found' | 'worker';
-export type Usage = Record<Family, { attempts: number; successes: number; denials: number }>;
+export type Usage = Record<Family, {
+  attempts: number;
+  successes: number;
+  denials: number;
+  reasons?: Record<string, number>;
+}>;
 export function emptyUsage(): Usage {
   return Object.fromEntries([...Object.values(inventory).flat(), 'found', 'worker']
     .map(family => [family, { attempts: 0, successes: 0, denials: 0 }])) as Usage;
@@ -69,6 +74,10 @@ export function mergeUsage(target: Usage, source: Usage) {
     target[family].attempts += source[family].attempts;
     target[family].successes += source[family].successes;
     target[family].denials += source[family].denials;
+    for (const [reason, count] of Object.entries(source[family].reasons ?? {})) {
+      const reasons = target[family].reasons ??= {};
+      reasons[reason] = (reasons[reason] ?? 0) + count;
+    }
   }
 }
 
@@ -93,11 +102,18 @@ export function captureAIUsage<T>(run: () => T) {
   let active = false;
   const grants = new Set<string>();
   const spies: { mockClear(): void; mockRestore(): void }[] = [];
-  function record(family: Family, accepted: boolean) {
+  function record(family: Family, accepted: boolean, result?: unknown) {
     const row = usage[family];
     row.attempts++;
     if (accepted) row.successes++;
-    else row.denials++;
+    else {
+      row.denials++;
+      const reason = result && typeof result === 'object' && 'reason' in result ? result.reason : undefined;
+      if (typeof reason === 'string') {
+        const reasons = row.reasons ??= {};
+        reasons[reason] = (reasons[reason] ?? 0) + 1;
+      }
+    }
   }
   type Method<M, K extends keyof M> = Extract<M[K], (...args: never[]) => unknown>;
   type Args<M, K extends keyof M> = Parameters<Method<M, K>>;
@@ -123,7 +139,7 @@ export function captureAIUsage<T>(run: () => T) {
       const result = invoke();
       if (active) {
         const ok = accepted(result, ...args);
-        record(typeof family === 'string' ? family : family(...args), ok);
+        record(typeof family === 'string' ? family : family(...args), ok, result);
         if (ok && attacker && grants.delete(attacker(...args))) usage.seize.successes++;
       }
       return result;
@@ -181,7 +197,7 @@ export function captureAIUsage<T>(run: () => T) {
     // Natural production resolves in the world phase, outside the AI scheduler.
     wrap(completion, 'completeUnitProduction', (invoke, state, input) => {
       const result = invoke();
-      if (state.civilizations[input.civId]?.isHuman === false) record('complete', result.ok);
+      if (state.civilizations[input.civId]?.isHuman === false) record('complete', result.ok, result);
       return result;
     });
     watch(rush, 'rushBuyActiveProduction', 'rush', success);
@@ -195,7 +211,8 @@ export function captureAIUsage<T>(run: () => T) {
     watch(diplomacy, 'proposeTreatyAgreement', (_, _from, _to, kind) => kind === 'peace' ? 'peace' : 'treaty',
       (after, before, from, to, kind) => after !== before ||
         diplomacy.resolveDiplomaticAction(before, from, to, kind === 'peace' ? 'request_peace' : kind).ok);
-    watch(settlement, 'proposeSettlement', 'settlement', changed);
+    watch(settlement, 'proposeSettlement', 'settlement', (after, before, from, to, terms) =>
+      after !== before || settlement.validateSettlementOffer(before, from, to, terms).ok);
     watch(outposts, 'performEstablishOutpost', 'outpost', changed);
     watch(policies, 'setGovernancePolicy', 'policy', success);
     watch(governors, 'assignGovernor', 'governor', success);

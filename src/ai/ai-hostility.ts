@@ -9,6 +9,7 @@ import { getNavalPorts } from '@/systems/naval-operations';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
+import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 
 export function isAIHostileOwner(
   state: Readonly<GameState>,
@@ -118,7 +119,9 @@ export function chooseSaferAnchorage(state: GameState, civId: string, hull: Read
   const nearestPort = (position: HexCoord) => ports.length === 0
     ? mapDistance(state.map, hull.position, position)
     : Math.min(...ports.map(port => mapDistance(state.map, port, position)));
+  const blocked = knownBlockedHexKeys(state, hull, createOperationalRouting()).keys;
   const safe = getMovementRangeDetails(state, hull.id).reachable
+    .filter(position => !blocked.has(hexKey(position)))
     .filter(position => hexKey(position) !== hexKey(hull.position) && !inReach(state, threats, position))
     .map(position => ({ position, key: hexKey(position), rank: nearestPort(position) }))
     .sort((left, right) => left.rank - right.rank || left.key.localeCompare(right.key));
