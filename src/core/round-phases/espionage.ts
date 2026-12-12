@@ -1,6 +1,7 @@
 import type { GameState } from '@/core/types';
+import type { HexCoord } from '@/core/types/hex';
 import { applyResearchBonus, getTechById, getEffectiveTechCost } from '@/systems/tech-system';
-import { refreshLastSeenPresentationsForCiv, rememberTilesLearnedSecondHand } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv, rememberTilesLearnedSecondHand, seeTilesWithOtherEyes } from '@/systems/last-seen-presentation';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { processEspionageTurn, processInterrogation, applyBuildingCI } from '@/systems/espionage-system';
 import { processDetection } from '@/systems/detection-system';
@@ -78,32 +79,23 @@ function runEspionage(state: GameState, context: RoundPhaseContext): GameState {
   // Decrement city vision from infiltrated spies and keep tile visible while active
   {
     let espionage = newState.espionage ?? {};
-    let civilizations = newState.civilizations;
+    const cityTilesSeen: Array<[string, HexCoord]> = [];
     for (const [civId, civEsp] of Object.entries(espionage)) {
       let updatedSpies = civEsp.spies;
-      let updatedVisibility = civilizations[civId]?.visibility;
       for (const [spyId, spy] of Object.entries(civEsp.spies)) {
         if (!spy.cityVisionTurnsLeft || spy.cityVisionTurnsLeft <= 0) continue;
         const newLeft = spy.cityVisionTurnsLeft - 1;
         updatedSpies = { ...updatedSpies, [spyId]: { ...spy, cityVisionTurnsLeft: newLeft } };
-        if (spy.infiltrationCityId && updatedVisibility?.tiles) {
-          const city = newState.cities[spy.infiltrationCityId];
-          if (city) {
-            updatedVisibility = {
-              ...updatedVisibility,
-              tiles: { ...updatedVisibility.tiles, [`${city.position.q},${city.position.r}`]: 'visible' },
-            };
-          }
-        }
+        const city = spy.infiltrationCityId ? newState.cities[spy.infiltrationCityId] : undefined;
+        if (city) cityTilesSeen.push([civId, city.position]);
       }
       if (updatedSpies !== civEsp.spies) {
         espionage = { ...espionage, [civId]: { ...civEsp, spies: updatedSpies } };
       }
-      if (updatedVisibility !== civilizations[civId]?.visibility) {
-        civilizations = { ...civilizations, [civId]: { ...civilizations[civId], visibility: updatedVisibility! } };
-      }
     }
-    newState = { ...newState, espionage, civilizations };
+    newState = { ...newState, espionage };
+    // #1985: the spy's view of the city is remembered as its own sight would be, so it does not fade to memoryless fog.
+    for (const [civId, position] of cityTilesSeen) newState = seeTilesWithOtherEyes(newState, civId, [position]);
   }
 
   // Embedded spy per-turn CI contribution

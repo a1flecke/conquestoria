@@ -17,8 +17,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
-import { advanceJourney } from '@/systems/unit-journey';
-import { planHomeGuardStations } from './ai-home-guard';
+import { startPathfinderJourneys, stationHomeGuards } from './ai-standing-journeys';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
 import {
@@ -27,7 +26,7 @@ import {
   unloadUnitFromTransport,
 } from '@/systems/transport-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
+import { seeTilesWithOtherEyes, updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasDiscoveredMinorCiv, hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
@@ -863,27 +862,13 @@ function processAITurnInternal(
   // own auto-explore button drives) re-issues the move every subsequent round on its own.
   // This loop only INITIATES exploration; it must never re-apply an order to a unit
   // already exploring, or that unit gets moved twice in the same round.
-  // #1704 (A2): before anything explores, station the home guard. A city with no unit in it gets the
-  // nearest free land combat unit, sent with the same `journey` standing order the player's own
-  // move-to command uses (an exploring unit is recalled); a unit standing guard does not explore.
-  const homeGuard = planHomeGuardStations(newState, civId, new Set([
+  const homeGuard = stationHomeGuards(newState, civId, new Set([
     ...Object.values(preparedForTurn.assignments.assignmentsByPlanId).flat(),
     ...preparedForTurn.assignments.recoveryUnitIds,
     ...Object.keys(preparedForTurn.portfolio.upgradeRoutesByUnitId),
   ]));
-  for (const order of homeGuard.orders) {
-    const guard = newState.units[order.unitId];
-    const city = newState.cities[order.cityId];
-    if (!guard || !city) continue;
-    newState = {
-      ...newState,
-      units: {
-        ...newState.units,
-        [guard.id]: { ...guard, automation: { mode: 'journey', destination: { ...city.position } } },
-      },
-    };
-  }
-  const homeGuardUnitIds = new Set([...homeGuard.stationedUnitIds, ...homeGuard.orders.map(order => order.unitId)]);
+  newState = homeGuard.state;
+  const homeGuardUnitIds = homeGuard.guardUnitIds;
 
   // #1866: a ship that ran out of endurance with no plan to steer it home sails home here (`rankWithdrawals` only
   // reaches ships a plan owns). One late-era submarine otherwise sat one hex outside port range for 140 rounds.
@@ -899,22 +884,9 @@ function processAITurnInternal(
   }
   civ = newState.civilizations[civId];
 
-  // #1866: a scout whose nearest unexplored land is beyond auto-explore's search walks there with the same `journey`
-  // standing order the player's move-to command uses; on arrival it is idle again and resumes exploring.
-  const journeyingPathfinderIds = new Set<string>();
-  for (const { unitId, destination } of preparedForTurn.pathfinderJourneys ?? []) {
-    const scout = newState.units[unitId];
-    if (!scout || scout.owner !== civId || assignedThisRound.has(unitId)) continue;
-    newState = {
-      ...newState,
-      units: { ...newState.units, [unitId]: { ...scout, automation: { mode: 'journey', destination: { ...destination } } } },
-    };
-    // #1934: it sets off now with the movement it has left, as a player's move-to order does, not a round later.
-    if (scout.movementPointsLeft > 0 && !scout.hasActed) {
-      newState = advanceJourney(newState, unitId, destination, civId, newState.civilizations[civId]!.techState.completed, bus);
-    }
-    journeyingPathfinderIds.add(unitId);
-  }
+  const pathfinders = startPathfinderJourneys(newState, civId, preparedForTurn.pathfinderJourneys ?? [], assignedThisRound, bus);
+  newState = pathfinders.state;
+  const journeyingPathfinderIds = pathfinders.journeyingUnitIds;
   civ = newState.civilizations[civId];
 
   const idleExplorerIds = getIdleExplorerUnitIds(civ, newState.units, preparedForTurn)
@@ -1627,15 +1599,7 @@ function processAITurnInternal(
         // An era-1 scout also reports the land around the city, exactly as the player's does.
         if (result.era1ScoutResult !== undefined) {
           const tilesToReveal = resolveMissionResult('scout_area', cityHere.owner, cityHere.id, newState, civId, spyUnitId).tilesToReveal ?? [];
-          const civNow = newState.civilizations[civId];
-          if (tilesToReveal.length > 0 && civNow?.visibility?.tiles) {
-            const tiles = { ...civNow.visibility.tiles };
-            for (const coord of tilesToReveal) tiles[`${coord.q},${coord.r}`] = 'visible';
-            newState = {
-              ...newState,
-              civilizations: { ...newState.civilizations, [civId]: { ...civNow, visibility: { ...civNow.visibility, tiles } } },
-            };
-          }
+          newState = seeTilesWithOtherEyes(newState, civId, tilesToReveal);
         }
         newState = removeUnits(newState, [spyUnitId], { reason: 'consumed' }).state;
         bus.emit('espionage:spy-infiltrated', { civId, spyId: spyUnitId, cityId: cityHere.id });

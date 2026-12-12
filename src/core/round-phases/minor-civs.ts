@@ -1,18 +1,28 @@
 import type { GameState } from '@/core/types';
 import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/systems/minor-civ-system';
-import { recalculateTerritory } from '@/systems/city-territory-system';
+import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/systems/city-territory-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**
- * City-states take their turn, then a barbarian camp that has grown evolves into a minor civ (`minor-
- * civ:evolved`).
+ * City-states take their turn and their borders follow any growth, then a barbarian camp that has grown evolves into a
+ * minor civ (`minor-civ:evolved`).
  */
 function runMinorCivs(state: GameState, context: RoundPhaseContext): GameState {
   let newState = state;
   const { bus } = context;
   // --- Minor civ turn phase ---
   // This is the round's working state (the prelude copied the input, or the caller owns it), so no second copy (#1934).
+  const claimInputsBefore = getCityTerritoryClaimInputs(newState);
   newState = processMinorCivTurn(newState, bus, { ownsInput: true });
+  // #1985: city-states grow (or pay a levy in citizens) here, after the round's territory pass. Their borders follow
+  // now, with the same recompute that pass and a reload use, so a save made between rounds reloads unchanged.
+  if (getCityTerritoryClaimInputs(newState) !== claimInputsBefore) {
+    const settled = recalculateTerritory(newState, { reason: 'turn', preserveCurrentHolderOnTie: true });
+    for (const event of buildTerritoryTileFlippedEvents(newState, settled.state, settled.resolutions)) {
+      bus.emit('territory:tile-flipped', event);
+    }
+    newState = settled.state;
+  }
 
   // --- Barbarian evolution check ---
   const evolution = checkCampEvolution(newState, newState.turn);

@@ -5,6 +5,8 @@
 import type { UnitType } from '@/core/types';
 import { setDisguise, attemptInfiltration, getInfiltrationSuccessChance, resolveMissionResult, embedSpy } from '@/systems/espionage-system';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { seeTilesWithOtherEyes } from '@/systems/last-seen-presentation';
+import type { HexCoord } from '@/core/types/hex';
 import { getInfiltrationTargetCity } from '@/systems/espionage-infiltration-target';
 import type { GameState } from '@/core/types';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
@@ -69,7 +71,8 @@ export function createEspionageCommands(
 
       const currentPlayer = session.getState().currentPlayer;
       let nextUnits = session.getState().units;
-      let nextCivilizations = session.getState().civilizations;
+      // #1985: what an era-1 scout reports is remembered as it stands, not only marked visible.
+      let scoutedTiles: HexCoord[] = [];
       // Deferred until after session.commit() below so that any bus listener reading
       // session.getState() synchronously (e.g. register-espionage-presentation.ts's
       // 'espionage:spy-caught-infiltrating' handler) observes the post-mutation state,
@@ -86,16 +89,7 @@ export function createEspionageCommands(
         const tilesToReveal = result.era1ScoutResult !== undefined
           ? resolveMissionResult('scout_area', targetCity.owner, targetCity.id, session.getState(), currentPlayer, uid).tilesToReveal ?? []
           : [];
-        if (tilesToReveal.length > 0) {
-          const visibilityTiles = { ...(nextCivilizations[currentPlayer].visibility?.tiles ?? {}) };
-          for (const coord of tilesToReveal) {
-            visibilityTiles[`${coord.q},${coord.r}`] = 'visible';
-          }
-          nextCivilizations = {
-            ...nextCivilizations,
-            [currentPlayer]: { ...nextCivilizations[currentPlayer], visibility: { ...nextCivilizations[currentPlayer].visibility!, tiles: visibilityTiles } },
-          };
-        }
+        scoutedTiles = tilesToReveal;
         runSideEffects = () => {
           const revealed = tilesToReveal.length > 0
             ? ` Scout revealed ${tilesToReveal.length} tile${tilesToReveal.length !== 1 ? 's' : ''} around it.`
@@ -120,12 +114,11 @@ export function createEspionageCommands(
         };
       }
 
-      const afterAttempt: GameState = {
+      const afterAttempt: GameState = seeTilesWithOtherEyes({
         ...session.getState(),
         espionage: { ...session.getState().espionage, [currentPlayer]: civEspWithTarget },
         units: nextUnits,
-        civilizations: nextCivilizations,
-      };
+      }, currentPlayer, scoutedTiles);
       session.commit(spyLeavesMap ? removeUnits(afterAttempt, [uid], { reason: 'consumed' }).state : afterAttempt);
 
       runSideEffects();

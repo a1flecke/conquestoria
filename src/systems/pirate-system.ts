@@ -606,6 +606,22 @@ function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
         factions: { ...nextState.pirates!.factions, [factionId]: advancedFaction },
       },
     };
+    // #1985: the refit can retire the ship leading the fleet's intent. The fleet's leader now takes it on, as the fleet's
+    // own turn does when a leader falls, so the intent never names a ship that has left the fleet (a reload drops one).
+    const intent = advancedFaction.intent;
+    if (intent?.leaderUnitId && !shipIds.includes(intent.leaderUnitId)) {
+      const leader = getPirateFleetLeader(nextState, factionId);
+      nextState = {
+        ...nextState,
+        pirates: {
+          ...nextState.pirates!,
+          factions: {
+            ...nextState.pirates!.factions,
+            [factionId]: { ...advancedFaction, intent: leader ? { ...intent, leaderUnitId: leader.id } : null },
+          },
+        },
+      };
+    }
     for (const unit of created) bus.emit('unit:created', { unit });
   }
   return nextState;

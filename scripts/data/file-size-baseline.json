@@ -6,7 +6,7 @@
     "src/ai/ai-major-turn.ts": 1070,
     "src/ai/ai-prepared-turn.ts": 1392,
     "src/ai/ai-tactics.ts": 1643,
-    "src/ai/basic-ai.ts": 2040,
+    "src/ai/basic-ai.ts": 2004,
     "src/core/types.ts": 2629,
     "src/renderer/render-loop.ts": 1227,
     "src/renderer/sprites/buildings.tsx": 4239,

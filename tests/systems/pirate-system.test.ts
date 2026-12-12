@@ -304,6 +304,32 @@ describe('completed-round pirate coordinator', () => {
     expect(createdIds.every(id => advanced.shipIds.includes(id))).toBe(true);
   });
 
+  // #1985: a refit retired the ship leading the fleet's raid and rewrote the roster, but the raid still named the
+  // retired ship as its leader. A reload drops such a raid, so a reloaded game planned differently from a live one.
+  it('hands the fleet\'s raid to a ship still in the fleet when the refit retires its leader', () => {
+    const state = fixture();
+    state.pirates!.nextSpawnCheckTurn = 99;
+    state.civilizations.player.techState.completed = ['galleys', 'navigation', 'triremes'];
+    const ships = ['a-galley', 'b-galley', 'c-galley'].map((id, index) =>
+      addUnit(state, id, 'pirate_galley', 'pirate-1', { q: 6, r: 4 + index }));
+    const current = faction({
+      kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
+    }, ships.map(ship => ship.id));
+    current.behavior = 'raiding';
+    current.notoriety = 2;
+    current.maritimeStage = 1;
+    state.pirates!.factions[current.id] = current;
+    addUnit(state, 'prize', 'transport', 'player', { q: 9, r: 9 });
+
+    const result = processPiratesForCompletedRound(state, new EventBus());
+    const advanced = result.state.pirates!.factions[current.id]!;
+
+    expect(result.state.units['a-galley']).toBeUndefined();
+    expect(advanced.intent).not.toBeNull();
+    expect(advanced.shipIds).toContain(advanced.intent!.leaderUnitId);
+    expect(result.state.units[advanced.intent!.leaderUnitId!]).toBeDefined();
+  });
+
   it('reinforces a deep-sea flotilla only with ocean-going hulls, each on water it can sail', () => {
     for (let turn = 12; turn < 32; turn++) {
       const state = fixture();

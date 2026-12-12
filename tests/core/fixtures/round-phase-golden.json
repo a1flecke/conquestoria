@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "723ef176dd81",
+        "__whole": "36ddbf730f6c",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -11,7 +11,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "89ce783f273d",
         "cityFaith": "44136fa355b3",
-        "civilizations": "d76f9db5274f",
+        "civilizations": "c9569ce2b06b",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "44136fa355b3",
@@ -76,7 +76,7 @@
     },
     {
       "state": {
-        "__whole": "c8ebf945df66",
+        "__whole": "06b1fd0a4563",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -85,7 +85,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "a17c15a3b352",
         "cityFaith": "44136fa355b3",
-        "civilizations": "aab16cda5120",
+        "civilizations": "f5fca4e4bfba",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "625f27e9468a",
@@ -150,7 +150,7 @@
     },
     {
       "state": {
-        "__whole": "76318cb8b276",
+        "__whole": "d07776500c38",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -159,7 +159,7 @@
         "borderConfrontations": "4f53cda18c2b",
         "cities": "9fbf592e020d",
         "cityFaith": "44136fa355b3",
-        "civilizations": "22ca3770c178",
+        "civilizations": "97e2c4d0effc",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "414ad4fba133",
@@ -219,8 +219,8 @@
         "wonderDiscoverers": "a6dd29b81356",
         "worldRaces": "9c3d03a50f52"
       },
-      "events": "eba2ede35a72",
-      "trace": "4de5ffbe6a6c"
+      "events": "f31f6b0b1493",
+      "trace": "f516e4c1c87e"
     }
   ]
 }

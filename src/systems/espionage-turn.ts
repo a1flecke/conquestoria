@@ -12,6 +12,7 @@ import type { AdvisorType } from '@/core/types/council';
 import type { EventBus } from '@/core/event-bus';
 import { createRng } from './map-generator';
 import { mapDistance } from './hex-utils';
+import { seeTilesWithOtherEyes } from './last-seen-presentation';
 import { modifyRelationship } from './diplomacy-state';
 import { transferCapturedCityOwnership } from './city-capture-system';
 import { removeRouteById } from './trade-route-lifecycle';
@@ -307,12 +308,7 @@ function applySpyTurnEvents(
 
         // Apply scout_area results — reveal tiles for spying civ
         if (evt.missionType === 'scout_area' && result.tilesToReveal) {
-          for (const coord of result.tilesToReveal) {
-            const key = `${coord.q},${coord.r}`;
-            if (state.civilizations[civId]?.visibility?.tiles) {
-              state.civilizations[civId].visibility.tiles[key] = 'visible';
-            }
-          }
+          state = seeTilesWithOtherEyes(state, civId, result.tilesToReveal);
         }
 
         // steal_tech: add the tech to the spying civ and record dedup
@@ -983,14 +979,9 @@ function applyStationedSpyPassiveAbilities(state: GameState, civId: string, bus:
 
       // Passive fog reveal around stationed city
       const revealRadius = 3;
-      for (const key of Object.keys(state.map.tiles)) {
-        const [q, r] = key.split(',').map(Number);
-        if (mapDistance(state.map, { q, r }, targetCity.position) <= revealRadius) {
-          if (state.civilizations[civId]?.visibility?.tiles) {
-            state.civilizations[civId].visibility.tiles[key] = 'visible';
-          }
-        }
-      }
+      state = seeTilesWithOtherEyes(state, civId, Object.values(state.map.tiles)
+        .map(tile => tile.coord)
+        .filter(coord => mapDistance(state.map, coord, targetCity.position) <= revealRadius));
 
       // Passive troop monitoring — emit event with units near city
       const nearbyUnits: Array<{ type: string; position: HexCoord }> = [];

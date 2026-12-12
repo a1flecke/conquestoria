@@ -550,6 +550,33 @@ describe('city founding territory rules', () => {
     expect(result.territoryFrontiers?.[hexKey(coord)]).toBeUndefined();
   });
 
+  // #1985: a flipped tile was appended to the winning city's list, while the territory pass and a reload list a city's
+  // tiles in claim order, so a save made in a round with a frontier flip reloaded with its cities' tiles reordered.
+  it('leaves the borders a reload computes after a frontier flips', () => {
+    const state = createNewGame(undefined, 'territory-frontier-flip-fixed-point');
+    state.cities = {};
+    const holder = addCity(state, 'player', 10, 10);
+    const challenger = addCity(state, 'ai-1', 13, 10);
+    const coord = { q: 12, r: 10 };
+    state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)], terrain: 'grassland', owner: 'player' };
+    state.cities[holder.id] = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [coord], workedTiles: [coord] };
+    state.cities[challenger.id] = { ...challenger, population: 3, maturity: 'outpost', ownedTiles: [] };
+    state.territoryFrontiers = {
+      [hexKey(coord)]: {
+        coord, holderCivId: 'player', challengerCivId: 'ai-1', holderCityId: holder.id, challengerCityId: challenger.id,
+        progress: 9, trend: 'likely-to-flip', reason: 'ai-1 cultural pressure is challenging player.',
+      },
+    };
+
+    const result = processTerritoryFrontiers(state);
+    const reloaded = recalculateTerritory(result, { reason: 'load', preserveForeignHolders: true, preserveCurrentHolderOnTie: true }).state;
+
+    expect(result.map.tiles[hexKey(coord)].owner).toBe('ai-1');
+    for (const city of Object.values(result.cities)) {
+      expect(city.ownedTiles.map(hexKey), city.id).toEqual(reloaded.cities[city.id]!.ownedTiles.map(hexKey));
+    }
+  });
+
   it('cleans frontier records when a source city is gone', () => {
     const state = createNewGame(undefined, 'territory-frontier-cleanup');
     state.territoryFrontiers = {
