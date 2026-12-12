@@ -1,0 +1,77 @@
+import { createHash } from 'node:crypto';
+import { existsSync, globSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { deserialize, serialize } from 'node:v8';
+import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import type { GameState } from '@/core/types';
+import { EventBus } from '@/core/event-bus';
+import { runCompletedRound } from '@/core/completed-round-orchestrator';
+import { processTurn } from '@/core/turn-manager';
+import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
+import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { runFuzzSession } from './state-machine-fuzzer';
+
+export const corpusCases = [
+  { seed: 'corpus-rome', hotSeat: false, mapScript: 'procedural', enabled: true },
+  { seed: 'corpus-nile', hotSeat: true, mapScript: 'old-world', enabled: true },
+  { seed: 'corpus-tiber', hotSeat: false, mapScript: 'old-world', enabled: false },
+  { seed: 'corpus-delta', hotSeat: true, mapScript: 'procedural', enabled: false },
+] as const;
+
+type Scenario = typeof corpusCases[number];
+
+function initialState({ seed, hotSeat, mapScript, enabled }: Scenario) {
+  const toggle: 'on' | 'off' = enabled ? 'on' : 'off';
+  const setup = {
+    mapSize: 'small' as const, mapScript,
+    settingsOverrides: { superweapons: toggle, cityStateGraduation: toggle },
+  };
+  const game = hotSeat ? createHotSeatGame({
+    ...setup, playerCount: 3,
+    players: [
+      { slotId: 'player-1', name: 'Alice', civType: 'rome', isHuman: true },
+      { slotId: 'player-2', name: 'Bob', civType: 'egypt', isHuman: true },
+      { slotId: 'player-3', name: 'Carol', civType: 'greece', isHuman: false },
+    ],
+  }, seed) : createNewGame({ ...setup, seed, gameTitle: seed, civType: 'rome', opponentCount: 2 });
+  return runFuzzSession(game, seed, { steps: 4 }).finalState;
+}
+
+function fingerprint() {
+  const hash = createHash('sha256').update(process.versions.v8);
+  for (const file of globSync(['src/**/*.{ts,json}', 'tests/helpers/**/*.ts', 'yarn.lock']).sort()) {
+    hash.update(file).update(readFileSync(file));
+  }
+  return hash.digest('hex');
+}
+
+let version: string | undefined;
+
+// Keep undefined keys intact. JSON belongs at the load boundary being tested.
+export function* corpusSnapshots(scenario: Scenario) {
+  const dir = '.vite/corpus/' + (version ??= fingerprint());
+  mkdirSync(dir, { recursive: true });
+  let state: GameState | undefined;
+  let previous = 0;
+  for (const round of [1, 25, 80, 160]) {
+    const path = dir + '/' + scenario.seed + '-' + round;
+    if (existsSync(path)) {
+      state = deserialize(readFileSync(path)) as GameState;
+    } else {
+      state ??= initialState(scenario);
+      for (let step = previous; step < round; step++) {
+        const result = runCompletedRound(state, new EventBus(), {
+          improvements: (current, bus) => processImprovementTurns(current, bus),
+          majors: (current, bus) => processNonHumanMajorRound(current, bus).state,
+          world: (current, bus) => processTurn(current, bus),
+        });
+        if (!result.ok) throw result.error;
+        state = result.state;
+      }
+      const temp = path + '.' + process.pid;
+      writeFileSync(temp, serialize(state));
+      renameSync(temp, path);
+    }
+    previous = round;
+    yield { round, state: structuredClone(state) };
+  }
+}

@@ -34,6 +34,30 @@ function addCity(state: GameState, owner: string, q: number, r: number): City {
 }
 
 describe('city founding territory rules', () => {
+  it('keeps the strongest friendly claim through founding, turn and reload in either city order', () => {
+    const state = createNewGame(undefined, 'overlapping-friendly-claims');
+    state.cities = {};
+    const weak = addCity(state, 'player', 10, 10);
+    const strong = addCity(state, 'player', 14, 10);
+    weak.population = 5;
+    strong.population = 10;
+    const tile = state.map.tiles['12,10'];
+    tile.terrain = 'grassland';
+    tile.owner = 'player';
+    expect(calculateCityPressureForTile(state, strong, tile.coord))
+      .toBeGreaterThan(calculateCityPressureForTile(state, weak, tile.coord));
+    for (const order of [[weak, strong], [strong, weak]]) {
+      state.cities = Object.fromEntries(order.map(city => [city.id, city]));
+      for (const reason of ['founding', 'turn', 'load'] as const) {
+        const { cities } = recalculateTerritory(state, {
+          reason, preserveForeignHolders: reason === 'founding', preserveCurrentHolderOnTie: true,
+        }).state;
+        expect(cities[strong.id].ownedTiles).toContainEqual(tile.coord);
+        expect(cities[weak.id].ownedTiles).not.toContainEqual(tile.coord);
+      }
+    }
+  });
+
   it('uses a four-hex minimum city-center distance', () => {
     expect(MIN_CITY_CENTER_DISTANCE).toBe(4);
   });

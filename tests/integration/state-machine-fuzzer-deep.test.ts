@@ -1,7 +1,27 @@
-import { describe, it, expect } from 'vitest';
+import { beforeAll, describe, it, expect } from 'vitest';
+import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
+import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
+import { normalizeLoadedState } from '@/storage/save-manager';
+import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { simTimeout } from '../helpers/sim-timeout';
+
+describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
+  beforeAll(() => preloadGeoMapData());
+  it('preserves invariants and the load fixed point through 160 AI rounds', () => {
+    const rounds: number[] = [];
+    for (const { round, state } of corpusSnapshots(scenario)) {
+      rounds.push(round);
+      const context = scenario.seed + ' round ' + round;
+      assertGameStateInvariants(state, context);
+      const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)));
+      assertSimulationEquivalent(state, loaded, context);
+    }
+    expect(rounds).toEqual([1, 25, 80, 160]);
+  }, simTimeout(40_000)); // #608: cold four-campaign file took 40s locally.
+});
 
 /**
  * #1957 — Deep multi-seed state-machine fuzz target (intensive-simulations / CI tier).

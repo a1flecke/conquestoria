@@ -89,11 +89,12 @@ describe('freshly created games need no legacy fixups', () => {
       expect(normalized.wonderDiscoverers).toEqual(state.wonderDiscoverers);
       expect(normalized.settings.advisorsEnabled).toEqual(state.settings.advisorsEnabled);
 
-      // minorCivs is `??= {}` only. The roster must survive intact -- a
-      // clobbering migration would silently delete every minor civ. (The per-civ
-      // `economy` block that normalizeMinorCivEconomyState adds on load is a
-      // pre-existing normalizer, not part of this phase; see the ratchet below.)
+      // Founding must publish the same economy that a first autosave would restore.
       expect(Object.keys(normalized.minorCivs).sort()).toEqual(Object.keys(state.minorCivs).sort());
+      for (const minor of Object.values(state.minorCivs)) {
+        expect(minor.economy).toBeDefined();
+        expect(normalized.minorCivs[minor.id].economy).toEqual(minor.economy);
+      }
 
       for (const [civId, civ] of Object.entries(normalized.civilizations)) {
         const original = state.civilizations[civId];

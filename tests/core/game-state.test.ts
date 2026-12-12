@@ -562,6 +562,9 @@ describe('createHotSeatGame — mapScript', () => {
     for (const script of scripts) {
       const state = createHotSeatGame({ ...baseConfig, mapScript: script }, 'seed-' + script);
       expect(state.mapScript).toBe(script);
+      const untagged = Object.values(state.map.tiles).filter(tile =>
+        tile.terrain !== 'ocean' && tile.terrain !== 'coast' && !tile.regionKey);
+      expect(untagged, script).toHaveLength(0);
     }
   });
 
