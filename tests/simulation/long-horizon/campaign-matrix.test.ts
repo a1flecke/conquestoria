@@ -1,4 +1,6 @@
 import { resolve } from 'node:path';
+import { captureAIUsage } from '../ai-action-usage';
+import { campaignUsage } from '../ai-usage-policy';
 import { afterAll, describe, expect, it } from 'vitest';
 import { analyzeCampaign, type CampaignFinding } from './campaign-analysis';
 import { writeCampaignArtifacts } from './campaign-report';
@@ -27,12 +29,14 @@ import { evaluateGapRatchet, findInvalidGapRegistrations } from './known-campaig
 const VERIFICATION_DIR = resolve(process.cwd(), '.verification');
 
 const findingsByScenario = new Map<string, CampaignFinding[]>();
+const matrix = campaignUsage('long');
 
 describe('long-horizon campaign matrix', () => {
   it.each(LONG_HORIZON_SCENARIOS.map(scenario => [scenario.seed, scenario] as const))(
     '%s completes a deterministic campaign within the invariant battery',
     (seed, scenario) => {
-      const run = runScenario(scenario);
+      const { result: run, usage } = captureAIUsage(() => runScenario(scenario));
+      matrix.record(seed, usage);
       const report = analyzeCampaign(run.samples);
       writeCampaignArtifacts(VERIFICATION_DIR, run);
       findingsByScenario.set(seed, report.findings);
@@ -98,4 +102,8 @@ afterAll(() => {
       + `The specific accepted failure is gone — DELETE these occurrences:\n`
       + staleOccurrences.map(s => `  - ${s.gap.code} (${s.gap.issue}) [${s.occurrence.scenario}${s.occurrence.civId ? `/${s.occurrence.civId}` : ''}]`).join('\n'),
   ).toEqual([]);
+});
+
+afterAll(() => {
+  expect(matrix.failures(LONG_HORIZON_SCENARIOS.length)).toEqual([]);
 });

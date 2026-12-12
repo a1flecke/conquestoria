@@ -92,7 +92,7 @@ import {
   setCityLevy,
 } from '@/systems/city-levy-system';
 import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
-import { setGovernancePolicy, isGovernancePolicyActive, canToggleGovernancePolicy } from '@/systems/governance-policy-system';
+import { setGovernancePolicy, isGovernancePolicyActive, getGovernancePolicyEligibility } from '@/systems/governance-policy-system';
 import { getGovernanceCapacity, getGovernanceLoad, GOVERNOR_LOAD_COST } from '@/systems/governance-capacity';
 import { assignGovernor, canToggleGovernor, GOVERNOR_UNREST_RELIEF, isCityGoverned, moveGovernor } from '@/systems/governor-system';
 import {
@@ -132,7 +132,7 @@ import { applyAIGoldSpending } from './ai-treasury';
 import { applyAIGrandContestDonations } from './ai-grand-contests';
 import { applyAIResearch } from './ai-research';
 import { getAIProcurementTerms, processAIResourceMarketplace } from './ai-resource-marketplace';
-import { applyAIExportPolicies, getAITradeDestination, getAITradeRouteDemand } from './ai-trade-strategy';
+import { applyAIExportPolicies, canAssignAITradeRoute, getAITradeDestination, getAITradeRouteDemand } from './ai-trade-strategy';
 import { refreshMarketOffers } from '@/systems/resource-market-offers';
 import { setRouteProcurement } from '@/systems/resource-procurement';
 import { getCrisisRestoreAssignments } from './ai-crisis-response';
@@ -995,8 +995,8 @@ function processAITurnInternal(
       return Number(assignedDestinationIds.has(right.id)) - Number(assignedDestinationIds.has(left.id));
     });
     for (const candidate of candidates) {
+      if (!canAssignAITradeRoute(newState, civId, caravan.id, candidate.id)) continue;
       const routeResult = establishQuestAwareRoute(newState, caravan.id, candidate.id, { automated: true });
-      // #1500: the executor returns a typed refusal; the AI simply tries the next candidate.
       if (!routeResult.ok) continue;
       newState = routeResult.state;
       // #1509 MR12: a foreign AI route may carry the same conservative procurement terms a human
@@ -1078,20 +1078,18 @@ function processAITurnInternal(
   // pressureAmount) is worth its load cost once the empire is meaningfully
   // pressured; a policy that adds pressure is only adopted when the empire has
   // slack (comfortably under pressure, economy not in critical strain) to
-  // absorb its cost. setGovernancePolicy's own capacity/lock validation is the
-  // only gate beyond this — never bypassed here.
+  // absorb its cost. Recheck capacity after each adoption in the same turn.
   const governanceOwnedCityIds = getOwnedCities(newState, civId).map(city => city.id);
   if (governanceOwnedCityIds.length > 0) {
     const averagePressure = governanceOwnedCityIds.reduce((sum, cityId) => sum + computeUnrestPressure(cityId, newState), 0) / governanceOwnedCityIds.length;
     const economyStatus = getEconomyStatusForCiv(newState, civId);
     const pressured = averagePressure >= 20;
     for (const policy of GOVERNANCE_POLICY_DEFINITIONS) {
-      if (!canToggleGovernancePolicy(newState, civId, policy.id)) continue;
       const active = isGovernancePolicyActive(newState, civId, policy.id);
       const shouldBeActive = policy.pressureAmount < 0
         ? pressured
         : !pressured && economyStatus.strainLevel !== 'critical';
-      if (shouldBeActive !== active) {
+      if (shouldBeActive !== active && getGovernancePolicyEligibility(newState, civId, policy.id, shouldBeActive).ok) {
         const toggled = setGovernancePolicy(newState, civId, policy.id, shouldBeActive);
         if (toggled.success) newState = toggled.state;
       }

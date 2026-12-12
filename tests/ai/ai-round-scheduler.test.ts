@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
+import { captureAIUsage, usageFailures } from '../simulation/ai-action-usage';
+import * as majorTurn from '@/ai/ai-major-turn';
 import { createNewGame } from '@/core/game-state';
 import {
   getLivingNonHumanMajorIds,
@@ -132,11 +134,24 @@ describe('AI round scheduler', () => {
       requiredRoles: {}, assignedUnitIds: ['attacker-1'],
     };
 
-    const result = processNonHumanMajorRound(state, new EventBus(), {
+    const run = () => captureAIUsage(() => processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId, plan),
       executePrepared: current => ({ state: current }),
-    });
+    }));
 
+    // Replay the missing post-tactical pass from before 81cb60314. Issuing
+    // the charge alone must not satisfy the action usage floor.
+    const skipped = vi.spyOn(majorTurn, 'processSeizedUnitActions').mockImplementation(current => current);
+    try {
+      const wasted = run().usage;
+      expect(wasted.seize).toEqual({ attempts: 1, successes: 0, denials: 0 });
+      expect(usageFailures(wasted, ['seize'])).toEqual(['seize: zero uses in 1 attempts']);
+    } finally {
+      skipped.mockRestore();
+    }
+    const { result, usage } = run();
+    expect(usage.seize).toEqual({ attempts: 1, successes: 1, denials: 0 });
+    expect(usageFailures(usage, ['seize'])).toEqual([]);
     const after = result.state;
     // The charge was spent and the grant consumed by the one attack it promised.
     expect(after.units['attacker-1']!.hasActed).toBe(true);

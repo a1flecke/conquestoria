@@ -132,6 +132,11 @@ export function getAITradeSuppliers(
     || left.cityId.localeCompare(right.cityId));
 }
 
+/** Search with the same automatic origin selection used by establishQuestAwareRoute. */
+export function canAssignAITradeRoute(state: GameState, actingCivId: string, caravanUnitId: string, toCityId: string): boolean {
+  return getTradeRouteEligibility(state, { actingCivId, caravanUnitId, toCityId, automated: true }).ok;
+}
+
 /** Best known destination for the AI's current missing hard resource, or null. */
 export function getAITradeDestination(
   state: GameState,

@@ -1,6 +1,7 @@
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { getVisibility } from '@/systems/fog-of-war';
+import { isUnitConcealedFrom } from '@/systems/concealment';
 import { hexKey, wrappedHexDistance, hexDistance } from '@/systems/hex-utils';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -232,20 +233,31 @@ export function validateUnitMove(
   // (blocking-unaware) path so the rejection below still names the SPECIFIC entity in the way
   // (`foreign-city` / `barbarian-camp` / `pirate-enclave`) rather than a generic `unreachable`.
   const blockedHexKeys = getBlockingMapEntityKeys(state, unit);
-  const path = findPath(from, target, state.map, domain, { ...movementContext, blockedHexKeys, deniedOwnerIds: deniedOwners })
+  let path = findPath(from, target, state.map, domain, { ...movementContext, blockedHexKeys, deniedOwnerIds: deniedOwners })
     ?? findPath(from, target, state.map, domain, movementContext);
   if (!path) return movementFailure(from, target, [from], 'unreachable', 'No passable route to that tile.');
-  const pathCrossesHostileOccupant = path.slice(1, -1).some(coord =>
+  const crossesHostile = (route: HexCoord[]) => route.slice(1, -1).some(coord =>
     getUnitIdsAtCoord(occupancy, coord).some(id =>
       id !== unitId && occupancy.ownersByUnitId[id] !== unit.owner));
-  if (pathCrossesHostileOccupant) {
-    return movementFailure(
-      from,
-      target,
-      path,
-      'occupied',
-      'An enemy unit is blocking the way.',
-    );
+  if (crossesHostile(path)) {
+    // Plan detours around observed units only. A hidden blocker must still
+    // stop movement, never reveal itself via an unexplained change of path.
+    if (options.actor === 'world') {
+      return movementFailure(from, target, path, 'occupied', 'An enemy unit is blocking the way.');
+    }
+    const visibility = state.civilizations[options.civId].visibility;
+    for (const [key, ids] of Object.entries(occupancy.unitIdsByHex)) {
+      if (ids.some(id => occupancy.ownersByUnitId[id] !== unit.owner
+        && getVisibility(visibility, state.units[id].position) === 'visible'
+        && !isUnitConcealedFrom(state, state.units[id], unit.owner))) blockedHexKeys.add(key);
+    }
+    const detour = findPath(from, target, state.map, domain, {
+      ...movementContext, blockedHexKeys, deniedOwnerIds: deniedOwners,
+    });
+    if (!detour || crossesHostile(detour)) {
+      return movementFailure(from, target, path, 'occupied', 'An enemy unit is blocking the way.');
+    }
+    path = detour;
   }
   let blockedPathEntity: BlockingMapEntity | undefined;
   for (const coord of path.slice(1)) {
