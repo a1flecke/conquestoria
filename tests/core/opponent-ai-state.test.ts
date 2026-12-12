@@ -367,6 +367,29 @@ describe('opponent AI state normalization', () => {
     expect(normalized.opponentAI!.pressureByCiv.h1.activeIndependentThreatIds).toEqual(['barbarian:t1']);
   });
 
+  it('keeps valid legacy pressure fields and discards array indices as warning keys', () => {
+    const state = makeState();
+    const ledger = {
+      activeIndependentThreatIds: ['barbarian:t1'],
+      recoveryUntilTurn: 5,
+      lastResolvedThreatTurn: 3,
+      lastWarningTurnByKey: [7],
+      lastStrategicAudioTurn: null,
+    };
+    const opponentAI = Object.assign(state.opponentAI!, { pressureByHuman: { player: ledger } });
+    expect(opponentAI.pressureByCiv).toEqual({});
+    expect(state.civilizations.player.units.length).toBeGreaterThan(0);
+
+    const normalized = normalizeOpponentAIState(state);
+
+    expect(normalized.opponentAI!.pressureByCiv.player).toEqual({
+      ...ledger,
+      lastWarningTurnByKey: {},
+    });
+    expect(opponentAI.pressureByHuman.player.lastWarningTurnByKey).toEqual([7]);
+    expect(normalizeOpponentAIState(normalized)).toEqual(normalized);
+  });
+
   describe('#1086 nationalIntentByCiv normalization', () => {
     function validIntentState(): NationalIntentState {
       return {

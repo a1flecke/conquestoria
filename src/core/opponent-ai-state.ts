@@ -2,7 +2,6 @@ import type { GameState } from './types';
 import type {
   AIStrategicPlan,
   AITarget,
-  CivPressureLedger,
   MajorCivPlanPortfolio,
   NationalIntent,
   NationalIntentReason,
@@ -11,7 +10,7 @@ import type {
 } from '@/core/types/ai';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 
-const PLAN_PHASES = new Set([
+const PLAN_PHASES = new Set<AIStrategicPlan['phase']>([
   'scouting',
   'mobilizing',
   'advancing',
@@ -21,7 +20,7 @@ const PLAN_PHASES = new Set([
   'complete',
   'abandoned',
 ]);
-const PLAN_OBJECTIVES = new Set([
+const PLAN_OBJECTIVES = new Set<AIStrategicPlan['objective']>([
   'defend',
   'recover',
   'expand',
@@ -32,7 +31,7 @@ const PLAN_OBJECTIVES = new Set([
   'capture',
   'support-ally',
 ]);
-const PLAN_REASONS = new Set([
+const PLAN_REASONS = new Set<AIStrategicPlan['reasonCodes'][number]>([
   'urgent-defense',
   'nearby-opportunity',
   'retaliate-recent-attack',
@@ -47,7 +46,7 @@ const PLAN_REASONS = new Set([
   'camp-defense',
   'opportunistic-raid',
 ]);
-const STRATEGIC_ROLES = new Set([
+const STRATEGIC_ROLES = new Set<keyof AIStrategicPlan['requiredRoles']>([
   'capture',
   'frontline',
   'ranged',
@@ -81,6 +80,15 @@ const NATIONAL_INTENT_REASONS = new Set<NationalIntentReason>([
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isSetMember<T>(options: ReadonlySet<T>, value: unknown): value is T {
+  const candidates: ReadonlySet<unknown> = options;
+  return candidates.has(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
 }
 
 function isFiniteCoord(value: unknown): value is { q: number; r: number } {
@@ -117,22 +125,21 @@ function isTarget(value: unknown): value is AITarget {
 function normalizePlan(
   state: GameState,
   actorId: string,
-  value: unknown,
+  plan: unknown,
 ): AIStrategicPlan | null {
-  if (!isRecord(value)) return null;
-  const plan = value as unknown as AIStrategicPlan;
   if (
-    typeof plan.id !== 'string'
+    !isRecord(plan)
+    || typeof plan.id !== 'string'
     || plan.id.length === 0
     || plan.actorId !== actorId
-    || !PLAN_OBJECTIVES.has(plan.objective)
+    || !isSetMember(PLAN_OBJECTIVES, plan.objective)
     || !isTarget(plan.target)
-    || !PLAN_PHASES.has(plan.phase)
+    || !isSetMember(PLAN_PHASES, plan.phase)
     || typeof plan.theaterId !== 'string'
-    || !Number.isFinite(plan.createdTurn)
-    || !Number.isFinite(plan.reconsiderAfterTurn)
-    || !Number.isFinite(plan.expiresAfterTurn)
-    || !Number.isFinite(plan.lastProgressTurn)
+    || !isFiniteNumber(plan.createdTurn)
+    || !isFiniteNumber(plan.reconsiderAfterTurn)
+    || !isFiniteNumber(plan.expiresAfterTurn)
+    || !isFiniteNumber(plan.lastProgressTurn)
   ) {
     return null;
   }
@@ -140,10 +147,10 @@ function normalizePlan(
   const requiredRoles: AIStrategicPlan['requiredRoles'] = {};
   if (isRecord(plan.requiredRoles)) {
     for (const [role, count] of Object.entries(plan.requiredRoles)) {
-      if (STRATEGIC_ROLES.has(role) && Number.isFinite(count) && Number(count) > 0) {
-        requiredRoles[role as keyof typeof requiredRoles] = Math.min(
+      if (isSetMember(STRATEGIC_ROLES, role) && isFiniteNumber(count) && count > 0) {
+        requiredRoles[role] = Math.min(
           MAX_PLAN_ROLE_REQUIREMENT,
-          Math.floor(Number(count)),
+          Math.floor(count),
         );
       }
     }
@@ -151,8 +158,8 @@ function normalizePlan(
   const supportRoles: NonNullable<AIStrategicPlan['supportRoles']> = {};
   if (isRecord(plan.supportRoles)) {
     for (const [role, count] of Object.entries(plan.supportRoles)) {
-      if (STRATEGIC_ROLES.has(role) && Number.isFinite(count) && Number(count) > 0) {
-        supportRoles[role as keyof typeof supportRoles] = Math.min(MAX_PLAN_ROLE_REQUIREMENT, Math.floor(Number(count)));
+      if (isSetMember(STRATEGIC_ROLES, role) && isFiniteNumber(count) && count > 0) {
+        supportRoles[role] = Math.min(MAX_PLAN_ROLE_REQUIREMENT, Math.floor(count));
       }
     }
   }
@@ -165,9 +172,9 @@ function normalizePlan(
     theaterId: plan.theaterId,
     phase: plan.phase,
     reasonCodes: Array.isArray(plan.reasonCodes)
-      ? plan.reasonCodes.filter(reason => PLAN_REASONS.has(reason))
+      ? plan.reasonCodes.filter(reason => isSetMember(PLAN_REASONS, reason))
       : [],
-    commitment: Math.max(0, Math.min(1, Number.isFinite(plan.commitment) ? plan.commitment : 0)),
+    commitment: Math.max(0, Math.min(1, isFiniteNumber(plan.commitment) ? plan.commitment : 0)),
     createdTurn: Math.max(0, Math.floor(plan.createdTurn)),
     reconsiderAfterTurn: Math.max(0, Math.floor(plan.reconsiderAfterTurn)),
     expiresAfterTurn: Math.max(0, Math.floor(plan.expiresAfterTurn)),
@@ -193,31 +200,28 @@ function normalizePlan(
 // triggers the evaluator's first-selection path identically to a never-before-tracked civ,
 // so there is no need for a second "initial state" concept here.
 function normalizeNationalIntentState(
-  value: unknown,
+  intent: unknown,
 ): NationalIntentState | null {
-  if (!isRecord(value)) return null;
-  const intent = value as unknown as NationalIntentState;
   if (
-    !NATIONAL_INTENTS.has(intent.current)
-    || (intent.previous !== null && !NATIONAL_INTENTS.has(intent.previous))
-    || !Number.isFinite(intent.selectedTurn)
-    || !Number.isFinite(intent.reconsiderAfterTurn)
+    !isRecord(intent)
+    || !isSetMember(NATIONAL_INTENTS, intent.current)
+    || (intent.previous !== null && !isSetMember(NATIONAL_INTENTS, intent.previous))
+    || !isFiniteNumber(intent.selectedTurn)
+    || !isFiniteNumber(intent.reconsiderAfterTurn)
   ) {
     return null;
   }
   return {
     current: intent.current,
-    previous: intent.previous !== null && NATIONAL_INTENTS.has(intent.previous)
-      ? intent.previous
-      : null,
+    previous: intent.previous,
     selectedTurn: Math.max(0, Math.floor(intent.selectedTurn)),
     reconsiderAfterTurn: Math.max(0, Math.floor(intent.reconsiderAfterTurn)),
     shockActive: Boolean(intent.shockActive),
-    shockFreeStreak: Number.isFinite(intent.shockFreeStreak)
+    shockFreeStreak: isFiniteNumber(intent.shockFreeStreak)
       ? Math.max(0, Math.floor(intent.shockFreeStreak))
       : 0,
     reasonCodes: Array.isArray(intent.reasonCodes)
-      ? intent.reasonCodes.filter(reason => NATIONAL_INTENT_REASONS.has(reason))
+      ? intent.reasonCodes.filter(reason => isSetMember(NATIONAL_INTENT_REASONS, reason))
       : [],
   };
 }
@@ -373,29 +377,33 @@ export function normalizeOpponentAIState(state: GameState): GameState {
     .filter(civ => civ.isHuman && getCivilizationLiveness(state, civ.id).living)
     .map(civ => civ.id)
     .sort();
+  const savedPressure: unknown = source.pressureByCiv;
+  const pressureByCiv = isRecord(savedPressure) ? savedPressure : {};
+  // Pre-#526 saves used the pressureByHuman key.
+  const legacyPressure = 'pressureByHuman' in source && isRecord(source.pressureByHuman)
+    ? source.pressureByHuman
+    : {};
   for (const humanId of livingHumanIds) {
-    const ledger = source.pressureByCiv?.[humanId]
-      // Legacy save migration: pre-#526 saves used the `pressureByHuman` key name.
-      ?? (source as unknown as { pressureByHuman?: Record<string, CivPressureLedger> }).pressureByHuman?.[humanId];
+    const savedLedger = pressureByCiv[humanId] ?? legacyPressure[humanId];
+    const ledger = isRecord(savedLedger) ? savedLedger : {};
+    const warnings = isRecord(ledger.lastWarningTurnByKey) ? ledger.lastWarningTurnByKey : {};
     opponentAI.pressureByCiv[humanId] = {
-      activeIndependentThreatIds: Array.isArray(ledger?.activeIndependentThreatIds)
-        ? [...new Set(ledger.activeIndependentThreatIds
-            .filter(id => isIndependentThreatId(id)))]
-            .sort()
+      activeIndependentThreatIds: Array.isArray(ledger.activeIndependentThreatIds)
+        ? [...new Set(ledger.activeIndependentThreatIds.filter(isIndependentThreatId))].sort()
         : [],
-      recoveryUntilTurn: Number.isFinite(ledger?.recoveryUntilTurn)
-        ? Math.max(0, Math.floor(ledger!.recoveryUntilTurn))
+      recoveryUntilTurn: isFiniteNumber(ledger.recoveryUntilTurn)
+        ? Math.max(0, Math.floor(ledger.recoveryUntilTurn))
         : 0,
-      lastResolvedThreatTurn: Number.isFinite(ledger?.lastResolvedThreatTurn)
-        ? Math.max(0, Math.floor(ledger!.lastResolvedThreatTurn!))
+      lastResolvedThreatTurn: isFiniteNumber(ledger.lastResolvedThreatTurn)
+        ? Math.max(0, Math.floor(ledger.lastResolvedThreatTurn))
         : null,
       lastWarningTurnByKey: Object.fromEntries(
-        Object.entries(ledger?.lastWarningTurnByKey ?? {})
-          .filter((entry): entry is [string, number] => Number.isFinite(entry[1]))
+        Object.entries(warnings)
+          .filter((entry): entry is [string, number] => isFiniteNumber(entry[1]))
           .map(([key, turn]) => [key, Math.max(0, Math.floor(turn))]),
       ),
-      lastStrategicAudioTurn: Number.isFinite(ledger?.lastStrategicAudioTurn)
-        ? Math.max(0, Math.floor(ledger!.lastStrategicAudioTurn!))
+      lastStrategicAudioTurn: isFiniteNumber(ledger.lastStrategicAudioTurn)
+        ? Math.max(0, Math.floor(ledger.lastStrategicAudioTurn))
         : null,
     };
   }

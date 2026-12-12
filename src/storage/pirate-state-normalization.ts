@@ -219,7 +219,8 @@ function normalizePirateIntent(
 }
 
 export function normalizePirateState(state: GameState): PirateState {
-  const raw = isRecord(state.pirates) ? (state.pirates as unknown as Record<string, unknown>) : {};
+  const savedPirates: unknown = state.pirates;
+  const raw = isRecord(savedPirates) ? savedPirates : {};
   const normalized = createEmptyPirateState();
   normalized.version = PIRATE_STATE_VERSION;
   normalized.history = normalizePirateHistory(raw.history);
