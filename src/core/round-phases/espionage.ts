@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { applyResearchBonus, getTechById, getEffectiveTechCost } from '@/systems/tech-system';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv, rememberTilesLearnedSecondHand } from '@/systems/last-seen-presentation';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { processEspionageTurn, processInterrogation, applyBuildingCI } from '@/systems/espionage-system';
 import { processDetection } from '@/systems/detection-system';
@@ -33,12 +33,8 @@ function runEspionage(state: GameState, context: RoundPhaseContext): GameState {
 
     for (const intel of newIntel) {
       if (intel.type === 'map_area') {
-        const tiles = intel.data.tiles as Array<{ q: number; r: number }>;
-        if (newState.civilizations[captorId]?.visibility?.tiles) {
-          for (const t of tiles) {
-            newState.civilizations[captorId].visibility.tiles[`${t.q},${t.r}`] = 'fog';
-          }
-        }
+        // #1934: told, not seen: each new tile is fog the captor remembers, never a downgrade of what it sees.
+        newState = rememberTilesLearnedSecondHand(newState, captorId, intel.data.tiles as Array<{ q: number; r: number }>);
       }
       if (intel.type === 'tech_hint') {
         const bonus = intel.data.researchBonus as number;

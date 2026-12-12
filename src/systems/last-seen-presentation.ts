@@ -275,6 +275,38 @@ export function reconstructLastSeenFromMap(state: GameState, civId: string): voi
   }
 }
 
+/**
+ * #1934: map knowledge a civ is told rather than sees (interrogation's map intel). Each tile it has never explored
+ * becomes fog, remembered as it stands now: a fogged tile with no memory is what `reconstructLastSeenFromMap` fills
+ * on every load, so writing fog alone made a reloaded game diverge from a live one. A tile it has already explored
+ * keeps its own view: a visible tile is never downgraded, and a fogged one keeps its memory.
+ */
+export function rememberTilesLearnedSecondHand(
+  state: GameState,
+  viewerId: string,
+  coords: readonly HexCoord[],
+): GameState {
+  const civ = state.civilizations[viewerId];
+  if (!civ?.visibility) return state;
+  let tiles = civ.visibility.tiles;
+  let lastSeen = civ.visibility.lastSeen ?? {};
+  for (const coord of coords) {
+    const key = hexKey(coord);
+    const tile = state.map.tiles[key];
+    if (!tile || (tiles[key] ?? 'unexplored') !== 'unexplored') continue;
+    tiles = { ...tiles, [key]: 'fog' };
+    lastSeen = { ...lastSeen, [key]: createLastSeenTilePresentation(state, viewerId, { ...tile, coord: { ...coord } }) };
+  }
+  if (tiles === civ.visibility.tiles) return state;
+  return {
+    ...state,
+    civilizations: {
+      ...state.civilizations,
+      [viewerId]: { ...civ, visibility: { ...civ.visibility, tiles, lastSeen } },
+    },
+  };
+}
+
 export function updateAndRefreshVisibility(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
   if (!civ?.visibility) return state;
