@@ -111,6 +111,18 @@ expect_decision pre-run-command.sh "$(cmd_payload 'git status --short' "$feat_re
 expect_decision pre-run-command.sh "$(cmd_payload './scripts/dev.sh build' "$feat_repo")" allow "allow dev.sh build"
 expect_decision pre-run-command.sh "$(cmd_payload 'git checkout -b feat/another' "$feat_repo")" allow "allow git checkout -b"
 expect_decision pre-run-command.sh "$(cmd_payload 'rg pkill docs' "$feat_repo")" allow "allow searching for pkill"
+# #2008: mise activate is delegated to block-mise-activate.sh; mentioning it is fine.
+expect_decision pre-run-command.sh "$(cmd_payload 'eval "$(mise activate bash)" && yarn test' "$feat_repo")" deny "deny mise activate"
+expect_decision pre-run-command.sh "$(cmd_payload 'rg "mise activate" docs' "$feat_repo")" allow "allow searching for mise activate"
+
+# #2008: a file write in the main checkout is delegated to block-main-checkout-edit.sh; a linked worktree is fine.
+git -C "$main_repo" worktree add -q -b feat/wt "$tmp/main-wt" >/dev/null 2>&1
+file_payload() {
+  jq -n --arg p "$1" --arg cwd "$2" '{toolCall:{name:"write_to_file",args:{TargetFile:$p}},cwd:$cwd}'
+}
+expect_decision pre-file-op.sh "$(file_payload "$main_repo/README.md" "$tmp/main-wt")" deny "deny a write in the main checkout"
+expect_decision pre-file-op.sh "$(file_payload "$tmp/main-wt/README.md" "$tmp/main-wt")" allow "allow a write in a linked worktree"
+expect_decision pre-file-op.sh "$(jq -n --arg p "$main_repo/README.md" '{toolCall:{name:"read_file",args:{Path:$p}}}')" allow "allow reading the main checkout"
 expect_decision pre-run-command.sh "$(cmd_payload 'git commit -m "document pkill, rm -rf, and --force guards"' "$feat_repo")" allow "allow commit message mentioning blocked tokens on feature branch"
 
 # Denied destructive / credential / host-admin commands

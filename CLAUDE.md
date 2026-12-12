@@ -15,7 +15,7 @@ Civilization-building strategy game. TypeScript + Canvas 2D + Vite.
 4. After creating a new worktree, run `./scripts/setup-git-hooks.sh` (or `./scripts/dev.sh setup-hooks`) immediately, then verify `git config --worktree --get core.hooksPath` returns `.githooks` — a worktree without this has its hooks silently resolve to `main`'s checkout or the plain git default, and `#608`'s investigation found this had regressed on 12 already-active worktrees.
 5. Also run `mise trust <worktree-path>/mise.toml` before the first push — otherwise the `run-with-mise-worktree.test.sh` smoke test will block the push.
 
-This is enforced by the user and is not optional.
+This is enforced by the user and is not optional. Hooks enforce it too (#2008): `block-main-checkout-edit.sh` refuses a Write/Edit in the main checkout, `.githooks/pre-commit` refuses a commit there, and `check-worktree-setup.sh` reports a missing step 4 or 5 at session start. `block-mise-activate.sh` makes sure a command never runs `mise activate`.
 
 ## Commands
 

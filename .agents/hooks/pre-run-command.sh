@@ -134,6 +134,7 @@ run_claude_hook() {
 
 run_claude_hook "block-commit-on-main.sh"
 run_claude_hook "block-pattern-kill.sh"
+run_claude_hook "block-mise-activate.sh"
 run_claude_hook "block-raw-dev-server.sh"
 run_claude_hook "block-unsafe-podman.sh"
 run_claude_hook "pre-push-review-reminder.sh"

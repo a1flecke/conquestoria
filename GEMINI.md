@@ -75,7 +75,7 @@ Several agents (Claude, Codex, OpenCode, Antigravity) share this host concurrent
   - A skill shared with Claude lives in `.claude/skills/<name>/SKILL.md` with an `.agents/skills/<name>/SKILL.md` symlink; the `skill-parity` check in `scripts/check-agent-policy-parity.mjs` enforces it (#2007).
 - **Lifecycle hooks (`.agents/hooks.json` + `.agents/hooks/`)**:
   - `SessionStart`: reaps stale dev servers via `.claude/hooks/dev-server-lifecycle.sh start`.
-  - `PreToolUse`: enforces subagent policy, destructive-command / credential / PR-approval guards, and delegates directly to `.claude/hooks/block-commit-on-main.sh`, `block-pattern-kill.sh`, `block-raw-dev-server.sh`, `block-unsafe-podman.sh`, `pre-push-review-reminder.sh`, and `require-green-before-push.sh`.
+  - `PreToolUse`: enforces subagent policy, destructive-command / credential / PR-approval guards, and delegates directly to `.claude/hooks/block-commit-on-main.sh`, `block-pattern-kill.sh`, `block-mise-activate.sh`, `block-raw-dev-server.sh`, `block-unsafe-podman.sh`, `pre-push-review-reminder.sh`, and `require-green-before-push.sh`; file writes delegate to `block-main-checkout-edit.sh`, which refuses an edit in the main checkout (#2008).
   - `PostToolUse` + `PostInvocation`: runs `.claude/hooks/check-src-edit.sh` after `src/` edits and injects any rule violations directly back into the next step.
 
 ## Recommended Antigravity Sandbox Permission Grants
