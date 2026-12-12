@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   drawFortMarker,
   getFortMarkerImage,
@@ -62,6 +62,17 @@ describe('fort / citadel improvement markers', () => {
   it('returns null from getFortMarkerImage before preload (no Image API in tests)', () => {
     expect(getFortMarkerImage('fort')).toBeNull();
     expect(getFortMarkerImage('citadel')).toBeNull();
+  });
+
+  it('draws the fort when the context has an unrelated operations property', () => {
+    const ctx = { operations: 'external metadata', fillRect: vi.fn(), strokeRect: vi.fn() };
+    expect(getFortMarkerImage('fort')).toBeNull();
+
+    drawFortMarker(ctx as unknown as CanvasRenderingContext2D, 0, 0, 48, 'fort');
+
+    expect(ctx.fillRect).toHaveBeenCalled();
+    expect(ctx.strokeRect).toHaveBeenCalled();
+    expect(ctx.operations).toBe('external metadata');
   });
 
   it('falls back to deterministic Canvas geometry and tags the tier', () => {

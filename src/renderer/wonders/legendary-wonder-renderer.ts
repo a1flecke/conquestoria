@@ -1,4 +1,5 @@
 import { markTimeVaryingPaint, withAmbientBounds } from '../paint-clock';
+import { recordRenderOperation } from '../render-operations';
 import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-catalog';
 import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { resolveLegendaryWonderBespokeAsset } from '@/renderer/wonders/legendary-wonder-bespoke-assets';
@@ -227,7 +228,7 @@ export function drawLegendaryWonderLandmarks(options: {
   const orbit = options.size * 0.74;
 
   options.ctx.save();
-  (options.ctx as unknown as { operations?: string[] }).operations?.push('legendary-landmarks:start');
+  recordRenderOperation(options.ctx, 'legendary-landmarks:start');
   for (const slot of slots) {
     const x = options.cx + slot.dx * orbit;
     const y = options.cy + slot.dy * orbit;

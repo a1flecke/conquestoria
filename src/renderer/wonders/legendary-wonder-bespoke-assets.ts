@@ -1,4 +1,5 @@
 import { markTimeVaryingPaint } from '../paint-clock';
+import { recordRenderOperation } from '../render-operations';
 import type { LegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-types';
 
 export const SUPPORTED_BESPOKE_LEGENDARY_LANDMARK_ASSET_KEYS = [
@@ -112,7 +113,7 @@ export function resolveLegendaryWonderBespokeAsset(assetKey: string | undefined)
 }
 
 function markBespoke(ctx: CanvasRenderingContext2D, key: LegendaryWonderBespokeAssetKey): void {
-  (ctx as unknown as { operations?: string[] }).operations?.push(`bespoke:${key}`);
+  recordRenderOperation(ctx, `bespoke:${key}`);
 }
 
 function drawStandingStones(options: LegendaryWonderBespokeDrawOptions): void {

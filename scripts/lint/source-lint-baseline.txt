@@ -133,11 +133,9 @@ src/presentation/register-trade-presentation.ts	2AELayeaaDdS1u-a3_uqj1 DsoGIipBl
 src/renderer/asset-url.ts	07LE7caUQXoGZj2IhdHG38 FJ61PGVd51kTYlQw5YCn0S
 src/renderer/buildings/building-art-sprite.ts	_mBehYdnkZ52Igpab7uTfD
 src/renderer/city-map-presentation.ts	EfBm3fFl2aNcG4Nfl6JgQK FCNcfZXGbg9uqZUbRf8Jfq GOL_-bNZZiSc2arn2DRv5D VVCItkqOdNT3AwYEV4aKdj igHo8pN6WBHgvSoY7Falmh pqSryldzGbf_qVu2gpCcDr w0c4WuM1pn19e5oRSyn_Jj
-src/renderer/city-render-passes.ts	Ba5kQxyMSBTyvvm8RyKpQl e2qu9pVOuvLctnvtpddqkW tpozUfBMFcJvViCilKyOnX
+src/renderer/city-render-passes.ts	Ba5kQxyMSBTyvvm8RyKpQl
 src/renderer/city-renderer.ts	6vuXW1AN4wmkMIlORu5uKi 9cPBwlZghZPQsod6N29qYJ FAv1O_YvZic_xQwosh_zXI GfgKgL9IgBjMH0CVC5o7vL GhIV6XdVHCbmiBNoeBrs7H JBsESgwGjdlX-koDNLxIev RsQb8DWW_mdat3azXqC7JH Zj8IoqZBgdqXmc0jxyksUz b94VyizoqBonebRgv-4LIE kPZW-CkSmKqm7eIsl0ZzMh lBbCdzDkI2199dUTxSj9_9*2 mKuIrYpamNH6RCAlMwJKga s2412DDjeUNoezP9r1--T7*2 sU-__hf1O5Xb-o3T_4dVUP*2 vqea_sJr3h_uCh4WqGvNqh z_5Z4s-EOZBxyQtSVm4DyI
 src/renderer/hex-renderer.ts	1QQpsBtImlGvRy9acA199j EcDzgg0rykTXifHueG9JH5 Pohy0CUdINrBS-DmswXXCa Z9vU-vLQrZu21sp6XRWkDk nqIaNeD93o2wqYvMqlq0Ln
-src/renderer/improvements/fort-marker.ts	BHfeLx0kGzXhRLGy4Zqgim
-src/renderer/improvements/improvement-treatment.ts	paqV_XbeYf5maAvUXrGx96
 src/renderer/render-loop-entities.ts	J8soD710BD9iFOXx_ukj3s O1U1LdfNQc1bFbShvHzFwN i4yFDMwR1Sye_7mmMPx3Pi kgclDBQDKYaltMxJlvP-IO
 src/renderer/render-loop.ts	22gnPeOp-257oYKMbCgXMN 8iGyUhhUC9MIyS2qKiuZj_*2 LmYOsdu-nFVsxnysc3QmAz Mls44iS9uM6S3Q9Ks6IeUi MrbGx1Q4-vgYIXMuxBv_8D S7u9pXOUPHX0O8DL5TlSjL Sc5ioZjtAkCDQDZkxXEQfK X6osWqZQjKgH6Q-thK9Q5S XRjgh63FEzKtJCYQ3m9yVJ a6c78QlkysRYBrhr3r4kN6*2 d_f7dMh9Wc-nEkEKZhAEdx eTogt97BjG-B1iG8_ZTqKT eUQbnlA82ncDnsrnIJLCy1 fUJp-wirh-JX509wATzARW hyNJqJQXJXHCmGGRvH9wWI*2 pTFq8RN2-BCkXeykBDnZz1 qoSB7LM5_aA61aknmDy5KV sUzY5CYRmaHb_rV7nwapms uscu4Ns0qRGL-rYld2qCDO xL9_IlyC276cHFOrYELKqL
 src/renderer/render-visibility.ts	kR7WCtH-AXgCUDKXJ85lEr
@@ -151,8 +149,7 @@ src/renderer/terrain-label-presentation.ts	1yebu6ui8VY4lllm-P95IZ TQrdPDbcsl2PpK
 src/renderer/tile-presentation.ts	22XY5OC6PXMAEd7GNqMiB1 PGESYc5QeaO0lo6r6iA-rA*2 RotApLcz2eaR2AupPIuP2V lTd1AMghj1evHESXAWIdmn qNf-DeX8NUiO4kvkPHvTsY xx0an1QmqGIkzra-fhdSQg
 src/renderer/unit-map-presentation.ts	2yZbPIgXJ3vxkttclwexzM 7EcMI4kFAbu_Lnia-w1zYb ANTxKuFEvLPiQv5GlFauZh*2 VBy0E9XaYdttjSfjRKHh0B oqaKho466EamtDUNVvO0dE tP0kUIYwpu-nptHjUMHPfW
 src/renderer/unit-visual-resolver.ts	1Khbf-U4dfdcxu54EjoQ53 ZZ0xghVwJa7eqFUvp7NpHJ cpFQi4LRCqkN9Oyh33R-TX*2
-src/renderer/wonders/legendary-wonder-bespoke-assets.ts	FiZgYaXMj_gwfzayF0CW-B IwQT2mYbkoI4tm3BdCXRWm
-src/renderer/wonders/legendary-wonder-renderer.ts	FzewJ_JyYa1QBmEBgPc7FA
+src/renderer/wonders/legendary-wonder-bespoke-assets.ts	IwQT2mYbkoI4tm3BdCXRWm
 src/storage/db.ts	bMHnXbsEWc1-Bt5RcwVmIv uvtrlSKGD3d-0Zwys7OP9X
 src/storage/migrations/steps/autonomy-network.ts	ATeKBvrieV13Z0HZ64JxQV EFsgO_MobX5hJ5OcV7lfDc FrU5fZocWbIZldb3Kz50k0 Q2BmSRGGsJf5ZLU_q9MQHe QxGQoJg5gxZKevdCSGtbzR TK1kbmdIR4yKyG1nQsbj5L mpEvNvs1yL7t69kpW0D-He
 src/storage/migrations/steps/bilateral-war.ts	2tuafaV1D73m-kBTJen7va CWpOQwCEHarhsfvwn4q8Ra NcuD9onfgw31F8OYi6k3Jw b5q9NtF2rKgr1hFacG2vRo d3b6tbVvV1waenger3I1py dij2BIozYTzF-2F7KkGFiR qLVaF7InxM_hZSPMRvUSbM

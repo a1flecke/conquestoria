@@ -1,4 +1,5 @@
 import { drawFortMarker, type FortMarkerTier } from './fort-marker';
+import { recordRenderOperation } from '../render-operations';
 
 export type ImprovementTreatmentFamily =
   | 'field-rows'
@@ -25,10 +26,6 @@ const TREATMENT_FAMILIES: Record<string, ImprovementTreatmentFamily> = {
 
 export function getImprovementTreatmentFamily(improvement: string): ImprovementTreatmentFamily | null {
   return TREATMENT_FAMILIES[improvement] ?? null;
-}
-
-function markTreatment(ctx: CanvasRenderingContext2D, improvement: string): void {
-  (ctx as unknown as { operations?: string[] }).operations?.push(`improvement-treatment:${improvement}`);
 }
 
 function drawRows(
@@ -79,7 +76,7 @@ export function drawImprovementTreatment(
 ): boolean {
   const family = getImprovementTreatmentFamily(improvement);
   if (!family) return false;
-  markTreatment(ctx, improvement);
+  recordRenderOperation(ctx, `improvement-treatment:${improvement}`);
 
   switch (improvement) {
     case 'farm':

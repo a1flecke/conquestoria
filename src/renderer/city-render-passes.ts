@@ -14,6 +14,7 @@ import { getReligionBadgeMarkerImage } from '@/renderer/improvements/religion-ba
 import { spriteCache } from '@/renderer/sprites/sprite-loader';
 import { getLegendaryWonderArtImage } from '@/renderer/wonders/legendary-wonder-art-loader';
 import { legendaryWonderIdFromQueueItem } from '@/renderer/wonders/legendary-wonder-art-thumbnail';
+import { recordRenderOperation } from '@/renderer/render-operations';
 import {
   CITY_BADGE_GLYPHS,
   getCityBadgeLayout,
@@ -231,7 +232,7 @@ function getArchitecturePalette(item: CityRenderItem): { wall: string; roof: str
 }
 
 function markPass(ctx: CanvasRenderingContext2D, passName: CityRenderPassName): void {
-  (ctx as unknown as { operations?: string[] }).operations?.push(`city-pass:${passName}`);
+  recordRenderOperation(ctx, `city-pass:${passName}`);
 }
 
 export function drawCityBasePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
@@ -364,7 +365,7 @@ export function drawCityLandmarkPass(ctx: CanvasRenderingContext2D, item: CityRe
         completedOverflowCount: item.presentation.completedWonderOverflowCount,
       };
   if (!selection.primary) return;
-  (ctx as unknown as { operations?: string[] }).operations?.push('legendary-landmarks:start');
+  recordRenderOperation(ctx, 'legendary-landmarks:start');
   const radius = item.size * (item.lowZoom ? 0.12 : 0.16);
   const x = item.projection.renderMode === 'landmark-only' ? item.screen.x : item.screen.x + item.size * 0.4;
   const y = item.projection.renderMode === 'landmark-only' ? item.screen.y : item.screen.y - item.size * 0.3;
