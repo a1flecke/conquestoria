@@ -6,6 +6,7 @@ import {
   refreshLastSeenPresentationsForCiv,
   updateAndRefreshVisibility,
   reconstructLastSeenFromMap,
+  rememberTilesLearnedSecondHand,
 } from '@/systems/last-seen-presentation';
 import { createUnit } from '@/systems/unit-lifecycle';
 import {
@@ -437,5 +438,54 @@ describe('refreshLastSeenPresentationsForCiv with the visibility update (#1934)'
     const refreshed = refreshLastSeenPresentationsForCiv(next, 'player', update);
 
     expect(refreshed).toEqual(refreshLastSeenPresentationsForCiv(next, 'player'));
+  });
+});
+
+// #1934: interrogation's map intel turned unexplored tiles into fog with no memory of them, so every load rebuilt one
+// ('legacy-reconstructed') and a reloaded game diverged from a live one.
+describe('rememberTilesLearnedSecondHand (#1934)', () => {
+  function setup() {
+    const state = createNewGame(undefined, 'second-hand-map', 'small');
+    const visibility = state.civilizations.player.visibility;
+    visibility.tiles = { ...visibility.tiles, '0,0': 'unexplored', '1,0': 'visible', '2,0': 'fog' };
+    visibility.lastSeen = {};
+    state.map.tiles['0,0'].terrain = 'desert';
+    return state;
+  }
+
+  it('turns an unexplored tile into fog with a memory of how it stands now', () => {
+    const state = setup();
+    const next = rememberTilesLearnedSecondHand(state, 'player', [{ q: 0, r: 0 }]);
+
+    expect(next.civilizations.player.visibility.tiles['0,0']).toBe('fog');
+    expect(next.civilizations.player.visibility.lastSeen?.['0,0']).toMatchObject({
+      terrain: 'desert', source: 'observed', observedTurn: state.turn,
+    });
+  });
+
+  it('leaves no fogged tile without a memory, so a load has nothing to reconstruct', () => {
+    const next = rememberTilesLearnedSecondHand(setup(), 'player', [{ q: 0, r: 0 }]);
+    const reloaded = structuredClone(next);
+    reconstructLastSeenFromMap(reloaded, 'player');
+
+    expect(reloaded.civilizations.player.visibility.lastSeen?.['0,0'])
+      .toEqual(next.civilizations.player.visibility.lastSeen?.['0,0']);
+  });
+
+  it('never downgrades a tile the viewer sees now, nor touches a tile it has already explored', () => {
+    const state = setup();
+    const next = rememberTilesLearnedSecondHand(state, 'player', [{ q: 1, r: 0 }, { q: 2, r: 0 }]);
+
+    expect(next.civilizations.player.visibility.tiles['1,0']).toBe('visible');
+    expect(next.civilizations.player.visibility.tiles['2,0']).toBe('fog');
+    expect(next.civilizations.player.visibility.lastSeen).toEqual({});
+  });
+
+  it('does not write into the state it was given', () => {
+    const state = setup();
+    const before = structuredClone(state.civilizations.player.visibility);
+    rememberTilesLearnedSecondHand(state, 'player', [{ q: 0, r: 0 }]);
+
+    expect(state.civilizations.player.visibility).toEqual(before);
   });
 });
