@@ -12,8 +12,8 @@ import { isAtWar } from '@/systems/diplomacy-queries';
  * second per-improvement gold table. */
 export const GOLD_PER_PILLAGE_BUILD_TURN = 3;
 
-// resource_outpost is Expedition-placed (not worker-built), so IMPROVEMENT_BUILD_TURNS
-// carries it as 0 — a naive lookup would price pillaging one at 0 gold despite it being
+// resource_outpost is Expedition-placed (not worker-built) and its IMPROVEMENT_BUILD_TURNS
+// (2) is a short build, not its worth — a naive lookup would price pillaging one cheaply despite it being
 // the most consequential thing on the map to burn (it denies a strategic resource
 // outright). Priced at the top of the existing flat band (5 build-turns) rather than a
 // new tier, so it stays proportionate to every other improvement.

@@ -25,6 +25,7 @@ import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
 import { PRE_V24_TECH_COST_BY_ID } from '@/storage/research-cost-migration-v24';
 import { migrateMinorCivFoundedTurn } from '@/storage/migrations/steps/minor-civ-founded-turn';
+import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
 
 describe('save migration registry integrity (#1004)', () => {
   // CURRENT_SAVE_SCHEMA_VERSION was extracted to the dependency-free leaf
@@ -240,6 +241,21 @@ describe('save migrations', () => {
     expect(normalized.map.tiles[fortKey]).toMatchObject({ improvement: 'fort', improvementTurnsLeft: 5 });
     expect(normalized.map.tiles[invalidKey]).toMatchObject({ improvement: 'none', improvementTurnsLeft: 0 });
     expect(normalizeImprovementValues(normalized)).toEqual(normalized);
+  });
+
+  // #1934: the expedition's outpost was listed as 0 build turns, so a load mid-build finished it silently: no
+  // completion notice, its owner never cleared, and the reloaded game diverged from a live one.
+  it('keeps an expedition outpost under construction under construction across a load (#1934)', () => {
+    const savedGame = createNewGame('rome', 'outpost-save-normalization', 'small');
+    const [outpostKey] = Object.keys(savedGame.map.tiles);
+    savedGame.map.tiles[outpostKey] = {
+      ...savedGame.map.tiles[outpostKey],
+      improvement: 'resource_outpost',
+      improvementTurnsLeft: RESOURCE_OUTPOST_BUILD_TURNS,
+      improvementOwner: 'player',
+    };
+
+    expect(normalizeImprovementValues(savedGame)).toBe(savedGame);
   });
 
   it.each(['legacy', 'current'] as const)('preserves an upgraded damaged veteran through %s save normalization', schema => {
