@@ -257,8 +257,7 @@ export function routeGrandContestPrizeFaded(
   event: GameEvents['grand-contest:prize-faded'],
   sink: NotificationSink,
 ): void {
-  const civ = state.civilizations[event.civId];
-  if (!civ || civ.isEliminated) return;
+  if (!livingMajorCivIds(state).includes(event.civId)) return;
   const def = GRAND_CONTEST_DEFINITIONS[event.contestId];
   const contest = `the ${def.name} (${formatEditionLabel(event.edition)})`;
   const message = event.strength === 0
