@@ -58,23 +58,11 @@ const city = session.getState().cities[cityId];
 EOF
 expect_allow "$tmp/src/ui/reader.ts" "getState() read-only in src/ui"
 
-# --- block: Math.random in src ---
-cat > "$tmp/src/systems/rng-bug.ts" <<'EOF'
-const x = Math.random();
-EOF
-expect_block "$tmp/src/systems/rng-bug.ts" "Math.random in src"
-
 # --- block: hardcoded 'player' ownership check ---
 cat > "$tmp/src/ui/owner-check.ts" <<'EOF'
 if (unit.owner === 'player') doStuff();
 EOF
 expect_block "$tmp/src/ui/owner-check.ts" "hardcoded 'player'"
-
-# --- block: direct state mutation in turn processing ---
-cat > "$tmp/src/systems/mutation.ts" <<'EOF'
-state.cities[id] = { ...city };
-EOF
-expect_block "$tmp/src/systems/mutation.ts" "direct state mutation"
 
 # --- block: direct research-progress mutation outside the tech authority ---
 cat > "$tmp/src/systems/research-bug.ts" <<'EOF'
@@ -93,12 +81,6 @@ cat > "$tmp/src/systems/research-intel.ts" <<'EOF'
 return { researchProgress: target.techState.researchProgress };
 EOF
 expect_allow "$tmp/src/systems/research-intel.ts" "research progress intelligence snapshot"
-
-# --- block: innerHTML with template literal interpolation ---
-cat > "$tmp/src/ui/xss.ts" <<'EOF'
-el.innerHTML = `<div>${name}</div>`;
-EOF
-expect_block "$tmp/src/ui/xss.ts" "innerHTML with template literal"
 
 # --- #1025: block a low-level unit mover called outside the movement system ---
 cat > "$tmp/src/systems/sneaky-move.ts" <<'EOF'
@@ -487,11 +469,6 @@ const html = `<div style="background:${row.color};"></div>`;
 EOF
 expect_block "$tmp/src/ui/unsafe-color.ts" "raw row.color interpolated into HTML style attribute"
 
-cat > "$tmp/src/ui/unsafe-insert.ts" <<'EOF'
-el.insertAdjacentHTML('beforeend', `<div>${city.name}</div>`);
-EOF
-expect_block "$tmp/src/ui/unsafe-insert.ts" "insertAdjacentHTML with template literal interpolation"
-
 cat > "$tmp/src/ui/safe-color.ts" <<'EOF'
 const safeColor = sanitizeHexColor(row.color);
 const html = `<div style="background:${safeColor};"></div>`;
@@ -513,5 +490,39 @@ cat > "$tmp/src/systems/good-rng-seed.ts" <<'EOF'
 const rng = createRng(`event-${state.gameId ?? 'legacy'}-${state.turn}`);
 EOF
 expect_allow "$tmp/src/systems/good-rng-seed.ts" "turn-keyed createRng() including gameId"
+
+origin="$tmp/hook repository"
+sibling="$tmp/linked worktree"
+git init -q "$origin" || exit 1
+git -C "$origin" -c user.name=Fixture -c user.email=fixture@example.com commit -q --allow-empty -m init || exit 1
+git -C "$origin" worktree add -q -b lint-fixture "$sibling" || exit 1
+mkdir -p "$origin/.claude/hooks" "$sibling/scripts" "$sibling/src" "$sibling/tests"
+cp "$HOOK" "$origin/.claude/hooks/check-src-edit.sh"
+HOOK="$origin/.claude/hooks/check-src-edit.sh"
+
+cat > "$sibling/scripts/run-with-mise.sh" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+[ "$#" -eq 3 ] && [ "$1" = yarn ] && [ "$2" = lint:src ] || exit 64
+case "$3" in
+  "$(cd "$(dirname "$0")/.." && pwd -P)/src/has space.tsx") exit 0 ;;
+  *) printf '%s:2:1 conquestoria/fixture Do not mutate state.\n' "$3" >&2; exit 1 ;;
+esac
+EOF
+chmod +x "$sibling/scripts/run-with-mise.sh"
+touch "$sibling/src/has space.tsx" "$sibling/src/violation.ts" "$sibling/tests/ignored.ts"
+
+expect_allow "$sibling/src/has space.tsx" "typed lint from the edited file's worktree"
+expect_allow "$sibling/tests/ignored.ts" "typed lint ignores test files"
+expect_block "$sibling/src/violation.ts" "typed lint violation"
+case "$out" in
+  *'conquestoria/fixture Do not mutate state.'*) ;;
+  *) echo "expected typed lint diagnostic, got $out"; fail=1 ;;
+esac
+out="$(jq -n --arg cwd "$sibling" '{cwd: $cwd, tool_input: {file_path: "src/has space.tsx"}}' | bash "$HOOK" 2>&1)"; rc=$?
+if [ "$rc" != 0 ]; then
+  echo "expected the hook to resolve a relative path using payload cwd, got $rc ($out)"
+  fail=1
+fi
 
 exit "$fail"

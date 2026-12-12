@@ -10,6 +10,15 @@ set -u
 
 payload="$(cat)"
 file_path="$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty')"
+case "$file_path" in
+  '') exit 0 ;;
+  /*) ;;
+  *)
+    event_root="$(printf '%s' "$payload" | jq -r '.cwd // empty')"
+    [ -n "$event_root" ] || exit 0
+    file_path="$event_root/$file_path"
+    ;;
+esac
 
 # Only police TypeScript source under src/
 case "$file_path" in
@@ -20,7 +29,21 @@ esac
 [ -f "$file_path" ] || exit 0
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-RNG_BASELINE_FILE="$REPO_ROOT/.claude/rng-legacy-baseline.txt"
+
+target_root="$(git -C "$(dirname "$file_path")" rev-parse --show-toplevel 2>/dev/null)" || target_root=""
+if [ -n "$target_root" ]; then
+  hook_common="$(git -C "$REPO_ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || exit 2
+  target_common="$(git -C "$target_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || exit 2
+  [ "$hook_common" = "$target_common" ] || exit 0
+  target_dir="$(cd "$(dirname "$file_path")" && pwd -P)" || exit 2
+  file_path="$target_dir/$(basename "$file_path")"
+  case "$file_path" in
+    "$target_root"/src/*.ts|"$target_root"/src/*.tsx) ;;
+    *) exit 0 ;;
+  esac
+fi
+
+RNG_BASELINE_FILE="${target_root:-$REPO_ROOT}/.claude/rng-legacy-baseline.txt"
 RNG_EXEMPT_FILES="src/systems/map-generator.ts src/systems/river-system.ts src/systems/seeded-lcg.ts src/systems/simulation-rng.ts src/systems/deterministic-hash.ts"
 
 is_rng_exempt_file() {
@@ -63,13 +86,6 @@ $lines"
     ;;
 esac
 
-# --- direct state mutation in turn processing ---
-if grep -nE 'state\.(cities|units|civilizations)\[[^]]+\]\s*=' "$file_path" >/dev/null; then
-  lines="$(grep -nE 'state\.(cities|units|civilizations)\[[^]]+\]\s*=' "$file_path" | head -5)"
-  append "Direct state mutation detected. Turn-processing systems must return a new GameState (see .claude/rules/game-systems.md#immutable-turn-processing):
-$lines"
-fi
-
 # --- direct mutation through session.getState() outside game-session.ts/ports.ts ---
 case "$file_path" in
   */src/app/game-session.ts|*/src/app/ports.ts)
@@ -89,19 +105,16 @@ $lines"
     ;;
 esac
 
-# --- Math.random in src ---
-if grep -nE 'Math\.random\(' "$file_path" | grep -v '//' >/dev/null; then
-  lines="$(grep -nE 'Math\.random\(' "$file_path" | grep -v '//' | head -5)"
-  append "Math.random() is banned in src/ — use seeded RNG (see .claude/rules/game-systems.md#deterministic-rng):
-$lines"
-fi
-
 # --- hand-rolled simulation RNG (#1021): new LCG constants and truncated-id
 # charCodeAt() calls under src/systems, src/ai, src/core must use
 # createSimulationRng() instead. Pre-existing occurrences are tracked in
 # RNG_BASELINE_FILE by exact path:line and are not re-flagged; #982 shrinks
 # that file as it converts each one.
-rel_path="src/${file_path#*/src/}"
+if [ -n "$target_root" ]; then
+  rel_path="${file_path#"$target_root/"}"
+else
+  rel_path="src/${file_path#*/src/}"
+fi
 case "$rel_path" in
   src/systems/*|src/ai/*|src/core/*)
     if ! is_rng_exempt_file "$rel_path"; then
@@ -332,13 +345,6 @@ $roster_lines"
     ;;
 esac
 
-# --- innerHTML / insertAdjacentHTML with template-literal game text ---
-if grep -nE '(innerHTML\s*=\s*`[^`]*\$\{|insertAdjacentHTML\([^,]+,\s*`[^`]*\$\{)' "$file_path" >/dev/null; then
-  lines="$(grep -nE '(innerHTML\s*=\s*`[^`]*\$\{|insertAdjacentHTML\([^,]+,\s*`[^`]*\$\{)' "$file_path" | head -5)"
-  append "innerHTML/insertAdjacentHTML with interpolated game data — use textContent or data-text placeholders (see .claude/rules/ui-panels.md#unit-info-panels):
-$lines"
-fi
-
 # --- raw state color interpolated into HTML/SVG markup (#1830) ---
 raw_color_lines="$(grep -nE 'style="[^"]*\$\{[^}]*(\.color|defColor)\b|fill="[^"]*\$\{[^}]*(\.color|civColor|defColor)\b' "$file_path" \
   | grep -vE '^[0-9]+:[[:space:]]*(//|\*|/\*)' \
@@ -422,9 +428,18 @@ $lines"
     ;;
 esac
 
+lint_failed=0
+if [ -n "$target_root" ]; then
+  if ! lint_output="$("$target_root/scripts/run-with-mise.sh" yarn lint:src "$file_path" 2>&1)"; then
+    printf 'check-src-edit: source lint failed in %s\n%s\n' "$target_root" "$lint_output" >&2
+    lint_failed=1
+  fi
+fi
+
 if [ -n "$violations" ]; then
   printf 'check-src-edit: possible rule violations in %s\n%s\n' "$file_path" "$violations" >&2
   exit 2
 fi
 
+[ "$lint_failed" -eq 0 ] || exit 2
 exit 0

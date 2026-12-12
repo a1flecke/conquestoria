@@ -303,6 +303,9 @@ jobs:
       - name: Install dependencies
         run: yarn install --immutable
 
+      - name: Run type-aware source lint
+        run: yarn lint:src
+
       - name: Check source size ceilings
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

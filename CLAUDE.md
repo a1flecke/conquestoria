@@ -105,7 +105,7 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
 - `.claude/rules/great-general-content.md` — authored Great General roster content: descriptor vs `GeneralProfile` layers, biography, facts, provenance
 - `.claude/rules/github-mcp-podman.md` — the local GitHub MCP container (`scripts/github-mcp-podman.sh`): loopback only, no token in the container, stop only what you started, read-only route by default, never touch the user's Gemini config or credentials, nothing machine-specific in the repo; what `block-unsafe-podman.sh` enforces and what is judgement
 
-A PostToolUse hook (`.claude/hooks/check-src-edit.sh`) greps every Write/Edit under `src/` for known rule violations and returns feedback in the same turn.
+A PostToolUse hook (`.claude/hooks/check-src-edit.sh`) checks TypeScript edits under `src/` using the edited worktree's type-aware ESLint configuration and the remaining shell checks. The hooks CI job runs both full-tree sweeps. See [source lint](scripts/lint/README.md) for the rule and baseline workflow.
 
 ## Skills
 

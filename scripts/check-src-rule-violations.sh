@@ -10,7 +10,9 @@ fi
 # --all: sweep the whole src tree instead of caller-named files. The paths are
 # resolved relative to the current directory (exactly how explicit file
 # arguments are resolved below), so run it from the repository/worktree root.
+sweep=false
 if [ "$1" = "--all" ]; then
+  sweep=true
   if [ "$#" -ne 1 ]; then
     echo "Usage: $0 <file> [file...] OR $0 --all (no other arguments)" >&2
     exit 1
@@ -25,7 +27,7 @@ if [ "$1" = "--all" ]; then
   shift # drop the --all flag
 fi
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 RNG_BASELINE_FILE="$REPO_ROOT/.claude/rng-legacy-baseline.txt"
 # Files that never need to route through createSimulationRng: map generation
 # (seeded once from the campaign seed string, before gameId exists), the
@@ -146,22 +148,11 @@ for file_path in "$@"; do
       ;;
   esac
 
-  if grep -nE 'state\.(cities|units|civilizations)\[[^]]+\]\s*=' "$file_path" >/dev/null; then
-    lines="$(grep -nE 'state\.(cities|units|civilizations)\[[^]]+\]\s*=' "$file_path" | head -5)"
-    append_match_block "Direct state mutation detected. Turn-processing systems must return a new GameState (see .claude/rules/game-systems.md#immutable-turn-processing)" "$lines"
-  fi
-
-  if grep -nE 'Math\.random\(' "$file_path" | grep -v '//' >/dev/null; then
-    lines="$(grep -nE 'Math\.random\(' "$file_path" | grep -v '//' | head -5)"
-    append_match_block "Math.random() is banned in src/ — use seeded RNG (see .claude/rules/game-systems.md#deterministic-rng)" "$lines"
-  fi
-
   # --- hand-rolled simulation RNG (#1021): new LCG constants and truncated-id
   # charCodeAt() calls under src/systems, src/ai, src/core must use
   # createSimulationRng() instead. Pre-existing occurrences are tracked in
   # RNG_BASELINE_FILE by exact path:line and are not re-flagged here; #982
-  # shrinks that file as it converts each one. Comment-only lines (matched
-  # the same way the Math.random() rule above excludes them) don't count.
+  # shrinks that file as it converts each one. Comment-only lines don't count.
   case "$file_path" in
     src/systems/*|src/ai/*|src/core/*)
       if ! is_rng_exempt_file "$file_path"; then
@@ -356,11 +347,6 @@ for file_path in "$@"; do
       ;;
   esac
 
-  if grep -nE '(innerHTML\s*=\s*`[^`]*\$\{|insertAdjacentHTML\([^,]+,\s*`[^`]*\$\{)' "$file_path" >/dev/null; then
-    lines="$(grep -nE '(innerHTML\s*=\s*`[^`]*\$\{|insertAdjacentHTML\([^,]+,\s*`[^`]*\$\{)' "$file_path" | head -5)"
-    append_match_block "innerHTML/insertAdjacentHTML with interpolated game data — use textContent or data-text placeholders (see .claude/rules/ui-panels.md#unit-info-panels)" "$lines"
-  fi
-
   # --- raw state color interpolated into HTML/SVG markup (#1830): civ/save colors can come from
   # imported JSON and break out of inline style/fill attributes unless validated via html-safety.ts.
   raw_color_lines="$(grep -nE 'style="[^"]*\$\{[^}]*(\.color|defColor)\b|fill="[^"]*\$\{[^}]*(\.color|civColor|defColor)\b' "$file_path" \
@@ -434,5 +420,19 @@ for file_path in "$@"; do
     append_violation "$file_path" "$violations"
   fi
 done
+
+# Hosted CI pairs the legacy sweep with yarn lint:src after installation.
+# Explicit worktree paths also run the typed checks during local verification.
+if ! $sweep && [ "$(pwd -P)" = "$REPO_ROOT" ]; then
+  lint_files=()
+  for file_path in "$@"; do
+    case "$file_path" in
+      src/*.ts|src/*.tsx) [ ! -f "$file_path" ] || lint_files+=("$file_path") ;;
+    esac
+  done
+  if [ "${#lint_files[@]}" -gt 0 ] && ! "$REPO_ROOT/scripts/run-with-mise.sh" yarn lint:src "${lint_files[@]}"; then
+    status=2
+  fi
+fi
 
 exit "$status"

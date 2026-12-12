@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import {
   applyAIFuelConservation,
   applyAIProduction,
@@ -239,12 +237,6 @@ describe('strategicArsenalValueScore (#545)', () => {
 
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .some(candidate => candidate.itemId === 'warhead')).toBe(false);
-  });
-
-  it('ai-production.ts building-scoring loop has no warhead-id branch', () => {
-    const source = readFileSync(resolve(__dirname, '../../src/ai/ai-production.ts'), 'utf-8');
-    expect(source).not.toMatch(/buildingId\s*===\s*['"]warhead['"]/);
-    expect(source).not.toMatch(/\.id\s*===\s*['"]warhead['"]/);
   });
 
   it('warhead never reaches strategicArsenalValueScore when superweapons is off (#545 MR7) -- confirms Task 3\'s getArsenalStatus gate alone is sufficient here', () => {
