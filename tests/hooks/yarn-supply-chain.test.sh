@@ -7,7 +7,8 @@
 #   - a version must be at least three days old (npmMinimalAgeGate, which Yarn reports in minutes).
 #
 # Yarn merges arrays from a parent .yarnrc.yml (a worktree nested in the main checkout), so the git allowlist is
-# checked in this repository's file itself; the scalars are checked through Yarn, which takes the nearest file.
+# checked in this repository's file itself; the scalars are checked through Yarn, which takes the nearest file. They are
+# read as JSON: CI forces colour, and plain `yarn config get` then wraps the value in ANSI codes.
 set -u
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -21,10 +22,10 @@ grep -qE '^approvedGitRepositories:[[:space:]]*\[\][[:space:]]*$' "$RC" \
 git_resolutions="$(grep -E '^  resolution: ' "$ROOT/yarn.lock" | grep -vE '@(npm|workspace|patch):' || true)"
 [ -z "$git_resolutions" ] || problem "yarn.lock resolves a dependency outside the npm registry: $git_resolutions"
 
-scripts="$(cd "$ROOT" && yarn config get enableScripts 2>/dev/null)"
+scripts="$(cd "$ROOT" && FORCE_COLOR=0 yarn config get --json enableScripts 2>/dev/null | jq -r .)"
 [ "$scripts" = "false" ] || problem "enableScripts is '$scripts'; it must be false (opt a package in with dependenciesMeta.<name>.built)"
 
-gate="$(cd "$ROOT" && yarn config get npmMinimalAgeGate 2>/dev/null)"
+gate="$(cd "$ROOT" && FORCE_COLOR=0 yarn config get --json npmMinimalAgeGate 2>/dev/null | jq -r .)"
 case "$gate" in
   ''|*[!0-9]*) problem "npmMinimalAgeGate is '$gate', not a number of minutes" ;;
   *) [ "$gate" -ge 4320 ] || problem "npmMinimalAgeGate is $gate minutes; it must be at least 4320 (3 days)" ;;
