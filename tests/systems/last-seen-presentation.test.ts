@@ -6,6 +6,7 @@ import {
   refreshLastSeenPresentationsForCiv,
   updateAndRefreshVisibility,
   reconstructLastSeenFromMap,
+  seeTilesWithOtherEyes,
   rememberTilesLearnedSecondHand,
 } from '@/systems/last-seen-presentation';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -487,5 +488,34 @@ describe('rememberTilesLearnedSecondHand (#1934)', () => {
     rememberTilesLearnedSecondHand(state, 'player', [{ q: 0, r: 0 }]);
 
     expect(state.civilizations.player.visibility).toEqual(before);
+  });
+});
+
+// #1985: a spy's view (scout_area, a stationed or infiltrated spy) was written as visible alone, so once it faded to fog
+// the tile had no memory; every load fills a memoryless fogged tile, so a reloaded game diverged from a live one.
+describe('seeTilesWithOtherEyes', () => {
+  it('remembers a tile it reveals, so it fades to fog with the memory a reload keeps', () => {
+    const state = createNewGame(undefined, 'other-eyes', 'small');
+    const civ = state.civilizations.player!;
+    const coord = Object.values(state.map.tiles).map(tile => tile.coord)
+      .find(c => (civ.visibility.tiles[hexKey(c)] ?? 'unexplored') === 'unexplored')!;
+
+    const seen = seeTilesWithOtherEyes(state, 'player', [coord]);
+    const visibility = seen.civilizations.player!.visibility;
+    expect(visibility.tiles[hexKey(coord)]).toBe('visible');
+    expect(visibility.lastSeen?.[hexKey(coord)]).toBeDefined();
+
+    const faded = updateVisibility(visibility, getOwnedUnits(seen, 'player'), seen.map,
+      Object.values(seen.cities).filter(city => city.owner === 'player').map(city => city.position)).visibility;
+    expect(faded.tiles[hexKey(coord)]).toBe('fog');
+    const afterFade = { ...seen, civilizations: { ...seen.civilizations, player: { ...seen.civilizations.player!, visibility: faded } } };
+    const reconstructed = structuredClone(afterFade);
+    reconstructLastSeenFromMap(reconstructed, 'player');
+    expect(reconstructed.civilizations.player!.visibility.lastSeen).toEqual(afterFade.civilizations.player!.visibility.lastSeen);
+  });
+
+  it('leaves state untouched for a civ with no map', () => {
+    const state = createNewGame(undefined, 'other-eyes-none', 'small');
+    expect(seeTilesWithOtherEyes(state, 'nobody', [{ q: 0, r: 0 }])).toBe(state);
   });
 });

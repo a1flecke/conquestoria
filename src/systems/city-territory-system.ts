@@ -177,6 +177,19 @@ export function getTerritoryRadiusForCity(state: GameState, city: City): number 
 
 export const MAX_CULTURAL_TERRITORY_RADIUS = 3;
 
+/**
+ * The inputs every city's territory claims read from the city: its owner, centre, reach and pressure at its centre
+ * (pressure elsewhere is that less the distance). A round phase that runs after the round's territory pass compares
+ * this before and after its work, and re-settles the borders when it changed (#1985).
+ */
+export function getCityTerritoryClaimInputs(state: GameState): string {
+  return Object.values(state.cities)
+    .map(city => [city.id, city.owner, hexKey(city.position), getTerritoryRadiusForCity(state, city),
+      calculateCityPressureForTile(state, city, city.position)].join(':'))
+    .sort()
+    .join('|');
+}
+
 function compareClaims(left: TerritoryClaim, right: TerritoryClaim): number {
   return right.pressure - left.pressure
     || left.radiusBand - right.radiusBand
@@ -237,17 +250,6 @@ function clearWorkerTasksForCoord(units: GameState['units'], coord: HexCoord): G
     }
   }
   return changed ? nextUnits : units;
-}
-
-function addOwnedTile(city: City, coord: HexCoord): City {
-  const key = hexKey(coord);
-  if (city.ownedTiles.some(owned => hexKey(owned) === key)) return city;
-  return { ...city, ownedTiles: [...city.ownedTiles, coord] };
-}
-
-function removeOwnedTile(city: City, coord: HexCoord): City {
-  const key = hexKey(coord);
-  return { ...city, ownedTiles: city.ownedTiles.filter(owned => hexKey(owned) !== key) };
 }
 
 /**
@@ -508,7 +510,6 @@ export function applyTerritoryFrontierProgressWithEvents(
 
   let nextUnits = nextState.units;
   const nextTiles = { ...nextState.map.tiles };
-  const nextCities = { ...nextState.cities };
   const appliedResolutions: TerritoryResolution[] = [];
   for (const resolution of flippedResolutions) {
     if (!resolution.previousOwner || !resolution.winningCivId || !resolution.winningCityId) continue;
@@ -521,20 +522,19 @@ export function applyTerritoryFrontierProgressWithEvents(
       nextUnits = clearWorkerTasksForCoord(nextUnits, tile.coord);
     }
     nextTiles[key] = nextTile;
-    const holderCity = nextCities[resolution.competingClaims.find(claim => claim.civId === resolution.previousOwner)?.cityId ?? ''];
-    const challengerCity = nextCities[resolution.winningCityId];
-    if (holderCity) nextCities[holderCity.id] = removeOwnedTile(holderCity, resolution.coord);
-    if (challengerCity) nextCities[challengerCity.id] = addOwnedTile(challengerCity, resolution.coord);
     delete nextState.territoryFrontiers?.[key];
     appliedResolutions.push(resolution);
   }
 
-  nextState = normalizeCityWorkClaims({
+  // #1985: the cities' tile lists follow from the flipped owners through the same recompute the territory pass and a
+  // reload use, so a save made after a flip reloads unchanged. The new holder is the stronger claimant, so the
+  // recompute keeps every flip.
+  const settled = recalculateTerritory({
     ...nextState,
     map: { ...nextState.map, tiles: nextTiles },
-    cities: nextCities,
     units: nextUnits,
-  }).state;
+  }, { reason: 'turn', preserveCurrentHolderOnTie: true }).state;
+  nextState = normalizeCityWorkClaims(settled).state;
 
   return { state: nextState, flippedResolutions: appliedResolutions };
 }

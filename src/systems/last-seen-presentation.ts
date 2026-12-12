@@ -307,6 +307,36 @@ export function rememberTilesLearnedSecondHand(
   };
 }
 
+/**
+ * #1985: tiles a civ sees with other eyes than its own units' and cities' sight (a spy's). They become visible and are
+ * remembered as they stand, as a tile its own sight reveals is; written as visible alone, they faded to fog with no
+ * memory, which `reconstructLastSeenFromMap` fills on every load, so a reloaded game diverged from a live one.
+ */
+export function seeTilesWithOtherEyes(
+  state: GameState,
+  viewerId: string,
+  coords: readonly HexCoord[],
+): GameState {
+  const civ = state.civilizations[viewerId];
+  if (!civ?.visibility?.tiles) return state;
+  const tiles = { ...civ.visibility.tiles };
+  const lastSeen = { ...(civ.visibility.lastSeen ?? {}) };
+  for (const coord of coords) {
+    const key = hexKey(coord);
+    const tile = state.map.tiles[key];
+    if (!tile) continue;
+    tiles[key] = 'visible';
+    lastSeen[key] = createLastSeenTilePresentation(state, viewerId, { ...tile, coord: { ...tile.coord } });
+  }
+  return {
+    ...state,
+    civilizations: {
+      ...state.civilizations,
+      [viewerId]: { ...civ, visibility: { ...civ.visibility, tiles, lastSeen } },
+    },
+  };
+}
+
 export function updateAndRefreshVisibility(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
   if (!civ?.visibility) return state;

@@ -1537,3 +1537,30 @@ describe('diplomatic agency', () => {
     expect(next.minorCivs[cultMcId].diplomacy.relationships.player).toBe(relBefore - 15);
   });
 });
+
+// #1985: city-states grow in the minor-civ phase, after the round's territory pass. A city-state that grew there claimed
+// its wider land only at the next round's pass, so a save made in between reloaded with different borders.
+describe('a city-state that grows this round settles its borders this round', () => {
+  it('ends the minor-civ phase at the borders a reload computes', async () => {
+    const { minorCivsPhase } = await import('@/core/round-phases/minor-civs');
+    const { createRoundPhaseContext } = await import('@/core/round-phases');
+    const state = createNewGame(undefined, 'city-state-growth-borders', 'small');
+    const minorCiv = Object.values(state.minorCivs).find(mc => state.cities[mc.cityId])!;
+    const city = state.cities[minorCiv.cityId]!;
+    // One more citizen raises its border pressure (one per two citizens); a full granary makes it grow now.
+    city.population = 3;
+    city.food = city.foodNeeded * 10;
+    const ownedBefore = Object.values(state.map.tiles).filter(tile => tile.owner === minorCiv.id).length;
+
+    const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, new EventBus()));
+    const { normalizeLoadedState } = await import('@/storage/save-manager');
+    const reloaded = normalizeLoadedState(JSON.parse(JSON.stringify(next))) as GameState;
+
+    expect(next.cities[city.id]!.population).toBe(4);
+    const owners = (s: GameState) => Object.fromEntries(Object.entries(s.map.tiles).map(([key, tile]) => [key, tile.owner ?? null]));
+    expect(owners(next)).toEqual(owners(reloaded));
+    expect(next.cities[city.id]!.ownedTiles).toEqual(reloaded.cities[city.id]!.ownedTiles);
+    // Non-vacuous: the growth did widen its borders.
+    expect(Object.values(next.map.tiles).filter(tile => tile.owner === minorCiv.id).length).toBeGreaterThan(ownedBefore);
+  });
+});
