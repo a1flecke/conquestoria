@@ -473,17 +473,21 @@ export function applyCombatOutcomeToState(
   let civilizations = { ...state.civilizations };
   let minorCivs = { ...state.minorCivs };
   let espionage = state.espionage ? { ...state.espionage } : state.espionage;
-  let marketplace = state.marketplace;
+  // Preserve all secondary indexes returned by each removal or capture, including across stack kills.
+  let commitments = state;
+  const workingState = (): GameState => ({ ...commitments, units, civilizations, minorCivs, espionage });
   const endedRoutes: EndedTradeRoute[] = [];
   // #1198: every kill in this fight leaves through the one canonical removal, applied to the working copies.
   const removeFromWorkingCopies = (unitIds: readonly string[]): void => {
-    const removal = removeUnitsFromSlice({ units, civilizations, minorCivs, espionage, marketplace }, unitIds, 'destroyed');
-    ({ units, civilizations, minorCivs, espionage, marketplace } = removal.slice);
+    const removal = removeUnitsFromSlice(workingState(), unitIds, 'destroyed');
+    commitments = removal.slice;
+    ({ units, civilizations, minorCivs, espionage } = commitments);
     endedRoutes.push(...removal.endedRoutes);
   };
   const releaseCaptured = (unitId: string): void => {
-    const release = releaseCapturedUnitCommitments({ units, civilizations, minorCivs, espionage, marketplace }, [unitId]);
-    ({ units, marketplace } = release.slice);
+    const release = releaseCapturedUnitCommitments(workingState(), [unitId]);
+    commitments = release.slice;
+    units = commitments.units;
     endedRoutes.push(...release.endedRoutes);
   };
   const destroyUnitAndEscort = (unitId: string, position: Unit['position'], ownerId: string): void => {
@@ -840,7 +844,7 @@ export function applyCombatOutcomeToState(
         || hexKey(a).localeCompare(hexKey(b)));
     for (const mateId of formerStackMates()) {
       const mate = units[mateId]!;
-      let working: GameState = { ...state, units, civilizations, minorCivs };
+      let working = workingState();
       const destination = findLegalSpawnTile(working, { ownerId: mate.owner, unitType: mate.type, stacking: 'same-owner' }, ring);
       if (!destination) continue;
       working = { ...working, units: { ...units, [mateId]: { ...mate, position: { ...destination } } } };
@@ -851,14 +855,7 @@ export function applyCombatOutcomeToState(
   if (attackerCaptured) settleCapturedStack(result.attackerId, attackerBefore.owner, attackerBefore.position);
   if (defenderCaptured) settleCapturedStack(result.defenderId, defenderBefore.owner, defenderBefore.position);
 
-  let nextState: GameState = {
-      ...state,
-      units,
-      civilizations,
-      minorCivs,
-      espionage,
-      ...(marketplace !== state.marketplace ? { marketplace } : {}),
-  };
+  let nextState = workingState();
   // #1693: every captured unit changed owner where it stood (#1698), the one attacked and each civilian taken with its
   // stack. A civilian taken inside its own city is now on a foreign city tile, which the new owner may not hold; step it
   // out by the canonical stranded-unit rule.

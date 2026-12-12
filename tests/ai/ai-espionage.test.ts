@@ -1,5 +1,6 @@
 // tests/ai/ai-espionage.test.ts
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import * as incidentExecutor from '@/systems/espionage-system';
 import * as missionExecutor from '@/systems/espionage-remote-targets';
 import {
   shouldAiRecruitSpy,
@@ -1040,8 +1041,13 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       expect(events).toEqual(['ai-egypt>rival']);
     });
 
-    it('does nothing for an unproven incident, after the window, or with no partners', () => {
+    it('never submits unproven, expired, spent or partnerless incidents', ({ onTestFinished }) => {
+      const submit = vi.spyOn(incidentExecutor, 'goPublicAboutIncident');
+      onTestFinished(() => { submit.mockRestore(); });
       const bus = new EventBus();
+      const spent = goPublicState();
+      spent.espionage!['ai-egypt'].attributedIncidents!['inc-rival-14'].usedTurn = 15;
+      expect(applyAiGoPublic(spent, 'ai-egypt', bus)).toBe(spent);
       const unproven = withIncidents(goPublicState(), [incident('rival', 14)]);
       expect(applyAiGoPublic(unproven, 'ai-egypt', bus)).toBe(unproven);
       const stale = goPublicState();
@@ -1050,6 +1056,7 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       const lonely = goPublicState();
       lonely.civilizations['rival'].diplomacy.treaties = [];
       expect(applyAiGoPublic(lonely, 'ai-egypt', bus)).toBe(lonely);
+      expect(submit).not.toHaveBeenCalled();
     });
 
     it('happens inside a real AI turn', () => {

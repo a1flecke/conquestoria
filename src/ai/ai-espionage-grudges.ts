@@ -6,7 +6,7 @@
  * information the AI does not have. Pure and deterministic: no randomness, ids sorted.
  */
 import type { EventBus } from '@/core/event-bus';
-import { goPublicAboutIncident } from '@/systems/espionage-system';
+import { getGoPublicDenial, goPublicAboutIncident } from '@/systems/espionage-system';
 
 // Derived from the executor's own signature so this module does not add another importer to the shrink-only
 // `@/core/types` compatibility barrel (#1361). Structurally identical to GameState.
@@ -51,6 +51,7 @@ export function applyAiGoPublic(state: GameState, aiCivId: string, bus: EventBus
   const incidentIds = Object.keys(state.espionage?.[aiCivId]?.attributedIncidents ?? {}).sort();
   let next = state;
   for (const incidentId of incidentIds) {
+    if (getGoPublicDenial(next, aiCivId, incidentId)) continue;
     const result = goPublicAboutIncident(next, aiCivId, incidentId);
     if (!result.ok) continue;
     next = result.state;

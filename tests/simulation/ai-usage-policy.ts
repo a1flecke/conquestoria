@@ -11,10 +11,11 @@ const common: Family[] = [
 ];
 const later: Family[] = ['assault', 'pillage', 'upgrade', 'peace'];
 const required: Record<Matrix, Family[]> = {
-  short: common,
-  extended: [...common, ...later],
+  // The dedicated wounded-army campaign guarantees a Rally opportunity in both playability runs.
+  short: [...common, 'rally'],
+  extended: [...common, ...later, 'rally'],
   long: [
-    ...common, ...later, 'paradrop', 'rally', 'strike', 'rebase', 'governor', 'relocate',
+    ...common, ...later, 'paradrop', 'strike', 'rebase', 'governor', 'relocate',
     'load', 'unload', 'bombard', 'lastStand', 'seize',
   ],
 };
