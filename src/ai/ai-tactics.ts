@@ -74,7 +74,7 @@ import { getParadropTargets, getAirAssaultLaunchState, getAirAssaultTargets } fr
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
-import { previewUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
   carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, knownBlockedHexKeys,
@@ -501,6 +501,7 @@ function rankBombardment(
   unit: Unit,
   city: GameState['cities'][string],
 ): number | null {
+  if (!canUnitBombardCity(context.state, unit, city, { requireVisibility: true }).ok) return null;
   const preview = previewUnitCityBombardment(context.state, unit, city);
   if (preview.hpLoss <= 0) return null;
 

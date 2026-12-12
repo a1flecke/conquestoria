@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import * as tradeExecutor from '@/systems/quest-aware-trade-system';
+import { getGovernanceCapacity, getGovernanceLoad } from '@/systems/governance-capacity';
 import {
   applyAiCityLevyPolicy,
   canDeclareWarForPreparedPlan,
@@ -3581,6 +3582,13 @@ describe('AI governor moves', () => {
   it('moves a governor from a city that would stay calm without it to a city in serious unrest', () => {
     const state = governedEmpire('governor-move');
     expect(chooseAiGovernorMove(state, 'ai-1', pressures(5, 30))).toEqual({ fromCityId: 'ai1-calm', toCityId: 'ai1-troubled' });
+  });
+
+  it('does not move a governor when the empire has fallen below its existing load', () => {
+    const state = governedEmpire('governor-overload');
+    state.civilizations['ai-1'].federalismEnabled = true;
+    expect(getGovernanceLoad(state, 'ai-1').total).toBeGreaterThan(getGovernanceCapacity(state, 'ai-1').total);
+    expect(chooseAiGovernorMove(state, 'ai-1', pressures(5, 30))).toBeNull();
   });
 
   it('keeps a governor whose city would fall back into unrest without it', () => {

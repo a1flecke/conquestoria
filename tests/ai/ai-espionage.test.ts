@@ -1,5 +1,6 @@
 // tests/ai/ai-espionage.test.ts
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import * as missionExecutor from '@/systems/espionage-remote-targets';
 import {
   shouldAiRecruitSpy,
   chooseAiSpyTarget,
@@ -1207,8 +1208,16 @@ describe('AI debriefs a spy that came back from capture', () => {
   }
 
   it('debriefs a stationed spy it was told was captured', () => {
-    const after = processAITurn(stationedAiSpy({ capturedOnTurn: 25 }), 'ai-egypt', new EventBus());
-    expect(after.espionage!['ai-egypt'].spies['spy-out'].debriefUntilTurn).toBeDefined();
+    const state = stationedAiSpy({ capturedOnTurn: 25 });
+    expect(rankAiMissions(state, 'ai-egypt').length).toBeGreaterThan(0);
+    const start = vi.spyOn(missionExecutor, 'startMissionForCiv');
+    try {
+      const after = processAITurn(state, 'ai-egypt', new EventBus());
+      expect(after.espionage!['ai-egypt'].spies['spy-out'].debriefUntilTurn).toBeDefined();
+      expect(start.mock.calls.map(args => args[2])).not.toContain('spy-out');
+    } finally {
+      start.mockRestore();
+    }
   });
 
   it('does not debrief again once a debrief ran after the capture', () => {

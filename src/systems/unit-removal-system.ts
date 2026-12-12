@@ -46,6 +46,7 @@ export type UnitRemovalReason =
   | 'trips-exhausted';
 
 export interface UnitRemovalSlice {
+  pirateFleets?: GameState['pirateFleets'];
   units: Record<string, Unit>;
   civilizations: GameState['civilizations'];
   minorCivs: GameState['minorCivs'];
@@ -226,6 +227,11 @@ export function removeUnitsFromSlice<S extends UnitRemovalSlice>(
   const endedRoutes = released.endedRoutes;
 
   const next: S = { ...slice, units, civilizations, minorCivs };
+  if (slice.pirateFleets && Object.values(slice.pirateFleets).some(fleet => removedIds.has(fleet.unitId))) {
+    next.pirateFleets = Object.fromEntries(
+      Object.entries(slice.pirateFleets).filter(([, fleet]) => !removedIds.has(fleet.unitId)),
+    );
+  }
   if (espionage !== slice.espionage) next.espionage = espionage;
   if (marketplace !== slice.marketplace) next.marketplace = marketplace;
   if (materialReservesByCiv !== slice.materialReservesByCiv) next.materialReservesByCiv = materialReservesByCiv;

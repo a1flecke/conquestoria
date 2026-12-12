@@ -14,7 +14,7 @@ import { canFoundCityAt } from '@/systems/city-territory-system';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
+import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
 import { planHomeGuardStations } from './ai-home-guard';
@@ -29,8 +29,6 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasDiscoveredMinorCiv, hasMetCivilization, syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
-import { getVisibility } from '@/systems/fog-of-war';
-import { isUnitConcealedFrom } from '@/systems/concealment';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/core/opponent-challenge';
 import { hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
@@ -70,13 +68,13 @@ import {
   expelSpy,
   executeSpy,
   startInterrogation,
-  missionRequiresPlacedSpy,
+  getMissionStartDenial,
   startDebrief,
   isOperationEffectFullyActive,
   isSpyUnitType,
   getSpyCaptureRelationshipPenalty,
 } from '@/systems/espionage-system';
-import { startMissionForCiv } from '@/systems/espionage-remote-targets';
+import { getRemoteMissionTargetDenial, startMissionForCiv } from '@/systems/espionage-remote-targets';
 import { applyAiGoPublic } from './ai-espionage-grudges';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { createSimulationRng } from '@/systems/simulation-rng';
@@ -533,7 +531,9 @@ export function chooseAiGovernorMove(
 ): { fromCityId: string; toCityId: string } | null {
   const capacity = getGovernanceCapacity(state, civId).total;
   const load = getGovernanceLoad(state, civId).total;
-  if (load + GOVERNOR_LOAD_COST <= capacity) return null;
+  // Removing then assigning a governor restores the same load. An empire
+  // already over capacity cannot afford the second half of the move.
+  if (load > capacity || load + GOVERNOR_LOAD_COST <= capacity) return null;
   const ownCityIds = getOwnedCities(state, civId).map(city => city.id).sort();
   const pressure = (cityId: string) => pressureByCityId.get(cityId) ?? 0;
   const from = ownCityIds
@@ -708,13 +708,9 @@ function processAITurnInternal(
     if (hexKey(worker.position) === assignment.tileKey) {
       const result = applyWorkerAction(newState, worker.id, 'restore_land');
       if (result.ok) newState = result.state;
-    } else if (worker.movementPointsLeft > 0) {
-      const path = getOperationalRoute(newState, worker, tile.coord, createOperationalRouting());
-      if (path && path.length > 1) {
-        // #1934: `newState` is this turn's own deep clone, and nothing reads the state from before the move again.
-        const movement = executeUnitMove(newState, worker.id, path[1]!, { actor: 'ai', civId, bus });
-        if (movement.ok) newState = movement.state;
-      }
+    } else if (worker.movementPointsLeft > 0 && assignment.nextStep) {
+      const movement = executeUnitMove(newState, worker.id, assignment.nextStep, { actor: 'ai', civId, bus });
+      if (movement.ok) newState = movement.state;
     }
   }
   civ = newState.civilizations[civId];
@@ -1548,6 +1544,7 @@ function processAITurnInternal(
       .filter((u): u is Unit =>
         Boolean(u)
         && isSpyUnitType(u.type)
+        && !u.transportId
         && !u.hasActed
         && u.movementPointsLeft > 0);
 
@@ -1571,26 +1568,11 @@ function processAITurnInternal(
       const targetPosition = target.position!;
       // Spies work on a city from the tile next to it; one already there has arrived.
       if (mapDistance(newState.map, spyUnit.position, targetPosition) <= 1) continue;
-      const path = getOperationalRoute(newState, spyUnit, targetPosition, createOperationalRouting());
+      const routing = createOperationalRouting();
+      const path = getOperationalRoute(newState, spyUnit, targetPosition, routing);
       if (!path || path.length < 2) continue;
       const next = path[1];
-      const nextKey = `${next.q},${next.r}`;
-      const spyVisibility = newState.civilizations[civId]?.visibility;
-      const occupied = Object.values(newState.units).some(
-        u =>
-          u.id !== spyUnit.id
-          && !u.transportId
-          && !u.airBase
-          && `${u.position.q},${u.position.r}` === nextKey
-          && (
-            u.owner === civId
-            || (
-              getVisibility(spyVisibility, u.position) === 'visible'
-              && !isUnitConcealedFrom(newState, u, civId)
-            )
-          ),
-      );
-      if (occupied) continue;
+      if (!getKnownOperationalRange(newState, spyUnit, routing).some(coord => hexKey(coord) === hexKey(next))) continue;
       const movement = executeUnitMove(
         newState,
         spyUnit.id,
@@ -1673,6 +1655,8 @@ function processAITurnInternal(
           const city = newState.cities[spy.infiltrationCityId];
           if (!city) continue;
           for (const missionType of infiltrationMissions) {
+            if (getMissionStartDenial(civEspForMission, spy.id, missionType, city.owner, city.id)
+              || getRemoteMissionTargetDenial(newState, civId, missionType, city.owner, city.id)) continue;
             // #419: a full-strength lockout/penalty cannot be improved by repeating
             // the operation, so try the next-best mission instead of wasting this spy.
             if (isOperationEffectFullyActive(newState, missionType, city.owner, city.id)) continue;
@@ -1710,7 +1694,8 @@ function processAITurnInternal(
         // one can be run from home. Walking the ranking is what lets a mobile spy work at all
         // when its favourite mission is placed -- a refused top choice falls through instead
         // of idling the spy.
-        if (missionRequiresPlacedSpy(missionType) && !(spy.status === 'stationed' && spy.targetCivId)) continue;
+        if (getMissionStartDenial(espState, spy.id, missionType, target.civId, target.cityId)
+          || getRemoteMissionTargetDenial(newState, civId, missionType, target.civId, target.cityId)) continue;
         // Repeating a fully active lockout/penalty only overwrites the timer with the same value.
         if (isOperationEffectFullyActive(newState, missionType, target.civId, target.cityId)) continue;
         // #1780: the same remote-target gate as the player's panel (met empire, found city).
