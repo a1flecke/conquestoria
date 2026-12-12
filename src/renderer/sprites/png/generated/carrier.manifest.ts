@@ -4,7 +4,7 @@ import type { PngUnitSprite } from '../png-sprite-types';
 
 export const sprite: PngUnitSprite = {
   "id": "carrier",
-  "cellWidth": 156,
+  "cellWidth": 168,
   "cellHeight": 144,
   "cols": 8,
   "rows": 8,
