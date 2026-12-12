@@ -53,7 +53,7 @@ export interface CampaignAnalysisConfig {
   productionIdleRounds: number;
   /** consecutive rounds a living AI civ may complete no technology while research is available */
   techFrozenRounds: number;
-  /** consecutive strictly-non-decreasing-gold rounds tolerated... */
+  /** consecutive non-decreasing gold balances without a recorded purchase tolerated... */
   goldHoardRounds: number;
   /** ...if gold also rose by at least this much across that window (both conditions required) */
   goldHoardAbsoluteRise: number;
@@ -433,11 +433,11 @@ function detectGoldHoard(
       const row = civ.rows[i]!;
       const prev = i > 0 ? civ.rows[i - 1]! : null;
       const nonDecreasing = activeAiRow(row) && prev !== null && activeAiRow(prev)
-        && row.gold >= prev.gold;
+        && row.gold >= prev.gold && (row.rushGoldSpent ?? 0) === 0;
       if (nonDecreasing) {
         if (runStart === -1) runStart = i - 1;
         const len = i - runStart + 1;
-        if (len > bestLen) {
+        if (len > bestLen && row.gold - civ.rows[runStart]!.gold >= config.goldHoardAbsoluteRise) {
           bestLen = len;
           bestStart = runStart;
         }
@@ -447,15 +447,13 @@ function detectGoldHoard(
     }
     if (bestLen >= config.goldHoardRounds) {
       const rise = civ.rows[bestStart + bestLen - 1]!.gold - civ.rows[bestStart]!.gold;
-      if (rise >= config.goldHoardAbsoluteRise) {
-        findings.push({
-          code: 'gold-hoard',
-          civId: civ.civId,
-          detail: `gold never fell across ${bestLen} rounds and rose by ${rise}`,
-          firstRound: civ.rounds[bestStart]!,
-          lastRound: civ.rounds[bestStart + bestLen - 1]!,
-        });
-      }
+      findings.push({
+        code: 'gold-hoard',
+        civId: civ.civId,
+        detail: `gold never fell across ${bestLen} rounds and rose by ${rise}`,
+        firstRound: civ.rounds[bestStart]!,
+        lastRound: civ.rounds[bestStart + bestLen - 1]!,
+      });
     }
   }
   return findings;

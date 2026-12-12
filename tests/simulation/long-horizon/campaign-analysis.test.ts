@@ -306,6 +306,20 @@ describe('analyzeCampaign — detectors fire on injected stalls', () => {
     expect(codes(samples)).toContain('gold-hoard');
   });
 
+  it('recognizes AI spending even when world income more than replenishes it', () => {
+    const samples = series(160, round => [
+      healthyCiv('ai-1', round, { gold: 20 + round * 12, rushGoldSpent: round % 30 === 0 ? 100 : 0 }),
+    ]);
+    expect(codes(samples)).not.toContain('gold-hoard');
+  });
+
+  it('detects a shorter hoard even after a longer flat window', () => {
+    const samples = series(160, round => [
+      healthyCiv('ai-1', round, { gold: round <= 90 ? 2000 : (round - 90) * 12 }),
+    ]);
+    expect(codes(samples)).toContain('gold-hoard');
+  });
+
   it('does not flag gold-hoard when gold oscillates', () => {
     const samples = series(160, round => [
       healthyCiv('ai-1', round, { gold: 200 + (round % 6) * 40 - (round % 4) * 55 }),
