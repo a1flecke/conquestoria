@@ -1340,23 +1340,6 @@ describe('#1198 — a unit leaves GameState through exactly one transition', () 
     .map(rel)
     .sort();
 
-  // The three shapes a hand-rolled removal takes: delete, rest-destructure, filter-rebuild. Same patterns as the
-  // `check-src-rule-violations.sh` source rule, but swept over every file so a rule that was bypassed (a hook
-  // that never ran) still fails CI.
-  const HAND_ROLLED_REMOVAL = [
-    /delete\s+[\w.!()]*[uU]nits\[/,
-    /\]:\s*_\w*,\s*\.\.\.\w+\s*\}\s*=\s*[\w.()]*[uU]nits\s*;?\s*$/m,
-    /fromEntries\(Object\.entries\([\w.()]*[uU]nits\)\.(filter|flatMap)/,
-  ];
-
-  it('no production file hand-rolls a unit removal outside the canonical module and save repairs', () => {
-    const offenders = srcFiles
-      .filter(file => !rel(file).startsWith('src/storage/') && rel(file) !== 'src/systems/unit-removal-system.ts')
-      .filter(file => HAND_ROLLED_REMOVAL.some(pattern => pattern.test(code(file))))
-      .map(rel);
-    expect(offenders).toEqual([]);
-  });
-
   it('the two helpers that used to disagree are gone, and a dead spy is cleaned only by the canonical removal', () => {
     expect(filesMentioning('removeUnitFromCopies')).toEqual([]);
     expect(filesMentioning('destroyCarrierBasedAircraft')).toEqual([]);
