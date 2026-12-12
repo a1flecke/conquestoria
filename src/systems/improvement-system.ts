@@ -162,6 +162,9 @@ export const IMPROVEMENT_DEFINITIONS: Record<BuildableImprovementType, Improveme
   },
 };
 
+/** Turns an Expedition's resource outpost takes to stand (`establishOutpost`); also its ceiling on load (#1934). */
+export const RESOURCE_OUTPOST_BUILD_TURNS = 2;
+
 export const IMPROVEMENT_BUILD_TURNS: Record<ImprovementType, number> = {
   farm: IMPROVEMENT_DEFINITIONS.farm.buildTurns,
   mine: IMPROVEMENT_DEFINITIONS.mine.buildTurns,
@@ -173,7 +176,7 @@ export const IMPROVEMENT_BUILD_TURNS: Record<ImprovementType, number> = {
   quarry: IMPROVEMENT_DEFINITIONS.quarry.buildTurns,
   oil_well: IMPROVEMENT_DEFINITIONS.oil_well.buildTurns,
   fort: IMPROVEMENT_DEFINITIONS.fort.buildTurns,
-  resource_outpost: 0,  // set by Expedition unit, not by Worker
+  resource_outpost: RESOURCE_OUTPOST_BUILD_TURNS,  // built by an Expedition, never by a Worker
   none: 0,
 };
 

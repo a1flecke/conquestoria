@@ -13,6 +13,7 @@ import {
   isResourceOutpostSource,
 } from './resource-source-eligibility';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
 
 /**
  * #1505 MR08: the hostile-occupation predicate moved into the shared source-eligibility leaf so access,
@@ -271,7 +272,7 @@ export function performEstablishOutpost(state: GameState, unitId: string): GameS
   const updatedTile = {
     ...existingTile,
     improvement: 'resource_outpost' as const,
-    improvementTurnsLeft: 2,
+    improvementTurnsLeft: RESOURCE_OUTPOST_BUILD_TURNS,
     owner: civId,
     // improvementOwner lets processImprovements() log "Resource Outpost completed!" to the civ
     improvementOwner: civId,

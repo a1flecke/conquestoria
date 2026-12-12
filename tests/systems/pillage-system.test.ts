@@ -73,8 +73,8 @@ describe('pillage-system', () => {
     });
 
     it('awards real gold for a pillaged resource outpost, not zero (#541 second-pass review)', () => {
-      // resource_outpost has IMPROVEMENT_BUILD_TURNS 0 (it's Expedition-placed, not
-      // worker-built) — a naive lookup would price it at 0 gold despite it being the
+      // resource_outpost's IMPROVEMENT_BUILD_TURNS is a short Expedition build (it's not
+      // worker-built) — a naive lookup would price it cheaply despite it being the
       // most impactful thing on the map to burn (it denies a strategic resource).
       expect(getPillageGoldReward('resource_outpost')).toBeGreaterThan(0);
       expect(getPillageGoldReward('resource_outpost')).toBe(5 * GOLD_PER_PILLAGE_BUILD_TURN);
