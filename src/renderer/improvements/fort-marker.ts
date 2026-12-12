@@ -1,4 +1,5 @@
 import { loadStaticSvgImage } from '@/renderer/static-svg-image';
+import { recordRenderOperation } from '../render-operations';
 // Fort / Citadel tile-improvement markers.
 //
 // Drawn on the hex map via Canvas 2D. Follows the resource-outpost-marker.ts
@@ -150,7 +151,7 @@ export function drawFortMarker(
   size: number,
   tier: FortMarkerTier,
 ): void {
-  (ctx as unknown as { operations?: string[] }).operations?.push(`fort-marker:${tier}`);
+  recordRenderOperation(ctx, `fort-marker:${tier}`);
 
   const img = cachedImages[tier];
   const canDrawImage = img != null && typeof (ctx as Partial<CanvasRenderingContext2D>).drawImage === 'function';
