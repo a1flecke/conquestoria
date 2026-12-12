@@ -11,6 +11,7 @@ paths:
   - "tests/hooks/build-run-macos-app.test.sh"
   - "tests/hooks/yarn-version-parity.test.sh"
   - "tests/hooks/yarn-install-clean.test.sh"
+  - "tests/hooks/yarn-supply-chain.test.sh"
   - "tests/hooks/toolchain-pins.test.sh"
   - ".github/workflows/*.yml"
 ---
@@ -44,6 +45,14 @@ Split out of `hooks-and-tooling.md` (#2005): the worktree command runner, Yarn v
   peer in `devDependencies` pinned to the exact version the requesting toolchain already installed (for example
   `playwright-core` alongside `@playwright/test`), and move the pin when that toolchain is bumped.
 - `tests/hooks/yarn-install-clean.test.sh` runs `yarn install --immutable` and fails on any `YN0002`/`YN0086`.
+
+## Dependency supply chain (#1984)
+- `.yarnrc.yml`: `npmMinimalAgeGate: 3d` (a newer version is "quarantined", YN0016), `enableScripts: false` (no
+  third-party install script runs) and `approvedGitRepositories: []` (no git dependency). Do not loosen them to get a
+  package in: wait for the version to age, or pick an older one.
+- A package that truly needs its install script gets `dependenciesMeta.<name>.built: true` in `package.json`, with
+  the reason in the PR. None does today; esbuild's postinstall only validates its binary (the YN0004 line).
+- `tests/hooks/yarn-supply-chain.test.sh` pins all three.
 
 ## Vitest cache config
 - Vite and Vitest caches stay in this worktree's ignored `.vite/` directory (separate test and non-test
