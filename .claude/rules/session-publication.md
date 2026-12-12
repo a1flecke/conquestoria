@@ -37,8 +37,8 @@ left the player looking at stale data.
 The set of reasons and the exact `(file, reason)` inventory are pinned in
 `tests/app/architecture-boundaries.test.ts` ("#1015"). Adding a reason or an owner is a
 design decision made *there*, with the PR saying why publishing is wrong — not a call-site
-convenience. `scripts/check-src-rule-violations.sh` and `.claude/hooks/check-src-edit.sh`
-block `setStateWithoutRefresh` anywhere and `unpublished.adopt(` outside the owners.
+convenience. The `conquestoria/source-transitions` lint rule blocks `setStateWithoutRefresh` and calls to
+`unpublished.adopt` outside the owners in production source.
 
 ## Rules
 
@@ -50,7 +50,7 @@ block `setStateWithoutRefresh` anywhere and `unpublished.adopt(` outside the own
 - **A multi-step handler wraps in `batch`**, it does not write silently and refresh at the
   end. The refresh at the end is the thing that gets forgotten on an early `return`.
 - **Never pair a write with `renderLoop.setGameState(...); hud.update()` in a controller.**
-  Pinned by the architecture test and `scripts/check-src-rule-violations.sh`. The sole
+  Pinned by `conquestoria/source-transitions` and its lint fixtures. The sole
   exception is `turn-flow-controller.ts`'s `presentation-deferred` solo end-turn pair
   (renderer before `await replayAIMoves`, HUD after), pinned by content. The
   `updateHUD: () => deps.hud.update(),` dep wiring is not a push. In a controller test,

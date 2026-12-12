@@ -56,7 +56,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   maintainability-baseline  node scripts/maintainability-audit.mjs --baseline (rewrites docs/maintainability-audit-baseline.json)
   file-size-check    node scripts/file-size-ratchet.mjs check (read-only: large src files did not grow past scripts/data/file-size-baseline.json)
   file-size-refresh  node scripts/file-size-ratchet.mjs refresh (rewrites scripts/data/file-size-baseline.json)
-  src-rules          bash scripts/check-src-rule-violations.sh --all (full-tree source rule sweep)
+  src-rules          yarn lint:src (full-tree source rule sweep)
   lint-src           yarn lint:src (full-tree type-aware lint)
   log <task> [N]    last N lines (default 200, max 5000) of that task's saved log
 USAGE
@@ -145,8 +145,7 @@ execute() {
     maintainability-baseline) bash "$MISE" node scripts/maintainability-audit.mjs --baseline ;;
     file-size-check) bash "$MISE" node scripts/file-size-ratchet.mjs check ;;
     file-size-refresh) bash "$MISE" node scripts/file-size-ratchet.mjs refresh ;;
-    src-rules) bash "$MISE" bash scripts/check-src-rule-violations.sh --all ;;
-    lint-src) bash "$MISE" yarn lint:src ;;
+    src-rules|lint-src) bash "$MISE" yarn lint:src ;;
   esac
 }
 

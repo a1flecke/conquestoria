@@ -3,8 +3,8 @@
 # Every line below is a CURRENT occurrence of either a hand-written LCG
 # constant used as a multiplier (16807, 48271, 1664525, 104729, 92821, 99991,
 # 73937, 65599, 7919, 31337) or a `.charCodeAt(<literal index>)` call, inside
-# src/systems, src/ai, or src/core. `scripts/check-src-rule-violations.sh` and
-# `.claude/hooks/check-src-edit.sh` skip exactly these `path:line` pairs;
+# src/systems, src/ai, or src/core. `scripts/lint/simulation-seeds.mjs` skips
+# one occurrence at each `path:line` pair;
 # any NEW occurrence anywhere else in those three directories is flagged.
 #
 # This is deliberately NOT the same thing as "verified correct" — see the

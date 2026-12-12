@@ -21,7 +21,7 @@ split out of this file load for the files they govern; they are listed under thi
   turn, or the draws alias.
 - Never hand-roll an LCG, seed from `turn` plus `charCodeAt(N)` of an id, or write a turn-keyed
   `createRng(\`...${state.turn}...\`)` seed without `gameId`. Enforced under `src/systems`, `src/ai`, `src/core` by
-  `scripts/check-src-rule-violations.sh` (mirrored in `.claude/hooks/check-src-edit.sh`); older occurrences are listed
+  the `conquestoria/simulation-seeds` lint rule in CI and the edit hook. Older occurrences are listed
   by `path:line` in `.claude/rng-legacy-baseline.txt` (read its header). Exempt: `map-generator.ts` and
   `river-system.ts` (seeded from the campaign seed before `gameId` exists) and the canonical `seeded-lcg.ts`,
   `simulation-rng.ts` and `deterministic-hash.ts`.

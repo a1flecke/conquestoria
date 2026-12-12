@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { ESLint } from 'eslint';
@@ -148,4 +149,97 @@ test('baseline round-trips and rejects duplicate entries', () => {
   assert.deepEqual(parseBaseline(formatBaseline(expected), validFile), expected);
   assert.throws(() => parseBaseline(`${path}\t${id} ${id}\n`, validFile), /duplicate baseline fingerprint/);
   assert.throws(() => parseBaseline(`${path}\t${id}\n${path}\t${id}\n`, validFile), /duplicate baseline file/);
+});
+
+const ownership = 'conquestoria/source-ownership';
+const transitions = 'conquestoria/source-transitions';
+const presentation = 'conquestoria/source-presentation';
+const seeds = 'conquestoria/simulation-seeds';
+
+const migratedCases = [
+  [ownership, 'first city', 'src/main.ts', 'const city = civ["cities"][0];', 'const cities = civ.cities;'],
+  [ownership, 'capital ordering exemption', 'src/ai/basic-ai.ts', null, 'const capital = civ.cities[0];'],
+  [ownership, 'city roster', 'src/ai/basic-ai.ts', 'const count = civ.cities["length"];', 'const count = getOwnedCityCount(state, id);'],
+  [ownership, 'unit roster', 'src/ai/basic-ai.ts', 'const count = state.civilizations[id].units.length;', 'const count = snapshot.units.length;'],
+  [ownership, 'local lists remain legal', 'src/main.ts', null, 'const first = cities[0]; const count = units.length + cities.length;'],
+  [ownership, 'round-phase ordering', 'src/core/round-phases/per-civ/general-candidates.ts', null, 'const count = civ.cities.length + civ.units.length;'],
+  [ownership, 'literal player ownership', 'src/main.ts', 'const owns = "player" === unit.owner;', 'const owns = unit.owner === state.currentPlayer;'],
+  [ownership, 'research mutation', 'src/main.ts', 'civ.techState["researchProgress"] += points;', 'const intel = { researchProgress: civ.techState.researchProgress };'],
+  [ownership, 'research rebuild', 'src/main.ts', 'const next = { ...tech, researchProgress: tech.researchProgress - cost };', 'const next = applyResearchBonus(state, civId, points);'],
+  [ownership, 'research zero', 'src/main.ts', 'const next = { ...tech, researchProgress: 0 };'],
+  [ownership, 'research owner', 'src/systems/tech-system.ts', null, 'const next = { ...tech, researchProgress: tech.researchProgress + science };'],
+  [ownership, 'research migration', 'src/storage/migrations/steps/generated-generals.ts', null, 'civ.techState.researchProgress = 0;'],
+  [ownership, 'city catalog runtime import', 'src/systems/city-building-catalog.ts', 'import { isSpyUnitType }\n  from "./espionage-system";', 'import { isSpyUnitType } from "./spy-unit-types";'],
+  [ownership, 'observer authority import', 'src/ai/basic-ai.ts', 'export { evaluateVictory } from "@/systems/victory-system";', 'import { getCivilizationLiveness } from "@/systems/civilization-liveness";'],
+  [ownership, 'victory liveness', 'src/systems/victory-system.ts', 'const roster = state.civilizations[id]["units"];', 'const facts = getCivilizationLiveness(state, id);'],
+  [ownership, 'World Age cannot gate diplomacy', 'src/systems/diplomacy-actions.ts',
+    'import type { GameState } from "@/core/types"; declare const campaign: GameState; const era = campaign["era"];',
+    'declare const civ: { era: number }; const era = civ.era;'],
+  [ownership, 'diplomacy action context is required', 'src/systems/diplomacy-actions.ts',
+    'export function getAvailableActions(state: {}, target: string, era: number) { return []; }',
+    'export function getAvailableActions(state: {}, target: string,\n  opts: DiplomacyActionContext) { return []; }'],
+  [transitions, 'session indexed mutation', 'src/main.ts', 'session["getState"]().cities[id].name = label;', 'const name = session.getState().cities[id].name;'],
+  [transitions, 'session deletion', 'src/main.ts', 'delete session.getState().units[id];', 'session.commit(next);'],
+  [transitions, 'session array mutation', 'src/main.ts', 'session.getState()\n  .cities[id].buildQueue["splice"](0, 1);', 'const queue = session.getState().cities[id].buildQueue.slice(1);'],
+  [transitions, 'removed session method', 'src/main.ts', 'session["setStateWithoutRefresh"](next);', '// setStateWithoutRefresh was removed.\nsession.commit(next);'],
+  [transitions, 'unpublished adoption', 'src/main.ts', 'deps.unpublished["adopt"](next, "pre-world-entry");', 'session.commit(next);'],
+  [transitions, 'unpublished owner', 'src/app/controllers/campaign-entry-controller.ts', null, 'unpublished.adopt(next, "viewer-not-yet-revealed");'],
+  [transitions, 'aliased low-level mover', 'src/main.ts', 'import { moveUnit as step } from "@/systems/unit-low-level-move"; step(unit, target, 1);', 'executeValidatedUnitMove(intent);'],
+  [transitions, 'marked world actor move', 'src/main.ts', null, 'moveUnit(unit, target, 1); // movement-contract-exempt: ocean-only raider step'],
+  [transitions, 'combat action gate', 'src/systems/city-capture-system.ts', 'if (attacker["hasActed"]) return;', 'if (!canSpendUnitAction(attacker, turn)) return;'],
+  [transitions, 'combat action write', 'src/systems/city-capture-system.ts', null, 'attacker.hasActed = true;'],
+  [transitions, 'positive combat fact', 'src/systems/city-capture-system.ts', null, 'const fought = attacker.hasActed; // seize-grant-gate-exempt: requires a fought unit'],
+  [transitions, 'single-side war transition', 'src/ai/basic-ai.ts', 'declareWar\n(diplomacy, target, turn);', 'declareMajorWar(state, owner, target);'],
+  [transitions, 'minor diplomacy transition', 'src/systems/minor-civ-actions.ts', null, 'makePeace(diplomacy, target, turn);'],
+  [transitions, 'single-side treaty transition', 'src/ai/basic-ai.ts', 'signTreaty(diplomacy, a, b, type, turn, cap);', 'commitTreatyAgreement(state, a, b, type);'],
+  [transitions, 'scenario treaty transition', 'src/testing/scenario-steps/diplomacy-step.ts', null, 'signTreaty(diplomacy, a, b, type, turn, cap);'],
+  [transitions, 'strategic strike primitive', 'src/main.ts', 'resolveStrategicStrike(state, civ, city);', 'executeStrategicLaunch(state, civ, city);'],
+  [transitions, 'beast slay primitive', 'src/main.ts', 'recordBeastSlain(state, beast, hero);', 'applyCombatOutcomeToState(state, outcome);'],
+  [transitions, 'direct unit delete', 'src/main.ts', 'delete next["units"][id];', 'removeUnits(state, [id]);'],
+  [transitions, 'rest-destructure unit removal', 'src/main.ts', 'const { [id]: removed, ...remaining } = state.units;', 'const { [id]: selected } = state.units;'],
+  [transitions, 'filter-rebuild unit removal', 'src/main.ts', 'const units = Object.fromEntries(Object.entries(state.units)\n  .filter(keep));', 'const entries = Object.entries(state.units).filter(keep);'],
+  [transitions, 'unit removal owner', 'src/systems/unit-removal-system.ts', null, 'delete units[id];'],
+  [transitions, 'unit save repair', 'src/storage/migrations/steps/generated-generals.ts', null, 'delete units[id];'],
+  [transitions, 'manual publication', 'src/app/controllers/player-action-controller.ts', 'deps.hud["update"]();', 'const ports = { updateHUD: () => deps.hud.update() };'],
+  [transitions, 'deferred solo publication order', 'src/app/controllers/turn-flow-controller.ts',
+    'async function end() { deps.updateHUD(); await replayAIMoves(moves); renderLoop.setGameState(state); }',
+    'async function end() { renderLoop.setGameState(state); await replayAIMoves(moves); deps.updateHUD(); }'],
+  [transitions, 'deferred solo publication count', 'src/app/controllers/turn-flow-controller.ts', 'renderLoop.setGameState(state);'],
+  [transitions, 'deferred solo publication cannot vanish', 'src/app/controllers/turn-flow-controller.ts', 'await replayAIMoves(moves);'],
+  [transitions, 'deferred solo publication rejects extra pushes', 'src/app/controllers/turn-flow-controller.ts',
+    'async function end() { renderLoop.setGameState(state); await replayAIMoves(moves); deps.updateHUD(); deps.updateHUD(); }'],
+  [seeds, 'hand-rolled LCG multiplier', 'src/systems/tech-system.ts', 'const seed = 48271 * state.turn;', 'const rng = createSimulationRng(state, key);'],
+  [seeds, 'truncated entity ID', 'src/systems/tech-system.ts', 'const seed = unit.id["charCodeAt"](0);', 'const seed = lehmerFoldByCodePoint(0, unit.id);'],
+  [seeds, 'canonical hash exemption', 'src/systems/deterministic-hash.ts', null, 'const seed = source.charCodeAt(0) * 48271;'],
+  [seeds, 'campaign identity in turn seeds', 'src/ai/basic-ai.ts', 'const rng = createRng(`turn-${state["turn"]}`);', 'const rng = createRng(`turn-${state.gameId}-${state.turn}`);'],
+  [presentation, 'raw color in HTML style', 'src/ui/diplomacy-panel.ts', 'const html = `<div style="background:${row["color"]}"></div>`;', 'const html = `<div style="background:${sanitizeHexColor(row.color)}"></div>`;'],
+  [presentation, 'raw SVG fill color', 'src/ui/diplomacy-panel.ts', 'const svg = `<path fill="${civColor}"/>`;', 'const svg = `<path fill="${safeColor}"/>`;'],
+  [presentation, 'bare button', 'src/ui/diplomacy-panel.ts', 'const button = document["createElement"]("button"); button.textContent = "Done";', 'const button = document.createElement("button");\nbutton.style.color = "red";'],
+  [presentation, 'button factory ownership', 'src/ui/ui-kit.ts', null, 'const button = document.createElement("button");'],
+  [presentation, 'placeholder return', 'src/main.ts', 'const result = {\n count: [], // calculated later\n};', 'const result = {\n count: calculate(), // calculated here\n};'],
+  [presentation, 'sprite overlay width', 'src/renderer/sprite-overlay.ts', 'style.cssText = `width: 128px;`;', 'style.cssText = `width:${camera.hexSize * SPRITE_OVERLAY_WORLD_SIZE_FACTOR}px;`;'],
+  [presentation, 'responsive SVG dimensions', 'src/renderer/sprites/v2/index.ts', 'const svg = `<svg width="128">`;', 'const svg = `<svg width="100%">`;'],
+  [presentation, 'sprite global export', 'src/renderer/sprites/beasts.tsx', 'Object["assign"](window, { Bear });', 'export { Bear };'],
+  [presentation, 'sprite React import', 'src/renderer/sprites/beasts.tsx', 'import { useId } from "react";', 'import { jsx } from "@/renderer/sprites/jsx-runtime";'],
+];
+
+for (const [rule, name, path, invalid, valid] of migratedCases) {
+  test(`${name} uses syntax and preserves its allowed paths`, async () => {
+    if (invalid) assert.ok((await ruleIds(invalid, path)).includes(rule), `expected ${rule}`);
+    if (valid) assert.ok(!(await ruleIds(valid, path)).includes(rule), `unexpected ${rule}`);
+  });
+}
+
+test('legacy simulation seed exceptions identify one existing syntax node at the recorded line', async () => {
+  const baseline = readFileSync(resolve(root, '.claude/rng-legacy-baseline.txt'), 'utf8');
+  const sites = baseline.split('\n').map(line => line.split('#')[0].trim()).filter(Boolean);
+  assert.ok(sites.length);
+  for (const site of sites) {
+    const [path, line] = site.split(':');
+    const code = readFileSync(resolve(root, path), 'utf8');
+    assert.ok(!(await ruleIds(code, path)).includes(seeds), site);
+    const lines = code.split('\n');
+    lines.splice(Number(line) - 1, 0, '');
+    assert.ok((await ruleIds(lines.join('\n'), path)).includes(seeds), `${site} must not exempt the next line`);
+  }
 });

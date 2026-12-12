@@ -89,7 +89,7 @@ maintainability-report|node scripts/maintainability-audit.mjs --report
 maintainability-baseline|node scripts/maintainability-audit.mjs --baseline
 file-size-check|node scripts/file-size-ratchet.mjs check
 file-size-refresh|node scripts/file-size-ratchet.mjs refresh
-src-rules|bash scripts/check-src-rule-violations.sh --all
+src-rules|yarn lint:src
 lint-src|yarn lint:src'
 
 while IFS='|' read -r task argv; do

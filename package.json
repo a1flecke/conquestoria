@@ -38,7 +38,7 @@
     "perf:report": "bash scripts/run-perf-report.sh",
     "perf:report:durable": "sh scripts/run-durable-test-suite.sh perf --no-lease -- bash scripts/run-perf-report.sh",
     "perf:report:durable:status": "sh scripts/read-durable-test-result.sh perf",
-    "test:hooks": "bash tests/hooks/run.sh && yarn test:lint-src",
+    "test:hooks": "bash tests/hooks/run.sh",
     "lint:src": "node scripts/lint/run-source-lint.mjs",
     "lint:src:refresh-baseline": "node scripts/lint/run-source-lint.mjs --refresh-baseline",
     "test:lint-src": "node --test tests/hooks/source-lint-rules.mjs",
