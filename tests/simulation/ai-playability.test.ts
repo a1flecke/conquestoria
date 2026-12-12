@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { captureAIUsage, emptyUsage, inventory, usageFailures } from './ai-action-usage';
 import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
+import { createUnit } from '@/systems/unit-lifecycle';
 import { createSpyFromUnit } from '@/systems/espionage-system';
 import {
   runAICampaign,
@@ -127,7 +128,32 @@ describe('purposeful AI playability simulation', () => {
     matrix.record(seed, usage);
     return result;
   }
-  afterAll(() => { expect(matrix.failures(scenarios.length + 2)).toEqual([]); });
+  afterAll(() => { expect(matrix.failures(scenarios.length + 3)).toEqual([]); });
+
+  it('spends Rally on a wounded army through a real AI round', () => {
+    const seed = 'rally-opportunity-1989';
+    let woundedId = '';
+    const { result, usage } = captureAIUsage(() => runAICampaign({
+      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
+      personalitySet: ['diplomatic', 'trader'],
+      prepareState(state) {
+        const civ = state.civilizations['ai-1']!;
+        const warrior = Object.values(state.units).find(unit => unit.owner === civ.id && unit.type === 'warrior')!;
+        expect(warrior).toBeDefined();
+        woundedId = warrior.id;
+        warrior.health = 40;
+        warrior.landSupply = { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 };
+        const general = createUnit('great_general', civ.id, warrior.position, state.idCounters);
+        general.generalDefinitionId = 'gen_hannibal';
+        state.units[general.id] = general;
+        civ.units.push(general.id);
+        return state;
+      },
+    }));
+    matrix.record(seed, usage);
+    expect(usage.rally).toEqual({ attempts: 1, successes: 1, denials: 0 });
+    expect(result.finalState.units[woundedId]!.health).toBeGreaterThan(40);
+  });
 
   it('covers every inventory row with an AI executor', () => {
     const families = readFileSync('docs/action-contract-inventory.md', 'utf8')

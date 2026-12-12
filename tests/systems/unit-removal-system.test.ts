@@ -37,6 +37,9 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       hunt: { id: 'hunt', unitId: ship.id, targetCivId: civId, targetCityId: 'port',
         landmassId: 'continent-1', era: 5, plunderCooldown: 0 },
     };
+    const capture = releaseCapturedUnitCommitments(state, [ship.id]).slice;
+    expect(capture.units[ship.id]).toBe(ship);
+    expect(capture.pirateFleets).toEqual({});
     const after = removeUnits(state, [ship.id], { reason: 'destroyed' }).state;
     expect(state.pirateFleets.hunt?.unitId).toBe(ship.id);
     expect(after.units[ship.id]).toBeUndefined();
