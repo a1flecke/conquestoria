@@ -5,4 +5,13 @@ set -eu
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
+# #2008: commits belong in a linked worktree, never the main checkout (CLAUDE.md "Worktree Policy"). A linked
+# worktree has its own git dir under the common one. A human who means it sets ALLOW_MAIN_CHECKOUT_COMMIT=1.
+if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ] \
+  && [ "${ALLOW_MAIN_CHECKOUT_COMMIT:-}" != "1" ]; then
+  echo "pre-commit: refusing to commit in the main checkout ($REPO_ROOT). Commit from a linked worktree" >&2
+  echo "  (git worktree add, or the EnterWorktree tool). Override only on purpose: ALLOW_MAIN_CHECKOUT_COMMIT=1." >&2
+  exit 1
+fi
+
 ./scripts/pre-commit-guardrails.sh
