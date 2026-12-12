@@ -57,6 +57,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   file-size-check    node scripts/file-size-ratchet.mjs check (read-only: large src files did not grow past scripts/data/file-size-baseline.json)
   file-size-refresh  node scripts/file-size-ratchet.mjs refresh (rewrites scripts/data/file-size-baseline.json)
   src-rules          bash scripts/check-src-rule-violations.sh --all (full-tree source rule sweep)
+  lint-src           yarn lint:src (full-tree type-aware lint)
   log <task> [N]    last N lines (default 200, max 5000) of that task's saved log
 USAGE
 }
@@ -68,7 +69,7 @@ deny() {
 
 is_task() {
   case "$1" in
-    build|typecheck|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|src-rules) return 0 ;;
+    build|typecheck|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|src-rules|lint-src) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -145,6 +146,7 @@ execute() {
     file-size-check) bash "$MISE" node scripts/file-size-ratchet.mjs check ;;
     file-size-refresh) bash "$MISE" node scripts/file-size-ratchet.mjs refresh ;;
     src-rules) bash "$MISE" bash scripts/check-src-rule-violations.sh --all ;;
+    lint-src) bash "$MISE" yarn lint:src ;;
   esac
 }
 

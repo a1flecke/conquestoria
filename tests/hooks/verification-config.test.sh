@@ -209,6 +209,11 @@ printf '%s' "$hooks_job" | grep -Fq 'bash scripts/check-src-rule-violations.sh -
   echo "GitHub hooks job does not sweep the full src tree for source rule violations"
   exit 1
 }
+lint_after_install="$(printf '%s' "$hooks_job" | sed -n '/run: yarn install --immutable/,$p')"
+printf '%s' "$lint_after_install" | grep -Fxq '        run: yarn lint:src' || {
+  echo "GitHub hooks job must run type-aware full-tree lint after immutable install"
+  exit 1
+}
 printf '%s' "$hooks_job" | grep -Fq 'fetch-depth: 0' || {
   echo "Source size comparison lacks base history"
   exit 1

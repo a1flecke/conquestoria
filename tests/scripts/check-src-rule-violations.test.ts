@@ -50,7 +50,7 @@ describe('check-src-rule-violations.sh', () => {
       'src/ui/problem-panel.ts',
       [
         "const owner = unit.owner === 'player';",
-        'const roll = Math.random();',
+        'const city = civilization.cities[0];',
       ].join('\n'),
     );
 
@@ -59,19 +59,16 @@ describe('check-src-rule-violations.sh', () => {
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('check-src-rule-violations: src/ui/problem-panel.ts');
     expect(result.stderr).toContain("Hardcoded 'player' ownership check");
-    expect(result.stderr).toContain('Math.random() is banned in src/');
-    expect(result.stderr).toContain('\n2:const roll = Math.random();\n');
+    expect(result.stderr).toContain('cities[0] used in a UI/recommendation path');
+    expect(result.stderr).toContain('\n2:const city = civilization.cities[0];\n');
   });
 
-  it('matches Claude hook exceptions for comments and allowed cities[0] files', () => {
+  it('matches the Claude hook exception for allowed cities[0] files', () => {
     const workspace = makeWorkspace();
     writeWorkspaceFile(
       workspace,
       'src/ai/capital-heuristic.ts',
-      [
-        'const firstCity = civ.cities[0];',
-        '// const roll = Math.random();',
-      ].join('\n'),
+      'const firstCity = civ.cities[0];\n',
     );
 
     const result = runScript(workspace, 'src/ai/capital-heuristic.ts');

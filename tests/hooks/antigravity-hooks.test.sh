@@ -149,13 +149,24 @@ expect_decision pre-run-command.sh "$(cmd_payload 'git push --force-with-lease o
 
 # --- 8. post-file-edit.sh + post-invocation.sh (src/ rule check bridge) ----------
 state_dir="$tmp/hook-state"
-mkdir -p "$tmp/fake/src"
-printf 'export const r = Math.random();\n' > "$tmp/fake/src/bad.ts"
-printf 'export const ok = 42;\n' > "$tmp/fake/src/good.ts"
+mkdir -p "$feat_repo/src" "$feat_repo/scripts"
+printf 'export const r = Math.random();\n' > "$feat_repo/src/bad.ts"
+printf 'export const ok = 42;\n' > "$feat_repo/src/good.ts"
+cat > "$feat_repo/scripts/run-with-mise.sh" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+[ "$#" -eq 3 ] && [ "$1" = yarn ] && [ "$2" = lint:src ] || exit 64
+case "$3" in
+  */src/good.ts) exit 0 ;;
+  */src/bad.ts) printf '%s:1:18 conquestoria/no-unseeded-random Use a seeded RNG.\n' "$3" >&2; exit 1 ;;
+  *) exit 64 ;;
+esac
+EOF
+chmod +x "$feat_repo/scripts/run-with-mise.sh"
 
 # Clean edit produces no injected steps
 post_out="$(CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-file-edit.sh" \
-  <<<"$(jq -n --arg p "$tmp/fake/src/good.ts" --arg cwd "$ROOT" '{conversationId:"conv-clean",cwd:$cwd,toolCall:{name:"edit_file",args:{Path:$p}}}')")"
+  <<<"$(jq -n --arg cwd "$feat_repo" '{conversationId:"conv-clean",cwd:$cwd,toolCall:{name:"edit_file",args:{Path:"src/good.ts"}}}')")"
 [ "$post_out" = "{}" ] || fail "post-file-edit.sh must return {}, got: $post_out"
 
 inv_out="$(CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-invocation.sh" \
@@ -164,13 +175,13 @@ inv_out="$(CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-invocat
 
 # Violating edit records feedback and post-invocation injects + clears it
 post_out="$(CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-file-edit.sh" \
-  <<<"$(jq -n --arg p "$tmp/fake/src/bad.ts" --arg cwd "$ROOT" '{conversationId:"conv-bad",cwd:$cwd,toolCall:{name:"edit_file",args:{Path:$p}}}')")"
+  <<<"$(jq -n --arg cwd "$feat_repo" '{conversationId:"conv-bad",cwd:$cwd,toolCall:{name:"edit_file",args:{Path:"src/bad.ts"}}}')")"
 [ "$post_out" = "{}" ] || fail "post-file-edit.sh on bad edit must return {}, got: $post_out"
 
 inv_out="$(CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-invocation.sh" \
   <<<'{"conversationId":"conv-bad"}')"
 printf '%s' "$inv_out" | jq -e '.terminationBehavior == "force_continue"' >/dev/null || fail "post-invocation.sh did not force_continue on src violation: $inv_out"
-printf '%s' "$inv_out" | jq -r '.injectSteps[0].systemMessage.systemMessage' | grep -q 'Math\.random' || fail "post-invocation.sh missing Math.random violation message: $inv_out"
+printf '%s' "$inv_out" | jq -r '.injectSteps[0].systemMessage.systemMessage' | grep -Fq 'conquestoria/no-unseeded-random' || fail "post-invocation.sh missing source lint diagnostic: $inv_out"
 
 # Second post-invocation sees empty state (consumed once)
 inv_out2="$(CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-invocation.sh" \

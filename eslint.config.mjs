@@ -1,0 +1,63 @@
+import { defineConfig } from 'eslint/config';
+import noUnsanitized from 'eslint-plugin-no-unsanitized';
+import tseslint from 'typescript-eslint';
+import { noDirectStateCollectionWrite } from './scripts/lint/no-direct-state-collection-write.mjs';
+import { noUnseededRandom } from './scripts/lint/no-unseeded-random.mjs';
+
+const doubleAssertion = {
+  selector: ':matches(TSAsExpression, TSTypeAssertion)[expression.type=/^(TSAsExpression|TSTypeAssertion)$/][expression.typeAnnotation.type="TSUnknownKeyword"]',
+  message: 'Use a type guard or a typed adapter instead of asserting through unknown.',
+};
+
+const htmlInterpolation = {
+  selector: 'AssignmentExpression[left.property.name="innerHTML"] > TemplateLiteral.right[expressions.length>0], CallExpression[callee.property.name="insertAdjacentHTML"] > TemplateLiteral.arguments:nth-child(2)[expressions.length>0]',
+  message: 'Build DOM nodes with textContent or createTextNode instead of interpolating HTML.',
+};
+
+export default defineConfig([
+  { ignores: ['**/.verification/**', '**/dist/**'] },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    plugins: {
+      '@typescript-eslint': tseslint.plugin,
+      'no-unsanitized': noUnsanitized,
+      conquestoria: { rules: {
+        'no-direct-state-collection-write': noDirectStateCollectionWrite,
+        'no-unseeded-random': noUnseededRandom,
+      } },
+    },
+    linterOptions: { noInlineConfig: true },
+    rules: {
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/no-unnecessary-condition': 'error',
+      '@typescript-eslint/ban-ts-comment': ['error', {
+        'ts-expect-error': true,
+        'ts-ignore': true,
+        'ts-nocheck': true,
+      }],
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation],
+      'no-unsanitized/property': 'error',
+      'no-unsanitized/method': 'error',
+      'conquestoria/no-direct-state-collection-write': 'error',
+      'conquestoria/no-unseeded-random': 'error',
+    },
+  },
+  {
+    files: ['src/ai/ai-production.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, {
+        selector: 'BinaryExpression[operator=/^(===|!==|==|!=)$/] > Literal[value="warhead"]',
+        message: 'Score buildings via the generic production rules instead of branching on the warhead ID.',
+      }, {
+        selector: 'CallExpression:matches([callee.property.name="includes"][callee.computed=false], [callee.property.value="includes"][callee.computed=true]) > MemberExpression.callee > ArrayExpression.object > Literal[value="warhead"]',
+        message: 'Score buildings via the generic production rules instead of checking for the warhead ID.',
+      }],
+    },
+  },
+]);
