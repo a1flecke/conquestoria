@@ -82,7 +82,10 @@
         "kind": "naval",
         "action": "fire",
         "source": "a",
-        "attack_fx": "none"
+        "muzzle": [
+          0.93,
+          0.45
+        ]
       },
       "despillMagenta": true
     },
