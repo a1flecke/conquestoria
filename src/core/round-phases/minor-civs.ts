@@ -1,7 +1,6 @@
 import type { GameState } from '@/core/types';
-import { processMinorCivTurn, checkCampEvolution, transferEvolvedCampUnits } from '@/systems/minor-civ-system';
+import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/systems/minor-civ-system';
 import { recalculateTerritory } from '@/systems/city-territory-system';
-import { registerMinorCivLeagueEligibility } from '@/systems/minor-civ-league-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**
@@ -21,10 +20,7 @@ function runMinorCivs(state: GameState, context: RoundPhaseContext): GameState {
     delete newState.barbarianCamps[evolution.removeCampId];
     newState.cities[evolution.newCity.id] = evolution.newCity;
     newState.units[evolution.newGarrison.id] = evolution.newGarrison;
-    newState = transferEvolvedCampUnits(newState, evolution.transferUnitIds, evolution.newMinorCiv.id);
-    newState.minorCivs[evolution.newMinorCiv.id] = evolution.newMinorCiv;
-    // Start the grace period on the first playable turn, as an immediate reload would.
-    newState = registerMinorCivLeagueEligibility(newState, newState.turn + 1);
+    newState = registerEvolvedCamp(newState, evolution);
     // The raiders that joined it are no longer barbarians, so the barbarian AI no longer tracks their home camp.
     if (newState.opponentAI) {
       const homeCamps = { ...newState.opponentAI.barbarianHomeCampByUnitId };
