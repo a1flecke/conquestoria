@@ -56,6 +56,7 @@ import {
 } from './minor-civ-coalition-system';
 import {
   processMinorCivLeagueTurn,
+  registerMinorCivLeagueEligibility,
   reconcileMinorCivLeagues,
 } from './minor-civ-league-system';
 import { removeUnits } from '@/systems/unit-removal-system';
@@ -929,6 +930,14 @@ interface EvolutionResult {
   newGarrison: Unit;
   removeCampId: string;
   transferUnitIds: string[];
+}
+
+/** Register on the round's owned working state after the economy and league phases. */
+export function registerEvolvedCamp(state: GameState, evolution: EvolutionResult): GameState {
+  const next = transferEvolvedCampUnits(state, evolution.transferUnitIds, evolution.newMinorCiv.id);
+  const minorCivs = { ...next.minorCivs, [evolution.newMinorCiv.id]: evolution.newMinorCiv };
+  // Start grace on the first playable turn, as an immediate reload would.
+  return registerMinorCivLeagueEligibility({ ...next, minorCivs }, next.turn + 1);
 }
 
 /** Hand the raiders that joined an evolved camp's city-state to it, through the one owner-change helper. */
