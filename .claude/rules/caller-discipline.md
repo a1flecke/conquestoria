@@ -18,7 +18,7 @@ Before writing "callers must…" anywhere, build the strongest row that fits:
 | **An ordering** ("A before B") | One function that does A then runs B as a callback; stop exporting A | `withSettlementSigned` |
 | **A paired cost/consequence** ("also deduct X") | One command that validates, applies and pays; the unpaid primitive is private | `applyUnitUpgradeToState` |
 | **A consequence every executor shares** | Move it into the function every path funnels through; return a payload | beast slay in `applyCombatOutcomeToState` |
-| **A single legal entry point** | A source rule (`check-src-rule-violations.sh` + hook mirror + both smoke tests) **and** an `only-imported-by` pin in `tests/app/architecture/rules.ts` | `resolveStrategicStrike`; the low-level unit movers |
+| **A single legal entry point** | A source lint rule with violation and owner fixtures **and** an `only-imported-by` pin in `tests/app/architecture/rules.ts` | `resolveStrategicStrike`; the low-level unit movers |
 | **Two parts of state that must agree** | A `SAVE_STATE_INVARIANTS` assert with an earned-control test per violation, wired into the AI-playability fixture | `cargo-reciprocity`, `bilateral-war` |
 | **A table the AI/UI must consult** | A data table read generically, plus a completeness test | `UNREST_RELIEF_SOURCES` |
 | **Same-representation values in different roles** | Required-field options object, or a one-constructor brand (below) | `SensedUnits` (#1022) |
@@ -58,8 +58,8 @@ Name the roles of same-representation values only when misuse is plausible (rank
 
 - **Write the mechanism into the rules text:** name what enforces a discipline and the test that pins it, or link the
   open issue if nothing does yet.
-- **A new source rule extends** `check-src-rule-violations.sh` and its `check-src-edit.sh` mirror, with a script test and
-  a hook smoke test; it exempts comment lines and names the sanctioned files in a `case` block.
+- **A new source rule extends** the ESLint configuration or a rule in `scripts/lint/`. Include a failing syntax fixture,
+  permitted syntax, and any sanctioned owner paths in `tests/hooks/source-lint-rules.mjs`.
 - **A unit is removed by one function, not by `delete`:** `removeUnits` / `removeUnitsFromSlice`
   (`unit-removal-system.ts`, #1198) owns the cascade: rosters, cargo, manifests, air wings, spy records and trade routes.
   Pick a `reason`; only `consumed` (keeps a spy's record) and the route-ended reason vary by it. It does **not** reconcile

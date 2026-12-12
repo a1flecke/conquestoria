@@ -1,0 +1,103 @@
+import { nameOf, someNode, sourcePath } from './source-ast.mjs';
+import ts from 'typescript';
+
+const cityOrderOwners = new Set([
+  'src/systems/capital-system.ts', 'src/systems/city-capture-system.ts', 'src/systems/city-founding-system.ts',
+  'src/systems/city-ownership.ts',
+]);
+const rosterOwners = new Set(['src/core/turn-manager.ts', 'src/systems/civilization-elimination-system.ts']);
+const sharedRosterPaths = /^src\/(?:core\/round-phases|storage|testing)\//;
+const researchOwners = /^src\/(?:systems\/tech-system\.ts$|storage\/(?:save-migrations\.ts$|research-cost-migration-v[^/]*\.ts$|migrations\/steps\/))/;
+const diplomacyActions = 'src/systems/diplomacy-actions.ts';
+const diplomacyPaths = new Set([
+  diplomacyActions, 'src/systems/diplomacy-vassal-rules.ts', 'src/systems/diplomacy-system.ts',
+  'src/ai/ai-diplomacy.ts', 'src/ai/basic-ai.ts', 'src/ui/diplomacy-panel.ts',
+]);
+
+export const sourceOwnership = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      firstCity: 'Cycle available cities instead of using cities[0].',
+      cityCount: 'Use getOwnedCityCount to determine city ownership.',
+      unitCount: 'Use getOwnedUnitCount or getOwnedUnits to determine unit ownership.',
+      player: 'Use state.currentPlayer for player ownership checks.',
+      research: 'Use applyResearchBonus or processResearch for research-progress changes.',
+      catalog: 'Import the spy classifier from spy-unit-types rather than the espionage runtime.',
+      observer: 'Consume observer-safe presentation data instead of importing domination or victory authority.',
+      victory: 'Use canonical domination sovereignty facts for victory liveness.',
+      worldAge: 'Use the acting civilization’s era for diplomacy eligibility.',
+      diplomacyContext: 'Require a DiplomacyActionContext for diplomacy action eligibility.',
+    },
+  },
+  create(context) {
+    const path = sourcePath(context);
+    const { sourceCode } = context;
+    const { program, esTreeNodeToTSNodeMap } = sourceCode.parserServices;
+    const checker = program.getTypeChecker();
+    const rosterOwner = rosterOwners.has(path) || sharedRosterPaths.test(path);
+    const ownsResearch = researchOwners.test(path);
+    const report = (node, messageId) => context.report({ node, messageId });
+
+    function isWorldAge(node) {
+      const object = esTreeNodeToTSNodeMap.get(node.object);
+      const property = checker.getTypeAtLocation(object).getProperty('era');
+      return property?.declarations?.some(declaration => ts.isInterfaceDeclaration(declaration.parent)
+        && declaration.parent.name.text === 'GameState' && declaration.getSourceFile().fileName.endsWith('/src/core/types.ts'));
+    }
+
+    function checkImport(node) {
+      if (!node.source || typeof node.source.value !== 'string') return;
+      const module = node.source.value.split('/').at(-1).replace(/\.[cm]?tsx?$/, '');
+      if (path.startsWith('src/systems/city-') && module.startsWith('espionage-')) report(node, 'catalog');
+      if ((path.startsWith('src/ui/') || path.startsWith('src/ai/'))
+        && (module === 'domination-sovereignty' || module === 'victory-system')) report(node, 'observer');
+    }
+
+    return {
+      ImportDeclaration: checkImport,
+      ExportNamedDeclaration: checkImport,
+      ExportAllDeclaration: checkImport,
+      ImportExpression: checkImport,
+      MemberExpression(node) {
+        const collection = node.object.type === 'MemberExpression' ? nameOf(node.object) : undefined;
+        const key = nameOf(node);
+        if (collection === 'cities' && (key === 0 || key === '0')
+          && !path.startsWith('src/ai/') && path !== 'src/systems/faction-system.ts') report(node, 'firstCity');
+        if (!rosterOwner && key === 'length') {
+          if (collection === 'cities' && !cityOrderOwners.has(path)) report(node, 'cityCount');
+          if (collection === 'units' && path !== 'src/systems/unit-ownership.ts'
+            && nameOf(node.object.object) !== 'snapshot') report(node, 'unitCount');
+        }
+        if (path === 'src/systems/victory-system.ts' && (key === 'cities' || key === 'units')
+          && nameOf(node.object.object) === 'civilizations') report(node, 'victory');
+        if (key === 'era' && diplomacyPaths.has(path) && isWorldAge(node)) report(node, 'worldAge');
+      },
+      FunctionDeclaration(node) {
+        if (path !== diplomacyActions || node.id?.name !== 'getAvailableActions') return;
+        const parameter = node.params[2];
+        const type = parameter?.typeAnnotation?.typeAnnotation;
+        if (parameter?.optional || type?.type !== 'TSTypeReference' || nameOf(type.typeName) !== 'DiplomacyActionContext') {
+          report(parameter ?? node.id, 'diplomacyContext');
+        }
+      },
+      BinaryExpression(node) {
+        if (!['===', '!==', '==', '!='].includes(node.operator)) return;
+        if ([node.left, node.right].some(operand => operand.type === 'Literal' && operand.value === 'player')) report(node, 'player');
+      },
+      AssignmentExpression(node) {
+        if (!ownsResearch && nameOf(node.left) === 'researchProgress') report(node, 'research');
+      },
+      UpdateExpression(node) {
+        if (!ownsResearch && nameOf(node.argument) === 'researchProgress') report(node, 'research');
+      },
+      'ObjectExpression > Property'(node) {
+        if (ownsResearch || nameOf(node.key) !== 'researchProgress') return;
+        const value = node.value;
+        if (value.type === 'Literal' && value.value === 0 || value.type === 'BinaryExpression'
+          && someNode(value, sourceCode, expression => nameOf(expression) === 'researchProgress')) report(node, 'research');
+      },
+    };
+  },
+};

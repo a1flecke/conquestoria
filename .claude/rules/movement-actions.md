@@ -107,11 +107,10 @@ in `docs/rules-rationale/movement-actions.md`.
 
 ## Enforcement
 
-The source rule (`check-src-rule-violations.sh` + the `check-src-edit.sh` mirror) flags `moveUnitWithZoneOfControl(` /
-`moveUnit(` outside `unit-low-level-move.ts` and `unit-movement-system.ts`, and `architecture-boundaries.test.ts` pins
-their exact importers, so a new caller fails before the call-shape rule runs. A genuine world-actor exception marks the
-line `// movement-contract-exempt: <reason>`; current ones: `pirate-system.ts` raider step, `pirate-behavior.ts` armada
-placement (ocean/coast only, no blocker reachable). Cases: `tests/hooks/check-src-edit.test.sh`.
+The `conquestoria/source-transitions` lint rule flags calls to `moveUnitWithZoneOfControl` and `moveUnit` outside
+`unit-low-level-move.ts` and `unit-movement-system.ts`. The architecture tests pin their importers. A genuine
+world-actor exception marks the call line `// movement-contract-exempt: <reason>`, as in `pirate-behavior.ts` armada
+placement. Fixtures live in `tests/hooks/source-lint-rules.mjs`.
 
 ## Rule
 

@@ -18,4 +18,7 @@ for t in "$(dirname "$0")"/*.test.sh; do
     fail=1
   fi
 done
+if ! yarn test:lint-src; then
+  fail=1
+fi
 exit "$fail"

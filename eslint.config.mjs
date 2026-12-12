@@ -3,6 +3,10 @@ import noUnsanitized from 'eslint-plugin-no-unsanitized';
 import tseslint from 'typescript-eslint';
 import { noDirectStateCollectionWrite } from './scripts/lint/no-direct-state-collection-write.mjs';
 import { noUnseededRandom } from './scripts/lint/no-unseeded-random.mjs';
+import { simulationSeeds } from './scripts/lint/simulation-seeds.mjs';
+import { sourceOwnership } from './scripts/lint/source-ownership.mjs';
+import { sourcePresentation } from './scripts/lint/source-presentation.mjs';
+import { sourceTransitions } from './scripts/lint/source-transitions.mjs';
 
 const doubleAssertion = {
   selector: ':matches(TSAsExpression, TSTypeAssertion)[expression.type=/^(TSAsExpression|TSTypeAssertion)$/][expression.typeAnnotation.type="TSUnknownKeyword"]',
@@ -28,6 +32,10 @@ export default defineConfig([
       conquestoria: { rules: {
         'no-direct-state-collection-write': noDirectStateCollectionWrite,
         'no-unseeded-random': noUnseededRandom,
+        'simulation-seeds': simulationSeeds,
+        'source-ownership': sourceOwnership,
+        'source-presentation': sourcePresentation,
+        'source-transitions': sourceTransitions,
       } },
     },
     linterOptions: { noInlineConfig: true },
@@ -46,6 +54,10 @@ export default defineConfig([
       'no-unsanitized/method': 'error',
       'conquestoria/no-direct-state-collection-write': 'error',
       'conquestoria/no-unseeded-random': 'error',
+      'conquestoria/simulation-seeds': 'error',
+      'conquestoria/source-ownership': 'error',
+      'conquestoria/source-presentation': 'error',
+      'conquestoria/source-transitions': 'error',
     },
   },
   {

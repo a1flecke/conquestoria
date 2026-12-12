@@ -205,15 +205,11 @@ printf '%s' "$hooks_job" | grep -Fq 'node scripts/check-yarn-version-parity.mjs'
   echo "GitHub hooks job does not enforce Yarn version parity"
   exit 1
 }
-printf '%s' "$hooks_job" | grep -Fq 'bash scripts/check-src-rule-violations.sh --all' || {
-  echo "GitHub hooks job does not sweep the full src tree for source rule violations"
-  exit 1
-}
 lint_after_install="$(printf '%s' "$hooks_job" | sed -n '/run: yarn install --immutable/,$p')"
-printf '%s' "$lint_after_install" | grep -Fxq '        run: yarn lint:src' || {
+if [ "$(printf '%s' "$lint_after_install" | grep -Fxc '        run: yarn lint:src')" -ne 1 ]; then
   echo "GitHub hooks job must run type-aware full-tree lint after immutable install"
   exit 1
-}
+fi
 printf '%s' "$hooks_job" | grep -Fq 'fetch-depth: 0' || {
   echo "Source size comparison lacks base history"
   exit 1

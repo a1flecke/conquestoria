@@ -56,7 +56,7 @@ mechanism to build when a contract is "the caller must remember".
 
 ## Where this is enforced today
 
-Movement: `check-src-rule-violations.sh` + the `check-src-edit.sh` mirror + `architecture-boundaries.test.ts`
+Movement: `conquestoria/source-transitions` and `architecture-boundaries.test.ts`
 (see `movement-actions.md`). Unit removal, combat consequences, trainable-unit completion, strategic strikes and
 single-side diplomacy writers: the pins in `caller-discipline.md`. Unit-vs-unit attacks (#1219): every `resolveCombat` call is
 preceded by `resolveUnitVsUnitAttack`/`canUnitAttackTarget` in its function or carries an `attack-contract-exempt:`

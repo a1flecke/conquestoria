@@ -29,8 +29,9 @@ They cover session initialization, legacy save decoding, audio context
 adaptation, and renderer operation recording. The existing sites retain
 their exact fingerprints until their owning paths can be repaired and tested.
 
-The remaining legacy sweep still protects ownership, session publication,
-gameplay callers, deterministic simulation seeds, markup color, and sprite/UI
-conventions. When replacing one of those checks, cover its permitted paths
-and equivalent syntax in `tests/hooks/source-lint-rules.mjs` before removing
-the old pattern. The architecture tests continue to own import-graph rules.
+The same lint rules check ownership, session publication, gameplay callers,
+deterministic simulation seeds, markup color, and sprite/UI conventions. The
+existing `scripts/check-src-rule-violations.sh` entry point delegates to ESLint
+for named files or `--all`. Rule fixtures live in `tests/hooks/source-lint-rules.mjs`.
+The architecture tests own import-graph rules. The reviewed legacy simulation
+seed sites retain their location and rationale in `.claude/rng-legacy-baseline.txt`.

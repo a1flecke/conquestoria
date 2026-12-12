@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import { getAvailableActions } from '@/systems/diplomacy-system';
@@ -243,39 +241,6 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
     // Positive assertion the fixture is meaningful: at relationship 90 and civ
     // era 1, no treaty is proposed at all (era gate correctly denies them).
     expect(decisions).toEqual([]);
-  });
-});
-
-describe('#1027 — the diplomacy era-gate stays fixed', () => {
-  const DIPLOMACY_FILES = [
-    resolve(__dirname, '../../src/systems/diplomacy-actions.ts'),
-    resolve(__dirname, '../../src/systems/diplomacy-vassal-rules.ts'),
-    resolve(__dirname, '../../src/systems/diplomacy-system.ts'),
-    resolve(__dirname, '../../src/ai/ai-diplomacy.ts'),
-    resolve(__dirname, '../../src/ai/basic-ai.ts'),
-    resolve(__dirname, '../../src/ui/diplomacy-panel.ts'),
-  ];
-
-  /** Strips comments so a doc comment explaining the bug doesn't trip its own guard. */
-  function stripComments(source: string): string {
-    return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  }
-
-  it('getAvailableActions takes a required DiplomacyActionContext, not a bare era number', () => {
-    const source = readFileSync(resolve(__dirname, '../../src/systems/diplomacy-actions.ts'), 'utf8');
-    expect(source).toMatch(/export function getAvailableActions\(\s*state: DiplomacyState,\s*targetCivId: string,\s*context: DiplomacyActionContext,/);
-  });
-
-  it('no diplomacy file reads World Age where a civilization era is required', () => {
-    // Every real call site was audited clean of `.era` reads outside comments
-    // as of #1027 -- this is a deliberately blunt, whole-file ban (mirrors
-    // `.claude/rules/balance-production.md`'s #984 guard) rather than a narrower
-    // per-call-site regex, because these four files have no other legitimate
-    // reason to read World Age at all.
-    for (const file of DIPLOMACY_FILES) {
-      const stripped = stripComments(readFileSync(file, 'utf8'));
-      expect(stripped, file).not.toMatch(/\b(state|newState|working|next[A-Za-z0-9_]*)\.era\b/);
-    }
   });
 });
 
