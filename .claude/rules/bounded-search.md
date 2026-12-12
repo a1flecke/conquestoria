@@ -1,0 +1,42 @@
+---
+paths:
+  - "src/ai/**"
+  - "src/systems/**"
+  - "src/core/**"
+  - "tests/helpers/shortlist-cut-boundaries.ts"
+---
+
+# Bounded Searches: Rank What Can Be Done First (#1922)
+
+A shortlist bounds the work a costly test (a path search, a route, a staffing check) may cost. Cut the ranked list
+first and test afterwards, and you bound the candidates instead: when the best few all fail, a feasible one further
+down is never looked at, and the caller sees "nothing to do".
+
+Babylon (lh-late-era-medium) kept its three best-scoring expansion sites, then dropped every one it could not reach.
+All three lay across water, so it formed no expansion plan, trained no settler and stayed at two cities for the whole
+campaign beside dozens of reachable sites. The same shape hid merchant ships from pirates behind the 24 nearest land
+units, a reachable port behind three nearer ports on another sea, a reachable camp behind a nearer island camp, and
+reachable targets behind eight nearer ones across water in the objective shortlist.
+
+## Rules
+
+- **Test feasibility before the cut.** Filter, then `slice(0, n)`; never `slice(0, n)` and then `filter`, `find`,
+  `some`, `every`, `flatMap`, or a loop that skips.
+- **When the test is too costly to run on everything, rank by a cheap proxy of it first**, so the cut keeps what can
+  be done: same landmass (`regionKey`) before across water (`getKnownExpansionSites`, `campClearingCandidate`, the
+  objective shortlist in `resolveObjectiveTravelCandidates`), landings joined to the target over known land first
+  (#1866), the ship's own sea first.
+- **Or spend the budget on checks, not candidates:** `takeFeasible(ranked, { want, maxChecks, isFeasible })`
+  (`src/ai/ai-feasible-shortlist.ts`) returns the first `want` feasible items in rank order.
+- **Pick-the-best-then-check is the same bug with n = 1.** When the best item can fail its test, try the next
+  (`chooseWarScoutTarget` tries each known city of the rival, nearest first).
+
+## Enforcement
+
+`tests/ai/shortlist-cut-boundary.test.ts` parses `src/ai`, `src/systems` and `src/core` and fails on a front cut
+(`.slice(0, n)`) that is searched afterwards, in the same chain or through the variable it initialises
+(`tests/helpers/shortlist-cut-boundaries.ts`). A cut whose later test is not about feasibility (membership in the
+first two, a per-turn trial budget over candidates already ranked feasible first) carries
+`// shortlist-cut: <reason>` within three lines above it and is counted in `EXPECTED_SHORTLIST_CUT_MARKERS`, so a
+new one is a deliberate, reviewed edit. A cut in one function filtered in another is out of the guard's reach: rank
+by feasibility inside the function that cuts.

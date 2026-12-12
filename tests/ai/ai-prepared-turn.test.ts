@@ -662,6 +662,47 @@ describe('prepared major-civilization planning', () => {
           { blockedHexKeys: new Set([hexKey(targetCity.position)]) })).not.toBeNull();
       });
 
+      // #1922: the six known tiles nearest the city were tested for a route only after the cut, so a patch of land the
+      // civ had glimpsed near the city, cut off from its own by fog, filled the cut and hid the land it could walk to.
+      it('heads for land it can walk to when the land it knows nearer the city is cut off by fog', () => {
+        const { state, civ, targetCity } = unseenArmyState('war-scout-patch');
+        const anchor = state.cities[civ.cities[0]!]!.position;
+        const landmass = state.map.tiles[hexKey(targetCity.position)]!.regionKey;
+        expect(state.map.tiles[hexKey(anchor)]!.regionKey).toBe(landmass);
+        civ.visibility.tiles = Object.fromEntries(Object.values(state.map.tiles)
+          .filter(tile => mapDistance(state.map, tile.coord, anchor) <= 3
+            || (tile.regionKey === landmass && [3, 4].includes(mapDistance(state.map, tile.coord, targetCity.position))))
+          .map(tile => [hexKey(tile.coord), 'visible' as const]));
+        civ.visibility.tiles[hexKey(targetCity.position)] = 'visible';
+        civ.visibility.lastSeen = {};
+
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+
+        expect(destination).toBeDefined();
+        expect(mapDistance(state.map, destination!, anchor)).toBeLessThanOrEqual(3);
+      });
+
+      // #1922: only the nearest known city of the rival was tried; when the civ knew no land a scout could reach near
+      // it, the rival was passed over though another of its cities stood on land the scout could walk to.
+      it('looks at the rival\'s next city when it knows no reachable land near the nearest', () => {
+        const { state, civ, targetCity } = unseenArmyState('war-scout-next-city');
+        const anchor = state.cities[civ.cities[0]!]!.position;
+        const phantom = Object.values(state.map.tiles).map(tile => tile.coord)
+          .filter(coord => mapDistance(state.map, coord, anchor) === 6
+            && mapDistance(state.map, coord, targetCity.position) > 6)
+          .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
+        for (const coord of mapHexesInRange(state.map, phantom, 3)) {
+          delete civ.visibility.tiles[hexKey(coord)];
+          delete civ.visibility.lastSeen?.[hexKey(coord)];
+        }
+        const perception = buildMajorCivPerception(state, civ.id);
+        const known = perception.knownCities.find(city => city.id === targetCity.id)!;
+        const withNearerCity = { ...perception, knownCities: [...perception.knownCities, { ...known, id: 'nearer', position: phantom }] };
+
+        expect(chooseWarScoutTarget(state, civ.id, withNearerCity, buildKnownPathMap(state, civ.id), new Set(['player']),
+          [state.units['war-scout']!.position])).toMatchObject({ targetCivId: 'player', cityPosition: targetCity.position });
+      });
+
       it('passes over a rival it knows only by rumour, with no city it can place', () => {
         // lh-veteran-medium round 232: a war target whose only known city was its rumoured seat (no position) crashed
         // the planner.
@@ -3280,6 +3321,25 @@ describe('clearing a barbarian camp near an own city', () => {
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
     state.barbarianCamps['far-camp'] = { id: 'far-camp', position: farther.coord, strength: 3, spawnCooldown: 5 };
     civ.visibility.tiles[hexKey(farther.coord)] = 'visible';
+
+    expect(campCandidateIds(state)).toEqual(['repel:camp:near-camp']);
+  });
+
+  // #1922: only the nearest camp is offered, so a nearer camp on an islet the civ cannot walk to hid one on its own land.
+  it('offers a camp on its own landmass before a nearer one across water', () => {
+    const { state, civ } = setupCamp('clear-islet-camp', { campDistance: 6, visibility: 'visible' });
+    const anchor = state.cities[civ.cities[0]!]!.position;
+    const reachable = state.barbarianCamps['near-camp']!.position;
+    const islet = Object.values(state.map.tiles)
+      .filter(tile => hexDistance(anchor, tile.coord) === 3 && hexDistance(reachable, tile.coord) > 2
+        && isCityCenterTerrain(tile.terrain))
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!.coord;
+    for (const coord of mapHexesInRange(state.map, islet, 1)) {
+      if (hexKey(coord) !== hexKey(islet)) state.map.tiles[hexKey(coord)]!.terrain = 'ocean';
+    }
+    state.map.tiles[hexKey(islet)]!.regionKey = 'island-test';
+    state.barbarianCamps['islet-camp'] = { id: 'islet-camp', position: islet, strength: 3, spawnCooldown: 5 };
+    expect(findPath(anchor, reachable, state.map, 'land')).not.toBeNull();
 
     expect(campCandidateIds(state)).toEqual(['repel:camp:near-camp']);
   });

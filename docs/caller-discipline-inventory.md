@@ -71,6 +71,7 @@ same reason `invariants.md` excludes them: they are enforced by their own generi
 | `end-to-end-wiring.md:39` items 1,2,5,6 | A new `UnitType` must be wired in N places | **S** | Generic catalog-wiring / candidate-comparison / dequeue tests |
 | `end-to-end-wiring.md:39` items 3,4 | Production-completion side effects; death cleanup | **F** | #1202 (item 4's text was also stale: it named `main.ts` death branches) |
 | `end-to-end-wiring.md:64`, `wonder-content.md`, `content-description-honesty.md` | Icon/ledger/description sync | **S/D** | Generic loop tests per registry; description honesty is a documented tripwire, not a checker (see its own file) |
+| `bounded-search.md` | A cost-bounded shortlist must not be cut before its feasibility test, or the best few failing hide every feasible candidate (#1922) | **S** | `tests/ai/shortlist-cut-boundary.test.ts` parses `src/ai`, `src/systems`, `src/core` for a front cut searched afterwards; reviewed exceptions carry `shortlist-cut:` and are counted; `takeFeasible` is the sanctioned budget-on-checks form |
 
 ### App, UI and tooling
 

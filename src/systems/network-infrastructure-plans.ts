@@ -58,6 +58,7 @@ export function getNetworkRouteGoldBonus(state: GameState, route: TradeRoute): n
   const eligibleRoutes = (state.marketplace?.tradeRoutes ?? [])
     .filter(candidate => candidate.fromCityId === city.id)
     .sort((a, b) => a.id.localeCompare(b.id));
+  // shortlist-cut: membership: only the first two routes earn the bonus
   if (!eligibleRoutes.slice(0, 2).some(candidate => candidate.id === route.id)) return 0;
   const plans = Object.values(state.autonomyByCiv?.[city.owner]?.plans ?? {})
     .filter(plan => plan.status === 'active' && hasLiveCitySource(state, plan) && plan.definitionId === 'logistics-routing'

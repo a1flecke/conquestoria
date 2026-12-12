@@ -90,6 +90,7 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     ? [...freeScouts]
       .sort((left, right) => mapDistance(state.map, left.position, warScout.destination)
         - mapDistance(state.map, right.position, warScout.destination) || left.id.localeCompare(right.id))
+      // shortlist-cut: the nearest scout only; standing there already, it explores from it instead
       .slice(0, 1)
       // A scout already standing there explores from it instead, revealing land nearer the city.
       .filter(unit => hexKey(unit.position) !== hexKey(warScout.destination))

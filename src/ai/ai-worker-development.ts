@@ -221,6 +221,7 @@ export function assignWorkerDevelopmentJobs(
       && !(job.resource && reservedResources.has(job.resource) && job.productivityValue === 0))
       .sort((a, b) => utility(worker, b) - utility(worker, a)
         || hexKey(a.coord).localeCompare(hexKey(b.coord)) || a.action.localeCompare(b.action))
+      // shortlist-cut: jobs are on the worker's own land already; the loop's skip is the per-turn path-trial budget
       .slice(0, WORKER_SHORTLIST_SIZE);
     const routes = new Map<string, { nextStep?: HexCoord; travel: number } | null>();
     const pairs: { job: WorkerDevelopmentJob; value: number; nextStep?: HexCoord; travel: number }[] = [];

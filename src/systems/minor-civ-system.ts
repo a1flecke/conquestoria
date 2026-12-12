@@ -99,6 +99,7 @@ export function placeMinorCivs(
 
   // Shuffle definitions
   const shuffled = [...MINOR_CIV_DEFINITIONS].sort(() => rng() - 0.5);
+  // shortlist-cut: a failed placement is about the map, not the definition, so the next definition would fail too
   const selected = shuffled.slice(0, count);
 
   // Get positions to avoid

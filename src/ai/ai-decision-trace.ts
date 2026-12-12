@@ -19,6 +19,7 @@ export function createAIDecisionTrace(trace: AIDecisionTrace): AIDecisionTrace {
     }))
     .sort((left, right) =>
       right.score - left.score || left.id.localeCompare(right.id));
+  // shortlist-cut: membership: the selected candidate is put back if it fell outside the twelve kept
   let candidates = sorted.slice(0, 12);
   const selected = trace.selectedId
     ? sorted.find(candidate => candidate.id === trace.selectedId)
