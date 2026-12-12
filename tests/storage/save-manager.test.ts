@@ -587,6 +587,16 @@ describe('save-manager autosave listing', () => {
     expect(reloaded.pirateFleets).toEqual(state.pirateFleets);
     expect(reloaded.units[ship.id]).toEqual(ship);
     expect(Object.keys(reloaded.pirates?.factions ?? {})).toEqual(Object.keys(state.pirates?.factions ?? {}));
+
+    // #1989: round 300 of lh-standard-medium had a completed hunt with a
+    // dangling fleet record. Cleaning it must not delay a scheduled spawn.
+    const expired = { ...state, units: fresh.units, turn: 301, activeCrises: {},
+      pirates: { ...state.pirates!, activatedTurn: 20, nextSpawnCheckTurn: 303 } };
+    expect(expired.units[ship.id]).toBeUndefined();
+    const cleaned = normalizeLoadedStateForTest(expired);
+    expect(cleaned.pirateFleets).toEqual({});
+    expect(cleaned.pirates?.nextSpawnCheckTurn).toBe(303);
+    expect(normalizeLoadedStateForTest(cleaned).pirates).toEqual(cleaned.pirates);
   });
 
   it('includes autosave as the first list entry when requested', async () => {

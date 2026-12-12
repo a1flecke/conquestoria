@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';
+import * as cityCapture from '@/systems/city-capture-system';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
@@ -77,6 +78,19 @@ describe('executeAIUnitAttack leaves its input as it was (#1934)', () => {
     }
     return state;
   }
+
+  it('never attempts to advance into a city from two tiles away after defeating the garrison', () => {
+    const state = battle(1, true);
+    state.units.att = { ...state.units.att!, type: 'catapult', position: { q: 2, r: 3 } };
+    const assault = vi.spyOn(cityCapture, 'beginMajorCityAssault');
+    try {
+      const after = executeAIUnitAttack(state, 'att', 'def', AI, new EventBus()).state;
+      expect(after.units.def).toBeUndefined();
+      expect(assault.mock.calls.length).toBe(0);
+    } finally {
+      assault.mockRestore();
+    }
+  });
 
   it.each([
     ['wounds the defender', 100, false],

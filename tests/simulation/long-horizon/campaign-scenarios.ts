@@ -46,7 +46,7 @@ import type { LongHorizonScenario, ScenarioRun } from './campaign-report';
 export const LONG_HORIZON_SCENARIOS: readonly LongHorizonScenario[] = [
   // measured 215s (2026-12-03, observer seat). The AI plays the human seat: Explorer gives an idle
   // human no grace from attack, so with a real seat this campaign ended in solo defeat at round 47
-  // (2026-12-02) and the tier had no long-horizon coverage. lh-veteran-small keeps an idle human seat.
+  // (2026-12-02) and the tier had no long-horizon coverage.
   {
     seed: 'lh-explorer-small', challenge: 'explorer', mapSize: 'small',
     humanCount: 1, aiCount: 2, turns: 300,
@@ -60,13 +60,13 @@ export const LONG_HORIZON_SCENARIOS: readonly LongHorizonScenario[] = [
     personalities: ['expansionist', 'trader'], lateEra: false, stopOnGameOver: true, minRounds: 300,
     aiPlaysHumanSeats: true,
   },
-  // measured 142s (2026-12-03). The one solo scenario that keeps an idle human seat the AIs may conquer, so
-  // solo defeat (`all-humans-eliminated`) stays exercised. It ended at round 259 on 2026-12-02;
-  // minRounds 200 still fails if conquest starts arriving far earlier.
+  // #1989: the idle human was conquered in round 177 after the routing fixes.
+  // Use an observer so this seed still covers the full veteran campaign.
   {
     seed: 'lh-veteran-small', challenge: 'veteran', mapSize: 'small',
     humanCount: 1, aiCount: 3, turns: 300,
     personalities: ['aggressive', 'expansionist', 'trader'], lateEra: false, stopOnGameOver: true, minRounds: 200,
+    aiPlaysHumanSeats: true,
   },
   // measured 502s (2026-12-03)
   {

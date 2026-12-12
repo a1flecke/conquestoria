@@ -14,7 +14,7 @@ const required: Record<Matrix, Family[]> = {
   short: common,
   extended: [...common, ...later],
   long: [
-    ...common.filter(family => family !== 'donate'), ...later,
+    ...common, ...later, 'paradrop', 'rally', 'strike', 'rebase', 'governor', 'relocate',
     'load', 'unload', 'bombard', 'lastStand', 'seize',
   ],
 };
@@ -23,11 +23,10 @@ const required: Record<Matrix, Family[]> = {
 // owns AI decision gaps. #1973 owns missing opportunities in test fixtures.
 // The scheduler's forced Seize scenario separately requires a spent grant.
 export const AI_DOES_NOT_USE: Partial<Record<Family, `#${number}`>> = {
-  paradrop: '#1934', airAssault: '#1934',
+  airAssault: '#1934',
   reorder: '#1934', reabsorb: '#1934', settlement: '#1934',
-  rally: '#1973', breach: '#1973',
-  strike: '#1934', recon: '#1934', patrol: '#1934', intercept: '#1934', rebase: '#1934',
-  governor: '#1934', relocate: '#1934', publish: '#1973', route: '#1934', procurement: '#1934',
+  breach: '#1973', recon: '#1934', patrol: '#1934', intercept: '#1934',
+  publish: '#1973', route: '#1934', procurement: '#1934',
 };
 
 export function campaignUsageFailures(matrix: Matrix, totals: Usage) {

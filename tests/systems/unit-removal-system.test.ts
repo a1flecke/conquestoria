@@ -30,6 +30,19 @@ function expectAllInvariants(state: GameState): void {
 }
 
 describe('removeUnits (#1198) — the one unit-removal transition', () => {
+  it('drops the fleet record with a destroyed corsair hunt ship', () => {
+    const { state, civId, at } = fixture('destroy-hunt-ship');
+    const ship = add(state, createUnit('trireme', 'pirate', at, state.idCounters));
+    state.pirateFleets = {
+      hunt: { id: 'hunt', unitId: ship.id, targetCivId: civId, targetCityId: 'port',
+        landmassId: 'continent-1', era: 5, plunderCooldown: 0 },
+    };
+    const after = removeUnits(state, [ship.id], { reason: 'destroyed' }).state;
+    expect(state.pirateFleets.hunt?.unitId).toBe(ship.id);
+    expect(after.units[ship.id]).toBeUndefined();
+    expect(after.pirateFleets).toEqual({});
+  });
+
   it('removes the unit and scrubs the owner roster without touching the input', () => {
     const { state, civId, at } = fixture('removal-basic');
     const unit = add(state, { ...createUnit('warrior', civId, at, counters(500)), id: 'u-basic' });

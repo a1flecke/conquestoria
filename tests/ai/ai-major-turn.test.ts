@@ -40,6 +40,8 @@ import { isUnitConcealedFrom } from '@/systems/concealment';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { rankUnitTacticalActions } from '@/ai/ai-tactics';
+import * as tactics from '@/ai/ai-tactics';
+import * as attackExecution from '@/ai/ai-unit-attack-execution';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from '@/ai/ai-operational-routing';
 
 const AI = 'ai-1';
@@ -671,6 +673,26 @@ describe('processMajorCivStrategicTurn', () => {
     processMajorCivStrategicTurn(state, prep, new EventBus());
 
     expect(state).toEqual(before);
+  });
+
+  it('discards a predicted assault if the garrison survived on the live board', () => {
+    const state = makeState();
+    const attacker = addUnit(state, 'attacker', 'swordsman', AI, { q: 0, r: 0 });
+    const city = addCity(state, 'target', HUMAN, { q: 1, r: 0 });
+    addUnit(state, 'defender', 'warrior', HUMAN, city.position);
+    const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, [attacker.id]);
+    const prediction = vi.spyOn(tactics, 'chooseTacticalSequence').mockReturnValue([
+      { kind: 'capture-city', unitId: attacker.id, cityId: city.id },
+    ]);
+    const occupy = vi.spyOn(attackExecution, 'occupyMajorCity');
+    try {
+      processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+      expect(prediction).toHaveBeenCalled();
+      expect(occupy.mock.calls.length).toBe(0);
+    } finally {
+      occupy.mockRestore();
+      prediction.mockRestore();
+    }
   });
 
   it('uses the canonical pair seed when resolving a major-AI attack', () => {

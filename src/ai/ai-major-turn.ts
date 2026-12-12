@@ -1032,7 +1032,12 @@ export function processMajorCivStrategicTurnInPlace(
         ...tacticalContext,
         state: working,
       };
-      traces.push(tacticalTrace(latestContext, action));
+      const trace = tacticalTrace(latestContext, action);
+      traces.push(trace);
+      // A predicted kill may have left a live defender, or an earlier
+      // attack removed the intended target. Reuse the live candidate list.
+      if (trace.selectedId === null && (action.kind === 'attack' || action.kind === 'capture-city'
+        || action.kind === 'bombard-city' || action.kind === 'embarked-attack')) continue;
       const executed = executeAction(
         working,
         action,
