@@ -1,4 +1,4 @@
-import type { GameState, GeneralCareerEvent, GeneratedGeneralIdentity } from '@/core/types';
+import type { GameState, GeneralCareerEvent, GeneratedGeneralIdentity, HeroicAbilityId } from '@/core/types';
 
 /**
  * Schema 23 — the fallback-generated officer registry (#888) — plus the General
@@ -12,7 +12,13 @@ function isPositiveInt(value: unknown): boolean {
   return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
 
-function isValidGeneratedGeneral(value: unknown): boolean {
+type SavedGeneratedGeneral = Omit<GeneratedGeneralIdentity, 'origin'> & { origin?: unknown };
+
+function isHeroicAbilityId(value: unknown): value is HeroicAbilityId {
+  return value === 'rally' || value === 'seize_the_moment' || value === 'last_stand' || value === 'breach';
+}
+
+function isValidGeneratedGeneral(value: unknown): value is SavedGeneratedGeneral {
   if (!value || typeof value !== 'object') return false;
   const g = value as Record<string, unknown>;
   return typeof g.id === 'string' && g.id.length > 0
@@ -28,25 +34,27 @@ function isValidGeneratedGeneral(value: unknown): boolean {
     && isPositiveInt(g.commandCapacity)
     && isPositiveInt(g.maxCommandCharges)
     && isPositiveInt(g.cooldownTurns)
-    && Array.isArray(g.abilityIds) && g.abilityIds.length > 0 && g.abilityIds.every(a => typeof a === 'string');
+    && Array.isArray(g.abilityIds) && g.abilityIds.length > 0 && g.abilityIds.every(isHeroicAbilityId);
+}
+
+function hasGeneratedOrigin(value: SavedGeneratedGeneral): value is GeneratedGeneralIdentity {
+  return value.origin === 'generated';
 }
 
 export function normalizeGeneratedGenerals(state: GameState): GameState {
-  const raw = state.generatedGenerals;
-  if (raw === undefined) return { ...state, generatedGenerals: {} };
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+  const raw: unknown = state.generatedGenerals;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ...state, generatedGenerals: {} };
   }
   let changed = false;
   const next: Record<string, GeneratedGeneralIdentity> = {};
   for (const [key, value] of Object.entries(raw)) {
-    if (isValidGeneratedGeneral(value) && (value as { id: string }).id === key) {
-      const entry = value as unknown as GeneratedGeneralIdentity;
-      next[key] = entry.origin === 'generated' ? entry : { ...entry, origin: 'generated' };
-      if (next[key] !== value) changed = true;
-    } else {
+    if (!isValidGeneratedGeneral(value) || value.id !== key) {
       changed = true;
+      continue;
     }
+    next[key] = hasGeneratedOrigin(value) ? value : { ...value, origin: 'generated' };
+    if (next[key] !== value) changed = true;
   }
   return changed ? { ...state, generatedGenerals: next } : state;
 }

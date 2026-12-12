@@ -1233,6 +1233,23 @@ describe('#888 — generated General identity persistence', () => {
     expect(migrateSaveToCurrent(migrated)).toEqual(migrated);
   });
 
+  it('restores a legacy generated identity and drops an entry with an unknown ability ID', () => {
+    const save = createNewGame('rome', 'generated-ability-validation', 'small');
+    save.saveSchemaVersion = 22;
+    const legacyId = 'generated:rome:3:legacy';
+    const invalidId = 'generated:rome:3:invalid-ability';
+    const legacy = makeGeneratedIdentity(legacyId, { abilityIds: ['rally', 'breach'], origin: undefined });
+    const invalid = makeGeneratedIdentity(invalidId, { abilityIds: ['rally', 'unknown-ability'] });
+    save.generatedGenerals = { [legacyId]: legacy as never, [invalidId]: invalid as never };
+    expect(legacy.origin).toBeUndefined();
+    expect(invalid.abilityIds).toContain('unknown-ability');
+
+    const migrated = migrateSaveToCurrent(save);
+
+    expect(migrated.generatedGenerals).toEqual({ [legacyId]: { ...legacy, origin: 'generated' } });
+    expect(migrateSaveToCurrent(migrated)).toEqual(migrated);
+  });
+
   it('mid-choice save (mixed authored + generated candidates) reloads with identical ids, names and order', () => {
     const save = createNewGame('rome', '888-midchoice-mixed', 'small');
     save.saveSchemaVersion = CURRENT_SAVE_SCHEMA_VERSION;
