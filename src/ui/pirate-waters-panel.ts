@@ -46,7 +46,7 @@ export function createPirateWatersPanel(
   const title = text('h2', 'Pirate Waters');
   title.id = 'pirate-waters-title';
   header.appendChild(title);
-  const close = createGameButton('X', 'close');
+  const close = createGameButton('✕', 'close');
   close.setAttribute('aria-label', 'Close Pirate Waters');
   close.addEventListener('click', callbacks.onClose);
   header.appendChild(close);
@@ -59,20 +59,77 @@ export function createPirateWatersPanel(
     : 'display:grid;grid-template-columns:minmax(130px,0.8fr) minmax(0,1.4fr);gap:12px;';
   const list = document.createElement('nav');
   list.setAttribute('aria-label', 'Discovered pirate factions');
+  const activeButtons: HTMLButtonElement[] = [];
+  const historyButtons: HTMLButtonElement[] = [];
+
+  if (presentation.factions.length > 0 && presentation.history.length > 0) {
+    type PirateListFilter = 'all' | 'active' | 'history';
+    const filterBar = document.createElement('div');
+    filterBar.dataset.pirateFilters = 'true';
+    filterBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;';
+    const filterDefs: Array<{ id: PirateListFilter; label: string }> = [
+      { id: 'all', label: `All (${presentation.factions.length + presentation.history.length})` },
+      { id: 'active', label: `Active (${presentation.factions.length})` },
+      { id: 'history', label: `History (${presentation.history.length})` },
+    ];
+    const filterButtons: HTMLButtonElement[] = [];
+    let activeFilter: PirateListFilter = 'all';
+
+    const applyFilter = (next: PirateListFilter): void => {
+      activeFilter = next;
+      for (const btn of filterButtons) {
+        const isActive = btn.dataset.pirateFilter === activeFilter;
+        btn.setAttribute('aria-pressed', String(isActive));
+        btn.style.background = isActive ? '#e8c170' : 'rgba(255,255,255,0.08)';
+        btn.style.color = isActive ? '#1f1a12' : '#f8fafc';
+        btn.style.borderColor = isActive ? '#e8c170' : 'rgba(255,255,255,0.18)';
+      }
+      const showActive = activeFilter === 'all' || activeFilter === 'active';
+      const showHistory = activeFilter === 'all' || activeFilter === 'history';
+      for (const btn of activeButtons) {
+        btn.hidden = !showActive;
+        btn.style.display = showActive ? '' : 'none';
+      }
+      for (const btn of historyButtons) {
+        btn.hidden = !showHistory;
+        btn.style.display = showHistory ? '' : 'none';
+      }
+    };
+
+    for (const def of filterDefs) {
+      const btn = createGameButton(def.label, def.id === activeFilter ? 'primary' : 'secondary');
+      btn.dataset.pirateFilter = def.id;
+      btn.setAttribute('aria-pressed', String(def.id === activeFilter));
+      btn.style.borderRadius = '999px';
+      btn.style.padding = '0 10px';
+      btn.style.fontSize = '11px';
+      btn.addEventListener('click', () => applyFilter(def.id));
+      filterBar.appendChild(btn);
+      filterButtons.push(btn);
+    }
+    list.appendChild(filterBar);
+  }
+
   for (const faction of presentation.factions) {
-    const button = createGameButton(faction.name, faction.factionId === presentation.selectedFactionId ? 'primary' : 'secondary');
+    const isSelected = faction.factionId === presentation.selectedFactionId && !presentation.selectedHistoryId;
+    const button = createGameButton(faction.name, isSelected ? 'primary' : 'secondary');
     button.dataset.pirateFaction = faction.factionId;
+    button.setAttribute('aria-pressed', String(isSelected));
     button.style.width = '100%';
     button.style.marginBottom = '8px';
     button.addEventListener('click', () => callbacks.onSelectFaction(faction.factionId));
+    activeButtons.push(button);
     list.appendChild(button);
   }
   for (const history of presentation.history) {
-    const button = createGameButton(`${history.factionName} (history)`, history.id === presentation.selectedHistoryId ? 'primary' : 'secondary');
+    const isSelected = history.id === presentation.selectedHistoryId;
+    const button = createGameButton(`${history.factionName} (history)`, isSelected ? 'primary' : 'secondary');
     button.dataset.pirateHistory = history.id;
+    button.setAttribute('aria-pressed', String(isSelected));
     button.style.width = '100%';
     button.style.marginBottom = '8px';
     button.addEventListener('click', () => callbacks.onSelectHistory?.(history.id));
+    historyButtons.push(button);
     list.appendChild(button);
   }
   layout.appendChild(list);
