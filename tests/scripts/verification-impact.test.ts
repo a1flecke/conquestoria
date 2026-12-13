@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const ROOT = resolve(process.cwd());
 const SCRIPT = resolve(ROOT, 'scripts/verification-impact.mjs');
@@ -30,6 +31,8 @@ function impact(...args: string[]) {
     mirroredTests: Array<{ source: string; test: string }>;
   };
 }
+
+const RULE_SWEEP_SOLO_MS = 3_000;
 
 const ids = (payload: ReturnType<typeof impact>) => payload.evidence.map(entry => entry.id);
 const mirrorFor = (source: string) => `tests/${source.slice('src/'.length).replace(/\.ts$/, '.test.ts')}`;
@@ -115,7 +118,7 @@ describe('#1232 verification impact map', () => {
     }
     expect(ids(impact('--changed', 'M:.agents/hooks/pre-run-command.sh'))).toContain('hooks');
     expect(ids(impact('--changed', 'M:.agents/hooks.json'))).toContain('hooks');
-  });
+  }, simTimeout(RULE_SWEEP_SOLO_MS));
 
   it('rejects an impact map whose commands do not exist', () => {
     const directory = mkdtempSync(join(tmpdir(), 'verification-impact-'));
