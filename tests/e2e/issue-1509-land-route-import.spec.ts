@@ -46,8 +46,8 @@ function buildFixture() {
   };
   state.map.tiles[hexKey(sellerPosition)] = sellerTile as never;
   // A trader never stands on a non-allied foreign city's tile: it serves the city from an adjacent tile
-  // (`canServeFromCityTile`). This one is two steps from home, so the cargo is visibly in transit (#1995).
-  const servicePosition = { q: sellerPosition.q + 1, r: sellerPosition.r };
+  // (`canServeFromCityTile`). This one borders both cities, so the trip home is one step, as before (#1995).
+  const servicePosition = { q: sellerPosition.q, r: sellerPosition.r - 1 };
   state.map.tiles[hexKey(servicePosition)] = { ...sellerTile, coord: servicePosition, owner: null } as never;
 
   player.techState.completed = [...new Set([...player.techState.completed, 'bronze-working'])];
