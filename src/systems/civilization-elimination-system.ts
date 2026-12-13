@@ -333,7 +333,7 @@ export function eliminateCivilization(
   // national-project choice; and holds no in-flight legendary-wonder project or
   // combat grant. (Completed wonders, discovery credit and career ledgers are
   // historical records and are deliberately kept — see
-  // tests/helpers/eliminated-civ-areas.ts.)
+  // src/systems/state-invariants/eliminated-civ-areas.ts.)
   delete next.economyStatusByCiv?.[civId];
   delete next.nationalProjectChoices?.[civId];
   delete next.legendaryWonderIntel?.[civId];

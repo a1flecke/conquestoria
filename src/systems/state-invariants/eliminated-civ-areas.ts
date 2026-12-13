@@ -58,7 +58,7 @@ const compositeCivId = (key: string): string => key.split(':', 1)[0]!;
  * on a captured unit in place. This is the single scan shared by
  * `ELIMINATED_CIV_AREAS.opponentAI` below (elimination teardown — only runs
  * when at least one civ is eliminated) and
- * `assertOpponentAIPortfolioIntegrity` in `save-state-invariants.ts` (the
+ * `assertOpponentAIPortfolioIntegrity` in `relationship-invariants.ts` (the
  * general, always-on check for every living civ's portfolio, every round) —
  * one scan, two callers, rather than the duplicated logic #1081 asked to
  * avoid.
