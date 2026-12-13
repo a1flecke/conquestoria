@@ -7,13 +7,14 @@ import { buildCombatContextForDefender, getAmphibiousAssaultMultiplier } from '@
 import { resolveCombatEra } from '@/systems/era-resolution';
 import {
   beginMajorCityAssault,
+  canUnitOccupyCity,
   emitMajorCityCaptureEvents,
   recordCityCaptureCareerEvents,
   resolveMajorCityCapture,
 } from '@/systems/city-capture-system';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { hasHostileUnitAtCoord, buildUnitOccupancy } from '@/systems/unit-occupancy';
+import { getUnitIdsAtCoord, buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';
 import type { AITacticalAction } from './ai-tactics';
 
@@ -154,7 +155,10 @@ export function executeAIUnitAttack(
     if (
       city
       && attackerAfterCombat
-      && !hasHostileUnitAtCoord(occupancy, city.position, civId)
+      && !attackerAfterCombat.hasCapturedCityThisTurn
+      && canUnitOccupyCity(attackerAfterCombat)
+      && mapDistance(working.map, attackerAfterCombat.position, city.position) === 1
+      && getUnitIdsAtCoord(occupancy, city.position).length === 0
       && working.civilizations[city.owner]
     ) {
       const capture = occupyMajorCity(

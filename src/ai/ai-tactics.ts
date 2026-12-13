@@ -74,10 +74,10 @@ import { getParadropTargets, getAirAssaultLaunchState, getAirAssaultTargets } fr
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
-import { previewUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
-  carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore,
+  carryKnownPathMaps, createOperationalRouting, getKnownOperationalRange, getKnownPathMap, getOperationalRoute, getPickupShore, knownBlockedHexKeys,
   withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
@@ -501,6 +501,7 @@ function rankBombardment(
   unit: Unit,
   city: GameState['cities'][string],
 ): number | null {
+  if (!canUnitBombardCity(context.state, unit, city, { requireVisibility: true }).ok) return null;
   const preview = previewUnitCityBombardment(context.state, unit, city);
   if (preview.hpLoss <= 0) return null;
 
@@ -1088,6 +1089,7 @@ function rankCivilianAndTransportActions(
     // #1064: MIN_CITY_CENTER_DISTANCE is 4, so a settler trained in a city can never
     // found where it spawns. Without this step it would idle forever.
     const completedTechs = context.state.civilizations[context.actorId]?.techState.completed ?? [];
+    const blockedHexKeys = knownBlockedHexKeys(context.state, unit, context.routing ?? createOperationalRouting()).keys;
     const path = findPath(
       unit.position,
       targetPosition(context.plan),
@@ -1097,12 +1099,13 @@ function rankCivilianAndTransportActions(
         unit,
         completedTechs,
         deniedOwnerIds: getDeniedTerritoryOwners(context.state, unit),
+        blockedHexKeys,
       },
     );
     if (path && path.length > 1) {
       const nextStep = path[1]!;
       const reachableKeys = new Set(movementRange(context.state, context.actorId, unit).map(hexKey));
-      if (reachableKeys.has(hexKey(nextStep))) {
+      if (reachableKeys.has(hexKey(nextStep)) && !blockedHexKeys.has(hexKey(nextStep))) {
         return [ranked({ kind: 'move', unitId: unit.id, destination: nextStep }, 645)];
       }
     }
@@ -1131,6 +1134,8 @@ function rankCivilianAndTransportActions(
     const isCityTile = Object.values(context.state.cities)
       .some(city => hexKey(city.position) === hexKey(unit.position));
 
+    const blockedHexKeys = knownBlockedHexKeys(context.state, unit, context.routing ?? createOperationalRouting()).keys;
+    for (const key of blockedHexKeys) reachableKeys.delete(key);
     const roadBuilder = chooseRoadBuilderUnit(context.state, context.actorId);
     if (roadBuilder && roadBuilder.workerId === unit.id) {
       if (hexKey(unit.position) === hexKey(roadBuilder.targetCoord)) {
@@ -1142,6 +1147,7 @@ function rankCivilianAndTransportActions(
           unit,
           completedTechs,
           deniedOwnerIds,
+          blockedHexKeys,
         });
         if (path && path.length > 1 && reachableKeys.has(hexKey(path[1]!))) {
           return [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 630)];
@@ -1158,6 +1164,7 @@ function rankCivilianAndTransportActions(
         unit,
         completedTechs,
         deniedOwnerIds,
+        blockedHexKeys,
       });
       if (path && path.length > 1 && reachableKeys.has(hexKey(path[1]!))) {
         return [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 635)];

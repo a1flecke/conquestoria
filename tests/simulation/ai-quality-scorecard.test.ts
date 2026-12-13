@@ -118,6 +118,14 @@ describe('AI quality scorecard', () => {
     expect(card.categories['gold-hoard']).toMatchObject({ mistakes: 3, opportunities: 10 });
   });
 
+  it('counts missed purchases above the hoard line but excludes proven surplus and actual purchases', () => {
+    const card = scoreAIQuality(campaign(10, r => ({
+      gold: 100000, rushOptions: { [r < 4 ? 'useful' : 'finishes-this-turn']: 1 },
+      rushGoldSpent: r < 2 ? 100 : 0,
+    })));
+    expect(card.categories['gold-hoard']).toMatchObject({ mistakes: 2, opportunities: 10 });
+  });
+
   it('does not call a large treasury a hoard when the empire is large and advanced', () => {
     const card = scoreAIQuality(campaign(5, () => ({ gold: 5000, cities: 6, civEra: 8 })));
     expect(card.categories['gold-hoard'].mistakes).toBe(0);

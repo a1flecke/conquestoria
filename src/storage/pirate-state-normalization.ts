@@ -406,10 +406,12 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
     scannedCounters.nextPirateFactionId ?? 1,
   );
   const activeNames = new Set(Object.values(factions).map(faction => faction.name));
+  let converted = false;
 
   for (const fleet of legacyFleets) {
     const legacyUnit = state.units[fleet.unitId];
     if (!legacyUnit || legacyUnit.owner !== 'pirate') continue;
+    converted = true;
     const stage = Math.max(1, Math.min(5, Math.floor(fleet.era || state.era || 1))) as PirateFactionState['maritimeStage'];
     const definition = getPirateStageDefinition(stage);
     const factionId = `pirate-${nextFactionNumber++}` as PirateFactionState['id'];
@@ -454,11 +456,13 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
     units,
     pirateFleets: Object.fromEntries(huntFleets.map(fleet => [fleet.id, fleet])),
     pirateFleetCooldownByCivLandmass: {},
-    pirates: {
+    // Dropping dangling hunt records or obsolete cooldowns is housekeeping.
+    // Only a live fleet migration introduces a new faction and spawn delay.
+    pirates: converted ? {
       ...pirates,
       factions,
       activatedTurn: pirates.activatedTurn ?? state.turn,
       nextSpawnCheckTurn: Math.max(pirates.nextSpawnCheckTurn, state.turn + PIRATE_PRESSURE.checkInterval),
-    },
+    } : pirates,
   };
 }

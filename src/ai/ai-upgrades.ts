@@ -16,6 +16,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath, getPathMovementCost, minimumStepCost } from '@/systems/unit-pathfinding';
 import { executeUnitMove } from '@/systems/unit-movement-system';
+import { createOperationalRouting, knownBlockedHexKeys, type AIOperationalRouting } from './ai-operational-routing';
 import {
   applyUnitUpgradeToState,
   evaluateUnitUpgrade,
@@ -179,13 +180,15 @@ function routePath(
   city: City,
   completedTechs: readonly string[],
   maxCost: number,
+  routing: AIOperationalRouting,
 ) {
   return findPath(
     unit.position,
     city.position,
     state.map,
     UNIT_DEFINITIONS[unit.type].domain ?? 'land',
-    { unit, completedTechs: [...completedTechs], deniedOwnerIds: getDeniedTerritoryOwners(state, unit), maxCost },
+    { unit, completedTechs: [...completedTechs], deniedOwnerIds: getDeniedTerritoryOwners(state, unit),
+      blockedHexKeys: knownBlockedHexKeys(state, unit, routing).keys, maxCost },
   );
 }
 
@@ -239,6 +242,8 @@ export function processAIUpgradesInPlace(
   );
   const upgradedUnitIds: string[] = [];
   const routedUnitIds: string[] = [];
+  const routing = createOperationalRouting();
+  const refused = new Set<string>();
   const excludedUnitIds = options.excludedUnitIds ?? new Set<string>();
   const availableResources = getCivAvailableResources(working, civId);
   const reserve = treasuryReserve(working, civId);
@@ -265,12 +270,16 @@ export function processAIUpgradesInPlace(
       delete portfolio.upgradeRoutesByUnitId[unitId];
       continue;
     }
+    // Exploration can exhaust movement without setting hasActed. Keep a
+    // committed trip for next turn instead of dropping and retrying it.
+    if (unit.hasActed || unit.movementPointsLeft <= 0) continue;
     const path = routePath(
       working,
       unit,
       city,
       civ.techState.completed,
       maxTripCost(unit, UPGRADE_TRIP_FOLLOW_MAX_ROUNDS),
+      routing,
     );
     if (!path) {
       delete portfolio.upgradeRoutesByUnitId[unitId];
@@ -283,6 +292,7 @@ export function processAIUpgradesInPlace(
       bus,
     });
     if (!movement.ok) {
+      refused.add(unitId);
       delete portfolio.upgradeRoutesByUnitId[unitId];
       continue;
     }
@@ -295,6 +305,7 @@ export function processAIUpgradesInPlace(
     .filter((unit): unit is Unit =>
       Boolean(unit)
       && unit.owner === civId
+      && !refused.has(unit.id)
       && !excludedUnitIds.has(unit.id)
       && eligibleForModernization(unit, civ.techState.completed, availableResources))
     .sort((left, right) => {
@@ -334,6 +345,7 @@ export function processAIUpgradesInPlace(
       continue;
     }
     if (portfolio.upgradeRoutesByUnitId[current.id]) continue;
+    if (current.movementPointsLeft <= 0) continue;
     if (assignedPlanIds(prepared, current.id).length > 0) continue;
     const onlyCombatUnit = civ.units
       .map(unitId => working.units[unitId])
@@ -365,6 +377,7 @@ export function processAIUpgradesInPlace(
           cityCandidate,
           civ.techState.completed,
           maxCost,
+          routing,
         );
         if (!path) return [];
         const cost = routeCost(working, current, path, civ.techState.completed);

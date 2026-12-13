@@ -11,6 +11,7 @@ import { EventBus } from '@/core/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/systems/hex-utils';
 import * as pathfindingModule from '@/systems/unit-pathfinding';
+import * as movement from '@/systems/unit-movement-system';
 
 const AI = 'ai-1';
 
@@ -123,6 +124,40 @@ describe('AI modernization', () => {
 
     expect(result.upgradedUnitIds).toEqual([]);
     expect(result.state.civilizations[AI].gold).toBe(25);
+  });
+
+  it.each([false, true])('does not send an exhausted unit to the move executor (persisted=%s)', persisted => {
+    const state = setup();
+    addCity(state, 'home', { q: 2, r: 0 });
+    addObsolete(state, 'traveler', { q: 0, r: 0 }, { movementPointsLeft: 0, hasMoved: true });
+    const routes = state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId;
+    if (persisted) routes.traveler = { cityId: 'home', createdTurn: 18 };
+    const plan = prepared(state);
+    const executor = vi.spyOn(movement, 'executeUnitMove');
+    try {
+      const result = processAIUpgrades(state, AI, plan, new EventBus());
+      expect(result.routedUnitIds).toEqual([]);
+      expect(executor).not.toHaveBeenCalled();
+      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual(routes);
+      result.state.units.traveler.movementPointsLeft = 2;
+      result.state.units.traveler.hasMoved = false;
+      const refreshed = processAIUpgrades(result.state, AI, plan, new EventBus());
+      expect(refreshed.routedUnitIds).toEqual(['traveler']);
+    } finally {
+      executor.mockRestore();
+    }
+  });
+
+  it('routes around a visible camp on the first step of an upgrade trip', () => {
+    const state = setup();
+    addCity(state, 'home', { q: 2, r: 0 });
+    addObsolete(state, 'traveler', { q: 0, r: 0 });
+    const position = { q: 1, r: 0 };
+    state.civilizations[AI].visibility.tiles[hexKey(position)] = 'visible';
+    state.barbarianCamps.camp = { id: 'camp', position, strength: 4, spawnCooldown: 3 };
+    const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
+    expect(result.routedUnitIds).toEqual(['traveler']);
+    expect(result.state.units.traveler.position).not.toEqual(position);
   });
 
   it('routes to the nearest safe reachable city with stable ID tie-breaking', () => {

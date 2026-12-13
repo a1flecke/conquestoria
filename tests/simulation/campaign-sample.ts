@@ -88,6 +88,20 @@ export function emptyCivCounters(): CampaignCivCounters {
   };
 }
 
+// Conservative by design. Missing observations, unconverted empty queues, reserve decisions
+// and unknown quote failures must never excuse a treasury streak.
+const explainedRushSkips = new Set([
+  'convert-science', 'convert-gold', 'finishes-this-turn', 'not-enough-materials',
+  'wonders-cannot-be-bought', 'not-enough-gold', 'treasury-strain-too-high',
+]);
+
+export function noUsefulRush(row: CampaignCivSample): boolean {
+  if (!row.rushOptions || !row.cities) return false;
+  const entries = Object.entries(row.rushOptions);
+  return entries.every(([reason, n]) => explainedRushSkips.has(reason) && n > 0)
+    && entries.reduce((sum, [, n]) => sum + n, 0) === row.cities;
+}
+
 export interface CampaignCivSample extends CampaignCivCounters {
   civId: string;
   isHuman: boolean;
@@ -107,6 +121,10 @@ export interface CampaignCivSample extends CampaignCivCounters {
   hasCurrentResearch: boolean;
   availableTechCount: number;
   gold: number;
+  /** Actual rush spending during this round, when the AI usage observer is installed. */
+  rushGoldSpent?: number;
+  /** One classification per owned city after planning and before any treasury command. */
+  rushOptions?: Record<string, number>;
   citiesWithEmptyQueue: number;
   /**
    * Sorted ids of the cities counted by `citiesWithEmptyQueue`, and the subset converting their output via

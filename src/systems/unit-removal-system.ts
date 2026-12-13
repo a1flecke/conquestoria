@@ -46,6 +46,7 @@ export type UnitRemovalReason =
   | 'trips-exhausted';
 
 export interface UnitRemovalSlice {
+  pirateFleets?: GameState['pirateFleets'];
   units: Record<string, Unit>;
   civilizations: GameState['civilizations'];
   minorCivs: GameState['minorCivs'];
@@ -132,6 +133,50 @@ function dropTradeRoutes(
   };
 }
 
+function releaseOwnerIndexes<S extends UnitRemovalSlice>(
+  slice: S, affected: Unit[], reason: EndedTradeRoute['reason'],
+): UnitRemovalResult<S> {
+  const routeIds = affected.flatMap(unit => (unit.committedToRouteId ? [unit.committedToRouteId] : []));
+  // #1509 MR12: cargo on a destroyed/captured carrier is destroyed with it. The seller keeps the
+  // payment; the buyer's reserved receiving claim must not survive as free stock.
+  const lostManifests = (slice.marketplace?.tradeRoutes ?? [])
+    .filter(route => routeIds.includes(route.id) && route.manifest)
+    .map(route => route.manifest!);
+  let materialReservesByCiv = slice.materialReservesByCiv;
+  for (const manifest of lostManifests) {
+    const ledger = getCivMaterialLedger(
+      { materialReservesByCiv } as GameState,
+      manifest.ownerCivId,
+    );
+    let nextLedger = ledger;
+    for (const item of manifest.items) {
+      const destroyed = destroyIncomingStock(nextLedger, item.claimId);
+      if (destroyed.ok) nextLedger = destroyed.ledger;
+    }
+    materialReservesByCiv = {
+      ...(materialReservesByCiv ?? {}),
+      [manifest.ownerCivId]: nextLedger,
+    };
+  }
+
+  const released = dropTradeRoutes(slice.marketplace, routeIds, reason);
+  const marketplace = released.marketplace;
+  const endedRoutes = released.endedRoutes;
+
+  const next: S = { ...slice };
+  const affectedIds = new Set(affected.map(unit => unit.id));
+  if (slice.pirateFleets && Object.values(slice.pirateFleets).some(fleet => affectedIds.has(fleet.unitId))) {
+    next.pirateFleets = Object.fromEntries(
+      Object.entries(slice.pirateFleets).filter(([, fleet]) => !affectedIds.has(fleet.unitId)),
+    );
+  }
+  if (marketplace !== slice.marketplace) next.marketplace = marketplace;
+  if (materialReservesByCiv !== slice.materialReservesByCiv) next.materialReservesByCiv = materialReservesByCiv;
+  const changed = next.pirateFleets !== slice.pirateFleets || marketplace !== slice.marketplace
+    || materialReservesByCiv !== slice.materialReservesByCiv;
+  return { slice: changed ? next : slice, removed: [], endedRoutes };
+}
+
 /**
  * A unit that CHANGES OWNER in combat (captured) is not removed, but every commitment its old
  * owner issued is just as over: the new owner's prize must not stay committed to the old
@@ -149,11 +194,10 @@ export function releaseCapturedUnitCommitments<S extends UnitRemovalSlice>(
   slice: S,
   unitIds: Iterable<string>,
 ): UnitRemovalResult<S> {
-  const captured = [...new Set(unitIds)].map(id => slice.units[id])
-    .filter((unit): unit is Unit => Boolean(unit && (unit.committedToRouteId || unit.workerTask || unit.automation)));
-  if (captured.length === 0) return { slice, removed: [], endedRoutes: [] };
-  const routeIds = captured.flatMap(unit => unit.committedToRouteId ? [unit.committedToRouteId] : []);
-  const released = dropTradeRoutes(slice.marketplace, routeIds, 'unit-captured');
+  const affected = [...new Set(unitIds)].map(id => slice.units[id]).filter((unit): unit is Unit => Boolean(unit));
+  const released = releaseOwnerIndexes(slice, affected, 'unit-captured');
+  const captured = affected.filter(unit => unit.committedToRouteId || unit.workerTask || unit.automation);
+  if (captured.length === 0) return released;
   const units = { ...slice.units };
   for (const unit of captured) {
     const {
@@ -163,9 +207,7 @@ export function releaseCapturedUnitCommitments<S extends UnitRemovalSlice>(
     } = unit;
     units[unit.id] = uncommitted as Unit;
   }
-  const next: S = { ...slice, units };
-  if (released.marketplace !== slice.marketplace) next.marketplace = released.marketplace;
-  return { slice: next, removed: [], endedRoutes: released.endedRoutes };
+  return { ...released, slice: { ...released.slice, units } };
 }
 
 /** Removes `unitIds` (and the units that cannot outlive them) from a slice of state. */
@@ -198,38 +240,10 @@ export function removeUnitsFromSlice<S extends UnitRemovalSlice>(
     for (const unit of removed) espionage = cleanupDeadSpyUnit(espionage, unit.owner, unit.id);
   }
 
-  const routeIds = removed.flatMap(unit => (unit.committedToRouteId ? [unit.committedToRouteId] : []));
-  // #1509 MR12: cargo on a destroyed/captured carrier is destroyed with it. The seller keeps the
-  // payment; the buyer's reserved receiving claim must not survive as free stock.
-  const lostManifests = (slice.marketplace?.tradeRoutes ?? [])
-    .filter(route => routeIds.includes(route.id) && route.manifest)
-    .map(route => route.manifest!);
-  let materialReservesByCiv = slice.materialReservesByCiv;
-  for (const manifest of lostManifests) {
-    const ledger = getCivMaterialLedger(
-      { materialReservesByCiv } as GameState,
-      manifest.ownerCivId,
-    );
-    let nextLedger = ledger;
-    for (const item of manifest.items) {
-      const destroyed = destroyIncomingStock(nextLedger, item.claimId);
-      if (destroyed.ok) nextLedger = destroyed.ledger;
-    }
-    materialReservesByCiv = {
-      ...(materialReservesByCiv ?? {}),
-      [manifest.ownerCivId]: nextLedger,
-    };
-  }
-
-  const released = dropTradeRoutes(slice.marketplace, routeIds, routeEndReason(reason));
-  const marketplace = released.marketplace;
-  const endedRoutes = released.endedRoutes;
-
-  const next: S = { ...slice, units, civilizations, minorCivs };
+  const released = releaseOwnerIndexes(slice, removed, routeEndReason(reason));
+  const next: S = { ...released.slice, units, civilizations, minorCivs };
   if (espionage !== slice.espionage) next.espionage = espionage;
-  if (marketplace !== slice.marketplace) next.marketplace = marketplace;
-  if (materialReservesByCiv !== slice.materialReservesByCiv) next.materialReservesByCiv = materialReservesByCiv;
-  return { slice: next, removed, endedRoutes };
+  return { ...released, slice: next, removed };
 }
 
 export interface RemoveUnitsOptions {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   applyPredictedAction,
+  chooseAttackActionForUnit,
   chooseIdleDepletedShipReturn,
   chooseTacticalSequence,
   chooseUnitTacticalAction,
@@ -1854,6 +1855,13 @@ describe('#1064 settler movement', () => {
     expect(path).not.toBeNull();
     expect(move).toBeDefined();
     expect(move!.action).toMatchObject({ kind: 'move', destination: path![1] });
+    const position = path![1]!;
+    state.civilizations[AI].visibility.tiles[hexKey(position)] = 'visible';
+    state.barbarianCamps.camp = { id: 'camp', position, strength: 4, spawnCooldown: 3 };
+    const blocked = rankUnitTacticalActions(context(state, plan), settler.id);
+    expect(blocked.map(entry => entry.action)).not.toContainEqual(
+      expect.objectContaining({ kind: 'move', destination: position }),
+    );
   });
 
   it('prefers founding over moving when the tile is legal', () => {
@@ -1908,6 +1916,18 @@ describe('#1123 engagement order: capture vs self-bombardment', () => {
     state.civilizations[HUMAN].units = [];
     return state.cities['target-city']!;
   }
+
+  it('does not offer bombardment to a melee unit with a fresh Seize grant', () => {
+    const state = makeState('veteran');
+    const unit = addUnit(state, 'captor', 'swordsman', AI, { q: 3, r: 0 }, {
+      movementPointsLeft: 1, hasActed: true, seizeGrantedBy: { turn: state.turn, generalDefinitionId: 'gen_hannibal' },
+    });
+    const city = contestedCity(state);
+    const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, [unit.id]);
+    const result = resolveUnitCityBombardment(state, { attackerUnitId: unit.id, cityId: city.id, source: 'ai' });
+    expect(result).toMatchObject({ ok: false, reason: 'not-bombard-capable' });
+    expect(chooseAttackActionForUnit(context(state, plan), unit.id)).toBeNull();
+  });
 
   it('a lone capture-capable unit at moderate odds captures rather than self-bombarding', () => {
     // RED before the fix: rankBombardment's no-follow-up baseline (~380 + 2*hpLoss,

@@ -134,6 +134,11 @@ describe('planHomeGuardStations (#1704)', () => {
 });
 
 describe('getIdleExplorerUnitIds', () => {
+  it('leaves loaded units to their transport even if they have movement', () => {
+    const units = { warrior: unit('warrior', 'warrior', { transportId: 'ship' }) };
+    expect(getIdleExplorerUnitIds(civ(['warrior']), units, prepared())).toEqual([]);
+  });
+
   it('does not treat a unit on a journey as idle (#1704)', () => {
     const units = { warrior: unit('warrior', 'warrior', { automation: { mode: 'journey', destination: { q: 3, r: 0 } } }) };
     expect(getIdleExplorerUnitIds(civ(['warrior']), units, prepared())).toEqual([]);

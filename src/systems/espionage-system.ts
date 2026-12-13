@@ -66,6 +66,7 @@ export {
   expelSpy,
   getSpyCaptureRelationshipPenalty,
   handleSpyCaptured,
+  getGoPublicDenial,
   goPublicAboutIncident,
   handleSpyExpelled,
   recordOperationIncident,

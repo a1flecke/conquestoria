@@ -344,14 +344,14 @@ function restoreState(overrides: Record<string, unknown> = {}): GameState {
 describe('getCrisisResponseActions — restore (catastrophe)', () => {
   it('assigns an idle worker to the nearest devastated tile immediately for veteran (age 0)', () => {
     const actions = getCrisisResponseActions(restoreState({ turn: 0, opponentChallenge: 'veteran' }), 'ai-1');
-    expect(actions).toContainEqual({ kind: 'restore', crisisId: 'crisis-2', tileKey: '2,0', workerUnitId: 'worker-1' });
+    expect(actions).toContainEqual({ kind: 'restore', crisisId: 'crisis-2', tileKey: '2,0', workerUnitId: 'worker-1', nextStep: DEVASTATED_POS });
   });
 
   it('withholds restore tasking until crisis age reaches crisisResponseDelayTurns (explorer: age 4)', () => {
     const notYet = getCrisisResponseActions(restoreState({ turn: 3, opponentChallenge: 'explorer' }), 'ai-1');
     expect(notYet.some(a => a.kind === 'restore')).toBe(false);
     const now = getCrisisResponseActions(restoreState({ turn: 4, opponentChallenge: 'explorer' }), 'ai-1');
-    expect(now).toContainEqual({ kind: 'restore', crisisId: 'crisis-2', tileKey: '2,0', workerUnitId: 'worker-1' });
+    expect(now).toContainEqual({ kind: 'restore', crisisId: 'crisis-2', tileKey: '2,0', workerUnitId: 'worker-1', nextStep: DEVASTATED_POS });
   });
 
   it('never re-tasks a worker already committed to a workerTask', () => {

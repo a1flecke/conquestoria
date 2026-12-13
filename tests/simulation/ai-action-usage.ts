@@ -1,0 +1,244 @@
+import { vi } from 'vitest';
+import * as scheduler from '@/ai/ai-round-scheduler';
+import * as prediction from '@/ai/ai-tactics-prediction';
+import * as attacks from '@/ai/ai-unit-attack-execution';
+import * as mobility from '@/systems/unit-movement-system';
+import * as transport from '@/systems/transport-system';
+import * as airborne from '@/systems/airborne-system';
+import * as air from '@/systems/air-operations-system';
+import * as bombard from '@/systems/city-bombardment-system';
+import * as pillage from '@/systems/pillage-system';
+import * as planning from '@/systems/planning-system';
+import * as completion from '@/systems/unit-production-completion';
+import * as rush from '@/systems/rush-buy-system';
+import * as production from '@/ai/ai-production';
+import * as donations from '@/systems/grand-contest-actions';
+import * as upgrades from '@/systems/unit-upgrade-system';
+import * as healing from '@/systems/unit-healing';
+import * as diplomacy from '@/systems/diplomacy-system';
+import * as settlement from '@/systems/settlement-system';
+import * as command from '@/systems/great-general-abilities';
+import * as outposts from '@/systems/resource-acquisition-system';
+import * as policies from '@/systems/governance-policy-system';
+import * as governors from '@/systems/governor-system';
+import * as missions from '@/systems/espionage-remote-targets';
+import * as espionage from '@/systems/espionage-system';
+import * as trade from '@/systems/quest-aware-trade-system';
+import * as procurement from '@/systems/resource-procurement';
+import * as founding from '@/systems/city-founding-system';
+import * as workers from '@/systems/worker-action-system';
+import type { GameState } from '@/core/types';
+
+export const inventory = {
+  'Ordinary movement': ['move'],
+  'Transport load / unload': ['load', 'unload'],
+  'Paradrop': ['paradrop'],
+  'Air assault': ['airAssault'],
+  'Unit attack': ['attack'],
+  'City assault / capture / bombard / hold siege': ['assault', 'bombard'],
+  'Pillage': ['pillage'],
+  'Production queue add / reorder': ['queue', 'reorder'],
+  'Production completion': ['complete'],
+  'Rush-buy': ['rush'],
+  'Grand Contest donation': ['donate'],
+  'Unit upgrade': ['upgrade'],
+  'Rest order': ['rest'],
+  'Diplomatic actions / requests': ['treaty', 'reabsorb'],
+  'Tribute demand': ['tribute'],
+  'War declaration / peace / settlement': ['war', 'peace', 'settlement'],
+  'Great General abilities': ['rally', 'lastStand', 'breach', 'seize'],
+  'Air strike': ['strike'],
+  'Air recon / patrol / intercept stance / rebase': ['recon', 'patrol', 'intercept', 'rebase'],
+  'Expedition outpost': ['outpost'],
+  'Governance policy': ['policy'],
+  'Governor assignment': ['governor', 'relocate'],
+  'Espionage missions': ['mission'],
+  'Go public about a traced incident': ['publish'],
+  'Trade route assignment': ['route'],
+  'Instant resource purchase': ['procurement'], // #1509 replaced instant buying with route terms
+} as const;
+
+export type Family = (typeof inventory)[keyof typeof inventory][number] | 'found' | 'worker';
+export type Usage = Record<Family, {
+  attempts: number;
+  successes: number;
+  denials: number;
+  reasons?: Record<string, number>;
+}>;
+export function emptyUsage(): Usage {
+  return Object.fromEntries([...Object.values(inventory).flat(), 'found', 'worker']
+    .map(family => [family, { attempts: 0, successes: 0, denials: 0 }])) as Usage;
+}
+
+export function mergeUsage(target: Usage, source: Usage) {
+  for (const family of Object.keys(target) as Family[]) {
+    target[family].attempts += source[family].attempts;
+    target[family].successes += source[family].successes;
+    target[family].denials += source[family].denials;
+    for (const [reason, count] of Object.entries(source[family].reasons ?? {})) {
+      const reasons = target[family].reasons ??= {};
+      reasons[reason] = (reasons[reason] ?? 0) + count;
+    }
+  }
+}
+
+export function usageFailures(usage: Usage, required: readonly Family[]): string[] {
+  const errors: string[] = [];
+  for (const family of Object.keys(usage) as Family[]) {
+    const { attempts, successes, denials } = usage[family];
+    if (!successes && (attempts || required.includes(family))) {
+      errors.push(family + ': zero uses in ' + attempts + ' attempts');
+    }
+    // Large samples catch even small systematic drift. No family gets a
+    // free first refusal in a small sample.
+    if (denials * 100 > attempts) errors.push(family + ': ' + denials + '/' + attempts + ' denied');
+  }
+  return errors;
+}
+
+// Only observe synchronous executor calls during major AI turns. A simulated
+// lookahead invokes the very same executors but cannot spend a real action.
+export function captureAIUsage<T>(
+  run: () => T,
+  onPurchase?: (civId: string, cost: number) => void,
+  onProduction?: (state: GameState, civId: string) => void,
+) {
+  const usage = emptyUsage();
+  let active = false;
+  const grants = new Set<string>();
+  const spies: { mockClear(): void; mockRestore(): void }[] = [];
+  function record(family: Family, accepted: boolean, result?: unknown) {
+    const row = usage[family];
+    row.attempts++;
+    if (accepted) row.successes++;
+    else {
+      row.denials++;
+      const reason = result && typeof result === 'object' && 'reason' in result ? result.reason : undefined;
+      if (typeof reason === 'string') {
+        const reasons = row.reasons ??= {};
+        reasons[reason] = (reasons[reason] ?? 0) + 1;
+      }
+    }
+  }
+  type Method<M, K extends keyof M> = Extract<M[K], (...args: never[]) => unknown>;
+  type Args<M, K extends keyof M> = Parameters<Method<M, K>>;
+  type Result<M, K extends keyof M> = ReturnType<Method<M, K>>;
+  function wrap<M extends object, K extends keyof M & string>(
+    module: M, key: K,
+    observe: (invoke: () => Result<M, K>, ...args: Args<M, K>) => Result<M, K>,
+  ) {
+    const original = module[key];
+    if (typeof original !== 'function') throw new Error('Missing AI executor ' + key);
+    // Vitest cannot infer the callable keys on a generic module. Keep the
+    // concrete export signature on both sides of this dynamic spy boundary.
+    const spy = vi.spyOn(module as Record<string, (...args: unknown[]) => unknown>, String(key));
+    spies.push(spy);
+    spy.mockImplementation((...args) => observe(() => original(...args), ...args as Args<M, K>));
+  }
+  function watch<M extends object, K extends keyof M & string>(
+    module: M, key: K, family: Family | ((...args: Args<M, K>) => Family),
+    accepted: (result: Result<M, K>, ...args: Args<M, K>) => boolean,
+    attacker?: (...args: Args<M, K>) => string,
+  ) {
+    wrap(module, key, (invoke, ...args) => {
+      const result = invoke();
+      if (active) {
+        const ok = accepted(result, ...args);
+        record(typeof family === 'string' ? family : family(...args), ok, result);
+        if (ok && attacker && grants.delete(attacker(...args))) usage.seize.successes++;
+      }
+      return result;
+    });
+  }
+  const ok = (value: { ok: boolean }) => value.ok;
+  const success = (value: { success: boolean }) => value.success;
+  const changed = (after: GameState, before: GameState) => after !== before;
+  try {
+    wrap(scheduler, 'processNonHumanMajorRound', invoke => {
+      active = true;
+      try { return invoke(); } finally {
+        active = false;
+        grants.clear();
+        // Do not retain campaign states through Vitest's call history.
+        for (const spy of spies) spy.mockClear();
+      }
+    });
+    wrap(prediction, 'applyPredictedAction', invoke => {
+      const prior = active;
+      active = false;
+      try { return invoke(); } finally { active = prior; }
+    });
+    // Observe before the treasury pass, so removing that entire pass still leaves the evidence.
+    if (onProduction) wrap(production, 'applyAIProduction', (invoke, _state, civId) => {
+      const planned = invoke();
+      if (active) onProduction(planned, civId);
+      return planned;
+    });
+    watch(mobility, 'executeUnitMove', 'move', ok);
+    watch(transport, 'loadUnitOntoTransport', 'load', ok);
+    watch(transport, 'unloadUnitFromTransport', 'unload', ok);
+    watch(airborne, 'executeParadrop', 'paradrop', ok);
+    watch(airborne, 'executeAirAssault', 'airAssault', ok);
+    watch(air, 'resolveAirStrike', 'strike', ok);
+    watch(air, 'resolveReconMission', 'recon', ok);
+    watch(air, 'resolvePatrolMission', 'patrol', ok);
+    watch(air, 'startIntercept', 'intercept', ok);
+    watch(air, 'rebaseAircraft', 'rebase', ok);
+    watch(attacks, 'executeAIUnitAttack', 'attack', (result, state) => result.state !== state, (_, id) => id);
+    watch(attacks, 'occupyMajorCity', 'assault', (result, state) => result.state !== state, (_, _city, id) => id);
+    watch(bombard, 'resolveUnitCityBombardment', 'bombard', ok, (_, input) => input.attackerUnitId);
+    watch(command, 'issueRally', 'rally', changed);
+    watch(command, 'issueLastStand', 'lastStand', changed);
+    watch(command, 'issueBreach', 'breach', changed);
+    wrap(command, 'issueSeizeTheMoment', (invoke, before, _general, ids) => {
+      const after = invoke();
+      if (active) {
+        if (after === before) record('seize', false);
+        else for (const id of ids) {
+          if (after.units[id]?.seizeGrantedBy?.turn !== before.turn || grants.has(id)) continue;
+          grants.add(id);
+          usage.seize.attempts++;
+        }
+      }
+      return after;
+    });
+    watch(pillage, 'applyPillageToState', 'pillage', ok);
+    watch(planning, 'enqueueCityProduction', 'queue', ok);
+    watch(planning, 'reorderCityProductionCommand', 'reorder', ok);
+    // Natural production resolves in the world phase, outside the AI scheduler.
+    wrap(completion, 'completeUnitProduction', (invoke, state, input) => {
+      const result = invoke();
+      if (state.civilizations[input.civId]?.isHuman === false) record('complete', result.ok, result);
+      return result;
+    });
+    watch(rush, 'rushBuyActiveProduction', 'rush', (result, _state, civId) => {
+      if (result.success) onPurchase?.(civId, result.cost);
+      return result.success;
+    });
+    watch(donations, 'donateToContest', 'donate', ok);
+    watch(upgrades, 'applyUnitUpgradeToState', 'upgrade', result => result.upgraded);
+    watch(healing, 'restUnit', 'rest', (after, before) => after !== before);
+    watch(diplomacy, 'declareMajorWar', 'war', changed);
+    watch(diplomacy, 'applyDiplomaticAction', (_, _from, _to, action) =>
+      action === 'demand_tribute' ? 'tribute' : 'reabsorb', ok);
+    // Consent is the recipient's choice. A legal proposal counts even if declined.
+    watch(diplomacy, 'proposeTreatyAgreement', (_, _from, _to, kind) => kind === 'peace' ? 'peace' : 'treaty',
+      (after, before, from, to, kind) => after !== before ||
+        diplomacy.resolveDiplomaticAction(before, from, to, kind === 'peace' ? 'request_peace' : kind).ok);
+    watch(settlement, 'proposeSettlement', 'settlement', (after, before, from, to, terms) =>
+      after !== before || settlement.validateSettlementOffer(before, from, to, terms).ok);
+    watch(outposts, 'performEstablishOutpost', 'outpost', changed);
+    watch(policies, 'setGovernancePolicy', 'policy', success);
+    watch(governors, 'assignGovernor', 'governor', success);
+    watch(governors, 'moveGovernor', 'relocate', success);
+    watch(missions, 'startMissionForCiv', 'mission', ok);
+    watch(espionage, 'goPublicAboutIncident', 'publish', ok);
+    watch(trade, 'establishQuestAwareRoute', 'route', ok);
+    watch(procurement, 'setRouteProcurement', 'procurement', changed);
+    watch(founding, 'foundCityInState', 'found', (result, state) => result.state !== state);
+    watch(workers, 'applyWorkerAction', 'worker', ok);
+    return { result: run(), usage };
+  } finally {
+    for (const spy of spies.reverse()) spy.mockRestore();
+  }
+}

@@ -18,7 +18,7 @@
  * Human seats are never scored. Opportunities count only rounds in which an AI civ is living and not eliminated.
  */
 import { majorCivWarOpponentIds } from '@/core/owner-kind';
-import type { CampaignCivSample, CampaignRoundSample } from './campaign-sample';
+import { noUsefulRush, type CampaignCivSample, type CampaignRoundSample } from './campaign-sample';
 
 export const SCORECARD_CATEGORY_IDS = [
   'idle-settler',
@@ -165,7 +165,7 @@ function scoreCivRound(track: CivTrack, row: CampaignCivSample, roundIndex: numb
   }
 
   const hoardLine = Math.max(config.goldHoardFloor, config.goldHoardPerCityPerEra * row.civEra * Math.max(1, row.cities));
-  bump('gold-hoard', row.gold > hoardLine ? 1 : 0, 1);
+  bump('gold-hoard', row.gold > hoardLine && !row.rushGoldSpent && !noUsefulRush(row) ? 1 : 0, 1);
 
   if (row.availableTechCount > 0 || row.hasCurrentResearch) {
     const noChoice = !row.hasCurrentResearch && row.availableTechCount > 0 && !completedThisRound;

@@ -552,11 +552,7 @@ function huntEntityExists(state: GameState, crisis: ActiveCrisis, flavor: Crisis
     case 'beast': return !!state.units[entityId];
     case 'barbarian-camp': return !!state.barbarianCamps[entityId];
     case 'pirate': {
-      // huntEntityId stores the fleetId, but nothing in the pirate system currently
-      // prunes state.pirateFleets when the fleet's ship dies in combat — checking the
-      // fleet record would make this hunt un-resolvable forever. The underlying unit
-      // IS reliably removed from state.units by every combat path (shared
-      // applyCombatOutcomeToState), so key existence off that instead.
+      // Older saves can still contain a fleet whose ship has already sunk.
       const fleet = state.pirateFleets?.[entityId];
       return !!fleet && !!state.units[fleet.unitId];
     }

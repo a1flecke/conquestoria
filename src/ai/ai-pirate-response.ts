@@ -1,6 +1,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, PersonalityTraits, Unit } from './ai-perception';
-import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
@@ -44,7 +45,11 @@ function isCombatWarship(unit: Unit): boolean {
 
 function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: HexCoord, bus: EventBus): GameState {
   const range = getMovementRangeDetails(state, unit.id).reachable;
+  // The range also contains adjacent assault targets. A declined fight
+  // must not turn into an attempt to sail through the defending ship.
+  const blocked = knownBlockedHexKeys(state, unit, createOperationalRouting()).keys;
   const best = range
+    .filter(coord => !blocked.has(hexKey(coord)))
     .map(coord => ({ coord, distance: pirateDistance(state, coord, target) }))
     .filter(candidate => candidate.distance < pirateDistance(state, unit.position, target))
     .sort((left, right) => left.distance - right.distance

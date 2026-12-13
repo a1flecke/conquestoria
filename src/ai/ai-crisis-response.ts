@@ -161,7 +161,7 @@ export type CrisisResponseAction =
   | { kind: 'quarantine'; crisisId: string; cityId: string }
   | { kind: 'fund-remedy'; crisisId: string; cityId: string }
   | { kind: 'empire-contain'; crisisId: string } // #919 MR1
-  | { kind: 'restore'; crisisId: string; tileKey: string; workerUnitId: string };
+  | { kind: 'restore'; crisisId: string; tileKey: string; workerUnitId: string; nextStep?: Unit['position'] };
 
 // ── Catastrophe restoration tasking (#526 MR4) ──────────────────────────────
 // Pairs idle owned workers with the nearest canRestoreLand-eligible tile in a
@@ -208,7 +208,7 @@ export function getCrisisRestoreAssignments(
   const assignedWorkerIds = new Set<string>();
   const results: Extract<CrisisResponseAction, { kind: 'restore' }>[] = [];
   for (const candidate of tileCandidates) {
-    let best: { worker: Unit; length: number } | null = null;
+    let best: { worker: Unit; length: number; nextStep?: Unit['position'] } | null = null;
     for (const worker of idleWorkers) {
       if (assignedWorkerIds.has(worker.id)) continue;
       const path = findPath(worker.position, candidate.coord, state.map, 'land', {
@@ -221,12 +221,13 @@ export function getCrisisRestoreAssignments(
       // jobs forever. Recompute next turn so cleared routes regain priority.
       if (path?.[1] && !resolveUnitMoveIntent(state, worker.id, path[1], { actor: 'ai', civId }).ok) continue;
       if (!best || length < best.length || (length === best.length && worker.id < best.worker.id)) {
-        best = { worker, length };
+        best = { worker, length, nextStep: path?.[1] };
       }
     }
     if (best) {
       assignedWorkerIds.add(best.worker.id);
-      results.push({ kind: 'restore', crisisId: candidate.crisisId, tileKey: candidate.tileKey, workerUnitId: best.worker.id });
+      results.push({ kind: 'restore', crisisId: candidate.crisisId, tileKey: candidate.tileKey,
+        workerUnitId: best.worker.id, nextStep: best.nextStep });
     }
   }
   return results;

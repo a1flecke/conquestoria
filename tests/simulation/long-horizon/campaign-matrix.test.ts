@@ -1,4 +1,9 @@
 import { resolve } from 'node:path';
+import { calculateCivEconomy, getRushBuyQuote } from '@/systems/economy-system';
+import { completesFromOwnProduction } from '@/systems/rush-buy-system';
+import { getAITreasuryReserve } from '@/ai/ai-treasury';
+import { captureAIUsage } from '../ai-action-usage';
+import { campaignUsage } from '../ai-usage-policy';
 import { afterAll, describe, expect, it } from 'vitest';
 import { analyzeCampaign, type CampaignFinding } from './campaign-analysis';
 import { writeCampaignArtifacts } from './campaign-report';
@@ -27,12 +32,49 @@ import { evaluateGapRatchet, findInvalidGapRegistrations } from './known-campaig
 const VERIFICATION_DIR = resolve(process.cwd(), '.verification');
 
 const findingsByScenario = new Map<string, CampaignFinding[]>();
+const matrix = campaignUsage('long');
 
 describe('long-horizon campaign matrix', () => {
   it.each(LONG_HORIZON_SCENARIOS.map(scenario => [scenario.seed, scenario] as const))(
     '%s completes a deterministic campaign within the invariant battery',
     (seed, scenario) => {
-      const run = runScenario(scenario);
+      const purchases = new Map<string, number>();
+      const options = new Map<string, Record<string, number>>();
+      let totalCost = 0;
+      const { result: run, usage } = captureAIUsage(() => runScenario(scenario, {
+        observe(sample) {
+          for (const civ of sample.civs) {
+            civ.rushGoldSpent = purchases.get(civ.civId) ?? 0;
+            const counts = options.get(civ.civId);
+            if (counts) civ.rushOptions = counts;
+          }
+          purchases.clear();
+          options.clear();
+        },
+      }), (id, cost) => {
+        purchases.set(id, (purchases.get(id) ?? 0) + cost);
+        totalCost += cost;
+      }, (state, id) => {
+        const civ = state.civilizations[id]!;
+        const status = calculateCivEconomy(state, id);
+        const reserve = getAITreasuryReserve(state, id);
+        const counts: Record<string, number> = {};
+        for (const cityId of civ.cities) {
+          const city = state.cities[cityId]!;
+          const quote = getRushBuyQuote(state, id, cityId, status);
+          let reason: string = quote.reason ?? 'useful';
+          if (reason === 'no-active-production' && city.idleProduction) reason = 'convert-' + city.idleProduction;
+          if (quote.available) {
+            if (completesFromOwnProduction(state, id, cityId)) reason = 'finishes-this-turn';
+            else if (civ.gold - quote.cost < reserve) reason = 'reserve';
+          }
+          counts[reason] = (counts[reason] ?? 0) + 1;
+        }
+        options.set(id, counts);
+      });
+      expect(run.samples.flatMap(sample => sample.civs).reduce((n, civ) => n + (civ.rushGoldSpent ?? 0), 0))
+        .toBe(totalCost);
+      matrix.record(seed, usage);
       const report = analyzeCampaign(run.samples);
       writeCampaignArtifacts(VERIFICATION_DIR, run);
       findingsByScenario.set(seed, report.findings);
@@ -98,4 +140,8 @@ afterAll(() => {
       + `The specific accepted failure is gone — DELETE these occurrences:\n`
       + staleOccurrences.map(s => `  - ${s.gap.code} (${s.gap.issue}) [${s.occurrence.scenario}${s.occurrence.civId ? `/${s.occurrence.civId}` : ''}]`).join('\n'),
   ).toEqual([]);
+});
+
+afterAll(() => {
+  expect(matrix.failures(LONG_HORIZON_SCENARIOS.length)).toEqual([]);
 });

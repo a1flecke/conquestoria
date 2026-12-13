@@ -1,4 +1,6 @@
 import { vi } from 'vitest';
+import * as tradeExecutor from '@/systems/quest-aware-trade-system';
+import { getGovernanceCapacity, getGovernanceLoad } from '@/systems/governance-capacity';
 import {
   applyAiCityLevyPolicy,
   canDeclareWarForPreparedPlan,
@@ -2529,7 +2531,14 @@ describe('#553 MR1-3/4 — idle trade-unit AI parity (caravan, Naval Trader, lan
   ] as const)('idle %s gets a route proposed by basic-ai.ts (%s crossing)', (unitType, crossing) => {
     const state = makeIdleTradeUnitAiState({ unitType, crossing });
     const bus = new EventBus();
-    const newState = processAITurn(state, 'ai-1', bus);
+    const executor = vi.spyOn(tradeExecutor, 'establishQuestAwareRoute');
+    let newState: GameState;
+    try {
+      newState = processAITurn(state, 'ai-1', bus);
+      expect(executor.mock.results.map(result => result.type === 'return' && result.value.ok)).toEqual([true]);
+    } finally {
+      executor.mockRestore();
+    }
     const tradeUnit = newState.units['ai-trade-1'];
     expect(tradeUnit?.committedToRouteId, `${unitType} should have a route committed`).toBeTruthy();
     expect(newState.marketplace!.tradeRoutes).toHaveLength(1);
@@ -3189,6 +3198,20 @@ describe('#592 MR5 — AI missionary dispatch', () => {
     expect(hexDistance(movedUnit!.position, targetPos)).toBeLessThan(hexDistance(farPos, targetPos));
     // Charges must be untouched -- it moved, it did not preach yet (still out of range).
     expect(movedUnit!.chargesRemaining).toBe(missionary.chargesRemaining);
+
+    // The direct route is now blocked. An equally visible land corridor
+    // beside it still reaches preaching range.
+    const blocked = movedUnit!.position;
+    state.barbarianCamps.camp = { id: 'camp', position: blocked, strength: 5, spawnCooldown: 2 };
+    state.civilizations['ai-1'].visibility.tiles[hexKey(blocked)] = 'visible';
+    for (let q = farPos.q; q <= targetPos.q; q++) {
+      const coord = { q, r: farPos.r + 1 };
+      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(farPos)]!, coord, owner: null };
+      state.civilizations['ai-1'].visibility.tiles[hexKey(coord)] = 'visible';
+    }
+    const detour = processAITurn(state, 'ai-1', new EventBus()).units[missionaryId]!;
+    expect(detour.position).not.toEqual(farPos);
+    expect(detour.position).not.toEqual(blocked);
   });
 
   // Regression: the friendly-minor-civ branch of chooseMissionaryDispatchTarget must
@@ -3559,6 +3582,13 @@ describe('AI governor moves', () => {
   it('moves a governor from a city that would stay calm without it to a city in serious unrest', () => {
     const state = governedEmpire('governor-move');
     expect(chooseAiGovernorMove(state, 'ai-1', pressures(5, 30))).toEqual({ fromCityId: 'ai1-calm', toCityId: 'ai1-troubled' });
+  });
+
+  it('does not move a governor when the empire has fallen below its existing load', () => {
+    const state = governedEmpire('governor-overload');
+    state.civilizations['ai-1'].federalismEnabled = true;
+    expect(getGovernanceLoad(state, 'ai-1').total).toBeGreaterThan(getGovernanceCapacity(state, 'ai-1').total);
+    expect(chooseAiGovernorMove(state, 'ai-1', pressures(5, 30))).toBeNull();
   });
 
   it('keeps a governor whose city would fall back into unrest without it', () => {

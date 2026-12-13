@@ -17,7 +17,7 @@
  * need a *different* threshold per challenge tier is a wrong detector: fix the
  * detector, never fork the threshold.
  */
-import type { CampaignRoundSample, CampaignCivSample } from '../campaign-sample';
+import { noUsefulRush, type CampaignRoundSample, type CampaignCivSample } from '../campaign-sample';
 import { classifyProductionIdleState } from '../ai-production-continuity';
 
 export { classifyProductionIdleState, type ProductionIdleState } from '../ai-production-continuity';
@@ -53,7 +53,7 @@ export interface CampaignAnalysisConfig {
   productionIdleRounds: number;
   /** consecutive rounds a living AI civ may complete no technology while research is available */
   techFrozenRounds: number;
-  /** consecutive strictly-non-decreasing-gold rounds tolerated... */
+  /** consecutive non-decreasing gold balances without a recorded purchase tolerated... */
   goldHoardRounds: number;
   /** ...if gold also rose by at least this much across that window (both conditions required) */
   goldHoardAbsoluteRise: number;
@@ -422,40 +422,51 @@ function detectUnitCountRunaway(
 function detectGoldHoard(
   series: CivSeries[],
   config: CampaignAnalysisConfig,
+  observations: CampaignObservation[],
 ): CampaignFinding[] {
   const findings: CampaignFinding[] = [];
   for (const civ of series) {
     if (civ.isHuman) continue;
-    let runStart = -1;
+    let start = 0;
     let bestStart = -1;
     let bestLen = 0;
-    for (let i = 0; i < civ.rows.length; i += 1) {
-      const row = civ.rows[i]!;
-      const prev = i > 0 ? civ.rows[i - 1]! : null;
-      const nonDecreasing = activeAiRow(row) && prev !== null && activeAiRow(prev)
-        && row.gold >= prev.gold;
-      if (nonDecreasing) {
-        if (runStart === -1) runStart = i - 1;
-        const len = i - runStart + 1;
-        if (len > bestLen) {
-          bestLen = len;
-          bestStart = runStart;
-        }
-      } else {
-        runStart = -1;
+    for (let i = 1; i <= civ.rows.length; i += 1) {
+      const row = civ.rows[i];
+      const prev = civ.rows[i - 1]!;
+      if (row && activeAiRow(row) && activeAiRow(prev)
+        && row.gold >= prev.gold && (row.rushGoldSpent ?? 0) === 0) continue;
+
+      // Close the whole streak before comparing lengths. A longer flat or fully
+      // explained run must not mask a shorter run containing a missed purchase.
+      const first = start;
+      start = i;
+      const len = i - first;
+      const rise = prev.gold - civ.rows[first]!.gold;
+      if (len < config.goldHoardRounds || rise < config.goldHoardAbsoluteRise) continue;
+
+      // The first balance is the baseline. Check every decision AFTER that balance.
+      const decisions = civ.rows.slice(first + 1, i);
+      if (decisions.every(noUsefulRush)) {
+        const skips: Record<string, number> = {};
+        for (const decision of decisions) addCounts(skips, decision.rushOptions);
+        observations.push({
+          code: 'gold-surplus',
+          detail: `${civ.civId} rounds ${civ.rounds[first]}–${civ.rounds[i - 1]} gained ${rise} with no useful rush purchase. ${JSON.stringify(skips)}`,
+        });
+      } else if (len > bestLen) {
+        bestLen = len;
+        bestStart = first;
       }
     }
     if (bestLen >= config.goldHoardRounds) {
       const rise = civ.rows[bestStart + bestLen - 1]!.gold - civ.rows[bestStart]!.gold;
-      if (rise >= config.goldHoardAbsoluteRise) {
-        findings.push({
-          code: 'gold-hoard',
-          civId: civ.civId,
-          detail: `gold never fell across ${bestLen} rounds and rose by ${rise}`,
-          firstRound: civ.rounds[bestStart]!,
-          lastRound: civ.rounds[bestStart + bestLen - 1]!,
-        });
-      }
+      findings.push({
+        code: 'gold-hoard',
+        civId: civ.civId,
+        detail: `gold never fell across ${bestLen} rounds and rose by ${rise}`,
+        firstRound: civ.rounds[bestStart]!,
+        lastRound: civ.rounds[bestStart + bestLen - 1]!,
+      });
     }
   }
   return findings;
@@ -640,12 +651,13 @@ export function analyzeCampaign(
   const last = samples[samples.length - 1]!;
   const first = samples[0]!;
 
+  const observations = roundWorkObservations(samples, config);
   const findings: CampaignFinding[] = [
     ...detectNoResearchChoice(series, config),
     ...detectProductionIdle(series, config),
     ...detectTechFrozen(series, config),
     ...detectExpansionFrozen(series),
-    ...detectGoldHoard(series, config),
+    ...detectGoldHoard(series, config, observations),
     ...detectUnitCountRunaway(series, config),
     ...detectPlanStuck(series, config),
     ...detectStagnantWar(series, config),
@@ -698,6 +710,6 @@ export function analyzeCampaign(
       spyStatusCounts: { ...(civ.spyStatusCounts ?? {}) },
     })).sort((a, b) => a.civId.localeCompare(b.civId)),
     findings,
-    observations: roundWorkObservations(samples, config),
+    observations,
   };
 }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { claimIncomingStock, createEmptyReserveLedger, deliverIncomingStock, getStoredQuantity } from '@/systems/resource-reserve-system';
+import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
 import {
@@ -393,6 +395,38 @@ describe('applyCombatOutcomeToState', () => {
       };
       return { state, result };
     }
+
+    it('removes only the defeated hunt ship’s fleet in the combat result', () => {
+      const { state, result } = withCaravan();
+      state.units.defender = { ...state.units.defender, type: 'trireme', owner: 'pirate', committedToRouteId: undefined };
+      const hunt = { id: 'hunt', unitId: 'defender', targetCivId: 'player', targetCityId: 'port',
+        landmassId: 'continent-1', era: 5, plunderCooldown: 0 } as const;
+      const other = { ...hunt, id: 'other', unitId: 'other-ship' };
+      state.pirateFleets = { hunt, other };
+      const applied = applyCombatOutcomeToState(state, result, 64);
+      expect(applied.state.units.defender).toBeUndefined();
+      expect(applied.state.pirateFleets).toEqual({ other });
+      expect(state.pirateFleets.hunt).toBe(hunt);
+    });
+
+    it.each(['player', 'barbarian'])('destroys incoming claims when %s defeats the carrier', owner => {
+      const { state, result } = withCaravan();
+      state.units.attacker = { ...state.units.attacker, owner };
+      const goodId = resourceGoodId('iron');
+      const claim = claimIncomingStock(createEmptyReserveLedger(), { id: 'cargo', ownerCivId: 'ai-1', goodId, amount: 4 });
+      if (!claim.ok) throw new Error('fixture could not reserve shipment');
+      state.materialReservesByCiv = { 'ai-1': claim.ledger };
+      Object.assign(state.marketplace!.tradeRoutes[0], {
+        manifest: { ownerCivId: 'ai-1', items: [{ claimId: 'cargo', goodId, amount: 4 }] },
+      });
+      const applied = applyCombatOutcomeToState(state, result, 64);
+      expect(Boolean(applied.defenderCaptured)).toBe(owner === 'player');
+      expect(applied.state.marketplace!.tradeRoutes).toEqual([]);
+      const ledger = applied.state.materialReservesByCiv!['ai-1'];
+      expect(getStoredQuantity(ledger, goodId)).toBe(0);
+      expect(deliverIncomingStock(ledger, 'cargo').ok).toBe(false);
+      expect(deliverIncomingStock(claim.ledger, 'cargo').ok).toBe(true);
+    });
 
     it('ends its route in state and announces it exactly once', () => {
       const { state, result } = withCaravan();
