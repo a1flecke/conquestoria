@@ -20,7 +20,7 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import { takeFeasible } from './ai-feasible-shortlist';
 import type { MajorCivPerception } from './ai-perception';
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 
 export function chooseTributeDemandTarget(
   state: GameState,

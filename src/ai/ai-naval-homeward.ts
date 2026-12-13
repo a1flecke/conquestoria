@@ -2,7 +2,7 @@ import type { HexCoord } from '@/core/types/hex';
 import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { getKnownPathMap, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 
 type GameState = Parameters<typeof getOperationalRoute>[0];
 type Unit = Parameters<typeof getOperationalRoute>[1];

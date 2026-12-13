@@ -1,4 +1,4 @@
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 import type {
   City,
   GameState,

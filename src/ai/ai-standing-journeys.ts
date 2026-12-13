@@ -1,7 +1,7 @@
 import type { HexCoord } from '@/core/types/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 
 type GameState = Parameters<typeof advanceJourney>[0];
 type EventBus = Parameters<typeof advanceJourney>[5];

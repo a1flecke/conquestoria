@@ -13,7 +13,7 @@ import type { EventBus } from '@/core/event-bus';
 import { modifyRelationship } from './diplomacy-state';
 import { hasMetCivilization } from './discovery-system';
 import { resolveWorldPressureFlags } from './world-pressure-flags';
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 
 export interface CrisisInteractionDefinition {
   id: 'hunt_their_foe' | 'send_aid' | 'exploit_weakness' | 'sabotage_relief';

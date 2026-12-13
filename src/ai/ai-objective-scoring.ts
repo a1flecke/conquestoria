@@ -9,7 +9,7 @@ import {
   tilesReachingByLand,
   type RegionCrossing,
 } from './ai-amphibious-routing';
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 
 export interface AIObjectiveCandidate {
   objective: AIStrategicObjective;

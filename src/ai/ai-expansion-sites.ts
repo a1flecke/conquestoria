@@ -22,7 +22,7 @@ import {
 import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { isPositionCoastal } from '@/systems/city-system';
 import { evaluateExpansionTarget } from './ai-strategy';
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 
 /**
  * How far from an operational anchor a site may sit. This is a COST bound, not a
