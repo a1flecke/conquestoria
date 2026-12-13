@@ -12,6 +12,7 @@ import { AI_A, AI_B, HUMAN_A, HUMAN_B, setNationalIntent } from '../helpers/view
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { createCouncilPanel } from '@/ui/council-panel';
 import { expectHotSeatDifferential, expectViewerSafety } from '../helpers/viewer-safety';
+import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 
 /** A healthy two-city viewer with enemy cities so a war goal is declarable, and a known 6-unit army. */
 function world(): GameState {
@@ -147,7 +148,13 @@ describe('war readiness in the Council (#1400)', () => {
         world: state,
         viewers: [HUMAN_A, HUMAN_B],
         knownOnlyTo: HUMAN_A,
-        mutation: { label: 'seat A\'s army is worn down', apply: world => wound(world, 3) },
+        mutation: {
+          label: 'wounds on seat A troops outside seat B visibility',
+          apply: world => {
+            const { perturbed } = perturbHiddenStateForViewer(world, HUMAN_B);
+            for (const id of ownUnitIds(world, HUMAN_A)) world.units[id].health = perturbed.units[id].health;
+          },
+        },
       },
     );
 

@@ -4,6 +4,7 @@ import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 import { checkCorpusProperties } from '../helpers/corpus-properties';
+import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
@@ -20,6 +21,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)));
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
+      checkSeatPrivacy(state, context);
     }
     expect(rounds).toEqual([1, 25, 80, 160]);
   }, simTimeout(40_000)); // #608: cold four-campaign file took 40s locally.

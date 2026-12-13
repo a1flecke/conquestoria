@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameState, TerrainType, Unit } from '@/core/types';
+import type { GameState, Unit } from '@/core/types';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
@@ -16,115 +16,23 @@ import { getCivilizationStatusForViewer } from '@/systems/civilization-status-pr
 import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentation';
 import { buildUnitMapPresentations } from '@/renderer/unit-map-presentation';
 import { getNotificationsForPlayer } from '@/core/notification-log';
+import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 import { PirateAudioDirector } from '@/audio/pirate-audio-director';
 
 /**
  * #1957 — Formal Fog-of-War & Concealment Differential Proof.
  *
  * For a viewer `V`, aggressively mutates every hidden fact outside `V`'s live visibility:
- *  - Unexplored tiles: terrain, resource, improvement, road, owner;
- *  - Fogged (previously seen) tiles: live improvement, road, resource, owner
+ *  - Unexplored tiles: terrain, improvement, road;
+ *  - Fogged (previously seen) tiles: live improvement, road
  *    (leaving `V.visibility.lastSeen` untouched so any direct live-tile read leaks);
  *  - Hidden units on non-visible tiles: health, movement, experience, fortified;
- *  - Hidden cities on non-visible tiles: population, health, productionProgress, buildings, unrest;
- *  - Unmet / hidden civ internals: treasury, researchProgress, researchQueue.
+ *  - Hidden cities on non-visible tiles: productionProgress, unrest;
+ *  - Unmet / hidden civ internals: treasury, researchProgress.
  *
  * Then proves that `V`'s AI turn decisions, UI projections, notifications, and audio cues
  * are 100% byte-identical between baseline and perturbed worlds.
  */
-
-interface PerturbationStats {
-  unexploredTilesMutated: number;
-  fogTilesMutated: number;
-  hiddenUnitsMutated: number;
-  hiddenCitiesMutated: number;
-  hiddenCivsMutated: number;
-}
-
-function alternateTerrain(terrain: TerrainType): TerrainType {
-  switch (terrain) {
-    case 'plains': return 'forest';
-    case 'grassland': return 'hills';
-    case 'forest': return 'plains';
-    case 'hills': return 'grassland';
-    case 'desert': return 'tundra';
-    case 'tundra': return 'desert';
-    default: return terrain;
-  }
-}
-
-function perturbHiddenStateForViewer(
-  source: GameState,
-  viewerId: string,
-  options: { mutateForeignCivInternals?: boolean } = {},
-): { perturbed: GameState; stats: PerturbationStats } {
-  const perturbed = structuredClone(source);
-  const viewer = perturbed.civilizations[viewerId];
-  const stats: PerturbationStats = {
-    unexploredTilesMutated: 0,
-    fogTilesMutated: 0,
-    hiddenUnitsMutated: 0,
-    hiddenCitiesMutated: 0,
-    hiddenCivsMutated: 0,
-  };
-  if (!viewer) return { perturbed, stats };
-
-  // 1. Mutate every tile outside viewer's live visibility (preserving lastSeen!)
-  for (const tile of Object.values(perturbed.map.tiles)) {
-    const vis = getVisibility(viewer.visibility, tile.coord);
-    if (vis === 'visible') continue;
-
-    if (vis === 'unexplored') {
-      const flipped = alternateTerrain(tile.terrain);
-      if (flipped !== tile.terrain) {
-        tile.terrain = flipped;
-      }
-      tile.hasRoad = !tile.hasRoad;
-      if (tile.owner !== viewerId) {
-        tile.improvement = tile.improvement === 'farm' ? 'mine' : 'farm';
-      }
-      stats.unexploredTilesMutated += 1;
-    } else if (vis === 'fog') {
-      // Live tile changes under fog must NOT leak past viewer.visibility.lastSeen
-      tile.hasRoad = !tile.hasRoad;
-      if (tile.owner !== viewerId) {
-        tile.improvement = tile.improvement === 'fort' ? 'farm' : 'fort';
-      }
-      stats.fogTilesMutated += 1;
-    }
-  }
-
-  // 2. Mutate every foreign unit sitting on a non-visible tile
-  for (const unit of Object.values(perturbed.units)) {
-    if (unit.owner === viewerId) continue;
-    if (getVisibility(viewer.visibility, unit.position) === 'visible') continue;
-    unit.health = Math.max(1, unit.health > 50 ? 37 : Math.min(100, unit.health + 15));
-    unit.experience = (unit.experience ?? 0) + 42;
-    unit.isFortified = !unit.isFortified;
-    stats.hiddenUnitsMutated += 1;
-  }
-
-  // 3. Mutate every foreign city sitting on a non-visible tile
-  for (const city of Object.values(perturbed.cities)) {
-    if (city.owner === viewerId) continue;
-    if (getVisibility(viewer.visibility, city.position) === 'visible') continue;
-    city.productionProgress = (city.productionProgress ?? 0) + 77;
-    city.unrestLevel = city.unrestLevel === 0 ? 1 : 0;
-    stats.hiddenCitiesMutated += 1;
-  }
-
-  // 4. Optionally mutate hidden foreign civ internals (treasury, research progress/queue)
-  if (options.mutateForeignCivInternals) {
-    for (const [otherId, otherCiv] of Object.entries(perturbed.civilizations)) {
-      if (otherId === viewerId || otherCiv.isEliminated) continue;
-      otherCiv.gold += 4321;
-      otherCiv.techState.researchProgress += 25;
-      stats.hiddenCivsMutated += 1;
-    }
-  }
-
-  return { perturbed, stats };
-}
 
 function advanceCampaign(seed: string, turns: number): GameState {
   const bus = new EventBus();
