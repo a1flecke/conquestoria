@@ -2,7 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { processMinorCivCoalitionsTurn } from '@/systems/minor-civ-coalition-system';
+import {
+  applyRegionalGrievanceForMinorCivConquest,
+  MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS,
+  processMinorCivCoalitionsTurn,
+} from '@/systems/minor-civ-coalition-system';
+
+it.each([false, true])('conquest across opposite edges respects wrapsHorizontally=%s', wrapsHorizontally => {
+  const state = createNewGame(undefined, 'coalition-peace', 'small');
+  const [fallen, observer] = Object.values(state.minorCivs).filter(minor => !minor.isDestroyed);
+  expect(state.map.width - 1).toBeGreaterThan(MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS);
+  state.map.wrapsHorizontally = wrapsHorizontally;
+  state.cities[fallen.cityId].position = { q: 0, r: 2 };
+  state.cities[observer.cityId].position = { q: state.map.width - 1, r: 2 };
+  expect(observer.regionalGrievanceByCiv?.player).toBeUndefined();
+  const result = applyRegionalGrievanceForMinorCivConquest(state, fallen.id, 'player');
+  const grievance = result.minorCivs[observer.id].regionalGrievanceByCiv?.player;
+  if (wrapsHorizontally) expect(grievance?.causes[0]).toMatchObject({ type: 'minor-civ-conquest', distance: 1 });
+  else expect(grievance).toBeUndefined();
+});
 
 // A coalition went from 'forming' to 'active' when it declared war, and nothing ever moved it on. A
 // coalition whose war was over stayed 'active' forever: its members stayed mobilized, could never

@@ -1,6 +1,7 @@
 import { rolling31Signed } from './deterministic-hash';
 import type { GameMap, HexCoord, ResourceYield } from '@/core/types';
-import { hexKey, hexNeighbors } from './hex-utils';
+import { hexKey } from './hex-utils';
+import { hexNeighbors as planarNeighborsForGeneration } from './deterministic-hex-plane';
 
 export function generateRivers(
   map: GameMap,
@@ -47,7 +48,7 @@ export function generateRivers(
 
     // Flow downhill toward ocean/coast
     for (let step = 0; step < 15; step++) {
-      const neighbors = hexNeighbors(current);
+      const neighbors = planarNeighborsForGeneration(current);
       let bestNext: HexCoord | null = null;
       let bestScore = -Infinity;
 

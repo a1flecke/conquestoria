@@ -1,5 +1,5 @@
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
-import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 /**
@@ -54,9 +54,7 @@ export function migrateLegacyBasedAircraft(state: GameState): GameState {
       .filter((entry): entry is { base: AirBaseRef; position: NonNullable<typeof entry.position> } => entry.position !== undefined)
       .filter(({ base }) => Object.values(units).filter(candidate => isSameLegacyAirBase(candidate.airBase, base)).length < legacyAirBaseCapacity({ ...state, units }, base))
       .sort((left, right) => {
-        const distance = (entry: typeof left) => state.map.wrapsHorizontally
-          ? wrappedHexDistance(unit.position, entry.position, state.map.width)
-          : hexDistance(unit.position, entry.position);
+        const distance = (entry: typeof left) => mapDistance(state.map, unit.position, entry.position);
         const baseId = (base: AirBaseRef) => base.kind === 'city' ? `city:${base.cityId}` : `carrier:${base.unitId}`;
         return distance(left) - distance(right) || baseId(left.base).localeCompare(baseId(right.base));
       });

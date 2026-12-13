@@ -3,7 +3,7 @@
 // city/unit predicates every other faction-* module (and religion-loyalty) reads. It imports
 // nothing from the faction family, so nothing below it can form a cycle through it.
 import type { GameState, City } from '../core/types';
-import { hexDistance } from './hex-utils';
+import { mapDistance } from './hex-utils';
 
 // --- Thresholds ---
 export const UNREST_TRIGGER_PRESSURE = 50;
@@ -64,7 +64,7 @@ export function canGarrisonCity(cityId: string, state: GameState): boolean {
   const city = state.cities[cityId];
   if (!city) return false;
   return Object.values(state.units).some(
-    u => u.owner === city.owner && hexDistance(u.position, city.position) === 0,
+    u => u.owner === city.owner && mapDistance(state.map, u.position, city.position) === 0,
   );
 }
 

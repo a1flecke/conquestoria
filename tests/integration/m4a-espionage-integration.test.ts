@@ -29,7 +29,8 @@ function addSpy(esp: ReturnType<typeof createEspionageCivState>, spy: Spy): Retu
 import { getCivDefinition } from '@/systems/civ-definitions';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
-import { hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 
 /** #1724: the fixture's cities need real, enterable tiles; production is no longer
  * allowed to create a unit on an absent or water city centre. */

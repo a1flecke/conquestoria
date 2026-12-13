@@ -1,11 +1,5 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { hexDistance, wrappedHexDistance } from './hex-utils';
-
-function distance(state: GameState, left: HexCoord, right: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(left, right, state.map.width)
-    : hexDistance(left, right);
-}
+import { mapDistance } from './hex-utils';
 
 export function getLocallySensedUnits(
   state: GameState,
@@ -19,7 +13,7 @@ export function getLocallySensedUnits(
     .filter(unit => !unit.transportId && ownerFilter(unit.owner))
     .map(unit => ({
       unit,
-      distance: Math.min(...centers.map(center => distance(state, center, unit.position))),
+      distance: Math.min(...centers.map(center => mapDistance(state.map, center, unit.position))),
     }))
     .filter(candidate => candidate.distance <= radius)
     .sort((left, right) =>

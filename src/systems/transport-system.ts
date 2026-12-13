@@ -4,7 +4,7 @@ import {
   type AttackTargetOptions,
   type AttackTargetResult,
 } from '@/systems/attack-targeting';
-import { hexDistance, hexKey, mapNeighbors, wrapHexCoord, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityMessage } from '@/systems/unit-movement-legality';
@@ -72,12 +72,6 @@ function normalizeDestination(state: GameState, coord: HexCoord): HexCoord {
   return state.map.wrapsHorizontally ? wrapHexCoord(coord, state.map.width) : { ...coord };
 }
 
-function transportDistance(state: GameState, a: HexCoord, b: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(a, b, state.map.width)
-    : hexDistance(a, b);
-}
-
 function transportNeighbors(state: GameState, coord: HexCoord): HexCoord[] {
   return mapNeighbors(state.map, coord);
 }
@@ -102,11 +96,11 @@ function isCoastalCityShortcut(state: GameState, unit: Unit, transport: Unit): b
     candidate.owner === unit.owner && hexKey(candidate.position) === unitKey
   );
   if (!city) return false;
-  return transportDistance(state, city.position, transport.position) === 1;
+  return mapDistance(state.map, city.position, transport.position) === 1;
 }
 
 function isAdjacentLoad(state: GameState, unit: Unit, transport: Unit): boolean {
-  return transportDistance(state, unit.position, transport.position) === 1
+  return mapDistance(state.map, unit.position, transport.position) === 1
     || isCoastalCityShortcut(state, unit, transport);
 }
 
@@ -186,7 +180,7 @@ export function getEmbarkedAssaultTarget(
     return { ok: false, reason: 'no-target' };
   }
   const destination = normalizeDestination(state, coord);
-  if (transportDistance(state, transport.position, destination) !== 1 || !isCoastalLandDestination(state, cargo, destination)) {
+  if (mapDistance(state.map, transport.position, destination) !== 1 || !isCoastalLandDestination(state, cargo, destination)) {
     return { ok: false, reason: 'no-target' };
   }
   const effectiveAttacker = { ...cargo, position: { ...transport.position }, transportId: undefined };
@@ -360,7 +354,7 @@ export function canUnloadUnitFromTransport(
   if (!canCargoSpendUnloadAction(cargo)) return failure('no-action', 'Unit needs movement left to unload');
   const normalizedDestination = normalizeDestination(state, destination);
   if (!isLandDestination(state, cargo, normalizedDestination)) return failure('destination-not-land', 'Unload onto land');
-  if (transportDistance(state, transport.position, normalizedDestination) !== 1) return failure('invalid-destination', 'Unload next to land');
+  if (mapDistance(state.map, transport.position, normalizedDestination) !== 1) return failure('invalid-destination', 'Unload next to land');
   if (isDestinationOccupied(state, normalizedDestination)) return failure('destination-occupied', 'Unload tile is occupied');
   const blocked = unloadTileFailure(state, cargo, normalizedDestination);
   if (blocked) return blocked;

@@ -1,6 +1,6 @@
 import type { GameState, Unit } from '@/core/types';
 import type { CombatModifierFact } from '@/core/types/combat';
-import { hexDistance, wrappedHexDistance } from './hex-utils';
+import { mapDistance } from './hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 
 export interface CombinedArmsResult {
@@ -17,9 +17,7 @@ export function resolveCombinedArms(state: GameState, unit: Unit): CombinedArmsR
     .filter(candidate => candidate.owner === unit.owner && !candidate.transportId)
     .filter(candidate => UNIT_DEFINITIONS[candidate.type].combinedArms?.provides?.includes(requirement.providerTag))
     .filter(candidate => {
-      const distance = state.map.wrapsHorizontally
-        ? wrappedHexDistance(candidate.position, unit.position, state.map.width)
-        : hexDistance(candidate.position, unit.position);
+      const distance = mapDistance(state.map, candidate.position, unit.position);
       return distance === 1;
     })
     .sort((left, right) => left.id.localeCompare(right.id))[0];

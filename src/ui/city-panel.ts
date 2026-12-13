@@ -16,7 +16,7 @@ import { getCityWorkedResourceEffects } from '@/systems/resource-system';
 import { getCityFuelStatus } from '@/systems/resource-fuel-system';
 import { getResourceAdvantagesForItem } from '@/systems/resource-advantages';
 import { SESSION_SHOWN_TIPS } from '@/ui/advisor-system';
-import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { createGameButton } from './ui-kit';
 import { mountCityContestPrizes } from './city-panel-contest-prizes';
@@ -1736,9 +1736,6 @@ export function createCityPanelView(
           const toasts: Array<{ message: string; type: 'info' | 'warning' }> = [];
           const seenResources = new Set<ResourceType>();
           const visibility = state.civilizations[state.currentPlayer]?.visibility;
-          const calcDist = state.map.wrapsHorizontally
-            ? (a: HexCoord, b: HexCoord) => wrappedHexDistance(a, b, state.map.width)
-            : hexDistance;
 
           for (const item of lockedItems) {
             for (const resourceId of item.missingResources) {
@@ -1751,7 +1748,7 @@ export function createCityPanelView(
                 if (tile.resource !== resourceId) continue;
                 const tileVis = visibility ? getVisibility(visibility, tile.coord) : 'unexplored';
                 if (tileVis !== 'visible' && tileVis !== 'fog') continue;
-                const dist = calcDist(city.position, tile.coord);
+                const dist = mapDistance(state.map, city.position, tile.coord);
                 if (dist < nearestDist) {
                   nearestDist = dist;
                   nearestCoord = tile.coord;

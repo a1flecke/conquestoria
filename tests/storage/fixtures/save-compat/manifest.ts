@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import type { GameState } from '@/core/types';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-schema-version';
 import { foundCity } from '@/systems/city-system';
-import { getWrappedHexNeighbors, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { getWrappedHexNeighbors } from '@/systems/deterministic-hex-plane';
 import { buildBaselineSave, buildHotSeatBaselineSave } from './baseline';
 import { isPositionCoastal } from '@/systems/city-system';
 

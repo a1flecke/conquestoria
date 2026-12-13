@@ -20,7 +20,7 @@ import {
   TRAINABLE_UNITS,
 } from '@/systems/city-system';
 import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
-import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
@@ -167,12 +167,6 @@ function getMinorCivDefinition(minorCivId: string, state: GameState) {
   return minorCiv
     ? MINOR_CIV_DEFINITIONS.find(definition => definition.id === minorCiv.definitionId)
     : undefined;
-}
-
-function distance(state: GameState, left: HexCoord, right: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(left, right, state.map.width)
-    : hexDistance(left, right);
 }
 
 export interface MinorCivEconomyTurnResult {
@@ -407,7 +401,7 @@ function hasImmediateCityThreat(state: GameState, minorCivId: string): boolean {
   return Object.values(state.units).some(unit => (
     unit.owner !== minorCiv.id
     && !unit.transportId
-    && distance(state, city.position, unit.position) <= 2
+    && mapDistance(state.map, city.position, unit.position) <= 2
     && (minorCiv.diplomacy.atWarWith.includes(unit.owner) || unit.owner === 'barbarian')
   ));
 }

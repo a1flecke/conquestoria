@@ -2,7 +2,7 @@ import type { GameState, HexCoord, UnitType } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { hexKey, wrappedHexDistance, hexDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import {
@@ -303,9 +303,7 @@ export function validateUnitMove(
     cost += getMovementStepCostFor(costParams, state.map, path[i - 1]!, path[i]!);
   }
 
-  const distance = state.map.wrapsHorizontally
-    ? wrappedHexDistance(from, target, state.map.width)
-    : hexDistance(from, target);
+  const distance = mapDistance(state.map, from, target);
   // Geometric neighbors can still require a detour around to a passage approach.
   const forcedMarch = distance === 1 && path.length === 2
     && budget >= 1 && cost > budget;

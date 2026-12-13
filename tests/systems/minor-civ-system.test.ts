@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { placeMinorCivs, processMinorCivTurn, planPurposefulMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
-import { hexDistance, hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/systems/hex-utils';
+import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/core/event-bus';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';

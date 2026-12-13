@@ -65,7 +65,8 @@ import { saveSettings } from '@/storage/save-manager';
 import { createCityPanelView } from '@/ui/city-panel';
 import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { SFX } from '@/audio/sfx';
-import { hexDistance, hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexDistance, hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { createEspionagePanel } from '@/ui/espionage-panel';
 import { recordCivilizationContact } from '@/systems/discovery-system';
 

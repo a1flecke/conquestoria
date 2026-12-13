@@ -7,7 +7,7 @@ import { getBlockingMapEntityAt, getBlockingMapEntityKeys, BLOCKING_MAP_ENTITY_M
 import { getDeniedTerritoryOwners, getTerritorialAccessDenial, isTileDeniedBy, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
 import { isVisible } from '@/systems/fog-of-war';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
-import { hexKey, mapHexesInRange, hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange, mapDistance } from '@/systems/hex-utils';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { resolveCombatEra } from '@/systems/era-resolution';
@@ -46,10 +46,6 @@ export const PARADROP_FAILURE_MESSAGES: Record<ParadropFailureReason, string> = 
   // #871: an armed paratrooper is a border-obeying mover the moment it lands.
   'closed-border': TERRITORIAL_ACCESS_MESSAGE,
 };
-
-function paradropDistance(state: GameState, from: HexCoord, to: HexCoord): number {
-  return state.map.wrapsHorizontally ? wrappedHexDistance(from, to, state.map.width) : hexDistance(from, to);
-}
 
 export function getParadropLaunchState(state: GameState, unitId: string): ParadropLaunchState {
   const unit = state.units[unitId];
@@ -119,7 +115,7 @@ export function canParadrop(state: GameState, unitId: string, destination: HexCo
   const capability = UNIT_DEFINITIONS[unit.type].paradrop!;
   const visibility = state.civilizations[unit.owner]?.visibility;
 
-  if (paradropDistance(state, unit.position, destination) > capability.range) return { ok: false, reason: 'out-of-range' };
+  if (mapDistance(state.map, unit.position, destination) > capability.range) return { ok: false, reason: 'out-of-range' };
   if (visibility && !isVisible(visibility, destination)) return { ok: false, reason: 'unexplored' };
   const tile = state.map.tiles[hexKey(destination)];
   if (!tile || getMovementCostForUnit(tile.terrain, 'land', UNIT_DEFINITIONS[unit.type].terrainCostOverrides) === Infinity) {
@@ -219,7 +215,7 @@ export function canAirAssault(state: GameState, unitId: string, destination: Hex
   const range = airAssaultRange(state, launchCity.id);
   const visibility = state.civilizations[unit.owner]?.visibility;
 
-  if (paradropDistance(state, unit.position, destination) > range) return { ok: false, reason: 'out-of-range' };
+  if (mapDistance(state.map, unit.position, destination) > range) return { ok: false, reason: 'out-of-range' };
   if (visibility && !isVisible(visibility, destination)) return { ok: false, reason: 'unexplored' };
   const tile = state.map.tiles[hexKey(destination)];
   if (!tile || getMovementCostForUnit(tile.terrain, 'land', UNIT_DEFINITIONS[unit.type].terrainCostOverrides) === Infinity) {

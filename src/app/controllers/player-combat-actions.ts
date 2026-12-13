@@ -7,7 +7,7 @@
 import { fireFirstBombardmentTip } from '@/ui/advisor-system';
 import type { CivBonusEffect, CombatResult, HexCoord } from '@/core/types';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
-import { hexKey, parseHexKey, hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexKey, parseHexKey, mapDistance } from '@/systems/hex-utils';
 import { createCityCapturePanel } from '@/ui/city-capture-panel';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
@@ -209,9 +209,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     if (!attacker || !camp) return;
 
     const blockingEntity = getBlockingMapEntityAt(state, attacker, camp.position);
-    const distance = state.map.wrapsHorizontally
-      ? wrappedHexDistance(attacker.position, camp.position, state.map.width)
-      : hexDistance(attacker.position, camp.position);
+    const distance = mapDistance(state.map, attacker.position, camp.position);
     // Defense-in-depth (matching executeAttack's own hasActed re-check comment): a garrisoned
     // camp must go through ordinary combat against its defender instead, not this direct
     // one-step destroy path. The normal tap-intent flow already routes a garrisoned camp to

@@ -6,7 +6,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameState, HexCoord } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
-import { mapDistance, getWrappedHexesInRange, hexKey } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { getWrappedHexesInRange } from '@/systems/deterministic-hex-plane';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';

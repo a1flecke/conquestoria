@@ -10,7 +10,7 @@ vi.mock('@/storage/db', () => ({
 
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
-import { hexDistance } from '@/systems/hex-utils';
+import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';

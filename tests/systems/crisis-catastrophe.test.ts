@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processCrisisTurn, getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { hexesInRange, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexesInRange } from '@/systems/deterministic-hex-plane';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
 

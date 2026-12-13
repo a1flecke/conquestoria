@@ -4,7 +4,7 @@ import type { OpponentChallenge } from '@/core/types/ai';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
 import { getCityDefenseBreakdown } from '@/systems/combat-system';
 import { getVeterancyCombatModifier } from '@/systems/veterancy-tiers';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { getRiverDefensePenalty, isRiverBetween } from '@/systems/river-system';
@@ -471,9 +471,7 @@ export function isCityHpRegenerating(state: GameState, city: City): boolean {
 
   const ownerDiplomacy = state.civilizations[city.owner]?.diplomacy
     ?? state.minorCivs?.[city.owner]?.diplomacy;
-  const distanceFn = state.map.wrapsHorizontally
-    ? (a: HexCoord, b: HexCoord) => wrappedHexDistance(a, b, state.map.width)
-    : hexDistance;
+  const distanceFn = (a: HexCoord, b: HexCoord) => mapDistance(state.map, a, b);
   return !hasHostileUnitNearCity(
     state.units,
     city,

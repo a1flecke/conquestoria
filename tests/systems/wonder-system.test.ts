@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { placeWonders, processWonderDiscovery, processWonderEffects, getWonderVisionBonus, getWonderCombatBonus } from '@/systems/wonder-system';
 import { generateMap, findStartPositions } from '@/systems/map-generator';
-import { hexKey, hexNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexNeighbors, wrappedHexDistance } from '@/systems/deterministic-hex-plane';
 import { calculateCityYields } from '@/systems/resource-system';
 import { foundCity } from '@/systems/city-system';
 import { createNewGame } from '@/core/game-state';

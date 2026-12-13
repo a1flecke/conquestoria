@@ -6,7 +6,8 @@ import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import * as rushBuy from '@/systems/rush-buy-system';
 
 /**

@@ -6,7 +6,8 @@ import {
   getStrategicStrikePreviewEffect,
   STRIKE_BLAST_RADIUS,
 } from '@/systems/strategic-strike-system';
-import { hexKey, hexesInRange } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexesInRange } from '@/systems/deterministic-hex-plane';
 
 const ACTOR_CITY_POS: HexCoord = { q: -10, r: -10 };
 const TARGET_POS: HexCoord = { q: 0, r: 0 };

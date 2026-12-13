@@ -12,7 +12,7 @@
 import type { HexCoord } from '@/core/types/hex';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import type { WarGoalKind } from '@/core/types/diplomacy';
-import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 
 export interface WarGoalCandidateInput {
   posture: NationalIntentPosture;
@@ -65,9 +65,7 @@ export function chooseWarGoal(input: WarGoalCandidateInput): WarGoalChoice | nul
   if (known.length === 0) return null;
 
   const capitalDistance = (to: HexCoord): number =>
-    input.map.wrapsHorizontally
-      ? wrappedHexDistance(input.ownCapitalPosition!, to, input.map.width)
-      : hexDistance(input.ownCapitalPosition!, to);
+    mapDistance(input.map, input.ownCapitalPosition!, to);
 
   const nearest = [...known].sort((a, b) => {
     const distanceDelta = capitalDistance(a.position) - capitalDistance(b.position);

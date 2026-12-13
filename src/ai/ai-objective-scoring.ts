@@ -1,6 +1,6 @@
 import type { GameMap, HexCoord } from '@/core/types';
 import type { AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
 import {
@@ -140,9 +140,7 @@ export function getObjectiveApproximateDistance(
   start: { q: number; r: number },
   target: { q: number; r: number },
 ): number {
-  return map.wrapsHorizontally
-    ? wrappedHexDistance(start, target, map.width)
-    : hexDistance(start, target);
+  return mapDistance(map, start, target);
 }
 
 function targetPosition(target: AITarget): { q: number; r: number } {

@@ -12,7 +12,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getAirBaseRoster } from '@/systems/air-operations-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import { isAIHostileOwner } from './ai-hostility';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
@@ -272,9 +272,7 @@ export function getVisibleAirDefenseThreatenedCityIds(
       && getVisibility(civ.visibility, unit.position) === 'visible';
     if (!isVisibleHostileStrikeAircraft || range === undefined) continue;
     for (const city of cities) {
-      const distance = state.map.wrapsHorizontally
-        ? wrappedHexDistance(unit.position, city.position, state.map.width)
-        : hexDistance(unit.position, city.position);
+      const distance = mapDistance(state.map, unit.position, city.position);
       if (distance <= range) threatenedCityIds.add(city.id);
     }
   }

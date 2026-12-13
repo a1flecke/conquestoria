@@ -6,7 +6,8 @@ import {
   createRng,
   normaliseFairStarts,
 } from '@/systems/map-generator';
-import { hexDistance, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 

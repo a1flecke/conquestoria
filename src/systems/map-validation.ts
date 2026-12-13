@@ -1,5 +1,6 @@
 import type { HexTile, HexCoord, GameMap } from '@/core/types';
-import { hexKey, hexNeighbors } from './hex-utils';
+import { hexKey } from './hex-utils';
+import { hexNeighbors as planarNeighborsForGeneration } from './deterministic-hex-plane';
 
 const INVALID_START_TERRAINS = new Set([
   'ocean', 'coast', 'mountain', 'snow', 'volcanic',
@@ -28,7 +29,7 @@ export function hasWorkableSurroundings(
   mapTiles: GameMap['tiles'],
   minWorkable = 2,
 ): boolean {
-  const neighbors = hexNeighbors(coord);
+  const neighbors = planarNeighborsForGeneration(coord);
   const workableCount = neighbors.filter(n => {
     const t = mapTiles[hexKey(n)];
     return t && !UNWORKABLE_TERRAINS.has(t.terrain as never);
@@ -59,7 +60,7 @@ export function findNearestValidStart(
     if (isValidStartTile(tile) && hasWorkableSurroundings(current, mapTiles)) {
       return current;
     }
-    for (const n of hexNeighbors(current)) {
+    for (const n of planarNeighborsForGeneration(current)) {
       const nKey = hexKey(n);
       // Only explore tiles that exist in the map; off-map coords have no tile entry.
       if (!visited.has(nKey) && mapTiles[nKey] !== undefined) queue.push(n);

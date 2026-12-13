@@ -16,7 +16,8 @@ import type { AIForceDemand } from '@/ai/ai-unit-assignment';
 import type { GameState, PersonalityTraits } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
-import { hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 
 const calm: PersonalityTraits = { traits: [], warLikelihood: 0, diplomacyFocus: 0, expansionDrive: 0 };

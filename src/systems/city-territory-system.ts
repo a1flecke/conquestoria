@@ -1,6 +1,6 @@
 import type { City, GameEvents, GameMap, GameState, HexCoord, TerrainType, TerritoryFrontierState } from '@/core/types';
 import { BUILDINGS } from './city-system';
-import { hexDistance, hexKey, mapHexesInRange, wrapHexCoord, wrappedHexDistance } from './hex-utils';
+import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from './hex-utils';
 import { resolveCivDefinition } from './civ-registry';
 
 export const MIN_CITY_CENTER_DISTANCE = 4;
@@ -73,7 +73,7 @@ export function canonicalizeCityCoord(coord: HexCoord, map: GameMap): HexCoord {
 }
 
 export function cityDistance(a: HexCoord, b: HexCoord, map: GameMap): number {
-  return map.wrapsHorizontally ? wrappedHexDistance(a, b, map.width) : hexDistance(a, b);
+  return mapDistance(map, a, b);
 }
 
 export function canClaimTile(tile: GameState['map']['tiles'][string] | undefined): boolean {

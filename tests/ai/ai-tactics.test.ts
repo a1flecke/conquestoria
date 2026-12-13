@@ -27,7 +27,8 @@ import {
   isCityCenterTerrain,
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
-import { hexDistance, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';

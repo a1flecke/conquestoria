@@ -11,6 +11,7 @@ import type { HexCoord } from '@/core/types/hex';
 import type { GeneralAbilityKind, GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { getHeroicCommandEligibility } from '@/systems/great-general-abilities';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
+import { mapDistance } from '@/systems/hex-utils';
 
 export type { GeneralAbilityKind, GeneralAbilityMoment };
 
@@ -32,6 +33,7 @@ type BreachableCity = {
   readonly breach?: { readonly expiresTurn: number };
 };
 type GameState = Parameters<typeof getHeroicCommandEligibility>[0] & {
+  readonly map: Parameters<typeof mapDistance>[0];
   readonly units: Readonly<Record<string, Unit | undefined>>;
   readonly cities?: Readonly<Record<string, BreachableCity | undefined>>;
 };
@@ -132,8 +134,8 @@ export function describeGeneralAbilityMoment(
   const seen = new Set<string>();
   const affectedCoords: HexCoord[] = [];
   const nearest = [...touched].sort((a, b) => {
-    const da = Math.abs(a.position.q - general.position.q) + Math.abs(a.position.r - general.position.r);
-    const db = Math.abs(b.position.q - general.position.q) + Math.abs(b.position.r - general.position.r);
+    const da = mapDistance(before.map, a.position, general.position);
+    const db = mapDistance(before.map, b.position, general.position);
     return da - db || a.id.localeCompare(b.id);
   });
   for (const unit of nearest) {

@@ -11,7 +11,7 @@ import { getNavalRouteTripRounds, getRouteRoundsBetween, isNavalRouteRunner } fr
 import { getTradeDangerFacts, getRouteDangerConsequences, isRouteServiceSuspended, type TradeDangerFacts } from './trade-danger-adapters';
 import { getRouteModeId, getTradeRouteMode } from './trade-route-modes';
 import type { TradeRouteDelivery } from './trade-route-delivery';
-import { hexDistance, wrappedHexDistance } from './hex-utils';
+import { mapDistance } from './hex-utils';
 import { getLegacyExtraTradeRouteCap, getLegacyTradeGoldMultiplier } from './legacy-victory-rewards';
 
 export function calculateTradeRouteGold(
@@ -116,9 +116,7 @@ function pathLegRounds(state: GameState, originCityId: string, toCityId: string,
     const rounds = getRouteRoundsBetween(state, unit, origin.position, toCityId);
     if (rounds !== null) return rounds;
   }
-  const distance = state.map.wrapsHorizontally
-    ? wrappedHexDistance(origin.position, destination.position, state.map.width)
-    : hexDistance(origin.position, destination.position);
+  const distance = mapDistance(state.map, origin.position, destination.position);
   return Math.max(1, Math.ceil(distance / 3));
 }
 
@@ -139,9 +137,7 @@ export function getTradeRouteQuote(
   const unit = state.units[request.caravanUnitId];
   const ownerCivId = unit?.owner ?? origin.owner;
 
-  const distance = state.map.wrapsHorizontally
-    ? wrappedHexDistance(origin.position, destination.position, state.map.width)
-    : hexDistance(origin.position, destination.position);
+  const distance = mapDistance(state.map, origin.position, destination.position);
   const resourceDiversity = getCivAvailableResources(state, ownerCivId).size;
   const navalTrip = unit && isNavalRouteRunner(unit)
     ? getNavalRouteTripRounds(state, unit, origin.id, destination.id)

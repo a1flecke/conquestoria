@@ -1,10 +1,5 @@
 import type { GameMap, HexCoord, Unit, UnitType } from '@/core/types';
-import {
-  hexKey,
-  hexDistance,
-  mapNeighbors,
-  wrappedHexDistance,
-} from './hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import {
   movementStepCostParamsForType,
   getMovementStepCostFor,
@@ -28,7 +23,7 @@ import { BinaryHeap } from './binary-heap';
  * road / terrain-override / tech model the executor consumes is optimised here;
  * a caller with neither still gets a road-aware `domain`-level cost.
  *
- * Heuristic: `minStepCost × hexDistance`. `minStepCost` is `0.5` when a
+ * Heuristic: `minStepCost × mapDistance`. `minStepCost` is `0.5` when a
  * road-movement-discount tech is active (a road step can then cost 0.5) and `1`
  * otherwise — the smallest cost any single step can take. That keeps the
  * heuristic admissible *and* consistent (`h(n) − h(n′) ≤ minStepCost ≤
@@ -123,9 +118,7 @@ export function findPath(
   const closedSet = new Set<string>();
   const coords = new Map<string, HexCoord>();
 
-  const heuristicFrom = (coord: HexCoord): number => (map.wrapsHorizontally
-    ? wrappedHexDistance(coord, to, map.width)
-    : hexDistance(coord, to));
+  const heuristicFrom = (coord: HexCoord): number => (mapDistance(map, coord, to));
 
   const startKey = hexKey(from);
   gScore.set(startKey, 0);

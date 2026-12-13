@@ -2,15 +2,8 @@ import { fc } from '@fast-check/vitest';
 import {
   hexKey,
   parseHexKey,
-  hexNeighbors,
-  hexDistance,
-  getWrappedHexNeighbors,
-  getWrappedHexesInRange,
-  hexRing,
-  hexesInRange,
   pixelToHex,
   hexToPixel,
-  wrappedHexDistance,
   wrapHexCoord,
   mapDistance,
   mapNeighborEdges,
@@ -18,6 +11,15 @@ import {
   mapHexesInRange,
   isInMapBounds,
 } from '@/systems/hex-utils';
+import {
+  hexNeighbors,
+  hexDistance,
+  getWrappedHexNeighbors,
+  getWrappedHexesInRange,
+  hexRing,
+  hexesInRange,
+  wrappedHexDistance,
+} from '@/systems/deterministic-hex-plane';
 import type { GameMap } from '@/core/types';
 
 function makeMap(width: number, wrapsHorizontally: boolean): GameMap {

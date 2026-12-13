@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { buildUnitOccupancy, getStackRelationship } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
@@ -33,9 +33,7 @@ function canReachCityAssault(state: GameState, unitId: string, targetCoord: HexC
   if (!unit) return false;
   const profile = getUnitAttackProfile(unit.type);
   if (!profile.targets.includes('city')) return false;
-  const distance = state.map.wrapsHorizontally
-    ? wrappedHexDistance(unit.position, targetCoord, state.map.width)
-    : hexDistance(unit.position, targetCoord);
+  const distance = mapDistance(state.map, unit.position, targetCoord);
   return distance === 1;
 }
 
@@ -49,9 +47,7 @@ function canReachCampAssault(state: GameState, unitId: string, targetCoord: HexC
   if (!unit) return false;
   const definition = UNIT_DEFINITIONS[unit.type];
   if (definition.strength <= 0 || (definition.domain ?? 'land') !== 'land') return false;
-  const distance = state.map.wrapsHorizontally
-    ? wrappedHexDistance(unit.position, targetCoord, state.map.width)
-    : hexDistance(unit.position, targetCoord);
+  const distance = mapDistance(state.map, unit.position, targetCoord);
   return distance === 1;
 }
 

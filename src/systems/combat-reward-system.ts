@@ -26,7 +26,7 @@ import { resolveBoundedSplash } from '@/systems/combat-system';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
 import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { resolveRogueElephantHostHandlerDeaths } from '@/systems/rogue-elephant-host-system';
-import { hexDistance, hexKey, mapDistance, mapHexesInRange, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
 import { findLegalSpawnTile, settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';
@@ -434,9 +434,7 @@ function applyCombatVictoryProduction(state: GameState, victorCivId: string, pos
   for (const cityId of [...victor.cities].sort()) {
     const city = state.cities[cityId];
     if (!city || city.owner !== victorCivId) continue;
-    const distance = state.map?.wrapsHorizontally
-      ? wrappedHexDistance(city.position, position, state.map.width)
-      : hexDistance(city.position, position);
+    const distance = mapDistance(state.map, city.position, position);
     if (!nearest || distance < nearest.distance) nearest = { id: cityId, distance };
   }
   if (!nearest) return state;

@@ -1,5 +1,5 @@
 import type { HexCoord } from '@/core/types/hex';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 
 /**
  * Shared start-site selection (design 2026-11-25, "Start Quality Model and Homeland Choice", B2).
@@ -60,11 +60,9 @@ export function selectStartSites(input: SiteSelectionInput): SiteSelectionResult
   const fixed = input.fixed ?? [];
   if (count <= 0) return { ok: true, sites: [], weakestScore: Infinity };
 
-  const distance = (a: HexCoord, b: HexCoord): number =>
-    map.wrapsHorizontally ? wrappedHexDistance(a, b, map.width) : hexDistance(a, b);
 
   const ranked = input.candidates
-    .filter(candidate => fixed.every(anchor => distance(candidate.coord, anchor) >= minFromFixed))
+    .filter(candidate => fixed.every(anchor => mapDistance(map, candidate.coord, anchor) >= minFromFixed))
     .map(candidate => ({ candidate, noise: rng() }))
     .sort((a, b) => b.candidate.score - a.candidate.score || a.noise - b.noise)
     .map(entry => entry.candidate);
@@ -87,7 +85,7 @@ export function selectStartSites(input: SiteSelectionInput): SiteSelectionResult
       let best: ScoredSite | null = null;
       let bestValue = -Infinity;
       for (const candidate of pool) {
-        if (chosen.some(site => distance(site.coord, candidate.coord) < minSeparation)) continue;
+        if (chosen.some(site => mapDistance(map, site.coord, candidate.coord) < minSeparation)) continue;
         const value = candidate.score + pickNoise * rng();
         if (value > bestValue) {
           bestValue = value;

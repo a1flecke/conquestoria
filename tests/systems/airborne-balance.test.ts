@@ -3,7 +3,7 @@ import { executeParadrop, getParadropTargets, executeAirAssault, getAirAssaultTa
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { MAP_DIMENSIONS } from '@/core/game-state';
-import { hexesInRange } from '@/systems/hex-utils';
+import { hexesInRange } from '@/systems/deterministic-hex-plane';
 import type { GameState, Unit } from '@/core/types';
 
 function tile(terrain: string) {
