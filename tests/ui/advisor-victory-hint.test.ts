@@ -34,7 +34,7 @@ describe('warchief_domination_hint advisor message', () => {
     state.turn = 3;
 
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const texts = drainMessages(advisor, state, bus);
 
     const hint = texts.find(t => t.toLowerCase().includes('domination'));
@@ -47,7 +47,7 @@ describe('warchief_domination_hint advisor message', () => {
     state.turn = 6;
 
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const texts = drainMessages(advisor, state, bus);
 
     expect(texts.some(t => t.toLowerCase().includes('domination'))).toBe(false);
@@ -63,7 +63,7 @@ describe('warchief_domination_hint advisor message', () => {
     }
 
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const texts = drainMessages(advisor, state, bus);
 
     expect(texts.some(t => t.toLowerCase().includes('domination'))).toBe(false);

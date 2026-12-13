@@ -30,7 +30,8 @@
 import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
-import type { AdvisorSystem } from '@/ui/advisor-system';
+import { AdvisorSystem } from '@/ui/advisor-system';
+import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import type { GameSession, Notifier, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -106,7 +107,6 @@ export interface AppCompositionDeps {
   readonly audio: AudioSystem;
   readonly bus: EventBus;
   readonly roundPresentationGate: RoundPresentationGate;
-  readonly advisorSystem: AdvisorSystem;
   readonly session: GameSession;
   /** #1015: the restricted silent writer, handed only to the controllers that own a named reason. */
   readonly unpublished: UnpublishedStateWriter;
@@ -134,9 +134,14 @@ export interface AppComposition {
 
 export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   const {
-    canvas, uiLayer, renderLoop, audio, bus, roundPresentationGate, advisorSystem,
+    canvas, uiLayer, renderLoop, audio, bus, roundPresentationGate,
     session, unpublished, selection, userSettingsStore, getNotifier, setNotifier,
   } = deps;
+  // #1996: what the notifier and the advisor Council record about what they have already shown (the
+  // notification log, the hot-seat handoff queue, the Council callback ledger). Either can run during a
+  // publication, a hot-seat handoff or a deferred end-turn round, where publishing would be wrong.
+  const recordPresentationBookkeeping = (next: GameState): void => unpublished.adopt(next, 'presentation-bookkeeping');
+  const advisorSystem = new AdvisorSystem(bus, recordPresentationBookkeeping);
 
   // #1244: an observer, built only behind the flag. `panelRegistry` is declared further down, so its DOM
   // ids are read lazily, on the first UI mutation (after composition has finished).
@@ -594,9 +599,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     foundCityAction: playerActions.foundCityAction,
     maybeShowPendingHoardChoice,
     maybeShowPendingGeneralChoice,
-    // A notification can arrive mid-publication or inside a hot-seat handoff, where publishing
-    // is wrong; the log write is bookkeeping the toast already presents (#1996).
-    recordNotificationBookkeeping: next => unpublished.adopt(next, 'notification-bookkeeping'),
+    recordNotificationBookkeeping: recordPresentationBookkeeping,
     setNotifier,
     focusNotificationTarget: target => focusNotificationTarget(renderLoop, getNotifier(), session, target),
     openCityPanelForCity: panelActions.openCityPanelForCity,

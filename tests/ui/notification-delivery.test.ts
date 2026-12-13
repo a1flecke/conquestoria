@@ -7,7 +7,7 @@ import { makeState, make } from './helpers/notification-state';
 describe('notification delivery contract', () => {
   it('never writes the published state: it hands a new one to recordBookkeeping (#1996)', () => {
     for (const hotSeat of [undefined, { players: [] }]) {
-      let current = deepFreeze(makeState(hotSeat ? { hotSeat } as Partial<GameState> : {}));
+      let current = deepFreeze(makeState(hotSeat ? { hotSeat: hotSeat as any } : {}));
       const published = current;
       const recordBookkeeping = vi.fn((next: GameState) => { current = deepFreeze(next); });
       const delivery = createNotificationDelivery({

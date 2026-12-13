@@ -237,19 +237,16 @@ export function recordCouncilOutcome(
   return state.councilMemory!;
 }
 
-export function ageCouncilMemoryOutcomes(state: GameState, civId: string): CouncilMemoryState {
-  const ledger = ensureLedger(state, civId);
+function ageLedger(ledger: CouncilMemoryLedger, turn: number): void {
   for (const entry of ledger.entries) {
-    if ((entry.outcome ?? 'pending') === 'pending' && state.turn - entry.turn >= IGNORED_AFTER_TURNS) {
+    if ((entry.outcome ?? 'pending') === 'pending' && turn - entry.turn >= IGNORED_AFTER_TURNS) {
       entry.previousOutcome = entry.outcome ?? 'pending';
       entry.outcome = 'ignored';
     }
   }
-  return state.councilMemory!;
 }
 
-export function evictObsoleteCouncilMemory(state: GameState, civId: string): CouncilMemoryState {
-  const ledger = ensureLedger(state, civId);
+function evictLedger(ledger: CouncilMemoryLedger, state: GameState, civId: string): void {
   for (const entry of ledger.entries) {
     const cityId = entry.subjects.cityId;
     if (!cityId) continue;
@@ -259,6 +256,36 @@ export function evictObsoleteCouncilMemory(state: GameState, civId: string): Cou
       entry.outcome = 'obsolete';
     }
   }
+}
+
+/**
+ * A private copy of `civId`'s ledger as of now: era rollover, ageing and eviction applied. Never
+ * writes `state` (#1996): the callback query runs on the published state, which is frozen in
+ * development and tests, and `markCouncilCallbackDelivered` persists the projection.
+ */
+function projectLedger(state: GameState, civId: string): CouncilMemoryLedger {
+  const existing = state.councilMemory?.[civId];
+  const ledger: CouncilMemoryLedger = existing
+    ? structuredClone(existing)
+    : { entries: [], eraCallbackCount: 0, callbackEra: state.era };
+  if (ledger.callbackEra !== state.era) {
+    ledger.callbackEra = state.era;
+    ledger.eraCallbackCount = 0;
+  }
+  ageLedger(ledger, state.turn);
+  evictLedger(ledger, state, civId);
+  return ledger;
+}
+
+/** In place, on a state the caller owns. */
+export function ageCouncilMemoryOutcomes(state: GameState, civId: string): CouncilMemoryState {
+  ageLedger(ensureLedger(state, civId), state.turn);
+  return state.councilMemory!;
+}
+
+/** In place, on a state the caller owns. */
+export function evictObsoleteCouncilMemory(state: GameState, civId: string): CouncilMemoryState {
+  evictLedger(ensureLedger(state, civId), state, civId);
   return state.councilMemory!;
 }
 
@@ -286,9 +313,8 @@ export function getNextCouncilCallback(
   state: GameState,
   civId: string,
 ): { key: string; advisor: AdvisorType; message: string; tone: CouncilCallbackTone } | null {
-  ageCouncilMemoryOutcomes(state, civId);
-  evictObsoleteCouncilMemory(state, civId);
-  const ledger = ensureLedger(state, civId);
+  // A read: it must not write the (published, frozen) state it is given (#1996).
+  const ledger = projectLedger(state, civId);
   if (ledger.eraCallbackCount >= CALLBACKS_PER_ERA) {
     return null;
   }
@@ -317,14 +343,15 @@ export function shouldEmitCouncilCallback(state: GameState, civId: string): bool
   return getNextCouncilCallback(state, civId) !== null;
 }
 
-export function markCouncilCallbackDelivered(state: GameState, civId: string, key: string): CouncilMemoryState {
-  const ledger = ensureLedger(state, civId);
+/** The state with the callback `key` recorded as delivered (and the ledger's ageing persisted). Pure (#1996). */
+export function markCouncilCallbackDelivered(state: GameState, civId: string, key: string): GameState {
+  const ledger = projectLedger(state, civId);
   const entry = ledger.entries.find(candidate => candidate.key === key);
   if (entry) {
     entry.lastCallbackTurn = state.turn;
     ledger.eraCallbackCount += 1;
   }
-  return state.councilMemory!;
+  return { ...state, councilMemory: { ...state.councilMemory, [civId]: ledger } };
 }
 
 export function getCouncilMemoryEntries(state: GameState, civId: string): CouncilMemoryEntry[] {

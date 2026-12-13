@@ -88,7 +88,7 @@ describe('spymaster advisor', () => {
 
   beforeEach(() => {
     bus = new EventBus();
-    advisor = new AdvisorSystem(bus);
+    advisor = new AdvisorSystem(bus, () => {});
   });
 
   it('suggests recruiting when espionage tech unlocked and no spies active', () => {

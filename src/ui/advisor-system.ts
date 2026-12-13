@@ -775,9 +775,16 @@ function viewerShownKey(viewerId: string, messageId: string): string {
 export class AdvisorSystem {
   private bus: EventBus;
   private shownIds = new Set<string>();
+  private recordBookkeeping: (next: GameState) => void;
 
-  constructor(bus: EventBus) {
+  /**
+   * `recordBookkeeping` installs the state with a delivered Council callback recorded. The state
+   * `check` reads is the published one, frozen in development and tests (#1996), so the system never
+   * writes it; the app wires this to the session's `presentation-bookkeeping` silent write.
+   */
+  constructor(bus: EventBus, recordBookkeeping: (next: GameState) => void) {
     this.bus = bus;
+    this.recordBookkeeping = recordBookkeeping;
   }
 
   check(state: GameState): void {
@@ -844,7 +851,7 @@ export class AdvisorSystem {
       return;
     }
 
-    markCouncilCallbackDelivered(state, state.currentPlayer, callback.key);
+    this.recordBookkeeping(markCouncilCallbackDelivered(state, state.currentPlayer, callback.key));
     this.bus.emit('advisor:message', {
       advisor: callback.advisor,
       message: callback.message,

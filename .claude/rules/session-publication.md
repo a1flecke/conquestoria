@@ -34,7 +34,7 @@ left the player looking at stale data.
 | `viewer-not-yet-revealed` | `campaign-entry-controller.ts`, `turn-flow-controller.ts` | Hot-seat handoff. The next player's fog, yields and units must not flash through the renderer/HUD while the previous viewer still sees the screen. `enterViewerTurn` publishes on reveal. |
 | `presentation-deferred` | `turn-flow-controller.ts` | The solo end-turn round is adopted before the AI moves are captured for replay; the caller publishes afterwards (renderer before replay, HUD after). A finished game replays nothing but must still publish. |
 | `derived-bookkeeping` | `cross-cutting-helpers.ts` (`scanBeastSightings`) | Runs inside every visibility refresh (which can itself execute during a publication) and writes only sighting bookkeeping no renderer/HUD/panel projects. |
-| `notification-bookkeeping` | `bootstrap.ts` (the notifier's `recordBookkeeping`) | A notification can arrive during a publication, a hot-seat handoff or a deferred end-turn round. The toast is its presentation; the log panel reads the state when it opens (#1996). |
+| `presentation-bookkeeping` | `bootstrap.ts` (the notifier's and `AdvisorSystem`'s `recordBookkeeping`) | The notification log, hot-seat handoff queue and Council callback ledger record what was already shown; either writer can run during a publication, a hot-seat handoff or a deferred end-turn round. The toast or advisor message is the presentation (#1996). |
 
 The set of reasons and the exact `(file, reason)` inventory are pinned in
 `tests/app/architecture-boundaries.test.ts` ("#1015"). Adding a reason or an owner is a
