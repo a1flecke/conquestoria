@@ -3,6 +3,7 @@ import { GameEventBuffer } from '@/core/game-event-buffer';
 import type { GameState } from '@/core/types';
 import { withMapTileKeyCache } from '@/systems/map-tile-keys';
 import { freezePublishedState } from '@/systems/published-state-freeze';
+import { assertStateInvariantsInDevelopment } from '@/systems/state-invariants/development-oracle';
 
 export interface CompletedRoundPhases {
   improvements: (state: GameState, bus: EventBus) => GameState;
@@ -48,6 +49,8 @@ function runPhases(
     if (phases.postprocess) {
       working = phases.postprocess(beforeRound, working, events);
     }
+    // #1995: in development, tests and e2e an inconsistent result fails the round here, naming what broke.
+    assertStateInvariantsInDevelopment(working, `completed round, turn ${working.turn}`, { seatAssignedByCaller: true });
     return { ok: true, state: working, events };
   } catch (error) {
     events.discard();
