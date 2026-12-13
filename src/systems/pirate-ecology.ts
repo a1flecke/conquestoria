@@ -505,7 +505,19 @@ export function processPirateEcology(
       },
     };
   }
-  if (state.turn < pirates.nextSpawnCheckTurn) return state;
+  if (state.turn < pirates.nextSpawnCheckTurn) {
+    if (!pirates.pressure.suppression.some(record => record.expiresAfterRound <= state.turn)) return state;
+    return {
+      ...state,
+      pirates: {
+        ...pirates,
+        pressure: {
+          ...pirates.pressure,
+          suppression: pirates.pressure.suppression.filter(record => record.expiresAfterRound > state.turn),
+        },
+      },
+    };
+  }
 
   const stage = getPirateMaritimeStage(state);
   const pressureValue = Math.min(

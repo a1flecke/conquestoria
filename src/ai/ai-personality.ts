@@ -1,5 +1,7 @@
-import type { PersonalityTraits, Tech, TechTrack } from '@/core/types';
+import type { PersonalityTraits, Tech, TechTrack, UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
+import { BUILDINGS } from '@/systems/city-building-catalog';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 
 const TRACK_WEIGHTS: Record<string, Record<TechTrack, number>> = {
@@ -29,15 +31,10 @@ export function weightTechChoice(personality: PersonalityTraits, tech: Tech, pos
   return weight;
 }
 
-// barracks: +10 XP for land combat units trained here (see turn-manager.ts unit-creation hook);
-// walls: real city defense since MR3; stable: real cavalry cost discount since MR12 Task 2.
-// This is a flat list, not era-tiered, so late-era items (star_fort, anti_air_battery) are
-// covered by the generic AI building-candidate path in ai-production.ts instead of here.
-const MILITARY_ITEMS = ['warrior', 'scout', 'barracks', 'walls', 'stable', 'forge'];
-const ECONOMY_ITEMS = ['marketplace', 'harbor', 'lumbermill', 'quarry-building'];
-const SETTLER_ITEMS = ['settler'];
-const NAVAL_WARSHIP_ITEMS = ['galley', 'trireme'];
-const NAVAL_TRANSPORT_ITEMS = ['transport', 'carrack', 'galleon', 'steamship', 'troop_transport'];
+// #1956: era-scaled, catalog-driven classification replaces the Era-1 hardcoded item lists so
+// aggressive, expansionist, diplomatic, and trader personalities shape production across all 12 eras.
+const LEGACY_MILITARY_BUILDINGS = new Set(['barracks', 'walls', 'stable', 'forge']);
+const LEGACY_ECONOMY_BUILDINGS = new Set(['marketplace', 'harbor', 'lumbermill', 'quarry-building']);
 
 export function weightProductionChoice(
   personality: PersonalityTraits,
@@ -46,17 +43,29 @@ export function weightProductionChoice(
 ): number {
   let weight = 1;
 
-  if (MILITARY_ITEMS.includes(itemId)) {
+  if (itemId in UNIT_DEFINITIONS) {
+    const def = UNIT_DEFINITIONS[itemId as UnitType];
+    if (def.canFoundCity) {
+      weight *= 1 + personality.expansionDrive;
+    } else if (def.domain === 'naval' && (def.cargoCapacity ?? 0) > 0) {
+      weight *= 1 + personality.expansionDrive * 0.4;
+    } else if ((def.tradeCapacity ?? 0) > 0) {
+      weight *= 1 + (1 - personality.warLikelihood);
+    } else if (def.domain === 'naval' && (def.strength > 0 || (def.carrierDeckCapacity ?? 0) > 0)) {
+      weight *= 1 + personality.warLikelihood * 0.5;
+    } else if (def.strength > 0 || itemId === 'scout') {
+      weight *= 1 + personality.warLikelihood;
+      if (underThreat) weight *= 2;
+    }
+    return weight;
+  }
+
+  const building = itemId in BUILDINGS ? BUILDINGS[itemId] : undefined;
+  if (building?.category === 'military' || LEGACY_MILITARY_BUILDINGS.has(itemId)) {
     weight *= 1 + personality.warLikelihood;
     if (underThreat) weight *= 2;
-  } else if (ECONOMY_ITEMS.includes(itemId)) {
+  } else if (building?.category === 'economy' || LEGACY_ECONOMY_BUILDINGS.has(itemId)) {
     weight *= 1 + (1 - personality.warLikelihood);
-  } else if (SETTLER_ITEMS.includes(itemId)) {
-    weight *= 1 + personality.expansionDrive;
-  } else if (NAVAL_WARSHIP_ITEMS.includes(itemId)) {
-    weight *= 1 + personality.warLikelihood * 0.5;
-  } else if (NAVAL_TRANSPORT_ITEMS.includes(itemId)) {
-    weight *= 1 + personality.expansionDrive * 0.4;
   }
 
   return weight;

@@ -116,6 +116,19 @@ describe('ai-personality', () => {
         expect(w).toBe(weights[0]);
       }
     });
+
+    it('#1956: applies era-scaled personality weights to Era 2-12 combat units, warships, traders, and military/economy buildings', () => {
+      for (const unit of ['pikeman', 'musketeer', 'rifleman', 'tank', 'jet_fighter']) {
+        expect(weightProductionChoice(aggressive, unit, false)).toBe(weightProductionChoice(aggressive, 'warrior', false));
+        expect(weightProductionChoice(aggressive, unit, true)).toBe(weightProductionChoice(aggressive, 'warrior', true));
+      }
+      for (const warship of ['frigate', 'ironclad', 'destroyer', 'submarine', 'carrier']) {
+        expect(weightProductionChoice(aggressive, warship, false)).toBe(weightProductionChoice(aggressive, 'galley', false));
+      }
+      expect(weightProductionChoice(diplomatic, 'caravan', false)).toBeGreaterThan(weightProductionChoice(aggressive, 'caravan', false));
+      expect(weightProductionChoice(aggressive, 'star_fort', false)).toBeGreaterThan(weightProductionChoice(diplomatic, 'star_fort', false));
+      expect(weightProductionChoice(diplomatic, 'bank', false)).toBeGreaterThan(weightProductionChoice(aggressive, 'bank', false));
+    });
   });
 
   describe('shouldDeclareWar', () => {
