@@ -181,4 +181,52 @@ describe('Pirate Waters panel', () => {
     expect(container.querySelector('[data-action="hire-flotilla"]')).toBeNull();
     expect(container.textContent).toContain('This flotilla is already under contract.');
   });
+
+  it('#1932: uses ✕ close button, aria-pressed selection state, and 44px Active/History filters when both exist', () => {
+    const container = document.createElement('div');
+    const data = presentation();
+    data.history = [{ id: 'hist-1', factionName: 'The Red Wake', summary: 'Destroyed.', round: 12 }];
+
+    const panel = createPirateWatersPanel(container, data, {
+      onClose: vi.fn(),
+      onSelectFaction: vi.fn(),
+      onSelectHistory: vi.fn(),
+      onFocus: vi.fn(),
+      onPayTribute: vi.fn(),
+      onHireFlotilla: vi.fn(),
+      onOpenAssault: vi.fn(),
+    });
+
+    const closeBtn = panel.querySelector<HTMLButtonElement>('button[aria-label="Close Pirate Waters"]')!;
+    expect(closeBtn.textContent).toBe('✕');
+    expect(closeBtn.style.minHeight).toBe('44px');
+
+    const selectedFactionBtn = panel.querySelector<HTMLButtonElement>('[data-pirate-faction="pirate-1"]')!;
+    expect(selectedFactionBtn.getAttribute('aria-pressed')).toBe('true');
+
+    const filterBtns = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-pirate-filter]'));
+    expect(filterBtns.map(b => b.dataset.pirateFilter)).toEqual(['all', 'active', 'history']);
+    for (const btn of filterBtns) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const activeBtn = panel.querySelector<HTMLButtonElement>('[data-pirate-faction="pirate-1"]')!;
+    const historyBtn = panel.querySelector<HTMLButtonElement>('[data-pirate-history="hist-1"]')!;
+
+    // Filter to Active only
+    filterBtns[1]!.click();
+    expect(activeBtn.hidden).toBe(false);
+    expect(historyBtn.hidden).toBe(true);
+
+    // Filter to History only
+    filterBtns[2]!.click();
+    expect(activeBtn.hidden).toBe(true);
+    expect(historyBtn.hidden).toBe(false);
+
+    // Back to All
+    filterBtns[0]!.click();
+    expect(activeBtn.hidden).toBe(false);
+    expect(historyBtn.hidden).toBe(false);
+  });
 });

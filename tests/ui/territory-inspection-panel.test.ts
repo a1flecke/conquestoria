@@ -14,8 +14,17 @@ class MockElement {
   dataset: Record<string, string> = {};
   id = '';
   type = '';
+  attributes: Record<string, string> = {};
   private ownText = '';
   private listeners = new Map<string, Array<() => void>>();
+
+  setAttribute(name: string, value: string): void {
+    this.attributes[name] = value;
+  }
+
+  getAttribute(name: string): string | null {
+    return this.attributes[name] ?? null;
+  }
 
   get textContent(): string {
     return `${this.ownText}${this.children.map(child => child.textContent).join('')}`;
@@ -463,5 +472,40 @@ describe('createTerritoryInspectionPanel — S2b acquisition status', () => {
     expect(text).not.toContain('✓ Available');
     expect(text).not.toContain('✗ Needs');
     expect(text).not.toContain('⏳');
+  });
+
+  it('#1932: preserves 44px Close button, exposes region landmark & tile coordinates, and renders frontier progressbar', () => {
+    const tile = makeTile({ coord: { q: 4, r: -2 }, owner: 'p1' });
+    const state = buildState({ viewerId: 'p1', techs: [], tile });
+    state.territoryFrontiers = {
+      '4,-2': {
+        holderCivId: 'p1',
+        holderCityId: 'c1',
+        challengerCivId: 'p2',
+        challengerCityId: 'c2',
+        progress: 2,
+      } as any,
+    };
+    const panel = createTerritoryInspectionPanel(state, tile.coord, 'p1', () => {}) as unknown as MockElement;
+    expect(panel.getAttribute('role')).toBe('region');
+    expect(panel.getAttribute('aria-label')).toBe('Territory inspection');
+    expect(panel.textContent).toContain('Territory · 4,-2');
+
+    const findNode = (node: MockElement, predicate: (el: MockElement) => boolean): MockElement | null => {
+      if (predicate(node)) return node;
+      for (const child of node.children) {
+        const hit = findNode(child, predicate);
+        if (hit) return hit;
+      }
+      return null;
+    };
+
+    const closeBtn = findNode(panel, el => el.dataset.action === 'close-territory-inspection')!;
+    expect(closeBtn).toBeTruthy();
+    expect(closeBtn.style.minHeight).toBe('44px');
+
+    const bar = findNode(panel, el => el.getAttribute('role') === 'progressbar')!;
+    expect(bar).toBeTruthy();
+    expect(bar.getAttribute('aria-valuenow')).toBe('2');
   });
 });

@@ -68,6 +68,8 @@ export function createTerritoryInspectionPanel(
 
   const panel = document.createElement('section');
   panel.id = 'territory-inspection-panel';
+  panel.setAttribute('role', 'region');
+  panel.setAttribute('aria-label', 'Territory inspection');
   panel.dataset.territoryInspection = visibility;
   panel.style.cssText = [
     'position:absolute',
@@ -90,14 +92,13 @@ export function createTerritoryInspectionPanel(
 
   const title = document.createElement('h2');
   title.style.cssText = 'margin:0;font-size:16px;line-height:1.2;color:#e8c170;';
-  title.textContent = visibility === 'fog' ? 'Last seen territory' : 'Territory';
+  title.textContent = `${visibility === 'fog' ? 'Last seen territory' : 'Territory'} · ${coord.q},${coord.r}`;
   header.appendChild(title);
 
   if (onClose) {
     const close = createGameButton('Close', 'ghost');
     close.dataset.action = 'close-territory-inspection';
-    close.style.minHeight = '32px';
-    close.style.padding = '6px 10px';
+    close.style.padding = '8px 12px';
     close.addEventListener('click', onClose);
     header.appendChild(close);
   }
@@ -190,6 +191,18 @@ export function createTerritoryInspectionPanel(
     addLine(panel, 'Held by', holderCity?.name ?? state.civilizations[frontier.holderCivId]?.name ?? frontier.holderCivId);
     addLine(panel, 'Challenger', challengerCity?.name ?? state.civilizations[frontier.challengerCivId]?.name ?? frontier.challengerCivId);
     addLine(panel, 'Progress', `${frontier.progress}/${TERRITORY_PRESSURE_BALANCE.frontierFlipProgress}`);
+    const pct = Math.min(100, Math.round((frontier.progress / TERRITORY_PRESSURE_BALANCE.frontierFlipProgress) * 100));
+    const progressBar = document.createElement('div');
+    progressBar.setAttribute('role', 'progressbar');
+    progressBar.setAttribute('aria-label', 'Frontier flip progress');
+    progressBar.setAttribute('aria-valuemin', '0');
+    progressBar.setAttribute('aria-valuemax', String(TERRITORY_PRESSURE_BALANCE.frontierFlipProgress));
+    progressBar.setAttribute('aria-valuenow', String(frontier.progress));
+    progressBar.style.cssText = 'height:6px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;margin:4px 0 8px;';
+    const progressFill = document.createElement('div');
+    progressFill.style.cssText = `height:100%;width:${pct}%;background:#e8c170;`;
+    progressBar.appendChild(progressFill);
+    panel.appendChild(progressBar);
     panel.appendChild(renderTerritoryFrontierInfo(frontier));
   }
 
