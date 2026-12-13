@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 import {
   applyPredictedAction,
   chooseAttackActionForUnit,
@@ -1758,6 +1759,12 @@ describe('rankUnitTacticalActions — air assault (#543 Phase 2)', () => {
     const visibleThreatScore = Math.max(0, ...rankUnitTacticalActions(context(withVisibleThreat.state, planVisible), withVisibleThreat.infantry.id).filter(a => a.action.kind === 'air-assault').map(a => a.score));
     const hiddenThreatScore = Math.max(0, ...rankUnitTacticalActions(context(withHiddenThreat.state, planHidden), withHiddenThreat.infantry.id).filter(a => a.action.kind === 'air-assault').map(a => a.score));
 
+    const { perturbed } = perturbHiddenStateForViewer(withHiddenThreat.state, AI, { varyHiddenArmor: true });
+    expect(perturbed.units['tank-hostile-1'].type).toBe('infantry');
+    const scores = (state: GameState) => rankUnitTacticalActions(context(state, planHidden), withHiddenThreat.infantry.id)
+      .filter(action => action.action.kind === 'air-assault').map(action => action.score);
+    expect(scores(withHiddenThreat.state).length).toBeGreaterThan(0);
+    expect(scores(perturbed)).toEqual(scores(withHiddenThreat.state));
     expect(hiddenThreatScore).toBeGreaterThan(visibleThreatScore);
   });
 });
