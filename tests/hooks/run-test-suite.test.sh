@@ -6,6 +6,8 @@ set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
+unset CI HVL_CAPACITY_LANE HOST_VERIFICATION_FOREGROUND_BUDGET HOST_VERIFICATION_BACKGROUND_BUDGET HOST_VERIFICATION_LEASE_BUDGET || true
+export HOST_VERIFICATION_LEASE_ROOT="$tmpdir/lease/push-verification-lease"
 
 fake_bin="$tmpdir/bin"
 log="$tmpdir/log"
