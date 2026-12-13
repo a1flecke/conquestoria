@@ -37,9 +37,9 @@ import type { SelectionController } from '@/app/controllers/selection-controller
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { CampaignEntryController } from '@/app/controllers/campaign-entry-controller';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
-import type { GameState } from '@/core/types';
+import type { City, GameState } from '@/core/types';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import { createGameShell } from '@/ui/game-shell';
+import { createGameShell, type GameShellOutliner } from '@/ui/game-shell';
 import { createNotificationCenter } from '@/ui/notification-center';
 import { createIconLegendOverlay } from '@/ui/icon-legend';
 import { showPauseMenu } from '@/ui/pause-menu-panel';
@@ -126,11 +126,19 @@ export interface GameSessionControllerDeps {
   /** Publishes the `Notifier` `init()` constructs back to main.ts's own `let notifier`. */
   readonly setNotifier: (notifier: Notifier) => void;
   readonly focusNotificationTarget: (target: Parameters<Notifier['toast']>[2]) => void;
+  readonly openCityPanelForCity?: (city: City) => void;
 }
 
 export function createGameSessionController(deps: GameSessionControllerDeps): GameSessionController {
   let inputInitialized = false;
   let projectScenarioProgress: GameSessionController['getVictoryProgressSection'] | undefined;
+  let desktopOutliner: GameShellOutliner | undefined;
+  let outlinerSubscriptionInstalled = false;
+
+  function toggleDesktopOutliner(): boolean {
+    if (!desktopOutliner) return false;
+    return desktopOutliner.toggle(deps.session.getState());
+  }
 
   function createUI(): void {
     createGameShell(deps.uiLayer, {
@@ -167,6 +175,22 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       onOpenHallOfFame: () => deps.router.open('hall-of-fame'),
       supplyOverlayEnabled: deps.renderLoop.isSupplyOverlayEnabled(),
       onToggleSupplyOverlay: () => deps.renderLoop.toggleSupplyOverlay(),
+      outlinerOpen: false,
+      onToggleOutliner: () => toggleDesktopOutliner(),
+      onSelectOutlinerCity: (cityId, position) => {
+        deps.renderLoop.camera.centerOn(position);
+        const state = deps.session.getState();
+        if (cityId in state.cities && state.cities[cityId].owner === state.currentPlayer) {
+          deps.openCityPanelForCity?.(state.cities[cityId]);
+        }
+      },
+      onSelectOutlinerUnit: (unitId, position) => {
+        deps.selectionController.selectUnit(unitId);
+        deps.renderLoop.camera.centerOn(position);
+      },
+      onOutlinerReady: outliner => {
+        desktopOutliner = outliner;
+      },
       onMapInsetsChange: (bottom, right) => deps.hud.setMapViewportInsets(bottom, right),
       onOpenMenu: () => {
         showPauseMenu(deps.uiLayer, {
@@ -244,6 +268,22 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         });
       },
     });
+
+    if (!outlinerSubscriptionInstalled) {
+      let outlinerViewer: string | undefined;
+      deps.session.subscribe(next => {
+        if (outlinerViewer !== undefined && next.currentPlayer !== outlinerViewer) {
+          outlinerViewer = next.currentPlayer;
+          desktopOutliner?.close();
+          return;
+        }
+        outlinerViewer = next.currentPlayer;
+        if (desktopOutliner?.isOpen()) {
+          desktopOutliner.render(next);
+        }
+      });
+      outlinerSubscriptionInstalled = true;
+    }
 
     deps.hud.placeAirDefenseButton();
   }
@@ -371,6 +411,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
           deps.foundCityAction();
         },
         onNextUnit: () => deps.selectionController.selectNextUnit(),
+        onToggleOutliner: () => { toggleDesktopOutliner(); },
         onStartJourney: () => {
           const selectedUnitId = deps.selection.getSelectedUnitId();
           if (!selectedUnitId) return;

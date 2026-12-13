@@ -55,7 +55,7 @@ describe('game-shell', () => {
       'Map', 'Empire', 'Diplomacy', 'Journal', 'Game', 'End Turn',
     ]);
     expect([...bar.querySelectorAll('#game-nav-map button')].map(button => button.textContent)).toEqual([
-      'Next Unit', 'Map Legend', 'Supply Overlay', 'Wonder Atlas', 'Pirate Waters',
+      'Next Unit', 'Map Legend', 'Supply Overlay', 'Outliner', 'Wonder Atlas', 'Pirate Waters',
     ]);
     expect([...bar.querySelectorAll('#game-nav-empire button')].map(button => button.textContent)).toEqual([
       'Cities', 'Research', 'Trade', 'Council', 'Goals', 'Hall of Fame',

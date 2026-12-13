@@ -596,6 +596,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     maybeShowPendingGeneralChoice,
     setNotifier,
     focusNotificationTarget: target => focusNotificationTarget(renderLoop, getNotifier(), session, target),
+    openCityPanelForCity: panelActions.openCityPanelForCity,
   });
 
   /**
