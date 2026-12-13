@@ -231,6 +231,20 @@ function planTargetOwnerId(state: GameState, plan: AIStrategicPlan): string | un
   return undefined;
 }
 
+const BARBARIAN_DETOUR_MAX_DEPTH = 6;
+const BARBARIAN_DETOUR_MAX_VISITED = 64;
+
+function isBarbarianStepOpen(
+  state: GameState,
+  coord: HexCoord,
+  selfKey: string,
+  occupiedCountByKey: ReadonlyMap<string, number>,
+): boolean {
+  if (!isPassableBarbarianTile(state, coord)) return false;
+  const key = hexKey(coord);
+  return (occupiedCountByKey.get(key) ?? 0) <= (key === selfKey ? 1 : 0);
+}
+
 function chooseStepToward(
   state: GameState,
   unit: Unit,
@@ -238,18 +252,67 @@ function chooseStepToward(
   occupiedCountByKey: ReadonlyMap<string, number>,
 ): HexCoord | null {
   const selfKey = hexKey(unit.position);
+  const startDist = barbarianDistance(state, unit.position, target);
   const neighboringCoords = mapNeighbors(state.map, unit.position);
-  return neighboringCoords
-    .filter(coord => {
-      if (!isPassableBarbarianTile(state, coord)) return false;
-      const key = hexKey(coord);
-      return (occupiedCountByKey.get(key) ?? 0) <= (key === selfKey ? 1 : 0);
-    })
-    .filter(coord => barbarianDistance(state, coord, target) < barbarianDistance(state, unit.position, target))
+  const greedy = neighboringCoords
+    .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey))
+    .filter(coord => barbarianDistance(state, coord, target) < startDist)
     .sort((a, b) =>
       barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
       || a.q - b.q
-      || a.r - b.r)[0] ?? null;
+      || a.r - b.r)
+    .at(0);
+  if (greedy) return greedy;
+
+  // #1956: bounded deterministic BFS fallback when water, mountains, or occupied tiles block every
+  // strictly closer neighbor, so barbarians route around obstacles instead of stalling forever.
+  const visited = new Set<string>([selfKey]);
+  const queue: Array<{ coord: HexCoord; firstStep: HexCoord; depth: number }> = [];
+  const openStarts = neighboringCoords
+    .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey))
+    .sort((a, b) =>
+      barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
+      || a.q - b.q
+      || a.r - b.r);
+  for (const step of openStarts) {
+    const key = hexKey(step);
+    visited.add(key);
+    queue.push({ coord: step, firstStep: step, depth: 1 });
+  }
+
+  let best: { firstStep: HexCoord; dist: number; depth: number } | null = null;
+  let head = 0;
+  while (head < queue.length && visited.size < BARBARIAN_DETOUR_MAX_VISITED) {
+    const current = queue[head++]!;
+    if (current.depth >= BARBARIAN_DETOUR_MAX_DEPTH) continue;
+    const nextNeighbors = mapNeighbors(state.map, current.coord)
+      .sort((a, b) =>
+        barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
+        || a.q - b.q
+        || a.r - b.r);
+    for (const next of nextNeighbors) {
+      const key = hexKey(next);
+      if (visited.has(key)) continue;
+      if (!isBarbarianStepOpen(state, next, selfKey, occupiedCountByKey)) continue;
+      visited.add(key);
+      const nextDepth = current.depth + 1;
+      const dist = barbarianDistance(state, next, target);
+      if (dist < startDist) {
+        if (
+          !best
+          || dist < best.dist
+          || (dist === best.dist && (nextDepth < best.depth
+            || (nextDepth === best.depth && (current.firstStep.q < best.firstStep.q
+              || (current.firstStep.q === best.firstStep.q && current.firstStep.r < best.firstStep.r)))))
+        ) {
+          best = { firstStep: current.firstStep, dist, depth: nextDepth };
+        }
+      }
+      if (visited.size >= BARBARIAN_DETOUR_MAX_VISITED) break;
+      queue.push({ coord: next, firstStep: current.firstStep, depth: nextDepth });
+    }
+  }
+  return best?.firstStep ?? null;
 }
 
 /**

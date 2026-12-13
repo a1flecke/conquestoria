@@ -1009,6 +1009,25 @@ describe('processPurposefulBarbarians', () => {
       expect(resolveBarbarianArchetype(reloadedState, campId)).toBe(resolveBarbarianArchetype(state, campId));
       expect(after.opponentAI.barbarianCamps[campId].reasonCodes).toEqual(before.opponentAI.barbarianCamps[campId].reasonCodes);
     });
+
+    it('#1956: routes purposeful barbarians around a mountain wall instead of stalling greedily', () => {
+      const { state } = campWithArchetype('raider');
+      const raider = createUnit('warrior', 'barbarian', { q: 5, r: 5 }, state.idCounters);
+      raider.id = 'detour-raider';
+      const worker = createUnit('worker', 'player', { q: 8, r: 5 }, state.idCounters);
+      worker.id = 'detour-worker';
+      state.units = { [raider.id]: raider, [worker.id]: worker };
+      state.civilizations.player.units = [worker.id];
+      // Block both strictly closer neighbors of (5,5) toward (8,5) with mountains
+      state.map.tiles['6,5'] = { ...state.map.tiles['6,5']!, terrain: 'mountain' };
+      state.map.tiles['6,4'] = { ...state.map.tiles['6,4']!, terrain: 'mountain' };
+
+      const result = processPurposefulBarbarians(state);
+      const move = result.moveOrders.find(order => order.unitId === raider.id);
+      expect(move).toBeDefined();
+      expect(`${move!.toCoord.q},${move!.toCoord.r}`).not.toBe('6,5');
+      expect(`${move!.toCoord.q},${move!.toCoord.r}`).not.toBe('6,4');
+    });
   });
 });
 
