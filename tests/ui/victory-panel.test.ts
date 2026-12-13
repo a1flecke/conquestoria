@@ -167,4 +167,19 @@ describe('showVictoryPanel', () => {
     expect(container.textContent).toContain('interstellar colony mission');
     expect(container.textContent).not.toContain('last independent empire');
   });
+
+  it('wires modal contract with initial focus on New Game and aria-labelledby (#1932)', () => {
+    const container = document.createElement('div');
+    showVictoryPanel(container, {
+      winnerName: 'Egypt',
+      victoryType: 'Domination',
+      turn: 42,
+      onNewGame: () => {},
+    });
+    const panel = container.querySelector('#victory-panel') as HTMLElement;
+    expect(panel.getAttribute('data-modal')).toBe('true');
+    expect(panel.getAttribute('aria-labelledby')).toBe('victory-panel-title');
+    const btn = container.querySelector('#victory-new-game-btn') as HTMLButtonElement;
+    expect(btn.getAttribute('data-modal-initial-focus')).toBe('true');
+  });
 });

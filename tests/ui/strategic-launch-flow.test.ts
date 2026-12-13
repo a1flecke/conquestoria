@@ -151,4 +151,32 @@ describe('closeStrategicLaunchFlow (#545 MR8 hot-seat handoff)', () => {
     closeStrategicLaunchFlow(container);
     expect(container.querySelector('#strategic-launch-flow')).toBeNull();
   });
+
+  it('wires modal contract, 44px target selection state, and safe confirm initial focus (#1932)', () => {
+    const container = document.createElement('div');
+    const root = createStrategicLaunchFlow(container, makeState(), 'p1', {
+      onSetPreview: vi.fn(),
+      onConfirmLaunch: vi.fn(),
+      onClose: vi.fn(),
+    });
+    expect(root.getAttribute('data-modal')).toBe('true');
+    expect(root.getAttribute('aria-labelledby')).toBe('strategic-launch-flow-title');
+    const closeStage2 = root.querySelector('[aria-label="Close"]') as HTMLButtonElement;
+    expect(closeStage2.getAttribute('data-modal-cancel')).toBe('true');
+    expect(closeStage2.getAttribute('data-modal-initial-focus')).toBe('true');
+
+    const row = root.querySelector('[data-target-city-id="target"]') as HTMLElement;
+    expect(row.style.minHeight).toBe('44px');
+    expect(row.getAttribute('aria-pressed')).toBe('false');
+    row.click();
+    const selectedRow = root.querySelector('[data-target-city-id="target"]') as HTMLElement;
+    expect(selectedRow.getAttribute('aria-pressed')).toBe('true');
+
+    (root.querySelector('[data-action="advance-to-confirm"]') as HTMLButtonElement).click();
+    expect(root.getAttribute('aria-labelledby')).toBe('strategic-launch-flow-title');
+    const backBtn = root.querySelector('[data-action="back-to-select"]') as HTMLButtonElement;
+    const launchBtn = root.querySelector('[data-action="confirm-launch"]') as HTMLButtonElement;
+    expect(backBtn.getAttribute('data-modal-initial-focus')).toBe('true');
+    expect(launchBtn.getAttribute('data-modal-initial-focus')).toBeNull();
+  });
 });

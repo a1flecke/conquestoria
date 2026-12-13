@@ -1,4 +1,5 @@
 import type { GameOverReason } from '@/core/types';
+import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 
 export interface VictoryPanelOptions {
@@ -44,8 +45,10 @@ export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOp
   trophy.style.cssText = 'font-size:64px;margin-bottom:16px;';
 
   const title = document.createElement('h1');
+  title.id = 'victory-panel-title';
   title.textContent = isSharedResult ? 'Campaign Finished' : isDefeat ? 'Defeat' : 'Victory!';
   title.style.cssText = 'font-size:32px;color:#e8c170;margin:0 0 8px;';
+  overlay.setAttribute('aria-labelledby', title.id);
 
   const type = document.createElement('h2');
   type.style.cssText = 'font-size:18px;color:#aaa;margin:0 0 24px;';
@@ -104,6 +107,7 @@ export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOp
   overlay.appendChild(standings);
   overlay.appendChild(turnLine);
   overlay.appendChild(btn);
+  markModal(overlay, { initialFocus: btn });
 
   container.appendChild(overlay);
 }
