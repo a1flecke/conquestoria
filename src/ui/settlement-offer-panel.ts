@@ -9,6 +9,7 @@
 import type { GameState } from '@/core/types';
 import type { SettlementTerm } from '@/core/types/diplomacy';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
+import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 
 const REPARATIONS_STEP = 25;
@@ -33,9 +34,12 @@ export function openSettlementOfferPanel(
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
   const title = document.createElement('h3');
+  title.id = 'settlement-offer-panel-title';
   title.style.cssText = 'font-size:15px;color:#e8c170;margin:0;';
   title.textContent = `Negotiate Peace with ${opponent.name}`;
+  panel.setAttribute('aria-labelledby', title.id);
   const closeBtn = createGameButton('✕', 'ghost');
+  closeBtn.setAttribute('aria-label', 'Close settlement offer');
   closeBtn.addEventListener('click', () => panel.remove());
   header.appendChild(title);
   header.appendChild(closeBtn);
@@ -47,13 +51,30 @@ export function openSettlementOfferPanel(
   panel.appendChild(hint);
 
   const pendingTerms: SettlementTerm[] = [];
+  const summaryLine = document.createElement('div');
+  summaryLine.dataset.settlementSummary = 'true';
+  summaryLine.setAttribute('aria-live', 'polite');
+  summaryLine.style.cssText = 'font-size:12px;color:#e8c170;margin-top:12px;';
+
+  function updateSummary(): void {
+    if (pendingTerms.length === 0) {
+      summaryLine.textContent = 'Offer summary: Unconditional white peace';
+    } else {
+      summaryLine.textContent = `Offer summary: ${pendingTerms.length} ${pendingTerms.length === 1 ? 'term' : 'terms'} selected`;
+    }
+  }
+  updateSummary();
 
   function addCheckbox(label: string, onToggle: (checked: boolean) => void): void {
     const row = document.createElement('label');
-    row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 4px;min-height:44px;cursor:pointer;';
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 4px;min-height:44px;cursor:pointer;';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
-    checkbox.addEventListener('change', () => onToggle(checkbox.checked));
+    checkbox.style.cssText = 'width:20px;height:20px;accent-color:#e8c170;flex-shrink:0;';
+    checkbox.addEventListener('change', () => {
+      onToggle(checkbox.checked);
+      updateSummary();
+    });
     const text = document.createElement('span');
     text.style.cssText = 'font-size:13px;';
     text.textContent = label;
@@ -95,7 +116,8 @@ export function openSettlementOfferPanel(
   reparationsAmount.max = String(REPARATIONS_MAX);
   reparationsAmount.step = String(REPARATIONS_STEP);
   reparationsAmount.value = String(REPARATIONS_STEP);
-  reparationsAmount.style.cssText = 'width:140px;vertical-align:middle;';
+  reparationsAmount.setAttribute('aria-label', 'Gold reparations amount');
+  reparationsAmount.style.cssText = 'width:160px;min-height:44px;vertical-align:middle;accent-color:#e8c170;';
   const reparationsLabel = document.createElement('span');
   reparationsLabel.style.cssText = 'font-size:12px;margin-left:8px;';
   reparationsLabel.textContent = `${REPARATIONS_STEP} gold`;
@@ -138,8 +160,10 @@ export function openSettlementOfferPanel(
     });
   }
 
+  panel.appendChild(summaryLine);
+
   const btnRow = document.createElement('div');
-  btnRow.style.cssText = 'display:flex;gap:8px;margin-top:16px;';
+  btnRow.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
   const sendBtn = createGameButton('Send Offer', 'primary');
   sendBtn.addEventListener('click', () => {
     onPropose([...pendingTerms]);
@@ -151,5 +175,6 @@ export function openSettlementOfferPanel(
   btnRow.appendChild(cancelBtn);
   panel.appendChild(btnRow);
 
+  markModal(panel, { cancel: cancelBtn, initialFocus: cancelBtn });
   container.appendChild(panel);
 }

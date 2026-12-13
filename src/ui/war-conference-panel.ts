@@ -11,6 +11,7 @@ import type { GameState } from '@/core/types';
 import type { SettlementTerm } from '@/core/types/diplomacy';
 import { getWarPresentationForViewer } from '@/systems/war-history-system';
 import { describeWarGoalLabel } from '@/systems/war-goal-system';
+import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import { openSettlementOfferPanel } from '@/ui/settlement-offer-panel';
 
@@ -38,9 +39,12 @@ export function openWarConferencePanel(
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
   const title = document.createElement('h3');
+  title.id = 'war-conference-panel-title';
   title.style.cssText = 'font-size:15px;color:#e8c170;margin:0;';
   title.textContent = presentation.name;
+  panel.setAttribute('aria-labelledby', title.id);
   const closeBtn = createGameButton('✕', 'ghost');
+  closeBtn.setAttribute('aria-label', 'Close war conference');
   closeBtn.addEventListener('click', () => panel.remove());
   header.appendChild(title);
   header.appendChild(closeBtn);
@@ -77,17 +81,25 @@ export function openWarConferencePanel(
   eventsHeader.textContent = 'History';
   eventsHeader.style.cssText = 'font-size:11px;text-transform:uppercase;opacity:0.5;padding:8px 0 4px;letter-spacing:0.05em;';
   panel.appendChild(eventsHeader);
-  for (const event of presentation.events) {
-    const row = document.createElement('div');
-    row.style.cssText = 'font-size:12px;padding:2px 0;opacity:0.8;';
-    row.textContent = `Turn ${event.turn}: ${event.text}`;
-    panel.appendChild(row);
+  if (presentation.events.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'font-size:12px;padding:2px 0;opacity:0.6;';
+    empty.textContent = 'No major recorded events yet.';
+    panel.appendChild(empty);
+  } else {
+    for (const event of presentation.events) {
+      const row = document.createElement('div');
+      row.style.cssText = 'font-size:12px;padding:2px 0;opacity:0.8;';
+      row.textContent = `Turn ${event.turn}: ${event.text}`;
+      panel.appendChild(row);
+    }
   }
 
+  let negotiateBtn: HTMLButtonElement | null = null;
   if (presentation.endTurn === undefined) {
     const btnRow = document.createElement('div');
     btnRow.style.cssText = 'display:flex;gap:8px;margin-top:16px;';
-    const negotiateBtn = createGameButton('Build Settlement Offer', 'primary');
+    negotiateBtn = createGameButton('Build Settlement Offer', 'primary');
     negotiateBtn.addEventListener('click', () => {
       panel.remove();
       openSettlementOfferPanel(container, state, opponentCivId, onProposeSettlement);
@@ -96,5 +108,6 @@ export function openWarConferencePanel(
     panel.appendChild(btnRow);
   }
 
+  markModal(panel, { cancel: closeBtn, initialFocus: negotiateBtn ?? closeBtn });
   container.appendChild(panel);
 }
