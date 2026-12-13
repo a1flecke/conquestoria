@@ -4,7 +4,7 @@ import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit
 import { getVisibility } from '@/systems/fog-of-war';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
 export function buildKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {

@@ -9,7 +9,7 @@
  *
  * Reads only the civ's own units and cities: nothing here can see through fog.
  */
-import { entryOf } from '@/core/record-entry';
+import { entryOf } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import { hexKey } from '@/systems/hex-utils';
 import { getRestAvailability } from '@/systems/supply-combat';
