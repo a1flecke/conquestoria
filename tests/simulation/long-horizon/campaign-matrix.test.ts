@@ -1,4 +1,7 @@
 import { resolve } from 'node:path';
+import { calculateCivEconomy, getRushBuyQuote } from '@/systems/economy-system';
+import { completesFromOwnProduction } from '@/systems/rush-buy-system';
+import { getAITreasuryReserve } from '@/ai/ai-treasury';
 import { captureAIUsage } from '../ai-action-usage';
 import { campaignUsage } from '../ai-usage-policy';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -36,15 +39,38 @@ describe('long-horizon campaign matrix', () => {
     '%s completes a deterministic campaign within the invariant battery',
     (seed, scenario) => {
       const purchases = new Map<string, number>();
+      const options = new Map<string, Record<string, number>>();
       let totalCost = 0;
       const { result: run, usage } = captureAIUsage(() => runScenario(scenario, {
         observe(sample) {
-          for (const civ of sample.civs) civ.rushGoldSpent = purchases.get(civ.civId) ?? 0;
+          for (const civ of sample.civs) {
+            civ.rushGoldSpent = purchases.get(civ.civId) ?? 0;
+            const counts = options.get(civ.civId);
+            if (counts) civ.rushOptions = counts;
+          }
           purchases.clear();
+          options.clear();
         },
       }), (id, cost) => {
         purchases.set(id, (purchases.get(id) ?? 0) + cost);
         totalCost += cost;
+      }, (state, id) => {
+        const civ = state.civilizations[id]!;
+        const status = calculateCivEconomy(state, id);
+        const reserve = getAITreasuryReserve(state, id);
+        const counts: Record<string, number> = {};
+        for (const cityId of civ.cities) {
+          const city = state.cities[cityId]!;
+          const quote = getRushBuyQuote(state, id, cityId, status);
+          let reason: string = quote.reason ?? 'useful';
+          if (reason === 'no-active-production' && city.idleProduction) reason = 'convert-' + city.idleProduction;
+          if (quote.available) {
+            if (completesFromOwnProduction(state, id, cityId)) reason = 'finishes-this-turn';
+            else if (civ.gold - quote.cost < reserve) reason = 'reserve';
+          }
+          counts[reason] = (counts[reason] ?? 0) + 1;
+        }
+        options.set(id, counts);
       });
       expect(run.samples.flatMap(sample => sample.civs).reduce((n, civ) => n + (civ.rushGoldSpent ?? 0), 0))
         .toBe(totalCost);

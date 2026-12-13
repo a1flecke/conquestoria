@@ -11,6 +11,7 @@ import * as pillage from '@/systems/pillage-system';
 import * as planning from '@/systems/planning-system';
 import * as completion from '@/systems/unit-production-completion';
 import * as rush from '@/systems/rush-buy-system';
+import * as production from '@/ai/ai-production';
 import * as donations from '@/systems/grand-contest-actions';
 import * as upgrades from '@/systems/unit-upgrade-system';
 import * as healing from '@/systems/unit-healing';
@@ -97,7 +98,11 @@ export function usageFailures(usage: Usage, required: readonly Family[]): string
 
 // Only observe synchronous executor calls during major AI turns. A simulated
 // lookahead invokes the very same executors but cannot spend a real action.
-export function captureAIUsage<T>(run: () => T, onPurchase?: (civId: string, cost: number) => void) {
+export function captureAIUsage<T>(
+  run: () => T,
+  onPurchase?: (civId: string, cost: number) => void,
+  onProduction?: (state: GameState, civId: string) => void,
+) {
   const usage = emptyUsage();
   let active = false;
   const grants = new Set<string>();
@@ -162,6 +167,12 @@ export function captureAIUsage<T>(run: () => T, onPurchase?: (civId: string, cos
       const prior = active;
       active = false;
       try { return invoke(); } finally { active = prior; }
+    });
+    // Observe before the treasury pass, so removing that entire pass still leaves the evidence.
+    if (onProduction) wrap(production, 'applyAIProduction', (invoke, _state, civId) => {
+      const planned = invoke();
+      if (active) onProduction(planned, civId);
+      return planned;
     });
     watch(mobility, 'executeUnitMove', 'move', ok);
     watch(transport, 'loadUnitOntoTransport', 'load', ok);
