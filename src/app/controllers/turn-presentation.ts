@@ -19,7 +19,7 @@ export function createTurnPresentation(deps: TurnFlowControllerDeps): TurnPresen
   const { session, renderLoop, bus, ceremonies } = deps;
 
   function maybeShowCouncilInterrupt(): void {
-    const state = session.getState();
+    const state = session.getStateIfPresent();
     if (!state) {
       return;
     }

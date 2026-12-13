@@ -18,6 +18,7 @@ left the player looking at stale data.
 
 | Member | Meaning |
 |---|---|
+| `getState()` / `getStateIfPresent()` | Read the current campaign. Use `getStateIfPresent()` when the caller can run before campaign entry. |
 | `commit(next)` / `update(fn)` | Replace the state and publish, synchronously, to every subscriber. The default for every write. |
 | `batch(fn)` | Several writes, **one** publication of the final state when the outermost batch returns (or throws). State is visible to `getState()` immediately. Wrap the whole synchronous body and `return` through it; do not `await` inside. |
 | `subscribe(listener)` | Registered once in `bootstrap.ts`: the renderer, then the HUD. A controller never re-implements this. |

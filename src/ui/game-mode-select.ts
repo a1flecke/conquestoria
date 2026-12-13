@@ -6,7 +6,6 @@ export interface GameModeSelectCallbacks {
   initialTitle?: string;
   onChooseSolo: (title: string) => void;
   onChooseHotSeat: (title: string) => void;
-  onTitleRequired?: () => void;
   onCancel?: () => void;
 }
 
@@ -76,6 +75,7 @@ export function showGameModeSelect(container: HTMLElement, callbacks: GameModeSe
   titleInput.type = 'text';
   titleInput.setAttribute('aria-label', 'Campaign title');
   titleInput.value = callbacks.initialTitle ?? 'New Campaign';
+  titleInput.addEventListener('input', () => titleInput.setCustomValidity(''));
   Object.assign(titleInput.style, {
     width: '100%',
     padding: '12px 14px',
@@ -104,25 +104,15 @@ export function showGameModeSelect(container: HTMLElement, callbacks: GameModeSe
   modeSection.content.appendChild(modeGrid);
 
   const getSoloTitle = (): string => titleInput.value.trim() || 'New Campaign';
-  const getHotSeatTitle = (): string | null => {
-    const title = titleInput.value.trim();
-    if (!title) {
-      callbacks.onTitleRequired?.();
-      return null;
-    }
-    return title;
-  };
-
   const soloButton = createModeButton('Solo', 'Lead one civilization against AI rivals.', 'choose-solo-mode');
   soloButton.addEventListener('click', () => callbacks.onChooseSolo(getSoloTitle()));
   modeGrid.appendChild(soloButton);
 
   const hotSeatButton = createModeButton('Hot Seat', 'Pass the device between human players sharing one world.', 'choose-hotseat-mode');
   hotSeatButton.addEventListener('click', () => {
-    const title = getHotSeatTitle();
-    if (!title) {
-      return;
-    }
+    const title = titleInput.value.trim();
+    titleInput.setCustomValidity(title ? '' : 'Campaign title is required');
+    if (!titleInput.reportValidity()) return;
     callbacks.onChooseHotSeat(title);
   });
   modeGrid.appendChild(hotSeatButton);

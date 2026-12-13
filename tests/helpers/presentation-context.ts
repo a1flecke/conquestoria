@@ -60,6 +60,7 @@ export function makePresentationContext(overrides: {
     log,
     session: {
       getState: () => state,
+      getStateIfPresent: () => state,
       commit: vi.fn(),
       update: vi.fn(),
       batch: fn => fn(),

@@ -9,16 +9,21 @@ import type { GameSession, UnpublishedStateWriter } from '@/app/ports';
  */
 export type GameSessionHandle = GameSession & { readonly unpublished: UnpublishedStateWriter };
 
-export function createGameSession(initial: GameState): GameSessionHandle {
+export function createGameSession(initial?: GameState): GameSessionHandle {
   let state = initial;
   const listeners = new Set<(next: GameState) => void>();
   let batchDepth = 0;
   let batchDirty = false;
 
+  const getState = (): GameState => {
+    if (!state) throw new Error('No campaign is active');
+    return state;
+  };
+
   const publish = (): void => {
     for (const listener of [...listeners]) {
       try {
-        listener(state);
+        listener(getState());
       } catch (error) {
         // One failing view must not strand the others mid-refresh.
         console.error('GameSession subscriber failed:', error);
@@ -33,9 +38,10 @@ export function createGameSession(initial: GameState): GameSessionHandle {
   };
 
   return {
-    getState: () => state,
+    getState,
+    getStateIfPresent: () => state,
     commit(next) { state = next; requestPublish(); },
-    update(fn) { state = fn(state); requestPublish(); },
+    update(fn) { state = fn(getState()); requestPublish(); },
     batch<T>(fn: () => T): T {
       batchDepth++;
       try {
