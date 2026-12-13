@@ -22,6 +22,7 @@ import {
 import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { isPositionCoastal } from '@/systems/city-system';
 import { evaluateExpansionTarget } from './ai-strategy';
+import { entryOf } from '@/core/record-entry';
 
 /**
  * How far from an operational anchor a site may sit. This is a COST bound, not a
@@ -142,10 +143,10 @@ export function getKnownExpansionSites(
     sites.push({ anchor: { ...coord }, score });
   }
 
-  const homeRegions = new Set(anchors.flatMap(anchor => knownMap.tiles[hexKey(anchor)]?.regionKey ?? []));
+  const homeRegions = new Set(anchors.flatMap(anchor => entryOf(knownMap.tiles, hexKey(anchor))?.regionKey ?? []));
   const keyed = sites.map(site => {
     const key = hexKey(site.anchor);
-    const regionKey = knownMap.tiles[key]?.regionKey;
+    const regionKey = entryOf(knownMap.tiles, key)?.regionKey;
     const acrossWater = regionKey !== undefined && homeRegions.size > 0 && !homeRegions.has(regionKey) ? 1 : 0;
     return { site, key, acrossWater };
   });

@@ -53,7 +53,7 @@ export function campClearingCandidate(
     })
     .filter(entry => entry.campDistance <= EXPANSION_SEARCH_RADIUS)
     .sort((left, right) => left.acrossWater - right.acrossWater
-      || left.campDistance - right.campDistance || left.camp.id.localeCompare(right.camp.id))[0];
+      || left.campDistance - right.campDistance || left.camp.id.localeCompare(right.camp.id)).at(0);
   if (!nearest) return null;
   const { camp, anchor, campDistance } = nearest;
   const garrisonStrength = perception.units

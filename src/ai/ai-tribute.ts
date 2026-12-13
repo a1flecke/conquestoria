@@ -20,6 +20,7 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import { takeFeasible } from './ai-feasible-shortlist';
 import type { MajorCivPerception } from './ai-perception';
+import { entryOf } from '@/core/record-entry';
 
 export function chooseTributeDemandTarget(
   state: GameState,
@@ -84,7 +85,7 @@ export function chooseWarScoutTarget(
   const cityKeys = new Set([...foreignCityKeys, ...origins.map(hexKey)]);
   const standable = (coord: HexCoord) => {
     const key = hexKey(coord);
-    const tile = knownMap.tiles[key];
+    const tile = entryOf(knownMap.tiles, key);
     return tile !== undefined && !cityKeys.has(key) && Number.isFinite(getMovementCost(tile.terrain));
   };
   const reachable = (destination: HexCoord) => starts.some(start =>
@@ -121,16 +122,16 @@ export function chooseWarScoutTarget(
         || hexKey(left).localeCompare(hexKey(right)));
       // Beside the city if the civ knows land there that a scout can reach; otherwise the known land nearest it on the
       // city's own landmass, from where the scout sees more and is sent closer the next round.
-      const landmass = knownMap.tiles[hexKey(city.position)]?.regionKey;
+      const landmass = entryOf(knownMap.tiles, hexKey(city.position))?.regionKey;
       const beside = byCloseness(mapHexesInRange(knownMap, city.position, WAR_SCOUT_SIGHT_RANGE)
         .filter(coord => standable(coord) && canWalkTo(coord)));
       const approach = landmass === undefined ? [] : byCloseness(Object.values(knownMap.tiles)
         .filter(tile => tile.regionKey === landmass && mapDistance(state.map, tile.coord, city.position) > WAR_SCOUT_SIGHT_RANGE)
         .map(tile => tile.coord)
         .filter(coord => standable(coord) && canWalkTo(coord)));
-      const [destination] = takeFeasible([...beside, ...approach], {
+      const destination = takeFeasible([...beside, ...approach], {
         want: 1, maxChecks: SCOUT_ROUTE_CHECKS, isFeasible: reachable,
-      });
+      }).at(0);
       if (destination) return { targetCivId, cityPosition: { ...city.position }, destination: { ...destination } };
     }
   }

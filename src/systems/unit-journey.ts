@@ -12,6 +12,7 @@ import { hexKey } from './hex-utils';
 import { executeUnitMove } from './unit-movement-system';
 import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
+import { entryOf } from '@/core/record-entry';
 
 /** Refusals fresh movement next turn clears; anything else in the way of the first step ends a journey. */
 const JOURNEY_WAITS_FOR_MOVEMENT: ReadonlySet<string> = new Set(['insufficient-movement', 'already-acted']);
@@ -39,17 +40,17 @@ export function advanceJourney(
 ): GameState {
   let newState = state;
   const start = newState.units[unitId]!;
-  const domain = UNIT_DEFINITIONS[start.type]?.domain ?? 'land';
+  const domain = entryOf(UNIT_DEFINITIONS, start.type)?.domain ?? 'land';
   const blocked = getBlockingMapEntityKeys(newState, start);
   const deniedOwnerIds = getDeniedTerritoryOwners(newState, start);
   const block = () => {
-    const blockedUnit = newState.units[unitId];
+    const blockedUnit = entryOf(newState.units, unitId);
     if (!blockedUnit) return newState;
     bus.emit('unit:journey-blocked', { unitId, position: { ...blockedUnit.position } });
     return { ...newState, units: { ...newState.units, [unitId]: { ...blockedUnit, automation: undefined } } };
   };
   for (let replans = 0; replans <= JOURNEY_REPLANS; replans += 1) {
-    const walker = newState.units[unitId];
+    const walker = entryOf(newState.units, unitId);
     if (!walker) return newState;
     const path = findPath(walker.position, destination, newState.map, domain, {
       unit: walker,
@@ -59,7 +60,7 @@ export function advanceJourney(
     });
     if (!path || path.length < 2) return hexKey(walker.position) === hexKey(start.position) ? block() : newState;
     for (const step of path.slice(1)) {
-      const mover = newState.units[unitId];
+      const mover = entryOf(newState.units, unitId);
       if (!mover || mover.movementPointsLeft <= 0) return newState;
       const movement = executeUnitMove(newState, unitId, step, { actor: 'automation', civId, bus });
       if (!movement.ok) {
@@ -72,7 +73,7 @@ export function advanceJourney(
       }
       newState = movement.state;
       if (hexKey(step) === hexKey(destination)) {
-        const arrived = newState.units[unitId];
+        const arrived = entryOf(newState.units, unitId);
         return arrived ? { ...newState, units: { ...newState.units, [unitId]: { ...arrived, automation: undefined } } } : newState;
       }
     }
