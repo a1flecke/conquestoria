@@ -1637,7 +1637,10 @@ export function chooseTacticalSequence(
         if (acted && !acted.transportId && hasAICombatRole(acted.type)) {
           const reach = Math.max(1, UNIT_DEFINITIONS[acted.type].movementPoints);
           for (const otherId of remaining) {
-            if (!(otherId in scratch.units) || distance(scratch, acted.position, scratch.units[otherId].position) <= reach) cachedRanks.delete(otherId);
+            if (!(otherId in scratch.units)
+              || mapDistance(scratch.map, acted.position, scratch.units[otherId].position) <= reach) {
+              cachedRanks.delete(otherId);
+            }
           }
         }
       } else cachedRanks.clear();
