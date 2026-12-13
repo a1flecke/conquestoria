@@ -31,7 +31,8 @@ printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/yarn"
 chmod +x "$tmp/bin/yarn"
 cat > "$iso/tests/hooks/probe.test.sh" <<'EOF'
 #!/usr/bin/env bash
-leaked="$(env | cut -d= -f1 | grep -E '^(VERIFY_|HVL_|HOST_VERIFICATION_|DURABLE_|CONQUESTORIA_)' || true)"
+leaked="$(env | cut -d= -f1 | grep -E '^(CI$|VERIFY_|HVL_|HOST_VERIFICATION_|DURABLE_|CONQUESTORIA_)' || true)"
+[ "${HOOK_TEST_HOST_IS_CI:-}" = 1 ] || { echo "HOOK_TEST_HOST_IS_CI does not report the caller's CI" >&2; exit 1; }
 for name in $PROBE_AGENT_VARS; do
   eval "value=\${$name:-}"
   [ -z "$value" ] || leaked="$leaked $name"
@@ -49,6 +50,7 @@ env $outer_env \
   PROBE_AGENT_VARS="$(printf '%s ' $agent_vars)" \
   PROBE_OUTER_TMPDIR="${TMPDIR:-/tmp}" \
   PROBE_TMPDIR_LOG="$tmp/tmpdirs.log" \
+  CI=true \
   VERIFY_TEST_TIMEOUT_SECONDS=2700 \
   HVL_RUNAWAY_TIMER=caller \
   HVL_BUDGET_DEPTH_0123=1 \
@@ -57,6 +59,11 @@ env $outer_env \
   CONQUESTORIA_AGENT=claude \
   bash "$iso/tests/hooks/run.sh" > "$tmp/run.out" 2>&1 || { cat "$tmp/run.out" >&2; fail "2: a hook test saw the caller's environment"; }
 [ "$(sort -u "$tmp/tmpdirs.log" | wc -l | tr -d ' ')" = 2 ] || fail "2: hook tests shared a TMPDIR"
-echo "ok 2: every hook test runs without the caller's knobs, agent identity or lease, in its own TMPDIR"
+echo "ok 2: every hook test runs without the caller's CI flag, knobs, agent identity or lease, in its own TMPDIR"
+
+# --- 3. No hook test reads CI directly: it is always cleared, so the read would be dead ---
+direct="$(grep -lE '\$\{?CI([^A-Za-z0-9_]|$)' "$ROOT"/tests/hooks/*.test.sh | grep -v '/hook-test-hermetic-env.test.sh$' || true)"
+[ -z "$direct" ] || fail "3: these hook tests read CI directly; read HOOK_TEST_HOST_IS_CI instead: $direct"
+echo "ok 3: hook tests learn about CI only through HOOK_TEST_HOST_IS_CI"
 
 echo "all hook-test hermetic-environment scenarios passed"
