@@ -299,8 +299,10 @@ grep -Fq 'DURABLE CANCELLATION: cleanup completed signal=TERM' "$repo/.verificat
 # `cancelled` to $DURABLE_FAILURE_KIND_FILE when that variable is inherited. run.sh must unset both.
 iso="$(mktemp -d)"
 trap 'rm -rf "$iso"' EXIT
-mkdir -p "$iso/tests/hooks"
+mkdir -p "$iso/tests/hooks/lib" "$iso/scripts"
 cp "$ROOT/tests/hooks/run.sh" "$iso/tests/hooks/run.sh"
+cp "$ROOT/tests/hooks/lib/hermetic-env.sh" "$iso/tests/hooks/lib/hermetic-env.sh"
+cp "$ROOT/scripts/host-verification-lease.sh" "$iso/scripts/host-verification-lease.sh"
 cat > "$iso/tests/hooks/probe.test.sh" <<'PROBE'
 #!/usr/bin/env bash
 [ -z "${DURABLE_FAILURE_KIND_FILE:-}" ] && [ -z "${DURABLE_JOB_PID_FILE:-}" ]

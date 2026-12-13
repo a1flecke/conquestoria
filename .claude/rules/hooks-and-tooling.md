@@ -26,7 +26,7 @@ each loading for the files it governs: `verification-scheduler.md`, `dev-servers
 ## Every new hook script needs a smoke test
 - A new hook under `.claude/hooks/` gets `tests/hooks/<name>.test.sh` that pipes a blocking JSON input and asserts exit
   2, pipes a passing input and asserts exit 0, and runs in `yarn test:hooks`. Without one, a broken hook (wrong env var,
-  wrong jq path) silently does nothing forever.
+  wrong jq path) silently does nothing forever. `run.sh` runs each test hermetically (`hook-test-hermetic-env.test.sh`).
 
 ## Hook authorship checklist (apply before merging any new hook)
 - [ ] Reads stdin once; every field via `jq -r '.tool_input.<field> // empty'`
