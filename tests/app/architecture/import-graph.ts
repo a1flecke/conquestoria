@@ -65,7 +65,7 @@ interface RawImport {
 
 const nameOf = (id: ts.ModuleExportName): string => id.text;
 
-function rawImportsOf(path: string, source: string): RawImport[] {
+export function rawImportsOf(path: string, source: string): RawImport[] {
   const file = ts.createSourceFile(
     path,
     source,
