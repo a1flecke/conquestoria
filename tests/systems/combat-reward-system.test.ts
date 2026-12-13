@@ -163,6 +163,28 @@ describe('combat-reward-system', () => {
     expect(collectCombatRewards(result, attacker, defender, 64)).toEqual([]);
   });
 
+  // #1985: the fight that sank a pirate raid's target left the raid naming the dead ship (the cascade's scrub ran on
+  // working copies that did not carry `pirates`), and a reload ends such a raid, so the round ended off the fixed point.
+  it('ends a pirate raid whose target the fight destroys', () => {
+    const state = makeRewardState();
+    state.pirates = { ...createEmptyPirateState(), factions: { 'pirate-1': {
+      id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding', maritimeStage: 1, notoriety: 2,
+      shipIds: ['raider'], headquarters: { kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100 },
+      tributeByCiv: {}, demandByCiv: {}, contract: null, transitionGuards: { emittedEventKeys: [] },
+      intent: { kind: 'raid', targetCivId: state.units.defender!.owner, targetUnitId: 'defender', plannedRound: state.turn, mode: 'engage', leaderUnitId: 'raider' },
+    } satisfies PirateFactionState } };
+    const result: CombatResult = {
+      attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
+      attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
+      attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
+    };
+
+    const applied = applyCombatOutcomeToState(state, result, 64);
+
+    expect(applied.state.units.defender).toBeUndefined();
+    expect(applied.state.pirates!.factions['pirate-1']!.intent).toBeNull();
+  });
+
   it('records one surviving combat win at the shared settled-outcome source', () => {
     const state = makeRewardState();
     const result: CombatResult = {

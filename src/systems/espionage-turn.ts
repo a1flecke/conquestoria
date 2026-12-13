@@ -11,7 +11,7 @@ import type {
 import type { AdvisorType } from '@/core/types/council';
 import type { EventBus } from '@/core/event-bus';
 import { createRng } from './map-generator';
-import { mapDistance } from './hex-utils';
+import { mapDistance, parseHexKey } from './hex-utils';
 import { seeTilesWithOtherEyes } from './last-seen-presentation';
 import { modifyRelationship } from './diplomacy-state';
 import { transferCapturedCityOwnership } from './city-capture-system';
@@ -979,8 +979,8 @@ function applyStationedSpyPassiveAbilities(state: GameState, civId: string, bus:
 
       // Passive fog reveal around stationed city
       const revealRadius = 3;
-      state = seeTilesWithOtherEyes(state, civId, Object.values(state.map.tiles)
-        .map(tile => tile.coord)
+      state = seeTilesWithOtherEyes(state, civId, Object.keys(state.map.tiles)
+        .map(parseHexKey)
         .filter(coord => mapDistance(state.map, coord, targetCity.position) <= revealRadius));
 
       // Passive troop monitoring — emit event with units near city

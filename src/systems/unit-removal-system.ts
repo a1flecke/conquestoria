@@ -53,6 +53,7 @@ export interface UnitRemovalSlice {
   espionage?: GameState['espionage'];
   marketplace?: GameState['marketplace'];
   materialReservesByCiv?: GameState['materialReservesByCiv'];
+  pirates?: GameState['pirates'];
 }
 
 export interface EndedTradeRoute {
@@ -133,6 +134,26 @@ function dropTradeRoutes(
   };
 }
 
+/**
+ * #1985: a raid on a ship that is gone, or no longer its victim's, has nothing left to chase. It ends with the ship's
+ * removal or capture, as a reload ends it (`normalizePirateIntent`) and as the fleet's next turn would, so a round
+ * that sinks or takes a raid's target ends at the state a reload computes.
+ */
+function endRaidsOnTargetsGone(
+  pirates: GameState['pirates'],
+  goneIds: ReadonlySet<string>,
+): GameState['pirates'] {
+  if (!pirates) return pirates;
+  let factions = pirates.factions;
+  for (const [factionId, faction] of Object.entries(pirates.factions)) {
+    const targetUnitId = faction.intent?.targetUnitId;
+    if (!targetUnitId || !goneIds.has(targetUnitId)) continue;
+    if (factions === pirates.factions) factions = { ...pirates.factions };
+    factions[factionId] = { ...faction, intent: null };
+  }
+  return factions === pirates.factions ? pirates : { ...pirates, factions };
+}
+
 function releaseOwnerIndexes<S extends UnitRemovalSlice>(
   slice: S, affected: Unit[], reason: EndedTradeRoute['reason'],
 ): UnitRemovalResult<S> {
@@ -170,10 +191,12 @@ function releaseOwnerIndexes<S extends UnitRemovalSlice>(
       Object.entries(slice.pirateFleets).filter(([, fleet]) => !affectedIds.has(fleet.unitId)),
     );
   }
+  const pirates = endRaidsOnTargetsGone(slice.pirates, affectedIds);
+  if (pirates !== slice.pirates) next.pirates = pirates;
   if (marketplace !== slice.marketplace) next.marketplace = marketplace;
   if (materialReservesByCiv !== slice.materialReservesByCiv) next.materialReservesByCiv = materialReservesByCiv;
   const changed = next.pirateFleets !== slice.pirateFleets || marketplace !== slice.marketplace
-    || materialReservesByCiv !== slice.materialReservesByCiv;
+    || materialReservesByCiv !== slice.materialReservesByCiv || pirates !== slice.pirates;
   return { slice: changed ? next : slice, removed: [], endedRoutes };
 }
 

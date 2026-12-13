@@ -62,6 +62,7 @@ import {
   buildMovePresentationByViewer,
 } from './viewer-event-presentation';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { isPirateContractInForce, isPirateTributeInForce } from './pirate-lapse';
 
 export const PIRATE_ROUND_TRACE = [
   'normalize',
@@ -130,11 +131,11 @@ function normalizeRoundState(
       }
     }
     const tributeByCiv = Object.fromEntries(Object.entries(faction.tributeByCiv)
-      .filter(([, record]) => record.protectedUntilRound > state.turn));
+      .filter(([, record]) => isPirateTributeInForce(record, state.turn)));
     const contractSource = faction.contract;
     const employerAlive = contractSource ? getOwnedCityCount(nextState, contractSource.employerId) > 0 : false;
     const targetAlive = contractSource ? getOwnedCityCount(nextState, contractSource.targetId) > 0 : false;
-    const contract = contractSource && contractSource.expiresAfterRound > state.turn && employerAlive && targetAlive
+    const contract = contractSource && isPirateContractInForce(contractSource, state.turn) && employerAlive && targetAlive
       ? contractSource
       : null;
     const nextFaction = { ...faction, tributeByCiv, contract };
