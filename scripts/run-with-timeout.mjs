@@ -20,6 +20,7 @@ const detached = process.platform !== 'win32';
 const child = spawn(command, args, {
   detached,
   stdio: 'inherit',
+  env: { ...process.env, HVL_RUNAWAY_TIMER: label },
 });
 
 let timedOut = false;
