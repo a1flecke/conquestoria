@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createStrategicArsenalPanel } from '@/ui/strategic-arsenal-panel';
+import { MODAL_ATTR, MODAL_CANCEL_ATTR, MODAL_INITIAL_FOCUS_ATTR } from '@/ui/modal-contract';
 
 describe('createStrategicArsenalPanel (#545 MR4)', () => {
   it('renders arsenal count/capacity and closes via callback', () => {
@@ -30,5 +31,19 @@ describe('createStrategicArsenalPanel (#545 MR4)', () => {
     const container = document.createElement('div');
     createStrategicArsenalPanel(container, { arsenalCount: 2, arsenalCapacity: 5, platforms: [], strikesReceivedFromCivIds: [], activeArmsControlCap: 3 }, vi.fn());
     expect(container.textContent).toMatch(/arms.control.*cap.*3/i);
+  });
+
+  it('#1932: marks the panel as an accessible modal and renders the warhead capacity progressbar', () => {
+    const container = document.createElement('div');
+    const panel = createStrategicArsenalPanel(container, { arsenalCount: 2, arsenalCapacity: 4, platforms: [], strikesReceivedFromCivIds: [], activeArmsControlCap: null }, vi.fn());
+    expect(panel.hasAttribute(MODAL_ATTR)).toBe(true);
+    const closeBtn = panel.querySelector('[aria-label="Close"]')!;
+    expect(closeBtn.hasAttribute(MODAL_CANCEL_ATTR)).toBe(true);
+    expect(closeBtn.hasAttribute(MODAL_INITIAL_FOCUS_ATTR)).toBe(true);
+
+    const bar = panel.querySelector('[role="progressbar"]')!;
+    expect(bar).toBeTruthy();
+    expect(bar.getAttribute('aria-valuenow')).toBe('2');
+    expect(bar.getAttribute('aria-valuemax')).toBe('4');
   });
 });

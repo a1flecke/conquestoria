@@ -149,10 +149,11 @@ export function createSeizeThePanelMoment(
 
   for (const entry of eligible) {
     const label = document.createElement('label');
-    label.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;';
+    label.style.cssText = `display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;margin-bottom:8px;background:rgba(255,255,255,0.06);border-radius:8px;font-size:13px;cursor:${entry.spendable ? 'pointer' : 'not-allowed'};`;
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.dataset.unitId = entry.unitId;
+    checkbox.style.cssText = 'width:20px;height:20px;flex-shrink:0;accent-color:#e8c170;';
     checkboxes.push(checkbox);
     if (entry.spendable) {
       spendableBoxes.push(checkbox);

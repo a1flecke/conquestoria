@@ -1,4 +1,5 @@
 import { createGameButton } from '@/ui/ui-kit';
+import { markModal } from '@/ui/modal-contract';
 import type { StrategicArsenalSummaryPresentation } from '@/systems/strategic-arsenal-summary-presentation';
 
 export function createStrategicArsenalPanel(
@@ -32,8 +33,23 @@ export function createStrategicArsenalPanel(
 
   const arsenalLine = document.createElement('div');
   arsenalLine.textContent = `Warheads: ${presentation.arsenalCount} / ${presentation.arsenalCapacity}`;
-  arsenalLine.style.cssText = 'margin-bottom:10px;font-size:14px;';
+  arsenalLine.style.cssText = 'margin-bottom:8px;font-size:14px;';
   card.appendChild(arsenalLine);
+
+  const capPct = presentation.arsenalCapacity > 0
+    ? Math.min(100, Math.round((presentation.arsenalCount / presentation.arsenalCapacity) * 100))
+    : 0;
+  const capacityBar = document.createElement('div');
+  capacityBar.setAttribute('role', 'progressbar');
+  capacityBar.setAttribute('aria-label', 'Warheads in arsenal');
+  capacityBar.setAttribute('aria-valuemin', '0');
+  capacityBar.setAttribute('aria-valuemax', String(presentation.arsenalCapacity));
+  capacityBar.setAttribute('aria-valuenow', String(presentation.arsenalCount));
+  capacityBar.style.cssText = 'height:8px;border-radius:999px;background:rgba(255,255,255,0.12);overflow:hidden;margin-bottom:12px;';
+  const capacityFill = document.createElement('div');
+  capacityFill.style.cssText = `height:100%;width:${capPct}%;background:#e8917a;transition:width 0.15s ease;`;
+  capacityBar.appendChild(capacityFill);
+  card.appendChild(capacityBar);
 
   if (presentation.activeArmsControlCap !== null) {
     const capLine = document.createElement('div');
@@ -68,6 +84,7 @@ export function createStrategicArsenalPanel(
     card.appendChild(struckTitle);
   }
 
+  markModal(panel, { cancel: closeButton, initialFocus: closeButton });
   container.appendChild(panel);
   return panel;
 }
