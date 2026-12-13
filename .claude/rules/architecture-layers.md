@@ -5,6 +5,9 @@ paths:
   - ".dependency-cruiser.mjs"
   - "scripts/architecture/**"
   - "tests/app/architecture/dependency-rules.test.ts"
+  - "tests/scripts/architecture-guard.test.ts"
+  - ".github/workflows/architecture-guard.yml"
+  - ".github/zizmor.yml"
 ---
 
 # Architecture Layers (#2056)
@@ -20,7 +23,20 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
   one adapter group to another, and every runtime import cycle.
 - `architecture/dependency-known-violations.json` lists the violations that existed when the check landed. Entries are
   only ever removed: after fixing one, `./scripts/dev.sh architecture-prune` drops it. No command adds an entry; never
-  regenerate the file with `depcruise --output-type baseline`. Until the #2056 G0 guard compares the file with the merge
-  base, a grown baseline is caught only in review.
+  regenerate the file with `depcruise --output-type baseline`; the guard below refuses a PR whose copy has an entry the
+  base does not.
 - `./scripts/dev.sh architecture` runs the check, and `tests/app/architecture/dependency-rules.test.ts` runs it inside
   `yarn test`. `./scripts/dev.sh verify-impact` says when it is required.
+
+## Guard
+- `.github/workflows/architecture-guard.yml` judges every PR to `main` with the base commit's copy of the checks
+  (`pull_request_target`, a read-only token, no secrets). It installs the base toolchain, then
+  `scripts/architecture/guard.mjs` imports only the PR's data into the base tree, and the base's `yarn architecture`
+  runs on it. PR files are parsed, never executed, so editing a check, a config or a test in a PR does not change that
+  PR's verdict.
+- `architecture/guard-paths.txt` lists what the guard imports and protects. `data` paths are taken from the PR merge
+  result (symbolic links refused). A `baseline` file is taken from the PR only if it has no entry the base lacks.
+  `signed` paths may change only in commits signed by a key in the base's `architecture/allowed_signers`, which only the
+  owner can add (#2056 G2). Merge commits in a PR are refused.
+- The workflow is the authority only once the owner makes its check required with no bypass (#2056 G3). Until then a
+  red guard is a review signal.
