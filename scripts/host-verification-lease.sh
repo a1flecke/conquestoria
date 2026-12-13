@@ -409,6 +409,18 @@ hvl_detect_branch() {
   printf '%s\n' "${hvl_db_branch:-unknown}"
 }
 
+# hvl_agent_env_table
+# TOTAL: the harness environment variables that identify each agent runtime,
+# one "<agent> <VAR>..." line each, in detection order. The single source for
+# hvl_detect_agent and for the hook-test hermetic environment.
+hvl_agent_env_table() {
+  printf '%s\n' \
+    'claude CLAUDECODE CLAUDE_PROJECT_DIR CLAUDE_CODE_ENTRYPOINT' \
+    'codex CODEX_SANDBOX CODEX_CI CODEX_THREAD_ID CODEX_HOME' \
+    'opencode OPENCODE OPENCODE_SESSION OPENCODE_SERVER' \
+    'antigravity ANTIGRAVITY_AGENT ANTIGRAVITY_SESSION GEMINI_CLI AGY_ACCOUNT'
+}
+
 # hvl_detect_agent [worktree] [branch]
 # TOTAL (#1403): identifies which agent runtime (claude, codex, opencode, antigravity, human)
 # owns this process. Precedence:
@@ -426,20 +438,17 @@ hvl_detect_agent() {
       return 0
     fi
   fi
-  if [ -n "${CLAUDECODE:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ] || [ -n "${CLAUDE_CODE_ENTRYPOINT:-}" ]; then
-    printf 'claude\n'
-    return 0
-  fi
-  if [ -n "${CODEX_SANDBOX:-}" ] || [ -n "${CODEX_CI:-}" ] || [ -n "${CODEX_THREAD_ID:-}" ] || [ -n "${CODEX_HOME:-}" ]; then
-    printf 'codex\n'
-    return 0
-  fi
-  if [ -n "${OPENCODE:-}" ] || [ -n "${OPENCODE_SESSION:-}" ] || [ -n "${OPENCODE_SERVER:-}" ]; then
-    printf 'opencode\n'
-    return 0
-  fi
-  if [ -n "${ANTIGRAVITY_AGENT:-}" ] || [ -n "${ANTIGRAVITY_SESSION:-}" ] || [ -n "${GEMINI_CLI:-}" ] || [ -n "${AGY_ACCOUNT:-}" ]; then
-    printf 'antigravity\n'
+  hvl_da_env_agent=''
+  while read -r hvl_da_name hvl_da_vars; do
+    for hvl_da_var in $hvl_da_vars; do
+      eval "hvl_da_value=\${$hvl_da_var:-}"
+      [ -z "$hvl_da_value" ] || { hvl_da_env_agent="$hvl_da_name"; break 2; }
+    done
+  done <<HVL_AGENT_TABLE
+$(hvl_agent_env_table)
+HVL_AGENT_TABLE
+  if [ -n "$hvl_da_env_agent" ]; then
+    printf '%s\n' "$hvl_da_env_agent"
     return 0
   fi
 
@@ -1009,6 +1018,16 @@ hvl_report_waiting() {
 # orphaned since neither function installs an EXIT trap. Shared by both the
 # mutex and the budget semaphore's INT/TERM traps; each guard is a no-op
 # when that specific function isn't the one currently waiting.
+# hvl_record_wait <seconds>
+# TOTAL: appends a won acquisition's queue time to $HVL_WAIT_LOG_FILE, so a
+# caller that judges a runaway ceiling can exclude time spent waiting.
+hvl_record_wait() {
+  [ -n "${HVL_WAIT_LOG_FILE:-}" ] || return 0
+  [ "${1:-0}" -gt 0 ] 2>/dev/null || return 0
+  printf '%s\n' "$1" >> "$HVL_WAIT_LOG_FILE" 2>/dev/null || true
+  return 0
+}
+
 hvl_wait_cancel() {
   hvl_sig="$1"
   hvl_code="$2"
@@ -1142,6 +1161,7 @@ hvl_acquire() {
   if [ "$HVL_WAITED_SECONDS" -gt 0 ]; then
     echo "host-verification-lease: acquired '$HVL_LABEL' after ${HVL_WAITED_SECONDS}s wait" >&2
   fi
+  hvl_record_wait "$HVL_WAITED_SECONDS"
 }
 
 # hvl_release
@@ -1251,8 +1271,8 @@ hvl_acquire_budget_slot() {
   hvl_bg_overflow_dir="$(hvl_lane_budget_dir "$hvl_budget_host_scope_dir" background)"
   hvl_bg_overflow_max="$(hvl_lane_capacity background)"
 
-  # Reentrancy is tracked with a DEPTH counter, KEYED BY THE RESOLVED BUDGET
-  # DIRECTORY (hashed into the env var name), not a single global counter.
+  # Reentrancy is tracked with a DEPTH counter, KEYED BY THE RESOLVED HOST
+  # SCOPE (hashed into the env var name), not a single global counter.
   # A single global counter is exported, so it is inherited by every
   # descendant process, not just genuine nested FUNCTION calls within the
   # same process -- e.g. `run-test-suite.sh full` acquires the real,
@@ -1275,12 +1295,21 @@ hvl_acquire_budget_slot() {
   # SAME domain (the actual scenario the doc comment above describes: "a
   # caller that already holds a slot invoking another function that also
   # acquires one") still nests correctly.
-  hvl_budget_domain_key="$(hvl_path_hash "$hvl_budget_dir")"
+  # Host scope, not lane: a job tree holding a slot in either lane treats a
+  # descendant's acquisition in this scope as nested, so it never holds one
+  # slot while queueing for another.
+  hvl_budget_domain_key="$(hvl_path_hash "$hvl_budget_host_scope_dir")"
+  hvl_budget_depth_key="$hvl_budget_domain_key"
   eval "hvl_budget_depth=\$(( \${HVL_BUDGET_DEPTH_$hvl_budget_domain_key:-0} + 1 ))"
   eval "export HVL_BUDGET_DEPTH_$hvl_budget_domain_key=\"\$hvl_budget_depth\""
   if [ "$hvl_budget_depth" -gt 1 ]; then
     HVL_BUDGET_NESTED=1
     return 0
+  fi
+  if [ -n "${HVL_RUNAWAY_TIMER:-}" ]; then
+    eval "unset HVL_BUDGET_DEPTH_$hvl_budget_domain_key"
+    echo "ERROR: '$HVL_BUDGET_LABEL' would queue for a $hvl_budget_lane capacity slot inside the '$HVL_RUNAWAY_TIMER' runaway timer, so queue time would count against its ceiling. Acquire the slot before starting the timer." >&2
+    exit 2
   fi
 
   hvl_budget_max="$(hvl_lane_capacity "$hvl_budget_lane")"
@@ -1464,6 +1493,7 @@ hvl_acquire_budget_slot() {
   if [ "$hvl_budget_waited_seconds" -gt 0 ]; then
     echo "host-verification-lease: acquired a $hvl_budget_lane host capacity slot after ${hvl_budget_waited_seconds}s wait" >&2
   fi
+  hvl_record_wait "$hvl_budget_waited_seconds"
 }
 
 # hvl_release_budget_slot
@@ -1486,7 +1516,7 @@ hvl_release_budget_slot() {
   # carries over without being exported. Reusing it here (rather than
   # re-resolving) guarantees the depth counter decremented here is the
   # exact same domain-keyed one the matching acquire incremented.
-  hvl_budget_domain_key="$(hvl_path_hash "${hvl_budget_dir:-}")"
+  hvl_budget_domain_key="${hvl_budget_depth_key:-$(hvl_path_hash "${hvl_budget_dir:-}")}"
   eval "hvl_budget_depth=\$(( \${HVL_BUDGET_DEPTH_$hvl_budget_domain_key:-1} - 1 ))"
   if [ "$hvl_budget_depth" -gt 0 ]; then
     eval "export HVL_BUDGET_DEPTH_$hvl_budget_domain_key=\"\$hvl_budget_depth\""

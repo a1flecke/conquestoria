@@ -13,7 +13,8 @@
 # never turn a correct result into a failure -- so exceeding it records
 # `slo_exceeded=1` and warns. Only VERIFY_PR_HARD_MAX_SECONDS (a runaway
 # ceiling, default 1800s -- ~3x the slowest three-way-contended full suite
-# measured in #1133) still fails the run, as `failure_kind=runaway`.
+# measured in #1133) still fails the run, as `failure_kind=runaway`, and it is
+# judged on run time: queue time recorded by the lease library is excluded.
 
 set -eu
 
@@ -41,6 +42,9 @@ export HVL_CAPACITY_LANE=foreground
 
 mkdir -p "$artifact_dir"
 started_at="$(date +%s)"
+HVL_WAIT_LOG_FILE="$artifact_dir/pr-verification.waits.$$"
+export HVL_WAIT_LOG_FILE
+: > "$HVL_WAIT_LOG_FILE"
 initial_worktree_state="$(worktree_state)"
 initially_clean=0
 [ -n "$(worktree_porcelain)" ] || initially_clean=1
@@ -85,12 +89,16 @@ if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then
 fi
 
 elapsed_seconds=$(( $(date +%s) - started_at ))
+waited_seconds="$(awk '{ total += $1 } END { print total + 0 }' "$HVL_WAIT_LOG_FILE" 2>/dev/null || echo 0)"
+rm -f "$HVL_WAIT_LOG_FILE"
+run_seconds=$(( elapsed_seconds - waited_seconds ))
+[ "$run_seconds" -ge 0 ] || run_seconds=0
 slo_exceeded=0
 if [ "$elapsed_seconds" -gt "$max_seconds" ]; then
   slo_exceeded=1
 fi
-if [ "$exit_code" -eq 0 ] && [ "$elapsed_seconds" -gt "$hard_max_seconds" ]; then
-  echo "PR verification exceeded the ${hard_max_seconds}s runaway ceiling (${elapsed_seconds}s)." >&2
+if [ "$exit_code" -eq 0 ] && [ "$run_seconds" -gt "$hard_max_seconds" ]; then
+  echo "PR verification exceeded the ${hard_max_seconds}s runaway ceiling (${run_seconds}s running, ${waited_seconds}s queued)." >&2
   exit_code=1
   failure_kind=runaway
 fi
@@ -111,6 +119,8 @@ fi
   printf 'head=%s\n' "$head_sha"
   printf 'worktree_state=%s\n' "$initial_worktree_state"
   printf 'elapsed_seconds=%s\n' "$elapsed_seconds"
+  printf 'waited_seconds=%s\n' "$waited_seconds"
+  printf 'run_seconds=%s\n' "$run_seconds"
   printf 'max_seconds=%s\n' "$max_seconds"
   printf 'hard_max_seconds=%s\n' "$hard_max_seconds"
   printf 'slo_exceeded=%s\n' "$slo_exceeded"

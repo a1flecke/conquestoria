@@ -153,6 +153,11 @@ fi
 export HVL_CAPACITY_LANE=foreground
 export HVL_ALLOW_BG_OVERFLOW=1
 HVL_SKIPPED=1
+# The slot is taken here, before the test phase's timer starts, so the
+# runaway ceiling measures the run and never the queue; the suite's own
+# acquisition below is then nested.
+hvl_acquire_budget_slot "$TEST_SCOPE"
+trap hvl_release_budget_slot EXIT
 trap 'hvl_cancel_and_release INT 130' INT
 trap 'hvl_cancel_and_release TERM 143' TERM
 
@@ -162,6 +167,8 @@ if [ "$USE_MISE" -eq 1 ]; then
 else
   run_phase "$TEST_TIMEOUT_SECONDS" "test suite" yarn "$TEST_YARN_SCRIPT"
 fi
+hvl_release_budget_slot
+trap - EXIT
 
 echo "Running pre-push verification: build"
 if [ "$USE_MISE" -eq 1 ]; then

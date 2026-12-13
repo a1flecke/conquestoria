@@ -53,14 +53,16 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
 
 ## Lock order
 - `run-durable-test-suite.sh` takes the worktree durable lock, then the lease, and releases in reverse.
-- **Mutex before capacity (#1166):** collision lock first, capacity slot second, held only while a job runs; never hold
-  a slot while waiting on a mutex.
+- **Mutex before capacity (#1166):** collision lock, then capacity slot, held only while a job runs; never hold a slot
+  while waiting on a mutex.
 - Give test suites that use fake Yarn a private lease root.
 
 ## Host resource budget (#1133 items H/J)
 - The capacity semaphore (`hvl_acquire_budget_slot` / `hvl_release_budget_slot`) is pre-numbered slot directories;
-  never count-then-write admission. Reentrancy is a depth counter per budget directory (`HVL_BUDGET_DEPTH_<hash>`),
-  never one global flag (`host-verification-lease-budget.test.sh`).
+  never count-then-write admission. Reentrancy is a depth counter per host scope, never a global flag: a job tree
+  holding a slot never queues for another (`verification-queue-time.test.sh`).
+- **A runaway ceiling times the run, not the queue:** take the slot before `run-with-timeout.mjs` (acquiring inside
+  it exits 2); `verify-pr.sh` subtracts logged waits.
 
 ## Claim and reclaim owner records, never names (#1612)
 - `hvl_owner_claim` stages the record and hard-links it (one winner, never half-written); `hvl_owner_reclaim` deletes
@@ -68,8 +70,8 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
   one; a live pid with an empty start marker is inconclusive (`host-verification-lease-reclaim-aba.test.sh`).
 
 ## AI-long-horizon participates in the shared budget too (#1133 MR7)
-- `run-ai-long-horizon.sh` takes its singleton mutex first, then one background capacity slot per attempt, released
-  during retry backoff (#1166). It resolves the slot against the shared root, not its own lease domain.
+- `run-ai-long-horizon.sh` takes its singleton mutex, then one background slot per attempt, released in retry
+  backoff (#1166), resolved against the shared root.
 
 ## Capacity lanes, collision locks, and proof reuse (#1166)
 
@@ -89,8 +91,7 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
   tree. Stronger proof satisfies weaker; stale, dirty, failed or unknown proof never skips. Only the `--regular` gate
   consumes proofs (`VERIFY_REUSE_PROOF=0` opts out).
 - **Time:** `VERIFY_PR_MAX_SECONDS` is a latency target that warns; `VERIFY_PR_HARD_MAX_SECONDS` is the runaway ceiling
-  that fails (raise it, or `VITEST_MAX_WORKERS`, for one run on a small or loaded machine). The push gate's phase
-  ceilings are runaway guards; hangs are the stall watchdog's job.
+  that fails. Phase ceilings are runaway guards; hangs are the stall watchdog's job.
 
 ## PID-liveness checks must not trust `kill -0` alone across a privilege boundary (#1133 MR8)
 - Use `hvl_pid_is_live` (falls back to `ps -p`, since `EPERM` means alive), never a raw `kill -0`, for a reclaim,

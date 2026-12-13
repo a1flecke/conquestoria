@@ -37,7 +37,11 @@ git_repo commit -qm initial
 cat > "$bin/yarn" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >> "$YARN_LOG"
-printf '%s %s\n' "$1" "${HVL_CAPACITY_LANE:-unset}" >> "$LANE_LOG"
+lane="${HVL_CAPACITY_LANE:-unset}"
+for owner in "$LEASE_SCOPE"/budget-foreground/slot-*/owner; do
+  [ -e "$owner" ] && lane='foreground-held'
+done
+printf '%s %s\n' "$1" "$lane" >> "$LANE_LOG"
 [ -n "${DIRTY_DURING:-}" ] && [ "$1" = test:durable ] && printf 'x\n' > "$DIRTY_DURING"
 [ "$1" = "${FAIL_YARN_SCRIPT:-}" ] && exit 1
 exit 0
@@ -56,6 +60,7 @@ export PATH="$bin:$PATH"
 export YARN_LOG="$tmp/yarn.log"
 export LANE_LOG="$tmp/lane.log"
 export HOST_VERIFICATION_LEASE_ROOT="$tmp/lease/push-verification-lease"
+export LEASE_SCOPE="$tmp/lease"
 
 verify_pr() { ( cd "$repo" && sh scripts/verify-pr.sh ) > "$tmp/verify-pr.out" 2>&1; }
 push_gate() { ( cd "$repo" && sh scripts/verify-before-push.sh --regular ) > "$tmp/push.out" 2>&1; }
@@ -83,7 +88,7 @@ grep -Fq 'reusing verify:pr proof' "$tmp/push.out" || fail "scenario 2: push gat
 ( cd "$repo" && VERIFY_REUSE_PROOF=0 sh scripts/verify-before-push.sh --regular ) > "$tmp/push.out" 2>&1 \
   || fail "scenario 3: opt-out push gate failed"
 printf 'test:regular\nbuild\n' | cmp -s - "$YARN_LOG" || fail "scenario 3: VERIFY_REUSE_PROOF=0 did not run test:regular then build"
-tail -n 2 "$LANE_LOG" | grep -Fxq 'test:regular foreground' || fail "scenario 3: the push gate's regular suite was not in the foreground lane"
+tail -n 2 "$LANE_LOG" | grep -Fxq 'test:regular foreground-held' || fail "scenario 3: the push gate did not hold a foreground slot while its regular suite ran"
 : > "$YARN_LOG"
 ( cd "$repo" && CI=true sh scripts/verify-before-push.sh --regular ) > "$tmp/push.out" 2>&1 \
   || fail "scenario 3: CI push gate failed"
@@ -147,5 +152,28 @@ git_repo commit -qam third
 : > "$YARN_LOG"
 git_repo push -q origin HEAD:refs/heads/proof-branch > "$tmp/push.out" 2>&1 || fail "scenario 9: git push without a proof failed"
 printf 'test:regular\nbuild\n' | cmp -s - "$YARN_LOG" || fail "scenario 9: a commit without a proof skipped the pre-push gate"
+
+# 10. verify:pr judges its runaway ceiling on run time: queueing for the
+#     publication mutex is recorded and excluded, never failed as runaway.
+printf 'four\n' > "$repo/source.txt"
+git_repo commit -qam fourth
+cat > "$tmp/mutex-holder.sh" <<'EOF'
+#!/bin/sh
+set -eu
+. "$1"
+hvl_acquire mutex-holder
+: > "$2"
+sleep 3
+hvl_release
+EOF
+sh "$tmp/mutex-holder.sh" "$repo/scripts/host-verification-lease.sh" "$tmp/mutex-held" > "$tmp/mutex-holder.out" 2>&1 &
+mutex_holder=$!
+while [ ! -e "$tmp/mutex-held" ]; do sleep 0.1; done
+( cd "$repo" && VERIFY_PR_HARD_MAX_SECONDS=1 sh scripts/verify-pr.sh ) > "$tmp/verify-pr.out" 2>&1 \
+  || fail "scenario 10: queue time behind the publication mutex failed verify:pr as a runaway"
+wait "$mutex_holder"
+waited="$(sed -n 's/^waited_seconds=//p' "$repo/.verification/pr-verification.status")"
+[ "${waited:-0}" -ge 2 ] || fail "scenario 10: the status recorded ${waited:-no} queued seconds"
+grep -Fxq 'failure_kind=none' "$repo/.verification/pr-verification.status" || fail "scenario 10: the run was not recorded as passing"
 
 echo "all verification-proof scenarios passed"
