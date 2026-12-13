@@ -7,6 +7,7 @@ export interface KeyboardShortcutCallbacks {
   onSettle?: () => void;
   onNextUnit?: () => void;
   onStartJourney?: () => void;
+  onToggleOutliner?: () => void;
   getSelectedUnitId?: () => string | null;
 }
 
@@ -70,6 +71,9 @@ export function installKeyboardShortcuts(
     } else if (key === 'g' && hasUnit) {
       event.preventDefault();
       callbacks.onStartJourney?.();
+    } else if (key === 'o') {
+      event.preventDefault();
+      callbacks.onToggleOutliner?.();
     }
   });
 }

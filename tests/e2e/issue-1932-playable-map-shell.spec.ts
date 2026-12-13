@@ -276,3 +276,40 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
   await expect(advanced).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });
+
+test('wide desktop toggles the optional filtered outliner and keeps it hidden on phones', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await startFixture(page);
+
+  const outliner = page.locator('#desktop-outliner');
+  await expect(outliner).toBeHidden();
+
+  await page.keyboard.press('o');
+  await expect(outliner).toBeVisible();
+  await expect(outliner.getByRole('button', { name: /^Attention/ })).toHaveAttribute('aria-pressed', 'true');
+
+  const allFilter = outliner.getByRole('button', { name: 'All', exact: true });
+  await allFilter.click();
+  await expect(allFilter).toHaveAttribute('aria-pressed', 'true');
+
+  const firstUnit = outliner.locator('[data-outliner-unit-id]').first();
+  await expect(firstUnit).toBeVisible();
+  await firstUnit.click();
+  await expect(page.locator('#info-panel')).toBeVisible();
+
+  const firstCity = outliner.locator('[data-outliner-city-id]').first();
+  await expect(firstCity).toBeVisible();
+  await firstCity.click();
+  const cityDialog = page.locator('#city-panel');
+  await expect(cityDialog).toBeVisible();
+  await cityDialog.getByRole('button', { name: 'Close city panel' }).tap();
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(outliner).toBeHidden();
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(outliner).toBeVisible();
+  await outliner.getByRole('button', { name: 'Close outliner' }).click();
+  await expect(outliner).toBeHidden();
+});

@@ -17,6 +17,7 @@ function makeCallbacks(overrides: Partial<KeyboardShortcutCallbacks> = {}): Keyb
     onSettle: vi.fn(),
     onNextUnit: vi.fn(),
     onStartJourney: vi.fn(),
+    onToggleOutliner: vi.fn(),
     getSelectedUnitId: vi.fn(() => null),
     ...overrides,
   };
@@ -49,6 +50,13 @@ describe('new unit hotkeys', () => {
     installKeyboardShortcuts(document, cb);
     fire('n');
     expect(cb.onNextUnit).toHaveBeenCalledOnce();
+  });
+
+  it('o calls onToggleOutliner regardless of selected unit', () => {
+    const cb = makeCallbacks({ getSelectedUnitId: vi.fn(() => null) });
+    installKeyboardShortcuts(document, cb);
+    fire('o');
+    expect(cb.onToggleOutliner).toHaveBeenCalledOnce();
   });
 
   it('c calls onCenterUnit when a unit is selected', () => {
