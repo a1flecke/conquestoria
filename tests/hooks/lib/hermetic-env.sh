@@ -1,0 +1,24 @@
+# shellcheck shell=sh
+# Sourced by tests/hooks/run.sh before each hook test. A hook test must never
+# see the enclosing run's verification knobs, agent identity or host lease.
+
+HOOK_TEST_ENV_PREFIXES='VERIFY_ HVL_ HOST_VERIFICATION_ DURABLE_ CONQUESTORIA_'
+
+hook_test_env_prefixed_names() {
+  env | awk -F= -v prefixes="$HOOK_TEST_ENV_PREFIXES" '
+    BEGIN { n = split(prefixes, p, " ") }
+    /^[A-Za-z_][A-Za-z0-9_]*=/ { for (i = 1; i <= n; i++) if (index($1, p[i]) == 1) { print $1; break } }
+  '
+}
+
+hook_test_agent_env_names() {
+  sh -c '. "$1"; hvl_agent_env_table' _ "$HOOK_TEST_LEASE_LIBRARY" | cut -d' ' -f2- | tr ' ' '\n'
+}
+
+hook_test_hermetic_env() {
+  for hook_test_name in $(hook_test_env_prefixed_names) $(hook_test_agent_env_names); do
+    unset "$hook_test_name"
+  done
+  TMPDIR="$1"
+  export TMPDIR
+}
