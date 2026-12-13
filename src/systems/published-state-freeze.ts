@@ -7,7 +7,9 @@
  * makes it ("Cannot assign to read only property"). Production builds have `DEV` false, so the shipped
  * game never pays for the walk.
  */
-const FREEZE_PUBLISHED_STATE = import.meta.env?.DEV === true;
+// `import.meta.env` is absent when a `tsx` script loads game code outside Vite and Vitest.
+const viteEnv = (import.meta as { readonly env?: { readonly DEV?: boolean } }).env;
+const FREEZE_PUBLISHED_STATE = viteEnv?.DEV === true;
 
 /**
  * Freezes `value` and everything reachable from it. A subtree that is already frozen is skipped: a

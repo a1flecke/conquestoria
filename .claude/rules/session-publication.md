@@ -67,7 +67,7 @@ convenience. The `conquestoria/source-transitions` lint rule blocks `setStateWit
   `GameState` that the caller must `commit`/thread.
 - **The published state is deep-frozen in development, tests and e2e (#1996).** Every state
   `commit`/`update`/`adopt` installs, and `runCompletedRound`'s input, goes through
-  `freezePublishedState` (`src/core/published-state-freeze.ts`; off when `import.meta.env.DEV` is false, so
+  `freezePublishedState` (`src/systems/published-state-freeze.ts`; off when `import.meta.env.DEV` is false, so
   production pays nothing). An in-place write throws `TypeError: Cannot assign to read only property` at the
   line that makes it. Never pass `session.getState()` to a helper that writes its argument: use the pure form
   (`withNotification`, `withCollectedEvent`, `withCivilizationContactsFromVisibility`) and commit the result.

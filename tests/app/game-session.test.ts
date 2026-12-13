@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createGameSession } from '@/app/game-session';
 import type { GameState } from '@/core/types';
-import { deepFreeze, freezePublishedState } from '@/core/published-state-freeze';
+import { deepFreeze, freezePublishedState } from '@/systems/published-state-freeze';
 
 const stub = (turn: number): GameState => ({ turn } as unknown as GameState);
 

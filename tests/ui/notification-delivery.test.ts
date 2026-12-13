@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
-import { deepFreeze } from '@/core/published-state-freeze';
+import { deepFreeze } from '@/systems/published-state-freeze';
 import type { GameState } from '@/core/types';
 import { makeState, make } from './helpers/notification-state';
 

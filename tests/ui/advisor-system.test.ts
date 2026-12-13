@@ -1,4 +1,4 @@
-import { deepFreeze } from '@/core/published-state-freeze';
+import { deepFreeze } from '@/systems/published-state-freeze';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { describe, it, expect, afterEach } from 'vitest';
