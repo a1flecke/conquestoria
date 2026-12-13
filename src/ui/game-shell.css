@@ -178,3 +178,127 @@
     vertical-align: middle;
   }
 }
+
+#game-shell #desktop-outliner,
+#game-shell #btn-desktop-outliner {
+  display: none !important;
+}
+
+@media (min-width: 1120px) and (min-height: 500px) {
+  #game-shell #btn-desktop-outliner {
+    display: inline-flex !important;
+  }
+
+  #game-shell #desktop-outliner:not([hidden]) {
+    display: flex !important;
+    flex-direction: column;
+    position: absolute;
+    inset: calc(var(--hud-height) + 8px) auto calc(var(--bottom-ui-height) + 8px) 8px;
+    width: 264px;
+    z-index: 10;
+    background: rgba(23, 32, 39, 0.94);
+    border: 1px solid var(--shell-border);
+    border-radius: 10px;
+    overflow: hidden;
+    pointer-events: auto;
+    color: #f0ebe1;
+  }
+
+  #game-shell .desktop-outliner-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px 6px 12px;
+    border-bottom: 1px solid var(--shell-border);
+  }
+
+  #game-shell .desktop-outliner-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #e8c170;
+  }
+
+  #game-shell .desktop-outliner-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  #game-shell .desktop-outliner-filter {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+
+  #game-shell .desktop-outliner-filter[aria-pressed="true"] {
+    border-color: #e8c170 !important;
+    color: #f8e3b0 !important;
+    background: rgba(232, 193, 112, 0.16) !important;
+  }
+
+  #game-shell .desktop-outliner-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #game-shell .desktop-outliner-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #game-shell .desktop-outliner-section-title {
+    margin: 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #c8bca8;
+  }
+
+  #game-shell .desktop-outliner-row {
+    width: 100%;
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start !important;
+    text-align: left;
+    gap: 2px;
+    padding: 6px 10px !important;
+  }
+
+  #game-shell .desktop-outliner-row[data-urgent="true"] {
+    border-color: #e8c170 !important;
+  }
+
+  #game-shell .desktop-outliner-row-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  #game-shell .desktop-outliner-row-meta {
+    font-size: 11px;
+    opacity: 0.85;
+    line-height: 1.25;
+  }
+
+  #game-shell .desktop-outliner-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 4px;
+    font-size: 13px;
+    color: #d4cbb9;
+  }
+
+  #game-shell .desktop-outliner-empty p {
+    margin: 0;
+  }
+}

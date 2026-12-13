@@ -1,6 +1,6 @@
 import type { PanelId } from '@/app/panel-registry';
 
-type TaskId = PanelId | 'next-unit' | 'icon-legend' | 'supply-overlay' | 'pause-menu';
+type TaskId = PanelId | 'next-unit' | 'icon-legend' | 'supply-overlay' | 'outliner' | 'pause-menu';
 
 type TaskDefinition<Id extends TaskId> = {
   readonly id: Id;
@@ -25,6 +25,7 @@ export const GAME_NAVIGATION = [
       { id: 'next-unit', label: 'Next Unit', buttonId: 'btn-next-unit', shortcut: 'N', initiallyHidden: true },
       { id: 'icon-legend', label: 'Map Legend', buttonId: 'btn-icon-legend', keepOpen: true },
       { id: 'supply-overlay', label: 'Supply Overlay', buttonId: 'btn-supply-overlay', keepOpen: true },
+      { id: 'outliner', label: 'Outliner', buttonId: 'btn-desktop-outliner', shortcut: 'O', keepOpen: true },
       { id: 'wonder-atlas', label: 'Wonder Atlas', buttonId: 'btn-wonder-atlas' },
       { id: 'pirate-waters', label: 'Pirate Waters', buttonId: 'btn-pirate-waters', initiallyHidden: true },
     ],
