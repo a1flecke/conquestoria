@@ -5,13 +5,16 @@ import {
   ageCouncilMemoryOutcomes,
   evictObsoleteCouncilMemory,
   formatCouncilMemoryEntry,
+  getCouncilMemoryEntries,
   getNextCouncilCallback,
+  markCouncilCallbackDelivered,
   recordCouncilDisagreement,
   recordCouncilOutcome,
   rememberCouncilDecision,
   shouldEmitCouncilCallback,
 } from '@/systems/council-memory';
 import { makeCouncilFixture } from '../ui/helpers/council-fixture';
+import { deepFreeze } from '@/core/published-state-freeze';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -316,5 +319,27 @@ describe('council-memory', () => {
     expect(entry?.kind).toBe('advisor-disagreement');
     expect(entry?.subjects.advisorFor).toBe('warchief');
     expect(entry?.subjects.advisorAgainst).toBe('treasurer');
+  });
+
+  it('reads and delivers callbacks without writing the published (frozen) state (#1996)', () => {
+    const { state } = makeCouncilFixture();
+    delete state.councilMemory;
+    const frozen = deepFreeze(state);
+    expect(getCouncilMemoryEntries(frozen, 'player')).toEqual([]);
+    expect(getNextCouncilCallback(frozen, 'player')).toBeNull();
+
+    const remembered = structuredClone(state);
+    rememberCouncilDecision(remembered, 'player', {
+      key: 'build-archive', advisor: 'scholar', kind: 'wonder-plan', turn: remembered.turn - 20,
+      subjects: { wonderId: 'world-archive' },
+    });
+    const published = deepFreeze(remembered);
+    const callback = getNextCouncilCallback(published, 'player');
+    expect(callback?.key).toBe('build-archive');
+    // The query ages the entry only in its projection; the delivery persists it.
+    expect(published.councilMemory!.player.entries[0].outcome).toBe('pending');
+    const delivered = markCouncilCallbackDelivered(published, 'player', 'build-archive');
+    expect(delivered.councilMemory!.player.entries[0]).toMatchObject({ outcome: 'ignored', lastCallbackTurn: published.turn });
+    expect(delivered.councilMemory!.player.eraCallbackCount).toBe(1);
   });
 });
