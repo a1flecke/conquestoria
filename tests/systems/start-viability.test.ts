@@ -150,27 +150,34 @@ describe('start viability contract (#1453)', () => {
       const map = state.map;
       const index = createStartViabilityIndex(map);
       const land = Object.values(map.tiles).filter(t => t.terrain !== 'ocean' && t.terrain !== 'coast');
-      for (const tile of land) {
-        // Oracle: flood from the tile over non-water hexes, then test every
-        // member with the real rule and the real metric.
-        const seen = new Set([hexKey(tile.coord)]);
-        const stack = [tile.coord];
-        while (stack.length) {
-          const cur = stack.pop()!;
-          for (const next of getWrappedHexNeighbors(cur, map.width)) {
-            const nt = map.tiles[hexKey(next)];
-            if (!nt || nt.terrain === 'ocean' || nt.terrain === 'coast' || seen.has(hexKey(next))) continue;
-            seen.add(hexKey(next));
-            stack.push(next);
+      const seen = new Set<string>();
+      for (const start of land) {
+        const startKey = hexKey(start.coord);
+        if (seen.has(startKey)) continue;
+        seen.add(startKey);
+
+        // Flood each landmass once. The oracle still checks every pair of
+        // start and legal city site using the canonical founding distance.
+        const landmass = [start];
+        for (const member of landmass) {
+          for (const next of getWrappedHexNeighbors(member.coord, map.width)) {
+            const key = hexKey(next);
+            const neighbor = map.tiles[key];
+            if (!neighbor || neighbor.terrain === 'ocean' || neighbor.terrain === 'coast' || seen.has(key)) continue;
+            seen.add(key);
+            landmass.push(neighbor);
           }
         }
-        const expected = [...seen].filter(key => {
-          const member = map.tiles[key]!;
-          return isCityCenterTerrain(member.terrain)
-            && cityDistance(tile.coord, member.coord, map) >= MIN_CITY_CENTER_DISTANCE;
-        }).length;
-        expect(index.countLandExpansionSites(tile.coord)).toBe(expected);
-        if (expected > 0) expect(index.assess(tile.coord).route).toBe('land');
+
+        const sites = landmass.filter(member => isCityCenterTerrain(member.terrain));
+        for (const tile of landmass) {
+          let expected = 0;
+          for (const site of sites) {
+            if (cityDistance(tile.coord, site.coord, map) >= MIN_CITY_CENTER_DISTANCE) expected++;
+          }
+          expect(index.countLandExpansionSites(tile.coord)).toBe(expected);
+          if (expected > 0) expect(index.assess(tile.coord).route).toBe('land');
+        }
       }
     }
   });
