@@ -4431,24 +4431,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/systems/hex-utils.ts",
-    "to": "src/core/types.ts",
-    "unresolvedTo": "@/core/types",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-kernel-not-to-domain"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/systems/simulation-rng.ts",
     "to": "src/core/types.ts",
     "unresolvedTo": "@/core/types",

@@ -1,5 +1,5 @@
 const KERNEL_PATHS = [
-  '^src/core/(event-bus|id-counters|owner-kind|html-safety)\\.ts$',
+  '^src/core/(event-bus|id-counters|owner-kind|html-safety|record-entry)\\.ts$',
   '^src/core/types/(hex|ids)\\.ts$',
   '^src/systems/(hex-utils|binary-heap|simulation-rng|deterministic-[^/]+)\\.ts$',
 ];
