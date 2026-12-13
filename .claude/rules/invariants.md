@@ -20,9 +20,10 @@ code below is authoritative.
    - **Development, Vitest and e2e:** `runCompletedRound` fails a round whose result breaks one
      (`assertStateInvariantsInDevelopment`, `import.meta.env.DEV`). A test fixture must therefore be a reachable state:
      when it removes a record (a city-state, a roster), it removes what that record names too.
-   - **Production:** after an autosave commits, `recordAutosaveInvariantViolations` (`save-manager.ts`) appends to a
-     device-local IndexedDB journal (`diagnostics:invariants`, last 20). An entry holds invariant names, counts, the
-     turn and the time only, never problem text, ids or names. It never blocks or fails the save.
+   - **Every autosave** (production's only check): after the save commits, `recordAutosaveInvariantViolations`
+     (`save-manager.ts`) appends to a device-local IndexedDB journal (`diagnostics:invariants`, last 20). An entry
+     holds invariant names, counts, the turn and the time only, never problem text, ids or names. It never blocks or
+     fails the save. `save-manager.ts` never reads `import.meta`: Node-side e2e specs load it.
    - **Tests:** the save-compat matrix and every AI-playability round (`tests/helpers/save-state-invariants.ts`
      re-exports them and adds the save/load round trip).
    The oracle is a scan: no route search and no whole-state clone (`algorithmic-budgets.test.ts` GUARD 8).

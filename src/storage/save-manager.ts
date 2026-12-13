@@ -325,12 +325,6 @@ export async function recordAutosaveInvariantViolations(
   return entry;
 }
 
-function isDevelopmentBuild(): boolean {
-  // Read per call, and spelled directly, so a test can model a production build with `vi.stubEnv('DEV', false)`;
-  // only an autosave reaches this, and that runs only in a Vite build or Vitest, where `import.meta.env` exists.
-  return import.meta.env.DEV;
-}
-
 // --- Auto-save ---
 
 export function autoSave(state: GameState): Promise<void> {
@@ -359,15 +353,14 @@ async function autoSaveNow(state: GameState): Promise<void> {
   } catch (error) {
     console.warn(`[save] autosave ${entryId} committed but cleanup failed:`, error instanceof Error ? error.message : error);
   }
-  // #1995: production checks the state the game was holding, before save normalization repaired anything, so a
-  // problem the normalizer hides is still recorded. Development, tests and e2e already fail the round that broke it.
-  // The save is durable before the check runs, and nothing the check does can fail it.
-  if (!isDevelopmentBuild()) {
-    try {
-      await recordAutosaveInvariantViolations(state);
-    } catch (error) {
-      console.warn('[save] autosave invariant check could not be recorded:', error instanceof Error ? error.name : typeof error);
-    }
+  // #1995: check the state the game was holding, before save normalization repaired anything, so a problem the
+  // normalizer hides is still recorded. This is production's only check (development, tests and e2e also fail the
+  // round that broke it). It runs in every build: this module is loaded by Node-side e2e specs, where `import.meta`
+  // cannot be read. The save is durable before the check runs, and nothing the check does can fail it.
+  try {
+    await recordAutosaveInvariantViolations(state);
+  } catch (error) {
+    console.warn('[save] autosave invariant check could not be recorded:', error instanceof Error ? error.name : typeof error);
   }
   // Best-effort localStorage mirror, written only after the IndexedDB commit.
   await syncLocalStorageBackup(resolved);
