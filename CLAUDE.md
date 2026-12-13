@@ -63,6 +63,7 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
   - `.claude/rules/civ-elimination.md` — complete elimination and the `ELIMINATED_CIV_AREAS` classification
   - `.claude/rules/round-phases.md` — the `processTurn` phase order contract
   - `.claude/rules/service-worker.md` — `public/sw.js` caching invariants
+- `.claude/rules/architecture-layers.md` — the five-layer map of `src/`, the dependency-cruiser check and its remove-only known-violations baseline (#2056)
 - `.claude/rules/ui-panels.md` — hot-seat `currentPlayer`, **cities[0] is never the answer**, **privacy and discovery**, **no silent destructive UI**, **panel rerender after interaction**, XSS-safe rendering, **no bare buttons**, the viewer-safety contract. Split out of it:
   - `.claude/rules/battle-forecast.md` — the attack and air-strike forecasts: one formula, viewer-safe projections (#1135, #1213)
   - `.claude/rules/notification-routes.md` — which domain router owns an event family, and the router layering (#1250)

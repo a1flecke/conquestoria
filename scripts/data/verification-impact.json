@@ -4,6 +4,11 @@
   "baseline": ["build", "durable-full"],
   "evidence": [
     {
+      "id": "architecture",
+      "commands": ["./scripts/dev.sh architecture"],
+      "why": ".claude/rules/architecture-layers.md → Layer check (#2056): a src/ change may add a wrong-way import, an adapter-to-adapter import, a runtime cycle or a file outside every layer."
+    },
+    {
       "id": "src-rules",
       "commands": ["scripts/check-src-rule-violations.sh <changed src files>"],
       "why": "AGENTS.md → Required Verification: after editing files under src/, run the source-rule check."
@@ -99,6 +104,12 @@
       "match": ["src/**"],
       "require": ["src-rules", "related-tests"],
       "why": "AGENTS.md → Required Verification / Test-selection rule for src/ changes."
+    },
+    {
+      "id": "architecture-layers",
+      "match": ["src/**", "architecture/**", ".dependency-cruiser.mjs", "scripts/architecture/**", "tsconfig.json"],
+      "require": ["architecture"],
+      "why": ".claude/rules/architecture-layers.md (frontmatter paths)."
     },
     {
       "id": "ai-behavior",

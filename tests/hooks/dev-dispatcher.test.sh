@@ -90,6 +90,8 @@ maintainability-report|node scripts/maintainability-audit.mjs --report
 maintainability-baseline|node scripts/maintainability-audit.mjs --baseline
 file-size-check|node scripts/file-size-ratchet.mjs check
 file-size-refresh|node scripts/file-size-ratchet.mjs refresh
+architecture|yarn architecture
+architecture-prune|yarn architecture:prune
 src-rules|yarn lint:src
 lint-src|yarn lint:src'
 
