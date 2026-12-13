@@ -4460,5 +4460,20 @@
       "severity": "error",
       "name": "layer-kernel-not-to-domain"
     }
+  },
+  {
+    "type": "dependency",
+    "from": "src/systems/guard-probe.ts",
+    "to": "src/ui/city-panel-helpers.ts",
+    "unresolvedTo": "../ui/city-panel-helpers",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "layer-domain-not-to-adapters"
+    }
   }
 ]
