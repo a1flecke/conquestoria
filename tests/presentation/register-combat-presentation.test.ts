@@ -61,7 +61,7 @@ describe('combat presentation', () => {
     expect(after.units[spy.id]).toMatchObject({ owner: AI_A, type: 'spy_scout', health: expect.any(Number) });
     expect(after.units[spy.id]!.health).toBeGreaterThan(0);
     expect(result.defenderDamage).toBeGreaterThan(0);
-    const delivery = createNotificationDelivery({ getState: () => after, toast, isSuppressed: () => false });
+    const delivery = createNotificationDelivery({ getState: () => after, recordBookkeeping: next => Object.assign(after, next), toast, isSuppressed: () => false });
     const ctx = makePresentationContext({ state: after, deliver: vi.fn(delivery.deliver) });
     registerCombatPresentation(bus, ctx);
     bus.emit('combat:resolved', { result, ...presentation, spyIdentifications: buildCombatSpyIdentifications(before, after, attacker, defender) });

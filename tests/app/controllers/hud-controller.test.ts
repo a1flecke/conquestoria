@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, GameState } from '@/core/types';
@@ -231,23 +232,26 @@ describe('HudController', () => {
     document.body.appendChild(button);
     const hud = createHudController(deps);
 
-    state.civilizations.player.generalHistory = [];
-    deps.session.commit(state);
+    editSessionState(deps.session, draft => {
+      draft.civilizations.player.generalHistory = [];
+    });
     hud.update();
     expect(button.hidden).toBe(true);
 
-    state.civilizations.player.generalHistory = [
-      { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 2, careerEvents: [{ type: 'spawned', turn: 2 }] },
-    ];
-    deps.session.commit(state);
+    editSessionState(deps.session, draft => {
+      draft.civilizations.player.generalHistory = [
+        { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 2, careerEvents: [{ type: 'spawned', turn: 2 }] },
+      ];
+    });
     hud.update();
     expect(button.hidden).toBe(false);
 
     // hot-seat handoff to a player with no history re-hides it
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-    state.currentPlayer = aiId;
-    state.civilizations[aiId].generalHistory = [];
-    deps.session.commit(state);
+    editSessionState(deps.session, draft => {
+      draft.currentPlayer = aiId;
+      draft.civilizations[aiId].generalHistory = [];
+    });
     hud.update();
     expect(button.hidden).toBe(true);
   });
@@ -260,19 +264,21 @@ describe('HudController', () => {
     button.hidden = true;
     document.body.appendChild(button);
     const hud = createHudController(deps);
-    state.civilizations.player.generalHistory = [];
-    state.grandContests = {
-      active: {}, history: {}, nextOpenAfterTurn: 0,
-      awards: [{ contestId: 'grand-exhibition', edition: 1, civId: 'player', medal: 'bronze', champion: false, awardedTurn: 1, halfwayTurn: 9 }],
-    };
-    deps.session.commit(state);
+    editSessionState(deps.session, draft => {
+      draft.civilizations.player.generalHistory = [];
+      draft.grandContests = {
+        active: {}, history: {}, nextOpenAfterTurn: 0,
+        awards: [{ contestId: 'grand-exhibition', edition: 1, civId: 'player', medal: 'bronze', champion: false, awardedTurn: 1, halfwayTurn: 9 }],
+      };
+    });
     hud.update();
     expect(button.hidden).toBe(false);
 
     const otherId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-    state.currentPlayer = otherId;
-    state.civilizations[otherId].generalHistory = [];
-    deps.session.commit(state);
+    editSessionState(deps.session, draft => {
+      draft.currentPlayer = otherId;
+      draft.civilizations[otherId].generalHistory = [];
+    });
     hud.update();
     expect(button.hidden).toBe(true);
   });

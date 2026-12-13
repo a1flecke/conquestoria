@@ -624,12 +624,12 @@ describe('DiplomacyActionsController', () => {
       const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
       state.units[caravanId] = { ...createUnit('caravan', 'player', playerStartPosition, idCounters), id: caravanId };
 
-      const { deps, controller } = build(state);
-
       // #1500 MR03: an assignment now needs a discovered destination and an explored corridor.
       for (const key of Object.keys(state.map.tiles)) {
         state.civilizations.player.visibility.tiles[key] = 'visible';
       }
+
+      const { deps, controller } = build(state);
 
       controller.handleEstablishRoute(caravanId);
 

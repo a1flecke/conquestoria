@@ -1,10 +1,17 @@
 import type { GameState } from '@/core/types';
-import { appendNotification, type NotificationEntry } from '@/core/notification-log';
-import { collectEvent } from '@/core/hotseat-events';
+import { withNotification, type NotificationEntry } from '@/core/notification-log';
+import { withCollectedEvent } from '@/core/hotseat-events';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 
 export interface NotificationDeliveryDeps {
   getState: () => GameState;
+  /**
+   * REQUIRED. Installs the state with the new log entry (and any hot-seat handoff event). The
+   * published state is frozen in development and tests (#1996), so delivery never writes it in
+   * place. In the app this is the session's `notification-bookkeeping` silent write: a notification
+   * can arrive during a publication or inside a hot-seat handoff, where publishing is wrong.
+   */
+  recordBookkeeping: (next: GameState) => void;
   toast: (message: string, type: NotificationEntry['type'], target?: NotificationEntry['target'], sfxCue?: string) => void;
   isSuppressed: () => boolean;
 }
@@ -32,22 +39,23 @@ export function createNotificationDelivery(deps: NotificationDeliveryDeps): Noti
   const deliver: NotificationSink = (civId, message, type, target, cityActions, sfxCue, combatDetails, handoffWarning) => {
     const state = deps.getState();
     const turn = happenedTurn ?? state.turn;
-    appendNotification(state, civId, { message, type, turn, target, cityActions, combatDetails });
+    const logged = withNotification(state, civId, { message, type, turn, target, cityActions, combatDetails }).state;
 
     const civ = state.civilizations[civId];
-    if (!civ?.isHuman) return;
-
     const isActiveViewer = civId === state.currentPlayer && !deps.isSuppressed();
-    if (isActiveViewer || !state.hotSeat) {
-      deps.toast(message, type, target, sfxCue);
+    if (!civ?.isHuman || isActiveViewer || !state.hotSeat) {
+      deps.recordBookkeeping(logged);
+      if (civ?.isHuman) deps.toast(message, type, target, sfxCue);
       return;
     }
-    state.pendingEvents ??= {};
-    collectEvent(state.pendingEvents, civId, {
-      type: handoffWarning ?? 'info',
-      message,
-      turn,
-      ...(target ? { target } : {}),
+    deps.recordBookkeeping({
+      ...logged,
+      pendingEvents: withCollectedEvent(logged.pendingEvents ?? {}, civId, {
+        type: handoffWarning ?? 'info',
+        message,
+        turn,
+        ...(target ? { target } : {}),
+      }),
     });
   };
 
@@ -58,7 +66,7 @@ export function createNotificationDelivery(deps: NotificationDeliveryDeps): Noti
     log: (civId, message, type, target, cityActions, _sfxCue, combatDetails) => {
       const state = deps.getState();
       const turn = happenedTurn ?? state.turn;
-      appendNotification(state, civId, { message, type, turn, target, cityActions, combatDetails });
+      deps.recordBookkeeping(withNotification(state, civId, { message, type, turn, target, cityActions, combatDetails }).state);
     },
     withHappenedTurn<T>(turn: number, fn: () => T): T {
       happenedTurn = turn;

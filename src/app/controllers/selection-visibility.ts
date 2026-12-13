@@ -12,7 +12,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { parseHexKey } from '@/systems/hex-utils';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { fireResourceDiscoveredTip } from '@/ui/advisor-system';
-import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import type { SelectionCommonDeps } from './selection-shared';
 
 export function createSelectionVisibilitySlice(deps: SelectionCommonDeps): {
@@ -42,7 +42,9 @@ export function createSelectionVisibilitySlice(deps: SelectionCommonDeps): {
       }
     }
 
-    for (const contact of syncCivilizationContactsFromVisibility(deps.session.getState(), deps.session.getState().currentPlayer)) {
+    const synced = withCivilizationContactsFromVisibility(deps.session.getState(), deps.session.getState().currentPlayer);
+    if (synced.state !== deps.session.getState()) deps.session.commit(synced.state);
+    for (const contact of synced.contacts) {
       deps.bus.emit('civilization:first-contact', contact);
     }
 

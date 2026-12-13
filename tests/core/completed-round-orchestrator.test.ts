@@ -37,6 +37,24 @@ describe('runCompletedRound', () => {
     expect(state.gameTitle).not.toBe('improved-ai');
   });
 
+  it('freezes the input, so a postprocess that writes beforeRound fails the round (#1996)', () => {
+    const state = createNewGame(undefined, 'round-frozen-input', 'small');
+    const result = runCompletedRound(state, new EventBus(), {
+      improvements: current => current,
+      majors: current => current,
+      world: current => current,
+      postprocess: (before, current) => {
+        (before as { turn: number }).turn = 99;
+        return current;
+      },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toBeInstanceOf(TypeError);
+    expect(state.turn).toBe(1);
+    expect(Object.isFrozen(state.civilizations)).toBe(true);
+  });
+
   it.each(['improvements', 'majors', 'world', 'postprocess'] as const)(
     'restores the untouched input and discards events when %s throws',
     failingPhase => {

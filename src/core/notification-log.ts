@@ -58,23 +58,48 @@ export function createNotificationLog(): NotificationLog {
   return {};
 }
 
-export function appendNotification(
-  state: NotificationLogState,
+/**
+ * The state with `draft` appended to `civId`'s log, plus the new entry. Pure: `state`, its log and
+ * its id counters are never written (#1996), so it is safe on a published (frozen) `GameState`.
+ */
+export function withNotification<S extends NotificationLogState>(
+  state: S,
   civId: string,
   draft: NotificationDraft,
-): NotificationEntry {
-  state.notificationLog ??= createNotificationLog();
+): { state: S; entry: NotificationEntry } {
   const nextId = state.idCounters.nextNotificationId ?? 1;
-  state.idCounters.nextNotificationId = nextId + 1;
   const entry: NotificationEntry = {
     ...draft,
     id: `notification-${nextId}`,
     read: draft.read ?? false,
   };
-  const list = state.notificationLog[civId] ?? (state.notificationLog[civId] = []);
-  list.push(entry);
+  const log = state.notificationLog ?? createNotificationLog();
+  const list = [...(log[civId] ?? []), entry];
   if (list.length > MAX_PER_PLAYER) list.shift();
-  return entry;
+  return {
+    state: {
+      ...state,
+      idCounters: { ...state.idCounters, nextNotificationId: nextId + 1 },
+      notificationLog: { ...log, [civId]: list },
+    },
+    entry,
+  };
+}
+
+/**
+ * Appends to a state the caller owns (a working copy inside a system or migration). Only the
+ * top-level `notificationLog` and `idCounters` fields of `state` are replaced; the objects they held
+ * are never written, so a shallow copy of a published state is safe here (#1996).
+ */
+export function appendNotification(
+  state: NotificationLogState,
+  civId: string,
+  draft: NotificationDraft,
+): NotificationEntry {
+  const result = withNotification(state, civId, draft);
+  state.notificationLog = result.state.notificationLog;
+  state.idCounters = result.state.idCounters;
+  return result.entry;
 }
 
 export function getNotificationsForPlayer(log: NotificationLog, civId: string): NotificationEntry[] {

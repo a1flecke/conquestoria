@@ -184,6 +184,7 @@ const migratedCases = [
   [transitions, 'removed session method', 'src/main.ts', 'session["setStateWithoutRefresh"](next);', '// setStateWithoutRefresh was removed.\nsession.commit(next);'],
   [transitions, 'unpublished adoption', 'src/main.ts', 'deps.unpublished["adopt"](next, "pre-world-entry");', 'session.commit(next);'],
   [transitions, 'unpublished owner', 'src/app/controllers/campaign-entry-controller.ts', null, 'unpublished.adopt(next, "viewer-not-yet-revealed");'],
+  [transitions, 'unpublished notification owner', 'src/app/bootstrap.ts', null, 'unpublished.adopt(next, "notification-bookkeeping");'],
   [transitions, 'aliased low-level mover', 'src/main.ts', 'import { moveUnit as step } from "@/systems/unit-low-level-move"; step(unit, target, 1);', 'executeValidatedUnitMove(intent);'],
   [transitions, 'marked world actor move', 'src/main.ts', null, 'moveUnit(unit, target, 1); // movement-contract-exempt: ocean-only raider step'],
   [transitions, 'combat action gate', 'src/systems/city-capture-system.ts', 'if (attacker["hasActed"]) return;', 'if (!canSpendUnitAction(attacker, turn)) return;'],

@@ -2,7 +2,7 @@
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { isCivUnitInBeastTerritory } from '@/systems/beast-system';
 import { getCouncilInterrupt } from '@/systems/council-system';
-import { collectCouncilInterrupt } from '@/core/hotseat-events';
+import { withCollectedCouncilInterrupt } from '@/core/hotseat-events';
 import { projectDominationOutcome } from '@/systems/domination-presentation';
 import { projectScienceVictoryOutcome } from '@/systems/science-victory-presentation';
 import { isLegacyVictoryReason, projectLegacyVictoryOutcome } from '@/systems/legacy-victory-presentation';
@@ -28,7 +28,8 @@ export function createTurnPresentation(deps: TurnFlowControllerDeps): TurnPresen
       return;
     }
     if (state.hotSeat && state.pendingEvents && interrupt.civId !== state.currentPlayer) {
-      collectCouncilInterrupt(state.pendingEvents, interrupt.civId, interrupt, state.turn);
+      const pendingEvents = withCollectedCouncilInterrupt(state.pendingEvents, interrupt.civId, interrupt, state.turn);
+      session.update(current => ({ ...current, pendingEvents }));
       return;
     }
     deps.showNotification(interrupt.summary, 'info');

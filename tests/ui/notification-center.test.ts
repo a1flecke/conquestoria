@@ -30,6 +30,7 @@ describe('notification center queue', () => {
   const make = () => createNotificationCenter({
     layer,
     getState: () => state,
+    recordBookkeeping: next => Object.assign(state, next),
     isSuppressed: () => false,
     playCue,
     onFocusTarget,
@@ -93,7 +94,7 @@ describe('notification center queue', () => {
   it('drops a queued private crisis toast when the seat changes', () => {
     const localState = { ...state, hotSeat: {} } as GameState;
     const center = createNotificationCenter({
-      layer, getState: () => localState, isSuppressed: () => false, playCue, onFocusTarget,
+      layer, getState: () => localState, recordBookkeeping: next => Object.assign(localState, next), isSuppressed: () => false, playCue, onFocusTarget,
     });
     center.toast('first', 'info');
     center.toast('private outbreak', 'warning', undefined, 'outbreak-onset');
@@ -115,7 +116,7 @@ describe('notification center queue', () => {
       },
     });
     const notifier = createNotificationCenter({
-      layer, getState: ctx.session.getState, isSuppressed: () => false, playCue, onFocusTarget,
+      layer, getState: ctx.session.getState, recordBookkeeping: next => ctx.session.commit(next), isSuppressed: () => false, playCue, onFocusTarget,
     });
     const bus = new EventBus();
     registerFactionCrisisPresentation(bus, { ...ctx, notifier });
@@ -164,6 +165,7 @@ describe('notification center queue', () => {
     const center = createNotificationCenter({
       layer,
       getState: () => state,
+    recordBookkeeping: next => Object.assign(state, next),
       isSuppressed: () => true,
       playCue,
       onFocusTarget,
@@ -222,6 +224,7 @@ describe('notification center queue', () => {
     const center = createNotificationCenter({
       layer,
       getState: () => civState,
+      recordBookkeeping: next => Object.assign(civState, next),
       isSuppressed: () => false,
       playCue,
       onFocusTarget,
@@ -245,6 +248,7 @@ describe('notification center queue', () => {
     const center = createNotificationCenter({
       layer,
       getState: () => civState,
+      recordBookkeeping: next => Object.assign(civState, next),
       isSuppressed: () => false,
       playCue,
       onFocusTarget,

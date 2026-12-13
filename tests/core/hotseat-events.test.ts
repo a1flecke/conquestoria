@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  collectEvent,
-  collectCouncilInterrupt,
+  withCollectedEvent,
+  withCollectedCouncilInterrupt,
   getEventsForPlayer,
   clearEventsForPlayer,
   generateSummary,
@@ -10,9 +10,12 @@ import { createNewGame } from '@/core/game-state';
 import type { GameEvent } from '@/core/types';
 
 describe('hotseat-events', () => {
-  it('collectEvent adds event to pending for a player', () => {
-    const pending: Record<string, GameEvent[]> = {};
-    collectEvent(pending, 'player-1', { type: 'city:grew', message: 'City grew', turn: 5 });
+  it('withCollectedEvent queues an event for a player without writing the input (#1996)', () => {
+    const pending: Record<string, GameEvent[]> = Object.freeze({
+      'player-1': Object.freeze([{ type: 'test', message: 'old', turn: 4 }]) as GameEvent[],
+    });
+    const next = withCollectedEvent(pending, 'player-1', { type: 'city:grew', message: 'City grew', turn: 5 });
+    expect(next['player-1']).toHaveLength(2);
     expect(pending['player-1']).toHaveLength(1);
   });
 
@@ -42,9 +45,7 @@ describe('hotseat-events', () => {
   });
 
   it('collects council interrupts for the intended viewer only', () => {
-    const pending: Record<string, GameEvent[]> = {};
-
-    collectCouncilInterrupt(pending, 'player-2', {
+    const pending = withCollectedCouncilInterrupt({}, 'player-2', {
       civId: 'player-2',
       advisor: 'treasurer',
       summary: 'We are running low on food.',
@@ -58,9 +59,7 @@ describe('hotseat-events', () => {
   });
 
   it('collects council callbacks for the intended viewer only', () => {
-    const pending: Record<string, GameEvent[]> = {};
-
-    collectEvent(pending, 'player-2', {
+    const pending = withCollectedEvent({}, 'player-2', {
       type: 'council:interrupt',
       message: 'The scholar remembers the archive plan.',
       turn: 9,

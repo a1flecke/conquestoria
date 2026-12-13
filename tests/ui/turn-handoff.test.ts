@@ -38,7 +38,7 @@ describe('turn handoff', () => {
     for (const playAudio of [false, true]) {
       const { state } = makeFixture();
       const toast = vi.fn();
-      const delivery = createNotificationDelivery({ getState: () => state, toast, isSuppressed: () => false });
+      const delivery = createNotificationDelivery({ getState: () => state, recordBookkeeping: next => Object.assign(state, next), toast, isSuppressed: () => false });
       const bus = new EventBus();
       const ctx = makePresentationContext({ state, deliver: vi.fn(delivery.deliver) });
       registerGeneralPresentation(bus, ctx);

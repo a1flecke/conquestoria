@@ -76,8 +76,10 @@ function baseDeps(state: GameState, overrides: Partial<GameSessionControllerDeps
   document.body.innerHTML = '<div id="ui-layer"></div>';
   const uiLayer = document.getElementById('ui-layer') as unknown as HTMLDivElement;
   const elements = new Map<string, HTMLElement>();
+  const session = createGameSession(state);
   return {
-    session: createGameSession(state),
+    session,
+    recordNotificationBookkeeping: next => session.unpublished.adopt(next, 'notification-bookkeeping'),
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),
     audio: fakeAudio(),

@@ -22,6 +22,7 @@ export function make(state: GameState, suppressed = false) {
   const toast = vi.fn();
   const delivery = createNotificationDelivery({
     getState: () => state,
+    recordBookkeeping: next => Object.assign(state, next),
     toast,
     isSuppressed: () => suppressed,
   });

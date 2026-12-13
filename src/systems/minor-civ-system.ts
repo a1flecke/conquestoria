@@ -1068,20 +1068,27 @@ const REACTION_MODIFIERS: Record<DiplomaticReaction, Record<string, number>> = {
   wonder_built: { militaristic: 0, mercantile: 5, cultural: 15 },
 };
 
+/** The state after `mcId` reacts to `civId`'s `reaction`. Pure: returns `state` itself when nothing changes (#1996). */
 export function applyDiplomaticReaction(
   state: GameState,
   reaction: DiplomaticReaction,
   civId: string,
   mcId: string,
-): void {
+): GameState {
   const mc = state.minorCivs[mcId];
-  if (!mc || mc.isDestroyed) return;
+  if (!mc || mc.isDestroyed) return state;
 
   const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
-  if (!def) return;
+  if (!def) return state;
 
   const modifier = REACTION_MODIFIERS[reaction]?.[def.archetype] ?? 0;
-  if (modifier === 0) return;
+  if (modifier === 0) return state;
 
-  mc.diplomacy = modifyRelationship(mc.diplomacy, civId, modifier);
+  return {
+    ...state,
+    minorCivs: {
+      ...state.minorCivs,
+      [mcId]: { ...mc, diplomacy: modifyRelationship(mc.diplomacy, civId, modifier) },
+    },
+  };
 }

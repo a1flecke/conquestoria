@@ -4,22 +4,23 @@ import { getOwnedCityCount } from '@/systems/city-ownership';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { majorCivWarOpponentIds } from './owner-kind';
 
-export function collectEvent(
-  pending: Record<string, GameEvent[]>,
+/** `pending` with `event` queued for `civId`. Pure: `pending` and its lists are never written (#1996). */
+export function withCollectedEvent(
+  pending: Readonly<Record<string, GameEvent[]>>,
   civId: string,
   event: GameEvent,
-): void {
-  if (!pending[civId]) pending[civId] = [];
-  pending[civId].push(event);
+): Record<string, GameEvent[]> {
+  return { ...pending, [civId]: [...(pending[civId] ?? []), event] };
 }
 
-export function collectCouncilInterrupt(
-  pending: Record<string, GameEvent[]>,
+/** `pending` with a council interrupt queued for `civId` (pure, like `withCollectedEvent`). */
+export function withCollectedCouncilInterrupt(
+  pending: Readonly<Record<string, GameEvent[]>>,
   civId: string,
   interrupt: CouncilInterrupt,
   turn: number,
-): void {
-  collectEvent(pending, civId, {
+): Record<string, GameEvent[]> {
+  return withCollectedEvent(pending, civId, {
     type: 'council:interrupt',
     message: interrupt.summary,
     turn,
