@@ -55,8 +55,7 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
 - `run-durable-test-suite.sh` takes the worktree durable lock, then the lease, and releases in reverse.
 - **Mutex before capacity (#1166):** collision lock first, capacity slot second, held only while a job runs; never hold
   a slot while waiting on a mutex.
-- Fixture-only calls to suite runners disable the host lease. They can run inside a foreground full suite and must
-  never wait for a real background slot just to classify fake Yarn output.
+- Give test suites that use fake Yarn a private lease root.
 
 ## Host resource budget (#1133 items H/J)
 - The capacity semaphore (`hvl_acquire_budget_slot` / `hvl_release_budget_slot`) is pre-numbered slot directories;
@@ -98,11 +97,9 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
   duplicate-run or status decision (`host-verification-lease-pid-visibility.test.sh`).
 
 ## `yarn verify:local:status` (#1133 P2 / MR6)
-- Read-only: it reads lease metadata and `.verification/` files (judgement delegated to `read-durable-test-result.sh`),
-  never `ps` heuristics, and never writes lease state. A waiter withdraws its `waiting/$$` record **before** publishing
-  ownership. The scheduler keeps its separate `requests/$$` record through the claim so the ticket remains visible
-  to competing waiters. Every claimant registers before the first attempt and only tries slots considered free
-  when it checked queue order. `hvl_run_registering_job` restores the caller's errexit state (`verify-local-status.test.sh`).
+- Status is read-only (`verify-local-status.test.sh`).
+- Rank requests before claiming. Withdraw `waiting/$$` before publishing ownership. Keep `requests/$$` through the claim.
+- `hvl_run_registering_job` restores errexit.
 
 ## Durable failure classification (#892)
 - A failed full run with Vitest's `Failed Tests <N>` banner is `product-test`; otherwise a pool-runner, worker-exit or
