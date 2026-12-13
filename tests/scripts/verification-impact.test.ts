@@ -37,7 +37,7 @@ const mirrorFor = (source: string) => `tests/${source.slice('src/'.length).repla
 describe('#1232 verification impact map', () => {
   it('maps a single AI source file to the current-policy evidence', () => {
     const payload = impact('--changed', 'M:src/ai/basic-ai.ts');
-    expect(ids(payload)).toEqual(['src-rules', 'related-tests', 'ai-playability', 'build', 'durable-full']);
+    expect(ids(payload)).toEqual(['architecture', 'src-rules', 'related-tests', 'ai-playability', 'build', 'durable-full']);
     expect(payload.mirroredTests).toEqual([{ source: 'src/ai/basic-ai.ts', test: 'tests/ai/basic-ai.test.ts' }]);
     expect(payload.changed).toEqual([{ path: 'src/ai/basic-ai.ts', status: 'M' }]);
   });
@@ -96,6 +96,7 @@ describe('#1232 verification impact map', () => {
     };
     const fixtures: Record<string, string> = {
       'src-files': 'M:src/ai/basic-ai.ts',
+      'architecture-layers': 'M:architecture/layers.mjs',
       'ai-behavior': 'M:src/ai/basic-ai.ts',
       'ai-long-horizon': 'M:tests/simulation/long-horizon/campaign-matrix.test.ts',
       'performance-paths': 'M:src/core/turn-manager.ts',
