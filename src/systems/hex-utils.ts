@@ -117,13 +117,14 @@ export const HEX_CORNERS_POINTY = (function () {
 export function wrapHexCoord(coord: HexCoord, mapWidth: number): HexCoord {
   let q = coord.q % mapWidth;
   if (q < 0) q += mapWidth;
-  return { q, r: coord.r };
+  return { q: q === 0 ? 0 : q, r: coord.r };
 }
 
 export function getWrappedHexNeighbors(coord: HexCoord, mapWidth: number): HexCoord[] {
   const deduped = new Map<string, HexCoord>();
   for (const neighbor of hexNeighbors(coord)) {
     const wrapped = wrapHexCoord(neighbor, mapWidth);
+    if (mapWidth === 1 && wrapped.r === coord.r) continue;
     deduped.set(hexKey(wrapped), wrapped);
   }
   return Array.from(deduped.values());
@@ -139,11 +140,15 @@ export function getWrappedHexesInRange(center: HexCoord, range: number, mapWidth
 }
 
 export function wrappedHexDistance(a: HexCoord, b: HexCoord, mapWidth: number): number {
-  return Math.min(
-    hexDistance(a, b),
-    hexDistance(a, { q: b.q - mapWidth, r: b.r }),
-    hexDistance(a, { q: b.q + mapWidth, r: b.r }),
-  );
+  // Reduce relative displacement first. The two representatives bracketing
+  // zero suffice because axial distance is minimal on the interval from 0 to -dr.
+  const dq = (a.q - b.q) % mapWidth;
+  const dr = a.r - b.r;
+  const other = dq < 0 ? dq + mapWidth : dq - mapWidth;
+  return Math.max(Math.abs(dr), Math.min(
+    Math.max(Math.abs(dq), Math.abs(dq + dr)),
+    Math.max(Math.abs(other), Math.abs(other + dr)),
+  ));
 }
 
 // --- Map-aware helpers (branch on map.wrapsHorizontally and clip to map bounds) ---
@@ -180,6 +185,7 @@ export function mapNeighborEdges(map: MapBounds, coord: HexCoord): Array<{ neigh
   const edges: Array<{ neighbor: HexCoord; direction: number }> = [];
   for (const [direction, rawNeighbor] of hexNeighbors(coord).entries()) {
     const neighbor = map.wrapsHorizontally ? wrapHexCoord(rawNeighbor, map.width) : rawNeighbor;
+    if (map.wrapsHorizontally && map.width === 1 && neighbor.r === coord.r) continue;
     if (isInMapBounds(map, neighbor)) edges.push({ neighbor, direction });
   }
   return edges;

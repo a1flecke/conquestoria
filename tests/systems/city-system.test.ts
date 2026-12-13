@@ -1,3 +1,5 @@
+import { fc } from '@fast-check/vitest';
+import { resolveCompletionCarry } from '@/systems/city-turn';
 import {
   createProductionCostContext,  foundCity,
   getAvailableBuildings,
@@ -1234,6 +1236,27 @@ describe('processCity', () => {
     };
     const conserved = (d: { produced: number; appliedToBuild: number; carriedOver: number; convertedGold: number; convertedScience: number; discarded: number }) =>
       d.appliedToBuild + d.carriedOver + d.convertedGold + d.convertedScience + d.discarded;
+
+    it('forfeits the last stored point when a completion has zero fresh output (#1986)', () => {
+      expect(resolveCompletionCarry(1, 0, [])).toEqual({ kept: 0, forfeited: 1, forfeitedGold: 0 });
+    });
+
+    it('conserves output and caps completed carry at one turn (#1986)', () => {
+      const { map, city } = setup('disp-build', {});
+      fc.assert(fc.property(fc.nat(500), fc.nat(200), fc.boolean(), fc.boolean(),
+        fc.constantFrom('gold' as const, 'science' as const, undefined), (progress, produced, printing, queued, idleProduction) => {
+          const completedTechs = printing ? ['3d-printing'] : [];
+          const carry = resolveCompletionCarry(progress, produced, completedTechs);
+          expect(carry.kept).toBe(Math.min(progress, produced));
+          expect(carry.kept + carry.forfeited).toBe(progress);
+          expect(carry.forfeitedGold).toBe(printing ? Math.floor(carry.forfeited / 4) : 0);
+          const result = processCity({ ...city, productionQueue: queued ? ['workshop'] : [], idleProduction,
+            productionProgress: progress }, map, 0, produced, createProductionCostContext({ completedTechs }));
+          expect(result.production.produced).toBe(produced);
+          expect(conserved(result.production)).toBe(produced);
+          expect(result.production.carriedOver).toBeLessThanOrEqual(produced);
+        }), { seed: 1986, numRuns: 200 });
+    });
 
     it('an ordinary multi-turn build applies everything to construction', () => {
       const { map, city } = setup('disp-build', { productionQueue: ['workshop'], productionProgress: 0 });

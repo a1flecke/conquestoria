@@ -313,10 +313,8 @@ export function createEmptyMajorCivPlanPortfolio(): MajorCivPlanPortfolio {
 }
 
 export function normalizeOpponentAIState(state: GameState): GameState {
-  const source = state.opponentAI;
-  if (!source || source.version !== 1) {
-    return { ...state, opponentAI: createEmptyOpponentAIState() };
-  }
+  // Missing and unsupported versions still need the per-human defaults below.
+  const source = state.opponentAI?.version === 1 ? state.opponentAI : createEmptyOpponentAIState();
 
   const opponentAI = createEmptyOpponentAIState();
   opponentAI.migrationGraceRoundsRemaining = Math.min(

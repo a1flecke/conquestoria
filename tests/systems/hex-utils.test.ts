@@ -1,3 +1,4 @@
+import { fc } from '@fast-check/vitest';
 import {
   hexKey,
   parseHexKey,
@@ -101,6 +102,40 @@ describe('hexToPixel / pixelToHex', () => {
     const pixel = hexToPixel({ q: 0, r: 0 }, 32);
     expect(pixel.x).toBeCloseTo(0, 0);
     expect(pixel.y).toBeCloseTo(0, 0);
+  });
+});
+
+describe('wrapped metric (#1986)', () => {
+  const point = fc.record({ q: fc.integer({ min: -500, max: 500 }), r: fc.integer({ min: -80, max: 80 }) });
+
+  it('is a metric on columns modulo the width', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 120 }), point, point, point, (width, a, b, c) => {
+      const d = wrappedHexDistance(a, b, width);
+      expect(d).toBe(wrappedHexDistance(b, a, width));
+      expect(d === 0).toBe(a.r === b.r && (a.q - b.q) % width === 0);
+      expect(d).toBeLessThanOrEqual(wrappedHexDistance(a, c, width) + wrappedHexDistance(c, b, width));
+      expect(d).toBe(wrappedHexDistance({ ...a, q: a.q + width }, b, width));
+    }), { seed: 1986, numRuns: 400 });
+  });
+
+  it('returns only distinct neighbours at distance one', () => {
+    fc.assert(fc.property(fc.integer({ min: 1, max: 80 }), point, (width, a) => {
+      const neighbors = getWrappedHexNeighbors(a, width);
+      expect(new Set(neighbors.map(hexKey)).size).toBe(width === 1 ? 2 : width === 2 ? 5 : 6);
+      for (const b of neighbors) expect(wrappedHexDistance(a, b, width)).toBe(1);
+    }), { seed: 1986 });
+  });
+
+  it('does not connect a single-column tile to itself across the seam', () => {
+    const map = makeMap(1, true);
+    const a = { q: 0, r: 2 };
+    expect(mapNeighbors(map, a)).toHaveLength(2);
+    expect(mapNeighborEdges(map, a).some(edge => edge.neighbor.r === a.r)).toBe(false);
+    expect(wrappedHexDistance({ q: 1, r: 0 }, { q: -1, r: 0 }, 1)).toBe(0);
+  });
+
+  it('normalizes negative multiples to canonical positive zero', () => {
+    expect(wrapHexCoord({ q: -4, r: 0 }, 4).q).toBe(0);
   });
 });
 

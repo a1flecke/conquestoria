@@ -3,6 +3,7 @@ import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
+import { checkCorpusProperties } from '../helpers/corpus-properties';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
@@ -10,7 +11,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 
 describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
   beforeAll(() => preloadGeoMapData());
-  it('preserves invariants and the load fixed point through 160 AI rounds', () => {
+  it('preserves invariants, load stability, wrap, civ identity and viewer isolation through 160 AI rounds', () => {
     const rounds: number[] = [];
     for (const { round, state } of corpusSnapshots(scenario)) {
       rounds.push(round);
@@ -18,6 +19,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       assertGameStateInvariants(state, context);
       const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)));
       assertSimulationEquivalent(state, loaded, context);
+      checkCorpusProperties(state, 1986 + round);
     }
     expect(rounds).toEqual([1, 25, 80, 160]);
   }, simTimeout(40_000)); // #608: cold four-campaign file took 40s locally.

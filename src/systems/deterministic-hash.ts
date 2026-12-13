@@ -22,6 +22,14 @@
  * start value for the empty string.
  */
 
+// Keep ordinary campaign streams byte-identical. Only tuples with a colon in
+// a field need framing to distinguish separators from literal colons.
+export function streamSource(fields: readonly (string | number)[]): string {
+  return fields.some(value => typeof value === 'string' && value.includes(':'))
+    ? JSON.stringify(fields)
+    : fields.join(':');
+}
+
 export const FNV32_OFFSET_BASIS = 2166136261;
 export const FNV32_PRIME = 16777619;
 export const LEHMER_MULTIPLIER = 48271;

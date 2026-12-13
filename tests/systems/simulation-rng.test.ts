@@ -1,3 +1,4 @@
+import { fc } from '@fast-check/vitest';
 import { describe, expect, it } from 'vitest';
 import {
   createSimulationRng,
@@ -11,6 +12,30 @@ function draw(rng: () => number, n: number): number[] {
 }
 
 describe('#1021 — createSimulationRng', () => {
+  it('separates domains and ordinals without advancing another stream (#1986)', () => {
+    fc.assert(fc.property(fc.nat(10000), fc.nat(10000), fc.nat(10000), (game, turn, ordinal) => {
+      const state = { gameId: 'game-' + game, turn };
+      const key = { domain: 'battle', actorId: 'a', ordinal };
+      const rng = createSimulationRng(state, key);
+      const other = draw(createSimulationRng(state, { ...key, domain: 'battle-b' }), 3);
+      const sequence = draw(rng, 3);
+      expect(sequence).toEqual(draw(createSimulationRng(state, key), 3));
+      expect(sequence).not.toEqual(other);
+      expect(sequence).not.toEqual(draw(createSimulationRng(state, { ...key, ordinal: ordinal + 1 }), 3));
+    }), { seed: 1986, examples: [[0, 0, 0]] });
+  });
+
+  it('keeps field boundaries even when a domain or actor contains the delimiter', () => {
+    const state = { gameId: 'g', turn: 1 };
+    fc.assert(fc.property(fc.nat(1000), suffix => {
+      const a = { domain: 'battle:unit', actorId: String(suffix) };
+      const b = { domain: 'battle', actorId: 'unit:' + suffix };
+      for (const make of [createSimulationRng, createStableIdentityRng]) {
+        expect(draw(make(state, a), 3)).not.toEqual(draw(make(state, b), 3));
+      }
+    }), { seed: 1986, examples: [[0]] });
+  });
+
   it('returns a deterministic stream: repeated calls advance, not repeat', () => {
     const state = { gameId: 'game-1', turn: 5 };
     const rng = createSimulationRng(state, { domain: 'test-domain', actorId: 'unit-1' });

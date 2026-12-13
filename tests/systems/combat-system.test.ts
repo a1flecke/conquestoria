@@ -154,6 +154,10 @@ function makeRiverCombatMap(
 }
 
 describe('deterministicCombatSeed', () => {
+  it('separates attacker and defender ids containing delimiters (#1986)', () => {
+    expect(deterministicCombatSeed('g', 1, 'a:b', 'c')).not.toBe(deterministicCombatSeed('g', 1, 'a', 'b:c'));
+  });
+
   it('is reproducible, distinguishes same-turn combat pairs, and supports legacy games', () => {
     const first = deterministicCombatSeed('campaign-a', 42, 'unit-1', 'unit-2');
 
