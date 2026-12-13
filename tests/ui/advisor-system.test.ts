@@ -1,3 +1,4 @@
+import { deepFreeze } from '@/core/published-state-freeze';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { describe, it, expect, afterEach } from 'vitest';
@@ -31,7 +32,7 @@ function stateWithCity(): GameState {
 describe('AdvisorSystem', () => {
   it('gives each viewer compact advice only after that viewer discovers a member', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     const [first, second] = Object.keys(state.minorCivs);
     state.tutorial.active = false;
@@ -54,7 +55,7 @@ describe('AdvisorSystem', () => {
 
   it('gives viewer-scoped pirate sighting advice without hidden coordinates', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.turn = 20;
     state.tutorial.active = false;
@@ -80,7 +81,7 @@ describe('AdvisorSystem', () => {
 
   it('does not let one hot-seat viewer consume another viewers pirate advice cooldown', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.turn = 20;
     state.tutorial.active = false;
@@ -105,7 +106,7 @@ describe('AdvisorSystem', () => {
 
   it('warns through the Treasurer when a known tribute demand is unaffordable', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.turn = 20;
     state.tutorial.active = false;
@@ -132,7 +133,7 @@ describe('AdvisorSystem', () => {
   });
   it('shows welcome message on first check', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -145,7 +146,7 @@ describe('AdvisorSystem', () => {
 
   it('does not repeat the same message', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -159,7 +160,7 @@ describe('AdvisorSystem', () => {
 
   it('skips tutorial messages when tutorial is inactive', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.tutorial.active = false;
     state.turn = 6; // past domination-hint window (turn <= 5)
@@ -174,7 +175,7 @@ describe('AdvisorSystem', () => {
 
   it('shows chancellor hostile-civ warning', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
@@ -192,7 +193,7 @@ describe('AdvisorSystem', () => {
 
   it('shows chancellor alliance opportunity', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
@@ -210,7 +211,7 @@ describe('AdvisorSystem', () => {
 
   it('shows warchief undefended city warning', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: true, treasurer: false, scholar: false, spymaster: false, artisan: false };
@@ -233,7 +234,7 @@ describe('AdvisorSystem', () => {
 
   it('shows war notification from chancellor', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: true, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
@@ -266,7 +267,7 @@ describe('AdvisorSystem', () => {
     const withMsg: any[] = [];
     const busA = new EventBus();
     busA.on('advisor:message', m => withMsg.push(m));
-    new AdvisorSystem(busA).check(unrestState(true));
+    new AdvisorSystem(busA, () => {}).check(unrestState(true));
     const withText = withMsg.find(m => m.advisor === 'chancellor')?.message ?? '';
     expect(withText).toMatch(/discontent|unrest/i);
     expect(withText).toMatch(/courthouse/i);
@@ -274,7 +275,7 @@ describe('AdvisorSystem', () => {
     const withoutMsg: any[] = [];
     const busB = new EventBus();
     busB.on('advisor:message', m => withoutMsg.push(m));
-    new AdvisorSystem(busB).check(unrestState(false));
+    new AdvisorSystem(busB, () => {}).check(unrestState(false));
     const withoutText = withoutMsg.find(m => m.advisor === 'chancellor')?.message ?? '';
     expect(withoutText).toMatch(/discontent|unrest/i);
     expect(withoutText).not.toMatch(/courthouse/i);
@@ -283,7 +284,7 @@ describe('AdvisorSystem', () => {
 
   it('does nothing when all advisors are disabled and tutorial is off', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.tutorial.active = false;
     state.settings.tutorialEnabled = false;
@@ -298,7 +299,7 @@ describe('AdvisorSystem', () => {
 
   it('resetMessage allows showing the message again', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = makeState();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
@@ -313,7 +314,7 @@ describe('AdvisorSystem', () => {
 
   it('shows scholar no-research reminder when tech completed but idle', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity(); // research needs a city (#1692)
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: true, spymaster: false, artisan: false };
@@ -332,7 +333,7 @@ describe('AdvisorSystem', () => {
 
   it('shows treasurer broke warning when gold is low', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
@@ -350,7 +351,7 @@ describe('AdvisorSystem', () => {
 
   it('does not call a small but growing treasury empty (#1692)', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
@@ -367,7 +368,7 @@ describe('AdvisorSystem', () => {
 
   it('does not show treasurer broke on turn 1', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
@@ -383,7 +384,7 @@ describe('AdvisorSystem', () => {
 
   it('shows treasurer rich-idle when gold high and no production', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: true, scholar: false, spymaster: false, artisan: false };
@@ -403,7 +404,7 @@ describe('AdvisorSystem', () => {
 
   it('shows build-unit guidance when a later city is idle', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     state.settings.advisorsEnabled = { builder: true, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     state.tutorial.active = true;
@@ -450,7 +451,7 @@ describe('AdvisorSystem', () => {
 
   it('shows Artisan guidance when a legendary wonder is eligible but not started', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity() as any;
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: true };
@@ -478,7 +479,7 @@ describe('AdvisorSystem', () => {
 
   it('warns when a current-player wonder race is underway', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity() as any;
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: true };
@@ -505,7 +506,7 @@ describe('AdvisorSystem', () => {
 
   it('celebrates a completed wonder for the current player', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity() as any;
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: true };
@@ -532,7 +533,7 @@ describe('AdvisorSystem', () => {
 
   it('reacts when the current player loses a wonder race', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity() as any;
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: true };
@@ -559,7 +560,7 @@ describe('AdvisorSystem', () => {
 
   it('does not surface another human players wonder state in hot seat', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithCity() as any;
     state.currentPlayer = 'player-2';
     state.civilizations['player-2'] = {
@@ -596,7 +597,8 @@ describe('AdvisorSystem', () => {
 
   it('emits a bounded council-memory callback when no regular advisor line fires', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    let recorded: GameState | undefined;
+    const advisor = new AdvisorSystem(bus, next => { recorded = next; });
     const state = makeState();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { builder: false, explorer: false, chancellor: false, warchief: false, treasurer: false, scholar: true, spymaster: false, artisan: false };
@@ -619,12 +621,15 @@ describe('AdvisorSystem', () => {
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
 
-    advisor.check(state);
+    // The published state is frozen (#1996): the delivery is recorded in a new state, never in place.
+    advisor.check(deepFreeze(state));
 
     expect(messages).toHaveLength(1);
     expect(messages[0].advisor).toBe('scholar');
     expect(messages[0].message).toMatch(/archive|council|wonder/i);
-    expect(state.councilMemory.player.entries[0].lastCallbackTurn).toBe(state.turn);
+    expect(state.councilMemory.player.entries[0].lastCallbackTurn).toBeUndefined();
+    expect(recorded?.councilMemory?.player.entries[0].lastCallbackTurn).toBe(state.turn);
+    expect(recorded?.councilMemory?.player.eraCallbackCount).toBe(1);
   });
 });
 
@@ -647,7 +652,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     advisor.check(state);
     expect(messages.some(m => (m.message as string).includes('Special resources'))).toBe(false);
   });
@@ -660,7 +665,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     advisor.check(state);
     expect(messages.some(m => (m.message as string).includes('Special resources'))).toBe(true);
   });
@@ -674,7 +679,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     advisor.check(state);
     expect(messages.some(m => (m.message as string).includes('Special resources'))).toBe(false);
   });
@@ -685,7 +690,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     state.turn = 3;
     state.settings.advisorsEnabled = { builder: false, explorer: true, chancellor: false, warchief: false, treasurer: false, scholar: false, spymaster: false, artisan: false };
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     advisor.check(state);
     expect(SESSION_SHOWN_TIPS.has('resources-intro')).toBe(true);
   });
@@ -715,7 +720,7 @@ describe('SESSION_SHOWN_TIPS deduplication', () => {
     const bus = new EventBus();
     const messages: any[] = [];
     bus.on('advisor:message', (msg) => messages.push(msg));
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     advisor.check(state);
     expect(messages.some(m => (m.message as string).includes('Special resources'))).toBe(false);
   });
@@ -824,7 +829,7 @@ describe('#544 MR2 — first-time supply tutorial', () => {
 
   it('fires supply_intro the first time a participating unit is not full supply', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithAllPriorTutorialStepsDone();
     const warrior = Object.values(state.units).find((u): u is Unit => u.owner === 'player' && u.type === 'warrior');
     state.units[warrior!.id] = { ...warrior!, landSupply: { state: 'grace', hostileUnsupportedTurns: 1, suppliedTurnsSinceRecovery: 0 } };
@@ -839,7 +844,7 @@ describe('#544 MR2 — first-time supply tutorial', () => {
 
   it('does not fire supply_intro while every participating unit is at full supply', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithAllPriorTutorialStepsDone();
 
     const stepEvents: any[] = [];
@@ -852,7 +857,7 @@ describe('#544 MR2 — first-time supply tutorial', () => {
 
   it('resetMessage + check re-shows supply_intro on demand (the reopen affordance)', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithAllPriorTutorialStepsDone();
     const warrior = Object.values(state.units).find((u): u is Unit => u.owner === 'player' && u.type === 'warrior');
     state.units[warrior!.id] = { ...warrior!, landSupply: { state: 'grace', hostileUnsupportedTurns: 1, suppliedTurnsSinceRecovery: 0 } };
@@ -891,7 +896,7 @@ describe('#544 MR4 — general_command_intro tutorial', () => {
 
   it('triggers once the player owns an operational (non-spawn-turn) General', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithAllPriorTutorialStepsDoneMR4();
     state.units['gen-1'] = makeGeneralUnit();
     state.civilizations.player.units.push('gen-1');
@@ -906,7 +911,7 @@ describe('#544 MR4 — general_command_intro tutorial', () => {
 
   it('does not trigger on the General\'s own spawn turn', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithAllPriorTutorialStepsDoneMR4();
     state.units['gen-1'] = makeGeneralUnit({ generalNoCommandThisTurn: true });
     state.civilizations.player.units.push('gen-1');
@@ -921,7 +926,7 @@ describe('#544 MR4 — general_command_intro tutorial', () => {
 
   it('does not trigger when the player has no General at all', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithAllPriorTutorialStepsDoneMR4();
 
     const stepEvents: any[] = [];
@@ -934,7 +939,7 @@ describe('#544 MR4 — general_command_intro tutorial', () => {
 
   it('resetMessage + check re-shows general_command_intro on demand (the reopen affordance)', () => {
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const state = stateWithAllPriorTutorialStepsDoneMR4();
     state.units['gen-1'] = makeGeneralUnit();
     state.civilizations.player.units.push('gen-1');
@@ -982,7 +987,7 @@ describe('#544 MR4 — general_last_stand_crisis_hint', () => {
     };
     state.tutorial.active = false;
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const messages: any[] = [];
     bus.on('advisor:message', msg => messages.push(msg));
     advisor.check(state);
@@ -1091,7 +1096,7 @@ describe('#910 vassalage advice', () => {
     state.tutorial.active = false;
     const bus = new EventBus(); const messages: string[] = [];
     bus.on('advisor:message', e => messages.push(e.message));
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     for (let i = 0; i < 30; i++) advisor.check(state);
     expect(messages.some(m => /vassalage/i.test(m))).toBe(false);
   });
@@ -1100,7 +1105,7 @@ describe('#910 vassalage advice', () => {
     state.currentPlayer = 'overlord'; state.tutorial.active = false;
     const bus = new EventBus(); const messages: string[] = [];
     bus.on('advisor:message', e => messages.push(e.message));
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     for (let i = 0; i < 30; i++) advisor.check(state);
     expect(messages).toContainEqual(expect.stringMatching(/vassalage offer.*protection/i));
   });
@@ -1126,7 +1131,7 @@ describe('War Chief border warning names only enemies the viewer can see', () =>
     const bus = new EventBus();
     const messages: string[] = [];
     bus.on('advisor:message', message => messages.push(message.message));
-    new AdvisorSystem(bus).check(state);
+    new AdvisorSystem(bus, () => {}).check(state);
     return messages.filter(message => message.includes('Enemy forces spotted'));
   }
 
@@ -1167,7 +1172,7 @@ describe('hot seat: an advisor warning about one seat\'s own empire reaches each
     state.civilizations['ai-1'].cities = [cityB.id];
 
     const bus = new EventBus();
-    const advisor = new AdvisorSystem(bus);
+    const advisor = new AdvisorSystem(bus, () => {});
     const seen: Array<{ seat: string; message: string }> = [];
     let seat = 'player';
     bus.on('advisor:message', message => seen.push({ seat, message: message.message }));
@@ -1194,7 +1199,7 @@ describe('city-state ally advice names only the bonus the ally really gives', ()
 
   function allyWith(definitionId: string, advisor: 'treasurer' | 'scholar'): string[] {
     const bus = new EventBus();
-    const advisorSystem = new AdvisorSystem(bus);
+    const advisorSystem = new AdvisorSystem(bus, () => {});
     const state = makeState();
     state.tutorial.active = false;
     state.settings.advisorsEnabled = { ...ADVISORS_OFF, [advisor]: true };
@@ -1234,7 +1239,7 @@ describe('the undefended-city warning uses the garrison a capture respects', () 
 
   function warchiefMessages(addToCity: (state: GameState, cityId: string) => void): string[] {
     const bus = new EventBus();
-    const advisorSystem = new AdvisorSystem(bus);
+    const advisorSystem = new AdvisorSystem(bus, () => {});
     const state = stateWithCity();
     state.turn = 10;
     state.tutorial.active = false;

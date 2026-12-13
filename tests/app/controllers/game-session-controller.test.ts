@@ -79,7 +79,7 @@ function baseDeps(state: GameState, overrides: Partial<GameSessionControllerDeps
   const session = createGameSession(state);
   return {
     session,
-    recordNotificationBookkeeping: next => session.unpublished.adopt(next, 'notification-bookkeeping'),
+    recordNotificationBookkeeping: next => session.unpublished.adopt(next, 'presentation-bookkeeping'),
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),
     audio: fakeAudio(),

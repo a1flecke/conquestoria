@@ -2,7 +2,6 @@ import { EventBus } from '@/core/event-bus';
 import { RenderLoop } from '@/renderer/render-loop';
 import { loadSettings } from '@/storage/save-manager';
 import { AudioSystem } from '@/audio/audio-system';
-import { AdvisorSystem } from '@/ui/advisor-system';
 import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
 import type { Notifier } from '@/app/ports';
@@ -60,7 +59,6 @@ const bus = new EventBus();
 const audioCtx = new AudioContext();
 const audio = new AudioSystem(audioCtx);
 const roundPresentationGate = new RoundPresentationGate();
-const advisorSystem = new AdvisorSystem(bus);
 
 // --- Canvas Setup ---
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
@@ -84,7 +82,6 @@ const composition: AppComposition = createAppComposition({
   audio,
   bus,
   roundPresentationGate,
-  advisorSystem,
   session,
   unpublished: sessionHandle.unpublished,
   selection,

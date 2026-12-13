@@ -728,7 +728,7 @@ describe('colonizer start notification', () => {
 
   it('fires advisor message for colonizer civ on new-world map', () => {
     const bus = new EventBus();
-    const system = new AdvisorSystem(bus);
+    const system = new AdvisorSystem(bus, () => {});
     const messages: string[] = [];
     bus.on('advisor:message', (payload: { message: string }) => { messages.push(payload.message); });
 
@@ -738,7 +738,7 @@ describe('colonizer start notification', () => {
 
   it('does NOT fire for Aztec on new-world map (Aztec homeland, not colonizer)', () => {
     const bus = new EventBus();
-    const system = new AdvisorSystem(bus);
+    const system = new AdvisorSystem(bus, () => {});
     const messages: string[] = [];
     bus.on('advisor:message', (payload: { message: string }) => { messages.push(payload.message); });
 
@@ -748,7 +748,7 @@ describe('colonizer start notification', () => {
 
   it('does NOT fire on non-new-world maps', () => {
     const bus = new EventBus();
-    const system = new AdvisorSystem(bus);
+    const system = new AdvisorSystem(bus, () => {});
     const messages: string[] = [];
     bus.on('advisor:message', (payload: { message: string }) => { messages.push(payload.message); });
 

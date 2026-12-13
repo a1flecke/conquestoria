@@ -8,7 +8,6 @@ import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { Notifier } from '@/app/ports';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import { AdvisorSystem } from '@/ui/advisor-system';
 import { createGameSession } from '@/app/game-session';
 import { createNewGame } from '@/core/game-state';
 import { createSelectionStore } from '@/app/selection-store';
@@ -118,7 +117,6 @@ function makeCompositionDeps(overrides: Partial<AppCompositionDeps> = {}): AppCo
     audio,
     bus,
     roundPresentationGate: new RoundPresentationGate(),
-    advisorSystem: new AdvisorSystem(bus),
     session: sessionHandle,
     unpublished: sessionHandle.unpublished,
     selection: createSelectionStore(),

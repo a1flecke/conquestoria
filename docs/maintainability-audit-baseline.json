@@ -98,7 +98,7 @@
   },
   {
    "pair": "app -> ui",
-   "count": 83
+   "count": 84
   },
   {
    "pair": "audio -> renderer",
@@ -150,10 +150,6 @@
   },
   {
    "pair": "main.ts -> storage",
-   "count": 1
-  },
-  {
-   "pair": "main.ts -> ui",
    "count": 1
   },
   {

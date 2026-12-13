@@ -8,7 +8,7 @@ export interface NotificationDeliveryDeps {
   /**
    * REQUIRED. Installs the state with the new log entry (and any hot-seat handoff event). The
    * published state is frozen in development and tests (#1996), so delivery never writes it in
-   * place. In the app this is the session's `notification-bookkeeping` silent write: a notification
+   * place. In the app this is the session's `presentation-bookkeeping` silent write: a notification
    * can arrive during a publication or inside a hot-seat handoff, where publishing is wrong.
    */
   recordBookkeeping: (next: GameState) => void;

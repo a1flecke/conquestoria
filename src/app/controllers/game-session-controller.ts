@@ -125,7 +125,7 @@ export interface GameSessionControllerDeps {
   readonly maybeShowPendingGeneralChoice: () => void;
   /**
    * Installs a state the notifier derived by appending to the log or the hot-seat handoff queue
-   * (#1996). Wired by `bootstrap.ts` to the `notification-bookkeeping` silent write.
+   * (#1996). Wired by `bootstrap.ts` to the `presentation-bookkeeping` silent write.
    */
   readonly recordNotificationBookkeeping: (next: GameState) => void;
   /** Publishes the `Notifier` `init()` constructs back to main.ts's own `let notifier`. */
