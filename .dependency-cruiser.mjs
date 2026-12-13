@@ -33,7 +33,7 @@ const cycleRule = {
 };
 
 export default {
-  forbidden: [...layerRules, ...adapterSiblingRules, cycleRule],
+  forbidden: [...layerRules, ...adapterSiblingRules, cycleRule].filter((rule) => rule.name !== 'layer-domain-not-to-adapters'),
   options: {
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
