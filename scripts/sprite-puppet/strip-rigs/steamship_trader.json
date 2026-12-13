@@ -1,0 +1,114 @@
+{
+  "id": "steamship_trader",
+  "family": "naval",
+  "prompt": {
+    "name": "Steamship Trader",
+    "look": "A mid-19th-century side-wheel paddle steamer cargo packet in side view: a long, shallow, black-hulled wooden steamer with a big round green paddle-wheel box with white spokes showing at the middle of the hull, a two-storey white wooden superstructure with rows of small windows and a railed upper deck, two tall slim black funnels with flared ornamental tops standing side by side, a short stubby mast at the bow on the right, and cotton bales and wooden crates stacked on the open foredeck. A broad crimson band runs along the hull side just above the waterline. Draw NO flags, NO pennants and NO thin rope, rigging or antenna lines: every mast, funnel and railing is a solid thick shape attached to the ship.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same long black-hulled paddle steamer with round green paddle-wheel box amidships, white two-storey superstructure, two tall black flared funnels, cotton bales on the foredeck, no flags or thin lines, and a crimson hull band",
+    "damage_gear": "scorch marks, splintered paddle-box planks and dented hull plates. Draw NO flags and NO thin lines: everything stays solidly attached",
+    "damage_gear_critical": "a smashed paddle box, a bent funnel, a shell hole in the hull, burning cotton bales and smoke",
+    "theme": "19th century paddle steamer cargo packet",
+    "running_gear": "The whole hull is cut off by one perfectly straight, horizontal waterline that is the bottom edge of the drawing, the hull sliced flat with no water, waves or foam drawn. The bow points right, the funnels are upright, and nothing hangs below the line.",
+    "running_gear_check": "funnels upright above a flat waterline"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 42
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true,
+      "restHeight": 40
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "none"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true,
+      "restHeight": 40
+    }
+  ]
+}
