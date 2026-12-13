@@ -64,14 +64,14 @@ export function createUnitDeleteConfirmationPanel(
   if (!config.hideCancel) {
     cancelButton = createButton(
       'Cancel',
-      'padding:9px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:white;cursor:pointer;',
+      'min-height:44px;padding:9px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:white;cursor:pointer;',
       config.onCancel,
     );
     buttons.appendChild(cancelButton);
   }
   const confirmButton = createButton(
     config.confirmLabel ?? 'Delete Unit',
-    `padding:9px 14px;border-radius:8px;border:0;background:${isNeutral ? '#7c5cbf' : '#b91c1c'};color:white;cursor:pointer;font-weight:bold;`,
+    `min-height:44px;padding:9px 14px;border-radius:8px;border:0;background:${isNeutral ? '#7c5cbf' : '#b91c1c'};color:white;cursor:pointer;font-weight:bold;`,
     config.onConfirm,
   );
   buttons.appendChild(confirmButton);

@@ -150,10 +150,11 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
 
     for (const action of actions) {
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.textContent = action.label;
       btn.style.cssText = action.danger
-        ? 'padding:8px 14px;border-radius:8px;background:rgba(220,60,60,0.25);border:1px solid rgba(220,60,60,0.5);color:#ff9999;font-size:12px;cursor:pointer;'
-        : 'padding:8px 14px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#f5f7fb;font-size:12px;cursor:pointer;';
+        ? 'min-height:44px;padding:8px 14px;border-radius:8px;background:rgba(220,60,60,0.25);border:1px solid rgba(220,60,60,0.5);color:#ff9999;font-size:12px;cursor:pointer;'
+        : 'min-height:44px;padding:8px 14px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#f5f7fb;font-size:12px;cursor:pointer;';
       btn.addEventListener('click', () => {
         overlay.remove();
         action.onClick();
