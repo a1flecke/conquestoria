@@ -68,6 +68,8 @@ describe('domination save continuity', () => {
 
   it('preserves a pending independence veto across export, import, and the final round', () => {
     const candidate = candidateState();
+    // Strip the overlord's army from the map as well as its roster, so the state stays consistent (#1995).
+    for (const unitId of candidate.civilizations.overlord.units) delete candidate.units[unitId];
     candidate.civilizations.overlord.units = [];
     const pending = applyDiplomaticAction(
       candidate, 'vassal', 'overlord', 'petition_independence', new EventBus(),
