@@ -235,13 +235,16 @@ function chooseStepToward(
   state: GameState,
   unit: Unit,
   target: HexCoord,
+  occupiedCountByKey: ReadonlyMap<string, number>,
 ): HexCoord | null {
-  const occupied = new Set(Object.values(state.units)
-    .filter(candidate => candidate.id !== unit.id && !candidate.transportId)
-    .map(candidate => hexKey(candidate.position)));
+  const selfKey = hexKey(unit.position);
   const neighboringCoords = mapNeighbors(state.map, unit.position);
   return neighboringCoords
-    .filter(coord => isPassableBarbarianTile(state, coord) && !occupied.has(hexKey(coord)))
+    .filter(coord => {
+      if (!isPassableBarbarianTile(state, coord)) return false;
+      const key = hexKey(coord);
+      return (occupiedCountByKey.get(key) ?? 0) <= (key === selfKey ? 1 : 0);
+    })
     .filter(coord => barbarianDistance(state, coord, target) < barbarianDistance(state, unit.position, target))
     .sort((a, b) =>
       barbarianDistance(state, a, target) - barbarianDistance(state, b, target)
@@ -267,8 +270,18 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
 
   const camps = Object.values(state.barbarianCamps)
     .sort((a, b) => a.id.localeCompare(b.id));
-  const barbarianUnits = Object.values(state.units)
-    .filter(unit => unit.owner === 'barbarian' && !unit.transportId)
+  const nonCargoUnits: Unit[] = [];
+  const nonBarbarianUnits: Unit[] = [];
+  const occupiedCountByKey = new Map<string, number>();
+  for (const unit of Object.values(state.units)) {
+    if (unit.transportId) continue;
+    nonCargoUnits.push(unit);
+    if (unit.owner !== 'barbarian') nonBarbarianUnits.push(unit);
+    const key = hexKey(unit.position);
+    occupiedCountByKey.set(key, (occupiedCountByKey.get(key) ?? 0) + 1);
+  }
+  const barbarianUnits = nonCargoUnits
+    .filter(unit => unit.owner === 'barbarian')
     .sort((a, b) => a.id.localeCompare(b.id));
 
   for (const unit of barbarianUnits) {
@@ -305,11 +318,8 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     const archetype = resolveBarbarianArchetype(state, camp.id);
     const archetypeDef = getBarbarianArchetypeDefinition(archetype);
     const sensedUnits = campSensedUnits(
-      Object.values(state.units)
-        .filter(unit =>
-          unit.owner !== 'barbarian'
-          && !unit.transportId
-          && sensedByCamp(state, camp, assigned, unit.position))
+      nonBarbarianUnits
+        .filter(unit => sensedByCamp(state, camp, assigned, unit.position))
         .sort((a, b) =>
           barbarianDistance(state, camp.position, a.position) - barbarianDistance(state, camp.position, b.position)
           || a.id.localeCompare(b.id)),
@@ -317,11 +327,8 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     observationState = observeCampPressureFromSensedUnits(observationState, camp.id, sensedUnits);
     const spawn = campTick.spawnedUnits.find(candidate => candidate.campId === camp.id);
     if (spawn && assigned.length < Math.min(camp.strength, MAX_BARBARIAN_CAMP_STRENGTH)) {
-      const occupied = new Set(Object.values(state.units)
-        .filter(unit => !unit.transportId)
-        .map(unit => hexKey(unit.position)));
       const spawnPosition = [spawn.position, ...mapNeighbors(state.map, spawn.position)]
-        .filter(coord => isPassableBarbarianTile(state, coord) && !occupied.has(hexKey(coord)) && !blockedHexKeys.has(hexKey(coord)))
+        .filter(coord => isPassableBarbarianTile(state, coord) && !occupiedCountByKey.has(hexKey(coord)) && !blockedHexKeys.has(hexKey(coord)))
         .sort((a, b) =>
           barbarianDistance(state, a, camp.position) - barbarianDistance(state, b, camp.position)
           || a.q - b.q
@@ -624,7 +631,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
         }
         continue;
       }
-      const step = chooseStepToward(state, unit, destination);
+      const step = chooseStepToward(state, unit, destination, occupiedCountByKey);
       if (step) moveOrders.push({ unitId: unit.id, toCoord: step });
     }
   }

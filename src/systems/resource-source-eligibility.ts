@@ -14,7 +14,7 @@
 import type { GameState, HexCoord, ResourceType } from '@/core/types';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 import { hexKey } from './hex-utils';
-import { mapTileKeys } from './map-tile-keys';
+import { mapResourceOutpostKeys } from './map-tile-keys';
 import { isAtWar } from './diplomacy-queries';
 import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions';
 
@@ -154,7 +154,7 @@ export function listResourceSources(
   }
 
   const tiles = state.map.tiles;
-  for (const key of mapTileKeys(tiles)) {
+  for (const key of mapResourceOutpostKeys(tiles)) {
     const tile = tiles[key];
     if (!tile?.resource || tile.improvement !== 'resource_outpost') continue;
     const definition = getResourceDefinition(tile.resource as ResourceType);
