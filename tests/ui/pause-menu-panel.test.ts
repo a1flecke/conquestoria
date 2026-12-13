@@ -509,4 +509,46 @@ describe('pause menu keyboard and focus contract (#1459)', () => {
       'Audio', 'Supply Warnings', 'Superweapons', 'Opponent challenge', 'Your personal difficulty',
     ]));
   });
+
+  it('#1932: filters settings sections with 44px pills, preserves active filter on challenge change, and updates audio % readouts live', () => {
+    const overlay = showPauseMenu(document.body, makeCallbacks());
+    const filterBtns = Array.from(overlay.querySelectorAll<HTMLButtonElement>('[data-pause-filter]'));
+    expect(filterBtns.map(b => b.dataset.pauseFilter)).toEqual(['all', 'difficulty', 'audio', 'gameplay']);
+    for (const btn of filterBtns) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+
+    const visibleGroups = (root: HTMLElement) =>
+      Array.from(root.querySelectorAll<HTMLElement>('[data-pause-section]'))
+        .filter(sec => !sec.hidden)
+        .map(sec => sec.dataset.pauseSection);
+
+    // Default: all sections visible
+    expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleGroups(overlay)).toEqual(['difficulty', 'difficulty', 'audio', 'gameplay', 'gameplay']);
+
+    // Audio filter + live percentage readout
+    filterBtns[2]!.click();
+    expect(filterBtns[2]!.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleGroups(overlay)).toEqual(['audio']);
+    const musicPercent = overlay.querySelector<HTMLElement>('[data-audio-percent="musicVolume"]')!;
+    expect(musicPercent.textContent).toBe('50%');
+    const musicSlider = overlay.querySelector<HTMLInputElement>('input[aria-label="Music volume"]')!;
+    musicSlider.value = '0.85';
+    musicSlider.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(musicPercent.textContent).toBe('85%');
+
+    // Gameplay filter
+    filterBtns[3]!.click();
+    expect(visibleGroups(overlay)).toEqual(['gameplay', 'gameplay']);
+
+    // Difficulty filter preserved across opponent challenge re-render
+    filterBtns[1]!.click();
+    expect(visibleGroups(overlay)).toEqual(['difficulty', 'difficulty']);
+    overlay.querySelector<HTMLButtonElement>('[data-opponent-challenge-settings] [data-challenge="explorer"]')!.click();
+    const rerendered = document.getElementById('pause-menu')!;
+    expect(rerendered.querySelector<HTMLButtonElement>('[data-pause-filter="difficulty"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(visibleGroups(rerendered)).toEqual(['difficulty', 'difficulty']);
+  });
 });

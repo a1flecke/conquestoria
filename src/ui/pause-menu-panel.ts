@@ -46,11 +46,14 @@ export interface PauseMenuCallbacks {
   onChangeSuperweaponsPreference: (preference: 'off' | 'on') => void;
 }
 
+type PauseSectionFilter = 'all' | 'difficulty' | 'audio' | 'gameplay';
+
 interface PauseMenuViewState {
   announcement?: string;
   focusChallenge?: OpponentChallenge;
   personalAnnouncement?: string;
   focusPersonalChallenge?: OpponentChallenge;
+  activeFilter?: PauseSectionFilter;
 }
 
 function buildHeader(turn: number, civName: string): HTMLElement {
@@ -279,10 +282,26 @@ function buildAudioSettings(callbacks: PauseMenuCallbacks): HTMLElement {
       accentColor: '#e8c170',
     });
     slider.setAttribute('aria-label', `${row.label} volume`);
+
+    const percent = document.createElement('span');
+    percent.dataset.audioPercent = row.volumeKey;
+    percent.textContent = `${Math.round(Number(slider.value) * 100)}%`;
+    Object.assign(percent.style, {
+      fontSize: '12px',
+      color: '#e8c170',
+      width: '36px',
+      textAlign: 'right',
+      flexShrink: '0',
+      fontVariantNumeric: 'tabular-nums',
+    });
+
     slider.addEventListener('input', () => {
-      callbacks.onAudioSettingChange(row.volumeKey, Number(slider.value));
+      const value = Number(slider.value);
+      percent.textContent = `${Math.round(value * 100)}%`;
+      callbacks.onAudioSettingChange(row.volumeKey, value);
     });
     rowEl.appendChild(slider);
+    rowEl.appendChild(percent);
 
     if (row.enabledKey) {
       const enabledKey = row.enabledKey;
@@ -425,6 +444,8 @@ interface PauseMenuMainViewOptions {
   onOpponentChallengeSelect: (challenge: OpponentChallenge) => void;
   personalAnnouncement: string;
   onPersonalChallengeSelect: (challenge: OpponentChallenge) => void;
+  activeFilter: PauseSectionFilter;
+  onFilterChange: (filter: PauseSectionFilter) => void;
 }
 
 let sectionSequence = 0;
@@ -485,24 +506,84 @@ function buildMainView(
   newGameBtn.addEventListener('click', () => buildConfirmView(panel, body, container, callbacks, options));
   body.appendChild(newGameBtn);
 
-  body.appendChild(buildOpponentChallengeSettings(
+  const filterBar = document.createElement('div');
+  filterBar.dataset.pauseFilters = 'true';
+  Object.assign(filterBar.style, {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '6px',
+    marginTop: '14px',
+  });
+
+  const opponentSection = buildOpponentChallengeSettings(
     callbacks,
     options.announcement,
     options.onOpponentChallengeSelect,
-  ));
+  );
+  opponentSection.dataset.pauseSection = 'difficulty';
 
-  body.appendChild(buildPersonalChallengeSettings(
+  const personalSection = buildPersonalChallengeSettings(
     callbacks,
     options.personalAnnouncement,
     options.onPersonalChallengeSelect,
-  ));
+  );
+  personalSection.dataset.pauseSection = 'difficulty';
 
-  // Spec 3: per-channel audio settings at bottom of pause menu
-  body.appendChild(buildAudioSettings(callbacks));
+  // Spec 3: per-channel audio settings
+  const audioSection = buildAudioSettings(callbacks);
+  audioSection.dataset.pauseSection = 'audio';
 
-  // #544 MR2: supply warning delivery preference, below audio settings
-  body.appendChild(buildSupplyWarningSettings(callbacks));
-  body.appendChild(buildSuperweaponsSettings(callbacks));
+  // #544 MR2: supply warning delivery preference & #545 MR7: superweapons
+  const supplySection = buildSupplyWarningSettings(callbacks);
+  supplySection.dataset.pauseSection = 'gameplay';
+  const superweaponsSection = buildSuperweaponsSettings(callbacks);
+  superweaponsSection.dataset.pauseSection = 'gameplay';
+
+  const settingSections = [
+    opponentSection,
+    personalSection,
+    audioSection,
+    supplySection,
+    superweaponsSection,
+  ];
+  const filterDefs: Array<{ id: PauseSectionFilter; label: string }> = [
+    { id: 'all', label: 'All' },
+    { id: 'difficulty', label: 'Difficulty' },
+    { id: 'audio', label: 'Audio' },
+    { id: 'gameplay', label: 'Gameplay' },
+  ];
+  const filterButtons: HTMLButtonElement[] = [];
+  let activeFilter: PauseSectionFilter = options.activeFilter;
+
+  const applyFilter = (next: PauseSectionFilter): void => {
+    activeFilter = next;
+    options.onFilterChange(next);
+    for (const btn of filterButtons) {
+      const isActive = btn.dataset.pauseFilter === activeFilter;
+      btn.setAttribute('aria-pressed', String(isActive));
+      Object.assign(btn.style, isActive ? VARIANT_STYLES.primary : VARIANT_STYLES.secondary);
+    }
+    for (const sec of settingSections) {
+      const visible = activeFilter === 'all' || sec.dataset.pauseSection === activeFilter;
+      sec.hidden = !visible;
+      sec.style.display = visible ? '' : 'none';
+    }
+  };
+
+  for (const def of filterDefs) {
+    const btn = createGameButton(def.label, def.id === activeFilter ? 'primary' : 'secondary');
+    btn.dataset.pauseFilter = def.id;
+    btn.style.borderRadius = '999px';
+    btn.style.padding = '0 12px';
+    btn.style.fontSize = '12px';
+    btn.addEventListener('click', () => applyFilter(def.id));
+    filterBar.appendChild(btn);
+    filterButtons.push(btn);
+  }
+
+  body.appendChild(filterBar);
+  for (const sec of settingSections) body.appendChild(sec);
+  applyFilter(activeFilter);
 
   // Returning from the new-game confirmation replaces the body, so the focused control is gone.
   if (panel.isConnected && !panel.contains(panel.ownerDocument.activeElement)) resumeBtn.focus();
@@ -620,8 +701,14 @@ function renderPauseMenu(
   overlay.appendChild(panel);
   container.appendChild(overlay);
 
+  let currentFilter: PauseSectionFilter = viewState.activeFilter ?? 'all';
+
   buildMainView(overlay, body, container, callbacks, {
     announcement: viewState.announcement ?? '',
+    activeFilter: currentFilter,
+    onFilterChange: filter => {
+      currentFilter = filter;
+    },
     onOpponentChallengeSelect: challenge => {
       callbacks.onOpponentChallengeChange(challenge);
       const pendingOpponentChallenge = challenge === callbacks.opponentChallenge
@@ -636,6 +723,7 @@ function renderPauseMenu(
             : `${OPPONENT_CHALLENGE_COPY[challenge].label} remains active`,
           personalAnnouncement: viewState.personalAnnouncement ?? '',
           focusChallenge: challenge,
+          activeFilter: currentFilter,
         },
       );
     },
@@ -654,6 +742,7 @@ function renderPauseMenu(
             ? `${OPPONENT_CHALLENGE_COPY[challenge].label} applies next turn`
             : `${OPPONENT_CHALLENGE_COPY[challenge].label} remains active`,
           focusPersonalChallenge: challenge,
+          activeFilter: currentFilter,
         },
       );
     },
