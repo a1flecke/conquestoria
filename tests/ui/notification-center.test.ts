@@ -256,4 +256,27 @@ describe('notification center queue', () => {
     expect(layer.textContent).not.toContain('gathered intelligence');
     expect(playCue).not.toHaveBeenCalled();
   });
+
+  it('#1932: choice modal renders action buttons with type="button" and 44px touch targets', () => {
+    const center = make();
+    const onAccept = vi.fn();
+    const onDecline = vi.fn();
+
+    center.choice('Pick a response', [
+      { label: 'Accept', onClick: onAccept },
+      { label: 'Decline', danger: true, onClick: onDecline },
+    ]);
+
+    const overlay = document.getElementById('capture-verdict-modal')!;
+    expect(overlay).toBeTruthy();
+    const buttons = Array.from(overlay.querySelectorAll<HTMLButtonElement>('button'));
+    expect(buttons).toHaveLength(2);
+    for (const btn of buttons) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+    buttons[0]!.click();
+    expect(onAccept).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('capture-verdict-modal')).toBeNull();
+  });
 });

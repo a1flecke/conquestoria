@@ -315,6 +315,7 @@ describe('land-supply status line (#544)', () => {
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', { onReopenSupplyTutorial });
     const helpButton = findButtons(container).find(b => b.textContent.includes('How supply works'));
     expect(helpButton).toBeTruthy();
+    expect(helpButton!.style.cssText).toContain('min-height:44px');
     helpButton!.listeners.click?.[0]?.();
     expect(onReopenSupplyTutorial).toHaveBeenCalledTimes(1);
   });

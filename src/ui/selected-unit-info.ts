@@ -337,7 +337,7 @@ export function renderSelectedUnitInfo(
         const helpLink = document.createElement('button');
         helpLink.type = 'button';
         helpLink.textContent = 'ℹ️ How does command work?';
-        helpLink.style.cssText = 'margin-top:4px;background:none;border:none;color:#8fe8b0;font-size:10px;text-decoration:underline;cursor:pointer;padding:0;';
+        helpLink.style.cssText = 'margin-top:4px;min-height:44px;background:transparent;border:none;color:#8fe8b0;font-size:11px;text-decoration:underline;cursor:pointer;padding:0;display:inline-flex;align-items:center;';
         helpLink.addEventListener('click', () => callbacks.onReopenGeneralTutorial!());
         wrapper.appendChild(helpLink);
       }
@@ -356,7 +356,7 @@ export function renderSelectedUnitInfo(
       const helpLink = document.createElement('button');
       helpLink.type = 'button';
       helpLink.textContent = 'ℹ️ How supply works';
-      helpLink.style.cssText = 'margin-top:2px;background:none;border:none;color:#8fe8b0;font-size:10px;text-decoration:underline;cursor:pointer;padding:0;';
+      helpLink.style.cssText = 'margin-top:2px;min-height:44px;background:transparent;border:none;color:#8fe8b0;font-size:11px;text-decoration:underline;cursor:pointer;padding:0;display:inline-flex;align-items:center;';
       helpLink.addEventListener('click', () => callbacks.onReopenSupplyTutorial!());
       helpLink.dataset.unitReference = 'true';
       wrapper.appendChild(helpLink);
