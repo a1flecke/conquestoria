@@ -3,7 +3,9 @@ import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { UNCONDITIONAL_PASSES } from '@/storage/migrations/pipeline';
 import { firstSimulationDivergence } from '../helpers/deterministic-state';
+import { collectGameStateViolations } from '@/systems/state-invariants';
 import { buildCrowdedGame } from './fixtures/crowded-state';
+import { withPerfProbe } from './perf-probe';
 import { measureRenderFrame } from './fixtures/render-frame';
 import {
   buildPerfFixtures,
@@ -286,6 +288,18 @@ describe('#1007 algorithmic budgets', () => {
   it('GUARD 1 sabotage proof — rejects a per-neighbor lookup or rebuilt lookup', () => {
     expect(() => expectMoveRangeBlockerWork({ blockingEntityAtCalls: 1, blockingMapEntityLookupBuilds: 1 })).toThrow();
     expect(() => expectMoveRangeBlockerWork({ blockingEntityAtCalls: 0, blockingMapEntityLookupBuilds: 2 })).toThrow();
+  });
+
+  it('GUARD 8 — the GameState invariant oracle never paths or clones the whole state (#1995)', () => {
+    // It runs after every completed round in development and at every production autosave, so it must stay a scan:
+    // no route search, no whole-state structuredClone, at either entity scale.
+    for (const state of [fx.e1, fx.e2]) {
+      const { counts } = withPerfProbe(() => collectGameStateViolations(state));
+      expect(counts.pathQueries).toBe(0);
+      expect(counts.heapPops).toBe(0);
+      expect(counts.structuredCloneWholeState).toBe(0);
+      expect(counts.visibilityPasses).toBe(0);
+    }
   });
 
   it('GUARD 7 — minor-civ trade-route quest feasibility never calculates an unused route on crowded turns', () => {
