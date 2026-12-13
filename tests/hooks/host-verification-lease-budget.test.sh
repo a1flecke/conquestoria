@@ -155,8 +155,9 @@ grep -Fxq 'first=0 second=1' "$nested_out" || {
   echo "nested acquisition did not report itself as nested (contents: $(cat "$nested_out"))" >&2
   exit 1
 }
-[ -z "$(find "$budget_dir" -mindepth 1 2>/dev/null)" ] || {
-  echo "a matched nested acquire/release pair leaked a slot: $(find "$budget_dir" -mindepth 1 2>/dev/null)" >&2
+leftovers="$(find "$budget_dir" -type f ! -path "$budget_dir/tickets/*")"
+[ -z "$leftovers" ] || {
+  echo "a matched nested acquire/release pair leaked lease records: $leftovers" >&2
   exit 1
 }
 
@@ -328,8 +329,9 @@ grep -Fxq 'descendant_nested=0' "$domain_out" || {
   echo "a descendant process acquiring a DIFFERENT budget domain was wrongly treated as a nested no-op of its ancestor's unrelated real acquisition (contents: $(cat "$domain_out"))" >&2
   exit 1
 }
-[ -z "$(find "$domain_b_budget_dir" -mindepth 1 2>/dev/null)" ] || {
-  echo "domain B's slot was not actually released" >&2
+leftovers="$(find "$domain_b_budget_dir" -type f ! -path "$domain_b_budget_dir/tickets/*")"
+[ -z "$leftovers" ] || {
+  echo "domain B leaked lease records: $leftovers" >&2
   exit 1
 }
 

@@ -34,6 +34,9 @@ wait_for() {
 lease_root="$tmp/fifo-scope/push-verification-lease"
 export HOST_VERIFICATION_LEASE_ROOT="$lease_root"
 export HOST_VERIFICATION_BACKGROUND_BUDGET=1
+# The ordering scenarios exercise strict queue order; scenario 2 checks
+# the grace exception separately.
+export HVL_FIFO_HEAD_GRACE_SECONDS=-1
 order_log="$tmp/order.log"
 release_holder="$tmp/release-holder"
 holder_ready="$tmp/holder-ready"
@@ -109,20 +112,29 @@ echo "ok 1: FIFO queue order, agent/branch attribution, and JSON status"
 # --- 2. Head-of-line grace prevents deadlock on a frozen head waiter ---------
 grace_root="$tmp/grace-scope/push-verification-lease"
 mkdir -p "$tmp/grace-scope/budget/waiting"
-sleep 30 &
-p_frozen=$!; cleanup_pids="$cleanup_pids $p_frozen"
-# Simulate a frozen older waiter with ticket 0000000000 that never claims the free slot
+grace_clock="$tmp/grace-clock"
+printf '100\n' > "$grace_clock"
+# This test's live PID stands in for a head waiter that never claims.
 printf 'pid=%s\ncommand=frozen\nlane=background\nagent=claude\nbranch=main\nworktree=%s\nticket=0000000000\nwait_started_at=%s\n' \
-  "$p_frozen" "$tmp" "$(date +%s)" > "$tmp/grace-scope/budget/waiting/$p_frozen"
+  "$$" "$tmp" 100 > "$tmp/grace-scope/budget/waiting/$$"
 
 HOST_VERIFICATION_LEASE_ROOT="$grace_root" \
   HOST_VERIFICATION_BACKGROUND_BUDGET=1 \
   HVL_FIFO_HEAD_GRACE_SECONDS=2 \
   CONQUESTORIA_AGENT=codex \
-  sh -c '. "$1"; hvl_acquire_budget_slot waiter-after-grace; hvl_release_budget_slot' _ "$LIB" \
+  sh -c '
+    . "$1"
+    clock="$2"
+    hvl_now() { cat "$clock"; }
+    sleep() {
+      [ "$(cat "$clock")" = 100 ] || exit 1
+      printf "102\n" > "$clock"
+    }
+    hvl_acquire_budget_slot waiter-after-grace
+    hvl_release_budget_slot
+  ' _ "$LIB" "$grace_clock" \
   || fail "2: waiter deadlocked behind frozen head waiter instead of claiming after grace"
-kill "$p_frozen" 2>/dev/null || true
-wait "$p_frozen" 2>/dev/null || true
+[ "$(cat "$grace_clock")" = 102 ] || fail "2: waiter bypassed the live queue head before grace expired"
 echo "ok 2: head-of-line grace recovers from a frozen head waiter"
 
 # --- 3. Agent attribution is preserved across setsid in launch-local-verification.sh ---
