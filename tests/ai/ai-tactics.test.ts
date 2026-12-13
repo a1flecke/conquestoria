@@ -747,6 +747,21 @@ describe('AI tactical action ranking', () => {
     expect(action).toMatchObject({ kind: 'hold', unitId: 'stranded' });
   });
 
+  it('rechecks nearby tactical ranks when the first of two wounded units rests', () => {
+    const state = makeState('standard');
+    const ids = ['rest-a', 'rest-b'];
+    ids.forEach((id, i) => addUnit(state, id, 'warrior', AI, { q: 2 + i, r: 0 }, {
+      health: 35,
+      movementPointsLeft: 1,
+      landSupply: { state: 'full', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 },
+    }));
+    const plan = makePlan({ kind: 'region', id: 'frontier', anchor: { q: 7, r: 0 } }, ids);
+    for (const id of ids) expect(chooseUnitTacticalAction(context(state, plan), id).kind).toBe('rest');
+    expect(chooseTacticalSequence(context(state, plan))).toMatchObject(
+      ids.map(unitId => ({ kind: 'rest', unitId })),
+    );
+  });
+
   it('#544 Rest UX: a wounded unit with no healing position still rests while its supply is full', () => {
     const state = makeState('standard');
     addUnit(state, 'resting', 'warrior', AI, { q: 2, r: 0 }, {
