@@ -1257,7 +1257,6 @@ describe('autosave invariant journal (#1995)', () => {
   beforeEach(() => {
     dbState.clear();
     (globalThis as typeof globalThis & { localStorage?: ReturnType<typeof makeLocalStorageMock> }).localStorage = makeLocalStorageMock();
-    vi.unstubAllEnvs();
   });
 
   it('records only invariant names, counts, the turn and the time', async () => {
@@ -1294,9 +1293,8 @@ describe('autosave invariant journal (#1995)', () => {
     expect(stored.at(-1)!.turn).toBe(INVARIANT_JOURNAL_LIMIT + 5);
   });
 
-  it('a production autosave of a broken state still saves, then journals it', async () => {
-    vi.stubEnv('DEV', false);
-    const state = desyncedState('journal-production');
+  it('an autosave of a broken state still saves, then journals it', async () => {
+    const state = desyncedState('journal-autosave');
 
     await autoSave(state);
 
@@ -1304,9 +1302,14 @@ describe('autosave invariant journal (#1995)', () => {
     expect(dbState.get(JOURNAL_KEY)).toEqual([expect.objectContaining({ turn: state.turn })]);
   });
 
-  it('a development autosave leaves the journal alone: the round that broke the state already failed', async () => {
-    await autoSave(desyncedState('journal-development'));
+  it('an autosave still succeeds when the journal cannot be written', async () => {
+    const state = desyncedState('journal-write-fails');
+    const db = await import('@/storage/db');
+    vi.mocked(db.dbPut).mockRejectedValueOnce(new Error('quota exceeded'));
 
+    await expect(autoSave(state)).resolves.toBeUndefined();
+
+    expect((await loadMostRecentAutoSave())?.units['planted-unit']).toBeDefined();
     expect(dbState.has(JOURNAL_KEY)).toBe(false);
   });
 });
