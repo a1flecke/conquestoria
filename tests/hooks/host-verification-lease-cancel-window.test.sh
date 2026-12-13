@@ -11,7 +11,7 @@
 # that point. No timing is involved, so this fails on the old code every time and passes on the fixed code every time.
 
 set -eu
-unset CI HOST_VERIFICATION_LEASE_DISABLE HVL_CAPACITY_LANE || true
+unset CI HOST_VERIFICATION_LEASE_DISABLE HVL_CAPACITY_LANE HVL_DEBUG_TRACE || true
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 # HVL_LIB_UNDER_TEST points the scenarios at another copy of the library (to prove they fail on the unfixed one).
@@ -85,6 +85,19 @@ status="$(HOST_VERIFICATION_FOREGROUND_BUDGET=1 HOST_VERIFICATION_BACKGROUND_BUD
 [ "$status" -eq 143 ] || fail "overflow claim: expected exit 143, got $status ($(cat "$tmpdir/overflow-claim.out"))"
 [ -f "$overflow_dir/owner" ] || fail "overflow claim: the foreground holder was removed"
 [ ! -e "$tmpdir/overflow/budget/slot-0/owner" ] || fail "overflow claim: the borrowed slot was left behind"
+
+# --- 2d. a slot remains protected when acquisition has finished and the caller has no traps yet ----------------
+status="$(run_scenario slot-after-claim '
+  . "$LIB"
+  hvl_now() {
+    [ ! -f "${LEASE_ROOT%/*}/budget/slot-0/owner" ] || kill -TERM $$
+    date +%s
+  }
+  hvl_acquire_budget_slot window-slot-after
+  echo "survived: the signal never took effect"
+' "$LIB")"
+[ "$status" -eq 143 ] || fail "slot after claim: expected exit 143, got $status ($(cat "$tmpdir/slot-after-claim.out"))"
+[ ! -e "$tmpdir/budget/slot-0/owner" ] || fail "slot after claim: ownership was left behind"
 
 # --- 3. a cancelled wait that never won releases nothing (a live holder is never disturbed) -----------------------------
 root="$tmpdir/waiter-only"
