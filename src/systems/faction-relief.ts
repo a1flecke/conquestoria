@@ -111,7 +111,9 @@ export function getRegionalCapitalReliefAmount(
   if (!capital || !regionalCapital || distance === 0) return 0;
   const nearestDistance = Math.min(mapDistance(state.map, city.position, capital.position), mapDistance(state.map, city.position, regionalCapital.position));
   const nearestPressure = Math.min(MAX_PRESSURE_DISTANCE, Math.max(0, (nearestDistance - 5) * 2));
-  const rawSeatRelief = distance - nearestPressure;
+  // Later rungs subtract this amount from their budget even when the UI
+  // omits the row. A discounted input must never create negative relief.
+  const rawSeatRelief = Math.max(0, distance - nearestPressure);
   const courthouse = city.buildings.includes('courthouse') ? getCourthouseReliefAmount(rows) : 0;
   const road = state.civilizations[city.owner]?.techState.completed.includes('military-logistics')
     && getCitiesConnectedToCapital(state, city.owner, 'owned-road').has(city.id)
@@ -170,7 +172,7 @@ export function getBureaucracyReliefAmount(
     MAX_PRESSURE_EMPIRE,
     Math.max(0, (ownedCityCount - (OVEREXTENSION_FREE_CITIES + BUREAUCRACY_FREE_CITY_BONUS)) * 3),
   );
-  const rawRelief = overextension - hypotheticalOverextension;
+  const rawRelief = Math.max(0, overextension - hypotheticalOverextension);
   const courthouse = city.buildings.includes('courthouse') ? getCourthouseReliefAmount(rows) : 0;
   // Reuses the same per-evaluation connected-cities cache Road & Post Network
   // populates via getOwnedRoadConnectedCities, instead of re-running the capital

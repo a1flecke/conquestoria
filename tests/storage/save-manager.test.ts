@@ -1,3 +1,5 @@
+import { fc } from '@fast-check/vitest';
+import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -97,6 +99,29 @@ function snapshotLeagueUnaffectedState(state: GameState) {
 }
 
 describe('save-manager setup and outcome migration', () => {
+  it('discards malformed fleet lists before sorting (#1986)', () => {
+    const save = createNewGame(undefined, 'fleet-list-1986', 'small');
+    Object.assign(save, { pirateFleets: [false, false] });
+    expect(normalizeLoadedStateForTest(save).pirateFleets).toEqual({});
+  });
+
+  it('reaches a fixed point on partial, malformed and legacy saves (#1986)', () => {
+    const base = createNewGame(undefined, 'property-load', 'small');
+    const damaged = fc.oneof(fc.constant(null), fc.string({ maxLength: 8 }), fc.nat(), fc.array(fc.boolean(), { maxLength: 3 }));
+    fc.assert(fc.property(fc.constantFrom(undefined, 1, 27, CURRENT_SAVE_SCHEMA_VERSION),
+      fc.subarray(['gameId', 'idCounters', 'opponentAI', 'settings', 'pirateFleets', 'minorCivLeagues']),
+      damaged, damaged, (schema, missing, leagues, fleets) => {
+        const save = structuredClone(base);
+        Object.assign(save, { saveSchemaVersion: schema, minorCivLeagues: leagues, pirateFleets: fleets });
+        for (const field of missing) Reflect.deleteProperty(save, field);
+        const first = normalizeLoadedStateForTest(save);
+        expect(first.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
+        const second = normalizeLoadedStateForTest(JSON.parse(JSON.stringify(first)));
+        expect(second.saveSchemaVersion).toBe(first.saveSchemaVersion);
+        assertSimulationEquivalent(first, second, 'generated load fixed point');
+      }), { seed: 1986, numRuns: 16 });
+  });
+
   it('adds only an empty, grace-gated league state when loading a schema 27 save (#496)', () => {
     const legacy = createNewGame(undefined, 'minor-civ-league-legacy-load', 'small');
     delete legacy.minorCivLeagues;
@@ -585,6 +610,13 @@ describe('save-manager autosave listing', () => {
     const reloaded = normalizeLoadedStateForTest(state);
 
     expect(reloaded.pirateFleets).toEqual(state.pirateFleets);
+    const damaged = structuredClone(state);
+    Object.assign(damaged.activeCrises!, { 'crisis-hunt': { ...damaged.activeCrises!['crisis-hunt'], flavorId: 'obsolete' } });
+    const repaired = normalizeLoadedStateForTest(damaged);
+    expect(repaired.pirateFleets).toEqual({});
+    assertSimulationEquivalent(repaired, normalizeLoadedStateForTest(structuredClone(repaired)));
+    Object.assign(damaged.activeCrises!, { 'crisis-hunt': null });
+    expect(normalizeLoadedStateForTest(damaged).activeCrises).toEqual({});
     expect(reloaded.units[ship.id]).toEqual(ship);
     expect(Object.keys(reloaded.pirates?.factions ?? {})).toEqual(Object.keys(state.pirates?.factions ?? {}));
 

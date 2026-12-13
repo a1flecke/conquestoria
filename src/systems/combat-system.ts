@@ -1,4 +1,4 @@
-import { fnv1a32 } from './deterministic-hash';
+import { fnv1a32, streamSource } from './deterministic-hash';
 import type {
   Unit,
   CombatResult,
@@ -406,7 +406,7 @@ export function deterministicCombatSeed(
   attackerId: string,
   defenderId: string,
 ): number {
-  const source = [gameId ?? 'legacy', turn, attackerId, defenderId].join(':');
+  const source = streamSource([gameId ?? 'legacy', turn, attackerId, defenderId]);
   return Math.max(1, fnv1a32(source));
 }
 

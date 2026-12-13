@@ -381,7 +381,11 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
   const huntFleetIds = new Set(Object.values(state.activeCrises ?? {})
     .filter(crisis => crisis.archetype === 'hunt' && crisis.huntEntityId)
     .map(crisis => crisis.huntEntityId!));
-  const allFleets = Object.values(state.pirateFleets ?? {}).sort((a, b) => a.id.localeCompare(b.id));
+  const entries = isRecord(state.pirateFleets) ? Object.entries(state.pirateFleets) : [];
+  const allFleets = entries.flatMap(([id, fleet]) =>
+    isRecord(fleet) && fleet.id === id && typeof fleet.unitId === 'string'
+      && Object.hasOwn(state.units, fleet.unitId) && state.units[fleet.unitId].owner === 'pirate'
+      ? [fleet] : []).sort((a, b) => a.id.localeCompare(b.id));
   const huntFleets = allFleets.filter(fleet => huntFleetIds.has(fleet.id));
   const legacyFleets = allFleets.filter(fleet => !huntFleetIds.has(fleet.id));
   const huntUnitIds = new Set(huntFleets.map(fleet => fleet.unitId));
@@ -391,6 +395,8 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
   );
   if (
     legacyFleets.length === 0
+    && isRecord(state.pirateFleets)
+    && allFleets.length === entries.length
     && !hasOrphanedLegacyUnits
     && Object.keys(state.pirateFleetCooldownByCivLandmass ?? {}).length === 0
   ) return state;
@@ -412,7 +418,8 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
     const legacyUnit = state.units[fleet.unitId];
     if (!legacyUnit || legacyUnit.owner !== 'pirate') continue;
     converted = true;
-    const stage = Math.max(1, Math.min(5, Math.floor(fleet.era || state.era || 1))) as PirateFactionState['maritimeStage'];
+    const era = Number.isFinite(fleet.era) ? fleet.era : state.era;
+    const stage = Math.max(1, Math.min(5, Math.floor(era || 1))) as PirateFactionState['maritimeStage'];
     const definition = getPirateStageDefinition(stage);
     const factionId = `pirate-${nextFactionNumber++}` as PirateFactionState['id'];
     const targetName = state.cities[fleet.targetCityId]?.name ?? 'Open Sea';

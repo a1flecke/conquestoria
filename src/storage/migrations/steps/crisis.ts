@@ -22,6 +22,8 @@ export function normalizeCrisisArchetypes(state: GameState): GameState {
   if (!state.activeCrises) return state;
   const activeCrises: Record<string, ActiveCrisis> = {};
   for (const [id, crisis] of Object.entries(state.activeCrises)) {
+    const raw: unknown = crisis;
+    if (raw === null || typeof raw !== 'object') continue;
     const flavor = getCrisisFlavor(crisis.flavorId);
     activeCrises[id] = flavor ? { ...crisis, archetype: flavor.archetype } : crisis;
   }

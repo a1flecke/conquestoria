@@ -1,3 +1,5 @@
+import { fc } from '@fast-check/vitest';
+import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/systems/faction-relief';
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -1949,6 +1951,49 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
 
       const total = rows.reduce((sum, r) => sum + r.amount, 0);
       expect(total).toBe(2); // exactly the shared floor, not below it
+    });
+
+    it('does not credit negative regional relief against one point of distance (#1986)', () => {
+      const state = makeState({ cityPosition: { q: 21, r: 0 }, capitalPosition: { q: 0, r: 0 } });
+      const seat = makeCity('seat', 'player', { q: 15, r: 0 }, { buildings: ['regional_capital'] });
+      expect(getRegionalCapitalReliefAmount(state.cities['city-1'], state,
+        [{ label: 'Distance from capital', amount: 1 }], seat)).toBe(0);
+    });
+
+    it('does not let negative Bureaucracy relief fund Federal Autonomy (#1986)', () => {
+      const state = withCivFields(withCompleted(makeState({ cityCount: 10 }),
+        [BUREAUCRACY_TECH_ID, FEDERALISM_TECH_ID]), { federalismEnabled: true });
+      expect(getUnrestReliefRows(state.cities['city-1'], state, [{ label: 'Empire overextension', amount: 1 }])).toEqual([]);
+    });
+
+    it('keeps the concession premium even at population one without civics (#1986)', () => {
+      const state = withCompleted(makeState(), []);
+      const city = { ...state.cities['city-1'], population: 1 };
+      expect(getConcessionCost(state, city)).toBeGreaterThan(getCityAppeaseCost(city));
+    });
+
+    it('keeps a shared sprawl floor for generated ladders and keeps Concede dearer (#1986)', () => {
+      fc.assert(fc.property(fc.nat(20), fc.nat(30), fc.boolean(), fc.boolean(), fc.integer({ min: 1, max: 80 }),
+        fc.subarray(['military-logistics', 'railway-expansion', BUREAUCRACY_TECH_ID, FEDERALISM_TECH_ID, 'civil-service']),
+        (distance, overextension, courthouse, regional, population, techs) => {
+          const state = withCivFields(withCompleted(makeState({ cityCount: 10, cityPosition: { q: 21, r: 0 },
+            capitalPosition: { q: 0, r: 0 } }), techs), { federalismEnabled: true });
+          addOwnedRoadChain(state, 21);
+          const city = state.cities['city-1']!;
+          city.population = population;
+          city.buildings = courthouse ? ['courthouse'] : [];
+          if (regional) {
+            state.cities.seat = makeCity('seat', 'player', { q: 15, r: 0 }, { buildings: ['regional_capital'] });
+            state.civilizations.player.cities.push('seat');
+            state.builtNationalProjects = { 'player:regional_capital': { civId: 'player', cityId: 'seat', eraBuilt: 4 } };
+          }
+          const rows = [{ label: 'Distance from capital', amount: distance }, { label: 'Empire overextension', amount: overextension }];
+          expect(getRegionalCapitalReliefAmount(city, state, rows)).toBeGreaterThanOrEqual(0);
+          const relief = getUnrestReliefRows(city, state, rows).reduce((sum, row) => sum - row.amount, 0);
+          expect(relief).toBeGreaterThanOrEqual(0);
+          expect(relief).toBeLessThanOrEqual(Math.max(0, distance + overextension - 2));
+          expect(getConcessionCost(state, city)).toBeGreaterThan(getCityAppeaseCost(city));
+        }), { seed: 1986, numRuns: 500 });
     });
 
     it('lands exactly on the shared residual floor with all six rungs stacked (full ladder)', () => {

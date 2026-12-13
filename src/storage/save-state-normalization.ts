@@ -380,7 +380,21 @@ export function normalizeLoadedState(state: GameState): NormalizedGameState {
   // The startup allowance is a migration for saves written before MR15. A current-schema save or a
   // fresh game must not gain a marker/ledger merely by being loaded.
   const sourceSchemaVersion = state.saveSchemaVersion ?? 0;
-  const migrated = migrateSaveToCurrent(state);
+  const migrated = { ...migrateSaveToCurrent(state) };
+  // Only surviving hunts can claim a fleet. Dropping crises later makes
+  // fleet migration depend on how many times the save has been loaded.
+  if (migrated.activeCrises !== undefined) {
+    const sanitizedCrises: typeof migrated.activeCrises = {};
+    for (const [id, crisis] of Object.entries(migrated.activeCrises ?? {})) {
+      if (!isRecord(crisis)) continue;
+      if (typeof crisis.flavorId === 'string' && getCrisisFlavor(crisis.flavorId)) {
+        sanitizedCrises[id] = crisis;
+      } else {
+        console.warn('[save] dropping crisis with unknown flavor', crisis.flavorId);
+      }
+    }
+    migrated.activeCrises = sanitizedCrises;
+  }
   const normalizedCityState = normalizeNationalProjects(migrateLegacyPirateFleets(normalizeMinorCivLeagueState(normalizeMinorCivEconomyState(normalizeMinorCivCoalitionState(normalizeMinorCivQuestState(
     migrateLegacyCoastalData(normalizeThreatPressureDefaults(normalizeLandmassKeys(normalizeLegacyCitySimState(migrateStripCityGrid(migrateLegacyPlanningState(migrateLegacyNamingState(ensureGameIdentity(migrated)))))))),
   ))))));
@@ -404,17 +418,6 @@ export function normalizeLoadedState(state: GameState): NormalizedGameState {
   }
   if (!isOpponentChallenge(normalizedCityState.pendingOpponentChallenge)) {
     delete normalizedCityState.pendingOpponentChallenge;
-  }
-  if (normalizedCityState.activeCrises) {
-    const sanitizedCrises: typeof normalizedCityState.activeCrises = {};
-    for (const [id, crisis] of Object.entries(normalizedCityState.activeCrises)) {
-      if (getCrisisFlavor(crisis.flavorId)) {
-        sanitizedCrises[id] = crisis;
-      } else {
-        console.warn('[save] dropping crisis with unknown flavor', crisis.flavorId);
-      }
-    }
-    normalizedCityState.activeCrises = sanitizedCrises;
   }
   if (!normalizedCityState.map?.tiles) {
     normalizedCityState.pendingDiplomacyRequests ??= [];

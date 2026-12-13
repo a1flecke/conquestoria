@@ -1,4 +1,4 @@
-import { rolling31Signed } from './deterministic-hash';
+import { rolling31Signed, streamSource } from './deterministic-hash';
 import type { GameState } from '@/core/types';
 import { seededLcg } from './seeded-lcg';
 
@@ -99,23 +99,12 @@ function hashToSeed(source: string): number {
  *   -- already correctly seeded from the campaign seed string; map
  *   generation happens once, before `gameId` derives from the same seed
  *   string, so keying it to `gameId` would be circular, not stronger.
- *
- * Known, accepted limitation: fields are joined with `:` and not escaped, so
- * two structurally different keys could in principle produce the same
- * source string if a field's value itself contained `:` (e.g. `actorId:
- * 'b:c'` vs. `targetId: 'c'` with `actorId: 'b'`). Every id-generation site
- * in this codebase (`unit-${n}`, `village-${n}`, `crisis-${turn}-${civId}`,
- * civ ids like `'player'`/`'ai-1'`, ...) is hyphen/underscore-based and never
- * contains a colon, so this cannot occur in practice today -- the same
- * assumption `deterministicCombatSeed` (`combat-system.ts`) already makes.
- * If a future id format can contain `:`, this join needs length-prefixing
- * or a safer delimiter.
  */
 export function createSimulationRng(
   state: Pick<GameState, 'gameId' | 'turn'>,
   key: SimulationDomainKey,
 ): SimulationRng {
-  const source = [
+  const source = streamSource([
     'simulation',
     state.gameId ?? 'legacy',
     state.turn,
@@ -124,7 +113,7 @@ export function createSimulationRng(
     key.targetId ?? '',
     key.eventId ?? '',
     key.ordinal ?? '',
-  ].join(':');
+  ]);
   return seededLcg(hashToSeed(source));
 }
 
@@ -144,7 +133,7 @@ export function createStableIdentityRng(
   state: Pick<GameState, 'gameId'>,
   key: SimulationDomainKey,
 ): SimulationRng {
-  const source = [
+  const source = streamSource([
     'stable-identity',
     state.gameId ?? 'legacy',
     key.domain,
@@ -152,6 +141,6 @@ export function createStableIdentityRng(
     key.targetId ?? '',
     key.eventId ?? '',
     key.ordinal ?? '',
-  ].join(':');
+  ]);
   return seededLcg(hashToSeed(source));
 }

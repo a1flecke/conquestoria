@@ -163,7 +163,18 @@ describe('opponent AI state normalization', () => {
     const normalized = normalizeOpponentAIState(state);
 
     expect(normalized.opponentChallenge).toBe('explorer');
-    expect(normalized.opponentAI).toEqual(createEmptyOpponentAIState());
+    const empty = normalizeOpponentAIState({ ...state, opponentAI: createEmptyOpponentAIState() });
+    expect(normalized.opponentAI).toEqual(empty.opponentAI);
+    expect(normalized.opponentAI!.pressureByCiv.player).toBeDefined();
+    expect(normalizeOpponentAIState(normalized).opponentAI).toEqual(normalized.opponentAI);
+  });
+
+  it('fills living human pressure on the first load without opponent AI (#1986)', () => {
+    const state = makeState();
+    delete state.opponentAI;
+    const first = normalizeOpponentAIState(state);
+    expect(first.opponentAI!.pressureByCiv.player).toBeDefined();
+    expect(normalizeOpponentAIState(first).opponentAI).toEqual(first.opponentAI);
   });
 
   it('rejects malformed plan enums and unsafe upgrade-route records', () => {
