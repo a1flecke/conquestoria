@@ -87,7 +87,8 @@ export function configureFreightReplay(initial: ScenarioState, shortDetour: bool
       knownCivilizations: [partner],
       techState: {
         ...civ.techState,
-        completed: ['bronze-working', 'steam-power', 'foraging', 'harbor-tech', 'banking'],
+        // `logic` is natural-philosophy's prerequisite: researching one without the other is an illegal state (#1995).
+        completed: ['bronze-working', 'steam-power', 'foraging', 'harbor-tech', 'banking', 'logic'],
         currentResearch: 'natural-philosophy',
       },
       diplomacy: {
