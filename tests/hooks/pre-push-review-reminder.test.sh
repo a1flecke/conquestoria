@@ -15,7 +15,7 @@ HOOK="$(cd "$(dirname "$0")/../.." && pwd)/.claude/hooks/pre-push-review-reminde
 fail=0
 
 # Claude Code hooks are local developer tooling only — they never run in CI.
-if [ -n "${CI:-}" ]; then
+if [ -n "${HOOK_TEST_HOST_IS_CI:-}" ]; then
   echo "skip: Claude Code hook smoke tests do not run in CI"
   exit 0
 fi

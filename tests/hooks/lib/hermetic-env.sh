@@ -1,6 +1,7 @@
 # shellcheck shell=sh
 # Sourced by tests/hooks/run.sh before each hook test. A hook test must never
-# see the enclosing run's verification knobs, agent identity or host lease.
+# see the enclosing run's CI flag, verification knobs, agent identity or host
+# lease; a test that must know it runs on CI reads HOOK_TEST_HOST_IS_CI.
 
 HOOK_TEST_ENV_PREFIXES='VERIFY_ HVL_ HOST_VERIFICATION_ DURABLE_ CONQUESTORIA_'
 
@@ -16,7 +17,10 @@ hook_test_agent_env_names() {
 }
 
 hook_test_hermetic_env() {
-  for hook_test_name in $(hook_test_env_prefixed_names) $(hook_test_agent_env_names); do
+  HOOK_TEST_HOST_IS_CI=''
+  [ -z "${CI:-}" ] || HOOK_TEST_HOST_IS_CI=1
+  export HOOK_TEST_HOST_IS_CI
+  for hook_test_name in CI $(hook_test_env_prefixed_names) $(hook_test_agent_env_names); do
     unset "$hook_test_name"
   done
   TMPDIR="$1"
