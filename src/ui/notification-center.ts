@@ -6,6 +6,8 @@ import type { ChoiceAction, Notifier } from '@/app/ports';
 export interface NotificationCenterDeps {
   readonly layer: HTMLElement;
   readonly getState: () => GameState;
+  /** REQUIRED: see `NotificationDeliveryDeps.recordBookkeeping` (#1996). */
+  readonly recordBookkeeping: (next: GameState) => void;
   readonly isSuppressed: () => boolean;
   /**
    * REQUIRED. `undefined` means "play the generic notification chime" --
@@ -125,6 +127,7 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
 
   const delivery = createNotificationDelivery({
     getState: deps.getState,
+    recordBookkeeping: deps.recordBookkeeping,
     toast,
     isSuppressed: deps.isSuppressed,
   });

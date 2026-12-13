@@ -18,6 +18,7 @@ import {
   applyPirateActionResult,
 } from '@/app/cross-cutting-helpers';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { editSessionState } from '../helpers/edit-session-state';
 
 function makeFixture(seed = 'cross-cutting-helpers'): GameState {
   const state = createNewGame(undefined, seed, 'small');
@@ -245,11 +246,11 @@ describe('scanSubmarineSightings', () => {
     scanSubmarineSightings(session, bus); // detected, notifies
 
     // detector leaves -- submarine conceals again
-    session.getState().units.galley.position = { q: 5, r: 5 };
+    editSessionState(session, draft => { draft.units.galley.position = { q: 5, r: 5 }; });
     scanSubmarineSightings(session, bus); // concealed: clears the "already notified" entry
 
     // detector returns
-    session.getState().units.galley.position = { q: 1, r: 0 };
+    editSessionState(session, draft => { draft.units.galley.position = { q: 1, r: 0 }; });
     const emit = vi.spyOn(bus, 'emit');
     scanSubmarineSightings(session, bus);
 
@@ -326,29 +327,28 @@ describe('focusPirateTarget', () => {
 });
 
 describe('notifyPlayer', () => {
-  it('toasts and appends a persistent log entry for the current player', () => {
+  it('toasts and logs through the notifier for the current player, never writing the state (#1996)', () => {
     const state = makeFixture();
     const session = createGameSession(state);
-    const notifier = { toast: vi.fn() };
+    const notifier = { toast: vi.fn(), log: vi.fn() };
 
     notifyPlayer(notifier, session, 'Something happened', 'warning');
 
     expect(notifier.toast).toHaveBeenCalledWith('Something happened', 'warning', undefined);
-    const log = session.getState().notificationLog!.player;
-    expect(log).toHaveLength(1);
-    expect(log[0]).toMatchObject({ message: 'Something happened', type: 'warning', turn: state.turn });
+    expect(notifier.log).toHaveBeenCalledWith('player', 'Something happened', 'warning', undefined);
+    expect(session.getState()).toBe(state);
   });
 
   it('defaults to type info and threads a target through to both the toast and the log', () => {
     const state = makeFixture();
     const session = createGameSession(state);
-    const notifier = { toast: vi.fn() };
+    const notifier = { toast: vi.fn(), log: vi.fn() };
     const target = { kind: 'map' as const, coord: { q: 1, r: 1 }, label: 'Somewhere' };
 
     notifyPlayer(notifier, session, 'Default type', undefined, target);
 
     expect(notifier.toast).toHaveBeenCalledWith('Default type', 'info', target);
-    expect(session.getState().notificationLog!.player[0]).toMatchObject({ type: 'info', target });
+    expect(notifier.log).toHaveBeenCalledWith('player', 'Default type', 'info', target);
   });
 });
 

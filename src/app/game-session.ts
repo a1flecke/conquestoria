@@ -1,5 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { GameSession, UnpublishedStateWriter } from '@/app/ports';
+import { freezePublishedState } from '@/core/published-state-freeze';
 
 /**
  * A session plus the restricted writer for the few transitions that must NOT
@@ -10,7 +11,9 @@ import type { GameSession, UnpublishedStateWriter } from '@/app/ports';
 export type GameSessionHandle = GameSession & { readonly unpublished: UnpublishedStateWriter };
 
 export function createGameSession(initial?: GameState): GameSessionHandle {
-  let state = initial;
+  // #1996: every state the session holds is deep-frozen in development, tests and e2e, so a write
+  // that bypasses `commit`/`update` throws at the offending line instead of skipping subscribers.
+  let state = initial === undefined ? undefined : freezePublishedState(initial);
   const listeners = new Set<(next: GameState) => void>();
   let batchDepth = 0;
   let batchDirty = false;
@@ -40,8 +43,8 @@ export function createGameSession(initial?: GameState): GameSessionHandle {
   return {
     getState,
     getStateIfPresent: () => state,
-    commit(next) { state = next; requestPublish(); },
-    update(fn) { state = fn(getState()); requestPublish(); },
+    commit(next) { state = freezePublishedState(next); requestPublish(); },
+    update(fn) { state = freezePublishedState(fn(getState())); requestPublish(); },
     batch<T>(fn: () => T): T {
       batchDepth++;
       try {
@@ -57,7 +60,7 @@ export function createGameSession(initial?: GameState): GameSessionHandle {
       }
     },
     unpublished: {
-      adopt(next, _reason) { state = next; },
+      adopt(next, _reason) { state = freezePublishedState(next); },
     },
     subscribe(listener) {
       listeners.add(listener);

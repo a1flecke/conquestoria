@@ -1221,7 +1221,7 @@ describe('#1015 — GameSession publication boundary', () => {
     const ports = stripComments(readFileSync(resolve(root, 'src/app/ports.ts'), 'utf8'));
     const union = ports.slice(ports.indexOf('export type UnpublishedReason ='), ports.indexOf('export interface UnpublishedStateWriter'));
     expect([...union.matchAll(/'([a-z-]+)'/g)].map(m => m[1]).sort()).toEqual([
-      'derived-bookkeeping', 'pre-world-entry', 'presentation-deferred', 'viewer-not-yet-revealed',
+      'derived-bookkeeping', 'notification-bookkeeping', 'pre-world-entry', 'presentation-deferred', 'viewer-not-yet-revealed',
     ]);
   });
 
@@ -1235,6 +1235,8 @@ describe('#1015 — GameSession publication boundary', () => {
     }
     // Adding a row is a design decision: name the reason, and say in the PR why publishing is wrong.
     expect(found).toEqual({
+      // #1996: the notifier's log and hot-seat queue write; see `UnpublishedReason`.
+      'src/app/bootstrap.ts': ['notification-bookkeeping'],
       'src/app/controllers/campaign-entry-controller.ts': [
         'pre-world-entry', 'pre-world-entry', 'pre-world-entry', 'viewer-not-yet-revealed',
       ],

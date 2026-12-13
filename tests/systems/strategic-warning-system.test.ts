@@ -859,13 +859,15 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
     const bus = new EventBus();
     const toasts: string[] = [];
     const delivery = createNotificationDelivery({
-      getState: () => after, isSuppressed: () => false, toast: message => toasts.push(message),
+      getState: () => after, recordBookkeeping: next => Object.assign(after, next),
+      isSuppressed: () => false, toast: message => toasts.push(message),
     });
     bus.on('ai:strategic-warning', event => routeStrategicWarning(event, delivery.deliver));
-    const next = applyStrategicWarningTransitions(world.before, after, bus);
+    applyStrategicWarningTransitions(world.before, after, bus);
+    // The handoff queue lives in the state the delivery recorded, not in the round's result (#1996).
     expect(toasts).toEqual([]);
-    expect(generateSummary(next, HUMAN_A).events).toEqual([]);
-    expect(generateSummary(next, HUMAN_B).events).toEqual([expect.objectContaining({
+    expect(generateSummary(after, HUMAN_A).events).toEqual([]);
+    expect(generateSummary(after, HUMAN_B).events).toEqual([expect.objectContaining({
       message: expect.stringContaining(after.civilizations[AI_A].name),
     })]);
   });

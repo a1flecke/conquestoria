@@ -1502,8 +1502,9 @@ describe('diplomatic agency', () => {
     const mc = state.minorCivs[mcId];
     const relBefore = mc.diplomacy.relationships.player ?? 0;
 
-    applyDiplomaticReaction(state, 'camp_destroyed_nearby', 'player', mcId);
-    expect(mc.diplomacy.relationships.player).toBe(relBefore + 10);
+    const next = applyDiplomaticReaction(state, 'camp_destroyed_nearby', 'player', mcId);
+    expect(next.minorCivs[mcId].diplomacy.relationships.player).toBe(relBefore + 10);
+    expect(mc.diplomacy.relationships.player ?? 0).toBe(relBefore);
   });
 
   it('militaristic minor civ respects strength on attacked_neighbor', () => {
@@ -1517,8 +1518,8 @@ describe('diplomatic agency', () => {
     const [milMcId, milMc] = milEntry;
     const relBefore = milMc.diplomacy.relationships.player ?? 0;
 
-    applyDiplomaticReaction(state, 'attacked_neighbor', 'player', milMcId);
-    expect(milMc.diplomacy.relationships.player).toBe(relBefore + 5);
+    const next = applyDiplomaticReaction(state, 'attacked_neighbor', 'player', milMcId);
+    expect(next.minorCivs[milMcId].diplomacy.relationships.player).toBe(relBefore + 5);
   });
 
   it('cultural minor civ condemns attacked_neighbor', () => {
@@ -1532,7 +1533,7 @@ describe('diplomatic agency', () => {
     const [cultMcId, cultMc] = cultEntry;
     const relBefore = cultMc.diplomacy.relationships.player ?? 0;
 
-    applyDiplomaticReaction(state, 'attacked_neighbor', 'player', cultMcId);
-    expect(cultMc.diplomacy.relationships.player).toBe(relBefore - 15);
+    const next = applyDiplomaticReaction(state, 'attacked_neighbor', 'player', cultMcId);
+    expect(next.minorCivs[cultMcId].diplomacy.relationships.player).toBe(relBefore - 15);
   });
 });

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -385,7 +386,7 @@ describe('SelectionController', () => {
     const deps = baseDeps(state);
     const controller = createSelectionController(deps);
     controller.selectUnit('u1');
-    delete state.units.u1;
+    editSessionState(deps.session, draft => { delete draft.units.u1; });
 
     controller.refreshSelectedUnitAfterCombat();
 
@@ -399,7 +400,7 @@ describe('SelectionController', () => {
     const deps = baseDeps(state);
     const controller = createSelectionController(deps);
     controller.selectUnit('u1');
-    state.units.u1 = { ...state.units.u1, owner: 'ai-1' };
+    editSessionState(deps.session, draft => { draft.units.u1 = { ...draft.units.u1, owner: 'ai-1' }; });
 
     controller.refreshSelectedUnitAfterCombat();
 
@@ -432,8 +433,13 @@ describe('SelectionController', () => {
   }
 
   function moveExhausting(deps: SelectionControllerDeps, unitId: string, mpLeft: number): ExecuteUnitMoveResult {
-    const s = deps.session.getState();
-    s.units[unitId] = { ...s.units[unitId]!, position: { q: 1, r: 0 }, movementPointsLeft: mpLeft, hasMoved: true };
+    const current = deps.session.getState();
+    // A new, committed state, as the real move callbacks produce: the published one is frozen (#1996).
+    const s = {
+      ...current,
+      units: { ...current.units, [unitId]: { ...current.units[unitId]!, position: { q: 1, r: 0 }, movementPointsLeft: mpLeft, hasMoved: true } },
+    };
+    deps.session.commit(s);
     return { ok: true, path: [{ q: 0, r: 0 }, { q: 1, r: 0 }], state: s, events: [] } as unknown as ExecuteUnitMoveResult;
   }
 
@@ -536,7 +542,7 @@ describe('SelectionController', () => {
 
       controller.executeAnimatedUnitMove('u1', () => moveExhausting(deps, 'u1', 0));
       // handoff happens before the 400ms settle timer fires
-      deps.session.getState().currentPlayer = 'ai-1';
+      editSessionState(deps.session, draft => { draft.currentPlayer = 'ai-1'; });
       vi.runAllTimers();
 
       expect(deps.selection.getSelectedUnitId()).not.toBe('enemy-1');
@@ -766,8 +772,7 @@ describe('SelectionController', () => {
 
   describe('onInfiltrate works from the tile next to the city', () => {
     // (0,0) is the enemy city and the spy stands at SPY_POST (1,0). The other neighbours are water.
-    const landAroundCity = (deps: SelectionControllerDeps) => {
-      const state = deps.session.getState();
+    const landAroundCity = (deps: SelectionControllerDeps) => editSessionState(deps.session, state => {
       for (const coord of [{ q: 0, r: 0 }, ...hexNeighbors({ q: 0, r: 0 })]) {
         const open = hexKey(coord) === hexKey(SPY_POST) || hexKey(coord) === '0,0';
         state.map.tiles[hexKey(coord)] = {
@@ -775,7 +780,7 @@ describe('SelectionController', () => {
           owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
         };
       }
-    };
+    });
 
     it('a failed, uncaught spy lies low where it stands, outside the city', () => {
       const found = tryUntilInfiltrate(

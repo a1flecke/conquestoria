@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -1083,14 +1084,14 @@ describe('createTurnFlowController', () => {
       // Resolve the first city's choice (mirrors onChooseCityBuild's own
       // enqueueCityProduction mutation) -- the second city is still idle, so
       // exactly one blocker should remain, not zero and not two.
-      state.cities[firstCityId] = { ...state.cities[firstCityId]!, productionQueue: ['warrior'] };
+      editSessionState(deps.session, draft => { draft.cities[firstCityId] = { ...draft.cities[firstCityId]!, productionQueue: ['warrior'] }; });
       turnFlow.refreshRequiredChoicesAfterAction();
       expect(host.isInteractionBlocked()).toBe(true);
       expect(deps.uiLayer.querySelector('#required-choice-panel')).toBeTruthy();
 
       // Resolve the second (last) city's choice -- if the first resolution had
       // left a phantom push behind, this would still report blocked forever.
-      state.cities[secondCityId] = { ...state.cities[secondCityId]!, productionQueue: ['warrior'] };
+      editSessionState(deps.session, draft => { draft.cities[secondCityId] = { ...draft.cities[secondCityId]!, productionQueue: ['warrior'] }; });
       turnFlow.refreshRequiredChoicesAfterAction();
       expect(host.isInteractionBlocked()).toBe(false);
       expect(deps.uiLayer.querySelector('#required-choice-panel')).toBeFalsy();
@@ -1240,9 +1241,9 @@ describe('createTurnFlowController', () => {
   describe('captureAIMoves / replayAIMoves', () => {
     it('captureAIMoves observes unit:move events emitted during fn()', () => {
       const state = makeFixture();
+      const unit = placeUnit(state, 'player', 'u1');
       const deps = baseDeps(state);
       const turnFlow = createTurnFlowController(deps);
-      const unit = placeUnit(state, 'player', 'u1');
 
       const moves = turnFlow.captureAIMoves(() => {
         deps.bus.emit('unit:move', {
@@ -1265,10 +1266,10 @@ describe('createTurnFlowController', () => {
 
     it('replayAIMoves animates only current-viewer moves, capped at 6', async () => {
       const state = makeFixture();
+      const unit = placeUnit(state, 'player', 'u1');
       const animateUnitMove = vi.fn((_unit, _path, done) => done());
       const deps = baseDeps(state, { renderLoop: fakeRenderer({ animateUnitMove }) });
       const turnFlow = createTurnFlowController(deps);
-      const unit = placeUnit(state, 'player', 'u1');
 
       const moves = Array.from({ length: 8 }, (_, i) => ({
         unit,
@@ -1285,6 +1286,7 @@ describe('createTurnFlowController', () => {
 
     it('replayAIMoves aborts early once the presentation gate is suppressed', async () => {
       const state = makeFixture();
+      const unit = placeUnit(state, 'player', 'u1');
       const gate = new RoundPresentationGate();
       const animateUnitMove = vi.fn((_unit, _path, done) => {
         gate.suppress();
@@ -1295,7 +1297,6 @@ describe('createTurnFlowController', () => {
         roundPresentationGate: gate,
       });
       const turnFlow = createTurnFlowController(deps);
-      const unit = placeUnit(state, 'player', 'u1');
 
       const moves = Array.from({ length: 4 }, (_, i) => ({
         unit,
@@ -1310,6 +1311,7 @@ describe('createTurnFlowController', () => {
 
     it('replayAIMoves is a no-op if the gate is already suppressed', async () => {
       const state = makeFixture();
+      const unit = placeUnit(state, 'player', 'u1');
       const animateUnitMove = vi.fn((_unit, _path, done) => done());
       const gate = new RoundPresentationGate();
       gate.suppress();
@@ -1318,7 +1320,6 @@ describe('createTurnFlowController', () => {
         roundPresentationGate: gate,
       });
       const turnFlow = createTurnFlowController(deps);
-      const unit = placeUnit(state, 'player', 'u1');
 
       await turnFlow.replayAIMoves([{ unit, viewerId: 'player', visibleSegments: [[{ q: 0, r: 0 }, { q: 1, r: 0 }]] }]);
 
@@ -1347,9 +1348,9 @@ describe('createTurnFlowController', () => {
   describe('other public methods (smoke coverage)', () => {
     it('centerOnCurrentPlayer centers the camera on a current-player unit', () => {
       const state = makeFixture();
+      placeUnit(state, 'player', 'u1', { position: { q: 3, r: 4 } });
       const centerOn = vi.fn();
       const deps = baseDeps(state, { renderLoop: fakeRenderer({ camera: { centerOn } }) });
-      placeUnit(state, 'player', 'u1', { position: { q: 3, r: 4 } });
       createTurnFlowController(deps).centerOnCurrentPlayer();
       expect(centerOn).toHaveBeenCalledWith({ q: 3, r: 4 });
     });

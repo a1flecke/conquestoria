@@ -256,9 +256,10 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
       deps.showNotification(`${label} destroyed! +${destroyedCamp.reward} gold`, 'success');
       deps.advisorSystem.resetMessage('treasurer_camp_reward');
       deps.advisorSystem.check(deps.session.getState());
-      for (const mcId of Object.keys(deps.session.getState().minorCivs)) {
-        applyDiplomaticReaction(deps.session.getState(), 'camp_destroyed_nearby', deps.session.getState().currentPlayer, mcId);
-      }
+      deps.session.update(state => Object.keys(state.minorCivs).reduce(
+        (next, mcId) => applyDiplomaticReaction(next, 'camp_destroyed_nearby', next.currentPlayer, mcId),
+        state,
+      ));
     }
 
     SFX.combat();
@@ -387,9 +388,10 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
           deps.showNotification(`Barbarian camp destroyed! +${applied.campDestroyed.reward} gold`, 'success');
           deps.advisorSystem.resetMessage('treasurer_camp_reward');
           deps.advisorSystem.check(deps.session.getState());
-          for (const mcId of Object.keys(deps.session.getState().minorCivs)) {
-            applyDiplomaticReaction(deps.session.getState(), 'camp_destroyed_nearby', deps.session.getState().currentPlayer, mcId);
-          }
+          deps.session.update(state => Object.keys(state.minorCivs).reduce(
+            (next, mcId) => applyDiplomaticReaction(next, 'camp_destroyed_nearby', next.currentPlayer, mcId),
+            state,
+          ));
         }
 
         const cityAtTarget = Object.values(deps.session.getState().cities).find(c => hexKey(c.position) === targetKey);

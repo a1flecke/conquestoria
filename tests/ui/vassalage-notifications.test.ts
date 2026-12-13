@@ -17,7 +17,7 @@ describe('#910 recipient-owned messages', () => {
   it('queues protection and petition decisions privately, without toast or sound for the active third player', () => {
     const state = makeVassalageFixture(); state.currentPlayer = 'third';
     const bus = new EventBus(); const toast = vi.fn();
-    const delivery = createNotificationDelivery({getState: () => state, toast, isSuppressed: () => false});
+    const delivery = createNotificationDelivery({getState: () => state, recordBookkeeping: next => Object.assign(state, next), toast, isSuppressed: () => false});
     const ctx = makePresentationContext({state, deliver: vi.fn(delivery.deliver)});
     registerDiplomacyPresentation(bus, ctx);
     bus.emit('diplomacy:protection-requested', {vassalId: 'vassal', overlordId: 'overlord', attackerId: 'third'});

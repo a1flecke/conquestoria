@@ -594,6 +594,9 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     foundCityAction: playerActions.foundCityAction,
     maybeShowPendingHoardChoice,
     maybeShowPendingGeneralChoice,
+    // A notification can arrive mid-publication or inside a hot-seat handoff, where publishing
+    // is wrong; the log write is bookkeeping the toast already presents (#1996).
+    recordNotificationBookkeeping: next => unpublished.adopt(next, 'notification-bookkeeping'),
     setNotifier,
     focusNotificationTarget: target => focusNotificationTarget(renderLoop, getNotifier(), session, target),
     openCityPanelForCity: panelActions.openCityPanelForCity,

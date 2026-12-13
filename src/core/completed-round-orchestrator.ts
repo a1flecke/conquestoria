@@ -2,6 +2,7 @@ import type { EventBus } from '@/core/event-bus';
 import { GameEventBuffer } from '@/core/game-event-buffer';
 import type { GameState } from '@/core/types';
 import { withMapTileKeyCache } from '@/systems/map-tile-keys';
+import { freezePublishedState } from '@/core/published-state-freeze';
 
 export interface CompletedRoundPhases {
   improvements: (state: GameState, bus: EventBus) => GameState;
@@ -25,7 +26,9 @@ export function runCompletedRound(
 ): CompletedRoundResult {
   // `working` is a full deep clone of `state`, so `state` itself is never mutated by the
   // phases and serves directly as the immutable `beforeRound` snapshot (#1830).
-  const beforeRound: Readonly<GameState> = state;
+  // #1996: frozen in development and tests, so a phase that writes the input (or `postprocess`
+  // writing `beforeRound`) throws at the offending line.
+  const beforeRound: Readonly<GameState> = freezePublishedState(state);
   const events = new GameEventBuffer();
   // #1934: every full-map walk in the round reuses one key list per tile record (`map-tile-keys.ts`).
   return withMapTileKeyCache(() => runPhases(state, beforeRound, events, phases));

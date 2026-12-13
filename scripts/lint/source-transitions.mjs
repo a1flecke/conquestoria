@@ -17,6 +17,7 @@ const actionGatePaths = new Set([
 const turnFlow = 'src/app/controllers/turn-flow-controller.ts';
 const unpublishedOwners = new Set([
   'src/app/game-session.ts', 'src/app/controllers/campaign-entry-controller.ts', turnFlow, 'src/app/cross-cutting-helpers.ts',
+  'src/app/bootstrap.ts',
 ]);
 const arrayMutators = new Set(['push', 'splice', 'pop', 'shift', 'unshift', 'sort', 'reverse', 'fill', 'copyWithin']);
 

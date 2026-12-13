@@ -342,7 +342,8 @@ describe('MapInteractionController', () => {
     });
 
     describe('air strike forecast + confirm (#1213)', () => {
-      function airStrikeFixture(extra: { second?: boolean } = {}) {
+      // `setup` runs before the session exists: its state is frozen once published (#1996).
+      function airStrikeFixture(extra: { second?: boolean; setup?: (state: GameState) => void } = {}) {
         const state = makeFixture();
         document.body.innerHTML = '<div id="info-panel"></div>';
         placeCity(state, 'home', 'player', { q: 0, r: 0 });
@@ -355,6 +356,7 @@ describe('MapInteractionController', () => {
         state.civilizations['ai-1']!.diplomacy.atWarWith.push('player');
         makeVisible(state, { q: 2, r: 0 });
         if (extra.second) makeVisible(state, { q: 3, r: 0 });
+        extra.setup?.(state);
         const harness = baseDeps(state);
         const controller = createMapInteractionController(harness.deps);
         harness.selection.setPendingIntent({ kind: 'air-mission', unitId: 'b1', mission: 'strike' });
@@ -394,18 +396,20 @@ describe('MapInteractionController', () => {
       });
 
       it('reports the true type of a surviving disguised strike target once, after committing the strike', () => {
-        const { controller, session, deps, state, selection } = airStrikeFixture();
-        state.gameId = 'air-spy-report';
+        const { controller, session, deps, state, selection } = airStrikeFixture({ setup: draft => {
+          draft.gameId = 'air-spy-report';
+          const e1 = draft.units.e1!;
+          e1.type = 'spy_scout';
+          e1.geneTherapyReady = true;
+          placeCity(draft, 'rival-home', e1.owner, { q: 6, r: 0 });
+          const spy = createSpyFromUnit(createEspionageCivState(), e1.id, e1.owner, e1.type, draft.gameId);
+          draft.espionage = { [e1.owner]: setDisguise(spy.state, e1.id, 'archer') };
+          // Exercise legacy saves where a report written before commit would be lost.
+          delete draft.notificationLog;
+        } });
         const target = state.units.e1!;
-        target.type = 'spy_scout';
-        target.geneTherapyReady = true;
-        placeCity(state, 'rival-home', target.owner, { q: 6, r: 0 });
-        const spy = createSpyFromUnit(createEspionageCivState(), target.id, target.owner, target.type, state.gameId);
-        state.espionage = { [target.owner]: setDisguise(spy.state, target.id, 'archer') };
-        // Exercise legacy saves where a report written before commit would be lost.
-        delete state.notificationLog;
         const toast = vi.fn();
-        const delivery = createNotificationDelivery({ getState: session.getState, toast, isSuppressed: () => false });
+        const delivery = createNotificationDelivery({ getState: session.getState, recordBookkeeping: next => session.commit(next), toast, isSuppressed: () => false });
         const ctx = makePresentationContext({ deliver: vi.fn(delivery.deliver) });
         registerCombatPresentation(deps.bus, { ...ctx, session });
         expect(projectUnitForPlayer(target, state, 'player')?.type).toBe('archer');

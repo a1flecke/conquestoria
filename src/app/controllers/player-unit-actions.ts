@@ -22,7 +22,7 @@ import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/sys
 import { SFX } from '@/audio/sfx';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
-import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 
@@ -225,7 +225,9 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
 
       // Update visibility
       deps.session.commit(updateAndRefreshVisibility(deps.session.getState(), deps.session.getState().currentPlayer));
-      for (const contact of syncCivilizationContactsFromVisibility(deps.session.getState(), deps.session.getState().currentPlayer)) {
+      const synced = withCivilizationContactsFromVisibility(deps.session.getState(), deps.session.getState().currentPlayer);
+      if (synced.state !== deps.session.getState()) deps.session.commit(synced.state);
+      for (const contact of synced.contacts) {
         deps.bus.emit('civilization:first-contact', contact);
       }
     });

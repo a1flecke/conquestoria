@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createGameSession } from '@/app/game-session';
 import type { GameState } from '@/core/types';
+import { deepFreeze, freezePublishedState } from '@/core/published-state-freeze';
 
 const stub = (turn: number): GameState => ({ turn } as unknown as GameState);
 
@@ -197,5 +198,69 @@ describe('createGameSession', () => {
 
     expect(() => session.commit(stub(2))).not.toThrow();
     expect(after).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('#1996 — the published state is deep-frozen in tests and development', () => {
+  const civState = (gold: number): GameState =>
+    ({ turn: 1, civilizations: { player: { id: 'player', gold, knownCivilizations: [] } } } as unknown as GameState);
+
+  it('throws at the line that writes the live civ instead of committing (the #1199 Viking spoils bug)', () => {
+    const session = createGameSession(civState(10));
+    const capturingCiv = session.getState().civilizations.player;
+
+    // a707b5dbb's original code: `capturingCiv.gold += 30` on the committed civ.
+    expect(() => { capturingCiv.gold += 30; }).toThrow(TypeError);
+    expect(session.getState().civilizations.player.gold).toBe(10);
+  });
+
+  it('freezes what commit, update and unpublished.adopt install, nested lists included', () => {
+    const session = createGameSession(civState(1));
+    for (const install of [
+      () => session.commit(civState(2)),
+      () => session.update(() => civState(3)),
+      () => session.unpublished.adopt(civState(4), 'pre-world-entry'),
+    ]) {
+      install();
+      const known = session.getState().civilizations.player.knownCivilizations!;
+      expect(() => known.push('rival')).toThrow(TypeError);
+      expect(Object.isFrozen(session.getState())).toBe(true);
+    }
+  });
+
+  it('still lets a caller build the next state from a spread of the published one', () => {
+    const session = createGameSession(civState(10));
+    session.update(state => ({
+      ...state,
+      civilizations: { ...state.civilizations, player: { ...state.civilizations.player, gold: 40 } },
+    }));
+    expect(session.getState().civilizations.player.gold).toBe(40);
+  });
+});
+
+describe('#1996 — deepFreeze', () => {
+  it('freezes every reachable object and array', () => {
+    const value = { a: { b: [{ c: 1 }] } };
+    deepFreeze(value);
+    expect(Object.isFrozen(value.a)).toBe(true);
+    expect(Object.isFrozen(value.a.b)).toBe(true);
+    expect(Object.isFrozen(value.a.b[0])).toBe(true);
+  });
+
+  it('does not walk into a subtree that is already frozen', () => {
+    const shared = Object.freeze({ inner: { mutable: 1 } });
+    deepFreeze({ shared, fresh: { x: 1 } });
+    // The skip keeps a commit cheap: only objects new since the last publication are walked.
+    expect(Object.isFrozen(shared.inner)).toBe(false);
+  });
+
+  it('is on under Vitest, where import.meta.env.DEV is true', () => {
+    expect(import.meta.env.DEV).toBe(true);
+    expect(Object.isFrozen(freezePublishedState({ x: 1 }))).toBe(true);
+  });
+
+  it('passes primitives and null through', () => {
+    expect(deepFreeze(null)).toBeNull();
+    expect(deepFreeze(3)).toBe(3);
   });
 });

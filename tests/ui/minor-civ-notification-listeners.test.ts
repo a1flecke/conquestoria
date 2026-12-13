@@ -34,7 +34,7 @@ function hotSeatState(seed: string): GameState {
 function wire(getState: () => GameState) {
   const bus = new EventBus();
   const toast = vi.fn();
-  const delivery = createNotificationDelivery({ getState, toast, isSuppressed: () => false });
+  const delivery = createNotificationDelivery({ getState, recordBookkeeping: next => Object.assign(getState(), next), toast, isSuppressed: () => false });
   const delivered: Array<[string, string]> = [];
   registerMinorCivNotificationListeners(bus, getState, {
     appendToCivLog: (civId, message, ...rest) => {

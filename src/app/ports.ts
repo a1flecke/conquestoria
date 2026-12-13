@@ -79,12 +79,17 @@ export interface GameSession {
  *   the publication would destroy (e.g. AI moves to animate).
  * - `derived-bookkeeping`: a field with no renderer/HUD/panel projection, written
  *   from inside a visibility refresh that may itself run during a publication.
+ * - `notification-bookkeeping`: the notification log and hot-seat handoff queue,
+ *   written by the notifier (#1996). A notification can arrive during a publication,
+ *   a hot-seat handoff or a deferred end-turn round, where publishing would be wrong;
+ *   the toast is its presentation, and the log panel reads the state when it opens.
  */
 export type UnpublishedReason =
   | 'pre-world-entry'
   | 'viewer-not-yet-revealed'
   | 'presentation-deferred'
-  | 'derived-bookkeeping';
+  | 'derived-bookkeeping'
+  | 'notification-bookkeeping';
 
 /**
  * The ONLY way to change session state without publishing (#1015). It is not on

@@ -52,7 +52,6 @@ import type { NotificationEntry } from '@/core/notification-log';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { appendNotification } from '@/core/notification-log';
 import { getVisibility, isVisible } from '@/systems/fog-of-war';
 import { formatNotificationTargetFocusMessage } from '@/ui/notification-targets';
 import { isUnitConcealedFrom } from '@/systems/concealment';
@@ -168,22 +167,16 @@ export function focusPirateTarget(
 
 /** `showNotification`'s extracted body -- see the module docblock for why `showNotification` itself stays a thin `main.ts` wrapper around this. */
 export function notifyPlayer(
-  notifier: Pick<Notifier, 'toast'>,
+  notifier: Pick<Notifier, 'toast' | 'log'>,
   session: GameSession,
   message: string,
   type: NotificationEntry['type'] = 'info',
   target?: NotificationEntry['target'],
 ): void {
   notifier.toast(message, type, target);
+  // The notifier owns the log write (#1996): never append to the published state in place.
   const state = session.getStateIfPresent();
-  if (state) {
-    appendNotification(state, state.currentPlayer, {
-      message,
-      type,
-      turn: state.turn,
-      target,
-    });
-  }
+  if (state) notifier.log(state.currentPlayer, message, type, target);
 }
 
 export interface ApplyPirateActionResultDeps {

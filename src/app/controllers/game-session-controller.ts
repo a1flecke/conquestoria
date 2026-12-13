@@ -123,6 +123,11 @@ export interface GameSessionControllerDeps {
   readonly maybeShowPendingHoardChoice: () => void;
   /** #544 MR3: mirrors maybeShowPendingHoardChoice's shape/call site exactly. */
   readonly maybeShowPendingGeneralChoice: () => void;
+  /**
+   * Installs a state the notifier derived by appending to the log or the hot-seat handoff queue
+   * (#1996). Wired by `bootstrap.ts` to the `notification-bookkeeping` silent write.
+   */
+  readonly recordNotificationBookkeeping: (next: GameState) => void;
   /** Publishes the `Notifier` `init()` constructs back to main.ts's own `let notifier`. */
   readonly setNotifier: (notifier: Notifier) => void;
   readonly focusNotificationTarget: (target: Parameters<Notifier['toast']>[2]) => void;
@@ -481,6 +486,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     const notifier = createNotificationCenter({
       layer: deps.getElementById('notifications') as HTMLElement,
       getState: () => deps.session.getState(),
+      recordBookkeeping: deps.recordNotificationBookkeeping,
       isSuppressed: () => deps.roundPresentationGate.isSuppressed(),
       playCue: (cue) => {
         // A bespoke toast cue replaces the generic chime.
