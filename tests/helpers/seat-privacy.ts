@@ -55,8 +55,8 @@ function advice(state: GameState) {
   bus.on('tutorial:step', step => messages.push(step));
   try {
     SESSION_SHOWN_TIPS.clear();
-    // Delivery can consume a council callback. Give each comparison its own session.
-    new AdvisorSystem(bus).check(structuredClone(state));
+    // Observe one delivery without publishing its bookkeeping into either world.
+    new AdvisorSystem(bus, () => {}).check(state);
     return messages;
   } finally {
     SESSION_SHOWN_TIPS.clear();
