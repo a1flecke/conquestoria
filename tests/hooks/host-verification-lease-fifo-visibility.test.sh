@@ -65,18 +65,13 @@ CONQUESTORIA_AGENT=claude LIB="$LIB" ORDER_LOG="$order_log" sh "$tmp/worker.sh" 
 p_holder=$!; cleanup_pids="$cleanup_pids $p_holder"
 wait_for "$holder_ready"
 
-# Both waiters get a long head-of-line grace: this scenario pins ticket order, and on a loaded host
-# waiter1 can miss the default 3 s grace window, letting waiter2 claim first by design. Scenario 2
-# covers the grace takeover itself.
-fifo_grace=600
-
 # Queue waiter 1 (codex), wait until its waiting file exists so ticket 1 < ticket 2
-HVL_FIFO_HEAD_GRACE_SECONDS=$fifo_grace CONQUESTORIA_AGENT=codex LIB="$LIB" ORDER_LOG="$order_log" sh "$tmp/worker.sh" waiter1 "" "" >"$tmp/w1.out" 2>&1 &
+CONQUESTORIA_AGENT=codex LIB="$LIB" ORDER_LOG="$order_log" sh "$tmp/worker.sh" waiter1 "" "" >"$tmp/w1.out" 2>&1 &
 p_w1=$!; cleanup_pids="$cleanup_pids $p_w1"
 wait_for "$tmp/fifo-scope/budget/waiting/$p_w1"
 
 # Queue waiter 2 (opencode)
-HVL_FIFO_HEAD_GRACE_SECONDS=$fifo_grace CONQUESTORIA_AGENT=opencode LIB="$LIB" ORDER_LOG="$order_log" sh "$tmp/worker.sh" waiter2 "" "" >"$tmp/w2.out" 2>&1 &
+CONQUESTORIA_AGENT=opencode LIB="$LIB" ORDER_LOG="$order_log" sh "$tmp/worker.sh" waiter2 "" "" >"$tmp/w2.out" 2>&1 &
 p_w2=$!; cleanup_pids="$cleanup_pids $p_w2"
 wait_for "$tmp/fifo-scope/budget/waiting/$p_w2"
 
