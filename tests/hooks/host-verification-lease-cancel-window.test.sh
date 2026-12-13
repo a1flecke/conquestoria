@@ -69,6 +69,23 @@ status="$(run_scenario slot-in-loop '
 [ -d "$tmpdir/budget" ] || fail "slot in the wait loop: expected the slots under $tmpdir/budget"
 [ -z "$(find "$tmpdir/budget" -name owner 2>/dev/null)" ] || fail "slot in the wait loop: the slot was left behind"
 
+# --- 2c. overflow must publish the borrowed slot as the cancellation target before attempting the claim ----------
+overflow_dir="$tmpdir/overflow/budget-foreground/slot-0"
+mkdir -p "$overflow_dir"
+printf 'pid=%s\n' "$$" > "$overflow_dir/owner"
+status="$(HOST_VERIFICATION_FOREGROUND_BUDGET=1 HOST_VERIFICATION_BACKGROUND_BUDGET=1 \
+  run_scenario overflow-claim '
+  . "$LIB"
+  export HOST_VERIFICATION_LEASE_ROOT="${LEASE_ROOT%/*}/overflow/lease"
+  export HVL_CAPACITY_LANE=foreground HVL_ALLOW_BG_OVERFLOW=1
+  hvl_owner_claim() { hvl_owner_claim_real "$@" || return $?; kill -TERM $$; }
+  hvl_acquire_budget_slot window-overflow
+  echo "survived: the signal never took effect"
+' "$tmpdir/lib-claim-renamed.sh")"
+[ "$status" -eq 143 ] || fail "overflow claim: expected exit 143, got $status ($(cat "$tmpdir/overflow-claim.out"))"
+[ -f "$overflow_dir/owner" ] || fail "overflow claim: the foreground holder was removed"
+[ ! -e "$tmpdir/overflow/budget/slot-0/owner" ] || fail "overflow claim: the borrowed slot was left behind"
+
 # --- 3. a cancelled wait that never won releases nothing (a live holder is never disturbed) -----------------------------
 root="$tmpdir/waiter-only"
 mkdir -p "$root"
