@@ -5,7 +5,8 @@ import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
-import { hexDistance, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 function fixture(): GameState {

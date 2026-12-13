@@ -9,7 +9,8 @@ import type { GameState, OpponentChallenge } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { foundCity } from '@/systems/city-system';
-import { hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import * as roadNetwork from '@/systems/road-network';
 
 /**

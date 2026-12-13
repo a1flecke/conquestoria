@@ -14,7 +14,8 @@ import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator
 import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { buildSelectedUnitHighlights } from '@/input/selected-unit-highlights';
-import { hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { assertNoIllegalBlockingOccupancy } from '../../helpers/save-state-invariants';
 import {

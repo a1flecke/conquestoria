@@ -11,7 +11,7 @@ import type {
 import { resolveOpponentChallenge } from '@/core/opponent-challenge';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { declareWar } from '@/systems/diplomacy-war';
-import { wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
@@ -156,7 +156,7 @@ export function applyRegionalGrievanceForMinorCivConquest(
     if (minorCivId === conqueredMinorCivId || minorCiv.isDestroyed) continue;
     const city = state.cities[minorCiv.cityId];
     if (!city) continue;
-    const distance = wrappedHexDistance(city.position, conqueredCity.position, state.map.width);
+    const distance = mapDistance(state.map, city.position, conqueredCity.position);
     if (distance > MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS) continue;
 
     const pressureDelta = pressureForConquest(state, minorCiv, conquerorId);

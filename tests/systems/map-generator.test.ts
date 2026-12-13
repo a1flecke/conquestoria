@@ -12,7 +12,8 @@ import {
 } from '@/systems/map-generator';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import type { GameMap, HexCoord, HexTile, ResourceType, TerrainType } from '@/core/types';
-import { getWrappedHexesInRange, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { getWrappedHexesInRange } from '@/systems/deterministic-hex-plane';
 import { simTimeout } from '../helpers/sim-timeout';
 
 const SUPPORTED_START_CASES = [

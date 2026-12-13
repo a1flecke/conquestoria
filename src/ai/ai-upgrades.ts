@@ -22,7 +22,7 @@ import {
   evaluateUnitUpgrade,
   getCanonicalUpgradeTarget,
 } from '@/systems/unit-upgrade-system';
-import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
 import { isAIHostileOwner } from './ai-hostility';
@@ -65,16 +65,6 @@ const NEVER_ROUTE_ROLES = new Set([
   'transport',
 ]);
 
-function distance(
-  state: GameState,
-  left: { q: number; r: number },
-  right: { q: number; r: number },
-): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(left, right, state.map.width)
-    : hexDistance(left, right);
-}
-
 function safeCity(
   state: GameState,
   civId: string,
@@ -87,7 +77,7 @@ function safeCity(
     unit.owner !== civId
     && unit.position
     && isAIHostileOwner(state, civId, unit.owner)
-    && distance(state, city.position, unit.position) <= 2);
+    && mapDistance(state.map, city.position, unit.position) <= 2);
 }
 
 function assignedPlanIds(
@@ -368,7 +358,7 @@ export function processAIUpgradesInPlace(
         // cheapest route when that fits and `null` otherwise, so the bound changes no decision.
         // See docs/superpowers/specs/2026-09-15-issue-1069-ai-round-perf-design.md §3.
         const maxCost = maxTripCost(current, UPGRADE_TRIP_ACCEPT_MAX_ROUNDS);
-        const distanceFloor = distance(working, current.position, cityCandidate.position)
+        const distanceFloor = mapDistance(working.map, current.position, cityCandidate.position)
           * minStepCost(current, civ.techState.completed);
         if (distanceFloor > maxCost) return [];
         const path = routePath(

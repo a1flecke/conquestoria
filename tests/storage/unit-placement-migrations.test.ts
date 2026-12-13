@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { migrateSpiesLeaveForeignCities } from '@/storage/migrations/steps/spies-leave-foreign-cities';
-import { hexDistance, hexKey, hexNeighbors, hexesInRange } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexDistance, hexNeighbors, hexesInRange } from '@/systems/deterministic-hex-plane';
 import { migrateShipsOnSailableWater } from '@/storage/migrations/steps/ships-on-sailable-water';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertNoIllegalBlockingOccupancy, assertUnitsOnEnterableTerrain } from '../helpers/save-state-invariants';

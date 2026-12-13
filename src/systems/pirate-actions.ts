@@ -5,7 +5,7 @@ import { createEmptyPirateState, type PirateFactionState, type PirateHistoryEntr
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { calculateCivEconomy } from './economy-system';
 import { modifyRelationship } from './diplomacy-state';
-import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from './hex-utils';
+import { mapDistance, hexKey, mapNeighbors } from './hex-utils';
 import { applyRegionalSuppression } from './pirate-ecology';
 import { PIRATE_ACTION_RULES, getPirateBounty, getPirateTributeCost } from './pirate-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
@@ -80,12 +80,6 @@ export interface PirateDestructionResult {
 
 function failure(state: GameState, reason: string, cost?: number): PirateActionResult {
   return { success: false, state, reason, ...(cost === undefined ? {} : { cost }), events: [] };
-}
-
-function distance(state: GameState, a: HexCoord, b: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(a, b, state.map.width)
-    : hexDistance(a, b);
 }
 
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
@@ -399,7 +393,7 @@ function isExposedEnclave(state: GameState, faction: PirateFactionState): boolea
   return !faction.shipIds.some(unitId => {
     const unit = state.units[unitId];
     return unit && unit.health > 0 && !unit.transportId
-      && distance(state, unit.position, enclavePosition) <= 1;
+      && mapDistance(state.map, unit.position, enclavePosition) <= 1;
   });
 }
 
@@ -412,7 +406,7 @@ export function getEnclaveAssaultPreview(state: GameState, factionId: string, un
   if (!unit || !state.civilizations[unit.owner] || !isMajorCivOwner(unit.owner)) return assaultUnavailable('Select a major-civilization naval unit.');
   const definition = UNIT_DEFINITIONS[unit.type];
   if (definition?.domain !== 'naval' || definition.strength <= 0) return assaultUnavailable('A combat-capable naval unit is required.');
-  if (unit.transportId || !isWater(state, unit.position) || distance(state, unit.position, faction.headquarters.position) !== 1) {
+  if (unit.transportId || !isWater(state, unit.position) || mapDistance(state.map, unit.position, faction.headquarters.position) !== 1) {
     return assaultUnavailable('The naval unit must be on adjacent water.');
   }
   // #1807: the one action-points gate — an unspent same-turn Seize grant funds this

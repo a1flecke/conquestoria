@@ -7,15 +7,7 @@ import {
   type PirateMaritimeStage,
 } from '@/core/pirate-state';
 import { isValidStartTile } from './map-validation';
-import {
-  hexDistance,
-  hexKey,
-  mapHexesInRange,
-  mapNeighbors,
-  parseHexKey,
-  wrapHexCoord,
-  wrappedHexDistance,
-} from './hex-utils';
+import { mapDistance, hexKey, mapHexesInRange, mapNeighbors, parseHexKey, wrapHexCoord } from './hex-utils';
 import {
   deriveHumansMateriallyAffectedByPosition,
   reserveIndependentThreatForHumans,
@@ -67,12 +59,6 @@ const PIRATE_NAMES = [
   'The Freewater Company',
 ] as const;
 
-function distance(state: GameState, a: HexCoord, b: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(a, b, state.map.width)
-    : hexDistance(a, b);
-}
-
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
   return mapNeighbors(state.map, coord);
 }
@@ -102,7 +88,7 @@ function isMajorCombatUnit(state: GameState, unit: Unit): boolean {
 
 function hasMajorCombatUnitWithin(state: GameState, position: HexCoord, radius: number): boolean {
   return Object.values(state.units).some(unit =>
-    !unit.transportId && isMajorCombatUnit(state, unit) && distance(state, unit.position, position) <= radius,
+    !unit.transportId && isMajorCombatUnit(state, unit) && mapDistance(state.map, unit.position, position) <= radius,
   );
 }
 
@@ -120,13 +106,13 @@ function getHeadquartersPositions(state: GameState): HexCoord[] {
 
 function nearestDistance(state: GameState, position: HexCoord, positions: HexCoord[], fallback = 12): number {
   if (positions.length === 0) return fallback;
-  return Math.min(...positions.map(other => distance(state, position, other)));
+  return Math.min(...positions.map(other => mapDistance(state.map, position, other)));
 }
 
 function suppressionPenalty(state: GameState, position: HexCoord): number {
   return (state.pirates?.pressure.suppression ?? [])
     .filter(record => isPirateSuppressionInForce(record, state.turn))
-    .filter(record => distance(state, position, parseHexKey(record.regionKey)) <= 8)
+    .filter(record => mapDistance(state.map, position, parseHexKey(record.regionKey)) <= 8)
     .reduce((sum, record) => sum + record.amount, 0);
 }
 
@@ -269,7 +255,7 @@ function getSpawnWaterPositions(
       if (!tile || occupied.has(hexKey(coord))) return false;
       return flotilla ? tile.terrain === 'ocean' : isWaterTerrain(tile.terrain);
     })
-    .sort((a, b) => distance(state, a, candidate.position) - distance(state, b, candidate.position)
+    .sort((a, b) => mapDistance(state.map, a, candidate.position) - mapDistance(state.map, b, candidate.position)
       || a.q - b.q || a.r - b.r);
   const used = new Set<string>();
   for (const hull of ships) {

@@ -1,11 +1,6 @@
 import { rolling31Signed } from './deterministic-hash';
 import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
-import {
-  hexKey,
-  hexDistance,
-  mapHexesInRange,
-  wrappedHexDistance,
-} from './hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from './hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
 import { LEGENDARY_WONDER_DEFINITIONS } from './legendary-wonder-definitions';
@@ -413,9 +408,7 @@ function guaranteePlaceResource(
 
   const keyed = eligible.map(item => ({
     ...item,
-    distance: map.wrapsHorizontally
-      ? wrappedHexDistance(item.coord, start, map.width)
-      : hexDistance(item.coord, start),
+    distance: mapDistance(map, item.coord, start),
     tie: rng(),
   }));
   keyed.sort((a, b) => a.distance - b.distance || a.tie - b.tie);
@@ -443,9 +436,7 @@ export function getStartPositionDistance(
   a: HexCoord,
   b: HexCoord,
 ): number {
-  return map.wrapsHorizontally
-    ? wrappedHexDistance(a, b, map.width)
-    : hexDistance(a, b);
+  return mapDistance(map, a, b);
 }
 
 function getCandidateNeighborhood(map: GameMap, coord: HexCoord, range: number): HexCoord[] {

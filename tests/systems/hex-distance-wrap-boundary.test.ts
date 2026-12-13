@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
  * Procedural maps wrap horizontally by default, so a raw `hexDistance` treats two tiles that sit
  * next to each other across the seam as a whole map apart. That bug shipped in combat
  * counter-attacks, healing ranges, distance-from-capital unrest, spy detection, quest radii and more.
- * Game-rule code measures distance with `mapDistance(map, a, b)` (or a local wrap branch).
+ * Game-rule code measures distance with `mapDistance(map, a, b)`.
  *
  * The raw neighbour and range helpers (`hexNeighbors`, `getWrappedHexNeighbors`, `hexesInRange`,
  * `getWrappedHexesInRange`, `hexRing`) have two flaws:
@@ -21,7 +21,7 @@ import { describe, expect, it } from 'vitest';
  * so the list cannot go stale.
  */
 const ROOTS = ['src/systems', 'src/ai', 'src/core', 'src/ui', 'src/app', 'src/input', 'src/renderer', 'src/storage'];
-const CANONICAL = new Set(['src/systems/hex-utils.ts']);
+const CANONICAL = new Set(['src/systems/hex-utils.ts', 'src/systems/deterministic-hex-plane.ts']);
 
 const DISTANCE_ALLOWED: Record<string, { count: number; why: string }> = {};
 
@@ -44,38 +44,23 @@ function walk(dir: string): string[] {
   });
 }
 
-function unguardedCallCount(source: string, call: RegExp, allowWrapContext: boolean): number {
-  const lines = source.split('\n');
-  let count = 0;
-  lines.forEach((line, index) => {
-    const matches = line.match(call);
-    if (!matches || /^\s*import\b/.test(line)) return;
-    const at = line.search(call);
-    const comment = line.indexOf('//');
-    if (comment >= 0 && comment < at) return;
-    if (/^\s*\*/.test(line)) return;
-    if (allowWrapContext) {
-      const context = lines.slice(Math.max(0, index - 2), index + 3).join('\n');
-      if (/wrap|canonicali[sz]e/i.test(context)) return;
-    }
-    if (/\)\s*[!=]==\s*0\b/.test(line)) return;
-    count += matches.length;
-  });
-  return count;
+function unguardedCallCount(source: string, call: RegExp): number {
+  return source.split('\n').reduce((count, line) => {
+    if (/^\s*(?:import\b|\*)/.test(line)) return count;
+    return count + (line.split('//')[0].match(call)?.length ?? 0);
+  }, 0);
 }
 
 const CHECKS = [
   {
     name: 'distance',
-    call: /\bhexDistance\(/g,
-    allowWrapContext: true,
+    call: /\b(?:hexDistance|wrappedHexDistance)\s*\(/g,
     allowed: DISTANCE_ALLOWED,
     fix: 'use mapDistance(state.map, a, b)',
   },
   {
     name: 'neighbour and range',
-    call: /\b(?:hexNeighbors|getWrappedHexNeighbors|hexesInRange|getWrappedHexesInRange|hexRing)\(/g,
-    allowWrapContext: false,
+    call: /\b(?:planarNeighborsForGeneration|hexNeighbors|getWrappedHexNeighbors|hexesInRange|getWrappedHexesInRange|hexRing|hexLineTo)\s*\(/g,
     allowed: NEIGHBOUR_ALLOWED,
     fix: 'use mapNeighbors(map, coord) or mapHexesInRange(map, center, range) so wrapping and map bounds are both enforced',
   },
@@ -90,7 +75,7 @@ describe('game rules follow the wrapping seam and map bounds', () => {
   for (const check of CHECKS) {
     const counts = new Map<string, number>();
     for (const file of files) {
-      const count = unguardedCallCount(file.source, check.call, check.allowWrapContext);
+      const count = unguardedCallCount(file.source, check.call);
       if (count > 0) counts.set(file.rel, count);
     }
 

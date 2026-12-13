@@ -1,6 +1,7 @@
 import type { City, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { hexDistance, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { HUMAN_A, createTwoViewerWorld } from './viewer-knowledge-fixtures';
 
 /**

@@ -1,7 +1,7 @@
 import type { HexCoord } from '@/core/types/hex';
 import type { HomelandBand, HomelandOption } from '@/core/types/homeland';
 import { createRng, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/map-generator';
-import { hexDistance, hexKey, mapHexesInRange, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { isValidStartTile } from '@/systems/map-validation';
 import type { PolarRowBand } from '@/systems/geo-latitude';
 import { createStartQualityIndex, type StartQualityIndex, type StartQualityMap } from '@/systems/start-quality';
@@ -150,7 +150,7 @@ function homelandContext(input: Pick<HomelandOptionsInput, 'map' | 'polarRows'>)
   const { map } = input;
   const quality = createStartQualityIndex(map, { polarRows: input.polarRows });
   const distance = (a: HexCoord, b: HexCoord): number =>
-    map.wrapsHorizontally ? wrappedHexDistance(a, b, map.width) : hexDistance(a, b);
+    mapDistance(map, a, b);
   const viable: ScoredSite[] = [];
   for (const tile of Object.values(map.tiles)) {
     if (!isValidStartTile(tile) || !quality.passesFloor(tile.coord, 'major')) continue;

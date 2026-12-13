@@ -17,7 +17,7 @@ import {
   resolveCitySiegeOwner,
 } from '@/systems/city-siege-system';
 import { getOwnedCityCount } from '@/systems/city-ownership';
-import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createSimulationRng } from '@/systems/simulation-rng';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -106,9 +106,7 @@ export function canUnitBombardCity(
   if (!canSpendUnitAction(attacker, state.turn)) return { ok: false, reason: 'no-action-points' };
   if (!isHostileOwnerTo(state, attacker.owner, city.owner)) return { ok: false, reason: 'not-hostile' };
 
-  const distance = state.map.wrapsHorizontally
-    ? wrappedHexDistance(attacker.position, city.position, state.map.width)
-    : hexDistance(attacker.position, city.position);
+  const distance = mapDistance(state.map, attacker.position, city.position);
   if (distance <= 0 || distance > getUnitAttackProfile(attacker.type).range) return { ok: false, reason: 'out-of-range' };
 
   if (options.requireVisibility) {
@@ -195,9 +193,7 @@ export function previewUnitCityBombardment(
   const uncapped = resolveCitySiegeDamage({ ...shared });
   const capped = resolveCitySiegeDamage({ ...shared, maxHpLoss: capRemaining });
 
-  const distance = state.map.wrapsHorizontally
-    ? wrappedHexDistance(attacker.position, city.position, state.map.width)
-    : hexDistance(attacker.position, city.position);
+  const distance = mapDistance(state.map, attacker.position, city.position);
   // #982: same domain tag as resolveUnitCityBombardment's own counter-fire
   // roll below and pirate-system.ts's ship counter-fire, so the preview a
   // player sees matches what actually lands. Was `turn*7919` alone -- no

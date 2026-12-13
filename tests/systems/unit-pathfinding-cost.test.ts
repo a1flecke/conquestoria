@@ -14,7 +14,8 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity, getPathMovementCost } from '@/systems/unit-pathfinding';
 import { seededLcg } from '@/systems/seeded-lcg';
 import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
-import { hexKey, hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/systems/deterministic-hex-plane';
 
 const mkCtx = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

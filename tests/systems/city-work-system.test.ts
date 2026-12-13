@@ -12,7 +12,8 @@ import {
   normalizeWorkedTilesForCity,
   setCityWorkedTile,
 } from '@/systems/city-work-system';
-import { hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
 
 function addCity(state: GameState, owner: string, position: HexCoord) {

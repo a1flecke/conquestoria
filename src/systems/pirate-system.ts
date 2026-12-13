@@ -15,7 +15,7 @@ import { getOwnedCityCount } from './city-ownership';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
 import { createSimulationRng } from './simulation-rng';
 import type { PirateEconomyModifiers } from './economy-system';
-import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from './hex-utils';
+import { mapDistance, hexKey, mapNeighbors } from './hex-utils';
 import {
   applyBlockadeStreaks,
   applyPlannedRelocation,
@@ -93,10 +93,6 @@ export interface ProcessPiratesResult {
   events: PirateTransitionEvent[];
   facts: PirateRoundFacts;
   trace: PirateRoundStep[];
-}
-
-function distance(state: GameState, a: HexCoord, b: HexCoord): number {
-  return state.map.wrapsHorizontally ? wrappedHexDistance(a, b, state.map.width) : hexDistance(a, b);
 }
 
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
@@ -229,7 +225,7 @@ function purposefulRetreatTarget(
   if (faction.headquarters.kind === 'coastal-enclave') {
     return waterApproachTiles(state, faction.headquarters.position)
       .sort((a, b) =>
-        distance(state, leader.position, a) - distance(state, leader.position, b)
+        mapDistance(state.map, leader.position, a) - mapDistance(state.map, leader.position, b)
         || a.q - b.q
         || a.r - b.r)[0] ?? null;
   }
@@ -245,7 +241,7 @@ function purposefulRetreatTarget(
     .sort((a, b) => {
       const safety = (coord: HexCoord) => hostiles.length === 0
         ? 0
-        : Math.min(...hostiles.map(unit => distance(state, coord, unit.position)));
+        : Math.min(...hostiles.map(unit => mapDistance(state.map, coord, unit.position)));
       return safety(b) - safety(a) || a.q - b.q || a.r - b.r;
     })[0] ?? null;
 }
@@ -284,9 +280,9 @@ function choosePurposefulMoveDestination(
   if (!leaderPosition) return reachable.at(-1)!;
   return [...reachable]
     .reverse()
-    .find(coord => distance(state, coord, leaderPosition) <= 2)
+    .find(coord => mapDistance(state.map, coord, leaderPosition) <= 2)
     ?? reachable.sort((a, b) =>
-      distance(state, a, leaderPosition) - distance(state, b, leaderPosition)
+      mapDistance(state.map, a, leaderPosition) - mapDistance(state.map, b, leaderPosition)
       || a.q - b.q
       || a.r - b.r)[0]!;
 }
@@ -354,7 +350,7 @@ function processPurposefulMovementAndCombat(
     const target = intent?.mode === 'withdraw'
       ? purposefulRetreatTarget(nextState, faction, leader)
       : purposefulTargetPosition(nextState, faction);
-    const beforeDistance = target ? distance(nextState, leader.position, target) : null;
+    const beforeDistance = target ? mapDistance(nextState.map, leader.position, target) : null;
     const attacksBeforeFaction = facts.attacks.length;
     let currentLeaderPosition = { ...leader.position };
 
@@ -382,7 +378,7 @@ function processPurposefulMovementAndCombat(
       if (target) {
         const desired = unitId === leader.id
           ? target
-          : distance(nextState, unit.position, currentLeaderPosition) > 2
+          : mapDistance(nextState.map, unit.position, currentLeaderPosition) > 2
             ? currentLeaderPosition
             : target;
         const destination = choosePurposefulMoveDestination(
@@ -431,7 +427,7 @@ function processPurposefulMovementAndCombat(
     const currentTarget = faction ? purposefulTargetPosition(nextState, faction) : null;
     if (faction && currentIntent && currentLeader) {
       const afterDistance = currentTarget
-        ? distance(nextState, currentLeader.position, currentTarget)
+        ? mapDistance(nextState.map, currentLeader.position, currentTarget)
         : null;
       const madeProgress = beforeDistance !== null
         && afterDistance !== null
@@ -548,8 +544,8 @@ function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
     const pool = Object.values(nextState.map.tiles)
       .filter(tile => tile.terrain === 'coast' || tile.terrain === 'ocean')
       .filter(tile => !occupied.has(hexKey(tile.coord)))
-      .filter(tile => distance(nextState, reference, tile.coord) <= 3)
-      .sort((a, b) => distance(nextState, reference, a.coord) - distance(nextState, reference, b.coord)
+      .filter(tile => mapDistance(nextState.map, reference, tile.coord) <= 3)
+      .sort((a, b) => mapDistance(nextState.map, reference, a.coord) - mapDistance(nextState.map, reference, b.coord)
         || a.coord.q - b.coord.q || a.coord.r - b.coord.r);
     // A coast-only addition with no coastal water in reach is swapped for the stage's ocean-going
     // hull, so a haven ringed by open ocean is still reinforced (with different ships) rather than
@@ -740,9 +736,7 @@ export function processPiratesForCompletedRound(
       .map(id => nextState.units[id])
       .filter((unit): unit is Unit => Boolean(unit))
       .sort((left, right) => {
-        const distance = nextState.map.wrapsHorizontally
-          ? (unit: Unit) => wrappedHexDistance(unit.position, city.position, nextState.map.width)
-          : (unit: Unit) => hexDistance(unit.position, city.position);
+        const distance = (unit: Unit) => mapDistance(nextState.map, unit.position, city.position);
         return distance(left) - distance(right) || left.id.localeCompare(right.id);
       })[0];
     const battery = batteryTarget
@@ -777,9 +771,7 @@ export function processPiratesForCompletedRound(
     // determinism. A well-defended city can now sink a besieging ship over time.
     if (result.outcome !== 'blocked') {
       const faction = nextState.pirates?.factions[siege.factionId];
-      const distanceFn = nextState.map.wrapsHorizontally
-        ? (a: HexCoord, b: HexCoord) => wrappedHexDistance(a, b, nextState.map.width)
-        : hexDistance;
+      const distanceFn = (a: HexCoord, b: HexCoord) => mapDistance(nextState.map, a, b);
       const targetShip = (faction?.shipIds ?? [])
         .map(id => nextState.units[id])
         .filter((unit): unit is Unit => Boolean(unit))

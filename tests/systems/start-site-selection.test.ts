@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { HexCoord } from '@/core/types';
 import { createRng } from '@/systems/map-generator';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexDistance, wrappedHexDistance } from '@/systems/deterministic-hex-plane';
 import { START_SELECTION, selectStartSites, type ScoredSite, type SiteSelectionInput } from '@/systems/start-site-selection';
 
 const FLAT = { width: 60, wrapsHorizontally: false };

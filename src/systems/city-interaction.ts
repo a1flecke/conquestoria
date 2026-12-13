@@ -5,7 +5,7 @@ import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus } from '@/systems/city-siege-system';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
@@ -43,12 +43,6 @@ export type CityAction =
 export interface CityInteraction {
   available: CityAction[];
   denied: { kind: CityAction['kind']; reason: string }[];
-}
-
-function distanceFor(state: GameState, from: { q: number; r: number }, to: { q: number; r: number }): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(from, to, state.map.width)
-    : hexDistance(from, to);
 }
 
 /**
@@ -172,7 +166,7 @@ function resolveCaptureDenial(state: GameState, unit: Unit, city: City): string 
   if (unit.hasCapturedCityThisTurn) return 'This unit has already captured a city this turn.';
   if (!canSpendUnitAction(unit, state.turn)) return 'This unit has already acted this turn.';
 
-  if (distanceFor(state, unit.position, city.position) !== 1) return 'Move next to the city to capture it.';
+  if (mapDistance(state.map, unit.position, city.position) !== 1) return 'Move next to the city to capture it.';
 
   // Matches beginMajorCityAssault's `city-defended` check exactly: ANY map unit standing on the
   // city tile blocks occupation, not only the owner's. A direct scan rather than

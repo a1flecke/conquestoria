@@ -1,6 +1,6 @@
 import type { GameMap, GameState, HexCoord, Unit, UnitAttackProfile, UnitType } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexDistance, hexKey, mapHexesInRange, wrappedHexDistance, mapDistance } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange, mapDistance } from '@/systems/hex-utils';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canUnitAttackBeast } from '@/systems/beast-system';
@@ -59,12 +59,6 @@ export function canAttackUnitDomain(attacker: Unit, target: Unit): boolean {
       ? ['land']
       : ['land', 'naval', 'air']);
   return targetDomains.includes(targetDomain);
-}
-
-function distanceForMap(map: GameMap, from: HexCoord, to: HexCoord): number {
-  return map.wrapsHorizontally
-    ? wrappedHexDistance(from, to, map.width)
-    : hexDistance(from, to);
 }
 
 function isVisibleToViewer(state: GameState, viewerId: string | undefined, coord: HexCoord): boolean {
@@ -141,7 +135,7 @@ function unitAt(state: GameState, lookup: AttackTileLookup, targetKey: string): 
 
 export function canAttackByProfileOnMap(attacker: Unit, target: Unit, map: GameMap): boolean {
   const profile = getUnitAttackProfile(attacker.type);
-  const range = distanceForMap(map, attacker.position, target.position);
+  const range = mapDistance(map, attacker.position, target.position);
   return UNIT_DEFINITIONS[attacker.type].strength > 0
     && profile.targets.includes('unit')
     && canAttackUnitDomain(attacker, target)
@@ -163,7 +157,7 @@ export function getRangedAttackersThreateningUnit(
     const profile = getUnitAttackProfile(candidate.type);
     return candidate.id !== target.id
       && profile.kind !== 'melee'
-      && distanceForMap(state.map, candidate.position, target.position) > 1
+      && mapDistance(state.map, candidate.position, target.position) > 1
       && canAttackByProfileOnMap(candidate, target, state.map);
   });
 }
@@ -189,7 +183,7 @@ function canUnitAttackTargetWith(
   if (UNIT_DEFINITIONS[attacker.type].strength <= 0) return { ok: false, reason: 'no-combat-strength' };
 
   const profile = getUnitAttackProfile(attacker.type);
-  const range = distanceForMap(state.map, attacker.position, coord);
+  const range = mapDistance(state.map, attacker.position, coord);
   if (range > profile.range || range === 0) return { ok: false, reason: 'out-of-range' };
 
   const requireVisibility = options.requireVisibility ?? Boolean(options.viewerId);

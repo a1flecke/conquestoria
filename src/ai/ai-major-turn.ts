@@ -17,7 +17,7 @@ import {
 import { foundCityInState } from '@/systems/city-founding-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
@@ -69,16 +69,6 @@ export interface ProcessMajorCivStrategicTurnResult {
   actions: AITacticalAction[];
   traces: AIDecisionTrace[];
   primaryPlanMadeProgress: boolean;
-}
-
-function distance(
-  state: GameState,
-  from: { q: number; r: number },
-  to: { q: number; r: number },
-): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(from, to, state.map.width)
-    : hexDistance(from, to);
 }
 
 function targetPosition(plan: AIStrategicPlan) {
@@ -158,7 +148,7 @@ function executeMinorCityCapture(
     || !attacker
     || attacker.owner !== civId
     || !canUnitOccupyCity(attacker)
-    || distance(state, attacker.position, city.position) !== 1
+    || mapDistance(state.map, attacker.position, city.position) !== 1
     || !state.minorCivs?.[city.owner]
     || getUnitIdsAtCoord(
       buildUnitOccupancy(state.units),
@@ -306,7 +296,7 @@ function executeAction(
         !camp
         || !attacker
         || attacker.owner !== civId
-        || distance(state, attacker.position, camp.position) !== 1
+        || mapDistance(state.map, attacker.position, camp.position) !== 1
         || getUnitIdsAtCoord(buildUnitOccupancy(state.units), camp.position).length > 0
       ) {
         return { state, succeeded: false, followUps: [] };
@@ -584,7 +574,7 @@ function hasVisibleLocalCounterattack(
     && isAIHostileOwner(state, plan.actorId, unit.owner)
     && getVisibility(visibility, unit.position) === 'visible'
     && UNIT_DEFINITIONS[unit.type].strength > 0
-    && distance(state, unit.position, target) <= 4);
+    && mapDistance(state.map, unit.position, target) <= 4);
 }
 
 function isOffensivePlan(plan: AIStrategicPlan): boolean {
@@ -667,7 +657,7 @@ function shouldWithdraw(
         unit.position,
       ) === 'visible'
       && !isUnitConcealedFrom(state, unit, plan.actorId)
-      && distance(state, unit.position, target) <= 4)
+      && mapDistance(state.map, unit.position, target) <= 4)
     .reduce((sum, unit) =>
       sum + UNIT_DEFINITIONS[unit.type].strength * (unit.health / 100), 0);
   return hostileStrength > 0 && ownStrength / hostileStrength < 0.65;
@@ -752,7 +742,7 @@ function actionAdvancesPlan(
   routing: AIOperationalRouting,
 ): boolean {
   const target = targetPosition(plan);
-  const relevantPosition = (position: { q: number; r: number }) => distance(before, position, target) <= 4;
+  const relevantPosition = (position: { q: number; r: number }) => mapDistance(before.map, position, target) <= 4;
   switch (action.kind) {
     case 'move':
     case 'withdraw':
@@ -774,7 +764,7 @@ function actionAdvancesPlan(
       }
       if ((UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land' || unit.transportId
         || action.kind === 'paradrop' || action.kind === 'air-assault') {
-        return distance(before, moved.position, target) < distance(before, unit.position, target);
+        return mapDistance(before.map, moved.position, target) < mapDistance(before.map, unit.position, target);
       }
       const route = getOperationalRoute(before, unit, target, routing);
       if ((route?.findIndex(position => hexKey(position) === hexKey(moved.position)) ?? -1) > 0) return true;
@@ -850,8 +840,8 @@ function executionPlan(
     const nearestCity = Object.values(state.cities)
       .filter(city => city.owner === plan.actorId)
       .sort((left, right) =>
-        distance(state, left.position, targetPosition(plan))
-        - distance(state, right.position, targetPosition(plan))
+        mapDistance(state.map, left.position, targetPosition(plan))
+        - mapDistance(state.map, right.position, targetPosition(plan))
         || left.id.localeCompare(right.id))[0];
     if (nearestCity) {
       return {

@@ -1,6 +1,6 @@
 import type { HexCoord } from '@/core/types/hex';
 import type { StartPreference } from '@/core/types/start-style';
-import { hexDistance, hexKey, mapHexesInRange, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
 
 /**
@@ -118,13 +118,10 @@ export function assignStartsByPreference(input: PreferenceAssignmentInput): numb
   if (!anchors && !preferences.some(list => list && list.length > 0)) return identity;
 
   const facts = sites.map(site => describeStartPreferenceFacts(map, site));
-  const distance = (a: HexCoord, b: HexCoord) => (map.wrapsHorizontally
-    ? wrappedHexDistance(a, b, map.width)
-    : hexDistance(a, b));
   const cost = preferences.map((list, civIndex) => sites.map((site, siteIndex) => {
     const anchor = anchors?.[civIndex] ?? null;
     const base = anchors
-      ? (anchor ? distance(anchor, site) / PREFERENCE_HEXES_PER_POINT : 0)
+      ? (anchor ? mapDistance(map, anchor, site) / PREFERENCE_HEXES_PER_POINT : 0)
       : (civIndex === siteIndex ? 0 : 1);
     return base - weight * scoreStartPreference(facts[siteIndex], list ?? []);
   }));

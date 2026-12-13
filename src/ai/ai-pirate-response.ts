@@ -1,6 +1,6 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, PersonalityTraits, Unit } from './ai-perception';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { executeUnitMove } from '@/systems/unit-movement-system';
@@ -32,12 +32,6 @@ export function personalitySafe(state: GameState, civId: string): PersonalityTra
   return getPersonality(state, state.civilizations[civId]?.civType ?? 'generic');
 }
 
-function pirateDistance(state: GameState, from: HexCoord, to: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(from, to, state.map.width)
-    : hexDistance(from, to);
-}
-
 function isCombatWarship(unit: Unit): boolean {
   const definition = UNIT_DEFINITIONS[unit.type];
   return definition?.domain === 'naval' && definition.strength > 0 && definition.cargoCapacity === undefined;
@@ -50,8 +44,8 @@ function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: 
   const blocked = knownBlockedHexKeys(state, unit, createOperationalRouting()).keys;
   const best = range
     .filter(coord => !blocked.has(hexKey(coord)))
-    .map(coord => ({ coord, distance: pirateDistance(state, coord, target) }))
-    .filter(candidate => candidate.distance < pirateDistance(state, unit.position, target))
+    .map(coord => ({ coord, distance: mapDistance(state.map, coord, target) }))
+    .filter(candidate => candidate.distance < mapDistance(state.map, unit.position, target))
     .sort((left, right) => left.distance - right.distance
       || left.coord.q - right.coord.q || left.coord.r - right.coord.r)[0];
   if (!best) return state;
@@ -102,11 +96,11 @@ function choosePirateGoal(
     .filter(faction => !shouldAiAvoidPirateFaction(state, civId, faction.factionId))
     .filter(faction => faction.headquarters?.current && faction.headquarters.kind === 'coastal-enclave')
     .filter(faction => !faction.observedUnitIds.some(unitId => {
-      const ship = state.units[unitId];
-      return Boolean(ship && pirateDistance(state, ship.position, faction.headquarters!.position) === 1);
+      return Object.hasOwn(state.units, unitId)
+        && mapDistance(state.map, state.units[unitId].position, faction.headquarters!.position) === 1;
     }))
     .map(faction => faction.headquarters!.position)
-    .sort((left, right) => pirateDistance(state, warship.position, left) - pirateDistance(state, warship.position, right))[0];
+    .sort((left, right) => mapDistance(state.map, warship.position, left) - mapDistance(state.map, warship.position, right))[0];
   if (headquarters) return headquarters;
 
   const blockadeShip = factionPresentations
@@ -117,13 +111,13 @@ function choosePirateGoal(
     .flatMap(faction => faction.observedUnitIds)
     .map(unitId => state.units[unitId])
     .filter((unit): unit is Unit => Boolean(unit))
-    .sort((left, right) => pirateDistance(state, warship.position, left.position) - pirateDistance(state, warship.position, right.position))[0];
+    .sort((left, right) => mapDistance(state.map, warship.position, left.position) - mapDistance(state.map, warship.position, right.position))[0];
   if (blockadeShip) return blockadeShip.position;
 
   const loadedTransport = state.civilizations[civId]?.units
     .map(unitId => state.units[unitId])
     .filter((unit): unit is Unit => Boolean(unit?.cargoUnitIds?.length))
-    .sort((left, right) => pirateDistance(state, warship.position, left.position) - pirateDistance(state, warship.position, right.position))[0];
+    .sort((left, right) => mapDistance(state.map, warship.position, left.position) - mapDistance(state.map, warship.position, right.position))[0];
   return loadedTransport?.position ?? null;
 }
 
@@ -164,7 +158,7 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
     if (!warship) continue;
     const adjacentPirate = [...knownPirateUnitIds]
       .map(pirateUnitId => nextState.units[pirateUnitId])
-      .filter((unit): unit is Unit => Boolean(unit) && pirateDistance(nextState, warship.position, unit.position) === 1)
+      .filter((unit): unit is Unit => Boolean(unit) && mapDistance(nextState.map, warship.position, unit.position) === 1)
       .filter(unit => isFavorablePirateFight(warship, unit))
       // #1219: favourability is only a preference. Whether this warship may fight this ship is the canonical
       // unit-vs-unit legality (domain, profile, action points, visibility, and being the tile's defender),

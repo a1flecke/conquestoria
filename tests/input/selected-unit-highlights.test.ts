@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { buildSelectedUnitHighlights } from '@/input/selected-unit-highlights';
 import { foundCity } from '@/systems/city-system';
-import { hexDistance, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveMapTapIntent } from '@/input/map-tap-intent';
 

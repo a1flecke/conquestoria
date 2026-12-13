@@ -1,7 +1,7 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { CombatContext } from './combat-system';
 import { resolveCivDefinition } from './civ-registry';
-import { hexKey, hexDistance, wrappedHexDistance } from './hex-utils';
+import { hexKey, mapDistance } from './hex-utils';
 import { isCityCoastal } from './city-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
@@ -80,9 +80,7 @@ function hasAdjacentShoreBombardment(state: GameState, owner: string, target: He
     const definition = UNIT_DEFINITIONS[unit.type];
     if (definition?.domain !== 'naval') return false;
     if (!['ranged', 'bombard'].includes(definition.attackProfile?.kind ?? '')) return false;
-    const distance = state.map.wrapsHorizontally
-      ? wrappedHexDistance(unit.position, target, state.map.width)
-      : hexDistance(unit.position, target);
+    const distance = mapDistance(state.map, unit.position, target);
     return distance === 1;
   });
 }

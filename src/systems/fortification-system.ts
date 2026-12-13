@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from './hex-utils';
+import { mapDistance, hexKey, mapNeighbors } from './hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { isAtWar } from './diplomacy-queries';
 import { getOwnedCityCount } from './city-ownership';
@@ -102,9 +102,7 @@ export function findFortificationCandidate(state: GameState, ownerId: string): {
     })
     .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)));
   for (const candidate of candidates) {
-    const threatened = threats.some(threat => (state.map.wrapsHorizontally
-      ? wrappedHexDistance(candidate.coord, threat.position, state.map.width)
-      : hexDistance(candidate.coord, threat.position)) <= 2);
+    const threatened = threats.some(threat => (mapDistance(state.map, candidate.coord, threat.position)) <= 2);
     if (threatened) return { coord: { ...candidate.coord } };
   }
   return null;

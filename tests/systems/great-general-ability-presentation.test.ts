@@ -33,6 +33,21 @@ function addUnits(state: GameState, units: Unit[]): GameState {
 const hurt = { landSupply: { state: 'severe', hostileUnsupportedTurns: 6, suppliedTurnsSinceRecovery: 0 } } as Partial<Unit>;
 
 describe('describeGeneralAbilityMoment (#889)', () => {
+  it.each([false, true])('orders Rally by axial distance with wrapsHorizontally=%s', wrapsHorizontally => {
+    const state = world('gap-rally-1', { position: { q: 0, r: 2 } });
+    state.map.wrapsHorizontally = wrapsHorizontally;
+    const near = wrapsHorizontally ? { q: state.map.width - 1, r: 2 } : { q: 1, r: 1 };
+    const far = { q: 2, r: 2 };
+    const before = addUnits(state, [
+      unit('a-far', { ...hurt, position: far }),
+      unit('z-near', { ...hurt, position: near }),
+    ]);
+    const after = issueRally(before, 'gen-1');
+    const moment = describeGeneralAbilityMoment('rally', before, after, 'gen-1');
+    expect(moment?.affectedCount).toBe(2);
+    expect(moment?.affectedCoords).toEqual([near, far]);
+  });
+
   it('Rally: names the units steadied and the HP restored, in the General\'s crest colours', () => {
     const before = addUnits(world('gap-rally-1'), [unit('u1', hurt), unit('u2', { ...hurt, position: { q: 1, r: 1 } })]);
     const after = issueRally(before, 'gen-1');

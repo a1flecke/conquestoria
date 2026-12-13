@@ -2,7 +2,7 @@ import type { GameState, HexCoord, WorkerActionType } from '@/core/types';
 import type { HexHighlight } from '@/renderer/render-loop';
 import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting';
 import { getVisibility } from '@/systems/fog-of-war';
-import { hexDistance, hexKey, mapDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/systems/improvement-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import {
@@ -109,9 +109,7 @@ function cityOffersAnAction(state: GameState, unit: GameState['units'][string], 
 function isPreviewableMoveDestination(state: GameState, from: HexCoord, to: HexCoord): boolean {
   const visibility = state.civilizations[state.currentPlayer]?.visibility;
   if (!visibility || getVisibility(visibility, to) !== 'unexplored') return true;
-  const distance = state.map.wrapsHorizontally
-    ? wrappedHexDistance(from, to, state.map.width)
-    : hexDistance(from, to);
+  const distance = mapDistance(state.map, from, to);
   return distance === 1;
 }
 

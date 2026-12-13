@@ -11,13 +11,7 @@ import {
   resolveOpponentChallenge,
 } from '@/core/opponent-challenge';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
-import {
-  hexDistance,
-  hexKey,
-  mapNeighbors,
-  wrapHexCoord,
-  wrappedHexDistance,
-} from './hex-utils';
+import { mapDistance, hexKey, mapNeighbors, wrapHexCoord } from './hex-utils';
 import { createRng } from './map-generator';
 import {
   PIRATE_PLUNDER_CAP,
@@ -119,12 +113,6 @@ function canonicalCoord(state: GameState, coord: HexCoord): HexCoord {
   return state.map.wrapsHorizontally ? wrapHexCoord(coord, state.map.width) : { ...coord };
 }
 
-function distance(state: GameState, a: HexCoord, b: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(a, b, state.map.width)
-    : hexDistance(a, b);
-}
-
 function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
   return mapNeighbors(state.map, coord);
 }
@@ -174,7 +162,7 @@ function nearestByPosition<T extends { id: string; position: HexCoord }>(
   values: T[],
 ): T | undefined {
   return [...values].sort((a, b) =>
-    distance(state, from, a.position) - distance(state, from, b.position) || a.id.localeCompare(b.id),
+    mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position) || a.id.localeCompare(b.id),
   )[0];
 }
 
@@ -193,7 +181,7 @@ function isTransportEscortedBy(state: GameState, transport: Unit, units: readonl
     && !candidate.transportId
     && candidate.owner === transport.owner
     && isCombatNaval(candidate)
-    && distance(state, candidate.position, transport.position) <= 1,
+    && mapDistance(state.map, candidate.position, transport.position) <= 1,
   );
 }
 
@@ -230,18 +218,18 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   const prizes = [...transports, ...merchantHulls];
   const escortedPrizeIds = new Set(prizes.filter(prize => combatNaval.some(escort =>
     escort.owner === prize.owner
-    && distance(state, escort.position, prize.position) <= 1,
+    && mapDistance(state.map, escort.position, prize.position) <= 1,
   )).map(prize => prize.id));
   const activeEscortIds = new Set(combatNaval.filter(escort => prizes.some(prize =>
     prize.owner === escort.owner
-    && distance(state, prize.position, escort.position) <= 1,
+    && mapDistance(state.map, prize.position, escort.position) <= 1,
   )).map(escort => escort.id));
   // #1922: only a ship can be a pirate's target, and each pick below takes the nearest of one kind. The list used to be
   // every unit in range cut to the nearest 24, so a coast's land army, or a screen of warships, filled the cut and hid
   // every prize behind it.
   const victimUnits = navalUnits.filter(unit =>
     !unit.transportId
-    && distance(state, from, unit.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
+    && mapDistance(state.map, from, unit.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
     && isEligibleVictim(state, factionId, unit.owner)
     && isAlwaysHostilePair(factionId, unit.owner),
   );
@@ -252,10 +240,10 @@ export function choosePirateIntent(state: GameState, factionId: string): PirateI
   }
 
   const eligibleCities = Object.values(state.cities).filter(city =>
-    distance(state, from, city.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
+    mapDistance(state.map, from, city.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
     && isEligibleVictim(state, factionId, city.owner)
     && isCoastalCity(state, city.id),
-  ).sort((a, b) => distance(state, from, a.position) - distance(state, from, b.position)
+  ).sort((a, b) => mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position)
     || a.id.localeCompare(b.id))
     .slice(0, PIRATE_BEHAVIOR_SEARCH_LIMITS.cities);
   const targetCity = nearestByPosition(state, from, eligibleCities);
@@ -352,9 +340,9 @@ function headquartersDefenseIntent(
       && isCombatNaval(unit)
       && isEligibleVictim(state, factionId, unit.owner)
       && isAlwaysHostilePair(factionId, unit.owner)
-      && distance(state, headquartersPosition, unit.position) <= 2)
+      && mapDistance(state.map, headquartersPosition, unit.position) <= 2)
     .sort((a, b) =>
-      distance(state, headquartersPosition, a.position) - distance(state, headquartersPosition, b.position)
+      mapDistance(state.map, headquartersPosition, a.position) - mapDistance(state.map, headquartersPosition, b.position)
       || a.id.localeCompare(b.id))[0];
   return threat ? {
     kind: 'raid',
@@ -362,7 +350,7 @@ function headquartersDefenseIntent(
     targetUnitId: threat.id,
     plannedRound: state.turn,
     lastProgressRound: state.turn,
-    lastTargetDistance: distance(state, leader.position, threat.position),
+    lastTargetDistance: mapDistance(state.map, leader.position, threat.position),
     mode: 'engage',
     leaderUnitId: leader.id,
   } : null;
@@ -391,7 +379,7 @@ export function shouldPirateFleetWithdraw(state: GameState, factionId: string): 
       && isCombatNaval(unit)
       && isEligibleVictim(state, factionId, unit.owner)
       && isAlwaysHostilePair(factionId, unit.owner)
-      && distance(state, leader.position, unit.position) <= PIRATE_LOCAL_RISK_RADIUS)
+      && mapDistance(state.map, leader.position, unit.position) <= PIRATE_LOCAL_RISK_RADIUS)
     .reduce((total, unit) => total + UNIT_DEFINITIONS[unit.type].strength, 0);
   const minimumRatio = faction.contract ? 0.45 : 0.7;
   return hostileStrength > 0 && fleetStrength < hostileStrength * minimumRatio;
@@ -440,7 +428,7 @@ export function choosePersistentPirateIntent(
   return chosen ? {
     ...chosen,
     lastProgressRound: state.turn,
-    lastTargetDistance: target ? distance(state, leader.position, target) : undefined,
+    lastTargetDistance: target ? mapDistance(state.map, leader.position, target) : undefined,
     mode: 'engage',
     leaderUnitId: leader.id,
   } : null;
@@ -536,7 +524,7 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
     !unit.transportId
     && isCombatNaval(unit)
     && isAlwaysHostilePair(factionId, unit.owner)
-    && distance(state, flagship.position, unit.position) === 1,
+    && mapDistance(state.map, flagship.position, unit.position) === 1,
   )) return cancel('hostile-adjacent');
 
   const direction = DIRECTION_DELTAS.find(candidate => candidate.name === plan.direction);
@@ -551,7 +539,7 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
 
   const movingUnits = faction.shipIds
     .map(id => state.units[id])
-    .filter((unit): unit is Unit => Boolean(unit) && distance(state, flagship.position, unit.position) <= 2);
+    .filter((unit): unit is Unit => Boolean(unit) && mapDistance(state.map, flagship.position, unit.position) <= 2);
   if (!movingUnits.some(unit => unit.id === flagship.id)) return cancel('flagship-missing');
   const movingIds = new Set(movingUnits.map(unit => unit.id));
   const stationary = new Set(Object.values(state.units)
@@ -628,8 +616,8 @@ export function derivePirateRaids(
     const adjacentCity = Object.values(state.cities)
       .filter(candidate => isEligibleVictim(state, faction.id, candidate.owner) && isCoastalCity(state, candidate.id))
       .filter(candidate => faction.shipIds.some(id => {
-        const ship = state.units[id];
-        return ship && distance(state, ship.position, candidate.position) === 1;
+        return Object.hasOwn(state.units, id)
+          && mapDistance(state.map, state.units[id].position, candidate.position) === 1;
       }))
       .sort((a, b) => a.id.localeCompare(b.id))[0];
     const victimCivId = kill?.victimCivId ?? adjacentCity?.owner;
@@ -657,8 +645,8 @@ export function derivePirateBlockades(state: GameState): PirateBlockade[] {
     const ships = faction.shipIds.map(id => state.units[id]).filter((unit): unit is Unit => Boolean(unit));
     for (const candidate of Object.values(state.cities).sort((a, b) => a.id.localeCompare(b.id))) {
       if (!isEligibleVictim(state, faction.id, candidate.owner) || !isCoastalCity(state, candidate.id)) continue;
-      const nearby = ships.filter(ship => distance(state, ship.position, candidate.position) <= 2);
-      if (nearby.length < 2 || !nearby.some(ship => distance(state, ship.position, candidate.position) === 1)) continue;
+      const nearby = ships.filter(ship => mapDistance(state.map, ship.position, candidate.position) <= 2);
+      if (nearby.length < 2 || !nearby.some(ship => mapDistance(state.map, ship.position, candidate.position) === 1)) continue;
       blockades.push({ factionId: faction.id, cityId: candidate.id, victimCivId: candidate.owner });
     }
   }

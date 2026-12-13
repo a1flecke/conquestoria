@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, HexTile, TerrainType } from '@/core/types';
-import { hexKey, hexesInRange } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexesInRange } from '@/systems/deterministic-hex-plane';
 import {
   PREFERENCE_HEXES_PER_POINT,
   assignStartsByPreference,

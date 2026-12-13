@@ -7,7 +7,7 @@
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import { BinaryHeap } from '@/systems/binary-heap';
-import { hexDistance, hexKey, mapNeighbors, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey, mapNeighbors } from '@/systems/hex-utils';
 import {
   getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor,
   movementStepCostParamsForType,
@@ -181,9 +181,7 @@ export function findNearestDockingShore(
     const terrain = map.tiles[hexKey(neighbor)]?.terrain;
     return terrain === 'coast' || terrain === 'ocean';
   });
-  const targetDistance = (coord: HexCoord) => map.wrapsHorizontally
-    ? wrappedHexDistance(coord, target, map.width)
-    : hexDistance(coord, target);
+  const targetDistance = (coord: HexCoord) => mapDistance(map, coord, target);
   const seen = new Set([hexKey(unit.position)]);
   let layer: HexCoord[] = map.tiles[hexKey(unit.position)] ? [unit.position] : [];
   for (let steps = 0; layer.length > 0 && steps <= options.maxSteps; steps++) {

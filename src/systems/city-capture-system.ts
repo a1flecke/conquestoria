@@ -24,7 +24,7 @@ import { modifyRelationship } from '@/systems/diplomacy-state';
 import { recordWarGoalCityCapture, applyWarGoalOverreachIfNeeded } from '@/systems/war-goal-system';
 import { recordCityCaptured } from '@/systems/war-history-system';
 import { getCapitalCityId } from '@/systems/capital-system';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { findStrandedUnitExit } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
@@ -190,16 +190,6 @@ export interface BeginMajorCityAssaultOptions {
   attackerMultiplier?: number;
 }
 
-function distanceForState(
-  state: GameState,
-  from: HexCoord,
-  to: HexCoord,
-): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(from, to, state.map.width)
-    : hexDistance(from, to);
-}
-
 /**
  * #966: any offensive land military unit can roll into an *undefended* enemy city
  * and capture it -- there is no longer a siege/bombard exclusion. The gate is:
@@ -280,7 +270,7 @@ export function beginMajorCityAssault(
   if (!canUnitOccupyCity(attacker)) {
     return assaultFailure(state, 'cannot-capture');
   }
-  if (distanceForState(state, attacker.position, city.position) !== 1) {
+  if (mapDistance(state.map, attacker.position, city.position) !== 1) {
     return assaultFailure(state, 'not-adjacent');
   }
   const occupancy = buildUnitOccupancy(state.units);

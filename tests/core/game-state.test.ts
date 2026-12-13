@@ -10,7 +10,8 @@ import type { CustomCivDefinition, GameState, HexCoord, HotSeatConfig, MapScript
 import { getMinimumStartDistance, getStartPositionDistance } from '@/systems/map-generator';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
-import { getWrappedHexesInRange, hexKey } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { getWrappedHexesInRange } from '@/systems/deterministic-hex-plane';
 
 const customCiv: CustomCivDefinition = {
   id: 'custom-sunfolk',

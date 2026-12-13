@@ -1,5 +1,5 @@
 import type { VisibilityMap, VisibilityState, HexCoord, Unit, GameMap, GameState } from '@/core/types';
-import { hexKey, hexDistance, mapHexesInRange, mapNeighbors, wrapHexCoord, wrappedHexDistance } from './hex-utils';
+import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
 // #1025 MR4: import from the catalog leaf, not the unit-system barrel — the barrel
 // re-exports unit-movement-queries, which imports unit-movement-validation, which
 // imports this module. Going through the leaf keeps that graph acyclic.
@@ -35,10 +35,6 @@ function getVisibilityRange(center: HexCoord, range: number, map?: GameMap): Hex
 
 function canonicalVisibilityCoord(coord: HexCoord, map?: GameMap): HexCoord {
   return map?.wrapsHorizontally ? wrapHexCoord(coord, map.width) : coord;
-}
-
-function visibilityDistance(a: HexCoord, b: HexCoord, map: GameMap): number {
-  return map.wrapsHorizontally ? wrappedHexDistance(a, b, map.width) : hexDistance(a, b);
 }
 
 const CITY_VISION_RANGE = 2;
@@ -361,10 +357,10 @@ export function isForestConcealedUnit(
   const hasAdjacentUnit = viewer.units
     .map(unitId => state.units[unitId])
     .filter(Boolean)
-    .some(viewerUnit => visibilityDistance(
+    .some(viewerUnit => mapDistance(
+      state.map,
       canonicalVisibilityCoord(viewerUnit!.position, state.map),
       unitPosition,
-      state.map,
     ) <= 1);
   if (hasAdjacentUnit) {
     return false;
@@ -373,10 +369,10 @@ export function isForestConcealedUnit(
   const hasAdjacentCity = viewer.cities
     .map(cityId => state.cities[cityId])
     .filter(Boolean)
-    .some(city => visibilityDistance(
+    .some(city => mapDistance(
+      state.map,
       canonicalVisibilityCoord(city!.position, state.map),
       unitPosition,
-      state.map,
     ) <= 1);
   return !hasAdjacentCity;
 }

@@ -10,7 +10,8 @@ import { createStartViabilityIndex } from '@/systems/start-viability';
 import { normalizeLoadedStateForTest } from '@/storage/save-manager';
 import { simTimeout } from '../helpers/sim-timeout';
 import { initializeScenario } from '../simulation/ai-playability-fixture';
-import { hexKey, getWrappedHexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { getWrappedHexNeighbors } from '@/systems/deterministic-hex-plane';
 import { createStartQualityIndex } from '@/systems/start-quality';
 
 /** Mixed workable land: food and production, as the start-quality floor requires (design 2026-11-25). */

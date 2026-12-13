@@ -77,6 +77,24 @@ function violatingEdges(rule: ModuleRule): Edge[] {
 }
 
 describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
+  it('limits unbounded geometry to the map API and seed-sensitive generators (#1974)', async () => {
+    const rule: ModuleRule = {
+      id: 'hex-plane-is-internal',
+      kind: 'only-imported-by',
+      target: 'src/systems/deterministic-hex-plane',
+      importers: ['src/systems/hex-utils', 'src/systems/map-validation', 'src/systems/river-system'],
+      why: 'Gameplay must honor horizontal wrapping and map bounds through the map API.',
+    };
+    const options = await loadCruiseOptions();
+    const result = await cruiseSource({ ...options, ruleSet: { forbidden: [compileModuleRule(rule)] } });
+    expect(result.summary.violations).toEqual([]);
+    const target = 'src/systems/deterministic-hex-plane.ts';
+    const caller = 'src/ai/routing.ts';
+    expect(await cruiseTree({ [caller]: [target] }, [rule])).toEqual([
+      { rule: rule.id, from: caller, to: target },
+    ]);
+  }, simTimeout(CRUISE_SOLO_MS));
+
   it('every module rule bites: one generated violating edge per rule is reported under its name, alias and relative imports alike', async () => {
     const tree: Tree = {};
     const expected = MODULE_RULES.map((rule) => ({ rule: rule.id, edges: violatingEdges(rule) }));

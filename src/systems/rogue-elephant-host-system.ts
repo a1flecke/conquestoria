@@ -9,7 +9,7 @@ import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { resolvePressureSeverityForCiv } from '@/core/opponent-challenge';
@@ -166,7 +166,7 @@ export function getRogueElephantHostTarget(state: GameState, targetCivId: string
     .map(candidate => ({
       ...candidate,
       defense: Object.values(state.units)
-        .filter(unit => unit.owner === targetCivId && unit.health > 0 && hexDistance(unit.position, candidate.position) === 0)
+        .filter(unit => unit.owner === targetCivId && unit.health > 0 && mapDistance(state.map, unit.position, candidate.position) === 0)
         .reduce((total, unit) => total + (unit.combatStrengthOverride ?? UNIT_DEFINITIONS[unit.type].strength) * unit.health / 100, 0),
     }))
     .sort((left, right) => left.defense - right.defense

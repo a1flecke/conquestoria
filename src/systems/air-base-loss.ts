@@ -1,7 +1,7 @@
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
 import { appendNotification } from '@/core/notification-log';
 import { fnv1a32CodePointLead } from './deterministic-hash';
-import { hexDistance, wrappedHexDistance } from './hex-utils';
+import { mapDistance } from './hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import { removeUnits } from '@/systems/unit-removal-system';
@@ -75,7 +75,7 @@ export function isCompatibleBase(state: GameState, unit: Unit, base: AirBaseRef)
 }
 
 export function airDistance(state: GameState, from: { q: number; r: number }, to: { q: number; r: number }): number {
-  return state.map.wrapsHorizontally ? wrappedHexDistance(from, to, state.map.width) : hexDistance(from, to);
+  return mapDistance(state.map, from, to);
 }
 
 export function getLegalRebaseDestinations(state: GameState, unitId: string): AirBaseRef[] {

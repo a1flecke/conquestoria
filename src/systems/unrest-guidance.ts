@@ -13,7 +13,7 @@ import { getEconomyStatusForCiv, getRushBuyQuote } from './economy-system';
 import { getCivHappinessFromResources, getCivAvailableResources } from './resource-acquisition-system';
 import { resolveCivilizationEra } from './tech-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
-import { hexDistance } from './hex-utils';
+import { mapDistance } from './hex-utils';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';
 import { getCapitalCityId } from './capital-system';
 import { getReservedNationalProjectKeys } from './national-project-system';
@@ -79,7 +79,7 @@ function hasSpareMilitaryUnit(state: GameState, city: City): boolean {
   return Object.values(state.units).some(u =>
     u.owner === city.owner
     && MILITARY_UNIT_TYPES.has(u.type)
-    && hexDistance(u.position, city.position) !== 0);
+    && mapDistance(state.map, u.position, city.position) !== 0);
 }
 
 function buildingBuildableHere(buildingId: string, state: GameState, city: City): boolean {

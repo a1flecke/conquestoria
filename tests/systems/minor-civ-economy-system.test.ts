@@ -19,7 +19,8 @@ import {
 } from '@/systems/minor-civ-economy-system';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
-import { getWrappedHexNeighbors, hexKey, hexNeighbors } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { getWrappedHexNeighbors, hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';

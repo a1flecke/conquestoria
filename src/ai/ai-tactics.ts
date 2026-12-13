@@ -26,11 +26,7 @@ import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS } from '@/systems/blockade-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { getVisibility } from '@/systems/fog-of-war';
-import {
-  hexDistance,
-  hexKey,
-  wrappedHexDistance,
-} from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import {
   getAvailableWorkerActions,
   getKnownTileResourceForWorkerAction,
@@ -90,16 +86,6 @@ export interface RankedAITacticalAction {
   action: AITacticalAction;
   score: number;
   mandatory: boolean;
-}
-
-function distance(
-  state: Pick<GameState, 'map'>,
-  left: HexCoord,
-  right: HexCoord,
-): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(left, right, state.map.width)
-    : hexDistance(left, right);
 }
 
 function targetPosition(plan: AIStrategicPlan): HexCoord {
@@ -243,13 +229,13 @@ function supportRemainsCohesive(
   if (supports.length === 0) return true;
   return supports.some(support => {
     const movementPoints = Math.max(1, UNIT_DEFINITIONS[support.type].movementPoints);
-    if (Math.ceil(distance(context.state, support.position, destination) / movementPoints) <= 1) return true;
+    if (Math.ceil(mapDistance(context.state.map, support.position, destination) / movementPoints) <= 1) return true;
     // In a single-file lane the leader must vacate its tile before the slow
     // support can follow. Permit only that coordinated step, with a legal
     // same-turn follower move and no visible threat at the leader's destination.
     return !support.hasActed && support.movementPointsLeft > 0
-      && distance(context.state, support.position, unit.position) <= movementPoints
-      && distance(context.state, unit.position, destination) <= movementPoints
+      && mapDistance(context.state.map, support.position, unit.position) <= movementPoints
+      && mapDistance(context.state.map, unit.position, destination) <= movementPoints
       && visibleThreatCount(context, unit, destination) === 0
       && getMovementRangeDetails(context.state, support.id).reachable
         .some(coord => hexKey(coord) === hexKey(unit.position))
@@ -263,16 +249,16 @@ export function getOperationalRegroupingRoute(context: AITacticalContext, unit: 
   if (!hasAICombatRole(unit.type) || unit.transportId
     || (UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') return null;
   const target = targetPosition(context.plan);
-  const ownTargetDistance = distance(context.state, unit.position, target);
+  const ownTargetDistance = mapDistance(context.state.map, unit.position, target);
   const supports = context.assignedUnitIds.map(id => context.state.units[id])
     .filter((support): support is Unit => Boolean(support)
       && support.id !== unit.id && support.owner === context.actorId
       && !support.transportId && !support.airBase && hasAICombatRole(support.type)
       && (UNIT_DEFINITIONS[support.type].domain ?? 'land') === 'land'
-      && distance(context.state, unit.position, support.position) > Math.max(1, UNIT_DEFINITIONS[support.type].movementPoints)
-      && (distance(context.state, support.position, target) < ownTargetDistance
-        || (distance(context.state, support.position, target) === ownTargetDistance && support.id.localeCompare(unit.id) < 0)))
-    .sort((left, right) => distance(context.state, unit.position, left.position) - distance(context.state, unit.position, right.position)
+      && mapDistance(context.state.map, unit.position, support.position) > Math.max(1, UNIT_DEFINITIONS[support.type].movementPoints)
+      && (mapDistance(context.state.map, support.position, target) < ownTargetDistance
+        || (mapDistance(context.state.map, support.position, target) === ownTargetDistance && support.id.localeCompare(unit.id) < 0)))
+    .sort((left, right) => mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
       || left.id.localeCompare(right.id));
   for (const support of supports) {
     const route = getOperationalRoute(context.state, unit, support.position, context.routing ?? createOperationalRouting());
@@ -340,7 +326,7 @@ function rankWithdrawals(
   const healingDistance = (position: HexCoord): number => {
     let best = Infinity;
     for (const healing of healingPositions) {
-      const d = distance(context.state, position, healing);
+      const d = mapDistance(context.state.map, position, healing);
       if (d < best) {
         best = d;
         if (best === 0) return 0;
@@ -357,7 +343,7 @@ function rankWithdrawals(
     if (isBlockedMoveDestination(context.state, unit, coord)) continue;
     const healDist = healingDistance(coord);
     if (healDist >= currentDistance) continue;
-    const moveDist = distance(context.state, unit.position, coord);
+    const moveDist = mapDistance(context.state.map, unit.position, coord);
     const key = hexKey(coord);
     if (
       destination === undefined
@@ -506,7 +492,7 @@ function rankBombardment(
     const candidate = context.state.units[candidateId];
     if (!candidate || candidate.id === unit.id) continue;
     if (!canUnitOccupyCity(candidate)) continue;
-    if (distance(context.state, candidate.position, city.position) > AI_BOMBARDMENT_FOLLOWUP_RADIUS) continue;
+    if (mapDistance(context.state.map, candidate.position, city.position) > AI_BOMBARDMENT_FOLLOWUP_RADIUS) continue;
 
     const assaultOptions = { defenderBonus: getCityOwnerBonus(context.state, city) };
     const before = calculateCityAssaultStrengths(candidate, city, techs, context.state.map, assaultOptions).winProbability;
@@ -578,7 +564,7 @@ function rankAttacks(
     const planProgress = context.plan.target.kind === 'unit'
       && context.plan.target.id === defender.id
       ? 1
-      : distance(context.state, defender.position, targetPosition(context.plan)) <= 1
+      : mapDistance(context.state.map, defender.position, targetPosition(context.plan)) <= 1
         ? 0.5
         : 0;
     const rolePreservationBonus = safeRanged ? 25 : 0;
@@ -599,8 +585,8 @@ function rankAttacks(
       - deathRisk * 40
       - blocksCaptureUnitPenalty;
     const lethalCityDefense = context.plan.objective === 'defend'
-      && distance(
-        context.state,
+      && mapDistance(
+        context.state.map,
         defender.position,
         targetPosition(context.plan),
       ) <= 1
@@ -619,7 +605,7 @@ function rankAirStrikes(
   // #884: the same readiness gate the player's target list and the executor use (own unit only).
   if (getAirMissionDenial(context.state, unit.id, 'strike')) return [];
   const observedUnits = Object.values(context.state.units)
-    .filter(target => distance(context.state, unit.position, target.position) <= operation.operationalRange)
+    .filter(target => mapDistance(context.state.map, unit.position, target.position) <= operation.operationalRange)
     .map(target => getObservedAirStrikeUnit(context.state, unit, target))
     .filter((target): target is Unit => target !== undefined)
     .sort((left, right) => UNIT_DEFINITIONS[right.type].productionCost - UNIT_DEFINITIONS[left.type].productionCost || left.id.localeCompare(right.id));
@@ -633,7 +619,7 @@ function rankAirStrikes(
       city.owner !== context.actorId
       && Boolean(context.state.civilizations[city.owner])
       && isAIHostileOwner(context.state, context.actorId, city.owner)
-      && distance(context.state, unit.position, city.position) <= operation.operationalRange
+      && mapDistance(context.state.map, unit.position, city.position) <= operation.operationalRange
       && getVisibility(actorVisibility, city.position) === 'visible'
       && !unitCoordKeys.has(hexKey(city.position)))
     .map(city => ({ city, predicted: predictAirStrikeCityDamage(context.state, unit, city) }))
@@ -669,7 +655,7 @@ function rankAirSupport(
   if (readiness === 'spent') return [];
   if (readiness === 'ready' && operation.missions.includes('recon')) {
     const target = targetPosition(context.plan);
-    if (distance(context.state, unit.position, target) <= operation.operationalRange) {
+    if (mapDistance(context.state.map, unit.position, target) <= operation.operationalRange) {
       actions.push(ranked({ kind: 'air-recon', unitId: unit.id, target }, 420));
     }
   }
@@ -679,7 +665,7 @@ function rankAirSupport(
       candidate.owner !== context.actorId
       && isAIHostileOwner(context.state, context.actorId, candidate.owner)
       && getObservedUnitForViewer(context.state, context.actorId, candidate) !== undefined
-      && distance(context.state, candidate.position, unit.position) <= operation.operationalRange);
+      && mapDistance(context.state.map, candidate.position, unit.position) <= operation.operationalRange);
     if (threatened) actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, 460));
   }
   const destination = getLegalRebaseDestinations(context.state, unit.id)[0];
@@ -697,7 +683,7 @@ function rankParadrop(
   const targets = getParadropTargets(context.state, unit.id);
   return targets.map(destination => {
     const threat = getKnownHostileAirDefenseThreat(context.state, unit, destination, context.actorId);
-    const objectiveDistance = distance(context.state, destination, targetPosition(context.plan));
+    const objectiveDistance = mapDistance(context.state.map, destination, targetPosition(context.plan));
     // Base score below the mandatory-tier attack/capture actions elsewhere in
     // this file (those score 600+); paradrop is a repositioning tool, scored
     // like rankAirSupport's 300-460 band, discounted by known flak risk and
@@ -747,13 +733,13 @@ function rankAirAssault(
   const nearbyKnownArmorThreat = isOnlyHelicopter && Object.values(context.state.units).some(candidate =>
     UNIT_CLASS_BY_TYPE[candidate.type].includes('armor')
     && isAIHostileOwner(context.state, context.actorId, candidate.owner)
-    && distance(context.state, candidate.position, helicopter.position) <= range
+    && mapDistance(context.state.map, candidate.position, helicopter.position) <= range
     && (!actorVisibility || getVisibility(actorVisibility, candidate.position) === 'visible'));
   const opportunityCostPenalty = nearbyKnownArmorThreat ? 150 : 0;
 
   return targets.map(destination => {
     const threat = getKnownHostileAirDefenseThreat(context.state, unit, destination, context.actorId);
-    const objectiveDistance = distance(context.state, destination, targetPosition(context.plan));
+    const objectiveDistance = mapDistance(context.state.map, destination, targetPosition(context.plan));
     const riskDiscount = threat.flatDefenseModifier * 4;
     const objectiveBonus = Math.max(0, 40 - objectiveDistance * 5);
     return ranked({ kind: 'air-assault', unitId: unit.id, destination }, Math.max(0, 320 + objectiveBonus - riskDiscount - opportunityCostPenalty));
@@ -792,7 +778,7 @@ function rankPatrol(
   const uniqueCenters = [...new Map(candidateCenters.map(c => [hexKey(c), c])).values()];
 
   return uniqueCenters.map(center => {
-    const objectiveDistance = distance(context.state, center, targetPosition(context.plan));
+    const objectiveDistance = mapDistance(context.state.map, center, targetPosition(context.plan));
     const objectiveBonus = Math.max(0, 40 - objectiveDistance * 5);
     const submarineBonus = remembered && hexKey(center) === hexKey(remembered.position!) ? 80 : 0;
     return ranked({ kind: 'patrol', unitId: unit.id, center }, Math.max(0, 320 + objectiveBonus + submarineBonus));
@@ -838,7 +824,7 @@ function canCaptureCityNow(
     target.result.targetType === 'city'
     && target.result.cityId === city.id);
   if (!attackTarget) return false;
-  if (distance(context.state, unit.position, city.position) !== 1) return false;
+  if (mapDistance(context.state.map, unit.position, city.position) !== 1) return false;
   const occupancy = buildUnitOccupancy(context.state.units);
   if (getUnitIdsAtCoord(occupancy, city.position).some(unitId =>
     context.state.units[unitId]?.owner !== context.actorId)) {
@@ -901,7 +887,7 @@ function rankCampAssault(
   ) !== 'visible') {
     return [];
   }
-  if (distance(context.state, unit.position, camp.position) !== 1) return [];
+  if (mapDistance(context.state.map, unit.position, camp.position) !== 1) return [];
   const occupancy = buildUnitOccupancy(context.state.units);
   if (getUnitIdsAtCoord(occupancy, camp.position).some(unitId =>
     context.state.units[unitId]?.owner !== context.actorId)) {
@@ -1007,7 +993,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       && unitNeedsShipping(context.state, context.actorId, context.plan, passenger, context.shippingKnownMap))
     .map(passenger => getPickupShore(context.state, passenger, target, routing))
     .filter((shore): shore is HexCoord => shore !== null)
-    .map(shore => ({ shore, distance: distance(context.state, unit.position, shore), key: hexKey(shore) }))
+    .map(shore => ({ shore, distance: mapDistance(context.state.map, unit.position, shore), key: hexKey(shore) }))
     .sort((a, b) => a.distance - b.distance || a.key.localeCompare(b.key));
   return pickups[0]?.shore ?? null;
 }
@@ -1056,7 +1042,7 @@ function rankCivilianAndTransportActions(
       .map(destination => ({
         destination,
         threats: visibleThreatCount(context, unit, destination),
-        targetDist: distance(context.state, destination, planTarget),
+        targetDist: mapDistance(context.state.map, destination, planTarget),
         key: hexKey(destination),
       }))
       .sort((left, right) =>
@@ -1247,7 +1233,7 @@ function blockadeStationBonus(context: AITacticalContext, unit: Unit, destinatio
     if (!isAIHostileOwner(state, context.actorId, city.owner)) continue;
     if (!isCityCoastal(city, state.map)) continue;
     if (getVisibility(visibility, city.position) !== 'visible') continue;
-    if (distance(state, destination, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS) {
+    if (mapDistance(state.map, destination, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS) {
       return BLOCKADE_STATION_BONUS;
     }
   }
@@ -1269,17 +1255,17 @@ function rankBlockadeReliefMoves(context: AITacticalContext, unit: Unit): Ranked
   const city = Object.values(state.cities)
     .filter(candidate => candidate.owner === context.actorId && blockaded.has(candidate.id))
     .sort((a, b) =>
-      distance(state, unit.position, a.position) - distance(state, unit.position, b.position)
+      mapDistance(state.map, unit.position, a.position) - mapDistance(state.map, unit.position, b.position)
       || a.id.localeCompare(b.id))[0];
   if (!city) return [];
-  const currentDistance = distance(state, unit.position, city.position);
+  const currentDistance = mapDistance(state.map, unit.position, city.position);
   return movementRange(state, context.actorId, unit)
     .filter(destination =>
-      distance(state, destination, city.position) < currentDistance
+      mapDistance(state.map, destination, city.position) < currentDistance
       && !isBlockedMoveDestination(state, unit, destination))
     .map(destination => ranked(
       { kind: 'move', unitId: unit.id, destination },
-      BLOCKADE_RELIEF_SCORE + (currentDistance - distance(state, destination, city.position)) * 10,
+      BLOCKADE_RELIEF_SCORE + (currentDistance - mapDistance(state.map, destination, city.position)) * 10,
     ));
 }
 
@@ -1319,13 +1305,13 @@ function rankMoves(
   const goalRoute = goal ? getOperationalRoute(context.state, unit, goal, routing) : null;
   const meeting = goal && (isLand || goalRoute) ? goal : null;
   const target = meeting ?? targetPosition(context.plan);
-  const currentTargetDistance = distance(context.state, unit.position, target);
+  const currentTargetDistance = mapDistance(context.state.map, unit.position, target);
   const route = meeting
     ? goalRoute
     : isLand ? getOperationalRoute(context.state, unit, target, routing) : undefined;
   const progressByKey = new Map(route?.slice(1).map((coord, index) => [hexKey(coord), index + 1]));
   const progress = (destination: HexCoord) => route === undefined
-    ? currentTargetDistance - distance(context.state, destination, target)
+    ? currentTargetDistance - mapDistance(context.state.map, destination, target)
     : progressByKey.get(hexKey(destination)) ?? 0;
   const range = route === undefined ? movementRange(context.state, context.actorId, unit)
     : getKnownOperationalRange(context.state, unit, context.routing ?? createOperationalRouting());
@@ -1353,8 +1339,8 @@ function rankMoves(
   destinations
     .sort((left, right) =>
       progress(right) - progress(left)
-      || distance(context.state, unit.position, right)
-        - distance(context.state, unit.position, left)
+      || mapDistance(context.state.map, unit.position, right)
+        - mapDistance(context.state.map, unit.position, left)
       || hexKey(left).localeCompare(hexKey(right)));
   return destinations.map(destination => {
     const planProgress = progress(destination);
@@ -1366,7 +1352,7 @@ function rankMoves(
       ? 0
       : Math.max(0, Math.min(...support.map(candidate =>
           Math.ceil(
-            distance(context.state, candidate.position, destination)
+            mapDistance(context.state.map, candidate.position, destination)
             / Math.max(1, UNIT_DEFINITIONS[candidate.type].movementPoints),
           ))) - 1);
     const positioningBonus = scorePostMovePositioning(context, unit, destination);
@@ -1395,20 +1381,20 @@ function rankReactivePursuitMoves(
       isAIHostileOwner(context.state, context.actorId, candidate.owner)
       && getVisibility(context.state.civilizations[context.actorId].visibility, candidate.position) === 'visible')
     .sort((left, right) =>
-      distance(context.state, unit.position, left.position) - distance(context.state, unit.position, right.position)
+      mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
       || left.id.localeCompare(right.id))[0];
   if (!threat) return [];
-  const currentDistance = distance(context.state, unit.position, threat.position);
+  const currentDistance = mapDistance(context.state.map, unit.position, threat.position);
   return movementRange(context.state, context.actorId, unit)
     .filter(destination =>
-      distance(context.state, destination, threat.position) < currentDistance
+      mapDistance(context.state.map, destination, threat.position) < currentDistance
       && !isBlockedMoveDestination(context.state, unit, destination))
     .sort((left, right) =>
-      distance(context.state, left, threat.position) - distance(context.state, right, threat.position)
+      mapDistance(context.state.map, left, threat.position) - mapDistance(context.state.map, right, threat.position)
       || hexKey(left).localeCompare(hexKey(right)))
     .map(destination => ranked(
       { kind: 'move', unitId: unit.id, destination },
-      650 + (currentDistance - distance(context.state, destination, threat.position)) * 10,
+      650 + (currentDistance - mapDistance(context.state.map, destination, threat.position)) * 10,
     ));
 }
 
@@ -1429,11 +1415,11 @@ function rankMobileAirDefenseEscortMoves(
     && !candidate.transportId && candidate.id !== unit.id
     && (capability.protectedDomains === undefined
       || capability.protectedDomains.includes(UNIT_DEFINITIONS[candidate.type].domain ?? 'land'))
-    && visibleAircraft.some(aircraft => distance(context.state, aircraft.position, candidate.position)
+    && visibleAircraft.some(aircraft => mapDistance(context.state.map, aircraft.position, candidate.position)
       <= (UNIT_DEFINITIONS[aircraft.type].airOperation?.operationalRange ?? 0)));
   if (targets.length === 0) return [];
   return movementRange(context.state, context.actorId, unit).flatMap(destination => {
-    const target = targets.filter(candidate => distance(context.state, destination, candidate.position) <= capability.radius)
+    const target = targets.filter(candidate => mapDistance(context.state.map, destination, candidate.position) <= capability.radius)
       .sort((left, right) => UNIT_DEFINITIONS[right.type].productionCost - UNIT_DEFINITIONS[left.type].productionCost || left.id.localeCompare(right.id))[0];
     return target && !isBlockedMoveDestination(context.state, unit, destination)
       ? [ranked({ kind: 'move', unitId: unit.id, destination }, 550 + UNIT_DEFINITIONS[target.type].productionCost / 10)] : [];
@@ -1469,16 +1455,16 @@ function rankDestroyerEscortMoves(
     && !candidate.transportId
     && UNIT_DEFINITIONS[candidate.type].domain === 'naval'
     && UNIT_DEFINITIONS[candidate.type].strength === 0
-    && remembered.some(sighting => distance(context.state, sighting.position!, candidate.position) <= 4));
+    && remembered.some(sighting => mapDistance(context.state.map, sighting.position!, candidate.position) <= 4));
   if (vulnerableCivilians.length === 0) return [];
   const nearestTarget = [...vulnerableCivilians]
     .sort((left, right) =>
-      distance(context.state, unit.position, left.position) - distance(context.state, unit.position, right.position)
+      mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
       || left.id.localeCompare(right.id))[0]!;
-  const currentDist = distance(context.state, unit.position, nearestTarget.position);
+  const currentDist = mapDistance(context.state.map, unit.position, nearestTarget.position);
   return movementRange(context.state, context.actorId, unit).flatMap(destination => {
     if (isBlockedMoveDestination(context.state, unit, destination)) return [];
-    const destDist = distance(context.state, destination, nearestTarget.position);
+    const destDist = mapDistance(context.state.map, destination, nearestTarget.position);
     if (destDist >= currentDist && destDist > capability.concealedNavalRange) return [];
     const progressBonus = Math.max(0, currentDist - destDist) * 10;
     const screenBonus = destDist <= capability.concealedNavalRange ? 25 : 0;

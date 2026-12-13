@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, Spy } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { hexDistance } from '@/systems/hex-utils';
+import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import {
   getRemoteMissionTargetDenial,

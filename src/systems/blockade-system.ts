@@ -1,6 +1,6 @@
-import type { GameState, HexCoord, Unit } from '@/core/types';
+import type { GameState, Unit } from '@/core/types';
 import { isAtWar } from './diplomacy-queries';
-import { hexDistance, wrappedHexDistance } from './hex-utils';
+import { mapDistance } from './hex-utils';
 import { isCityCoastal } from './city-lifecycle';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { derivePirateBlockades } from './pirate-behavior';
@@ -26,12 +26,6 @@ export interface MajorCivBlockade {
   blockaderCivId: string;
   cityId: string;
   victimCivId: string;
-}
-
-function distance(state: GameState, from: HexCoord, to: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(from, to, state.map.width)
-    : hexDistance(from, to);
 }
 
 /**
@@ -77,11 +71,11 @@ export function deriveMajorCivBlockades(state: GameState): MajorCivBlockade[] {
       if (blockaderCivId === city.owner) continue;
       if (!isAtWar(state.civilizations[blockaderCivId].diplomacy, city.owner)) continue;
       const ships = warshipsByOwner.get(blockaderCivId) ?? [];
-      const nearby = ships.filter(ship => distance(state, ship.position, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS);
+      const nearby = ships.filter(ship => mapDistance(state.map, ship.position, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS);
       if (nearby.length < 2) continue;
-      if (!nearby.some(ship => distance(state, ship.position, city.position) === 1)) continue;
+      if (!nearby.some(ship => mapDistance(state.map, ship.position, city.position) === 1)) continue;
       const defenders = warshipsByOwner.get(city.owner) ?? [];
-      if (defenders.some(ship => distance(state, ship.position, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS)) continue;
+      if (defenders.some(ship => mapDistance(state.map, ship.position, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS)) continue;
       blockades.push({ blockaderCivId, cityId: city.id, victimCivId: city.owner });
       break; // one fact per city, no matter how many hostile fleets qualify
     }

@@ -8,7 +8,7 @@ import type {
   MajorCivPlanPortfolio,
   NationalIntentState,
 } from '@/core/types/ai';
-import { hexDistance, hexKey, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance, hexKey } from '@/systems/hex-utils';
 import type { HexCoord } from '@/core/types/hex';
 import {
   civHasCoastalCity,
@@ -185,16 +185,6 @@ export {
   mergePreparedForceDemands,
 };
 
-function distance(
-  state: Readonly<GameState>,
-  left: { q: number; r: number },
-  right: { q: number; r: number },
-): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(left, right, state.map.width)
-    : hexDistance(left, right);
-}
-
 function objectiveCandidates(
   state: Readonly<GameState>,
   civId: string,
@@ -243,7 +233,7 @@ function objectiveCandidates(
   // be within radius once horizontal map wrapping is accounted for.
   const currentExpandTargetInReach = currentExpandTargetRaw
     ? operationalAnchors.some(anchor =>
-        distance(state, anchor, currentExpandTargetRaw.anchor) <= EXPANSION_SEARCH_RADIUS)
+        mapDistance(state.map, anchor, currentExpandTargetRaw.anchor) <= EXPANSION_SEARCH_RADIUS)
     : false;
   const currentExpandTarget = currentExpandTargetRaw
     && currentExpandTargetInReach
@@ -252,7 +242,7 @@ function objectiveCandidates(
     : undefined;
   const nearestAnchor = (target: { q: number; r: number }) =>
     [...operationalAnchors].sort((left, right) =>
-      distance(state, left, target) - distance(state, right, target)
+      mapDistance(state.map, left, target) - mapDistance(state.map, right, target)
       || hexKey(left).localeCompare(hexKey(right)))[0];
 
   const candidates: AIObjectiveCandidate[] = [];
@@ -276,7 +266,7 @@ function objectiveCandidates(
     const minorTarget = classifyOwner(city.owner) === 'minor';
     if (minorTarget && !activeWar && !canStartAiCityStateConquest(state, civId, city.owner, personality, posture)) continue;
     const anchor = nearestAnchor(city.position);
-    const travelTurns = Math.ceil(distance(state, anchor, city.position) / 2);
+    const travelTurns = Math.ceil(mapDistance(state.map, anchor, city.position) / 2);
     // Attacks from the settled war are history, even during the retaliation window.
     const latestPeaceTurn = latestPeaceByRival.get(city.owner) ?? -Infinity;
     const recentAttack = diplomacyEvents.some(event =>
@@ -373,7 +363,7 @@ function objectiveCandidates(
     return known !== undefined && getOutpostSiteDenial(known, outpostClaimant, key) === null;
   })) {
     const anchor = nearestAnchor(resource.position);
-    const travelTurns = Math.ceil(distance(state, anchor, resource.position) / 3);
+    const travelTurns = Math.ceil(mapDistance(state.map, anchor, resource.position) / 3);
     const candidate: AIObjectiveCandidate = {
       objective: 'secure-resource',
       target: {
@@ -441,7 +431,7 @@ function objectiveCandidates(
       currentExpandTarget?.anchor,
     )) {
       const anchor = nearestAnchor(site.anchor);
-      const travelTurns = Math.ceil(distance(state, anchor, site.anchor) / 2);
+      const travelTurns = Math.ceil(mapDistance(state.map, anchor, site.anchor) / 2);
       const candidate: AIObjectiveCandidate = {
         objective: 'expand',
         target: {
@@ -887,7 +877,7 @@ function cityThreats(
         && canThreatenCity(unit.owner, unit.type, unit.position, coastal, knownCampKeys))
       .map(unit => ({
         unit,
-        turns: Math.ceil(distance(state, city.position, unit.position!) / 2),
+        turns: Math.ceil(mapDistance(state.map, city.position, unit.position!) / 2),
       }))
       .sort((left, right) => left.turns - right.turns)[0];
     if (!hostile) return [];

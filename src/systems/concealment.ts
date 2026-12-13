@@ -1,16 +1,10 @@
-import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import type { GameState, Unit, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { hexDistance, wrappedHexDistance } from '@/systems/hex-utils';
+import { mapDistance } from '@/systems/hex-utils';
 import { isBeastConcealedFrom } from '@/systems/beast-system';
 import { isForestConcealedUnit } from '@/systems/fog-of-war';
 
 const SUBMARINE_TYPES: ReadonlySet<UnitType> = new Set(['submarine', 'missile_submarine']);
-
-function distanceFor(state: GameState, a: HexCoord, b: HexCoord): number {
-  return state.map.wrapsHorizontally
-    ? wrappedHexDistance(a, b, state.map.width)
-    : hexDistance(a, b);
-}
 
 /**
  * Naval/air units and cities (coastal_battery-gated) that could detect a concealed
@@ -38,7 +32,7 @@ function hasActiveDetectorInRange(state: GameState, unit: Unit, viewerCivId: str
       const domain = UNIT_DEFINITIONS[candidate.type].domain;
       if (domain !== 'naval') return false;
       const range = UNIT_DEFINITIONS[candidate.type].detection?.concealedNavalRange ?? 1;
-      return distanceFor(state, candidate.position, unit.position) <= range;
+      return mapDistance(state.map, candidate.position, unit.position) <= range;
     });
   if (detectedByUnit) return true;
 
@@ -48,14 +42,14 @@ function hasActiveDetectorInRange(state: GameState, unit: Unit, viewerCivId: str
   const patrolledByOwner = (state.patrolReveals ?? []).some(reveal =>
     reveal.ownerCivId === viewerCivId
     && reveal.expiresAtTurn === state.turn
-    && distanceFor(state, reveal.center, unit.position) <= reveal.range);
+    && mapDistance(state.map, reveal.center, unit.position) <= reveal.range);
   if (patrolledByOwner) return true;
 
   return Object.values(state.cities)
     .filter((city): city is NonNullable<typeof city> => city.owner === viewerCivId)
     .some(city => {
       const range = cityDetectionRange(city.buildings);
-      return range !== null && distanceFor(state, city.position, unit.position) <= range;
+      return range !== null && mapDistance(state.map, city.position, unit.position) <= range;
     });
 }
 

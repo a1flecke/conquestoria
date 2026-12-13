@@ -7,7 +7,7 @@ import type {
 } from '@/core/types';
 import type { CombatModifierFact } from '@/core/types/combat';
 import { getVisibility } from './fog-of-war';
-import { hexDistance, wrappedHexDistance } from './hex-utils';
+import { mapDistance } from './hex-utils';
 import { BUILDINGS } from './city-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { isHostileOwnerTo } from './owner-hostility';
@@ -29,9 +29,6 @@ function coverageRevision(state: GameState): string {
   return `${state.map.width}:${state.map.wrapsHorizontally}:${cities.join('|')}:${units.join('|')}:${completedWonders.join('|')}`;
 }
 
-function distance(state: GameState, left: Unit['position'], right: Unit['position']): number {
-  return state.map.wrapsHorizontally ? wrappedHexDistance(left, right, state.map.width) : hexDistance(left, right);
-}
 function known(state: GameState, provider: ResolvedAirDefenseProvider, viewerId: string): boolean {
   return provider.ownerId === viewerId || getVisibility(state.civilizations[viewerId]?.visibility ?? { tiles: {} }, provider.position) === 'visible';
 }
@@ -75,13 +72,13 @@ export function isWithinTacticalSamCoverage(state: GameState, ownerId: string, p
   return providersForOwner(state, ownerId).some(provider => {
     if (!provider.id.startsWith('city:') || !provider.id.endsWith(':sam_site')) return false;
     const baseRadius = BUILDINGS.sam_site?.airDefenseProvider?.radius;
-    return baseRadius !== undefined && provider.radius > baseRadius && distance(state, provider.position, position) <= provider.radius;
+    return baseRadius !== undefined && provider.radius > baseRadius && mapDistance(state.map, provider.position, position) <= provider.radius;
   });
 }
 function providersFor(state: GameState, defender: Unit): ResolvedAirDefenseProvider[] {
   const defenderDomain = UNIT_DEFINITIONS[defender.type].domain ?? 'land';
   return providersForOwner(state, defender.owner).filter(provider =>
-    distance(state, provider.position, defender.position) <= provider.radius
+    mapDistance(state.map, provider.position, defender.position) <= provider.radius
       && (provider.protectedDomains === undefined || provider.protectedDomains.includes(defenderDomain)));
 }
 export function getKnownAirDefenseProviders(state: GameState, viewerId: string): ResolvedAirDefenseProvider[] {
@@ -116,7 +113,7 @@ export function getHostileAirDefenseThreat(state: GameState, unit: Unit, positio
   const hostileProviders = Object.keys(state.civilizations)
     .filter(civId => isHostileOwnerTo(state, unit.owner, civId))
     .flatMap(civId => providersForOwner(state, civId))
-    .filter(provider => distance(state, provider.position, position) <= provider.radius
+    .filter(provider => mapDistance(state.map, provider.position, position) <= provider.radius
       && (provider.protectedDomains === undefined || provider.protectedDomains.includes('land')));
   return selectStrongestAirDefenseProviders(hostileProviders);
 }
