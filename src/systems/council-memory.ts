@@ -354,6 +354,7 @@ export function markCouncilCallbackDelivered(state: GameState, civId: string, ke
   return { ...state, councilMemory: { ...state.councilMemory, [civId]: ledger } };
 }
 
+/** A read: never creates the ledger in the (published, frozen) state it is given (#1996). */
 export function getCouncilMemoryEntries(state: GameState, civId: string): CouncilMemoryEntry[] {
-  return ensureLedger(state, civId).entries;
+  return state.councilMemory?.[civId]?.entries ?? [];
 }
