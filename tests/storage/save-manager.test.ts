@@ -31,8 +31,10 @@ import {
   loadMostRecentAutoSaveEntry,
   loadSaveEntry,
   loadSettings,
+  INVARIANT_JOURNAL_LIMIT,
   LOCALSTORAGE_BACKUP_MAX_CHARS,
   normalizeLoadedStateForTest,
+  recordAutosaveInvariantViolations,
   rewriteLoadedSaveEntry,
   saveGame,
   saveSettings,
@@ -1235,5 +1237,76 @@ describe('#1830 — autosave existence and listing checks use key lookups withou
     localStorage.removeItem('conquestoria-autosave');
     dbState.set('autosave', createNewGame(undefined, 'legacy-check', 'small'));
     expect(await hasAutoSave()).toBe(true);
+  });
+});
+
+describe('autosave invariant journal (#1995)', () => {
+  const JOURNAL_KEY = 'diagnostics:invariants';
+  const PLAYER_TYPED = 'Private Player Text';
+
+  /** A state with a unit missing from its owner's roster, carrying player-typed names that must never be recorded. */
+  function desyncedState(seed: string): GameState {
+    const state = createNewGame(undefined, seed, 'small');
+    const template = Object.values(state.units).find(unit => unit.owner === state.currentPlayer)!;
+    state.units['planted-unit'] = { ...template, id: 'planted-unit' };
+    state.civilizations[state.currentPlayer]!.name = PLAYER_TYPED;
+    state.gameTitle = PLAYER_TYPED;
+    return state;
+  }
+
+  beforeEach(() => {
+    dbState.clear();
+    (globalThis as typeof globalThis & { localStorage?: ReturnType<typeof makeLocalStorageMock> }).localStorage = makeLocalStorageMock();
+    vi.unstubAllEnvs();
+  });
+
+  it('records only invariant names, counts, the turn and the time', async () => {
+    const entry = await recordAutosaveInvariantViolations(desyncedState('journal-privacy'), 1_700_000_000_000);
+
+    expect(entry).not.toBeNull();
+    expect(entry!.violations).toContainEqual({ invariant: 'unit-rosters', count: 1 });
+    const stored = dbState.get(JOURNAL_KEY) as unknown[];
+    expect(stored).toEqual([entry]);
+    for (const recorded of stored) {
+      expect(Object.keys(recorded as object).sort()).toEqual(['recordedAt', 'turn', 'violations']);
+      for (const violation of (recorded as { violations: object[] }).violations) {
+        expect(Object.keys(violation).sort()).toEqual(['count', 'invariant']);
+      }
+    }
+    const serialized = JSON.stringify(stored);
+    expect(serialized).not.toContain('planted-unit');
+    expect(serialized).not.toContain(PLAYER_TYPED);
+  });
+
+  it('writes nothing for a consistent state', async () => {
+    expect(await recordAutosaveInvariantViolations(createNewGame(undefined, 'journal-clean', 'small'))).toBeNull();
+    expect(dbState.has(JOURNAL_KEY)).toBe(false);
+  });
+
+  it(`keeps only the last ${INVARIANT_JOURNAL_LIMIT} entries`, async () => {
+    const state = desyncedState('journal-cap');
+    for (let i = 0; i < INVARIANT_JOURNAL_LIMIT + 5; i++) {
+      await recordAutosaveInvariantViolations({ ...state, turn: i + 1 }, i);
+    }
+    const stored = dbState.get(JOURNAL_KEY) as Array<{ turn: number }>;
+    expect(stored).toHaveLength(INVARIANT_JOURNAL_LIMIT);
+    expect(stored[0]!.turn).toBe(6);
+    expect(stored.at(-1)!.turn).toBe(INVARIANT_JOURNAL_LIMIT + 5);
+  });
+
+  it('a production autosave of a broken state still saves, then journals it', async () => {
+    vi.stubEnv('DEV', false);
+    const state = desyncedState('journal-production');
+
+    await autoSave(state);
+
+    expect((await loadMostRecentAutoSave())?.units['planted-unit']).toBeDefined();
+    expect(dbState.get(JOURNAL_KEY)).toEqual([expect.objectContaining({ turn: state.turn })]);
+  });
+
+  it('a development autosave leaves the journal alone: the round that broke the state already failed', async () => {
+    await autoSave(desyncedState('journal-development'));
+
+    expect(dbState.has(JOURNAL_KEY)).toBe(false);
   });
 });
