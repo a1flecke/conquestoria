@@ -14,6 +14,7 @@ import { getOwnedCityCount } from './city-ownership';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getVisibility, isVisible } from './fog-of-war';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { isPirateTributeInForce } from '@/systems/pirate-lapse';
 
 export interface PirateActionQuote {
   available: boolean;
@@ -121,7 +122,7 @@ function addNotification(
 }
 
 function activeTribute(faction: PirateFactionState, civId: string, round: number): boolean {
-  return (faction.tributeByCiv[civId]?.protectedUntilRound ?? 0) > round;
+  return Object.hasOwn(faction.tributeByCiv, civId) && isPirateTributeInForce(faction.tributeByCiv[civId], round);
 }
 
 export function getPirateTributeQuote(state: GameState, factionId: string, civId: string): PirateActionQuote {
@@ -260,7 +261,7 @@ export function getPirateContractQuote(
     return unavailable('Only final-era deep-sea flotillas can be hired.');
   }
   if (faction.contract) return unavailable('This flotilla is already under contract.');
-  if (Object.values(faction.tributeByCiv).some(record => record.protectedUntilRound > state.turn)) {
+  if (Object.values(faction.tributeByCiv).some(record => isPirateTributeInForce(record, state.turn))) {
     return unavailable('Active tribute protection prevents hiring this faction.');
   }
   const employer = state.civilizations[employerId];

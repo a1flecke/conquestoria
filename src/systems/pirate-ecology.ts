@@ -27,6 +27,7 @@ import { isVisible } from './fog-of-war';
 import { createRng } from './map-generator';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { createUnit } from './unit-lifecycle';
+import { isPirateSuppressionInForce } from './pirate-lapse';
 import {
   PIRATE_FACTION_CAP_BY_MAP_SIZE,
   PIRATE_HULL_TYPES,
@@ -124,7 +125,7 @@ function nearestDistance(state: GameState, position: HexCoord, positions: HexCoo
 
 function suppressionPenalty(state: GameState, position: HexCoord): number {
   return (state.pirates?.pressure.suppression ?? [])
-    .filter(record => record.expiresAfterRound > state.turn)
+    .filter(record => isPirateSuppressionInForce(record, state.turn))
     .filter(record => distance(state, position, parseHexKey(record.regionKey)) <= 8)
     .reduce((sum, record) => sum + record.amount, 0);
 }
@@ -341,7 +342,7 @@ export function applyRegionalSuppression(
       pressure: {
         ...pirates.pressure,
         suppression: [
-          ...pirates.pressure.suppression.filter(existing => existing.regionKey !== regionKey && existing.expiresAfterRound > state.turn),
+          ...pirates.pressure.suppression.filter(existing => existing.regionKey !== regionKey && isPirateSuppressionInForce(existing, state.turn)),
           record,
         ],
       },
@@ -518,7 +519,7 @@ export function processPirateEcology(
       nextSpawnCheckTurn: state.turn + PIRATE_PRESSURE.checkInterval,
       pressure: {
         value: pressureValue,
-        suppression: pirates.pressure.suppression.filter(record => record.expiresAfterRound > state.turn),
+        suppression: pirates.pressure.suppression.filter(record => isPirateSuppressionInForce(record, state.turn)),
       },
     },
   };

@@ -13,6 +13,7 @@ import {
   type PirateState,
 } from '@/core/pirate-state';
 import { getPirateStageDefinition, PIRATE_NOTORIETY, PIRATE_PRESSURE } from '@/systems/pirate-definitions';
+import { isPirateContractInForce, isPirateSuppressionInForce, isPirateTributeInForce } from '@/systems/pirate-lapse';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -235,7 +236,7 @@ export function normalizePirateState(state: GameState): PirateState {
         && /^-?\d+,-?\d+$/.test(entry.regionKey)
         && Number.isFinite(entry.amount)
         && Number.isFinite(entry.expiresAfterRound)
-        && Number(entry.expiresAfterRound) > state.turn,
+        && isPirateSuppressionInForce({ expiresAfterRound: Number(entry.expiresAfterRound) }, state.turn),
       ).map(entry => ({
         regionKey: String(entry.regionKey),
         amount: Math.max(0, Number(entry.amount)),
@@ -303,7 +304,7 @@ export function normalizePirateState(state: GameState): PirateState {
         for (const [civId, tribute] of Object.entries(rawFaction.tributeByCiv)) {
           if (!state.civilizations[civId] || !isRecord(tribute)) continue;
           if (!Number.isFinite(tribute.paidRound) || !Number.isFinite(tribute.protectedUntilRound)) continue;
-          if (Number(tribute.protectedUntilRound) <= state.turn) continue;
+          if (!isPirateTributeInForce({ protectedUntilRound: Number(tribute.protectedUntilRound) }, state.turn)) continue;
           faction.tributeByCiv[civId] = {
             paidRound: Number(tribute.paidRound),
             protectedUntilRound: Number(tribute.protectedUntilRound),
@@ -333,7 +334,7 @@ export function normalizePirateState(state: GameState): PirateState {
           && Boolean(state.civilizations[targetId])
           && Number.isFinite(rawFaction.contract.startedRound)
           && Number.isFinite(rawFaction.contract.expiresAfterRound)
-          && Number(rawFaction.contract.expiresAfterRound) > state.turn;
+          && isPirateContractInForce({ expiresAfterRound: Number(rawFaction.contract.expiresAfterRound) }, state.turn);
         if (contractValid) {
           faction.contract = {
             employerId,

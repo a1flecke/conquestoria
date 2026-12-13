@@ -6,6 +6,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { removeUnits, removeUnitsFromSlice, releaseCapturedUnitCommitments } from '@/systems/unit-removal-system';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
 import { SAVE_STATE_INVARIANTS } from '../helpers/save-state-invariants';
+import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 
 const counters = (start: number) => ({ nextUnitId: start, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -224,6 +225,34 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       const { state, caravan } = withCaravan('removal-caravan-silent');
       const { state: next } = removeUnits(state, [caravan.id], { reason: 'destroyed' });
       expect(next.marketplace!.tradeRoutes.map(route => route.id)).toEqual(['route-2']);
+    });
+  });
+
+  // #1985: a pirate raid on a ship that sank kept naming it until the fleet's next turn; a reload ends such a raid,
+  // so a reloaded game held a different world from a live one at the end of every round a raid's target was sunk.
+  describe('pirate raids', () => {
+    function raid(state: GameState, factionId: PirateFactionState['id'], targetUnitId: string, targetCivId: string): void {
+      const faction: PirateFactionState = {
+        id: factionId, name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding', maritimeStage: 1, notoriety: 2,
+        shipIds: ['leader'], headquarters: { kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100 },
+        tributeByCiv: {}, demandByCiv: {}, contract: null, transitionGuards: { emittedEventKeys: [] },
+        intent: { kind: 'raid', targetCivId, targetUnitId, plannedRound: state.turn, mode: 'engage', leaderUnitId: 'leader' },
+      };
+      state.pirates = { ...createEmptyPirateState(), factions: { ...(state.pirates?.factions ?? {}), [factionId]: faction } };
+    }
+
+    it('ends a raid whose target ship is removed, and leaves a raid on another ship alone', () => {
+      const { state, civId, at } = fixture('removal-pirate-raid');
+      const sunk = add(state, { ...createUnit('galley', civId, at, counters(900)), id: 'sunk-ship' });
+      const afloat = add(state, { ...createUnit('galley', civId, at, counters(901)), id: 'afloat-ship' });
+      raid(state, 'pirate-1', sunk.id, civId);
+      raid(state, 'pirate-2', afloat.id, civId);
+
+      const next = removeUnits(state, [sunk.id], { reason: 'destroyed' }).state;
+
+      expect(next.pirates!.factions['pirate-1']!.intent).toBeNull();
+      expect(next.pirates!.factions['pirate-2']!.intent).toEqual(state.pirates!.factions['pirate-2']!.intent);
+      expect(state.pirates!.factions['pirate-1']!.intent).not.toBeNull();
     });
   });
 

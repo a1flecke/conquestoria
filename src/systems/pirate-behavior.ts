@@ -31,6 +31,7 @@ import { moveUnitWithZoneOfControl } from './unit-low-level-move';
 import { getMovementStepCost } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';
 import { canTurnIndependentThreatOn } from './threat-pressure-system';
+import { isPirateTributeInForce } from './pirate-lapse';
 
 export type PirateIntent = PirateIntentState;
 
@@ -142,7 +143,7 @@ function isTransport(unit: Unit): boolean {
 
 function isProtected(state: GameState, factionId: string, civId: string): boolean {
   const tribute = state.pirates?.factions[factionId]?.tributeByCiv[civId];
-  return Boolean(tribute && tribute.protectedUntilRound > state.turn);
+  return Boolean(tribute && isPirateTributeInForce(tribute, state.turn));
 }
 
 function contractAllowsTarget(state: GameState, factionId: string, ownerId: string): boolean {
