@@ -1,4 +1,5 @@
-import type { GameState, MajorCivPlanPortfolio } from '@/core/types';
+import type { GameState } from '@/core/types';
+import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { invariantViolated } from './invariant-support';
 
 /**

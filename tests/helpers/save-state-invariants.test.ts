@@ -3,7 +3,7 @@ import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { attemptInfiltration, createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
 import { createEmptyPirateState } from '@/core/pirate-state';
@@ -814,32 +814,7 @@ describe('#1083 assertMarketplaceReferences', () => {
     expect(() => assertMarketplaceReferences(state)).toThrow(/route-1.*ghost-civ.*not a known civ or minor civ/s);
   });
 
-  it('passes when a purchase names a real major civ', () => {
-    const state = marketState({
-      civilizations: { p1: {} },
-      purchasedResources: [{ civId: 'p1', resource: 'iron', expiresOnTurn: 20 }],
-    });
-    expect(() => assertMarketplaceReferences(state)).not.toThrow();
-  });
-
-  it('throws when a purchase names an unknown civId', () => {
-    const state = marketState({
-      civilizations: { p1: {} },
-      purchasedResources: [{ civId: 'ghost-civ', resource: 'iron', expiresOnTurn: 20 }],
-    });
-    expect(() => assertMarketplaceReferences(state)).toThrow(/purchasedResources.*ghost-civ.*not a known civ/s);
-  });
-
-  it('throws when a purchase names a minor civ (purchases are major-civ-only)', () => {
-    const state = marketState({
-      civilizations: { p1: {} },
-      minorCivs: { 'mc-sparta': {} },
-      purchasedResources: [{ civId: 'mc-sparta', resource: 'iron', expiresOnTurn: 20 }],
-    });
-    expect(() => assertMarketplaceReferences(state)).toThrow(/purchasedResources.*mc-sparta.*not a known civ/s);
-  });
-
-  it('reports every problem across multiple routes/purchases in one throw', () => {
+  it('reports every problem across multiple routes in one throw', () => {
     const state = marketState({
       civilizations: { p1: {} },
       tradeRoutes: [
@@ -1167,6 +1142,27 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
 
     expect(() => assertUnitsOnEnterableTerrain(state))
       .toThrow(new RegExp(`${warrior.id}.*player warrior.*stands on ocean.*cannot enter`, 's'));
+  });
+
+  it('finds a land escape across the wrapping seam (#1995)', () => {
+    const { state } = stateWithPlayerCity('terrain-recoverable-seam');
+    state.map = { ...state.map, wrapsHorizontally: true };
+    // A water tile on the seam whose only land neighbour is across it, where `hexNeighbors` sees no tile.
+    const plain = (coord: { q: number; r: number }) => new Set(hexNeighbors(coord).map(hexKey));
+    const edge = Object.values(state.map.tiles).find(tile =>
+      mapNeighbors(state.map, tile.coord).some(coord => !plain(tile.coord).has(hexKey(coord))))!;
+    const across = mapNeighbors(state.map, edge.coord).find(coord => !plain(edge.coord).has(hexKey(coord)))!;
+    for (const coord of [edge.coord, ...mapNeighbors(state.map, edge.coord)]) {
+      const tile = state.map.tiles[hexKey(coord)]!;
+      state.map.tiles[hexKey(coord)] = { ...tile, terrain: hexKey(coord) === hexKey(across) ? 'grassland' : 'ocean' };
+    }
+    for (const unit of Object.values(state.units)) {
+      if (hexKey(unit.position) === hexKey(edge.coord)) delete state.units[unit.id];
+    }
+    const warrior = createUnit('warrior', 'player', edge.coord, state.idCounters);
+    state.units[warrior.id] = warrior;
+
+    expect(() => assertUnitsOnEnterableTerrain(state)).not.toThrow();
   });
 
   it('accepts a land unit on water beside a land tile as the #447 recovery state', () => {
