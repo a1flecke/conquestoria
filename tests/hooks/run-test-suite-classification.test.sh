@@ -22,9 +22,6 @@ fake_bin="$tmpdir/bin"
 mkdir -p "$fake_bin"
 
 # --- fixture-driven classification: synthetic yarn output ---------------
-# Fake Yarn does no heavyweight work. It must not wait for a background slot
-# while its enclosing full suite holds a real slot, including borrowed slots.
-export HOST_VERIFICATION_LEASE_DISABLE=1
 
 run_with_fixture() {
   # run_with_fixture <fixture-file> <vitest-exit-code>

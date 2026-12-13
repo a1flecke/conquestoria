@@ -23,7 +23,7 @@ printf 'bash %s\n' "$*" >> "$TEST_LOG"
 EOF
 chmod +x "$fake_bin/yarn" "$fake_bin/bash"
 
-HOST_VERIFICATION_LEASE_DISABLE=1 PATH="$fake_bin:$PATH" TEST_LOG="$log" \
+PATH="$fake_bin:$PATH" TEST_LOG="$log" \
   sh "$ROOT/scripts/run-test-suite.sh" full --run tests/systems/city-system.test.ts
 
 grep -Fxq 'yarn vitest run --run tests/systems/city-system.test.ts' "$log" || {
