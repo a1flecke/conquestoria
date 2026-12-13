@@ -1,4 +1,5 @@
 import type { PendingPirateHeadquartersAssault } from '@/input/pirate-headquarters-assault';
+import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 
 export interface PirateHeadquartersAssaultPanelCallbacks {
@@ -36,6 +37,20 @@ export function createPirateHeadquartersAssaultPanel(
   const preview = pending.preview;
   const integrityBefore = preview.integrityAfter + preview.damageToHeadquarters;
   card.appendChild(line(`Integrity: ${integrityBefore} -> ${preview.integrityAfter}`));
+  const integrityPct = integrityBefore > 0
+    ? Math.max(0, Math.min(100, Math.round((preview.integrityAfter / integrityBefore) * 100)))
+    : 0;
+  const meterTrack = document.createElement('div');
+  meterTrack.setAttribute('role', 'progressbar');
+  meterTrack.setAttribute('aria-label', 'Pirate enclave integrity after assault');
+  meterTrack.setAttribute('aria-valuemin', '0');
+  meterTrack.setAttribute('aria-valuemax', String(integrityBefore));
+  meterTrack.setAttribute('aria-valuenow', String(preview.integrityAfter));
+  meterTrack.style.cssText = 'height:8px;width:100%;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;margin:4px 0 10px;';
+  const meterFill = document.createElement('div');
+  meterFill.style.cssText = `height:100%;width:${integrityPct}%;background:${preview.integrityAfter === 0 ? '#ef4444' : '#d4a13c'};border-radius:999px;`;
+  meterTrack.appendChild(meterFill);
+  card.appendChild(meterTrack);
   card.appendChild(line(`Counterfire: ${preview.counterfireDamage} HP`));
   card.appendChild(line("Consumes this unit's action and movement."));
   card.appendChild(line(`Destruction bounty: ${preview.bounty} gold`));
@@ -57,6 +72,7 @@ export function createPirateHeadquartersAssaultPanel(
   actions.appendChild(confirm);
   card.appendChild(actions);
   panel.appendChild(card);
+  markModal(panel, { cancel, initialFocus: cancel });
   container.appendChild(panel);
   return panel;
 }

@@ -8,6 +8,8 @@ import { EventBus } from '@/core/event-bus';
 import { declareWarGoal } from '@/systems/war-goal-system';
 import { declareWarRecord } from '@/systems/war-history-system';
 import { openWarConferencePanel } from '@/ui/war-conference-panel';
+import { openWarGoalPanel } from '@/ui/war-goal-panel';
+import { openSettlementOfferPanel } from '@/ui/settlement-offer-panel';
 import { enqueueSettlementOffer } from '@/systems/settlement-system';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 import { makeDiplomacyFixture } from './helpers/diplomacy-fixture';
@@ -1621,5 +1623,68 @@ describe('Diplomacy panel status filters and viewer-safe counts (#1932)', () => 
     allBtn.click();
     expect(allBtn.getAttribute('aria-pressed')).toBe('true');
     expect(visibleCards().length).toBe(allCards().length);
+  });
+});
+
+describe('War goal, settlement offer, and war conference modal UX (#1932)', () => {
+  it('wires modal contract and accessible labels on war goal, settlement offer, and war conference panels', () => {
+    const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player' });
+    const opponentId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    state.civilizations.player.knownCivilizations = [opponentId];
+    state.civilizations.player.diplomacy.atWarWith = [opponentId];
+    state.civilizations[opponentId]!.diplomacy.atWarWith = ['player'];
+    const withWar = declareWarRecord(state, 'player', opponentId, state.turn);
+    const warId = Object.keys(withWar.wars!)[0]!;
+
+    openWarGoalPanel(container, withWar, opponentId, () => {});
+    const warGoalPanel = container.querySelector('#war-goal-panel') as HTMLElement;
+    expect(warGoalPanel.getAttribute('data-modal')).toBe('true');
+    expect(warGoalPanel.getAttribute('aria-labelledby')).toBe('war-goal-panel-title');
+    const warGoalClose = warGoalPanel.querySelector('[aria-label="Close war goal panel"]') as HTMLButtonElement;
+    expect(warGoalClose.getAttribute('data-modal-cancel')).toBe('true');
+    expect(warGoalClose.getAttribute('data-modal-initial-focus')).toBe('true');
+
+    openSettlementOfferPanel(container, withWar, opponentId, () => {});
+    const settlementPanel = container.querySelector('#settlement-offer-panel') as HTMLElement;
+    expect(settlementPanel.getAttribute('data-modal')).toBe('true');
+    expect(settlementPanel.getAttribute('aria-labelledby')).toBe('settlement-offer-panel-title');
+    expect(settlementPanel.querySelector('[aria-label="Close settlement offer"]')).not.toBeNull();
+    const cancelBtn = Array.from(settlementPanel.querySelectorAll('button')).find(b => b.textContent === 'Cancel') as HTMLButtonElement;
+    expect(cancelBtn.getAttribute('data-modal-cancel')).toBe('true');
+    expect(cancelBtn.getAttribute('data-modal-initial-focus')).toBe('true');
+
+    const slider = settlementPanel.querySelector<HTMLInputElement>('input[type="range"]')!;
+    expect(slider.getAttribute('aria-label')).toBe('Gold reparations amount');
+    expect(slider.style.minHeight).toBe('44px');
+
+    const summary = settlementPanel.querySelector<HTMLElement>('[data-settlement-summary]')!;
+    expect(summary.textContent).toBe('Offer summary: Unconditional white peace');
+    const repCheckbox = settlementPanel.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    repCheckbox.checked = true;
+    repCheckbox.dispatchEvent(new Event('change'));
+    expect(summary.textContent).toBe('Offer summary: 1 term selected');
+    repCheckbox.checked = false;
+    repCheckbox.dispatchEvent(new Event('change'));
+    expect(summary.textContent).toBe('Offer summary: Unconditional white peace');
+
+    openWarConferencePanel(container, withWar, opponentId, warId, () => {});
+    const conferencePanel = container.querySelector('#war-conference-panel') as HTMLElement;
+    expect(conferencePanel.getAttribute('data-modal')).toBe('true');
+    expect(conferencePanel.getAttribute('aria-labelledby')).toBe('war-conference-panel-title');
+    const conferenceClose = conferencePanel.querySelector('[aria-label="Close war conference"]') as HTMLButtonElement;
+    expect(conferenceClose.getAttribute('data-modal-cancel')).toBe('true');
+    const negotiateBtn = Array.from(conferencePanel.querySelectorAll('button')).find(b => b.textContent === 'Build Settlement Offer') as HTMLButtonElement;
+    expect(negotiateBtn.getAttribute('data-modal-initial-focus')).toBe('true');
+
+    const withEmptyEvents: GameState = {
+      ...withWar,
+      wars: {
+        ...withWar.wars,
+        [warId]: { ...withWar.wars![warId]!, events: [] },
+      },
+    };
+    openWarConferencePanel(container, withEmptyEvents, opponentId, warId, () => {});
+    const emptyEventsPanel = container.querySelector('#war-conference-panel') as HTMLElement;
+    expect(emptyEventsPanel.textContent).toContain('No major recorded events yet.');
   });
 });

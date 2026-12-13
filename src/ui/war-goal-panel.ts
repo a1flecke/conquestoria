@@ -6,6 +6,7 @@
 import type { GameState } from '@/core/types';
 import type { WarGoalKind } from '@/core/types/diplomacy';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
+import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 
 export function openWarGoalPanel(
@@ -26,13 +27,17 @@ export function openWarGoalPanel(
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
   const title = document.createElement('h3');
+  title.id = 'war-goal-panel-title';
   title.style.cssText = 'font-size:15px;color:#e8c170;margin:0;';
   title.textContent = `Declare War Goal against ${opponent.name}`;
+  panel.setAttribute('aria-labelledby', title.id);
   const closeBtn = createGameButton('✕', 'ghost');
+  closeBtn.setAttribute('aria-label', 'Close war goal panel');
   closeBtn.addEventListener('click', () => panel.remove());
   header.appendChild(title);
   header.appendChild(closeBtn);
   panel.appendChild(header);
+  markModal(panel, { cancel: closeBtn, initialFocus: closeBtn });
 
   const discoveredCities = Object.values(state.cities)
     .filter(city => city.owner === opponentCivId && hasDiscoveredCity(state, state.currentPlayer, city.id));

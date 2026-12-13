@@ -19,11 +19,22 @@ describe('pirate headquarters assault panel', () => {
     expect(panel.textContent).toContain('Counterfire: 12 HP');
     expect(panel.textContent).toContain('Consumes this unit\'s action and movement');
     expect(panel.textContent).toContain('Destruction bounty: 60 gold');
+    expect(panel.getAttribute('data-modal')).toBe('true');
+
+    const meter = panel.querySelector('[role="progressbar"]') as HTMLElement;
+    expect(meter).not.toBeNull();
+    expect(meter.getAttribute('aria-valuemin')).toBe('0');
+    expect(meter.getAttribute('aria-valuemax')).toBe('60');
+    expect(meter.getAttribute('aria-valuenow')).toBe('25');
+
     const confirm = panel.querySelector('[data-action="confirm-pirate-assault"]') as HTMLButtonElement;
     confirm.click();
     confirm.click();
     expect(onConfirm).toHaveBeenCalledOnce();
-    (panel.querySelector('[aria-label="Cancel pirate assault"]') as HTMLButtonElement).click();
+    const cancel = panel.querySelector('[aria-label="Cancel pirate assault"]') as HTMLButtonElement;
+    expect(cancel.getAttribute('data-modal-cancel')).toBe('true');
+    expect(cancel.getAttribute('data-modal-initial-focus')).toBe('true');
+    cancel.click();
     expect(onCancel).toHaveBeenCalledOnce();
   });
 });
