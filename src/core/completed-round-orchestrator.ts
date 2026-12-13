@@ -2,7 +2,7 @@ import type { EventBus } from '@/core/event-bus';
 import { GameEventBuffer } from '@/core/game-event-buffer';
 import type { GameState } from '@/core/types';
 import { withMapTileKeyCache } from '@/systems/map-tile-keys';
-import { freezePublishedState } from '@/core/published-state-freeze';
+import { freezePublishedState } from '@/systems/published-state-freeze';
 
 export interface CompletedRoundPhases {
   improvements: (state: GameState, bus: EventBus) => GameState;

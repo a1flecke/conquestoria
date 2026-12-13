@@ -41,11 +41,11 @@ export function createNotificationDelivery(deps: NotificationDeliveryDeps): Noti
     const turn = happenedTurn ?? state.turn;
     const logged = withNotification(state, civId, { message, type, turn, target, cityActions, combatDetails }).state;
 
-    const civ = state.civilizations[civId];
+    const isHuman = state.civilizations[civId]?.isHuman === true;
     const isActiveViewer = civId === state.currentPlayer && !deps.isSuppressed();
-    if (!civ?.isHuman || isActiveViewer || !state.hotSeat) {
+    if (!isHuman || isActiveViewer || !state.hotSeat) {
       deps.recordBookkeeping(logged);
-      if (civ?.isHuman) deps.toast(message, type, target, sfxCue);
+      if (isHuman) deps.toast(message, type, target, sfxCue);
       return;
     }
     deps.recordBookkeeping({

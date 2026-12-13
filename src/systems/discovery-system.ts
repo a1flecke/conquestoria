@@ -76,7 +76,7 @@ export function syncCivilizationContactsFromVisibility(
     // #1934: a pair that already lists each other on both sides is one `recordCivilizationContact` would leave
     // untouched and report nothing for, so the evidence (a scan of the whole map at worst) cannot change anything.
     // Read through `state` each time: `recordCivilizationContact` replaces the civ records it changes.
-    if (state.civilizations[civId]!.knownCivilizations?.includes(otherId)
+    if (state.civilizations[civId].knownCivilizations?.includes(otherId)
       && state.civilizations[otherId]?.knownCivilizations?.includes(civId)) {
       continue;
     }
