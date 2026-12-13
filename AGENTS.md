@@ -58,8 +58,8 @@ lets the approval system recognize the narrow safe forms below.
   `git log`, `rg`, and the scoped rule files named above.
 - Use `./scripts/run-with-mise.sh yarn test --run <mirrored-test-path>` for
   focused tests. For changed `src/` files, first run
-  `scripts/check-src-rule-violations.sh <changed-source-paths>` and then every
-  mirrored test identified by the test-selection rule.
+  `scripts/check-src-rule-violations.sh <changed-source-paths>` and then
+  `./scripts/dev.sh check`, which applies the test-selection rule.
 - Run `./scripts/run-with-mise.sh yarn build` whenever TypeScript correctness
   matters. Follow the existing dual-release and domain-specific verification
   requirements; do not substitute bare `yarn`, `npm`, `npx`, or `node`.
@@ -341,13 +341,15 @@ minutes on a contended shared host. Concretely:
 After editing files under `src/`, run:
 
 - `scripts/check-src-rule-violations.sh path/to/changed-src-file.ts [more changed src files...]`
-- `./scripts/run-with-mise.sh yarn test --run tests/path/to/mirrored-file.test.ts [more mirrored tests...]`
+- `./scripts/dev.sh check`
 
-Test-selection rule:
+Test-selection rule (`scripts/edit-check.mjs`, #2000):
 
-- For each changed `src/foo/bar.ts`, first look for the mirrored test file `tests/foo/bar.test.ts`.
-- If one or more mirrored test files exist, run all of them in the same `yarn test --run ...` command.
-- If no mirrored test file exists for the changed area, run the smallest existing relevant test file in the same domain directory.
+- `./scripts/dev.sh check` runs an incremental `tsc` and, for the worktree's changed files, every changed test, the
+  mirrored test `tests/foo/bar.test.ts` of each changed `src/foo/bar.ts`, and the tests of its direct importers (one
+  importer level). It leaves the heavy simulation files of the regular selection to CI.
+- A Stop hook runs the same check once per turn that changed something and reports a failure in that turn.
+- If nothing targeted is selected for the changed area, run the smallest existing relevant test file in the same domain directory.
 - If no targeted test can be identified confidently, run `./scripts/run-with-mise.sh yarn test`.
 
 CI-shard rule for agents:

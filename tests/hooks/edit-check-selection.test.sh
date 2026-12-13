@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Smoke test (#2000): scripts/edit-check.mjs --list selects the changed test, the mirrored test, tests importing the
+# changed module, and tests importing a module that imports it (one importer level, through relative paths and the
+# `@/` alias); it skips tests further away and the heavy simulation files of SLOW_TEST_FILES.
+set -u
+SCRIPT="$(cd "$(dirname "$0")/../.." && pwd)/scripts/edit-check.mjs"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+fail=0
+repo="$tmp/repo"
+mkdir -p "$repo/scripts" "$repo/src/core" "$repo/src/systems" "$repo/tests/core" "$repo/tests/systems" "$repo/tests/far"
+cp "$SCRIPT" "$repo/scripts/edit-check.mjs"
+cat > "$repo/scripts/run-tests-by-local-tier.sh" <<'EOF'
+SLOW_TEST_FILES="tests/far/slow.test.ts"
+EOF
+
+# src/core/a.ts <- src/systems/b.ts (relative) <- src/systems/c.ts (alias): c is two importer levels from a.
+printf 'export const a = 1;\n' > "$repo/src/core/a.ts"
+printf "import { a } from '../core/a';\nexport const b = a + 1;\n" > "$repo/src/systems/b.ts"
+printf "import { b } from '@/systems/b';\nexport const c = b + 1;\n" > "$repo/src/systems/c.ts"
+printf "import { a } from '../../src/core/a';\n" > "$repo/tests/core/a.test.ts"            # mirrored test
+printf "import { a } from '@/core/a';\n" > "$repo/tests/core/direct.test.ts"               # imports a directly
+printf "import { b } from '../../src/systems/b.ts';\n" > "$repo/tests/systems/b.test.ts"   # imports b, an importer of a
+printf "import { c } from '@/systems/c';\n" > "$repo/tests/systems/c.test.ts"              # too far: c -> b -> a
+printf "import { b } from '@/systems/b';\n" > "$repo/tests/far/slow.test.ts"              # in SLOW_TEST_FILES
+printf "export const unrelated = 1;\n" > "$repo/tests/far/unrelated.test.ts"
+
+git -c init.defaultBranch=main init -q "$repo"
+git -C "$repo" add -A
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -q -m init
+printf 'export const a = 2;\n' > "$repo/src/core/a.ts"
+
+got="$(cd "$repo" && node scripts/edit-check.mjs --list)"
+want="tests/core/a.test.ts
+tests/core/direct.test.ts
+tests/systems/b.test.ts"
+[ "$got" = "$want" ] || { echo "FAIL: src change selected:"; echo "$got"; echo "expected:"; echo "$want"; fail=1; }
+
+# A changed test file selects itself.
+git -C "$repo" checkout -q -- src/core/a.ts
+printf '// edited\n' >> "$repo/tests/far/unrelated.test.ts"
+got="$(cd "$repo" && node scripts/edit-check.mjs --list)"
+[ "$got" = "tests/far/unrelated.test.ts" ] || { echo "FAIL: test change selected: $got"; fail=1; }
+
+# Nothing changed: nothing to check, exit 0.
+git -C "$repo" checkout -q -- tests/far/unrelated.test.ts
+out="$(cd "$repo" && node scripts/edit-check.mjs --list)"; rc=$?
+[ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'nothing to check' || { echo "FAIL: clean tree (rc=$rc): $out"; fail=1; }
+
+# An unknown flag is a usage error.
+(cd "$repo" && node scripts/edit-check.mjs --all >/dev/null 2>&1); rc=$?
+[ "$rc" = 2 ] || { echo "FAIL: unknown flag exited $rc, not 2"; fail=1; }
+
+[ "$fail" = 0 ] && echo "ok edit-check-selection"
+exit "$fail"

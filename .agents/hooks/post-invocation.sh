@@ -29,5 +29,19 @@ if [ -s "$STATE_FILE" ]; then
   exit 0
 fi
 
+# #2000: the edit-time check (incremental tsc + nearest tests), delegated to the canonical Claude Stop hook. It runs
+# only when the tree changed since the last check, so a failure is injected once, not on every invocation.
+EDIT_HOOK="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/.claude/hooks/edit-check-on-stop.sh"
+SESSION_CWD="$(printf '%s' "$INPUT" | jq -r '.cwd // .workspacePaths[0] // empty' 2>/dev/null || true)"
+if [ -x "$EDIT_HOOK" ] && [ -n "$SESSION_CWD" ] && [ -d "$SESSION_CWD" ]; then
+  if ! EDIT_ERR="$(jq -n --arg cwd "$SESSION_CWD" '{stop_hook_active: false, cwd: $cwd}' | "$EDIT_HOOK" 2>&1 >/dev/null)"; then
+    jq -n --arg msg "$EDIT_ERR" '{
+      injectSteps: [ { systemMessage: { systemMessage: $msg } } ],
+      terminationBehavior: "force_continue"
+    }'
+    exit 0
+  fi
+fi
+
 printf '{}\n'
 exit 0
