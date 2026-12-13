@@ -146,6 +146,11 @@ if [ "$allow_dirty" -ne 1 ] && [ -n "$(git -C "$repo_root" status --porcelain=v1
 fi
 
 # 5. Start detached in a NEW session so it survives the launching tool call.
+# Resolve and export CONQUESTORIA_AGENT *before* setsid reparents the child to PID 1.
+if [ -z "${CONQUESTORIA_AGENT:-}" ]; then
+  CONQUESTORIA_AGENT="$(hvl_detect_agent "$repo_root" "$(hvl_detect_branch "$repo_root")")"
+  export CONQUESTORIA_AGENT
+fi
 log="$artifact_dir/launch-$scope.log"
 pidfile="$artifact_dir/launch-$scope.pid"
 : > "$log"

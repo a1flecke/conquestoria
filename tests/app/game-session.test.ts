@@ -5,6 +5,27 @@ import type { GameState } from '@/core/types';
 const stub = (turn: number): GameState => ({ turn } as unknown as GameState);
 
 describe('createGameSession', () => {
+  it('exposes an empty startup session until campaign state is adopted', () => {
+    const session = createGameSession();
+    const listener = vi.fn();
+    const transform = vi.fn();
+    session.subscribe(listener);
+
+    expect(session.getState).toThrow('No campaign is active');
+    expect(session.getStateIfPresent()).toBeUndefined();
+    expect(() => session.update(transform)).toThrow('No campaign is active');
+    expect(transform).not.toHaveBeenCalled();
+
+    const first = stub(1);
+    session.unpublished.adopt(first, 'pre-world-entry');
+    expect(session.getStateIfPresent()).toBe(first);
+    expect(session.getState()).toBe(first);
+    expect(listener).not.toHaveBeenCalled();
+
+    session.commit(first);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(first);
+  });
+
   it('commit publishes the new state to every subscriber exactly once', () => {
     const session = createGameSession(stub(1));
     const a = vi.fn();
@@ -36,7 +57,9 @@ describe('createGameSession', () => {
     // The silent writer is reachable only through the separate `unpublished` handle,
     // which bootstrap hands to named owners; a controller typed as GameSession has
     // no such member. (The type-level half is pinned in architecture-boundaries.)
-    expect(Object.keys(session).sort()).toEqual(['batch', 'commit', 'getState', 'subscribe', 'unpublished', 'update']);
+    expect(Object.keys(session).sort()).toEqual([
+      'batch', 'commit', 'getState', 'getStateIfPresent', 'subscribe', 'unpublished', 'update',
+    ]);
     expect('setStateWithoutRefresh' in session).toBe(false);
   });
 

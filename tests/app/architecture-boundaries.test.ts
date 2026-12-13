@@ -1209,12 +1209,12 @@ describe('#1015 — GameSession publication boundary', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('the controller-facing GameSession port is exactly getState/commit/update/batch/subscribe', () => {
+  it('the controller-facing GameSession port exposes only state reads and publishing operations', () => {
     const ports = stripComments(readFileSync(resolve(root, 'src/app/ports.ts'), 'utf8'));
     const body = ports.slice(ports.indexOf('export interface GameSession {'));
     const iface = body.slice(0, body.indexOf('\n}\n'));
     const members = [...iface.matchAll(/^  (\w+)[<(]/gm)].map(m => m[1]).sort();
-    expect(members).toEqual(['batch', 'commit', 'getState', 'subscribe', 'update']);
+    expect(members).toEqual(['batch', 'commit', 'getState', 'getStateIfPresent', 'subscribe', 'update']);
   });
 
   it('the set of reasons a transition may be silent is closed and reviewed here', () => {

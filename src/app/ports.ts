@@ -27,8 +27,11 @@ import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
  * `UnpublishedStateWriter`). See `.claude/rules/session-publication.md`.
  */
 export interface GameSession {
-  /** The single source of truth. Never cache the result across an await. */
+  /** Reads the active campaign or throws before one is installed. Never cache across an await. */
   getState(): GameState;
+
+  /** Read state from callers that can run before campaign entry. */
+  getStateIfPresent(): GameState | undefined;
 
   /**
    * Replace the state and refresh every subscriber (renderer, HUD, open panels).

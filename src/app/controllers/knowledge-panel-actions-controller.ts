@@ -52,7 +52,8 @@ export function createKnowledgePanelActionsController(
    * here (#787 phase 5).
    */
   function openPacingDebugPanel(): void {
-    if (deps.session.getState()) createPacingDebugPanel(deps.uiLayer, deps.session.getState());
+    const state = deps.session.getStateIfPresent();
+    if (state) createPacingDebugPanel(deps.uiLayer, state);
   }
 
   function openBestiary(): void {
@@ -103,11 +104,12 @@ export function createKnowledgePanelActionsController(
    * build and append the panel now.
    */
   function openNotificationLog(): void {
-    const entries = deps.session.getState()
-      ? getNotificationsForPlayer(deps.session.getState().notificationLog ?? {}, deps.session.getState().currentPlayer)
+    const state = deps.session.getStateIfPresent();
+    const entries = state
+      ? getNotificationsForPlayer(state.notificationLog ?? {}, state.currentPlayer)
       : [];
     const panel = createNotificationLogPanel(entries, {
-      currentTurn: deps.session.getState()?.turn,
+      currentTurn: state?.turn,
       onClose: () => panel.remove(),
       onFocusTarget: target => {
         panel.remove();
@@ -115,14 +117,15 @@ export function createKnowledgePanelActionsController(
       },
       onOpenCity: (cityId) => {
         panel.remove();
-        const city = deps.session.getState()?.cities[cityId];
+        const city = deps.session.getStateIfPresent()?.cities[cityId];
         if (city) cross.openCityPanelForCity(city);
       },
       onOpenWonderCity: action => {
-        const city = deps.session.getState()?.cities[action.cityId];
+        const current = deps.session.getStateIfPresent();
+        const city = current?.cities[action.cityId];
         const definition = getLegendaryWonderDefinition(action.wonderId);
-        if (!city || !definition || city.owner !== deps.session.getState().currentPlayer
-          || !getLegendaryWonderEligibility(deps.session.getState(), deps.session.getState().currentPlayer, city.id, definition).buildable) {
+        if (!current || !city || !definition || city.owner !== current.currentPlayer
+          || !getLegendaryWonderEligibility(current, current.currentPlayer, city.id, definition).buildable) {
           deps.showNotification('That wonder is no longer available in this city.', 'warning');
           return;
         }
