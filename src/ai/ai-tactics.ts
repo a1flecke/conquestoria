@@ -1638,17 +1638,31 @@ export function chooseTacticalSequence(
       .filter(unitId => scratch.units[unitId]?.owner === context.actorId && !scratch.units[unitId]?.hasActed),
   );
   const actions: AITacticalAction[] = [];
+  const cachedRanks = new Map<string, ReturnType<typeof chooseRankedAction>>();
   while (remaining.size > 0) {
     const scratchContext = { ...context, state: scratch };
-    const selected = [...remaining]
-      .map(unitId => chooseRankedAction(scratchContext, unitId))
-      .sort((left, right) =>
-        Number(right.mandatory) - Number(left.mandatory)
-        || right.score - left.score
-        || left.id.localeCompare(right.id))[0];
+    let selected: ReturnType<typeof chooseRankedAction> | undefined;
+    for (const unitId of remaining) {
+      const ranked = cachedRanks.get(unitId) ?? chooseRankedAction(scratchContext, unitId);
+      cachedRanks.set(unitId, ranked);
+      if (!selected || Number(ranked.mandatory) > Number(selected.mandatory) || (ranked.mandatory === selected.mandatory && (ranked.score > selected.score || (ranked.score === selected.score && ranked.id.localeCompare(selected.id) < 0)))) selected = ranked;
+    }
     if (!selected) break;
+    const actedId = selected.action.unitId;
     actions.push(selected.action);
-    remaining.delete(selected.action.unitId);
+    remaining.delete(actedId);
+    cachedRanks.delete(actedId);
+    if (remaining.size > 0) {
+      if (selected.action.kind === 'hold' || selected.action.kind === 'rest') {
+        const acted = actedId in scratch.units ? scratch.units[actedId] : undefined;
+        if (acted && !acted.transportId && hasAICombatRole(acted.type)) {
+          const reach = Math.max(1, UNIT_DEFINITIONS[acted.type].movementPoints);
+          for (const otherId of remaining) {
+            if (!(otherId in scratch.units) || distance(scratch, acted.position, scratch.units[otherId].position) <= reach) cachedRanks.delete(otherId);
+          }
+        }
+      } else cachedRanks.clear();
+    }
     const next = applyPredictedAction(scratch, scratchContext, selected.action);
     carryKnownPathMaps(routing, scratch, next);
     scratch = next;

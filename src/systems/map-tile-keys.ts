@@ -16,6 +16,7 @@ import { hexKey, parseHexKey } from '@/systems/hex-utils';
 
 let roundKeys: WeakMap<object, readonly string[]> | null = null;
 let roundCoordKeys: WeakMap<object, CoordKeySlots> | null = null;
+let roundOutpostKeys: WeakMap<object, readonly string[]> | null = null;
 
 /** Per tile record, the last coordinate each slot was keyed from and the key built from it. */
 interface CoordKeySlots {
@@ -29,11 +30,13 @@ export function withMapTileKeyCache<T>(run: () => T): T {
   if (roundKeys) return run();
   roundKeys = new WeakMap();
   roundCoordKeys = new WeakMap();
+  roundOutpostKeys = new WeakMap();
   try {
     return run();
   } finally {
     roundKeys = null;
     roundCoordKeys = null;
+    roundOutpostKeys = null;
   }
 }
 
@@ -44,6 +47,28 @@ export function mapTileKeys(tiles: Readonly<Record<string, unknown>>): readonly 
   if (!keys) {
     keys = Object.keys(tiles);
     roundKeys.set(tiles, keys);
+  }
+  return keys;
+}
+
+/**
+ * #1956: keys of `tiles` whose `improvement === 'resource_outpost'`, cached per tile record inside
+ * `withMapTileKeyCache`. `performEstablishOutpost` always allocates a new `tiles` record via spread, and
+ * in-place clears only ever transition to `'none'` (never creating an outpost), so the cached list is
+ * always an exact superset of current outposts; callers still check `tile.improvement === 'resource_outpost'`.
+ */
+export function mapResourceOutpostKeys(
+  tiles: Readonly<Record<string, { readonly improvement?: string } | undefined>>,
+): readonly string[] {
+  if (!roundOutpostKeys) return mapTileKeys(tiles);
+  let keys = roundOutpostKeys.get(tiles);
+  if (!keys) {
+    const outposts: string[] = [];
+    for (const key of mapTileKeys(tiles)) {
+      if (tiles[key]?.improvement === 'resource_outpost') outposts.push(key);
+    }
+    keys = outposts;
+    roundOutpostKeys.set(tiles, keys);
   }
   return keys;
 }

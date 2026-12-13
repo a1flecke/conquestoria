@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapTileCoordKeys, mapTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
+import { mapResourceOutpostKeys, mapTileCoordKeys, mapTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
 import { hexKey, parseHexKey } from '@/systems/hex-utils';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { EventBus } from '@/core/event-bus';
@@ -89,6 +89,29 @@ describe('mapTileCoordKeys (#1934)', () => {
       expect(walk(tiles)[0]).toBe('0,0');
       tiles['0,0'] = { coord: { q: 0, r: 0 } };
       expect(walk(tiles)[0]).toBe('0,0');
+    });
+  });
+});
+
+describe('mapResourceOutpostKeys (#1956)', () => {
+  it('caches only resource_outpost keys per tiles record inside withMapTileKeyCache and tracks new records', () => {
+    const tiles: Record<string, { improvement?: string }> = {
+      '0,0': { improvement: 'none' },
+      '1,0': { improvement: 'farm' },
+      '2,0': { improvement: 'resource_outpost' },
+      '3,0': { improvement: 'mine' },
+    };
+
+    expect(mapResourceOutpostKeys(tiles)).toEqual(Object.keys(tiles));
+
+    withMapTileKeyCache(() => {
+      const first = mapResourceOutpostKeys(tiles);
+      const second = mapResourceOutpostKeys(tiles);
+      expect(first).toEqual(['2,0']);
+      expect(second).toBe(first);
+
+      const updated = { ...tiles, '3,0': { improvement: 'resource_outpost' } };
+      expect(mapResourceOutpostKeys(updated)).toEqual(['2,0', '3,0']);
     });
   });
 });

@@ -5,7 +5,7 @@ import type {
   ResourceType,
 } from '@/core/types';
 import { hexKey } from './hex-utils';
-import { mapTileKeys } from './map-tile-keys';
+import { mapResourceOutpostKeys } from './map-tile-keys';
 import { RESOURCE_DEFINITIONS, getResourceAccessBenefit } from './resource-definitions';
 import { findTradeGood } from './trade-good-definitions';
 import {
@@ -85,9 +85,8 @@ export function getCivAvailableResources(
   }
 
   // Pass 2 — resource outpost tiles owned by this civ (outside city territory)
-  // Linear scan over all tiles, through the round's saved key list: the same keys in the same order as
-  // `Object.values` (#1934, `map-tile-keys.ts`).
-  for (const tileKey of mapTileKeys(mapTiles)) {
+  // Uses the round's cached outpost key list (#1956) so we inspect only outpost tiles instead of all 6,400+ hexes.
+  for (const tileKey of mapResourceOutpostKeys(mapTiles)) {
     const tile = mapTiles[tileKey]!;
     if (
       tile.improvement !== 'resource_outpost' ||
@@ -162,7 +161,7 @@ export function getActiveResourceSourceCount(
   if (scope.scope === 'host-city') return count;
 
   const tiles = state.map.tiles;
-  for (const tileKey of mapTileKeys(tiles)) {
+  for (const tileKey of mapResourceOutpostKeys(tiles)) {
     const tile = tiles[tileKey]!;
     if (!isResourceOutpostSource(state, civId, tile, definition)) continue;
     if (tile.resource !== resource) continue;
