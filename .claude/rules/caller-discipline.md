@@ -29,15 +29,12 @@ in the inventory rather than leaving it unclassified.
 
 ## Import-direction constraints are declarative (#1241)
 
-A constraint of the form "A must not import B", "this group has no cycle", "only these modules import X" or "this
-leaf imports only these modules" is **a rule entry, not a new regex test**. Add it to `MODULE_RULES` in
-`architecture/module-rules.mjs` (kinds and compilation: `architecture/module-rule-compiler.mjs`); dependency-cruiser
-enforces it through `./scripts/dev.sh architecture` and the architecture guard (#2056). Every rule has a stable kebab-case
-`id` and a `why` shown with each violation, and covers type-only imports too. A pattern that matches no file, an allowed
-importer that imports nothing and an allowance nothing imports all **fail**, and
-`tests/app/architecture/module-rules.test.ts` proves every rule bites with one generated violating edge. "A takes exactly
-this binding from B" is the one kind dependency-cruiser cannot express: it stays in `tests/app/architecture/rules.ts`
-(`import-seam`, graph: `import-graph.ts`). Barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
+"A must not import B", "this group has no cycle", "only these modules import X" and "this leaf imports only these"
+are **rule entries, not regex tests**: add one to `MODULE_RULES` in `architecture/module-rules.mjs` (compiled by
+`module-rule-compiler.mjs`; enforced by `./scripts/dev.sh architecture` and the guard, #2056). Each has a kebab-case `id`
+and a `why`, and counts type-only imports. A pattern matching no file, an importer importing nothing and an unused
+allowance **fail**; `module-rules.test.ts` proves every rule bites. "A takes exactly this binding from B" stays in
+`tests/app/architecture/rules.ts` (`import-seam`). Barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
 
 - `src/` has **no runtime import cycle** (`no-runtime-cycles` in `.dependency-cruiser.mjs`; `runtimeCycles` is empty in
   `docs/maintainability-audit-baseline.json`). Never regenerate the baseline to admit one.
