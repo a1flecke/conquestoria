@@ -9,6 +9,7 @@ import {
   tilesReachingByLand,
   type RegionCrossing,
 } from './ai-amphibious-routing';
+import { entryOf } from '@/core/record-entry';
 
 export interface AIObjectiveCandidate {
   objective: AIStrategicObjective;
@@ -178,8 +179,8 @@ export function resolveObjectiveTravelCandidates(
   // every reachable target behind them. Keys are computed once per candidate.
   const keys = new Map(candidates.map(candidate => {
     const destination = targetPosition(candidate.target);
-    const startRegion = map.tiles[hexKey(candidate.start)]?.regionKey;
-    const targetRegion = map.tiles[hexKey(destination)]?.regionKey;
+    const startRegion = entryOf(map.tiles, hexKey(candidate.start))?.regionKey;
+    const targetRegion = entryOf(map.tiles, hexKey(destination))?.regionKey;
     const tier = candidate.domain !== 'land' || startRegion === undefined || targetRegion === undefined
       || startRegion === targetRegion ? 0
       : (getLandfalls?.(candidate, targetRegion) ?? []).length > 0 ? 1 : 2;

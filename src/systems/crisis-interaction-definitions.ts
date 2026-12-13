@@ -13,6 +13,7 @@ import type { EventBus } from '@/core/event-bus';
 import { modifyRelationship } from './diplomacy-state';
 import { hasMetCivilization } from './discovery-system';
 import { resolveWorldPressureFlags } from './world-pressure-flags';
+import { entryOf } from '@/core/record-entry';
 
 export interface CrisisInteractionDefinition {
   id: 'hunt_their_foe' | 'send_aid' | 'exploit_weakness' | 'sabotage_relief';
@@ -92,8 +93,8 @@ export function applyBilateralRelationshipDelta(
   civBId: string,
   delta: number,
 ): GameState {
-  const civA = state.civilizations[civAId];
-  const civB = state.civilizations[civBId];
+  const civA = entryOf(state.civilizations, civAId);
+  const civB = entryOf(state.civilizations, civBId);
   // #1934: an eliminated civ holds no relationship record (`eliminateCivilization` cleared them); never recreate one.
   if (!civA || !civB || civA.isEliminated || civB.isEliminated) return state;
   return {

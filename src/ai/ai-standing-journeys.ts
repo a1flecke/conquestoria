@@ -1,6 +1,7 @@
 import type { HexCoord } from '@/core/types/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
+import { entryOf } from '@/core/record-entry';
 
 type GameState = Parameters<typeof advanceJourney>[0];
 type EventBus = Parameters<typeof advanceJourney>[5];
@@ -10,7 +11,7 @@ type EventBus = Parameters<typeof advanceJourney>[5];
  * The standing-orders round phase walks them on later rounds; on arrival the unit is idle again.
  */
 function withJourney(state: GameState, unitId: string, destination: HexCoord): GameState {
-  const unit = state.units[unitId];
+  const unit = entryOf(state.units, unitId);
   if (!unit) return state;
   return {
     ...state,
@@ -31,8 +32,8 @@ export function stationHomeGuards(
   const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds);
   let next = state;
   for (const order of homeGuard.orders) {
-    const city = next.cities[order.cityId];
-    if (!next.units[order.unitId] || !city) continue;
+    const city = entryOf(next.cities, order.cityId);
+    if (!entryOf(next.units, order.unitId) || !city) continue;
     next = withJourney(next, order.unitId, city.position);
   }
   return {
@@ -55,7 +56,7 @@ export function startPathfinderJourneys(
   let next = state;
   const journeyingUnitIds = new Set<string>();
   for (const { unitId, destination } of journeys) {
-    const scout = next.units[unitId];
+    const scout = entryOf(next.units, unitId);
     if (!scout || scout.owner !== civId || claimedUnitIds.has(unitId)) continue;
     next = withJourney(next, unitId, destination);
     if (scout.movementPointsLeft > 0 && !scout.hasActed) {

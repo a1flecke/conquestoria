@@ -1,3 +1,4 @@
+import { entryOf } from '@/core/record-entry';
 import type {
   City,
   GameState,
@@ -286,14 +287,14 @@ export function rememberTilesLearnedSecondHand(
   viewerId: string,
   coords: readonly HexCoord[],
 ): GameState {
-  const civ = state.civilizations[viewerId];
-  if (!civ?.visibility) return state;
+  const civ = entryOf(state.civilizations, viewerId);
+  if (!civ) return state;
   let tiles = civ.visibility.tiles;
   let lastSeen = civ.visibility.lastSeen ?? {};
   for (const coord of coords) {
     const key = hexKey(coord);
-    const tile = state.map.tiles[key];
-    if (!tile || (tiles[key] ?? 'unexplored') !== 'unexplored') continue;
+    const tile = entryOf(state.map.tiles, key);
+    if (!tile || (entryOf(tiles, key) ?? 'unexplored') !== 'unexplored') continue;
     tiles = { ...tiles, [key]: 'fog' };
     lastSeen = { ...lastSeen, [key]: createLastSeenTilePresentation(state, viewerId, { ...tile, coord: { ...coord } }) };
   }
@@ -317,16 +318,16 @@ export function seeTilesWithOtherEyes(
   viewerId: string,
   coords: readonly HexCoord[],
 ): GameState {
-  const civ = state.civilizations[viewerId];
-  if (!civ?.visibility?.tiles) return state;
+  const civ = entryOf(state.civilizations, viewerId);
+  if (!civ) return state;
   const tiles = { ...civ.visibility.tiles };
   const lastSeen = { ...(civ.visibility.lastSeen ?? {}) };
   for (const coord of coords) {
     const key = hexKey(coord);
-    const tile = state.map.tiles[key];
+    const tile = entryOf(state.map.tiles, key);
     if (!tile) continue;
     tiles[key] = 'visible';
-    lastSeen[key] = createLastSeenTilePresentation(state, viewerId, { ...tile, coord: { ...tile.coord } });
+    lastSeen[key] = createLastSeenTilePresentation(state, viewerId, { ...tile, coord: { ...coord } });
   }
   return {
     ...state,

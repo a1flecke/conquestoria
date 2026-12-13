@@ -4,6 +4,7 @@ import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit
 import { getVisibility } from '@/systems/fog-of-war';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
+import { entryOf } from '@/core/record-entry';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
 export function buildKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {
@@ -79,7 +80,7 @@ export function findLandFrontier(
   isUnexplored: (coord: HexCoord) => boolean,
 ): HexCoord | null {
   return findFrontier(knownMap, origins.filter(origin => {
-    const tile = knownMap.tiles[hexKey(origin)];
+    const tile = entryOf(knownMap.tiles, hexKey(origin));
     return tile !== undefined && Number.isFinite(getMovementCost(tile.terrain));
   }), isUnexplored, tile => Number.isFinite(getMovementCost(tile.terrain)));
 }
@@ -96,7 +97,7 @@ export function findSeaFrontier(
   hull: UnitType,
 ): HexCoord | null {
   const sailable = (tile: HexTile) => Number.isFinite(getMovementCostForUnitInContext({ type: hull }, tile.terrain));
-  return findFrontier(knownMap, origins.filter(origin => knownMap.tiles[hexKey(origin)] !== undefined), isUnexplored, sailable);
+  return findFrontier(knownMap, origins.filter(origin => entryOf(knownMap.tiles, hexKey(origin)) !== undefined), isUnexplored, sailable);
 }
 
 /**
@@ -111,7 +112,7 @@ function findFrontier(
   canEnter: (tile: HexTile) => boolean,
 ): HexCoord | null {
   const enterable = (key: string): boolean => {
-    const tile = knownMap.tiles[key];
+    const tile = entryOf(knownMap.tiles, key);
     return tile !== undefined && canEnter(tile);
   };
   const visited = new Set<string>();

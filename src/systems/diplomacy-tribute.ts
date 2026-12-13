@@ -24,6 +24,7 @@ import { modifyRelationship } from './diplomacy-state';
 import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type ViewerMilitaryIntel } from './diplomatic-strength';
 import { resolveCivilizationEra } from './tech-definitions';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from './diplomacy-requests';
+import { entryOf } from '@/core/record-entry';
 
 /** Iron Age: the first era that can field credible coercive force. */
 export const TRIBUTE_MIN_ERA = 3;
@@ -222,7 +223,7 @@ export type TributeDemandStanding = 'none' | 'pending' | 'paying' | 'spurned';
 
 export function getTributeDemandStanding(state: GameState, demanderId: string, targetId: string): TributeDemandStanding {
   if (getLiveTributeBetween(state, demanderId, targetId)?.tribute.payerId === targetId) return 'paying';
-  const events = state.civilizations[demanderId]?.diplomacy.events ?? [];
+  const events = entryOf(state.civilizations, demanderId)?.diplomacy.events ?? [];
   let demandTurn: number | null = null;
   for (const event of events) {
     if (event.type === TRIBUTE_DEMAND_ISSUED_EVENT && event.otherCiv === targetId
