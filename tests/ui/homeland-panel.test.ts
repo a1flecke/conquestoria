@@ -101,4 +101,13 @@ describe('createHomelandPanel', () => {
       expect(button.style.minHeight).toBe('44px');
     }
   });
+
+  it('wires modal contract and aria-labelledby with Done as cancel and initial focus (#1932)', () => {
+    const { panel } = mount();
+    expect(panel.getAttribute('data-modal')).toBe('true');
+    expect(panel.getAttribute('aria-labelledby')).toBe('homeland-panel-title');
+    const done = [...panel.querySelectorAll('button')].find(b => b.textContent?.includes('Done'))!;
+    expect(done.getAttribute('data-modal-cancel')).toBe('true');
+    expect(done.getAttribute('data-modal-initial-focus')).toBe('true');
+  });
 });

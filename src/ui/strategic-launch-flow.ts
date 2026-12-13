@@ -1,4 +1,5 @@
 import type { City, GameState } from '@/core/types';
+import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
 import { getStrategicStrikePreviewEffect, STRIKE_BLAST_RADIUS } from '@/systems/strategic-strike-system';
@@ -64,15 +65,18 @@ export function createStrategicLaunchFlow(
     closeButton.addEventListener('click', close);
     card.appendChild(closeButton);
 
-    if (stage === 'select-target') renderSelectTarget();
-    else renderConfirm();
+    if (stage === 'select-target') renderSelectTarget(closeButton);
+    else renderConfirm(closeButton);
   }
 
-  function renderSelectTarget(): void {
+  function renderSelectTarget(closeButton: HTMLButtonElement): void {
     const title = document.createElement('h2');
+    title.id = 'strategic-launch-flow-title';
     title.textContent = 'Select Strategic Launch Target';
     title.style.cssText = 'margin:0 0 8px;font-size:20px;color:#e8917a;';
+    root.setAttribute('aria-labelledby', title.id);
     card.appendChild(title);
+    markModal(root, { cancel: closeButton, initialFocus: closeButton });
 
     const targets = getLegalStrategicLaunchTargets(state, actorCivId);
     if (targets.length === 0) {
@@ -84,25 +88,30 @@ export function createStrategicLaunchFlow(
     }
 
     for (const city of targets) {
+      const selected = selectedTargetId === city.id;
       const row = document.createElement('div');
       row.dataset.targetCityId = city.id;
-      row.style.cssText = 'background:rgba(255,255,255,0.06);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer;';
+      row.style.cssText = `background:${selected ? 'rgba(200,60,40,0.18)' : 'rgba(255,255,255,0.06)'};border:1px solid ${selected ? '#e8917a' : 'transparent'};border-radius:10px;padding:12px;margin-bottom:10px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;cursor:pointer;`;
       row.tabIndex = 0;
       row.setAttribute('role', 'button');
+      row.setAttribute('aria-pressed', String(selected));
 
       const name = document.createElement('div');
       name.textContent = city.name;
-      name.style.cssText = 'font-weight:bold;margin-bottom:4px;';
+      name.style.cssText = 'font-weight:bold;';
       row.appendChild(name);
 
       row.addEventListener('click', () => selectTarget(city));
       row.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') selectTarget(city);
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectTarget(city);
+        }
       });
 
       card.appendChild(row);
 
-      if (selectedTargetId === city.id) {
+      if (selected) {
         renderImpactPreview(city, getStrategicLaunchPreviewPresentation(state, city.id));
       }
     }
@@ -179,10 +188,12 @@ export function createStrategicLaunchFlow(
     card.appendChild(advanceButton);
   }
 
-  function renderConfirm(): void {
+  function renderConfirm(closeButton: HTMLButtonElement): void {
     const title = document.createElement('h2');
+    title.id = 'strategic-launch-flow-title';
     title.textContent = 'Confirm Strategic Launch';
     title.style.cssText = 'margin:0 0 8px;font-size:20px;color:#e8917a;';
+    root.setAttribute('aria-labelledby', title.id);
     card.appendChild(title);
 
     const copyLines = ['The city lies in ruins.', 'Fallout has devastated the surrounding region.', 'This cannot be undone.'];
@@ -214,6 +225,7 @@ export function createStrategicLaunchFlow(
     buttonRow.appendChild(backButton);
     buttonRow.appendChild(confirmButton);
     card.appendChild(buttonRow);
+    markModal(root, { cancel: closeButton, initialFocus: backButton });
   }
 
   render();

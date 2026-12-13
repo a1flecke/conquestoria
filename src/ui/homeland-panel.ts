@@ -1,4 +1,5 @@
 import type { HomelandBand, HomelandChoice } from '@/core/types/homeland';
+import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 
 /**
@@ -30,8 +31,10 @@ export function createHomelandPanel(
   panel.style.cssText = 'position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;width:min(94vw,760px);max-height:60vh;overflow-y:auto;background:rgba(24,22,16,0.97);border:1px solid rgba(232,193,112,0.45);border-radius:16px;padding:14px;color:#f4f1e8;box-sizing:border-box;';
 
   const title = document.createElement('h2');
+  title.id = 'homeland-panel-title';
   title.textContent = 'Choose your homeland';
   title.style.cssText = 'margin:0 0 4px;font-size:18px;color:#e8c170;';
+  panel.setAttribute('aria-labelledby', title.id);
   panel.appendChild(title);
 
   const hint = document.createElement('p');
@@ -82,6 +85,7 @@ export function createHomelandPanel(
     panel.remove();
   });
   panel.appendChild(done);
+  markModal(panel, { cancel: done, initialFocus: done });
 
   container.appendChild(panel);
   return panel;
