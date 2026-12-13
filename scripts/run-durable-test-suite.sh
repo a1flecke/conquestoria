@@ -132,8 +132,12 @@ fi
 # start. A live marker is handled above before anything is removed.
 rm -f "$running" "$log" "$status" "$status_tmp" "$failure_kind_file" "$job_pid_file"
 initial_worktree_state="$(worktree_state)"
-printf 'pid=%s\nworktree=%s\nhead=%s\nstarted_at=%s\n' \
-  "$$" "$repo_root" "$head_sha" "$started_at" > "$running"
+initially_clean=0
+[ -n "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ] || initially_clean=1
+durable_branch="$(hvl_detect_branch "$repo_root")"
+durable_agent="$(hvl_detect_agent "$repo_root" "$durable_branch")"
+printf 'pid=%s\nworktree=%s\nhead=%s\nagent=%s\nbranch=%s\nstarted_at=%s\n' \
+  "$$" "$repo_root" "$head_sha" "$durable_agent" "$durable_branch" "$started_at" > "$running"
 
 write_status() {
   exit_code="$1"
@@ -146,7 +150,19 @@ write_status() {
       *) failure_kind='command-failed' ;;
     esac
   fi
+  # Grant a reusable test:full capability proof ONLY for an unfiltered full-suite
+  # run that passed on a worktree clean both before and after, with unchanged HEAD.
+  capabilities=''
+  if [ "$exit_code" -eq 0 ] \
+    && [ "$scope" = full ] \
+    && [ "$invocation" = 'sh scripts/run-test-suite.sh full' ] \
+    && [ "$initially_clean" -eq 1 ] \
+    && [ -z "$(git -C "$repo_root" status --porcelain=v1 --untracked-files=all)" ] \
+    && [ "$(git -C "$repo_root" rev-parse HEAD)" = "$head_sha" ]; then
+    capabilities='test:full'
+  fi
   {
+    printf 'proof_format=1\n'
     printf 'scope=%s\n' "$scope"
     printf 'worktree=%s\n' "$repo_root"
     printf 'head=%s\n' "$head_sha"
@@ -160,6 +176,7 @@ write_status() {
     printf 'termination_signal=%s\n' "$termination_signal"
     printf 'supervisor_pid=%s\n' "$$"
     printf 'job_pid=%s\n' "$terminal_job_pid"
+    printf 'capabilities=%s\n' "$capabilities"
   } > "$status_tmp"
   mv "$status_tmp" "$status"
 }

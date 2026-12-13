@@ -3,8 +3,8 @@
   "packageManager": "yarn@4.17.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && node scripts/version-sw-cache.mjs && node scripts/assert-no-e2e-runtime.mjs dist",
-    "build:tauri": "tsc && vite build --mode tauri && node scripts/assert-no-e2e-runtime.mjs dist",
+    "build": "sh scripts/run-verified-build.sh",
+    "build:tauri": "sh scripts/run-verified-build.sh --tauri",
     "preview": "vite preview",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
@@ -53,6 +53,7 @@
     "verify:pr:status": "sh scripts/read-pr-verification-result.sh",
     "verify:push": "sh scripts/verify-before-push.sh --no-mise",
     "verify:local:status": "sh scripts/verify-local-status.sh",
+    "verify:local:status:json": "sh scripts/verify-local-status.sh --json",
     "bench:verification-scheduler": "node scripts/benchmark-verification-scheduler.mjs",
     "docs:lifecycle": "node scripts/docs-lifecycle.mjs",
     "playtest:report": "node scripts/playtest-report.mjs",

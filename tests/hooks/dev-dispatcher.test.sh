@@ -72,6 +72,7 @@ setup-hooks|yarn setup:hooks
 verify-pr|yarn verify:pr
 verify-pr-status|yarn verify:pr:status
 verify-status|yarn verify:local:status
+verify-status-json|yarn verify:local:status:json
 durable|yarn test:durable
 durable-status|yarn test:durable:status
 ai-playability|yarn test:ai-playability

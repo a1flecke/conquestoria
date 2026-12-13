@@ -19,6 +19,8 @@ set -eu
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
+# shellcheck source=./host-verification-lease.sh
+. "$repo_root/scripts/host-verification-lease.sh"
 artifact_dir="${VERIFY_PR_ARTIFACT_DIR:-$repo_root/.verification}"
 status="$artifact_dir/pr-verification.status"
 status_tmp="$status.tmp.$$"
@@ -45,16 +47,40 @@ initially_clean=0
 exit_code=0
 failure_kind=none
 
-# The build runs under the host verification lease (#892) as its own
-# bounded acquisition, separate from `yarn test:durable` below (which
-# acquires the same lease again, internally, around just the suite run).
-# Two short sequential acquisitions rather than one held across both avoids
-# any risk of this process waiting on a lease it already holds.
-if sh "$repo_root/scripts/run-under-host-lease.sh" "verify-pr build" -- yarn build; then :; else exit_code=$?; failure_kind=build; fi
-if [ "$exit_code" -eq 0 ]; then
+# Check composable clean-HEAD proofs (build.status / full-suite.status) before
+# running cold foreground work. When an agent already ran `yarn build` and
+# `yarn test:durable` on this clean HEAD, verify:pr reuses them instead of
+# holding the single foreground slot for another 6-10 minutes.
+need_build=1
+need_test=1
+if [ -z "${CI:-}" ] && [ "${VERIFY_REUSE_PROOF:-1}" != 0 ] && [ "$initially_clean" -eq 1 ]; then
+  if VERIFY_PR_ARTIFACT_DIR="$artifact_dir" sh "$repo_root/scripts/read-verification-proof.sh" --composable-only build > /dev/null 2>&1; then
+    need_build=0
+    echo "PR verification: reusing clean-HEAD build proof for $head_sha."
+  fi
+  if VERIFY_PR_ARTIFACT_DIR="$artifact_dir" sh "$repo_root/scripts/read-verification-proof.sh" --composable-only test:full > /dev/null 2>&1; then
+    need_test=0
+    echo "PR verification: reusing clean-HEAD full-suite durable proof for $head_sha."
+  fi
+fi
+
+# Hold the publication mutex once across any cold build + durable suite phases
+# so another waiter cannot barge in between them (domain-keyed reentrancy in
+# hvl_acquire makes nested acquisitions by child runners a no-op).
+if [ "$need_build" -eq 1 ] || [ "$need_test" -eq 1 ]; then
+  hvl_acquire "verify-pr"
+  trap hvl_release EXIT
+  trap 'hvl_cancel_and_release INT 130' INT
+  trap 'hvl_cancel_and_release TERM 143' TERM
+fi
+
+if [ "$need_build" -eq 1 ]; then
+  if sh "$repo_root/scripts/run-under-host-lease.sh" "verify-pr build" -- yarn build; then :; else exit_code=$?; failure_kind=build; fi
+fi
+if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then
   if yarn test:durable; then :; else exit_code=$?; failure_kind=test; fi
 fi
-if [ "$exit_code" -eq 0 ]; then
+if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then
   if yarn test:durable:status; then :; else exit_code=$?; failure_kind=test; fi
 fi
 
