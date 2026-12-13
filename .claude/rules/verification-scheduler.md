@@ -91,7 +91,8 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
   tree. Stronger proof satisfies weaker; stale, dirty, failed or unknown proof never skips. Only the `--regular` gate
   consumes proofs (`VERIFY_REUSE_PROOF=0` opts out).
 - **Time:** `VERIFY_PR_MAX_SECONDS` is a latency target that warns; `VERIFY_PR_HARD_MAX_SECONDS` is the runaway ceiling
-  that fails. Phase ceilings are runaway guards; hangs are the stall watchdog's job.
+  that fails. Phase ceilings are runaway guards (raise one for a single run on a loaded host); hangs are the
+  watchdog's.
 
 ## PID-liveness checks must not trust `kill -0` alone across a privilege boundary (#1133 MR8)
 - Use `hvl_pid_is_live` (falls back to `ps -p`, since `EPERM` means alive), never a raw `kill -0`, for a reclaim,
@@ -114,8 +115,6 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
   (`run-with-timeout.test.sh`).
 
 ## Launching and stopping runs on a shared host
-
-Several agents run on this host at once, in different worktrees.
 
 - **Never select a process by name or process group** (`pkill`, `killall`, `kill $(pgrep …)`, `… | xargs kill`,
   `kill -- -PGID`): that kills other agents' runs. Stop only a numeric pid you started
