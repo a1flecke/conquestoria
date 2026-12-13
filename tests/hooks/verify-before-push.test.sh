@@ -5,6 +5,7 @@ set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 VERIFIER="$ROOT/scripts/verify-before-push.sh"
+unset VERIFY_TEST_TIMEOUT_SECONDS VERIFY_BUILD_TIMEOUT_SECONDS || true
 
 [ -x "$VERIFIER" ] || {
   echo "canonical push verifier is missing or not executable"
