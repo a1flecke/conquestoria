@@ -14,10 +14,19 @@ code below is authoritative.
 
 ## The three mechanisms
 
-1. **`SAVE_STATE_INVARIANTS`** (`tests/helpers/save-state-invariants.ts`): a flat array of named `(state) => void`
-   asserts, run by the save-compat matrix and after every round of the AI-playability fixture. The array is the list;
-   do not restate it in prose.
-2. **`ELIMINATED_CIV_AREAS`** (`tests/helpers/eliminated-civ-areas.ts`): `Record<keyof GameState, …>`, so a new
+1. **`SAVE_STATE_INVARIANTS`** (`src/systems/state-invariants/`, #1995): a flat array of named `(state) => void`
+   asserts; `GAME_STATE_INVARIANTS` adds the content checks. The array is the list; do not restate it in prose. They
+   run in three places:
+   - **Development, Vitest and e2e:** `runCompletedRound` fails a round whose result breaks one
+     (`assertStateInvariantsInDevelopment`, `import.meta.env.DEV`). A test fixture must therefore be a reachable state:
+     when it removes a record (a city-state, a roster), it removes what that record names too.
+   - **Production:** after an autosave commits, `recordAutosaveInvariantViolations` (`save-manager.ts`) appends to a
+     device-local IndexedDB journal (`diagnostics:invariants`, last 20). An entry holds invariant names, counts, the
+     turn and the time only, never problem text, ids or names. It never blocks or fails the save.
+   - **Tests:** the save-compat matrix and every AI-playability round (`tests/helpers/save-state-invariants.ts`
+     re-exports them and adds the save/load round trip).
+   The oracle is a scan: no route search and no whole-state clone (`algorithmic-budgets.test.ts` GUARD 8).
+2. **`ELIMINATED_CIV_AREAS`** (`src/systems/state-invariants/eliminated-civ-areas.ts`): `Record<keyof GameState, …>`, so a new
    `GameState` field is a type error until classified `teardown` / `historical` / `structural` with a `why`. It answers
    one question: does an eliminated civ leave a live trace here (`civ-elimination.md`).
 3. **Source rules** (`scripts/check-src-rule-violations.sh`, mirrored by `.claude/hooks/check-src-edit.sh`): structural

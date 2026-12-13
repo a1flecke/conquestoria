@@ -22,7 +22,7 @@ Split out of `game-systems.md` (#2005): bilateral major war, vassal war and peac
   The single-side `declareWar()` / `makePeace()` are module-internal: the source rule blocks a new caller outside
   `diplomacy-war.ts`, and `architecture-boundaries.test.ts` pins the barrel's import list. The minor-civ war paths
   (`minor-civ-actions.ts`, `minor-civ-coalition-system.ts`) are the only sanctioned external callers.
-- Call `assertBilateralWar(state)` (`tests/helpers/save-state-invariants.ts`) at the end of any test that drives
+- Call `assertBilateralWar(state)` (`src/systems/state-invariants/entity-invariants.ts`, re-exported by `tests/helpers/save-state-invariants.ts`) at the end of any test that drives
   diplomacy transitions.
 - `normalizeBilateralWar` (`CORRUPTION_REPAIRS`, `src/storage/migrations/steps/bilateral-war.ts`) repairs malformed
   saves and must stay a no-op on any save the game wrote.

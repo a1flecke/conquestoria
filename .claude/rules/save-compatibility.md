@@ -5,7 +5,7 @@ paths:
   - "src/systems/city-territory-system.ts"
   - "src/systems/pirate-presentation.ts"
   - "tests/storage/**"
-  - "tests/helpers/save-state-invariants.ts"
+  - "src/systems/state-invariants/**"
 ---
 
 # Save Compatibility Rules
@@ -66,7 +66,7 @@ Adding, removing, renaming, retyping, or changing the optionality of any seriali
 - `tests/storage/save-migration-equivalence.test.ts` pins per-key digests of `migrateSaveToCurrent` for every matrix
   fixture. A refactor never needs `UPDATE_MIGRATION_GOLDEN=1`; a deliberate change justifies every moved digest in the PR.
 - `tests/storage/save-compat-matrix.test.ts` (intensive selection) runs migrate → normalize → play → save → reload →
-  the shared validators in `tests/helpers/save-state-invariants.ts`. Never stop at asserting
+  the shared validators in `src/systems/state-invariants/` (re-exported for tests by `tests/helpers/save-state-invariants.ts`). Never stop at asserting
   `migrated.saveSchemaVersion === CURRENT`: that proves the migration ran, not that the save is playable.
 
 ## Load-time territory recompute must match live attrition (#1092)

@@ -10,7 +10,7 @@ paths:
   - "tests/systems/unit-removal-system.test.ts"
   - "tests/systems/cargo-reciprocity-invariant.test.ts"
   - "tests/systems/carrier-air-wing-*.test.ts"
-  - "tests/helpers/save-state-invariants.ts"
+  - "src/systems/state-invariants/entity-invariants.ts"
 ---
 
 # Transport Cargo Rules
@@ -29,7 +29,7 @@ Split out of `game-systems.md` (#2005): naval cargo and based aircraft. Why two 
   `getAirBaseRoster`). Never unify them; the comparison table and reasons are in the rationale document.
 
 ## The reciprocity contract both must satisfy
-- Call `assertCargoReciprocity` and `assertAirBaseIntegrity` (`tests/helpers/save-state-invariants.ts`) at the end of
+- Call `assertCargoReciprocity` and `assertAirBaseIntegrity` (`src/systems/state-invariants/entity-invariants.ts`, re-exported by `tests/helpers/save-state-invariants.ts`) at the end of
   any test that loads or unloads cargo, moves a loaded hull, or rebases or destroys a carrier.
 - Naval: both references agree, both endpoints live, same owner, cargo is a land non-transport unit aboard at most one
   ship, total `getUnitCargoSize` ≤ capacity, and cargo sits on the hull's tile. Air: the `airBase` host is a live city

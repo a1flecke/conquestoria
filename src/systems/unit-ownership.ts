@@ -6,7 +6,7 @@ import type { GameState, Unit } from '@/core/types';
  * `unit.owner` is authoritative for ownership. Unit rosters — a major civ's
  * `civ.units` and a minor civ's `minorCiv.units` — are denormalized indexes.
  * They remain legitimate for owner-local iteration and lifecycle bookkeeping,
- * and `assertUnitRosters` (`tests/helpers/save-state-invariants.ts`) proves they
+ * and `assertUnitRosters` (`src/systems/state-invariants/entity-invariants.ts`) proves they
  * stay in sync; but a caller asking the semantic question "which live units does
  * owner X actually own?" must resolve it from `state.units`, because a roster
  * can be stale (missing an entry), carry a ghost id, or list a unit now owned by
