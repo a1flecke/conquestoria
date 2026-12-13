@@ -112,6 +112,7 @@ import { classifyOwner, isAlwaysHostilePair } from '@/core/owner-kind';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { processMajorCivStrategicTurnInPlace } from './ai-major-turn';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
+import { restWoundedIdleUnits } from './ai-idle-rest';
 import { processAIResettlement } from './ai-resettlement';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import {
@@ -889,6 +890,13 @@ function processAITurnInternal(
   const journeyingPathfinderIds = pathfinders.journeyingUnitIds;
   civ = newState.civilizations[civId];
 
+  // #1934: a badly wounded unit no plan owns rests instead of exploring (or walking on as an explorer).
+  newState = restWoundedIdleUnits(newState, civId, new Set([
+    ...Object.values(preparedForTurn.assignments.assignmentsByPlanId).flat(), ...preparedForTurn.assignments.recoveryUnitIds,
+    ...Object.keys(preparedForTurn.portfolio.upgradeRoutesByUnitId), ...assignedThisRound, ...homeGuardUnitIds,
+    ...homewardShipIds, ...journeyingPathfinderIds,
+  ])).state;
+  civ = newState.civilizations[civId];
   const idleExplorerIds = getIdleExplorerUnitIds(civ, newState.units, preparedForTurn)
     .filter(unitId => !homeGuardUnitIds.has(unitId) && !homewardShipIds.has(unitId) && !journeyingPathfinderIds.has(unitId));
   const reconnaissance = preparedForTurn.seekNavalReconnaissance && civ.diplomacy.atWarWith.length === 0

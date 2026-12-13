@@ -1,0 +1,69 @@
+/**
+ * #1934: a wounded unit that no plan owns rests while it is badly hurt.
+ *
+ * Only the tactical planner offered `rest`, and it sees only the units a plan has taken. A unit outside every plan,
+ * guard post and journey (an idle defender, an explorer) was sent exploring however wounded it was, and a unit that
+ * moves heals nothing outside its own territory. Resting heals it `HEAL_RESTING` a round wherever its supply allows
+ * recovery. Once it is back to `IDLE_REST_BELOW_HEALTH` the ordinary idle loop sends it exploring again, so the rule
+ * keeps no state of its own.
+ *
+ * Reads only the civ's own units and cities: nothing here can see through fog.
+ */
+import { entryOf } from '@/core/record-entry';
+import type { HexCoord } from '@/core/types/hex';
+import { hexKey } from '@/systems/hex-utils';
+import { getRestAvailability } from '@/systems/supply-combat';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { restUnit } from '@/systems/unit-healing';
+
+type Unit = Parameters<typeof restUnit>[0];
+
+/** Below this a unit with no orders rests; at it or above, it keeps exploring. */
+export const IDLE_REST_BELOW_HEALTH = 50;
+
+export interface IdleRestWorld {
+  civilizations: Readonly<Record<string, { units: readonly string[] }>>;
+  cities: Readonly<Record<string, { owner: string; position: HexCoord }>>;
+  units: Readonly<Record<string, Pick<Unit,
+    'type' | 'owner' | 'position' | 'health' | 'hasActed' | 'landSupply' | 'automation' | 'airBase' | 'transportId'>>>;
+}
+
+/**
+ * The civ's land units that should rest this round, in roster order. `unavailableUnitIds` is every unit a plan, a
+ * recovery, an upgrade route, a guard post or a journey already owns.
+ */
+export function planIdleRests(world: IdleRestWorld, civId: string, unavailableUnitIds: ReadonlySet<string>): string[] {
+  const ownCityKeys = new Set(Object.values(world.cities)
+    .filter(city => city.owner === civId)
+    .map(city => hexKey(city.position)));
+  return (entryOf(world.civilizations, civId)?.units ?? []).filter(unitId => {
+    if (unavailableUnitIds.has(unitId)) return false;
+    const unit = entryOf(world.units, unitId);
+    if (!unit || unit.owner !== civId || unit.hasActed || unit.health >= IDLE_REST_BELOW_HEALTH) return false;
+    // Combat units only, as the idle explorer loop takes: a civilian's own system (workers, routes, settling) owns its turn.
+    const definition = UNIT_DEFINITIONS[unit.type];
+    if (definition.strength <= 0 || (definition.domain ?? 'land') !== 'land' || unit.airBase || unit.transportId) return false;
+    // A journey walks the unit somewhere on purpose (home to its guard post, or out to find a rival); only the
+    // explorer's wandering gives way to a rest.
+    if (unit.automation && unit.automation.mode !== 'auto-explore') return false;
+    // A friendly city heals more than a rest, and supply that denies recovery makes the rest heal nothing.
+    if (ownCityKeys.has(hexKey(unit.position))) return false;
+    return getRestAvailability(unit.landSupply).canRest;
+  });
+}
+
+export function restWoundedIdleUnits<S extends IdleRestWorld & { units: Readonly<Record<string, Unit>> }>(
+  state: S,
+  civId: string,
+  unavailableUnitIds: ReadonlySet<string>,
+): { state: S; restedUnitIds: ReadonlySet<string> } {
+  const restedUnitIds = new Set(planIdleRests(state, civId, unavailableUnitIds));
+  if (restedUnitIds.size === 0) return { state, restedUnitIds };
+  const units = { ...state.units };
+  for (const unitId of restedUnitIds) {
+    // The explorer stops here to heal: its standing order would walk it on next round.
+    const { automation: _stopped, ...unit } = units[unitId]!;
+    units[unitId] = restUnit(unit);
+  }
+  return { state: { ...state, units }, restedUnitIds };
+}

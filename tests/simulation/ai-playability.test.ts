@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { captureAIUsage, emptyUsage, inventory, usageFailures } from './ai-action-usage';
 import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
+import { hexKey, hexRing } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createSpyFromUnit } from '@/systems/espionage-system';
 import {
@@ -128,7 +129,7 @@ describe('purposeful AI playability simulation', () => {
     matrix.record(seed, usage);
     return result;
   }
-  afterAll(() => { expect(matrix.failures(scenarios.length + 3)).toEqual([]); });
+  afterAll(() => { expect(matrix.failures(scenarios.length + 4)).toEqual([]); });
 
   it('spends Rally on a wounded army through a real AI round', () => {
     const seed = 'rally-opportunity-1989';
@@ -153,6 +154,36 @@ describe('purposeful AI playability simulation', () => {
     matrix.record(seed, usage);
     expect(usage.rally).toEqual({ attempts: 1, successes: 1, denials: 0 });
     expect(result.finalState.units[woundedId]!.health).toBeGreaterThan(40);
+  });
+
+  // #1934: before any plan forms, a wounded unit belongs to no plan, so only the idle-unit rest can heal it.
+  it('rests a badly wounded unit that no plan owns through a real AI round', () => {
+    const seed = 'idle-rest-opportunity-1934';
+    let woundedId = '';
+    const { result, usage } = captureAIUsage(() => runAICampaign({
+      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
+      personalitySet: ['diplomatic', 'trader'],
+      prepareState(state) {
+        const warrior = Object.values(state.units).find(unit => unit.owner === 'ai-1' && unit.type === 'warrior')!;
+        expect(warrior).toBeDefined();
+        // Off the tile the capital is founded on: in a friendly city it heals more than a rest would.
+        const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+        const field = hexRing(warrior.position, 2).find(coord => {
+          const terrain = state.map.tiles[hexKey(coord)]?.terrain;
+          return terrain === 'grassland' || terrain === 'plains';
+        });
+        expect(field).toBeDefined();
+        expect(occupied.has(hexKey(field!))).toBe(false);
+        woundedId = warrior.id;
+        warrior.position = field!;
+        warrior.health = 40;
+        return state;
+      },
+    }));
+    matrix.record(seed, usage);
+    expect(usage.rest).toEqual({ attempts: 1, successes: 1, denials: 0 });
+    // A rest heals HEAL_RESTING; walking on outside its own territory would have healed nothing.
+    expect(result.finalState.units[woundedId]!.health).toBe(55);
   });
 
   it('covers every inventory row with an AI executor', () => {
