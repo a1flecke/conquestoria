@@ -130,7 +130,7 @@ When planning interactive UI or queue work, use `docs/superpowers/plans/README.m
 - `node scripts/docs-lifecycle.mjs check` (offline; run by the hooks job) enforces the above; see `.claude/rules/spec-fidelity.md` ("Plan And Spec Lifecycle").
 
 ## Architecture
-- Systems call canonical helpers directly and follow the import boundaries in `tests/app/architecture/rules.ts`. Publish outcomes through EventBus for subscribers such as notifications and replay; do not use events as gameplay commands.
+- Systems call canonical helpers directly and follow the import boundaries in `architecture/layers.mjs` and `architecture/module-rules.mjs`. Publish outcomes through EventBus for subscribers such as notifications and replay; do not use events as gameplay commands.
 - All game state is a single serializable plain object (no class instances)
 - Canvas 2D renders the hex map; DOM/CSS handles all UI panels
 - Mobile-first: touch input is primary, mouse/keyboard secondary

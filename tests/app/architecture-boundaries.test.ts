@@ -357,8 +357,8 @@ describe('#1010 — unit-system decomposition boundaries', () => {
 });
 
 describe('#1012 — crisis-system decomposition boundaries', () => {
-  // The import-direction rules (leaf, seam, acyclic, no UI/renderer reach) are declarative: see
-  // tests/app/architecture/rules.ts (#1241). Only the barrel's export surface — a runtime-semantic
+  // The import-direction rules (leaf, acyclic, no UI/renderer reach) are in architecture/module-rules.mjs and the
+  // single dispatch seam is in tests/app/architecture/rules.ts (#1241, #2056). Only the barrel's export surface — a runtime-semantic
   // check, not an import-graph fact — stays here.
   it('crisis-system.ts stays a barrel: re-exports the full pre-split public surface', async () => {
     const mod = await import('@/systems/crisis-system');

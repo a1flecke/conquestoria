@@ -7,6 +7,7 @@ export interface RuleSelector {
 
 export interface ForbiddenRule {
   name: string;
+  comment?: string;
   from: RuleSelector;
   to: RuleSelector & Record<string, unknown>;
 }
@@ -30,7 +31,12 @@ export declare function listSourceFiles(directory?: string): string[];
 export declare function layerAssignmentProblems(files: readonly string[]): string[];
 export declare function loadCruiseOptions(): Promise<LoadedCruiseOptions>;
 export declare function cruiseSource(options?: LoadedCruiseOptions): Promise<ICruiseResult>;
-export declare function baselineProblems(violations: readonly ViolationLike[], baseline: readonly ViolationLike[]): string[];
+export declare function sourceEdges(result: ICruiseResult): { from: string; to: string }[];
+export declare function baselineProblems(
+  violations: readonly ViolationLike[],
+  baseline: readonly ViolationLike[],
+  rules?: readonly { name: string; comment?: string }[],
+): string[];
 export declare function unusedSelectorProblems(rules: readonly ForbiddenRule[], files: readonly string[]): string[];
 export declare function emptyAdapterGroups(files: readonly string[]): string[];
 export declare function readBaseline(): ICruiseResult['summary']['violations'];

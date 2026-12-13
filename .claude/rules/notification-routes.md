@@ -10,7 +10,7 @@ paths:
 Split out of `ui-panels.md` (#2005), whose Notifications section holds the delivery rules (queue, log,
 `deliver(civId, …)` with an explicit recipient).
 
-`src/ui/notification-routing.ts` no longer exists — there is no barrel; import the router for the event family you need (direction pinned by the `notification-*` rules in `tests/app/architecture/rules.ts`, exports by `tests/ui/notification-routes-modules.test.ts`). Two leaves sit below eight independent domain routers in `src/ui/notification-routes/`:
+`src/ui/notification-routing.ts` no longer exists — there is no barrel; import the router for the event family you need (direction pinned by the `notification-*` rules in `architecture/module-rules.mjs`, exports by `tests/ui/notification-routes-modules.test.ts`). Two leaves sit below eight independent domain routers in `src/ui/notification-routes/`:
 
 | Module | Owns |
 |---|---|

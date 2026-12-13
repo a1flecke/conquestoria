@@ -11,7 +11,7 @@ import * as lifecycle from '@/systems/trade-route-lifecycle';
  * #1249: trade-system.ts (504 lines, 24 exports, fan-in 22) was split by responsibility and deleted —
  * there is no compatibility barrel. These pins make the public surface explicit: each module's exact
  * runtime export list, so a new export is a deliberate edit here. Dependency direction is pinned by the
- * `trade-*` / `resource-catalog` rules in tests/app/architecture/rules.ts.
+ * `trade-*` / `resource-catalog` rules in architecture/module-rules.mjs.
  */
 const SURFACE: Array<[name: string, module: object, exports: string[]]> = [
   // #1516 MR19 retires the world-price/fashion cycle: the module now only creates the route roster.

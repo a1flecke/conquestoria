@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ADAPTER_GROUPS, LAYERS } from '../../../architecture/layers.mjs';
+import { MODULE_RULES } from '../../../architecture/module-rules.mjs';
 import {
   baselineProblems,
   checkArchitecture,
@@ -20,14 +21,14 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
     expect(await checkArchitecture()).toEqual([]);
   }, simTimeout(CRUISE_SOLO_MS));
 
-  it('forbids every upward layer edge and every adapter-to-adapter edge', async () => {
+  it('forbids every upward layer edge and every adapter-to-adapter edge, then applies every module rule', async () => {
     const options = await loadCruiseOptions();
     const names = options.ruleSet.forbidden.map((rule: { name: string }) => rule.name);
     const upward = LAYERS.flatMap((lower) =>
       LAYERS.filter((higher) => higher.rank > lower.rank).map((higher) => `layer-${lower.name}-not-to-${higher.name}`),
     );
     const siblings = ADAPTER_GROUPS.map((group) => `adapter-${group.name}-not-to-other-adapters`);
-    expect(names).toEqual([...upward, ...siblings, 'no-runtime-cycles']);
+    expect(names).toEqual([...upward, ...siblings, 'no-runtime-cycles', ...MODULE_RULES.map((rule) => rule.id)]);
   });
 
   it('detects cycles on the real graph once the type-only filter is lifted, so the cycle rule is wired', async () => {
