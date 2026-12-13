@@ -348,4 +348,20 @@ describe('#889 General identity in command previews', () => {
     confirm.click();
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it('#1932: renders Seize the Moment unit rows with 44px touch targets', () => {
+    const container = document.createElement('div');
+    createSeizeThePanelMoment(
+      container,
+      'g1',
+      [{ unitId: 'u1', unitType: 'warrior', spendable: true } as any],
+      2,
+      () => {},
+      () => {},
+      identity,
+    );
+    const label = container.querySelector<HTMLLabelElement>('#seize-the-moment-panel label')!;
+    expect(label).toBeTruthy();
+    expect(label.style.minHeight).toBe('44px');
+  });
 });
