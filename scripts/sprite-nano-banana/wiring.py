@@ -181,7 +181,7 @@ def _find_two_free_hexes(showcase_block: str, family: str) -> tuple[tuple[int, i
     for m in re.finditer(r'position:\s*\{\s*q:\s*(-?\d+),\s*r:\s*(-?\d+)\s*\}', showcase_block):
         used.add((int(m.group(1)), int(m.group(2))))
 
-    rows = [3, 8, 9, 10] if family == 'naval' else [5, 6, 7, 8, 9, 10]
+    rows = [3, 8, 9, 10, 11, 12] if family == 'naval' else [5, 6, 7, 8, 9, 10]
     found: list[tuple[int, int]] = []
     for r in rows:
         q_start = 4 if (family == 'naval' and r == 3) else 0

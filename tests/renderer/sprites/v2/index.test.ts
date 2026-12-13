@@ -209,7 +209,6 @@ describe('#710 corrective native sprite contract', () => {
     // paratrooper and great_general became painted strips (#1627), which getUnitSpriteV2 resolves before the native SVG; their SVG art stays as the fallback.
     naval_strike_aircraft: ['civilian', 'naval-strike-aircraft', ['cq-strike-fuselage', 'cq-strike-cockpit', 'cq-strike-wing', 'cq-strike-tail', 'cq-strike-tailhook', 'cq-naval-strike-torpedo']],
     maritime_patrol_aircraft: ['civilian', 'maritime-patrol-aircraft', ['cq-patrol-fuselage', 'cq-patrol-wing', 'cq-patrol-nacelle-l', 'cq-patrol-nacelle-r', 'cq-patrol-prop-l', 'cq-patrol-prop-r', 'cq-patrol-radar-dome']],
-    supercarrier: ['naval', 'supercarrier', ['cq-supercarrier-hull', 'cq-supercarrier-bow', 'cq-supercarrier-deck', 'cq-supercarrier-island', 'cq-supercarrier-mast', 'cq-supercarrier-aircraft', 'cq-supercarrier-wake']],
   } as const;
   const FACTIONS = ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate'];
 
@@ -301,7 +300,7 @@ describe('getUnitSpriteV2 — live fallback for uncovered unit types', () => {
   // for its dedicated native-path coverage.
   // #621: tank, rifleman and submarine moved to painted PNG units (isPngUnit), which getUnitSpriteV2 resolves before this path.
   // #759 batch 2: cannon and grenadier became painted strips (#1627, cannon-grenadier-native.test.ts); these two remain fallback-tier.
-  const FALLBACK_TIER_SAMPLE = ['carrier', 'jet_fighter'];
+  const FALLBACK_TIER_SAMPLE = ['bomber', 'jet_fighter'];
 
   it.each(FALLBACK_TIER_SAMPLE)('%s renders via the live fallback, not v2-native', (type) => {
     expect(isV2NativeUnit(type)).toBe(false);
@@ -376,7 +375,7 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'missile_cruiser',
-  'supercarrier', 'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate',
+  'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate',
 ];
 
 function svgCombatUnitTypes(): string[] {

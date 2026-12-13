@@ -704,6 +704,42 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-troop-transport-hurt']).toMatchObject({ type: 'troop_transport', owner: 'player', health: 30 });
   });
 
+  it('places a player container ship at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-container-ship']).toMatchObject({ type: 'container_ship', owner: 'player', health: 100 });
+    expect(state.units['showcase-container-ship-hurt']).toMatchObject({ type: 'container_ship', owner: 'player', health: 30 });
+  });
+
+  it('places a player carrier at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-carrier']).toMatchObject({ type: 'carrier', owner: 'player', health: 100 });
+    expect(state.units['showcase-carrier-hurt']).toMatchObject({ type: 'carrier', owner: 'player', health: 30 });
+  });
+
+  it('places a player supercarrier at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-supercarrier']).toMatchObject({ type: 'supercarrier', owner: 'player', health: 100 });
+    expect(state.units['showcase-supercarrier-hurt']).toMatchObject({ type: 'supercarrier', owner: 'player', health: 30 });
+  });
+
+  it('places a player cargo freighter at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-cargo-freighter']).toMatchObject({ type: 'cargo_freighter', owner: 'player', health: 100 });
+    expect(state.units['showcase-cargo-freighter-hurt']).toMatchObject({ type: 'cargo_freighter', owner: 'player', health: 30 });
+  });
+
+  it('places a player naval trader at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-naval-trader']).toMatchObject({ type: 'naval_trader', owner: 'player', health: 100 });
+    expect(state.units['showcase-naval-trader-hurt']).toMatchObject({ type: 'naval_trader', owner: 'player', health: 30 });
+  });
+
+  it('places a player steamship trader at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-steamship-trader']).toMatchObject({ type: 'steamship_trader', owner: 'player', health: 100 });
+    expect(state.units['showcase-steamship-trader-hurt']).toMatchObject({ type: 'steamship_trader', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(SCENARIOS['strip-units-showcase']);
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });

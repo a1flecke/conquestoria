@@ -1,0 +1,114 @@
+{
+  "id": "cargo_freighter",
+  "family": "naval",
+  "prompt": {
+    "name": "Cargo Freighter",
+    "look": "A WWII Liberty-ship style tramp freighter in side view: a long, plain, rust-brown and tar-black hulled cargo steamer with a straight upright bow on the right, a compact buff-and-grey wooden-looking deckhouse with one stubby black funnel amidships, two thick solid cargo-boom posts standing fore and aft with heavy booms slung out, open hatches piled high with brown wooden crates, barrels and tarpaulin-covered cargo in tan and olive. A broad crimson band runs along the hull side just above the waterline. Draw NO flags and NO thin rope, rigging, wire or antenna lines: every post and boom is a solid thick shape attached to the ship.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same plain rust-brown and black cargo steamer with buff deckhouse and one stubby black funnel amidships, two thick cargo-boom posts, brown crates and tarpaulins piled on deck, no flags or thin lines, and a crimson hull band",
+    "damage_gear": "scorch marks, dented hull plates and a few smashed crates. Draw NO flags and NO thin lines: everything stays solidly attached",
+    "damage_gear_critical": "a shell hole in the hull, a bent boom post, burning cargo and smoke",
+    "theme": "WWII Liberty ship tramp freighter",
+    "running_gear": "The whole hull is cut off by one perfectly straight, horizontal waterline that is the bottom edge of the drawing, the hull sliced flat with no water, waves or foam drawn. The bow points right, the deckhouse is upright, and nothing hangs below the line.",
+    "running_gear_check": "deckhouse upright above a flat waterline"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 38
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true,
+      "restHeight": 36
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "none"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true,
+      "restHeight": 36
+    }
+  ]
+}

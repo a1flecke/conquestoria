@@ -1,0 +1,112 @@
+{
+  "id": "container_ship",
+  "family": "naval",
+  "prompt": {
+    "name": "Container Ship",
+    "look": "A modern container ship in side view: a very long, low black-hulled cargo ship with a bulbous raked bow on the right, a tall white bridge tower with a short funnel near the stern on the left, and the whole long deck stacked several tiers high with rows of corrugated shipping containers in blue, green, yellow, white and orange, with none of them red. A narrow crimson stripe of paint runs along the hull side just above the waterline. Draw NO flags and NO thin rope or antenna lines: every mast and crane is a solid thick shape attached to the ship.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same long black-hulled container ship with raked bow on the right, tall white bridge tower and funnel at the stern, deck stacked with blue, green, yellow, white and orange containers (none red), no flags or thin lines, and a crimson hull stripe",
+    "damage_gear": "scorch marks, dented hull plates and a few buckled containers. Draw NO flags and NO thin lines: everything stays solidly attached",
+    "damage_gear_critical": "collapsed container stacks, a shell hole in the hull, a bent bridge tower and smoke",
+    "theme": "modern container ship",
+    "running_gear": "The whole hull is cut off by one perfectly straight, horizontal waterline that is the bottom edge of the drawing, the hull sliced flat with no water, waves or foam drawn. The bow points right, the bridge tower is upright, and nothing hangs below the line.",
+    "running_gear_check": "bridge tower upright above a flat waterline"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 36
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "attack_fx": "none"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true
+    }
+  ]
+}

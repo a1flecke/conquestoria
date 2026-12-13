@@ -20,6 +20,8 @@ export interface PrimaryActionBarCallbacks {
   iconLegendOverlay?: HTMLElement;
   supplyOverlayEnabled: boolean;
   onToggleSupplyOverlay: () => boolean;
+  outlinerOpen?: boolean;
+  onToggleOutliner?: () => boolean;
 }
 
 function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']): HTMLButtonElement {
@@ -79,6 +81,10 @@ export function createPrimaryActionBar(
     'pause-menu': callbacks.onOpenMenu,
     'supply-overlay': () => {
       bar.querySelector('#btn-supply-overlay')?.setAttribute('aria-pressed', String(callbacks.onToggleSupplyOverlay()));
+    },
+    outliner: () => {
+      if (!callbacks.onToggleOutliner) return;
+      bar.querySelector('#btn-desktop-outliner')?.setAttribute('aria-pressed', String(callbacks.onToggleOutliner()));
     },
   } satisfies Record<NavigationTaskId, (() => void) | undefined>;
 
@@ -147,6 +153,7 @@ export function createPrimaryActionBar(
   endTurn.addEventListener('click', () => close());
   bar.appendChild(endTurn);
   bar.querySelector('#btn-supply-overlay')?.setAttribute('aria-pressed', String(callbacks.supplyOverlayEnabled));
+  bar.querySelector('#btn-desktop-outliner')?.setAttribute('aria-pressed', String(Boolean(callbacks.outlinerOpen)));
   bar.querySelector('#btn-icon-legend')?.setAttribute('aria-expanded', String(Boolean(callbacks.iconLegendOverlay)));
 
   bar.addEventListener('focusout', event => {

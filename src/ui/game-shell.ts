@@ -1,8 +1,15 @@
+import type { HexCoord } from '@/core/types/hex';
+import { createDesktopOutliner, type DesktopOutliner } from '@/ui/desktop-outliner';
 import { createPrimaryActionBar, type PrimaryActionBarCallbacks } from '@/ui/primary-action-bar';
 import './game-shell.css';
 
+export type GameShellOutliner = Pick<DesktopOutliner, 'render' | 'isOpen' | 'close' | 'toggle'>;
+
 export interface GameShellCallbacks extends PrimaryActionBarCallbacks {
   onMapInsetsChange?: (bottom: number, right: number) => void;
+  onSelectOutlinerCity?: (cityId: string, position: HexCoord) => void;
+  onSelectOutlinerUnit?: (unitId: string, position: HexCoord) => void;
+  onOutlinerReady?: (outliner: GameShellOutliner) => void;
 }
 
 let stopLayoutTracking: (() => void) | undefined;
@@ -91,6 +98,17 @@ export function createGameShell(container: HTMLElement, callbacks: GameShellCall
   inspector.style.display = 'none';
 
   shell.append(hud, scenarioTools, notificationArea, inspector, navigation);
+  if (callbacks.onSelectOutlinerCity && callbacks.onSelectOutlinerUnit) {
+    const outliner = createDesktopOutliner({
+      onSelectCity: callbacks.onSelectOutlinerCity,
+      onSelectUnit: callbacks.onSelectOutlinerUnit,
+      onVisibilityChange: open => {
+        navigation.querySelector('#btn-desktop-outliner')?.setAttribute('aria-pressed', String(open));
+      },
+    });
+    shell.appendChild(outliner.element);
+    callbacks.onOutlinerReady?.(outliner);
+  }
   if (callbacks.iconLegendOverlay) shell.appendChild(callbacks.iconLegendOverlay);
 
   container.appendChild(shell);
