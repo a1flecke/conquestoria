@@ -1,0 +1,56 @@
+name: architecture-guard
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: architecture-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  architecture-guard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the base commit, which supplies every check and tool
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+
+      - name: Check out the merge result as data
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '26.4.0'
+
+      - name: Install the base toolchain
+        working-directory: base
+        run: yarn install --immutable
+
+      - name: Check signatures and baselines, then import the PR's data into the base tree
+        working-directory: base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/architecture/guard.mjs --base . --pr ../pr --base-sha "$BASE_SHA" --head-sha "$HEAD_SHA"
+
+      - name: Dependency rules
+        working-directory: base
+        run: yarn architecture

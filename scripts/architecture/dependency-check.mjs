@@ -11,6 +11,7 @@ import {
   isInGroup,
   layersOf,
 } from '../../architecture/layers.mjs';
+import { violationKey } from './violation-key.mjs';
 
 export const ROOT = resolve(import.meta.dirname, '../..');
 export const CONFIG_PATH = resolve(ROOT, '.dependency-cruiser.mjs');
@@ -53,8 +54,6 @@ export async function cruiseSource(options) {
   return output;
 }
 
-const violationKey = (violation) =>
-  [violation.rule.name, violation.from, violation.to, ...(violation.cycle ?? []).map((step) => step.name)].join(' | ');
 
 export function baselineProblems(violations, baseline) {
   const known = new Set(baseline.map(violationKey));
