@@ -94,6 +94,13 @@ test.describe('pre-game screens are keyboard-complete', () => {
   test('hot seat: every stage takes focus, names its title and goes back with Escape', async ({ page }) => {
     test.setTimeout(150_000);
     await activate(page, 'New Game');
+    const title = page.getByRole('textbox', { name: 'Campaign title' });
+    await title.fill('   ');
+    await activate(page, /^Hot Seat/);
+    await expect(title).toHaveJSProperty('validationMessage', 'Campaign title is required');
+    await expect(page.locator('#mode-select')).toBeVisible();
+
+    await title.fill('River War');
     await activate(page, /^Hot Seat/);
 
     await assertScreen(page, 'hotseat-setup', { tabs: 6, initial: page.locator('#hotseat-setup .map-size-card').first() });

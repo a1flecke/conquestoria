@@ -229,6 +229,27 @@ describe('AudioLoader.getLoop()', () => {
     expect(await loader.getLoop(WAR)).not.toBeInstanceOf(PreparedStreamedLoop);
   });
 
+  it('decodes the whole track when the context cannot create streaming source nodes', async () => {
+    serve(realBytes);
+    const fake = new FakeStreamContext();
+    const decoder = {
+      sampleRate: fake.sampleRate,
+      currentTime: fake.currentTime,
+      decodeAudioData: fake.decodeAudioData.bind(fake),
+      createBuffer: new MockAudioContext().createBuffer,
+    };
+    expect(decoder).not.toHaveProperty('createBufferSource');
+    const loader = new AudioLoader(decoder);
+
+    const source = await loader.getLoop(WAR);
+
+    expect(source).not.toBeInstanceOf(PreparedStreamedLoop);
+    expect(loader.isCached(WAR.file)).toBe(false); // This decoded track exceeds the default PCM budget.
+    expect(fake.decodes).toHaveLength(1);
+    expect(fake.decodes[0]?.frames).toBeGreaterThan(70 * fake.sampleRate);
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('falls back when the request fails, without remembering a verdict about the file', async () => {
     mockFetchFail();
     const { loader } = streamingLoader();
