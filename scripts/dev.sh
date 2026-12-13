@@ -29,6 +29,7 @@ usage: ./scripts/dev.sh <task> [args]
 tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are printed):
   build             yarn build
   typecheck         yarn tsc --noEmit
+  check             node scripts/edit-check.mjs (incremental tsc + vitest related on this worktree's changed files)
   test <paths>      yarn vitest run <paths>; each path is a *.test.ts(x) file or a directory under tests/
   test-all          yarn test (full suite + hook tests)
   test-regular      yarn test:regular
@@ -69,7 +70,7 @@ deny() {
 
 is_task() {
   case "$1" in
-    build|typecheck|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|src-rules|lint-src) return 0 ;;
+    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|src-rules|lint-src) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -118,6 +119,7 @@ execute() {
   case "$task" in
     build) bash "$MISE" yarn build ;;
     typecheck) bash "$MISE" yarn tsc --noEmit ;;
+    check) bash "$MISE" node scripts/edit-check.mjs ;;
     test) bash "$MISE" yarn vitest run "$@" ;;
     test-all) bash "$MISE" yarn test ;;
     test-regular) bash "$MISE" yarn test:regular ;;

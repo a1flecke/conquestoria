@@ -200,6 +200,20 @@ inv_out2="$(CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-invoca
   <<<'{"conversationId":"conv-bad"}')"
 [ "$inv_out2" = "{}" ] || fail "post-invocation.sh did not clear state after injection: $inv_out2"
 
+# #2000: post-invocation delegates the edit-time check; a failing check is injected with force_continue.
+check_repo="$tmp/edit-check-repo"
+mkdir -p "$check_repo/scripts"
+git -c init.defaultBranch=main init -q "$check_repo"
+: > "$check_repo/scripts/edit-check.mjs"
+printf '#!/bin/sh\necho "error TS2322: planted"\nexit "${FAKE_RC:-0}"\n' > "$check_repo/scripts/run-with-mise.sh"
+chmod +x "$check_repo/scripts/run-with-mise.sh"
+inv_payload="$(jq -n --arg cwd "$check_repo" '{conversationId:"conv-check",cwd:$cwd}')"
+inv_out="$(FAKE_RC=1 CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-invocation.sh" <<<"$inv_payload")"
+printf '%s' "$inv_out" | jq -e '.terminationBehavior == "force_continue"' >/dev/null || fail "post-invocation.sh did not force_continue on a failed edit check: $inv_out"
+printf '%s' "$inv_out" | jq -r '.injectSteps[0].systemMessage.systemMessage' | grep -Fq 'planted' || fail "post-invocation.sh missing the edit-check output: $inv_out"
+inv_out="$(FAKE_RC=0 CONQUESTORIA_AGY_HOOK_STATE_DIR="$state_dir" "$HOOKS_DIR/post-invocation.sh" <<<"$inv_payload")"
+[ "$inv_out" = "{}" ] || fail "post-invocation.sh on a passing edit check must return {}, got: $inv_out"
+
 # --- 9. session-start.sh ---------------------------------------------------------
 start_out="$(printf '{"cwd":"%s"}' "$feat_repo" | "$HOOKS_DIR/session-start.sh")"
 [ "$start_out" = "{}" ] || fail "session-start.sh must return {}, got: $start_out"
