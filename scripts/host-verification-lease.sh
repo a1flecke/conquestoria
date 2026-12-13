@@ -584,22 +584,23 @@ hvl_register_waiter() {
   return 1
 }
 
-# Include older worktrees' visible-only records and synthetic waiters.
+# TOTAL (#1403): include visible-only records from older worktrees and fixtures.
 hvl_admission_pids() {
-  for hvl_ap_file in "${1%/waiting}/requests"/* "$1"/*; do
+  { for hvl_ap_file in "${1%/waiting}/requests"/* "$1"/*; do
     [ -f "$hvl_ap_file" ] || continue
     hvl_ap_pid="${hvl_ap_file##*/}"
     case "$hvl_ap_pid" in ''|*[!0-9]*) continue ;; esac
     printf '%s\n' "$hvl_ap_pid"
-  done | LC_ALL=C sort -u
+  done | LC_ALL=C sort -u; } || true
 }
 
+# TOTAL (#1403): a waiter may finish admission between enumeration and lookup.
 hvl_admission_record() {
-  hvl_ar_record="$(hvl_owner_read "${1%/waiting}/requests/$2")"
+  hvl_ar_record="$(hvl_owner_read "$1/$2")"
   if [ -n "$hvl_ar_record" ]; then
     printf '%s\n' "$hvl_ar_record"
   else
-    hvl_owner_read "$1/$2"
+    hvl_owner_read "${1%/waiting}/requests/$2"
   fi
 }
 
@@ -1018,17 +1019,17 @@ hvl_wait_cancel() {
   # A signal can land after the claim won but before the wait loop is left: the owner record is already published,
   # so exiting here without releasing would leave a lease (or slot) that only a later reclaim ever clears. Release
   # exactly what this process owns; both are owner-checked, so a wait that never won releases nothing.
+  hvl_cancel_release_slot
   hvl_release
-  hvl_wait_cancel_release_slot
   echo "Host verification lease wait cancelled ($hvl_sig)." >&2
   [ -n "${DURABLE_FAILURE_KIND_FILE:-}" ] && printf 'cancelled\n' > "$DURABLE_FAILURE_KIND_FILE"
   exit "$hvl_code"
 }
 
-# Remove the budget slot this process has already won, if any (see hvl_wait_cancel). Checked against the owner record,
+# Remove the budget slot this process has already won, if any. Checked against the owner record,
 # never by name, for the same reason hvl_release_budget_slot is; the process is about to exit, so the reentrancy depth
 # counter is deliberately left alone.
-hvl_wait_cancel_release_slot() {
+hvl_cancel_release_slot() {
   # hvl_budget_marker is assigned only after the claim returns, so a signal inside the claim itself sees it empty;
   # hvl_budget_slot_dir is set before each attempt. Either way the owner record has to name this process.
   hvl_slot_cancel_dir="${hvl_budget_marker:-${hvl_budget_slot_dir:-}}"
@@ -1090,8 +1091,8 @@ hvl_acquire() {
   hvl_my_ticket="$(hvl_next_ticket "$hvl_root")"
   hvl_wait_priority="$(hvl_command_priority background "$HVL_LABEL")"
   hvl_free_since=0
-  hvl_register_waiter "$hvl_waiting_dir" "$hvl_request_file" "$(printf 'pid=%s\nstart_marker=%s\ncommand=%s\npriority=%s\nagent=%s\nbranch=%s\nworktree=%s\nticket=%s\nwait_started_at=%s' \
-    "$$" "$HVL_SELF_MARKER" "$HVL_LABEL" "$hvl_wait_priority" "$HVL_SELF_AGENT" "$HVL_SELF_BRANCH" "$HVL_WORKTREE" "$hvl_my_ticket" "$hvl_start_wait")" || exit 2
+  hvl_register_waiter "$hvl_waiting_dir" "$hvl_request_file" "$(printf 'pid=%s\nstart_marker=%s\ncommand=%s\nagent=%s\nbranch=%s\nworktree=%s\nticket=%s\nwait_started_at=%s' \
+    "$$" "$HVL_SELF_MARKER" "$HVL_LABEL" "$HVL_SELF_AGENT" "$HVL_SELF_BRANCH" "$HVL_WORKTREE" "$hvl_my_ticket" "$hvl_start_wait")" || exit 2
 
   while :; do
     hvl_lease_record="$(hvl_owner_read "$HVL_META_FILE")"
@@ -1456,7 +1457,8 @@ hvl_acquire_budget_slot() {
   rm -f "$hvl_budget_request_file"
   hvl_budget_request_file=""
   hvl_budget_waiting_file=""
-  trap - INT TERM
+  trap 'hvl_cancel_and_release INT 130' INT
+  trap 'hvl_cancel_and_release TERM 143' TERM
   hvl_budget_acquired_at="$(hvl_now)"
   hvl_budget_waited_seconds=$(( hvl_budget_acquired_at - hvl_budget_start_wait ))
   if [ "$hvl_budget_waited_seconds" -gt 0 ]; then
@@ -1586,7 +1588,7 @@ hvl_run_registering_job() {
 # hvl_run_registering_job), forwards <signal> to it and every live
 # descendant (hvl_job_tree_pids) and waits for it to exit; if no job is
 # currently running (e.g. between verify-before-push.sh's two run_phase
-# calls), this step is simply skipped. Then releases the lease and exits
+# calls), this step is simply skipped. Then releases ownership and exits
 # with <exit-code> (130/143 by shell convention), matching what the
 # now-removed inline forwarding used to do per-call.
 hvl_cancel_and_release() {
@@ -1599,6 +1601,7 @@ hvl_cancel_and_release() {
     wait "$HVL_JOB_PID" 2>/dev/null || true
   fi
   [ -n "${DURABLE_FAILURE_KIND_FILE:-}" ] && printf 'cancelled\n' > "$DURABLE_FAILURE_KIND_FILE"
+  hvl_cancel_release_slot
   hvl_release
   exit "$hvl_cancel_exit_code"
 }

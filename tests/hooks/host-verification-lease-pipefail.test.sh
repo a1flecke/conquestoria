@@ -51,6 +51,8 @@ out="$(hvl_command_priority background full)"; [ "$out" = "1" ]
 out="$(hvl_command_priority background ai-long)"; [ "$out" = "2" ]
 out="$(hvl_effective_priority 2 0 1000)"; [ "$out" = "1" ]
 out="$(hvl_queue_position "/nonexistent/waiting" "0000000001")"; [ "$out" = "1/1" ]
+out="$(hvl_admission_pids "/nonexistent/waiting")"; [ -z "$out" ]
+out="$(hvl_admission_record "/nonexistent/waiting" "$dead")"; [ -z "$out" ]
 out="$(hvl_format_holders budget "/nonexistent/budget")"; [ -z "$out" ]
 echo reached-end
 ' _ "$LIB" | grep -q '^reached-end$' || fail "a value helper is not total under set -euo pipefail"
@@ -105,7 +107,7 @@ wait "$waiter" || status=$?
 [ -f "$tmp/acquired" ] || fail "the waiter never acquired the slot after the owner finished"
 
 # --- 3. structural guard: only known-total helpers may feed an unguarded `$(...)` assignment ---------------------
-TOTAL="hvl_start_marker hvl_field hvl_nonce hvl_owner_read hvl_record_field hvl_mtime_epoch hvl_job_tree_pids hvl_hostname hvl_cpu_count hvl_path_hash hvl_now hvl_resolve_host_scope_dir hvl_resolve_root hvl_capacity_lane hvl_lane_budget_dir hvl_lane_capacity hvl_detect_branch hvl_detect_agent hvl_infer_agent_from_worktree hvl_command_priority hvl_effective_priority hvl_next_ticket hvl_queue_position hvl_format_holders"
+TOTAL="hvl_start_marker hvl_field hvl_nonce hvl_owner_read hvl_record_field hvl_mtime_epoch hvl_job_tree_pids hvl_hostname hvl_cpu_count hvl_path_hash hvl_now hvl_resolve_host_scope_dir hvl_resolve_root hvl_capacity_lane hvl_lane_budget_dir hvl_lane_capacity hvl_detect_branch hvl_detect_agent hvl_infer_agent_from_worktree hvl_command_priority hvl_effective_priority hvl_next_ticket hvl_queue_position hvl_format_holders hvl_admission_pids hvl_admission_record"
 # Lines that already guard the substitution with `||` are safe whatever the helper does.
 unguarded_helpers() {
   grep -h '\$(hvl_' "$@" | grep -v '||' | grep -ohE '\$\((hvl_[a-z_]+)' | sed 's/^\$(//' | sort -u

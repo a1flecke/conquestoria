@@ -6,6 +6,7 @@ unset CI HOST_VERIFICATION_LEASE_DISABLE HVL_CAPACITY_LANE HVL_ALLOW_BG_OVERFLOW
 export HOST_VERIFICATION_BACKGROUND_BUDGET=1 HVL_FIFO_HEAD_GRACE_SECONDS=-1
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
+library="${HVL_LIB_UNDER_TEST:-$root/scripts/host-verification-lease.sh}"
 tmp="$(mktemp -d)"
 children=""
 cleanup() {
@@ -26,7 +27,7 @@ wait_for() {
 
 # As in the cancellation test, intercept the real owner primitive; the queue,
 # filesystem publication and acquisition paths remain real.
-sed 's/^hvl_owner_claim()/hvl_owner_claim_real()/' "$root/scripts/host-verification-lease.sh" > "$tmp/library"
+sed 's/^hvl_owner_claim()/hvl_owner_claim_real()/' "$library" > "$tmp/library"
 cat > "$tmp/worker" <<'EOF'
 set -eu
 . "$LIB"
@@ -61,14 +62,17 @@ sleep() {
   command sleep "$@"
 }
 
-if [ "$MODE" = slot ]; then
+if [ "$MODE" = overflow ] && [ "$ROLE" = newcomer ]; then
+  export HVL_CAPACITY_LANE=foreground HVL_ALLOW_BG_OVERFLOW=1
+fi
+if [ "$MODE" != mutex ]; then
   hvl_acquire_budget_slot "$ROLE"
 else
   hvl_acquire "$ROLE"
 fi
 : > "$CASE/$ROLE-won"
 if [ "$ROLE" = holder ]; then pause_until "$CASE/release-holder"; fi
-if [ "$MODE" = slot ]; then hvl_release_budget_slot; else hvl_release; fi
+if [ "$MODE" != mutex ]; then hvl_release_budget_slot; else hvl_release; fi
 EOF
 
 start_worker() {
@@ -83,13 +87,17 @@ check_admission() {
   pause="$2"
   case_dir="$tmp/$mode-$pause"
   mkdir "$case_dir"
+  if [ "$mode" = overflow ]; then
+    mkdir -p "$case_dir/budget-foreground/slot-0"
+    printf 'pid=%s\n' "$$" > "$case_dir/budget-foreground/slot-0/owner"
+  fi
   start_worker holder
   holder="$worker_pid"
   wait_for "$case_dir/holder-won" || return 1
   start_worker head
   head="$worker_pid"
   waiting_dir="$case_dir/lease/waiting"
-  if [ "$mode" = slot ]; then waiting_dir="$case_dir/budget/waiting"; fi
+  if [ "$mode" != mutex ]; then waiting_dir="$case_dir/budget/waiting"; fi
   wait_for "$waiting_dir/$head" || return 1
   if [ "$pause" != claim ]; then wait_for "$case_dir/head-paused" || return 1; fi
   if [ "$pause" != release ]; then
@@ -126,5 +134,6 @@ for mode in mutex slot; do
     check_admission "$mode" "$pause" || failed=1
   done
 done
+check_admission overflow claim || failed=1
 [ "$failed" -eq 0 ]
-echo 'host verification admits the queue head before newcomers in both lease paths'
+echo 'host verification admits the queue head before newcomers and protects background waiters during overflow'
