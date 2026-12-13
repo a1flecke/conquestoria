@@ -18,7 +18,7 @@ Before writing "callers must…" anywhere, build the strongest row that fits:
 | **An ordering** ("A before B") | One function that does A then runs B as a callback; stop exporting A | `withSettlementSigned` |
 | **A paired cost/consequence** ("also deduct X") | One command that validates, applies and pays; the unpaid primitive is private | `applyUnitUpgradeToState` |
 | **A consequence every executor shares** | Move it into the function every path funnels through; return a payload | beast slay in `applyCombatOutcomeToState` |
-| **A single legal entry point** | A source lint rule with violation and owner fixtures **and** an `only-imported-by` pin in `tests/app/architecture/rules.ts` | `resolveStrategicStrike`; the low-level unit movers |
+| **A single legal entry point** | A source lint rule with violation and owner fixtures **and** an `only-imported-by` rule in `architecture/module-rules.mjs` | `resolveStrategicStrike`; the low-level unit movers |
 | **Two parts of state that must agree** | A `SAVE_STATE_INVARIANTS` assert with an earned-control test per violation, wired into the AI-playability fixture | `cargo-reciprocity`, `bilateral-war` |
 | **A table the AI/UI must consult** | A data table read generically, plus a completeness test | `UNREST_RELIEF_SOURCES` |
 | **Same-representation values in different roles** | Required-field options object, or a one-constructor brand (below) | `SensedUnits` (#1022) |
@@ -29,14 +29,17 @@ in the inventory rather than leaving it unclassified.
 
 ## Import-direction constraints are declarative (#1241)
 
-A constraint of the form "A must not import B", "A takes exactly this binding from B", "this group has
-no cycle" or "only these modules import X" is **a rule entry, not a new regex test**. Add it to
-`ARCHITECTURE_RULES` in `tests/app/architecture/rules.ts` (kinds: `rule-engine.ts`; graph: `import-graph.ts`).
-Every rule has a stable `id`, an explicit edge scope (`runtime` | `all`) and a `why`; a matcher that matches nothing,
-an exception whose edge is gone and an allowed importer that imports nothing all **fail**. Prove a new rule bites with
-a fixture graph in `rules.test.ts`. Barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
+A constraint of the form "A must not import B", "this group has no cycle", "only these modules import X" or "this
+leaf imports only these modules" is **a rule entry, not a new regex test**. Add it to `MODULE_RULES` in
+`architecture/module-rules.mjs` (kinds and compilation: `architecture/module-rule-compiler.mjs`); dependency-cruiser
+enforces it through `./scripts/dev.sh architecture` and the architecture guard (#2056). Every rule has a stable kebab-case
+`id` and a `why` shown with each violation, and covers type-only imports too. A pattern that matches no file, an allowed
+importer that imports nothing and an allowance nothing imports all **fail**, and
+`tests/app/architecture/module-rules.test.ts` proves every rule bites with one generated violating edge. "A takes exactly
+this binding from B" is the one kind dependency-cruiser cannot express: it stays in `tests/app/architecture/rules.ts`
+(`import-seam`, graph: `import-graph.ts`). Barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
 
-- `src/` has **no runtime import cycle** (`src-has-no-runtime-import-cycles`; `runtimeCycles` is empty in
+- `src/` has **no runtime import cycle** (`no-runtime-cycles` in `.dependency-cruiser.mjs`; `runtimeCycles` is empty in
   `docs/maintainability-audit-baseline.json`). Never regenerate the baseline to admit one.
   `./scripts/run-with-mise.sh yarn architecture:scc` prints each cycle and the edges whose removal dissolves it;
   the cheapest fixes, in order, are in `docs/rules-rationale/caller-discipline.md`.

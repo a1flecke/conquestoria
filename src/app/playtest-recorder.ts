@@ -7,7 +7,7 @@
 //     recorder, observer, listener or button exists;
 //   - it holds a read-only session port (`getState` + `subscribe`, never `commit`/`update`), so it
 //     cannot publish or mutate game state, and no system module imports it (pinned by
-//     `tests/app/architecture/rules.ts`);
+//     `architecture/module-rules.mjs`);
 //   - it adds no event and no field to `GameState` or any save; the log lives in memory and leaves
 //     the machine only when the tester presses the export button (`getSaveFileAdapter().exportText`,
 //     the same local file-save path the save panel uses). There is no network call, no account or

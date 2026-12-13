@@ -21,6 +21,9 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
   new file to the layer it belongs to, not to whichever pattern makes the check pass.
 - `.dependency-cruiser.mjs` forbids every upward edge between layers (runtime and `import type` alike), every edge from
   one adapter group to another, and every runtime import cycle.
+- `architecture/module-rules.mjs` holds the finer module rules (forbidden imports, acyclic groups, sole importers, closed
+  leaves), each with a `why`; `architecture/module-rule-compiler.mjs` turns them into dependency-cruiser rules and
+  fails a rule whose pattern, importer or allowance has gone stale. How to write one: `caller-discipline.md`.
 - `architecture/dependency-known-violations.json` lists the violations that existed when the check landed. Entries are
   only ever removed: after fixing one, `./scripts/dev.sh architecture-prune` drops it. No command adds an entry; never
   regenerate the file with `depcruise --output-type baseline`; the guard below refuses a PR whose copy has an entry the

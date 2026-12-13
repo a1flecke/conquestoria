@@ -11,6 +11,8 @@ import {
   isInGroup,
   layersOf,
 } from '../../architecture/layers.mjs';
+import { moduleRuleRotProblems, moduleRuleShapeProblems } from '../../architecture/module-rule-compiler.mjs';
+import { MODULE_RULES } from '../../architecture/module-rules.mjs';
 import { violationKey } from './violation-key.mjs';
 
 export const ROOT = resolve(import.meta.dirname, '../..');
@@ -54,14 +56,25 @@ export async function cruiseSource(options) {
   return output;
 }
 
+export const sourceEdges = (result) =>
+  result.modules.flatMap((module) =>
+    module.dependencies
+      .filter((dependency) => dependency.resolved.startsWith('src/') && dependency.resolved !== module.source)
+      .map((dependency) => ({ from: module.source, to: dependency.resolved })),
+  );
 
-export function baselineProblems(violations, baseline) {
+const explained = (rules, violation) => {
+  const why = rules.find((rule) => rule.name === violation.rule.name)?.comment;
+  return why === undefined ? '' : `\n    why: ${why}`;
+};
+
+export function baselineProblems(violations, baseline, rules = []) {
   const known = new Set(baseline.map(violationKey));
   const current = new Set(violations.map(violationKey));
   const added = violations.filter((violation) => !known.has(violationKey(violation)));
   const stale = baseline.filter((violation) => !current.has(violationKey(violation)));
   return [
-    ...added.map((violation) => `new violation ${violationKey(violation)}`),
+    ...added.map((violation) => `new violation ${violationKey(violation)}${explained(rules, violation)}`),
     ...stale.map((violation) => `fixed but still in the baseline ${violationKey(violation)}; run ./scripts/dev.sh architecture-prune`),
   ];
 }
@@ -91,11 +104,15 @@ export async function checkArchitecture() {
   const files = listSourceFiles();
   const options = await loadCruiseOptions();
   const result = await cruiseSource(options);
+  const forbidden = options.ruleSet.forbidden;
+  const reserved = forbidden.slice(0, forbidden.length - MODULE_RULES.length).map((rule) => rule.name);
   return [
+    ...moduleRuleShapeProblems(MODULE_RULES, reserved),
+    ...moduleRuleRotProblems(MODULE_RULES, files, sourceEdges(result)),
     ...layerAssignmentProblems(files),
     ...emptyAdapterGroups(files).map((name) => `adapter group ${name} matches no source file`),
-    ...unusedSelectorProblems(options.ruleSet.forbidden, files),
-    ...baselineProblems(result.summary.violations, readBaseline()),
+    ...unusedSelectorProblems(forbidden, files),
+    ...baselineProblems(result.summary.violations, readBaseline(), forbidden),
   ];
 }
 

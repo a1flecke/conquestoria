@@ -19,7 +19,7 @@ const MODULES: Record<string, object> = {
  * #1246: faction-system.ts (918 lines, 49 exports, five responsibilities) was split by responsibility.
  * These pins make the split's public surface explicit: each module's exact runtime export list, so a new
  * export is a deliberate edit here, and nothing quietly grows back into the orchestration module.
- * Dependency direction is pinned separately by the `faction-*` rules in tests/app/architecture/rules.ts.
+ * Dependency direction is pinned separately by the `faction-*` rules in architecture/module-rules.mjs.
  */
 const SURFACE: Record<string, string[]> = {
   'faction-unrest-model': [

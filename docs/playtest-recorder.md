@@ -23,7 +23,7 @@ save dialog).
 - No timestamp in simulation state. Durations come from an injectable clock and are reported **relative to the
   recorder's own start**, never as wall-clock times.
 - No imports from `src/systems`: the recorder is an app-layer observer holding a read-only session port
-  (`getState` + `subscribe`, never `commit`). `tests/app/architecture/rules.ts` pins that only
+  (`getState` + `subscribe`, never `commit`). `architecture/module-rules.mjs` pins that only
   `src/app/bootstrap.ts` may import it (`playtest-recorder-has-one-importer`).
 - No names. Seats are identified by their seat id (`player`, `player-1`, …), never a player's typed name.
 

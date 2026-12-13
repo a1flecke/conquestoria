@@ -36,7 +36,7 @@ The barrel exports only cross-domain commands. A new module must be added to the
 
 ## Faction module map (#1246)
 
-`faction-system.ts` is the **turn orchestration** (`processFactionTurn`, the unrest state machine, rebel spawn) and nothing else; one round-phase (`instability`) imports it. Callers import the module that owns what they need — there is no compatibility barrel. Layered downward only (pinned by the `faction-*` rules in `tests/app/architecture/rules.ts`, #1241):
+`faction-system.ts` is the **turn orchestration** (`processFactionTurn`, the unrest state machine, rebel spawn) and nothing else; one round-phase (`instability`) imports it. Callers import the module that owns what they need — there is no compatibility barrel. Layered downward only (pinned by the `faction-*` rules in `architecture/module-rules.mjs`, #1241):
 
 | Module | Owns |
 |---|---|
@@ -50,7 +50,7 @@ A new unrest source or relief rung goes in `faction-relief` (register it per `ba
 
 ## Trade module map (#1249)
 
-`trade-system.ts` no longer exists — there is no barrel; import the module that owns what you need (layering pinned by the `trade-*` / `resource-catalog` rules in `tests/app/architecture/rules.ts`, exports by `tests/systems/trade-modules.test.ts`):
+`trade-system.ts` no longer exists — there is no barrel; import the module that owns what you need (layering pinned by the `trade-*` / `resource-catalog` rules in `architecture/module-rules.mjs`, exports by `tests/systems/trade-modules.test.ts`):
 
 | Module | Owns |
 |---|---|

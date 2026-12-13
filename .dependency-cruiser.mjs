@@ -1,4 +1,6 @@
 import { ADAPTER_GROUPS, LAYERS } from './architecture/layers.mjs';
+import { compileModuleRule } from './architecture/module-rule-compiler.mjs';
+import { MODULE_RULES } from './architecture/module-rules.mjs';
 
 const selector = (group) => (group.pathNot.length > 0 ? { path: group.path, pathNot: group.pathNot } : { path: group.path });
 
@@ -33,7 +35,7 @@ const cycleRule = {
 };
 
 export default {
-  forbidden: [...layerRules, ...adapterSiblingRules, cycleRule],
+  forbidden: [...layerRules, ...adapterSiblingRules, cycleRule, ...MODULE_RULES.map(compileModuleRule)],
   options: {
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },

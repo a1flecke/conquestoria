@@ -16,7 +16,7 @@ import * as worldRoutes from '@/ui/notification-routes/world-routes';
  * deleted — there is no compatibility barrel. These pins make each module's exact runtime export list
  * explicit, so a new router is a deliberate edit here. Dependency direction (two leaves below eight
  * independent routers, one audience authority) is pinned by the `notification-*` rules in
- * tests/app/architecture/rules.ts.
+ * architecture/module-rules.mjs.
  */
 const SURFACE: Array<[name: string, module: object, exports: string[]]> = [
   ['combat-routes', combatRoutes, [
