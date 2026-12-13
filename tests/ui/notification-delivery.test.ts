@@ -1,7 +1,31 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { createNotificationDelivery } from '@/ui/notification-delivery';
+import { deepFreeze } from '@/core/published-state-freeze';
+import type { GameState } from '@/core/types';
 import { makeState, make } from './helpers/notification-state';
 
 describe('notification delivery contract', () => {
+  it('never writes the published state: it hands a new one to recordBookkeeping (#1996)', () => {
+    for (const hotSeat of [undefined, { players: [] }]) {
+      let current = deepFreeze(makeState(hotSeat ? { hotSeat } as Partial<GameState> : {}));
+      const published = current;
+      const recordBookkeeping = vi.fn((next: GameState) => { current = deepFreeze(next); });
+      const delivery = createNotificationDelivery({
+        getState: () => current, recordBookkeeping, toast: vi.fn(), isSuppressed: () => false,
+      });
+
+      delivery.deliver('p2', 'Queued for the other seat', 'warning');
+      delivery.log('p1', 'Routine result', 'info');
+
+      expect(recordBookkeeping).toHaveBeenCalledTimes(2);
+      expect(published.notificationLog).toEqual({});
+      expect(current.notificationLog!.p2).toHaveLength(1);
+      expect(current.notificationLog!.p1).toHaveLength(1);
+      expect(current.pendingEvents!.p2 ?? []).toHaveLength(hotSeat ? 1 : 0);
+      expect(current.idCounters.nextNotificationId).toBe(3);
+    }
+  });
+
   it('toasts and logs for the active unsuppressed viewer', () => {
     const state = makeState();
     const { delivery, toast } = make(state);
