@@ -88,6 +88,8 @@ function buildRoadBuilderScenario(): { state: GameState; civId: string; targetKe
   const state: GameState = {
     ...base,
     cities: { [capital.id]: capital, [outpost.id]: outpost },
+    // The fixture replaces every city, so the generated city-states (whose records name a city) go too (#1995).
+    minorCivs: {},
     units: { [worker.id]: worker },
     map: { ...base.map, tiles },
     civilizations: {

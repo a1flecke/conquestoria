@@ -462,6 +462,8 @@ function buildRestorationScenario(challenge: 'veteran' | 'explorer'): { state: G
     opponentChallenge: challenge,
     cities: { [city.id]: city },
     units: { [worker.id]: worker },
+    // The fixture replaces every city, so the generated city-states (whose records name a city) go too (#1995).
+    minorCivs: {},
     map: { ...base.map, tiles },
     civilizations: {
       ...base.civilizations,

@@ -17,9 +17,17 @@ export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): 
   state.currentPlayer = 'vassal';
   state.pendingDiplomacyRequests = [];
   state.barbarianCamps = {};
+  // The fixture has no city-states: their cities and units go with their records, so the state stays consistent
+  // (the #1995 development oracle fails a completed round that leaves either behind).
+  for (const minorCiv of Object.values(state.minorCivs)) {
+    delete state.cities[minorCiv.cityId];
+    for (const unitId of minorCiv.units) delete state.units[unitId];
+  }
   state.minorCivs = {};
   for (const [id, civ] of Object.entries(state.civilizations)) {
     const settler = state.units[civ.units[0]];
+    // Every starting unit but the settler (used below for the city's position) is replaced by the warriors below.
+    for (const unitId of civ.units.slice(1)) delete state.units[unitId];
     const city = foundCity(id, settler.position, state.map, state.idCounters);
     city.buildings = ['marketplace'];
     state.cities[city.id] = city;
