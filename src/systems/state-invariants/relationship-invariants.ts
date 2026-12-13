@@ -5,8 +5,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
-import { hexKey } from '@/systems/hex-utils';
-import { hexNeighbors } from '@/systems/deterministic-hex-plane';
+import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { validateReserveLedger } from '@/systems/resource-reserve-system';
@@ -215,31 +214,18 @@ export function assertNationalProjectUniqueness(state: GameState): void {
 }
 
 /**
- * Marketplace civ references (#1083, follow-up from #1003):
- * `marketplace.tradeRoutes[].foreignCivId` and `marketplace.purchasedResources[].civId`
- * must each name a civ that actually exists — regardless of elimination status.
- * `ELIMINATED_CIV_AREAS.marketplace` already catches a reference to a civ that
- * WAS real but has since been eliminated (a teardown-only check, gated behind
- * "at least one civ is eliminated"); this is the distinct, general
- * counterpart it was missing: a reference that never named a real civ at all
- * (e.g. a copy/paste or key-collision bug) is invisible to that elimination
- * scan and had no live-state assert anywhere.
+ * Marketplace civ references (#1083, follow-up from #1003): every
+ * `marketplace.tradeRoutes[].foreignCivId` must name a civ that actually exists, regardless of
+ * elimination status. `ELIMINATED_CIV_AREAS.marketplace` already catches a reference to a civ that
+ * WAS real but has since been eliminated; this is the general counterpart (a reference that never
+ * named a real civ, e.g. a copy/paste or key-collision bug).
  *
- * `foreignCivId` is deliberately checked against BOTH `state.civilizations`
- * AND `state.minorCivs` (`ownerKind`, shared with `assertCityRosters` above)
- * — verified against `trade-system.ts`: `getRouteDiplomacy` explicitly reads
- * `state.minorCivs[foreignCivId]`, and a route's `foreignCivId` is set from
- * `toCity.owner`, which is legitimately a minor-civ id whenever the
- * destination city belongs to a city-state. The issue's own "fix direction"
- * text says "names a civ that exists in `state.civilizations`" — that is
- * wrong for trade routes specifically (see `.claude/rules/spec-fidelity.md`'s
- * "Specs Can Be Stale" note); verified against the actual code rather than
- * carried forward.
+ * `foreignCivId` is checked against BOTH `state.civilizations` AND `state.minorCivs` (`ownerKind`,
+ * shared with `assertCityRosters`): `getRouteDiplomacy` reads `state.minorCivs[foreignCivId]`, so a
+ * route to a city-state is legitimate.
  *
- * `purchasedResources[].civId`, by contrast, IS major-civ-only: confirmed via
- * `performBuyResourceAccess` (`resource-acquisition-system.ts`), which reads
- * `state.civilizations[buyerCivId]` and returns the state unchanged if that
- * civ does not exist there — a minor civ can never be a purchase's `civId`.
+ * The retired instant-purchase ledger is not checked: `retired-market-access` empties it on load and
+ * nothing writes it (#1516 MR19, pinned by `retired-market.test.ts`).
  */
 export function assertMarketplaceReferences(state: GameState): void {
   const problems: string[] = [];
@@ -250,12 +236,6 @@ export function assertMarketplaceReferences(state: GameState): void {
     if (route.foreignCivId === undefined) continue;
     if (ownerKind(state, route.foreignCivId) === 'other') {
       problems.push(`trade route "${route.id}" names foreignCivId "${route.foreignCivId}" which is not a known civ or minor civ`);
-    }
-  }
-
-  for (const entry of marketplace.purchasedResources ?? []) {
-    if (!state.civilizations[entry.civId]) {
-      problems.push(`purchasedResources has an entry for "${entry.civId}" which is not a known civ`);
     }
   }
 
@@ -392,7 +372,7 @@ export function assertUnitsOnEnterableTerrain(state: GameState): void {
       && (terrain === 'coast' || terrain === 'ocean');
     if (landOnWater) {
       const params = movementStepCostParamsForType(unit.type);
-      const hasLandEscape = hexNeighbors(unit.position).some(coord => {
+      const hasLandEscape = mapNeighbors(state.map, unit.position).some(coord => {
         const neighbourTerrain = state.map.tiles[hexKey(coord)]?.terrain;
         return neighbourTerrain !== undefined
           && neighbourTerrain !== 'coast'
