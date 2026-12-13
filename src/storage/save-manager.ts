@@ -9,6 +9,7 @@ import {
   type SaveSlotMeta,
 } from './save-state-normalization';
 import { isRecord } from './pirate-state-normalization';
+import { collectGameStateViolations } from '@/systems/state-invariants';
 
 export {
   type NormalizedGameState,
@@ -284,6 +285,52 @@ function retireLegacyAutosaveIfRealAutosavesExist(): Promise<boolean> {
   return serializeSaveWrite(() => retireLegacyAutosaveIfRealAutosavesExistNow());
 }
 
+// --- Invariant journal (#1995) ---
+
+const INVARIANT_JOURNAL_KEY = 'diagnostics:invariants';
+/** How many autosave checks with violations the journal keeps; older entries are dropped. */
+export const INVARIANT_JOURNAL_LIMIT = 20;
+
+/**
+ * One autosave whose state broke an invariant. Privacy by construction: it holds only invariant names (fixed strings
+ * from the registry), how many problems each found, the turn and the time. Never problem text, entity ids or anything
+ * a player typed, so the journal cannot carry a city, civilization or save name.
+ */
+export interface InvariantJournalEntry {
+  readonly turn: number;
+  readonly recordedAt: number;
+  readonly violations: readonly { readonly invariant: string; readonly count: number }[];
+}
+
+/**
+ * Check a saved state and append what it breaks to the device-local journal (IndexedDB, never sent anywhere).
+ * Returns the entry, or `null` for a consistent state, which writes nothing.
+ */
+export async function recordAutosaveInvariantViolations(
+  state: GameState,
+  recordedAt: number = Date.now(),
+): Promise<InvariantJournalEntry | null> {
+  const violations = collectGameStateViolations(state);
+  if (violations.length === 0) return null;
+  const entry: InvariantJournalEntry = {
+    turn: state.turn,
+    recordedAt,
+    violations: violations.map(violation => ({ invariant: violation.invariant, count: violation.problems.length })),
+  };
+  const summary = entry.violations.map(violation => `${violation.invariant} (${violation.count})`).join(', ');
+  console.warn(`[save] autosave for turn ${entry.turn} breaks game-state invariants: ${summary}`);
+  const existing = await dbGet<unknown>(INVARIANT_JOURNAL_KEY);
+  const journal = Array.isArray(existing) ? existing : [];
+  await dbPut(INVARIANT_JOURNAL_KEY, [...journal, entry].slice(-INVARIANT_JOURNAL_LIMIT));
+  return entry;
+}
+
+function isDevelopmentBuild(): boolean {
+  // Read per call, and spelled directly, so a test can model a production build with `vi.stubEnv('DEV', false)`;
+  // only an autosave reaches this, and that runs only in a Vite build or Vitest, where `import.meta.env` exists.
+  return import.meta.env.DEV;
+}
+
 // --- Auto-save ---
 
 export function autoSave(state: GameState): Promise<void> {
@@ -311,6 +358,16 @@ async function autoSaveNow(state: GameState): Promise<void> {
     await retireLegacyAutosaveIfRealAutosavesExistNow();
   } catch (error) {
     console.warn(`[save] autosave ${entryId} committed but cleanup failed:`, error instanceof Error ? error.message : error);
+  }
+  // #1995: production checks the state the game was holding, before save normalization repaired anything, so a
+  // problem the normalizer hides is still recorded. Development, tests and e2e already fail the round that broke it.
+  // The save is durable before the check runs, and nothing the check does can fail it.
+  if (!isDevelopmentBuild()) {
+    try {
+      await recordAutosaveInvariantViolations(state);
+    } catch (error) {
+      console.warn('[save] autosave invariant check could not be recorded:', error instanceof Error ? error.name : typeof error);
+    }
   }
   // Best-effort localStorage mirror, written only after the IndexedDB commit.
   await syncLocalStorageBackup(resolved);
