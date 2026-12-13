@@ -10,6 +10,7 @@ import type { GameState } from '@/core/types';
 import { processTurn } from '@/core/turn-manager';
 import * as saveManager from '@/storage/save-manager';
 import { isUnitConcealedFrom } from '@/systems/concealment';
+import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
 import { getTradeRouteQuote } from '@/systems/trade-route-economy';
 import { getReserveBalance } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
@@ -748,5 +749,14 @@ describe('strip-units-showcase scenario (#1627)', () => {
   it('places a player machine gunner so the strip e2e can find its root', () => {
     const state = buildScenario(SCENARIOS['strip-units-showcase']);
     expect(state.units['showcase-machine-gunner']).toMatchObject({ type: 'machine_gunner', owner: 'player', health: 100 });
+  });
+});
+
+describe('every scenario starts from a state the game can reach (#1995)', () => {
+  // e2e and dev play these through real rounds, where the development oracle fails a round that ends inconsistent;
+  // checking the built state here names a bad scenario without a browser.
+  it.each(Object.keys(SCENARIOS))('%s', id => {
+    const state = buildScenario(SCENARIOS[id]!);
+    expect(formatGameStateViolations(collectGameStateViolations(state), id)).toBeNull();
   });
 });

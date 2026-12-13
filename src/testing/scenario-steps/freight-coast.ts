@@ -53,7 +53,11 @@ export function configureFreightCoast(initial: ScenarioState, coast: FreightCoas
         completed: [...earlyTechs, 'steam-power', 'scientific-method'],
         currentResearch: 'natural-philosophy',
       },
-      diplomacy: { ...civ.diplomacy, treaties: [{ type: 'trade_agreement', civA: BUYER, civB: SELLER, turnsRemaining: -1 }] },
+      // Each side holds its own record naming itself as civA, as `commitTreatyAgreement` writes them (#1995).
+      diplomacy: {
+        ...civ.diplomacy,
+        treaties: [{ type: 'trade_agreement', civA: owner, civB: owner === BUYER ? SELLER : BUYER, turnsRemaining: -1 }],
+      },
     };
   }
 

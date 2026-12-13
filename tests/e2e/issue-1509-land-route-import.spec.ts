@@ -45,14 +45,20 @@ function buildFixture() {
     owner: seller.id,
   };
   state.map.tiles[hexKey(sellerPosition)] = sellerTile as never;
+  // A trader never stands on a non-allied foreign city's tile: it serves the city from an adjacent tile
+  // (`canServeFromCityTile`). This one is two steps from home, so the cargo is visibly in transit (#1995).
+  const servicePosition = { q: sellerPosition.q + 1, r: sellerPosition.r };
+  state.map.tiles[hexKey(servicePosition)] = { ...sellerTile, coord: servicePosition, owner: null } as never;
 
   player.techState.completed = [...new Set([...player.techState.completed, 'bronze-working'])];
   player.techState.currentResearch = 'natural-philosophy';
   player.techState.researchProgress = 0;
   seller.techState.completed = [...new Set([...seller.techState.completed, 'bronze-working'])];
-  const treaty = { type: 'trade_agreement' as const, civA: player.id, civB: seller.id, turnsRemaining: -1 };
-  player.diplomacy.treaties = [...player.diplomacy.treaties, treaty];
-  seller.diplomacy.treaties = [...seller.diplomacy.treaties, treaty];
+  // Each side holds its own record, naming itself as civA, as `commitTreatyAgreement` writes them (#1995).
+  player.diplomacy.treaties = [...player.diplomacy.treaties,
+    { type: 'trade_agreement' as const, civA: player.id, civB: seller.id, turnsRemaining: -1 }];
+  seller.diplomacy.treaties = [...seller.diplomacy.treaties,
+    { type: 'trade_agreement' as const, civA: seller.id, civB: player.id, turnsRemaining: -1 }];
   player.diplomacy.relationships[seller.id] = 10;
   player.gold = 1000;
 
@@ -74,7 +80,7 @@ function buildFixture() {
     id: 'e2e-caravan',
     type: 'merchant_wagon',
     owner: player.id,
-    position: sellerPosition,
+    position: servicePosition,
     health: 100,
     movementPointsLeft: 3,
     hasActed: false,
