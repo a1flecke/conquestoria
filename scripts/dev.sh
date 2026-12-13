@@ -39,6 +39,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   verify-pr         yarn verify:pr
   verify-pr-status  yarn verify:pr:status
   verify-status     yarn verify:local:status (read-only view of every agent's runs)
+  verify-status-json  yarn verify:local:status:json (read-only JSON snapshot of active slots and FIFO queues)
   durable           yarn test:durable
   durable-status    yarn test:durable:status
   ai-playability    yarn test:ai-playability
@@ -72,7 +73,7 @@ deny() {
 
 is_task() {
   case "$1" in
-    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
+    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -131,6 +132,7 @@ execute() {
     verify-pr) bash "$MISE" yarn verify:pr ;;
     verify-pr-status) bash "$MISE" yarn verify:pr:status ;;
     verify-status) bash "$MISE" yarn verify:local:status ;;
+    verify-status-json) bash "$MISE" yarn verify:local:status:json ;;
     durable) bash "$MISE" yarn test:durable ;;
     durable-status) bash "$MISE" yarn test:durable:status ;;
     ai-playability) bash "$MISE" yarn test:ai-playability ;;

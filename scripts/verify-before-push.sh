@@ -133,24 +133,26 @@ run_phase() {
 # proof. VERIFY_REUSE_PROOF=0 opts out.
 if [ "$TEST_SCOPE" = regular ] && [ "$USE_MISE" -eq 1 ] && [ -z "${CI:-}" ] \
   && [ "${VERIFY_REUSE_PROOF:-1}" != 0 ]; then
-  if sh "$REPO_ROOT/scripts/read-verification-proof.sh" build test:regular > /dev/null; then
-    echo "Pre-push verification: reusing verify:pr proof (build + full suite) for $(git -C "$REPO_ROOT" rev-parse HEAD); skipping the redundant regular suite and build."
+  if proof_summary="$(sh "$REPO_ROOT/scripts/read-verification-proof.sh" build test:regular 2>/dev/null)"; then
+    if printf '%s\n' "$proof_summary" | grep -Fq 'by verify:pr evidence'; then
+      echo "Pre-push verification: reusing verify:pr proof (build + full suite) for $(git -C "$REPO_ROOT" rev-parse HEAD); skipping the redundant regular suite and build."
+    else
+      echo "Pre-push verification: reusing clean-HEAD composable proof (build + full suite) for $(git -C "$REPO_ROOT" rev-parse HEAD); skipping the redundant regular suite and build."
+    fi
     exit 0
   fi
-  echo "Pre-push verification: no reusable verify:pr proof for this state; running the regular gate."
+  echo "Pre-push verification: no reusable proof for this state; running the regular gate."
 fi
 
-#
-# #1166: publication verification runs in the FOREGROUND capacity lane. The
-# `yarn test:regular` child below inherits this request and admits into the
-# reserved foreground slot, so a push never waits solely behind background
-# diagnostics (the long-horizon AI campaign, another agent's test:durable or
-# yarn test). The
-# mutex itself is now held only by publication work (this script and
-# verify-pr.sh), never by a background durable run.
+# Publication verification prefers the reserved FOREGROUND capacity lane and
+# allows 1-way overflow into an idle BACKGROUND slot when foreground is already
+# occupied and no background job is queued (total host concurrency stays capped
+# at 1 FG + 2 BG = 3). Unlike the old single-slot global mutex, independent
+# worktrees pushing different branches can now run up to 3-way in parallel
+# instead of serializing behind one slot while background capacity sits idle.
 export HVL_CAPACITY_LANE=foreground
-hvl_acquire "pre-push verification"
-trap hvl_release EXIT
+export HVL_ALLOW_BG_OVERFLOW=1
+HVL_SKIPPED=1
 trap 'hvl_cancel_and_release INT 130' INT
 trap 'hvl_cancel_and_release TERM 143' TERM
 

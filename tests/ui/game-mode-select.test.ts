@@ -14,7 +14,6 @@ describe('game-mode-select', () => {
       initialTitle: 'New Campaign',
       onChooseSolo: () => {},
       onChooseHotSeat: () => {},
-      onTitleRequired: () => {},
       onCancel: () => {},
     });
 
@@ -26,12 +25,10 @@ describe('game-mode-select', () => {
 
   it('requires a non-empty title before continuing into hot seat setup', () => {
     const onChooseHotSeat = vi.fn();
-    const onTitleRequired = vi.fn();
     const panel = showGameModeSelect(document.body, {
       initialTitle: '',
       onChooseSolo: () => {},
       onChooseHotSeat,
-      onTitleRequired,
       onCancel: () => {},
     });
 
@@ -41,7 +38,13 @@ describe('game-mode-select', () => {
     (panel.querySelector('[data-action="choose-hotseat-mode"]') as HTMLButtonElement).click();
 
     expect(onChooseHotSeat).not.toHaveBeenCalled();
-    expect(onTitleRequired).toHaveBeenCalledTimes(1);
+    expect(titleInput.validationMessage).toBe('Campaign title is required');
+
+    titleInput.value = '  River War  ';
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(titleInput.validationMessage).toBe('');
+    (panel.querySelector('[data-action="choose-hotseat-mode"]') as HTMLButtonElement).click();
+    expect(onChooseHotSeat).toHaveBeenCalledExactlyOnceWith('River War');
   });
 
   it('passes the trimmed title into hot seat setup when provided', () => {
@@ -50,7 +53,6 @@ describe('game-mode-select', () => {
       initialTitle: '  River War  ',
       onChooseSolo: () => {},
       onChooseHotSeat,
-      onTitleRequired: () => {},
       onCancel: () => {},
     });
 
@@ -65,7 +67,6 @@ describe('game-mode-select', () => {
       initialTitle: 'New Campaign',
       onChooseSolo: () => {},
       onChooseHotSeat: () => {},
-      onTitleRequired: () => {},
       onCancel,
     });
 
@@ -81,7 +82,7 @@ describe('game-mode-select keyboard contract (#1459)', () => {
     document.body.innerHTML = '';
     const onCancel = vi.fn();
     const panel = showGameModeSelect(document.body, {
-      initialTitle: 'New Campaign', onChooseSolo: () => {}, onChooseHotSeat: () => {}, onTitleRequired: () => {}, onCancel,
+      initialTitle: 'New Campaign', onChooseSolo: () => {}, onChooseHotSeat: () => {}, onCancel,
     });
     const title = panel.querySelector<HTMLInputElement>('#new-game-title')!;
     expect(panel.hasAttribute(MODAL_ATTR)).toBe(true);

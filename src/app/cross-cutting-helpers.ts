@@ -175,11 +175,12 @@ export function notifyPlayer(
   target?: NotificationEntry['target'],
 ): void {
   notifier.toast(message, type, target);
-  if (session.getState()) {
-    appendNotification(session.getState(), session.getState().currentPlayer, {
+  const state = session.getStateIfPresent();
+  if (state) {
+    appendNotification(state, state.currentPlayer, {
       message,
       type,
-      turn: session.getState().turn,
+      turn: state.turn,
       target,
     });
   }
