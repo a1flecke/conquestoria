@@ -1,6 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { beforeEach, describe, it, expect } from 'vitest';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawnSync as spawnProcess } from 'node:child_process';
+import { rawImportsOf } from './architecture/import-graph';
+import * as unitMovementSystem from '@/systems/unit-movement-system';
+import * as unitSystem from '@/systems/unit-system';
+import * as unitMovementExplainer from '@/systems/unit-movement-explainer';
+import * as crisisSystem from '@/systems/crisis-system';
+import * as citySystem from '@/systems/city-system';
+import * as espionageSystem from '@/systems/espionage-system';
+import * as diplomacySystem from '@/systems/diplomacy-system';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -12,6 +20,21 @@ import {
   VIEWER_BOUNDARY_RULES,
   findViewerBoundaryViolations,
 } from '../helpers/viewer-safety-boundaries';
+
+// Bound the work inside a single test independently of CPU contention. The
+// determinism check needs two independent processes to compare their output.
+let launches = 0;
+beforeEach(() => { launches = 0; });
+function spawnSync(command: string, args: string[], options: { cwd?: string; encoding: 'utf8' }) {
+  expect(++launches, 'Separate independent CLI scenarios into individual cases').toBeLessThanOrEqual(2);
+  return spawnProcess(command, args, options);
+}
+
+it('loads runtime export surfaces during collection, outside individual test deadlines', () => {
+  const path = resolve(__dirname, 'architecture-boundaries.test.ts');
+  const imports = rawImportsOf(path, readFileSync(path, 'utf8'));
+  expect(imports.filter(edge => edge.dynamic && !edge.typeOnly).map(edge => edge.specifier)).toEqual([]);
+});
 
 const main = readFileSync(resolve(__dirname, '../../src/main.ts'), 'utf8');
 
@@ -172,8 +195,8 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     expect(explainer).toContain('unit-movement-validation');
   });
 
-  it('unit-movement-system still re-exports the validation API (barrel compat)', async () => {
-    const mod = await import('@/systems/unit-movement-system');
+  it('unit-movement-system still re-exports the validation API (barrel compat)', () => {
+    const mod = unitMovementSystem;
     for (const name of ['validateUnitMove', 'resolveUnitMoveIntent', 'executeValidatedUnitMove', 'executeUnitMove']) {
       expect(mod, `unit-movement-system must export ${name}`).toHaveProperty(name);
     }
@@ -238,8 +261,8 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     expect(importsOf('unit-pathfinding.ts')).toContain('binary-heap');
   });
 
-  it('unit-system.ts is a shrink-only deprecated facade: exact export list, guarded movers and cycle-prone modules excluded', async () => {
-    const mod = await import('@/systems/unit-system');
+  it('unit-system.ts is a shrink-only deprecated facade: exact export list, guarded movers and cycle-prone modules excluded', () => {
+    const mod = unitSystem;
     // The list may only ever shrink. Adding an export here is what #1010 removed.
     expect(Object.keys(mod).sort()).toEqual([
       'BLOCKING_MAP_ENTITY_MESSAGES', 'HEAL_IN_CITY', 'HEAL_IN_TERRITORY', 'HEAL_PASSIVE', 'HEAL_RESTING',
@@ -260,7 +283,7 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     }
     // #1025 MR4: getMovementBlockerReason lives in its own module (cycle); the type is still re-exported.
     expect(mod, 'getMovementBlockerReason must NOT be on the facade').not.toHaveProperty('getMovementBlockerReason');
-    const explainer = await import('@/systems/unit-movement-explainer');
+    const explainer = unitMovementExplainer;
     expect(explainer).toHaveProperty('getMovementBlockerReason');
   });
 
@@ -360,8 +383,8 @@ describe('#1012 — crisis-system decomposition boundaries', () => {
   // The import-direction rules (leaf, acyclic, no UI/renderer reach) are in architecture/module-rules.mjs and the
   // single dispatch seam is in tests/app/architecture/rules.ts (#1241, #2056). Only the barrel's export surface — a runtime-semantic
   // check, not an import-graph fact — stays here.
-  it('crisis-system.ts stays a barrel: re-exports the full pre-split public surface', async () => {
-    const mod = await import('@/systems/crisis-system');
+  it('crisis-system.ts stays a barrel: re-exports the full pre-split public surface', () => {
+    const mod = crisisSystem;
     const PRE_SPLIT_PUBLIC = [
       'CRISIS_PRESSURE_FLOOR', 'EXTERNAL_THREAT_RECENCY_TURNS', 'CONTAGION_GROUP_RANGE',
       'OUTBREAK_CURE_IMMUNITY_TURNS', 'OUTBREAK_CURE_IMMUNITY_TURNS_EPIDEMIC_CONTROL', 'cureImmunityWindow',
@@ -699,8 +722,8 @@ describe('#1008 — city-system decomposition boundaries', () => {
     expect(cycles, cycles.join('\n')).toEqual([]);
   });
 
-  it('city-system.ts stays a barrel: the full pre-split public value surface is preserved', async () => {
-    const mod = await import('@/systems/city-system');
+  it('city-system.ts stays a barrel: the full pre-split public value surface is preserved', () => {
+    const mod = citySystem;
     const PRE_SPLIT_PUBLIC_VALUES = [
       'BUILDINGS', 'TRAINABLE_UNITS', 'TERMINAL_COMBAT_UNITS', 'MELEE_RANGED_UNIT_TYPES',
       'ERA_1_2_MELEE_UNIT_TYPES', 'LOCAL_INFRASTRUCTURE_BUILDINGS', 'getLocalCityHealingBonus',
@@ -884,8 +907,8 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     }
   });
 
-  it('espionage-system.ts stays a barrel: the full pre-split public value surface is preserved', async () => {
-    const mod = await import('@/systems/espionage-system');
+  it('espionage-system.ts stays a barrel: the full pre-split public value surface is preserved', () => {
+    const mod = espionageSystem;
     const PRE_SPLIT_PUBLIC_VALUES = [
       'MISSION_BASE_SUCCESS', 'createEspionageCivState', 'getSpySuccessChance',
       'getEspionageModifierBreakdown', 'getMissionDuration', 'createSpyFromUnit',
@@ -1035,8 +1058,8 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
     expect(src).not.toMatch(/\bexport function (modify|declare|make|sign|break|commit|enqueue|apply)\w*/);
   });
 
-  it('diplomacy-system.ts keeps exactly the audited public surface (single-side building blocks and every read are excluded)', async () => {
-    const mod = await import('@/systems/diplomacy-system');
+  it('diplomacy-system.ts keeps exactly the audited public surface (single-side building blocks and every read are excluded)', () => {
+    const mod = diplomacySystem;
     expect(Object.keys(mod).sort()).toEqual([
       'DIPLOMATIC_ACTION_DENIAL_MESSAGES',
       'DIPLOMATIC_REQUEST_DENIAL_MESSAGES',
@@ -1630,38 +1653,45 @@ describe('#1013 — the import graph cannot drift silently', () => {
         rmSync(dir, { recursive: true, force: true });
       }
     });
-    it('enforces shrinking exceptions and rejects a raised base policy', () => {
+    // Each scenario starts from the same three-line exception and gets its own
+    // directory. No case inherits another case's source files or policy.
+    it.each([
+      { name: 'unchanged policy', lines: 3, allowance: 3, previous: true },
+      { name: 'missing previous path', lines: 3, allowance: 3, missing: true, error: 'requires a path' },
+      { name: 'source grew', lines: 4, allowance: 3, error: 'exceeds' },
+      { name: 'exception raised', lines: 4, allowance: 4, previous: true, error: 'exception increased' },
+      { name: 'limit raised', lines: 4, allowance: 4, limit: 3, previous: true, error: 'limit increased' },
+      { name: 'obsolete exception', lines: 2, allowance: 4, limit: 3, error: 'tighten or remove' },
+      { name: 'exception removed', lines: 2 },
+      { name: 'declaration excluded', lines: 2, extra: 'ambient.d.ts' },
+      { name: 'TSX without trailing newline', lines: 2, extra: 'panel.tsx', error: 'src/panel.tsx: 3 lines exceeds 2' },
+      { name: 'map data checked', lines: 2, extra: 'world-map-data.ts', error: 'src/world-map-data.ts: 3 lines exceeds 2' },
+    ])('source-size policy: $name', scenario => {
       const dir = mkdtempSync(join(tmpdir(), 'source-size-ratchet-'));
       try {
-        mkdirSync(join(dir, 'scripts'), { recursive: true });
-        mkdirSync(join(dir, 'docs'), { recursive: true });
-        mkdirSync(join(dir, 'src'), { recursive: true });
-        writeFileSync(join(dir, 'scripts/maintainability-audit.mjs'), readFileSync(script, 'utf8'));
-        const policy = join(dir, 'docs/source-size-ratchet.json');
+        for (const folder of ['scripts', 'docs', 'src']) mkdirSync(join(dir, folder));
+        const audit = join(dir, 'scripts/maintainability-audit.mjs');
+        writeFileSync(audit, readFileSync(script));
         const previous = join(dir, 'previous.json');
-        const source = join(dir, 'src/large.ts');
-        const run = (...args: string[]) => spawnSync(process.execPath, [join(dir, 'scripts/maintainability-audit.mjs'), '--source-size-check', ...args], { encoding: 'utf8' });
-        writeFileSync(source, 'a\nb\nc\n');
-        writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: { 'src/large.ts': 3 } }));
-        writeFileSync(previous, readFileSync(policy));
-        expect(run('--previous-source-size-policy', previous).status).toBe(0);
-        expect(run('--previous-source-size-policy').stderr).toContain('requires a path');
-        writeFileSync(source, 'a\nb\nc\nd\n');
-        expect(run().stderr).toContain('exceeds');
-        writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: { 'src/large.ts': 4 } }));
-        expect(run('--previous-source-size-policy', previous).stderr).toContain('exception increased');
-        writeFileSync(policy, JSON.stringify({ limit: 3, exceptions: { 'src/large.ts': 4 } }));
-        expect(run('--previous-source-size-policy', previous).stderr).toContain('limit increased');
-        writeFileSync(source, 'a\nb\n');
-        expect(run().stderr).toContain('tighten or remove');
-        writeFileSync(policy, JSON.stringify({ limit: 2, exceptions: {} }));
-        expect(run().status).toBe(0);
-        writeFileSync(join(dir, 'src/ambient.d.ts'), 'a\nb\nc\n');
-        expect(run().status).toBe(0);
-        writeFileSync(join(dir, 'src/panel.tsx'), 'a\nb\nc');
-        expect(run().stderr).toContain('src/panel.tsx: 3 lines exceeds 2');
-        writeFileSync(join(dir, 'src/world-map-data.ts'), 'a\nb\nc\n');
-        expect(run().stderr).toContain('src/world-map-data.ts: 3 lines exceeds 2');
+        writeFileSync(previous, JSON.stringify({ limit: 2, exceptions: { 'src/large.ts': 3 } }));
+        writeFileSync(join(dir, 'docs/source-size-ratchet.json'), JSON.stringify({
+          limit: scenario.limit ?? 2,
+          exceptions: scenario.allowance ? { 'src/large.ts': scenario.allowance } : {},
+        }));
+        writeFileSync(join(dir, 'src/large.ts'), 'a\n'.repeat(scenario.lines));
+        if (scenario.extra) {
+          writeFileSync(join(dir, 'src', scenario.extra), scenario.extra.endsWith('.tsx') ? 'a\nb\nc' : 'a\nb\nc\n');
+        }
+        const args = [audit, '--source-size-check'];
+        if (scenario.previous || scenario.missing) args.push('--previous-source-size-policy');
+        if (scenario.previous) args.push(previous);
+        const result = spawnSync(process.execPath, args, { encoding: 'utf8' });
+        if (scenario.error) {
+          expect(result.status).not.toBe(0);
+          expect(result.stderr).toContain(scenario.error);
+        } else {
+          expect(result.status, result.stderr).toBe(0);
+        }
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
