@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { captureAIUsage, emptyUsage, inventory, usageFailures } from './ai-action-usage';
 import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
-import { hexKey, hexRing } from '@/systems/hex-utils';
+import { hexKey } from '@/systems/hex-utils';
+import { hexRing } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createSpyFromUnit } from '@/systems/espionage-system';
 import {
