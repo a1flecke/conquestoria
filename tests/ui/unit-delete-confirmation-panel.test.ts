@@ -68,4 +68,18 @@ describe('unit-delete-confirmation-panel', () => {
     expect(document.body.textContent).toContain('Delete Warrior?');
     expect(document.body.textContent).not.toContain('Delete Scout?');
   });
+
+  it('#1932: enforces 44px touch targets on Cancel and Confirm buttons', () => {
+    const panel = createUnitDeleteConfirmationPanel(document.body, {
+      unitName: 'Warrior',
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+    });
+    const buttons = Array.from(panel.querySelectorAll<HTMLButtonElement>('button'));
+    expect(buttons).toHaveLength(2);
+    for (const btn of buttons) {
+      expect(btn.type).toBe('button');
+      expect(btn.style.minHeight).toBe('44px');
+    }
+  });
 });

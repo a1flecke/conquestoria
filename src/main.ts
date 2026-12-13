@@ -4,7 +4,6 @@ import { loadSettings } from '@/storage/save-manager';
 import { AudioSystem } from '@/audio/audio-system';
 import { AdvisorSystem } from '@/ui/advisor-system';
 import { createSelectionStore } from '@/app/selection-store';
-import type { GameState } from '@/core/types';
 import { createUserSettingsStore } from '@/app/user-settings-store';
 import type { Notifier } from '@/app/ports';
 import { bootstrap, createAppComposition, type AppComposition } from '@/app/bootstrap';
@@ -25,15 +24,8 @@ import '@/assets/roc-animations.css';
 import '@/assets/dragon-animations.css';
 
 // --- App State ---
-/**
- * The single owner of game state (#787 phase 2).
- *
- * Constructed unset: `enterCampaign` commits the first real state, exactly
- * where `let gameState: GameState` used to receive its first assignment. The
- * cast reproduces that binding's pre-assignment `undefined` so the existing
- * `if (session.getState())` guards keep their current meaning.
- */
-const sessionHandle = createGameSession(undefined as unknown as GameState);
+// Campaign entry installs the first state before publishing it to the renderer and HUD.
+const sessionHandle = createGameSession();
 const session: GameSession = sessionHandle;
 /**
  * Owns the selected unit, its highlight ranges, the pirate-panel focus, and the

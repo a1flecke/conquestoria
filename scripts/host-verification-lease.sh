@@ -397,6 +397,312 @@ hvl_cpu_count() {
   getconf _NPROCESSORS_ONLN 2>/dev/null || nproc 2>/dev/null || echo unknown
 }
 
+# hvl_detect_branch [dir]
+# TOTAL (#1403): prints the current git branch name (or short SHA if detached, or "unknown").
+hvl_detect_branch() {
+  hvl_db_dir="${1:-$PWD}"
+  hvl_db_branch="$(git -C "$hvl_db_dir" rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+  if [ -z "$hvl_db_branch" ] || [ "$hvl_db_branch" = HEAD ]; then
+    hvl_db_branch="$(git -C "$hvl_db_dir" rev-parse --short HEAD 2>/dev/null || true)"
+  fi
+  hvl_db_branch="$(printf '%s' "${hvl_db_branch:-unknown}" | tr -cd 'A-Za-z0-9._/@+-')"
+  printf '%s\n' "${hvl_db_branch:-unknown}"
+}
+
+# hvl_detect_agent [worktree] [branch]
+# TOTAL (#1403): identifies which agent runtime (claude, codex, opencode, antigravity, human)
+# owns this process. Precedence:
+#   1. explicit CONQUESTORIA_AGENT env var (also preserved across setsid by launch-local-verification.sh)
+#   2. agent harness env vars
+#   3. ancestor process-table walk (bounded to 12 hops)
+#   4. branch prefix or worktree path convention fallback
+hvl_detect_agent() {
+  hvl_da_wt="${1:-$PWD}"
+  hvl_da_br="${2:-}"
+  if [ -n "${CONQUESTORIA_AGENT:-}" ]; then
+    hvl_da_clean="$(printf '%s' "$CONQUESTORIA_AGENT" | tr -cd 'A-Za-z0-9._-')"
+    if [ -n "$hvl_da_clean" ]; then
+      printf '%s\n' "$hvl_da_clean"
+      return 0
+    fi
+  fi
+  if [ -n "${CLAUDECODE:-}" ] || [ -n "${CLAUDE_PROJECT_DIR:-}" ] || [ -n "${CLAUDE_CODE_ENTRYPOINT:-}" ]; then
+    printf 'claude\n'
+    return 0
+  fi
+  if [ -n "${CODEX_SANDBOX:-}" ] || [ -n "${CODEX_CI:-}" ] || [ -n "${CODEX_THREAD_ID:-}" ] || [ -n "${CODEX_HOME:-}" ]; then
+    printf 'codex\n'
+    return 0
+  fi
+  if [ -n "${OPENCODE:-}" ] || [ -n "${OPENCODE_SESSION:-}" ] || [ -n "${OPENCODE_SERVER:-}" ]; then
+    printf 'opencode\n'
+    return 0
+  fi
+  if [ -n "${ANTIGRAVITY_AGENT:-}" ] || [ -n "${ANTIGRAVITY_SESSION:-}" ] || [ -n "${GEMINI_CLI:-}" ] || [ -n "${AGY_ACCOUNT:-}" ]; then
+    printf 'antigravity\n'
+    return 0
+  fi
+
+  hvl_da_pid="$$"
+  hvl_da_hops=0
+  while [ "$hvl_da_hops" -lt 12 ]; do
+    hvl_da_hops=$((hvl_da_hops + 1))
+    hvl_da_line="$({ ps -o ppid=,comm= -p "$hvl_da_pid" 2>/dev/null | head -n 1; } || true)"
+    [ -n "$hvl_da_line" ] || break
+    hvl_da_ppid="$(printf '%s\n' "$hvl_da_line" | awk '{print $1}')"
+    hvl_da_comm="$(printf '%s\n' "$hvl_da_line" | awk '{$1=""; sub(/^[ \t]+/, ""); print}' | tr '[:upper:]' '[:lower:]')"
+    case "$hvl_da_comm" in
+      *claude*) printf 'claude\n'; return 0 ;;
+      *codex*) printf 'codex\n'; return 0 ;;
+      *opencode*) printf 'opencode\n'; return 0 ;;
+      *antigravity*|*gemini*) printf 'antigravity\n'; return 0 ;;
+    esac
+    case "$hvl_da_ppid" in ''|*[!0-9]*) break ;; esac
+    [ "$hvl_da_ppid" -gt 1 ] || break
+    [ "$hvl_da_ppid" != "$hvl_da_pid" ] || break
+    hvl_da_pid="$hvl_da_ppid"
+  done
+
+  case "$hvl_da_br" in
+    claude/*) printf 'claude\n'; return 0 ;;
+    codex/*) printf 'codex\n'; return 0 ;;
+    opencode/*) printf 'opencode\n'; return 0 ;;
+    antigravity/*) printf 'antigravity\n'; return 0 ;;
+  esac
+  case "$hvl_da_wt" in
+    */.claude/*|*/claude-*) printf 'claude\n'; return 0 ;;
+    */.codex/*|*/codex-*) printf 'codex\n'; return 0 ;;
+    */opencode/*|*/opencode-*) printf 'opencode\n'; return 0 ;;
+    */antigravity-*) printf 'antigravity\n'; return 0 ;;
+  esac
+  printf 'human\n'
+}
+
+# hvl_infer_agent_from_worktree <worktree> [branch]
+# TOTAL (#1403): read-side fallback for legacy owner/waiting records that predate
+# agent= metadata. Inspects ONLY the foreign record's branch/worktree path (never
+# the observer's own env vars or parent processes).
+hvl_infer_agent_from_worktree() {
+  hvl_ia_wt="${1:-}"
+  hvl_ia_br="${2:-}"
+  case "$hvl_ia_br" in
+    claude/*) printf 'claude\n'; return 0 ;;
+    codex/*) printf 'codex\n'; return 0 ;;
+    opencode/*) printf 'opencode\n'; return 0 ;;
+    antigravity/*) printf 'antigravity\n'; return 0 ;;
+  esac
+  case "$hvl_ia_wt" in
+    */.claude/*|*/claude-*) printf 'claude\n'; return 0 ;;
+    */.codex/*|*/codex-*) printf 'codex\n'; return 0 ;;
+    */opencode/*|*/opencode-*) printf 'opencode\n'; return 0 ;;
+    */antigravity-*) printf 'antigravity\n'; return 0 ;;
+  esac
+  printf 'unknown\n'
+}
+
+# hvl_next_ticket <domain-dir>
+# TOTAL (#1403): allocates a lock-free, strictly monotonic zero-padded 10-digit FIFO ticket
+# using atomic mkdir on <domain-dir>/tickets/<seq> with a .last hint file for O(1) allocation
+# and best-effort pruning of old sequence directories.
+hvl_next_ticket() {
+  hvl_nt_dir="$1/tickets"
+  mkdir -p "$hvl_nt_dir" 2>/dev/null || true
+  hvl_nt_seq=0
+  if [ -f "$hvl_nt_dir/.last" ]; then
+    hvl_nt_read="$(cat "$hvl_nt_dir/.last" 2>/dev/null || true)"
+    case "$hvl_nt_read" in ''|*[!0-9]*) hvl_nt_seq=0 ;; *) hvl_nt_seq="$hvl_nt_read" ;; esac
+  fi
+  hvl_nt_tries=0
+  while [ "$hvl_nt_tries" -lt 1000 ]; do
+    hvl_nt_tries=$((hvl_nt_tries + 1))
+    hvl_nt_seq=$((hvl_nt_seq + 1))
+    hvl_nt_padded="$(printf '%010d' "$hvl_nt_seq")"
+    if mkdir "$hvl_nt_dir/$hvl_nt_padded" 2>/dev/null; then
+      if printf '%s\n' "$hvl_nt_seq" > "$hvl_nt_dir/.last.tmp.$$" 2>/dev/null; then
+        mv -f "$hvl_nt_dir/.last.tmp.$$" "$hvl_nt_dir/.last" 2>/dev/null || rm -f "$hvl_nt_dir/.last.tmp.$$" 2>/dev/null || true
+      fi
+      if [ "$hvl_nt_seq" -gt 32 ]; then
+        hvl_nt_old=$((hvl_nt_seq - 32))
+        rmdir "$hvl_nt_dir/$(printf '%010d' "$hvl_nt_old")" 2>/dev/null || true
+      fi
+      printf '%s\n' "$hvl_nt_padded"
+      return 0
+    fi
+  done
+  printf '%010d\n' "$(hvl_now)"
+}
+
+# hvl_command_priority <lane> <label>
+# TOTAL (#1403): maps a verification job to its base priority tier (lower = higher priority):
+#   0 (P0): foreground publication (pre-push, verify-pr)
+#   1 (P1): active dev / PR prep (regular, full, intensive-simulations)
+#   2 (P2): long background diagnostics (ai-long)
+hvl_command_priority() {
+  hvl_cp_lane="${1:-background}"
+  hvl_cp_label="${2:-budget}"
+  if [ "$hvl_cp_lane" = foreground ]; then
+    printf '0\n'
+    return 0
+  fi
+  case "$hvl_cp_label" in
+    ai-long|ai-long-*) printf '2\n' ;;
+    *) printf '1\n' ;;
+  esac
+}
+
+# hvl_effective_priority <base-priority> <wait-started-at> <now>
+# TOTAL (#1403): applies anti-starvation aging. A P2 waiter waiting longer than
+# HVL_PRIORITY_AGING_SECONDS (default 600s) is promoted to P1 so long diagnostics
+# never starve indefinitely during continuous dev traffic.
+hvl_effective_priority() {
+  hvl_ep_base="${1:-1}"
+  hvl_ep_at="${2:-0}"
+  hvl_ep_now="${3:-0}"
+  hvl_ep_aging="${HVL_PRIORITY_AGING_SECONDS:-600}"
+  case "$hvl_ep_base" in ''|*[!0-9]*) hvl_ep_base=1 ;; esac
+  case "$hvl_ep_at" in ''|*[!0-9]*) hvl_ep_at="$hvl_ep_now" ;; esac
+  case "$hvl_ep_aging" in ''|*[!0-9]*) hvl_ep_aging=600 ;; esac
+  if [ "$hvl_ep_base" -gt 1 ] && [ "$hvl_ep_aging" -gt 0 ]; then
+    hvl_ep_waited=$((hvl_ep_now - hvl_ep_at))
+    if [ "$hvl_ep_waited" -ge "$hvl_ep_aging" ]; then
+      hvl_ep_base=1
+    fi
+  fi
+  printf '%s\n' "$hvl_ep_base"
+}
+
+# hvl_fifo_should_yield <waiting-dir> <my-ticket> <free-slots> <free-since> [my-base-prio] [my-wait-started]
+# Predicate: returns 0 (yield) when at least <free-slots> higher-priority (or same-priority,
+# older-ticket) live waiters exist in <waiting-dir> and the free window has not exceeded
+# HVL_FIFO_HEAD_GRACE_SECONDS (default 3s). Returns 1 when this waiter may attempt to claim.
+hvl_fifo_should_yield() {
+  hvl_fy_dir="$1"
+  hvl_fy_ticket="$2"
+  hvl_fy_free="$3"
+  hvl_fy_since="$4"
+  hvl_fy_my_base="${5:-1}"
+  hvl_fy_my_at="${6:-0}"
+  hvl_fy_grace="${HVL_FIFO_HEAD_GRACE_SECONDS:-3}"
+  [ -n "$hvl_fy_ticket" ] || return 1
+  [ -d "$hvl_fy_dir" ] || return 1
+  hvl_fy_now="$(hvl_now)"
+  if [ "$hvl_fy_since" -gt 0 ] && [ "$hvl_fy_grace" -ge 0 ]; then
+    hvl_fy_free_age=$(( hvl_fy_now - hvl_fy_since ))
+    if [ "$hvl_fy_free_age" -ge "$hvl_fy_grace" ]; then
+      return 1
+    fi
+  fi
+  hvl_fy_my_prio="$(hvl_effective_priority "$hvl_fy_my_base" "$hvl_fy_my_at" "$hvl_fy_now")"
+  hvl_fy_my_key="${hvl_fy_my_prio}-${hvl_fy_ticket}"
+  hvl_fy_older=0
+  for hvl_fy_f in "$hvl_fy_dir"/*; do
+    [ -f "$hvl_fy_f" ] || continue
+    hvl_fy_rec="$(hvl_owner_read "$hvl_fy_f")"
+    hvl_fy_pid="$(hvl_record_field "$hvl_fy_rec" pid)"
+    case "$hvl_fy_pid" in ''|*[!0-9]*) continue ;; esac
+    [ "$hvl_fy_pid" != "$$" ] || continue
+    hvl_pid_is_live "$hvl_fy_pid" || continue
+    hvl_fy_other_at="$(hvl_record_field "$hvl_fy_rec" wait_started_at)"
+    case "$hvl_fy_other_at" in ''|*[!0-9]*) hvl_fy_other_at=0 ;; esac
+    hvl_fy_other_ticket="$(hvl_record_field "$hvl_fy_rec" ticket)"
+    [ -n "$hvl_fy_other_ticket" ] || hvl_fy_other_ticket="$(printf '%010d' "$hvl_fy_other_at")"
+    hvl_fy_other_base="$(hvl_record_field "$hvl_fy_rec" priority)"
+    if [ -z "$hvl_fy_other_base" ]; then
+      hvl_fy_other_base="$(hvl_command_priority "$(hvl_record_field "$hvl_fy_rec" lane)" "$(hvl_record_field "$hvl_fy_rec" command)")"
+    fi
+    hvl_fy_other_prio="$(hvl_effective_priority "$hvl_fy_other_base" "$hvl_fy_other_at" "$hvl_fy_now")"
+    hvl_fy_other_key="${hvl_fy_other_prio}-${hvl_fy_other_ticket}"
+    if [ "$hvl_fy_other_key" != "$hvl_fy_my_key" ] \
+      && [ "$(printf '%s\n%s\n' "$hvl_fy_other_key" "$hvl_fy_my_key" | LC_ALL=C sort | head -n 1)" = "$hvl_fy_other_key" ]; then
+      hvl_fy_older=$((hvl_fy_older + 1))
+      if [ "$hvl_fy_older" -ge "$hvl_fy_free" ]; then
+        return 0
+      fi
+    fi
+  done
+  return 1
+}
+
+# hvl_queue_position <waiting-dir> <my-ticket> [my-base-prio] [my-wait-started]
+# TOTAL (#1403): prints "<pos>/<total>" among live waiters in <waiting-dir> ordered by (effective_priority, ticket).
+hvl_queue_position() {
+  hvl_qp_dir="$1"
+  hvl_qp_ticket="$2"
+  hvl_qp_my_base="${3:-1}"
+  hvl_qp_my_at="${4:-0}"
+  hvl_qp_now="$(hvl_now)"
+  hvl_qp_my_prio="$(hvl_effective_priority "$hvl_qp_my_base" "$hvl_qp_my_at" "$hvl_qp_now")"
+  hvl_qp_my_key="${hvl_qp_my_prio}-${hvl_qp_ticket}"
+  hvl_qp_ahead=0
+  hvl_qp_total=0
+  if [ -d "$hvl_qp_dir" ]; then
+    for hvl_qp_f in "$hvl_qp_dir"/*; do
+      [ -f "$hvl_qp_f" ] || continue
+      hvl_qp_rec="$(hvl_owner_read "$hvl_qp_f")"
+      hvl_qp_pid="$(hvl_record_field "$hvl_qp_rec" pid)"
+      case "$hvl_qp_pid" in ''|*[!0-9]*) continue ;; esac
+      hvl_pid_is_live "$hvl_qp_pid" || continue
+      hvl_qp_total=$((hvl_qp_total + 1))
+      [ "$hvl_qp_pid" != "$$" ] || continue
+      hvl_qp_other_at="$(hvl_record_field "$hvl_qp_rec" wait_started_at)"
+      case "$hvl_qp_other_at" in ''|*[!0-9]*) hvl_qp_other_at=0 ;; esac
+      hvl_qp_other_ticket="$(hvl_record_field "$hvl_qp_rec" ticket)"
+      [ -n "$hvl_qp_other_ticket" ] || hvl_qp_other_ticket="$(printf '%010d' "$hvl_qp_other_at")"
+      hvl_qp_other_base="$(hvl_record_field "$hvl_qp_rec" priority)"
+      if [ -z "$hvl_qp_other_base" ]; then
+        hvl_qp_other_base="$(hvl_command_priority "$(hvl_record_field "$hvl_qp_rec" lane)" "$(hvl_record_field "$hvl_qp_rec" command)")"
+      fi
+      hvl_qp_other_prio="$(hvl_effective_priority "$hvl_qp_other_base" "$hvl_qp_other_at" "$hvl_qp_now")"
+      hvl_qp_other_key="${hvl_qp_other_prio}-${hvl_qp_other_ticket}"
+      if [ -n "$hvl_qp_ticket" ] && [ "$hvl_qp_other_key" != "$hvl_qp_my_key" ] \
+        && [ "$(printf '%s\n%s\n' "$hvl_qp_other_key" "$hvl_qp_my_key" | LC_ALL=C sort | head -n 1)" = "$hvl_qp_other_key" ]; then
+        hvl_qp_ahead=$((hvl_qp_ahead + 1))
+      fi
+    done
+  fi
+  [ "$hvl_qp_total" -ge 1 ] || hvl_qp_total=1
+  printf '%s/%s\n' "$((hvl_qp_ahead + 1))" "$hvl_qp_total"
+}
+
+# hvl_format_holders <mutex|budget> <dir>
+# TOTAL (#1403): prints a compact comma-separated list of live holders (e.g. "claude@main[full,42s]").
+hvl_format_holders() {
+  hvl_fh_kind="$1"
+  hvl_fh_dir="$2"
+  hvl_fh_now="$(hvl_now)"
+  hvl_fh_out=""
+  if [ "$hvl_fh_kind" = mutex ]; then
+    hvl_fh_files="$hvl_fh_dir/active/owner"
+  else
+    hvl_fh_files=""
+    for hvl_fh_s in "$hvl_fh_dir"/slot-*; do
+      [ -f "$hvl_fh_s/owner" ] || continue
+      hvl_fh_files="$hvl_fh_files $hvl_fh_s/owner"
+    done
+  fi
+  for hvl_fh_f in $hvl_fh_files; do
+    [ -f "$hvl_fh_f" ] || continue
+    hvl_fh_rec="$(hvl_owner_read "$hvl_fh_f")"
+    hvl_fh_pid="$(hvl_record_field "$hvl_fh_rec" pid)"
+    case "$hvl_fh_pid" in ''|*[!0-9]*) continue ;; esac
+    hvl_pid_is_live "$hvl_fh_pid" || continue
+    hvl_fh_agent="$(hvl_record_field "$hvl_fh_rec" agent)"
+    hvl_fh_branch="$(hvl_record_field "$hvl_fh_rec" branch)"
+    hvl_fh_cmd="$(hvl_record_field "$hvl_fh_rec" command)"
+    hvl_fh_at="$(hvl_record_field "$hvl_fh_rec" acquired_at)"
+    case "$hvl_fh_at" in ''|*[!0-9]*) hvl_fh_at="$hvl_fh_now" ;; esac
+    hvl_fh_el=$((hvl_fh_now - hvl_fh_at))
+    [ "$hvl_fh_el" -ge 0 ] || hvl_fh_el=0
+    hvl_fh_item="${hvl_fh_agent:-unknown}@${hvl_fh_branch:-?}[${hvl_fh_cmd:-job},${hvl_fh_el}s]"
+    if [ -n "$hvl_fh_out" ]; then
+      hvl_fh_out="$hvl_fh_out, $hvl_fh_item"
+    else
+      hvl_fh_out="$hvl_fh_item"
+    fi
+  done
+  printf '%s\n' "$hvl_fh_out"
+}
+
 # Portable, stable hash of $1 (used to key a lease directory name). Tries
 # common hash tools in order; `cksum` is POSIX-guaranteed so it is always a
 # usable last resort even on a minimal system.
@@ -547,6 +853,8 @@ hvl_metadata_record() {
     printf 'hostname=%s\n' "$HVL_SELF_HOST"
     printf 'start_marker=%s\n' "$HVL_SELF_MARKER"
     printf 'command=%s\n' "$HVL_LABEL"
+    printf 'agent=%s\n' "${HVL_SELF_AGENT:-unknown}"
+    printf 'branch=%s\n' "${HVL_SELF_BRANCH:-unknown}"
     printf 'worktree=%s\n' "${HVL_WORKTREE:-$PWD}"
     printf 'acquired_at=%s\n' "$(hvl_now)"
     printf 'acquired_at_iso=%s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || true)"
@@ -643,10 +951,18 @@ hvl_is_stale() {
 
 hvl_report_waiting() {
   hvl_waited="$1"
+  hvl_rw_pos="${2:-}"
   {
-    echo 'Waiting for host verification slot...'
+    if [ -n "$hvl_rw_pos" ]; then
+      echo "Waiting for host verification slot (queue pos=$hvl_rw_pos)..."
+    else
+      echo 'Waiting for host verification slot...'
+    fi
     hvl_owner_pid="$(hvl_field "$HVL_META_FILE" pid)"
     [ -n "$hvl_owner_pid" ] && echo "Held by PID $hvl_owner_pid"
+    hvl_owner_agent="$(hvl_field "$HVL_META_FILE" agent)"
+    hvl_owner_branch="$(hvl_field "$HVL_META_FILE" branch)"
+    [ -n "$hvl_owner_agent" ] && echo "Agent: ${hvl_owner_agent}@${hvl_owner_branch:-?}"
     hvl_owner_cmd="$(hvl_field "$HVL_META_FILE" command)"
     [ -n "$hvl_owner_cmd" ] && echo "Command: $hvl_owner_cmd"
     hvl_owner_wt="$(hvl_field "$HVL_META_FILE" worktree)"
@@ -700,6 +1016,7 @@ hvl_wait_cancel_release_slot() {
 hvl_acquire() {
   HVL_LABEL="$1"
   HVL_SKIPPED=0
+  HVL_LEASE_NESTED=0
   HVL_WORKTREE="$(pwd)"
 
   if [ -n "${CI:-}" ] || [ -n "${HOST_VERIFICATION_LEASE_DISABLE:-}" ]; then
@@ -708,6 +1025,16 @@ hvl_acquire() {
   fi
 
   hvl_root="$(hvl_resolve_root)" || exit 2
+  HVL_LEASE_ROOT_RESOLVED="$hvl_root"
+  hvl_lease_domain_key="$(hvl_path_hash "$hvl_root")"
+  eval "hvl_lease_depth=\$(( \${HVL_LEASE_DEPTH_$hvl_lease_domain_key:-0} + 1 ))"
+  eval "export HVL_LEASE_DEPTH_$hvl_lease_domain_key=\"\$hvl_lease_depth\""
+  if [ "$hvl_lease_depth" -gt 1 ]; then
+    HVL_LEASE_NESTED=1
+    HVL_SKIPPED=1
+    return 0
+  fi
+
   mkdir -p "$hvl_root"
   HVL_LEASE_DIR="$hvl_root/active"
   HVL_META_FILE="$HVL_LEASE_DIR/owner"
@@ -715,6 +1042,8 @@ hvl_acquire() {
   HVL_SELF_HOST="$(hvl_hostname)"
   HVL_SELF_PID="$$"
   HVL_SELF_MARKER="$(hvl_start_marker "$HVL_SELF_PID")"
+  HVL_SELF_BRANCH="$(hvl_detect_branch "$HVL_WORKTREE")"
+  HVL_SELF_AGENT="$(hvl_detect_agent "$HVL_WORKTREE" "$HVL_SELF_BRANCH")"
 
   trap 'hvl_wait_cancel INT 130' INT
   trap 'hvl_wait_cancel TERM 143' TERM
@@ -723,53 +1052,70 @@ hvl_acquire() {
   hvl_last_report=""
   hvl_report_interval="${HOST_VERIFICATION_LEASE_REPORT_SECONDS:-15}"
   hvl_waiting_file=""
+  hvl_my_ticket=""
+  hvl_free_since=0
 
   while :; do
-    # #1377: same publication-ordering contract as hvl_acquire_budget_slot
-    # (see its claim): withdraw the waiting record before the claim can make
-    # this lease observable as held, so a status reader never sees this pid
-    # as both QUEUED and ACTIVE. If the claim then loses, the record is
-    # written again below.
-    if [ -n "$hvl_waiting_file" ] && [ ! -e "$HVL_META_FILE" ]; then
-      rm -f "$hvl_waiting_file"
-      hvl_waiting_file=""
-    fi
-    hvl_claim_status=0
-    hvl_owner_claim "$HVL_META_FILE" "$(hvl_metadata_record)" || hvl_claim_status=$?
-    [ "$hvl_claim_status" -ne 0 ] || break
-    if [ "$hvl_claim_status" -eq 2 ]; then
-      echo "ERROR: cannot create host verification lease at $HVL_LEASE_DIR" >&2
-      trap - INT TERM
-      exit 2
+    hvl_yielded=0
+    if [ ! -e "$HVL_META_FILE" ] && [ -n "$hvl_my_ticket" ]; then
+      if [ "$hvl_free_since" -eq 0 ]; then
+        hvl_free_since="$(hvl_now)"
+      fi
+      if hvl_fifo_should_yield "$hvl_root/waiting" "$hvl_my_ticket" 1 "$hvl_free_since"; then
+        hvl_yielded=1
+      fi
+    else
+      hvl_free_since=0
     fi
 
-    # Judge and reclaim one snapshot of the record, never the name (#1612).
-    hvl_lease_record="$(hvl_owner_read "$HVL_META_FILE")"
-    [ -n "$hvl_lease_record" ] || continue
-    if hvl_is_stale "$hvl_lease_record" && hvl_owner_reclaim "$HVL_META_FILE" "$hvl_lease_record"; then
-      continue
+    if [ "$hvl_yielded" -eq 0 ]; then
+      # #1377: same publication-ordering contract as hvl_acquire_budget_slot
+      # (see its claim): withdraw the waiting record before the claim can make
+      # this lease observable as held, so a status reader never sees this pid
+      # as both QUEUED and ACTIVE. If the claim then loses, the record is
+      # written again below with the SAME ticket and wait_started_at.
+      if [ -n "$hvl_waiting_file" ] && [ ! -e "$HVL_META_FILE" ]; then
+        rm -f "$hvl_waiting_file"
+        hvl_waiting_file=""
+      fi
+      hvl_claim_status=0
+      hvl_owner_claim "$HVL_META_FILE" "$(hvl_metadata_record)" || hvl_claim_status=$?
+      [ "$hvl_claim_status" -ne 0 ] || break
+      if [ "$hvl_claim_status" -eq 2 ]; then
+        echo "ERROR: cannot create host verification lease at $HVL_LEASE_DIR" >&2
+        trap - INT TERM
+        exit 2
+      fi
+      hvl_free_since=0
+
+      # Judge and reclaim one snapshot of the record, never the name (#1612).
+      hvl_lease_record="$(hvl_owner_read "$HVL_META_FILE")"
+      [ -n "$hvl_lease_record" ] || continue
+      if hvl_is_stale "$hvl_lease_record" && hvl_owner_reclaim "$HVL_META_FILE" "$hvl_lease_record"; then
+        continue
+      fi
     fi
 
-    # Self-register as a waiter (#1133 MR6) the first time this process
-    # actually has to wait, so `yarn verify:local:status` can show a QUEUED
-    # row from durable files -- never from `ps` -- for anyone currently
-    # blocked here. Written once (not every loop iteration); hvl_wait_cancel
-    # removes it on INT/TERM, and on acquire the win branch above withdraws
-    # it BEFORE publishing ownership (#1377). A stale file from a waiter that
-    # was SIGKILLed is a read-side concern (the status view filters out any
-    # waiting record whose pid is dead), not a writer-side one.
+    # Self-register as a waiter (#1133 MR6) with a monotonic FIFO ticket so
+    # `yarn verify:local:status` shows exact queue order and waiters are admitted
+    # FIFO rather than racing on sleep 1. Preserves ticket and wait_started_at
+    # if re-published after a lost claim.
     if [ -z "$hvl_waiting_file" ]; then
+      if [ -z "$hvl_my_ticket" ]; then
+        hvl_my_ticket="$(hvl_next_ticket "$hvl_root")"
+      fi
       hvl_waiting_dir="$hvl_root/waiting"
       mkdir -p "$hvl_waiting_dir"
       hvl_waiting_file="$hvl_waiting_dir/$$"
-      printf 'pid=%s\ncommand=%s\nworktree=%s\nwait_started_at=%s\n' \
-        "$$" "$HVL_LABEL" "$HVL_WORKTREE" "$hvl_start_wait" > "$hvl_waiting_file"
+      printf 'pid=%s\ncommand=%s\nagent=%s\nbranch=%s\nworktree=%s\nticket=%s\nwait_started_at=%s\n' \
+        "$$" "$HVL_LABEL" "$HVL_SELF_AGENT" "$HVL_SELF_BRANCH" "$HVL_WORKTREE" "$hvl_my_ticket" "$hvl_start_wait" > "$hvl_waiting_file"
     fi
 
     hvl_now_epoch="$(hvl_now)"
     hvl_waited=$(( hvl_now_epoch - hvl_start_wait ))
     if [ -z "$hvl_last_report" ] || [ $(( hvl_now_epoch - hvl_last_report )) -ge "$hvl_report_interval" ]; then
-      hvl_report_waiting "$hvl_waited"
+      hvl_rw_qpos="$(hvl_queue_position "$hvl_root/waiting" "$hvl_my_ticket")"
+      hvl_report_waiting "$hvl_waited" "$hvl_rw_qpos"
       hvl_last_report="$hvl_now_epoch"
     fi
     sleep 1
@@ -792,6 +1138,15 @@ hvl_acquire() {
 # Releases the lease iff this process is still its recorded owner. Safe to
 # call after a skipped (CI) acquisition, or when nothing was ever acquired.
 hvl_release() {
+  if [ -n "${HVL_LEASE_ROOT_RESOLVED:-}" ]; then
+    hvl_rel_domain_key="$(hvl_path_hash "$HVL_LEASE_ROOT_RESOLVED")"
+    eval "hvl_rel_depth=\$(( \${HVL_LEASE_DEPTH_$hvl_rel_domain_key:-1} - 1 ))"
+    if [ "$hvl_rel_depth" -gt 0 ]; then
+      eval "export HVL_LEASE_DEPTH_$hvl_rel_domain_key=\"\$hvl_rel_depth\""
+      return 0
+    fi
+    eval "unset HVL_LEASE_DEPTH_$hvl_rel_domain_key"
+  fi
   [ "${HVL_SKIPPED:-1}" -eq 1 ] && return 0
   [ -n "${HVL_LEASE_DIR:-}" ] || return 0
   [ -d "$HVL_LEASE_DIR" ] || return 0
@@ -876,7 +1231,14 @@ hvl_acquire_budget_slot() {
   hvl_budget_lane="$(hvl_capacity_lane)" || exit 2
   HVL_BUDGET_LANE="$hvl_budget_lane"
   unset HVL_CAPACITY_LANE
+  hvl_allow_bg_overflow=0
+  if [ "$hvl_budget_lane" = foreground ] && [ "${HVL_ALLOW_BG_OVERFLOW:-0}" = 1 ]; then
+    hvl_allow_bg_overflow=1
+  fi
+  unset HVL_ALLOW_BG_OVERFLOW
   hvl_budget_dir="$(hvl_lane_budget_dir "$hvl_budget_host_scope_dir" "$hvl_budget_lane")"
+  hvl_bg_overflow_dir="$(hvl_lane_budget_dir "$hvl_budget_host_scope_dir" background)"
+  hvl_bg_overflow_max="$(hvl_lane_capacity background)"
 
   # Reentrancy is tracked with a DEPTH counter, KEYED BY THE RESOLVED BUDGET
   # DIRECTORY (hashed into the env var name), not a single global counter.
@@ -914,101 +1276,185 @@ hvl_acquire_budget_slot() {
   [ -z "${HVL_DEBUG_TRACE:-}" ] || echo "$(hvl_now) pid=$$ dir=$hvl_budget_dir ENTER lane=$hvl_budget_lane budget=$hvl_budget_max root_env=[${HOST_VERIFICATION_LEASE_ROOT:-unset}]"  >&2
   mkdir -p "$hvl_budget_dir"
   hvl_budget_self_marker="$(hvl_start_marker "$$")"
+  hvl_budget_worktree="$(pwd)"
+  hvl_budget_branch="$(hvl_detect_branch "$hvl_budget_worktree")"
+  hvl_budget_agent="$(hvl_detect_agent "$hvl_budget_worktree" "$hvl_budget_branch")"
+  hvl_budget_priority="$(hvl_command_priority "$hvl_budget_lane" "$HVL_BUDGET_LABEL")"
   hvl_budget_report_interval="${HOST_VERIFICATION_LEASE_REPORT_SECONDS:-15}"
   hvl_budget_start_wait="$(hvl_now)"
   hvl_budget_last_report=""
   hvl_budget_marker=""
   hvl_budget_waiting_file=""
+  hvl_budget_my_ticket=""
+  hvl_budget_free_since=0
 
   trap 'hvl_wait_cancel INT 130' INT
   trap 'hvl_wait_cancel TERM 143' TERM
 
   while :; do
-    hvl_budget_slot_index=0
-    while [ "$hvl_budget_slot_index" -lt "$hvl_budget_max" ]; do
-      hvl_budget_slot_dir="$hvl_budget_dir/slot-$hvl_budget_slot_index"
-      hvl_budget_owner_file="$hvl_budget_slot_dir/owner"
-
-      # #1377: withdraw the waiting record BEFORE the claim can publish
-      # ownership. Observers (yarn verify:local:status, the #1166 scheduler
-      # benchmark harness) treat slot-N/owner as "holds capacity" and
-      # waiting/<pid> as "queued for admission"; publishing first left a real
-      # window where both records existed for this pid -- the CI flake "a job
-      # waiting for admission never holds capacity". Withdrawn only when the
-      # slot looks free; if the claim then loses, the record is written again
-      # after this scan.
-      if [ -n "$hvl_budget_waiting_file" ] && [ ! -e "$hvl_budget_owner_file" ]; then
-        rm -f "$hvl_budget_waiting_file"
-        hvl_budget_waiting_file=""
-      fi
-      hvl_budget_claim_status=0
-      hvl_owner_claim "$hvl_budget_owner_file" "$(printf 'pid=%s\nstart_marker=%s\ncommand=%s\nlane=%s\nworktree=%s\nacquired_at=%s\nacquired_at_iso=%s\nclaim_id=%s' \
-          "$$" "$hvl_budget_self_marker" "$HVL_BUDGET_LABEL" "$hvl_budget_lane" "$(pwd)" "$(hvl_now)" \
-          "$(date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || true)" "$(hvl_nonce)")" || hvl_budget_claim_status=$?
-      if [ "$hvl_budget_claim_status" -eq 0 ]; then
-        hvl_budget_marker="$hvl_budget_slot_dir"
-        [ -z "${HVL_DEBUG_TRACE:-}" ] || echo "$(hvl_now) pid=$$ dir=$hvl_budget_dir WON slot=$hvl_budget_slot_index marker=[$hvl_budget_self_marker]"  >&2
-        break
-      fi
-      [ "$hvl_budget_claim_status" -ne 2 ] || exit 2
-
-      # This slot is held. Judge ONE snapshot of its record and, if its owner
-      # is genuinely gone (dead pid, or the pid was reused since -- the same
-      # evidence hvl_is_stale requires for the mutex), reclaim exactly that
-      # record (#1612; see hvl_owner_reclaim for why never by name). An
-      # owner-less slot cannot be mistaken for an abandoned one any more:
-      # hvl_owner_claim publishes the record complete, so a slot directory
-      # without an owner file is simply free, and the grace period an earlier
-      # version needed for a half-written record applies only to a record
-      # with no parseable pid (an older checkout or a hand edit).
-      hvl_budget_record="$(hvl_owner_read "$hvl_budget_owner_file")"
-      [ -n "$hvl_budget_record" ] || continue
-      hvl_budget_owner_pid="$(hvl_record_field "$hvl_budget_record" pid)"
-      hvl_budget_reclaim=""
-      case "$hvl_budget_owner_pid" in
-        ''|*[!0-9]*)
-          hvl_budget_slot_age=$(( $(hvl_now) - $(hvl_mtime_epoch "$hvl_budget_owner_file") ))
-          [ "$hvl_budget_slot_age" -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] || hvl_budget_reclaim=RECLAIM-CORRUPT
-          ;;
-        *)
-          # Inconclusive evidence (an unreadable marker, now or when the
-          # owner recorded it) counts as alive: ps can transiently fail to
-          # fork under exactly the load this budget exists for, and an earlier
-          # version reclaimed a live slot that way during a real `yarn test`.
-          hvl_record_is_live "$hvl_budget_record" || hvl_budget_reclaim=RECLAIM-DEAD
-          ;;
-      esac
-      if [ -n "$hvl_budget_reclaim" ]; then
-        [ -z "${HVL_DEBUG_TRACE:-}" ] || echo "$(hvl_now) pid=$$ dir=$hvl_budget_dir $hvl_budget_reclaim slot=$hvl_budget_slot_index owner_pid=$hvl_budget_owner_pid owner_marker=[$(hvl_record_field "$hvl_budget_record" start_marker)] fresh_marker=[$(hvl_start_marker "${hvl_budget_owner_pid:-0}")]"  >&2
-        # Retry this index only when this call removed the record; otherwise
-        # another waiter is handling it (or it changed), so move on rather
-        # than spin.
-        if hvl_owner_reclaim "$hvl_budget_owner_file" "$hvl_budget_record"; then
-          continue
+    hvl_budget_yielded=0
+    if [ -n "$hvl_budget_my_ticket" ]; then
+      hvl_budget_free_count=0
+      hvl_budget_scan_idx=0
+      while [ "$hvl_budget_scan_idx" -lt "$hvl_budget_max" ]; do
+        [ -e "$hvl_budget_dir/slot-$hvl_budget_scan_idx/owner" ] || hvl_budget_free_count=$((hvl_budget_free_count + 1))
+        hvl_budget_scan_idx=$((hvl_budget_scan_idx + 1))
+      done
+      if [ "$hvl_budget_free_count" -gt 0 ]; then
+        if [ "$hvl_budget_free_since" -eq 0 ]; then
+          hvl_budget_free_since="$(hvl_now)"
         fi
+        if hvl_fifo_should_yield "$hvl_budget_dir/waiting" "$hvl_budget_my_ticket" "$hvl_budget_free_count" "$hvl_budget_free_since" "$hvl_budget_priority" "$hvl_budget_start_wait"; then
+          hvl_budget_yielded=1
+        fi
+      else
+        hvl_budget_free_since=0
       fi
+    fi
 
-      hvl_budget_slot_index=$((hvl_budget_slot_index + 1))
-    done
+    if [ "$hvl_budget_yielded" -eq 0 ]; then
+      hvl_budget_slot_index=0
+      while [ "$hvl_budget_slot_index" -lt "$hvl_budget_max" ]; do
+        hvl_budget_slot_dir="$hvl_budget_dir/slot-$hvl_budget_slot_index"
+        hvl_budget_owner_file="$hvl_budget_slot_dir/owner"
+
+        # #1377: withdraw the waiting record BEFORE the claim can publish
+        # ownership. Observers (yarn verify:local:status, the #1166 scheduler
+        # benchmark harness) treat slot-N/owner as "holds capacity" and
+        # waiting/<pid> as "queued for admission"; publishing first left a real
+        # window where both records existed for this pid -- the CI flake "a job
+        # waiting for admission never holds capacity". Withdrawn only when the
+        # slot looks free; if the claim then loses, the record is written again
+        # after this scan with the SAME ticket and wait_started_at.
+        if [ -n "$hvl_budget_waiting_file" ] && [ ! -e "$hvl_budget_owner_file" ]; then
+          rm -f "$hvl_budget_waiting_file"
+          hvl_budget_waiting_file=""
+        fi
+        hvl_budget_claim_status=0
+        hvl_owner_claim "$hvl_budget_owner_file" "$(printf 'pid=%s\nstart_marker=%s\ncommand=%s\nlane=%s\nagent=%s\nbranch=%s\nworktree=%s\nacquired_at=%s\nacquired_at_iso=%s\nclaim_id=%s' \
+            "$$" "$hvl_budget_self_marker" "$HVL_BUDGET_LABEL" "$hvl_budget_lane" "$hvl_budget_agent" "$hvl_budget_branch" "$hvl_budget_worktree" "$(hvl_now)" \
+            "$(date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || true)" "$(hvl_nonce)")" || hvl_budget_claim_status=$?
+        if [ "$hvl_budget_claim_status" -eq 0 ]; then
+          hvl_budget_marker="$hvl_budget_slot_dir"
+          [ -z "${HVL_DEBUG_TRACE:-}" ] || echo "$(hvl_now) pid=$$ dir=$hvl_budget_dir WON slot=$hvl_budget_slot_index marker=[$hvl_budget_self_marker]"  >&2
+          break
+        fi
+        [ "$hvl_budget_claim_status" -ne 2 ] || exit 2
+
+        # This slot is held. Judge ONE snapshot of its record and, if its owner
+        # is genuinely gone (dead pid, or the pid was reused since -- the same
+        # evidence hvl_is_stale requires for the mutex), reclaim exactly that
+        # record (#1612; see hvl_owner_reclaim for why never by name).
+        hvl_budget_record="$(hvl_owner_read "$hvl_budget_owner_file")"
+        [ -n "$hvl_budget_record" ] || continue
+        hvl_budget_owner_pid="$(hvl_record_field "$hvl_budget_record" pid)"
+        hvl_budget_reclaim=""
+        case "$hvl_budget_owner_pid" in
+          ''|*[!0-9]*)
+            hvl_budget_slot_age=$(( $(hvl_now) - $(hvl_mtime_epoch "$hvl_budget_owner_file") ))
+            [ "$hvl_budget_slot_age" -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] || hvl_budget_reclaim=RECLAIM-CORRUPT
+            ;;
+          *)
+            # Inconclusive evidence (an unreadable marker, now or when the
+            # owner recorded it) counts as alive: ps can transiently fail to
+            # fork under exactly the load this budget exists for, and an earlier
+            # version reclaimed a live slot that way during a real `yarn test`.
+            hvl_record_is_live "$hvl_budget_record" || hvl_budget_reclaim=RECLAIM-DEAD
+            ;;
+        esac
+        if [ -n "$hvl_budget_reclaim" ]; then
+          [ -z "${HVL_DEBUG_TRACE:-}" ] || echo "$(hvl_now) pid=$$ dir=$hvl_budget_dir $hvl_budget_reclaim slot=$hvl_budget_slot_index owner_pid=$hvl_budget_owner_pid owner_marker=[$(hvl_record_field "$hvl_budget_record" start_marker)] fresh_marker=[$(hvl_start_marker "${hvl_budget_owner_pid:-0}")]"  >&2
+          # Retry this index only when this call removed the record; otherwise
+          # another waiter is handling it (or it changed), so move on rather
+          # than spin.
+          if hvl_owner_reclaim "$hvl_budget_owner_file" "$hvl_budget_record"; then
+            continue
+          fi
+        fi
+
+        hvl_budget_slot_index=$((hvl_budget_slot_index + 1))
+      done
+    fi
+
+    # 1-way foreground -> idle background overflow: when foreground is full (1/1)
+    # and HVL_ALLOW_BG_OVERFLOW=1, allow a foreground publication job (P0) to borrow
+    # an idle background slot unless a P1 (or aged-to-P1) dev/PR waiter is already
+    # queued in background. Fresh P2 (ai-long) waiters yield to P0 pushes so changes
+    # keep flowing instead of blocking behind 60-minute diagnostics.
+    if [ -z "$hvl_budget_marker" ] && [ "$hvl_allow_bg_overflow" -eq 1 ]; then
+      hvl_bg_has_p1_waiter=0
+      hvl_ov_now="$(hvl_now)"
+      if [ -d "$hvl_bg_overflow_dir/waiting" ]; then
+        for hvl_bw_f in "$hvl_bg_overflow_dir/waiting"/*; do
+          [ -f "$hvl_bw_f" ] || continue
+          hvl_bw_rec="$(hvl_owner_read "$hvl_bw_f")"
+          hvl_bw_pid="$(hvl_record_field "$hvl_bw_rec" pid)"
+          case "$hvl_bw_pid" in ''|*[!0-9]*) continue ;; esac
+          hvl_pid_is_live "$hvl_bw_pid" || continue
+          hvl_bw_at="$(hvl_record_field "$hvl_bw_rec" wait_started_at)"
+          hvl_bw_base="$(hvl_record_field "$hvl_bw_rec" priority)"
+          if [ -z "$hvl_bw_base" ]; then
+            hvl_bw_base="$(hvl_command_priority background "$(hvl_record_field "$hvl_bw_rec" command)")"
+          fi
+          hvl_bw_eff="$(hvl_effective_priority "$hvl_bw_base" "$hvl_bw_at" "$hvl_ov_now")"
+          if [ "$hvl_bw_eff" -le 1 ]; then
+            hvl_bg_has_p1_waiter=1
+            break
+          fi
+        done
+      fi
+      if [ "$hvl_bg_has_p1_waiter" -eq 0 ]; then
+        mkdir -p "$hvl_bg_overflow_dir"
+        hvl_ov_idx=0
+        while [ "$hvl_ov_idx" -lt "$hvl_bg_overflow_max" ]; do
+          hvl_ov_slot_dir="$hvl_bg_overflow_dir/slot-$hvl_ov_idx"
+          hvl_ov_owner_file="$hvl_ov_slot_dir/owner"
+          if [ ! -e "$hvl_ov_owner_file" ]; then
+            # #1377: withdraw foreground waiting record before claiming overflow slot.
+            if [ -n "$hvl_budget_waiting_file" ]; then
+              rm -f "$hvl_budget_waiting_file"
+              hvl_budget_waiting_file=""
+            fi
+            hvl_ov_claim_status=0
+            hvl_owner_claim "$hvl_ov_owner_file" "$(printf 'pid=%s\nstart_marker=%s\ncommand=%s\nlane=background\norigin=foreground-overflow\nagent=%s\nbranch=%s\nworktree=%s\nacquired_at=%s\nacquired_at_iso=%s\nclaim_id=%s' \
+                "$$" "$hvl_budget_self_marker" "$HVL_BUDGET_LABEL" "$hvl_budget_agent" "$hvl_budget_branch" "$hvl_budget_worktree" "$(hvl_now)" \
+                "$(date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || true)" "$(hvl_nonce)")" || hvl_ov_claim_status=$?
+            if [ "$hvl_ov_claim_status" -eq 0 ]; then
+              hvl_budget_marker="$hvl_ov_slot_dir"
+              [ -z "${HVL_DEBUG_TRACE:-}" ] || echo "$(hvl_now) pid=$$ dir=$hvl_bg_overflow_dir WON-OVERFLOW slot=$hvl_ov_idx marker=[$hvl_budget_self_marker]" >&2
+              break
+            fi
+            [ "$hvl_ov_claim_status" -ne 2 ] || exit 2
+          fi
+          hvl_ov_idx=$((hvl_ov_idx + 1))
+        done
+      fi
+    fi
 
     [ -n "$hvl_budget_marker" ] && break
 
-    # Self-register as a waiter (#1133 MR6) the first time this process
-    # actually has to wait -- same rationale and cleanup contract as
-    # hvl_acquire's own waiting record above, keyed under the budget's own
-    # scope dir instead of the mutex's.
+    # Self-register as a waiter (#1133 MR6) with a monotonic FIFO ticket.
     if [ -z "$hvl_budget_waiting_file" ]; then
+      if [ -z "$hvl_budget_my_ticket" ]; then
+        hvl_budget_my_ticket="$(hvl_next_ticket "$hvl_budget_dir")"
+      fi
       hvl_budget_waiting_dir="$hvl_budget_dir/waiting"
       mkdir -p "$hvl_budget_waiting_dir"
       hvl_budget_waiting_file="$hvl_budget_waiting_dir/$$"
-      printf 'pid=%s\ncommand=%s\nlane=%s\nworktree=%s\nwait_started_at=%s\n' \
-        "$$" "$HVL_BUDGET_LABEL" "$hvl_budget_lane" "$(pwd)" "$hvl_budget_start_wait" > "$hvl_budget_waiting_file"
+      printf 'pid=%s\ncommand=%s\nlane=%s\npriority=%s\nagent=%s\nbranch=%s\nworktree=%s\nticket=%s\nwait_started_at=%s\n' \
+        "$$" "$HVL_BUDGET_LABEL" "$hvl_budget_lane" "$hvl_budget_priority" "$hvl_budget_agent" "$hvl_budget_branch" "$hvl_budget_worktree" "$hvl_budget_my_ticket" "$hvl_budget_start_wait" > "$hvl_budget_waiting_file"
     fi
 
     hvl_budget_now_epoch="$(hvl_now)"
     hvl_budget_waited=$(( hvl_budget_now_epoch - hvl_budget_start_wait ))
     if [ -z "$hvl_budget_last_report" ] || [ $(( hvl_budget_now_epoch - hvl_budget_last_report )) -ge "$hvl_budget_report_interval" ]; then
-      echo "host-verification-lease: waiting for a $hvl_budget_lane host capacity slot ($hvl_budget_max/$hvl_budget_max in use, ${hvl_budget_waited}s; see yarn verify:local:status)..." >&2
+      hvl_budget_qpos="$(hvl_queue_position "$hvl_budget_dir/waiting" "$hvl_budget_my_ticket" "$hvl_budget_priority" "$hvl_budget_start_wait")"
+      hvl_budget_holders="$(hvl_format_holders budget "$hvl_budget_dir")"
+      if [ -n "$hvl_budget_holders" ]; then
+        echo "host-verification-lease: waiting for a $hvl_budget_lane host capacity slot (pos=$hvl_budget_qpos, $hvl_budget_max/$hvl_budget_max in use by $hvl_budget_holders, ${hvl_budget_waited}s; see yarn verify:local:status)..." >&2
+      else
+        echo "host-verification-lease: waiting for a $hvl_budget_lane host capacity slot (pos=$hvl_budget_qpos, $hvl_budget_max/$hvl_budget_max in use, ${hvl_budget_waited}s; see yarn verify:local:status)..." >&2
+      fi
       hvl_budget_last_report="$hvl_budget_now_epoch"
     fi
     sleep 1

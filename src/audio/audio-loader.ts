@@ -4,6 +4,15 @@ import { PreparedStreamedLoop, StreamedLoopTrack, type StreamContext } from './s
 /** What a looping music bus plays: a whole decoded buffer, or a prepared stream of small decoded windows (#1466). */
 export type LoopSource = AudioBuffer | PreparedStreamedLoop;
 
+type AudioLoaderContext = Pick<BaseAudioContext, 'sampleRate' | 'decodeAudioData' | 'createBuffer'>
+  & Partial<Pick<StreamContext, 'currentTime' | 'createBufferSource'>>;
+
+function supportsStreaming(ctx: AudioLoaderContext): ctx is AudioLoaderContext & StreamContext {
+  return typeof ctx.decodeAudioData === 'function'
+    && typeof ctx.currentTime === 'number'
+    && typeof ctx.createBufferSource === 'function';
+}
+
 /** Releases a loop source that was loaded but will not be played (a stale request). */
 export function discardLoopSource(source: LoopSource): void {
   if (source instanceof PreparedStreamedLoop) source.discard();
@@ -22,7 +31,7 @@ export class AudioLoader {
 
   // Long playing tracks are owned by their source, not retained forever in this cache.
   constructor(
-    private ctx: AudioContext,
+    private readonly ctx: AudioLoaderContext,
     private readonly byteBudget = 8 * 1024 * 1024,
     private readonly streaming = true,
   ) {}
@@ -70,12 +79,12 @@ export class AudioLoader {
    * to `discardLoopSource`.
    */
   async getLoop(entry: { file: string; loop: LoopPoints }): Promise<LoopSource> {
-    if (this.streaming && typeof this.ctx.decodeAudioData === 'function') {
+    if (this.streaming && supportsStreaming(this.ctx)) {
       const generation = this.generation;
       try {
         const track = await this.openStreamTrack(entry.file, entry.loop);
         if (track && generation === this.generation) {
-          const prepared = await track.prepare(this.ctx as unknown as StreamContext);
+          const prepared = await track.prepare(this.ctx);
           if (!prepared) this.rememberStreamTrack(entry.file, null);
           else if (generation === this.generation) return prepared;
           else prepared.discard();
