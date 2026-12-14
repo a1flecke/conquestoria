@@ -274,7 +274,10 @@ postcondition than the test whose failure it was fixing (`active` gone). It coul
 
 The fix is structural, not one more forced window: a lock directory holds only its owner record (every stage and token
 lives in its parent), each in-flight file or directory is named in `HVL_PENDING_FILE` / `HVL_PENDING_TOKEN` /
-`HVL_PENDING_DIR`, and every cancel and release path calls `hvl_discard_pending`.
+`HVL_PENDING_DIR`, and every cancel and release path calls `hvl_discard_pending`. A parallel fix on main (55bf3e530) had
+added `hvl_remove_own_staging` to the two cancel handlers for the claim stage and the job-pid rewrite; it is folded into
+`hvl_discard_pending`, which already covered both, and its scenario 2g now targets the rewrite's new place beside the
+lock directory.
 `host-verification-lease-interrupt-every-step.test.sh` checks the class: PATH shims for `ln`, `mv`, `rm`, `mkdir` and
 `rmdir` pause after their N-th call, the test signals the runner there, and N runs from 1 until the job starts. It
 covers the mutex and a capacity slot, each taken free and reclaimed from a dead owner, and asserts that the whole host
