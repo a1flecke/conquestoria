@@ -27,9 +27,12 @@ export interface InvariantViolationRecord {
 
 export type InvariantViolationSink = (record: InvariantViolationRecord) => void;
 
-// `import.meta.env` is absent when a `tsx` script loads game code outside Vite and Vitest.
-const viteEnv = (import.meta as { readonly env?: { readonly DEV?: boolean } }).env;
-const DEFAULT_THROW_ON_INVARIANT = viteEnv?.DEV === true;
+// Avoid `import.meta` here: Playwright e2e specs import `game-state` (and transitively `unit-removal-system`)
+// under Node's CommonJS loader, where `import.meta` is a SyntaxError (see `geo-map-asset-fetcher.ts`).
+// In Node/Vitest/tsx dev runs, `process.env.NODE_ENV !== 'production'` defaults to throwing; in browser
+// production builds (`globalThis.process` absent), it defaults to recording without crashing.
+const nodeEnv = (globalThis as { readonly process?: { readonly env?: { readonly NODE_ENV?: string } } }).process?.env;
+const DEFAULT_THROW_ON_INVARIANT = nodeEnv !== undefined && nodeEnv.NODE_ENV !== 'production';
 
 const MAX_RECORDED_VIOLATIONS = 64;
 const recordedViolations: InvariantViolationRecord[] = [];
