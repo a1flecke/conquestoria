@@ -122,11 +122,14 @@ export const LONG_HORIZON_SCENARIOS: readonly LongHorizonScenario[] = [
   // seeds tried reproduced it). lh-1107-search-0 reproduces the same "coastal
   // territory, non-coastal city" shape on a genuinely recoverable 43-tile
   // landmass (civ ai-1). seed stays the stable label.
+  // #1934: Mongolia (ai-1) took the idle human seat's only city at round 137, so the seat is played like an AI civ
+  // (the late-era air war, strikes and rebases included, comes after that).
   {
     seed: 'lh-late-era-medium', mapSeed: 'lh-1107-search-0',
     challenge: 'standard', mapSize: 'medium',
     humanCount: 1, aiCount: 3, turns: 250,
     personalities: ['aggressive', 'trader', 'diplomatic'], lateEra: true, stopOnGameOver: true, minRounds: 250,
+    aiPlaysHumanSeats: true,
   },
 ] as const;
 

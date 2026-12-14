@@ -7,7 +7,7 @@ type Matrix = 'short' | 'extended' | 'long';
 // opportunities independently of attempts so removing a caller fails too.
 const common: Family[] = [
   'move', 'attack', 'queue', 'complete', 'rush', 'donate', 'rest', 'treaty',
-  'tribute', 'war', 'outpost', 'policy', 'mission', 'found', 'worker',
+  'tribute', 'war', 'outpost', 'policy', 'mission', 'found', 'worker', 'intercept',
 ];
 const later: Family[] = ['assault', 'pillage', 'upgrade', 'peace'];
 const required: Record<Matrix, Family[]> = {
@@ -16,7 +16,7 @@ const required: Record<Matrix, Family[]> = {
   extended: [...common, ...later, 'rally'],
   long: [
     ...common, ...later, 'paradrop', 'strike', 'rebase', 'governor', 'relocate',
-    'load', 'unload', 'bombard', 'lastStand', 'seize',
+    'load', 'unload', 'bombard', 'lastStand', 'seize', 'settlement',
   ],
 };
 
@@ -25,8 +25,8 @@ const required: Record<Matrix, Family[]> = {
 // The scheduler's forced Seize scenario separately requires a spent grant.
 export const AI_DOES_NOT_USE: Partial<Record<Family, `#${number}`>> = {
   airAssault: '#1934',
-  reorder: '#1934', reabsorb: '#1934', settlement: '#1934',
-  breach: '#1973', recon: '#1934', patrol: '#1934', intercept: '#1934',
+  reorder: '#1934', reabsorb: '#1934',
+  breach: '#1973', recon: '#1934', patrol: '#1934',
   publish: '#1973', route: '#1934', procurement: '#1934',
 };
 

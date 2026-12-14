@@ -27,6 +27,7 @@ import { getAvailableTechs } from '@/systems/tech-system';
 import { processTurn } from '@/core/turn-manager';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { baseNewAirUnit } from '@/systems/air-operations-system';
 import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/storage/save-manager';
@@ -333,6 +334,21 @@ function assertPlanInvariants(state: GameState, seed: string): void {
   }
 }
 
+/**
+ * #1934: production and upgrades base every mission aircraft (`baseNewAirUnit`) and losing a base removes, evacuates
+ * or captures it, so a loose one is setup the game never makes. It can neither strike nor rebase, so the late-era
+ * fixture's loose fighters sat out every war while idle-unit exploration walked them to the map's edge. The game's own
+ * invariant oracle does not refuse one, because the sprite showcases draw loose aircraft on purpose; a simulated
+ * campaign does, so its AI is measured with an air arm it can use.
+ */
+export function assertMissionAircraftBased(state: GameState, seed: string): void {
+  const loose = Object.values(state.units)
+    .filter(unit => UNIT_DEFINITIONS[unit.type]?.airOperation && !unit.airBase)
+    .map(unit => `${unit.id} (${unit.type})`)
+    .sort();
+  if (loose.length > 0) throw new Error(`${seed}: aircraft ${loose.join(', ')} has no air base`);
+}
+
 function assertLegalChoices(
   state: GameState,
   traces: readonly AIDecisionTrace[],
@@ -561,9 +577,14 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       }
       const city = civ.cities.map(id => state.cities[id]).find(Boolean);
       if (city) {
+        // #1934: the fighter is based at an airfield the way production bases one; a loose fighter can neither strike
+        // nor rebase, so it sat out every war while idle-unit exploration walked it to the map's edge.
+        if (!city.buildings.includes('airfield')) city.buildings = [...city.buildings, 'airfield'];
         const support = createUnit('wwii_fighter', civ.id, city.position, state.idCounters);
-        state.units[support.id] = support;
         civ.units.push(support.id);
+        const based = baseNewAirUnit(state, city.id, support);
+        if (!based.ok) throw new Error(`late-era fixture: cannot base ${support.id} at ${city.id}: ${based.reason}`);
+        state = based.state;
       }
     }
   }
@@ -575,6 +596,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     };
   }
   if (options.prepareState) state = options.prepareState(state);
+  assertMissionAircraftBased(state, options.seed);
 
   const metrics: AISimulationMetrics = {
     turns: 0,
@@ -950,6 +972,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     assertEliminatedCivHasNoLiveEntities(state); // #1001 — a civ the AI wipes out mid-run leaves no live entity or obligation anywhere
     assertNoIllegalBlockingOccupancy(state); // #994 — no AI move/spawn/capture leaves a unit on a tile canonical movement legality would refuse
     assertPlanInvariants(state, options.seed);
+    assertMissionAircraftBased(state, options.seed);
     assertLegalChoices(state, traces, options.seed, lateEra);
     metrics.roundDurationsMs.push(performance.now() - roundStart);
     metrics.turns += 1;
