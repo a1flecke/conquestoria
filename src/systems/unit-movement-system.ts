@@ -7,6 +7,7 @@ import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import { hexKey } from '@/systems/hex-utils';
+import { hasOwnKey, invariant } from '@/systems/invariant';
 import { getFreeStandingOwnedUnits } from '@/systems/unit-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { moveUnitWithZoneOfControl } from '@/systems/unit-low-level-move';
@@ -112,12 +113,54 @@ export function executeUnitMove(
  * this or is a documented, source-rule-exempt special case
  * (`.claude/rules/movement-actions.md`).
  */
+function assertPostMoveInvariants(
+  state: GameState,
+  unitId: string,
+  expectedTo: HexCoord,
+  wasInOwnerRoster: boolean,
+): void {
+  invariant(hasOwnKey(state.units, unitId), 'executeValidatedUnitMove: moved unit missing from state.units', { unitId });
+  const movedUnit = state.units[unitId];
+  const destinationKey = hexKey(movedUnit.position);
+  invariant(destinationKey === hexKey(expectedTo), 'executeValidatedUnitMove: unit position disagrees with move result', {
+    unitId,
+    destinationKey,
+    expectedKey: hexKey(expectedTo),
+  });
+  invariant(hasOwnKey(state.map.tiles, destinationKey), 'executeValidatedUnitMove: unit ended off map', {
+    unitId,
+    destinationKey,
+  });
+  invariant(movedUnit.movementPointsLeft >= 0, 'executeValidatedUnitMove: negative movementPointsLeft', {
+    unitId,
+    movementPointsLeft: movedUnit.movementPointsLeft,
+  });
+  if (wasInOwnerRoster) {
+    invariant(
+      hasOwnKey(state.civilizations, movedUnit.owner) && state.civilizations[movedUnit.owner].units.includes(unitId),
+      'executeValidatedUnitMove: owner roster lost moved unit',
+      { unitId, owner: movedUnit.owner },
+    );
+  }
+  if (movedUnit.cargoUnitIds?.length) {
+    for (const cargoId of movedUnit.cargoUnitIds) {
+      invariant(
+        hasOwnKey(state.units, cargoId) && hexKey(state.units[cargoId].position) === destinationKey,
+        'executeValidatedUnitMove: cargo position desynchronized from transport',
+        { unitId, cargoId, destinationKey },
+      );
+    }
+  }
+}
+
 export function executeValidatedUnitMove(
   state: GameState,
   command: ValidatedUnitMove,
 ): ExecuteUnitMoveResult {
   const { unitId, options } = command;
   const unit = state.units[unitId]!;
+  const wasInOwnerRoster = hasOwnKey(state.civilizations, unit.owner)
+    && state.civilizations[unit.owner].units.includes(unitId);
   const from = { ...unit.position };
   const movePath = command.path;
   let moved = unit;
@@ -184,6 +227,7 @@ export function executeValidatedUnitMove(
   });
 
   if (options.actor === 'world') {
+    assertPostMoveInvariants(nextState, unitId, actualTo, wasInOwnerRoster);
     return {
       ok: true,
       state: nextState,
@@ -273,6 +317,7 @@ export function executeValidatedUnitMove(
     });
   }
   nextState = settleTechsCompletedSince(techsBeforeRewards, nextState, options.civId, options.bus);
+  assertPostMoveInvariants(nextState, unitId, actualTo, wasInOwnerRoster);
 
   return {
     ok: true,

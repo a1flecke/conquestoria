@@ -13,6 +13,7 @@ import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { createTechState } from '@/systems/tech-system';
 import { withNewOwner } from '@/systems/unit-trained-movement-bonus';
 import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
+import { hasOwnKey, invariant } from '@/systems/invariant';
 
 /**
  * City-state graduation (#497), the conversion. One city-state becomes a major civilization in a single
@@ -176,10 +177,33 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   // telling them who it became is the presentation PR's job.
   for (const otherId of discovererCivIds) recordCivilizationContact(next, civId, otherId);
 
+  // The garrison changed hands where it stood; one left on a tile its new owner may not hold steps out (#1698).
+  const finalState = reconcileMinorCivLeagues(settleStrandedUnits(next, transferredUnitIds));
+  invariant(
+    hasOwnKey(finalState.minorCivs, minorCivId) && finalState.minorCivs[minorCivId].isDestroyed,
+    'graduateMinorCiv: graduated minor civ must be marked destroyed',
+    { minorCivId, civId },
+  );
+  invariant(hasOwnKey(finalState.civilizations, civId), 'graduateMinorCiv: new major civ missing', {
+    minorCivId,
+    civId,
+  });
+  invariant(
+    hasOwnKey(finalState.cities, mc.cityId) && finalState.cities[mc.cityId].owner === civId,
+    'graduateMinorCiv: capital city owner mismatch',
+    { minorCivId, civId, cityId: mc.cityId },
+  );
+  for (const unitId of transferredUnitIds) {
+    invariant(
+      hasOwnKey(finalState.units, unitId) && finalState.units[unitId].owner === civId,
+      'graduateMinorCiv: transferred unit ownership mismatch',
+      { minorCivId, civId, unitId },
+    );
+  }
+
   return {
     ok: true,
-    // The garrison changed hands where it stood; one left on a tile its new owner may not hold steps out (#1698).
-    state: reconcileMinorCivLeagues(settleStrandedUnits(next, transferredUnitIds)),
+    state: finalState,
     transition: {
       minorCivId,
       civId,
