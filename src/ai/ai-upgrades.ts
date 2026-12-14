@@ -24,7 +24,7 @@ import {
 } from '@/systems/unit-upgrade-system';
 import { mapDistance } from '@/systems/hex-utils';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
-import { getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
+import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 

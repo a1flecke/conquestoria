@@ -8,7 +8,7 @@ import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { commitVassalageAgreement, releaseVassal } from '@/systems/diplomacy-vassalage';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
-import { evaluateSettlementConsent } from '@/ai/ai-settlement-consent';
+import { evaluateSettlementConsent } from '@/systems/settlement-consent';
 import { withSettlementSigned } from '@/systems/war-history-system';
 
 export type SettlementEligibility = { ok: true } | { ok: false; reason: string };

@@ -39,7 +39,7 @@ import {
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { hasKnownStrategicCapability, hasManhattanProject } from '@/systems/strategic-arsenal-system';
-import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateTributeConsent, type AgreementKind } from '@/ai/ai-treaty-consent';
+import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateTributeConsent, type AgreementKind } from '@/systems/treaty-consent';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { getRelationship, isAtWar, hasTreatyBetween } from '@/systems/diplomacy-queries';
 import { commitTreatyAgreement, hasArmsControlTreaty } from '@/systems/diplomacy-treaties';

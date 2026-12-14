@@ -123,7 +123,7 @@ import {
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { chooseSaferAnchorage } from './ai-hostility';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
-import { hasAICombatRole, hasAITradeRole, NAVAL_RECONNAISSANCE_SOURCE_ID } from './ai-unit-roles';
+import { hasAICombatRole, hasAITradeRole, NAVAL_RECONNAISSANCE_SOURCE_ID } from '@/systems/unit-strategic-roles';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { applyAIFuelConservation, applyAIProduction, refillAIQueuesEmptiedByPurchase, releaseAISpyQueueHeads } from './ai-production';
 import { applyAIGoldSpending } from './ai-treasury';

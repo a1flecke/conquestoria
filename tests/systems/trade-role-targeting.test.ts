@@ -3,7 +3,7 @@ import type { UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
-import { hasAITradeRole } from '@/ai/ai-unit-roles';
+import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import {
   getTradeCargoCapacity,
   getTradeUnitDomain,

@@ -63,7 +63,7 @@ export function routeTreatyAccepted(
 
 // #1090: authored, bounded copy per TreatyDeclineReason -- shared by every decline
 // notification (treaty, vassalage, peace) so the same reason always reads the same way.
-// Never invents new reasons; a value here must correspond to one ai-treaty-consent.ts can
+// Never invents new reasons; a value here must correspond to one treaty-consent.ts can
 // actually compute.
 export const TREATY_DECLINE_REASON_TEXT: Record<TreatyDeclineReason, string> = {
   'relations-too-strained': 'Relations are too strained for them to agree.',

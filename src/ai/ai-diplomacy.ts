@@ -14,7 +14,7 @@ import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { performMinorCivFestival, performMinorCivGift, performMinorCivReparations, setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getAiCrisisRemedyReserve } from './ai-crisis-response';
-import { getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
+import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { classifyOwner, majorCivWarOpponentIds } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -476,7 +476,7 @@ export function applyAiMinorCivGifts(
 // with zero callers anywhere in src/ (the bug this issue tracked). Its logic
 // now lives, wired in and extended to arms control + peace, in
 // `evaluateTreatyConsent` / `evaluatePeaceConsent`
-// (`src/ai/ai-treaty-consent.ts`), invoked by `proposeTreatyAgreement`.
+// (`src/systems/treaty-consent.ts`), invoked by `proposeTreatyAgreement`.
 
 /**
  * `civilizationEra` must be the acting civ's own `resolveCivilizationEra(...)` result, never

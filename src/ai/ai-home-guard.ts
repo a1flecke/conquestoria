@@ -10,7 +10,7 @@
  * city. It is pure; basic-ai.ts turns each order into the existing `journey` standing order.
  */
 import type { HexCoord } from '@/core/types/hex';
-import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 

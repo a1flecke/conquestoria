@@ -3,7 +3,7 @@ import { EventBus } from '@/core/event-bus';
 import { declareMajorWar, proposeTreatyAgreement } from '@/systems/diplomacy-system';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
-import { evaluatePeaceConsent } from '@/ai/ai-treaty-consent';
+import { evaluatePeaceConsent } from '@/systems/treaty-consent';
 import { evaluateDiplomacy } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';

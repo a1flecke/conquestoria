@@ -42,7 +42,7 @@ import {
   MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';
 import type { GameState, HexCoord, TerrainType, UnitType } from '@/core/types';

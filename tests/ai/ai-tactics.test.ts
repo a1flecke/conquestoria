@@ -280,7 +280,7 @@ function context(
 // #1087 tactical-parity invariant: fixed battlefield + fixed plan + fixed challenge must
 // produce identical tactical output regardless of personality. `AITacticalContext` (above)
 // structurally carries no personality field -- confirmed by grep across ai-tactics.ts and
-// ai-unit-roles.ts (zero `personality`/`PersonalityTraits`/`getPersonality` references) --
+// unit-strategic-roles.ts (zero `personality`/`PersonalityTraits`/`getPersonality` references) --
 // so this test proves the invariant end-to-end through the real GameState pathway rather
 // than only by that structural absence.
 describe('#1087 tactical parity — personality must not affect tactical execution', () => {

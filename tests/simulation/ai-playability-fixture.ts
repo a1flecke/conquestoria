@@ -1,6 +1,6 @@
 import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
-import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { EventBus } from '@/core/event-bus';
 import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';

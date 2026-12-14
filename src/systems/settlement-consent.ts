@@ -1,6 +1,6 @@
 /**
  * #988 target-side settlement (typed peace term) consent policy. A cycle-free
- * leaf like {@link import('./ai-treaty-consent').evaluatePeaceConsent} --
+ * leaf like {@link import('./treaty-consent').evaluatePeaceConsent} --
  * imports only `@/core/types` -- so `settlement-system.ts` can call it
  * without an import cycle. Pure function of relationship + each term's value
  * to the recipient + already-known relative strength; no `GameState`, no RNG,

@@ -56,7 +56,7 @@ import {
 import { chooseRoadBuilderUnit } from '@/systems/road-network';
 import { canBuildRoad } from '@/systems/road-system';
 import { findFortificationCandidate } from '@/systems/fortification-system';
-import { getAIStrategicRoles, hasAICombatRole } from './ai-unit-roles';
+import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { canAmphibiousForceAct } from './ai-amphibious-routing';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';

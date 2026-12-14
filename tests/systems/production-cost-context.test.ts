@@ -21,7 +21,7 @@ import { getRecommendedIdleCityChoice } from '@/systems/planning-system';
 import { estimateCaravanReadyTurns } from '@/systems/quest-objective-system';
 import { generateAIProductionCandidates } from '@/ai/ai-production';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
-import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
 import { civilizationEraFromNumber } from '@/systems/era-types';

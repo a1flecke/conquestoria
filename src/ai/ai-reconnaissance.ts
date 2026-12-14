@@ -13,7 +13,7 @@ import { incrementalDemandSeed, type PreparedForceDemandSeed } from './ai-demand
 import type { MajorCivPerception } from './ai-perception';
 import {
   isLandPathfinderHull, isNavalReconnaissanceHull, LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
-} from './ai-unit-roles';
+} from '@/systems/unit-strategic-roles';
 
 type GameState = Parameters<typeof chooseWarScoutTarget>[0];
 type KnownMap = Parameters<typeof chooseWarScoutTarget>[3];

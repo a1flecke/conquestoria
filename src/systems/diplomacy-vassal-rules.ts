@@ -9,7 +9,7 @@
 import type { GameState } from '@/core/types';
 import type { DiplomacyState, Treaty, DefensiveLeague } from '@/core/types/diplomacy';
 import type { CivilizationEra } from '@/systems/era-types';
-import { hasAICombatRole } from '@/ai/ai-unit-roles';
+import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import { hasMetCivilization } from '@/systems/discovery-system';
