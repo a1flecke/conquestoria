@@ -8,7 +8,7 @@ import {
 } from './save-state-normalization';
 import { isRecord } from './pirate-state-normalization';
 import { collectGameStateViolations } from '@/systems/state-invariants';
-import type { LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/save-entries';
+import type { LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/ports';
 
 export {
   type NormalizedGameState,

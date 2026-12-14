@@ -1,7 +1,6 @@
 import type { GameState } from '@/core/types';
 import { isOpponentChallenge } from '@/core/opponent-challenge';
-import type { SaveRepository } from '@/app/ports';
-import type { LoadedSaveEntry } from '@/app/save-entries';
+import type { LoadedSaveEntry, SaveRepository } from '@/app/ports';
 import { initializeLegacyOpponentChallenge, normalizeLoadedState } from '@/storage/save-state-normalization';
 import {
   showLegacyOpponentChallengePrompt,

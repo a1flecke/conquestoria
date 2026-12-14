@@ -1,6 +1,5 @@
 import type { SaveSlotMeta, GameState } from '@/core/types';
-import type { SaveEntrySource, SaveEpic } from '@/app/save-entries';
-import type { SaveRepository } from '@/app/ports';
+import type { SaveEntrySource, SaveEpic, SaveRepository } from '@/app/ports';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
