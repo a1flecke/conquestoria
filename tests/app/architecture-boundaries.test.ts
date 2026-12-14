@@ -2109,15 +2109,22 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
     expect(findAttackContractViolations(files)).toEqual([]);
   });
 
-  it('the pinned exemptions are exactly the world actors, previews and air missions that exist', () => {
+  it('the pinned exemptions are exactly the world actors and air missions that exist', () => {
     expect(Object.keys(EXPECTED_EXEMPTIONS).sort()).toEqual([
-      'src/ai/ai-tactics.ts',
       'src/core/round-phases/beasts.ts',
       'src/systems/air-operations-system.ts',
       'src/systems/airborne-system.ts',
       'src/systems/minor-civ-system.ts',
       'src/systems/stampede-system.ts',
     ]);
+  });
+
+  it('AI tactical planning never peeks at combat dice via deterministicCombatSeed or resolveCombat (#1956)', () => {
+    for (const path of ['src/ai/ai-tactics.ts', 'src/ai/ai-tactics-prediction.ts']) {
+      const code = stripComments(readFileSync(resolve(root, path), 'utf8'));
+      expect(code, path).not.toMatch(/\bdeterministicCombatSeed\b/);
+      expect(code, path).not.toMatch(/\bresolveCombat\b/);
+    }
   });
 
   describe('the check itself is not vacuous', () => {

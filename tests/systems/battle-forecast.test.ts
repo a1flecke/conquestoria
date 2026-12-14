@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMap, Unit } from '@/core/types';
-import { forecastCombat, classifyBattleOutcome } from '@/systems/battle-forecast';
+import { forecastCombat, classifyBattleOutcome, forecastExpectedCombatResult } from '@/systems/battle-forecast';
 import {
   calculateCombatStrengths, computeExchangeDamage, deterministicCombatSeed, resolveCombat, resolveCombatStrengths,
 } from '@/systems/combat-system';
@@ -109,6 +109,22 @@ describe('battle forecast outcome bands', () => {
     const f = forecastCombat(scout, spearman, map);
     expect(f.attackerDeathChance).toBe(1);
     expect(f.band).toBe('severe-risk');
+  });
+
+  it('forecastExpectedCombatResult matches forecastCombat expectations without RNG (#1956)', () => {
+    const forecast = forecastCombat(knight, spearman, map, undefined, 3);
+    const expected = forecastExpectedCombatResult(knight, spearman, map, undefined, 3);
+    expect(expected.attackerDamage).toBe(forecast.attackerDamage.expected);
+    expect(expected.defenderDamage).toBe(forecast.defenderDamage.expected);
+    expect(expected.attackerSurvived).toBe(knight.health - forecast.attackerDamage.expected > 0);
+    expect(expected.defenderSurvived).toBe(spearman.health - forecast.defenderDamage.expected > 0);
+    expect(expected.attackerStrength).toBe(forecast.strengths.attackerStrength);
+    expect(expected.defenderStrength).toBe(forecast.strengths.defenderStrength);
+
+    const settlerLike = unit({ id: 'x', type: 'settler', owner: 'enemy', position: { q: 2, r: 1 } });
+    const captureExpected = forecastExpectedCombatResult(knight, settlerLike, map);
+    expect(captureExpected.defenderSurvived).toBe(false);
+    expect(captureExpected.attackerSurvived).toBe(true);
   });
 });
 

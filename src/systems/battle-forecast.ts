@@ -1,4 +1,4 @@
-import type { GameMap, GameState, Unit } from '@/core/types';
+import type { CombatResult, GameMap, GameState, Unit } from '@/core/types';
 import {
   computeExchangeDamage,
   resolveCombatStrengths,
@@ -165,5 +165,41 @@ export function forecastCombat(
   return {
     strengths, defenderDamage, attackerDamage, defenderKillChance, attackerDeathChance,
     band: classifyBattleOutcome(defenderKillChance, attackerDeathChance, defenderDamage.expected, attackerDamage.expected),
+  };
+}
+
+/**
+ * Expected-value `CombatResult` built purely from `forecastCombat` (#1956): zero RNG draws and zero
+ * `deterministicCombatSeed` peeking. Used by AI tactical lookahead (`ai-tactics-prediction.ts`) so
+ * predicted fights reflect the fog-bounded expectation rather than the hidden future dice roll.
+ */
+export function forecastExpectedCombatResult(
+  attacker: Unit,
+  defender: Unit,
+  map: GameMap,
+  context?: CombatContext,
+  era?: number,
+  state?: GameState,
+): CombatResult {
+  const forecast = forecastCombat(attacker, defender, map, context, era, state);
+  const attackerDamage = forecast.attackerDamage.expected;
+  const defenderDamage = forecast.defenderDamage.expected;
+  const exchange = forecast.strengths.exchange;
+  return {
+    attackerId: attacker.id,
+    defenderId: defender.id,
+    attackerDamage,
+    defenderDamage,
+    attackerSurvived: attacker.health - attackerDamage > 0,
+    defenderSurvived: defender.health - defenderDamage > 0,
+    attackerStrength: forecast.strengths.attackerStrength,
+    defenderStrength: forecast.strengths.defenderStrength,
+    attackerPosition: attacker.position,
+    defenderPosition: defender.position,
+    modifierFacts: {
+      attacker: forecast.strengths.attackerModifierFacts ?? [],
+      defender: forecast.strengths.defenderModifierFacts ?? [],
+    },
+    ...(exchange.kind === 'none' ? {} : { exchange: { kind: exchange.kind, label: exchange.label! } }),
   };
 }
