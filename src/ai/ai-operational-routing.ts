@@ -10,6 +10,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { getTransportCapacity } from '@/systems/transport-system';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { findNearestDockingShore, waterNavigableBy, waterReachingLandmass } from './ai-amphibious-routing';
@@ -247,6 +248,15 @@ function buildKnownBlockedHexKeys(state: GameState, unit: Unit): Set<string> {
       && !isUnitConcealedFrom(state, other, unit.owner)) blocked.add(hexKey(other.position));
   }
   return blocked;
+}
+
+/** #1934: a plan's own transports on the map, sorted by id: the ships its passengers wait for (`getPickupShore`). */
+export function planTransportShips(state: GameState, actorId: string, unitIds: Iterable<string>): Unit[] {
+  return [...new Set(unitIds)]
+    .map(id => entryOf(state.units, id))
+    .filter((ship): ship is Unit => ship !== undefined && ship.owner === actorId && !ship.transportId
+      && (UNIT_DEFINITIONS[ship.type].domain ?? 'land') === 'naval' && getTransportCapacity(ship) > 0)
+    .sort((left, right) => left.id.localeCompare(right.id));
 }
 
 /** How far a passenger looks for a shore to be collected from. */
