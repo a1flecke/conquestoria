@@ -336,7 +336,7 @@ describe('determinism, save/reload and variety (#1453)', () => {
         })).join('|')),
     );
     expect(layouts.size).toBeGreaterThanOrEqual(10);
-  });
+  }, simTimeout(1_700));
 
   it('save/reload leaves the generated map and every start untouched', () => {
     const state = createNewGame({

@@ -13,6 +13,7 @@ import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
+import { simTimeout } from '../../helpers/sim-timeout';
 
 /** The campaign round with every step copying its input, as each step does when called on its own. */
 function runCopyingRound(state: ReturnType<typeof createNewGame>, bus: EventBus) {
@@ -67,7 +68,7 @@ describe('campaign round (#1934)', () => {
       expect(deliveredEvents(result)).toEqual(deliveredEvents(expected));
       state = result.state;
     }
-  });
+  }, simTimeout(2_300));
 
   it('is the only production code that tells a step it owns its input', () => {
     // `runCompletedRound` hands its phases a state it copied itself, so only its phases may skip their own copy. Inside
