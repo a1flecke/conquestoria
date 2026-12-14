@@ -5,6 +5,7 @@ import {
   getRecordedInvariantViolations,
   invariant,
   InvariantError,
+  installInvariantThrowDefault,
   setInvariantThrowOverride,
   setInvariantViolationSink,
 } from '@/systems/invariant';
@@ -16,6 +17,7 @@ import { removeUnits } from '@/systems/unit-removal-system';
 import { hexKey } from '@/systems/hex-utils';
 
 afterEach(() => {
+  installInvariantThrowDefault(true);
   setInvariantThrowOverride(null);
   setInvariantViolationSink(null);
   clearRecordedInvariantViolations();
@@ -37,6 +39,17 @@ describe('invariant() and assertNever() (#1994)', () => {
       expect((err as InvariantError).message).toBe('broken contract');
       expect((err as InvariantError).context).toEqual({ unitId: 'u-1' });
     }
+  });
+
+  it('throws by default under Node, and follows the default the composition root installs', () => {
+    expect(() => invariant(false, 'node default')).toThrow(InvariantError);
+
+    installInvariantThrowDefault(false);
+    expect(() => invariant(false, 'production browser build')).not.toThrow();
+    expect(getRecordedInvariantViolations()).toEqual([{ message: 'production browser build' }]);
+
+    installInvariantThrowDefault(true);
+    expect(() => invariant(false, 'dev browser build')).toThrow(InvariantError);
   });
 
   it('records to bounded buffer and notifies sink without throwing in production mode', () => {
