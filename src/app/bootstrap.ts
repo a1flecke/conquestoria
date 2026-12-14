@@ -53,6 +53,7 @@ import { createPanelHost, type PanelHost } from '@/app/panel-host';
 import { createPanelRouter, type PanelRouter } from '@/app/panel-router';
 import { installPanelFocusManager } from '@/app/panel-focus-manager';
 import { installBundledGeoMapDataFetcher } from '@/systems/geo-map-asset-fetcher';
+import { installInvariantThrowDefault } from '@/systems/invariant';
 import type { PanelContext, PanelRegistry } from '@/app/panel-registry';
 import {
   getCurrentCiv,
@@ -91,6 +92,8 @@ export interface AppServices {
 type NotificationSink = (...args: Parameters<Notifier['deliver']>) => void;
 
 export async function bootstrap(services: AppServices): Promise<void> {
+  // #1994: invariant() throws in dev and e2e (Vite dev server) builds and records in production builds.
+  installInvariantThrowDefault(import.meta.env.DEV);
   // #1456: how a geographic map's bulk data is fetched (a browser-side asset URL; the core loader has none).
   installBundledGeoMapDataFetcher();
   registerAllPresentation(services.bus, services.presentationContext);
