@@ -77,6 +77,9 @@ Expansion is a real strategic-plan objective, not an administrative side-channel
   frontline unit. Difficulty-invariant. `planHomeGuardStations` (`ai-home-guard.ts`, pure, own units and cities only)
   stations the nearest free unit in each empty city via the `journey` standing order; **one unit always stays free**
   (`HOME_GUARD_ROAMERS`) because exploration is load-bearing, so the demand is cities + 1.
+- **Journeys go only as far as the civ can see (#1934).** `ai-standing-journeys.ts` is the only AI writer of the
+  `journey` order (pinned by its test); scouts, home guards and side settlers walk the part of their believed route in
+  sight (`lastStepInSight`) and plan again from its end. A way that closed out of sight was refused every round.
 - **A crisis response is a plan only if it can be staffed (#1704 B7).** `crisisDispatchPlanCandidates` emits a `repel`
   candidate only when the civ owns a unit with the needed role (`naval-combat` for a pirate fleet, `frontline` for a
   stampede); otherwise it seeds a one-unit `crisis-response-readiness` demand.

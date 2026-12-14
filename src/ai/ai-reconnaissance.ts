@@ -7,7 +7,7 @@ import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
 import { civHasCoastalCity } from '@/systems/city-system';
 import { getVisibility } from '@/systems/fog-of-war';
-import { findLandFrontier, findSeaFrontier } from './ai-path-knowledge';
+import { findLandFrontier, findSeaFrontier, lastStepInSight } from './ai-path-knowledge';
 import { findPath } from '@/systems/unit-pathfinding';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
@@ -98,6 +98,17 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   };
   const freeScouts = perception.ownUnits
     .filter(unit => isLandPathfinderHull(unit.type) && !assignedOrRecovering.has(unit.id) && !unit.transportId);
+  // #1934: every land scout journey walks only the part of its believed route this civ can see (`lastStepInSight`):
+  // lh-standard-small sent a frontier scout for 40 rounds, and a war scout bound for a rival's far city, along a way
+  // that had closed out of sight.
+  const visibleLeg = (
+    unit: (typeof perception.ownUnits)[number],
+    destination: HexCoord,
+    blocked: ReadonlySet<string> = knownStructureBlockedHexKeys(state, unit),
+  ): HexCoord | null => lastStepInSight(
+    findPath(unit.position, destination, knownMap, 'land', { unit, completedTechs, blockedHexKeys: blocked }),
+    coord => getVisibility(visibility, coord) === 'visible',
+  );
   // The nearest free scout goes to look, even off a journey to the frontier; none goes while one already stands
   // within sight of the city or is on its way there.
   const warScoutJourneys = warScout && !freeScouts.some(unit =>
@@ -110,7 +121,10 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
       .slice(0, 1)
       // A scout already standing there explores from it instead, revealing land nearer the city.
       .filter(unit => hexKey(unit.position) !== hexKey(warScout.destination))
-      .map(unit => ({ unitId: unit.id, destination: { ...warScout.destination } }))
+      .flatMap(unit => {
+        const end = visibleLeg(unit, warScout.destination);
+        return end ? [{ unitId: unit.id, destination: end }] : [];
+      })
     : [];
   // #1934: a free ocean ship sails to the nearest unexplored edge of the sea, however far from home, and on arrival is
   // sent to the next. The older port scouting stepped it only within 24 tiles of home, so once that ring was seen it lay
@@ -128,23 +142,8 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     // #1934: the scout's own frontier, past only what it may enter: one beyond a foreign city it cannot walk through
     // is out of its reach, and auto-explore will not find a way either.
     const blocked = knownStructureBlockedHexKeys(state, unit);
-    // #1934: the scout walks only the part of its believed route this civ can see. Past that, a city founded since the
-    // civ last looked may close the way: the journey was refused before the scout moved, so it never saw the city, and
-    // was ordered again every round (lh-standard-small, 40 rounds). Nothing unseen stands on a visible tile, so the leg
-    // can be walked; from its end the scout plans again with what it has seen.
-    const leg = (destination: HexCoord): HexCoord | null => {
-      const route = findPath(unit.position, destination, knownMap, 'land', {
-        unit, completedTechs, blockedHexKeys: blocked,
-      });
-      let end: HexCoord | null = null;
-      for (const step of route?.slice(1) ?? []) {
-        if (getVisibility(visibility, step) !== 'visible') break;
-        end = step;
-      }
-      return end ? { ...end } : null;
-    };
     const send = (destination: HexCoord | null) => {
-      const end = destination ? leg(destination) : null;
+      const end = destination ? visibleLeg(unit, destination, blocked) : null;
       return end ? [{ unitId: unit.id, destination: end }] : [];
     };
     const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv, key => blocked.has(key));

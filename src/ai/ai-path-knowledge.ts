@@ -91,6 +91,26 @@ export function findLandFrontier(
 }
 
 /**
+ * #1934: where a walk along `route` (a believed route over the civ's known map, start first) should stop: its last step
+ * before the first one the civ cannot see, or null when it has none in sight. Past sight, a city founded or a camp raised
+ * since the civ last looked may close the way; the executor then refused the journey before the unit moved, so the unit
+ * never saw why, and the same journey was ordered every round. Nothing unseen stands on a visible tile, so this leg can
+ * be walked; from its end the unit plans again with what it has seen. When the whole route is in sight it is the
+ * route's end.
+ */
+export function lastStepInSight(
+  route: readonly HexCoord[] | null,
+  isVisible: (coord: HexCoord) => boolean,
+): HexCoord | null {
+  let end: HexCoord | null = null;
+  for (const step of route?.slice(1) ?? []) {
+    if (!isVisible(step)) break;
+    end = step;
+  }
+  return end ? { ...end } : null;
+}
+
+/**
  * #1934: the sea counterpart of `findLandFrontier`: the nearest known water tile `hull` can sail, from `origins` (a port
  * on land, or the ship itself), that borders a tile this civ has never explored. Where a ship should go to see more of
  * the world: a civ alone on its landmass meets no one any other way. The port itself is never the answer.
