@@ -149,4 +149,21 @@ describe('Grand Contest panel (#1693)', () => {
     expect(container.querySelectorAll('#grand-contest-panel')).toHaveLength(1);
     expect(container.textContent).toContain('5 turns left');
   });
+
+  it('wires modal contract, aria-labelledby, and progressbar semantics on contest rows (#1932)', () => {
+    const { panel } = mount(view());
+    expect(panel.getAttribute('data-modal')).toBe('true');
+    expect(panel.getAttribute('aria-labelledby')).toBe('grand-contest-panel-title');
+    const close = button(panel, 'close-grand-contest');
+    expect(close.getAttribute('data-modal-cancel')).toBe('true');
+    expect(close.getAttribute('data-modal-initial-focus')).toBe('true');
+
+    const bars = panel.querySelectorAll('[role="progressbar"]');
+    expect(bars).toHaveLength(3);
+    expect(bars[0]!.getAttribute('aria-label')).toBe('Rome contest share');
+    expect(bars[0]!.getAttribute('aria-valuemin')).toBe('0');
+    expect(bars[0]!.getAttribute('aria-valuemax')).toBe('100');
+    expect(bars[0]!.getAttribute('aria-valuenow')).toBe('12');
+    expect(bars[1]!.getAttribute('aria-valuenow')).toBe('30');
+  });
 });

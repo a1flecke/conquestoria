@@ -37,6 +37,50 @@ export function createCivSelectPanel(
 
   let selectedCiv: string | null = null;
 
+  let searchInput: HTMLInputElement | null = null;
+  let searchCount: HTMLDivElement | null = null;
+  let emptyState: HTMLDivElement | null = null;
+  if (civDefinitions.length >= 4) {
+    const searchRow = document.createElement('div');
+    Object.assign(searchRow.style, {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '10px',
+      width: '100%',
+      marginBottom: '12px',
+      flexWrap: 'wrap',
+    });
+
+    searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.dataset.civSearch = 'true';
+    searchInput.setAttribute('aria-label', 'Search civilizations');
+    searchInput.placeholder = 'Search civilizations by name, bonus, or trait…';
+    Object.assign(searchInput.style, {
+      flex: '1 1 220px',
+      minHeight: '44px',
+      padding: '0 12px',
+      borderRadius: '10px',
+      border: '1px solid rgba(232,193,112,0.35)',
+      background: 'rgba(10,14,26,0.75)',
+      color: '#f4f1e8',
+      font: 'inherit',
+      boxSizing: 'border-box',
+    });
+    searchRow.appendChild(searchInput);
+
+    searchCount = document.createElement('div');
+    searchCount.dataset.civSearchCount = 'true';
+    searchCount.setAttribute('aria-live', 'polite');
+    Object.assign(searchCount.style, {
+      fontSize: '12px',
+      color: '#bfcbd8',
+      whiteSpace: 'nowrap',
+    });
+    searchRow.appendChild(searchCount);
+    shell.body.appendChild(searchRow);
+  }
+
   const grid = document.createElement('div');
   Object.assign(grid.style, {
     display: 'grid',
@@ -46,7 +90,54 @@ export function createCivSelectPanel(
   });
   shell.body.appendChild(grid);
 
+  if (searchInput) {
+    const activeSearchInput = searchInput;
+    emptyState = document.createElement('div');
+    emptyState.dataset.civEmpty = 'true';
+    emptyState.hidden = true;
+    Object.assign(emptyState.style, {
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: '10px',
+      padding: '18px 12px',
+      color: '#bfcbd8',
+      fontSize: '13px',
+    });
+    const emptyText = document.createElement('div');
+    emptyText.textContent = 'No civilizations match that search.';
+    const clearBtn = createGameButton('Clear search', 'secondary');
+    clearBtn.dataset.action = 'clear-civ-search';
+    clearBtn.addEventListener('click', () => {
+      activeSearchInput.value = '';
+      applySearchFilter();
+      activeSearchInput.focus();
+    });
+    emptyState.append(emptyText, clearBtn);
+    shell.body.appendChild(emptyState);
+  }
+
   const cards: HTMLElement[] = [];
+  const cardSearchText = new Map<HTMLElement, string>();
+
+  function applySearchFilter(): void {
+    const query = searchInput?.value.trim().toLowerCase() ?? '';
+    let visible = 0;
+    for (const card of cards) {
+      const haystack = cardSearchText.get(card) ?? '';
+      const matches = query.length === 0 || haystack.includes(query);
+      card.hidden = !matches;
+      if (matches) visible += 1;
+    }
+    if (searchCount) {
+      searchCount.textContent = query.length > 0 ? `Showing ${visible} of ${cards.length}` : '';
+    }
+    if (emptyState) {
+      emptyState.hidden = visible > 0;
+    }
+  }
+
+  searchInput?.addEventListener('input', applySearchFilter);
   for (const civ of civDefinitions) {
     // A real button, not a clickable div: a div with only a click handler cannot be focused or activated from the
     // keyboard, which left "Surprise Me" as the only way to pick a civilization without a pointer (#1459).
@@ -130,6 +221,10 @@ export function createCivSelectPanel(
     });
 
     cards.push(card);
+    cardSearchText.set(
+      card,
+      `${civ.name} ${civ.bonusName} ${civ.bonusDescription} ${civ.personality.traits.join(' ')}`.toLowerCase(),
+    );
     grid.appendChild(card);
   }
 

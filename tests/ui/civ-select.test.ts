@@ -148,4 +148,34 @@ describe('civ-select keyboard contract (#1459)', () => {
     expect(required.querySelector('[data-modal-cancel]')).toBeNull();
     expect(required.hasAttribute('data-modal')).toBe(true);
   });
+
+  it('filters civilizations live by name or bonus with a 44px search input and clear recovery (#1932)', () => {
+    const civDefinitions = getPlayableCivDefinitions({ customCivilizations: [customCiv] });
+    const panel = createCivSelectPanel(document.body, { onSelect: () => {} }, { civDefinitions });
+
+    const search = panel.querySelector<HTMLInputElement>('[data-civ-search="true"]')!;
+    expect(search).not.toBeNull();
+    expect(search.style.minHeight).toBe('44px');
+    expect(search.getAttribute('aria-label')).toBe('Search civilizations');
+
+    const visibleCards = () => Array.from(panel.querySelectorAll<HTMLElement>('.civ-card')).filter(c => !c.hidden);
+    expect(visibleCards().length).toBe(civDefinitions.length);
+
+    search.value = 'sunfolk';
+    search.dispatchEvent(new Event('input'));
+    expect(visibleCards()).toHaveLength(1);
+    expect(visibleCards()[0]!.dataset.civId).toBe('custom-sunfolk');
+    expect(panel.querySelector('[data-civ-search-count="true"]')?.textContent).toBe(`Showing 1 of ${civDefinitions.length}`);
+    expect((panel.querySelector('[data-civ-empty="true"]') as HTMLElement).hidden).toBe(true);
+
+    search.value = 'zzz-no-such-civ';
+    search.dispatchEvent(new Event('input'));
+    expect(visibleCards()).toHaveLength(0);
+    expect((panel.querySelector('[data-civ-empty="true"]') as HTMLElement).hidden).toBe(false);
+
+    (panel.querySelector('[data-action="clear-civ-search"]') as HTMLButtonElement).click();
+    expect(search.value).toBe('');
+    expect(visibleCards().length).toBe(civDefinitions.length);
+    expect((panel.querySelector('[data-civ-empty="true"]') as HTMLElement).hidden).toBe(true);
+  });
 });
