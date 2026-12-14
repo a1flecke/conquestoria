@@ -4,6 +4,7 @@ import {
 } from '@/systems/grand-contest-actions';
 import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
 import type { GrandContestPanelView, GrandContestRowView } from '@/systems/grand-contest-presentation';
+import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 
 export interface GrandContestPanelCallbacks {
@@ -44,6 +45,12 @@ function renderRow(row: GrandContestRowView): HTMLElement {
   wrapper.appendChild(label);
 
   const bar = document.createElement('div');
+  const sharePct = Math.round(Math.min(1, Math.max(0, row.share)) * 100);
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-label', `${row.name} contest share`);
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', '100');
+  bar.setAttribute('aria-valuenow', String(sharePct));
   bar.style.cssText = 'position:relative;height:12px;margin-top:4px;background:rgba(255,255,255,0.08);border-radius:6px;overflow:hidden;';
   const fill = document.createElement('div');
   fill.dataset.role = 'contest-fill';
@@ -95,7 +102,10 @@ export function createGrandContestPanel(
   });
   card.appendChild(close);
 
-  card.appendChild(text('h2', `${view.icon} ${view.contestName}`, 'margin:0 0 4px;font-size:20px;color:#e8c170;'));
+  const title = text('h2', `${view.icon} ${view.contestName}`, 'margin:0 0 4px;font-size:20px;color:#e8c170;');
+  title.id = 'grand-contest-panel-title';
+  panel.setAttribute('aria-labelledby', title.id);
+  card.appendChild(title);
   card.appendChild(text('div', `${view.editionLabel} · ${view.turnsLeft} ${view.turnsLeft === 1 ? 'turn' : 'turns'} left`, 'font-size:13px;opacity:0.85;'));
   card.appendChild(text('p', view.tagline, 'margin:8px 0;font-style:italic;font-size:13px;'));
   card.appendChild(text('p', 'Medals go by the share of your wealth you give, not raw gold, so a small empire can win. Prizes last until the next edition of this contest opens, at half strength after the halfway point.', 'margin:0 0 10px;font-size:12px;opacity:0.8;'));
@@ -191,6 +201,7 @@ export function createGrandContestPanel(
     card.appendChild(custom);
   }
   card.appendChild(message);
+  markModal(panel, { cancel: close, initialFocus: close });
 
   container.appendChild(panel);
   return panel;
