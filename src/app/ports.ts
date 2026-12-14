@@ -10,7 +10,7 @@
  * `tests/app/architecture-boundaries.test.ts`.
  */
 import type { GameState, HexCoord, SaveSlotMeta } from '@/core/types';
-import type { LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/save-entries';
+import type { NormalizedGameState } from '@/storage/save-state-normalization';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/input/city-assault-flow';
@@ -230,6 +230,26 @@ export interface Notifier {
    * the round's turn, not the new one.
    */
   withHappenedTurn<T>(turn: number, fn: () => T): T;
+}
+
+export interface SaveEntrySource {
+  id: string;
+  kind: 'manual' | 'autosave';
+}
+
+export interface LoadedSaveEntry {
+  state: NormalizedGameState;
+  source: SaveEntrySource;
+}
+
+export interface SaveEpic {
+  gameId: string;
+  title: string;
+  latestTurn: number;
+  latestPlayed: string;
+  gameMode: SaveSlotMeta['gameMode'];
+  playerNames?: string[];
+  saves: SaveSlotMeta[];
 }
 
 export type SaveFileExportOutcome =
