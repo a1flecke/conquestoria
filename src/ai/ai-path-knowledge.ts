@@ -96,16 +96,18 @@ export function findLandFrontier(
  * since the civ last looked may close the way; the executor then refused the journey before the unit moved, so the unit
  * never saw why, and the same journey was ordered every round. Nothing unseen stands on a visible tile, so this leg can
  * be walked; from its end the unit plans again with what it has seen. When the whole route is in sight it is the
- * route's end.
+ * route's end. It never ends where `canStopAt` refuses: a tile another civ's unit stands on in sight would refuse the
+ * journey there (the walk itself goes round such a tile).
  */
 export function lastStepInSight(
   route: readonly HexCoord[] | null,
   isVisible: (coord: HexCoord) => boolean,
+  canStopAt: (coord: HexCoord) => boolean = () => true,
 ): HexCoord | null {
   let end: HexCoord | null = null;
   for (const step of route?.slice(1) ?? []) {
     if (!isVisible(step)) break;
-    end = step;
+    if (canStopAt(step)) end = step;
   }
   return end ? { ...end } : null;
 }

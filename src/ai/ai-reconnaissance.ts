@@ -101,6 +101,8 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   // #1934: every land scout journey walks only the part of its believed route this civ can see (`lastStepInSight`):
   // lh-standard-small sent a frontier scout for 40 rounds, and a war scout bound for a rival's far city, along a way
   // that had closed out of sight.
+  const heldHexKeys = new Set([...perception.units, ...perception.cityStateIntel.units]
+    .flatMap(unit => unit.confidence === 'visible' && unit.position ? [hexKey(unit.position)] : []));
   const visibleLeg = (
     unit: (typeof perception.ownUnits)[number],
     destination: HexCoord,
@@ -108,6 +110,7 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   ): HexCoord | null => lastStepInSight(
     findPath(unit.position, destination, knownMap, 'land', { unit, completedTechs, blockedHexKeys: blocked }),
     coord => getVisibility(visibility, coord) === 'visible',
+    coord => !heldHexKeys.has(hexKey(coord)),
   );
   // The nearest free scout goes to look, even off a journey to the frontier; none goes while one already stands
   // within sight of the city or is on its way there.
