@@ -33,6 +33,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';
 import * as combatSystem from '@/systems/combat-system';
+import { forecastCombat } from '@/systems/battle-forecast';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { canParadrop, getAirAssaultTargets } from '@/systems/airborne-system';
@@ -339,36 +340,42 @@ describe('AI tactical action ranking', () => {
     state.civilizations[HUMAN].techState.completed = eraTwo;
     expect(project()).toEqual(first);
   });
-  it('uses the canonical pair seed for attack previews and simulations', () => {
-    const state = makeState('veteran');
-    const attacker = addUnit(state, 'attacker', 'warrior', AI, { q: 0, r: 0 });
-    const defender = addUnit(state, 'defender', 'warrior', HUMAN, { q: 1, r: 0 });
-    const plan = makePlan(
-      { kind: 'unit', id: defender.id, lastKnownPosition: defender.position },
-      [attacker.id],
+  it('evaluates attacks from expected-value forecasts without peeking at deterministicCombatSeed (#1956)', () => {
+    const stateA = makeState('veteran');
+    stateA.gameId = 'ev-seed-alpha';
+    const attackerA = addUnit(stateA, 'attacker', 'warrior', AI, { q: 0, r: 0 });
+    const defenderA = addUnit(stateA, 'defender', 'warrior', HUMAN, { q: 1, r: 0 });
+    const planA = makePlan(
+      { kind: 'unit', id: defenderA.id, lastKnownPosition: defenderA.position },
+      [attackerA.id],
       { objective: 'repel' },
     );
-    const expectedSeed = combatSystem.deterministicCombatSeed(
-      state.gameId,
-      state.turn,
-      attacker.id,
-      defender.id,
-    );
+
+    const stateB = structuredClone(stateA);
+    stateB.gameId = 'ev-seed-omega';
+    expect(combatSystem.deterministicCombatSeed(stateA.gameId, stateA.turn, attackerA.id, defenderA.id))
+      .not.toBe(combatSystem.deterministicCombatSeed(stateB.gameId, stateB.turn, attackerA.id, defenderA.id));
+
+    const seedSpy = vi.spyOn(combatSystem, 'deterministicCombatSeed');
     const resolveCombatSpy = vi.spyOn(combatSystem, 'resolveCombat');
-
     try {
-      const actions = chooseTacticalSequence(context(state, plan));
-      const matchingSeeds = resolveCombatSpy.mock.calls.filter(
-        ([seenAttacker, seenDefender, , seed]) => seenAttacker.id === attacker.id
-          && seenDefender.id === defender.id
-          && seed === expectedSeed,
-      );
+      const rankedA = rankUnitTacticalActions(context(stateA, planA), attackerA.id);
+      const rankedB = rankUnitTacticalActions(context(stateB, planA), attackerA.id);
+      const actionsA = chooseTacticalSequence(context(stateA, planA));
+      const actionsB = chooseTacticalSequence(context(stateB, planA));
+      const attackAction = { kind: 'attack' as const, unitId: attackerA.id, targetUnitId: defenderA.id };
+      const predictedA = applyPredictedAction(stateA, context(stateA, planA), attackAction);
+      const predictedB = applyPredictedAction(stateB, context(stateB, planA), attackAction);
 
-      expect(actions).toContainEqual({
-        kind: 'attack', unitId: attacker.id, targetUnitId: defender.id,
-      });
-      expect(matchingSeeds.length).toBeGreaterThanOrEqual(2);
+      expect(seedSpy).not.toHaveBeenCalled();
+      expect(resolveCombatSpy).not.toHaveBeenCalled();
+      expect(actionsA).toContainEqual(attackAction);
+      expect(actionsA).toEqual(actionsB);
+      expect(rankedA).toEqual(rankedB);
+      expect(predictedA.units[defenderA.id]?.health).toBe(predictedB.units[defenderA.id]?.health);
+      expect(predictedA.units[attackerA.id]?.health).toBe(predictedB.units[attackerA.id]?.health);
     } finally {
+      seedSpy.mockRestore();
       resolveCombatSpy.mockRestore();
     }
   });
@@ -508,18 +515,18 @@ describe('AI tactical action ranking', () => {
 
     const candidate = rankUnitTacticalActions(context(state, plan), fighter.id)
       .find(entry => entry.action.kind === 'attack' && entry.action.targetUnitId === bomber.id);
-    const preview = combatSystem.resolveCombat(
+    const forecast = forecastCombat(
       fighter,
       bomber,
       state.map,
-      combatSystem.deterministicCombatSeed(state.gameId, state.turn, fighter.id, bomber.id),
       undefined,
       state.era,
+      state,
     );
-    const expectedDamageRatio = Math.min(2, preview.defenderDamage / bomber.health);
-    const deathRisk = Math.min(2, preview.attackerDamage / fighter.health);
+    const expectedDamageRatio = Math.min(2, forecast.defenderDamage.expected / bomber.health);
+    const deathRisk = Math.min(2, forecast.attackerDamage.expected / fighter.health);
 
-    expect(preview.exchange?.kind).toBe('evasion');
+    expect(forecast.strengths.exchange.kind).toBe('evasion');
     expect(candidate?.score).toBeCloseTo(500 + 30 + expectedDamageRatio * 25 - deathRisk * 40, 5);
   });
 

@@ -5,7 +5,7 @@ import { getObservedUnitForViewer } from '@/systems/viewer-intel';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
+import { forecastExpectedCombatResult } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { collectUsedCityNames } from '@/systems/city-name-system';
@@ -73,13 +73,12 @@ export function observedDefender(state: GameState, actorId: string, unitId: stri
   return unit && getObservedUnitForViewer(state, actorId, unit);
 }
 
-export function combatSeed(
-  state: GameState,
-  attackerId: string,
-  defenderId: string,
-): number {
-  return deterministicCombatSeed(state.gameId, state.turn, attackerId, defenderId);
-}
+/**
+ * Constant bookkeeping seed passed to `applyCombatOutcomeToState` during scratch lookahead only (#1956).
+ * Never derived from `state.gameId` or `deterministicCombatSeed`, so tactical lookahead cannot peek at
+ * or correlate with future combat RNG.
+ */
+const PREDICTED_COMBAT_REWARD_SEED = 1;
 
 type UnitRecordAction = Extract<AITacticalAction, { kind: 'move' | 'withdraw' | 'rest' | 'hold' }>;
 
@@ -133,17 +132,15 @@ function predictUnitAttack(
   const defender = observedDefender(state, context.actorId, action.targetUnitId);
   if (!defender) return state;
   if (!resolveUnitVsUnitAttack(state, unit, defender, { viewerId: context.actorId, requireVisibility: true }).ok) return state;
-  const seed = combatSeed(state, unit.id, defender.id);
-  const result = resolveCombat(
+  const result = forecastExpectedCombatResult(
     unit,
     defender,
     state.map,
-    seed,
     buildObservedCombatContext(state, context.actorId, unit, defender),
     estimateCombatEraForViewer(state, context.actorId, defender.owner),
     state,
   );
-  return applyCombatOutcomeToState(state, result, seed).state;
+  return applyCombatOutcomeToState(state, result, PREDICTED_COMBAT_REWARD_SEED).state;
 }
 
 /**
@@ -198,17 +195,15 @@ export function applyPredictedAction(
       const detached = detachCargoForEmbarkedAssault(next, action.unitId);
       if (!detached.ok) return next;
       if (!resolveUnitVsUnitAttack(detached.state, detached.attacker, defender, { viewerId: context.actorId, requireVisibility: true }).ok) return next;
-      const seed = combatSeed(detached.state, detached.attacker.id, defender.id);
-      const result = resolveCombat(
+      const result = forecastExpectedCombatResult(
         detached.attacker,
         defender,
         detached.state.map,
-        seed,
         buildObservedCombatContext(detached.state, context.actorId, detached.attacker, defender, { amphibiousAssault: true }),
         estimateCombatEraForViewer(detached.state, context.actorId, defender.owner),
         detached.state,
       );
-      return applyCombatOutcomeToState(detached.state, result, seed).state;
+      return applyCombatOutcomeToState(detached.state, result, PREDICTED_COMBAT_REWARD_SEED).state;
     }
     case 'capture-city': {
       const city = next.cities[action.cityId];

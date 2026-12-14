@@ -14,10 +14,7 @@ import {
   getAttackTargets,
   getUnitAttackProfile,
 } from '@/systems/attack-targeting';
-import {
-  resolveCombat,
-  resolveCombatStrengths,
-} from '@/systems/combat-system';
+import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/systems/city-siege-system';
@@ -539,7 +536,6 @@ function rankAttacks(
       continue;
     }
     const combatContext = buildObservedCombatContext(context.state, context.actorId, unit, defender);
-    const strengths = resolveCombatStrengths(unit, defender, context.state.map, combatContext, context.state);
     const defenderProfile = getUnitAttackProfile(defender.type);
     const safeRanged = target.result.range > defenderProfile.range;
     const action: AITacticalAction = {
@@ -547,19 +543,18 @@ function rankAttacks(
       unitId: unit.id,
       targetUnitId: defender.id,
     };
-    // attack-contract-exempt: preview: scored to rank candidates; the result is never applied to any state
-    const preview = resolveCombat(
+    const forecast = forecastCombat(
       unit,
       defender,
       context.state.map,
-      combatSeed(context.state, unit.id, defender.id),
       combatContext,
       estimateCombatEraForViewer(context.state, context.actorId, defender.owner),
       context.state,
     );
-    const expectedDamageRatio = Math.min(2, preview.defenderDamage / Math.max(1, defender.health));
-    const deathRisk = Math.min(2, preview.attackerDamage / Math.max(1, unit.health));
-    const likelyFinish = !preview.defenderSurvived;
+    const strengths = forecast.strengths;
+    const expectedDamageRatio = Math.min(2, forecast.defenderDamage.expected / Math.max(1, defender.health));
+    const deathRisk = Math.min(2, forecast.attackerDamage.expected / Math.max(1, unit.health));
+    const likelyFinish = forecast.defenderKillChance >= 0.5;
     const focusFireBonus = likelyFinish ? 90 : Math.max(0, 100 - defender.health) * 0.4;
     const planProgress = context.plan.target.kind === 'unit'
       && context.plan.target.id === defender.id
@@ -1543,19 +1538,17 @@ function rankEmbarkedAttacks(
       if (!transport) return [];
       const attacker = { ...unit, position: { ...transport.position }, transportId: undefined };
       const combatContext = buildObservedCombatContext(context.state, context.actorId, attacker, defender, { amphibiousAssault: true });
-      // attack-contract-exempt: preview: scored to rank embarked candidates; the result is never applied to any state
-      const preview = resolveCombat(
+      const forecast = forecastCombat(
         attacker,
         defender,
         context.state.map,
-        combatSeed(context.state, attacker.id, defender.id),
         combatContext,
         estimateCombatEraForViewer(context.state, context.actorId, defender.owner),
         context.state,
       );
       return [ranked(
         { kind: 'embarked-attack', unitId: unit.id, targetUnitId: defender.id },
-        500 + preview.defenderDamage - preview.attackerDamage * 0.5 + (!preview.defenderSurvived ? 120 : 0),
+        500 + forecast.defenderDamage.expected - forecast.attackerDamage.expected * 0.5 + (forecast.defenderKillChance >= 0.5 ? 120 : 0),
       )];
     });
 }
@@ -1593,7 +1586,7 @@ export function chooseUnitTacticalAction(
   return chooseRankedAction(context, unitId).action;
 }
 
-import { applyPredictedAction, combatSeed, observedDefender, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
+import { applyPredictedAction, observedDefender, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
 export { applyPredictedAction, type AITacticalAction, type AITacticalContext } from './ai-tactics-prediction';
 
 export function chooseTacticalSequence(
