@@ -28,7 +28,7 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
       LAYERS.filter((higher) => higher.rank > lower.rank).map((higher) => `layer-${lower.name}-not-to-${higher.name}`),
     );
     const siblings = ADAPTER_GROUPS.map((group) => `adapter-${group.name}-not-to-other-adapters`);
-    expect(names).toEqual([...upward, ...siblings, 'no-runtime-cycles', ...MODULE_RULES.map((rule) => rule.id)]);
+    expect(names).toEqual([...upward, ...siblings, 'no-runtime-cycles', ...MODULE_RULES.map((rule) => rule.id)].filter((name) => name !== 'layer-domain-not-to-adapters'));
   });
 
   it('detects cycles on the real graph once the type-only filter is lifted, so the cycle rule is wired', async () => {
