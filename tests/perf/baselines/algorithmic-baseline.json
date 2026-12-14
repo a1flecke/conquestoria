@@ -16,8 +16,8 @@
       "roadConnectivityCalls": 938,
       "routedSearchPops": 550,
       "routedSearchSteps": 362,
-      "structuredCloneWholeState": 5,
-      "structuredCloneWholeStateBytes": 17246892
+      "structuredCloneWholeState": 4,
+      "structuredCloneWholeStateBytes": 14361238
     },
     "aiRound@e2": {
       "blockingEntityAtCalls": 488,
@@ -34,8 +34,8 @@
       "roadConnectivityCalls": 2645,
       "routedSearchPops": 674,
       "routedSearchSteps": 545,
-      "structuredCloneWholeState": 2,
-      "structuredCloneWholeStateBytes": 8684557
+      "structuredCloneWholeState": 1,
+      "structuredCloneWholeStateBytes": 4343027
     },
     "findPath": {
       "heapPops": 70,
@@ -119,8 +119,8 @@
       "pathQueries": 401,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 3968,
-      "structuredCloneWholeState": 3,
-      "structuredCloneWholeStateBytes": 13026836
+      "structuredCloneWholeState": 1,
+      "structuredCloneWholeStateBytes": 6514541
     },
     "findPath": {
       "heapPops": 105,
@@ -157,7 +157,7 @@
   },
   "ratios": {
     "aiRoundCityYieldCalls": 2.88,
-    "aiRoundCloneBytes": 0.65,
+    "aiRoundCloneBytes": 0.39,
     "aiRoundE1PopsPerFailedSearch": 31.2,
     "aiRoundE1PopsPerRouteStep": 1.98,
     "aiRoundE2PopsPerFailedSearch": 40.12,

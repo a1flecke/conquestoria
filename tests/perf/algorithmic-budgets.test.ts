@@ -86,7 +86,9 @@ function computeBaseline(runs: Record<PerfArea, AreaSample[]>, priorAuditedCommi
       aiRound: {
         pathQueries: cap(a['aiRound@e2'].pathQueries!),
         heapPops: cap(a['aiRound@e2'].heapPops!),
-        structuredCloneWholeState: cap(a['aiRound@e2'].structuredCloneWholeState!),
+        structuredCloneWholeState: a['aiRound@e2'].structuredCloneWholeState! <= 1
+          ? a['aiRound@e2'].structuredCloneWholeState!
+          : cap(a['aiRound@e2'].structuredCloneWholeState!),
         structuredCloneWholeStateBytes: cap(a['aiRound@e2'].structuredCloneWholeStateBytes!),
         blockingEntityAtCalls: cap(a['aiRound@e2'].blockingEntityAtCalls!),
         cityYieldCalls: cap(a['aiRound@e2'].cityYieldCalls!),
