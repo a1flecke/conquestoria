@@ -335,70 +335,108 @@ hvl_record_is_live() {
   [ -z "$hvl_rl_current" ] || [ "$hvl_rl_current" = "$hvl_rl_marker" ]
 }
 
+# A lock directory holds its owner record and nothing else (#1627 follow-up). Every file this library stages on the way to
+# writing one -- a claim's record, a rewritten owner record, a reclaim token -- lives in the lock directory's PARENT and
+# is named in HVL_PENDING_FILE / HVL_PENDING_TOKEN from just before it is created until just after it is gone. A shell
+# runs a pending trap between any two commands, so a signal can land between `ln stage owner` and `rm stage`; before
+# this, the stage file was inside the lock directory, the handler's `rmdir` failed on it, and the directory was left
+# behind (the "lease was left behind after the owner was cancelled" failure). Every cancel and release path calls
+# hvl_discard_pending, so whichever step a signal interrupts, this process leaves no file of its own behind.
+# HVL_PENDING_DIR is a lock directory a claim is creating: removed only if still empty, so it never disturbs another
+# process's claim (a claimer that loses its directory this way retries, see hvl_owner_claim).
+HVL_PENDING_FILE=''
+HVL_PENDING_TOKEN=''
+HVL_PENDING_DIR=''
+hvl_discard_pending() {
+  [ -z "${HVL_PENDING_FILE:-}" ] || rm -f "$HVL_PENDING_FILE"
+  [ -z "${HVL_PENDING_TOKEN:-}" ] || rm -f "$HVL_PENDING_TOKEN"
+  [ -z "${HVL_PENDING_DIR:-}" ] || rmdir "$HVL_PENDING_DIR" 2>/dev/null || true
+  HVL_PENDING_FILE=''
+  HVL_PENDING_TOKEN=''
+  HVL_PENDING_DIR=''
+}
+
 # hvl_owner_claim <owner-file> <record>
 #
 # Creates <owner-file> holding <record> iff no owner file exists. Returns 0 when this call created it, 1 when an
-# owner already exists, 2 when the directory cannot be created or hard links do not work there.
+# owner already exists, 2 when the directory cannot be created or hard links do not work there. The record is staged in
+# the lock directory's parent (a hard link needs the same filesystem, and the parent is on it), never inside it.
 hvl_owner_claim() {
   hvl_oc_dir="$(dirname "$1")"
-  hvl_oc_stage="$hvl_oc_dir/.claim.$(hvl_nonce)"
+  hvl_oc_stage="$(dirname "$hvl_oc_dir")/.claim.$(basename "$hvl_oc_dir").$(hvl_nonce)"
   hvl_oc_attempt=0
   while [ "$hvl_oc_attempt" -lt 50 ]; do
     hvl_oc_attempt=$((hvl_oc_attempt + 1))
-    [ ! -e "$1" ] || return 1
+    if [ -e "$1" ]; then
+      HVL_PENDING_DIR=''
+      return 1
+    fi
+    HVL_PENDING_DIR="$hvl_oc_dir"
     mkdir -p "$hvl_oc_dir" 2>/dev/null || [ -d "$hvl_oc_dir" ] || break
+    HVL_PENDING_FILE="$hvl_oc_stage"
     if printf '%s\n' "$2" > "$hvl_oc_stage" 2>/dev/null; then
       if ln "$hvl_oc_stage" "$1" 2>/dev/null; then
         rm -f "$hvl_oc_stage"
+        HVL_PENDING_FILE=''
+        HVL_PENDING_DIR=''
         return 0
       fi
       rm -f "$hvl_oc_stage"
     fi
+    HVL_PENDING_FILE=''
     # Either the owner file now exists (checked at the top), or a releaser removed the directory between our mkdir
     # and our link; both are ordinary races, so look again.
   done
+  hvl_discard_pending
   echo "ERROR: cannot create a lock record at $1 (is the directory writable, and does it support hard links?)" >&2
   return 2
-}
-
-# hvl_remove_own_staging
-#
-# A signal can land while this process has a staging file beside an owner record: between hvl_owner_claim's link and
-# its removal of the stage, or between hvl_register_job_pid's write and its rename. Left behind, the file keeps the
-# owner's directory from being removed on release. Both names hold this process's nonce or pid, so only its own go.
-hvl_remove_own_staging() {
-  [ -z "${hvl_oc_stage:-}" ] || rm -f "$hvl_oc_stage"
-  [ -z "${hvl_meta_tmp:-}" ] || rm -f "$hvl_meta_tmp"
 }
 
 # hvl_owner_reclaim <owner-file> <record>
 #
 # Removes <owner-file> iff it still holds exactly <record>, which the caller has already judged abandoned. Returns 0
 # when it removed that record, 1 otherwise (the record changed, or another waiter is already reclaiming it).
+# hvl_reclaim_token <owner-file> <record>: the path of the token that grants the exclusive right to reclaim <record>.
+# It lives beside the lock directory, never in it (see hvl_discard_pending).
+hvl_reclaim_token() {
+  hvl_rt_dir="$(dirname "$1")"
+  printf '%s/.reclaim.%s.%s\n' "$(dirname "$hvl_rt_dir")" "$(basename "$hvl_rt_dir")" "$(hvl_path_hash "$2")"
+}
+
 hvl_owner_reclaim() {
   [ -n "$2" ] || return 1
   hvl_or_dir="$(dirname "$1")"
-  hvl_or_base="$hvl_or_dir/.reclaim.$(hvl_path_hash "$2")"
+  hvl_or_parent="$(dirname "$hvl_or_dir")"
+  hvl_or_base="$(hvl_reclaim_token "$1" "$2")"
   hvl_or_token="$hvl_or_base"
-  hvl_or_stage="$hvl_or_dir/.reclaimer.$(hvl_nonce)"
-  printf 'pid=%s\nstart_marker=%s\n' "$$" "$(hvl_start_marker "$$")" > "$hvl_or_stage" 2>/dev/null || return 1
-  while ! ln "$hvl_or_stage" "$hvl_or_token" 2>/dev/null; do
+  hvl_or_stage="$hvl_or_parent/.reclaimer.$(hvl_nonce)"
+  HVL_PENDING_FILE="$hvl_or_stage"
+  if ! printf 'pid=%s\nstart_marker=%s\n' "$$" "$(hvl_start_marker "$$")" > "$hvl_or_stage" 2>/dev/null; then
+    hvl_discard_pending
+    return 1
+  fi
+  while :; do
+    HVL_PENDING_TOKEN="$hvl_or_token"
+    ln "$hvl_or_stage" "$hvl_or_token" 2>/dev/null && break
+    HVL_PENDING_TOKEN=''
     # Another waiter holds the right to reclaim this record. Wait for it unless it died holding the token; then take
     # over through a token named after THAT holder, which is again exclusive.
     hvl_or_holder="$(hvl_owner_read "$hvl_or_token")"
     if [ -z "$hvl_or_holder" ] || hvl_record_is_live "$hvl_or_holder"; then
-      rm -f "$hvl_or_stage"
+      hvl_discard_pending
       return 1
     fi
     hvl_or_token="$hvl_or_token.$(hvl_path_hash "$hvl_or_holder")"
   done
   rm -f "$hvl_or_stage"
+  HVL_PENDING_FILE=''
   hvl_or_status=1
   if [ "$(hvl_owner_read "$1")" = "$2" ]; then
     rm -f "$1"
     hvl_or_status=0
   fi
   rm -f "$hvl_or_base" "$hvl_or_base".*
+  HVL_PENDING_TOKEN=''
   rmdir "$hvl_or_dir" 2>/dev/null || true
   return "$hvl_or_status"
 }
@@ -537,9 +575,11 @@ hvl_next_ticket() {
     hvl_nt_seq=$((hvl_nt_seq + 1))
     hvl_nt_padded="$(printf '%010d' "$hvl_nt_seq")"
     if mkdir "$hvl_nt_dir/$hvl_nt_padded" 2>/dev/null; then
+      HVL_PENDING_FILE="$hvl_nt_dir/.last.tmp.$$"
       if printf '%s\n' "$hvl_nt_seq" > "$hvl_nt_dir/.last.tmp.$$" 2>/dev/null; then
         mv -f "$hvl_nt_dir/.last.tmp.$$" "$hvl_nt_dir/.last" 2>/dev/null || rm -f "$hvl_nt_dir/.last.tmp.$$" 2>/dev/null || true
       fi
+      HVL_PENDING_FILE=''
       if [ "$hvl_nt_seq" -gt 32 ]; then
         hvl_nt_old=$((hvl_nt_seq - 32))
         rmdir "$hvl_nt_dir/$(printf '%010d' "$hvl_nt_old")" 2>/dev/null || true
@@ -1088,7 +1128,6 @@ hvl_record_wait() {
 hvl_wait_cancel() {
   hvl_sig="$1"
   hvl_code="$2"
-  hvl_remove_own_staging
   [ -z "${hvl_waiting_file:-}" ] || rm -f "$hvl_waiting_file"
   [ -z "${hvl_budget_waiting_file:-}" ] || rm -f "$hvl_budget_waiting_file"
   [ -z "${hvl_request_file:-}" ] || rm -f "$hvl_request_file" "$hvl_request_file.stage"
@@ -1096,6 +1135,7 @@ hvl_wait_cancel() {
   # A signal can land after the claim won but before the wait loop is left: the owner record is already published,
   # so exiting here without releasing would leave a lease (or slot) that only a later reclaim ever clears. Release
   # exactly what this process owns; both are owner-checked, so a wait that never won releases nothing.
+  hvl_discard_pending
   hvl_cancel_release_slot
   hvl_release
   echo "Host verification lease wait cancelled ($hvl_sig)." >&2
@@ -1237,6 +1277,7 @@ hvl_acquire() {
 # Releases the lease iff this process is still its recorded owner. Safe to
 # call after a skipped (CI) acquisition, or when nothing was ever acquired.
 hvl_release() {
+  hvl_discard_pending
   if [ -n "${HVL_LEASE_ROOT_RESOLVED:-}" ]; then
     hvl_rel_domain_key="$(hvl_env_key "$HVL_LEASE_ROOT_RESOLVED")"
     eval "hvl_rel_depth=\$(( \${HVL_LEASE_DEPTH_$hvl_rel_domain_key:-1} - 1 ))"
@@ -1256,9 +1297,6 @@ hvl_release() {
   hvl_owner_marker="$(hvl_record_field "$hvl_release_record" start_marker)"
   if [ "$hvl_owner_pid" = "$HVL_SELF_PID" ] && [ "$hvl_owner_marker" = "$HVL_SELF_MARKER" ]; then
     rm -f "$HVL_META_FILE"
-    # A signal can interrupt hvl_register_job_pid between writing its staged rewrite and renaming it; that file is
-    # this process's alone, and left in place it keeps the lease directory from being removed.
-    rm -f "$HVL_LEASE_DIR/owner.tmp.$HVL_SELF_PID"
     rmdir "$HVL_LEASE_DIR" 2>/dev/null || true
     if [ -n "${HVL_ACQUIRED_AT:-}" ]; then
       hvl_duration=$(( $(hvl_now) - HVL_ACQUIRED_AT ))
@@ -1608,6 +1646,7 @@ hvl_budget_abandon_wait() {
 # after a skipped (CI) acquisition, a still-nested release, or when nothing
 # was acquired.
 hvl_release_budget_slot() {
+  hvl_discard_pending
   [ "${HVL_BUDGET_SKIPPED:-0}" -eq 1 ] && return 0
 
   # hvl_budget_domain_key is a plain (non-exported) shell variable set by the
@@ -1648,12 +1687,13 @@ hvl_release_budget_slot() {
 hvl_register_job_pid() {
   [ "${HVL_SKIPPED:-1}" -eq 1 ] && return 0
   [ -n "${HVL_LEASE_DIR:-}" ] && [ -f "${HVL_META_FILE:-}" ] || return 0
-  # Staged under this pid's own name, which hvl_release removes too: a signal between the write and the rename runs
-  # the release with the staged file still present.
-  hvl_meta_tmp="$HVL_LEASE_DIR/owner.tmp.$HVL_SELF_PID"
+  # Staged beside the lock directory, never in it (see hvl_discard_pending); the rename into it is atomic.
+  hvl_meta_tmp="$(dirname "$HVL_LEASE_DIR")/.owner.$(basename "$HVL_LEASE_DIR").tmp.${HVL_SELF_PID:-$$}"
+  HVL_PENDING_FILE="$hvl_meta_tmp"
   { grep -v '^job_pid=' "$HVL_META_FILE" 2>/dev/null || true
     printf 'job_pid=%s\n' "$1"
   } > "$hvl_meta_tmp" && mv "$hvl_meta_tmp" "$HVL_META_FILE"
+  HVL_PENDING_FILE=''
 }
 
 # hvl_run_registering_job <command...>
@@ -1731,7 +1771,6 @@ hvl_run_registering_job() {
 hvl_cancel_and_release() {
   hvl_cancel_signal="$1"
   hvl_cancel_exit_code="$2"
-  hvl_remove_own_staging
   if [ -n "${HVL_JOB_PID:-}" ]; then
     for hvl_cancel_pid in $(hvl_job_tree_pids "$HVL_JOB_PID"); do
       kill -"$hvl_cancel_signal" "$hvl_cancel_pid" 2>/dev/null || true
@@ -1739,6 +1778,7 @@ hvl_cancel_and_release() {
     wait "$HVL_JOB_PID" 2>/dev/null || true
   fi
   [ -n "${DURABLE_FAILURE_KIND_FILE:-}" ] && printf 'cancelled\n' > "$DURABLE_FAILURE_KIND_FILE"
+  hvl_discard_pending
   hvl_cancel_release_slot
   hvl_release
   exit "$hvl_cancel_exit_code"
