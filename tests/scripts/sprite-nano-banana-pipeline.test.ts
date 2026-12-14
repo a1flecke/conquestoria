@@ -13,6 +13,11 @@ import { simTimeout } from '../helpers/sim-timeout';
 const REPO = resolve(__dirname, '../..');
 const haveDeps = spawnSync('python3', ['-I', '-c', 'import PIL, numpy, scipy'], { encoding: 'utf8' }).status === 0;
 const PYTHON_TOOL_TIMEOUT_MS = simTimeout(15000);
+// The two full pipeline runs are far heavier than the rest of the file. Each budget is that test's duration measured
+// at load average ~47 (an upper bound on its solo time): end-to-end 33 s, two-stage 59 s. Both timed out at the
+// file's 90 s budget in push gates on a loaded host (#2085).
+const END_TO_END_UNIT_TIMEOUT_MS = simTimeout(33000);
+const TWO_STAGE_WORKFLOW_TIMEOUT_MS = simTimeout(59000);
 
 interface Sandbox {
   root: string;
@@ -412,7 +417,7 @@ print('SUMMARY_JSON:' + json.dumps({
 
     const ledger = readFileSync(join(root, 'docs/asset-rights-ledger.md'), 'utf8');
     expect(ledger).toContain('| Nano Banana (unit strips) | 1 |');
-  });
+  }, END_TO_END_UNIT_TIMEOUT_MS);
 
   it('scaffolds valid specs for all five unit families and prints status cleanly', () => {
     const { root } = makeSandbox();
@@ -643,7 +648,7 @@ assert Path(j3['reviewImages']['master']).is_file()
 print('AGENT_FLOW_OK')
 `);
     expect(out).toContain('AGENT_FLOW_OK');
-  });
+  }, TWO_STAGE_WORKFLOW_TIMEOUT_MS);
 
   it('supports dual-backend execution: (a) AI Studio primary, (b) automatic failover to Vertex AI on quota/billing exhaustion, and (c) forced --backend vertex', () => {
     const { root, originals } = makeSandbox();
