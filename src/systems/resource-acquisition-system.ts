@@ -5,7 +5,7 @@ import type {
   ResourceType,
 } from '@/core/types';
 import { hexKey } from './hex-utils';
-import { mapResourceOutpostKeys } from './map-tile-keys';
+import { getRoundCivResourcesBucket, mapResourceOutpostKeys } from './map-tile-keys';
 import { RESOURCE_DEFINITIONS, getResourceAccessBenefit } from './resource-definitions';
 import { findTradeGood } from './trade-good-definitions';
 import {
@@ -52,6 +52,10 @@ export function getCivAvailableResources(
   state: GameState,
   civId: string,
 ): Set<ResourceType> {
+  const cacheBucket = getRoundCivResourcesBucket(state);
+  const cached = cacheBucket?.get(civId);
+  if (cached) return new Set(cached as readonly ResourceType[]);
+
   const result = new Set<ResourceType>();
   const civ = state.civilizations[civId];
   if (!civ) return result;
@@ -71,7 +75,10 @@ export function getCivAvailableResources(
       const tile = mapTiles[key];
       if (!tile?.resource) continue;
 
-      const def = resourceDefMap.get(tile.resource as ResourceType);
+      const resourceId = tile.resource as ResourceType;
+      if (result.has(resourceId)) continue;
+
+      const def = resourceDefMap.get(resourceId);
       if (!def) continue;
 
       // Tech gate — must have researched the revealing tech.
@@ -81,7 +88,7 @@ export function getCivAvailableResources(
         cityCenter: key === cityKey,
         allowCityCenter: true,
       });
-      if (kind) result.add(tile.resource as ResourceType);
+      if (kind) result.add(resourceId);
     }
   }
 
@@ -96,9 +103,12 @@ export function getCivAvailableResources(
       !tile.resource
     ) continue;
 
-    const def = resourceDefMap.get(tile.resource as ResourceType);
+    const resourceId = tile.resource as ResourceType;
+    if (result.has(resourceId)) continue;
+
+    const def = resourceDefMap.get(resourceId);
     if (!def) continue;
-    if (isResourceOutpostSource(state, civId, tile, def)) result.add(tile.resource as ResourceType);
+    if (isResourceOutpostSource(state, civId, tile, def)) result.add(resourceId);
   }
 
   // Pass 3 — delivered luxury-service coverage (#1511 MR14). This is access, not stock: it grants
@@ -112,6 +122,7 @@ export function getCivAvailableResources(
     result.add(def.id);
   }
 
+  cacheBucket?.set(civId, [...result]);
   return result;
 }
 

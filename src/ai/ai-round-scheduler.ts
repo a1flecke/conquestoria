@@ -6,7 +6,7 @@ import {
 } from '@/core/opponent-ai-state';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
-import { buildMajorCivKnownCities, refreshMajorCivIntel } from './ai-perception';
+import { buildMajorCivKnownCities, refreshMajorCivIntel, withMapTileKeyCache } from './ai-perception';
 import { assignNetworkIntentsForAI } from './ai-network-intents';
 import { usePropagandistActionsForAI } from './ai-propagandist';
 import type {
@@ -231,6 +231,14 @@ function withMajorPortfolio(
 }
 
 export function processNonHumanMajorRound(
+  state: GameState,
+  bus: EventBus,
+  options: ProcessNonHumanRoundOptions = {},
+): ProcessNonHumanRoundResult {
+  return withMapTileKeyCache(() => processNonHumanMajorRoundInner(state, bus, options));
+}
+
+function processNonHumanMajorRoundInner(
   state: GameState,
   bus: EventBus,
   options: ProcessNonHumanRoundOptions = {},

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { mapResourceOutpostKeys, mapTileCoordKeys, mapTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
+import {
+  getRoundCivResourcesBucket,
+  mapResourceOutpostKeys,
+  mapTileCoordKeys,
+  mapTileKeys,
+  mapUnitsByHexKey,
+  withMapTileKeyCache,
+} from '@/systems/map-tile-keys';
+import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { hexKey, parseHexKey } from '@/systems/hex-utils';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { EventBus } from '@/core/event-bus';
@@ -113,5 +121,51 @@ describe('mapResourceOutpostKeys (#1956)', () => {
       const updated = { ...tiles, '3,0': { improvement: 'resource_outpost' } };
       expect(mapResourceOutpostKeys(updated)).toEqual(['2,0', '3,0']);
     });
+  });
+});
+
+describe('mapUnitsByHexKey and getRoundCivResourcesBucket (#1956)', () => {
+  it('indexes non-transported units by hex key inside withMapTileKeyCache and returns null outside', () => {
+    const units = {
+      u1: { id: 'u1', owner: 'p1', position: { q: 1, r: 2 } },
+      u2: { id: 'u2', owner: 'p2', position: { q: 1, r: 2 } },
+      cargo: { id: 'cargo', owner: 'p1', position: { q: 1, r: 2 }, transportId: 'ship-1' },
+      u3: { id: 'u3', owner: 'p2', position: { q: 4, r: 5 } },
+    };
+
+    expect(mapUnitsByHexKey(units)).toBeNull();
+
+    withMapTileKeyCache(() => {
+      const first = mapUnitsByHexKey(units);
+      const second = mapUnitsByHexKey(units);
+      expect(first).not.toBeNull();
+      expect(second).toBe(first);
+      expect(first!.get('1,2')?.map(u => u.id)).toEqual(['u1', 'u2']);
+      expect(first!.get('4,5')?.map(u => u.id)).toEqual(['u3']);
+      expect(first!.get('9,9')).toBeUndefined();
+
+      const moved = { ...units, u3: { id: 'u3', owner: 'p2', position: { q: 9, r: 9 } } };
+      const movedIndex = mapUnitsByHexKey(moved);
+      expect(movedIndex).not.toBe(first);
+      expect(movedIndex!.get('9,9')?.map(u => u.id)).toEqual(['u3']);
+      expect(movedIndex!.get('4,5')).toBeUndefined();
+    });
+
+    expect(mapUnitsByHexKey(units)).toBeNull();
+  });
+
+  it('caches getCivAvailableResources per state inside withMapTileKeyCache without leaking caller mutations', () => {
+    const state = createNewGame(undefined, 'round-civ-resources-test', 'small');
+    expect(getRoundCivResourcesBucket(state)).toBeNull();
+
+    withMapTileKeyCache(() => {
+      const first = getCivAvailableResources(state, 'player');
+      first.add('iron');
+      const second = getCivAvailableResources(state, 'player');
+      expect(second).not.toBe(first);
+      expect(second.has('iron')).toBe(false);
+    });
+
+    expect(getRoundCivResourcesBucket(state)).toBeNull();
   });
 });
