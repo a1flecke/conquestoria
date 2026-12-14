@@ -17,7 +17,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
-import { startPathfinderJourneys, stationHomeGuards } from './ai-standing-journeys';
+import { startPathfinderJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
 import {
@@ -1963,7 +1963,7 @@ export function applyAiCityLevyPolicy(state: GameState, civId: string): GameStat
   return nextState;
 }
 
-/** #1693: `planSideSettlementOrder` (ai-side-settlement.ts) as the `journey` standing order. */
+/** #1693: `planSideSettlementOrder` (ai-side-settlement.ts) as the `journey` standing order, walked in sight. */
 function sendIdleSettlerToSite(
   state: GameState,
   civId: string,
@@ -1975,10 +1975,5 @@ function sendIdleSettlerToSite(
     ...prepared.assignments.recoveryUnitIds,
     ...recoveryUnitIds,
   ]));
-  const settler = order ? state.units[order.unitId] : undefined;
-  if (!order || !settler) return state;
-  return {
-    ...state,
-    units: { ...state.units, [settler.id]: { ...settler, automation: { mode: 'journey', destination: order.destination } } },
-  };
+  return startSideSettlerJourney(state, civId, order);
 }

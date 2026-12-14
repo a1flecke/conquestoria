@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildKnownPathMap, findLandFrontier, findSeaFrontier } from '@/ai/ai-path-knowledge';
+import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight } from '@/ai/ai-path-knowledge';
 import { createNewGame } from '@/core/game-state';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -185,5 +185,21 @@ describe('findSeaFrontier (#1934)', () => {
   it('keeps a coast-only hull off open ocean', () => {
     const { map, unexplored } = knownMap(['goooo.', 'gooooo']);
     expect(findSeaFrontier(map, [{ q: 0, r: 0 }], unexplored, 'galley')).toBeNull();
+  });
+});
+
+describe('lastStepInSight (#1934)', () => {
+  const route = [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }];
+  it('stops at the last step before the first one out of sight', () => {
+    expect(lastStepInSight(route, coord => coord.q <= 1)).toEqual({ q: 1, r: 0 });
+    expect(lastStepInSight(route, coord => coord.q !== 2)).toEqual({ q: 1, r: 0 });
+  });
+  it('is the route\'s end when all of it is in sight', () => {
+    expect(lastStepInSight(route, () => true)).toEqual({ q: 3, r: 0 });
+  });
+  it('is null with no route or no step in sight', () => {
+    expect(lastStepInSight(null, () => true)).toBeNull();
+    expect(lastStepInSight(route, coord => coord.q === 0)).toBeNull();
+    expect(lastStepInSight([{ q: 0, r: 0 }], () => true)).toBeNull();
   });
 });

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { stationHomeGuards } from '@/ai/ai-standing-journeys';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { startSideSettlerJourney, stationHomeGuards } from '@/ai/ai-standing-journeys';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { HexCoord } from '@/core/types';
+import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
 
 describe('stationHomeGuards (#1704, #1934)', () => {
   it('sends a guard that has a way to the city, not a nearer one with none', () => {
@@ -47,5 +50,98 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     expect(next.units['stranded']!.automation).toBeUndefined();
     expect(next.units['walker']!.automation).toEqual({ mode: 'journey', destination: city.position });
     expect(next.units['walker-2']!.automation).toBeUndefined();
+  });
+
+  it('walks a guard only as far as its civ can see toward a city out of sight', () => {
+    // lh-standard-small: ai-1's hound was sent home across land ai-1 remembered from fog. A camp or city had closed
+    // the way since, so the journey was refused before the hound moved, it never saw why, and it was sent again every
+    // round. Like a scout, the guard walks the part of the way its civ can see and plans again from there.
+    const state = createNewGame(undefined, 'home-guard-sight', 'small');
+    const civ = state.civilizations['ai-1']!;
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    for (const id of Object.keys(state.units)) {
+      if (mapDistance(state.map, state.units[id]!.position, anchor) <= 8 || state.units[id]!.owner === civ.id) {
+        delete state.units[id];
+      }
+    }
+    civ.units = [];
+    for (const coord of mapHexesInRange(state.map, anchor, 8)) {
+      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
+    }
+    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    const far = mapHexesInRange(state.map, anchor, 6)
+      .filter(coord => mapDistance(state.map, coord, anchor) === 6)
+      .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
+    civ.visibility.tiles = {};
+    civ.visibility.lastSeen = {};
+    for (const coord of mapHexesInRange(state.map, anchor, 8)) {
+      const key = hexKey(coord);
+      const inSight = mapDistance(state.map, coord, far) <= 2 || mapDistance(state.map, coord, anchor) <= 1;
+      civ.visibility.tiles[key] = inSight ? 'visible' : 'fog';
+      if (!inSight) civ.visibility.lastSeen[key] = createLastSeenTilePresentation(state, civ.id, state.map.tiles[key]!);
+    }
+    for (const id of ['walker', 'walker-2']) {
+      state.units[id] = { ...createUnit('warrior', civ.id, far, state.idCounters), id };
+      civ.units.push(id);
+    }
+
+    const { state: next } = stationHomeGuards(state, civ.id, new Set());
+
+    const automation = next.units['walker']!.automation;
+    expect(automation?.mode).toBe('journey');
+    const destination = automation?.mode === 'journey' ? automation.destination : far;
+    expect(hexKey(destination)).not.toBe(hexKey(city.position));
+    expect(civ.visibility.tiles[hexKey(destination)]).toBe('visible');
+    expect(mapDistance(state.map, destination, anchor)).toBeLessThan(mapDistance(state.map, far, anchor));
+  });
+
+  it('sends a settler only as far as its civ can see toward a site out of sight', () => {
+    // lh-standard-small: ai-2's settler was sent from its city to a side site across land ai-2 remembered from fog. The
+    // way had closed since, so the journey was refused before the settler moved, and it was sent again every round.
+    const state = createNewGame(undefined, 'settler-sight', 'small');
+    const civ = state.civilizations['ai-1']!;
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    for (const id of Object.keys(state.units)) {
+      if (mapDistance(state.map, state.units[id]!.position, anchor) <= 8 || state.units[id]!.owner === civ.id) {
+        delete state.units[id];
+      }
+    }
+    for (const coord of mapHexesInRange(state.map, anchor, 8)) {
+      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
+    }
+    const site = mapHexesInRange(state.map, anchor, 6)
+      .filter(coord => mapDistance(state.map, coord, anchor) === 6)
+      .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
+    civ.visibility.tiles = {};
+    civ.visibility.lastSeen = {};
+    for (const coord of mapHexesInRange(state.map, anchor, 8)) {
+      const key = hexKey(coord);
+      const inSight = mapDistance(state.map, coord, anchor) <= 2;
+      civ.visibility.tiles[key] = inSight ? 'visible' : 'fog';
+      if (!inSight) civ.visibility.lastSeen[key] = createLastSeenTilePresentation(state, civ.id, state.map.tiles[key]!);
+    }
+    state.units['settler'] = { ...createUnit('settler', civ.id, anchor, state.idCounters), id: 'settler' };
+    civ.units = ['settler'];
+
+    const next = startSideSettlerJourney(state, civ.id, { unitId: 'settler', destination: site });
+
+    const automation = next.units['settler']!.automation;
+    expect(automation?.mode).toBe('journey');
+    const destination = automation?.mode === 'journey' ? automation.destination : anchor;
+    expect(civ.visibility.tiles[hexKey(destination)]).toBe('visible');
+    expect(hexKey(destination)).not.toBe(hexKey(anchor));
+    expect(mapDistance(state.map, destination, site)).toBeLessThan(mapDistance(state.map, anchor, site));
+  });
+
+  it('is the only AI module that gives a unit the journey order', () => {
+    // #1934: three AI journey writers (scouts, home guards, settlers) each had to learn on its own not to send a unit
+    // past what its civ can see. A new writer goes through this module, which walks only the leg in sight.
+    const aiDir = join(process.cwd(), 'src', 'ai');
+    const writers = readdirSync(aiDir, { recursive: true, encoding: 'utf8' })
+      .filter(file => file.endsWith('.ts'))
+      .filter(file => /mode:\s*['"]journey['"]/.test(readFileSync(join(aiDir, file), 'utf8')));
+    expect(writers).toEqual(['ai-standing-journeys.ts']);
   });
 });

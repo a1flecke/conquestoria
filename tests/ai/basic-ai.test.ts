@@ -3860,6 +3860,8 @@ describe('AI Imperial Levy policy (#1338)', () => {
       settler.movementPointsLeft = 0;
       state.units = { [settler.id]: settler };
       state.civilizations[aiId].units = [settler.id];
+      // The planner names only sites its civ knows a way to; a settler walks only the part of the way in sight (#1934).
+      state.civilizations[aiId].visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
       const prepared = prepareMajorCivStrategicPlan(state, aiId);
       prepared.portfolio.primaryPlan = null;
       prepared.assignments.assignmentsByPlanId = {};

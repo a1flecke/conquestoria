@@ -666,6 +666,33 @@ describe('prepared major-civilization planning', () => {
           { blockedHexKeys: new Set([hexKey(targetCity.position)]) })).not.toBeNull();
       });
 
+      it('walks only the part of the way to the city its civ can see (#1934)', () => {
+        // lh-standard-small: ai-1's hound was sent across remembered land to ai-2's far city. The way had closed since
+        // ai-1 last looked, so the journey was refused before the hound moved, it never saw why, and it was sent again
+        // every round.
+        const { state, civ, targetCity } = unseenArmyState('war-scout-in-sight');
+        const anchor = state.cities[civ.cities[0]!]!.position;
+        civ.visibility.lastSeen = {};
+        for (const tile of Object.values(state.map.tiles)) {
+          const key = hexKey(tile.coord);
+          if (mapDistance(state.map, tile.coord, anchor) <= 3) {
+            civ.visibility.tiles[key] = 'visible';
+          } else {
+            civ.visibility.tiles[key] = 'fog';
+            civ.visibility.lastSeen[key] = createLastSeenTilePresentation(state, civ.id, tile);
+          }
+        }
+        civ.visibility.tiles[hexKey(targetCity.position)] = 'visible';
+
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+
+        expect(destination).toBeDefined();
+        expect(civ.visibility.tiles[hexKey(destination!)]).toBe('visible');
+        expect(hexKey(destination!)).not.toBe(hexKey(targetCity.position));
+        expect(mapDistance(state.map, destination!, targetCity.position))
+          .toBeLessThan(mapDistance(state.map, anchor, targetCity.position));
+      });
+
       // #1922: the six known tiles nearest the city were tested for a route only after the cut, so a patch of land the
       // civ had glimpsed near the city, cut off from its own by fog, filled the cut and hid the land it could walk to.
       it('heads for land it can walk to when the land it knows nearer the city is cut off by fog', () => {
