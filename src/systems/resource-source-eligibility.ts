@@ -14,7 +14,7 @@
 import type { GameState, HexCoord, ResourceType } from '@/core/types';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 import { hexKey } from './hex-utils';
-import { mapResourceOutpostKeys } from './map-tile-keys';
+import { mapResourceOutpostKeys, mapUnitsByHexKey } from './map-tile-keys';
 import { isAtWar } from './diplomacy-queries';
 import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions';
 
@@ -29,8 +29,18 @@ export interface ResourceSource {
   cityId?: string;
 }
 
+let resourceDefinitionById: Map<ResourceType, ResourceDefinition> | undefined;
+
 export function getResourceDefinition(resource: ResourceType): ResourceDefinition | undefined {
-  return RESOURCE_DEFINITIONS.find(candidate => candidate.id === resource);
+  if (!resourceDefinitionById) {
+    resourceDefinitionById = new Map();
+    for (const candidate of RESOURCE_DEFINITIONS) {
+      if (!resourceDefinitionById.has(candidate.id)) {
+        resourceDefinitionById.set(candidate.id, candidate);
+      }
+    }
+  }
+  return resourceDefinitionById.get(resource);
 }
 
 /**
@@ -44,22 +54,36 @@ export function isResourceTileDeniedByHostileOccupation(
   coord: HexCoord,
 ): boolean {
   const civ = state.civilizations[civId];
-  const tile = state.map.tiles[hexKey(coord)];
+  const coordKey = hexKey(coord);
+  const tile = state.map.tiles[coordKey];
   if (
     !tile?.resource
     || tile.improvement === 'none'
     || tile.improvementTurnsLeft !== 0
   ) return false;
-  return Object.values(state.units ?? {}).some(unit => {
-    if (unit.transportId || unit.owner === civId || hexKey(unit.position) !== hexKey(coord)) {
-      return false;
-    }
+  const isHostileOccupant = (unit: { readonly owner: string }): boolean => {
+    if (unit.owner === civId) return false;
     if (isAlwaysHostilePair(civId, unit.owner)) return true;
     return Boolean(
       civ?.diplomacy && isAtWar(civ.diplomacy, unit.owner)
       || state.civilizations[unit.owner]?.diplomacy
         && isAtWar(state.civilizations[unit.owner].diplomacy, civId),
     );
+  };
+  const indexed = mapUnitsByHexKey(state.units);
+  if (indexed) {
+    const occupants = indexed.get(coordKey);
+    if (!occupants) return false;
+    for (const unit of occupants) {
+      if (isHostileOccupant(unit)) return true;
+    }
+    return false;
+  }
+  return Object.values(state.units ?? {}).some(unit => {
+    if (unit.transportId || unit.owner === civId || hexKey(unit.position) !== coordKey) {
+      return false;
+    }
+    return isHostileOccupant(unit);
   });
 }
 
@@ -85,13 +109,15 @@ export function getResourceSourceKindAt(
   const tile = state.map.tiles[hexKey(coord)];
   if (!tile || tile.resource !== definition.id) return null;
   if (!isResourceRevealed(state, civId, definition)) return null;
-  if (isResourceTileDeniedByHostileOccupation(state, civId, coord)) return null;
 
-  if (options.cityCenter) return options.allowCityCenter ? 'city-center' : null;
-  if (tile.improvement === definition.requiredImprovement && tile.improvementTurnsLeft === 0) {
-    return 'city-improvement';
-  }
-  return null;
+  const candidateKind: ResourceSourceKind | null = options.cityCenter
+    ? (options.allowCityCenter ? 'city-center' : null)
+    : (tile.improvement === definition.requiredImprovement && tile.improvementTurnsLeft === 0
+      ? 'city-improvement'
+      : null);
+  if (!candidateKind) return null;
+  if (isResourceTileDeniedByHostileOccupation(state, civId, coord)) return null;
+  return candidateKind;
 }
 
 /** A resource outpost outside city territory: completed, owned, revealed, uncontested. */

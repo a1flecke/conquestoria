@@ -17,7 +17,8 @@ export type { AirBaseRef, City, EspionageCivState, GameMap, GameState, HexCoord,
 import { classifyOwner } from '@/core/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
-import { mapTileKeys } from '@/systems/map-tile-keys';
+import { mapTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
+export { withMapTileKeyCache };
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { getUnitUnlockTech } from '@/systems/tech-unlock-index';

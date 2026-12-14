@@ -17,6 +17,15 @@ import { hexKey, parseHexKey } from '@/systems/hex-utils';
 let roundKeys: WeakMap<object, readonly string[]> | null = null;
 let roundCoordKeys: WeakMap<object, CoordKeySlots> | null = null;
 let roundOutpostKeys: WeakMap<object, readonly string[]> | null = null;
+let roundUnitBuckets: WeakMap<object, Map<string, readonly OccupiedUnitEntry[]>> | null = null;
+let roundCivResources: WeakMap<object, Map<string, readonly string[]>> | null = null;
+
+export interface OccupiedUnitEntry {
+  readonly id: string;
+  readonly owner: string;
+  readonly position: HexCoord;
+  readonly transportId?: string;
+}
 
 /** Per tile record, the last coordinate each slot was keyed from and the key built from it. */
 interface CoordKeySlots {
@@ -31,12 +40,16 @@ export function withMapTileKeyCache<T>(run: () => T): T {
   roundKeys = new WeakMap();
   roundCoordKeys = new WeakMap();
   roundOutpostKeys = new WeakMap();
+  roundUnitBuckets = new WeakMap();
+  roundCivResources = new WeakMap();
   try {
     return run();
   } finally {
     roundKeys = null;
     roundCoordKeys = null;
     roundOutpostKeys = null;
+    roundUnitBuckets = null;
+    roundCivResources = null;
   }
 }
 
@@ -106,4 +119,44 @@ export function mapTileCoordKeys(tiles: Readonly<Record<string, unknown>>): MapT
     saved.key[index] = built;
     return built;
   };
+}
+
+/**
+ * #1956: spatial index of non-transported units by `hexKey(unit.position)`, cached per `units` record
+ * inside `withMapTileKeyCache`. Eliminates O(units) scans in per-tile predicates such as
+ * `isResourceTileDeniedByHostileOccupation`. Returns null outside a round cache.
+ */
+export function mapUnitsByHexKey(
+  units: Readonly<Record<string, OccupiedUnitEntry | undefined>> | undefined,
+): ReadonlyMap<string, readonly OccupiedUnitEntry[]> | null {
+  if (!roundUnitBuckets || !units) return null;
+  let buckets = roundUnitBuckets.get(units);
+  if (!buckets) {
+    const built = new Map<string, OccupiedUnitEntry[]>();
+    for (const id in units) {
+      const unit = units[id];
+      if (!unit || unit.transportId) continue;
+      const key = hexKey(unit.position);
+      const list = built.get(key);
+      if (list) list.push(unit);
+      else built.set(key, [unit]);
+    }
+    buckets = built;
+    roundUnitBuckets.set(units, buckets);
+  }
+  return buckets;
+}
+
+/**
+ * #1956: round-scoped memo for `getCivAvailableResources(state, civId)` keyed by immutable `state`
+ * object identity and `civId`. Returns null outside `withMapTileKeyCache`.
+ */
+export function getRoundCivResourcesBucket(state: object): Map<string, readonly string[]> | null {
+  if (!roundCivResources) return null;
+  let byCiv = roundCivResources.get(state);
+  if (!byCiv) {
+    byCiv = new Map();
+    roundCivResources.set(state, byCiv);
+  }
+  return byCiv;
 }
