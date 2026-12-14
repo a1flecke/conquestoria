@@ -131,7 +131,7 @@ stop_tree() {
   for p in $(hvl_job_tree_pids "$root_pid"); do kill -KILL "$p" 2>/dev/null || true; done
 }
 
-age_of() { echo $(( $(hvl_now) - $1 )); }
+age_of() { now="$(hvl_now)"; echo $(( ${now:-$1} - $1 )); }
 
 human_age() {
   s="$1"
@@ -281,7 +281,7 @@ cmd_status() {
     elif [ ! -d "$wt" ]; then state=ORPHAN
     elif [ "$(age_of "$st")" -ge "$ttl" ]; then state=EXPIRED
     else state=LIVE; fi
-    left=$((ttl - $(age_of "$st"))); [ "$left" -lt 0 ] && left=0
+    age="$(age_of "$st")"; left=$((ttl - ${age:-0})); [ "$left" -lt 0 ] && left=0
     printf '%-8s port=%s age=%s left=%s branch=%s worktree=%s\n' "$state" "$port" "$(human_age "$(age_of "$st")")" "$(human_age "$left")" "$br" "$wt"
   done
   [ "$found" -eq 1 ] || echo "dev-server: no dev servers recorded on this host"

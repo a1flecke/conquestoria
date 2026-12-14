@@ -88,7 +88,8 @@ if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then
   if yarn test:durable:status; then :; else exit_code=$?; failure_kind=test; fi
 fi
 
-elapsed_seconds=$(( $(date +%s) - started_at ))
+finished_at="$(date +%s)"
+elapsed_seconds=$(( ${finished_at:-$started_at} - started_at ))
 waited_seconds="$(awk '{ total += $1 } END { print total + 0 }' "$HVL_WAIT_LOG_FILE" 2>/dev/null || echo 0)"
 rm -f "$HVL_WAIT_LOG_FILE"
 run_seconds=$(( elapsed_seconds - waited_seconds ))

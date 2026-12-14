@@ -281,6 +281,26 @@ covers the mutex and a capacity slot, each taken free and reclaimed from a dead 
 scope directory holds nothing but the ticket ledgers and the empty queue directories. All four scenarios fail on the
 unfixed library. A window between two shell builtins cannot be paused by a PATH shim; the structural rule covers those.
 
+The next `verify-pr` on the fix failed the same test with a different message: "cancelled waiter did not exit via
+SIGTERM convention: 1". A timing fuzz (TERM a waiter at a random moment behind a live holder) reproduced it in 4 of 120
+runs, always after "wait cancelled" and with `syntax error: operand expected` at
+`hvl_age=$(( $(hvl_now) - $(hvl_mtime_epoch ...) ))`. On macOS's `/bin/sh`, bash 3.2, a signal that arrives while the
+shell waits for a command substitution stays pending; the next forked child runs the trap (and exits 143, so its
+substitution is empty), and the shell itself runs it only at its next command boundary. Two substitutions inside one
+`$(( ))` have no boundary between them, so the second one came back empty, the arithmetic failed, and the syntax error
+ended the shell with 1 (127 in the capacity-slot wait) before its own trap could exit 143. `dash`, Linux CI's `/bin/sh`,
+does not do this, which is why only local runs failed. Separate assignments behave: the shell runs its trap after the
+assignment and before the next command.
+
+Every production script had the shape somewhere (the lease library five times, `dev-server.sh`, `verify-before-push.sh`,
+`verify-pr.sh` and the push-gate hook). Each now assigns the substitution first and defaults an empty value toward the
+safe answer; the lease library's ages go through `hvl_file_age`, where an empty clock read is "too young to judge".
+`no-substitution-in-arithmetic.test.sh` forbids the shape in every script under `scripts/`, `.claude/hooks/` and
+`.githooks/` (it matches parentheses, so a separate substitution later on a line is not flagged, and checks itself
+against fixtures). The every-step test shims `date` and `stat` as well and adds two waiting scenarios (behind a live
+mutex holder, and behind a slot record with no pid), which fail on the unfixed library at the second step and pass
+on the fix. The same fuzz then gave 0 bad exits in 120.
+
 ### The library's value helpers must be total (#1403)
 
 `host-verification-lease.sh` is sourced by `sh` scripts **and** by `run-ai-long-horizon.sh`, which runs under
