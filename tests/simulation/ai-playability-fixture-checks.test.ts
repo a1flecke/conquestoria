@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState } from '@/core/types';
-import { assertPlainSaveData, clearPlayOnVictory, isWriteToFrozenState, withLivingHotSeat, withLivingObserverSeat } from './ai-playability-fixture';
+import type { GameState, UnitType } from '@/core/types';
+import { createNewGame } from '@/core/game-state';
+import { createUnit } from '@/systems/unit-lifecycle';
+import { assertMissionAircraftBased, assertPlainSaveData, clearPlayOnVictory, isWriteToFrozenState, withLivingHotSeat, withLivingObserverSeat } from './ai-playability-fixture';
 
 /**
  * #1934: the campaign fixture checks each round's input with one walk instead of three whole-state `JSON.stringify`
@@ -153,5 +155,28 @@ describe('playing on after a victory (#1934)', () => {
   it('leaves a game in progress alone', () => {
     const state = ended({ gameOver: false, winner: null });
     expect(clearPlayOnVictory(state, 10)).toEqual({ state, victory: null });
+  });
+});
+
+// #1934: a fighter with no base can neither strike nor rebase, so the late-era fixture's loose fighters sat out every
+// war while idle-unit exploration walked them to the map's edge. The game bases every aircraft it makes.
+describe('aircraft in a simulated campaign (#1934)', () => {
+  function withAircraft(type: UnitType, airBase?: GameState['units'][string]['airBase']): GameState {
+    const state = createNewGame(undefined, 'fixture-air-check', 'small');
+    const anchor = Object.values(state.units).find(unit => unit.owner === state.currentPlayer)!;
+    const aircraft = { ...createUnit(type, anchor.owner, anchor.position, state.idCounters), id: 'loose-air', airBase };
+    state.units[aircraft.id] = aircraft;
+    state.civilizations[anchor.owner]!.units.push(aircraft.id);
+    return state;
+  }
+
+  it('rejects a mission aircraft with no base', () => {
+    expect(() => assertMissionAircraftBased(withAircraft('wwii_fighter'), 'seed-x'))
+      .toThrow(/seed-x: aircraft loose-air \(wwii_fighter\) has no air base/);
+  });
+
+  it('accepts a based mission aircraft and a fresh game', () => {
+    expect(() => assertMissionAircraftBased(createNewGame(undefined, 'fixture-air-fresh', 'small'), 'seed-y')).not.toThrow();
+    expect(() => assertMissionAircraftBased(withAircraft('wwii_fighter', { kind: 'city', cityId: 'city-1' }), 'seed-z')).not.toThrow();
   });
 });

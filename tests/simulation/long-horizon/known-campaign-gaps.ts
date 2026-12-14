@@ -181,6 +181,11 @@ export interface AcceptedOccurrence {
  * round 70; a gift now also keeps the price of each city's next purchase. #1922's `tech-frozen` (ai-3) still
  * reproduces at 85 rounds with contests on and at 84 with them off, so its entry stays.
  *
+ * #1922's `tech-frozen` (Babylon, ai-3) stopped reproducing on the #1934 idle-settler branch: the late-era fixture
+ * now bases its fighters at an airfield (a loose fighter could neither strike nor rebase and was walked to the map's
+ * edge), and the scenario hands the human seat to the AI after Mongolia took it at round 137. Babylon's first Era-9
+ * tech lands between rounds 60 and 70, inside the old 90-round budget, so the entry is removed and the register is empty.
+ *
  * `lh-late-era-medium` uses `mapSeed: 'lh-1107-search-0'`; why that map was chosen (a recoverable 43-tile landmass
  * for `ai-1`) is in `docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md`.
  *
@@ -199,15 +204,6 @@ export interface AcceptedOccurrence {
  *     never hide a new stall.
  */
 export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
-  {
-    code: 'tech-frozen',
-    issue: '#1922',
-    why: 'Babylon (ai-3, lh-late-era-medium) completes its first Era-9 tech late: the scenario starts it at 278 techs, and it held there for 85 rounds on the #1693 head, 84 with Grand Contests off, 89-90 on the #1916 head and 96 on the #1934 Phase 3 head (crisis luck from main 9e0e28335). Its two-city stall was not an idle settler: its three best known expansion sites lay across water, so the shortlist held none it could reach and it never asked for a settler. Fixed on the #1934 Phase 3 branch (it now reaches its four-city cap by round 100, back to 85 rounds); the late first tech remains, with Babylon at war and building defence first from round 12.',
-    scenarios: ['lh-late-era-medium'],
-    accepted: [
-      { scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 90 },
-    ],
-  },
 ];
 
 export type UnknownFindingReason = 'unregistered' | 'new-civ' | 'worsened';

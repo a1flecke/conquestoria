@@ -3,6 +3,7 @@ import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { foundCityInState } from '@/systems/city-founding-system';
 import { removeUnits, removeUnitsFromSlice, releaseCapturedUnitCommitments } from '@/systems/unit-removal-system';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
 import { SAVE_STATE_INVARIANTS } from '../helpers/save-state-invariants';
@@ -122,10 +123,16 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
   });
 
   it('removing a carrier takes its based aircraft; a city-based aircraft is untouched', () => {
-    const { state, civId, at } = fixture('removal-carrier');
+    const founded = fixture('removal-carrier');
+    const { civId } = founded;
+    const settler = Object.values(founded.state.units).find(unit => unit.owner === civId && unit.type === 'settler')!;
+    const { state, cityId } = foundCityInState(founded.state, settler.id, new EventBus());
+    const city = state.cities[cityId]!;
+    state.cities[cityId] = { ...city, buildings: [...city.buildings, 'airfield'] };
+    const at = city.position;
     const carrier = add(state, { ...createUnit('carrier', civId, at, counters(550)), id: 'carrier-1' });
     add(state, { ...createUnit('biplane', civId, at, counters(551)), id: 'jet-ship', airBase: { kind: 'carrier', unitId: carrier.id } });
-    add(state, { ...createUnit('biplane', civId, at, counters(552)), id: 'jet-city' });
+    add(state, { ...createUnit('biplane', civId, at, counters(552)), id: 'jet-city', airBase: { kind: 'city', cityId } });
 
     const { state: next } = removeUnits(state, [carrier.id], { reason: 'destroyed' });
 
