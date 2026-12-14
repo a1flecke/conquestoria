@@ -1366,7 +1366,8 @@ export function prepareMajorCivStrategicPlan(
     primaryCrossing: preparedAssignments.portfolio.primaryPlan
       ? amphibiousCrossingByPlanId.get(preparedAssignments.portfolio.primaryPlan.id)
       : undefined,
-    settlementSite: sideSettlementSite(candidates, preparedAssignments.portfolio.primaryPlan),
+    settlementSite: sideSettlementSite(candidates, preparedAssignments.portfolio.primaryPlan, new Set(perception.units
+      .flatMap(unit => unit.confidence === 'visible' && unit.position ? [hexKey(unit.position)] : []))),
   };
 }
 
@@ -1378,17 +1379,20 @@ export function prepareMajorCivStrategicPlan(
  *
  * #1934: the order is a walk (`journey`), so a site only a ship reaches is never named: its journey had no path, was
  * refused and cleared, and the same site was named again the next round. Such a site needs a transport, which only
- * the primary plan staffs.
+ * the primary plan staffs. Nor is a site another civ's unit stands on in sight (`heldHexKeys`): the settler cannot
+ * enter it, and was ordered onto a barbarian's tile and refused every round (lh-standard-small). It waits instead.
  */
 export function sideSettlementSite(
   candidates: readonly AIObjectiveCandidate[],
   primaryPlan: AIStrategicPlan | null,
+  heldHexKeys: ReadonlySet<string> = new Set(),
 ): { id: string; anchor: HexCoord } | null {
   if (primaryPlan?.objective === 'expand') return null;
   const expand = candidates.find(candidate =>
     candidate.objective === 'expand'
     && candidate.target.kind === 'region'
     && !candidate.crossing
+    && !heldHexKeys.has(hexKey(candidate.target.anchor))
     && Number.isFinite(candidate.travelTurns));
   return expand && expand.target.kind === 'region'
     ? { id: expand.target.id, anchor: { ...expand.target.anchor } }

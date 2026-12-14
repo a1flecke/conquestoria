@@ -46,6 +46,8 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';
+import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
+import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
 import type { GameState, HexCoord, TerrainType, UnitType } from '@/core/types';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/systems/espionage-system';
@@ -3239,6 +3241,20 @@ describe('a settler does not wait for the primary plan (#1693)', () => {
     expect(sideSettlementSite([overseas], null)).toBeNull();
   });
 
+  it('never names a site another civ\'s unit stands on in sight: it cannot be entered (#1934)', () => {
+    // lh-standard-small: a barbarian warrior stood on ai-2's site, one step from its settler. The side order sent the
+    // settler onto the warrior's tile, was refused, and was given again the next round.
+    const anchor = { q: 10, r: 2 };
+    const site = {
+      objective: 'expand' as const,
+      target: { kind: 'region' as const, id: 'settle:10,2', anchor },
+      theaterId: 'local', travelTurns: 1, strategicValue: 50, expectedLossRatio: 0, supplyDistance: 1,
+      explicitDistantReasons: [], requiredRoles: { settlement: 1 },
+    };
+    expect(sideSettlementSite([site], null, new Set(['10,2']))).toBeNull();
+    expect(sideSettlementSite([site], null, new Set(['10,3']))).toEqual({ id: 'settle:10,2', anchor });
+  });
+
   it('sends the idle settler to that site with a journey order', () => {
     const { state, civ, settler } = stateWithSpareSettler('expand-assigns-settler');
     const prepared = prepareMajorCivStrategicPlan(state, civ.id);
@@ -3535,6 +3551,48 @@ describe('land reconnaissance demand (#1866)', () => {
     state.map.tiles[hexKey(abroad.coord)] = { ...abroad, owner: civ.id };
     state.units[scout.id] = scout;
     expect(journey(state)).toBeUndefined();
+  });
+
+  it('sends a scout only as far as its civ can see, so a city founded out of sight cannot hold it in place (#1934)', () => {
+    // lh-standard-small: ai-1's scout was sent to a frontier whose only way ran through a city ai-2 founded after ai-1
+    // last saw the tile. The journey was refused before the scout moved, so it never saw the city, and the same
+    // journey was ordered again every round for 40 rounds.
+    const { state, civ } = civWithFrontier();
+    state.map.wrapsHorizontally = false;
+    for (const key of Object.keys(state.map.tiles)) {
+      state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'ocean', owner: null, wonder: null, regionKey: 'sea' };
+    }
+    const row = 5;
+    const corridor = Array.from({ length: 26 }, (_, q) => ({ q, r: row }));
+    for (const coord of corridor) {
+      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', regionKey: 'strip' };
+    }
+    for (const id of Object.keys(state.units)) delete state.units[id];
+    for (const id of Object.keys(state.cities)) delete state.cities[id];
+    for (const other of Object.values(state.civilizations)) { other.units = []; other.cities = []; }
+    civ.visibility.tiles = {};
+    civ.visibility.lastSeen = {};
+    // Everything is charted but the corridor's far end; only the first three tiles are in sight.
+    for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[key] = 'fog';
+    for (const coord of corridor) civ.visibility.tiles[hexKey(coord)] = coord.q <= 2 ? 'visible' : 'fog';
+    delete civ.visibility.tiles[hexKey(corridor[25]!)];
+    // Remembered as it was before the city stood there.
+    for (const coord of corridor.slice(3, 25)) {
+      civ.visibility.lastSeen[hexKey(coord)] = createLastSeenTilePresentation(state, civ.id, state.map.tiles[hexKey(coord)]!);
+    }
+    const hidden = foundCity('player', { q: 12, r: row }, state.map, state.idCounters);
+    state.cities[hidden.id] = hidden;
+    state.civilizations['player']!.cities = [hidden.id];
+    const scout = { ...createUnit('scout', civ.id, { q: 0, r: row }, state.idCounters), id: 'far-scout' };
+    state.units[scout.id] = scout;
+    civ.units = [scout.id];
+
+    const destination = prepareMajorCivStrategicPlan(state, 'ai-1').pathfinderJourneys
+      ?.find(entry => entry.unitId === scout.id)?.destination;
+    expect(destination).toEqual({ q: 2, r: row });
+    expect(findPath(scout.position, destination!, state.map, 'land', {
+      unit: scout, blockedHexKeys: getBlockingMapEntityKeys(state, scout),
+    })).not.toBeNull();
   });
 
   it('scout stays trainable in Era 9, so a late-era civ can still ask for one', () => {
