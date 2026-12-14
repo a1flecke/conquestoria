@@ -3,6 +3,7 @@ import type { GameState, TradeRoute, Unit } from '@/core/types';
 import { cleanupDeadSpyUnit } from '@/systems/espionage-spy-lifecycle';
 import { destroyIncomingStock } from '@/systems/resource-reserve-system';
 import { getCivMaterialLedger } from '@/systems/resource-material-state';
+import { hasOwnKey, invariant } from '@/systems/invariant';
 
 /**
  * #1198 — the one transition that takes a unit out of `GameState`.
@@ -266,6 +267,48 @@ export function removeUnitsFromSlice<S extends UnitRemovalSlice>(
   const released = releaseOwnerIndexes(slice, removed, routeEndReason(reason));
   const next: S = { ...released.slice, units, civilizations, minorCivs };
   if (espionage !== slice.espionage) next.espionage = espionage;
+
+  for (const id of removedIds) {
+    invariant(!hasOwnKey(next.units, id), 'removeUnits: removed unit still present in units table', { id });
+  }
+  for (const surviving of Object.values(next.units)) {
+    invariant(
+      !surviving.transportId || !removedIds.has(surviving.transportId),
+      'removeUnits: surviving unit still references removed transport',
+      { unitId: surviving.id, transportId: surviving.transportId },
+    );
+    if (surviving.cargoUnitIds?.length) {
+      for (const cargoId of surviving.cargoUnitIds) {
+        invariant(
+          !removedIds.has(cargoId),
+          'removeUnits: surviving transport still lists removed cargo',
+          { transportId: surviving.id, cargoId },
+        );
+      }
+    }
+    if (surviving.airBase?.kind === 'carrier') {
+      invariant(
+        !removedIds.has(surviving.airBase.unitId),
+        'removeUnits: surviving aircraft still based on removed carrier',
+        { unitId: surviving.id, carrierUnitId: surviving.airBase.unitId },
+      );
+    }
+  }
+  const assertRosterScrubbed = (
+    table: Readonly<Record<string, { readonly units?: readonly string[] }>> | undefined,
+    label: string,
+  ): void => {
+    if (!table) return;
+    for (const [ownerId, owner] of Object.entries(table)) {
+      if (!owner.units) continue;
+      for (const id of owner.units) {
+        invariant(!removedIds.has(id), `removeUnits: ${label} roster still lists removed unit`, { ownerId, id });
+      }
+    }
+  };
+  assertRosterScrubbed(civilizations, 'civilization');
+  assertRosterScrubbed(minorCivs, 'minor civ');
+
   return { ...released, slice: next, removed };
 }
 

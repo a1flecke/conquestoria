@@ -1,6 +1,6 @@
 import { lehmerFoldByCodePoint } from './deterministic-hash';
 import type { EventBus } from '@/core/event-bus';
-import type { CombatResult, GameState, Unit, UnitType } from '@/core/types';
+import type { CombatResult, GameState, GeneralCareerEventReason, Unit, UnitType } from '@/core/types';
 import type { CaptureKind, CombatRewardNotification } from '@/core/types/combat';
 import { emitEndedTradeRoutes, releaseCapturedUnitCommitments, removeUnitsFromSlice, type EndedTradeRoute } from '@/systems/unit-removal-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
@@ -12,7 +12,6 @@ import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS, GENERAL_PROGRESS_XP_RATI
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { consumeLastStandHoldFormationWide } from '@/systems/great-general-abilities';
 import { appendGeneralCareerEvent, summarizeGeneralCareer } from '@/systems/great-general-career';
-import type { GeneralCareerEventReason } from '@/core/types';
 import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
 import {
   breakPirateTributeOnAttack,
@@ -23,6 +22,7 @@ import { applyVassalageWarConsequences } from './diplomacy-system';
 import { recordMilitaryAttack } from './diplomacy-war';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { resolveBoundedSplash } from '@/systems/combat-system';
+import { hasOwnKey, invariant } from '@/systems/invariant';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
 import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { resolveRogueElephantHostHandlerDeaths } from '@/systems/rogue-elephant-host-system';
@@ -1035,6 +1035,18 @@ export function applyCombatOutcomeToState(
   nextState = appendLegendaryWonderMilitaryFacts(nextState, militaryFacts);
 
   const afterVassalage = applyVassalageWarConsequences(state, nextState, bus);
+  const assertUnitOutcome = (id: string, defeated: boolean, captured: boolean, captorOwner: string, role: string): void => {
+    const present = hasOwnKey(afterVassalage.units, id);
+    if (defeated) {
+      invariant(!present, `applyCombatOutcomeToState: defeated ${role} still present`, { id });
+    } else if (captured) {
+      invariant(present && afterVassalage.units[id].owner === captorOwner, `applyCombatOutcomeToState: captured ${role} owner mismatch`, { id, captorOwner });
+    } else {
+      invariant(present && afterVassalage.units[id].health > 0, `applyCombatOutcomeToState: surviving ${role} missing or dead`, { id });
+    }
+  };
+  assertUnitOutcome(result.attackerId, attackerActuallyDefeated, attackerCaptured, defenderBefore.owner, 'attacker');
+  assertUnitOutcome(result.defenderId, defenderActuallyDefeated, defenderCaptured, attackerBefore.owner, 'defender');
   const eliminatedBy = defenderActuallyDefeated || defenderCaptured
     ? attackerBefore.owner
     : attackerActuallyDefeated || attackerCaptured
