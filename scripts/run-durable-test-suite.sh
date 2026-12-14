@@ -73,6 +73,8 @@ stream_dir=''
 mkdir -p "$artifact_dir"
 
 release_lock() {
+  # A claim or reclaim interrupted by a signal leaves its staged file named in the library's pending slot (#1627 follow-up).
+  hvl_discard_pending
   rm -f "$lock_dir/pid"
   rmdir "$lock_dir" 2>/dev/null || true
 }

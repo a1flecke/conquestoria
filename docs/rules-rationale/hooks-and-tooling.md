@@ -259,6 +259,28 @@ disposition. A caller's own traps replace them as before. Never `trap - INT TERM
 caller's traps. `tests/hooks/host-verification-lease-cancel-window.test.sh` forces each window with a shadowed function
 (no timing), and was verified to fail on the unfixed library.
 
+### A signal at any lock step leaves nothing behind (#1627 follow-up)
+
+The same message failed `host-verification-lease.test.sh` twice in a row inside `verify-pr` after #1627. The remaining
+window was inside `hvl_owner_claim`: it published the owner with `ln stage owner` and then ran `rm stage`, and a shell
+runs a pending trap between any two commands. A TERM in between released the owner record, but the stage file was
+inside the lock directory, so the release's `rmdir ... || true` failed silently and the directory stayed. Load did not
+cause it; load widened the gap between `ln` returning and `rm` starting. The same shape existed at four more points:
+an empty lock directory after `mkdir -p` and before the claim, the reclaim's stage and token, the job-pid rewrite's
+`owner.tmp.$$`, and the ticket counter's temporary file.
+
+#1627's test forced its windows with shadowed functions and checked only that `active/owner` was gone, a weaker
+postcondition than the test whose failure it was fixing (`active` gone). It could not see this window.
+
+The fix is structural, not one more forced window: a lock directory holds only its owner record (every stage and token
+lives in its parent), each in-flight file or directory is named in `HVL_PENDING_FILE` / `HVL_PENDING_TOKEN` /
+`HVL_PENDING_DIR`, and every cancel and release path calls `hvl_discard_pending`.
+`host-verification-lease-interrupt-every-step.test.sh` checks the class: PATH shims for `ln`, `mv`, `rm`, `mkdir` and
+`rmdir` pause after their N-th call, the test signals the runner there, and N runs from 1 until the job starts. It
+covers the mutex and a capacity slot, each taken free and reclaimed from a dead owner, and asserts that the whole host
+scope directory holds nothing but the ticket ledgers and the empty queue directories. All four scenarios fail on the
+unfixed library. A window between two shell builtins cannot be paused by a PATH shim; the structural rule covers those.
+
 ### The library's value helpers must be total (#1403)
 
 `host-verification-lease.sh` is sourced by `sh` scripts **and** by `run-ai-long-horizon.sh`, which runs under
@@ -518,8 +540,10 @@ the job pid into a staged `owner.tmp.<pid>` and renames it over the owner. A
 TERM between the two ran the release, which removed `owner`, but the staged
 file kept `rmdir` from removing `active/`. Under load it failed
 `host-verification-lease.test.sh` scenario 5 on main about one run in ten.
-The release now also removes this process's own staged file; invariant 6
-recreates the interrupted rewrite deterministically.
+The release then also removed this process's own staged file; the #1627
+follow-up ("A signal at any lock step leaves nothing behind") moved every stage
+out of the lock directory instead, and invariant 6 recreates the interrupted
+rewrite deterministically against that layout.
 
 ### AI-long-horizon participates in the shared budget too (#1133 MR7)
 

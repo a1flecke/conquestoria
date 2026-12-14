@@ -135,7 +135,7 @@ owner="$dir/lock/owner"
 
   # Exactly one waiter gets the right to reclaim one record: a live holder of that record's token blocks the rest.
   sleep 300 & holder=$!
-  token="$dir/lock/.reclaim.$(hvl_path_hash "$rec_a")"
+  token="$(hvl_reclaim_token "$owner" "$rec_a")"
   printf 'pid=%s\nstart_marker=\n' "$holder" > "$token"
   hvl_owner_reclaim "$owner" "$rec_a" && fail "a second waiter reclaimed a record another live waiter was already reclaiming"
   [ "$(hvl_owner_read "$owner")" = "$rec_a" ] || fail "the blocked reclaim changed the record"
@@ -144,7 +144,8 @@ owner="$dir/lock/owner"
   # ...and a waiter that died holding the token does not wedge the lock: the next one takes over.
   hvl_owner_reclaim "$owner" "$rec_a" || fail "a token left by a dead waiter blocked reclaim forever"
   [ ! -e "$owner" ] || fail "the reclaim did not remove the record"
-  [ ! -e "$dir/lock" ] || fail "the reclaim left its tokens behind: $(ls -A "$dir/lock")"
+  [ ! -e "$dir/lock" ] || fail "the reclaim left the lock directory behind: $(ls -A "$dir/lock")"
+  [ -z "$(ls -A "$dir" | grep '^\.reclaim' || true)" ] || fail "the reclaim left its tokens behind: $(ls -A "$dir")"
 ) || exit 1
 
 # --- 5. the durable worktree lock uses the same primitives ---------------------------------------------------------

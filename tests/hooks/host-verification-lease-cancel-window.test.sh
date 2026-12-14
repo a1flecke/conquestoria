@@ -45,7 +45,7 @@ status="$(run_scenario after-claim '
   echo "survived: the signal never took effect"
 ' "$LIB")"
 [ "$status" -eq 143 ] || fail "after the claim: expected exit 143, got $status ($(cat "$tmpdir/after-claim.out"))"
-[ ! -e "$tmpdir/after-claim/active/owner" ] || fail "after the claim: the lease was left behind"
+[ ! -e "$tmpdir/after-claim/active" ] || fail "after the claim: the lease was left behind (#1627 follow-up: the lock directory itself must go, not only its owner record)"
 
 # --- 2. the signal lands between the winning claim and the end of the wait loop ---------------------------------------
 status="$(run_scenario in-loop '
@@ -55,7 +55,7 @@ status="$(run_scenario in-loop '
   echo "survived: the signal never took effect"
 ' "$tmpdir/lib-claim-renamed.sh")"
 [ "$status" -eq 143 ] || fail "in the wait loop: expected exit 143, got $status ($(cat "$tmpdir/in-loop.out"))"
-[ ! -e "$tmpdir/in-loop/active/owner" ] || fail "in the wait loop: the lease was left behind"
+[ ! -e "$tmpdir/in-loop/active" ] || fail "in the wait loop: the lease was left behind (#1627 follow-up: the lock directory itself must go, not only its owner record)"
 
 # --- 2b. the same window for a capacity slot: the claim wins, the signal lands before the wait loop is left ----------------
 status="$(run_scenario slot-in-loop '
@@ -84,7 +84,7 @@ status="$(HOST_VERIFICATION_FOREGROUND_BUDGET=1 HOST_VERIFICATION_BACKGROUND_BUD
 ' "$tmpdir/lib-claim-renamed.sh")"
 [ "$status" -eq 143 ] || fail "overflow claim: expected exit 143, got $status ($(cat "$tmpdir/overflow-claim.out"))"
 [ -f "$overflow_dir/owner" ] || fail "overflow claim: the foreground holder was removed"
-[ ! -e "$tmpdir/overflow/budget/slot-0/owner" ] || fail "overflow claim: the borrowed slot was left behind"
+[ ! -e "$tmpdir/overflow/budget/slot-0" ] || fail "overflow claim: the borrowed slot was left behind (#1627 follow-up: the lock directory itself must go, not only its owner record)"
 
 # --- 2d. a slot remains protected when acquisition has finished and the caller has no traps yet ----------------
 status="$(run_scenario slot-after-claim '
@@ -97,7 +97,7 @@ status="$(run_scenario slot-after-claim '
   echo "survived: the signal never took effect"
 ' "$LIB")"
 [ "$status" -eq 143 ] || fail "slot after claim: expected exit 143, got $status ($(cat "$tmpdir/slot-after-claim.out"))"
-[ ! -e "$tmpdir/budget/slot-0/owner" ] || fail "slot after claim: ownership was left behind"
+[ ! -e "$tmpdir/budget/slot-0" ] || fail "slot after claim: ownership was left behind (#1627 follow-up: the lock directory itself must go, not only its owner record)"
 
 # --- 2e. the signal lands inside the claim, after the owner link and before the claim's stage file is removed ----------
 # The owner record is released, and so is the stage file, so the lease directory itself is gone.
@@ -123,11 +123,12 @@ status="$(run_scenario slot-in-link '
 [ -z "$(find "$tmpdir/budget" -name '.claim.*' 2>/dev/null)" ] || fail "slot inside the claim: the claim's stage file was left behind"
 
 # --- 2g. the signal lands while the job's pid is being recorded, before the rewritten owner record is renamed into place --
-# This is the window host-verification-lease.test.sh scenario 5 hits on a loaded host: the staged rewrite sat beside the
-# released owner record, so the lease directory was never removed.
+# This is the window host-verification-lease.test.sh scenario 5 hit on a loaded host: the staged rewrite sat beside the
+# released owner record, so the lease directory was never removed. The rewrite is now staged beside the lock directory
+# (.owner.active.tmp.<pid>), never in it, and discarded on cancel.
 status="$(run_scenario job-register '
   . "$LIB"
-  mv() { case "$1" in */active/owner.tmp.*) kill -TERM $$ ;; esac; command mv "$@"; }
+  mv() { case "$1" in */.owner.active.tmp.*) kill -TERM $$ ;; esac; command mv "$@"; }
   hvl_acquire window-job-register
   trap hvl_release EXIT
   trap "hvl_cancel_and_release INT 130" INT
@@ -137,7 +138,7 @@ status="$(run_scenario job-register '
   echo "survived: the signal never took effect"
 ' "$LIB")"
 [ "$status" -eq 143 ] || fail "job registration: expected exit 143, got $status ($(cat "$tmpdir/job-register.out"))"
-[ -z "$(find "$tmpdir/job-register" -name 'owner.tmp.*' 2>/dev/null)" ] || fail "job registration: the staged owner record was left behind"
+[ -z "$(find "$tmpdir/job-register" -name '*owner*.tmp.*' 2>/dev/null)" ] || fail "job registration: the staged owner record was left behind"
 [ ! -e "$tmpdir/job-register/active" ] || fail "job registration: the lease directory was left behind"
 
 # --- 3. a cancelled wait that never won releases nothing (a live holder is never disturbed) -----------------------------

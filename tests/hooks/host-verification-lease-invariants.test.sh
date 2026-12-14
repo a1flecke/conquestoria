@@ -124,9 +124,11 @@ status="$(HOST_VERIFICATION_LEASE_ROOT="$s6" run_bounded 10 '
   . "$LIB"
   hvl_acquire holder
   trap "hvl_cancel_and_release TERM 143" TERM
-  printf "pid=%s\n" "$$" > "$HVL_LEASE_DIR/owner.tmp.$$"
+  HVL_PENDING_FILE="$(dirname "$HVL_LEASE_DIR")/.owner.active.tmp.$$"
+  printf "pid=%s\n" "$$" > "$HVL_PENDING_FILE"
   kill -TERM $$
   sleep 5')"
 [ "$status" = 143 ] || fail "the cancelled owner did not exit 143 (status $status): $(cat "$tmp/out")"
 [ ! -e "$s6/active" ] || fail "a cancellation inside the owner rewrite left the lease behind: $(ls -A "$s6/active")"
+[ -z "$(ls -A "$s6" | grep '^\.owner\.' || true)" ] || fail "a cancellation inside the owner rewrite left its staged file: $(ls -A "$s6")"
 echo "ok 6: a cancellation that interrupts the owner rewrite still removes the whole lease"

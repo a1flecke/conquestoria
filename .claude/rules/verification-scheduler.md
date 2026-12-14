@@ -41,10 +41,10 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
 - **Signal only pids descended from a pid the library spawned (`hvl_job_tree_pids`).** Never reintroduce
   process-group signalling (`set -m`, `setsid`, `kill -SIGNAL -$pgid`).
 
-## A claimed lease is never unprotected (#1627)
-- Once `hvl_owner_claim` publishes an owner record, every state until the caller's own traps must release it on a
-  signal, with any staging file this process wrote beside it. Never `trap - INT TERM` between an ownership claim and
-  the caller's traps (`host-verification-lease-cancel-window.test.sh`).
+## A signal at any lock step leaves nothing behind (#1627)
+- Never `trap - INT TERM` between a claim and the caller's traps. A lock directory holds only its owner record: stages
+  and tokens go in its parent, named in `HVL_PENDING_*`; every cancel path calls `hvl_discard_pending`
+  (`host-verification-lease-interrupt-every-step.test.sh`).
 
 ## The library's value helpers must be total (#1403)
 - Under `set -euo pipefail` a value helper prints nothing and returns 0 for a vanished pid or file; only predicates
