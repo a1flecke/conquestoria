@@ -277,6 +277,22 @@ hvl_mtime_epoch() {
   stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0
 }
 
+# hvl_file_age <file>: whole seconds since <file> was last modified, never negative. TOTAL (#1403); a missing file
+# keeps hvl_mtime_epoch's "epoch 0" (very old) answer. An EMPTY clock read means a signal interrupted the substitution
+# (bash 3.2, macOS's /bin/sh, can run a pending trap in the next forked child, whose output is then empty): that reads
+# as 0, "too young to judge", never as old enough to reclaim, and the shell runs its own trap at the next command.
+# Never write `$(( $(hvl_now) - ... ))`: inside one expansion there is no command boundary, so the empty operand is a
+# fatal syntax error that replaces the trap's exit status (tests/hooks/no-substitution-in-arithmetic.test.sh).
+hvl_file_age() {
+  hvl_fa_now="$(hvl_now)"
+  hvl_fa_mtime="$(hvl_mtime_epoch "$1")"
+  case "$hvl_fa_now" in ''|*[!0-9]*) echo 0; return 0 ;; esac
+  case "$hvl_fa_mtime" in ''|*[!0-9]*) echo 0; return 0 ;; esac
+  hvl_fa_age=$((hvl_fa_now - hvl_fa_mtime))
+  [ "$hvl_fa_age" -ge 0 ] || hvl_fa_age=0
+  echo "$hvl_fa_age"
+}
+
 hvl_field() {
   # TOTAL (#1403): a missing/just-released metadata file reads as "no value", never a failing status (see
   # hvl_start_marker). Callers already treat empty as "absent".
@@ -974,8 +990,8 @@ hvl_reclaim_dead_slots() {
       hvl_rds_abandoned=0
       case "$(hvl_record_field "$hvl_rds_record" pid)" in
         ''|*[!0-9]*)
-          [ $(( $(hvl_now) - $(hvl_mtime_epoch "$hvl_rds_owner") )) -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] \
-            || hvl_rds_abandoned=1
+          hvl_rds_age="$(hvl_file_age "$hvl_rds_owner")"
+          [ "${hvl_rds_age:-0}" -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] || hvl_rds_abandoned=1
           ;;
         *) hvl_record_is_live "$hvl_rds_record" || hvl_rds_abandoned=1 ;;
       esac
@@ -1010,8 +1026,8 @@ hvl_metadata_record() {
 # respected (either genuinely live, or too young to judge yet).
 hvl_is_stale() {
   hvl_meta="$1"
-  hvl_age=$(( $(hvl_now) - $(hvl_mtime_epoch "$HVL_META_FILE") ))
-  [ "$hvl_age" -ge 0 ] || hvl_age=0
+  hvl_age="$(hvl_file_age "$HVL_META_FILE")"
+  hvl_age="${hvl_age:-0}"
 
   hvl_owner_pid="$(hvl_record_field "$hvl_meta" pid)"
   hvl_owner_host="$(hvl_record_field "$hvl_meta" hostname)"
@@ -1299,7 +1315,8 @@ hvl_release() {
     rm -f "$HVL_META_FILE"
     rmdir "$HVL_LEASE_DIR" 2>/dev/null || true
     if [ -n "${HVL_ACQUIRED_AT:-}" ]; then
-      hvl_duration=$(( $(hvl_now) - HVL_ACQUIRED_AT ))
+      hvl_release_now="$(hvl_now)"
+      hvl_duration=$(( ${hvl_release_now:-$HVL_ACQUIRED_AT} - HVL_ACQUIRED_AT ))
       echo "host-verification-lease: released '$HVL_LABEL' after ${hvl_duration}s held" >&2
     fi
   fi
@@ -1469,8 +1486,8 @@ hvl_acquire_budget_slot() {
         hvl_budget_reclaim=""
         case "$hvl_budget_owner_pid" in
           ''|*[!0-9]*)
-            hvl_budget_slot_age=$(( $(hvl_now) - $(hvl_mtime_epoch "$hvl_budget_owner_file") ))
-            [ "$hvl_budget_slot_age" -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] || hvl_budget_reclaim=RECLAIM-CORRUPT
+            hvl_budget_slot_age="$(hvl_file_age "$hvl_budget_owner_file")"
+            [ "${hvl_budget_slot_age:-0}" -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] || hvl_budget_reclaim=RECLAIM-CORRUPT
             ;;
           *)
             # Inconclusive evidence (an unreadable marker, now or when the
@@ -1632,7 +1649,8 @@ hvl_budget_abandon_wait() {
   hvl_budget_held_key=""
   hvl_budget_domain_key=""
   trap - INT TERM
-  echo "host-verification-lease: gave up waiting for a $hvl_budget_lane host capacity slot at the caller's deadline after $(( $(hvl_now) - hvl_budget_start_wait ))s." >&2
+  hvl_budget_gave_up_at="$(hvl_now)"
+  echo "host-verification-lease: gave up waiting for a $hvl_budget_lane host capacity slot at the caller's deadline after $(( ${hvl_budget_gave_up_at:-$hvl_budget_start_wait} - hvl_budget_start_wait ))s." >&2
 }
 
 # hvl_release_budget_slot

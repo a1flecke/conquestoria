@@ -11,6 +11,7 @@ Before editing agent instructions, hooks, tooling scripts, or hook tests, read:
 - `.claude/rules/task-dispatcher.md` — `scripts/dev.sh`, `scripts/sync-main.sh`, `scripts/push-branch.sh`.
 - `.claude/rules/toolchain.md` — the worktree command runner, Yarn version parity, peer dependencies, caches.
 - `.claude/rules/test-selection.md` — local test selections and the CI shard contract.
+- `.claude/rules/shell-scripts.md` — shell scripts never substitute a command inside `$(( ))`.
 - `.claude/rules/opencode-config.md` — guardrails for `~/.config/opencode/**` and `trustedScripts`.
 
 Run `./scripts/dev.sh verify-impact` to check required hook verification before finishing.

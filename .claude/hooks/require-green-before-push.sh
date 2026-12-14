@@ -61,7 +61,9 @@ trap 'rm -f "$VERIFY_LOG"' EXIT
 # that limit and fails closed when it cannot finish in time (queued behind other agents' runs, or a STALL retry).
 HOOK_TIMEOUT_SECONDS=1800
 VERIFY_DEADLINE_MARGIN_SECONDS=120
-VERIFY_DEADLINE_EPOCH=$(( $(date +%s) + HOOK_TIMEOUT_SECONDS - VERIFY_DEADLINE_MARGIN_SECONDS ))
+# An empty clock read fails closed: a deadline already in the past.
+hook_started_at="$(date +%s)"
+VERIFY_DEADLINE_EPOCH=$(( ${hook_started_at:-0} + HOOK_TIMEOUT_SECONDS - VERIFY_DEADLINE_MARGIN_SECONDS ))
 export VERIFY_DEADLINE_EPOCH
 
 if (cd "$PROJECT_DIR" && "$VERIFY" --regular) >"$VERIFY_LOG" 2>&1; then

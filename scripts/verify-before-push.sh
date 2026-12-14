@@ -115,7 +115,9 @@ run_phase() {
 
     phase_timeout="$timeout_seconds"
     if [ -n "$gate_deadline" ]; then
-      remaining=$(( gate_deadline - $(date +%s) ))
+      # An empty clock read (a signal interrupted it) fails closed: no time left.
+      now_epoch="$(date +%s)"
+      remaining=$(( gate_deadline - ${now_epoch:-$gate_deadline} ))
       [ "$remaining" -gt 0 ] || deadline_reached "$label"
       [ "$remaining" -ge "$phase_timeout" ] || phase_timeout="$remaining"
     fi

@@ -107,7 +107,7 @@ wait "$waiter" || status=$?
 [ -f "$tmp/acquired" ] || fail "the waiter never acquired the slot after the owner finished"
 
 # --- 3. structural guard: only known-total helpers may feed an unguarded `$(...)` assignment ---------------------
-TOTAL="hvl_start_marker hvl_field hvl_nonce hvl_owner_read hvl_record_field hvl_mtime_epoch hvl_job_tree_pids hvl_hostname hvl_cpu_count hvl_path_hash hvl_now hvl_resolve_host_scope_dir hvl_resolve_root hvl_capacity_lane hvl_lane_budget_dir hvl_lane_capacity hvl_detect_branch hvl_detect_agent hvl_agent_env_table hvl_infer_agent_from_worktree hvl_command_priority hvl_effective_priority hvl_next_ticket hvl_queue_position hvl_format_holders hvl_admission_pids hvl_admission_record hvl_env_key hvl_reclaim_token"
+TOTAL="hvl_start_marker hvl_field hvl_nonce hvl_owner_read hvl_record_field hvl_mtime_epoch hvl_job_tree_pids hvl_hostname hvl_cpu_count hvl_path_hash hvl_now hvl_resolve_host_scope_dir hvl_resolve_root hvl_capacity_lane hvl_lane_budget_dir hvl_lane_capacity hvl_detect_branch hvl_detect_agent hvl_agent_env_table hvl_infer_agent_from_worktree hvl_command_priority hvl_effective_priority hvl_next_ticket hvl_queue_position hvl_format_holders hvl_admission_pids hvl_admission_record hvl_env_key hvl_reclaim_token hvl_file_age"
 # Lines that already guard the substitution with `||` are safe whatever the helper does.
 unguarded_helpers() {
   grep -h '\$(hvl_' "$@" | grep -v '||' | grep -ohE '\$\((hvl_[a-z_]+)' | sed 's/^\$(//' | sort -u

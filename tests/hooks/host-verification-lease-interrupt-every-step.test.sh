@@ -13,6 +13,13 @@
 # is exercised, deterministically, whatever the host load. After each signal: the runner exits 143, no lock directory
 # exists, and no file but the ticket ledger remains.
 #
+# A second class lives in the same harness: on macOS's /bin/sh (bash 3.2) a signal that arrives during a command
+# substitution stays pending, the NEXT forked child runs the trap (and exits 143, so its substitution is empty), and the
+# shell itself runs it only at its next command boundary. Inside one `$(( $(hvl_now) - $(hvl_mtime_epoch f) ))` there is
+# no boundary: the arithmetic sees an empty operand, the syntax error ends the shell with 1, and the cancelled waiter
+# never reports 143. The waiting scenarios pause inside every `date` and `stat` to recreate it; the static guard is
+# tests/hooks/no-substitution-in-arithmetic.test.sh.
+#
 # HVL_SCRIPTS_UNDER_TEST points at another copy of scripts/ (to prove this fails on the unfixed library); ONLY=<name>
 # runs one scenario.
 
@@ -29,14 +36,14 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 # --- the shims ------------------------------------------------------------------------------------------------------
 shim_dir="$tmpdir/shims"
 mkdir -p "$shim_dir"
-for tool in ln mv rm mkdir rmdir; do
+for tool in ln mv rm mkdir rmdir date stat; do
   real="$(command -v "$tool")"
   cat > "$shim_dir/$tool" <<EOF
 #!/bin/sh
 "$real" "\$@"
 status=\$?
 # Count only while a step is armed; pause after the armed call until the test says go.
-if [ -n "\${SHIM_STATE:-}" ] && [ -f "\$SHIM_STATE/armed" ]; then
+if [ -n "\${SHIM_STATE:-}" ] && [ -f "\$SHIM_STATE/armed" ] && grep -qx "$tool" "\$SHIM_STATE/tools"; then
   count=\$(( \$(cat "\$SHIM_STATE/count") + 1 ))
   printf '%s\\n' "\$count" > "\$SHIM_STATE/count"
   if [ "\$count" -eq "\$(cat "\$SHIM_STATE/armed")" ]; then
@@ -76,7 +83,22 @@ unexpected_paths() {
     -print | LC_ALL=C sort) || true
 }
 
-# interrupt_every_step <name> <setup command> <runner program>
+# stop_holder <case dir>: stops the holder a scenario's setup started, if any, and waits for it to go.
+stop_holder() {
+  [ -f "$1/holder.pid" ] || return 0
+  holder="$(cat "$1/holder.pid")"
+  kill -TERM "$holder" 2>/dev/null || true
+  tries=0
+  while kill -0 "$holder" 2>/dev/null && [ "$tries" -lt 250 ]; do sleep 0.02; tries=$((tries + 1)); done
+  rm -f "$1/holder.pid"
+}
+
+# interrupt_every_step <name> <setup command> <runner program> [<tools> <max steps>]
+# <tools> are the shimmed commands whose calls are counted (default: the lock-file writers). A runner that never starts
+# its job (one that waits behind a live holder) is given <max steps>: the boundaries of its first wait iterations.
+# A one-second poll makes about two counted calls (the clock, then the owner's mtime) and every poll repeats the same
+# boundaries, so 8 steps cover acquisition and several polls.
+# A setup that starts a holder writes its pid to "$CASE/holder.pid"; it is stopped after each case.
 # Runs <runner program> (a `sh -c` script, with LEASE_ROOT, SCRIPTS and the job's `started` path in its environment)
 # once per boundary, signalling it at that boundary, until the job starts before the armed boundary is reached.
 interrupt_every_step() {
@@ -84,8 +106,14 @@ interrupt_every_step() {
   name="$1"
   setup="$2"
   program="$3"
+  tools="${4:-ln mv rm mkdir rmdir}"
+  max_steps="${5:-}"
   step=1
   while :; do
+    if [ -n "$max_steps" ] && [ "$step" -gt "$max_steps" ]; then
+      echo "PASS $name: a signal at each of $max_steps steps of the wait left nothing behind"
+      return 0
+    fi
     [ "$step" -le 400 ] || fail "$name: more than 400 steps before the job started; the shim counting is broken"
     case_dir="$tmpdir/$name-$step"
     state="$case_dir/state"
@@ -93,39 +121,46 @@ interrupt_every_step() {
     lease_root="$scope/root"
     mkdir -p "$state" "$lease_root"
     printf '0\n' > "$state/count"
-    (LEASE_ROOT="$lease_root" SCRIPTS="$SCRIPTS" sh -c "$setup") || fail "$name: setup failed"
+    printf '%s\n' $tools > "$state/tools"
+    (CASE="$case_dir" LEASE_ROOT="$lease_root" SCRIPTS="$SCRIPTS" sh -c "$setup") || fail "$name: setup failed"
     snapshot "$scope" > "$case_dir/setup.snapshot"
     printf '%s\n' "$step" > "$state/armed"
 
+    # The runner records its own pid before its first lock step, and the wrapper records how it ended, so the verdict
+    # never depends on the harness shell's job table.
     (
       exec > "$case_dir/runner.log" 2>&1
       PATH="$shim_dir:$PATH" SHIM_STATE="$state" STARTED="$case_dir/started" \
         HOST_VERIFICATION_LEASE_ROOT="$lease_root" HOST_VERIFICATION_LEASE_REPORT_SECONDS=60 \
-        LEASE_ROOT="$lease_root" SCRIPTS="$SCRIPTS" exec sh -c "$program"
+        LEASE_ROOT="$lease_root" SCRIPTS="$SCRIPTS" \
+        sh -c 'printf "%s\n" "$$" > "$1"; exec sh -c "$2"' _ "$case_dir/runner.pid" "$program" || runner_status=$?
+      printf '%s\n' "${runner_status:-0}" > "$case_dir/runner.status"
     ) &
-    runner=$!
+    wrapper=$!
 
     # Wait until the runner pauses at the armed boundary, or the job starts first (every boundary is covered).
     while [ ! -e "$state/paused" ] && [ ! -e "$case_dir/started" ]; do
-      kill -0 "$runner" 2>/dev/null || break
+      kill -0 "$wrapper" 2>/dev/null || break
       sleep 0.02
     done
     if [ ! -e "$state/paused" ]; then
-      kill -TERM "$runner" 2>/dev/null || true
+      [ ! -f "$case_dir/runner.pid" ] || kill -TERM "$(cat "$case_dir/runner.pid")" 2>/dev/null || true
       touch "$state/go"
-      wait "$runner" 2>/dev/null || true
+      wait "$wrapper" 2>/dev/null || true
+      stop_holder "$case_dir"
       [ -e "$case_dir/started" ] || fail "$name: the runner exited before starting its job ($(cat "$case_dir/runner.log"))"
       [ "$step" -gt 1 ] || fail "$name: no lock step was ever paused; the shims are not on the runner's PATH"
       echo "PASS $name: a signal at each of $((step - 1)) steps left nothing behind"
       return 0
     fi
 
-    kill -TERM "$runner"
+    kill -TERM "$(cat "$case_dir/runner.pid")"
     touch "$state/go"
-    status=0
-    wait "$runner" || status=$?
+    wait "$wrapper" || true
+    status="$(cat "$case_dir/runner.status" 2>/dev/null || echo missing)"
     where="step $step, after: $(cat "$state/paused")"
-    [ "$status" -eq 143 ] || fail "$name: $where: expected exit 143, got $status ($(cat "$case_dir/runner.log"))"
+    stop_holder "$case_dir"
+    [ "$status" = 143 ] || fail "$name: $where: expected exit 143, got $status (runner pid $(cat "$case_dir/runner.pid"), job started: $([ -e "$case_dir/started" ] && echo yes || echo no), shimmed calls: $(cat "$state/count"); log: $(cat "$case_dir/runner.log"))"
     left="$(leftovers "$scope" "$case_dir/setup.snapshot")"
     [ -z "$left" ] || fail "$name: $where: left behind:
 $left"
@@ -167,5 +202,34 @@ interrupt_every_step slot-reclaim '
   trap hvl_release_budget_slot EXIT
   hvl_run_registering_job sh -c "touch \"\$STARTED\"; sleep 30"
 '
+
+# --- 5. waiting behind a live holder of the mutex --------------------------------------------------------------------
+# Every poll judges the holder (hvl_is_stale), reading the clock and the owner's mtime; a signal can land inside either.
+interrupt_every_step mutex-wait '
+  HOST_VERIFICATION_LEASE_ROOT="$LEASE_ROOT" sh "$SCRIPTS/run-under-host-lease.sh" live-holder -- sleep 600 \
+    > "$CASE/holder.log" 2>&1 &
+  echo $! > "$CASE/holder.pid"
+  tries=0
+  while [ ! -f "$LEASE_ROOT/active/owner" ]; do
+    [ "$tries" -lt 250 ] || { echo "the holder never took the lease" >&2; exit 1; }
+    sleep 0.02; tries=$((tries + 1))
+  done
+' '
+  exec sh "$SCRIPTS/run-under-host-lease.sh" waiter -- sh -c "touch \"\$STARTED\"; sleep 30"
+' 'date stat' 8
+
+# --- 6. waiting behind a slot record that names no pid ---------------------------------------------------------------
+# A record without a numeric pid is judged by its age (too young to reclaim within the grace), so every poll reads the
+# clock and the record's mtime.
+interrupt_every_step slot-wait-young-record '
+  mkdir -p "$LEASE_ROOT/../budget/slot-0"
+  printf "pid=\nhost=%s\ncommand=being-written\n" "$(hostname)" > "$LEASE_ROOT/../budget/slot-0/owner"
+' '
+  export HOST_VERIFICATION_BACKGROUND_BUDGET=1 HOST_VERIFICATION_LEASE_SHORT_GRACE=600
+  . "$SCRIPTS/host-verification-lease.sh"
+  hvl_acquire_budget_slot full
+  trap hvl_release_budget_slot EXIT
+  hvl_run_registering_job sh -c "touch \"\$STARTED\"; sleep 30"
+' 'date stat' 8
 
 echo "all host-verification-lease interrupt-every-step scenarios passed"
