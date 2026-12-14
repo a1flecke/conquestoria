@@ -99,6 +99,47 @@ status="$(run_scenario slot-after-claim '
 [ "$status" -eq 143 ] || fail "slot after claim: expected exit 143, got $status ($(cat "$tmpdir/slot-after-claim.out"))"
 [ ! -e "$tmpdir/budget/slot-0/owner" ] || fail "slot after claim: ownership was left behind"
 
+# --- 2e. the signal lands inside the claim, after the owner link and before the claim's stage file is removed ----------
+# The owner record is released, and so is the stage file, so the lease directory itself is gone.
+status="$(run_scenario in-link '
+  . "$LIB"
+  ln() { command ln "$@" || return $?; [ "$2" != "$LEASE_ROOT/active/owner" ] || kill -TERM $$; }
+  hvl_acquire window-in-link
+  echo "survived: the signal never took effect"
+' "$LIB")"
+[ "$status" -eq 143 ] || fail "inside the claim: expected exit 143, got $status ($(cat "$tmpdir/in-link.out"))"
+[ -z "$(find "$tmpdir/in-link" -name '.claim.*' 2>/dev/null)" ] || fail "inside the claim: the claim's stage file was left behind"
+[ ! -e "$tmpdir/in-link/active" ] || fail "inside the claim: the lease directory was left behind"
+
+# --- 2f. the same window for a capacity slot ----------------------------------------------------------------------
+status="$(run_scenario slot-in-link '
+  . "$LIB"
+  ln() { command ln "$@" || return $?; case "$2" in */budget/slot-*/owner) kill -TERM $$ ;; esac; }
+  hvl_acquire_budget_slot window-slot-in-link
+  echo "survived: the signal never took effect"
+' "$LIB")"
+[ "$status" -eq 143 ] || fail "slot inside the claim: expected exit 143, got $status ($(cat "$tmpdir/slot-in-link.out"))"
+[ -z "$(find "$tmpdir/budget" -name owner 2>/dev/null)" ] || fail "slot inside the claim: the slot was left behind"
+[ -z "$(find "$tmpdir/budget" -name '.claim.*' 2>/dev/null)" ] || fail "slot inside the claim: the claim's stage file was left behind"
+
+# --- 2g. the signal lands while the job's pid is being recorded, before the rewritten owner record is renamed into place --
+# This is the window host-verification-lease.test.sh scenario 5 hits on a loaded host: the staged rewrite sat beside the
+# released owner record, so the lease directory was never removed.
+status="$(run_scenario job-register '
+  . "$LIB"
+  mv() { case "$1" in */active/owner.tmp.*) kill -TERM $$ ;; esac; command mv "$@"; }
+  hvl_acquire window-job-register
+  trap hvl_release EXIT
+  trap "hvl_cancel_and_release INT 130" INT
+  trap "hvl_cancel_and_release TERM 143" TERM
+  hvl_run_registering_job sleep 30
+  wait "$HVL_JOB_PID"
+  echo "survived: the signal never took effect"
+' "$LIB")"
+[ "$status" -eq 143 ] || fail "job registration: expected exit 143, got $status ($(cat "$tmpdir/job-register.out"))"
+[ -z "$(find "$tmpdir/job-register" -name 'owner.tmp.*' 2>/dev/null)" ] || fail "job registration: the staged owner record was left behind"
+[ ! -e "$tmpdir/job-register/active" ] || fail "job registration: the lease directory was left behind"
+
 # --- 3. a cancelled wait that never won releases nothing (a live holder is never disturbed) -----------------------------
 root="$tmpdir/waiter-only"
 mkdir -p "$root"
