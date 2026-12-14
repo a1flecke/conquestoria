@@ -290,4 +290,22 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
 
     expect(result.state.cities[result.cityId].productionProgress).toBe(5);
   });
+
+  it('leaves the input state and idCounters completely unmutated without whole-state cloning (#1956)', () => {
+    const { state, settlerId } = setUpSeamContinent('founding-immutability-no-clone', false);
+    const beforeNextCityId = state.idCounters.nextCityId;
+    const beforeCityCount = Object.keys(state.cities).length;
+    const beforeCivCities = [...state.civilizations.player.cities];
+
+    const result = foundCityInState(state, settlerId, new EventBus());
+
+    expect(state.idCounters.nextCityId).toBe(beforeNextCityId);
+    expect(result.state.idCounters.nextCityId).toBe(beforeNextCityId + 1);
+    expect(Object.keys(state.cities)).toHaveLength(beforeCityCount);
+    expect(state.cities[result.cityId]).toBeUndefined();
+    expect(state.units[settlerId]).toBeDefined();
+    expect(result.state.units[settlerId]).toBeUndefined();
+    expect(state.civilizations.player.cities).toEqual(beforeCivCities);
+    expect(result.state.civilizations.player.cities).toContain(result.cityId);
+  });
 });

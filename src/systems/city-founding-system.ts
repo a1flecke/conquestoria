@@ -50,7 +50,8 @@ export function foundCityInState(
     throw new Error('City cannot be founded here');
   }
 
-  let nextState = structuredClone(state);
+  const nextIdCounters = { ...state.idCounters };
+  let nextState: GameState = { ...state, idCounters: nextIdCounters };
   const nextCivilization = nextState.civilizations[settler.owner];
   const definition = resolveCivDefinition(nextState, nextCivilization.civType);
   const existingOwnedCityIds = nextCivilization.cities.filter(cityId =>

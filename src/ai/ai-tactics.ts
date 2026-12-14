@@ -168,22 +168,19 @@ function hostileOwners(state: GameState, actorId: string): Set<string> {
   return atWar;
 }
 
-function visibleThreatCount(
-  context: AITacticalContext,
-  unit: Unit,
-  position: HexCoord,
-): number {
+function visibleThreatCount(context: AITacticalContext, unit: Unit, position: HexCoord): number {
   const visibleToActor = context.state.civilizations[context.actorId]?.visibility;
   const hostiles = hostileOwners(context.state, context.actorId);
   const predictedUnit = { ...unit, position };
-  return Object.values(context.state.units).filter(candidate =>
-    candidate.id !== unit.id
-    && !candidate.transportId
-    && hostiles.has(candidate.owner)
-    && getVisibility(visibleToActor, candidate.position) === 'visible'
-    && !isUnitConcealedFrom(context.state, candidate, context.actorId)
-    && canAttackByProfileOnMap(candidate, predictedUnit, context.state.map)
-  ).length;
+  let count = 0;
+  for (const id in context.state.units) {
+    const candidate = context.state.units[id]!;
+    if (candidate.id !== unit.id && !candidate.transportId && hostiles.has(candidate.owner)
+      && getVisibility(visibleToActor, candidate.position) === 'visible'
+      && !isUnitConcealedFrom(context.state, candidate, context.actorId)
+      && canAttackByProfileOnMap(candidate, predictedUnit, context.state.map)) count += 1;
+  }
+  return count;
 }
 
 function movementRange(state: GameState, _actorId: string, unit: Unit): HexCoord[] {
@@ -1625,16 +1622,23 @@ export function chooseTacticalSequence(
     remaining.delete(actedId);
     cachedRanks.delete(actedId);
     if (remaining.size > 0) {
+      const acted = actedId in scratch.units ? scratch.units[actedId] : undefined;
       if (selected.action.kind === 'hold' || selected.action.kind === 'rest') {
-        const acted = actedId in scratch.units ? scratch.units[actedId] : undefined;
         if (acted && !acted.transportId && hasAICombatRole(acted.type)) {
           const reach = Math.max(1, UNIT_DEFINITIONS[acted.type].movementPoints);
           for (const otherId of remaining) {
-            if (!(otherId in scratch.units)
-              || mapDistance(scratch.map, acted.position, scratch.units[otherId].position) <= reach) {
-              cachedRanks.delete(otherId);
-            }
+            if (!(otherId in scratch.units) || mapDistance(scratch.map, acted.position, scratch.units[otherId].position) <= reach) cachedRanks.delete(otherId);
           }
+        }
+      } else if ((selected.action.kind === 'move' || selected.action.kind === 'withdraw')
+        && acted && !acted.transportId && !hasAICombatRole(acted.type) && !(UNIT_DEFINITIONS[acted.type].cargoCapacity ?? 0)) {
+        const toPos = selected.action.destination;
+        for (const otherId of remaining) {
+          const other = otherId in scratch.units ? scratch.units[otherId] : undefined;
+          const reach = other ? Math.max(1, UNIT_DEFINITIONS[other.type].movementPoints) + 2 : 0;
+          if (!other || (UNIT_DEFINITIONS[other.type].cargoCapacity ?? 0) > 0
+            || mapDistance(scratch.map, other.position, acted.position) <= reach
+            || mapDistance(scratch.map, other.position, toPos) <= reach) cachedRanks.delete(otherId);
         }
       } else cachedRanks.clear();
     }
