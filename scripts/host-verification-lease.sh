@@ -888,6 +888,53 @@ hvl_lane_capacity() {
   esac
 }
 
+# hvl_lane_capacity_checked <lane>: hvl_lane_capacity for an acquisition. A capacity that is not a positive integer
+# fails (returns 1 with a message) instead of admitting nobody: with 0 every waiter queued forever, and with a
+# non-number the slot scan's `[ -lt ]` errored, so nothing was ever claimed and the wait never ended either.
+hvl_lane_capacity_checked() {
+  hvl_lcc_value="$(hvl_lane_capacity "$1")"
+  case "$hvl_lcc_value" in
+    ''|*[!0-9]*|0|0*)
+      echo "ERROR: the $1 host capacity must be a positive integer, got '$hvl_lcc_value' (HOST_VERIFICATION_FOREGROUND_BUDGET / HOST_VERIFICATION_BACKGROUND_BUDGET)." >&2
+      return 1
+      ;;
+  esac
+  printf '%s\n' "$hvl_lcc_value"
+}
+
+# hvl_env_key <path>: a hash of <path> usable inside an environment variable name (the reentrancy counters
+# HVL_LEASE_DEPTH_<key> / HVL_BUDGET_DEPTH_<key>). hvl_path_hash's last-resort cksum form contains '-', which is not.
+hvl_env_key() {
+  # TOTAL (#1403): read in unguarded `$(...)` assignments.
+  { hvl_path_hash "$1" | tr -cd 'A-Za-z0-9_'; } || true
+}
+
+# hvl_reclaim_dead_slots <lane-dir> <capacity>
+#
+# Reclaims every slot of <lane-dir> whose owner record is abandoned (dead pid or reused pid; an unparseable record
+# after the short grace), by record and never by name (#1612). The foreground overflow path claims background slots
+# without being a background waiter, so before this it only ever took slots with no owner file: a background slot
+# left by a killed holder was reclaimed only by a background waiter, and with none queued, overflow stayed disabled.
+hvl_reclaim_dead_slots() {
+  hvl_rds_idx=0
+  while [ "$hvl_rds_idx" -lt "$2" ]; do
+    hvl_rds_owner="$1/slot-$hvl_rds_idx/owner"
+    hvl_rds_record="$(hvl_owner_read "$hvl_rds_owner")"
+    if [ -n "$hvl_rds_record" ]; then
+      hvl_rds_abandoned=0
+      case "$(hvl_record_field "$hvl_rds_record" pid)" in
+        ''|*[!0-9]*)
+          [ $(( $(hvl_now) - $(hvl_mtime_epoch "$hvl_rds_owner") )) -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] \
+            || hvl_rds_abandoned=1
+          ;;
+        *) hvl_record_is_live "$hvl_rds_record" || hvl_rds_abandoned=1 ;;
+      esac
+      [ "$hvl_rds_abandoned" -eq 0 ] || hvl_owner_reclaim "$hvl_rds_owner" "$hvl_rds_record" || true
+    fi
+    hvl_rds_idx=$((hvl_rds_idx + 1))
+  done
+}
+
 hvl_metadata_record() {
   {
     printf 'pid=%s\n' "$$"
@@ -1079,13 +1126,23 @@ hvl_acquire() {
 
   hvl_root="$(hvl_resolve_root)" || exit 2
   HVL_LEASE_ROOT_RESOLVED="$hvl_root"
-  hvl_lease_domain_key="$(hvl_path_hash "$hvl_root")"
+  hvl_lease_domain_key="$(hvl_env_key "$hvl_root")"
   eval "hvl_lease_depth=\$(( \${HVL_LEASE_DEPTH_$hvl_lease_domain_key:-0} + 1 ))"
   eval "export HVL_LEASE_DEPTH_$hvl_lease_domain_key=\"\$hvl_lease_depth\""
   if [ "$hvl_lease_depth" -gt 1 ]; then
     HVL_LEASE_NESTED=1
     HVL_SKIPPED=1
     return 0
+  fi
+  # Lock order is mutex before capacity (#1166). A process tree that already holds a capacity slot in this scope (the
+  # exported depth counter says so, see hvl_acquire_budget_slot) would wait for the mutex while holding the slot; the
+  # mutex holder can be waiting for that very slot. Refuse instead of risking that deadlock.
+  eval "hvl_lease_slot_depth=\${HVL_BUDGET_DEPTH_$(hvl_env_key "$(dirname "$hvl_root")"):-0}"
+  if [ "$hvl_lease_slot_depth" -gt 0 ]; then
+    eval "unset HVL_LEASE_DEPTH_$hvl_lease_domain_key"
+    HVL_SKIPPED=1
+    echo "ERROR: '$HVL_LABEL' asked for the host verification lease while this process tree holds a host capacity slot; take the lease first (lock order: mutex before capacity)." >&2
+    exit 2
   fi
 
   mkdir -p "$hvl_root"
@@ -1170,7 +1227,7 @@ hvl_acquire() {
 # call after a skipped (CI) acquisition, or when nothing was ever acquired.
 hvl_release() {
   if [ -n "${HVL_LEASE_ROOT_RESOLVED:-}" ]; then
-    hvl_rel_domain_key="$(hvl_path_hash "$HVL_LEASE_ROOT_RESOLVED")"
+    hvl_rel_domain_key="$(hvl_env_key "$HVL_LEASE_ROOT_RESOLVED")"
     eval "hvl_rel_depth=\$(( \${HVL_LEASE_DEPTH_$hvl_rel_domain_key:-1} - 1 ))"
     if [ "$hvl_rel_depth" -gt 0 ]; then
       eval "export HVL_LEASE_DEPTH_$hvl_rel_domain_key=\"\$hvl_rel_depth\""
@@ -1188,6 +1245,9 @@ hvl_release() {
   hvl_owner_marker="$(hvl_record_field "$hvl_release_record" start_marker)"
   if [ "$hvl_owner_pid" = "$HVL_SELF_PID" ] && [ "$hvl_owner_marker" = "$HVL_SELF_MARKER" ]; then
     rm -f "$HVL_META_FILE"
+    # A signal can interrupt hvl_register_job_pid between writing its staged rewrite and renaming it; that file is
+    # this process's alone, and left in place it keeps the lease directory from being removed.
+    rm -f "$HVL_LEASE_DIR/owner.tmp.$HVL_SELF_PID"
     rmdir "$HVL_LEASE_DIR" 2>/dev/null || true
     if [ -n "${HVL_ACQUIRED_AT:-}" ]; then
       hvl_duration=$(( $(hvl_now) - HVL_ACQUIRED_AT ))
@@ -1269,37 +1329,37 @@ hvl_acquire_budget_slot() {
   unset HVL_ALLOW_BG_OVERFLOW
   hvl_budget_dir="$(hvl_lane_budget_dir "$hvl_budget_host_scope_dir" "$hvl_budget_lane")"
   hvl_bg_overflow_dir="$(hvl_lane_budget_dir "$hvl_budget_host_scope_dir" background)"
-  hvl_bg_overflow_max="$(hvl_lane_capacity background)"
+  # Validate both capacities before touching the depth counter, so a bad
+  # value fails loudly instead of waiting forever for a slot that cannot exist.
+  hvl_budget_max="$(hvl_lane_capacity_checked "$hvl_budget_lane")" || exit 2
+  hvl_bg_overflow_max="$(hvl_lane_capacity_checked background)" || exit 2
+  case "${HVL_WAIT_DEADLINE_EPOCH:-}" in
+    *[!0-9]*)
+      echo "ERROR: HVL_WAIT_DEADLINE_EPOCH must be epoch seconds, got '$HVL_WAIT_DEADLINE_EPOCH'." >&2
+      exit 2
+      ;;
+  esac
 
-  # Reentrancy is tracked with a DEPTH counter, KEYED BY THE RESOLVED HOST
-  # SCOPE (hashed into the env var name), not a single global counter.
-  # A single global counter is exported, so it is inherited by every
-  # descendant process, not just genuine nested FUNCTION calls within the
-  # same process -- e.g. `run-test-suite.sh full` acquires the real,
-  # default-rooted budget once around vitest + the whole hook-test suite;
-  # every hook test then runs as a DESCENDANT of that held slot. A hook
-  # test that deliberately overrides HOST_VERIFICATION_LEASE_ROOT to
-  # exercise real acquire/contention behavior in an isolated sandbox
-  # resolves to a COMPLETELY DIFFERENT budget directory, but a single global
-  # depth counter cannot tell the two apart: it saw depth>=1 inherited from
-  # the ancestor's unrelated real acquisition and treated the test's own
-  # acquire calls as nested no-ops, so its holders "succeeded" instantly
-  # with no real mkdir contention at all -- exactly why
-  # tests/hooks/host-verification-lease-budget.test.sh's own scenario 1
-  # reliably failed ("a third holder acquired a slot") the moment it ran as
-  # part of a real `yarn test` invocation, but never once in 15+ standalone
-  # runs, under dash, or under synthetic CPU stress (none of which nest
-  # inside an ancestor's own real acquisition). Keying the depth counter by
-  # the target directory means a genuinely different domain always goes
-  # through real acquisition, while true call-stack reentrancy against the
-  # SAME domain (the actual scenario the doc comment above describes: "a
-  # caller that already holds a slot invoking another function that also
-  # acquires one") still nests correctly.
-  # Host scope, not lane: a job tree holding a slot in either lane treats a
-  # descendant's acquisition in this scope as nested, so it never holds one
-  # slot while queueing for another.
-  hvl_budget_domain_key="$(hvl_path_hash "$hvl_budget_host_scope_dir")"
-  hvl_budget_depth_key="$hvl_budget_domain_key"
+  # Reentrancy is tracked with a DEPTH counter KEYED BY THE HOST SCOPE (the
+  # directory holding both lanes, hashed into the env var name), not by a
+  # single global counter and not by lane.
+  #
+  # Not global: the counter is exported, so descendants inherit it. A hook
+  # test under `run-test-suite.sh full` (which holds a real slot) that
+  # overrides HOST_VERIFICATION_LEASE_ROOT resolves to a different scope
+  # and must go through real acquisition; one global counter made its
+  # acquisitions nested no-ops (#1133 MR5,
+  # host-verification-lease-budget.test.sh scenario 5).
+  #
+  # Not per lane: a process tree holds at most ONE slot per scope. Keyed by
+  # lane directory, a descendant of a foreground holder (or of a push that
+  # overflowed into a background slot) asking for the default background
+  # lane did a real acquisition while its ancestor held a slot: one job
+  # counted twice, and a hold-and-wait that deadlocks once the background
+  # lane is full of such ancestors -- with a 1-slot background lane a push
+  # waited forever behind its own slot
+  # (host-verification-lease-overflow-nesting.test.sh).
+  hvl_budget_domain_key="$(hvl_env_key "$hvl_budget_host_scope_dir")"
   eval "hvl_budget_depth=\$(( \${HVL_BUDGET_DEPTH_$hvl_budget_domain_key:-0} + 1 ))"
   eval "export HVL_BUDGET_DEPTH_$hvl_budget_domain_key=\"\$hvl_budget_depth\""
   if [ "$hvl_budget_depth" -gt 1 ]; then
@@ -1311,8 +1371,15 @@ hvl_acquire_budget_slot() {
     echo "ERROR: '$HVL_BUDGET_LABEL' would queue for a $hvl_budget_lane capacity slot inside the '$HVL_RUNAWAY_TIMER' runaway timer, so queue time would count against its ceiling. Acquire the slot before starting the timer." >&2
     exit 2
   fi
+  # One process holds at most one slot: a second real acquisition while one
+  # is held (another scope) would wait while holding, and would overwrite the
+  # held slot's marker so its release frees the wrong one.
+  if [ -n "${hvl_budget_held_key:-}" ]; then
+    echo "ERROR: this process already holds a host capacity slot; release it before acquiring another (hold-and-wait)." >&2
+    exit 2
+  fi
+  hvl_budget_held_key="$hvl_budget_domain_key"
 
-  hvl_budget_max="$(hvl_lane_capacity "$hvl_budget_lane")"
   [ -z "${HVL_DEBUG_TRACE:-}" ] || echo "$(hvl_now) pid=$$ dir=$hvl_budget_dir ENTER lane=$hvl_budget_lane budget=$hvl_budget_max root_env=[${HOST_VERIFICATION_LEASE_ROOT:-unset}]"  >&2
   mkdir -p "$hvl_budget_dir"
   hvl_budget_self_marker="$(hvl_start_marker "$$")"
@@ -1404,6 +1471,9 @@ hvl_acquire_budget_slot() {
       fi
     fi
 
+    [ -n "$hvl_budget_marker" ] || [ "$hvl_allow_bg_overflow" -ne 1 ] \
+      || hvl_reclaim_dead_slots "$hvl_bg_overflow_dir" "$hvl_bg_overflow_max"
+
     # 1-way foreground -> idle background overflow: when foreground is full (1/1)
     # and HVL_ALLOW_BG_OVERFLOW=1, allow a foreground publication job (P0) to borrow
     # an idle background slot unless a P1 (or aged-to-P1) dev/PR waiter is already
@@ -1480,6 +1550,12 @@ hvl_acquire_budget_slot() {
       fi
       hvl_budget_last_report="$hvl_budget_now_epoch"
     fi
+    # Bounded wait: a caller that runs under an outer time limit (the push-gate hook) passes its deadline, so the wait
+    # ends in a clear failure here instead of in the outer limit, which fails open (see verify-before-push.sh).
+    if [ -n "${HVL_WAIT_DEADLINE_EPOCH:-}" ] && [ "$hvl_budget_now_epoch" -ge "$HVL_WAIT_DEADLINE_EPOCH" ]; then
+      hvl_budget_abandon_wait
+      return 75
+    fi
     sleep 1
   done
 
@@ -1496,6 +1572,20 @@ hvl_acquire_budget_slot() {
   hvl_record_wait "$hvl_budget_waited_seconds"
 }
 
+# hvl_budget_abandon_wait: give up a budget wait that never won a slot (HVL_WAIT_DEADLINE_EPOCH passed). Withdraws
+# every queue record, undoes this call's reentrancy depth, so a later acquire in the process starts clean, and
+# restores the default INT/TERM disposition the wait replaced. Returns from hvl_acquire_budget_slot with 75.
+hvl_budget_abandon_wait() {
+  [ -z "${hvl_budget_waiting_file:-}" ] || rm -f "$hvl_budget_waiting_file"
+  [ -z "${hvl_budget_request_file:-}" ] || rm -f "$hvl_budget_request_file" "$hvl_budget_request_file.stage"
+  hvl_budget_waiting_file=""
+  eval "unset HVL_BUDGET_DEPTH_$hvl_budget_domain_key"
+  hvl_budget_held_key=""
+  hvl_budget_domain_key=""
+  trap - INT TERM
+  echo "host-verification-lease: gave up waiting for a $hvl_budget_lane host capacity slot at the caller's deadline after $(( $(hvl_now) - hvl_budget_start_wait ))s." >&2
+}
+
 # hvl_release_budget_slot
 #
 # Releases the budget slot iff this call is the outermost of a matched
@@ -1509,20 +1599,23 @@ hvl_acquire_budget_slot() {
 hvl_release_budget_slot() {
   [ "${HVL_BUDGET_SKIPPED:-0}" -eq 1 ] && return 0
 
-  # hvl_budget_dir is a plain (non-exported) shell variable set by the
+  # hvl_budget_domain_key is a plain (non-exported) shell variable set by the
   # matching hvl_acquire_budget_slot call earlier in this SAME process --
   # release always runs in the same process/shell as its acquire, by this
   # library's own convention, the same way hvl_budget_marker already
   # carries over without being exported. Reusing it here (rather than
   # re-resolving) guarantees the depth counter decremented here is the
-  # exact same domain-keyed one the matching acquire incremented.
-  hvl_budget_domain_key="${hvl_budget_depth_key:-$(hvl_path_hash "${hvl_budget_dir:-}")}"
+  # exact same scope-keyed one the matching acquire incremented. A release
+  # with no acquire in this process touches nothing.
+  [ -n "${hvl_budget_domain_key:-}" ] || return 0
   eval "hvl_budget_depth=\$(( \${HVL_BUDGET_DEPTH_$hvl_budget_domain_key:-1} - 1 ))"
   if [ "$hvl_budget_depth" -gt 0 ]; then
     eval "export HVL_BUDGET_DEPTH_$hvl_budget_domain_key=\"\$hvl_budget_depth\""
     return 0
   fi
   eval "unset HVL_BUDGET_DEPTH_$hvl_budget_domain_key"
+  hvl_budget_held_key=""
+  hvl_budget_domain_key=""
 
   [ -n "${hvl_budget_marker:-}" ] || return 0
   hvl_budget_release_record="$(hvl_owner_read "$hvl_budget_marker/owner")"
@@ -1532,6 +1625,7 @@ hvl_release_budget_slot() {
     rm -f "$hvl_budget_marker/owner"
     rmdir "$hvl_budget_marker" 2>/dev/null || true
   fi
+  hvl_budget_marker=""
 }
 
 # hvl_register_job_pid <pid>
@@ -1543,7 +1637,9 @@ hvl_release_budget_slot() {
 hvl_register_job_pid() {
   [ "${HVL_SKIPPED:-1}" -eq 1 ] && return 0
   [ -n "${HVL_LEASE_DIR:-}" ] && [ -f "${HVL_META_FILE:-}" ] || return 0
-  hvl_meta_tmp="$HVL_LEASE_DIR/owner.tmp.$$"
+  # Staged under this pid's own name, which hvl_release removes too: a signal between the write and the rename runs
+  # the release with the staged file still present.
+  hvl_meta_tmp="$HVL_LEASE_DIR/owner.tmp.$HVL_SELF_PID"
   { grep -v '^job_pid=' "$HVL_META_FILE" 2>/dev/null || true
     printf 'job_pid=%s\n' "$1"
   } > "$hvl_meta_tmp" && mv "$hvl_meta_tmp" "$HVL_META_FILE"

@@ -155,6 +155,9 @@ printf 'test:regular\nbuild\n' | cmp -s - "$YARN_LOG" || fail "scenario 9: a com
 
 # 10. verify:pr judges its runaway ceiling on run time: queueing for the
 #     publication mutex is recorded and excluded, never failed as runaway.
+#     The queue (10 s) exceeds the ceiling (6 s), so counting it fails; the
+#     ceiling leaves the stubbed run room for whole-second rounding of both
+#     clocks and a loaded host (a 1 s ceiling failed inside verify:pr).
 printf 'four\n' > "$repo/source.txt"
 git_repo commit -qam fourth
 cat > "$tmp/mutex-holder.sh" <<'EOF'
@@ -163,17 +166,17 @@ set -eu
 . "$1"
 hvl_acquire mutex-holder
 : > "$2"
-sleep 3
+sleep 10
 hvl_release
 EOF
 sh "$tmp/mutex-holder.sh" "$repo/scripts/host-verification-lease.sh" "$tmp/mutex-held" > "$tmp/mutex-holder.out" 2>&1 &
 mutex_holder=$!
 while [ ! -e "$tmp/mutex-held" ]; do sleep 0.1; done
-( cd "$repo" && VERIFY_PR_HARD_MAX_SECONDS=1 sh scripts/verify-pr.sh ) > "$tmp/verify-pr.out" 2>&1 \
+( cd "$repo" && VERIFY_PR_HARD_MAX_SECONDS=6 sh scripts/verify-pr.sh ) > "$tmp/verify-pr.out" 2>&1 \
   || fail "scenario 10: queue time behind the publication mutex failed verify:pr as a runaway"
 wait "$mutex_holder"
 waited="$(sed -n 's/^waited_seconds=//p' "$repo/.verification/pr-verification.status")"
-[ "${waited:-0}" -ge 2 ] || fail "scenario 10: the status recorded ${waited:-no} queued seconds"
+[ "${waited:-0}" -ge 8 ] || fail "scenario 10: the status recorded ${waited:-no} queued seconds"
 grep -Fxq 'failure_kind=none' "$repo/.verification/pr-verification.status" || fail "scenario 10: the run was not recorded as passing"
 
 echo "all verification-proof scenarios passed"

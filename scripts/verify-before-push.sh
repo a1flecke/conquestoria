@@ -65,14 +65,60 @@ BUILD_TIMEOUT_SECONDS="${VERIFY_BUILD_TIMEOUT_SECONDS:-600}"
 VERIFY_STALL_MAX_RETRIES="${VERIFY_STALL_MAX_RETRIES:-2}"
 VERIFY_STALL_RETRY_BACKOFF_SECONDS="${VERIFY_STALL_RETRY_BACKOFF_SECONDS:-20}"
 
+# Optional absolute deadline (epoch seconds) from a caller that runs this gate under its own time limit: the Claude
+# Code push-gate hook (require-green-before-push.sh). That limit fails OPEN -- a timed-out PreToolUse hook lets the
+# command through unverified -- and the gate's own worst case (queue wait, then up to three STALL attempts of the test
+# phase, then the build) is far longer than it. So the gate fails CLOSED first: each phase's ceiling is clamped to the
+# time left, the capacity wait gives up at the deadline, and no attempt starts once it has passed.
+# Consumed here and never passed on: the phases' own children (the hook tests run this script themselves) must not
+# inherit a deadline that belongs to this invocation.
+gate_deadline="${VERIFY_DEADLINE_EPOCH:-}"
+unset VERIFY_DEADLINE_EPOCH
+case "$gate_deadline" in
+  *[!0-9]*) echo "verify-before-push: VERIFY_DEADLINE_EPOCH must be epoch seconds, got '$gate_deadline'." >&2; exit 2 ;;
+esac
+
+deadline_reached() {
+  echo "verify-before-push: '$1' cannot start or finish before the caller's deadline; failing closed (not pushing unverified). The host is busy: see yarn verify:local:status, then retry." >&2
+  exit 124
+}
+
+# run_phase <ceiling-seconds> <label> <capacity-label|-> <command...>
+#
+# A capacity label makes the phase take its host capacity slot HERE, before each attempt, rather than inside the timed
+# child (run-test-suite.sh, which then nests under this slot). Waiting in the queue therefore never counts against the
+# phase's runaway ceiling: before, a push queued behind `verify:pr` could be killed with 124 having only waited. The
+# slot is released between attempts, so a STALL backoff never holds capacity.
 run_phase() {
   timeout_seconds="$1"
   label="$2"
-  shift 2
+  capacity_label="$3"
+  shift 3
 
   attempt=0
   while :; do
     attempt=$((attempt + 1))
+
+    if [ "$capacity_label" != - ]; then
+      # Consumed by each acquisition (see hvl_capacity_lane), so set per attempt and never exported to the phase.
+      HVL_CAPACITY_LANE=foreground
+      HVL_ALLOW_BG_OVERFLOW=1
+      HVL_WAIT_DEADLINE_EPOCH="$gate_deadline"
+      capacity_status=0
+      hvl_acquire_budget_slot "$capacity_label" || capacity_status=$?
+      # The acquisition replaces INT/TERM while it waits; put this gate's handlers back.
+      trap 'hvl_cancel_and_release INT 130' INT
+      trap 'hvl_cancel_and_release TERM 143' TERM
+      [ "$capacity_status" -ne 75 ] || deadline_reached "$label"
+      [ "$capacity_status" -eq 0 ] || exit "$capacity_status"
+    fi
+
+    phase_timeout="$timeout_seconds"
+    if [ -n "$gate_deadline" ]; then
+      remaining=$(( gate_deadline - $(date +%s) ))
+      [ "$remaining" -gt 0 ] || deadline_reached "$label"
+      [ "$remaining" -ge "$phase_timeout" ] || phase_timeout="$remaining"
+    fi
 
     # #1133 items B/E: run via the shared job-registering helper (see
     # host-verification-lease.sh) instead of directly in the foreground, so
@@ -90,12 +136,13 @@ run_phase() {
     esac
     set +e
     if [ "$USE_MISE" -eq 1 ]; then
-      hvl_run_registering_job "$RUN" node "$TIMEOUT_RUNNER" "$timeout_seconds" "$label" -- "$@"
+      hvl_run_registering_job "$RUN" node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
     else
-      hvl_run_registering_job node "$TIMEOUT_RUNNER" "$timeout_seconds" "$label" -- "$@"
+      hvl_run_registering_job node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
     fi
     run_phase_status=$?
     [ "$run_phase_errexit_was_set" -eq 0 ] || set -e
+    [ "$capacity_label" = - ] || hvl_release_budget_slot
 
     [ "$run_phase_status" -eq 0 ] && return 0
 
@@ -114,14 +161,12 @@ run_phase() {
   done
 }
 
-# This is the local, heavyweight test+build verification gate (#892): both
-# phases below run under one host-wide verification lease acquisition, so
-# an overlapping durable/pre-push run on another linked worktree on this
-# same machine waits rather than oversubscribing the host's Vitest worker
-# pools together with this one. In CI (yarn verify:push --no-mise, always
-# with CI=true) hvl_acquire is a no-op; ordinary `yarn test`/`yarn build`
-# run directly by a developer are unaffected -- only this orchestrated
-# verify-before-push.sh entrypoint acquires it.
+# This is the local, heavyweight test+build verification gate (#892). Since
+# #1166 it takes no publication lease: its test phase holds one foreground
+# capacity slot (see run_phase), so overlapping heavyweight runs from other
+# linked worktrees on this machine wait for host capacity instead of
+# oversubscribing the Vitest worker pools. In CI (yarn verify:push --no-mise,
+# always with CI=true) the acquisition is a no-op.
 #
 # #1166 proof reuse: the local --regular gate first asks whether `yarn
 # verify:pr` already proved a STRONGER verification (build + full suite) for
@@ -150,29 +195,25 @@ fi
 # at 1 FG + 2 BG = 3). Unlike the old single-slot global mutex, independent
 # worktrees pushing different branches can now run up to 3-way in parallel
 # instead of serializing behind one slot while background capacity sits idle.
-export HVL_CAPACITY_LANE=foreground
-export HVL_ALLOW_BG_OVERFLOW=1
+# The test phase takes that slot itself (run_phase's capacity label); the build
+# is not capacity-gated.
 HVL_SKIPPED=1
-# The slot is taken here, before the test phase's timer starts, so the
-# runaway ceiling measures the run and never the queue; the suite's own
-# acquisition below is then nested.
-hvl_acquire_budget_slot "$TEST_SCOPE"
 trap hvl_release_budget_slot EXIT
 trap 'hvl_cancel_and_release INT 130' INT
 trap 'hvl_cancel_and_release TERM 143' TERM
 
 echo "Running pre-push verification: tests"
 if [ "$USE_MISE" -eq 1 ]; then
-  run_phase "$TEST_TIMEOUT_SECONDS" "test suite" "$RUN" yarn "$TEST_YARN_SCRIPT"
+  run_phase "$TEST_TIMEOUT_SECONDS" "test suite" "pre-push:$TEST_SCOPE" "$RUN" yarn "$TEST_YARN_SCRIPT"
 else
-  run_phase "$TEST_TIMEOUT_SECONDS" "test suite" yarn "$TEST_YARN_SCRIPT"
+  run_phase "$TEST_TIMEOUT_SECONDS" "test suite" "pre-push:$TEST_SCOPE" yarn "$TEST_YARN_SCRIPT"
 fi
 hvl_release_budget_slot
 trap - EXIT
 
 echo "Running pre-push verification: build"
 if [ "$USE_MISE" -eq 1 ]; then
-  run_phase "$BUILD_TIMEOUT_SECONDS" "production build" "$RUN" yarn build
+  run_phase "$BUILD_TIMEOUT_SECONDS" "production build" - "$RUN" yarn build
 else
-  run_phase "$BUILD_TIMEOUT_SECONDS" "production build" yarn build
+  run_phase "$BUILD_TIMEOUT_SECONDS" "production build" - yarn build
 fi

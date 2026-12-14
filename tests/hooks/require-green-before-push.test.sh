@@ -16,6 +16,7 @@ cat > "$tmpdir/scripts/verify-before-push.sh" <<'EOF'
 set -eu
 printf 'ran\n' >> "$VERIFY_MARKER"
 printf '%s\n' "$*" >> "$VERIFY_ARGS_LOG"
+printf '%s\n' "${VERIFY_DEADLINE_EPOCH:-none}" > "$VERIFY_ARGS_LOG.deadline"
 exit "${VERIFY_STUB_STATUS:-0}"
 EOF
 chmod +x "$tmpdir/scripts/verify-before-push.sh"
@@ -184,5 +185,22 @@ run_hook_cwd "$session_dir/sub" "gh pr merge 5 --rebase" 17
 run_hook_cwd "$tmpdir" "gh pr create --fill"
 [ "$(cat "$who" 2>/dev/null)" = "main" ] || {
   echo "Claude push gate did not fall back to CLAUDE_PROJECT_DIR for a cwd without a verifier"
+  exit 1
+}
+
+# --- the hook's own time limit fails OPEN (a timed-out PreToolUse hook lets the command run), so the verifier must get
+# a deadline inside it and fail closed first. The script's HOOK_TIMEOUT_SECONDS must equal the registered timeout. ---
+registered_timeout="$(jq -r '[.hooks.PreToolUse[].hooks[] | select(.command | test("require-green-before-push"))][0].timeout' "$ROOT/.claude/settings.json")"
+script_timeout="$(sed -n 's/^HOOK_TIMEOUT_SECONDS=//p' "$HOOK")"
+[ -n "$script_timeout" ] && [ "$registered_timeout" = "$script_timeout" ] || {
+  echo "require-green-before-push.sh HOOK_TIMEOUT_SECONDS ($script_timeout) differs from its .claude/settings.json timeout ($registered_timeout)"
+  exit 1
+}
+before="$(date +%s)"
+run_hook '{"tool_name":"Bash","tool_input":{"command":"gh pr create --fill"}}'
+deadline="$(cat "$args_log.deadline")"
+case "$deadline" in ''|*[!0-9]*) echo "the verifier got no deadline from the push-gate hook ($deadline)"; exit 1 ;; esac
+[ "$deadline" -gt "$before" ] && [ "$deadline" -lt $(( before + registered_timeout )) ] || {
+  echo "the verifier deadline ($deadline) is not inside the hook's ${registered_timeout}s limit (started $before)"
   exit 1
 }

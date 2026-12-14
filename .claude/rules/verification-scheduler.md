@@ -32,9 +32,8 @@ paths:
 Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rules-rationale/hooks-and-tooling.md`.
 
 ## Host verification lease (#892)
-- `host-verification-lease.sh` (library) and `run-under-host-lease.sh` (CLI) give one host-wide mutex for the
-  suite-scale orchestrators (`run-durable-test-suite.sh` foreground runs, `verify-before-push.sh`, `verify-pr.sh`).
-  Focused runs, watch mode and CI never acquire it.
+- `host-verification-lease.sh` (library) and `run-under-host-lease.sh` (CLI) give one host-wide publication mutex,
+  held by `verify-pr.sh` (the push gate uses capacity only). Focused runs, watch mode and CI never acquire it.
 - The root is `${TMPDIR:-/tmp}/conquestoria-verification/<uid>/<hash of git-common-dir>/`, shared by a clone's
   worktrees and never under `.git` (Codex's sandbox makes `.git` read-only).
 - Callers run their job through `hvl_run_registering_job` and trap INT/TERM with `hvl_cancel_and_release`; a live
@@ -44,8 +43,8 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
 
 ## A claimed lease is never unprotected (#1627)
 - Once `hvl_owner_claim` publishes an owner record, every state until the caller's own traps must release it on a
-  signal. Never `trap - INT TERM` between an ownership claim and the caller's traps. Pinned by
-  `tests/hooks/host-verification-lease-cancel-window.test.sh`.
+  signal. Never `trap - INT TERM` between an ownership claim and the caller's traps
+  (`host-verification-lease-cancel-window.test.sh`).
 
 ## The library's value helpers must be total (#1403)
 - Under `set -euo pipefail` a value helper prints nothing and returns 0 for a vanished pid or file; only predicates
@@ -53,14 +52,14 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
 
 ## Lock order
 - `run-durable-test-suite.sh` takes the worktree durable lock, then the lease, and releases in reverse.
-- **Mutex before capacity (#1166):** collision lock, then capacity slot, held only while a job runs; never hold a slot
-  while waiting on a mutex.
+- **Mutex before capacity (#1166):** mutex first, slot second, held only while a job runs. `hvl_acquire` refuses while
+  its process tree holds a slot of the same scope.
 - Give test suites that use fake Yarn a private lease root.
 
 ## Host resource budget (#1133 items H/J)
 - The capacity semaphore (`hvl_acquire_budget_slot` / `hvl_release_budget_slot`) is pre-numbered slot directories;
-  never count-then-write admission. Reentrancy is a depth counter per host scope, never a global flag: a job tree
-  holding a slot never queues for another (`verification-queue-time.test.sh`).
+  never count-then-write admission. Reentrancy is a depth counter per host scope, never global or per lane: one slot
+  per process tree and scope, one per process (`host-verification-lease-invariants`, `verification-queue-time`).
 - **A runaway ceiling times the run, not the queue:** take the slot before `run-with-timeout.mjs` (acquiring inside
   it exits 2); `verify-pr.sh` subtracts logged waits.
 
@@ -92,7 +91,7 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
   consumes proofs (`VERIFY_REUSE_PROOF=0` opts out).
 - **Time:** `VERIFY_PR_MAX_SECONDS` is a latency target that warns; `VERIFY_PR_HARD_MAX_SECONDS` is the runaway ceiling
   that fails. Phase ceilings are runaway guards (raise one for a single run on a loaded host); hangs are the
-  watchdog's.
+  watchdog's. The push gate fails closed at the hook's `VERIFY_DEADLINE_EPOCH`: a timed-out hook passes the push.
 
 ## PID-liveness checks must not trust `kill -0` alone across a privilege boundary (#1133 MR8)
 - Use `hvl_pid_is_live` (falls back to `ps -p`, since `EPERM` means alive), never a raw `kill -0`, for a reclaim,
@@ -106,8 +105,7 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
 ## Durable failure classification (#892)
 - A failed full run with Vitest's `Failed Tests <N>` banner is `product-test`; otherwise a pool-runner, worker-exit or
   Node `FATAL ERROR` line is `runner-infrastructure`; anything else is `product-test`. Never classify a bare non-zero
-  exit as infrastructure (`run-test-suite-classification.test.sh`). Override the worker limit for one run with
-  `VITEST_MAX_WORKERS`.
+  exit as infrastructure (`run-test-suite-classification.test.sh`).
 
 ## Stall watchdog in `run-with-timeout.mjs`
 - Exit **125** (`STALL:`) means no CPU progress for `STALL_GRACE_SECONDS` after the boot grace; **124** is the absolute

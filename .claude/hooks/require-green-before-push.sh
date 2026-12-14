@@ -56,6 +56,14 @@ fi
 VERIFY_LOG="$(mktemp)"
 trap 'rm -f "$VERIFY_LOG"' EXIT
 
+# This hook's "timeout" in .claude/settings.json (require-green-before-push.test.sh pins the two equal). A timed-out
+# PreToolUse hook does not block: the command runs unverified. So the verifier gets a deadline MARGIN seconds before
+# that limit and fails closed when it cannot finish in time (queued behind other agents' runs, or a STALL retry).
+HOOK_TIMEOUT_SECONDS=1800
+VERIFY_DEADLINE_MARGIN_SECONDS=120
+VERIFY_DEADLINE_EPOCH=$(( $(date +%s) + HOOK_TIMEOUT_SECONDS - VERIFY_DEADLINE_MARGIN_SECONDS ))
+export VERIFY_DEADLINE_EPOCH
+
 if (cd "$PROJECT_DIR" && "$VERIFY" --regular) >"$VERIFY_LOG" 2>&1; then
   exit 0
 fi
