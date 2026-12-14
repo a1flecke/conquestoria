@@ -3,7 +3,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
 import { createDefaultSettings } from '@/core/game-state';
-import * as saveManager from '@/storage/save-manager';
 
 let storedSettings = createDefaultSettings('small');
 
@@ -18,20 +17,23 @@ function advanceThroughMapType(): void {
   click('#hs-challenge-next');
 }
 
+const settingsStore = {
+  loadSettings: async () => storedSettings,
+  saveSettings: async (settings: typeof storedSettings) => {
+    storedSettings = settings;
+  },
+};
+
 beforeEach(() => {
   document.body.innerHTML = '';
   storedSettings = createDefaultSettings('small');
   vi.restoreAllMocks();
-  vi.spyOn(saveManager, 'loadSettings').mockImplementation(async () => storedSettings);
-  vi.spyOn(saveManager, 'saveSettings').mockImplementation(async (settings) => {
-    storedSettings = settings;
-  });
 });
 
 describe('hotseat-setup per-player challenge picker', () => {
   it("changing a player row's challenge selector sets that civ's challenge only", () => {
     const onComplete = vi.fn();
-    showHotSeatSetup(document.body, { onComplete, onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: vi.fn() });
 
     click('[data-size="medium"]');
     advanceThroughMapType();

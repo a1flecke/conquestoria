@@ -1,7 +1,6 @@
 /** Turn advancement: `endTurn`, the hot-seat handoff, and entering a viewer's turn. The other slices are in `turn-*.ts`. */
 import type { GameState } from '@/core/types';
 import { SFX } from '@/audio/sfx';
-import { autoSave } from '@/storage/save-manager';
 import {
   getNextActiveHumanPlayerId,
   isActiveHumanRoundComplete,
@@ -130,7 +129,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
           beginNetworkPlansForCurrentViewer();
           let acknowledgementFailed = false;
           try {
-            await autoSave(session.getState());
+            await deps.saves.autoSave(session.getState());
           } catch {
             acknowledgementFailed = true;
           }
@@ -164,7 +163,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
 
     const persistIntermediateHandoff = async (): Promise<void> => {
       try {
-        await autoSave(session.getState());
+        await deps.saves.autoSave(session.getState());
         controller.setReady(session.getState());
       } catch {
         controller.setError(
@@ -201,7 +200,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       adoptState: state => {
         unpublished.adopt(state, 'viewer-not-yet-revealed');
       },
-      persistState: autoSave,
+      persistState: state => deps.saves.autoSave(state),
       onCommitErrors: errors => {
         if (errors.length > 0) {
           console.error('[handoff] Buffered presentation events failed to dispatch.', errors);
@@ -275,7 +274,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     const state = session.getState();
     unsavedSoloRound = { playthroughId: state.playthroughId };
     try {
-      await autoSave(state);
+      await deps.saves.autoSave(state);
     } catch (err) {
       console.error('[endTurn] completed round could not be saved:', err);
       deps.showNotification(

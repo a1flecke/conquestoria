@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { showCampaignSetup } from '@/ui/campaign-setup';
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
@@ -11,7 +12,7 @@ describe('setup screens report the selected map (#1456)', () => {
 
   it('solo setup reports the default Earth map on open, then each change', () => {
     const onMapScriptChosen = vi.fn();
-    showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel: vi.fn(), onMapScriptChosen });
+    showCampaignSetup(document.body, { settings: createFakeSaveRepository(), onStartSolo: vi.fn(), onCancel: vi.fn(), onMapScriptChosen });
     expect(onMapScriptChosen).toHaveBeenCalledTimes(1);
     expect(onMapScriptChosen).toHaveBeenLastCalledWith('earth');
 
@@ -24,7 +25,7 @@ describe('setup screens report the selected map (#1456)', () => {
 
   it('hot-seat setup reports the default Earth map on open, then each change', () => {
     const onMapScriptChosen = vi.fn();
-    showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel: vi.fn(), onMapScriptChosen });
+    showHotSeatSetup(document.body, { settings: createFakeSaveRepository(), onComplete: vi.fn(), onCancel: vi.fn(), onMapScriptChosen });
     expect(onMapScriptChosen).toHaveBeenCalledTimes(1);
     expect(onMapScriptChosen).toHaveBeenLastCalledWith('earth');
 
@@ -35,7 +36,7 @@ describe('setup screens report the selected map (#1456)', () => {
   });
 
   it('both screens work without the hint', () => {
-    expect(() => showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel: vi.fn() })).not.toThrow();
-    expect(() => showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel: vi.fn() })).not.toThrow();
+    expect(() => showCampaignSetup(document.body, { settings: createFakeSaveRepository(), onStartSolo: vi.fn(), onCancel: vi.fn() })).not.toThrow();
+    expect(() => showHotSeatSetup(document.body, { settings: createFakeSaveRepository(), onComplete: vi.fn(), onCancel: vi.fn() })).not.toThrow();
   });
 });

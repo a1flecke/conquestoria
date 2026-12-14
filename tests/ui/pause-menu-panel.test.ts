@@ -1,20 +1,9 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const saveMocks = vi.hoisted(() => ({
-  listSaves: vi.fn(async () => []),
-  hasAutoSave: vi.fn(async () => false),
-}));
-
-vi.mock('@/storage/save-manager', () => ({
-  listSaves: saveMocks.listSaves,
-  listSaveEpics: vi.fn(async () => []),
-  hasAutoSave: saveMocks.hasAutoSave,
-  deleteSaveEntry: vi.fn(),
-}));
-
 import { showPauseMenu, type AudioSettingsSnapshot } from '@/ui/pause-menu-panel';
 import { MODAL_ATTR, MODAL_CANCEL_ATTR, MODAL_INITIAL_FOCUS_ATTR } from '@/ui/modal-contract';
+import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 
 const DEFAULT_TEST_AUDIO: AudioSettingsSnapshot = {
   masterVolume: 1.0, musicVolume: 0.5, sfxVolume: 0.7, stingerVolume: 1.0,
@@ -23,6 +12,7 @@ const DEFAULT_TEST_AUDIO: AudioSettingsSnapshot = {
 
 function makeCallbacks(overrides: Partial<Parameters<typeof showPauseMenu>[1]> = {}): Parameters<typeof showPauseMenu>[1] {
   return {
+    saveStorage: createFakeSaveRepository(),
     turn: 14,
     civName: 'Inca Empire',
     onResume: vi.fn(),

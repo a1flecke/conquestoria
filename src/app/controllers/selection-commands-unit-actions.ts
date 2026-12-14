@@ -13,7 +13,6 @@ import { canPillageTile, getPillageGoldReward, applyPillageToState, isPillageWar
 import { getImprovementDisplayName } from '@/systems/improvement-system';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { canEstablishOutpost, performEstablishOutpost } from '@/systems/resource-acquisition-system';
-import { autoSave } from '@/storage/save-manager';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { formatImprovementYieldLabel } from '@/systems/improvement-system';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
@@ -114,7 +113,7 @@ export function createUnitActionCommands(
     onEstablishOutpost: (unitId) => {
       if (!canEstablishOutpost(session.getState(), unitId)) return;
       session.commit(performEstablishOutpost(session.getState(), unitId));
-      autoSave(session.getState()).catch(() => {});
+      deps.saves.autoSave(session.getState()).catch(() => {});
       core.deselectUnit();
       deps.showNotification('Expedition planted a flag! Outpost completes in 2 turns.', 'success');
     },

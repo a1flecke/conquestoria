@@ -23,6 +23,7 @@ import {
 import * as resourceAcquisition from '@/systems/resource-acquisition-system';
 import * as saveManager from '@/storage/save-manager';
 import * as selectedUnitInfo from '@/ui/selected-unit-info';
+import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 vi.mock('@/ui/selected-unit-info', () => ({
   renderSelectedUnitInfo: vi.fn(),
@@ -97,6 +98,7 @@ function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> 
   return {
     focusMap: vi.fn(),
     session,
+    saves: createModuleBackedSaveRepository(),
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),
     bus: new EventBus(),

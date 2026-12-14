@@ -5,6 +5,7 @@ import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { createNewGame } from '@/core/game-state';
 import type { CustomCivDefinition, GameState } from '@/core/types';
 import { migrateLegacyNamingState } from '@/storage/save-manager';
+import { createModuleBackedSaveRepository } from '../helpers/module-backed-save-repository';
 import { createCouncilPanel } from '@/ui/council-panel';
 import { createCivSelectPanel } from '@/ui/civ-select';
 import { showCampaignSetup } from '@/ui/campaign-setup';
@@ -48,6 +49,7 @@ function startSoloCampaignFromSetup(savedCustomCivilizations: CustomCivDefinitio
   showCampaignSetup(
     document.body,
     {
+      settings: createModuleBackedSaveRepository(),
       onStartSolo,
       onCancel: () => {},
     },

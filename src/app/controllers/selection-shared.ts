@@ -16,7 +16,7 @@
 import type { RenderLoop } from '@/renderer/render-loop';
 import type { EventBus } from '@/core/event-bus';
 import type { HexCoord, UnitType, WorkerActionType, Civilization } from '@/core/types';
-import type { GameSession, SelectionStore } from '@/app/ports';
+import type { GameSession, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { AdvisorSystem } from '@/ui/advisor-system';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -45,6 +45,7 @@ export type SelectionControllerRenderer = Pick<
 /** Ports shared by every selection slice contract. */
 export interface SelectionCommonDeps {
   readonly session: GameSession;
+  readonly saves: Pick<SaveRepository, 'autoSave'>;
   readonly selection: SelectionStore;
   readonly renderLoop: SelectionControllerRenderer;
   /**

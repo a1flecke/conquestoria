@@ -39,6 +39,7 @@ vi.mock('@/ui/establish-route-panel', () => ({
   openEstablishRoutePanel: vi.fn(),
 }));
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
+import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 function makeFixture(seed = 'diplomacy-actions-controller'): { state: GameState; aiCivId: string; mcId: string } {
   const state = createNewGame(undefined, seed, 'small');
@@ -57,6 +58,7 @@ function grantAllianceUnlock(state: GameState): void {
 function makeDeps(state: GameState, overrides: Partial<DiplomacyActionsControllerDeps> = {}) {
   const deps = {
     session: createGameSession(state),
+    saves: createModuleBackedSaveRepository(),
     bus: new EventBus(),
     renderLoop: { setGameState: vi.fn() },
     hud: { update: vi.fn() },

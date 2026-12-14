@@ -1,4 +1,4 @@
-import { createSavePanel } from '@/ui/save-panel';
+import { createSavePanel, type SavePanelStorage } from '@/ui/save-panel';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton, VARIANT_STYLES } from '@/ui/ui-kit';
@@ -19,6 +19,7 @@ export interface AudioSettingsSnapshot {
 }
 
 export interface PauseMenuCallbacks {
+  saveStorage: SavePanelStorage;
   turn: number;
   civName: string;
   onResume: () => void;
@@ -481,7 +482,7 @@ function buildMainView(
   saveBtn.style.width = '100%';
   saveBtn.style.marginBottom = '8px';
   saveBtn.addEventListener('click', () => {
-    void createSavePanel(container, {
+    void createSavePanel(container, callbacks.saveStorage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},

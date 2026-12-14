@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { isOpponentChallenge } from '@/core/opponent-challenge';
-import type { LoadedSaveEntry } from '@/storage/save-manager';
+import type { LoadedSaveEntry } from '@/app/save-entries';
 import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/renderer/city-badge-presentation';
 
 export interface ViewportPoint {

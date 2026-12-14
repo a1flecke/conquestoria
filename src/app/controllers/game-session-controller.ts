@@ -27,7 +27,7 @@ import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
 import type { AdvisorSystem } from '@/ui/advisor-system';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
-import type { GameSession, SelectionStore, Notifier } from '@/app/ports';
+import type { GameSession, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { PanelRouter } from '@/app/panel-router';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -62,7 +62,6 @@ import { preloadTerrainTiles } from '@/renderer/terrain/terrain-tile-loader';
 import { preloadNaturalWonderTiles } from '@/renderer/terrain/wonder-tile-loader';
 import { preloadLegendaryWonderArt } from '@/renderer/wonders/legendary-wonder-art-loader';
 import { getVisibleCityBadgeSlots, getVisibleHexViewportCopies } from '@/renderer/city-renderer';
-import { autoSave, loadMostRecentAutoSaveEntry, saveGame } from '@/storage/save-manager';
 import { SFX, routeSfxThrough } from '@/audio/sfx';
 import { installGlobalShortcuts } from '@/app/global-shortcuts';
 import { registerConquestoriaServiceWorker } from '@/platform/service-worker';
@@ -91,6 +90,7 @@ export interface GameSessionController {
 
 export interface GameSessionControllerDeps {
   readonly session: GameSession;
+  readonly saves: SaveRepository;
   readonly selection: SelectionStore;
   readonly renderLoop: GameSessionRenderer;
   readonly audio: GameSessionAudio;
@@ -199,15 +199,16 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       onMapInsetsChange: (bottom, right) => deps.hud.setMapViewportInsets(bottom, right),
       onOpenMenu: () => {
         showPauseMenu(deps.uiLayer, {
+          saveStorage: deps.saves,
           turn: deps.session.getState().turn,
           civName: deps.session.getState().civilizations[deps.session.getState().currentPlayer].name,
           onResume: () => {},
           onSave: async (slotId, name) => {
-            await saveGame(slotId, name, deps.session.getState());
+            await deps.saves.saveGame(slotId, name, deps.session.getState());
             deps.showNotification('Game saved.', 'info');
           },
           onNewGame: () => deps.campaignEntry.showGameModeSelection(),
-          autoSave: () => autoSave(deps.session.getState()),
+          autoSave: () => deps.saves.autoSave(deps.session.getState()),
           onOpenBestiary: () => deps.router.open('bestiary'),
           opponentChallenge: resolveOpponentChallenge(deps.session.getState()),
           pendingOpponentChallenge: deps.session.getState().pendingOpponentChallenge,
@@ -338,7 +339,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     deps.maybeShowPendingGeneralChoice();
 
     // Auto-save immediately so closing before turn 1 doesn't lose the game
-    autoSave(deps.session.getState()).catch(() => {});
+    deps.saves.autoSave(deps.session.getState()).catch(() => {});
 
     // Input (only set up once)
     if (!inputInitialized) {
@@ -357,7 +358,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         const state = deps.session.getState();
         if (state === lastRequestedState) return;
         lastRequestedState = state;
-        autoSave(state).catch((error: unknown) => {
+        deps.saves.autoSave(state).catch((error: unknown) => {
           if (lastRequestedState === state) lastRequestedState = undefined;
           console.warn(`[save] background autosave (${reason}) failed:`, error instanceof Error ? error.message : error);
           if (reason === 'hidden') backgroundSaveFailed = true;
@@ -564,7 +565,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       if (isExactAutosaveE2ERequest(import.meta.env.MODE, window.location.search)) {
         const { installE2ERuntime } = await import('@/testing/e2e-runtime');
         await installE2ERuntime({
-          loadAutosave: loadMostRecentAutoSaveEntry,
+          loadAutosave: deps.saves.loadMostRecentAutoSaveEntry,
           enterSoloCampaign: (state: GameState) => deps.campaignEntry.enterCampaignForE2E(state),
           getVisibleHexCopies: coord => getVisibleHexViewportCopies(
             deps.session.getState(),

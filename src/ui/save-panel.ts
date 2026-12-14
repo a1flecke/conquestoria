@@ -1,17 +1,14 @@
 import type { SaveSlotMeta, GameState } from '@/core/types';
-import {
-  listSaves,
-  listSaveEpics,
-  deleteSaveEntry,
-  hasAutoSave,
-  type SaveEntrySource,
-  type SaveEpic,
-} from '@/storage/save-manager';
-import { getSaveFileAdapter } from '@/platform/save-file-adapter';
-import { exportMostRecentAutoSave, importSaveFromFile } from '@/storage/save-file-transfer';
+import type { SaveEntrySource, SaveEpic } from '@/app/save-entries';
+import type { SaveRepository } from '@/app/ports';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
+
+export type SavePanelStorage = Pick<
+  SaveRepository,
+  'listSaves' | 'listSaveEpics' | 'deleteSaveEntry' | 'hasAutoSave' | 'exportMostRecentAutoSaveToFile' | 'importSaveFromFile'
+>;
 
 export interface SavePanelCallbacks {
   onNewGame: () => void;
@@ -28,6 +25,7 @@ export interface SavePanelCallbacks {
 
 export async function createSavePanel(
   container: HTMLElement,
+  storage: SavePanelStorage,
   callbacks: SavePanelCallbacks,
   mode: 'start' | 'save' = 'start',
 ): Promise<void> {
@@ -41,11 +39,11 @@ export async function createSavePanel(
   const background = mode === 'start' ? 'rgb(10,10,30)' : 'rgba(10,10,30,0.97)';
   panel.style.cssText = `position:absolute;top:0;left:0;right:0;bottom:0;background:${background};z-index:60;overflow-y:auto;padding:16px;`;
 
-  const epics = mode === 'start' ? await listSaveEpics() : [];
+  const epics = mode === 'start' ? await storage.listSaveEpics() : [];
   const saves = mode === 'save'
-    ? (await listSaves({ includeAutoSave: false })).filter(save => save.kind !== 'autosave')
+    ? (await storage.listSaves({ includeAutoSave: false })).filter(save => save.kind !== 'autosave')
     : [];
-  const hasAuto = await hasAutoSave();
+  const hasAuto = await storage.hasAutoSave();
   let activeGameId: string | null = null;
 
   panel.innerHTML = `
@@ -289,21 +287,18 @@ export async function createSavePanel(
   });
 
   // Export save
-  panel.querySelector('#btn-export-save')?.addEventListener('click', async () => {
+  panel.querySelector('#btn-export-save')?.addEventListener('click', () => {
     setStatus('');
-    const adapter = await getSaveFileAdapter();
-    const result = await exportMostRecentAutoSave(adapter);
-    if (result.status === 'error') {
-      setStatus(result.message);
-    }
+    void storage.exportMostRecentAutoSaveToFile().then(result => {
+      if (result.status === 'error') setStatus(result.message);
+    });
   });
 
   // Import save
   panel.querySelector<HTMLButtonElement>('#btn-import-save')?.addEventListener('click', event => {
     const invoker = event.currentTarget as HTMLButtonElement;
     void runStartAction(invoker, async () => {
-      const adapter = await getSaveFileAdapter();
-      const result = await importSaveFromFile(adapter);
+      const result = await storage.importSaveFromFile();
       if (result.status === 'cancelled') {
         return;
       }
@@ -353,7 +348,7 @@ export async function createSavePanel(
     region.setAttribute('aria-busy', 'true');
 
     try {
-      await deleteSaveEntry(deletion.id, deletion.kind);
+      await storage.deleteSaveEntry(deletion.id, deletion.kind);
     } catch {
       // Keep the row, surface a retryable error, and never imply success.
       if (panel.isConnected) {
@@ -374,7 +369,7 @@ export async function createSavePanel(
     deletePending = false;
 
     if (mode === 'start') {
-      const refreshedEpics = await listSaveEpics();
+      const refreshedEpics = await storage.listSaveEpics();
       epics.splice(0, epics.length, ...refreshedEpics);
       const refreshedActive = activeGameId ? epics.find(epic => epic.gameId === activeGameId) : null;
       if (refreshedActive) renderEpicDetail(refreshedActive);
@@ -382,7 +377,7 @@ export async function createSavePanel(
       return;
     }
     panel.remove();
-    await createSavePanel(container, callbacks, mode);
+    await createSavePanel(container, storage, callbacks, mode);
   };
 
   panel.addEventListener('keydown', event => {

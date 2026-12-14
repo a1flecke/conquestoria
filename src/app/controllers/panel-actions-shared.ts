@@ -20,7 +20,7 @@
 import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
-import type { GameSession, SelectionStore } from '@/app/ports';
+import type { GameSession, SaveRepository, SelectionStore } from '@/app/ports';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { DiplomacyActionsController } from '@/app/controllers/diplomacy-actions-controller';
@@ -33,7 +33,7 @@ import { applyRouteControl, ROUTE_CONTROL_DENIAL_MESSAGES, ROUTE_CONTROL_NOTIFIC
 import { saveTradeRouteChange } from './trade-route-save';
 
 export function controlTradeRoute(
-  deps: Pick<PanelActionsCommonDeps, 'session' | 'bus' | 'showNotification'>,
+  deps: Pick<PanelActionsCommonDeps, 'session' | 'saves' | 'bus' | 'showNotification'>,
   routeId: string,
   action: RouteControlAction,
 ): void {
@@ -67,6 +67,7 @@ export type PanelActionsAudio = Pick<
  */
 export interface PanelActionsCommonDeps {
   readonly session: GameSession;
+  readonly saves: Pick<SaveRepository, 'autoSave' | 'saveSettings'>;
   readonly bus: EventBus;
   readonly uiLayer: HTMLDivElement;
   readonly getElementById: (id: string) => HTMLElement | null;

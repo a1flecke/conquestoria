@@ -33,7 +33,7 @@ import type { EventBus } from '@/core/event-bus';
 import { AdvisorSystem } from '@/ui/advisor-system';
 import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import type { GameSession, Notifier, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
+import type { GameSession, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createCeremonyCoordinator, type CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -112,6 +112,7 @@ export interface AppCompositionDeps {
   readonly unpublished: UnpublishedStateWriter;
   readonly selection: SelectionStore;
   readonly userSettingsStore: UserSettingsStore;
+  readonly saves: SaveRepository;
   readonly getNotifier: () => Notifier;
   readonly setNotifier: (notifier: Notifier) => void;
   /**
@@ -135,7 +136,7 @@ export interface AppComposition {
 export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   const {
     canvas, uiLayer, renderLoop, audio, bus, roundPresentationGate,
-    session, unpublished, selection, userSettingsStore, getNotifier, setNotifier,
+    session, unpublished, selection, userSettingsStore, saves, getNotifier, setNotifier,
   } = deps;
   // #1996: what the notifier and the advisor Council record about what they have already shown (the
   // notification log, the hot-seat handoff queue, the Council callback ledger). Either can run during a
@@ -288,6 +289,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
    */
   const diplomacyActions: DiplomacyActionsController = createDiplomacyActionsController({
     session,
+    saves,
     bus,
     uiLayer,
     showNotification,
@@ -318,6 +320,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
    */
   const panelActions: PanelActionsController = createPanelActionsController({
     session,
+    saves,
     bus,
     uiLayer,
     getElementById: id => document.getElementById(id),
@@ -361,6 +364,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
    */
   const selectionController: SelectionController = createSelectionController({
     session,
+    saves,
     selection,
     renderLoop,
     bus,
@@ -405,6 +409,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
    */
   const turnFlow: TurnFlowController = withPlaytestEndTurn(createTurnFlowController({
     session,
+    saves,
     unpublished,
     selection,
     renderLoop,
@@ -550,6 +555,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   let gameSession: GameSessionController;
   const campaignEntry: CampaignEntryController = createCampaignEntryController({
     session,
+    saves,
     unpublished,
     uiLayer,
     audio,
@@ -570,6 +576,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
    */
   gameSession = createGameSessionController({
     session,
+    saves,
     selection,
     renderLoop,
     audio,

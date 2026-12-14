@@ -9,7 +9,6 @@ afterEach(() => restoreGeoStartCapacity());
 import { showCampaignSetup } from '@/ui/campaign-setup';
 import type { CustomCivDefinition } from '@/core/types';
 import { createDefaultSettings } from '@/core/game-state';
-import * as saveManager from '@/storage/save-manager';
 // Static imports prevent module compilation from eating into the 5000ms test timeout.
 // AdvisorSystem (796 lines) would otherwise be compiled inside each of the 3 advisor tests.
 import { AdvisorSystem } from '@/ui/advisor-system';
@@ -50,14 +49,17 @@ function fillAndSaveCustomCiv(name: string): void {
   (document.querySelector('[data-action="save-custom-civ"]') as HTMLButtonElement).click();
 }
 
+const settingsStore = {
+  loadSettings: async () => storedSettings,
+  saveSettings: async (settings: typeof storedSettings) => {
+    storedSettings = settings;
+  },
+};
+
 beforeEach(() => {
   document.body.innerHTML = '';
   storedSettings = createDefaultSettings('small');
   vi.restoreAllMocks();
-  vi.spyOn(saveManager, 'loadSettings').mockImplementation(async () => storedSettings);
-  vi.spyOn(saveManager, 'saveSettings').mockImplementation(async (settings) => {
-    storedSettings = settings;
-  });
 });
 
 const baseCustomCiv: CustomCivDefinition = {
@@ -84,7 +86,7 @@ describe('campaign-setup', () => {
   it('shows a setup header, selected civ summary, and enables start only after a civ is confirmed', () => {
     const onStartSolo = vi.fn();
 
-    showCampaignSetup(document.body, {
+    showCampaignSetup(document.body, { settings: settingsStore,
       onStartSolo,
       onCancel: () => {},
     });
@@ -108,7 +110,7 @@ describe('campaign-setup', () => {
   });
 
   it('always exposes opponent challenge controls after launch', () => {
-    showCampaignSetup(document.body, {
+    showCampaignSetup(document.body, { settings: settingsStore,
       onStartSolo: vi.fn(),
       onCancel: vi.fn(),
     });
@@ -120,7 +122,7 @@ describe('campaign-setup', () => {
     const onStartSolo = vi.fn();
     const panel = showCampaignSetup(
       document.body,
-      { onStartSolo, onCancel: vi.fn() },
+      { settings: settingsStore, onStartSolo, onCancel: vi.fn() },
     );
 
     panel.querySelector<HTMLButtonElement>('[data-challenge="explorer"]')!.click();
@@ -137,7 +139,7 @@ describe('campaign-setup', () => {
 
   function startSoloAndGetOverrides(chooseGraduation: 'off' | 'on' | null, alsoClick?: string): Record<string, unknown> {
     const onStartSolo = vi.fn();
-    const panel = showCampaignSetup(document.body, { onStartSolo, onCancel: vi.fn() });
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo, onCancel: vi.fn() });
     if (chooseGraduation) {
       panel.querySelector<HTMLButtonElement>(`[data-city-state-graduation="${chooseGraduation}"]`)!.click();
     }
@@ -151,7 +153,7 @@ describe('campaign-setup', () => {
   }
 
   it('offers city-state graduation off by default, explained, and sends the choice (#497)', () => {
-    const panel = showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel: vi.fn() });
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: vi.fn() });
     expect(panel.querySelector('[data-city-state-graduation="off"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(panel.textContent).toContain('City-states stay city-states for the whole game');
     panel.querySelector<HTMLButtonElement>('[data-city-state-graduation="on"]')!.click();
@@ -167,7 +169,7 @@ describe('campaign-setup', () => {
   });
 
   it('offers the turn-1 homeland choice on by default, explained, and sends the choice (#1837)', () => {
-    const panel = showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel: vi.fn() });
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: vi.fn() });
     expect(panel.querySelector('[data-homeland-picker="on"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(panel.textContent).toContain('up to three good places to begin');
     panel.querySelector<HTMLButtonElement>('[data-homeland-picker="off"]')!.click();
@@ -181,7 +183,7 @@ describe('campaign-setup', () => {
   });
 
   it('offers Varied starts by default, explains each style, and sends the choice (#1837)', () => {
-    const panel = showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel: vi.fn() });
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: vi.fn() });
     expect(panel.querySelector('[data-start-style="varied"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(panel.textContent).toContain('Civilizations lean a little toward land that suits them');
     panel.querySelector<HTMLButtonElement>('[data-start-style="fair"]')!.click();
@@ -199,7 +201,7 @@ describe('campaign-setup', () => {
   });
 
   it('updates the visible map-size and opponent cards together, preserving valid counts and snapping invalid ones', () => {
-    showCampaignSetup(document.body, {
+    showCampaignSetup(document.body, { settings: settingsStore,
       onStartSolo: () => {},
       onCancel: () => {},
     });
@@ -237,7 +239,7 @@ describe('campaign-setup', () => {
   });
 
   it('keeps campaign setup visible when the civ picker is dismissed through the back action', () => {
-    showCampaignSetup(document.body, {
+    showCampaignSetup(document.body, { settings: settingsStore,
       onStartSolo: () => {},
       onCancel: () => {},
     });
@@ -253,7 +255,7 @@ describe('campaign-setup', () => {
     const container = document.createElement('div');
     const onStart = vi.fn();
 
-    showCampaignSetup(container, { onStartSolo: onStart, onCancel: () => {} });
+    showCampaignSetup(container, { settings: settingsStore, onStartSolo: onStart, onCancel: () => {} });
 
     expect(container.textContent).toContain('Campaign title');
     expect(container.textContent).toContain('Map size');
@@ -273,7 +275,7 @@ describe('campaign-setup', () => {
 
     showCampaignSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onStartSolo: () => {},
         onCancel: () => {},
       },
@@ -300,7 +302,7 @@ describe('campaign-setup', () => {
 
     showCampaignSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onStartSolo,
         onCancel: () => {},
       },
@@ -333,7 +335,7 @@ describe('campaign-setup', () => {
 
     showCampaignSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onStartSolo,
         onCancel: () => {},
       },
@@ -385,7 +387,7 @@ describe('campaign-setup', () => {
 
     showCampaignSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onStartSolo: () => {},
         onCancel: () => {},
       },
@@ -433,7 +435,7 @@ describe('campaign-setup', () => {
 
     showCampaignSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onStartSolo: () => {},
         onCancel: () => {},
       },
@@ -480,7 +482,7 @@ describe('campaign-setup', () => {
 
     showCampaignSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onStartSolo: () => {},
         onCancel: () => {},
       },
@@ -512,7 +514,7 @@ describe('campaign-setup', () => {
 
     showCampaignSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onStartSolo: () => {},
         onCancel: () => {},
         onCustomCivilizationsChanged: (customCivilizations) => {
@@ -532,7 +534,7 @@ describe('campaign-setup', () => {
 
     showCampaignSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onStartSolo: () => {},
         onCancel: () => {},
         onCustomCivilizationsChanged: (customCivilizations) => {
@@ -551,7 +553,7 @@ describe('campaign-setup', () => {
   it('shows a confirmation CTA when choosing a civilization inside solo setup', () => {
     const container = document.createElement('div');
 
-    showCampaignSetup(container, { onStartSolo: () => {}, onCancel: () => {} });
+    showCampaignSetup(container, { settings: settingsStore, onStartSolo: () => {}, onCancel: () => {} });
     click(container, '[data-action="choose-civ"]');
 
     expect((container.querySelector('#civ-start') as HTMLButtonElement | null)?.textContent).toBe('Confirm Civilization');
@@ -560,7 +562,7 @@ describe('campaign-setup', () => {
   it('chooseCivButton, cancelButton, and startButton have styled background and color', () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
-    showCampaignSetup(container, { onStartSolo: vi.fn(), onCancel: vi.fn() });
+    showCampaignSetup(container, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: vi.fn() });
 
     const chooseCiv = container.querySelector<HTMLButtonElement>('[data-action="choose-civ"]')!;
     const cancel = Array.from(container.querySelectorAll('button')).find(b => b.textContent === 'Cancel') as HTMLButtonElement;
@@ -578,7 +580,7 @@ describe('map type selection', () => {
 
   function renderSetup(): void {
     const container = document.body;
-    showCampaignSetup(container, {
+    showCampaignSetup(container, { settings: settingsStore,
       onStartSolo: vi.fn(),
       onCancel: vi.fn(),
     });
@@ -626,7 +628,7 @@ describe('map type selection', () => {
   it('includes mapScript in the GameConfig passed to onStartSolo', async () => {
     const onStartSolo = vi.fn();
     const container = document.body;
-    showCampaignSetup(container, { onStartSolo, onCancel: vi.fn() });
+    showCampaignSetup(container, { settings: settingsStore, onStartSolo, onCancel: vi.fn() });
 
     const continentBtn = document.querySelector('[data-map-script="single-continent"]') as HTMLButtonElement;
     continentBtn.click();
@@ -696,7 +698,7 @@ describe('map type selection', () => {
 
   it('passes an explicit true-start choice for geographic maps', async () => {
     const onStartSolo = vi.fn();
-    showCampaignSetup(document.body, { onStartSolo, onCancel: vi.fn() });
+    showCampaignSetup(document.body, { settings: settingsStore, onStartSolo, onCancel: vi.fn() });
     click(document, '[data-placement-mode="historical"]');
     clickButtonWithText('Choose civilization');
     await flushAsyncWork();
@@ -764,7 +766,7 @@ describe('campaign-setup keyboard and focus contract (#1459)', () => {
 
   it('declares the modal contract: focus starts on the title, Escape is Cancel', () => {
     const onCancel = vi.fn();
-    const panel = showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel });
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo: vi.fn(), onCancel });
     expect(panel.hasAttribute('data-modal')).toBe(true);
     expect(panel.querySelector('#campaign-title')!.hasAttribute('data-modal-initial-focus')).toBe(true);
     const cancel = panel.querySelector<HTMLElement>('[data-modal-cancel]')!;
@@ -774,7 +776,7 @@ describe('campaign-setup keyboard and focus contract (#1459)', () => {
   });
 
   it('exposes which map, size, rival count and difficulty are chosen, not only a gold border', () => {
-    const panel = showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel: vi.fn() });
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: vi.fn() });
     const choices = Array.from(panel.querySelectorAll<HTMLButtonElement>('button[data-selected]'));
     expect(choices.length).toBeGreaterThan(5);
     for (const button of choices) {
@@ -788,7 +790,7 @@ describe('campaign-setup keyboard and focus contract (#1459)', () => {
   });
 
   it('mounts the civilization picker beside the setup screen, so the focus contract manages it as the top screen', () => {
-    const panel = showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel: vi.fn() });
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: vi.fn() });
     clickButtonWithText('Choose civilization');
     const picker = document.getElementById('civ-select')!;
     expect(picker.parentElement).toBe(document.body);
@@ -797,7 +799,7 @@ describe('campaign-setup keyboard and focus contract (#1459)', () => {
   });
 
   it('announces the chosen civilization through a polite live region', () => {
-    const panel = showCampaignSetup(document.body, { onStartSolo: vi.fn(), onCancel: vi.fn() });
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: vi.fn() });
     clickButtonWithText('Choose civilization');
     (document.querySelector('.civ-card') as HTMLElement).click();
     (document.querySelector('#civ-start') as HTMLButtonElement).click();
