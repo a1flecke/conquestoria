@@ -8,7 +8,7 @@ import { UNIT_MODIFIERS } from '@/systems/unit-modifier-definitions';
 import { getBespokeTechValue } from './ai-tech-bespoke-value';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
-import { getAIStrategicRoles } from './ai-unit-roles';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 
 const EFFECT_YIELD_WEIGHTS = { food: 1, production: 1.25, gold: 1.5, science: 1.25 } as const;
 

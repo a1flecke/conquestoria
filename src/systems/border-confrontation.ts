@@ -37,7 +37,7 @@ import { hexKey, mapDistance, mapHexesInRange } from './hex-utils';
 import { resolveCivilizationEra } from './tech-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { findPath } from './unit-pathfinding';
-import { evaluateBorderWithdrawalConsent } from '@/ai/ai-border-consent';
+import { evaluateBorderWithdrawalConsent } from '@/systems/border-withdrawal-consent';
 import type { HexCoord } from '@/core/types/hex';
 
 /** Turns the intruder has to clear the disputed radius after accepting a demand. */

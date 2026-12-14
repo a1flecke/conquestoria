@@ -6,7 +6,7 @@
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/core/event-bus';
-import { evaluateVassalageConsent } from '@/ai/ai-treaty-consent';
+import { evaluateVassalageConsent } from '@/systems/treaty-consent';
 import { majorCivWarOpponentIds } from '@/core/owner-kind';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';

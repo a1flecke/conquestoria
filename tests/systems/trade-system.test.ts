@@ -25,7 +25,7 @@ import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { advanceRouteRunners } from '@/systems/unit-movement-system';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
-import { hasAITradeRole } from '@/ai/ai-unit-roles';
+import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 

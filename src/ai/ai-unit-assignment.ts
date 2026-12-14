@@ -1,7 +1,7 @@
 import type { UnitType } from '@/core/types';
 import type { AIStrategicPlan, AIStrategicRole, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from './ai-unit-roles';
+import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 
 export interface AIUnitAssignmentCandidate {
   id: string;

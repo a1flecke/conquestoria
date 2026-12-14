@@ -11,7 +11,7 @@ import type { Civilization, GameState, HexCoord, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { chooseAutoExploreMove, type AutoExploreLeash } from '@/systems/auto-explore-system';
-import { isLandPathfinderHull, isNavalReconnaissanceHull } from './ai-unit-roles';
+import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
 import { mapDistance } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 

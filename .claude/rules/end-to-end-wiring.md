@@ -49,7 +49,7 @@ with test names is in `docs/rules-rationale/end-to-end-wiring.md`):
    the turn path and rush-buy; its test's footprint guard fails if production writes a `GameState` key the unit's
    category has not declared.
 4. Death cleanup: `removeUnits` (#1198).
-5. AI usage: catalog-driven candidates (`ai-production.ts`, `ai-unit-roles.ts`), compared against the catalog by test.
+5. AI usage: catalog-driven candidates (`ai-production.ts`, `unit-strategic-roles.ts`), compared against the catalog by test.
 6. Tech-gated dequeue: `processCity` consults `getTrainableUnitsForCiv`.
 
 - **A new kind of unit with companion state** (a unit that needs its own record, like the spy's) is added in one place: `completeUnitProduction` creates it, `removeUnits` scrubs it, and `categoryOf` + `FOOTPRINT` in `unit-production-completion.test.ts` gain a category with its companion contract. Until then the footprint guard fails the new unit — it cannot ship uncategorised.

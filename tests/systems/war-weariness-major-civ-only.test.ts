@@ -4,7 +4,7 @@ import { generateSummary } from '@/core/hotseat-events';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { processMinorCivCoalitionsTurn } from '@/systems/minor-civ-coalition-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
-import { evaluateVassalageConsent } from '@/ai/ai-treaty-consent';
+import { evaluateVassalageConsent } from '@/systems/treaty-consent';
 import { majorCivWarOpponentIds } from '@/core/owner-kind';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { getUnrestRecommendations } from '@/systems/unrest-guidance';
@@ -165,7 +165,7 @@ describe('#1041 war weariness counts major-civ wars only', () => {
     // proposeVassalage() feeds evaluateVassalageConsent a `warCount` that used to
     // be raw atWarWith.length; it now routes through majorCivWarOpponentIds. This
     // pins that composition — evaluateVassalageConsent's own boundary
-    // (warCount <= 1) is fixed by tests/ai/ai-treaty-consent.test.ts.
+    // (warCount <= 1) is fixed by tests/systems/treaty-consent.test.ts.
     const base = { relationship: 0, diplomacyFocus: 0.5, militaryCount: 4, vassalCount: 0 };
     expect(evaluateVassalageConsent({
       ...base, warCount: majorCivWarOpponentIds(['mc-a', 'mc-b', 'mc-c']).length,

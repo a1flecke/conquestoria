@@ -3725,23 +3725,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/systems/border-confrontation.ts",
-    "to": "src/ai/ai-border-consent.ts",
-    "unresolvedTo": "@/ai/ai-border-consent",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-domain-not-to-engine"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/systems/city-bombardment-system.ts",
     "to": "src/core/opponent-challenge.ts",
     "unresolvedTo": "@/core/opponent-challenge",
@@ -3830,57 +3813,6 @@
     "from": "src/systems/crisis-scheduling.ts",
     "to": "src/core/opponent-challenge.ts",
     "unresolvedTo": "@/core/opponent-challenge",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-domain-not-to-engine"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/systems/diplomacy-system.ts",
-    "to": "src/ai/ai-treaty-consent.ts",
-    "unresolvedTo": "@/ai/ai-treaty-consent",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-domain-not-to-engine"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/systems/diplomacy-vassal-rules.ts",
-    "to": "src/ai/ai-unit-roles.ts",
-    "unresolvedTo": "@/ai/ai-unit-roles",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-domain-not-to-engine"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/systems/diplomacy-vassalage.ts",
-    "to": "src/ai/ai-treaty-consent.ts",
-    "unresolvedTo": "@/ai/ai-treaty-consent",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -4180,23 +4112,6 @@
     "from": "src/systems/rogue-elephant-host-system.ts",
     "to": "src/core/opponent-challenge.ts",
     "unresolvedTo": "@/core/opponent-challenge",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-domain-not-to-engine"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/systems/settlement-system.ts",
-    "to": "src/ai/ai-settlement-consent.ts",
-    "unresolvedTo": "@/ai/ai-settlement-consent",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateVassalageConsent } from '@/ai/ai-treaty-consent';
+import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateVassalageConsent } from '@/systems/treaty-consent';
 
 describe('treaty consent policy (#901)', () => {
   it('declines a hostile alliance and accepts a friendly non-aggression pact', () => {

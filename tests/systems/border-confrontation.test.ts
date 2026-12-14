@@ -24,7 +24,7 @@ import {
   reconcileBorderConfrontations,
   refuseWithdrawalDemand,
 } from '@/systems/border-confrontation';
-import { evaluateBorderWithdrawalConsent } from '@/ai/ai-border-consent';
+import { evaluateBorderWithdrawalConsent } from '@/systems/border-withdrawal-consent';
 import {
   FAR_SPOT,
   HOST,

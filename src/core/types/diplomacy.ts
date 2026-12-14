@@ -40,8 +40,8 @@ export interface TributeTerms {
 }
 
 /**
- * #1090: canonical here (not in `src/ai/ai-treaty-consent.ts`, which imports it) so this event
- * payload type can reference it without creating a core -> ai dependency. `ai-treaty-consent.ts`
+ * #1090: canonical here (not in `src/systems/treaty-consent.ts`, which imports it) so this event
+ * payload type can reference it without a dependency on the consent rules. `treaty-consent.ts`
  * is the sole computer of a `TreatyDeclineReason` value; this file only names the shape.
  */
 export type TreatyDeclineReason = 'relations-too-strained' | 'strategic-caution' | 'peace-not-acceptable' | 'terms-too-costly';

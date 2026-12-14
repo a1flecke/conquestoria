@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAIStrategicRoles, hasAICombatRole, hasAITradeRole, isLandPathfinderHull } from '@/ai/ai-unit-roles';
+import { getAIStrategicRoles, hasAICombatRole, hasAITradeRole, isLandPathfinderHull } from '@/systems/unit-strategic-roles';
 import type { UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { isSpyUnitType } from '@/systems/espionage-system';

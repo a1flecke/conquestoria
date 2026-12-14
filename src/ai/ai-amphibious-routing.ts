@@ -19,7 +19,7 @@ import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
   getTransportCapacity, getTransportCargoUsed, getUnitCargoSize, isLandUnitCompatibleWithShip,
 } from '@/systems/transport-system';
-import { countAIStrategicRoleCapabilities } from './ai-unit-roles';
+import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';
 
 export interface RegionCrossing {
   targetRegionKey: string;

@@ -25,7 +25,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { chooseRoadBuilderUnit, getRoadBuildTarget } from '@/systems/road-network';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 
 // Regression for a pre-existing bug found while implementing world-pressure MR4 (#530):
 // no AIStrategicPlan ever declares a 'worker' required role (only

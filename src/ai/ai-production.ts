@@ -32,7 +32,7 @@ import type { AIForceDemand } from './ai-unit-assignment';
 import {
   canUnitFulfillAIStrategicRole, getAIStrategicRoles, isLandPathfinderHull, isNavalReconnaissanceHull,
   LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
-} from './ai-unit-roles';
+} from '@/systems/unit-strategic-roles';
 import { weightProductionRoles } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/systems/research-output-system';

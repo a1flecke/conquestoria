@@ -6,7 +6,7 @@ import type { GameState, Unit, UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
-import { hasAITradeRole } from '@/ai/ai-unit-roles';
+import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { announceUnitProduction, completeUnitProduction } from '@/systems/unit-production-completion';
 import { applyGeneTherapyRecharge } from '@/systems/gene-therapy-system';

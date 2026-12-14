@@ -5,7 +5,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { EXPANSION_SEARCH_RADIUS } from './ai-expansion-sites';
 import type { AIObjectiveCandidate } from './ai-objective-scoring';
 import type { buildMajorCivPerception, MajorCivPerception } from './ai-perception';
-import { getAIStrategicRoles } from './ai-unit-roles';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 
 type GameState = Parameters<typeof buildMajorCivPerception>[0];
 type UnitType = Parameters<typeof getAIStrategicRoles>[0];

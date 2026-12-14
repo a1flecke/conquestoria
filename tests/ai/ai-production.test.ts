@@ -26,7 +26,7 @@ import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import * as researchOutput from '@/systems/research-output-system';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import type { AIForceDemand } from '@/ai/ai-unit-assignment';
-import { getAIStrategicRoles } from '@/ai/ai-unit-roles';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { createEspionageCivState } from '@/systems/espionage-system';

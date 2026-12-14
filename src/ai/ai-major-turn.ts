@@ -58,7 +58,7 @@ import {
   type AITacticalAction,
   type AITacticalContext,
 } from './ai-tactics';
-import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from './ai-unit-roles';
+import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { executeAIUnitAttack, occupyMajorCity } from './ai-unit-attack-execution';
 import { isAIHostileOwner } from './ai-hostility';
 import { processAIUpgradesInPlace } from './ai-upgrades';

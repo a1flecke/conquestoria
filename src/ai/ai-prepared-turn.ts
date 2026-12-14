@@ -79,7 +79,7 @@ import {
 } from './ai-plan-portfolio';
 import {
   canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
-} from './ai-unit-roles';
+} from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';
 import {
   resolveOpponentChallenge,
