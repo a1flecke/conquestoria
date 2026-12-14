@@ -2,6 +2,10 @@ import type { HexCoord } from '@/core/types/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
 import { entryOf } from '@/systems/record-entry';
+import { findPath } from '@/systems/unit-pathfinding';
+import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
+import { buildKnownPathMap } from './ai-path-knowledge';
+import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 
 type GameState = Parameters<typeof advanceJourney>[0];
 type EventBus = Parameters<typeof advanceJourney>[5];
@@ -29,7 +33,22 @@ export function stationHomeGuards(
   civId: string,
   claimedUnitIds: ReadonlySet<string>,
 ): { state: GameState; guardUnitIds: Set<string> } {
-  const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds);
+  // #1934: a guard is sent only where it has a way: over this civ's known map, around the territory it may not enter
+  // and the cities and camps it knows it may not walk through. Fog-safe; the known map is built once, if needed.
+  let knownMap: ReturnType<typeof buildKnownPathMap> | undefined;
+  const completedTechs = entryOf(state.civilizations, civId)?.techState.completed ?? [];
+  const canReach = (unitId: string, destination: HexCoord): boolean => {
+    const unit = entryOf(state.units, unitId);
+    if (!unit) return false;
+    knownMap ??= buildKnownPathMap(state, civId);
+    return findPath(unit.position, destination, knownMap, 'land', {
+      unit,
+      completedTechs,
+      deniedOwnerIds: getDeniedTerritoryOwners({ ...state, map: knownMap }, unit),
+      blockedHexKeys: knownStructureBlockedHexKeys(state, unit),
+    }) !== null;
+  };
+  const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds, canReach);
   let next = state;
   for (const order of homeGuard.orders) {
     const city = entryOf(next.cities, order.cityId);

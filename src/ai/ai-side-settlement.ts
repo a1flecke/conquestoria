@@ -20,6 +20,8 @@ export interface SideSettlementWorld {
     type: string;
     position: HexCoord;
     transportId?: string;
+    /** Whether the unit has moved this round; a journey that has not could not take a step. */
+    hasMoved?: boolean;
     automation?: { mode: string; destination?: HexCoord };
   } | undefined>;
 }
@@ -33,6 +35,9 @@ export interface SideSettlementOrder {
  * One settler at most per round: the site is one site, and the incremental settlement demand keeps a civ to
  * one settler anyway. A settler already on its way somewhere keeps its journey, so a site that shifts with
  * fog never turns it around; one aboard a ship, held by a plan or recovering is left alone.
+ *
+ * #1934: a journey that could not take a step this round (another unit holds the only way through) no longer keeps
+ * its settler from the site named now: it waited at a land bridge while another civ settled where it was bound.
  */
 export function planSideSettlementOrder(
   world: SideSettlementWorld,
@@ -46,6 +51,11 @@ export function planSideSettlementOrder(
     .map(id => world.units[id])
     .filter((unit): unit is NonNullable<typeof unit> => unit !== undefined && unit.type === 'settler')
     .sort((left, right) => left.id.localeCompare(right.id));
+  const isSite = (coord: HexCoord | undefined) =>
+    coord !== undefined && coord.q === site.anchor.q && coord.r === site.anchor.r;
+  const stuck = settlers.find(unit => unit.automation?.mode === 'journey' && unit.hasMoved === false
+    && !unit.transportId && !busyUnitIds.has(unit.id) && !isSite(unit.automation.destination) && !isSite(unit.position));
+  if (stuck) return { unitId: stuck.id, destination: { ...site.anchor } };
   if (settlers.some(unit => unit.automation?.mode === 'journey')) return null;
   const settler = settlers.find(unit =>
     !unit.transportId

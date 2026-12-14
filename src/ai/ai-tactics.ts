@@ -944,6 +944,15 @@ export function unitNeedsShipping(
   );
 }
 
+/** The plan's own transports on the map: the ships its passengers wait for. */
+function planShips(context: AITacticalContext): Unit[] {
+  return [...new Set(context.assignedUnitIds)]
+    .map(id => entryOf(context.state.units, id))
+    .filter((ship): ship is Unit => ship !== undefined && ship.owner === context.actorId && !ship.transportId
+      && (UNIT_DEFINITIONS[ship.type].domain ?? 'land') === 'naval' && getTransportCapacity(ship) > 0)
+    .sort((left, right) => left.id.localeCompare(right.id));
+}
+
 /**
  * #1866: where a unit of a plan that needs a ship should head instead of the target, or `null` to head for the
  * target as usual. A land unit with no land route to the target walks to its pickup shore (`getPickupShore`). An
@@ -957,9 +966,11 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
   const routing = context.routing ?? createOperationalRouting();
   const target = targetPosition(context.plan);
   const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
+  // #1934: passenger and ship pick the shore from the same ships, so they name the same one, on water a ship can sail.
+  const ships = planShips(context);
   if (domain === 'land') {
     return unitNeedsShipping(context.state, context.actorId, context.plan, unit, context.shippingKnownMap)
-      ? getPickupShore(context.state, unit, target, routing)
+      ? getPickupShore(context.state, unit, target, routing, ships)
       : null;
   }
   if (domain !== 'naval' || getTransportCapacity(unit) <= 0) return null;
@@ -983,7 +994,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
       && (UNIT_DEFINITIONS[passenger.type].domain ?? 'land') === 'land'
       && isLandUnitCompatibleWithShip(passenger, unit) && getUnitCargoSize(passenger) <= room
       && unitNeedsShipping(context.state, context.actorId, context.plan, passenger, context.shippingKnownMap))
-    .map(passenger => getPickupShore(context.state, passenger, target, routing))
+    .map(passenger => getPickupShore(context.state, passenger, target, routing, ships))
     .filter((shore): shore is HexCoord => shore !== null)
     .map(shore => ({ shore, distance: mapDistance(context.state.map, unit.position, shore), key: hexKey(shore) }))
     .sort((a, b) => a.distance - b.distance || a.key.localeCompare(b.key));
@@ -1584,6 +1595,7 @@ export function chooseUnitTacticalAction(
 }
 
 import { applyPredictedAction, observedDefender, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
+import { entryOf } from '@/systems/record-entry';
 export { applyPredictedAction, type AITacticalAction, type AITacticalContext } from './ai-tactics-prediction';
 
 export function chooseTacticalSequence(

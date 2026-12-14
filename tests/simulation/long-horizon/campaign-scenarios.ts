@@ -191,6 +191,7 @@ export function runScenario(
       worldDurationsMs: result.metrics.worldDurationsMs,
       elapsedMs: result.metrics.elapsedMs,
     },
+    repeatedJourneyRefusals: result.metrics.repeatedJourneyRefusals,
     finalState: result.finalState,
   };
 }

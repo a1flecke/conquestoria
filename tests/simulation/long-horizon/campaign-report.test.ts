@@ -85,6 +85,7 @@ function run(rounds: number): ScenarioRun {
       worldDurationsMs: [0, 1, 2],
       elapsedMs: 999,
     },
+    repeatedJourneyRefusals: [],
     finalState: {} as GameState,
   };
 }

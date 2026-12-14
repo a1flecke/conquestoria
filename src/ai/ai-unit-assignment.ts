@@ -9,6 +9,8 @@ export interface AIUnitAssignmentCandidate {
   health: number;
   experience: number;
   embarked: boolean;
+  /** The ship an embarked unit is aboard. */
+  transportId?: string;
   activeOtherDuty: boolean;
   travelTurnsByPlanId: Record<string, number>;
 }
@@ -154,9 +156,20 @@ export function assignUnitsToPortfolio(
   const waitingUnitIds = new Set<string>();
   const rejectedByUnitId: Record<string, string[]> = {};
 
+  const candidatesById = new Map(context.units.map(unit => [unit.id, unit]));
   for (const plan of plans) {
     let transportCapacity = 0;
     let cargoCapacityUsed = 0;
+    // #1934: a unit aboard a ship this plan holds travels with it (#1875), so it can fill the plan's slots at the
+    // ship's travel time. Counted as absent, a boarded settler left its expand plan short: the plan dissolved and
+    // production trained a second settler. Aboard any other ship it stays out: that ship is going elsewhere.
+    const planShipCarrying = (unit: AIUnitAssignmentCandidate) =>
+      unit.embarked && unit.transportId !== undefined && assignmentsByPlanId[plan.id].includes(unit.transportId)
+        ? candidatesById.get(unit.transportId)
+        : undefined;
+    const aboardPlanShip = (unit: AIUnitAssignmentCandidate) => planShipCarrying(unit) !== undefined;
+    const travelTurns = (unit: AIUnitAssignmentCandidate) =>
+      (planShipCarrying(unit) ?? unit).travelTurnsByPlanId[plan.id] ?? Number.POSITIVE_INFINITY;
     let remainingPrimarySlots = plan.id === primaryId
       ? Math.max(0, Math.floor(context.profile.maxPrimaryForce))
       : Number.POSITIVE_INFINITY;
@@ -188,10 +201,10 @@ export function assignUnitsToPortfolio(
             .filter(unit =>
               !usedUnitIds.has(unit.id)
               && !recovering.has(unit.id)
-              && !unit.embarked
+              && (!unit.embarked || aboardPlanShip(unit))
               && !unit.activeOtherDuty
               && roleFit(unit.type, role) > 0
-              && Number.isFinite(unit.travelTurnsByPlanId[plan.id]));
+              && Number.isFinite(travelTurns(unit)));
           const capacityEligibleCandidates = compatibleCandidates.filter(unit => {
             if (!context.requiresEmbarkationByPlanId[plan.id]) return true;
             const definition = UNIT_DEFINITIONS[unit.type];
@@ -224,7 +237,7 @@ export function assignUnitsToPortfolio(
             .map(unit => ({
               unit,
               score: roleFit(unit.type, role) * 40
-                - unit.travelTurnsByPlanId[plan.id] * 5
+                - travelTurns(unit) * 5
                 + Math.max(0, Math.min(100, unit.health)) * 0.2
                 + veterancyTier(unit.experience) * 3
                 - (unit.activeOtherDuty ? 20 : 0),
@@ -298,9 +311,9 @@ export function assignUnitsToPortfolio(
             if (
               usedUnitIds.has(unit.id)
               || recovering.has(unit.id)
-              || unit.embarked
+              || (unit.embarked && !aboardPlanShip(unit))
               || unit.activeOtherDuty
-              || !Number.isFinite(unit.travelTurnsByPlanId[plan.id])
+              || !Number.isFinite(travelTurns(unit))
             ) {
               continue;
             }
@@ -317,7 +330,7 @@ export function assignUnitsToPortfolio(
               const fit = roleFit(unit.type, role);
               if (fit <= 0) continue;
               const score = fit * 40
-                - unit.travelTurnsByPlanId[plan.id] * 5
+                - travelTurns(unit) * 5
                 + Math.max(0, Math.min(100, unit.health)) * 0.2
                 + veterancyTier(unit.experience) * 3;
               if (

@@ -72,6 +72,12 @@ export interface AISimulationMetrics {
   maxPathQueriesPerActor: number;
   maxIndependentThreatsByHuman: Record<string, number>;
   visibleWarningLeadRounds: number[];
+  /**
+   * #1934: journeys refused at the same tile in consecutive rounds. A refused journey is ended and reported
+   * (`unit:journey-blocked`); one refused again where it stood the round before is an order the executor refuses being
+   * issued again: an AI settler's walk to a site only a ship reached was re-ordered for 30 rounds.
+   */
+  repeatedJourneyRefusals: string[];
   /** Whole fixture round, harness checks included. */
   roundDurationsMs: number[];
   /** #1934: the game round alone (`runCompletedRound`), without the harness's own per-round checks. */
@@ -586,6 +592,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     maxPathQueriesPerActor: 0,
     maxIndependentThreatsByHuman: {},
     visibleWarningLeadRounds: [],
+    repeatedJourneyRefusals: [],
     roundDurationsMs: [],
     gameRoundDurationsMs: [],
     majorAIDurationsMs: [],
@@ -636,6 +643,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     counters.operationsLandedByType[missionType] = (counters.operationsLandedByType[missionType] ?? 0) + 1;
   };
   const saveReloadRounds: number[] = [];
+  const journeyRefusedRound = new Map<string, number>();
   let terminationReason: CampaignTerminationReason = 'turn-cap';
   let playedOnAfterVictory: PlayedOnVictory | null = null;
 
@@ -699,6 +707,15 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     bus.on('diplomacy:war-declared', event => {
       bumpCounter(event.attackerId, 'warDeclarationsInvolvingCiv');
       bumpCounter(event.defenderId, 'warDeclarationsInvolvingCiv');
+    });
+    bus.on('unit:journey-blocked', event => {
+      const key = `${event.unitId}@${event.position.q},${event.position.r}`;
+      if (journeyRefusedRound.get(key) === round - 1) {
+        const unit = state.units[event.unitId];
+        const bound = unit?.automation?.mode === 'journey' ? ` -> ${unit.automation.destination.q},${unit.automation.destination.r}` : '';
+        metrics.repeatedJourneyRefusals.push(`round ${round} ${unit?.owner ?? '?'} ${unit?.type ?? '?'} ${key}${bound}`);
+      }
+      journeyRefusedRound.set(key, round);
     });
     bus.on('barbarian:camp-destroyed', () => {
       metrics.campsResolved += 1;

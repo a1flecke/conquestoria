@@ -14,6 +14,7 @@ import {
   TRADE_ROUTES_PER_CITIES,
   buildKnownPathMap,
   sideSettlementSite,
+  availableRoleCounts,
 } from '@/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/ai/ai-expansion-sites';
 import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/ai/ai-amphibious-routing';
@@ -3167,6 +3168,18 @@ describe('#1086 national intent integration', () => {
 
 // #1693: expansion needs only a settler, but it competed for the one primary plan, so a settler sat idle while a
 // resource or `repel` plan held the slot (ai-3, lh-late-era-medium: ~150 rounds with one city and no research).
+describe('what a civilization holds (#1934)', () => {
+  it('counts a unit aboard its own ship, which carries it, and not one aboard a ship it does not own', () => {
+    // A boarded settler counted as no settler: its expand plan lost the role it needed, dissolved, and the readiness
+    // demand trained a second settler while the first sat on the transport.
+    const counters = createNewGame(undefined, 'cargo-roles').idCounters;
+    const ship = createUnit('transport', 'ai-1', { q: 1, r: 0 }, counters);
+    const settler = { ...createUnit('settler', 'ai-1', { q: 1, r: 0 }, counters), transportId: ship.id };
+    expect(availableRoleCounts({ ownUnits: [ship, settler] }).settlement).toBe(1);
+    expect(availableRoleCounts({ ownUnits: [{ ...settler, transportId: 'someone-elses-ship' }] }).settlement ?? 0).toBe(0);
+  });
+});
+
 describe('a settler does not wait for the primary plan (#1693)', () => {
   function stateWithSpareSettler(seed: string) {
     const state = createNewGame(undefined, seed, 'small');
@@ -3209,6 +3222,21 @@ describe('a settler does not wait for the primary plan (#1693)', () => {
     expect(sideSettlementSite([candidate], null)).toEqual({ id: candidate.target.id, anchor });
     expect(sideSettlementSite([candidate], { ...otherPlan, objective: 'expand' })).toBeNull();
     expect(sideSettlementSite([{ ...candidate, travelTurns: Number.POSITIVE_INFINITY }], null)).toBeNull();
+  });
+
+  it('never names a site only a ship reaches: the side order is a walk (#1934)', () => {
+    // lh-standard-medium: the AI-played seat's island was full, so its one site lay across water. The side order
+    // sent its settler on a land journey there; the journey had no path, was refused and cleared, and the same site
+    // was named again next round, for 30 rounds.
+    const anchor = { q: 31, r: 9 };
+    const overseas = {
+      objective: 'expand' as const,
+      target: { kind: 'region' as const, id: 'settle:31,9', anchor },
+      theaterId: 'local', travelTurns: 2, strategicValue: 50, expectedLossRatio: 0, supplyDistance: 2,
+      explicitDistantReasons: [], requiredRoles: { settlement: 1, transport: 1 },
+      crossing: { targetRegionKey: 'continent-1', embarkTile: { q: 31, r: 13 }, disembarkTile: anchor, navalDistance: 3 },
+    };
+    expect(sideSettlementSite([overseas], null)).toBeNull();
   });
 
   it('sends the idle settler to that site with a journey order', () => {
@@ -3480,6 +3508,33 @@ describe('land reconnaissance demand (#1866)', () => {
     const { state, civ } = civWithFrontier();
     for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[hexKey(state.map.tiles[key]!.coord)] = 'visible';
     expect(demand(state)).toBeUndefined();
+  });
+
+  it('sends home a scout with nothing left to explore, instead of leaving it wherever it stopped (#1934)', () => {
+    // lh-veteran-medium: ai-4's scout finished exploring on a one-tile land bridge inside ai-1, twenty tiles from home,
+    // and stood there. ai-1's settler could not cross to its site for 26 rounds.
+    const { state, civ, city } = civWithFrontier();
+    for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[hexKey(state.map.tiles[key]!.coord)] = 'visible';
+    const home = state.map.tiles[hexKey(city.position)]!;
+    const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+    const abroad = Object.values(state.map.tiles)
+      .filter(tile => tile.regionKey === home.regionKey && tile.owner !== civ.id && !occupied.has(hexKey(tile.coord))
+        && !['ocean', 'coast', 'lake', 'mountain'].includes(tile.terrain)
+        && mapDistance(state.map, tile.coord, city.position) >= 6)
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
+    const scout = { ...createUnit('scout', civ.id, abroad.coord, state.idCounters), id: 'done-scout' };
+    state.units[scout.id] = scout;
+    civ.units.push(scout.id);
+    const journey = (s: GameState) => prepareMajorCivStrategicPlan(s, 'ai-1').pathfinderJourneys
+      ?.find(entry => entry.unitId === scout.id)?.destination;
+    expect(journey(state)).toEqual(city.position);
+
+    // At home it stays: there is nothing to send it to. Inside its own territory too.
+    state.units[scout.id] = { ...scout, position: { ...city.position } };
+    expect(journey(state)).toBeUndefined();
+    state.map.tiles[hexKey(abroad.coord)] = { ...abroad, owner: civ.id };
+    state.units[scout.id] = scout;
+    expect(journey(state)).toBeUndefined();
   });
 
   it('scout stays trainable in Era 9, so a late-era civ can still ask for one', () => {

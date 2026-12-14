@@ -12,7 +12,8 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { buildKnownPathMap } from './ai-path-knowledge';
-import { findNearestDockingShore } from './ai-amphibious-routing';
+import { findNearestDockingShore, waterNavigableBy, waterReachingLandmass } from './ai-amphibious-routing';
+import { entryOf } from '@/systems/record-entry';
 
 /** Added operational searches, shared across every plan and lookahead in one civ turn. */
 export const MAX_OPERATIONAL_ROUTE_QUERIES = 32;
@@ -23,6 +24,8 @@ export interface AIOperationalRouting {
   mapIds: Map<string, number>;
   routes: Map<string, HexCoord[] | null>;
   pickupShores: Map<string, HexCoord | null>;
+  /** #1934: per known map, the water a pickup shore must face: the plan's ships' (`waterNavigableBy`) or the target's. */
+  reachingWater: Map<string, ReadonlySet<string> | null>;
   /** #1934: per state, what each owner can see blocking its way (`knownBlockedHexKeys`), keyed by `blockerKey`. */
   blocked: WeakMap<GameState, Map<string, KnownBlockers>>;
   /** #1934: per state and owner, the state as that owner perceives it (`knownPerception`). */
@@ -88,7 +91,7 @@ function freshKnownMap(routing: AIOperationalRouting, state: GameState, owner: s
 export function createOperationalRouting(): AIOperationalRouting {
   return {
     remainingQueries: MAX_OPERATIONAL_ROUTE_QUERIES, maps: new WeakMap(), mapIds: new Map(), routes: new Map(),
-    pickupShores: new Map(), blocked: new WeakMap(), perception: new WeakMap(),
+    pickupShores: new Map(), reachingWater: new Map(), blocked: new WeakMap(), perception: new WeakMap(),
   };
 }
 
@@ -213,7 +216,11 @@ export function knownBlockedHexKeys(state: GameState, unit: Unit, routing: AIOpe
   return blockers;
 }
 
-function buildKnownBlockedHexKeys(state: GameState, unit: Unit): Set<string> {
+/**
+ * The tiles `unit` may never enter that its civ knows of: a blocking city, camp or enclave it sees, and a blocking city
+ * it last saw in fog. Unlike `knownBlockedHexKeys` it leaves out units, which move.
+ */
+export function knownStructureBlockedHexKeys(state: GameState, unit: Unit): Set<string> {
   const visibility = state.civilizations[unit.owner]?.visibility;
   const blocked = new Set<string>();
   for (const key of getBlockingMapEntitiesByHex(state, unit).keys()) {
@@ -225,6 +232,13 @@ function buildKnownBlockedHexKeys(state: GameState, unit: Unit): Set<string> {
       && isTrustedObservedLastSeenTile(snapshot)
       && snapshot.city && isBlockingCityFor(state, unit, snapshot.city)) blocked.add(key);
   }
+  return blocked;
+}
+
+function buildKnownBlockedHexKeys(state: GameState, unit: Unit): Set<string> {
+  const blocked = knownStructureBlockedHexKeys(state, unit);
+  const visibility = entryOf(state.civilizations, unit.owner)?.visibility;
+  if (!visibility) return blocked;
   for (const other of Object.values(state.units)) {
     // Friendly troops may be passed through by the canonical executor, even though
     // tactics never selects an occupied final destination.
@@ -243,13 +257,17 @@ export const MAX_PICKUP_SHORE_STEPS = 20;
  * this civilization's known map, through territory it may enter and around what it can see blocking the way) that
  * touches open water a ship can dock on (`coast` or `ocean`, the water `findPathToCity` docks on). Ties go to the
  * tile nearer the plan target, then to the hex key. The passenger walks here and its ship sails beside it, so both
- * ask this one function. `null` when no shore is in reach.
+ * ask this one function, with the same `ships`. `null` when no shore is in reach.
+ *
+ * #1934: the shore's water must be water one of the plan's `ships` can sail to (`waterNavigableBy`), or, with none
+ * assigned yet, water that reaches the target's landmass (`waterReachingLandmass`).
  */
 export function getPickupShore(
   state: GameState,
   unit: Unit,
   target: HexCoord,
   routing: AIOperationalRouting,
+  ships: readonly Unit[] = [],
 ): HexCoord | null {
   const { map, id } = knownMapFor(state, unit.owner, routing);
   // A unit may walk through its own side's troops but never stops on one, so a shore one of them holds is no place
@@ -258,13 +276,24 @@ export function getPickupShore(
     .filter(other => other.id !== unit.id && other.owner === unit.owner && !other.transportId && !other.airBase)
     .map(other => hexKey(other.position)));
   const canWaitOn = (coord: HexCoord) => hexKey(coord) === hexKey(unit.position) || !occupied.has(hexKey(coord));
+  const shipKeys = ships.map(ship => `${ship.type}@${hexKey(ship.position)}`).sort();
   const cacheKey = JSON.stringify([unit.owner, unit.id, unit.type, hexKey(unit.position), hexKey(target), id,
-    [...occupied].sort()]);
+    [...occupied].sort(), shipKeys]);
   if (routing.pickupShores.has(cacheKey)) return routing.pickupShores.get(cacheKey)!;
   const denied = getDeniedTerritoryOwners({ ...state, map }, unit);
   const blocked = knownBlockedHexKeys(state, unit, routing).keys;
+  const completedTechs = state.civilizations[unit.owner]?.techState.completed ?? [];
+  const waterKey = JSON.stringify([id, shipKeys.length > 0 ? shipKeys : hexKey(target)]);
+  let reachingWater = routing.reachingWater.get(waterKey);
+  if (reachingWater === undefined) {
+    reachingWater = ships.length > 0
+      ? waterNavigableBy(map, ships, completedTechs, ship => getDeniedTerritoryOwners({ ...state, map }, ship))
+      : waterReachingLandmass(map, target);
+    routing.reachingWater.set(waterKey, reachingWater);
+  }
   const shore = findNearestDockingShore(map, unit, target, {
-    completedTechs: state.civilizations[unit.owner]?.techState.completed ?? [],
+    reachingWater,
+    completedTechs,
     maxSteps: MAX_PICKUP_SHORE_STEPS,
     canEnter: (key, tile) => !blocked.has(key) && !(tile.owner && denied.has(tile.owner)),
     canWaitOn,
@@ -288,7 +317,7 @@ export function getOperationalRoute(
   const { map } = knowledge;
   const { keys: blocked, sorted: sortedBlocked } = knownBlockedHexKeys(state, unit, routing);
   const denied = getDeniedTerritoryOwners({ ...state, map }, unit);
-  const completedTechs = state.civilizations[unit.owner]?.techState.completed ?? [];
+  const completedTechs = entryOf(state.civilizations, unit.owner)?.techState.completed ?? [];
   const key = JSON.stringify([
     unit.owner, unit.id, unit.type, hexKey(unit.position), hexKey(target), knowledge.id,
     sortedBlocked, [...denied].sort(), completedTechs,

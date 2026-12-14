@@ -218,6 +218,8 @@ describe('purposeful AI playability simulation', () => {
       expect(metrics.turns).toBe(options.turns);
       expect(metrics.maxObjectiveCandidatesPerActor).toBeLessThanOrEqual(12);
       expect(metrics.maxPathQueriesPerActor).toBeLessThanOrEqual(24);
+      // #1934: no order the executor refuses is issued again in the same place.
+      expect(metrics.repeatedJourneyRefusals).toEqual([]);
       expect(metrics.roundDurationsMs).toHaveLength(options.turns);
       expect(metrics.elapsedMs).toBeGreaterThanOrEqual(0);
       expect(Object.values(metrics.maxIndependentThreatsByHuman))
