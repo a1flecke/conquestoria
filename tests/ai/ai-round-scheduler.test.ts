@@ -8,7 +8,10 @@ import {
   processNonHumanMajorRound,
   rotateIdsForRound,
 } from '@/ai/ai-round-scheduler';
-import type { PreparedMajorCivPlan } from '@/ai/ai-prepared-turn';
+import {
+  prepareMajorCivStrategicPlan,
+  type PreparedMajorCivPlan,
+} from '@/ai/ai-prepared-turn';
 import { buildMajorCivPerception } from '@/ai/ai-perception';
 import { createEmptyMajorCivPortfolio } from '@/ai/ai-plan-portfolio';
 import { foundCity } from '@/systems/city-system';
@@ -1099,5 +1102,25 @@ describe('#544 MR5 — General command runs during the AI round', () => {
     // Target must remain untouched because the mobilizing plan withholds offensive actions.
     expect(result.state.units['target-1']?.health).toBe(100);
     expect(result.state.units['attacker-1']?.seizeGrantedBy).toBeUndefined();
+  });
+
+  it('built-in prepareMajorCivStrategicPlan is read-only on a deeply frozen state (#1956)', () => {
+    const freezeAll = <T>(value: T, seen = new WeakSet<object>()): T => {
+      if (!value || typeof value !== 'object' || seen.has(value as object)) return value;
+      seen.add(value as object);
+      for (const child of Object.values(value as Record<string, unknown>)) freezeAll(child, seen);
+      return Object.freeze(value);
+    };
+    const state = freezeAll(createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 2,
+      gameTitle: 'Read-only built-in planner',
+      seed: 'scheduler-readonly-planner',
+    }));
+
+    const plan = prepareMajorCivStrategicPlan(state, 'ai-1');
+    expect(plan.civId).toBe('ai-1');
+    expect(plan.traces.length).toBeGreaterThanOrEqual(0);
   });
 });

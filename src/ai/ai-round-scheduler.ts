@@ -256,7 +256,11 @@ function processNonHumanMajorRoundInner(
   for (const civId of stableActorIds) {
     refreshed = refreshMajorCivIntel(refreshed, civId);
   }
-  const planningSnapshot = deepFreeze(structuredClone(refreshed));
+  // #1956: the built-in `prepareMajorCivStrategicPlan` is pure and read-only, so cloning and deep-freezing the entire
+  // multi-megabyte GameState every round is only needed when a caller injects a custom `prepare` hook.
+  const planningSnapshot = options.prepare && stableActorIds.length > 0
+    ? deepFreeze(structuredClone(refreshed))
+    : refreshed;
   const prepare = options.prepare ?? prepareMajorCivStrategicPlan;
   const preparedPlans: PreparedMajorCivPlan[] = [];
   const planningErrors: ProcessNonHumanRoundResult['planningErrors'] = [];
