@@ -5,7 +5,7 @@ set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 VERIFIER="$ROOT/scripts/verify-before-push.sh"
-unset VERIFY_TEST_TIMEOUT_SECONDS VERIFY_BUILD_TIMEOUT_SECONDS || true
+unset VERIFY_TEST_TIMEOUT_SECONDS VERIFY_BUILD_TIMEOUT_SECONDS VERIFY_DEADLINE_EPOCH || true
 
 [ -x "$VERIFIER" ] || {
   echo "canonical push verifier is missing or not executable"
@@ -40,6 +40,15 @@ EOF
 cat > "$fake_bin/yarn" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*" >> "$VERIFY_COMMAND_LOG"
+printf '%s\n' "${VERIFY_DEADLINE_EPOCH:-none}" > "$VERIFY_COMMAND_LOG.deadline"
+if [ -n "${VERIFY_SLOT_LOG:-}" ]; then
+  # What the phase sees: the slot owners in both lanes, and the inherited reentrancy depth its own acquisition nests on.
+  # Only this scope's counter: the suite itself may run inside an ancestor's real slot (verify-pr), whose counter is
+  # inherited too but keyed to another scope.
+  printf '%s fg=%s bg=%s depth=%s\n' "$1" "$(ls "$VERIFY_SCOPE/budget-foreground" 2>/dev/null | grep -c '^slot-')" \
+    "$(ls "$VERIFY_SCOPE/budget" 2>/dev/null | grep -c '^slot-')" \
+    "$(eval "printf '%s' \"\${$VERIFY_SCOPE_DEPTH_VAR:-}\"")" >> "$VERIFY_SLOT_LOG"
+fi
 case "${1:-}" in
   test|test:regular) exit "${VERIFY_TEST_STATUS:-0}" ;;
   build) exit "${VERIFY_BUILD_STATUS:-0}" ;;
@@ -135,3 +144,75 @@ run_regular_verifier 0 0
   echo "canonical verifier --regular did not run build second"
   exit 1
 }
+
+# --- the test phase takes its capacity slot before the timed phase, outside run-with-timeout (queue time never counts
+# against the runaway ceiling); the suite nests under it, the build is ungated, and nothing is left held afterwards ---
+scope="$(cd "$tmpdir" && pwd)"
+scope_depth_var="HVL_BUDGET_DEPTH_$(sh -c '. "$1"; hvl_env_key "$2"' _ "$ROOT/scripts/host-verification-lease.sh" "$scope")"
+slot_log="$tmpdir/slots.log"
+rm -f "$slot_log"
+(
+  cd "$tmpdir"
+  env -u CI PATH="$fake_bin:$PATH" VERIFY_COMMAND_LOG="$tmpdir/slot-commands.log" VERIFY_SLOT_LOG="$slot_log" \
+    VERIFY_SCOPE="$scope" VERIFY_SCOPE_DEPTH_VAR="$scope_depth_var" sh scripts/verify-before-push.sh --no-mise --regular
+) >/dev/null 2>&1 || { echo "the verifier failed while holding capacity"; exit 1; }
+grep -Fxq 'test:regular fg=1 bg=0 depth=1' "$slot_log" \
+  || { echo "the test phase did not run inside a foreground slot it nests under: $(cat "$slot_log")"; exit 1; }
+grep -Fxq 'build fg=0 bg=0 depth=' "$slot_log" \
+  || { echo "the build ran while still holding capacity: $(cat "$slot_log")"; exit 1; }
+[ -z "$(ls "$scope/budget-foreground" 2>/dev/null | grep '^slot-')" ] \
+  || { echo "the verifier left its foreground slot held"; exit 1; }
+
+# --- a caller deadline (the push-gate hook's) makes the gate fail CLOSED, never run past it ---
+deadline_run() {
+  rm -f "$command_log" "$timeout_log"
+  set +e
+  (
+    cd "$tmpdir"
+    env -u CI PATH="$fake_bin:$PATH" VERIFY_COMMAND_LOG="$command_log" VERIFY_TIMEOUT_LOG="$timeout_log" \
+      VERIFY_DEADLINE_EPOCH="$1" HOST_VERIFICATION_FOREGROUND_BUDGET=1 HOST_VERIFICATION_BACKGROUND_BUDGET=1 \
+      sh scripts/verify-before-push.sh --no-mise --regular
+  ) >"$tmpdir/deadline.out" 2>&1
+  verifier_status=$?
+  set -e
+}
+deadline_run "$(( $(date +%s) - 1 ))"
+[ "$verifier_status" -eq 124 ] && [ ! -s "$command_log" ] \
+  || { echo "an expired deadline did not fail closed before running anything (status $verifier_status)"; exit 1; }
+deadline_run "$(( $(date +%s) + 100 ))"
+[ "$verifier_status" -eq 0 ] || { cat "$tmpdir/deadline.out"; echo "a generous deadline failed the gate"; exit 1; }
+[ "$(cat "$command_log.deadline")" = none ] \
+  || { echo "the gate passed its deadline on to the phases it runs"; exit 1; }
+test_ceiling="$(grep '^test suite|' "$timeout_log" | cut -d'|' -f2)"
+[ "$test_ceiling" -le 100 ] && [ "$test_ceiling" -gt 90 ] \
+  || { echo "the test-phase ceiling was not clamped to the time left before the deadline: $(cat "$timeout_log")"; exit 1; }
+
+# Queued behind full capacity, the gate gives up at the deadline instead of waiting past it.
+holder="$tmpdir/holder.sh"
+cat > "$holder" <<EOF
+#!/bin/sh
+. "$tmpdir/scripts/host-verification-lease.sh"
+HVL_CAPACITY_LANE="\$1"
+hvl_acquire_budget_slot holder
+: > "\$2"
+while [ ! -e "$tmpdir/holders-release" ]; do sleep 0.1; done
+hvl_release_budget_slot
+EOF
+rm -f "$tmpdir/holders-release"
+for lane in foreground background; do
+  env -u CI HOST_VERIFICATION_FOREGROUND_BUDGET=1 HOST_VERIFICATION_BACKGROUND_BUDGET=1 sh "$holder" "$lane" "$tmpdir/held-$lane" 2>/dev/null &
+  attempts=0
+  until [ -e "$tmpdir/held-$lane" ]; do
+    attempts=$((attempts + 1)); [ "$attempts" -lt 100 ] || { echo "the $lane holder never acquired"; exit 1; }
+    sleep 0.1
+  done
+done
+started="$(date +%s)"
+deadline_run "$(( started + 3 ))"
+elapsed=$(( $(date +%s) - started ))
+: > "$tmpdir/holders-release"
+wait
+[ "$verifier_status" -eq 124 ] && [ ! -s "$command_log" ] && [ "$elapsed" -lt 10 ] \
+  || { cat "$tmpdir/deadline.out"; echo "a gate queued past its deadline did not fail closed in time (status $verifier_status, ${elapsed}s)"; exit 1; }
+[ -z "$(ls "$scope/budget-foreground/waiting" 2>/dev/null)" ] \
+  || { echo "the abandoned wait left a waiting record"; exit 1; }

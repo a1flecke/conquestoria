@@ -288,16 +288,16 @@ exactly one caller that acquires both:
 test invocation, and releases in the reverse order (its `trap on_exit EXIT`
 always fires after the host lease's own `trap hvl_release EXIT` has already
 run, since the host lease is acquired and released entirely within the
-`"$@"` invocation nested inside the worktree lock's critical section). No
-other script in this repo acquires both locks, so there is no ordering
-inversion to guard against between callers -- `verify-before-push.sh` and
-`verify-pr.sh` only ever acquire (2).
+`"$@"` invocation nested inside the worktree lock's critical section).
+`verify-pr.sh` acquires only (2); `verify-before-push.sh` acquires neither
+lock, only a foreground capacity slot (#1166, below).
 
 **Mutex before capacity, always (#1166).** Every caller that takes both a
 collision lock and a host-capacity slot takes the lock first and the slot
 second, and holds the slot only around an actively running job:
-`verify-before-push.sh`/`verify-pr.sh` hold the publication lease and their
-child `run-test-suite.sh` takes the foreground slot; `run-ai-long-horizon.sh`
+`verify-pr.sh` holds the publication lease and its child `run-test-suite.sh`
+takes the foreground slot (`verify-before-push.sh` takes no lease, only the
+foreground slot around its test phase); `run-ai-long-horizon.sh`
 takes the ai-long singleton, then a background slot per attempt. No process
 may hold a capacity slot while waiting on a mutex -- that is exactly how
 #1133 MR7's ai-long burned a slot doing nothing.
@@ -466,6 +466,60 @@ scenario 5's explicit ancestor-process-holds-domain-A /
 descendant-process-acquires-domain-B regression for the bug above), the
 `CI=true` no-op, and the many-simultaneous-racers stress scenario that
 catches the mkdir-then-write-metadata race directly.
+
+#### One slot per process tree and scope; guards instead of conventions (lease audit, 2026-12)
+
+Keying the depth counter by *budget directory* was right across scopes and
+wrong across lanes. #1166 put the two lanes in two directories, so a process
+tree that held a slot in one lane did a real acquisition when a descendant
+asked for the other. The push gate hit it: its `test:regular` held a
+foreground slot (or, after overflow, a background one), and descendants on
+the default background lane queued behind it -- one push counted twice, a
+hold-and-wait that deadlocks once the background lane is full of such
+ancestors, and with a 1-slot background lane a push that waited forever on
+its own slot. The counter is now keyed by the host scope, the directory that
+holds both lanes: a descendant of any holder nests, and a sandboxed test
+scope still acquires for real (`host-verification-lease-overflow-nesting.test.sh`).
+The key goes through `hvl_env_key`: `hvl_path_hash`'s last-resort cksum form
+contains `-`, which an environment variable name cannot.
+
+The audit turned the remaining conventions into checks the library performs,
+each pinned by `host-verification-lease-invariants.test.sh` against a
+scenario that hangs or misbehaves without it:
+
+- **Lock order.** "Never hold a slot while waiting on a mutex" was prose.
+  `hvl_acquire` now refuses while the exported depth counter says its process
+  tree holds a slot of the same scope.
+- **One slot per process.** A second real acquisition in a process that holds
+  a slot (another scope) would wait while holding, and overwrote the held
+  slot's marker so the release freed the wrong one. It now exits 2.
+- **Capacity must admit someone.** A capacity of `0` queued every waiter
+  forever; a non-number broke the slot scan so nothing was ever claimed.
+  Both now fail at acquisition.
+- **Overflow reclaims abandoned slots.** The foreground overflow path claimed
+  only background slots with no owner file. A slot left by a killed holder
+  was reclaimed only by a background waiter, so with none queued, overflow
+  stayed off.
+
+**The push gate's waits are bounded and fail closed.** Queue time no longer
+counts against the phase ceiling (the slot is taken before the timer, see
+"A runaway ceiling times the run" in the rule); the gate takes it per test
+attempt, so a STALL backoff never holds capacity. Separately, the Claude hook runs the gate under an 1800 s `timeout`, and a
+timed-out PreToolUse hook lets the command through: for `gh pr create`/`merge`
+the gate's worst case (queue wait, three STALL attempts, the build) exceeded
+that limit, so heavy contention published unverified work. The hook now
+passes `VERIFY_DEADLINE_EPOCH` 120 s inside its limit; the gate clamps each
+phase to the time left, gives up the capacity wait at the deadline
+(`HVL_WAIT_DEADLINE_EPOCH`), and exits 124. `require-green-before-push.test.sh`
+pins the script's `HOOK_TIMEOUT_SECONDS` to the registered `timeout`.
+
+**A cancelled owner removes its whole lease.** `hvl_register_job_pid` writes
+the job pid into a staged `owner.tmp.<pid>` and renames it over the owner. A
+TERM between the two ran the release, which removed `owner`, but the staged
+file kept `rmdir` from removing `active/`. Under load it failed
+`host-verification-lease.test.sh` scenario 5 on main about one run in ten.
+The release now also removes this process's own staged file; invariant 6
+recreates the interrupted rewrite deterministically.
 
 ### AI-long-horizon participates in the shared budget too (#1133 MR7)
 
