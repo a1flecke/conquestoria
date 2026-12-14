@@ -1,6 +1,7 @@
 import type { City, GameEvents, GameMap, GameState, HexCoord, TerrainType, TerritoryFrontierState } from '@/core/types';
 import { BUILDINGS } from './city-system';
 import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from './hex-utils';
+import { mapTileKeys } from './map-tile-keys';
 import { resolveCivDefinition } from './civ-registry';
 
 export const MIN_CITY_CENTER_DISTANCE = 4;
@@ -282,7 +283,9 @@ export function recalculateTerritory(
   for (const city of Object.values(state.cities)) {
     for (const claim of generateTerritoryClaimsForCity(state, city, options.reason)) {
       const key = hexKey(claim.coord);
-      claimsByTile.set(key, [...(claimsByTile.get(key) ?? []), claim]);
+      const list = claimsByTile.get(key);
+      if (list) list.push(claim);
+      else claimsByTile.set(key, [claim]);
     }
   }
 
@@ -313,8 +316,8 @@ export function recalculateTerritory(
   }
 
   const keysToResolve = new Set<string>(claimsByTile.keys());
-  for (const [key, tile] of Object.entries(state.map.tiles)) {
-    if (tile.owner) keysToResolve.add(key);
+  for (const key of mapTileKeys(state.map.tiles)) {
+    if (state.map.tiles[key].owner) keysToResolve.add(key);
   }
 
   for (const key of keysToResolve) {
@@ -348,7 +351,9 @@ export function recalculateTerritory(
         nextTile = { ...nextTile, fortStabilizationSinceTurn: state.turn };
       }
       nextTiles[key] = nextTile;
-      ownedByCity.set(winner.cityId, [...(ownedByCity.get(winner.cityId) ?? []), winner.coord]);
+      const cityOwned = ownedByCity.get(winner.cityId);
+      if (cityOwned) cityOwned.push(winner.coord);
+      else ownedByCity.set(winner.cityId, [winner.coord]);
     } else if (!heldByOutpost && (!preserveForeignHolders || !previousOwner)) {
       let nextTile = { ...tile, owner: null };
       if (previousOwner !== null && tile.improvement !== 'none' && tile.improvementTurnsLeft > 0) {
