@@ -28,7 +28,7 @@ afterEach(() => { document.body.innerHTML = ''; });
 describe('SpriteOverlay with a PNG unit', () => {
   it('mounts the PNG player in the unit layer through the same path as an SVG sprite', () => {
     const { overlay, mount } = mountOverlay();
-    overlay.sync(cam(), [entity(), entity({ id: 'u2', subtype: 'autonomous_frigate', coord: { q: 1, r: 0 } })], MAP, OPTS);
+    overlay.sync(cam(), [entity(), entity({ id: 'u2', subtype: 'missile_cruiser', coord: { q: 1, r: 0 } })], MAP, OPTS);
 
     const sprites = mount.querySelectorAll('#unit-sprites > div');
     expect(sprites).toHaveLength(2);

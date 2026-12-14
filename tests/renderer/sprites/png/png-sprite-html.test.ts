@@ -139,11 +139,11 @@ describe('getUnitSpriteV2 dispatch (both renderers coexist)', () => {
   });
 
   it('leaves every other unit on its SVG sprite', () => {
-    for (const type of ['autonomous_frigate', 'missile_cruiser']) {
+    for (const type of ['missile_cruiser']) {
       const out = getUnitSpriteV2(type, 'imperials')!;
       expect(out, type).toContain('<svg');
       expect(out, type).not.toContain('cq-png');
     }
-    expect(isV2NativeUnit('autonomous_frigate')).toBe(true);
+    expect(isV2NativeUnit('missile_cruiser')).toBe(true);
   });
 });

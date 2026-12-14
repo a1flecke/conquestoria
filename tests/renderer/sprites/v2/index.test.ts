@@ -258,10 +258,9 @@ describe('#711 siege and capital-ship native sprite contract', () => {
 });
 
 describe('#759 batch 1 — v2-native migration', () => {
-  const MIGRATED = ['combat_drone', 'autonomous_frigate'];
+  const MIGRATED = ['combat_drone'];
   const EXPECTED_KIND: Record<string, string> = {
     combat_drone: 'civilian',
-    autonomous_frigate: 'naval',
   };
 
   it.each(MIGRATED)('%s is now v2-native, not live-fallback', (type) => {
@@ -283,7 +282,6 @@ describe('#759 batch 1 — v2-native migration', () => {
   // attack-feedback mechanism; there's no single class shared by all three combat units.
   const ATTACK_FEEDBACK_CLASS: Record<string, string> = {
     combat_drone: 'cq-hit-spark',
-    autonomous_frigate: 'cq-muzzle-flash',
   };
 
   it.each(MIGRATED)('%s (combat unit) has an attack-feedback hook', (type) => {
@@ -375,7 +373,7 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
   'missile_cruiser',
-  'naval_strike_aircraft', 'combat_drone', 'autonomous_frigate',
+  'naval_strike_aircraft', 'combat_drone',
 ];
 
 function svgCombatUnitTypes(): string[] {
