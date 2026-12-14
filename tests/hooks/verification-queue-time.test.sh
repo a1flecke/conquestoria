@@ -131,4 +131,46 @@ sh -c '
 unset HOST_VERIFICATION_LEASE_ROOT
 echo "ok 3: queueing inside a runaway timer is refused; acquiring first is accepted"
 
+# --- 4. A won wait is logged to HVL_WAIT_LOG_FILE, for the mutex and for a capacity slot ---
+# The holder releases only after the waiter has registered, plus 1.1s, so the logged wait is at least 1s by construction.
+cat > "$tmp/ordered-holder.sh" <<'EOF'
+#!/bin/sh
+set -eu
+. "$LIB"
+case "$1" in
+  mutex) hvl_acquire ordered-holder ;;
+  slot) hvl_acquire_budget_slot ordered-holder ;;
+esac
+: > "$2"
+until [ -n "$(ls "$3" 2>/dev/null)" ]; do sleep 0.1; done
+sleep 1.1
+case "$1" in
+  mutex) hvl_release ;;
+  slot) hvl_release_budget_slot ;;
+esac
+EOF
+for kind in mutex slot; do
+  root="$tmp/wait-log-$kind/push-verification-lease"
+  case "$kind" in
+    mutex) waiting="$root/waiting" ;;
+    slot) waiting="$tmp/wait-log-$kind/budget/waiting" ;;
+  esac
+  HOST_VERIFICATION_LEASE_ROOT="$root" HOST_VERIFICATION_BACKGROUND_BUDGET=1 LIB="$LIB" \
+    sh "$tmp/ordered-holder.sh" "$kind" "$tmp/$kind-held" "$waiting" > "$tmp/$kind-holder.out" 2>&1 &
+  cleanup_pids="$cleanup_pids $!"
+  wait_for "$tmp/$kind-held"
+  : > "$tmp/$kind-waits.log"
+  HOST_VERIFICATION_LEASE_ROOT="$root" HOST_VERIFICATION_BACKGROUND_BUDGET=1 HVL_WAIT_LOG_FILE="$tmp/$kind-waits.log" \
+    sh -c '
+      . "$1"
+      case "$2" in
+        mutex) hvl_acquire logged-waiter; hvl_release ;;
+        slot) hvl_acquire_budget_slot logged-waiter; hvl_release_budget_slot ;;
+      esac
+    ' _ "$LIB" "$kind" > "$tmp/$kind-waiter.out" 2>&1 || { cat "$tmp/$kind-waiter.out" >&2; fail "4: the $kind waiter failed"; }
+  logged="$(awk '{ total += $1 } END { print total + 0 }' "$tmp/$kind-waits.log")"
+  [ "$logged" -ge 1 ] || fail "4: a won $kind wait logged ${logged}s, expected at least 1s"
+done
+echo "ok 4: won waits for the mutex and a capacity slot are logged for the runaway ceiling"
+
 echo "all verification queue-time scenarios passed"

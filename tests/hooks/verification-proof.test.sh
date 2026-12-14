@@ -43,6 +43,10 @@ for owner in "$LEASE_SCOPE"/budget-foreground/slot-*/owner; do
 done
 printf '%s %s\n' "$1" "$lane" >> "$LANE_LOG"
 [ -n "${DIRTY_DURING:-}" ] && [ "$1" = test:durable ] && printf 'x\n' > "$DIRTY_DURING"
+if [ -n "${FAKE_CLOCK_FILE:-}" ] && [ "$1" = test:durable ]; then
+  [ "${QUEUED_DURING:-0}" -eq 0 ] || printf '%s\n' "$QUEUED_DURING" >> "$HVL_WAIT_LOG_FILE"
+  printf '%s\n' "$(( $(cat "$FAKE_CLOCK_FILE") + ADVANCE_DURING ))" > "$FAKE_CLOCK_FILE"
+fi
 [ "$1" = "${FAIL_YARN_SCRIPT:-}" ] && exit 1
 exit 0
 EOF
@@ -54,7 +58,16 @@ shift 3
 shift
 exec "$@"
 EOF
-chmod +x "$bin/yarn" "$bin/node"
+# FAKE_CLOCK_FILE makes `date +%s` read a clock the scenario controls; every other use is the real date.
+cat > "$bin/date" <<'EOF'
+#!/bin/sh
+if [ -n "${FAKE_CLOCK_FILE:-}" ] && [ "$*" = '+%s' ]; then
+  cat "$FAKE_CLOCK_FILE"
+  exit 0
+fi
+exec /bin/date "$@"
+EOF
+chmod +x "$bin/yarn" "$bin/node" "$bin/date"
 
 export PATH="$bin:$PATH"
 export YARN_LOG="$tmp/yarn.log"
@@ -153,30 +166,23 @@ git_repo commit -qam third
 git_repo push -q origin HEAD:refs/heads/proof-branch > "$tmp/push.out" 2>&1 || fail "scenario 9: git push without a proof failed"
 printf 'test:regular\nbuild\n' | cmp -s - "$YARN_LOG" || fail "scenario 9: a commit without a proof skipped the pre-push gate"
 
-# 10. verify:pr judges its runaway ceiling on run time: queueing for the
-#     publication mutex is recorded and excluded, never failed as runaway.
-#     The queue (10 s) exceeds the ceiling (6 s), so counting it fails; the
-#     ceiling leaves the stubbed run room for whole-second rounding of both
-#     clocks and a loaded host (a 1 s ceiling failed inside verify:pr).
+# 10. verify:pr judges its runaway ceiling on run time, on a clock the scenario controls: a run that queued 500s and ran
+#     10s passes a 100s ceiling, and a run that ran 510s fails it.
 printf 'four\n' > "$repo/source.txt"
 git_repo commit -qam fourth
-cat > "$tmp/mutex-holder.sh" <<'EOF'
-#!/bin/sh
-set -eu
-. "$1"
-hvl_acquire mutex-holder
-: > "$2"
-sleep 10
-hvl_release
-EOF
-sh "$tmp/mutex-holder.sh" "$repo/scripts/host-verification-lease.sh" "$tmp/mutex-held" > "$tmp/mutex-holder.out" 2>&1 &
-mutex_holder=$!
-while [ ! -e "$tmp/mutex-held" ]; do sleep 0.1; done
-( cd "$repo" && VERIFY_PR_HARD_MAX_SECONDS=6 sh scripts/verify-pr.sh ) > "$tmp/verify-pr.out" 2>&1 \
-  || fail "scenario 10: queue time behind the publication mutex failed verify:pr as a runaway"
-wait "$mutex_holder"
-waited="$(sed -n 's/^waited_seconds=//p' "$repo/.verification/pr-verification.status")"
-[ "${waited:-0}" -ge 8 ] || fail "scenario 10: the status recorded ${waited:-no} queued seconds"
-grep -Fxq 'failure_kind=none' "$repo/.verification/pr-verification.status" || fail "scenario 10: the run was not recorded as passing"
+status_file="$repo/.verification/pr-verification.status"
+printf '1000\n' > "$tmp/clock"
+( cd "$repo" && FAKE_CLOCK_FILE="$tmp/clock" QUEUED_DURING=500 ADVANCE_DURING=510 VERIFY_PR_HARD_MAX_SECONDS=100 \
+    sh scripts/verify-pr.sh ) > "$tmp/verify-pr.out" 2>&1 \
+  || fail "scenario 10: 500s of queue time failed verify:pr as a runaway"
+for field in elapsed_seconds=510 waited_seconds=500 run_seconds=10 failure_kind=none; do
+  grep -Fxq "$field" "$status_file" || fail "scenario 10: the status does not record $field"
+done
+printf '1000\n' > "$tmp/clock"
+if ( cd "$repo" && FAKE_CLOCK_FILE="$tmp/clock" QUEUED_DURING=0 ADVANCE_DURING=510 VERIFY_PR_HARD_MAX_SECONDS=100 \
+    sh scripts/verify-pr.sh ) > "$tmp/verify-pr.out" 2>&1; then
+  fail "scenario 10: a 510s run passed a 100s runaway ceiling"
+fi
+grep -Fxq 'failure_kind=runaway' "$status_file" || fail "scenario 10: a 510s run was not recorded as a runaway"
 
 echo "all verification-proof scenarios passed"
