@@ -197,6 +197,10 @@ describe('lastStepInSight (#1934)', () => {
   it('is the route\'s end when all of it is in sight', () => {
     expect(lastStepInSight(route, () => true)).toEqual({ q: 3, r: 0 });
   });
+  it('never stops on a tile it may not stop on, such as one another civ\'s unit stands on', () => {
+    expect(lastStepInSight(route, () => true, coord => coord.q !== 3)).toEqual({ q: 2, r: 0 });
+    expect(lastStepInSight(route, coord => coord.q <= 2, coord => coord.q !== 2)).toEqual({ q: 1, r: 0 });
+  });
   it('is null with no route or no step in sight', () => {
     expect(lastStepInSight(null, () => true)).toBeNull();
     expect(lastStepInSight(route, coord => coord.q === 0)).toBeNull();

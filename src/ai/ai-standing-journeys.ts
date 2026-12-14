@@ -47,9 +47,20 @@ function knownRoute(state: GameState, civId: string, unitId: string, destination
  * guard and a settler were each sent across land remembered from fog that a camp or city had closed since; the journey
  * was refused before the unit moved, so it never saw why, and was ordered again every round.
  */
-function legInSight(state: GameState, civId: string, route: HexCoord[] | null): HexCoord | null {
+function legInSight(state: GameState, civId: string, route: HexCoord[] | null, heldHexKeys: ReadonlySet<string>): HexCoord | null {
   const visibility = entryOf(state.civilizations, civId)?.visibility;
-  return visibility ? lastStepInSight(route, coord => getVisibility(visibility, coord) === 'visible') : null;
+  return visibility
+    ? lastStepInSight(route, coord => getVisibility(visibility, coord) === 'visible', coord => !heldHexKeys.has(hexKey(coord)))
+    : null;
+}
+
+/** #1934: the tiles where this civ sees another civ's unit standing. No journey of its ends on one. */
+function visibleForeignUnitKeys(state: GameState, civId: string): Set<string> {
+  const visibility = entryOf(state.civilizations, civId)?.visibility;
+  if (!visibility) return new Set();
+  return new Set(Object.values(state.units).flatMap(unit =>
+    unit.owner !== civId && !unit.transportId && getVisibility(visibility, unit.position) === 'visible'
+      ? [hexKey(unit.position)] : []));
 }
 
 /** #1693: an idle settler walks toward the side site the planner named (`planSideSettlementOrder`). */
@@ -59,7 +70,8 @@ export function startSideSettlerJourney(
   order: { unitId: string; destination: HexCoord } | null,
 ): GameState {
   if (!order) return state;
-  const leg = legInSight(state, civId, knownRoute(state, civId, order.unitId, order.destination, buildKnownPathMap(state, civId)));
+  const route = knownRoute(state, civId, order.unitId, order.destination, buildKnownPathMap(state, civId));
+  const leg = legInSight(state, civId, route, visibleForeignUnitKeys(state, civId));
   return leg ? withJourney(state, order.unitId, leg) : state;
 }
 
@@ -82,12 +94,14 @@ export function stationHomeGuards(
     if (!routes.has(key)) routes.set(key, knownRoute(state, civId, unitId, destination, knownMap ??= buildKnownPathMap(state, civId)));
     return routes.get(key) ?? null;
   };
-  const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds, (unitId, destination) => routeTo(unitId, destination) !== null);
+  const heldHexKeys = visibleForeignUnitKeys(state, civId);
+  const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds,
+    (unitId, destination) => routeTo(unitId, destination) !== null, position => heldHexKeys.has(hexKey(position)));
   let next = state;
   for (const order of homeGuard.orders) {
     const city = entryOf(next.cities, order.cityId);
     if (!entryOf(next.units, order.unitId) || !city) continue;
-    next = withJourney(next, order.unitId, legInSight(state, civId, routeTo(order.unitId, city.position)) ?? city.position);
+    next = withJourney(next, order.unitId, legInSight(state, civId, routeTo(order.unitId, city.position), heldHexKeys) ?? city.position);
   }
   return {
     state: next,

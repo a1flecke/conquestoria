@@ -66,13 +66,15 @@ export const HOME_GUARD_REACH_CHECKS = 4;
  * #1934: `canReach` says whether a unit has a way to a city. The nearest unit is sent only if it has one, else the
  * next nearest (#1922: pick the best, then check it, is the same bug with n = 1). lh-veteran-small: ai-1's nearest
  * free warriors could reach their cities only through a peaceful neighbour's closed territory; each was ordered
- * there, refused, and ordered again every round.
+ * there, refused, and ordered again every round. `isHeld` says whether another civ's unit stands, in sight, on a city's
+ * tile; that city gets no order this round.
  */
 export function planHomeGuardStations(
   state: HomeGuardWorld,
   civId: string,
   unavailableUnitIds: ReadonlySet<string>,
   canReach: (unitId: string, destination: HexCoord) => boolean = () => true,
+  isHeld: (cityPosition: HexCoord) => boolean = () => false,
 ): HomeGuardStations {
   const civ = state.civilizations[civId];
   if (!civ) return { stationedUnitIds: [], orders: [] };
@@ -95,6 +97,9 @@ export function planHomeGuardStations(
   const free = guards.filter(unitId => !stationedUnitIds.includes(unitId));
   const orders: HomeGuardStations['orders'] = [];
   for (const city of unguarded) {
+    // #1934: no guard can enter a city another civ's unit stands in; it waits for that unit to leave. lh-veteran-large:
+    // a guard was ordered into a city a foreign missionary stood in, refused at the gate, and ordered again each round.
+    if (isHeld(city.position)) continue;
     // A unit already walking to this city keeps the job; otherwise the nearest free one takes it.
     const enRoute = free.find(unitId => {
       const automation = state.units[unitId]!.automation;

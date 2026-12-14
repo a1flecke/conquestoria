@@ -52,6 +52,49 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     expect(next.units['walker-2']!.automation).toBeUndefined();
   });
 
+  it('sends no guard into a city another civ\'s unit stands in, and still guards the next one', () => {
+    // lh-veteran-large: another civ's missionary stood in ai-2's empty city. The guard's walk there was refused at the
+    // city tile and ordered again every round until the missionary left. The other empty city still gets its guard.
+    const state = createNewGame(undefined, 'home-guard-held', 'small');
+    const civ = state.civilizations['ai-1']!;
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    for (const id of Object.keys(state.units)) {
+      if (mapDistance(state.map, state.units[id]!.position, anchor) <= 8 || state.units[id]!.owner === civ.id) {
+        delete state.units[id];
+      }
+    }
+    civ.units = [];
+    for (const coord of mapHexesInRange(state.map, anchor, 8)) {
+      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
+      civ.visibility.tiles[hexKey(coord)] = 'visible';
+    }
+    const second = mapHexesInRange(state.map, anchor, 5)
+      .filter(coord => mapDistance(state.map, coord, anchor) === 5)
+      .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
+    const capital = foundCity(civ.id, anchor, state.map, state.idCounters);
+    const other = foundCity(civ.id, second, state.map, state.idCounters);
+    state.cities[capital.id] = capital;
+    state.cities[other.id] = other;
+    civ.cities = [capital.id, other.id];
+    state.units['visitor'] = { ...createUnit('missionary', 'player', anchor, state.idCounters), id: 'visitor' };
+    const between = mapHexesInRange(state.map, anchor, 3)
+      .filter(coord => mapDistance(state.map, coord, anchor) === 3)
+      .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
+    for (const id of ['guard', 'guard-2', 'roamer']) {
+      state.units[id] = { ...createUnit('warrior', civ.id, between, state.idCounters), id };
+      civ.units.push(id);
+    }
+
+    const { state: next } = stationHomeGuards(state, civ.id, new Set());
+
+    const destinations = civ.units.flatMap(id => {
+      const automation = next.units[id]!.automation;
+      return automation?.mode === 'journey' ? [hexKey(automation.destination)] : [];
+    });
+    expect(destinations).not.toContain(hexKey(capital.position));
+    expect(destinations).toContain(hexKey(other.position));
+  });
+
   it('walks a guard only as far as its civ can see toward a city out of sight', () => {
     // lh-standard-small: ai-1's hound was sent home across land ai-1 remembered from fog. A camp or city had closed
     // the way since, so the journey was refused before the hound moved, it never saw why, and it was sent again every
