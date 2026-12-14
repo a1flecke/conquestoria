@@ -4,6 +4,8 @@ import {
   BUILDING_SPRITE_CATALOG,
   PIRATE_HEADQUARTERS_SPRITE_CATALOG,
 } from '@/renderer/sprites/sprite-catalog';
+import { isPngUnit } from '@/renderer/sprites/png/png-sprite-catalog';
+import { isV2NativeUnit } from '@/renderer/sprites/v2';
 import { derivePalette } from '@/renderer/sprites/sprite-system';
 import { BUILDINGS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -623,5 +625,105 @@ describe("WorkerSprite carries the work-action animation hooks", () => {
     const svg = WorkerSprite({ palette, svgOnly: true });
     expect(svg, 'WorkerSprite is missing the cq-tool class on its pickaxe').toContain('cq-tool');
     expect(svg, 'WorkerSprite is missing a cq-work-dust element').toContain('cq-work-dust');
+  });
+});
+
+type UnitSpritePipeline = 'png-strip' | 'v2-svg' | 'legacy-svg-only' | 'missing';
+
+interface SpritePipelineLookup {
+  readonly isPng: (unitType: string) => boolean;
+  readonly isV2Native: (unitType: string) => boolean;
+  readonly inLegacyCatalog: (unitType: string) => boolean;
+}
+
+function classifyUnitSpritePipeline(
+  unitType: string,
+  lookup: SpritePipelineLookup,
+): UnitSpritePipeline {
+  if (lookup.isPng(unitType)) return 'png-strip';
+  if (lookup.isV2Native(unitType)) return 'v2-svg';
+  if (lookup.inLegacyCatalog(unitType)) return 'legacy-svg-only';
+  return 'missing';
+}
+
+function findDisallowedLegacyOnlyUnits(
+  unitTypes: readonly string[],
+  lookup: SpritePipelineLookup,
+  allowlist: ReadonlySet<string>,
+): string[] {
+  return unitTypes
+    .filter(type => classifyUnitSpritePipeline(type, lookup) === 'legacy-svg-only' && !allowlist.has(type))
+    .sort();
+}
+
+/**
+ * Explicit allowlist of existing UnitTypes that still render solely via the legacy
+ * `units.tsx` / `UNIT_SPRITE_CATALOG` fallback (#1979).
+ *
+ * Never add a new UnitType here: new units must ship with a PNG strip (`png-sprite-catalog.ts`)
+ * or a hand-authored v2 sprite (`src/renderer/sprites/v2/`). Remove an entry as soon as it
+ * graduates to PNG strip or v2.
+ */
+const LEGACY_SVG_ONLY_ALLOWLIST: readonly (keyof typeof UNIT_DEFINITIONS)[] = [
+  'air_freighter',
+  'attack_helicopter',
+  'bomber',
+  'freight_convoy',
+  'global_air_cargo',
+  'jet_fighter',
+  'jet_freighter',
+  'missile_submarine',
+  'recon_aircraft',
+  'stealth_bomber',
+  'wwii_fighter',
+];
+
+describe('unit sprite pipeline classification (#1979)', () => {
+  const sortedUnitTypes = [...ALL_UNIT_TYPES].sort();
+  const allowlistSet = new Set<string>(LEGACY_SVG_ONLY_ALLOWLIST);
+  const liveLookup: SpritePipelineLookup = {
+    isPng: isPngUnit,
+    isV2Native: isV2NativeUnit,
+    inLegacyCatalog: unitType => Object.prototype.hasOwnProperty.call(UNIT_SPRITE_CATALOG, unitType),
+  };
+
+  it('classifies every UnitType into a known sprite pipeline with zero missing entries', () => {
+    const missing = sortedUnitTypes.filter(
+      type => classifyUnitSpritePipeline(type, liveLookup) === 'missing',
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('keeps an SVG catalog fallback for every PNG strip unit', () => {
+    const pngWithoutSvgFallback = sortedUnitTypes.filter(
+      type => isPngUnit(type) && !liveLookup.inLegacyCatalog(type),
+    );
+    expect(pngWithoutSvgFallback).toEqual([]);
+  });
+
+  it('forbids any new UnitType from landing in legacy-SVG-only', () => {
+    const disallowed = findDisallowedLegacyOnlyUnits(sortedUnitTypes, liveLookup, allowlistSet);
+    expect(disallowed).toEqual([]);
+  });
+
+  it('keeps the legacy-SVG-only allowlist tight (no stale graduated entries)', () => {
+    const actualLegacyOnly = sortedUnitTypes.filter(
+      type => classifyUnitSpritePipeline(type, liveLookup) === 'legacy-svg-only',
+    );
+    expect([...LEGACY_SVG_ONLY_ALLOWLIST].sort()).toEqual(actualLegacyOnly);
+  });
+
+  it('is not vacuous: rejects a hypothetical new unit that only has a units.tsx catalog entry', () => {
+    const syntheticTypes = [...sortedUnitTypes, 'hypothetical_legacy_unit'];
+    const syntheticLookup: SpritePipelineLookup = {
+      isPng: type => type !== 'hypothetical_legacy_unit' && liveLookup.isPng(type),
+      isV2Native: type => type !== 'hypothetical_legacy_unit' && liveLookup.isV2Native(type),
+      inLegacyCatalog: type => type === 'hypothetical_legacy_unit' || liveLookup.inLegacyCatalog(type),
+    };
+
+    expect(classifyUnitSpritePipeline('hypothetical_legacy_unit', syntheticLookup)).toBe('legacy-svg-only');
+    expect(findDisallowedLegacyOnlyUnits(syntheticTypes, syntheticLookup, allowlistSet)).toEqual([
+      'hypothetical_legacy_unit',
+    ]);
   });
 });
