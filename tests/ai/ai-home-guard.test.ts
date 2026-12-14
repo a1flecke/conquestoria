@@ -52,4 +52,20 @@ describe('planHomeGuardStations (#1704 A2)', () => {
     const result = planHomeGuardStations(world, 'civ-1', new Set());
     expect(result.orders).toEqual([]);
   });
+
+  it('sends the nearest guard that can reach the city, not the nearest one (#1934)', () => {
+    // lh-veteran-small: ai-1's nearest free warriors could reach their cities only through a peaceful neighbour's
+    // closed territory. Each was ordered there, refused, and ordered again, every round for the rest of the campaign.
+    const world = makeGuardWorld(false);
+    world.civilizations['civ-1']!.units.push('guard-far');
+    world.units['guard-far'] = { type: 'warrior', position: { q: 2, r: 15 } };
+    const unreachable = new Set(['guard-middle']);
+    const result = planHomeGuardStations(world, 'civ-1', new Set(), unitId => !unreachable.has(unitId));
+    expect(result.orders).toEqual([{ unitId: 'guard-far', cityId: 'city-unguarded' }]);
+
+    unreachable.add('guard-far');
+    unreachable.add('guard-seam');
+    expect(planHomeGuardStations(world, 'civ-1', new Set(), unitId => !unreachable.has(unitId)).orders).toEqual([]);
+  });
 });
+

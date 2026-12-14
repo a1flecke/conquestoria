@@ -396,6 +396,36 @@ describe('AI unit assignment', () => {
     expect(result.forceDemands.find(demand => demand.role === 'siege')?.missing).toBe(1);
   });
 
+  it('counts a unit aboard the plan\'s own ship toward the plan (#1934)', () => {
+    // lh-standard-medium: the AI-played seat's settler boarded its plan's transport, and from then on counted as
+    // nobody: the expand plan lost its settler, dissolved, and production trained a second settler beside the first.
+    const context = (cargoHull: string) => ({
+      portfolio: {
+        ...createEmptyMajorCivPortfolio(),
+        primaryPlan: plan('overseas-site', 'expand', { transport: 1, settlement: 1 }),
+      },
+      units: [
+        unit('hull', 'transport', { 'overseas-site': 2 }),
+        unit('other-hull', 'transport', { 'overseas-site': Number.POSITIVE_INFINITY }),
+        unit('settler', 'settler', { 'overseas-site': Number.POSITIVE_INFINITY }, { embarked: true, transportId: cargoHull }),
+      ],
+      profile: { maxPrimaryForce: 4, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {},
+      eliminationDefensePlanIds: [],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: { 'overseas-site': true },
+    });
+
+    const aboard = assignUnitsToPortfolio(context('hull'));
+    expect(aboard.assignmentsByPlanId['overseas-site']).toEqual(['hull', 'settler']);
+    expect(aboard.forceDemands.find(demand => demand.role === 'settlement')?.missing).toBe(0);
+
+    // Aboard a ship this plan does not hold, the settler is still nobody's: that ship is going elsewhere.
+    const elsewhere = assignUnitsToPortfolio(context('other-hull'));
+    expect(elsewhere.assignmentsByPlanId['overseas-site']).toEqual(['hull']);
+    expect(elsewhere.forceDemands.find(demand => demand.role === 'settlement')?.missing).toBe(1);
+  });
+
   it('respects transport capacity and cargo size for overseas plans', () => {
     const result = assignUnitsToPortfolio({
       portfolio: {

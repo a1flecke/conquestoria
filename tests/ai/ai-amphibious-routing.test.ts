@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { GameMap, TerrainType } from '@/core/types';
-import { findRegionCrossings } from '@/ai/ai-amphibious-routing';
+import type { GameMap, TerrainType, Unit } from '@/core/types';
+import { findNearestDockingShore, findRegionCrossings, waterNavigableBy } from '@/ai/ai-amphibious-routing';
 import { hexKey } from '@/systems/hex-utils';
 
 /** A flat map. Only the tiles listed exist -- matches ai-expansion-sites.test.ts's `knownMap` convention. */
@@ -144,3 +144,54 @@ describe('findRegionCrossings', () => {
     expect(resultA).toEqual(resultB);
   });
 });
+
+describe('findNearestDockingShore', () => {
+  // home (1..4, 0): the passenger stands at (2,0). The nearer shore (1,0) lies beside a pocket of known water (0,0)
+  // that reaches nothing; the farther shore (4,0) lies beside water that reaches the target's land at (7,0).
+  const map = testMap([
+    { q: 0, r: 0, terrain: 'coast' },
+    { q: 1, r: 0, terrain: 'grassland', regionKey: 'home' },
+    { q: 2, r: 0, terrain: 'grassland', regionKey: 'home' },
+    { q: 3, r: 0, terrain: 'grassland', regionKey: 'home' },
+    { q: 4, r: 0, terrain: 'grassland', regionKey: 'home' },
+    { q: 5, r: 0, terrain: 'coast' },
+    { q: 6, r: 0, terrain: 'coast' },
+    { q: 7, r: 0, terrain: 'grassland', regionKey: 'target' },
+  ]);
+  const passenger = { id: 'settler', type: 'settler', owner: 'ai-1', position: { q: 2, r: 0 } } as Unit;
+  const options = { completedTechs: [], maxSteps: 6, canEnter: () => true, canWaitOn: () => true };
+
+  it('waits only beside water that reaches the target over water the civ knows (#1934)', () => {
+    // lh-standard-medium: the settler's nearest shore faced water its civ had never seen joined to the target, so the
+    // transport could not reach it and sailed to the target alone; the two waited apart for the rest of the plan.
+    expect(findNearestDockingShore(map, passenger, { q: 7, r: 0 }, options)).toEqual({ q: 4, r: 0 });
+  });
+
+  it('finds no shore when no known water reaches the target', () => {
+    const cut = { ...map, tiles: { ...map.tiles } };
+    delete cut.tiles['6,0'];
+    expect(findNearestDockingShore(cut, passenger, { q: 7, r: 0 }, options)).toBeNull();
+  });
+
+  it('waits only beside water the plan\'s own ship can sail to (#1934)', () => {
+    // The same lh-standard-medium settler: its shore's water did reach the target, but only across open ocean, and
+    // its plan's early transport sails coast only. Row (1..4, 0) is home; ocean runs along r = -1 and at (0,0);
+    // coast (5,0) and (6,0) join only (4,0) to the ship at (6,0).
+    const ocean = [{ q: 0, r: 0 }, ...[1, 2, 3, 4, 5].map(q => ({ q, r: -1 }))]
+      .map(coord => ({ ...coord, terrain: 'ocean' as const }));
+    const coastal = testMap([
+      ...ocean,
+      ...[1, 2, 3, 4].map(q => ({ q, r: 0, terrain: 'grassland' as const, regionKey: 'home' })),
+      { q: 5, r: 0, terrain: 'coast' },
+      { q: 6, r: 0, terrain: 'coast' },
+      { q: 7, r: 0, terrain: 'grassland', regionKey: 'target' },
+    ]);
+    const ship = { id: 'ship', type: 'transport', owner: 'ai-1', position: { q: 6, r: 0 } } as Unit;
+    const target = { q: 7, r: 0 };
+    expect(findNearestDockingShore(coastal, passenger, target, options)).toEqual({ q: 2, r: 0 });
+    const reachingWater = waterNavigableBy(coastal, [ship], []);
+    expect([...reachingWater].sort()).toEqual(['5,0', '6,0']);
+    expect(findNearestDockingShore(coastal, passenger, target, { ...options, reachingWater })).toEqual({ q: 4, r: 0 });
+  });
+});
+

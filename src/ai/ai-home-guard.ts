@@ -11,6 +11,7 @@
  */
 import type { HexCoord } from '@/core/types/hex';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { takeFeasible } from '@/ai/ai-feasible-shortlist';
 import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
@@ -54,15 +55,24 @@ function canGuard(state: HomeGuardWorld, unitId: string): boolean {
   return roles.includes('frontline') || roles.includes('capture');
 }
 
+/** How many of the nearest free units a city's order may test for a way there before it waits a round. */
+export const HOME_GUARD_REACH_CHECKS = 4;
+
 /**
  * `unavailableUnitIds` are units a plan, recovery or an upgrade route already claims this round; they
  * are neither counted as a guard nor sent. Deterministic: cities in roster order (capital first),
  * nearest unit first, ties broken by unit id.
+ *
+ * #1934: `canReach` says whether a unit has a way to a city. The nearest unit is sent only if it has one, else the
+ * next nearest (#1922: pick the best, then check it, is the same bug with n = 1). lh-veteran-small: ai-1's nearest
+ * free warriors could reach their cities only through a peaceful neighbour's closed territory; each was ordered
+ * there, refused, and ordered again every round.
  */
 export function planHomeGuardStations(
   state: HomeGuardWorld,
   civId: string,
   unavailableUnitIds: ReadonlySet<string>,
+  canReach: (unitId: string, destination: HexCoord) => boolean = () => true,
 ): HomeGuardStations {
   const civ = state.civilizations[civId];
   if (!civ) return { stationedUnitIds: [], orders: [] };
@@ -94,9 +104,11 @@ export function planHomeGuardStations(
     // Keep one unit roaming: exploration is what finds the next city site (ai-simulation.md, #1064),
     // and a civ whose only soldier stood guard stopped expanding.
     if (!enRoute && free.length <= HOME_GUARD_ROAMERS) break;
-    const chosen = enRoute ?? [...free].sort((left, right) =>
+    const chosen = enRoute ?? takeFeasible([...free].sort((left, right) =>
       mapDistance(state.map, state.units[left]!.position, city.position) - mapDistance(state.map, state.units[right]!.position, city.position)
-      || left.localeCompare(right))[0];
+      || left.localeCompare(right)), {
+      want: 1, maxChecks: HOME_GUARD_REACH_CHECKS, isFeasible: unitId => canReach(unitId, city.position),
+    })[0];
     if (!chosen) break;
     free.splice(free.indexOf(chosen), 1);
     orders.push({ unitId: chosen, cityId: city.id });

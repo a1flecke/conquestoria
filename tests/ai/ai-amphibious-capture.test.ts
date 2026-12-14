@@ -432,6 +432,19 @@ describe('an operation across water is staffed through the real planning path (#
       (demand.role === 'resource-expedition' || demand.role === 'transport') && demand.missing > 0);
     expect(unfilled).toEqual([]);
   });
+
+  it('keeps counting the expedition once it is aboard the plan\'s ship, and orders no second one (#1934)', () => {
+    // lh-standard-medium: a settler that boarded its expand plan's transport counted as nobody, so the plan asked for a
+    // settler, one was bought the next round, and it idled at home for the rest of the campaign.
+    const boarded = loadUnitOntoTransport(resourceAcrossWater(), 'expedition-1', 'ship');
+    if (!boarded.ok) throw new Error('fixture could not board the expedition');
+    const prepared = prepareMajorCivStrategicPlan(boarded.state, AI);
+    const plan = prepared.portfolio.primaryPlan;
+    expect(plan).toMatchObject({ objective: 'secure-resource', requiredRoles: { transport: 1 } });
+    expect([...prepared.assignments.assignmentsByPlanId[plan!.id]!].sort()).toEqual(['expedition-1', 'ship']);
+    expect(prepared.forceDemands.filter(demand => demand.role === 'resource-expedition' && demand.missing > 0))
+      .toEqual([]);
+  });
 });
 
 describe('#1866 major-war crossing readiness', () => {

@@ -2139,6 +2139,28 @@ describe('journey automation', () => {
     expect(next.units[unitId]!.position).toEqual({ q: 3, r: 1 });
   });
 
+  it('waits, keeping its order, while another unit holds the only way through (#1934)', () => {
+    // lh-veteran-medium: another civ's scout stood on a one-tile land bridge. The settler's journey found no path
+    // around it, ended, and was ordered again every round: 26 rounds of a settler standing at the bridge, its order
+    // cleared each morning. A unit in the way moves; the way itself does not.
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
+    state.map.tiles['1,0'] = { ...state.map.tiles['1,0']!, terrain: 'ocean' };
+    state.map.tiles['1,2'] = { ...state.map.tiles['1,2']!, terrain: 'ocean' };
+    const squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };
+    state.units[squatter.id] = squatter;
+    const bus = new EventBus();
+    const blocked: string[] = [];
+    bus.on('unit:journey-blocked', payload => blocked.push(payload.unitId));
+    const waited = processTurn(state, bus);
+    expect(waited.units[unitId]!.position).toEqual({ q: 0, r: 1 });
+    expect(waited.units[unitId]!.automation).toEqual({ mode: 'journey', destination: { q: 3, r: 1 } });
+    expect(blocked).toEqual([]);
+
+    const { squatter: _gone, ...rest } = waited.units;
+    const crossed = processTurn({ ...waited, units: rest }, bus);
+    expect(crossed.units[unitId]!.position).toEqual({ q: 3, r: 1 });
+  });
+
   it('ends a journey whose next step is refused, and says so (#1934)', () => {
     const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 1, r: 1 });
     const squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };

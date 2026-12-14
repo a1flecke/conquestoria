@@ -151,6 +151,15 @@ describe('findLandFrontier (#1866)', () => {
     expect(findLandFrontier(flat.map, [{ q: 0, r: 2 }], flat.unexplored)).toBeNull();
   });
 
+  it('ignores a frontier only reachable through a tile the scout may not enter (#1934)', () => {
+    // lh-veteran-medium: ai-4's scout stood beside ai-1's city on a land bridge. The unexplored land lay past the city,
+    // which a scout may not enter; the frontier search walked through it, so the planner left the scout to auto-explore,
+    // which had no move, and it stood there.
+    const { map, unexplored } = knownMap(['gggg.', 'ooooo']);
+    expect(findLandFrontier(map, [{ q: 0, r: 0 }], unexplored, key => key === '2,0')).toBeNull();
+    expect(findLandFrontier(map, [{ q: 0, r: 0 }], unexplored, key => key === '9,9')).toEqual({ q: 3, r: 0 });
+  });
+
   it('returns an origin that is itself a frontier', () => {
     const { map, unexplored } = knownMap(['g.', 'gg']);
     expect(findLandFrontier(map, [{ q: 0, r: 0 }], unexplored)).toEqual({ q: 0, r: 0 });

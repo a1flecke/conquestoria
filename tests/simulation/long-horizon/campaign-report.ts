@@ -66,6 +66,8 @@ export interface ScenarioRun {
     worldDurationsMs: readonly number[];
     elapsedMs: number;
   };
+  /** #1934: journeys refused where they were refused the round before (`AISimulationMetrics.repeatedJourneyRefusals`). */
+  repeatedJourneyRefusals: readonly string[];
   /** Final `GameState` — continuity tests only; never serialized into an artifact. */
   finalState: GameState;
 }

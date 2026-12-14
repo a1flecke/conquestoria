@@ -73,16 +73,21 @@ function copyPlainValue(value: unknown): unknown {
  * seen. Reads only the civ's own known map and visibility (`isUnexplored`), so it cannot learn anything hidden. Breadth
  * first, so the first frontier found is the nearest; neighbours are visited in `mapNeighbors` order, origins in the
  * order given.
+ *
+ * #1934: `isBlocked` names the known tiles the walker may never enter (a foreign city, a camp). The search does not
+ * walk through them: a frontier only reachable past one is no frontier for that walker, and the planner left a scout
+ * beside such a city to an auto-explore that had no move.
  */
 export function findLandFrontier(
   knownMap: GameMap,
   origins: readonly HexCoord[],
   isUnexplored: (coord: HexCoord) => boolean,
+  isBlocked: (key: string) => boolean = () => false,
 ): HexCoord | null {
   return findFrontier(knownMap, origins.filter(origin => {
     const tile = entryOf(knownMap.tiles, hexKey(origin));
     return tile !== undefined && Number.isFinite(getMovementCost(tile.terrain));
-  }), isUnexplored, tile => Number.isFinite(getMovementCost(tile.terrain)));
+  }), isUnexplored, tile => Number.isFinite(getMovementCost(tile.terrain)) && !isBlocked(hexKey(tile.coord)));
 }
 
 /**

@@ -28,7 +28,8 @@ const JOURNEY_REPLANS = 3;
  * #1934: the path avoids the tiles the unit may never enter (a foreign city, a camp), and re-plans around a tile another
  * unit holds; a path through either was refused at that step every turn and never cleared. A journey whose first step
  * is refused for anything but this turn's movement or another unit in the way is ended and reported, not left to repeat
- * forever; a unit boxed in by other units keeps its order, since they move.
+ * forever; a unit boxed in by other units keeps its order, since they move, including when a unit holds the only way
+ * through (a one-tile land bridge).
  */
 export function advanceJourney(
   state: GameState,
@@ -58,7 +59,11 @@ export function advanceJourney(
       deniedOwnerIds,
       blockedHexKeys: blocked,
     });
-    if (!path || path.length < 2) return hexKey(walker.position) === hexKey(start.position) ? block() : newState;
+    // Only the map and the tiles the unit may never enter can close the way for good. Once the re-plans have also
+    // routed around tiles other units hold, a missing path means they block it, and they move (#1934).
+    if (!path || path.length < 2) {
+      return hexKey(walker.position) === hexKey(start.position) && replans === 0 ? block() : newState;
+    }
     for (const step of path.slice(1)) {
       const mover = entryOf(newState.units, unitId);
       if (!mover || mover.movementPointsLeft <= 0) return newState;

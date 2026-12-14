@@ -606,10 +606,18 @@ function planTargetPosition(plan: AIStrategicPlan): { q: number; r: number } {
     : plan.target.anchor;
 }
 
-function availableRoleCounts(perception: MajorCivPerception) {
+/**
+ * The roles a civilization's units can fill. A unit aboard one of the civ's own ships is held: the ship carries it to
+ * the plan that holds them both (#1875), and assignment staffs it there (`assignUnitsToPortfolio`). #1934: counted as
+ * absent, a boarded settler left its expand plan without the role it needed; the plan dissolved and the readiness
+ * demand trained a second settler while the first sat aboard. A unit aboard a ship the civ does not own is not its to
+ * send.
+ */
+export function availableRoleCounts(perception: Pick<MajorCivPerception, 'ownUnits'>) {
   const roles = [...new Set((Object.keys(UNIT_DEFINITIONS) as Array<keyof typeof UNIT_DEFINITIONS>)
     .flatMap(type => getAIStrategicRoles(type)))];
-  return countAIStrategicRoleCapabilities(perception.ownUnits.filter(unit => !unit.transportId),
+  const ownIds = new Set(perception.ownUnits.map(unit => unit.id));
+  return countAIStrategicRoleCapabilities(perception.ownUnits.filter(unit => !unit.transportId || ownIds.has(unit.transportId)),
     Object.fromEntries(roles.map(role => [role, 1])));
 }
 
@@ -1088,6 +1096,7 @@ export function prepareMajorCivStrategicPlan(
         health: unit.health,
         experience: unit.experience,
         embarked: Boolean(unit.transportId),
+        transportId: unit.transportId,
         activeOtherDuty: hasOtherDuty(unit),
         travelTurnsByPlanId: Object.fromEntries(plans.map(plan => {
           const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
@@ -1366,6 +1375,10 @@ export function prepareMajorCivStrategicPlan(
  * ai-3 in `lh-late-era-medium` kept a settler idle beside its one city for ~150 rounds while a resource plan and
  * then a 35-round `repel` held the slot, so the city never grew and research stalled. The site comes from the
  * same fog-bounded candidate list the primary choice reads; legality is still `canFoundCityAt` on arrival.
+ *
+ * #1934: the order is a walk (`journey`), so a site only a ship reaches is never named: its journey had no path, was
+ * refused and cleared, and the same site was named again the next round. Such a site needs a transport, which only
+ * the primary plan staffs.
  */
 export function sideSettlementSite(
   candidates: readonly AIObjectiveCandidate[],
@@ -1375,6 +1388,7 @@ export function sideSettlementSite(
   const expand = candidates.find(candidate =>
     candidate.objective === 'expand'
     && candidate.target.kind === 'region'
+    && !candidate.crossing
     && Number.isFinite(candidate.travelTurns));
   return expand && expand.target.kind === 'region'
     ? { id: expand.target.id, anchor: { ...expand.target.anchor } }

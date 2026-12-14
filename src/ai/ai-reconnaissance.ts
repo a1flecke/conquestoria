@@ -8,12 +8,14 @@ import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
 import { civHasCoastalCity } from '@/systems/city-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { findLandFrontier, findSeaFrontier } from './ai-path-knowledge';
+import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
 import { incrementalDemandSeed, type PreparedForceDemandSeed } from './ai-demand-seeds';
 import type { MajorCivPerception } from './ai-perception';
 import {
   isLandPathfinderHull, isNavalReconnaissanceHull, LAND_RECONNAISSANCE_SOURCE_ID, NAVAL_RECONNAISSANCE_SOURCE_ID,
 } from '@/systems/unit-strategic-roles';
+import { entryOf } from '@/systems/record-entry';
 
 type GameState = Parameters<typeof chooseWarScoutTarget>[0];
 type KnownMap = Parameters<typeof chooseWarScoutTarget>[3];
@@ -80,6 +82,18 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     ? incrementalDemandSeed('recon', LAND_RECONNAISSANCE_SOURCE_ID, 45, 0, 1)
     : [];
 
+  // #1934: a scout with no land left to explore went nowhere: it stood wherever its last frontier had been, often
+  // inside another civ. lh-veteran-medium: ai-4's stood on a one-tile land bridge in ai-1 and kept ai-1's settler from
+  // its site. Outside its own territory it walks home to its nearest city on that landmass.
+  const scoutHome = (position: HexCoord): HexCoord | null => {
+    const here = entryOf(knownMap.tiles, hexKey(position));
+    if (!here || here.owner === civId) return null;
+    const homes = perception.ownCities
+      .filter(city => entryOf(knownMap.tiles, hexKey(city.position))?.regionKey === here.regionKey)
+      .sort((left, right) => mapDistance(state.map, position, left.position)
+        - mapDistance(state.map, position, right.position) || left.id.localeCompare(right.id));
+    return homes[0] && hexKey(homes[0].position) !== hexKey(position) ? { ...homes[0].position } : null;
+  };
   const freeScouts = perception.ownUnits
     .filter(unit => isLandPathfinderHull(unit.type) && !assignedOrRecovering.has(unit.id) && !unit.transportId);
   // The nearest free scout goes to look, even off a journey to the frontier; none goes while one already stands
@@ -109,10 +123,17 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   const landScoutJourneys = freeScouts.flatMap(unit => {
     if (warScoutJourneys.some(journey => journey.unitId === unit.id)) return [];
     if (unit.automation?.mode === 'journey') return [];
-    const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv);
-    return frontier && mapDistance(state.map, unit.position, frontier) > EXPLORE_TARGET_SEARCH_RADIUS
-      ? [{ unitId: unit.id, destination: frontier }]
-      : [];
+    // #1934: the scout's own frontier, past only what it may enter: one beyond a foreign city it cannot walk through
+    // is out of its reach, and auto-explore will not find a way either.
+    const blocked = knownStructureBlockedHexKeys(state, unit);
+    const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv, key => blocked.has(key));
+    if (frontier) {
+      return mapDistance(state.map, unit.position, frontier) > EXPLORE_TARGET_SEARCH_RADIUS
+        ? [{ unitId: unit.id, destination: frontier }]
+        : [];
+    }
+    const home = scoutHome(unit.position);
+    return home ? [{ unitId: unit.id, destination: home }] : [];
   });
 
   return {

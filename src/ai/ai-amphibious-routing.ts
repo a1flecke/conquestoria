@@ -20,6 +20,7 @@ import {
   getTransportCapacity, getTransportCargoUsed, getUnitCargoSize, isLandUnitCompatibleWithShip,
 } from '@/systems/transport-system';
 import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';
+import { entryOf } from '@/systems/record-entry';
 
 export interface RegionCrossing {
   targetRegionKey: string;
@@ -161,9 +162,93 @@ export function tilesReachingByLand(map: GameMap, destination: HexCoord): Readon
 }
 
 /**
+ * #1934: the water on `map` from which a ship can put a unit ashore on `target`'s landmass: every naval-passable tile
+ * joined, over naval-passable tiles of `map`, to one beside that landmass. Only tiles present on `map` count, so on a
+ * known map this is the water the civ knows reaches the target. `null` when `map` has no tile at `target`, since
+ * nothing can then be said about it.
+ */
+export function waterReachingLandmass(map: GameMap, target: HexCoord): ReadonlySet<string> | null {
+  const targetTile = entryOf(map.tiles, hexKey(target));
+  if (!targetTile) return null;
+  const water = new Set<string>();
+  const waterQueue: HexCoord[] = [];
+  const seen = new Set([hexKey(target)]);
+  const landQueue: HexCoord[] = [];
+  if (isNavalPassable(targetTile.terrain)) {
+    water.add(hexKey(target));
+    waterQueue.push(target);
+  } else {
+    landQueue.push(target);
+  }
+  for (let i = 0; i < landQueue.length; i++) {
+    for (const neighbor of neighborsOf(map, landQueue[i]!)) {
+      const key = hexKey(neighbor);
+      const tile = entryOf(map.tiles, key);
+      if (!tile || seen.has(key)) continue;
+      seen.add(key);
+      if (isNavalPassable(tile.terrain)) {
+        water.add(key);
+        waterQueue.push(neighbor);
+      } else {
+        landQueue.push(neighbor);
+      }
+    }
+  }
+  for (let i = 0; i < waterQueue.length; i++) {
+    for (const neighbor of neighborsOf(map, waterQueue[i]!)) {
+      const key = hexKey(neighbor);
+      const tile = entryOf(map.tiles, key);
+      if (!tile || water.has(key) || !isNavalPassable(tile.terrain)) continue;
+      water.add(key);
+      waterQueue.push(neighbor);
+    }
+  }
+  return water;
+}
+
+/**
+ * #1934: the water on `map` the given ships can sail to from where they are, each by its own passage rules (a coastal
+ * hull never crosses open ocean) and never into territory closed to it. A passenger waiting beside other water waits
+ * for a ship that cannot come.
+ */
+export function waterNavigableBy<Ship extends Pick<Unit, 'type' | 'owner' | 'position'>>(
+  map: GameMap,
+  ships: readonly Ship[],
+  completedTechs: readonly string[],
+  deniedOwnerIdsFor: (ship: Ship) => ReadonlySet<string> = () => new Set(),
+): ReadonlySet<string> {
+  const water = new Set<string>();
+  for (const ship of ships) {
+    const options = { unit: ship, completedTechs: [...completedTechs], deniedOwnerIds: deniedOwnerIdsFor(ship) };
+    const sails = (tile: GameMap['tiles'][string]) =>
+      Number.isFinite(getMovementCostForUnitInContext(ship, tile.terrain, options))
+      && (!tile.owner || !options.deniedOwnerIds.has(tile.owner));
+    const seen = new Set([hexKey(ship.position)]);
+    const queue: HexCoord[] = [ship.position];
+    for (let i = 0; i < queue.length; i++) {
+      for (const neighbor of neighborsOf(map, queue[i]!)) {
+        const key = hexKey(neighbor);
+        const tile = entryOf(map.tiles, key);
+        if (seen.has(key) || !tile || !sails(tile)) continue;
+        seen.add(key);
+        water.add(key);
+        queue.push(neighbor);
+      }
+    }
+    const here = entryOf(map.tiles, hexKey(ship.position));
+    if (here && sails(here)) water.add(hexKey(ship.position));
+  }
+  return water;
+}
+
+/**
  * #1866: the nearest tile, in land steps from `unit` over `map`, that touches water a ship can dock on (`coast` or
  * `ocean`, the water `findPathToCity` docks on) and that `canWaitOn` accepts. Steps follow the canonical land step
  * cost and `canEnter`; ties go to the tile nearer `target`, then to the hex key. `null` within `maxSteps` of none.
+ *
+ * #1934: the water must also reach `target` (`waterReachingLandmass`, or `reachingWater` when the caller has it). The
+ * nearest shore once faced water the civ had never seen joined to the target: no transport could reach it, so the
+ * ship sailed to the target alone and the passenger waited on that shore for the rest of the plan.
  */
 export function findNearestDockingShore(
   map: GameMap,
@@ -174,12 +259,15 @@ export function findNearestDockingShore(
     maxSteps: number;
     canEnter: (key: string, tile: GameMap['tiles'][string]) => boolean;
     canWaitOn: (coord: HexCoord) => boolean;
+    reachingWater?: ReadonlySet<string> | null;
   },
 ): HexCoord | null {
   const params = movementStepCostParamsForType(unit.type, 'land', { completedTechs: [...options.completedTechs], owner: unit.owner });
+  const reaching = options.reachingWater !== undefined ? options.reachingWater : waterReachingLandmass(map, target);
   const docksBeside = (coord: HexCoord) => neighborsOf(map, coord).some(neighbor => {
-    const terrain = map.tiles[hexKey(neighbor)]?.terrain;
-    return terrain === 'coast' || terrain === 'ocean';
+    const key = hexKey(neighbor);
+    const terrain = entryOf(map.tiles, key)?.terrain;
+    return (terrain === 'coast' || terrain === 'ocean') && (reaching === null || reaching.has(key));
   });
   const targetDistance = (coord: HexCoord) => mapDistance(map, coord, target);
   const seen = new Set([hexKey(unit.position)]);

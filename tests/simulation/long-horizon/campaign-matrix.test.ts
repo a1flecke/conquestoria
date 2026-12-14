@@ -98,6 +98,9 @@ describe('long-horizon campaign matrix', () => {
           + `(${run.termination.gameOverReason ?? run.termination.reason}). The rounds it skipped are no longer covered: `
           + 'find out why it ended, then fix that, hand the human seat to the AI (aiPlaysHumanSeats) or lower minRounds with a reason.',
       ).toBeGreaterThanOrEqual(scenario.minRounds);
+      // #1934: an order the executor refuses is never issued again where it was refused.
+      expect(run.repeatedJourneyRefusals, `${seed}: journeys refused again where they were refused the round before`)
+        .toEqual([]);
       // At least one AI must still be a living actor at the end — a matrix
       // scenario where every AI is dead is not exercising the AI.
       const livingAi = report.perCiv.filter(c => !c.isHuman && c.living);
