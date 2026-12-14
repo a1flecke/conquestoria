@@ -43,8 +43,8 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
 
 ## A claimed lease is never unprotected (#1627)
 - Once `hvl_owner_claim` publishes an owner record, every state until the caller's own traps must release it on a
-  signal. Never `trap - INT TERM` between an ownership claim and the caller's traps
-  (`host-verification-lease-cancel-window.test.sh`).
+  signal, with any staging file this process wrote beside it. Never `trap - INT TERM` between an ownership claim and
+  the caller's traps (`host-verification-lease-cancel-window.test.sh`).
 
 ## The library's value helpers must be total (#1403)
 - Under `set -euo pipefail` a value helper prints nothing and returns 0 for a vanished pid or file; only predicates

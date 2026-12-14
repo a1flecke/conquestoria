@@ -361,6 +361,16 @@ hvl_owner_claim() {
   return 2
 }
 
+# hvl_remove_own_staging
+#
+# A signal can land while this process has a staging file beside an owner record: between hvl_owner_claim's link and
+# its removal of the stage, or between hvl_register_job_pid's write and its rename. Left behind, the file keeps the
+# owner's directory from being removed on release. Both names hold this process's nonce or pid, so only its own go.
+hvl_remove_own_staging() {
+  [ -z "${hvl_oc_stage:-}" ] || rm -f "$hvl_oc_stage"
+  [ -z "${hvl_meta_tmp:-}" ] || rm -f "$hvl_meta_tmp"
+}
+
 # hvl_owner_reclaim <owner-file> <record>
 #
 # Removes <owner-file> iff it still holds exactly <record>, which the caller has already judged abandoned. Returns 0
@@ -1078,6 +1088,7 @@ hvl_record_wait() {
 hvl_wait_cancel() {
   hvl_sig="$1"
   hvl_code="$2"
+  hvl_remove_own_staging
   [ -z "${hvl_waiting_file:-}" ] || rm -f "$hvl_waiting_file"
   [ -z "${hvl_budget_waiting_file:-}" ] || rm -f "$hvl_budget_waiting_file"
   [ -z "${hvl_request_file:-}" ] || rm -f "$hvl_request_file" "$hvl_request_file.stage"
@@ -1720,6 +1731,7 @@ hvl_run_registering_job() {
 hvl_cancel_and_release() {
   hvl_cancel_signal="$1"
   hvl_cancel_exit_code="$2"
+  hvl_remove_own_staging
   if [ -n "${HVL_JOB_PID:-}" ]; then
     for hvl_cancel_pid in $(hvl_job_tree_pids "$HVL_JOB_PID"); do
       kill -"$hvl_cancel_signal" "$hvl_cancel_pid" 2>/dev/null || true
