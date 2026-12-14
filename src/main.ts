@@ -1,6 +1,7 @@
 import { EventBus } from '@/core/event-bus';
 import { RenderLoop } from '@/renderer/render-loop';
-import { loadSettings } from '@/storage/save-manager';
+import { createSaveRepository } from '@/storage/save-file-transfer';
+import { getSaveFileAdapter } from '@/platform/save-file-adapter';
 import { AudioSystem } from '@/audio/audio-system';
 import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
@@ -32,7 +33,8 @@ const session: GameSession = sessionHandle;
  */
 const selection = createSelectionStore();
 /** Owns persisted A/V settings + master volume, moved out of module scope (#787 phase 4). */
-const userSettingsStore = createUserSettingsStore({ load: loadSettings });
+const saves = createSaveRepository(getSaveFileAdapter);
+const userSettingsStore = createUserSettingsStore({ load: saves.loadSettings });
 /**
  * The single source of player-facing notifications (#787 phase 4).
  *
@@ -86,6 +88,7 @@ const composition: AppComposition = createAppComposition({
   unpublished: sessionHandle.unpublished,
   selection,
   userSettingsStore,
+  saves,
   getNotifier: () => notifierBox.current!,
   setNotifier: n => { notifierBox.current = n; },
   // #1244: `?playtest=1` builds the local-only playtest recorder; any other query leaves it off.

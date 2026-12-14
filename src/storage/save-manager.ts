@@ -1,6 +1,4 @@
-import type { OpponentChallenge } from '@/core/types/ai';
 import { dbGet, dbPut, dbDelete, dbGetAllKeys, dbBatch, type DbWriteOp } from './db';
-import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
 import {
   ensureGameIdentity,
   normalizeLoadedState,
@@ -10,6 +8,7 @@ import {
 } from './save-state-normalization';
 import { isRecord } from './pirate-state-normalization';
 import { collectGameStateViolations } from '@/systems/state-invariants';
+import type { LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/save-entries';
 
 export {
   type NormalizedGameState,
@@ -71,16 +70,6 @@ function compareSaveMeta(a: SaveSlotMeta, b: SaveSlotMeta): number {
   return a.name.localeCompare(b.name);
 }
 
-export interface SaveEpic {
-  gameId: string;
-  title: string;
-  latestTurn: number;
-  latestPlayed: string;
-  gameMode: SaveSlotMeta['gameMode'];
-  playerNames?: string[];
-  saves: SaveSlotMeta[];
-}
-
 export function groupSaveEpics(saves: SaveSlotMeta[]): SaveEpic[] {
   const groups = new Map<string, SaveSlotMeta[]>();
   for (const save of saves) {
@@ -111,16 +100,6 @@ export function groupSaveEpics(saves: SaveSlotMeta[]): SaveEpic[] {
 
 function getSaveStorageKey(id: string, kind: 'manual' | 'autosave'): string {
   return kind === 'autosave' ? id : `${SAVE_PREFIX}${id}`;
-}
-
-export interface SaveEntrySource {
-  id: string;
-  kind: 'manual' | 'autosave';
-}
-
-export interface LoadedSaveEntry {
-  state: NormalizedGameState;
-  source: SaveEntrySource;
 }
 
 function getMetaStorageKey(id: string): string {
@@ -502,20 +481,6 @@ export async function loadGame(slotId: string): Promise<GameState | undefined> {
 
   const save = await dbGet<GameState>(getSaveStorageKey(slotId, 'manual'));
   return save ? normalizeLoadedState(save) : undefined;
-}
-
-export function initializeLegacyOpponentChallenge(
-  state: GameState,
-  challenge: OpponentChallenge,
-): NormalizedGameState {
-  const migrated = structuredClone(state) as NormalizedGameState;
-  migrated.opponentChallenge = challenge;
-  delete migrated.pendingOpponentChallenge;
-  migrated.opponentAI = {
-    ...createEmptyOpponentAIState(),
-    migrationGraceRoundsRemaining: 2,
-  };
-  return migrated;
 }
 
 export function deleteSaveEntry(entryId: string, kind: 'manual' | 'autosave'): Promise<void> {

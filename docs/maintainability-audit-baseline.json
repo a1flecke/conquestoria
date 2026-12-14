@@ -85,10 +85,6 @@
    "count": 11
   },
   {
-   "pair": "app -> storage",
-   "count": 7
-  },
-  {
    "pair": "app -> systems",
    "count": 228
   },
@@ -141,6 +137,10 @@
    "count": 1
   },
   {
+   "pair": "main.ts -> platform",
+   "count": 1
+  },
+  {
    "pair": "main.ts -> presentation",
    "count": 1
   },
@@ -174,7 +174,7 @@
   },
   {
    "pair": "storage -> core",
-   "count": 15
+   "count": 14
   },
   {
    "pair": "storage -> systems",
@@ -205,16 +205,12 @@
    "count": 14
   },
   {
-   "pair": "ui -> platform",
-   "count": 1
-  },
-  {
    "pair": "ui -> renderer",
    "count": 10
   },
   {
    "pair": "ui -> storage",
-   "count": 5
+   "count": 1
   },
   {
    "pair": "ui -> systems",

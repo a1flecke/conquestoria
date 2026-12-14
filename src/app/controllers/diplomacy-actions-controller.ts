@@ -25,7 +25,7 @@
  * main.ts-local `openDiplomacyPanel` function are threaded through as deps.
  */
 import type { EventBus } from '@/core/event-bus';
-import type { GameSession } from '@/app/ports';
+import type { GameSession, SaveRepository } from '@/app/ports';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
@@ -83,6 +83,7 @@ export interface DiplomacyActionsController {
 
 export interface DiplomacyActionsControllerDeps {
   readonly session: GameSession;
+  readonly saves: Pick<SaveRepository, 'autoSave'>;
   readonly bus: EventBus;
   readonly selectionController: Pick<SelectionController, 'selectUnit'>;
   readonly uiLayer: HTMLDivElement;

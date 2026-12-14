@@ -1,5 +1,4 @@
-import type { GameSession } from '@/app/ports';
-import { autoSave } from '@/storage/save-manager';
+import type { GameSession, SaveRepository } from '@/app/ports';
 
 type RouteFeedback = 'info' | 'success' | 'warning';
 
@@ -7,6 +6,7 @@ type RouteFeedback = 'info' | 'success' | 'warning';
 export function saveTradeRouteChange(
   deps: {
     session: GameSession;
+    saves: Pick<SaveRepository, 'autoSave'>;
     showNotification: (message: string, kind: RouteFeedback) => void;
   },
   state: ReturnType<GameSession['getState']>,
@@ -20,7 +20,7 @@ export function saveTradeRouteChange(
     }
   };
   // Save writes are serialized with subsequent route changes and turn-end saves.
-  void autoSave(state).then(
+  void deps.saves.autoSave(state).then(
     () => notifyIfCurrent(`${message} Progress saved.`, kind),
     () => notifyIfCurrent('Route changed, but saving failed. Save your game before leaving.', 'warning'),
   );

@@ -9,7 +9,6 @@ afterEach(() => restoreGeoStartCapacity());
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
 import type { CustomCivDefinition } from '@/core/types';
 import { createDefaultSettings } from '@/core/game-state';
-import * as saveManager from '@/storage/save-manager';
 
 const customCiv: CustomCivDefinition = {
   id: 'custom-sunfolk',
@@ -83,19 +82,22 @@ function fillAndSaveCustomCiv(name: string): void {
   (document.querySelector('[data-action="save-custom-civ"]') as HTMLButtonElement).click();
 }
 
+const settingsStore = {
+  loadSettings: async () => storedSettings,
+  saveSettings: async (settings: typeof storedSettings) => {
+    storedSettings = settings;
+  },
+};
+
 beforeEach(() => {
   document.body.innerHTML = '';
   storedSettings = createDefaultSettings('small');
   vi.restoreAllMocks();
-  vi.spyOn(saveManager, 'loadSettings').mockImplementation(async () => storedSettings);
-  vi.spyOn(saveManager, 'saveSettings').mockImplementation(async (settings) => {
-    storedSettings = settings;
-  });
 });
 
 describe('hotseat-setup', () => {
   it('defaults geographic maps to balanced placement and hides the choice for generated maps', () => {
-    showHotSeatSetup(document.body, {
+    showHotSeatSetup(document.body, { settings: settingsStore,
       onComplete: vi.fn(),
       onCancel: vi.fn(),
     });
@@ -109,7 +111,7 @@ describe('hotseat-setup', () => {
   });
 
   it('names the placement choices Anywhere and Homelands (True Start), and the review says the same', () => {
-    showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete: vi.fn(), onCancel: vi.fn() });
     click('[data-size="medium"]');
     expect(document.querySelector('[data-placement-mode="balanced"]')?.textContent).toBe('Anywhere (Recommended)');
     expect(document.querySelector('[data-placement-mode="historical"]')?.textContent).toBe('Homelands (True Start)');
@@ -119,7 +121,7 @@ describe('hotseat-setup', () => {
   it('offers True Start only when the real-world map is too small for separated starts (design 2026-11-25)', () => {
     // Simulate an undersized map: every real-world map now fits its full player count.
     shrinkGeoStartCapacity('earth', 'small', 1);
-    showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete: vi.fn(), onCancel: vi.fn() });
     click('[data-size="small"]');
     expect((document.querySelector('[data-placement-mode="balanced"]') as HTMLButtonElement).disabled).toBe(true);
     expect(document.querySelector('[data-placement-mode="historical"]')?.getAttribute('data-selected')).toBe('true');
@@ -133,7 +135,7 @@ describe('hotseat-setup', () => {
 
   it('chooses AI count independently and previews exactly that many roster-aware opponents', () => {
     const onComplete = vi.fn();
-    showHotSeatSetup(document.body, { onComplete, onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: vi.fn() });
 
     click('[data-size="medium"]');
     advanceThroughMapType();
@@ -157,7 +159,7 @@ describe('hotseat-setup', () => {
 
   it('defaults superweapons to on and threads the choice into settingsOverrides (#545 MR7)', () => {
     const onComplete = vi.fn();
-    showHotSeatSetup(document.body, { onComplete, onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: vi.fn() });
 
     click('[data-size="medium"]');
     advanceThroughMapType();
@@ -183,7 +185,7 @@ describe('hotseat-setup', () => {
 
   it('offers city-state graduation off by default and threads an On choice into settingsOverrides (#497)', () => {
     const onComplete = vi.fn();
-    showHotSeatSetup(document.body, { onComplete, onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: vi.fn() });
 
     click('[data-size="medium"]');
     advanceThroughMapType();
@@ -211,7 +213,7 @@ describe('hotseat-setup', () => {
 
   it('offers Fair starts by default and threads a Wild choice without dropping the others (#1837)', () => {
     const onComplete = vi.fn();
-    showHotSeatSetup(document.body, { onComplete, onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: vi.fn() });
 
     click('[data-size="medium"]');
     advanceThroughMapType();
@@ -243,7 +245,7 @@ describe('hotseat-setup', () => {
 
   it('offers the turn-1 homeland choice on by default and threads an Off choice without dropping the others (#1837)', () => {
     const onComplete = vi.fn();
-    showHotSeatSetup(document.body, { onComplete, onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: vi.fn() });
 
     click('[data-size="medium"]');
     advanceThroughMapType();
@@ -271,7 +273,7 @@ describe('hotseat-setup', () => {
   });
 
   it('reserves capacity for an explicitly chosen AI instead of offering every seat to humans', () => {
-    showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete: vi.fn(), onCancel: vi.fn() });
     click('[data-size="large"]');
     advanceThroughMapType();
 
@@ -282,7 +284,7 @@ describe('hotseat-setup', () => {
 
   it('requires explicit confirmation for a crowded true-start roster', () => {
     const onComplete = vi.fn();
-    showHotSeatSetup(document.body, { onComplete, onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: vi.fn() });
 
     click('[data-size="large"]');
     click('[data-placement-mode="historical"]');
@@ -305,7 +307,7 @@ describe('hotseat-setup', () => {
   });
 
   it('always routes through opponent challenge selection after launch', () => {
-    showHotSeatSetup(document.body, {
+    showHotSeatSetup(document.body, { settings: settingsStore,
       onComplete: vi.fn(),
       onCancel: vi.fn(),
     });
@@ -321,7 +323,7 @@ describe('hotseat-setup', () => {
     const onComplete = vi.fn();
     showHotSeatSetup(
       document.body,
-      { onComplete, onCancel: vi.fn() },
+      { settings: settingsStore, onComplete, onCancel: vi.fn() },
     );
 
     click('[data-size="medium"]');
@@ -345,7 +347,7 @@ describe('hotseat-setup', () => {
   it('explains that supported map sizes use balanced starts before player-count selection', () => {
     showHotSeatSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onComplete: () => {},
         onCancel: () => {},
       },
@@ -358,7 +360,7 @@ describe('hotseat-setup', () => {
   it('passes custom civ definitions into hot-seat setup selection flow for later players', () => {
     showHotSeatSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onComplete: () => {},
         onCancel: () => {},
       },
@@ -379,7 +381,7 @@ describe('hotseat-setup', () => {
     const onComplete = vi.fn();
     showHotSeatSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onComplete,
         onCancel: () => {},
       },
@@ -427,7 +429,7 @@ describe('hotseat-setup', () => {
 
     showHotSeatSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onComplete,
         onCancel: () => {},
       },
@@ -468,7 +470,7 @@ describe('hotseat-setup', () => {
 
     showHotSeatSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onComplete,
         onCancel: () => {},
       },
@@ -510,7 +512,7 @@ describe('hotseat-setup', () => {
 
     showHotSeatSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onComplete: () => {},
         onCancel: () => {},
       },
@@ -561,7 +563,7 @@ describe('hotseat-setup', () => {
 
     showHotSeatSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onComplete: () => {},
         onCancel: () => {},
       },
@@ -611,7 +613,7 @@ describe('hotseat-setup', () => {
 
     showHotSeatSetup(
       document.body,
-      {
+      { settings: settingsStore,
         onComplete: () => {},
         onCancel: () => {},
       },
@@ -644,7 +646,7 @@ describe('hotseat-setup', () => {
   it('does not finish after the first human chooses a civilization', () => {
     const onComplete = vi.fn();
 
-    showHotSeatSetup(document.body, {
+    showHotSeatSetup(document.body, { settings: settingsStore,
       onComplete,
       onCancel: () => {},
     });
@@ -666,7 +668,7 @@ describe('hotseat-setup', () => {
   it('lets the second human choose a different civilization and completes with both picks', () => {
     const onComplete = vi.fn();
 
-    showHotSeatSetup(document.body, {
+    showHotSeatSetup(document.body, { settings: settingsStore,
       onComplete,
       onCancel: () => {},
     });
@@ -696,7 +698,7 @@ describe('hotseat-setup', () => {
   });
 
   it('shows Next as the civ-pick CTA for every human player — it never starts the game directly, since the personal-difficulty screen always follows', () => {
-    showHotSeatSetup(document.body, {
+    showHotSeatSetup(document.body, { settings: settingsStore,
       onComplete: () => {},
       onCancel: () => {},
     });
@@ -721,7 +723,7 @@ describe('hotseat-setup', () => {
   });
 
   it('shows Start Game as the CTA on the final player\'s personal-difficulty screen', () => {
-    showHotSeatSetup(document.body, {
+    showHotSeatSetup(document.body, { settings: settingsStore,
       onComplete: () => {},
       onCancel: () => {},
     });
@@ -745,7 +747,7 @@ describe('hotseat-setup', () => {
 
   describe('map type stage', () => {
     it('shows the map type stage after selecting a map size', () => {
-      showHotSeatSetup(document.body, { onComplete: () => {}, onCancel: () => {} });
+      showHotSeatSetup(document.body, { settings: settingsStore, onComplete: () => {}, onCancel: () => {} });
 
       click('[data-size="small"]');
 
@@ -757,7 +759,7 @@ describe('hotseat-setup', () => {
     });
 
     it('pre-selects earth and shows a description', () => {
-      showHotSeatSetup(document.body, { onComplete: () => {}, onCancel: () => {} });
+      showHotSeatSetup(document.body, { settings: settingsStore, onComplete: () => {}, onCancel: () => {} });
 
       click('[data-size="small"]');
 
@@ -767,7 +769,7 @@ describe('hotseat-setup', () => {
     });
 
     it('updates description when a different map type is clicked', () => {
-      showHotSeatSetup(document.body, { onComplete: () => {}, onCancel: () => {} });
+      showHotSeatSetup(document.body, { settings: settingsStore, onComplete: () => {}, onCancel: () => {} });
 
       click('[data-size="small"]');
       const earthDesc = document.querySelector('[data-role="map-script-description"]')?.textContent ?? '';
@@ -780,7 +782,7 @@ describe('hotseat-setup', () => {
     });
 
     it('advances to player count after clicking Next', () => {
-      showHotSeatSetup(document.body, { onComplete: () => {}, onCancel: () => {} });
+      showHotSeatSetup(document.body, { settings: settingsStore, onComplete: () => {}, onCancel: () => {} });
 
       click('[data-size="small"]');
       advanceThroughMapType();
@@ -789,7 +791,7 @@ describe('hotseat-setup', () => {
     });
 
     it('returns to map size stage when Back is clicked from the map type stage', () => {
-      showHotSeatSetup(document.body, { onComplete: () => {}, onCancel: () => {} });
+      showHotSeatSetup(document.body, { settings: settingsStore, onComplete: () => {}, onCancel: () => {} });
 
       click('[data-size="small"]');
       expect(document.querySelector('[data-map-script="earth"]')).toBeTruthy();
@@ -801,7 +803,7 @@ describe('hotseat-setup', () => {
     });
 
     it('returns to opponent challenge, then map type (not map size), when clicking Back from player count', () => {
-      showHotSeatSetup(document.body, { onComplete: () => {}, onCancel: () => {} });
+      showHotSeatSetup(document.body, { settings: settingsStore, onComplete: () => {}, onCancel: () => {} });
 
       click('[data-size="small"]');
       advanceThroughMapType();
@@ -818,7 +820,7 @@ describe('hotseat-setup', () => {
 
     it('passes the selected map script to onComplete', () => {
       const onComplete = vi.fn();
-      showHotSeatSetup(document.body, { onComplete, onCancel: () => {} });
+      showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: () => {} });
 
       click('[data-size="small"]');
       click('[data-map-script="balanced"]');
@@ -838,7 +840,7 @@ describe('hotseat-setup', () => {
 
     it('defaults to earth when no map type card is clicked before Next', () => {
       const onComplete = vi.fn();
-      showHotSeatSetup(document.body, { onComplete, onCancel: () => {} });
+      showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: () => {} });
 
       click('[data-size="medium"]');
       // do not click any map type card — just advance
@@ -865,7 +867,7 @@ describe('hot-seat setup keyboard and focus contract (#1459)', () => {
 
   it('is a modal from the first stage, with real-button choices and Cancel on Escape', () => {
     const onCancel = vi.fn();
-    showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete: vi.fn(), onCancel });
     const panel = document.getElementById('hotseat-setup')!;
     expect(panel.hasAttribute('data-modal')).toBe(true);
     expect(panel.getAttribute('role')).toBe('dialog');
@@ -879,7 +881,7 @@ describe('hot-seat setup keyboard and focus contract (#1459)', () => {
   });
 
   it('every later stage renames the dialog, takes focus and makes its Back control the Escape target', () => {
-    showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete: vi.fn(), onCancel: vi.fn() });
     const panel = document.getElementById('hotseat-setup')!;
     click('.map-size-card[data-size="small"]');
     expect(panel.getAttribute('aria-label')).toBe('Choose Map Type');
@@ -901,7 +903,7 @@ describe('hot-seat setup keyboard and focus contract (#1459)', () => {
   });
 
   it('returns to Choose Opponent Challenge (not Map Type) when clicking Back on How Many Players (#1830)', () => {
-    showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete: vi.fn(), onCancel: vi.fn() });
     const panel = document.getElementById('hotseat-setup')!;
 
     click('.map-size-card[data-size="small"]');
@@ -922,7 +924,7 @@ describe('hot-seat setup keyboard and focus contract (#1459)', () => {
   });
 
   it('opens the civilization picker beside the wizard so it is managed as the top screen', () => {
-    showHotSeatSetup(document.body, { onComplete: vi.fn(), onCancel: vi.fn() });
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete: vi.fn(), onCancel: vi.fn() });
     click('.map-size-card[data-size="small"]');
     advanceThroughMapType();
     click('.count-card[data-count="2"]');

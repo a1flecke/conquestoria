@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyPersistedUserSettings, applyCouncilTalkLevelOverride } from '@/storage/settings-merge';
+import { applyPersistedUserSettings, applyCouncilTalkLevelOverride } from '@/app/settings-merge';
 import type { GameState } from '@/core/types';
 
 function stateWith(councilTalkLevel?: GameState['settings']['councilTalkLevel']): GameState {

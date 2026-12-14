@@ -14,25 +14,16 @@ const mocks = vi.hoisted(() => ({
   importSaveFromFile: vi.fn(),
 }));
 
-vi.mock('@/storage/save-manager', () => ({
+import { createSavePanel, type SavePanelStorage } from '@/ui/save-panel';
+
+const storage: SavePanelStorage = {
   listSaves: mocks.listSaves,
   listSaveEpics: mocks.listSaveEpics,
   hasAutoSave: mocks.hasAutoSave,
-  loadAutoSave: mocks.loadAutoSave,
   deleteSaveEntry: mocks.deleteSaveEntry,
-  renameSave: mocks.renameSave,
-}));
-
-vi.mock('@/platform/save-file-adapter', () => ({
-  getSaveFileAdapter: mocks.getSaveFileAdapter,
-}));
-
-vi.mock('@/storage/save-file-transfer', () => ({
-  exportMostRecentAutoSave: mocks.exportMostRecentAutoSave,
+  exportMostRecentAutoSaveToFile: mocks.exportMostRecentAutoSave,
   importSaveFromFile: mocks.importSaveFromFile,
-}));
-
-import { createSavePanel } from '@/ui/save-panel';
+};
 
 describe('save-panel', () => {
   beforeEach(() => {
@@ -84,7 +75,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -123,7 +114,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -159,7 +150,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -206,7 +197,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -262,7 +253,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -315,7 +306,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -364,7 +355,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -411,7 +402,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -462,7 +453,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -520,7 +511,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue,
       onLoadEntry,
@@ -548,7 +539,7 @@ describe('save-panel', () => {
     mocks.hasAutoSave.mockResolvedValue(true);
     mocks.listSaveEpics.mockResolvedValue([]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: vi.fn(),
       onContinue,
       onLoadEntry: vi.fn(),
@@ -589,7 +580,7 @@ describe('save-panel', () => {
       }],
     }]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: vi.fn(),
       onContinue: vi.fn(),
       onLoadEntry,
@@ -667,7 +658,7 @@ describe('save-panel', () => {
         },
       ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -709,7 +700,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -752,7 +743,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -768,7 +759,7 @@ describe('save-panel', () => {
     mocks.listSaveEpics.mockResolvedValue([]);
     mocks.exportMostRecentAutoSave.mockResolvedValue({ status: 'error', message: 'No save to export.' });
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -787,7 +778,7 @@ describe('save-panel', () => {
     mocks.listSaveEpics.mockResolvedValue([]);
     mocks.importSaveFromFile.mockResolvedValue({ status: 'cancelled' });
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -809,7 +800,7 @@ describe('save-panel', () => {
       message: 'Invalid save file: missing required game state fields.',
     });
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -834,7 +825,7 @@ describe('save-panel', () => {
     mocks.listSaveEpics.mockResolvedValue([]);
     mocks.importSaveFromFile.mockResolvedValue({ status: 'success', state: importedState });
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -879,7 +870,7 @@ describe('save-panel', () => {
     ]);
     const onLoadEntry = vi.fn();
 
-    await createSavePanel(container, { onNewGame: vi.fn(), onContinue: vi.fn(), onLoadEntry });
+    await createSavePanel(container, storage, { onNewGame: vi.fn(), onContinue: vi.fn(), onLoadEntry });
 
     expect(document.body.textContent).toContain('Daddy Alex');
     expect(document.body.textContent).toContain('Tiny Epic');
@@ -909,7 +900,7 @@ describe('save-panel', () => {
       },
     ]);
 
-    await createSavePanel(container, { onNewGame: vi.fn(), onContinue: vi.fn(), onLoadEntry });
+    await createSavePanel(container, storage, { onNewGame: vi.fn(), onContinue: vi.fn(), onLoadEntry });
     (document.querySelector('[data-role="open-epic"][data-game-id="game-a"]') as HTMLButtonElement).click();
     (document.querySelector('[data-role="load-slot"][data-slot-id="autosave:game-a:9"]') as HTMLButtonElement).click();
 
@@ -931,7 +922,7 @@ describe('save-panel', () => {
       ] },
     ]);
 
-    await createSavePanel(container, { onNewGame: vi.fn(), onContinue: vi.fn(), onLoadEntry: vi.fn() });
+    await createSavePanel(container, storage, { onNewGame: vi.fn(), onContinue: vi.fn(), onLoadEntry: vi.fn() });
     (document.querySelector('[data-role="open-epic"][data-game-id="game-a"]') as HTMLButtonElement).click();
     expect(document.body.textContent).toContain('Back to campaigns');
 
@@ -958,7 +949,7 @@ describe('save-panel', () => {
         ] },
       ]);
 
-    await createSavePanel(container, { onNewGame: vi.fn(), onContinue: vi.fn(), onLoadEntry: vi.fn() });
+    await createSavePanel(container, storage, { onNewGame: vi.fn(), onContinue: vi.fn(), onLoadEntry: vi.fn() });
     (document.querySelector('[data-role="open-epic"][data-game-id="game-a"]') as HTMLButtonElement).click();
     (document.querySelector('[data-role="delete-slot"][data-slot-id="autosave:game-a:9"]') as HTMLButtonElement).click();
     (document.querySelector('[data-role="confirm-delete-slot"][data-slot-id="autosave:game-a:9"]') as HTMLButtonElement).click();
@@ -988,7 +979,7 @@ describe('save-panel', () => {
     const container = mountContainer();
     mocks.hasAutoSave.mockResolvedValue(false);
     mocks.listSaves.mockResolvedValue([manualSave]);
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {}, onContinue: () => {}, onLoadEntry: () => {}, onSaveToSlot,
     }, 'save');
     return {
@@ -1213,7 +1204,7 @@ describe('save-panel touch targets and live search (#1932)', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},
@@ -1293,7 +1284,7 @@ describe('save-panel touch targets and live search (#1932)', () => {
       },
     ]);
 
-    await createSavePanel(container, {
+    await createSavePanel(container, storage, {
       onNewGame: () => {},
       onContinue: () => {},
       onLoadEntry: () => {},

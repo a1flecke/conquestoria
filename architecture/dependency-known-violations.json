@@ -33,24 +33,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/testing/e2e-runtime.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-devtools-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/testing/freight-replay-panel.ts",
     "to": "src/storage/save-manager.ts",
     "unresolvedTo": "@/storage/save-manager",
@@ -326,40 +308,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/ui/campaign-entry-flow.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/campaign-setup.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/ui/city-panel-building-icon.ts",
     "to": "src/renderer/buildings/building-art-sprite.ts",
     "unresolvedTo": "@/renderer/buildings/building-art-sprite",
@@ -480,23 +428,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/ui/hotseat-setup.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/ui/legendary-wonder-icon.ts",
     "to": "src/renderer/wonders/legendary-wonder-art-catalog.ts",
     "unresolvedTo": "@/renderer/wonders/legendary-wonder-art-catalog",
@@ -540,57 +471,6 @@
       "aliased-tsconfig-paths",
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/save-panel.ts",
-    "to": "src/platform/save-file-adapter.ts",
-    "unresolvedTo": "@/platform/save-file-adapter",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/save-panel.ts",
-    "to": "src/storage/save-file-transfer.ts",
-    "unresolvedTo": "@/storage/save-file-transfer",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/save-panel.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
       "import"
     ],
     "rule": {
@@ -748,40 +628,6 @@
       "aliased-tsconfig-paths",
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/campaign-entry-controller.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/campaign-entry-controller.ts",
-    "to": "src/storage/settings-merge.ts",
-    "unresolvedTo": "@/storage/settings-merge",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
       "import"
     ],
     "rule": {
@@ -1593,23 +1439,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/game-session-controller.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/game-session-controller.ts",
     "to": "src/testing/e2e-mode.ts",
     "unresolvedTo": "@/testing/e2e-mode",
     "dependencyTypes": [
@@ -1888,23 +1717,6 @@
     "from": "src/app/controllers/hud-controller.ts",
     "to": "src/ui/ui-kit.ts",
     "unresolvedTo": "@/ui/ui-kit",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/knowledge-panel-actions-controller.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -2812,23 +2624,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/selection-commands-unit-actions.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-commands-unit-actions.ts",
     "to": "src/ui/worker-task-warning-panel.ts",
     "unresolvedTo": "@/ui/worker-task-warning-panel",
     "dependencyTypes": [
@@ -3003,23 +2798,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/trade-route-save.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/turn-city-capture.ts",
     "to": "src/input/city-assault-flow.ts",
     "unresolvedTo": "@/input/city-assault-flow",
@@ -3040,23 +2818,6 @@
     "from": "src/app/controllers/turn-flow-controller.ts",
     "to": "src/audio/sfx.ts",
     "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/turn-flow-controller.ts",
-    "to": "src/storage/save-manager.ts",
-    "unresolvedTo": "@/storage/save-manager",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

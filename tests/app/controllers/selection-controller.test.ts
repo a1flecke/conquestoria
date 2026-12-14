@@ -24,6 +24,7 @@ import {
   type SelectionControllerRenderer,
 } from '@/app/controllers/selection-controller';
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
+import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 function makeFixture(): GameState {
   const state = createNewGame(undefined, 'selection-controller', 'small');
@@ -140,6 +141,7 @@ function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> 
   return {
     focusMap: vi.fn(),
     session,
+    saves: createModuleBackedSaveRepository(),
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),
     // A real EventBus, not a `{ emit: vi.fn() }` stand-in -- deps.bus is

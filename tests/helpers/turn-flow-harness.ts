@@ -9,6 +9,7 @@ import { createSelectionStore } from '@/app/selection-store';
 import { showVictoryPanel, type VictoryPanelOptions } from '@/ui/victory-panel';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import type { TurnFlowControllerDeps, TurnFlowRenderer, TurnFlowAudio } from '@/app/controllers/turn-flow-controller';
+import { createModuleBackedSaveRepository } from './module-backed-save-repository';
 
 /**
  * Shared fixtures for the turn-flow controller tests: a small solo game with its required choices cleared (so
@@ -76,6 +77,7 @@ export function baseDeps(state: GameState, overrides: Partial<TurnFlowController
   const setBlockingOverlay = overrides.setBlockingOverlay ?? vi.fn();
   return {
     session,
+    saves: createModuleBackedSaveRepository(),
     unpublished: handle.unpublished,
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),

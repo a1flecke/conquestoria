@@ -4,7 +4,7 @@ import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
 import type { GameState, HexCoord, Unit, Civilization, CivBonusEffect } from '@/core/types';
-import type { GameSession, SelectionStore, Notifier, UnpublishedStateWriter } from '@/app/ports';
+import type { GameSession, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -27,6 +27,7 @@ export type AIMoveRecord = {
 
 export interface TurnFlowControllerDeps {
   readonly session: GameSession;
+  readonly saves: Pick<SaveRepository, 'autoSave'>;
   readonly unpublished: UnpublishedStateWriter;
   readonly selection: SelectionStore;
   readonly renderLoop: TurnFlowRenderer;

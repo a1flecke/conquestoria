@@ -69,6 +69,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { hexDistance, hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { createEspionagePanel } from '@/ui/espionage-panel';
 import { recordCivilizationContact } from '@/systems/discovery-system';
+import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 function mockedCallArg<T = unknown>(mockFn: unknown, callIndex: number, argIndex: number): T {
   return (mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex][argIndex] as T;
@@ -147,6 +148,7 @@ function makeDeps(state: GameState, overrides: Partial<PanelActionsControllerDep
   const session = createGameSession(state);
   const deps = {
     session,
+    saves: createModuleBackedSaveRepository(),
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
     getElementById: vi.fn((id: string) => document.getElementById(id)),

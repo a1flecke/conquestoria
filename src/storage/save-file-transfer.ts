@@ -1,6 +1,21 @@
 import type { GameState } from '@/core/types';
 import { sanitizeHexColor } from '@/core/html-safety';
-import { listSaves, loadAutoSave, loadGame } from '@/storage/save-manager';
+import type { SaveRepository } from '@/app/ports';
+import {
+  autoSave,
+  deleteSaveEntry,
+  hasAutoSave,
+  listSaveEpics,
+  listSaves,
+  loadAutoSave,
+  loadGame,
+  loadMostRecentAutoSaveEntry,
+  loadSaveEntry,
+  loadSettings,
+  rewriteLoadedSaveEntry,
+  saveGame,
+  saveSettings,
+} from '@/storage/save-manager';
 import type { SaveFileAdapter, SaveFileReadResult, SaveFileWriteResult } from '@/platform/save-file-adapter';
 
 export type SaveFileParseResult =
@@ -102,4 +117,22 @@ export async function importSaveFromFile(adapter: SaveFileAdapter): Promise<Save
   }
 
   return parseSaveFile(imported.text);
+}
+
+export function createSaveRepository(getFileAdapter: () => Promise<SaveFileAdapter>): SaveRepository {
+  return {
+    autoSave,
+    saveGame,
+    loadSaveEntry,
+    loadMostRecentAutoSaveEntry,
+    rewriteLoadedSaveEntry,
+    hasAutoSave,
+    listSaves,
+    listSaveEpics,
+    deleteSaveEntry,
+    loadSettings,
+    saveSettings,
+    exportMostRecentAutoSaveToFile: async () => exportMostRecentAutoSave(await getFileAdapter()),
+    importSaveFromFile: async () => importSaveFromFile(await getFileAdapter()),
+  };
 }

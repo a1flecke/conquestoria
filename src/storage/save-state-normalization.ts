@@ -29,7 +29,8 @@ import { clearStaleSoloPendingEvents } from '@/core/hotseat-events';
 import type { PirateState } from '@/core/pirate-state';
 import type { CombatNotificationFact, NotificationEntry, NotificationLog } from '@/core/notification-log';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
-import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
+import { createEmptyOpponentAIState, normalizeOpponentAIState } from '@/core/opponent-ai-state';
+import type { OpponentChallenge } from '@/core/types/ai';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { createTechState } from '@/systems/tech-system';
 import { normalizeNationalProjects } from '@/systems/national-project-system';
@@ -535,4 +536,18 @@ export function migrateLegacyNamingState(state: GameState): GameState {
   }
 
   return state;
+}
+
+export function initializeLegacyOpponentChallenge(
+  state: GameState,
+  challenge: OpponentChallenge,
+): NormalizedGameState {
+  const migrated = structuredClone(state) as NormalizedGameState;
+  migrated.opponentChallenge = challenge;
+  delete migrated.pendingOpponentChallenge;
+  migrated.opponentAI = {
+    ...createEmptyOpponentAIState(),
+    migrationGraceRoundsRemaining: 2,
+  };
+  return migrated;
 }

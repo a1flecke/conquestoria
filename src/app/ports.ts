@@ -9,7 +9,8 @@
  * Composition-root rules: CLAUDE.md ("`src/main.ts` is a composition root only") and
  * `tests/app/architecture-boundaries.test.ts`.
  */
-import type { GameState, HexCoord } from '@/core/types';
+import type { GameState, HexCoord, SaveSlotMeta } from '@/core/types';
+import type { LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/save-entries';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/input/city-assault-flow';
@@ -229,4 +230,30 @@ export interface Notifier {
    * the round's turn, not the new one.
    */
   withHappenedTurn<T>(turn: number, fn: () => T): T;
+}
+
+export type SaveFileExportOutcome =
+  | { status: 'success' }
+  | { status: 'cancelled' }
+  | { status: 'error'; message: string };
+
+export type SaveFileImportOutcome =
+  | { status: 'success'; state: GameState }
+  | { status: 'cancelled' }
+  | { status: 'error'; message: string };
+
+export interface SaveRepository {
+  autoSave(state: GameState): Promise<void>;
+  saveGame(slotId: string, name: string, state: GameState): Promise<void>;
+  loadSaveEntry(source: SaveEntrySource): Promise<LoadedSaveEntry | undefined>;
+  loadMostRecentAutoSaveEntry(): Promise<LoadedSaveEntry | undefined>;
+  rewriteLoadedSaveEntry(source: SaveEntrySource, state: GameState): Promise<void>;
+  hasAutoSave(): Promise<boolean>;
+  listSaves(options?: { includeAutoSave?: boolean }): Promise<SaveSlotMeta[]>;
+  listSaveEpics(): Promise<SaveEpic[]>;
+  deleteSaveEntry(entryId: string, kind: SaveEntrySource['kind']): Promise<void>;
+  loadSettings(): Promise<GameState['settings'] | undefined>;
+  saveSettings(settings: GameState['settings']): Promise<void>;
+  exportMostRecentAutoSaveToFile(): Promise<SaveFileExportOutcome>;
+  importSaveFromFile(): Promise<SaveFileImportOutcome>;
 }

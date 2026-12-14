@@ -14,7 +14,7 @@ import { createCustomCivPanel } from './custom-civ-panel';
 import { createDefaultSettings } from '@/core/game-state';
 import { getPlayableCivDefinitions } from '@/systems/civ-registry';
 import { buildCustomCivId, customCivDefinitionsEqual, mergeCustomCivDefinitions } from '@/systems/custom-civ-system';
-import { loadSettings, saveSettings } from '@/storage/save-manager';
+import type { SaveRepository } from '@/app/ports';
 import { markModal } from '@/ui/modal-contract';
 import { createOpponentChallengeSelector } from '@/ui/opponent-challenge-selector';
 import { createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/ui/ui-kit';
@@ -23,6 +23,7 @@ import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
 
 export interface HotSeatSetupCallbacks {
+  settings: Pick<SaveRepository, 'loadSettings' | 'saveSettings'>;
   /** May return a promise while geographic map data loads (#1456); the review screen shows the busy/error state. */
   onComplete: (config: HotSeatConfig, opponentChallenge?: OpponentChallenge) => void | Promise<void>;
   /** The map currently selected (the default on open, then each change): a background-prepare hint, see campaign-setup (#1456). */
@@ -545,7 +546,7 @@ export function showHotSeatSetup(
       replaceSetupOverlay(() => {
         createCustomCivPanel(container, {
           onSave: async (definition) => {
-            const loaded = (await loadSettings()) ?? createDefaultSettings(selectedMapSize ?? 'small');
+            const loaded = (await callbacks.settings.loadSettings()) ?? createDefaultSettings(selectedMapSize ?? 'small');
             const authoritativeCustomCivilizations = mergeCustomCivDefinitions(
               customCivilizations,
               loaded.customCivilizations ?? [],
@@ -555,7 +556,7 @@ export function showHotSeatSetup(
               ? { ...definition, id: buildCustomCivId(definition.name, authoritativeCustomCivilizations) }
               : definition;
             customCivilizations = mergeCustomCivDefinitions(authoritativeCustomCivilizations, [resolvedDefinition]);
-            await saveSettings({ ...loaded, customCivilizations });
+            await callbacks.settings.saveSettings({ ...loaded, customCivilizations });
             callbacks.onCustomCivilizationsChanged?.([...customCivilizations]);
             civDefinitions = getPlayableCivDefinitions({ customCivilizations });
             showCivSelector(playerIdx);

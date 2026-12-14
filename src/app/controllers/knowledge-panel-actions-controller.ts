@@ -26,7 +26,6 @@ import { getLegendaryWonderEligibility } from '@/systems/legendary-wonder-system
 import { createCouncilPanel } from '@/ui/council-panel';
 import { createTechPanel } from '@/ui/tech-panel';
 import { enqueueResearch, moveQueuedResearch, removeQueuedResearch } from '@/systems/planning-system';
-import { saveSettings } from '@/storage/save-manager';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { parseEventChainCardId } from '@/systems/event-chain-presentation';
 import { findReadyScoutUnitId } from '@/systems/scout-readiness';
@@ -164,7 +163,7 @@ export function createKnowledgePanelActionsController(
       },
       onTalkLevelChange: (level) => {
         deps.session.commit({ ...deps.session.getState(), settings: { ...deps.session.getState().settings, councilTalkLevel: level } });
-        void saveSettings(deps.session.getState().settings);
+        void deps.saves.saveSettings(deps.session.getState().settings);
       },
       onCardAction: (cardId, action) => {
         const parsed = parseEventChainCardId(cardId);

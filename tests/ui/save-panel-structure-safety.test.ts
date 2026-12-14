@@ -15,21 +15,16 @@ const mocks = vi.hoisted(() => ({
   importSaveFromFile: vi.fn(),
 }));
 
-vi.mock('@/storage/save-manager', () => ({
+import { createSavePanel, type SavePanelStorage } from '@/ui/save-panel';
+
+const storage: SavePanelStorage = {
   listSaves: mocks.listSaves,
   listSaveEpics: mocks.listSaveEpics,
   hasAutoSave: mocks.hasAutoSave,
-  loadAutoSave: mocks.loadAutoSave,
   deleteSaveEntry: mocks.deleteSaveEntry,
-  renameSave: mocks.renameSave,
-}));
-vi.mock('@/platform/save-file-adapter', () => ({ getSaveFileAdapter: mocks.getSaveFileAdapter }));
-vi.mock('@/storage/save-file-transfer', () => ({
-  exportMostRecentAutoSave: mocks.exportMostRecentAutoSave,
+  exportMostRecentAutoSaveToFile: mocks.exportMostRecentAutoSave,
   importSaveFromFile: mocks.importSaveFromFile,
-}));
-
-import { createSavePanel } from '@/ui/save-panel';
+};
 
 /**
  * #1002-style differential cover for the save panel: text that a player or a file controls can never change the
@@ -75,7 +70,7 @@ async function project(world: World): Promise<string[][]> {
   document.body.appendChild(container);
   mocks.hasAutoSave.mockResolvedValue(false);
   mocks.listSaveEpics.mockResolvedValue(structuredClone(world.epics));
-  await createSavePanel(container, { onNewGame: () => {}, onContinue: () => {}, onLoadEntry: () => {} });
+  await createSavePanel(container, storage, { onNewGame: () => {}, onContinue: () => {}, onLoadEntry: () => {} });
   const screens: string[][] = [skeleton(document.body)];
   document.querySelector<HTMLButtonElement>('[data-role="open-epic"]')?.click();
   screens.push(skeleton(document.body));

@@ -1,0 +1,25 @@
+import { vi } from 'vitest';
+import type { SaveRepository } from '@/app/ports';
+import type { GameState } from '@/core/types';
+
+export function createFakeSaveRepository(overrides: Partial<SaveRepository> = {}): SaveRepository {
+  let settings: GameState['settings'] | undefined;
+  return {
+    autoSave: vi.fn(async () => {}),
+    saveGame: vi.fn(async () => {}),
+    loadSaveEntry: vi.fn(async () => undefined),
+    loadMostRecentAutoSaveEntry: vi.fn(async () => undefined),
+    rewriteLoadedSaveEntry: vi.fn(async () => {}),
+    hasAutoSave: vi.fn(async () => false),
+    listSaves: vi.fn(async () => []),
+    listSaveEpics: vi.fn(async () => []),
+    deleteSaveEntry: vi.fn(async () => {}),
+    loadSettings: vi.fn(async () => settings),
+    saveSettings: vi.fn(async (next: GameState['settings']) => {
+      settings = next;
+    }),
+    exportMostRecentAutoSaveToFile: vi.fn(async () => ({ status: 'cancelled' as const })),
+    importSaveFromFile: vi.fn(async () => ({ status: 'cancelled' as const })),
+    ...overrides,
+  };
+}

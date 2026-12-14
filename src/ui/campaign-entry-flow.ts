@@ -1,12 +1,8 @@
 import type { GameState } from '@/core/types';
 import { isOpponentChallenge } from '@/core/opponent-challenge';
-import {
-  autoSave,
-  initializeLegacyOpponentChallenge,
-  normalizeLoadedState,
-  rewriteLoadedSaveEntry,
-  type LoadedSaveEntry,
-} from '@/storage/save-manager';
+import type { SaveRepository } from '@/app/ports';
+import type { LoadedSaveEntry } from '@/app/save-entries';
+import { initializeLegacyOpponentChallenge, normalizeLoadedState } from '@/storage/save-state-normalization';
 import {
   showLegacyOpponentChallengePrompt,
 } from '@/ui/legacy-opponent-challenge-prompt';
@@ -16,8 +12,8 @@ export type CampaignEntryCandidate =
   | { kind: 'import'; state: GameState };
 
 export interface CampaignEntryDependencies {
-  persistStoredChoice: typeof rewriteLoadedSaveEntry;
-  persistImport: typeof autoSave;
+  persistStoredChoice: SaveRepository['rewriteLoadedSaveEntry'];
+  persistImport: SaveRepository['autoSave'];
   showChallengePrompt: typeof showLegacyOpponentChallengePrompt;
   onReady: (state: GameState) => void;
 }

@@ -18,6 +18,7 @@ import {
   createCampaignEntryController,
   type CampaignEntryControllerDeps,
 } from '@/app/controllers/campaign-entry-controller';
+import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -98,6 +99,7 @@ function baseDeps(state: GameState, overrides: Partial<CampaignEntryControllerDe
   const host = createPanelHost(document.createElement('div'));
   return {
     session,
+    saves: createModuleBackedSaveRepository(),
     unpublished: handle.unpublished,
     uiLayer: document.createElement('div'),
     audio: { setMasterVolume: vi.fn() },
@@ -223,8 +225,8 @@ describe('CampaignEntryController', () => {
       const state = makeFixture();
       const deps = baseDeps(state);
       const campaignEntry = createCampaignEntryController(deps);
-      let capturedOptions: Parameters<typeof savePanelModule.createSavePanel>[1] | undefined;
-      vi.mocked(savePanelModule.createSavePanel).mockImplementation(async (_layer, options) => {
+      let capturedOptions: Parameters<typeof savePanelModule.createSavePanel>[2] | undefined;
+      vi.mocked(savePanelModule.createSavePanel).mockImplementation(async (_layer, _storage, options) => {
         capturedOptions = options;
       });
       const loadedState = structuredClone(state);
@@ -254,8 +256,8 @@ describe('CampaignEntryController', () => {
       const state = makeFixture();
       const deps = baseDeps(state);
       const campaignEntry = createCampaignEntryController(deps);
-      let capturedOptions: Parameters<typeof savePanelModule.createSavePanel>[1] | undefined;
-      vi.mocked(savePanelModule.createSavePanel).mockImplementation(async (_layer, options) => {
+      let capturedOptions: Parameters<typeof savePanelModule.createSavePanel>[2] | undefined;
+      vi.mocked(savePanelModule.createSavePanel).mockImplementation(async (_layer, _storage, options) => {
         capturedOptions = options;
       });
       const loadedState = structuredClone(state);

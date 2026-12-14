@@ -66,7 +66,7 @@ function hasField(value: object, key: string): boolean {
 // and civ roster on every load, so they belong in normalizeLoadedState. The
 // councilTalkLevel fixup is not here either: it reads IndexedDB user settings,
 // not save data, so it cannot be a deterministic (state) => GameState. It lives
-// in src/storage/settings-merge.ts.
+// in src/app/settings-merge.ts.
 export function migrateLegacyMainFixups(state: GameState): GameState {
   const next: GameState = { ...state };
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameCreationError } from '@/core/game-state';
 import {
@@ -122,7 +123,7 @@ describe('campaign setup with a pending map load (#1456)', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
 
   function chooseCivAndOpenStart(onStartSolo: () => void | Promise<void>): HTMLElement {
-    const panel = showCampaignSetup(document.body, { onStartSolo, onCancel: vi.fn() });
+    const panel = showCampaignSetup(document.body, { settings: createFakeSaveRepository(), onStartSolo, onCancel: vi.fn() });
     Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Choose civilization')?.click();
     (document.querySelector('.civ-card') as HTMLElement).dispatchEvent(new MouseEvent('click', { bubbles: true }));
     (document.querySelector('#civ-start') as HTMLButtonElement).click();

@@ -29,6 +29,7 @@ import {
 import * as airOperations from '@/systems/air-operations-system';
 import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
+import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
@@ -116,6 +117,7 @@ function makeRealSelectionController(session: GameSession, selection: ReturnType
   const deps: SelectionControllerDeps = {
     focusMap: vi.fn(),
     session,
+    saves: createModuleBackedSaveRepository(),
     selection,
     renderLoop: fakeSelectionRenderer(),
     bus: new EventBus(),

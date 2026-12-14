@@ -16,6 +16,7 @@ import {
   type GameSessionRenderer,
   type GameSessionAudio,
 } from '@/app/controllers/game-session-controller';
+import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -79,6 +80,7 @@ function baseDeps(state: GameState, overrides: Partial<GameSessionControllerDeps
   const session = createGameSession(state);
   return {
     session,
+    saves: createModuleBackedSaveRepository(),
     recordNotificationBookkeeping: next => session.unpublished.adopt(next, 'presentation-bookkeeping'),
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),

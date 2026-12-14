@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { initializeLegacyOpponentChallenge } from '@/storage/save-manager';
+import { initializeLegacyOpponentChallenge } from '@/storage/save-state-normalization';
 
 describe('legacy opponent challenge migration', () => {
   it('initializes the selected challenge and exactly two grace rounds', () => {

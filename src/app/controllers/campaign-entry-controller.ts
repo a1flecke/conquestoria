@@ -20,19 +20,13 @@ import type { EventBus } from '@/core/event-bus';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { GameState, MapScript } from '@/core/types';
 import { isGeographicMapScript, isGeoMapDataLoaded, loadGeoMapData } from '@/systems/geo-map-data';
-import type { GameSession, UnpublishedStateWriter } from '@/app/ports';
+import type { GameSession, SaveRepository, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
-import {
-  autoSave,
-  loadMostRecentAutoSaveEntry,
-  loadSaveEntry,
-  rewriteLoadedSaveEntry,
-} from '@/storage/save-manager';
-import { applyPersistedUserSettings, applyCouncilTalkLevelOverride } from '@/storage/settings-merge';
+import { applyPersistedUserSettings, applyCouncilTalkLevelOverride } from '@/app/settings-merge';
 import { createSavePanel } from '@/ui/save-panel';
 import { showGameModeSelect } from '@/ui/game-mode-select';
 import { showCampaignSetup } from '@/ui/campaign-setup';
@@ -50,6 +44,7 @@ export interface CampaignEntryController {
 
 export interface CampaignEntryControllerDeps {
   readonly session: GameSession;
+  readonly saves: SaveRepository;
   /** #1015: `pre-world-entry` / `viewer-not-yet-revealed` are the only reasons this controller may write silently. */
   readonly unpublished: UnpublishedStateWriter;
   readonly uiLayer: HTMLDivElement;
@@ -108,7 +103,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           );
           deps.unpublished.adopt(acknowledgement.state, 'viewer-not-yet-revealed');
           try {
-            await autoSave(deps.session.getState());
+            await deps.saves.autoSave(deps.session.getState());
           } catch {
             // Entry persistence already succeeded; acknowledgement may safely retry later.
           }
@@ -130,7 +125,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     if (!persistBeforeReady) return null;
     const persist = async (): Promise<void> => {
       try {
-        await autoSave(deps.session.getState());
+        await deps.saves.autoSave(deps.session.getState());
         controller.setReady(deps.session.getState());
       } catch {
         controller.setError(
@@ -157,33 +152,33 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   }
 
   async function showStartSavePanel(): Promise<void> {
-    await createSavePanel(deps.uiLayer, {
+    await createSavePanel(deps.uiLayer, deps.saves, {
       onNewGame: () => {
         showGameModeSelection();
       },
       onContinue: async invoker => {
-        const loaded = await loadMostRecentAutoSaveEntry();
+        const loaded = await deps.saves.loadMostRecentAutoSaveEntry();
         if (!loaded) throw new Error('Autosave no longer exists.');
         await beginCampaignEntry(
           { kind: 'stored', loaded },
           invoker,
           {
-            persistStoredChoice: rewriteLoadedSaveEntry,
-            persistImport: autoSave,
+            persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
+            persistImport: deps.saves.autoSave,
             showChallengePrompt: showLegacyOpponentChallengePrompt,
             onReady: state => enterCampaign(state, `Welcome back! Turn ${state.turn}`),
           },
         );
       },
       onLoadEntry: async (source, invoker) => {
-        const loaded = await loadSaveEntry(source);
+        const loaded = await deps.saves.loadSaveEntry(source);
         if (!loaded) throw new Error('Save no longer exists.');
         await beginCampaignEntry(
           { kind: 'stored', loaded },
           invoker,
           {
-            persistStoredChoice: rewriteLoadedSaveEntry,
-            persistImport: autoSave,
+            persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
+            persistImport: deps.saves.autoSave,
             showChallengePrompt: showLegacyOpponentChallengePrompt,
             onReady: state => enterCampaign(state, `Game loaded! Turn ${state.turn}`),
           },
@@ -194,8 +189,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           { kind: 'import', state },
           invoker,
           {
-            persistStoredChoice: rewriteLoadedSaveEntry,
-            persistImport: autoSave,
+            persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
+            persistImport: deps.saves.autoSave,
             showChallengePrompt: showLegacyOpponentChallengePrompt,
             onReady: readyState => enterCampaign(
               readyState,
@@ -249,6 +244,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
         const savedCustomCivilizations = currentSettings.customCivilizations ?? [];
         modePanel.remove();
         showCampaignSetup(deps.uiLayer, {
+          settings: deps.saves,
           initialTitle: title,
           onStartSolo: (config) => {
             const start = (): void => {
@@ -284,6 +280,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
         const savedCustomCivilizations = currentSettings.customCivilizations ?? [];
         modePanel.remove();
         showHotSeatSetup(deps.uiLayer, {
+          settings: deps.saves,
           onComplete: (config, opponentChallenge) => {
             const start = (): void => {
               const newGame = createHotSeatGame(config, undefined, title, opponentChallenge ?? 'standard');

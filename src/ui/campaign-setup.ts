@@ -14,7 +14,7 @@ import { createCustomCivPanel } from '@/ui/custom-civ-panel';
 import { getPlayableCivDefinitions } from '@/systems/civ-registry';
 import { buildCustomCivId, customCivDefinitionsEqual, mergeCustomCivDefinitions } from '@/systems/custom-civ-system';
 import { createDefaultSettings } from '@/core/game-state';
-import { loadSettings, saveSettings } from '@/storage/save-manager';
+import type { SaveRepository } from '@/app/ports';
 import { createSetupSection, createSetupShell } from '@/ui/setup-shell';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
@@ -24,6 +24,7 @@ import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
 
 export interface CampaignSetupCallbacks {
+  settings: Pick<SaveRepository, 'loadSettings' | 'saveSettings'>;
   /** May return a promise while geographic map data loads (#1456); the screen shows the busy/error state. */
   onStartSolo: (config: SoloSetupConfig) => void | Promise<void>;
   /**
@@ -641,7 +642,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     replaceSetupOverlay(() => {
       createCustomCivPanel(container, {
         onSave: async (definition) => {
-          const loaded = (await loadSettings()) ?? createDefaultSettings('small');
+          const loaded = (await callbacks.settings.loadSettings()) ?? createDefaultSettings('small');
           const authoritativeCustomCivilizations = mergeCustomCivDefinitions(
             customCivilizations,
             loaded.customCivilizations ?? [],
@@ -651,7 +652,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
             ? { ...definition, id: buildCustomCivId(definition.name, authoritativeCustomCivilizations) }
             : definition;
           customCivilizations = mergeCustomCivDefinitions(authoritativeCustomCivilizations, [resolvedDefinition]);
-          await saveSettings({ ...loaded, customCivilizations });
+          await callbacks.settings.saveSettings({ ...loaded, customCivilizations });
           callbacks.onCustomCivilizationsChanged?.([...customCivilizations]);
           civDefinitions = getPlayableCivDefinitions({ customCivilizations });
           syncCampaignReadiness();
