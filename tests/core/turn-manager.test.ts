@@ -2162,6 +2162,24 @@ describe('journey automation', () => {
     expect(crossed.units[unitId]!.position).toEqual({ q: 3, r: 1 });
   });
 
+  it('two journeys that meet head-on in a one-tile-wide pass: one steps aside and both arrive (#1934)', () => {
+    // lh-veteran-medium: ai-4's scout and ai-1's settler met on a land bridge, each journey waiting for the other unit to
+    // move. Both waited from round 44 until a war killed the scout at round 68. The unit with the lower id gives way.
+    const { state, unitId } = makeJourneyFixture({ q: 1, r: 1 }, { q: 5, r: 1 });
+    for (const key of ['2,0', '2,2', '3,0', '3,2']) state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'ocean' };
+    const other = structuredClone(state.civilizations.player!);
+    state.civilizations.other = { ...other, id: 'other', name: 'Other', isHuman: false, units: ['other-scout', 'other-settler'],
+      diplomacy: createDiplomacyState(['player', 'other'], 'other') };
+    state.units['other-settler'] = { ...state.units['settler-1']!, id: 'other-settler', owner: 'other', position: { q: 0, r: 2 } };
+    state.civilizations.player!.diplomacy = createDiplomacyState(['player', 'other'], 'player');
+    state.units['other-scout'] = { ...state.units[unitId]!, id: 'other-scout', owner: 'other', position: { q: 3, r: 1 },
+      automation: { mode: 'journey', destination: { q: 0, r: 1 } } };
+    let next = state;
+    for (let turn = 0; turn < 6; turn += 1) next = processTurn(next, new EventBus());
+    expect(next.units[unitId]!.position).toEqual({ q: 5, r: 1 });
+    expect(next.units['other-scout']!.position).toEqual({ q: 0, r: 1 });
+  });
+
   it('ends a journey whose next step is refused, and says so (#1934)', () => {
     const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 1, r: 1 });
     const squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };
