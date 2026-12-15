@@ -426,6 +426,9 @@ function executeAction(
       if (!unit || unit.owner !== civId) {
         return { state, succeeded: false, followUps: [] };
       }
+      // #884: an idle round at its base is how an air wing recovers, and recovery skips a wing that acted. A based
+      // aircraft that holds is idle; marking it acted kept a fighter that was spent once spent for good (#1934).
+      if (unit.airBase) return { state, succeeded: true, followUps: [] };
       return {
         state: {
           ...state,
