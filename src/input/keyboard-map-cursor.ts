@@ -18,7 +18,7 @@
  * and ignores the keys.
  */
 import type { GameMap, GameState, HexCoord } from '@/core/types';
-import { resolveTilePresentationForViewer } from '@/renderer/tile-presentation';
+import { resolveTilePresentationForViewer } from '@/app/view-models/tile-presentation';
 import { hexKey, wrapHexCoord } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { visibleUnitEntriesAtKey } from '@/input/hex-defender-selection';

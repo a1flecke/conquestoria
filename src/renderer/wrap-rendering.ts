@@ -1,6 +1,6 @@
 import type { HexCoord } from '@/core/types/hex';
 import { hexKey, hexToPixel, wrapHexCoord } from '@/systems/hex-utils';
-import type { Camera } from './camera';
+import type { Camera } from '@/app/view-models/camera';
 import type { PaintBounds } from './paint-clock';
 
 /**

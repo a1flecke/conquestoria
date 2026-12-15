@@ -1,4 +1,4 @@
-import type { Camera } from './camera';
+import type { Camera } from '@/app/view-models/camera';
 import type { HerdRoutePresentationItem } from '@/systems/stampede-route-system';
 import { hexToPixel } from '@/systems/hex-utils';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 
 function observed(camera: Camera) {
   const listener = vi.fn();

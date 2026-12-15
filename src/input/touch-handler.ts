@@ -1,4 +1,4 @@
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import type { HexCoord } from '@/core/types/hex';
 
 export interface InputCallbacks {

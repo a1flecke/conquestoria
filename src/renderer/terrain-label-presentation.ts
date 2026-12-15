@@ -1,7 +1,7 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { RESOURCE_TECH } from '@/systems/resource-definitions';
-import { resolveTilePresentationForViewer } from '@/renderer/tile-presentation';
+import { resolveTilePresentationForViewer } from '@/app/view-models/tile-presentation';
 import type { VisibleMapTile } from './wrap-rendering';
 
 export interface TerrainLabelSuppressionOptions {

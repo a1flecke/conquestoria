@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Camera } from '@/renderer/camera';
+import type { Camera } from '@/app/view-models/camera';
 import type { GameMap, VisibilityMap } from '@/core/types';
 import { drawHexMap } from '@/renderer/hex-renderer';
 

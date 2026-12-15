@@ -86,14 +86,14 @@
   },
   {
    "pair": "app -> systems",
-   "count": 228
+   "count": 233
   },
   {
    "pair": "app -> ui",
    "count": 84
   },
   {
-   "pair": "audio -> renderer",
+   "pair": "audio -> app",
    "count": 1
   },
   {
@@ -114,11 +114,7 @@
   },
   {
    "pair": "input -> app",
-   "count": 1
-  },
-  {
-   "pair": "input -> renderer",
-   "count": 5
+   "count": 6
   },
   {
    "pair": "input -> systems",
@@ -169,12 +165,16 @@
    "count": 22
   },
   {
+   "pair": "renderer -> app",
+   "count": 9
+  },
+  {
    "pair": "renderer -> core",
    "count": 5
   },
   {
    "pair": "renderer -> systems",
-   "count": 62
+   "count": 57
   },
   {
    "pair": "storage -> core",

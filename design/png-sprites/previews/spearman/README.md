@@ -27,7 +27,7 @@ What it shows: the soldier on a hex map with buttons for each state the game sen
 sizes, every animation looping, the damage tiers side by side, and a size check at 36 to 150 px.
 
 Walking is shown at the game's real pace: one hex in 220 ms, and a whole move capped at 800 ms (`MOVEMENT_MS_PER_HEX` and
-`MOVEMENT_MAX_MS` in `src/renderer/unit-movement-animation.ts`), plus a walk-in-place loop. A speed control (game, half, quarter)
+`MOVEMENT_MAX_MS` in `src/app/view-models/unit-movement-timing.ts`), plus a walk-in-place loop. A speed control (game, half, quarter)
 slows everything down so the cycle can be studied, and a "Walk" switch chooses the rigged legs (the default), the drawn frames, or
 one drawn step repeated.
 

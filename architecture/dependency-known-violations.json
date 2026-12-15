@@ -1,20 +1,6 @@
 [
   {
     "type": "dependency",
-    "from": "src/audio/sfx-director.ts",
-    "to": "src/renderer/unit-movement-animation.ts",
-    "unresolvedTo": "../renderer/unit-movement-animation",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-audio-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/testing/e2e-runtime.ts",
     "to": "src/renderer/city-badge-presentation.ts",
     "unresolvedTo": "@/renderer/city-badge-presentation",
@@ -98,109 +84,6 @@
     "rule": {
       "severity": "error",
       "name": "adapter-devtools-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/input/keyboard-map-cursor.ts",
-    "to": "src/renderer/tile-presentation.ts",
-    "unresolvedTo": "@/renderer/tile-presentation",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-input-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/input/mouse-handler.ts",
-    "to": "src/renderer/camera.ts",
-    "unresolvedTo": "@/renderer/camera",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-input-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/input/natural-wonder-audio-focus.ts",
-    "to": "src/renderer/tile-presentation.ts",
-    "unresolvedTo": "@/renderer/tile-presentation",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-input-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/input/selected-unit-highlights.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-input-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/input/touch-handler.ts",
-    "to": "src/renderer/camera.ts",
-    "unresolvedTo": "@/renderer/camera",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-input-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/input/wonder-atlas-intent.ts",
-    "to": "src/renderer/tile-presentation.ts",
-    "unresolvedTo": "@/renderer/tile-presentation",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-input-not-to-other-adapters"
     }
   },
   {

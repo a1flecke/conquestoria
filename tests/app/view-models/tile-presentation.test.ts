@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
-import { resolveTilePresentationForViewer, terrainTransitionEdges } from '@/renderer/tile-presentation';
+import { resolveTilePresentationForViewer, terrainTransitionEdges } from '@/app/view-models/tile-presentation';
 
 const liveTile = {
   coord: { q: 0, r: 0 },

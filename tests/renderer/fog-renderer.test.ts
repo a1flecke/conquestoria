@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
 import { drawFogOfWar } from '@/renderer/fog-renderer';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import { hexKey, hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import { getHorizontalWrapRenderCoords } from '@/renderer/wrap-rendering';
 

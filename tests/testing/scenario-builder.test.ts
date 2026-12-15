@@ -3,7 +3,7 @@ import { buildScenario } from '@/testing/scenario-builder';
 import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/testing/scenario-types';
 import { hexKey } from '@/systems/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
-import { getFreightCourseForViewer } from '@/renderer/tile-presentation';
+import { getFreightCourseForViewer } from '@/app/view-models/tile-presentation';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { applyCapitalOffer, getCapitalComparison } from '@/testing/freight-replay-capital';

@@ -1,6 +1,6 @@
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
-import type { Camera } from './camera';
+import type { Camera } from '@/app/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 
 // Distinct from supply-overlay-renderer.ts's greens/yellows -- a strike

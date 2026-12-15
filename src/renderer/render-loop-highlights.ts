@@ -1,11 +1,7 @@
-import type { HexCoord } from '@/core/types/hex';
 import type { HexTile } from './unit-map-presentation';
+import type { HexHighlight } from '@/app/view-models/hex-highlight';
 
-
-export interface HexHighlight {
-  coord: HexCoord;
-  type: 'move' | 'board-transport' | 'attack' | 'air-strike' | 'air-recon' | 'air-patrol' | 'air-intercept' | 'zoc-limited' | 'water-recovery' | 'worker-buildable' | 'worker-owned-blocked' | 'worker-foreign-blocked' | 'paradrop-target' | 'paradrop-flak-risk' | 'air-assault-target' | 'air-assault-flak-risk' | 'supply-projected';
-}
+export type { HexHighlight };
 
 const HEX_HIGHLIGHT_COLORS: Record<HexHighlight['type'], string> = {
   move: 'rgba(74, 144, 217, 0.35)',

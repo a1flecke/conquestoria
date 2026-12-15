@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { resolveTilePresentationForViewer } from '@/renderer/tile-presentation';
+import { resolveTilePresentationForViewer } from '@/app/view-models/tile-presentation';
 import { wrapHexCoord } from '@/systems/hex-utils';
 
 export type WonderAtlasIntent =

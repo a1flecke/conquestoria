@@ -33,7 +33,7 @@ import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { getVisibility } from '@/systems/fog-of-war';
 import { buildScenario } from '@/testing/scenario-builder';
 import type { ScenarioDefinition, ScenarioStep } from '@/testing/scenario-types';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import { drawFogOfWar } from '@/renderer/fog-renderer';
 import { drawCities } from '@/renderer/city-renderer';
 import { drawHexMap, drawRivers, drawRoads } from '@/renderer/hex-renderer';

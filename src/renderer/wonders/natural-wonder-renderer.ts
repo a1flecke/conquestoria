@@ -1,5 +1,5 @@
 import { markTimeVaryingPaint, withAmbientBounds } from '../paint-clock';
-import type { TilePresentationKind } from '@/renderer/tile-presentation';
+import type { TilePresentationKind } from '@/app/view-models/tile-presentation';
 import { drawNaturalWonderSpectacleEffects } from '@/renderer/wonders/natural-wonder-effects-renderer';
 import { getWonderVisualDefinition, type WonderMapLandmark } from '@/systems/wonder-visual-catalog';
 import { getWonderSpectacleRenderMode } from '@/systems/wonder-spectacle/presentation';

@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, WorkerActionType } from '@/core/types';
-import type { HexHighlight } from '@/renderer/render-loop';
+import type { HexHighlight } from '@/app/view-models/hex-highlight';
 import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/systems/hex-utils';

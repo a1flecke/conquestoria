@@ -5,7 +5,7 @@ import type { Unit, UnitType, CombatResult, HexCoord, GameState, ImprovementType
 import type { CaptureKind } from '../core/types/combat';
 import type { GeneralAbilityMoment } from '../core/types/general-presentation';
 import { UNIT_SFX, PIRATE_MOVEMENT_SFX, COMBAT_OUTCOME_SFX, GENERAL_COMMAND_SFX, getLocomotionClass, getMovementSfx, type PirateUnitType } from './sfx-catalog';
-import { getMovementDurationMs } from '../renderer/unit-movement-animation';
+import { getMovementDurationMs } from '@/app/view-models/unit-movement-timing';
 import { getVisibility } from '@/systems/fog-of-war';
 
 export class SfxDirector {

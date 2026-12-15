@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMap } from '@/core/types';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import { drawAirDefenseOverlay } from '@/renderer/air-defense-overlay';
 
 function context(): CanvasRenderingContext2D {

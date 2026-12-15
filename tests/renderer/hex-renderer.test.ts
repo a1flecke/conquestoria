@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import { collectVisibleMapTiles } from '@/renderer/wrap-rendering';
 import {
   drawHexHighlight,

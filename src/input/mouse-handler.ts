@@ -1,4 +1,4 @@
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import type { InputCallbacks } from './touch-handler';
 
 export class MouseHandler {
