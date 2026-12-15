@@ -69,4 +69,17 @@ direct="$(grep -lE '\$\{?CI([^A-Za-z0-9_]|$)' "$ROOT"/tests/hooks/*.test.sh | gr
 [ -z "$direct" ] || fail "3: these hook tests read CI directly; read HOOK_TEST_HOST_IS_CI instead: $direct"
 echo "ok 3: hook tests learn about CI only through HOOK_TEST_HOST_IS_CI"
 
+# --- 4. Mise shims go last on PATH: a shim re-resolves mise on every call (~200 ms loaded, against 7 ms) ---
+reordered="$(env HOOK_TEST_LEASE_LIBRARY="$LIB" MISE_DATA_DIR=/data sh -c '
+  . "$1"
+  PATH="/home/u/.local/share/mise/shims:/usr/bin:/data/shims:/bin:/opt/tool/bin"
+  hook_test_hermetic_env "$2"
+  printf "%s" "$PATH"
+' _ "$ROOT/tests/hooks/lib/hermetic-env.sh" "$tmp/shims")"
+[ "$reordered" = "/usr/bin:/bin:/opt/tool/bin:/home/u/.local/share/mise/shims:/data/shims" ] \
+  || fail "4: mise shim directories are not last on a hook test's PATH: $reordered"
+untouched="$(sh -c '. "$1"; hook_test_path_shims_last "/usr/bin:/bin"' _ "$ROOT/tests/hooks/lib/hermetic-env.sh")"
+[ "$untouched" = "/usr/bin:/bin" ] || fail "4: a PATH without shims changed: $untouched"
+echo "ok 4: mise shim directories run last, after every real binary on PATH"
+
 echo "all hook-test hermetic-environment scenarios passed"
