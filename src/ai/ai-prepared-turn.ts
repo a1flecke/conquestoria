@@ -28,7 +28,8 @@ import {
   getCivAvailableResources,
   getOutpostSiteDenial,
 } from '@/systems/resource-acquisition-system';
-import { buildKnownPathMap } from './ai-path-knowledge';
+import { buildKnownPathMap, visibleForeignUnitKeys } from './ai-path-knowledge';
+import { entryOf } from '@/systems/record-entry';
 import { campClearingCandidate } from './ai-camp-clearing';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
@@ -196,14 +197,14 @@ function objectiveCandidates(
   trainableTypes: readonly (typeof TRAINABLE_UNITS)[number]['type'][],
   posture: NationalIntentPosture,
   personalityWarTargets: ReadonlySet<string>,
-): AIObjectiveCandidate[] {
-  const actor = state.civilizations[civId];
+): { candidates: AIObjectiveCandidate[]; settlementOnly: AIObjectiveCandidate[] } {
+  const actor = entryOf(state.civilizations, civId);
   const operationalAnchors = perception.ownCities.length > 0
     ? perception.ownCities.map(city => city.position)
     : perception.ownUnits
         .filter(unit => !unit.transportId)
         .map(unit => unit.position);
-  if (!actor || operationalAnchors.length === 0) return [];
+  if (!actor || operationalAnchors.length === 0) return { candidates: [], settlementOnly: [] };
   // #1107 -- a settler committed to an in-progress expand site must not get
   // redirected to a different one just because fog revealed a few more terrain
   // tiles this round and shifted the raw score ordering. Computed once, reused
@@ -391,7 +392,10 @@ function objectiveCandidates(
   // settler this candidate is ineligible (missingRoles) but still reports `settlement`,
   // which becomes an objective-readiness demand and makes the settler buildable. With a
   // settler it becomes a plan and the settler is assigned to it.
-  if (perception.ownCities.length < getExpansionCitySoftCap(personality.expansionDrive)) {
+  // #1934: the soft cap stops a civ asking for settlers, not using one it already owns (captured, or trained before
+  // a capture took it to the cap). At the cap its site goes only to the side settlement, never an expand objective.
+  const atSoftCap = perception.ownCities.length >= getExpansionCitySoftCap(personality.expansionDrive);
+  if (!atSoftCap || perception.ownUnits.some(unit => unit.type === 'settler')) {
     // BUG FOUND VIA INTEGRATION TESTING (not caught by unit tests): perception.knownCities
     // is built ONLY from OTHER civs' cities the actor has observed -- the actor's own live
     // separately in perception.ownCities. Omitting them here let a belief-layer site win
@@ -429,6 +433,7 @@ function objectiveCandidates(
       EXPANSION_SITE_SHORTLIST,
       !civHasCoastalCity(state, civId),
       currentExpandTarget?.anchor,
+      visibleForeignUnitKeys(state, civId),
     )) {
       const anchor = nearestAnchor(site.anchor);
       const travelTurns = Math.ceil(mapDistance(state.map, anchor, site.anchor) / 2);
@@ -569,7 +574,7 @@ function objectiveCandidates(
     ? rankedExpand.find(candidate =>
         candidate.target.kind === 'region' && candidate.target.id === currentExpandTarget.id)
     : undefined;
-  const bestRankedExpand = rankedExpand[0];
+  const bestRankedExpand = rankedExpand.at(0);
   // Sticky, but not absolutely -- mirrors selectPrimaryPlan's own switchingBonus
   // hysteresis (10 + 20*commitment): a small score gap (fog noise, minor terrain
   // reveals) must not evict a committed target; a LARGE one (a much better site
@@ -593,10 +598,11 @@ function objectiveCandidates(
   const biasedExpand = bestExpand
     ? { ...bestExpand, strategicValue: Math.max(0, Math.min(100, bestExpand.strategicValue + posture.expandBias)) }
     : bestExpand;
-  return [
-    ...resolved.filter(candidate => candidate.objective !== 'expand'),
-    ...(biasedExpand ? [biasedExpand] : []),
-  ];
+  const expand = biasedExpand ? [biasedExpand] : [];
+  return {
+    candidates: [...resolved.filter(candidate => candidate.objective !== 'expand'), ...(atSoftCap ? [] : expand)],
+    settlementOnly: atSoftCap ? expand : [],
+  };
 }
 
 function planTargetPosition(plan: AIStrategicPlan): { q: number; r: number } {
@@ -954,7 +960,7 @@ export function prepareMajorCivStrategicPlan(
   );
   const counterplay = getDominationCounterplay(knowledge);
   const personalityWarTargets = getPersonalityWarTargets(state, civId, perception, personality, posture);
-  const candidates = objectiveCandidates(state, civId, perception, knownMap, doctrine, knowledge,
+  const { candidates, settlementOnly } = objectiveCandidates(state, civId, perception, knownMap, doctrine, knowledge,
     personality, trainable.map(entry => entry.type), posture, personalityWarTargets);
   const availableRoles = availableRoleCounts(perception);
   // City-specific trainability is only relevant to an actual capture deficit. Most
@@ -1366,8 +1372,8 @@ export function prepareMajorCivStrategicPlan(
     primaryCrossing: preparedAssignments.portfolio.primaryPlan
       ? amphibiousCrossingByPlanId.get(preparedAssignments.portfolio.primaryPlan.id)
       : undefined,
-    settlementSite: sideSettlementSite(candidates, preparedAssignments.portfolio.primaryPlan, new Set(perception.units
-      .flatMap(unit => unit.confidence === 'visible' && unit.position ? [hexKey(unit.position)] : []))),
+    settlementSite: sideSettlementSite([...candidates, ...settlementOnly], preparedAssignments.portfolio.primaryPlan,
+      visibleForeignUnitKeys(state, civId)),
   };
 }
 

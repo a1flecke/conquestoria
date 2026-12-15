@@ -4,7 +4,7 @@ import { planHomeGuardStations } from './ai-home-guard';
 import { entryOf } from '@/systems/record-entry';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { buildKnownPathMap, lastStepInSight } from './ai-path-knowledge';
+import { buildKnownPathMap, lastStepInSight, visibleForeignUnitKeys } from './ai-path-knowledge';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
@@ -52,15 +52,6 @@ function legInSight(state: GameState, civId: string, route: HexCoord[] | null, h
   return visibility
     ? lastStepInSight(route, coord => getVisibility(visibility, coord) === 'visible', coord => !heldHexKeys.has(hexKey(coord)))
     : null;
-}
-
-/** #1934: the tiles where this civ sees another civ's unit standing. No journey of its ends on one. */
-function visibleForeignUnitKeys(state: GameState, civId: string): Set<string> {
-  const visibility = entryOf(state.civilizations, civId)?.visibility;
-  if (!visibility) return new Set();
-  return new Set(Object.values(state.units).flatMap(unit =>
-    unit.owner !== civId && !unit.transportId && getVisibility(visibility, unit.position) === 'visible'
-      ? [hexKey(unit.position)] : []));
 }
 
 /** #1693: an idle settler walks toward the side site the planner named (`planSideSettlementOrder`). */

@@ -2364,6 +2364,50 @@ describe('#1064 expand objective candidates', () => {
     expect((trace?.candidates ?? []).some(c => c.id.startsWith('expand:'))).toBe(false);
   });
 
+  it('still names a settling site for a settler the civ already owns at the soft cap, without an expand objective (#1934)', () => {
+    // lh-standard-small: the AI-played seat reached its cap holding a settler, and with no expand candidate the side
+    // settlement had no site, so the settler stood in a city for 230 rounds. The cap stops settler demand, not the
+    // use of one already owned.
+    const state = createNewGame(undefined, 'expand-soft-cap', 'small');
+    const civ = state.civilizations['ai-1'];
+    addSpacedCities(state, civ.id, 6);
+    for (const id of civ.units.filter(id => state.units[id]?.type === 'settler')) delete state.units[id];
+    civ.units = civ.units.filter(id => state.units[id] !== undefined);
+    const withoutSettler = prepareMajorCivStrategicPlan(structuredClone(state), civ.id);
+    expect(withoutSettler.settlementSite).toBeNull();
+
+    const settler = createUnit('settler', civ.id, state.cities[civ.cities[0]!]!.position, state.idCounters);
+    state.units[settler.id] = settler;
+    civ.units.push(settler.id);
+    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+
+    expect(prepared.settlementSite).not.toBeNull();
+    const trace = prepared.traces.find(entry => entry.decision === 'objective');
+    expect((trace?.candidates ?? []).some(candidate => candidate.id.startsWith('expand:'))).toBe(false);
+    expect(prepared.forceDemands.some(demand => demand.role === 'settlement')).toBe(false);
+  });
+
+  it('names no expand site the civ can reach only through another civ\'s unit it can see (#1934)', () => {
+    const state = createNewGame(undefined, 'expand-single-candidate', 'small');
+    const civ = state.civilizations['ai-1'];
+    const expandId = (current: GameState) => prepareMajorCivStrategicPlan(current, civ.id).traces
+      .find(entry => entry.decision === 'objective')?.candidates.find(entry => entry.id.startsWith('expand:'))?.id;
+    const before = expandId(structuredClone(state));
+    expect(before).toBeDefined();
+    const [q, r] = before!.slice('expand:region:settle:'.length).split(',').map(Number);
+    const site = { q: q!, r: r! };
+    // A stranger's scout stands on the site itself; the civ sees it, so it is skipped while it stands there.
+    const otherId = Object.keys(state.civilizations).find(id => id !== civ.id)!;
+    const scout = createUnit('scout', otherId, site, state.idCounters);
+    state.units[scout.id] = scout;
+    state.civilizations[otherId]!.units.push(scout.id);
+    civ.visibility.tiles[hexKey(site)] = 'visible';
+
+    const after = expandId(state);
+    expect(after).toBeDefined();
+    expect(after).not.toBe(before);
+  });
+
   it('makes an otherwise-unreachable expand candidate eligible once a sea crossing exists (#1066)', () => {
     function setTerrain(coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
       const key = hexKey(coord);

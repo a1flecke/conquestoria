@@ -166,3 +166,13 @@ function findFrontier(
   }
   return null;
 }
+
+/** #1934: the tiles where this civ sees another civ's unit standing. No journey of its ends on one, and no settler of
+ * its may walk through one. Fog-safe: units of civs it has not met count, since it sees them. */
+export function visibleForeignUnitKeys(state: GameState, civId: string): Set<string> {
+  const visibility = entryOf(state.civilizations, civId)?.visibility;
+  if (!visibility) return new Set();
+  return new Set(Object.values(state.units).flatMap(unit =>
+    unit.owner !== civId && !unit.transportId && getVisibility(visibility, unit.position) === 'visible'
+      ? [hexKey(unit.position)] : []));
+}
