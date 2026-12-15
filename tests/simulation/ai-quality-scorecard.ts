@@ -183,7 +183,7 @@ function scoreCivRound(track: CivTrack, row: CampaignCivSample, roundIndex: numb
 
 /**
  * `weak-civ-ignored`: after the grace period, each weak civ that a strong AI could take is one opportunity per round,
- * and a mistake when no living AI is at war with it. Game-level, not attributed to any one AI.
+ * and a mistake when no living AI is at war with it or collects tribute from it. Game-level, not attributed to any one AI.
  */
 function scoreWeakCivs(sample: CampaignRoundSample, roundIndex: number, config: ScorecardConfig, total: ScorecardCount): void {
   if (roundIndex < config.weakCivGraceRounds) return;
@@ -192,8 +192,10 @@ function scoreWeakCivs(sample: CampaignRoundSample, roundIndex: number, config: 
     const hunters = sample.civs.filter(c => c.civId !== target.civId && activeAi(c) && !isWeak(c, config));
     if (hunters.length === 0) continue;
     total.opportunities += 1;
-    const attacked = sample.civs.some(c => activeAi(c) && c.atWarWith.includes(target.civId));
-    if (!attacked) total.mistakes += 1;
+    // At war with it, or collecting tribute from it: either way an AI is pressing the weak civ (#1934).
+    const pressed = sample.civs.some(c => activeAi(c)
+      && (c.atWarWith.includes(target.civId) || (target.paysTributeTo ?? []).includes(c.civId)));
+    if (!pressed) total.mistakes += 1;
   }
 }
 

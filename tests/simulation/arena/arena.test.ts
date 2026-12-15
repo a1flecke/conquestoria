@@ -101,10 +101,12 @@ describe('AI arena: current vs frozen (#1934)', () => {
     writeFileSync(resolve(REPORT_DIR, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   });
 
+  // Transforming and importing a whole frozen src/ tree: 6.8 s at load average 63 (#608), so the 5 s default
+  // failed it, and with it every game below.
   it('loads the frozen AI from its own tree', async () => {
     frozen = await loadBaselineAI();
     expect(frozen.ai.prepare).not.toBe(CURRENT_AI.prepare);
-  });
+  }, simTimeout(7_000));
 
   it('routing every civ through the arena dispatcher with the current AI changes nothing', () => {
     const base = {

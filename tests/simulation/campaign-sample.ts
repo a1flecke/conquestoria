@@ -15,6 +15,7 @@
  */
 import type { GameState, UnitType } from '@/core/types';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { isTributeContractLive, isTributeTreaty } from '@/systems/diplomacy-tribute';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getAvailableTechs } from '@/systems/tech-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -136,6 +137,8 @@ export interface CampaignCivSample extends CampaignCivCounters {
   /** #1407: exact per-round production disposition for this civ; absent = no accounting available (unknown). */
   production?: CampaignProductionAccounting;
   atWarWith: string[];
+  /** #1934: sorted ids of the civs this civ pays a live tribute contract to. Optional for old literals. */
+  paysTributeTo?: string[];
   activePlanCount: number;
   /** max over this civ's live plans of (state.turn - plan.lastProgressTurn) */
   maxPlanNoProgressRounds: number;
@@ -256,6 +259,10 @@ export function buildCampaignRoundSample(
           ? { production: { ...(productionByCiv.get(civ.id) ?? emptyProductionAccounting()) } }
           : {}),
         atWarWith: [...(civ.diplomacy?.atWarWith ?? [])].sort(),
+        paysTributeTo: [...new Set((civ.diplomacy?.treaties ?? [])
+          .filter(isTributeTreaty)
+          .filter(treaty => treaty.tribute.payerId === civ.id && isTributeContractLive(state, treaty.tribute))
+          .map(treaty => treaty.tribute.demanderId))].sort(),
         activePlanCount: plans.length,
         maxPlanNoProgressRounds: plans.reduce(
           (max, plan) => Math.max(max, state.turn - plan.lastProgressTurn),

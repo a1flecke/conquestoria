@@ -175,6 +175,19 @@ describe('AI quality scorecard', () => {
     expect(card.categories['weak-civ-ignored']).toMatchObject({ mistakes: 6, opportunities: 10 });
   });
 
+  it('counts a weak civilization paying tribute to a strong AI as not ignored (#1934)', () => {
+    const grace = DEFAULT_SCORECARD_CONFIG.weakCivGraceRounds;
+    const samples = Array.from({ length: grace + 10 }, (_, r) => round(r, [
+      civ({ civId: 'ai-1', completedTechs: r, cities: 4, units: 12 }),
+      civ({ civId: 'ai-2', completedTechs: r, cities: 1, units: 1, paysTributeTo: r >= grace + 4 ? ['ai-1'] : [] }),
+      civ({ civId: 'ai-3', completedTechs: r, cities: 1, units: 1, paysTributeTo: ['player'] }),
+      civ({ civId: 'player', isHuman: true, completedTechs: r, cities: 4, units: 12 }),
+    ]));
+    const card = scoreAIQuality(samples);
+    // ai-2: 4 ignored rounds, then 6 paying ai-1. ai-3 pays only the human seat, which is no AI's pressure: 10 ignored.
+    expect(card.categories['weak-civ-ignored']).toMatchObject({ mistakes: 14, opportunities: 20 });
+  });
+
   it('ignores human seats, eliminated civs and rounds before a civ has a city', () => {
     const samples = Array.from({ length: 20 }, (_, r) => round(r, [
       civ({ civId: 'player', isHuman: true, gold: 99999, completedTechs: 0 }),
