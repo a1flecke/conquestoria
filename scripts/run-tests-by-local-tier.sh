@@ -18,7 +18,10 @@
 #
 # Adding a new heavy multi-city/era/seed simulation test? Add its path to
 # SLOW_TEST_FILES below, and give it an explicit headroom-sized timeout per
-# .claude/rules/hooks-and-tooling.md.
+# .claude/rules/test-selection.md. A file whose profiled time in
+# scripts/ci-test-shards.json is above the regular-file ceiling must be listed
+# here, and the regular selection's profiled total has a ceiling too
+# (tests/scripts/local-test-tier-selection.test.ts, #2110).
 
 set -eu
 
@@ -41,7 +44,13 @@ tests/systems/minor-civ-economy-longrun.test.ts
 tests/systems/minor-civ-league-longrun.test.ts
 tests/systems/minor-civ-graduation-characterization.test.ts
 tests/scripts/local-test-tier-selection.test.ts
-tests/perf/algorithmic-budgets.test.ts"
+tests/perf/algorithmic-budgets.test.ts
+tests/scripts/sprite-strips-tool.test.ts
+tests/scripts/sprite-nano-banana-pipeline.test.ts
+tests/simulation/minor-civ-graduation-campaign-veteran.test.ts
+tests/simulation/minor-civ-graduation-campaign-standard.test.ts
+tests/simulation/minor-civ-graduation-campaign-explorer.test.ts
+tests/simulation/ai-playability.test.ts"
 
 MODE="${1:-}"
 if [ "$#" -gt 0 ]; then

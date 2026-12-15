@@ -4,8 +4,8 @@
 # tsconfig.json must enable noUnusedLocals/noUnusedParameters so a newly
 # introduced unused binding anywhere in src/** or tests/** fails the canonical
 # typecheck (`yarn tsc --noEmit`, used by `yarn build` and `dev.sh typecheck`).
-# This proves both the tracked config and tsc's behavior, then runs the real
-# repository typecheck so the guard is not vacuous.
+# This proves both the tracked config and tsc's behavior, then pins that the
+# build runs the real repository typecheck, so the guard is not vacuous.
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
@@ -50,10 +50,16 @@ yarn tsc -p "$tmp/tsconfig.json" --pretty false >/dev/null 2>&1 || STATUS=$?
 [ "$STATUS" -eq 0 ] || fail "2: a clean fixture must typecheck under the guard"
 echo "ok 2: tsc fails on an unused binding and passes a clean fixture"
 
-# 3. The real repository is clean under the guard.
-STATUS=0
-yarn tsc --noEmit >/dev/null 2>&1 || STATUS=$?
-[ "$STATUS" -eq 0 ] || fail "3: the repository must typecheck clean under the repo-wide guard"
-echo "ok 3: real repository passes the repo-wide guard"
+# 3. The canonical build typechecks the real repository under the guard. The build already runs the same
+#    whole-repository `tsc` (tsconfig.json includes src/** and tests/**), so this test no longer runs a second one:
+#    on a loaded host that duplicate cost minutes of every push (#2110). Pin that the build still does it, so the
+#    guard cannot become vacuous by the build dropping `tsc`.
+BUILD="$ROOT/scripts/run-verified-build.sh"
+[ -f "$BUILD" ] || fail "3: scripts/run-verified-build.sh is missing"
+[ "$(grep -cE '^[[:space:]]*tsc && vite build' "$BUILD")" -ge 2 ] \
+  || fail "3: both build modes in scripts/run-verified-build.sh must start with a bare 'tsc &&' (the repository-wide guard)"
+grep -q '"src/\*\*/\*.ts"' "$TSCONFIG" && grep -q '"tests/\*\*/\*.ts"' "$TSCONFIG" \
+  || fail "3: tsconfig.json must include src/** and tests/** so the build's tsc covers the whole repository"
+echo "ok 3: the build typechecks the whole repository under the guard"
 
 echo "ALL PASS"

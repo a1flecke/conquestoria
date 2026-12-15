@@ -411,7 +411,7 @@ When `HEAD` is ahead of `origin/main`, also review both:
 
 If either diff includes source changes, inspect the full diff before concluding review is complete.
 
-After editing `.claude/hooks/**`, `.claude/settings.json`, or `tests/hooks/**`, run:
+After editing `.claude/hooks/**`, `.claude/settings.json`, `tests/hooks/**`, `scripts/**` or `.githooks/**`, run (the local push gate runs it only for such a change, #2110; CI always does):
 
 - `./scripts/run-with-mise.sh yarn test:hooks`
 

@@ -102,8 +102,14 @@ case "$mode" in
     hvl_acquire_budget_slot regular
     trap hvl_release_budget_slot EXIT
     sh scripts/run-tests-by-local-tier.sh regular "$@"
-    bash tests/hooks/run.sh
-    exit "$?"
+    # #2110: the hook suite only when the change set requires it (scripts/hook-tests-required.sh decides from the
+    # verification-impact contract and fails safe); CI's hooks job runs all of it on every pull request.
+    if sh scripts/hook-tests-required.sh; then
+      bash tests/hooks/run.sh
+      exit "$?"
+    fi
+    echo "Hook tests skipped: this change set does not require them (verify:impact); CI's hooks job runs them. VERIFY_HOOK_TESTS=always runs them here."
+    exit 0
     ;;
   intensive-simulations)
     hvl_acquire_budget_slot intensive-simulations

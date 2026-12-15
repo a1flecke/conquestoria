@@ -38,6 +38,8 @@ Local selection keeps push feedback practical; CI sharding keeps complete merge 
 - `yarn test:regular` excludes `SLOW_TEST_FILES`; `yarn test:intensive-simulations` runs only that list (or one
   root-relative focused file). `yarn test` stays complete. CI uses the `test:ci:shard-a`..`d` package scripts, never
   paths duplicated in workflow YAML; `test:manifest:*` scripts print the exact lists.
+- **The regular selection has a cost ceiling (#2110):** no regular file over 30 s and at most 1,100 s in all, read from
+  the CI profile by `local-test-tier-selection.test.ts`. A file over it goes to `SLOW_TEST_FILES` or gets cheaper.
 - **Adding, removing or renaming a default-discovered Vitest test:** place it by the table (with a headroom-sized
   timeout if expensive), then run `yarn test:profile:default`, `yarn test:ci-shards:allocate` (all four shard names) and
   `yarn vitest run tests/scripts/ci-test-shard-selection.test.ts`, and commit the regenerated `scripts/ci-test-shards.json`
