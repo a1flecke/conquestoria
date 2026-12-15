@@ -9,6 +9,7 @@ import { createGameSession } from '@/app/game-session';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { createHomelandPanelController } from '@/app/controllers/homeland-panel-controller';
 import { getActiveHomelandChoice } from '@/systems/start-placement-system';
+import { simTimeout } from '../../helpers/sim-timeout';
 
 function world(): GameState {
   return createNewGame({
@@ -34,6 +35,7 @@ const settler = (state: GameState) => Object.values(state.units).find(u => u.own
 describe('homeland panel controller', () => {
   beforeEach(() => { document.body.innerHTML = ''; });
 
+  // 2.2 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('opens for a viewer with a live choice and for nobody else', () => {
     const { controller } = setup();
     expect(controller.openHomelandChoiceIfActive()).toBe(true);
@@ -42,7 +44,7 @@ describe('homeland panel controller', () => {
     const plain = setup(createNewGame({ civType: 'rome', seed: 'panel-1', mapSize: 'large', opponentCount: 3, gameTitle: 't' }));
     expect(plain.controller.openHomelandChoiceIfActive()).toBe(false);
     expect(document.getElementById('homeland-panel')).toBeNull();
-  });
+  }, simTimeout(1_093));
 
   it('choosing a homeland moves the settler through the session, recentres the camera and keeps the panel up to date', () => {
     const { controller, session, centerOn } = setup();

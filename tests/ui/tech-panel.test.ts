@@ -10,6 +10,7 @@ import { enqueueResearch } from '@/systems/planning-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getEffectiveTechCost, getTechById, startResearch, TECH_TREE } from '@/systems/tech-system';
 import { createTechPanel, formatTechNodeEta } from '@/ui/tech-panel';
+import { simTimeout } from '../helpers/sim-timeout';
 
 describe('tech-panel', () => {
   it('shows the complete Dreadnought Construction unlock in the live tech inspector', () => {
@@ -306,6 +307,7 @@ describe('tech-panel', () => {
     });
   });
 
+  // 2.4 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('shows the research frontier only after every authored technology is completed', () => {
     const state = createNewGame(undefined, 'tech-frontier-test');
     state.civilizations.player.techState.completed = TECH_TREE.map(tech => tech.id);
@@ -328,7 +330,7 @@ describe('tech-panel', () => {
       onClose: () => {},
     });
     expect(lockedPanel.textContent).not.toContain('Research frontier reached');
-  }, 10000);
+  }, simTimeout(1_223));
 
   it('does not show ETA unknown for the current research node when pacing is known', () => {
     const state = createNewGame(undefined, 'tech-current-node-eta-test');
@@ -380,6 +382,7 @@ describe('tech-panel', () => {
   });
 
   // The single intentional full-catalog jsdom proof; the remaining semantics use compact system tests.
+  // 2.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('renders every authored technology after selecting complete catalog', () => {
     const state = createNewGame(undefined, 'tech-zoom-count-test');
     const panel = createTechPanel(document.body, state, {
@@ -402,7 +405,7 @@ describe('tech-panel', () => {
     expect(document.body.querySelectorAll('#tech-panel [data-tech-id]').length).toBe(TECH_TREE.length);
     expect(knownCount).toBeGreaterThanOrEqual(focusedCount);
     expect(focusedCount).toBeLessThan(TECH_TREE.length);
-  }, 10000);
+  }, simTimeout(1_467));
 
   it('focuses current research in the rendered tree', () => {
     const state = createNewGame(undefined, 'tech-render-focus-test');
@@ -1047,6 +1050,7 @@ describe('tech-panel', () => {
 // topological walk and the depth pass), and the era scan did it once per completed technology, so a render
 // was catalogue x catalogue. This pins the shape, not a time: a full render may not scan the catalogue.
 describe('tech panel catalogue lookups (#1604)', () => {
+  // 2.2 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('does not run a full-catalogue scan per rendered technology', () => {
     const state = createNewGame(undefined, 'tech-panel-lookup-shape');
     state.civilizations.player.techState.completed = TECH_TREE.map(tech => tech.id);
@@ -1075,7 +1079,7 @@ describe('tech panel catalogue lookups (#1604)', () => {
     expect(scans).toBeLessThan(TECH_TREE.length / 4);
     // The unlock hint is rendered per node, so a catalogue scan there would grow with node x catalogue.
     expect(unitScans).toBeLessThan(TRAINABLE_UNITS.length / 4);
-  });
+  }, simTimeout(1_113));
 });
 
 describe('banked research overflow banner (#1942)', () => {
@@ -1129,6 +1133,7 @@ describe('Research panel search, zoom pressed state, and queue aria labels (#193
     panel.remove();
   });
 
+  // 2.5 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('sets aria-pressed on zoom buttons and descriptive aria-labels on queue reorder/remove buttons', () => {
     const state = createNewGame(undefined, 'tech-panel-a11y-1932');
     state.civilizations.player.techState.currentResearch = 'fire';
@@ -1155,5 +1160,5 @@ describe('Research panel search, zoom pressed state, and queue aria labels (#193
     expect(downBtn.getAttribute('aria-label')).toContain('later');
     expect(removeBtn.getAttribute('aria-label')).toContain('Remove');
     panel.remove();
-  });
+  }, simTimeout(1_245));
 });

@@ -35,6 +35,7 @@ function stateWithActiveCrisis(): { state: GameState; civId: string; cityId: str
 }
 
 describe('turn-manager crisis wiring', () => {
+  // 5.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('emits one target-scoped Rogue Host warning from the scheduler transition', () => {
     // Root cause of this test's long-standing full-suite flake (MR4, MR5,
     // and once more before this fix): state.gameId embeds a real Date.now()
@@ -85,7 +86,7 @@ describe('turn-manager crisis wiring', () => {
     } finally {
       vi.useRealTimers();
     }
-  }, simTimeout(1500));
+  }, simTimeout(2_571));
 
   it('emits one target-scoped Stampede activation from the owner-turn transition', () => {
     const state = createNewGame('rome', 'stampede-turn-event', 'small');

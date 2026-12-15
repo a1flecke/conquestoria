@@ -8,6 +8,7 @@ import {
   summarizeProductionContinuity,
 } from './ai-production-continuity';
 import { runContinuityCampaign } from './ai-production-continuity-campaign';
+import { simTimeout } from '../helpers/sim-timeout';
 
 interface RowSpec {
   cities?: number;
@@ -83,6 +84,7 @@ describe('AI production continuity evidence (synthetic controls)', () => {
 });
 
 describe('AI production continuity evidence (real bounded campaign)', () => {
+  // 23.5 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('measures the fixed-seed campaign without a fallback-only stall', () => {
     const first = summarizeProductionContinuity(runContinuityCampaign());
     expect(first.length).toBeGreaterThan(0);
@@ -95,7 +97,7 @@ describe('AI production continuity evidence (real bounded campaign)', () => {
     if (process.env.CONTINUITY_REPORT === '1') {
       throw new Error(`\n${formatContinuityReport('with material waiting', first)}`);
     }
-  }, 60_000);
+  }, simTimeout(11_741));
 });
 
 describe('shared continuity semantics (#1407 phase 2)', () => {
@@ -177,6 +179,7 @@ describe('shared continuity semantics (#1407 phase 2)', () => {
 });
 
 describe('exact production accounting on the baseline campaign (#1407 phase 3)', () => {
+  // 21.6 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('every sampled civ carries conserved accounting', () => {
     const samples = runContinuityCampaign();
     for (const sample of samples) {
@@ -187,5 +190,5 @@ describe('exact production accounting on the baseline campaign (#1407 phase 3)',
         expect(p.discarded).toBeGreaterThanOrEqual(0);
       }
     }
-  }, 60_000);
+  }, simTimeout(10_778));
 });

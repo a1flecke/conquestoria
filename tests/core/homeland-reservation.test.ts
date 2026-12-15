@@ -12,6 +12,7 @@ import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const LUXURY = new Set(RESOURCE_DEFINITIONS.filter(def => def.type === 'luxury').map(def => def.id));
 
@@ -66,6 +67,7 @@ describe('homeland reservation (solo)', () => {
     }
   });
 
+  // 2.0 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('keeps camps, villages, lairs and city-states clear of every option, as they are of a start', () => {
     for (const seed of ['reserve-3', 'reserve-4', 'reserve-5']) {
       const state = soloOn(seed);
@@ -78,7 +80,7 @@ describe('homeland reservation (solo)', () => {
         }
       }
     }
-  });
+  }, simTimeout(976));
 
   it('leaves every option on a site that passes the major start minimum, and the world valid', () => {
     const state = soloOn('reserve-6');

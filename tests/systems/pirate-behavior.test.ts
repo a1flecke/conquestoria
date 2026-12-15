@@ -22,6 +22,7 @@ import {
   getBlockadedCityIds,
   getMajorCivBlockadeCityIds,
 } from '@/systems/blockade-system';
+import { simTimeout } from '../helpers/sim-timeout';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>, width = 20): GameMap {
   return {
@@ -293,6 +294,7 @@ describe('pirate escort and targeting', () => {
     expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'transport' });
   });
 
+  // 2.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('raids every naval trade hull, not just cargo-capacity transports (#1503)', () => {
     // Victims used to be derived from `cargoCapacity !== undefined`, which is troop transports, so
     // the entire naval trader line was invisible. The hull roster is now the shared trade-role query.
@@ -308,7 +310,7 @@ describe('pirate escort and targeting', () => {
         kind: 'raid', targetUnitId: 'hull',
       });
     }
-  });
+  }, simTimeout(1_049));
 
   it('leaves an escorted merchant hull alone, then presses it when blockading (#1503)', () => {
     const state = stateWithMap(oceanGrid());
@@ -368,6 +370,7 @@ describe('pirate raids and blockades', () => {
     expect(derivePirateRaids(state, { movements: [], attacks: [], transportKills: [] })).toEqual([]);
   });
 
+  // 2.0 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('uses every maritime-stage plunder cap and skips protected victims', () => {
     const expectedCaps = [5, 8, 12, 16, 20];
     for (const [index, expected] of expectedCaps.entries()) {
@@ -383,7 +386,7 @@ describe('pirate raids and blockades', () => {
       state.pirates!.factions['pirate-1'].tributeByCiv.player = { paidRound: 1, protectedUntilRound: 20 };
       expect(derivePirateRaids(state, { movements: [], attacks: [], transportKills: [] })).toEqual([]);
     }
-  });
+  }, simTimeout(1_025));
 
   it('requires every blockade condition and removes protection or contract-invalid targets immediately', () => {
     const state = stateWithMap(oceanGrid());

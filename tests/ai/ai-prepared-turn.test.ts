@@ -1167,8 +1167,9 @@ describe('prepared major-civilization planning', () => {
   });
 
   // #608/#1693: builds two full games. Measured 5.7-8.7 s run alone on a loaded host (load 38-76) and 17 s inside a
-  // full-suite run at load 76, the same on main, which timed out a hand-picked 15 s; sized from the solo worst case.
-  it('scores from the nearest friendly city regardless of roster order', { timeout: simTimeout(5_000) }, () => {
+  // full-suite run at load 76, the same on main, which timed out a hand-picked 15 s. 16.3 s in a loaded full-suite
+  // profile (load ~84); budget from scripts/test-budget.mjs (#2085).
+  it('scores from the nearest friendly city regardless of roster order', { timeout: simTimeout(8_146) }, () => {
     function captureScore(nearFirst: boolean): number {
       const state = createNewGame(undefined, 'prepared-nearest-city', 'medium');
       const civ = state.civilizations['ai-1'];

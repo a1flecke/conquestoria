@@ -20,6 +20,7 @@ import {
   VIEWER_BOUNDARY_RULES,
   findViewerBoundaryViolations,
 } from '../helpers/viewer-safety-boundaries';
+import { simTimeout } from '../helpers/sim-timeout';
 
 // Bound the work inside a single test independently of CPU contention. The
 // determinism check needs two independent processes to compare their output.
@@ -1592,11 +1593,13 @@ describe('#1013 — the import graph cannot drift silently', () => {
   const runAudit = (...args: string[]) =>
     spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: 'utf8' });
 
+  // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('matches the checked-in runtime-cycle / cross-layer baseline', () => {
     const result = runAudit('--check');
     expect(result.status, result.stderr || result.stdout).toBe(0);
-  });
+  }, simTimeout(933));
 
+  // 2.4 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('is deterministic: two runs of --json are byte-identical', () => {
     const first = runAudit('--json');
     const second = runAudit('--json');
@@ -1606,7 +1609,7 @@ describe('#1013 — the import graph cannot drift silently', () => {
     expect(() => JSON.parse(first.stdout), 'first --json output is truncated').not.toThrow();
     expect(() => JSON.parse(second.stdout), 'second --json output is truncated').not.toThrow();
     expect(first.stdout).toBe(second.stdout);
-  });
+  }, simTimeout(1_185));
 
   it('--json writes its whole payload through a pipe, not just the first 64 KB the pipe buffers', () => {
     // `console.log(big) ; process.exit(0)` is cut off at the pipe buffer when the reader is not already draining
@@ -1776,10 +1779,11 @@ describe('#1361 — the core type compatibility barrel is shrink-only', () => {
   const barrel = 'export interface A { a: number }\nexport type B = string;\n';
   const consumer = (name: string, form = "import type { A } from '../core/types';") => ({ [`src/systems/${name}.ts`]: `${form}\nexport const ${name}: A | null = null;` });
 
+  // 1.7 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('the real repository is within its checked-in maxima', () => {
     const result = spawnSync(process.execPath, [script, '--check'], { cwd: root, encoding: 'utf8' });
     expect(result.status, result.stderr || result.stdout).toBe(0);
-  });
+  }, simTimeout(848));
 
   it('the real maxima are exactly tight or the repo has improved past them (never a loose cushion)', () => {
     const maxima = JSON.parse(readFileSync(resolve(root, 'docs/core-types-barrel-ratchet.json'), 'utf8')) as { maxLocalDeclarations: number; maxProductionImporters: number };

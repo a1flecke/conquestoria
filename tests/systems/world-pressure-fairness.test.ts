@@ -147,6 +147,7 @@ function simulatePressureExposure(seed: string): { humanExposure: number; aiExpo
 //    150-turn max).
 describe('world pressure fairness (#529 MR3)', () => {
   // 396.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
+  // 498.4 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it(
     'AI civs experience world pressure comparable to the human target-turn exposure (40%-200%, or an absolute confound ceiling when human exposure is itself near zero), pooled across seeds',
     () => {
@@ -187,6 +188,6 @@ describe('world pressure fairness (#529 MR3)', () => {
     },
     // #608: once observed at 462.7 s under heavy contention (3 seeds x 150 turns). Budget sized from the profile
     // noted above the test.
-    simTimeout(198_156),
+    simTimeout(249_191),
   );
 });

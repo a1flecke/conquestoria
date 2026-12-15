@@ -9,6 +9,7 @@ import { processTurn } from '@/core/turn-manager';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { simTimeout } from '../helpers/sim-timeout';
 
 function faction(overrides: Record<string, unknown> = {}) {
   return {
@@ -491,17 +492,19 @@ function runRestorationRounds(state: GameState, rounds: number): GameState {
 }
 
 describe('AI catastrophe restoration — end to end (#526 MR4)', () => {
+  // 2.4 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('veteran (delay 0) restores the tile in time and earns the resilience bonus', () => {
     const { state, cityId } = buildRestorationScenario('veteran');
     const final = runRestorationRounds(state, 12);
     expect(final.cities[cityId]?.resilienceBonusUntilTurn).toBeDefined();
-  });
+  }, simTimeout(1_197));
 
+  // 2.7 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('explorer (delay 4) misses the recovery window and never earns the bonus', () => {
     const { state, cityId } = buildRestorationScenario('explorer');
     const final = runRestorationRounds(state, 20);
     expect(final.cities[cityId]?.resilienceBonusUntilTurn).toBeUndefined();
-  });
+  }, simTimeout(1_352));
 });
 
 describe('applyCrisisResponses', () => {

@@ -142,6 +142,7 @@ describe('AI worker road-building — end to end (dead-code fix found during #52
     expect(final.map.tiles[targetKey]?.hasRoad).toBe(true);
   }, simTimeout(3_700));
 
+  // 2.0 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('does nothing without road-building tech (negative)', () => {
     const { state, civId, targetKey } = buildRoadBuilderScenario();
     state.civilizations[civId]!.techState.completed = [];
@@ -149,7 +150,7 @@ describe('AI worker road-building — end to end (dead-code fix found during #52
     const final = runRounds(state, 12);
 
     expect(final.map.tiles[targetKey]?.hasRoad).toBeFalsy();
-  });
+  }, simTimeout(996));
 });
 
 // Small deterministic administrative campaign: real AI turns, canonical construction
