@@ -222,9 +222,12 @@ export function assertResearchQueueLegality(state: GameState): void {
 }
 
 /**
- * Espionage spy integrity (#1723): every infiltrated spy must target an existing
- * city not owned by its own civ, and no living civ may have two active infiltrated
- * spies in the same city.
+ * Espionage spy integrity (#1723): every active spy must target an existing
+ * city not owned by its own civ, and no living civ may have two active spies
+ * inside the same city. "Inside" is `infiltrationCityId`, the field the player's
+ * Infiltrate command and the AI's `hasSpyInsideCity` refuse a second spy by. A
+ * remote mission (#1780) names a target city without entering it, so two spies may
+ * run one against the same city (#1934: lh-veteran-medium, two signals intercepts).
  */
 export function assertEspionageSpyIntegrity(state: GameState): void {
   const espionage = state.espionage;
@@ -237,19 +240,21 @@ export function assertEspionageSpyIntegrity(state: GameState): void {
       if (spy.owner !== civId) {
         problems.push(`espionage["${civId}"].spies["${spyId}"] has mismatched owner "${spy.owner}"`);
       }
-      const isActiveInfiltrated = spy.status === 'stationed' || spy.status === 'on_mission';
-      if (isActiveInfiltrated && spy.targetCityId) {
+      const isActive = spy.status === 'stationed' || spy.status === 'on_mission';
+      if (isActive && spy.targetCityId) {
         const city = state.cities[spy.targetCityId];
         if (!city) {
           problems.push(`spy "${spyId}" (${civId}) targets missing city "${spy.targetCityId}"`);
         } else if (city.owner === civId) {
           problems.push(`spy "${spyId}" (${civId}) is infiltrated in its own city "${spy.targetCityId}"`);
         }
-        const existing = activeCities.get(spy.targetCityId);
+      }
+      if (isActive && spy.infiltrationCityId) {
+        const existing = activeCities.get(spy.infiltrationCityId);
         if (existing) {
-          problems.push(`civ "${civId}" has duplicate active spies ("${existing}", "${spyId}") in city "${spy.targetCityId}"`);
+          problems.push(`civ "${civId}" has duplicate active spies ("${existing}", "${spyId}") in city "${spy.infiltrationCityId}"`);
         } else {
-          activeCities.set(spy.targetCityId, spyId);
+          activeCities.set(spy.infiltrationCityId, spyId);
         }
       }
     }

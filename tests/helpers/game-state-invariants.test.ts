@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
 import { EventBus } from '@/core/event-bus';
+import { createEspionageCivState } from '@/systems/espionage-state';
 import {
   assertGameStateInvariants,
   assertJsonSerializableAndFinite,
@@ -87,6 +88,7 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
           owner: 'player',
           targetCivId: foreignCity!.owner,
           targetCityId: foreignCity!.id,
+          infiltrationCityId: foreignCity!.id,
           status: 'stationed',
           experience: 0,
           currentMission: null,
@@ -101,6 +103,7 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
           owner: 'player',
           targetCivId: foreignCity!.owner,
           targetCityId: foreignCity!.id,
+          infiltrationCityId: foreignCity!.id,
           status: 'stationed',
           experience: 0,
           currentMission: null,
@@ -121,6 +124,36 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
       diplomacyReports: {},
     };
     expect(() => assertEspionageSpyIntegrity(state)).toThrow(GameStateInvariantError);
+  });
+
+  it('does not count two remote missions against one city as two spies inside it (#1934)', () => {
+    // lh-veteran-medium, round 315: two idle ai-2 spies started signals intercepts against the same rival, whose
+    // capital anchors an empire-wide remote mission (#1780). Neither spy is inside the city.
+    const state = createNewGame(undefined, 'oracle-spy-seed', 'small');
+    const foreignCity = Object.values(state.cities).find(c => c.owner !== 'player')!;
+    const remoteSpy = (id: string) => ({
+      id,
+      unitType: 'spy_hacker' as const,
+      name: id,
+      owner: 'player',
+      targetCivId: foreignCity.owner,
+      targetCityId: foreignCity.id,
+      infiltrationCityId: null,
+      status: 'on_mission' as const,
+      experience: 0,
+      currentMission: {
+        type: 'signals_intercept' as const, turnsRemaining: 2, turnsTotal: 2,
+        targetCivId: foreignCity.owner, targetCityId: foreignCity.id,
+      },
+      cooldownTurns: 0,
+      promotionAvailable: false,
+      position: null,
+    });
+    state.espionage = {
+      ...state.espionage,
+      player: { ...createEspionageCivState(), spies: { 'spy-1': remoteSpy('spy-1'), 'spy-2': remoteSpy('spy-2') } },
+    };
+    expect(() => assertEspionageSpyIntegrity(state)).not.toThrow();
   });
 
   it('catches self-referential pending diplomacy request', () => {
