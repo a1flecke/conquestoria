@@ -55,3 +55,18 @@ export function airCoverRebaseDestination(context: AITacticalContext, unit: Unit
   return getLegalRebaseDestinations(context.state, unit.id)
     .find(base => observedInterceptThreat(context, getAirBasePosition(context.state, base), range) === 'strike-aircraft');
 }
+
+/**
+ * The legal rebase destination nearest `target` (first in `getLegalRebaseDestinations` order on a tie), when it is
+ * strictly nearer than the fighter's current base. A defending fighter moves toward what it defends and stops there;
+ * taking the first other base each round sent it back and forth between two airfields (#1934).
+ */
+export function defendRebaseDestination(context: AITacticalContext, unit: Unit, target: HexCoord) {
+  const { state } = context;
+  let best: { base: ReturnType<typeof getLegalRebaseDestinations>[number]; distance: number } | undefined;
+  for (const base of getLegalRebaseDestinations(state, unit.id)) {
+    const distance = mapDistance(state.map, getAirBasePosition(state, base), target);
+    if (!best || distance < best.distance) best = { base, distance };
+  }
+  return best && best.distance < mapDistance(state.map, unit.position, target) ? best.base : undefined;
+}
