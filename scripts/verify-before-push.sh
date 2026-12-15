@@ -49,7 +49,9 @@ esac
 # progress -- when an unscheduled extra heavyweight job pushed the host to load ~9. Failing a healthy, slow
 # push for that is a correctness failure caused by contention, which #1166 set out to eliminate (verify:pr
 # already split latency SLO from runaway). 2x the old values keeps a bounded runaway guard with headroom.
-TEST_TIMEOUT_SECONDS="${VERIFY_TEST_TIMEOUT_SECONDS:-1200}"
+# Raised to 2400s as a stopgap: at load 40-88 with 72 hook tests the regular selection alone took 1232s while
+# making progress (#2107). Getting it back down is tracked in #2110.
+TEST_TIMEOUT_SECONDS="${VERIFY_TEST_TIMEOUT_SECONDS:-2400}"
 BUILD_TIMEOUT_SECONDS="${VERIFY_BUILD_TIMEOUT_SECONDS:-600}"
 
 # Follow-up to #1133: run-with-timeout.mjs's stall watchdog already proves,
