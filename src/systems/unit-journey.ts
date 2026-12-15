@@ -4,11 +4,11 @@
  * journey it has just ordered, so a unit sent on its way walks with the movement it has left instead of waiting a round
  * (#1934). Each step is an ordinary validated move (`executeUnitMove`).
  */
-import type { GameState, HexCoord } from '@/core/types';
+import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { findPath } from './unit-pathfinding';
-import { hexKey } from './hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import { executeUnitMove } from './unit-movement-system';
 import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
@@ -20,6 +20,47 @@ const JOURNEY_WAITS_FOR_MOVEMENT: ReadonlySet<string> = new Set(['insufficient-m
 /** A journey re-plans around this many tiles another unit turns out to hold before it gives up for the turn. */
 const JOURNEY_REPLANS = 3;
 
+/** The unit standing on `coord`, other than `exceptId`. */
+function unitAt(state: GameState, coord: HexCoord, exceptId: string): Unit | undefined {
+  const key = hexKey(coord);
+  return Object.values(state.units).find(unit => unit.id !== exceptId && !unit.transportId && hexKey(unit.position) === key);
+}
+
+/** The next step of `unit`'s own journey, over the map and the tiles it may never enter, ignoring other units. */
+function journeyNextStep(state: GameState, unit: Unit): HexCoord | null {
+  if (unit.automation?.mode !== 'journey') return null;
+  const path = findPath(unit.position, unit.automation.destination, state.map, entryOf(UNIT_DEFINITIONS, unit.type)?.domain ?? 'land', {
+    unit,
+    completedTechs: entryOf(state.civilizations, unit.owner)?.techState.completed ?? [],
+    deniedOwnerIds: getDeniedTerritoryOwners(state, unit),
+    blockedHexKeys: getBlockingMapEntityKeys(state, unit),
+  });
+  return path?.[1] ?? null;
+}
+
+/**
+ * #1934: two journeys that meet head-on, each next step held by the other, would each wait for the other to move
+ * forever (lh-veteran-medium: a scout and a settler on a one-tile land bridge, from round 44 until a war at round 68).
+ * The unit with the lower id gives way: it steps to a free tile, farthest from the other first, and keeps its order. Both
+ * units reach the same answer from the same state, so exactly one of them yields, whichever civ moves first.
+ */
+function giveWayHeadOn(state: GameState, unitId: string, heldStep: HexCoord, civId: string, bus: EventBus): GameState {
+  const walker = entryOf(state.units, unitId);
+  const holder = walker && unitAt(state, heldStep, unitId);
+  if (!walker || !holder || walker.id.localeCompare(holder.id) >= 0) return state;
+  const holderNext = journeyNextStep(state, holder);
+  if (!holderNext || hexKey(holderNext) !== hexKey(walker.position)) return state;
+  const asides = mapNeighbors(state.map, walker.position)
+    .filter(coord => hexKey(coord) !== hexKey(holder.position))
+    .sort((a, b) => mapDistance(state.map, b, holder.position) - mapDistance(state.map, a, holder.position)
+      || hexKey(a).localeCompare(hexKey(b)));
+  for (const aside of asides) {
+    const movement = executeUnitMove(state, unitId, aside, { actor: 'automation', civId, bus });
+    if (movement.ok) return movement.state;
+  }
+  return state;
+}
+
 /**
  * Walks a unit's journey for the turn, as a player moving it by hand would: one step a turn left a scout crossing the
  * map at a third of its speed and a settler at half (#1866). Each step is its own validated move, so a step the unit
@@ -29,7 +70,7 @@ const JOURNEY_REPLANS = 3;
  * unit holds; a path through either was refused at that step every turn and never cleared. A journey whose first step
  * is refused for anything but this turn's movement or another unit in the way is ended and reported, not left to repeat
  * forever; a unit boxed in by other units keeps its order, since they move, including when a unit holds the only way
- * through (a one-tile land bridge).
+ * through (a one-tile land bridge). Two journeys holding each other's way do not move on their own: one gives way.
  */
 export function advanceJourney(
   state: GameState,
@@ -50,6 +91,14 @@ export function advanceJourney(
     bus.emit('unit:journey-blocked', { unitId, position: { ...blockedUnit.position } });
     return { ...newState, units: { ...newState.units, [unitId]: { ...blockedUnit, automation: undefined } } };
   };
+  // The first tile another unit held on the unit's way, while it had not moved: the head-on case gives way there.
+  let heldAtStart: HexCoord | null = null;
+  const waitAt = (): GameState => {
+    const waiting = entryOf(newState.units, unitId);
+    return heldAtStart && waiting && hexKey(waiting.position) === hexKey(start.position)
+      ? giveWayHeadOn(newState, unitId, heldAtStart, civId, bus)
+      : newState;
+  };
   for (let replans = 0; replans <= JOURNEY_REPLANS; replans += 1) {
     const walker = entryOf(newState.units, unitId);
     if (!walker) return newState;
@@ -62,7 +111,7 @@ export function advanceJourney(
     // Only the map and the tiles the unit may never enter can close the way for good. Once the re-plans have also
     // routed around tiles other units hold, a missing path means they block it, and they move (#1934).
     if (!path || path.length < 2) {
-      return hexKey(walker.position) === hexKey(start.position) && replans === 0 ? block() : newState;
+      return hexKey(walker.position) === hexKey(start.position) && replans === 0 ? block() : waitAt();
     }
     for (const step of path.slice(1)) {
       const mover = entryOf(newState.units, unitId);
@@ -70,6 +119,7 @@ export function advanceJourney(
       const movement = executeUnitMove(newState, unitId, step, { actor: 'automation', civId, bus });
       if (!movement.ok) {
         if (movement.reason === 'occupied' && hexKey(step) !== hexKey(destination)) {
+          if (!heldAtStart && hexKey(mover.position) === hexKey(start.position)) heldAtStart = step;
           blocked.add(hexKey(step));
           break;
         }
@@ -84,5 +134,5 @@ export function advanceJourney(
     }
   }
   // Boxed in by other units on every side it tried: they move, so the order waits for next turn.
-  return newState;
+  return waitAt();
 }
