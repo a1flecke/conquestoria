@@ -14,6 +14,12 @@
 //   - a changed test file;
 //   - the mirrored test of a changed src file (tests/<path>.test.ts);
 //   - every test file that imports a changed src file, or imports a src file that imports it (one importer level).
+// The importers are bounded by measured cost (#2116): a mid-graph system file reached 271 test files, 535 CPU-s, on
+// every agent turn, outside the host lease. Changed and mirrored tests always run. Direct importers follow, cheapest
+// first by their measured time in scripts/ci-test-shards.json, while the total stays within TEST_BUDGET_SECONDS;
+// second-level importers run only when every direct importer fit. What is cut is reported, and the push gate and CI
+// run it. Vitest runs on at most EDIT_CHECK_WORKERS workers (VITEST_MAX_WORKERS overrides), so the cost does not grow
+// with the host's core count.
 // Not `vitest related`: that follows the graph transitively, and a core module such as combat-system.ts reaches 500
 // test files through the turn manager (a 400 s run). The heavy simulation files the regular push-gate selection leaves
 // out (SLOW_TEST_FILES in scripts/run-tests-by-local-tier.sh) are left out here too. CI's full suite runs everything.
@@ -31,7 +37,16 @@ const STATE_DIR = join(ROOT, '.vite');
 const TSBUILDINFO = join(STATE_DIR, 'tsc-edit-check.tsbuildinfo');
 const STAMP = join(ROOT, '.verification', 'edit-check.stamp');
 const LOCAL_TIERS = join(ROOT, 'scripts', 'run-tests-by-local-tier.sh');
+const SHARD_TIMINGS = join(ROOT, 'scripts', 'ci-test-shards.json');
 const MAX_ERROR_LINES = 30;
+const TEST_BUDGET_SECONDS = 60;
+// A test file the timing map does not know yet (new since its last regeneration) is costed at this.
+const UNMEASURED_TEST_SECONDS = 2;
+// What a file costs beyond its measured test time: worker start, imports, collection. Measured on the dev host
+// (#2116), Vitest on 2 workers: 118 mostly mid-sized files in 48 s (about 0.3 s a file over their recorded time) and
+// 188 tiny ones in 74 s (about 0.75 s a file). Without it a core module's hundreds of sub-second files all "fit".
+const PER_FILE_OVERHEAD_SECONDS = 0.6;
+const EDIT_CHECK_WORKERS = '2';
 const FLAGS = new Set(['--if-changed', '--list']);
 
 const args = process.argv.slice(2);
@@ -116,25 +131,58 @@ function slowTestFiles() {
   return new Set(lines(match[1]));
 }
 
+// Measured seconds per test file, from the CI shard map (milliseconds there); empty when the map is absent.
+function testSeconds() {
+  if (!existsSync(SHARD_TIMINGS)) return new Map();
+  const files = JSON.parse(readFileSync(SHARD_TIMINGS, 'utf8')).files ?? {};
+  return new Map(Object.entries(files).map(([file, ms]) => [file, ms / 1000]));
+}
+
+// Tier 0: changed and mirrored tests, always run. Tier 1: direct importers. Tier 2: importers of a src importer.
+// Tiers 1 and 2 are spent cheapest first against the budget; tier 2 only when all of tier 1 fit (#2116).
 function selectTests(changed) {
   const byTarget = importers();
-  const selected = new Set();
+  const tiers = [new Set(), new Set(), new Set()];
   for (const file of changed) {
-    if (isTest(file)) { selected.add(file); continue; }
+    if (isTest(file)) { tiers[0].add(file); continue; }
     if (!file.startsWith('src/')) continue;
     const mirror = `tests/${file.slice('src/'.length).replace(/\.tsx?$/, '.test.ts')}`;
-    if (existsSync(join(ROOT, mirror))) selected.add(mirror);
-    const direct = byTarget.get(file) ?? new Set();
-    for (const importer of direct) {
-      if (isTest(importer)) selected.add(importer);
+    if (existsSync(join(ROOT, mirror))) tiers[0].add(mirror);
+    for (const importer of byTarget.get(file) ?? []) {
+      if (isTest(importer)) tiers[1].add(importer);
       else if (importer.startsWith('src/')) {
-        for (const second of byTarget.get(importer) ?? []) if (isTest(second)) selected.add(second);
+        for (const second of byTarget.get(importer) ?? []) if (isTest(second)) tiers[2].add(second);
       }
     }
   }
   const slow = slowTestFiles();
-  const kept = [...selected].filter(test => !slow.has(test)).sort();
-  return { tests: kept, skippedSlow: [...selected].filter(test => slow.has(test)).sort() };
+  const skippedSlow = new Set();
+  const seen = new Set();
+  const tierLists = tiers.map(tier => [...tier].filter(test => {
+    if (seen.has(test)) return false;
+    seen.add(test);
+    if (slow.has(test)) { skippedSlow.add(test); return false; }
+    return true;
+  }));
+  const seconds = testSeconds();
+  const cost = test => (seconds.get(test) ?? UNMEASURED_TEST_SECONDS) + PER_FILE_OVERHEAD_SECONDS;
+  const kept = [...tierLists[0]];
+  let spent = kept.reduce((sum, test) => sum + cost(test), 0);
+  const cut = [];
+  for (const tier of tierLists.slice(1)) {
+    if (cut.length > 0) { cut.push(...tier); continue; }
+    const ranked = [...tier].sort((a, b) => cost(a) - cost(b) || (a < b ? -1 : a > b ? 1 : 0));
+    for (const test of ranked) {
+      if (cut.length === 0 && spent + cost(test) <= TEST_BUDGET_SECONDS) { kept.push(test); spent += cost(test); }
+      else cut.push(test);
+    }
+  }
+  return {
+    tests: kept.sort(),
+    skippedSlow: [...skippedSlow].sort(),
+    cut: cut.sort(),
+    cutSeconds: cut.reduce((sum, test) => sum + cost(test), 0),
+  };
 }
 
 // What the last check saw: HEAD, the uncommitted diff, and the content of every changed file (untracked ones too).
@@ -146,10 +194,10 @@ function fingerprint(files) {
   return hash.digest('hex');
 }
 
-function run(label, command, commandArgs) {
+function run(label, command, commandArgs, extraEnv = {}) {
   const started = Date.now();
   const result = spawnSync(command, commandArgs, {
-    cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: '0' },
+    cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: '0', ...extraEnv },
   });
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (result.status === 0) {
@@ -174,9 +222,10 @@ if (files.length === 0) {
   process.exit(0);
 }
 
-const { tests, skippedSlow } = selectTests(files);
+const { tests, skippedSlow, cut, cutSeconds } = selectTests(files);
 if (LIST_ONLY) {
   for (const test of tests) console.log(test);
+  for (const test of cut) console.error(`over budget: ${test}`);
   process.exit(0);
 }
 
@@ -185,6 +234,10 @@ if (IF_CHANGED && existsSync(STAMP) && readFileSync(STAMP, 'utf8').trim() === pr
 
 console.log(`edit-check: ${files.length} changed file(s), ${tests.length} test file(s) selected` +
   (skippedSlow.length ? ` (${skippedSlow.length} heavy simulation file(s) left to CI)` : ''));
+if (cut.length > 0) {
+  console.log(`edit-check: ${cut.length} more importer test file(s) (~${Math.round(cutSeconds)}s measured) are over the ` +
+    `${TEST_BUDGET_SECONDS}s edit-time budget; the push gate and CI run them`);
+}
 mkdirSync(STATE_DIR, { recursive: true });
 let failed = false;
 
@@ -195,7 +248,8 @@ if (tscOutput !== null) {
 }
 
 if (tests.length > 0) {
-  const vitestOutput = run('vitest', 'yarn', ['vitest', 'run', ...tests]);
+  const vitestOutput = run('vitest', 'yarn', ['vitest', 'run', ...tests],
+    { VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? EDIT_CHECK_WORKERS });
   if (vitestOutput !== null) {
     failed = true;
     firstErrors(vitestOutput, /^(FAIL|×|AssertionError|Error:)/);

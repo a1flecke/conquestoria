@@ -46,6 +46,34 @@ git -C "$repo" checkout -q -- tests/far/unrelated.test.ts
 out="$(cd "$repo" && node scripts/edit-check.mjs --list)"; rc=$?
 [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'nothing to check' || { echo "FAIL: clean tree (rc=$rc): $out"; fail=1; }
 
+# The measured-time budget (#2116). Timings in ms, like scripts/ci-test-shards.json: the mirrored test is over the
+# 60 s budget on its own and still runs; the direct importers then fit only cheapest first, so the dearer one and the
+# whole second level are cut, reported on stderr, and never listed.
+cat > "$repo/scripts/ci-test-shards.json" <<'EOF'
+{ "files": { "tests/core/a.test.ts": 70000, "tests/core/direct.test.ts": 1000, "tests/core/dear.test.ts": 9000,
+             "tests/systems/b.test.ts": 500 } }
+EOF
+printf "import { a } from '@/core/a';\n" > "$repo/tests/core/dear.test.ts"
+git -C "$repo" add -A && git -C "$repo" -c user.email=t@example.com -c user.name=t commit -q -m timings
+printf 'export const a = 3;\n' > "$repo/src/core/a.ts"
+got="$(cd "$repo" && node scripts/edit-check.mjs --list 2>"$tmp/cut")"
+[ "$got" = "tests/core/a.test.ts" ] || { echo "FAIL: over budget, selected:"; echo "$got"; fail=1; }
+want_cut="over budget: tests/core/dear.test.ts
+over budget: tests/core/direct.test.ts
+over budget: tests/systems/b.test.ts"
+[ "$(cat "$tmp/cut")" = "$want_cut" ] || { echo "FAIL: over budget, reported:"; cat "$tmp/cut"; fail=1; }
+
+# Within budget, direct importers go cheapest first; one that no longer fits stops the second level.
+printf '{ "files": { "tests/core/a.test.ts": 50000, "tests/core/direct.test.ts": 1000, "tests/core/dear.test.ts": 9500, "tests/systems/b.test.ts": 500 } }\n' > "$repo/scripts/ci-test-shards.json"
+got="$(cd "$repo" && node scripts/edit-check.mjs --list 2>"$tmp/cut")"
+want="tests/core/a.test.ts
+tests/core/direct.test.ts"
+[ "$got" = "$want" ] || { echo "FAIL: partial budget, selected:"; echo "$got"; fail=1; }
+want_cut="over budget: tests/core/dear.test.ts
+over budget: tests/systems/b.test.ts"
+[ "$(cat "$tmp/cut")" = "$want_cut" ] || { echo "FAIL: partial budget, reported:"; cat "$tmp/cut"; fail=1; }
+git -C "$repo" checkout -q -- src/core/a.ts scripts/ci-test-shards.json
+
 # An unknown flag is a usage error.
 (cd "$repo" && node scripts/edit-check.mjs --all >/dev/null 2>&1); rc=$?
 [ "$rc" = 2 ] || { echo "FAIL: unknown flag exited $rc, not 2"; fail=1; }
