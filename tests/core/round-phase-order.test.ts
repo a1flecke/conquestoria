@@ -386,6 +386,8 @@ const EXPECTED_AFTER: ReadonlyArray<readonly [phase: string, calls: readonly str
 // Changed for start quality (design 2026-11-25): every start and city-state moved to livable land, so which opening
 // moves reveal a wonder or meet a neighbour changed within the same per-civ blocks, no camp evolves on turn 1 (no
 // `minor-civ:evolved`), and a treasury-strain notice now fires in the economy phase. No phase moved.
+// Changed for #1934: a camp counts against a human only when its raid passed the cap check, so a human whose slot a
+// self-defending or passing camp used to fill now has room, and the resurgence step raises more than one camp on turn 1.
 const EXPECTED_EVENT_TYPES_TURN_1: readonly string[] = [
   'turn:end', 'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*',
   'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered',
@@ -396,7 +398,7 @@ const EXPECTED_EVENT_TYPES_TURN_1: readonly string[] = [
   'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*', 'unit:move', 'fog:revealed',
   'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered*', 'unit:move', 'fog:revealed',
   'city:production-disposition*', 'unit:move', 'fog:revealed', 'wonder:discovered', 'unit:move', 'fog:revealed',
-  'territory:tile-flipped', 'minor-civ:quest-issued*', 'threat:barbarian-resurgence', 'eventchain:started*',
+  'territory:tile-flipped', 'minor-civ:quest-issued*', 'threat:barbarian-resurgence*', 'eventchain:started*',
   'eventchain:choice-made', 'eventchain:started', 'eventchain:choice-made', 'eventchain:started', 'eventchain:choice-made',
   'espionage:intel-extracted', 'era:advanced', 'economy:treasury-strain*', 'legacy:stage-reached*', 'turn:start',
 ];

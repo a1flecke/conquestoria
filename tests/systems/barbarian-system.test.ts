@@ -692,6 +692,7 @@ describe('processPurposefulBarbarians', () => {
         },
       },
       barbarianHomeCampByUnitId: { raider: 'camp-a-alt-4' },
+      pressureByCiv: {},
     } as never;
 
     const result = processPurposefulBarbarians(state);
@@ -731,6 +732,7 @@ describe('processPurposefulBarbarians', () => {
         },
       },
       barbarianHomeCampByUnitId: { raider: 'camp-a-alt-4' },
+      pressureByCiv: {},
     } as never;
 
     const result = processPurposefulBarbarians(state);

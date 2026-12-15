@@ -91,26 +91,26 @@ function planTargetOwner(state: GameState, plan: AIStrategicPlan): string | null
   return null;
 }
 
+/**
+ * #1934: the civ a camp's plan has turned on, the one the camp counts against: the owner of what it raids. Null for a
+ * camp patrolling, recovering or holding its ground (`defend`), since no cap check admits those. The pressure ledger
+ * and barbarian-system's cap check (`canTurnIndependentThreatOn`) both read this one answer, so a camp can come to
+ * count against a human only through that check. lh-late-era-medium with an idle human seat broke the cap: the ledger
+ * also counted a camp defending itself against the human's unit, and a camp whose army passed near the human on its
+ * way to someone else, and neither had asked.
+ */
+export function barbarianPlanTurnedOn(state: GameState, plan: AIStrategicPlan): string | null {
+  if (plan.objective === 'defend' || plan.target.kind === 'region') return null;
+  return planTargetOwner(state, plan);
+}
+
 function barbarianMateriallyAffectsHuman(
   state: GameState,
   campId: string,
   humanId: string,
 ): boolean {
   const plan = state.opponentAI?.barbarianCamps[campId];
-  // Patrol and recovery plans rally at the camp. A nearby garrison following
-  // either plan is passive, even if a human asset is within sensing range.
-  if (!plan || plan.target.kind === 'region') return false;
-  if (planTargetOwner(state, plan) === humanId) return true;
-  // A camp defending itself against someone else's unit holds its own ground, like the patrol and recovery
-  // plans above; it is that unit's owner's threat, not a nearby bystander's (#1693).
-  if (plan.objective === 'defend') return false;
-  const assets = humanAssetPositions(state, humanId);
-  return plan.assignedUnitIds.some(unitId => {
-    const unit = state.units[unitId];
-    return unit?.owner === 'barbarian'
-      && assets.some(position =>
-        threatDistance(state, unit.position, position) <= BARBARIAN_OPERATIONAL_RADIUS);
-  });
+  return plan !== undefined && barbarianPlanTurnedOn(state, plan) === humanId;
 }
 
 function pirateMateriallyAffectsHuman(
