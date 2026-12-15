@@ -995,7 +995,9 @@
     "tests/renderer/sprites/png/png-sprite-strip-overlay.test.ts": 253.994384765625,
     "tests/renderer/sprites/v2/cannon-grenadier-native.test.ts": 5.043701171875,
     "tests/renderer/sprites/v2/index.test.ts": 56.184326171875,
-    "tests/ai/ai-standing-journeys.test.ts": 47.99169921875
+    "tests/ai/ai-standing-journeys.test.ts": 47.99169921875,
+    "tests/systems/city-handover.test.ts": 218.9594589999997,
+    "tests/systems/city-removal-records.test.ts": 114.04916700000012
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1113,6 +1115,7 @@
       "tests/systems/big-moment-queue.test.ts",
       "tests/systems/breakaway-unit-records.test.ts",
       "tests/systems/city-defense.test.ts",
+      "tests/systems/city-handover.test.ts",
       "tests/systems/city-interaction.test.ts",
       "tests/systems/city-occupation-system.test.ts",
       "tests/systems/city-production-materials.test.ts",
@@ -1359,6 +1362,7 @@
       "tests/systems/capital-system.test.ts",
       "tests/systems/city-bombardment-system.test.ts",
       "tests/systems/city-name-system.test.ts",
+      "tests/systems/city-removal-records.test.ts",
       "tests/systems/city-system.test.ts",
       "tests/systems/city-territory-system.test.ts",
       "tests/systems/civ-bonus-effects.test.ts",

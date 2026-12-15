@@ -1,5 +1,6 @@
 import type { GameState } from '@/core/types';
 import { releaseCityMaterialCommitment } from './city-production-materials';
+import { recallSpiesFromRemovedCity } from './spy-city-transitions';
 import { removeNationalProjectsHostedBy } from './national-project-system';
 
 /**
@@ -7,11 +8,12 @@ import { removeNationalProjectsHostedBy } from './national-project-system';
  * destroys it): its held material commitment, the national projects it hosts (the owner stops drawing their
  * empire-wide bonus and may rebuild them), its faith record, and any legendary wonder there: a project under way is
  * dropped, and a completed wonder is destroyed with its city, so its former owner stops drawing the bonus and the wonder
- * can be built again (#1755). A captured city keeps its wonder instead (`transferLegendaryWondersForCity`).
+ * can be built again (#1755). A captured city keeps its wonder instead (`handOverCity`). Every spy working inside it
+ * is recalled (#1934).
  * Call it while the city still exists; the caller then deletes the city and resolves its units.
  */
 export function releaseRecordsOfRemovedCity(state: GameState, cityId: string): GameState {
-  let next = removeNationalProjectsHostedBy(releaseCityMaterialCommitment(state, cityId), cityId);
+  let next = recallSpiesFromRemovedCity(removeNationalProjectsHostedBy(releaseCityMaterialCommitment(state, cityId), cityId), cityId);
   if (next.cityFaith?.[cityId]) {
     const { [cityId]: _faith, ...cityFaith } = next.cityFaith;
     next = { ...next, cityFaith };

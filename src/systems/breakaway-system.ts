@@ -1,5 +1,5 @@
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
-import { transferLegendaryWondersForCity } from './legendary-wonder-ownership';
+import { handOverCity } from './city-handover';
 import { EventBus } from '@/core/event-bus';
 import { isAtWar } from './diplomacy-queries';
 import { hexKey, mapDistance } from './hex-utils';
@@ -264,7 +264,7 @@ export function createBreakawayFromCity(
 
   // The city's national projects leave the old owner with it, exactly as on a capture.
   const withLoyalSpiesOut = moveStrandedLoyalUnitsOut(
-    removeNationalProjectsHostedBy(transferLegendaryWondersForCity(beginCityMaterialOccurrence(nextState, cityId), cityId, breakawayId), cityId),
+    removeNationalProjectsHostedBy(handOverCity(beginCityMaterialOccurrence(nextState, cityId), cityId, breakawayId), cityId),
     new Set([...cityTerritory, hexKey(city.position)]),
     previousOwner.id,
   );

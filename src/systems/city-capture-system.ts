@@ -46,7 +46,7 @@ import {
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isCityBreachedBy } from '@/systems/city-breach';
 import { removeNationalProjectsHostedBy } from './national-project-system';
-import { transferLegendaryWondersForCity } from './legendary-wonder-ownership';
+import { handOverCity } from './city-handover';
 import { releaseRecordsOfRemovedCity } from './city-removal-records';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 
@@ -586,7 +586,7 @@ export function resolveMajorCityCapture(
       cityId,
     );
     const withoutProjects = removeNationalProjectsHostedBy(
-      transferLegendaryWondersForCity(reconquered, cityId, newOwnerId),
+      handOverCity(reconquered, cityId, newOwnerId),
       cityId,
     );
     // The breakaway's aircraft based here follow the rule every other capture applies; a breakaway
@@ -666,7 +666,7 @@ export function resolveMajorCityCapture(
       },
     };
     const afterProjectLoss = removeNationalProjectsHostedBy(
-      transferLegendaryWondersForCity(beginCityMaterialOccurrence(nextState, cityId), cityId, newOwnerId),
+      handOverCity(beginCityMaterialOccurrence(nextState, cityId), cityId, newOwnerId),
       cityId,
     );
     const afterAircraft = resolveAirBaseLoss(
@@ -833,7 +833,7 @@ export function transferCapturedCityOwnership(
 
   if (previousOwner?.breakaway?.originOwnerId === newOwnerId) {
     const nextState = moveForeignOccupantsOut(removeNationalProjectsHostedBy(
-      transferLegendaryWondersForCity(
+      handOverCity(
         reconquerBreakawayCity(releasedState, newOwnerId, previousOwnerId, cityId),
         cityId,
         newOwnerId,
@@ -878,7 +878,7 @@ export function transferCapturedCityOwnership(
   };
   const eliminatedState = reconcileCivilizationLiveness(
     releasedState,
-    beginCityMaterialOccurrence(moveForeignOccupantsOut(removeNationalProjectsHostedBy(transferLegendaryWondersForCity(nextState, cityId, newOwnerId), cityId), cityId), cityId),
+    beginCityMaterialOccurrence(moveForeignOccupantsOut(removeNationalProjectsHostedBy(handOverCity(nextState, cityId, newOwnerId), cityId), cityId), cityId),
     newOwnerId,
   ).state;
   return cancelInvalidNetworkPlans(recalculateTerritory(eliminatedState, {
