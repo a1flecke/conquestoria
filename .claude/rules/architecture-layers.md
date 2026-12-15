@@ -37,9 +37,10 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
   `scripts/architecture/guard.mjs` imports only the PR's data into the base tree, and the base's `yarn architecture`
   runs on it. PR files are parsed, never executed, so editing a check, a config or a test in a PR does not change that
   PR's verdict.
-- `architecture/guard-paths.txt` lists what the guard imports and protects. `data` paths are taken from the PR merge
+- `architecture/guard-paths.txt` lists what the guard imports from the PR. `data` paths are taken from the PR merge
   result (symbolic links refused). A `baseline` file is taken from the PR only if it has no entry the base lacks.
-  `signed` paths may change only in commits signed by a key in the base's `architecture/allowed_signers`, which only the
-  owner can add (#2056 G2). Merge commits in a PR are refused.
+  Everything else (the checks, `architecture/`, `.dependency-cruiser.mjs`, `tsconfig.json`, the workflow) always comes
+  from the base, so a PR's edit to them takes effect only for later PRs, once merged; review such a diff with that in
+  mind. Merge commits in a PR are refused. The owner chose no commit signing (#2056).
 - The workflow is the authority only once the owner makes its check required with no bypass (#2056 G3). Until then a
   red guard is a review signal.

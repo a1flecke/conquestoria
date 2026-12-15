@@ -1,8 +1,2 @@
 data src/
 baseline architecture/dependency-known-violations.json violation-set
-signed architecture/
-signed .dependency-cruiser.mjs
-signed scripts/architecture/
-signed tsconfig.json
-signed .github/workflows/architecture-guard.yml
-signed .github/zizmor.yml
