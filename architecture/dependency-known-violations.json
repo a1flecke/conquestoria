@@ -1439,57 +1439,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/game-session-controller.ts",
-    "to": "src/testing/e2e-mode.ts",
-    "unresolvedTo": "@/testing/e2e-mode",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "dynamic-import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/game-session-controller.ts",
-    "to": "src/testing/e2e-runtime.ts",
-    "unresolvedTo": "@/testing/e2e-runtime",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "dynamic-import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/game-session-controller.ts",
-    "to": "src/testing/freight-replay-panel.ts",
-    "unresolvedTo": "@/testing/freight-replay-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "dynamic-import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/game-session-controller.ts",
     "to": "src/ui/advisor-system.ts",
     "unresolvedTo": "@/ui/advisor-system",
     "dependencyTypes": [

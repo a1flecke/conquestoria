@@ -16,14 +16,23 @@ describe('campaign entry wiring', () => {
   // something worth stubbing for a structural regression guard) stays a
   // source check, relocated to its new home.
   it('gates direct E2E autosave entry before the save-panel UI and exposes no mutable runtime globals', () => {
+    // #2056 B4: the e2e and scenario entries live in the devtools harness, which main.ts hands to the
+    // controller only in a dev or e2e build; the controller asks it before showing the start panel.
+    const main = readFileSync(resolve(PROJECT_ROOT, 'src/main.ts'), 'utf8');
+    const harness = readFileSync(resolve(PROJECT_ROOT, 'src/testing/e2e-dev-harness.ts'), 'utf8');
     const controller = readFileSync(resolve(PROJECT_ROOT, 'src/app/controllers/game-session-controller.ts'), 'utf8');
 
-    expect(controller).toContain("if (import.meta.env.MODE === 'e2e')");
-    expect(controller).toContain("await import('@/testing/e2e-runtime')");
-    expect(controller.indexOf("import.meta.env.MODE === 'e2e'"))
+    expect(main).toContain("devHarness: import.meta.env.DEV || import.meta.env.MODE === 'e2e'");
+    expect(main).toContain("await import('@/testing/e2e-dev-harness')");
+    expect(harness).toContain("if (import.meta.env.MODE === 'e2e')");
+    expect(harness).toContain("await import('@/testing/e2e-runtime')");
+    expect(controller).not.toContain('@/testing/');
+    expect(controller.indexOf('deps.devHarness()'))
       .toBeLessThan(controller.indexOf('await deps.campaignEntry.showStartSavePanel()'));
-    expect(controller).not.toContain('window.gameState');
-    expect(controller).not.toContain('window.renderLoop');
+    for (const source of [controller, harness]) {
+      expect(source).not.toContain('window.gameState');
+      expect(source).not.toContain('window.renderLoop');
+    }
   });
 });
 

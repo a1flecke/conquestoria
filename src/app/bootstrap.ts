@@ -46,7 +46,7 @@ import { createTurnFlowController, type TurnFlowController } from '@/app/control
 import { createHomelandPanelController } from '@/app/controllers/homeland-panel-controller';
 import { createHudController, type HudController } from '@/app/controllers/hud-controller';
 import { createCampaignEntryController, type CampaignEntryController } from '@/app/controllers/campaign-entry-controller';
-import { createGameSessionController, type GameSessionController } from '@/app/controllers/game-session-controller';
+import { createGameSessionController, type GameSessionController, type GameSessionDevHarness } from '@/app/controllers/game-session-controller';
 import { registerAllPresentation, type PresentationContext } from '@/presentation/register-all';
 import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';
 import { createPanelHost, type PanelHost } from '@/app/panel-host';
@@ -123,6 +123,8 @@ export interface AppCompositionDeps {
    * `?playtest=1`; absent (the default, and every test that does not opt in) means it is not built.
    */
   readonly playtestSearch?: string;
+  /** #2056 B4: the scenario and e2e campaign entries, supplied by `main.ts` only in a dev or e2e build. */
+  readonly devHarness?: () => Promise<GameSessionDevHarness>;
 }
 
 export interface AppComposition {
@@ -613,6 +615,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     setNotifier,
     focusNotificationTarget: target => focusNotificationTarget(renderLoop, getNotifier(), session, target),
     openCityPanelForCity: panelActions.openCityPanelForCity,
+    devHarness: deps.devHarness,
   });
 
   /**
