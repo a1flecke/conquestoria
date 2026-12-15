@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { simTimeout } from '../helpers/sim-timeout';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -139,7 +140,7 @@ describe('AI worker road-building — end to end (dead-code fix found during #52
 
     const final = runRounds(afterFewRounds, 12);
     expect(final.map.tiles[targetKey]?.hasRoad).toBe(true);
-  });
+  }, simTimeout(3_700));
 
   it('does nothing without road-building tech (negative)', () => {
     const { state, civId, targetKey } = buildRoadBuilderScenario();
