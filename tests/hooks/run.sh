@@ -1,22 +1,74 @@
 #!/usr/bin/env bash
 # Run every *.test.sh under tests/hooks/ and aggregate results.
+#
+# HOOK_TEST_SHARD=<i>/<n> runs only shard i of n (the hooks CI job's matrix; lib/hook-test-shards.sh splits by
+# time-budgets.txt), and runs `yarn test:lint-src` only in shard 1. Unset, it runs everything.
+#
+# Each test runs hermetically (lib/hermetic-env.sh) and is timed. A test fails, besides its own verdict, when:
+# - the lease library audited a record it judged and found a field no writer produces, or a mutex record it can only
+#   judge by its grace period (HVL_RECORD_AUDIT_FILE, see hvl_audit_record): a hand-written fixture that silently
+#   turns each judgement into a sleep;
+# - on CI, it took more than twice its budget in time-budgets.txt plus 10 seconds (hook-test-budgets.test.sh keeps
+#   every test budgeted and each shard's budgets inside the job's limit).
 set -u
 HOOKS_DIR="$(cd "$(dirname "$0")" && pwd)"
 HOOK_TEST_LEASE_LIBRARY="$HOOKS_DIR/../../scripts/host-verification-lease.sh"
 . "$HOOKS_DIR/lib/hermetic-env.sh"
-fail=0
+. "$HOOKS_DIR/lib/hook-test-shards.sh"
+budgets="$HOOKS_DIR/time-budgets.txt"
+# The seconds a test may run past twice its budget; hook-test-budgets.test.sh lowers it to prove the check fails.
+slack="${HOOK_TEST_BUDGET_SLACK_SECONDS:-10}"
+shard="${HOOK_TEST_SHARD:-}"
+# Neither is a test's business: a hook test that runs run.sh itself must not inherit them.
+unset HOOK_TEST_BUDGET_SLACK_SECONDS HOOK_TEST_SHARD
+
+tests=""
 for t in "$HOOKS_DIR"/*.test.sh; do
-  [ -f "$t" ] || continue
-  hook_tmp="$(mktemp -d)"
-  if (hook_test_hermetic_env "$hook_tmp"; bash "$t"); then
-    echo "PASS $(basename "$t")"
-  else
-    echo "FAIL $(basename "$t")"
-    fail=1
-  fi
-  rm -rf "$hook_tmp"
+  [ -f "$t" ] && tests="$tests $(basename "$t")"
 done
-if ! yarn test:lint-src; then
+shard_index=1
+if [ -n "$shard" ]; then
+  shard_index="${shard%/*}"
+  shard_count="${shard#*/}"
+  case "$shard_index" in ''|*[!0-9]*) shard_count=0 ;; esac
+  case "$shard_count" in ''|*[!0-9]*) shard_count=0 ;; esac
+  if [ "$shard_count" -lt 1 ] || [ "$shard_index" -lt 1 ] || [ "$shard_index" -gt "$shard_count" ]; then
+    echo "HOOK_TEST_SHARD must be <i>/<n> with 1 <= i <= n, got '$shard'" >&2
+    exit 2
+  fi
+  # shellcheck disable=SC2086
+  tests="$(hook_test_shards "$budgets" "$shard_count" $tests | awk -v i="$shard_index" '$1 == i { print $2 }' | LC_ALL=C sort)"
+  echo "hook test shard $shard: $(printf '%s\n' "$tests" | grep -c .) tests"
+fi
+
+fail=0
+for name in $tests; do
+  t="$HOOKS_DIR/$name"
+  hook_tmp="$(mktemp -d)"
+  audit="$(hook_test_record_audit_file "$hook_tmp")"
+  started="$(date +%s)"
+  if (hook_test_hermetic_env "$hook_tmp"; bash "$t"); then verdict=PASS; else verdict=FAIL; fi
+  finished="$(date +%s)"
+  elapsed=$(( ${finished:-0} - ${started:-0} ))
+  if [ -s "$audit" ]; then
+    echo "$name: the lease library judged a record its writers could not have produced (fix the fixture; see hvl_audit_record):"
+    sed 's/^/  /' "$audit"
+    verdict=FAIL
+  fi
+  budget="$(awk -v n="$name" '$2 == n { print $1; exit }' "$budgets" 2>/dev/null)"
+  note="${elapsed}s"
+  if [ -n "$budget" ]; then
+    note="$note, budget ${budget}s"
+    if [ -n "${CI:-}" ] && [ "$elapsed" -gt $(( budget * 2 + slack )) ]; then
+      echo "$name: took ${elapsed}s, more than twice its ${budget}s budget plus ${slack}s (tests/hooks/time-budgets.txt)"
+      verdict=FAIL
+    fi
+  fi
+  echo "$verdict $name ($note)"
+  [ "$verdict" = PASS ] || fail=1
+  rm -rf "$hook_tmp" "$audit"
+done
+if [ "$shard_index" = 1 ] && ! yarn test:lint-src; then
   fail=1
 fi
 exit "$fail"

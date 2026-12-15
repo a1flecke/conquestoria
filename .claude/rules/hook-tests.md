@@ -1,0 +1,28 @@
+---
+paths:
+  - "tests/hooks/**"
+  - "scripts/host-verification-lease.sh"
+  - ".github/workflows/deploy.yml"
+---
+
+# Hook Test Rules
+
+Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets, shards and the record audit".
+
+## Every hook test has a time budget
+- `tests/hooks/time-budgets.txt` gives every `tests/hooks/*.test.sh` its expected seconds in the `hooks` CI job, read
+  from a job log (`run.sh` prints `PASS <test> (<seconds>s, budget <n>s)`). A new test adds its line.
+- The job is a matrix of shards split by those budgets (`tests/hooks/lib/hook-test-shards.sh`). Each shard's budgets
+  plus `job-overhead` fit in 80% of the job's `timeout-minutes`, and on CI `run.sh` fails a test that runs past twice
+  its budget plus 10 s (`hook-test-budgets.test.sh`).
+- A test that does not fit is a finding: find what it waits on before raising its budget. When the work is real, add a
+  shard (`shard: [1, ..., n]` with `HOOK_TEST_SHARD: ${{ matrix.shard }}/n`); raise the timeout only with the reason in
+  the PR.
+
+## A hook test never waits on a timer it does not mean to
+- Seed a lease record only with fields its writers produce (`HVL_RECORD_FIELDS`): a judge sends a record it cannot read
+  to its grace period, and the test still passes, seconds later. Under every hook test `hvl_audit_record` reports such
+  a record and `run.sh` fails the test (`lease-record-schema.test.sh`). A test that seeds a foreign record on purpose
+  unsets `HVL_RECORD_AUDIT_FILE` for that call.
+- A process a test will signal waits on a background child (`hvl_run_registering_job ...; wait "$HVL_JOB_PID"`), never
+  a foreground `sleep`: a shell runs its trap only after the foreground child exits, so `kill; wait` sits out the sleep.

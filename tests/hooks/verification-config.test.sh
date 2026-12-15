@@ -193,7 +193,7 @@ printf '%s' "$hooks_job" | grep -Fq -- '-- yarn test:hooks' || {
   echo "GitHub hooks job does not execute hook coverage exactly once"
   exit 1
 }
-printf '%s' "$hooks_job" | grep -Fq 'ci-record-phase-timing.mjs --output artifacts/ci-timing/hooks.json --phase hooks' || {
+printf '%s' "$hooks_job" | grep -Fq 'ci-record-phase-timing.mjs --output artifacts/ci-timing/hooks-${{ matrix.shard }}.json --phase hooks-${{ matrix.shard }}' || {
   echo "GitHub hooks job does not record its phase timing"
   exit 1
 }
