@@ -13,6 +13,7 @@ Before editing agent instructions, hooks, tooling scripts, or hook tests, read:
 - `.claude/rules/test-selection.md` — local test selections and the CI shard contract.
 - `.claude/rules/shell-scripts.md` — shell scripts never substitute a command inside `$(( ))`.
 - `.claude/rules/hook-tests.md` — every hook test's time budget, the hooks job's shards, and tests that never wait on a timer they do not mean to.
+- `.claude/rules/run-markers.md` — run markers: what a verification run leaves running is stopped by pid; orphans of a killed run are reported by `verify:local:status`.
 - `.claude/rules/opencode-config.md` — guardrails for `~/.config/opencode/**` and `trustedScripts`.
 
 Run `./scripts/dev.sh verify-impact` to check required hook verification before finishing.

@@ -79,6 +79,7 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
   - `.claude/rules/test-selection.md` — local test selections and the CI shard contract
   - `.claude/rules/shell-scripts.md` — never substitute a command inside `$(( ))` (bash 3.2 signal semantics)
   - `.claude/rules/hook-tests.md` — hook test time budgets, the hooks job's shards, the lease record audit
+  - `.claude/rules/run-markers.md` — every process a verification run starts carries its inherited marker: leftovers stopped by pid at the end, orphans reported by `verify:local:status` (#2117)
 - `.claude/rules/input-reliability.md` — one semantic activation event, promise-owned single-flight mutations and busy UI, event-time touch classification, and outcome-driven Playwright actions
 - `.claude/rules/action-contracts.md` — one legality source per action family: previews/AI consume it, executors re-run it, typed denials; links the audited inventory
 - `.claude/rules/movement-actions.md` — the worked example: `resolveUnitMoveIntent` → `ValidatedUnitMove` → `executeValidatedUnitMove`. Split out of it:

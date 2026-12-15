@@ -68,6 +68,8 @@
 3 run-durable-test-suite-abandoned.test.sh
 6 run-durable-test-suite-no-lease.test.sh
 13 run-durable-test-suite.test.sh
+10 run-markers.test.sh
+4 run-playwright.test.sh
 4 run-test-suite-classification.test.sh
 1 run-test-suite.test.sh
 1 run-with-mise-worktree.test.sh

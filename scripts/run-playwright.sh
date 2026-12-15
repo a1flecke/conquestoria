@@ -1,0 +1,37 @@
+#!/bin/sh
+# yarn test:web-smoke* (#2117): `playwright test` as a registered run (scripts/host-verification-lease.sh, "Run
+# markers"). Browsers carry the run's marker in their environment, so whatever Playwright leaves running -- a browser
+# whose runner was interrupted, a dev server it started -- is stopped by pid when this run ends, and if this wrapper
+# itself is killed outright, `yarn verify:local:status` reports them as orphans. An orphaned headless Firefox once
+# ran for 10 days at about one core (#2085).
+#
+# Usage: run-playwright.sh [playwright test arguments...]
+# Exit code: Playwright's; 130/143 when this wrapper is interrupted.
+
+set -eu
+
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=./host-verification-lease.sh
+. "$script_dir/host-verification-lease.sh"
+
+interrupted=0
+run_marker_begin playwright
+playwright test "$@" &
+job=$!
+run_marker_detach
+trap 'interrupted=130; kill -INT "$job" 2>/dev/null || true' INT
+trap 'interrupted=143; kill -TERM "$job" 2>/dev/null || true' TERM
+
+set +e
+status=0
+# A trapped signal ends `wait` early; keep waiting until Playwright itself has exited.
+while :; do
+  wait "$job"
+  status=$?
+  kill -0 "$job" 2>/dev/null || break
+done
+set -e
+
+run_marker_end
+[ "$interrupted" -eq 0 ] || exit "$interrupted"
+exit "$status"

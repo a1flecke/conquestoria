@@ -1787,8 +1787,11 @@ hvl_register_job_pid() {
 # (see hvl_cancel_and_release below), which sidesteps the portability gap
 # entirely: nothing here ever needs to query an existing trap.
 hvl_run_registering_job() {
+  # #2117: the job inherits this run's markers; whatever still holds them once it ends is stopped (Run markers).
+  run_marker_begin "${HVL_LABEL:-${1##*/}}"
   "$@" &
   HVL_JOB_PID=$!
+  run_marker_detach
   hvl_register_job_pid "$HVL_JOB_PID"
   # #1133 items C/D: an optional side channel (same convention as
   # DURABLE_FAILURE_KIND_FILE) so a caller that wants durable, worktree-
@@ -1826,6 +1829,7 @@ hvl_run_registering_job() {
   set +e
   wait "$HVL_JOB_PID"
   hvl_job_status=$?
+  run_marker_end
   [ "$hvl_job_errexit_was_set" -eq 0 ] || set -e
 
   HVL_JOB_PID=''
@@ -1853,9 +1857,206 @@ hvl_cancel_and_release() {
     done
     wait "$HVL_JOB_PID" 2>/dev/null || true
   fi
+  run_marker_cancel "$hvl_cancel_signal"
   [ -n "${DURABLE_FAILURE_KIND_FILE:-}" ] && printf 'cancelled\n' > "$DURABLE_FAILURE_KIND_FILE"
   hvl_discard_pending
   hvl_cancel_release_slot
   hvl_release
   exit "$hvl_cancel_exit_code"
+}
+
+# --- Run markers (#2117) ---------------------------------------------------
+#
+# Know every process a verification run started, by inheritance, never by name.
+#
+# A run registers itself in <host scope>/runs/<id>/ (owner record + marker file) and hands its job two markers that
+# every descendant inherits:
+#   - descriptor RUN_MARKER_FD (7: dash takes only single-digit descriptors), open on the marker file. Shell trees
+#     keep it, including system binaries such as /bin/sleep whose environment macOS will not show;
+#   - CONQUESTORIA_RUN_ID=<id> in the environment. Node does not pass extra descriptors to its children, so this is
+#     what Vitest workers and Playwright browsers carry.
+# A process holding either marker of a run is that run's, wherever it was reparented. When a run ends, whatever
+# still holds its marker is a leftover: run_marker_end stops exactly those pids and says so. A run whose owner died
+# (SIGKILL, a crashed supervisor) cannot clean up; its record stays, and `yarn verify:local:status` reports its
+# live holders as orphans (run_marker_orphans). A cancelled run (hvl_cancel_and_release) signals its holders at once
+# and discards its record (run_marker_cancel). The record is a run record, not a lease record: no lease judge reads
+# it, so it is written as a here-document, outside HVL_RECORD_FIELDS (lease-record-schema.test.sh).
+#
+# Helpers are total (#1403): under `set -eu` they print nothing and return 0 when a pid or file is gone.
+# hvl_run_registering_job and scripts/run-playwright.sh are the two callers (.claude/rules/run-markers.md).
+
+RUN_MARKER_FD=7
+RUN_MARKER_GRACE_SECONDS="${RUN_MARKER_GRACE_SECONDS:-2}"
+
+# run_markers_root: the host-wide registry directory, or nothing when there is no host scope (not a git checkout).
+run_markers_root() {
+  rm_scope="$(hvl_resolve_host_scope_dir 2>/dev/null)" || rm_scope=""
+  [ -z "$rm_scope" ] || printf '%s/runs\n' "$rm_scope"
+}
+
+# run_marker_field <record-file> <name>
+run_marker_field() {
+  [ -f "$1" ] || return 0
+  sed -n "s/^$2=//p" "$1" 2>/dev/null | sed -n '1p'
+}
+
+# run_marker_holders <run-dir>: live pids holding the run's descriptor or environment marker, one per line, sorted.
+# A run's owner never holds them past run_marker_detach.
+run_marker_holders() {
+  rm_dir="$1"
+  rm_id="${rm_dir##*/}"
+  [ -f "$rm_dir/marker" ] || return 0
+  {
+    if command -v lsof >/dev/null 2>&1; then
+      lsof -t -- "$rm_dir/marker" 2>/dev/null || true
+    fi
+    if [ -d /proc/self/fd ]; then
+      for rm_link in /proc/[0-9]*/fd/*; do
+        [ "$(readlink "$rm_link" 2>/dev/null || true)" = "$rm_dir/marker" ] || continue
+        rm_p="${rm_link#/proc/}"; printf '%s\n' "${rm_p%%/*}"
+      done
+      for rm_env in /proc/[0-9]*/environ; do
+        tr '\000' '\n' < "$rm_env" 2>/dev/null | grep -qx "CONQUESTORIA_RUN_ID=$rm_id" || continue
+        rm_p="${rm_env#/proc/}"; printf '%s\n' "${rm_p%%/*}"
+      done
+    else
+      ps -axE -o pid= -o command= 2>/dev/null |
+        awk -v m="CONQUESTORIA_RUN_ID=$rm_id" '{ for (i = 2; i <= NF; i++) if ($i == m) { print $1; break } }' || true
+    fi
+  } | awk '$1 ~ /^[0-9]+$/' | LC_ALL=C sort -un |
+    while read -r rm_p; do
+      # A snapshot also catches processes that exit as it is taken; keep the ones still alive.
+      if [ -n "$(ps -o pid= -p "$rm_p" 2>/dev/null || true)" ]; then printf '%s\n' "$rm_p"; fi
+    done
+}
+
+# run_marker_owner_live <run-dir>: the owner is alive and is still the process that registered (start time matches).
+run_marker_owner_live() {
+  rm_owner_pid="$(run_marker_field "$1/owner" owner_pid)"
+  case "$rm_owner_pid" in ''|*[!0-9]*) return 1 ;; esac
+  hvl_pid_is_live "$rm_owner_pid" || return 1
+  [ "$(ps -o lstart= -p "$rm_owner_pid" 2>/dev/null || true)" = "$(run_marker_field "$1/owner" owner_start)" ]
+}
+
+# run_marker_prune <root>: remove records whose owner is gone and which no process holds any more.
+run_marker_prune() {
+  [ -d "$1" ] || return 0
+  for rm_stale in "$1"/*; do
+    [ -d "$rm_stale" ] || continue
+    run_marker_owner_live "$rm_stale" && continue
+    [ -n "$(run_marker_holders "$rm_stale")" ] && continue
+    rm -rf "$rm_stale" 2>/dev/null || true
+  done
+}
+
+# run_marker_begin <label>: register this shell as a run's owner and put both markers on this shell, so the job it
+# starts next inherits them. Call run_marker_detach right after starting the job. Sets RUN_MARKER_DIR (empty when
+# the registry is unavailable; every later call then does nothing).
+run_marker_begin() {
+  RUN_MARKER_DIR=""
+  RUN_MARKER_SAVED_ID="${CONQUESTORIA_RUN_ID:-}"
+  RUN_MARKER_SAVED_DIR="${RUN_MARKER_ACTIVE_DIR:-}"
+  rm_root="$(run_markers_root)"
+  [ -n "$rm_root" ] || return 0
+  mkdir -p "$rm_root" 2>/dev/null || return 0
+  run_marker_prune "$rm_root"
+  rm_now="$(date +%s)"
+  # The real pid of this process, not $$: a supervisor may be a ( ... ) subshell, where $$ is the script's pid.
+  # Inline, not in a helper: calling a helper through $( ) would report that substitution's subshell instead.
+  rm_owner="$(exec sh -c 'echo "$PPID"')"
+  rm_id="$rm_owner-$rm_now-$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d ' ')"
+  # Named before it exists, so a signal at any step leaves nothing: every cancel path removes RUN_MARKER_DIR (#1627).
+  RUN_MARKER_DIR="$rm_root/$rm_id"
+  mkdir "$RUN_MARKER_DIR" 2>/dev/null || { RUN_MARKER_DIR=""; return 0; }
+  : > "$RUN_MARKER_DIR/marker" 2>/dev/null || { rm -rf "$RUN_MARKER_DIR"; RUN_MARKER_DIR=""; return 0; }
+  rm_start="$(ps -o lstart= -p "$rm_owner" 2>/dev/null || true)"
+  rm_worktree="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  rm_branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+  cat > "$RUN_MARKER_DIR/owner.tmp" 2>/dev/null <<RUN_MARKER_RECORD && mv "$RUN_MARKER_DIR/owner.tmp" "$RUN_MARKER_DIR/owner"
+owner_pid=$rm_owner
+owner_start=$rm_start
+label=$1
+worktree=$rm_worktree
+branch=$rm_branch
+started_at=$rm_now
+RUN_MARKER_RECORD
+  # Close first: bash 3.2 keeps an inherited descriptor when told to reopen it, so a nested run would otherwise
+  # hand its job the outer run's marker.
+  eval "exec $RUN_MARKER_FD>&- $RUN_MARKER_FD>>\"\$RUN_MARKER_DIR/marker\""
+  CONQUESTORIA_RUN_ID="$rm_id"
+  export CONQUESTORIA_RUN_ID
+  RUN_MARKER_ACTIVE_DIR="$RUN_MARKER_DIR"
+}
+
+# run_marker_detach: give this shell back the markers it had before run_marker_begin (an enclosing run's, or none),
+# once the job has inherited the new ones.
+run_marker_detach() {
+  [ -n "${RUN_MARKER_DIR:-}" ] || return 0
+  if [ -n "$RUN_MARKER_SAVED_DIR" ] && [ -f "$RUN_MARKER_SAVED_DIR/marker" ]; then
+    eval "exec $RUN_MARKER_FD>&- $RUN_MARKER_FD>>\"\$RUN_MARKER_SAVED_DIR/marker\""
+  else
+    eval "exec $RUN_MARKER_FD>&-"
+  fi
+  if [ -n "$RUN_MARKER_SAVED_ID" ]; then
+    CONQUESTORIA_RUN_ID="$RUN_MARKER_SAVED_ID"
+    export CONQUESTORIA_RUN_ID
+  else
+    unset CONQUESTORIA_RUN_ID
+  fi
+  RUN_MARKER_ACTIVE_DIR="$RUN_MARKER_SAVED_DIR"
+}
+
+# run_marker_end: the job is over. Whatever still holds this run's marker after a short grace is a leftover: name
+# it on stderr, stop exactly those pids (TERM, then KILL), and remove the record.
+run_marker_end() {
+  [ -n "${RUN_MARKER_DIR:-}" ] || return 0
+  rm_now="$(date +%s)"
+  rm_deadline=$(( ${rm_now:-0} + RUN_MARKER_GRACE_SECONDS ))
+  rm_left="$(run_marker_holders "$RUN_MARKER_DIR")"
+  while [ -n "$rm_left" ]; do
+    rm_now="$(date +%s)"
+    [ -n "$rm_now" ] && [ "$rm_now" -lt "$rm_deadline" ] || break
+    sleep 0.2
+    rm_left="$(run_marker_holders "$RUN_MARKER_DIR")"
+  done
+  if [ -n "$rm_left" ]; then
+    echo "run-markers: $(run_marker_field "$RUN_MARKER_DIR/owner" label) left processes running after it finished; stopping them:" >&2
+    for rm_p in $rm_left; do
+      printf '  %s\n' "$(ps -o pid=,command= -p "$rm_p" 2>/dev/null | cut -c1-200 || true)" >&2
+      kill -TERM "$rm_p" 2>/dev/null || true
+    done
+    sleep 0.5
+    for rm_p in $rm_left; do kill -KILL "$rm_p" 2>/dev/null || true; done
+  fi
+  rm -rf "$RUN_MARKER_DIR" 2>/dev/null || true
+  RUN_MARKER_DIR=""
+}
+
+# run_marker_cancel <signal>: the run was interrupted (hvl_cancel_and_release). Send <signal> to whatever still holds
+# its marker, without a grace, and discard the record.
+run_marker_cancel() {
+  [ -n "${RUN_MARKER_DIR:-}" ] || return 0
+  for rm_p in $(run_marker_holders "$RUN_MARKER_DIR"); do kill -"$1" "$rm_p" 2>/dev/null || true; done
+  rm -rf "$RUN_MARKER_DIR" 2>/dev/null || true
+  RUN_MARKER_DIR=""
+}
+
+# run_marker_orphans: one tab-separated line per live process of a run whose owner is gone:
+#   <pid>\t<elapsed>\t<cpu time>\t<label>\t<worktree>\t<branch>\t<command>
+run_marker_orphans() {
+  rm_root="$(run_markers_root)"
+  [ -n "$rm_root" ] && [ -d "$rm_root" ] || return 0
+  for rm_run in "$rm_root"/*; do
+    [ -d "$rm_run" ] || continue
+    run_marker_owner_live "$rm_run" && continue
+    for rm_p in $(run_marker_holders "$rm_run"); do
+      rm_ps="$(ps -o etime=,time=,command= -p "$rm_p" 2>/dev/null || true)"
+      [ -n "$rm_ps" ] || continue
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$rm_p" \
+        "$(printf '%s' "$rm_ps" | awk '{ print $1 }')" "$(printf '%s' "$rm_ps" | awk '{ print $2 }')" \
+        "$(run_marker_field "$rm_run/owner" label)" "$(run_marker_field "$rm_run/owner" worktree)" \
+        "$(run_marker_field "$rm_run/owner" branch)" \
+        "$(printf '%s' "$rm_ps" | awk '{ $1 = ""; $2 = ""; sub(/^ +/, ""); print }' | cut -c1-160)"
+    done
+  done
 }

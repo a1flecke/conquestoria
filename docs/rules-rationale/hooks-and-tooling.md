@@ -1115,6 +1115,23 @@ environment of platform binaries such as `/bin/sh` and `/bin/sleep`, which is ex
 groups were not used, because this repository forbids process-group signalling (`verification-scheduler.md`); the guard
 stops exactly the pids it lists.
 
+### Run markers: the same guard for every verification run (#2117)
+
+- The hook-test guard covers one runner. The leak it was written for had a twin outside it: an orphaned headless
+  Playwright Firefox (parent gone, started by a `test:web-smoke*` run) that ran for 10 days at about one core, and
+  `verify:local:status` showed nothing, because it lists only lease records.
+- So the two places every verification job starts from register a run and hand the job inherited markers:
+  `hvl_run_registering_job` (push gate, durable runs, ai-long, `run-under-host-lease.sh`) and
+  `scripts/run-playwright.sh`. A process holding a run's marker is that run's wherever it was reparented, which is
+  what makes stopping it at the end safe on a shared host and naming it as an orphan deterministic.
+- Two markers, because each fails somewhere: Node (libuv) passes no extra descriptor to the processes it spawns, so
+  Vitest workers and browsers lose the descriptor; macOS `ps -E` shows no environment for system binaries such as
+  `/bin/sleep`, which keep the descriptor. dash accepts only single-digit descriptors, hence 7.
+- The owner is the supervisor's real pid (`$(exec sh -c 'echo "$PPID"')`), not `$$`: in a `( ... )` subshell `$$` is
+  the script's pid, which outlives a killed subshell supervisor and hid its orphans in the first prototype.
+- Status reports orphans and never stops them: a supervisor killed outright may belong to another agent, and the
+  decision to stop it stays with a person or the agent that owns it (`verification-scheduler.md`).
+
 ## Launching and stopping runs on a shared host
 
 Claude, Codex and OpenCode agents run on this one machine **at the same time**, in different
