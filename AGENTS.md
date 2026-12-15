@@ -348,6 +348,10 @@ Test-selection rule (`scripts/edit-check.mjs`, #2000):
 - `./scripts/dev.sh check` runs an incremental `tsc` and, for the worktree's changed files, every changed test, the
   mirrored test `tests/foo/bar.test.ts` of each changed `src/foo/bar.ts`, and the tests of its direct importers (one
   importer level). It leaves the heavy simulation files of the regular selection to CI.
+- The importers are spent against a measured-time budget (#2116): changed and mirrored tests always run; direct
+  importers, cheapest first by their time in `scripts/ci-test-shards.json`, only while the budget lasts; second-level
+  importers only when all direct ones fit. It reports what it cut (the push gate and CI run it) and runs Vitest on 2
+  workers.
 - A Stop hook runs the same check once per turn that changed something and reports a failure in that turn.
 - If nothing targeted is selected for the changed area, run the smallest existing relevant test file in the same domain directory.
 - If no targeted test can be identified confidently, run `./scripts/run-with-mise.sh yarn test`.
