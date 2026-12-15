@@ -338,10 +338,48 @@ hvl_record_field() {
   { printf '%s\n' "$1" | sed -n "s/^$2=//p" | head -n 1; } || true
 }
 
+# Every field a writer in this family puts in a record: hvl_metadata_record, the slot and overflow claims, the wait
+# requests, hvl_register_job_pid, the reclaim token and run-durable-test-suite.sh's lock. Kept equal to the fields of
+# those writers' printf formats, and every field a judge reads is one of them (tests/hooks/lease-record-schema.test.sh).
+HVL_RECORD_FIELDS='pid hostname start_marker command agent branch worktree lane priority origin ticket wait_started_at acquired_at acquired_at_iso cpu_count vitest_max_workers claim_id job_pid'
+
+# hvl_audit_record <judge> <record>
+#
+# A judge that cannot identify a record's owner falls back to a timer: a record without a numeric pid, or a mutex
+# record without a hostname, waits out HOST_VERIFICATION_LEASE_SHORT_GRACE before it is reclaimed. A record this
+# library wrote never takes that path by accident. A hand-written test fixture with a misspelt field does, and its test
+# still passes, only seconds later at every judgement: `host=` for `hostname=` made one hook test sleep for two minutes
+# and pushed the hooks CI job past its limit. With HVL_RECORD_AUDIT_FILE set (tests/hooks/lib/hermetic-env.sh sets it
+# for every hook test, and tests/hooks/run.sh fails a test that leaves a line in it), each judged record is checked:
+# a field no writer produces, or a mutex record with a numeric pid but no hostname, appends a line naming the judge,
+# the problem and the record. Otherwise a no-op. It reports only on positive evidence (an interrupted check reports
+# nothing), never changes a decision and never fails its caller.
+hvl_audit_record() {
+  [ -n "${HVL_RECORD_AUDIT_FILE:-}" ] || return 0
+  hvl_aud_report="$({ printf '%s\n' "$2" | awk -v judge="$1" -v fields=" $HVL_RECORD_FIELDS " '
+    /^[A-Za-z0-9_]*=/ {
+      key = substr($0, 1, index($0, "=") - 1)
+      value = substr($0, index($0, "=") + 1)
+      if (index(fields, " " key " ") == 0) unknown = unknown " " key
+      if (key == "pid" && !seen_pid) { pid = value; seen_pid = 1 }
+      if (key == "hostname" && !seen_host) { host = value; seen_host = 1 }
+    }
+    END {
+      if (unknown != "") printf "%s: field(s) no writer produces:%s\n", judge, unknown
+      if (judge == "mutex" && pid ~ /^[0-9]+$/ && host == "")
+        printf "%s: pid %s without a hostname is judged by the short grace, not by its pid\n", judge, pid
+    }'; } || true)"
+  [ -n "$hvl_aud_report" ] || return 0
+  { printf '%s\n  record: %s\n' "$hvl_aud_report" "$(printf '%s' "$2" | tr '\n' ' ')" >> "$HVL_RECORD_AUDIT_FILE"; } \
+    2>/dev/null || true
+  return 0
+}
+
 # hvl_record_is_live <record>: 0 when the recorded process is still the one that wrote the record, or when that
 # cannot be disproved. A missing or unreadable start marker is not proof of PID reuse (ps can fail under load or be
 # denied by a sandbox; see hvl_is_stale), so only a live pid with a DIFFERENT readable marker counts as reused.
 hvl_record_is_live() {
+  hvl_audit_record record "$1"
   hvl_rl_pid="$(hvl_record_field "$1" pid)"
   case "$hvl_rl_pid" in ''|*[!0-9]*) return 1 ;; esac
   hvl_pid_is_live "$hvl_rl_pid" || return 1
@@ -990,6 +1028,7 @@ hvl_reclaim_dead_slots() {
       hvl_rds_abandoned=0
       case "$(hvl_record_field "$hvl_rds_record" pid)" in
         ''|*[!0-9]*)
+          hvl_audit_record slot "$hvl_rds_record"
           hvl_rds_age="$(hvl_file_age "$hvl_rds_owner")"
           [ "${hvl_rds_age:-0}" -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] || hvl_rds_abandoned=1
           ;;
@@ -1026,6 +1065,7 @@ hvl_metadata_record() {
 # respected (either genuinely live, or too young to judge yet).
 hvl_is_stale() {
   hvl_meta="$1"
+  hvl_audit_record mutex "$1"
   hvl_age="$(hvl_file_age "$HVL_META_FILE")"
   hvl_age="${hvl_age:-0}"
 
@@ -1486,6 +1526,7 @@ hvl_acquire_budget_slot() {
         hvl_budget_reclaim=""
         case "$hvl_budget_owner_pid" in
           ''|*[!0-9]*)
+            hvl_audit_record slot "$hvl_budget_record"
             hvl_budget_slot_age="$(hvl_file_age "$hvl_budget_owner_file")"
             [ "${hvl_budget_slot_age:-0}" -lt "${HOST_VERIFICATION_LEASE_SHORT_GRACE:-10}" ] || hvl_budget_reclaim=RECLAIM-CORRUPT
             ;;
