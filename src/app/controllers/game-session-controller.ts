@@ -37,7 +37,7 @@ import type { SelectionController } from '@/app/controllers/selection-controller
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { CampaignEntryController } from '@/app/controllers/campaign-entry-controller';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
-import type { City, GameState } from '@/core/types';
+import type { City, GameState, HexCoord } from '@/core/types';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { createGameShell, type GameShellOutliner } from '@/ui/game-shell';
 import { createNotificationCenter } from '@/ui/notification-center';
@@ -47,7 +47,6 @@ import { TouchHandler, type InputCallbacks } from '@/input/touch-handler';
 import { MouseHandler } from '@/input/mouse-handler';
 import { installKeyboardShortcuts } from '@/input/keyboard-shortcuts';
 import { installKeyboardMapCursor } from '@/input/keyboard-map-cursor';
-import { isGeographicMapScript, loadGeoMapData } from '@/systems/geo-map-data';
 import { createKeyboardCursorStatus } from '@/ui/keyboard-cursor-status';
 import { hexToPixel } from '@/systems/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
@@ -80,6 +79,38 @@ export type GameSessionAudio = Pick<
   'start' | 'setMasterVolume' | 'getSfxRoutingNode' | 'setMusicVolume' | 'setSfxVolume'
   | 'setStingerVolume' | 'setMusicEnabled' | 'setSfxEnabled' | 'setStingerEnabled' | 'playNotificationStinger'
 >;
+
+/** What the dev harness may do to enter a campaign; every capability is the controller's own. */
+export interface GameSessionDevHarnessContext {
+  readonly session: GameSession;
+  readonly bus: EventBus;
+  readonly uiLayer: HTMLElement;
+  readonly getElementById: (id: string) => HTMLElement | null;
+  readonly loadAutosave: SaveRepository['loadMostRecentAutoSaveEntry'];
+  readonly enterCampaign: (state: GameState, title: string) => Promise<void>;
+  readonly enterSoloCampaign: (state: GameState) => Promise<void>;
+  readonly centerOn: (coord: HexCoord) => void;
+  readonly selectUnit: (unitId: string) => void;
+  readonly getVisibleHexCopies: (coord: HexCoord) => ReturnType<typeof getVisibleHexViewportCopies>;
+  readonly getCityBadgeSlots: (
+    cityId: string,
+    slot: Parameters<typeof getVisibleCityBadgeSlots>[4],
+  ) => ReturnType<typeof getVisibleCityBadgeSlots>;
+}
+
+/** A campaign the harness entered; `victoryProgress` adds a scenario's own section to the Victory panel. */
+export interface GameSessionDevEntry {
+  readonly victoryProgress?: GameSessionController['getVictoryProgressSection'];
+}
+
+/**
+ * The developer and browser-test entries (#846 scenarios, the e2e autosave), implemented in
+ * `src/testing/e2e-dev-harness.ts` and injected by `main.ts` so this controller never imports test code
+ * (#2056 B4). Resolves to `undefined` when the page asked for neither.
+ */
+export interface GameSessionDevHarness {
+  enterRequestedCampaign(ctx: GameSessionDevHarnessContext, search: string): Promise<GameSessionDevEntry | undefined>;
+}
 
 export interface GameSessionController {
   init(): Promise<void>;
@@ -132,6 +163,8 @@ export interface GameSessionControllerDeps {
   readonly setNotifier: (notifier: Notifier) => void;
   readonly focusNotificationTarget: (target: Parameters<Notifier['toast']>[2]) => void;
   readonly openCityPanelForCity?: (city: City) => void;
+  /** Absent in production builds; see `GameSessionDevHarness`. */
+  readonly devHarness?: () => Promise<GameSessionDevHarness>;
 }
 
 export function createGameSessionController(deps: GameSessionControllerDeps): GameSessionController {
@@ -519,72 +552,36 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       );
     }
 
-    // #846: developer scenario loader. import.meta.env.DEV is a Vite
-    // compile-time constant (true for `vite`/`vite dev`, false for
-    // `vite build`) -- this whole branch, and the dynamic imports inside it,
-    // are dead code eliminated from the production bundle. Distinct from the
-    // MODE === 'e2e' branch below: this is reachable under plain `yarn dev`,
-    // not only the Playwright test build.
-    if (import.meta.env.DEV) {
-      const scenarioName = new URLSearchParams(window.location.search).get('scenario');
-      if (scenarioName) {
-        const { SCENARIOS } = await import('@/testing/scenarios');
-        const definition = SCENARIOS[scenarioName];
-        if (!definition) {
-          throw new Error(`Unknown scenario "${scenarioName}". Known scenarios: ${Object.keys(SCENARIOS).join(', ')}`);
-        }
-        const { buildScenario } = await import('@/testing/scenario-builder');
-        // #1456: a scenario on a geographic map needs that map's data loaded before the sync builder runs.
-        const scenarioScript = definition.base.config.mapScript;
-        if (isGeographicMapScript(scenarioScript)) await loadGeoMapData(scenarioScript);
-        const baseline = buildScenario(definition);
-        const freightStep = definition.steps.find(step => step.kind === 'freight-replay' || step.kind === 'freight-coast');
-        if (freightStep) {
-          const { getCoastStudySite, getFreightVictoryProgress, mountFreightReplayPanel, resumeFreightReplay } = await import('@/testing/freight-replay-panel');
-          const site = freightStep.kind === 'freight-coast'
-            ? getCoastStudySite(freightStep.coast)
-            : undefined;
-          const replay = await resumeFreightReplay(scenarioName, baseline);
-          const playthroughId = replay.playthroughId;
-          projectScenarioProgress = (state, viewerId) => playthroughId && state.playthroughId === playthroughId
-            ? getFreightVictoryProgress(state, viewerId, site)
-            : undefined;
-          await deps.campaignEntry.enterCampaign(replay, baseline.gameTitle ?? definition.name);
-          const toolbar = deps.getElementById('utility-toolbar');
-          if (toolbar) {
-            mountFreightReplayPanel(deps.uiLayer, toolbar, deps.session, deps.bus, {
-              center: coord => deps.renderLoop.camera.centerOn(coord),
-              selectTrader: id => deps.selectionController.selectUnit(id),
-            }, site);
-          }
-          return;
-        }
-        await deps.campaignEntry.enterCampaign(baseline, `Scenario: ${definition.name}`);
-        return;
-      }
-    }
-
-    if (import.meta.env.MODE === 'e2e') {
-      const { isExactAutosaveE2ERequest } = await import('@/testing/e2e-mode');
-      if (isExactAutosaveE2ERequest(import.meta.env.MODE, window.location.search)) {
-        const { installE2ERuntime } = await import('@/testing/e2e-runtime');
-        await installE2ERuntime({
-          loadAutosave: deps.saves.loadMostRecentAutoSaveEntry,
-          enterSoloCampaign: (state: GameState) => deps.campaignEntry.enterCampaignForE2E(state),
-          getVisibleHexCopies: coord => getVisibleHexViewportCopies(
-            deps.session.getState(),
-            deps.renderLoop.camera,
-            deps.session.getState().currentPlayer,
-            coord,
-          ),
-          getCityBadgeSlots: (cityId, slot) => getVisibleCityBadgeSlots(
-            deps.session.getState(),
-            deps.renderLoop.camera,
-            deps.session.getState().currentPlayer,
-            cityId,
-            slot,
-          ),
-        });
+    // #846 / #2056: a developer scenario or an e2e autosave entry, when the page asks for one. The
+    // harness is handed over only in a dev or e2e build (`main.ts`), so production never loads it.
+    if (deps.devHarness) {
+      const harness = await deps.devHarness();
+      const entry = await harness.enterRequestedCampaign({
+        session: deps.session,
+        bus: deps.bus,
+        uiLayer: deps.uiLayer,
+        getElementById: deps.getElementById,
+        loadAutosave: deps.saves.loadMostRecentAutoSaveEntry,
+        enterCampaign: async (state, title) => { await deps.campaignEntry.enterCampaign(state, title); },
+        enterSoloCampaign: state => deps.campaignEntry.enterCampaignForE2E(state),
+        centerOn: coord => deps.renderLoop.camera.centerOn(coord),
+        selectUnit: id => deps.selectionController.selectUnit(id),
+        getVisibleHexCopies: coord => getVisibleHexViewportCopies(
+          deps.session.getState(),
+          deps.renderLoop.camera,
+          deps.session.getState().currentPlayer,
+          coord,
+        ),
+        getCityBadgeSlots: (cityId, slot) => getVisibleCityBadgeSlots(
+          deps.session.getState(),
+          deps.renderLoop.camera,
+          deps.session.getState().currentPlayer,
+          cityId,
+          slot,
+        ),
+      }, window.location.search);
+      if (entry) {
+        projectScenarioProgress = entry.victoryProgress;
         return;
       }
     }

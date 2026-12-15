@@ -999,7 +999,8 @@
     "tests/renderer/sprites/png/png-sprite-playback.test.ts": 5.444580078125,
     "tests/renderer/sprites/png/png-sprite-strip-overlay.test.ts": 287.359130859375,
     "tests/renderer/sprites/v2/cannon-grenadier-native.test.ts": 5.97998046875,
-    "tests/renderer/sprites/v2/index.test.ts": 171.436767578125
+    "tests/renderer/sprites/v2/index.test.ts": 171.436767578125,
+    "tests/testing/e2e-dev-harness.test.ts": 2700
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1215,6 +1216,7 @@
       "tests/systems/world-pressure-presentation.test.ts",
       "tests/systems/world-race-system.test.ts",
       "tests/testing/canvas-ops.test.ts",
+      "tests/testing/e2e-dev-harness.test.ts",
       "tests/testing/scenarios.test.ts",
       "tests/ui/advisor-system.test.ts",
       "tests/ui/advisor-victory-hint.test.ts",

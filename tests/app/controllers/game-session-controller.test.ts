@@ -15,7 +15,9 @@ import {
   type GameSessionControllerDeps,
   type GameSessionRenderer,
   type GameSessionAudio,
+  type GameSessionDevHarness,
 } from '@/app/controllers/game-session-controller';
+import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 vi.mock('@/storage/save-manager', async () => {
@@ -394,6 +396,39 @@ describe('GameSessionController', () => {
       const publishedNotifier = vi.mocked(deps.setNotifier).mock.calls[0][0];
       expect(typeof publishedNotifier.toast).toBe('function');
       expect(deps.campaignEntry.showStartSavePanel).toHaveBeenCalledTimes(1);
+    });
+
+    it('#2056 B4: a dev harness entry replaces the start/save panel and supplies its victory section', async () => {
+      const state = makeFixture();
+      const section: VictoryProgressSection = { title: 'Freight study', subtitle: 'Scenario', rows: [] };
+      const enterRequestedCampaign = vi.fn<GameSessionDevHarness['enterRequestedCampaign']>(async ctx => {
+        await ctx.enterCampaign(state, 'Scenario: test');
+        ctx.selectUnit('trader-1');
+        return { victoryProgress: () => section };
+      });
+      const deps = baseDeps(state, { devHarness: async () => ({ enterRequestedCampaign }) });
+      const gameSession = createGameSessionController(deps);
+
+      await gameSession.init();
+
+      expect(enterRequestedCampaign).toHaveBeenCalledWith(expect.any(Object), window.location.search);
+      expect(deps.campaignEntry.enterCampaign).toHaveBeenCalledWith(state, 'Scenario: test');
+      expect(deps.selectionController.selectUnit).toHaveBeenCalledWith('trader-1');
+      expect(deps.campaignEntry.showStartSavePanel).not.toHaveBeenCalled();
+      expect(gameSession.getVictoryProgressSection(state, state.currentPlayer)).toBe(section);
+    });
+
+    it('#2056 B4: a dev harness that enters nothing falls through to the start/save panel', async () => {
+      const state = makeFixture();
+      const enterRequestedCampaign = vi.fn<GameSessionDevHarness['enterRequestedCampaign']>().mockResolvedValue(undefined);
+      const deps = baseDeps(state, { devHarness: async () => ({ enterRequestedCampaign }) });
+      const gameSession = createGameSessionController(deps);
+
+      await gameSession.init();
+
+      expect(enterRequestedCampaign).toHaveBeenCalledTimes(1);
+      expect(deps.campaignEntry.showStartSavePanel).toHaveBeenCalledTimes(1);
+      expect(gameSession.getVictoryProgressSection(state, state.currentPlayer)).toBeUndefined();
     });
 
     it('wires a window resize listener that resizes the canvas', async () => {
