@@ -2359,6 +2359,35 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     expect(enemy.owner).toBe(HUMAN);
   });
 
+  it('stands a fighter on intercept, before striking, when a visible enemy bomber can reach what it covers (#1934)', () => {
+    // The long matrix's only AI intercepts came from a fighter that had nothing to strike: a visible tank in range always
+    // outranked the intercept stance, so a fighter never covered its city against bombers it could see.
+    const state = makeState();
+    const base = addCity(state, 'ai-base', AI, { q: 1, r: 1 });
+    base.buildings = ['airfield'];
+    const fighter = addUnit(state, 'ai-fighter', 'jet_fighter', AI, base.position);
+    fighter.airBase = { kind: 'city', cityId: base.id };
+    const enemyBase = addCity(state, 'enemy-base', HUMAN, { q: 9, r: 1 });
+    enemyBase.buildings = ['airfield'];
+    const bomber = addUnit(state, 'enemy-bomber', 'bomber', HUMAN, enemyBase.position);
+    bomber.airBase = { kind: 'city', cityId: enemyBase.id };
+    addUnit(state, 'enemy-tank', 'tank', HUMAN, { q: 4, r: 1 });
+    state.civilizations[AI]!.diplomacy.atWarWith = [HUMAN];
+    state.civilizations[HUMAN]!.diplomacy.atWarWith = [AI];
+    for (const key of ['4,1', '9,1']) state.civilizations[AI]!.visibility.tiles[key] = 'visible';
+
+    const plan = makePlan({ kind: 'city', id: base.id, lastKnownPosition: base.position }, [fighter.id], { objective: 'defend' });
+    const ranked = rankUnitTacticalActions(context(state, plan), fighter.id);
+    expect(ranked.some(a => a.action.kind === 'air-strike')).toBe(true);
+    expect(ranked[0]!.action.kind).toBe('air-intercept');
+
+    // A bomber out of its own reach of the fighter's cover leaves the fighter free to strike.
+    bomber.position = { q: 20, r: 1 };
+    enemyBase.position = { q: 20, r: 1 };
+    state.civilizations[AI]!.visibility.tiles['20,1'] = 'visible';
+    expect(rankUnitTacticalActions(context(state, plan), fighter.id)[0]!.action.kind).toBe('air-strike');
+  });
+
   it('ranks air-strike against a visible ungarrisoned hostile city, but skips fogged or garrisoned cities', () => {
     const state = makeState();
     const base = addCity(state, 'ai-base', AI, { q: 1, r: 1 });
