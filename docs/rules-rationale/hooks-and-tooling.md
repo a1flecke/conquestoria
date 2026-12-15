@@ -1079,6 +1079,24 @@ Two mechanisms close the class rather than these two cases:
   longest-budget-first by `tests/hooks/lib/hook-test-shards.sh` (a pure function of the budgets file); source lint,
   size ceilings and `yarn test:lint-src` run in shard 1 only.
 
+**The two slowest hook tests, measured (#2110).** On a loaded laptop (load 10-49) they cost the push gate 144 s and
+86 s; in CI, 83 s and 39 s. Neither waited on a misspelt knob. Each did work whose cost grows with everything else on
+the host:
+
+- `benchmark-verification-scheduler.test.sh` ran three harness calls one after another, whose synthetic jobs burn a
+  fixed number of CPU iterations. That is right for a benchmark report and wrong for a test: no invariant reads CPU,
+  and burnt work stretches with every other process, the harness's own workers included (six on a CI runner's few
+  cores). `--work sleep` keeps every job's processes and uncontended duration but has its workers wait; the test uses
+  it and runs its three calls side by side (each has its own lease root). 32 s locally at load 10, and it no longer
+  depends on the load.
+- `host-verification-lease-interrupt-every-step.test.sh` reruns a runner from the start for every boundary it
+  signals, about 80 runs, and each run's time is process start-up: the library's own forks, plus about seven forks a
+  shimmed call made (`grep`, `cat`, command substitutions) before it could decide whether to count. The shims now use
+  only builtins, and the six scenarios, which share nothing, run side by side: 73 s to 13 s at the same load, with the
+  same step counts. Its two wait scenarios also sat out the library's one-second poll for their last steps; the
+  library's waits now read `HOST_VERIFICATION_LEASE_POLL_SECONDS` (a positive number, else 1;
+  `host-verification-lease-poll.test.sh`), and the test sets it to 0.05.
+
 ### Leftover processes (#2085)
 
 On 2026-12-15 the shared 10-core host sat at 0% idle with 42-45% of its CPU in the kernel, and a load average of 35-97,

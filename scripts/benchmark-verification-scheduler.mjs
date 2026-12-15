@@ -12,10 +12,14 @@
 //   node scripts/benchmark-verification-scheduler.mjs --mode real        # the actual commands on this host
 //
 // Options: --keep-logs <dir>  --inject KEY=VAL (fault injection)  --scenarios 1,4,6   --scale 0.5 (synthetic work scale)   --out <dir>   --json <file>
+//          --work cpu|sleep (synthetic: what a job's work is; default cpu)
 //          --md <file>   --force (real mode: run even if other verification is active on the host)
 //
 // Synthetic mode runs the real scripts inside a sandbox repo whose `yarn`/`node` are CPU-burning
 // shims, so the admission policy is exercised exactly while job size and CPU load are controlled.
+// `--work sleep` keeps every job's processes and duration but has its workers wait instead of burn: no invariant
+// reads CPU, and burnt work stretches with every other process on the host, so the hook test uses it to check the
+// invariants in a wall time that does not depend on host load (#2110). CPU work stays the default for a report.
 // Real mode runs the real commands (reduced vitest slices; see REAL_PROFILES) and is the evidence
 // for the benchmark report. Neither mode ever kills anything by name or process group: only pids
 // this harness spawned, and only by explicit descendant walk.
@@ -45,6 +49,8 @@ if (!['synthetic', 'real'].includes(MODE)) { console.error('--mode must be synth
 const SCALE = Number(opt('scale', '1'));
 const WANTED = opt('scenarios', '') ? opt('scenarios', '').split(',').map(Number) : null;
 const SAMPLE_MS = Number(opt('sample-ms', MODE === 'real' ? '500' : '100'));
+const WORK = opt('work', 'cpu');
+if (!['cpu', 'sleep'].includes(WORK)) { console.error('--work must be cpu or sleep'); process.exit(2); }
 
 // ───────────────────────────── scenario matrix ─────────────────────────────
 // kind: fg = foreground publication (verify-before-push --regular, proof reuse off)
@@ -161,17 +167,21 @@ function buildSandbox(root) {
   writeFileSync(join(root, 'burn.mjs'), `
 import { spawn } from 'node:child_process';
 const [, , workers, iters] = process.argv;
-if (process.env.BURN_CHILD) {
+if (process.env.BURN_CHILD && process.env.BENCH_WORK === 'sleep') {
+  // a worker of --work sleep: the job's uncontended duration, without the CPU
+  setTimeout(() => process.exit(0), Number(iters) / Number(process.env.BENCH_ITERS_PER_MS));
+} else if (process.env.BURN_CHILD) {
   let x = 0; const n = Number(iters);
   for (let i = 0; i < n; i++) x += Math.sqrt(i) * 1.0000001;
   process.exit(x < 0 ? 1 : 0);
-}
-let live = Number(workers);
-if (live < 1) process.exit(0);
-let bad = 0;
-for (let i = 0; i < Number(workers); i++) {
-  const c = spawn(process.execPath, [new URL(import.meta.url).pathname, '1', iters, 'bench-burn-worker'], { stdio: 'ignore', env: { ...process.env, BURN_CHILD: '1' } });
-  c.on('exit', code => { if (code) bad = code; if (--live === 0) process.exit(bad); });
+} else {
+  let live = Number(workers);
+  if (live < 1) process.exit(0);
+  let bad = 0;
+  for (let i = 0; i < Number(workers); i++) {
+    const c = spawn(process.execPath, [new URL(import.meta.url).pathname, '1', iters, 'bench-burn-worker'], { stdio: 'ignore', env: { ...process.env, BURN_CHILD: '1' } });
+    c.on('exit', code => { if (code) bad = code; if (--live === 0) process.exit(bad); });
+  }
 }
 `);
   // `yarn`: emulates exactly the package scripts the real scheduler scripts invoke.
@@ -548,6 +558,8 @@ async function main() {
   for (let i = 0; i < argv.length; i++) if (argv[i] === '--inject' && argv[i + 1]) { const [k, ...v] = argv[i + 1].split('='); env[k] = v.join('='); }
   let itersPerMs = 0; let sandbox = null;
   if (MODE === 'synthetic') { itersPerMs = calibrate(root); sandbox = buildSandbox(root); }
+  // The burn job reads these: sleep work waits the same uncontended duration that CPU work would burn.
+  env.BENCH_WORK = WORK; env.BENCH_ITERS_PER_MS = String(itersPerMs);
   const ctx = {
     root, leaseRoot, scopeDir, logDir, env, itersPerMs,
     repo: sandbox?.repo ?? REPO, bin: sandbox?.bin, statusRepo: sandbox?.repo ?? REPO,
