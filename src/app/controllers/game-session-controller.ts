@@ -209,6 +209,10 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
           },
           onNewGame: () => deps.campaignEntry.showGameModeSelection(),
           autoSave: () => deps.saves.autoSave(deps.session.getState()),
+          saveHealth: {
+            readJournal: () => deps.saves.readInvariantJournal(),
+            clearJournal: () => deps.saves.clearInvariantJournal(),
+          },
           onOpenBestiary: () => deps.router.open('bestiary'),
           opponentChallenge: resolveOpponentChallenge(deps.session.getState()),
           pendingOpponentChallenge: deps.session.getState().pendingOpponentChallenge,

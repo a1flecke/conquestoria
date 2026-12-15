@@ -262,6 +262,13 @@ export type SaveFileImportOutcome =
   | { status: 'cancelled' }
   | { status: 'error'; message: string };
 
+/** #1995: one autosave invariant-journal entry. Only these fields leave storage (`readInvariantJournal`). */
+export interface InvariantJournalRecord {
+  readonly turn: number;
+  readonly recordedAt: number;
+  readonly violations: readonly { readonly invariant: string; readonly count: number }[];
+}
+
 export interface SaveRepository {
   autoSave(state: GameState): Promise<void>;
   saveGame(slotId: string, name: string, state: GameState): Promise<void>;
@@ -276,4 +283,7 @@ export interface SaveRepository {
   saveSettings(settings: GameState['settings']): Promise<void>;
   exportMostRecentAutoSaveToFile(): Promise<SaveFileExportOutcome>;
   importSaveFromFile(): Promise<SaveFileImportOutcome>;
+  /** #1995: the device-local autosave invariant journal, oldest first. */
+  readInvariantJournal(): Promise<InvariantJournalRecord[]>;
+  clearInvariantJournal(): Promise<void>;
 }

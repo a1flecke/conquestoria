@@ -22,6 +22,7 @@ vi.mock('@/storage/db', () => ({
 import { createDefaultSettings, createNewGame } from '@/core/game-state';
 import {
   autoSave,
+  clearInvariantJournal,
   deleteSaveEntry,
   hasAutoSave,
   listSaveEpics,
@@ -34,6 +35,7 @@ import {
   INVARIANT_JOURNAL_LIMIT,
   LOCALSTORAGE_BACKUP_MAX_CHARS,
   normalizeLoadedStateForTest,
+  readInvariantJournal,
   recordAutosaveInvariantViolations,
   rewriteLoadedSaveEntry,
   saveGame,
@@ -1311,5 +1313,56 @@ describe('autosave invariant journal (#1995)', () => {
 
     expect((await loadMostRecentAutoSave())?.units['planted-unit']).toBeDefined();
     expect(dbState.has(JOURNAL_KEY)).toBe(false);
+  });
+
+  it('reads an empty journal as no entries', async () => {
+    expect(await readInvariantJournal()).toEqual([]);
+    dbState.set(JOURNAL_KEY, 'not a list');
+    expect(await readInvariantJournal()).toEqual([]);
+  });
+
+  it('reads back what autosaves recorded, oldest first', async () => {
+    const state = desyncedState('journal-read');
+    const first = await recordAutosaveInvariantViolations({ ...state, turn: 3 }, 1_000);
+    const second = await recordAutosaveInvariantViolations({ ...state, turn: 4 }, 2_000);
+
+    expect(await readInvariantJournal()).toEqual([first, second]);
+  });
+
+  it('passes only the documented fields through, dropping malformed or name-like content', async () => {
+    dbState.set(JOURNAL_KEY, [
+      {
+        turn: 7,
+        recordedAt: 5_000,
+        cityName: PLAYER_TYPED,
+        violations: [
+          { invariant: 'unit-rosters', count: 2, problems: ['unit planted-unit is missing'] },
+          { invariant: PLAYER_TYPED, count: 1 },
+          { invariant: 'city-rosters', count: -1 },
+        ],
+      },
+      { turn: 'eight', recordedAt: 6_000, violations: [{ invariant: 'unit-rosters', count: 1 }] },
+      { turn: 9, recordedAt: 7_000, violations: [{ invariant: PLAYER_TYPED, count: 1 }] },
+      null,
+    ]);
+
+    const entries = await readInvariantJournal();
+
+    expect(entries).toEqual([{ turn: 7, recordedAt: 5_000, violations: [{ invariant: 'unit-rosters', count: 2 }] }]);
+    const serialized = JSON.stringify(entries);
+    expect(serialized).not.toContain(PLAYER_TYPED);
+    expect(serialized).not.toContain('planted-unit');
+  });
+
+  it('clearing removes every entry and leaves saves alone', async () => {
+    const state = desyncedState('journal-clear');
+    await autoSave(state);
+    expect(await readInvariantJournal()).toHaveLength(1);
+
+    await clearInvariantJournal();
+
+    expect(await readInvariantJournal()).toEqual([]);
+    expect(dbState.has(JOURNAL_KEY)).toBe(false);
+    expect((await loadMostRecentAutoSave())?.units['planted-unit']).toBeDefined();
   });
 });

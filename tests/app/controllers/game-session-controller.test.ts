@@ -20,7 +20,12 @@ import { createModuleBackedSaveRepository } from '../../helpers/module-backed-sa
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
-  return { ...actual, autoSave: vi.fn().mockResolvedValue(undefined) };
+  return {
+    ...actual,
+    autoSave: vi.fn().mockResolvedValue(undefined),
+    readInvariantJournal: vi.fn().mockResolvedValue([]),
+    clearInvariantJournal: vi.fn().mockResolvedValue(undefined),
+  };
 });
 
 function makeFixture(): GameState {
@@ -198,6 +203,24 @@ describe('GameSessionController', () => {
       expect(deps.session.getState().settings.musicVolume).toBe(0.4);
       expect(published).toHaveLength(1);
       expect(published[0]).toBe(deps.session.getState());
+    });
+
+    it('#1995: Save Health lists the stored journal and clears it after confirmation, without touching the game', async () => {
+      vi.mocked(saveManager.readInvariantJournal).mockResolvedValueOnce([
+        { turn: 9, recordedAt: 1_700_000_000_000, violations: [{ invariant: 'unit-rosters', count: 1 }] },
+      ]);
+      const state = makeFixture();
+      const { published } = openPauseMenu(state);
+      const section = document.querySelector<HTMLElement>('[data-pause-section="save-health"]')!;
+      await vi.waitFor(() => expect(section.textContent).toContain('unit-rosters ×1'));
+
+      section.querySelector<HTMLButtonElement>('[data-invariant-journal-action="clear"]')!.click();
+      expect(saveManager.clearInvariantJournal).not.toHaveBeenCalled();
+      section.querySelector<HTMLButtonElement>('[data-invariant-journal-action="confirm-clear"]')!.click();
+
+      await vi.waitFor(() => expect(section.textContent).toContain('No problems recorded'));
+      expect(saveManager.clearInvariantJournal).toHaveBeenCalledTimes(1);
+      expect(published).toHaveLength(0);
     });
   });
 

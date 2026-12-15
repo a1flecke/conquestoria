@@ -3,6 +3,7 @@ import { sanitizeHexColor } from '@/core/html-safety';
 import type { SaveRepository } from '@/app/ports';
 import {
   autoSave,
+  clearInvariantJournal,
   deleteSaveEntry,
   hasAutoSave,
   listSaveEpics,
@@ -12,6 +13,7 @@ import {
   loadMostRecentAutoSaveEntry,
   loadSaveEntry,
   loadSettings,
+  readInvariantJournal,
   rewriteLoadedSaveEntry,
   saveGame,
   saveSettings,
@@ -134,5 +136,7 @@ export function createSaveRepository(getFileAdapter: () => Promise<SaveFileAdapt
     saveSettings,
     exportMostRecentAutoSaveToFile: async () => exportMostRecentAutoSave(await getFileAdapter()),
     importSaveFromFile: async () => importSaveFromFile(await getFileAdapter()),
+    readInvariantJournal,
+    clearInvariantJournal,
   };
 }

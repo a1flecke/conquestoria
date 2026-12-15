@@ -304,6 +304,49 @@ export async function recordAutosaveInvariantViolations(
   return entry;
 }
 
+/** An invariant name as the registry spells them (kebab-case); anything else in a stored entry is dropped on read. */
+const INVARIANT_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const INVARIANT_NAME_MAX_LENGTH = 64;
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+/**
+ * Rebuild one stored entry from its known fields, or `null` when it is malformed. The journal is device storage that
+ * outlives the code that wrote it, so a reader copies only the four documented fields and never passes an unknown
+ * field (or a non-name string) through to the screen or to a copied bug report.
+ */
+function readInvariantJournalEntry(value: unknown): InvariantJournalEntry | null {
+  if (!isRecord(value) || !isNonNegativeInteger(value.turn) || !isNonNegativeInteger(value.recordedAt)) return null;
+  if (!Array.isArray(value.violations)) return null;
+  const violations: { invariant: string; count: number }[] = [];
+  for (const violation of value.violations) {
+    if (!isRecord(violation)) continue;
+    const { invariant, count } = violation;
+    if (typeof invariant !== 'string' || invariant.length > INVARIANT_NAME_MAX_LENGTH) continue;
+    if (!INVARIANT_NAME_PATTERN.test(invariant) || !isNonNegativeInteger(count)) continue;
+    violations.push({ invariant, count });
+  }
+  if (violations.length === 0) return null;
+  return { turn: value.turn, recordedAt: value.recordedAt, violations };
+}
+
+/** The device-local invariant journal, oldest first, holding only invariant names, counts, turns and times. */
+export async function readInvariantJournal(): Promise<InvariantJournalEntry[]> {
+  const stored = await dbGet<unknown>(INVARIANT_JOURNAL_KEY);
+  if (!Array.isArray(stored)) return [];
+  return stored
+    .map(readInvariantJournalEntry)
+    .filter((entry): entry is InvariantJournalEntry => entry !== null)
+    .slice(-INVARIANT_JOURNAL_LIMIT);
+}
+
+/** Delete every journal entry. Saves are untouched. */
+export async function clearInvariantJournal(): Promise<void> {
+  await dbDelete(INVARIANT_JOURNAL_KEY);
+}
+
 // --- Auto-save ---
 
 export function autoSave(state: GameState): Promise<void> {
