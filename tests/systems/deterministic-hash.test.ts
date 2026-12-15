@@ -229,6 +229,8 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/systems/stampede-route-system.ts', ['fnv1a32']],
   ['src/systems/stampede-system.ts', ['fnv1a32']],
   ['src/systems/start-placement-system.ts', ['fnv1a32']],
+  // The building-icon animation phase; it called sprite-overlay's hashCode (the same djb2 value) until #2056 B4.
+  ['src/ui/city-panel-building-icon.ts', ['djb2XorUnsigned']],
 ];
 
 const HASH_STEP = /Math\.imul\(|\*\s*31\b|<<\s*5\b|%\s*2147483647|\*\s*48271|\b16777619\b|\b2166136261\b|\b5381\b/;

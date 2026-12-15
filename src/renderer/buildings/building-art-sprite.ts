@@ -1,5 +1,5 @@
 import { Banner, type FactionPalette } from '@/renderer/sprites/sprite-system';
-import { resolveAppAssetUrl } from '@/renderer/asset-url';
+import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
 import { BUILDING_ART, getBuildingArtPath } from './building-art-catalog';
 
 // The sprite frame every building uses (see BUILDING_SPRITE_SIZE): the art fills it, the owner's banner stands on top.

@@ -1,6 +1,6 @@
 import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
-import { resolveAppAssetUrl } from '@/renderer/asset-url';
-import { LEGENDARY_WONDER_ART_IDS, getLegendaryWonderArtPath } from './legendary-wonder-art-catalog';
+import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
+import { LEGENDARY_WONDER_ART_IDS, getLegendaryWonderArtPath } from '@/app/view-models/legendary-wonder-art';
 
 // Loader for the Era 5-7 legendary wonder PNGs (#613). Same contract as wonder-tile-loader.ts: cache by wonder id and
 // return null for anything not loaded, so the renderer keeps drawing the canvas fallback (offline, 404, still loading).

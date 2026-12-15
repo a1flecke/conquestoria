@@ -13,7 +13,7 @@ import { getLoyaltyPressureBadgeMarkerImage } from '@/renderer/improvements/loya
 import { getReligionBadgeMarkerImage } from '@/renderer/improvements/religion-badge-marker';
 import { spriteCache } from '@/renderer/sprites/sprite-loader';
 import { getLegendaryWonderArtImage } from '@/renderer/wonders/legendary-wonder-art-loader';
-import { legendaryWonderIdFromQueueItem } from '@/renderer/wonders/legendary-wonder-art-thumbnail';
+import { legendaryWonderIdFromQueueItem } from '@/systems/legendary-wonder-production';
 import { recordRenderOperation } from '@/renderer/render-operations';
 import {
   CITY_BADGE_GLYPHS,

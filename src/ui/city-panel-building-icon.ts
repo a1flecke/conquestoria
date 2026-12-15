@@ -4,8 +4,8 @@ import { PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation
 import { buildBuildingArtPanelSvg } from '@/renderer/buildings/building-art-sprite';
 import { getUnitIconSource, type UnitIconSource } from '@/renderer/sprites/unit-icon-source';
 import { productionIconHtml } from './legendary-wonder-icon';
-import { hashCode } from '@/renderer/sprite-overlay';
-import type { FactionPalette } from '@/renderer/sprites/sprite-system';
+import { djb2XorUnsigned } from '@/systems/deterministic-hash';
+import type { FactionPalette } from '@/app/view-models/faction-palette';
 
 export function namespaceSvgIds(svg: string, suffix: string): string {
   const ids = new Set<string>();
@@ -91,7 +91,7 @@ export function getAnimatedBuildingIconHtml(
   }
 
   const rawSvg = spriteFn({ palette, svgOnly: true });
-  const hash = Math.abs(hashCode(phaseKey));
+  const hash = Math.abs(djb2XorUnsigned(phaseKey));
   const suffix = `${buildingId}-${hash}`;
   // SpriteFrame's svgOnly output always bakes in `width="192" height="192"` (the sprite's
   // native viewBox size) — replace those in place rather than prepending a second width/height
