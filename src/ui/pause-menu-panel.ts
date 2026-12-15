@@ -2,6 +2,7 @@ import { createSavePanel, type SavePanelStorage } from '@/ui/save-panel';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton, VARIANT_STYLES } from '@/ui/ui-kit';
+import { buildInvariantJournalSection, type InvariantJournalSectionDeps } from '@/ui/invariant-journal-section';
 import type { OpponentChallenge } from '@/core/types/ai';
 import {
   OPPONENT_CHALLENGE_COPY,
@@ -45,9 +46,11 @@ export interface PauseMenuCallbacks {
   // concrete mechanism behind a legacy save's "opt in afterward."
   superweaponsPreference: 'off' | 'on';
   onChangeSuperweaponsPreference: (preference: 'off' | 'on') => void;
+  // #1995: read and clear the device-local save-check (invariant) journal.
+  saveHealth: InvariantJournalSectionDeps;
 }
 
-type PauseSectionFilter = 'all' | 'difficulty' | 'audio' | 'gameplay';
+type PauseSectionFilter = 'all' | 'difficulty' | 'audio' | 'gameplay' | 'save-health';
 
 interface PauseMenuViewState {
   announcement?: string;
@@ -540,18 +543,24 @@ function buildMainView(
   const superweaponsSection = buildSuperweaponsSettings(callbacks);
   superweaponsSection.dataset.pauseSection = 'gameplay';
 
+  // #1995: the device-local save-check log, readable so a broken save can be reported.
+  const saveHealthSection = buildInvariantJournalSection(callbacks.saveHealth);
+  saveHealthSection.dataset.pauseSection = 'save-health';
+
   const settingSections = [
     opponentSection,
     personalSection,
     audioSection,
     supplySection,
     superweaponsSection,
+    saveHealthSection,
   ];
   const filterDefs: Array<{ id: PauseSectionFilter; label: string }> = [
     { id: 'all', label: 'All' },
     { id: 'difficulty', label: 'Difficulty' },
     { id: 'audio', label: 'Audio' },
     { id: 'gameplay', label: 'Gameplay' },
+    { id: 'save-health', label: 'Save Health' },
   ];
   const filterButtons: HTMLButtonElement[] = [];
   let activeFilter: PauseSectionFilter = options.activeFilter;

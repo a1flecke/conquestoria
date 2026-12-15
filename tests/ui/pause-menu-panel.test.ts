@@ -32,6 +32,7 @@ function makeCallbacks(overrides: Partial<Parameters<typeof showPauseMenu>[1]> =
     onChangeSupplyWarningPreference: vi.fn(),
     superweaponsPreference: 'on',
     onChangeSuperweaponsPreference: vi.fn(),
+    saveHealth: { readJournal: vi.fn(async () => []), clearJournal: vi.fn(async () => {}) },
     ...overrides,
   };
 }
@@ -503,7 +504,7 @@ describe('pause menu keyboard and focus contract (#1459)', () => {
   it('#1932: filters settings sections with 44px pills, preserves active filter on challenge change, and updates audio % readouts live', () => {
     const overlay = showPauseMenu(document.body, makeCallbacks());
     const filterBtns = Array.from(overlay.querySelectorAll<HTMLButtonElement>('[data-pause-filter]'));
-    expect(filterBtns.map(b => b.dataset.pauseFilter)).toEqual(['all', 'difficulty', 'audio', 'gameplay']);
+    expect(filterBtns.map(b => b.dataset.pauseFilter)).toEqual(['all', 'difficulty', 'audio', 'gameplay', 'save-health']);
     for (const btn of filterBtns) {
       expect(btn.type).toBe('button');
       expect(btn.style.minHeight).toBe('44px');
@@ -516,7 +517,7 @@ describe('pause menu keyboard and focus contract (#1459)', () => {
 
     // Default: all sections visible
     expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
-    expect(visibleGroups(overlay)).toEqual(['difficulty', 'difficulty', 'audio', 'gameplay', 'gameplay']);
+    expect(visibleGroups(overlay)).toEqual(['difficulty', 'difficulty', 'audio', 'gameplay', 'gameplay', 'save-health']);
 
     // Audio filter + live percentage readout
     filterBtns[2]!.click();
@@ -532,6 +533,11 @@ describe('pause menu keyboard and focus contract (#1459)', () => {
     // Gameplay filter
     filterBtns[3]!.click();
     expect(visibleGroups(overlay)).toEqual(['gameplay', 'gameplay']);
+
+    // #1995: Save Health filter shows only the save-check log
+    filterBtns[4]!.click();
+    expect(visibleGroups(overlay)).toEqual(['save-health']);
+    expect(overlay.querySelector('[data-pause-section="save-health"]')?.textContent).toContain('Save Health');
 
     // Difficulty filter preserved across opponent challenge re-render
     filterBtns[1]!.click();

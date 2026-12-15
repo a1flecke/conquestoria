@@ -23,7 +23,9 @@ code below is authoritative.
    - **Every autosave** (production's only check): after the save commits, `recordAutosaveInvariantViolations`
      (`save-manager.ts`) appends to a device-local IndexedDB journal (`diagnostics:invariants`, last 20). An entry
      holds invariant names, counts, the turn and the time only, never problem text, ids or names. It never blocks or
-     fails the save. `save-manager.ts` never reads `import.meta`: Node-side e2e specs load it.
+     fails the save. `save-manager.ts` never reads `import.meta`: Node-side e2e specs load it. Players read, copy
+     and clear it in the pause menu's Save Health section (`invariant-journal-section.ts`); the reader
+     (`readInvariantJournal`) passes on only those four fields.
    - **Tests:** the save-compat matrix and every AI-playability round (`tests/helpers/save-state-invariants.ts`
      re-exports them and adds the save/load round trip).
    The oracle is a scan: no route search and no whole-state clone (`algorithmic-budgets.test.ts` GUARD 8).
