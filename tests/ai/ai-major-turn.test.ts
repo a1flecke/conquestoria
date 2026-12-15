@@ -28,6 +28,7 @@ import * as movementSystem from '@/systems/unit-movement-system';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { assertBilateralWar, assertCargoReciprocity, assertAirBaseIntegrity } from '../helpers/save-state-invariants';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
+import { resolveAirReadinessForCiv } from '@/systems/air-readiness';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
@@ -615,6 +616,24 @@ describe('processMajorCivStrategicTurn', () => {
       state = nextOperationalTurn(result.state);
       plan = state.opponentAI!.majorCivs[AI]!.primaryPlan!;
     }
+  });
+
+  it('lets a spent fighter with nothing to do idle at its base so it recovers (#1934)', () => {
+    // The AI's hold marked a grounded wing as having acted, and end-of-round recovery skips a wing that acted, so a
+    // fighter spent once stayed spent for the rest of the campaign (lh-late-era-medium: 182 of 250 rounds).
+    const fixture = detourFixture();
+    const { state } = fixture;
+    const base = addCity(state, 'detour-airbase', AI, { q: 0, r: 3 });
+    base.buildings = ['airfield'];
+    addUnit(state, 'spent-fighter', 'wwii_fighter', AI, base.position, {
+      airBase: { kind: 'city', cityId: base.id },
+      airStrain: 6,
+    });
+    const plan = { ...fixture.plan, assignedUnitIds: [fixture.unitId, 'spent-fighter'] };
+
+    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+    expect(result.state.units['spent-fighter']!.hasActed).toBe(false);
+    expect(resolveAirReadinessForCiv(result.state, AI).units['spent-fighter']!.airStrain).toBe(4);
   });
 
   it('moves mixed-speed troops through the detour without leaving the slow support behind', () => {
