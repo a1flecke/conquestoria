@@ -15,7 +15,9 @@
 #   - any active build markers (<scope>/activity/build-*);
 #   - each of the four durable scopes (full, ai-long, ai-playability, perf)
 #     in this worktree;
-#   - any live durable runs across all other worktrees on this host.
+#   - any live durable runs across all other worktrees on this host;
+#   - orphaned processes of verification runs whose supervisor is gone (#2117: by inherited run markers, not ps
+#     name matching; read-only).
 
 set -eu
 
@@ -310,6 +312,17 @@ render_text() {
       print_row RUNNING "$scope" "worktree=$wt_path pid=$r_pid agent=$r_agent branch=$r_branch started_at=${r_started:-?}"
     done
   done
+
+  # #2117: live processes of runs whose supervisor is gone, found by the markers they inherited (Run markers in
+  # host-verification-lease.sh), never by name. Reported only; stop one by its pid.
+  orphan_rows="$(run_marker_orphans)"
+  if [ -n "$orphan_rows" ]; then
+    echo ''
+    echo '--- orphaned verification processes (host-wide; stop one only by its pid) ---'
+    printf '%s\n' "$orphan_rows" | while IFS='	' read -r o_pid o_elapsed o_cpu o_label o_wt o_branch o_cmd; do
+      print_row ORPHAN "${o_label:-run}" "pid=$o_pid elapsed=$o_elapsed cpu=$o_cpu label=${o_label:-?} worktree=${o_wt:-?} branch=${o_branch:-?} command=$o_cmd"
+    done
+  fi
 }
 
 render_json() {
@@ -320,7 +333,7 @@ render_json() {
   fi
   printf '{"timestamp":%s,"disabled":%s' "$now" "$disabled"
   if [ "$disabled" = true ]; then
-    printf ',"lanes":{},"builds":[]}\n'
+    printf ',"lanes":{},"builds":[],"orphans":[]}\n'
     return 0
   fi
 
@@ -441,6 +454,15 @@ render_json() {
       fi
     done
   fi
+  printf '],"orphans":['
+  orphan_first=1
+  run_marker_orphans | while IFS='	' read -r o_pid o_elapsed o_cpu o_label o_wt o_branch o_cmd; do
+    [ "$orphan_first" -eq 1 ] || printf ','
+    orphan_first=0
+    printf '{"pid":%s,"elapsed":"%s","cpu":"%s","label":"%s","worktree":"%s","branch":"%s","command":"%s"}' \
+      "$o_pid" "$(json_esc "$o_elapsed")" "$(json_esc "$o_cpu")" "$(json_esc "$o_label")" "$(json_esc "$o_wt")" \
+      "$(json_esc "$o_branch")" "$(json_esc "$o_cmd")"
+  done
   printf ']}\n'
 }
 

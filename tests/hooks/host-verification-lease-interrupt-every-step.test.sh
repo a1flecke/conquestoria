@@ -71,7 +71,8 @@ snapshot() {
 # holds the capacity lanes) that a finished, cancelled process may not leave, minus what the scenario's setup put there
 # and is still unchanged (a seeded dead owner the runner never reached). Each queue directory (root/, budget/,
 # budget-foreground/) keeps its ticket ledger, a deliberate history, and its empty requests/ and waiting/ directories;
-# nothing else may remain: no lock directory, owner record, stage file or reclaim token.
+# the run registry (runs/, #2117) stays as an empty directory; nothing else may remain: no lock directory, owner
+# record, stage file, reclaim token or run record.
 leftovers() {
   unexpected_paths "$1" | while IFS= read -r path; do
     current="$(cd "$1" && if [ -f "$path" ]; then printf '%s %s' "$path" "$(cksum < "$path")"; else printf '%s dir' "$path"; fi)"
@@ -81,7 +82,7 @@ leftovers() {
 
 unexpected_paths() {
   (cd "$1" && find . -mindepth 1 \
-    ! \( -type d \( -path './root' -o -path './budget' -o -path './budget-foreground' \) \) \
+    ! \( -type d \( -path './root' -o -path './budget' -o -path './budget-foreground' -o -path './runs' \) \) \
     ! -path './*/tickets' ! -path './*/tickets/*' \
     ! \( -type d \( -path './*/requests' -o -path './*/waiting' \) \) \
     -print | LC_ALL=C sort) || true

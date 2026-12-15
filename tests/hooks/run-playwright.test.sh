@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# scripts/run-playwright.sh (#2117): `playwright test` runs as a registered run, so a "browser" it leaves running is
+# stopped by pid when the run ends -- normally or after an interrupt -- and every package.json script that runs
+# `playwright test` goes through it. An orphaned headless Firefox once ran for 10 days at about one core (#2085).
+set -u
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+tmp="$(mktemp -d)"
+leak_pids="$tmp/leak-pids"
+: > "$leak_pids"
+cleanup() {
+  for p in $(cat "$leak_pids" 2>/dev/null); do kill -KILL "$p" 2>/dev/null || true; done
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+export HOST_VERIFICATION_LEASE_ROOT="$tmp/scope/push-verification-lease"
+# The leftover grace is a deliberate wait in these scenarios; one second is enough to prove it.
+export RUN_MARKER_GRACE_SECONDS=1
+fail=0
+alive() { [ -n "$(ps -o pid= -p "$1" 2>/dev/null)" ]; }
+
+# A fake `playwright` that starts a stand-in browser and leaves it behind; with FAKE_PLAYWRIGHT_HANG it then waits
+# (to be interrupted), else it exits with FAKE_PLAYWRIGHT_STATUS.
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/playwright" <<'EOF'
+#!/bin/sh
+[ "$1" = test ] || { echo "fake playwright: expected 'test', got '$1'" >&2; exit 64; }
+sleep 30 &
+echo $! >> "$LEAK_PIDS"
+echo "args: $*"
+if [ -n "${FAKE_PLAYWRIGHT_HANG:-}" ]; then
+  trap 'exit 0' TERM INT
+  sleep 30 & wait $!
+fi
+exit "${FAKE_PLAYWRIGHT_STATUS:-0}"
+EOF
+chmod +x "$tmp/bin/playwright"
+
+# --- 1. the run ends: Playwright's exit code comes back, its leftover browser is stopped ---------------------------
+(cd "$ROOT" && PATH="$tmp/bin:$PATH" LEAK_PIDS="$leak_pids" FAKE_PLAYWRIGHT_STATUS=3 \
+  sh scripts/run-playwright.sh tests/e2e/x.spec.ts --workers=1) > "$tmp/run1.log" 2>&1
+rc=$?
+[ "$rc" = 3 ] || { echo "FAIL 1: exit code $rc, not Playwright's 3"; cat "$tmp/run1.log"; fail=1; }
+grep -q 'args: test tests/e2e/x.spec.ts --workers=1' "$tmp/run1.log" || { echo "FAIL 1: arguments not passed"; fail=1; }
+browser="$(sed -n '1p' "$leak_pids")"
+alive "$browser" && { echo "FAIL 1: the leftover browser $browser is still running"; fail=1; }
+grep -q 'playwright left processes running after it finished' "$tmp/run1.log" ||
+  { echo "FAIL 1: the leftover was not reported"; cat "$tmp/run1.log"; fail=1; }
+
+# --- 2. the wrapper is interrupted: it exits 143 and still stops the browser ---------------------------------------
+: > "$leak_pids"
+(cd "$ROOT" && PATH="$tmp/bin:$PATH" LEAK_PIDS="$leak_pids" FAKE_PLAYWRIGHT_HANG=1 \
+  exec sh scripts/run-playwright.sh) > "$tmp/run2.log" 2>&1 &
+wrapper=$!
+for _ in $(seq 1 50); do [ -s "$leak_pids" ] && break; sleep 0.1; done
+kill -TERM "$wrapper"
+wait "$wrapper"
+rc=$?
+[ "$rc" = 143 ] || { echo "FAIL 2: an interrupted run exited $rc, not 143"; cat "$tmp/run2.log"; fail=1; }
+browser="$(sed -n '1p' "$leak_pids")"
+[ -n "$browser" ] && alive "$browser" && { echo "FAIL 2: the browser $browser outlived the interrupted run"; fail=1; }
+
+# --- 3. every package.json script that runs `playwright test` goes through the wrapper -----------------------------
+bypass="$(sed -n 's/^ *"\([^"]*\)": *"\(.*\)",\{0,1\}$/\1	\2/p' "$ROOT/package.json" |
+  awk -F'\t' '$2 ~ /(^|[ ;&|])playwright test/ && $2 !~ /run-playwright\.sh/ { print $1 }')"
+[ -z "$bypass" ] || { echo "FAIL 3: these scripts run 'playwright test' without scripts/run-playwright.sh: $bypass"; fail=1; }
+sed -n 's/^ *"\(test:web-smoke[^"]*\)": *"\(.*\)",\{0,1\}$/\2/p' "$ROOT/package.json" | grep -q run-playwright.sh ||
+  { echo "FAIL 3: no test:web-smoke script uses scripts/run-playwright.sh"; fail=1; }
+
+[ "$fail" = 0 ] && echo "all run-playwright scenarios passed"
+exit "$fail"

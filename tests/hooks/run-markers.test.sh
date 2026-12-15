@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Run markers (#2117): a verification run's leftover processes are stopped by pid when it ends or is cancelled, and the
+# processes of a run whose supervisor was killed outright are reported by `verify:local:status` as orphans, without
+# stopping them.
+# Both markers are exercised: the descriptor (a shell `sleep`) and the environment (a detached Node child, which does
+# not inherit extra descriptors).
+set -u
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+tmp="$(mktemp -d)"
+leak_pids="$tmp/leak-pids"
+: > "$leak_pids"
+cleanup() {
+  for p in $(cat "$leak_pids" 2>/dev/null); do kill -KILL "$p" 2>/dev/null || true; done
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+export HOST_VERIFICATION_LEASE_ROOT="$tmp/scope/push-verification-lease"
+# The leftover grace is a deliberate wait in these scenarios; one second is enough to prove it.
+export RUN_MARKER_GRACE_SECONDS=1
+export HOST_VERIFICATION_LEASE_REPORT_SECONDS=1
+runs="$tmp/scope/runs"
+fail=0
+alive() { [ -n "$(ps -o pid= -p "$1" 2>/dev/null)" ]; }
+
+# --- 1. a run that leaves a shell child and a detached Node child: both are stopped and named -------------------
+node_bin="$(command -v node || true)"
+job="$tmp/leaky-job.sh"
+cat > "$job" <<EOF
+sleep 30 &
+echo \$! >> "$leak_pids"
+if [ -n "$node_bin" ]; then
+  "$node_bin" -e 'const c = require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { detached: true, stdio: "ignore" }); console.log(c.pid); c.unref();' >> "$leak_pids"
+fi
+EOF
+(cd "$ROOT" && sh scripts/run-under-host-lease.sh leaky -- sh "$job") > "$tmp/run1.log" 2>&1
+rc=$?
+[ "$rc" = 0 ] || { echo "FAIL 1: the run itself exited $rc"; cat "$tmp/run1.log"; fail=1; }
+grep -q 'leaky left processes running after it finished' "$tmp/run1.log" ||
+  { echo "FAIL 1: the leftovers were not reported"; cat "$tmp/run1.log"; fail=1; }
+for p in $(cat "$leak_pids"); do
+  alive "$p" && { echo "FAIL 1: leftover $p is still running"; fail=1; }
+  grep -q "^ *$p " "$tmp/run1.log" || { echo "FAIL 1: leftover $p is not named in the report"; fail=1; }
+done
+[ -z "$(ls "$runs" 2>/dev/null)" ] || { echo "FAIL 1: the finished run's record was kept"; ls "$runs"; fail=1; }
+[ -n "$node_bin" ] || echo "note: node not on PATH; the environment-marker half of scenario 1 was skipped"
+
+# --- 2. a clean run: no report, no record --------------------------------------------------------------------------
+(cd "$ROOT" && sh scripts/run-under-host-lease.sh tidy -- sh -c 'sleep 0.2 & wait') > "$tmp/run2.log" 2>&1
+grep -q 'left processes' "$tmp/run2.log" && { echo "FAIL 2: a clean run reported leftovers"; cat "$tmp/run2.log"; fail=1; }
+[ -z "$(ls "$runs" 2>/dev/null)" ] || { echo "FAIL 2: a clean run left a record"; fail=1; }
+
+# --- 3. the supervisor is killed outright: its job is an orphan, reported and left running -------------------------
+(cd "$ROOT" && exec sh scripts/run-under-host-lease.sh doomed -- sleep 30) > "$tmp/run3.log" 2>&1 &
+sup=$!
+job_pid=""
+for _ in $(seq 1 50); do
+  job_pid="$(ps -axo pid=,ppid=,command= 2>/dev/null | awk -v p="$sup" '$2 == p && $3 == "sleep" { print $1; exit }')"
+  [ -n "$job_pid" ] && break
+  sleep 0.1
+done
+[ -n "$job_pid" ] || { echo "FAIL 3: the job never started"; cat "$tmp/run3.log"; exit 1; }
+echo "$job_pid" >> "$leak_pids"
+kill -KILL "$sup"
+wait "$sup" 2>/dev/null
+status_out="$(cd "$ROOT" && sh scripts/verify-local-status.sh 2>&1)"
+printf '%s\n' "$status_out" | grep -E "ORPHAN.*pid=$job_pid( |$)" | grep -q 'label=doomed' ||
+  { echo "FAIL 3: verify:local:status did not report the orphan $job_pid:"; printf '%s\n' "$status_out"; fail=1; }
+json_out="$(cd "$ROOT" && sh scripts/verify-local-status.sh --json 2>&1)"
+printf '%s' "$json_out" | grep -q "\"orphans\":\[{\"pid\":$job_pid," ||
+  { echo "FAIL 3: --json did not report the orphan:"; printf '%s\n' "$json_out"; fail=1; }
+alive "$job_pid" || { echo "FAIL 3: reporting the orphan stopped it; status must stay read-only"; fail=1; }
+kill -KILL "$job_pid" 2>/dev/null
+
+# --- 4. a nested run hands the enclosing run's markers back to its shell ------------------------------------------
+nested="$(cd "$ROOT" && sh -c '
+  set -eu
+  . scripts/host-verification-lease.sh
+  run_marker_begin outer
+  outer_id="$CONQUESTORIA_RUN_ID"; outer_dir="$RUN_MARKER_DIR"
+  run_marker_begin inner; run_marker_detach
+  [ "$CONQUESTORIA_RUN_ID" = "$outer_id" ] && echo env-restored
+  sleep 30 & held=$!
+  run_marker_holders "$outer_dir" | grep -qx "$held" && echo fd-restored
+  kill "$held"; wait "$held" 2>/dev/null || true
+  rm -rf "$outer_dir"
+' 2>&1)"
+printf '%s' "$nested" | grep -q env-restored || { echo "FAIL 4: the outer run id was not restored: $nested"; fail=1; }
+printf '%s' "$nested" | grep -q fd-restored || { echo "FAIL 4: the outer descriptor was not restored: $nested"; fail=1; }
+
+# --- 5. a cancelled run signals a process its job reparented (outside the job tree) and discards its record --------
+: > "$tmp/stray"
+(cd "$ROOT" && exec sh scripts/run-under-host-lease.sh cancelled -- \
+  sh -c '(sleep 30 & echo $! > "$1") ; sleep 30' _ "$tmp/stray") > "$tmp/run5.log" 2>&1 &
+sup=$!
+for _ in $(seq 1 50); do [ -s "$tmp/stray" ] && break; sleep 0.1; done
+stray="$(cat "$tmp/stray")"
+[ -n "$stray" ] || { echo "FAIL 5: the job never started"; cat "$tmp/run5.log"; exit 1; }
+echo "$stray" >> "$leak_pids"
+kill -TERM "$sup"
+wait "$sup"
+rc=$?
+[ "$rc" = 143 ] || { echo "FAIL 5: the cancelled run exited $rc, not 143"; cat "$tmp/run5.log"; fail=1; }
+for _ in $(seq 1 20); do alive "$stray" || break; sleep 0.1; done
+alive "$stray" && { echo "FAIL 5: the reparented $stray outlived the cancelled run"; fail=1; }
+[ -z "$(ls "$runs" 2>/dev/null)" ] || { echo "FAIL 5: the cancelled run's record was kept"; ls "$runs"; fail=1; }
+
+[ "$fail" = 0 ] && echo "all run-marker scenarios passed"
+exit "$fail"
