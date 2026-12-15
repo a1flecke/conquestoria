@@ -2388,6 +2388,37 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     expect(rankUnitTacticalActions(context(state, plan), fighter.id)[0]!.action.kind).toBe('air-strike');
   });
 
+  it('moves a fighter to a base it can cover from, when a visible enemy bomber can reach that city and not its own (#1934)', () => {
+    // Fighters stayed at their home airfields for whole campaigns while enemy bombers worked out of reach of every one,
+    // so the long matrix never saw an intercept: a fighter guarded only where it happened to be based.
+    const state = makeState();
+    const home = addCity(state, 'ai-home', AI, { q: 1, r: 1 });
+    home.buildings = ['airfield'];
+    const forward = addCity(state, 'ai-forward', AI, { q: 9, r: 1 });
+    forward.buildings = ['airfield'];
+    const fighter = addUnit(state, 'ai-fighter', 'jet_fighter', AI, home.position);
+    fighter.airBase = { kind: 'city', cityId: home.id };
+    const enemyBase = addCity(state, 'enemy-base', HUMAN, { q: 17, r: 1 });
+    enemyBase.buildings = ['airfield'];
+    const bomber = addUnit(state, 'enemy-bomber', 'bomber', HUMAN, enemyBase.position);
+    bomber.airBase = { kind: 'city', cityId: enemyBase.id };
+    state.civilizations[AI]!.diplomacy.atWarWith = [HUMAN];
+    state.civilizations[HUMAN]!.diplomacy.atWarWith = [AI];
+    state.civilizations[AI]!.visibility.tiles['17,1'] = 'visible';
+    const plan = makePlan({ kind: 'city', id: enemyBase.id, lastKnownPosition: enemyBase.position }, [fighter.id]);
+
+    const ranked = rankUnitTacticalActions(context(state, plan), fighter.id);
+    expect(ranked[0]!.action).toEqual({ kind: 'air-rebase', unitId: fighter.id, base: { kind: 'city', cityId: forward.id } });
+
+    // A bomber the civ cannot see, or one it is not at war with, gives the fighter nothing to cover.
+    state.civilizations[AI]!.visibility.tiles['17,1'] = 'fog';
+    expect(rankUnitTacticalActions(context(state, plan), fighter.id).some(a => a.action.kind === 'air-rebase')).toBe(false);
+    state.civilizations[AI]!.visibility.tiles['17,1'] = 'visible';
+    state.civilizations[AI]!.diplomacy.atWarWith = [];
+    state.civilizations[HUMAN]!.diplomacy.atWarWith = [];
+    expect(rankUnitTacticalActions(context(state, plan), fighter.id).some(a => a.action.kind === 'air-rebase')).toBe(false);
+  });
+
   it('ranks air-strike against a visible ungarrisoned hostile city, but skips fogged or garrisoned cities', () => {
     const state = makeState();
     const base = addCity(state, 'ai-base', AI, { q: 1, r: 1 });

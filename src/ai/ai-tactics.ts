@@ -58,7 +58,7 @@ import { findFortificationCandidate } from '@/systems/fortification-system';
 import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { canAmphibiousForceAct } from './ai-amphibious-routing';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
-import { AIR_COVER_INTERCEPT_SCORE, observedInterceptThreat } from './ai-air-cover';
+import { AIR_COVER_INTERCEPT_SCORE, AIR_COVER_REBASE_SCORE, airCoverRebaseDestination, observedInterceptThreat } from './ai-air-cover';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { getNavalPorts } from '@/systems/naval-operations';
 import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
@@ -652,9 +652,13 @@ function rankAirSupport(
     }
   }
   if (operation.missions.includes('intercept')) {
-    const threat = observedInterceptThreat(context.state, context.actorId, unit, operation.operationalRange);
+    const threat = observedInterceptThreat(context, unit.position, operation.operationalRange);
     if (threat === 'strike-aircraft') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, AIR_COVER_INTERCEPT_SCORE));
     else if (threat === 'unit') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, 460));
+    const cover = threat !== 'strike-aircraft' && readiness === 'ready'
+      ? airCoverRebaseDestination(context, unit, operation.operationalRange)
+      : undefined;
+    if (cover) actions.push(ranked({ kind: 'air-rebase', unitId: unit.id, base: cover }, AIR_COVER_REBASE_SCORE));
   }
   const destination = getLegalRebaseDestinations(context.state, unit.id)[0];
   if (destination && context.plan.objective === 'defend' && readiness === 'ready') {
