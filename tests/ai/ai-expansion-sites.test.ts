@@ -325,6 +325,38 @@ describe('getExpansionCitySoftCap', () => {
   });
 });
 
+describe('getKnownExpansionSites around held tiles (#1934)', () => {
+  // Home land, a two-tile land bridge east, and good land past it. lh-veteran-medium: another civ's scout stood on the
+  // only way across for 120 rounds and ai-1's settler waited behind it for a site past the bridge, while 59 legal
+  // sites lay on its own side.
+  const bridged = () => knownMap([
+    ...patch(0, 0, 2, 'grassland'),
+    { q: 3, r: 0, terrain: 'grassland' },
+    { q: 4, r: 0, terrain: 'grassland' },
+    ...patch(7, 0, 2, 'grassland'),
+  ]);
+  const pastBridge = (site: { anchor: HexCoord }) => site.anchor.q >= 5;
+
+  it('offers sites past the bridge when no unit holds it', () => {
+    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, new Set());
+    expect(sites.some(pastBridge)).toBe(true);
+  });
+
+  it('skips sites the civ can reach only through a tile another civ\'s unit holds', () => {
+    const held = new Set([hexKey({ q: 3, r: 0 })]);
+    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, held);
+    expect(sites.length).toBeGreaterThan(0);
+    expect(sites.some(pastBridge)).toBe(false);
+  });
+
+  it('keeps a site a held tile does not wall off, and never offers the held tile', () => {
+    const held = new Set([hexKey({ q: 7, r: 0 })]);
+    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, held);
+    expect(sites.some(pastBridge)).toBe(true);
+    expect(sites.some(site => hexKey(site.anchor) === hexKey({ q: 7, r: 0 }))).toBe(false);
+  });
+});
+
 describe('module purity', () => {
   it('never imports or references the GameState type', () => {
     // Purity is the contract, not a convention: a pure function over an

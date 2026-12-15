@@ -19,7 +19,8 @@ import {
   cityDistance,
   isCityCenterTerrain,
 } from '@/systems/city-territory-system';
-import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
+import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isPositionCoastal } from '@/systems/city-system';
 import { evaluateExpansionTarget } from './ai-strategy';
 import { entryOf } from '@/systems/record-entry';
@@ -67,6 +68,45 @@ export function getExpansionCitySoftCap(expansionDrive: number): number {
   return EXPANSION_CITY_SOFT_CAP_BASE + Math.round(expansionDrive * 4);
 }
 
+/** The known tiles a land unit reaches from `starts` without entering `avoid`. */
+function landReach(knownMap: GameMap, starts: readonly HexCoord[], avoid: ReadonlySet<string>): Set<string> {
+  const params = movementStepCostParamsForType(undefined, 'land');
+  const reached = new Set(starts.map(hexKey));
+  const queue = [...starts];
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i]!;
+    for (const next of mapNeighbors(knownMap, current)) {
+      const key = hexKey(next);
+      if (reached.has(key) || avoid.has(key) || !entryOf(knownMap.tiles, key)) continue;
+      if (getMovementStepCostFor(params, knownMap, current, next) === Infinity) continue;
+      reached.add(key);
+      queue.push(next);
+    }
+  }
+  return reached;
+}
+
+/**
+ * #1934: the sites a settler could walk to over known land only through a tile where another civ's unit stands, which
+ * it may not enter. lh-veteran-medium: a scout stood on the only bridge for 120 rounds and ai-1's settler waited behind
+ * it for a site past it, with 59 legal sites on its own side. Such a site is skipped while the tile is held, and comes
+ * back once the unit moves. Undefined when nothing is held.
+ */
+function heldWalledTiles(
+  knownMap: GameMap,
+  anchors: readonly HexCoord[],
+  heldHexKeys: ReadonlySet<string>,
+): ((key: string) => boolean) | undefined {
+  if (heldHexKeys.size === 0) return undefined;
+  let open: Set<string> | undefined;
+  let around: Set<string> | undefined;
+  return key => {
+    open ??= landReach(knownMap, anchors, new Set());
+    around ??= landReach(knownMap, anchors, heldHexKeys);
+    return open.has(key) && !around.has(key);
+  };
+}
+
 function scoreNeighbourhood(knownMap: GameMap, centre: HexCoord): number {
   const terrainCounts: Record<string, number> = {};
   for (const coord of mapHexesInRange(knownMap, centre, EXPANSION_NEIGHBOURHOOD_RADIUS)) {
@@ -104,8 +144,10 @@ export function getKnownExpansionSites(
   limit: number,
   needsCoastalAccess = false,
   pinnedAnchor?: HexCoord,
+  heldHexKeys: ReadonlySet<string> = new Set(),
 ): AIExpansionSite[] {
   if (anchors.length === 0 || limit <= 0) return [];
+  const walledByHeld = heldWalledTiles(knownMap, anchors, heldHexKeys);
 
   const considered = new Map<string, HexCoord>();
   for (const anchor of anchors) {
@@ -133,6 +175,7 @@ export function getKnownExpansionSites(
     // city even when that city itself is out of sight. Without this, a settler sent to a rival's
     // border tile was refused there and re-sent to the same tile every round.
     if (tile.owner) continue;
+    if (walledByHeld?.(key)) continue;
     const tooClose = knownCityPositions.some(city =>
       cityDistance(coord, city, knownMap) < MIN_CITY_CENTER_DISTANCE);
     if (tooClose) continue;
