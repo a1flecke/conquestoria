@@ -13,7 +13,8 @@ SCRIPT="$ROOT/scripts/opencode-remote.sh"
 }
 
 tmpdir="$(mktemp -d)"
-trap 'rm -rf "$tmpdir"' EXIT
+# Stop a fake caffeinate a failing scenario left running before removing its state (#2085).
+trap 'if [ -s "$tmpdir/state/caffeinate.pid" ]; then kill "$(cat "$tmpdir/state/caffeinate.pid")" 2>/dev/null || true; fi; rm -rf "$tmpdir"' EXIT
 bin="$tmpdir/bin"
 mkdir -p "$bin"
 call_log="$tmpdir/calls.log"
@@ -65,7 +66,13 @@ EOF
 cat > "$bin/caffeinate" <<'EOF'
 #!/bin/sh
 printf 'caffeinate %s\n' "$*" >> "$CALL_LOG"
-sleep 30
+# One process that ends on TERM, like the real caffeinate: `kill <pid>` from
+# stop_owned_caffeinate must not strand a `sleep` child (#2085). The sleep runs
+# in the background so `wait` returns to the trap at once.
+trap 'kill "$child" 2>/dev/null; exit 0' TERM INT
+sleep 30 &
+child=$!
+wait "$child"
 EOF
 
 cat > "$bin/gh" <<'EOF'

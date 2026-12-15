@@ -239,11 +239,12 @@ grep -Fq 'Waiting for host verification slot' "$waiter_log" || {
 }
 
 # Now actually end the orphaned job -- the lease must become reclaimable
-# again once it is genuinely gone. Its child (`sh -c "sleep 30"`) is stopped
-# too: SIGKILL on the job alone left it running past the test (#2085).
-job_children="$(ps -axo pid=,ppid= | awk -v parent="$job_pid" '$2 == parent { print $1 }')"
-kill -KILL "$job_pid" 2>/dev/null || true
-for child in $job_children; do kill -KILL "$child" 2>/dev/null || true; done
+# again once it is genuinely gone. Its whole tree is stopped too: SIGKILL on
+# the job alone left `sleep 30` running past the test (#2085). The tree, not
+# just the direct children: dash (CI's sh) does not exec the inner `sh -c`, so
+# there `sleep 30` is a grandchild.
+job_tree="$(job_tree_pids "$job_pid")"
+for p in $job_tree; do kill -KILL "$p" 2>/dev/null || true; done
 attempts=0
 while kill -0 "$job_pid" 2>/dev/null; do
   attempts=$((attempts + 1))
