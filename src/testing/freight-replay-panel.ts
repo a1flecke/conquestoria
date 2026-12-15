@@ -10,11 +10,11 @@ import { markModal } from '@/ui/modal-contract';
 import { createFloatingButton, createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/ui/ui-kit';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { applyCapitalOffer, getCapitalComparison, type CapitalOffer } from './freight-replay-capital';
-import type { FreightStudySite } from './freight-study-sites';
+import type { FreightStudySite } from './scenario-steps/freight-study-sites';
 import { FREIGHT_REPLAY } from './scenario-steps/freight-replay';
 import type { ScenarioState } from './scenario-types';
 
-export { getCoastStudySite } from './freight-study-sites';
+export { getCoastStudySite } from './scenario-steps/freight-study-sites';
 
 function matchesLegacyFreightReplay(candidate: ScenarioState, baseline: ScenarioState): boolean {
   return candidate.gameId === baseline.gameId

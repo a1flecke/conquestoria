@@ -21,7 +21,7 @@ import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { SFX } from '@/audio/sfx';
 import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { buildUnitOccupancy, hasHostileUnitAtCoord } from '@/systems/unit-occupancy';
-import { beginPlayerCityAssaultChoice, shouldPromptForPlayerCityCapture } from '@/input/city-assault-flow';
+import { beginPlayerCityAssaultChoice, shouldPromptForPlayerCityCapture } from '@/app/city-assault-flow';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';
 import { executeUnitMove } from '@/systems/unit-movement-system';

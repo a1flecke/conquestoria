@@ -10,7 +10,7 @@ import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { getTradeRouteEligibility, type TradeRouteDenialReason } from '@/systems/trade-route-contract';
 import { getNavalRouteTripRounds } from '@/systems/trade-route-travel';
-import type { FreightStudySite } from './freight-study-sites';
+import type { FreightStudySite } from './scenario-steps/freight-study-sites';
 import { FREIGHT_REPLAY } from './scenario-steps/freight-replay';
 import type { ScenarioState } from './scenario-types';
 
