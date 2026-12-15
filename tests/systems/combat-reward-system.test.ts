@@ -869,7 +869,7 @@ describe('applyCombatOutcomeToState', () => {
     expect(applied.state.minorCivs['mc-sparta'].activeQuests.player).toBeUndefined();
   });
 
-  it('destroys (never captures) a civilian defeated by a barbarian — barbarian has no civilizations[] entry (#541 second-pass review)', () => {
+  it.each(['barbarian', 'pirate-1', 'missing-major'])('destroys a civilian without creating a partial civilization for %s', owner => {
     // 'barbarian' is not a key in state.civilizations (classifyOwner routes it separately).
     // Before this fix, the capture branch unconditionally wrote
     // civilizations['barbarian'] = { ...undefined, units: [...] } — a malformed partial
@@ -880,7 +880,7 @@ describe('applyCombatOutcomeToState', () => {
     // makes this the single most common combat outcome in the game — this must destroy, not
     // silently corrupt state.
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, owner: 'barbarian' };
+    state.units.attacker = { ...state.units.attacker, owner };
     state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1' };
     state.civilizations['ai-1'].units = ['defender'];
     const result: CombatResult = {
@@ -895,7 +895,7 @@ describe('applyCombatOutcomeToState', () => {
     expect(applied.defenderCaptured).toBe(false);
     expect(applied.defenderDefeated).toBe(true);
     expect(applied.state.units.defender).toBeUndefined();
-    expect(applied.state.civilizations.barbarian).toBeUndefined();
+    expect(Object.hasOwn(applied.state.civilizations, owner)).toBe(false);
   });
 
   it('destroys (never captures) a civilian defeated by a minor civ — minor civs track units in state.minorCivs, not state.civilizations (#541 second-pass review)', () => {
