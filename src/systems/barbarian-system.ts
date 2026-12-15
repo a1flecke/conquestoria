@@ -15,7 +15,7 @@ import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-sy
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { isTradeUnitTypeInDomain } from './trade-role-targeting';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
-import { canTurnIndependentThreatOn } from './threat-pressure-system';
+import { barbarianPlanTurnedOn, canTurnIndependentThreatOn } from './threat-pressure-system';
 import { recordHuntCampKillerIfApplicable } from './hunt-crisis-linkage';
 import { resolveCivilizationEra } from './tech-definitions';
 import { classifyOwner } from '@/core/owner-kind';
@@ -222,6 +222,11 @@ function makeBarbarianPlan(
     requiredRoles: { frontline: 1 },
     assignedUnitIds,
   };
+}
+
+function keptPlanStillAdmitted(state: GameState, plan: AIStrategicPlan, campId: string): boolean {
+  const turnedOn = barbarianPlanTurnedOn(state, plan);
+  return !turnedOn || canTurnIndependentThreatOn(state, turnedOn, `barbarian:${campId}`);
 }
 
 function planTargetOwnerId(state: GameState, plan: AIStrategicPlan): string | undefined {
@@ -433,7 +438,9 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       && state.turn <= existing.expiresAfterTurn
       && existingPosition
       && sensedByCamp(state, camp, assigned, existingPosition)
-      && !existingViolatesArchetype,
+      && !existingViolatesArchetype
+      // #1934: a kept raid re-asks the cap: what it raids may have passed to a human who is already at it.
+      && keptPlanStillAdmitted(state, existing, camp.id),
     );
     const existingRaidTargetEscaped = Boolean(
       existing

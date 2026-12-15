@@ -21,6 +21,7 @@ import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
 import { EventBus } from '@/core/event-bus';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
 
 function makeTestState(overrides: Partial<GameState> = {}): GameState {
   const tiles: Record<string, HexTile> = {};
@@ -511,9 +512,82 @@ describe('independent threat pressure governor', () => {
 
     expect(result.opponentAI!.pressureByCiv['player-1'].activeIndependentThreatIds)
       .toEqual(['pirate:pirate-1', 'pirate:pirate-2']);
-    // The camp is aimed at player-2's unit, so it is player-2's threat.
+    // #1934: a camp holding its ground against player-2's own unit is not a crisis aimed at player-2 either. Nothing
+    // asks the cap before a camp defends itself, so counting it could carry player-2 past the cap.
     expect(result.opponentAI!.pressureByCiv['player-2'].activeIndependentThreatIds)
-      .toContain(`barbarian:${camp.id}`);
+      .not.toContain(`barbarian:${camp.id}`);
+  });
+
+  describe('a camp counts against a human only through the cap check (#1934)', () => {
+    // lh-late-era-medium with an idle human seat: "player exceeded pressure cap 2". Raids a camp chooses ask the cap
+    // (`canTurnIndependentThreatOn`), but the ledger also counted camps that no cap check had admitted.
+    const humanAtCap = () => {
+      let state = makePressureState('standard');
+      addPirateThreat(state, 'pirate-1', 'player-1');
+      addPirateThreat(state, 'pirate-2', 'player-2');
+      state = reserveIndependentThreatForHumans(state, 'pirate:pirate-2', ['player-1']);
+      return processIndependentThreatPressure(state, new EventBus());
+    };
+    const campBeside = (state: GameState) => {
+      const camp = { id: 'camp-7', position: { q: 6, r: 0 }, strength: 6, spawnCooldown: 2 };
+      state.barbarianCamps[camp.id] = camp;
+      const garrison = createUnit('warrior', 'barbarian', { q: 3, r: 0 }, state.idCounters);
+      state.units[garrison.id] = garrison;
+      return { camp, garrison };
+    };
+    const cap = (state: GameState) => getChallengeProfileForCiv(state, 'player-1').maxIndependentCrisesPerHuman;
+    const ledger = (state: GameState) => processIndependentThreatPressure(state, new EventBus())
+      .opponentAI!.pressureByCiv['player-1'].activeIndependentThreatIds;
+
+    it('not a camp holding its ground against the human\'s own unit', () => {
+      const state = humanAtCap();
+      const { camp } = campBeside(state);
+      const intruder = createUnit('warrior', 'player-1', { q: 7, r: 0 }, state.idCounters);
+      state.units[intruder.id] = intruder;
+      state.civilizations['player-1'].units.push(intruder.id);
+      state.opponentAI = processPurposefulBarbarians(state).opponentAI;
+      expect(state.opponentAI.barbarianCamps[camp.id]).toMatchObject({ objective: 'defend', target: { kind: 'unit', id: intruder.id } });
+      expect(ledger(state)).toEqual(['pirate:pirate-1', 'pirate:pirate-2']);
+      expect(ledger(state).length).toBeLessThanOrEqual(cap(state));
+    });
+
+    it('not a camp working against someone else whose army passes near the human', () => {
+      const state = humanAtCap();
+      const { camp, garrison } = campBeside(state);
+      const prey = createUnit('worker', 'player-3', { q: 8, r: 1 }, state.idCounters);
+      state.units[prey.id] = prey;
+      state.civilizations['player-3'].units.push(prey.id);
+      state.opponentAI!.barbarianCamps[camp.id] = {
+        id: `plan-${camp.id}`, actorId: 'barbarian', objective: 'raid',
+        target: { kind: 'unit', id: prey.id, lastKnownPosition: { ...prey.position } },
+        theaterId: camp.id, phase: 'advancing', reasonCodes: ['opportunistic-raid'], commitment: 0.6,
+        createdTurn: state.turn, reconsiderAfterTurn: state.turn + 5, expiresAfterTurn: state.turn + 20,
+        lastProgressTurn: state.turn, requiredRoles: {}, assignedUnitIds: [garrison.id],
+      };
+      expect(mapDistance(state.map, garrison.position, state.cities['city-1'].position)).toBeLessThanOrEqual(7);
+      expect(ledger(state)).toEqual(['pirate:pirate-1', 'pirate:pirate-2']);
+    });
+
+    it('a raid a camp kept is dropped when its target passes to a human already at the cap', () => {
+      const state = humanAtCap();
+      const { camp, garrison } = campBeside(state);
+      const caravan = createUnit('worker', 'player-3', { q: 5, r: 0 }, state.idCounters);
+      state.units[caravan.id] = caravan;
+      state.opponentAI!.barbarianCamps[camp.id] = {
+        id: `plan-${camp.id}`, actorId: 'barbarian', objective: 'raid',
+        target: { kind: 'unit', id: caravan.id, lastKnownPosition: { ...caravan.position } },
+        theaterId: camp.id, phase: 'advancing', reasonCodes: ['opportunistic-raid'], commitment: 0.6,
+        createdTurn: state.turn, reconsiderAfterTurn: state.turn + 5, expiresAfterTurn: state.turn + 20,
+        lastProgressTurn: state.turn, requiredRoles: {}, assignedUnitIds: [garrison.id],
+      };
+      // The worker changes hands: player-1, at the cap, now owns what the camp was raiding.
+      state.units[caravan.id] = { ...caravan, owner: 'player-1' };
+      state.civilizations['player-1'].units.push(caravan.id);
+      state.opponentAI = processPurposefulBarbarians(state).opponentAI;
+      const kept = state.opponentAI.barbarianCamps[camp.id];
+      expect(kept?.target.kind === 'unit' && kept.target.id === caravan.id).toBe(false);
+      expect(ledger(state)).toEqual(['pirate:pirate-1', 'pirate:pirate-2']);
+    });
   });
 
   it('starts a shared resurgence only when every newly affected human has cap room', () => {
