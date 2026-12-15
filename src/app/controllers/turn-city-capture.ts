@@ -1,6 +1,6 @@
 /** Occupy / raze resolution after a player assault. */
 import type { CivBonusEffect } from '@/core/types';
-import { finalizePlayerCityAssaultChoice } from '@/input/city-assault-flow';
+import { finalizePlayerCityAssaultChoice } from '@/app/city-assault-flow';
 import { emitMajorCityCaptureEvents } from '@/systems/city-capture-system';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
 

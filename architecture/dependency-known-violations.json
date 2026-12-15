@@ -2403,23 +2403,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/player-combat-actions.ts",
-    "to": "src/input/city-assault-flow.ts",
-    "unresolvedTo": "@/input/city-assault-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/player-combat-actions.ts",
     "to": "src/ui/advisor-system.ts",
     "unresolvedTo": "@/ui/advisor-system",
     "dependencyTypes": [
@@ -2798,23 +2781,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/turn-city-capture.ts",
-    "to": "src/input/city-assault-flow.ts",
-    "unresolvedTo": "@/input/city-assault-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/turn-flow-controller.ts",
     "to": "src/audio/sfx.ts",
     "unresolvedTo": "@/audio/sfx",
@@ -3145,24 +3111,6 @@
     "from": "src/app/panel-host.ts",
     "to": "src/ui/ui-interaction-state.ts",
     "unresolvedTo": "@/ui/ui-interaction-state",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/ports.ts",
-    "to": "src/input/city-assault-flow.ts",
-    "unresolvedTo": "@/input/city-assault-flow",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -4044,50 +3992,6 @@
     "rule": {
       "severity": "error",
       "name": "layer-domain-not-to-engine"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/testing/scenario-steps/freight-coast.ts",
-    "to": "src/testing/freight-study-sites.ts",
-    "unresolvedTo": "../freight-study-sites",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-engine-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/testing/scenario-types.ts",
-    "to": "src/testing/freight-study-sites.ts",
-    "unresolvedTo": "./freight-study-sites",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-engine-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/testing/scenarios.ts",
-    "to": "src/testing/freight-study-sites.ts",
-    "unresolvedTo": "./freight-study-sites",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-engine-not-to-adapters"
     }
   },
   {

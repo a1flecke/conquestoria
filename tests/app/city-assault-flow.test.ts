@@ -9,7 +9,7 @@ import {
   beginPlayerCityAssaultChoice,
   finalizePlayerCityAssaultChoice,
   shouldPromptForPlayerCityCapture,
-} from '@/input/city-assault-flow';
+} from '@/app/city-assault-flow';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

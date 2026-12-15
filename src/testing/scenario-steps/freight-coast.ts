@@ -6,7 +6,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { COAST_SITES, getCoastStudySite, type FreightCoast } from '../freight-study-sites';
+import { COAST_SITES, getCoastStudySite, type FreightCoast } from './freight-study-sites';
 import { ScenarioError, type ScenarioState } from '../scenario-types';
 import { applyCityStep } from './city-step';
 import { applyUnitStep } from './unit-step';

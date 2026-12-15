@@ -70,7 +70,7 @@
   },
   {
    "pair": "app -> input",
-   "count": 17
+   "count": 15
   },
   {
    "pair": "app -> platform",
@@ -86,7 +86,7 @@
   },
   {
    "pair": "app -> systems",
-   "count": 228
+   "count": 229
   },
   {
    "pair": "app -> testing",
@@ -117,12 +117,16 @@
    "count": 210
   },
   {
+   "pair": "input -> app",
+   "count": 1
+  },
+  {
    "pair": "input -> renderer",
    "count": 5
   },
   {
    "pair": "input -> systems",
-   "count": 44
+   "count": 43
   },
   {
    "pair": "main.ts -> app",
