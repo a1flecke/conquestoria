@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPngUnitManifest } from '@/renderer/sprites/png/png-sprite-catalog';
 import { allSpriteDemand } from '../../helpers/sprite-demand';
+import { simTimeout } from '../../helpers/sim-timeout';
 
 /**
  * #1439 phase 4: sprite loads are scheduled, not fired as one burst. A civilization is ~500 SVG
@@ -10,6 +11,10 @@ import { allSpriteDemand } from '../../helpers/sprite-demand';
  * the same images end up cached, `initSprites` still means "everything is loaded", the canvas is
  * told when what is drawn at rest is ready, and a failed image never wedges the queue.
  */
+
+// A whole-catalog load took 1.6 s solo on a loaded host (load ~65) and grows with every sprite added;
+// the 5 s default timed out under a durable full run (#608).
+const WHOLE_CATALOG_SOLO_MS = 1_600;
 
 type Meta = { kind: string; itemId: string; civilization: string; motion?: string };
 
@@ -112,7 +117,7 @@ describe('sprite load scheduling (#1439 phase 4)', () => {
     expect(spriteCache.getBuilding('granary', 'a')).toBeInstanceOf(HTMLImageElement);
     expect(spriteCache.getUnit('pirate_galley', 'pirates')).toBeInstanceOf(HTMLImageElement);
     expect(spriteCache.getLandmark('pirate_enclave_stage_1')).toBeInstanceOf(HTMLImageElement);
-  });
+  }, simTimeout(WHOLE_CATALOG_SOLO_MS));
 
   it('does not generate every SVG up front: blob URLs stay bounded while loads are outstanding', async () => {
     const { initSprites, SPRITE_LOAD_CONCURRENCY } = await loadModules();
@@ -122,7 +127,7 @@ describe('sprite load scheduling (#1439 phase 4)', () => {
     await settle(5);
     expect(createdUrls - revokedUrls).toBeLessThanOrEqual(SPRITE_LOAD_CONCURRENCY);
     await settleAll();
-  });
+  }, simTimeout(WHOLE_CATALOG_SOLO_MS));
 
   it('loads what is drawn at rest before walk frames, and pirates before walk frames', async () => {
     const { initSprites, getSpriteDiagnosticMetadata } = await loadModules();
@@ -142,7 +147,7 @@ describe('sprite load scheduling (#1439 phase 4)', () => {
     // Every idle frame, building and pirate landmark starts before any walk frame.
     expect(lastRest).toBeLessThan(firstWalk);
     expect(ordered.some(meta => meta.kind === 'building' && meta.civilization === 'a')).toBe(true);
-  });
+  }, simTimeout(WHOLE_CATALOG_SOLO_MS));
 
   it('announces to the canvas once the at-rest sprites are ready, before walk frames finish, and again at the end', async () => {
     const { initSprites, spriteCache, onCanvasAssetReady } = await loadModules();
@@ -170,11 +175,14 @@ describe('sprite load scheduling (#1439 phase 4)', () => {
     await settleAll();
     expect(resolved).toBe(true);
     expect(announcements.mock.calls.length).toBeGreaterThan(midCalls);
-  });
+  }, simTimeout(WHOLE_CATALOG_SOLO_MS));
 
   it('keeps per-civilization palettes separate (cache keyed by civ, not shared across colours)', async () => {
     const { initSprites, spriteCache, getSpriteDiagnosticMetadata } = await loadModules();
-    void initSprites({ a: '#4a90d9', b: '#d94a4a' }, allSpriteDemand(['a', 'b']));
+    void initSprites({ a: '#4a90d9', b: '#d94a4a' }, ['a', 'b'].flatMap(civId => [
+      { id: 'warrior', civId },
+      { id: 'granary', civId },
+    ]));
     await flush();
     await settleAll();
     const a = spriteCache.getUnit('warrior', 'a')!;
@@ -209,7 +217,7 @@ describe('sprite load scheduling (#1439 phase 4)', () => {
     await settleAll();
     expect(spriteCache.getUnit('warrior', 'later')).toBeInstanceOf(HTMLImageElement);
     expect(spriteCache.getBuilding('granary', 'later')).toBeInstanceOf(HTMLImageElement);
-  });
+  }, simTimeout(WHOLE_CATALOG_SOLO_MS));
 
   it('coalesces on-demand loads for the same civilization', async () => {
     const { spriteCache } = await loadModules();
