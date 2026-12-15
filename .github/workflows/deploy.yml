@@ -278,6 +278,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    # The hook tests split by tests/hooks/time-budgets.txt (tests/hooks/lib/hook-test-shards.sh); each shard's budgets
+    # must fit in 80% of this job's limit (tests/hooks/hook-test-budgets.test.sh). Source lint and size ceilings run once.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -301,9 +307,11 @@ jobs:
         run: yarn install --immutable
 
       - name: Run type-aware source lint
+        if: matrix.shard == 1
         run: yarn lint:src
 
       - name: Check source size ceilings
+        if: matrix.shard == 1
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -324,14 +332,16 @@ jobs:
           fi
 
       - name: Run hook tests
-        run: node scripts/ci-record-phase-timing.mjs --output artifacts/ci-timing/hooks.json --phase hooks -- yarn test:hooks
+        env:
+          HOOK_TEST_SHARD: ${{ matrix.shard }}/2
+        run: node scripts/ci-record-phase-timing.mjs --output artifacts/ci-timing/hooks-${{ matrix.shard }}.json --phase hooks-${{ matrix.shard }} -- yarn test:hooks
 
       - name: Upload hook timing
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: ci-timing-hooks
-          path: artifacts/ci-timing/hooks.json
+          name: ci-timing-hooks-${{ matrix.shard }}
+          path: artifacts/ci-timing/hooks-${{ matrix.shard }}.json
           if-no-files-found: warn
           retention-days: 14
 

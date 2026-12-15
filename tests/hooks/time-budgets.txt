@@ -1,0 +1,86 @@
+# Expected wall-clock seconds of each hook test in the `hooks` CI job (ubuntu-latest), plus the job's fixed overhead.
+#
+# tests/hooks/hook-test-budgets.test.sh: every tests/hooks/*.test.sh has exactly one line here, and all lines together
+# fit in 80% of the job's timeout-minutes in .github/workflows/deploy.yml. tests/hooks/run.sh prints each test's time
+# and, on CI, fails a test that takes more than twice its budget plus 10 seconds.
+#
+# A budget is what the test is meant to cost, measured from the PASS timestamps of a hooks job log. A test that does not
+# fit is a finding, not a number to raise: one that waits on a timer it did not mean to (a misspelt fixture field
+# sending a judge to its grace period, a trap deferred behind a foreground `sleep`) cost this job 2.5 minutes and its
+# limit. Raise a budget, or the job's timeout, only for work the test has to do, and say so in the PR.
+#
+# job-overhead: checkout, Node setup, install, source lint and size ceilings (~48s), `yarn test:lint-src` at the end of
+# run.sh (~17s) and the timing upload (~5s).
+70 job-overhead
+6 agent-policy-parity.test.sh
+2 ai-durable-commands.test.sh
+4 antigravity-hooks.test.sh
+86 benchmark-verification-scheduler.test.sh
+1 block-claire-paths.test.sh
+1 block-commit-on-main.test.sh
+1 block-main-checkout-edit.test.sh
+1 block-mise-activate.test.sh
+1 block-pattern-kill.test.sh
+1 block-raw-dev-server.test.sh
+2 block-unsafe-podman.test.sh
+1 build-run-macos-app.test.sh
+1 check-src-edit.test.sh
+1 check-worktree-setup.test.sh
+1 composable-verification-proof.test.sh
+2 dev-dispatcher.test.sh
+3 dev-server-lifecycle.test.sh
+15 dev-server.test.sh
+2 docs-lifecycle.test.sh
+1 edit-check-on-stop.test.sh
+1 edit-check-selection.test.sh
+1 git-pre-commit.test.sh
+1 git-pre-push.test.sh
+1 hook-scripts-executable.test.sh
+8 hook-test-budgets.test.sh
+1 hook-test-hermetic-env.test.sh
+22 host-verification-lease-admission.test.sh
+10 host-verification-lease-budget.test.sh
+3 host-verification-lease-cancel-window.test.sh
+1 host-verification-lease-dash-compat.test.sh
+10 host-verification-lease-fifo-visibility.test.sh
+25 host-verification-lease-interrupt-every-step.test.sh
+4 host-verification-lease-invariants.test.sh
+1 host-verification-lease-overflow-nesting.test.sh
+1 host-verification-lease-pid-visibility.test.sh
+6 host-verification-lease-pipefail.test.sh
+4 host-verification-lease-process-group.test.sh
+10 host-verification-lease-reclaim-aba.test.sh
+1 host-verification-lease-relocation.test.sh
+3 host-verification-lease-wait-hold-race.test.sh
+22 host-verification-lease.test.sh
+6 launch-local-verification.test.sh
+2 lease-record-schema.test.sh
+1 no-substitution-in-arithmetic.test.sh
+1 opencode-remote.test.sh
+1 pr-body.test.sh
+1 pre-push-review-reminder.test.sh
+1 push-branch.test.sh
+1 require-green-before-push.test.sh
+6 run-ai-long-horizon-stall-retry.test.sh
+3 run-durable-test-suite-abandoned.test.sh
+6 run-durable-test-suite-no-lease.test.sh
+13 run-durable-test-suite.test.sh
+4 run-test-suite-classification.test.sh
+1 run-test-suite.test.sh
+1 run-with-mise-worktree.test.sh
+25 run-with-timeout.test.sh
+1 setup-git-hooks.test.sh
+7 stop-local-verification.test.sh
+1 sync-main.test.sh
+1 toolchain-pins.test.sh
+25 unused-warning-guard.test.sh
+1 verification-config.test.sh
+3 verification-proof.test.sh
+9 verification-queue-time.test.sh
+2 verify-before-push-stall-retry.test.sh
+6 verify-before-push.test.sh
+15 verify-local-status.test.sh
+1 verify-pr.test.sh
+2 yarn-install-clean.test.sh
+1 yarn-supply-chain.test.sh
+1 yarn-version-parity.test.sh

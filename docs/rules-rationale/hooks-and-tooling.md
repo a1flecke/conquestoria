@@ -1021,6 +1021,49 @@ scenarios (stall-then-success, retries-exhausted, 124-never-retries,
 real-failure-never-retries), built with the identical fake-`node`/`yarn`
 fixture technique.
 
+## Hook test cost: budgets, shards and the record audit
+
+On 2026-12-14 the `hooks` CI job went from about 7 minutes to past its 10-minute limit within a day, and was cancelled
+on main and on unrelated branches with `The operation was canceled.` and no failing test. Comparing per-test PASS
+timestamps of a 7-minute run (main, 13:30 UTC) with a 9m41s one (main, 22:22 UTC) put 145 of the 150 extra seconds in
+one new test, `host-verification-lease-interrupt-every-step.test.sh`, and 124 of those in its `mutex-reclaim`
+scenario, at about 6.5 s a step while the process sat at 25% CPU.
+
+The scenario seeds a dead mutex owner by hand: `pid=999999`, `start_marker=gone`, and `host=<name>`. The library writes
+and reads `hostname=`. `hvl_is_stale` judges a record without a hostname by `HOST_VERIFICATION_LEASE_SHORT_GRACE`
+(10 s) instead of its pid, so from the step where the runner first judges the owner, every step waited out the grace
+and then passed. The test proved what it set out to prove, slowly, by a different branch than the one it names.
+Fixed, the scenario takes a second a step locally and the file about 25 s in CI.
+
+Looking for the same shape elsewhere found a second instance: section 3 of `host-verification-lease-cancel-window.test.sh`
+spent 30 of its 33 seconds in cleanup. Its holder ran `hvl_acquire holder; sleep 30` in a shell whose TERM trap
+`hvl_acquire` had installed, and a shell runs a trap only after its foreground child exits, so `kill holder; wait holder`
+sat out the whole sleep. The holder now waits on a registered job (`hvl_run_registering_job sleep 30; wait
+"$HVL_JOB_PID"`), whose cancellation stops the job. The other long hook tests wait on purpose (the stall watchdog's CPU
+windows, the scheduler benchmark's synthetic jobs, short negative checks); no misspelt environment knob was found
+(every `HOST_VERIFICATION_*`/`HVL_*` a test sets is read by a script).
+
+Two mechanisms close the class rather than these two cases:
+
+- **The record audit.** `HVL_RECORD_FIELDS` lists every field the lease family's writers produce;
+  `lease-record-schema.test.sh` keeps it equal to the writers' printf formats and checks every field a judge reads is
+  in it. Every judge (`hvl_is_stale`, `hvl_record_is_live`, the slot judges' unparseable-pid branches) calls
+  `hvl_audit_record`, which, when `HVL_RECORD_AUDIT_FILE` is set, reports a field no writer produces or a mutex record
+  with a numeric pid and no hostname. `tests/hooks/lib/hermetic-env.sh` sets it for every hook test and `run.sh` fails
+  a test that leaves a line in it. Re-running the old scenario with the audit on reports `host` and the pid it could
+  not judge at its first slow judgement. The audit reports only positive evidence: on bash 3.2 a signal during a
+  command substitution can empty it (see "A signal at any lock step leaves nothing behind"), and an emptied check must
+  not invent a finding inside `interrupt-every-step`.
+- **Budgets and shards.** No one noticed the growth because nothing measured a hook test's cost until the whole job
+  timed out, for everyone. `tests/hooks/time-budgets.txt` gives every test its expected CI seconds;
+  `hook-test-budgets.test.sh` fails when a test has none, and when a shard's budgets plus the job overhead exceed 80%
+  of `timeout-minutes`, which is deterministic and fails in the PR that adds the cost. On CI, `run.sh` fails a test
+  that runs past twice its budget plus 10 s, so the numbers stay true (wall-clock, hence the wide margin and CI-only).
+  Even with both fixes the honest budgets came to about 81% of the limit in one job: the job had been running at
+  70-75% of its timeout for a while, with no room for normal runner variance. It is therefore a two-shard matrix split
+  longest-budget-first by `tests/hooks/lib/hook-test-shards.sh` (a pure function of the budgets file); source lint,
+  size ceilings and `yarn test:lint-src` run in shard 1 only.
+
 ## Launching and stopping runs on a shared host
 
 Claude, Codex and OpenCode agents run on this one machine **at the same time**, in different
