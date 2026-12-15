@@ -2419,6 +2419,26 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     expect(rankUnitTacticalActions(context(state, plan), fighter.id).some(a => a.action.kind === 'air-rebase')).toBe(false);
   });
 
+  it('rebases a defending fighter toward the city it defends, never away and back (#1934)', () => {
+    // A ready fighter in a defend plan rebased to the first other legal airfield every round, so with two airfields it
+    // flew back and forth and never stood on intercept (lh-late-era-medium: 349 rebases once fighters recovered).
+    const state = makeState();
+    const home = addCity(state, 'ai-home', AI, { q: 1, r: 1 });
+    home.buildings = ['airfield'];
+    const other = addCity(state, 'ai-other', AI, { q: 6, r: 1 });
+    other.buildings = ['airfield'];
+    const fighter = addUnit(state, 'ai-fighter', 'wwii_fighter', AI, home.position);
+    fighter.airBase = { kind: 'city', cityId: home.id };
+    const plan = makePlan({ kind: 'city', id: home.id, lastKnownPosition: home.position }, [fighter.id], { objective: 'defend' });
+
+    expect(rankUnitTacticalActions(context(state, plan), fighter.id).some(a => a.action.kind === 'air-rebase')).toBe(false);
+
+    fighter.position = { ...other.position };
+    fighter.airBase = { kind: 'city', cityId: other.id };
+    expect(rankUnitTacticalActions(context(state, plan), fighter.id).find(a => a.action.kind === 'air-rebase')?.action)
+      .toEqual({ kind: 'air-rebase', unitId: fighter.id, base: { kind: 'city', cityId: home.id } });
+  });
+
   it('ranks air-strike against a visible ungarrisoned hostile city, but skips fogged or garrisoned cities', () => {
     const state = makeState();
     const base = addCity(state, 'ai-base', AI, { q: 1, r: 1 });

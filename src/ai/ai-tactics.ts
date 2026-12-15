@@ -58,7 +58,7 @@ import { findFortificationCandidate } from '@/systems/fortification-system';
 import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { canAmphibiousForceAct } from './ai-amphibious-routing';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
-import { AIR_COVER_INTERCEPT_SCORE, AIR_COVER_REBASE_SCORE, airCoverRebaseDestination, observedInterceptThreat } from './ai-air-cover';
+import { AIR_COVER_INTERCEPT_SCORE, AIR_COVER_REBASE_SCORE, airCoverRebaseDestination, defendRebaseDestination, observedInterceptThreat } from './ai-air-cover';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { getNavalPorts } from '@/systems/naval-operations';
 import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
@@ -660,10 +660,10 @@ function rankAirSupport(
       : undefined;
     if (cover) actions.push(ranked({ kind: 'air-rebase', unitId: unit.id, base: cover }, AIR_COVER_REBASE_SCORE));
   }
-  const destination = getLegalRebaseDestinations(context.state, unit.id)[0];
-  if (destination && context.plan.objective === 'defend' && readiness === 'ready') {
-    actions.push(ranked({ kind: 'air-rebase', unitId: unit.id, base: destination }, 300));
-  }
+  const destination = context.plan.objective === 'defend' && readiness === 'ready'
+    ? defendRebaseDestination(context, unit, targetPosition(context.plan))
+    : undefined;
+  if (destination) actions.push(ranked({ kind: 'air-rebase', unitId: unit.id, base: destination }, 300));
   return actions;
 }
 
