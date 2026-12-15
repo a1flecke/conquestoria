@@ -189,6 +189,21 @@ hvl_now() {
   date +%s
 }
 
+# The pause between two polls of a wait, in seconds: HOST_VERIFICATION_LEASE_POLL_SECONDS when it is a positive number
+# (digits with at most one decimal point), else 1, so a typo never turns a wait into a busy loop (#2110). Tests that
+# drive a waiter through many polls set it low instead of waiting out real seconds. TOTAL: prints, returns 0.
+hvl_poll_seconds() {
+  hvl_ps_value="${HOST_VERIFICATION_LEASE_POLL_SECONDS:-}"
+  case "$hvl_ps_value" in
+    '' | *[!0-9.]* | *.*.* | . ) hvl_ps_value=1 ;;
+  esac
+  case "$hvl_ps_value" in
+    *[1-9]*) ;;
+    *) hvl_ps_value=1 ;;
+  esac
+  printf '%s\n' "$hvl_ps_value"
+}
+
 hvl_hostname() {
   uname -n
 }
@@ -1268,6 +1283,7 @@ hvl_acquire() {
   hvl_start_wait="$(hvl_now)"
   hvl_last_report=""
   hvl_report_interval="${HOST_VERIFICATION_LEASE_REPORT_SECONDS:-15}"
+  hvl_poll="$(hvl_poll_seconds)"
   hvl_waiting_dir="$hvl_root/waiting"
   hvl_waiting_file="$hvl_waiting_dir/$$"
   hvl_request_file="$hvl_root/requests/$$"
@@ -1310,7 +1326,7 @@ hvl_acquire() {
       hvl_report_waiting "$hvl_waited" "$hvl_rw_qpos"
       hvl_last_report="$hvl_now_epoch"
     fi
-    sleep 1
+    sleep "${hvl_poll:-1}"
   done
 
   rm -f "$hvl_request_file"
@@ -1494,6 +1510,7 @@ hvl_acquire_budget_slot() {
   hvl_budget_agent="$(hvl_detect_agent "$hvl_budget_worktree" "$hvl_budget_branch")"
   hvl_budget_priority="$(hvl_command_priority "$hvl_budget_lane" "$HVL_BUDGET_LABEL")"
   hvl_budget_report_interval="${HOST_VERIFICATION_LEASE_REPORT_SECONDS:-15}"
+  hvl_budget_poll="$(hvl_poll_seconds)"
   hvl_budget_start_wait="$(hvl_now)"
   hvl_budget_last_report=""
   hvl_budget_marker=""
@@ -1663,7 +1680,7 @@ hvl_acquire_budget_slot() {
       hvl_budget_abandon_wait
       return 75
     fi
-    sleep 1
+    sleep "${hvl_budget_poll:-1}"
   done
 
   rm -f "$hvl_budget_request_file"

@@ -26,6 +26,9 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets, s
   unsets `HVL_RECORD_AUDIT_FILE` for that call.
 - A process a test will signal waits on a background child (`hvl_run_registering_job ...; wait "$HVL_JOB_PID"`), never
   a foreground `sleep`: a shell runs its trap only after the foreground child exits, so `kill; wait` sits out the sleep.
+- A test that drives a lease waiter through many polls sets `HOST_VERIFICATION_LEASE_POLL_SECONDS` low (default 1 s).
+- A test checks invariants on wall time it controls, never on CPU work that stretches with host load: the scheduler
+  benchmark test uses `--work sleep`. Independent scenarios in one test may run side by side (#2110).
 
 ## A hook test stops every process it starts (#2085)
 - `run.sh` holds a marker open on a descriptor each test's processes inherit (`lib/leftover-processes.sh`). One still

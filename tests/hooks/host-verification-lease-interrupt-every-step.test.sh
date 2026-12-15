@@ -42,11 +42,15 @@ for tool in ln mv rm mkdir rmdir date stat; do
 #!/bin/sh
 "$real" "\$@"
 status=\$?
-# Count only while a step is armed; pause after the armed call until the test says go.
-if [ -n "\${SHIM_STATE:-}" ] && [ -f "\$SHIM_STATE/armed" ] && grep -qx "$tool" "\$SHIM_STATE/tools"; then
-  count=\$(( \$(cat "\$SHIM_STATE/count") + 1 ))
+# Count only while a step is armed; pause after the armed call until the test says go. Builtins only (case, read):
+# every runner passes through these shims at each boundary, so a fork here is paid at every step of every case.
+case " \${SHIM_TOOLS:-} " in *" $tool "*) counted=1 ;; *) counted= ;; esac
+if [ -n "\$counted" ] && [ -n "\${SHIM_STATE:-}" ] && [ -f "\$SHIM_STATE/armed" ]; then
+  read count < "\$SHIM_STATE/count"
+  count=\$((count + 1))
   printf '%s\\n' "\$count" > "\$SHIM_STATE/count"
-  if [ "\$count" -eq "\$(cat "\$SHIM_STATE/armed")" ]; then
+  read armed < "\$SHIM_STATE/armed"
+  if [ "\$count" -eq "\$armed" ]; then
     printf '%s %s\\n' "$tool" "\$*" > "\$SHIM_STATE/paused"
     while [ ! -e "\$SHIM_STATE/go" ]; do sleep 0.02; done
   fi
@@ -96,8 +100,9 @@ stop_holder() {
 # interrupt_every_step <name> <setup command> <runner program> [<tools> <max steps>]
 # <tools> are the shimmed commands whose calls are counted (default: the lock-file writers). A runner that never starts
 # its job (one that waits behind a live holder) is given <max steps>: the boundaries of its first wait iterations.
-# A one-second poll makes about two counted calls (the clock, then the owner's mtime) and every poll repeats the same
-# boundaries, so 8 steps cover acquisition and several polls.
+# A poll makes about two counted calls (the clock, then the owner's mtime) and every poll repeats the same boundaries,
+# so 8 steps cover acquisition and several polls. The runner polls every 0.05 s (HOST_VERIFICATION_LEASE_POLL_SECONDS):
+# at the default one second, reaching step N of a wait sat out about N/2 seconds of sleep (#2110).
 # A setup that starts a holder writes its pid to "$CASE/holder.pid"; it is stopped after each case.
 # Runs <runner program> (a `sh -c` script, with LEASE_ROOT, SCRIPTS and the job's `started` path in its environment)
 # once per boundary, signalling it at that boundary, until the job starts before the armed boundary is reached.
@@ -121,7 +126,6 @@ interrupt_every_step() {
     lease_root="$scope/root"
     mkdir -p "$state" "$lease_root"
     printf '0\n' > "$state/count"
-    printf '%s\n' $tools > "$state/tools"
     (CASE="$case_dir" LEASE_ROOT="$lease_root" SCRIPTS="$SCRIPTS" sh -c "$setup") || fail "$name: setup failed"
     snapshot "$scope" > "$case_dir/setup.snapshot"
     printf '%s\n' "$step" > "$state/armed"
@@ -130,8 +134,9 @@ interrupt_every_step() {
     # never depends on the harness shell's job table.
     (
       exec > "$case_dir/runner.log" 2>&1
-      PATH="$shim_dir:$PATH" SHIM_STATE="$state" STARTED="$case_dir/started" \
+      PATH="$shim_dir:$PATH" SHIM_STATE="$state" SHIM_TOOLS="$tools" STARTED="$case_dir/started" \
         HOST_VERIFICATION_LEASE_ROOT="$lease_root" HOST_VERIFICATION_LEASE_REPORT_SECONDS=60 \
+        HOST_VERIFICATION_LEASE_POLL_SECONDS=0.05 \
         LEASE_ROOT="$lease_root" SCRIPTS="$SCRIPTS" \
         sh -c 'printf "%s\n" "$$" > "$1"; exec sh -c "$2"' _ "$case_dir/runner.pid" "$program" || runner_status=$?
       printf '%s\n' "${runner_status:-0}" > "$case_dir/runner.status"
@@ -168,14 +173,23 @@ $left"
   done
 }
 
+# scenario <interrupt_every_step arguments>: runs one scenario in the background. The scenarios share nothing (each case
+# has its own lease root, shim state and holder), and nearly all of a case's time is process start-up and polling
+# latency, so running them side by side cuts the test's wall time without dropping a single boundary (#2110).
+scenario_jobs=""
+scenario() {
+  ( interrupt_every_step "$@" ) > "$tmpdir/scenario-$1.out" 2>&1 &
+  scenario_jobs="$scenario_jobs $!:$1"
+}
+
 # --- 1. the mutex, taken free ------------------------------------------------------------------------------------------
-interrupt_every_step mutex-free ':' '
+scenario mutex-free ':' '
   exec sh "$SCRIPTS/run-under-host-lease.sh" holder -- sh -c "touch \"\$STARTED\"; sleep 30"
 '
 
 # --- 2. the mutex, reclaimed from a dead owner -----------------------------------------------------------------------
 # A record naming a pid that cannot be live makes every acquisition go through hvl_owner_reclaim first.
-interrupt_every_step mutex-reclaim '
+scenario mutex-reclaim '
   mkdir -p "$LEASE_ROOT/active"
   printf "pid=999999\nhostname=%s\nstart_marker=gone\ncommand=dead\n" "$(uname -n)" > "$LEASE_ROOT/active/owner"
 ' '
@@ -183,7 +197,7 @@ interrupt_every_step mutex-reclaim '
 '
 
 # --- 3. a capacity slot ------------------------------------------------------------------------------------------------
-interrupt_every_step slot ':' '
+scenario slot ':' '
   . "$SCRIPTS/host-verification-lease.sh"
   hvl_acquire_budget_slot full
   trap hvl_release_budget_slot EXIT
@@ -192,7 +206,7 @@ interrupt_every_step slot ':' '
 
 # --- 4. a capacity slot, reclaimed from a dead owner -----------------------------------------------------------------
 # HOST_VERIFICATION_BACKGROUND_BUDGET=1 leaves one slot, so the dead record must be reclaimed before the job can run.
-interrupt_every_step slot-reclaim '
+scenario slot-reclaim '
   mkdir -p "$LEASE_ROOT/../budget/slot-0"
   printf "pid=999999\nhostname=%s\nstart_marker=gone\ncommand=dead\n" "$(uname -n)" > "$LEASE_ROOT/../budget/slot-0/owner"
 ' '
@@ -205,7 +219,7 @@ interrupt_every_step slot-reclaim '
 
 # --- 5. waiting behind a live holder of the mutex --------------------------------------------------------------------
 # Every poll judges the holder (hvl_is_stale), reading the clock and the owner's mtime; a signal can land inside either.
-interrupt_every_step mutex-wait '
+scenario mutex-wait '
   HOST_VERIFICATION_LEASE_ROOT="$LEASE_ROOT" sh "$SCRIPTS/run-under-host-lease.sh" live-holder -- sleep 600 \
     > "$CASE/holder.log" 2>&1 &
   echo $! > "$CASE/holder.pid"
@@ -221,7 +235,7 @@ interrupt_every_step mutex-wait '
 # --- 6. waiting behind a slot record that names no pid ---------------------------------------------------------------
 # A record without a numeric pid is judged by its age (too young to reclaim within the grace), so every poll reads the
 # clock and the record's mtime.
-interrupt_every_step slot-wait-young-record '
+scenario slot-wait-young-record '
   mkdir -p "$LEASE_ROOT/../budget/slot-0"
   printf "pid=\nhostname=%s\ncommand=being-written\n" "$(uname -n)" > "$LEASE_ROOT/../budget/slot-0/owner"
 ' '
@@ -232,4 +246,11 @@ interrupt_every_step slot-wait-young-record '
   hvl_run_registering_job sh -c "touch \"\$STARTED\"; sleep 30"
 ' 'date stat' 8
 
+failed=""
+for job in $scenario_jobs; do
+  pid="${job%%:*}"
+  wait "$pid" || failed="$failed ${job#*:}"
+  cat "$tmpdir/scenario-${job#*:}.out"
+done
+[ -z "$failed" ] || fail "scenarios failed:$failed"
 echo "all host-verification-lease interrupt-every-step scenarios passed"

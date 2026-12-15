@@ -25,7 +25,9 @@ core for hours (load average ~3–5 when "idle"); real runs are single samples, 
 the full/regular jobs run includes this harness's own short synthetic test.
 
 Two modes: `--mode synthetic` runs the same real scripts against CPU-burning shims (deterministic invariants, run
-by `tests/hooks/benchmark-verification-scheduler.test.sh`, including a fault-injection run that must **fail**);
+by `tests/hooks/benchmark-verification-scheduler.test.sh` with `--work sleep`, whose workers wait out the same
+uncontended durations instead of burning CPU so the test does not stretch with host load, including a fault-injection
+run that must **fail**);
 `--mode real` produced everything below. Reproduce with
 `yarn bench:verification-scheduler --mode real --scenarios 1,2,3 --json out.json --md out.md`.
 
