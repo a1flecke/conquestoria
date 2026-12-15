@@ -38,10 +38,10 @@ wait_for() {
   done
 }
 
-# Holders: each keeps its lock until the test touches "$tmp/release". The job is a background child, so the holder
-# stops promptly when the EXIT trap releases it.
-hold_job='touch "$HELD"; while [ ! -e "$RELEASE" ]; do sleep 0.05; done'
-export HOST_VERIFICATION_LEASE_ROOT="$tmp/scope/root" HOST_VERIFICATION_BACKGROUND_BUDGET=1 RELEASE="$tmp/release"
+# Holders: each keeps its lock until the test touches "$tmp/release", or its temp directory is gone (#2085: the EXIT
+# trap's `wait` does not wait for the job, a grandchild). The job is a background child, so the holder stops promptly.
+hold_job='touch "$HELD"; while [ ! -e "$RELEASE" ] && [ -d "$TMPD" ]; do sleep 0.05; done'
+export HOST_VERIFICATION_LEASE_ROOT="$tmp/scope/root" HOST_VERIFICATION_BACKGROUND_BUDGET=1 RELEASE="$tmp/release" TMPD="$tmp"
 mkdir -p "$HOST_VERIFICATION_LEASE_ROOT"
 HELD="$tmp/mutex-held" sh "$SCRIPTS/run-under-host-lease.sh" mutex-holder -- sh -c "$hold_job" > "$tmp/mutex-holder.log" 2>&1 &
 HELD="$tmp/slot-held" SCRIPTS="$SCRIPTS" HOLD_JOB="$hold_job" sh -c '
