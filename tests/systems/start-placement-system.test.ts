@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { simTimeout } from '../helpers/sim-timeout';
 import type { GameMap, HexTile } from '@/core/types';
 import { MAP_DIMENSIONS } from '@/core/game-state';
 import { loadGeoMap } from '@/systems/geo-map-loader';
@@ -225,7 +226,7 @@ describe('start quality on real-world maps (design 2026-11-25, B2)', () => {
       layouts.add(Object.values(state.units).filter(u => u.type === 'settler').map(u => hexKey(u.position)).sort().join('|'));
     }
     expect(layouts.size).toBeGreaterThanOrEqual(3);
-  });
+  }, simTimeout(4_100));
 
   it('places True Start fallbacks on livable land, clear of every homeland', () => {
     const data = readGeoMapDataFromDisk('old-world');
