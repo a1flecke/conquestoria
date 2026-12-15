@@ -1,4 +1,4 @@
-import { resolveAppAssetUrl } from '@/renderer/asset-url';
+import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
 import { getBuildingArtPath } from './building-art-catalog';
 
 // An SVG loaded as an <img> cannot fetch the PNG it references, so the canvas bake embeds it as a data URI. The bytes are

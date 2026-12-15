@@ -1,5 +1,5 @@
 import type { UnitType } from '@/core/types';
-import { NEUTRAL_FACTION_PALETTE } from '@/renderer/sprites/sprite-system';
+import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { createGameButton } from '@/ui/ui-kit';
 import { UNIT_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
 

@@ -21,7 +21,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { createGameButton } from './ui-kit';
 import { mountCityContestPrizes } from './city-panel-contest-prizes';
 import { getAnimatedBuildingIconHtml, getProductionItemIconHtml } from './city-panel-building-icon';
-import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/renderer/sprites/sprite-system';
+import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { buildCityRouteRows, getOutgoingRoutesForCity } from './trade-route-presentation';
 import {
   getCircularManufacturingMaterial,

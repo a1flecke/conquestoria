@@ -18,6 +18,13 @@ export function getWonderIdFromQueueItem(itemId: string): string {
   return itemId.slice(LEGENDARY_WONDER_PRODUCTION_PREFIX.length);
 }
 
+/** `legendary:<wonderId>` -> `<wonderId>`; null for anything that is not a legendary queue item, or an empty id. */
+export function legendaryWonderIdFromQueueItem(itemId: string): string | null {
+  if (!isLegendaryQueueItem(itemId)) return null;
+  const wonderId = getWonderIdFromQueueItem(itemId);
+  return wonderId.length > 0 ? wonderId : null;
+}
+
 export function getLegendaryWonderQueueItemId(wonderId: string): string {
   return `${LEGENDARY_WONDER_PRODUCTION_PREFIX}${wonderId}`;
 }

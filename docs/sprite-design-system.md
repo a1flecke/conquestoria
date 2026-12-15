@@ -278,7 +278,7 @@ Improvement Marker asset contract (`viewBox 0 0 48 48`, no palette, no animation
 (sprite-ai.art, `sprite_generate`, `asset_type: prop`, `camera_perspective: isometric`, 1 token per generation, owner-approved
 2026-10-13 for the Era 5–7 six and 2026-10-14 for the Era 8–9 seven; #619 spent 10 tokens, 3 on Hoover Dam and 2 on Wright Flyer
 because the first takes buried the dam in canyon walls and drew a small, low biplane). The files are `public/images/wonders/art/<wonder-id>.png`, the ids and their path are in
-`src/renderer/wonders/legendary-wonder-art-catalog.ts`, and every file has a provenance record in
+`src/app/view-models/legendary-wonder-art.ts`, and every file has a provenance record in
 `design/wonder-art/<id>.provenance.json` (tool, prompt, generation id, date, licence note). The set:
 Era 5–7: `palace-of-the-sun`, `iron-arsenal`, `merchant-admiralty`, `crystal-palace`, `suez-canal`, `continental-congress`.
 Era 8–9: `eiffel-tower`, `brooklyn-bridge`, `trans-siberian-railway`, `panama-canal`, `empire-state-building`, `hoover-dam`,

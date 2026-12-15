@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawLegendaryWonderLandmarkGlyph } from '@/renderer/wonders/legendary-wonder-renderer';
-import { LEGENDARY_WONDER_ART_IDS } from '@/renderer/wonders/legendary-wonder-art-catalog';
+import { LEGENDARY_WONDER_ART_IDS } from '@/app/view-models/legendary-wonder-art';
 import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-catalog';
 import type { LegendaryWonderLandmarkState } from '@/systems/legendary-wonder-landmark-types';
 import { getLegendaryWonderArtImage } from '@/renderer/wonders/legendary-wonder-art-loader';

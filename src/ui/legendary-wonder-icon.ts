@@ -1,12 +1,9 @@
 import { getProductionIconForItem } from '@/systems/city-production-presentation';
-import { getLegendaryWonderArtPath } from '@/renderer/wonders/legendary-wonder-art-catalog';
-import {
-  createLegendaryWonderThumbnail,
-  legendaryWonderIdFromQueueItem,
-} from '@/renderer/wonders/legendary-wonder-art-thumbnail';
+import { legendaryWonderIdFromQueueItem } from '@/systems/legendary-wonder-production';
+import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
+import { getLegendaryWonderArtPath } from '@/app/view-models/legendary-wonder-art';
 
-// The one UI-layer entry to the renderer's wonder-art helpers: panels import from here, not from src/renderer.
-export { createLegendaryWonderThumbnail };
+// The one UI-layer entry to a legendary wonder's production art: panels import from here.
 
 export const LEGENDARY_WONDER_ICON_SIZE_PX = 28;
 
@@ -28,4 +25,23 @@ export function hydrateLegendaryWonderIcons(root: ParentNode, sizePx: number = L
     const art = createLegendaryWonderThumbnail(placeholder.dataset.wonderThumb ?? '', sizePx);
     if (art) placeholder.replaceChildren(art);
   }
+}
+
+/**
+ * A decorative `<img>` of a wonder's production art for panels and queues, or null when the wonder has none
+ * (callers keep their existing emoji). The wonder's name is always rendered next to it, so it is `alt=""`/aria-hidden.
+ * Only call this where the viewer is already shown the wonder's name.
+ */
+export function createLegendaryWonderThumbnail(wonderId: string, sizePx: number): HTMLImageElement | null {
+  const path = getLegendaryWonderArtPath(wonderId);
+  if (!path || !Number.isFinite(sizePx) || sizePx <= 0) return null;
+  const img = document.createElement('img');
+  img.src = resolveAppAssetUrl(path);
+  img.alt = '';
+  img.setAttribute('aria-hidden', 'true');
+  img.width = sizePx;
+  img.height = sizePx;
+  img.dataset.wonderArt = wonderId;
+  img.style.cssText = 'image-rendering:pixelated;object-fit:contain;vertical-align:middle;flex:none;';
+  return img;
 }

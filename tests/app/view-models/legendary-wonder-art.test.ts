@@ -5,7 +5,7 @@ import { inflateSync } from 'node:zlib';
 import {
   LEGENDARY_WONDER_ART_IDS,
   getLegendaryWonderArtPath,
-} from '@/renderer/wonders/legendary-wonder-art-catalog';
+} from '@/app/view-models/legendary-wonder-art';
 import { getLegendaryWonderLandmarkMetadataCatalog } from '@/systems/legendary-wonder-landmark-catalog';
 
 const ROOT = resolve(__dirname, '../../..');

@@ -111,7 +111,7 @@ catalog). Operating procedure: `scripts/sprite-puppet/STRIPS.md` ("Export to the
 ## Legendary Wonder Production Art (#613, #619)
 
 A legendary wonder can have a painted PNG that replaces its canvas drawing everywhere it is shown, with the canvas drawing kept as the
-fallback. The wonder's id in `LEGENDARY_WONDER_ART_IDS` (`src/renderer/wonders/legendary-wonder-art-catalog.ts`) is the single switch;
+fallback. The wonder's id in `LEGENDARY_WONDER_ART_IDS` (`src/app/view-models/legendary-wonder-art.ts`) is the single switch;
 the map badge, the city production badge, the city-panel chooser/queue, the wonder panel and the Codex hero all read it, so nothing
 else is edited per wonder.
 
@@ -130,7 +130,7 @@ else is edited per wonder.
 river, ships or a skyline gets the setting instead of the landmark (Hoover Dam and Wright Flyer each needed a second take). Name
 the shape you want ("bowed in a curved arch", "biplane fills most of the image") and keep the base small.
 
-**Hard rules:** never hard-code `/images/…` — build the URL with `resolveAppAssetUrl` (`src/renderer/asset-url.ts`); panels get the art
+**Hard rules:** never hard-code `/images/…` — build the URL with `resolveAppAssetUrl` (`src/app/view-models/asset-url.ts`); panels get the art
 through `src/ui/legendary-wonder-icon.ts` (the one UI-layer entry; do not import `src/renderer/wonders/*` from another panel);
 `under-construction` never draws finished art; art appears only where the wonder's name is already shown to the viewer; a failed load
 must leave the canvas fallback in effect and be retried by the next `preloadLegendaryWonderArt()`.

@@ -1,4 +1,4 @@
-import { resolveAppAssetUrl } from '../asset-url';
+import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
 import { notifyCanvasAssetReady } from '../canvas-asset-ready';
 import { SPRITE_PRIORITY, spriteLoadQueue } from '../sprites/sprite-loader';
 import type { TERRAIN_TILES } from './terrain-tiles';

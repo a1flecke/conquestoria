@@ -123,23 +123,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/ui/beast-sighting-banner.ts",
-    "to": "src/renderer/sprites/sprite-system.tsx",
-    "unresolvedTo": "@/renderer/sprites/sprite-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/ui/beast-slay-ceremony.ts",
     "to": "src/renderer/sprites/sprite-catalog.ts",
     "unresolvedTo": "@/renderer/sprites/sprite-catalog",
@@ -174,43 +157,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/ui/bestiary-panel.ts",
-    "to": "src/renderer/sprites/sprite-system.tsx",
-    "unresolvedTo": "@/renderer/sprites/sprite-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/ui/city-panel-building-icon.ts",
     "to": "src/renderer/buildings/building-art-sprite.ts",
     "unresolvedTo": "@/renderer/buildings/building-art-sprite",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/city-panel-building-icon.ts",
-    "to": "src/renderer/sprite-overlay.ts",
-    "unresolvedTo": "@/renderer/sprite-overlay",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -243,94 +192,8 @@
   {
     "type": "dependency",
     "from": "src/ui/city-panel-building-icon.ts",
-    "to": "src/renderer/sprites/sprite-system.tsx",
-    "unresolvedTo": "@/renderer/sprites/sprite-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/city-panel-building-icon.ts",
     "to": "src/renderer/sprites/unit-icon-source.ts",
     "unresolvedTo": "@/renderer/sprites/unit-icon-source",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/city-panel.ts",
-    "to": "src/renderer/sprites/sprite-system.tsx",
-    "unresolvedTo": "@/renderer/sprites/sprite-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/general-portrait.ts",
-    "to": "src/renderer/asset-url.ts",
-    "unresolvedTo": "@/renderer/asset-url",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/legendary-wonder-icon.ts",
-    "to": "src/renderer/wonders/legendary-wonder-art-catalog.ts",
-    "unresolvedTo": "@/renderer/wonders/legendary-wonder-art-catalog",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/legendary-wonder-icon.ts",
-    "to": "src/renderer/wonders/legendary-wonder-art-thumbnail.ts",
-    "unresolvedTo": "@/renderer/wonders/legendary-wonder-art-thumbnail",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
