@@ -177,7 +177,7 @@ interrupt_every_step mutex-free ':' '
 # A record naming a pid that cannot be live makes every acquisition go through hvl_owner_reclaim first.
 interrupt_every_step mutex-reclaim '
   mkdir -p "$LEASE_ROOT/active"
-  printf "pid=999999\nstart_marker=gone\nhost=%s\ncommand=dead\n" "$(hostname)" > "$LEASE_ROOT/active/owner"
+  printf "pid=999999\nhostname=%s\nstart_marker=gone\ncommand=dead\n" "$(uname -n)" > "$LEASE_ROOT/active/owner"
 ' '
   exec sh "$SCRIPTS/run-under-host-lease.sh" holder -- sh -c "touch \"\$STARTED\"; sleep 30"
 '
@@ -194,7 +194,7 @@ interrupt_every_step slot ':' '
 # HOST_VERIFICATION_BACKGROUND_BUDGET=1 leaves one slot, so the dead record must be reclaimed before the job can run.
 interrupt_every_step slot-reclaim '
   mkdir -p "$LEASE_ROOT/../budget/slot-0"
-  printf "pid=999999\nstart_marker=gone\nhost=%s\ncommand=dead\n" "$(hostname)" > "$LEASE_ROOT/../budget/slot-0/owner"
+  printf "pid=999999\nhostname=%s\nstart_marker=gone\ncommand=dead\n" "$(uname -n)" > "$LEASE_ROOT/../budget/slot-0/owner"
 ' '
   export HOST_VERIFICATION_BACKGROUND_BUDGET=1
   . "$SCRIPTS/host-verification-lease.sh"
@@ -223,7 +223,7 @@ interrupt_every_step mutex-wait '
 # clock and the record's mtime.
 interrupt_every_step slot-wait-young-record '
   mkdir -p "$LEASE_ROOT/../budget/slot-0"
-  printf "pid=\nhost=%s\ncommand=being-written\n" "$(hostname)" > "$LEASE_ROOT/../budget/slot-0/owner"
+  printf "pid=\nhostname=%s\ncommand=being-written\n" "$(uname -n)" > "$LEASE_ROOT/../budget/slot-0/owner"
 ' '
   export HOST_VERIFICATION_BACKGROUND_BUDGET=1 HOST_VERIFICATION_LEASE_SHORT_GRACE=600
   . "$SCRIPTS/host-verification-lease.sh"
