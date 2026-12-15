@@ -17,6 +17,8 @@ for v in $(env | sed -n 's/^\(HVL_\(BUDGET\|LEASE\)_DEPTH_[^=]*\)=.*/\1/p'); do 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LIB="$ROOT/scripts/host-verification-lease.sh"
 tmp="$(mktemp -d)"
+# The holders in scenarios 2 and 5 are grandchildren, so `wait` does not wait for them: each also stops once "$tmp" is
+# gone. Polling only for the release file stranded two of them on every local run, forever (#2085).
 trap 'touch "$tmp/release"; wait 2>/dev/null || true; rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 export LIB TMPD="$tmp"
@@ -58,7 +60,7 @@ status="$(HOST_VERIFICATION_LEASE_ROOT="$tmp/s2/push-verification-lease" HOST_VE
   HOST_VERIFICATION_BACKGROUND_BUDGET=1 run_bounded 10 '
   . "$LIB"
   # Fill the background lane with an unrelated holder, so a real background acquisition would have to wait.
-  sh -c ". \"\$LIB\"; hvl_acquire_budget_slot other; : > \"\$TMPD/s2-other\"; while [ ! -e \"\$TMPD/release\" ]; do sleep 0.1; done; hvl_release_budget_slot" &
+  sh -c ". \"\$LIB\"; hvl_acquire_budget_slot other; : > \"\$TMPD/s2-other\"; while [ ! -e \"\$TMPD/release\" ] && [ -d \"\$TMPD\" ]; do sleep 0.1; done; hvl_release_budget_slot" &
   while [ ! -e "$TMPD/s2-other" ]; do sleep 0.1; done
   HVL_CAPACITY_LANE=foreground hvl_acquire_budget_slot push
   sh -c ". \"\$LIB\"; hvl_acquire_budget_slot child; [ \"\$HVL_BUDGET_NESTED\" = 1 ]; hvl_release_budget_slot"
@@ -107,7 +109,7 @@ printf 'pid=%s\nstart_marker=gone\ncommand=killed\nlane=background\n' "$dead_pid
 status="$(HOST_VERIFICATION_LEASE_ROOT="$s5/push-verification-lease" HOST_VERIFICATION_FOREGROUND_BUDGET=1 \
   HOST_VERIFICATION_BACKGROUND_BUDGET=1 run_bounded 10 '
   . "$LIB"
-  sh -c ". \"\$LIB\"; HVL_CAPACITY_LANE=foreground hvl_acquire_budget_slot fg; : > \"\$TMPD/s5-fg\"; while [ ! -e \"\$TMPD/release\" ]; do sleep 0.1; done; hvl_release_budget_slot" &
+  sh -c ". \"\$LIB\"; HVL_CAPACITY_LANE=foreground hvl_acquire_budget_slot fg; : > \"\$TMPD/s5-fg\"; while [ ! -e \"\$TMPD/release\" ] && [ -d \"\$TMPD\" ]; do sleep 0.1; done; hvl_release_budget_slot" &
   while [ ! -e "$TMPD/s5-fg" ]; do sleep 0.1; done
   HVL_CAPACITY_LANE=foreground HVL_ALLOW_BG_OVERFLOW=1 hvl_acquire_budget_slot push
   grep -Fq "pid=$$" "$TMPD/s5/budget/slot-0/owner"

@@ -13,8 +13,15 @@ STOP="$ROOT/scripts/stop-local-verification.sh"
 
 tmpdir="$(mktemp -d)"
 pids_to_reap=""
+# start_fake runs inside $(...), so it records its supervisor here: a variable set in that subshell never reached this
+# cleanup, and every surviving fake supervisor and its `sleep 300` outlived the test (#2085).
+reap_file="$tmpdir/pids-to-reap"
 cleanup() {
-  for p in $pids_to_reap; do { kill -KILL "$p"; wait "$p"; } 2>/dev/null || true; done
+  # Each fake run's job first (a killed supervisor never stops it), then the supervisors themselves.
+  for f in "$tmpdir"/*/.verification/*-suite.job-pid; do
+    if [ -s "$f" ]; then kill -KILL "$(sed -n '1p' "$f")" 2>/dev/null || true; fi
+  done
+  for p in $pids_to_reap $(cat "$reap_file" 2>/dev/null); do { kill -KILL "$p"; wait "$p"; } 2>/dev/null || true; done
   rm -rf "$tmpdir"
 }
 trap cleanup EXIT
@@ -64,7 +71,7 @@ start_fake() {
   shift 2
   env "$@" sh "$repo/scripts/run-durable-test-suite.sh" "$scope" -- sleep 300 >/dev/null 2>&1 &
   local pid=$!
-  pids_to_reap="$pids_to_reap $pid"
+  printf '%s\n' "$pid" >> "$reap_file"
   local waited=0
   while [ ! -s "$repo/.verification/${scope}-suite.job-pid" ] && [ "$waited" -lt 50 ]; do
     sleep 0.1

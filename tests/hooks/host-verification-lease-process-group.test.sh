@@ -239,8 +239,11 @@ grep -Fq 'Waiting for host verification slot' "$waiter_log" || {
 }
 
 # Now actually end the orphaned job -- the lease must become reclaimable
-# again once it is genuinely gone.
+# again once it is genuinely gone. Its child (`sh -c "sleep 30"`) is stopped
+# too: SIGKILL on the job alone left it running past the test (#2085).
+job_children="$(ps -axo pid=,ppid= | awk -v parent="$job_pid" '$2 == parent { print $1 }')"
 kill -KILL "$job_pid" 2>/dev/null || true
+for child in $job_children; do kill -KILL "$child" 2>/dev/null || true; done
 attempts=0
 while kill -0 "$job_pid" 2>/dev/null; do
   attempts=$((attempts + 1))
