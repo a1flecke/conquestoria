@@ -719,7 +719,10 @@ the build at 600 s (`VERIFY_TEST_TIMEOUT_SECONDS` / `VERIFY_BUILD_TIMEOUT_SECOND
 watchdog's job; the ceiling only has to bound a process that keeps burning CPU. The former fixed 600 s limit killed
 a healthy, CPU-progressing foreground run at 599 s (exit 124) when an unscheduled extra heavyweight job pushed the
 host to load ~9; the measured worst *permitted* case is 409 s. The Claude push-gate hook timeout must stay above
-the verifier's total budget (now 1800 s), because a timed-out hook lets the push through unverified.
+the verifier's total budget (now 1800 s), because a timed-out hook lets the push through unverified. The test
+ceiling was raised to 2400 s as a stopgap after the regular selection took 1232 s at load 40-88 (#2107); inside
+the Claude hook the gate still clamps every phase to the hook's deadline, so it fails closed. Getting the push
+gate back under its original budget is #2110.
 
 ### PID-liveness checks must not trust `kill -0` alone across a privilege boundary (#1133 MR8)
 

@@ -82,7 +82,7 @@ rm -f "$timeout_log"
   PATH="$fake_bin:$PATH" VERIFY_COMMAND_LOG="$tmpdir/ceiling-commands.log" VERIFY_TIMEOUT_LOG="$timeout_log" \
     sh scripts/verify-before-push.sh --no-mise
 ) >/dev/null 2>&1
-[ "$(grep '^test suite|' "$timeout_log" | cut -d'|' -f2)" = "1200" ] || { echo "default test-phase ceiling is not 1200s: $(cat "$timeout_log")"; exit 1; }
+[ "$(grep '^test suite|' "$timeout_log" | cut -d'|' -f2)" = "2400" ] || { echo "default test-phase ceiling is not 2400s: $(cat "$timeout_log")"; exit 1; }
 [ "$(grep '^production build|' "$timeout_log" | cut -d'|' -f2)" = "600" ] || { echo "default build-phase ceiling is not 600s: $(cat "$timeout_log")"; exit 1; }
 rm -f "$timeout_log"
 (
