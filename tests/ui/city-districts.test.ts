@@ -168,20 +168,24 @@ describe('createCityDistrictsTab', () => {
   });
 
   describe('building icons come from the canonical production presentation (#614)', () => {
-    const iconOf = (id: string): string =>
-      withDom(() => {
-        const el = createCityDistrictsTab(makeCity({ buildings: [id] }));
-        return el.querySelector(`[data-building-row="${id}"] [data-building-icon]`)!.textContent!;
-      });
+    const iconIn = (id: string): string => {
+      const el = createCityDistrictsTab(makeCity({ buildings: [id] }));
+      return el.querySelector(`[data-building-row="${id}"] [data-building-icon]`)!.textContent!;
+    };
+    const iconOf = (id: string): string => withDom(() => iconIn(id));
 
     it('every catalog building shows its own non-generic icon (derived from BUILDINGS, so additions fail loudly)', () => {
       const ids = Object.keys(BUILDINGS);
       expect(ids.length).toBeGreaterThan(100); // non-vacuous
-      for (const id of ids) {
-        const icon = iconOf(id);
-        expect(icon, `${id} fell back to the generic icon`).not.toBe(PRODUCTION_ICON_FALLBACK);
-        expect(icon).toBe(PRODUCTION_ICONS[id]);
-      }
+      // One document for the whole catalog: a fresh JSDOM per building made this the suite's slowest default-timeout
+      // test (4.3 s in a loaded full-suite profile, #2085).
+      withDom(() => {
+        for (const id of ids) {
+          const icon = iconIn(id);
+          expect(icon, `${id} fell back to the generic icon`).not.toBe(PRODUCTION_ICON_FALLBACK);
+          expect(icon).toBe(PRODUCTION_ICONS[id]);
+        }
+      });
     });
 
     it('covers an early, an Era 9 and an Era 12 building', () => {

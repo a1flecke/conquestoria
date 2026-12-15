@@ -9,6 +9,7 @@ import { getProductionItemIconHtml } from '@/ui/city-panel-building-icon';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import { getUnpaintedBuildingId } from '../helpers/unpainted-buildings';
+import { simTimeout } from '../helpers/sim-timeout';
 
 // #620 / #1535: every production list in the city panel shows a building's art or a unit's real sprite, not its emoji.
 
@@ -33,6 +34,7 @@ function owner(color: string) {
 const unitIconKind = (type: string) => (getPngUnitManifest(type) ? 'png' : 'svg');
 
 describe('production item icons for buildings with art (#620)', () => {
+  // 2.0 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('shows the art with the owner banner in the build chooser, and the emoji for a building without art', () => {
     // Every era: each art group repaints the early buildings, and this test needs a building that still has no art to prove the
     // emoji fallback. An era <= 4 fixture went stale when #1547 painted the last of them.
@@ -54,7 +56,7 @@ describe('production item icons for buildings with art (#620)', () => {
     const withoutArt = buildingRows.filter(row => !BUILDING_ART_IDS.includes(row.dataset.itemId ?? ''));
     expect(withoutArt.length).toBeGreaterThan(0);
     for (const row of withoutArt) expect(row.querySelector('[data-building-art]'), `${row.dataset.itemId} must keep its emoji`).toBeNull();
-  });
+  }, simTimeout(1_005));
 
   it('shows the art on the Producing line and in every queue row, keeping the name next to it', () => {
     const { container, city, state } = panelFixture();
@@ -178,6 +180,7 @@ describe('locked-items list (#1535)', () => {
     }
   });
 
+  // 2.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('shows a locked building with art as its art, in the first page and in the "show more" expansion', () => {
     const { panel } = lockedPanel();
     const lockedArtIds = BUILDING_ART_IDS.filter(id => panel.querySelector(`[data-locked-name="${id}"]`));
@@ -204,7 +207,7 @@ describe('locked-items list (#1535)', () => {
     // At least one of the two pages must have shown real building art, or this test proved nothing.
     const anyArt = lockedArtIds.length > 0 || extraRows.some(name => BUILDING_ART_IDS.includes(name.dataset.lockedNameExtra!));
     expect(anyArt, 'no locked building with art appeared in either page').toBe(true);
-  });
+  }, simTimeout(1_131));
 });
 
 describe('getProductionItemIconHtml', () => {

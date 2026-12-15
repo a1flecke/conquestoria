@@ -6,6 +6,7 @@ import {
   findShortlistCutViolations,
   type SourceFile,
 } from '../helpers/shortlist-cut-boundaries';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const ROOT = resolve(__dirname, '../..');
 const SCANNED = ['src/ai', 'src/systems', 'src/core'];
@@ -22,12 +23,13 @@ function sourceFiles(dir: string): SourceFile[] {
 const check = (source: string) => findShortlistCutViolations([{ path: 'src/ai/example.ts', source }]);
 
 describe('a front cut is never searched afterwards (#1922)', () => {
+  // 4.0 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('finds no unmarked cut in src, and exactly the reviewed markers', () => {
     const { violations, markers } = findShortlistCutViolations(SCANNED.flatMap(sourceFiles));
 
     expect(violations.map(violation => `${violation.path}:${violation.line} ${violation.message}`)).toEqual([]);
     expect(markers).toEqual(EXPECTED_SHORTLIST_CUT_MARKERS);
-  });
+  }, simTimeout(1_975));
 
   describe('flags', () => {
     it.each([

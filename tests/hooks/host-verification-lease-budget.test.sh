@@ -54,8 +54,8 @@ wait_for_marker() {
 # approach or exceed a fixed 3s hold, so the third holder's 0.6s check
 # window could catch a slot the first holder had already, legitimately,
 # finished and released -- not a semaphore bug, a fragile fixed-timing
-# assertion (the same class of flake `.claude/rules/hooks-and-tooling.md`'s
-# "Heavy simulation tests need an explicit, headroom-sized timeout" section
+# assertion (the same class of flake `.claude/rules/test-selection.md`'s
+# "Heavy tests need a measured, headroom-sized timeout" section
 # already warns about, applied to a concurrency test's hold window instead
 # of a computation's runtime). Holding until signaled removes wall-clock
 # duration from the correctness assertion entirely: no matter how slow or

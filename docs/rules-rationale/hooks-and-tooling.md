@@ -1324,7 +1324,32 @@ subdirectories. Do not redirect a linked worktree to another worktree's cache.
 Cache reuse does not remove esbuild's TypeScript transform cost. That cost is
 proportional to suite size and worker count and is inherent to each run.
 
-## Heavy simulation tests need an explicit, headroom-sized timeout (#608)
+## Heavy tests need a measured, headroom-sized timeout (#608, #2085)
+
+The rule lives in `.claude/rules/test-selection.md`. The #608 history follows the #2085 finding below.
+
+**Why heavy is now decided by measurement (#2085, December 2026).** In one week, five commits sized a timeout by hand
+for one or two tests each, every time after the test had failed someone else's push on a loaded host
+(`turn-round-replay`, `start-viability`, `basic-ai-worker-roads`, `start-placement-system`, the sprite pipeline). None
+of them was the shape `heavy-sim-scan.ts` looks for (a `for` loop of 15+ turns over a named entry point): one played 8
+rounds twice, one built 12 medium maps, one ran AI turns through a helper, one built 8 Earth maps. Cost is turns times
+the cost of a turn, and that varies a hundredfold, so a syntactic scan cannot find the class. A full-suite profile
+(18,732 tests at load 14-67 on 10 cores) found 105 tests on the 5 s default above `simTimeout`'s 6x-of-solo line and 34
+tests whose declared budget was under 3x their profiled time, including tests that used up to 85% of the default.
+Several were slow for a reason that had nothing to do with their subject: `type-leaf-ownership` re-read `src/` and
+rebuilt the import graph once per guarded leaf (seven times), and the city-districts icon test built a fresh JSDOM per
+catalog building.
+
+The guard therefore splits measurement from enforcement. Measuring is a profile run, done in the step that already
+re-profiles for CI shard allocation, so its data is refreshed whenever a test file is added. Enforcing is a comparison
+of the ledger with the timeout Vitest itself resolved for each test (`task.timeout`: a literal, `simTimeout(…)`, a
+describe option, all the same), made after every file. That comparison involves no clock, so the guard is
+deterministic: it cannot become the next flaky test, which a CPU-time or wall-clock threshold would. The ledger names
+tests by key and fails when a listed test disappears, so renaming a heavy test cannot quietly take it out of the guard.
+The headroom is 3x the profiled time because a full-suite profile already runs about twice as slow as a solo run;
+`simTimeout`'s 6x-of-solo and this 3x-of-profile describe the same budget, and the guard suggests the `simTimeout`
+argument that satisfies it. Work moved into a `beforeAll` escapes the per-test profile, so shared expensive inputs are
+built lazily inside the first test that needs them instead.
 
 This dev machine routinely runs several Claude Code worktree agents in parallel (verified: 200+
 worktree directories exist; a live agent was directly observed running the same test files

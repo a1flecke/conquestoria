@@ -50,7 +50,7 @@ im.save(${JSON.stringify(file)})
 `;
 
 // Every test here starts python3 (several times) and does numpy/scipy image work, so it is a heavy test in the sense of
-// .claude/rules/hooks-and-tooling.md ("Heavy simulation tests need an explicit, headroom-sized timeout", #608). The four-leg and
+// .claude/rules/test-selection.md ("Heavy tests need a measured, headroom-sized timeout", #608). The four-leg and
 // vehicle rigs made the slowest test about 8.6 s at load average ~70 and 11.7 s in a full-suite profile; the earlier 5 s sizing
 // (4.6 s then) timed out three times in one push gate on a loaded host (#2085). One constant sizes the whole block from the worst
 // case, so a test added later inherits the headroom.

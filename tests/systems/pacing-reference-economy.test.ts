@@ -5,6 +5,7 @@ import {
   getRepresentativeEmpireOutput,
 } from './helpers/pacing-reference-economy';
 import { getResearchOutputProfileForEra } from '@/systems/pacing-model';
+import { simTimeout } from '../helpers/sim-timeout';
 
 describe('pacing reference economy (Part C exact-value pin)', () => {
   // These numbers are captured from a real run of getReferenceEconomyOutput at each era, for
@@ -148,16 +149,17 @@ describe('representative multi-city reference economy', () => {
   // contention even with no code regression. Measured worst observed
   // durations across two contended runs: cohort count 19.1s, empire-flat
   // yields 31.7s, unrounded averages 40.6s, infrastructure ordering 84.9s.
-  // Each timeout below carries roughly 2x headroom over the worst observed
-  // value, not the solo-run duration, so it still catches a genuine
-  // regression while tolerating 2-3 concurrent agents on this hardware.
+  // Each timeout below is either sized from a loaded full-suite profile by
+  // scripts/test-budget.mjs (#2085) or carries roughly 2x headroom over the
+  // worst observed value, so it tolerates 2-3 concurrent agents on this hardware.
+  // 20.5 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('uses the documented 1/3/5/7/9 cohort count', () => {
     expect(getRepresentativeEmpireOutput(1).cityCount).toBe(1);
     expect(getRepresentativeEmpireOutput(3).cityCount).toBe(2);
     expect(getRepresentativeEmpireOutput(5).cityCount).toBe(3);
     expect(getRepresentativeEmpireOutput(7).cityCount).toBe(4);
     expect(getRepresentativeEmpireOutput(9).cityCount).toBe(5);
-  }, 45_000);
+  }, simTimeout(10_245));
 
   it('applies empire-flat yields once after city aggregation', () => {
     const output = getRepresentativeEmpireOutput(10);
@@ -198,6 +200,7 @@ describe('representative multi-city reference economy', () => {
     expect(allocated(canonical)).toBeLessThan(allocated(heavy));
   }, 150_000);
 
+  // 58.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('pins the canonical 60% representative profile for eras 10-13', () => {
     const outputs = [10, 11, 12, 13].map(era => {
       const output = getRepresentativeEmpireOutput(era);
@@ -222,7 +225,7 @@ describe('representative multi-city reference economy', () => {
     // but exceeds the old 60s ceiling on a loaded CI runner (times out on main
     // too). Matches the 150s override its sibling infra-sensitivity test above
     // already carries. Assertions are unchanged.
-  }, 150_000);
+  }, simTimeout(29_409));
 
   it('keeps maximal as the era 10-13 target while representative is diagnostic', () => {
     for (const era of [10, 11, 12, 13]) {

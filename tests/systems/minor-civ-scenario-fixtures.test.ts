@@ -3,6 +3,7 @@ import { hexKey } from '@/systems/hex-utils';
 import * as fixtures from './helpers/minor-civ-scenario-fixtures';
 import type { MinorCivFixture } from './helpers/minor-civ-scenario-fixtures';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
+import { simTimeout } from '../helpers/sim-timeout';
 
 /**
  * #1648: every shared scenario fixture must be a legal game at construction. The allied fixture used
@@ -25,12 +26,13 @@ const SWEEP_SEEDS = Array.from({ length: 24 }, (_, i) => `fixture-legal-${i}`);
 
 describe('minor-civ scenario fixtures are valid at creation (#1648)', () => {
   for (const [name, build] of BUILDERS) {
+    // The slowest fixture took 3.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
     it(`${name}: the whole shared invariant set holds before any turn runs`, () => {
       for (const seed of [...CONSUMER_SEEDS(name), ...SWEEP_SEEDS]) {
         const { state } = build(seed);
         expect(() => assertSaveStateInvariants(state, `${name} @ ${seed}`), `${name} @ ${seed}`).not.toThrow();
       }
-    });
+    }, simTimeout(1_877));
   }
 
   it('no unit of any owner starts on a barbarian-camp tile, and every camp is on a real tile', () => {

@@ -5,6 +5,15 @@ paths:
   - "scripts/allocate-ci-test-shards.mjs"
   - "scripts/run-ci-test-shard.mjs"
   - "scripts/verify-merge-gate.mjs"
+  - "scripts/test-budget.mjs"
+  - "scripts/collect-test-budget-ledger.mjs"
+  - "scripts/vitest-test-budget-reporter.mjs"
+  - "scripts/data/test-budget-ledger.json"
+  - "tests/setup/**"
+  - "tests/helpers/sim-timeout.ts"
+  - "tests/helpers/heavy-sim-scan.ts"
+  - "tests/scripts/test-budget-ledger.test.ts"
+  - "tests/scripts/heavy-sim-timeouts.test.ts"
   - ".github/workflows/deploy.yml"
   - "tests/scripts/ci-test-shard-*.test.ts"
   - "tests/scripts/local-test-tier-selection.test.ts"
@@ -31,7 +40,23 @@ Local selection keeps push feedback practical; CI sharding keeps complete merge 
   paths duplicated in workflow YAML; `test:manifest:*` scripts print the exact lists.
 - **Adding, removing or renaming a default-discovered Vitest test:** place it by the table (with a headroom-sized
   timeout if expensive), then run `yarn test:profile:default`, `yarn test:ci-shards:allocate` (all four shard names) and
-  `yarn vitest run tests/scripts/ci-test-shard-selection.test.ts`, and commit the regenerated `scripts/ci-test-shards.json`.
+  `yarn vitest run tests/scripts/ci-test-shard-selection.test.ts`, and commit the regenerated `scripts/ci-test-shards.json`
+  **and** `scripts/data/test-budget-ledger.json` (one command writes both, stamped with one commit).
 - Rebalancing: use CI reporter artifacts and the three-run measurement protocol. When one shard alone is critical,
   keep every other assignment byte-for-byte and divide only that shard (`--fixed-shard-manifest` / `--fixed-shards`);
   never split by file count, raise timeouts or weaken tests. For the #1075 B/D topology, A/C are fixed.
+
+## Heavy tests need a measured, headroom-sized timeout (#608, #2085)
+- A test that does real work (simulates turns, cities, eras or seeds, builds games or maps, scans the source tree,
+  renders a catalogue, spawns a tool) never relies on Vitest's 5 s default: shared hosts and CI shards run it several
+  times slower. Give it `simTimeout(soloWorstCaseMs)` (`tests/helpers/sim-timeout.ts`) with a comment citing the
+  measurement. Never raise the global default.
+- **Heavy is decided by measurement, not by shape.** `yarn test:ci-shards:allocate` writes every test the profile
+  measured above 5 s ÷ 3 into `scripts/data/test-budget-ledger.json` and fails, naming the fix, for any whose declared
+  budget is below 3x its profiled time (`scripts/test-budget.mjs`). `tests/setup/test-budget-guard.ts` (every file, via
+  `vite.config.ts`) fails a listed test whose declared timeout, read from Vitest, is too small or which no longer
+  exists. It never measures time, so it cannot flake; `tests/scripts/test-budget-ledger.test.ts` pins the ledger to the
+  shard profile's commit.
+- Prefer making a heavy test cheaper over a bigger budget: build shared expensive inputs (a parsed repository, a DOM)
+  once per file, inside a test rather than a `beforeAll` (hooks are outside the ledger). The scan in
+  `tests/scripts/heavy-sim-timeouts.test.ts` (15+ simulated turns on the default) stays as the write-time net.

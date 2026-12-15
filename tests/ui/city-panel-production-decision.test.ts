@@ -10,6 +10,7 @@ import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import { describeHeadChangeLoss, describeProductionDecision, headChangeConfirmLabel } from '@/ui/production-decision-copy';
 import { getProductionDecision } from '@/systems/production-decision';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const cb = () => ({ onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
 
@@ -36,6 +37,7 @@ function slowItem(state: GameState, cityId: string, production: number): string 
 }
 
 describe('city panel: rush-buy explanation (production-decision arc)', () => {
+  // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('tells the player an item the city finishes next turn does not need gold, but keeps Buy available', () => {
     const { container, city, state, production } = fixture();
     city.productionQueue = ['warrior'];
@@ -52,7 +54,7 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
     expect(onRush).toHaveBeenCalledWith(city.id);
     // The same decision the note came from is what the simulation then does: the city really finishes it.
     expect(getProductionDecision(state, state.currentPlayer, city.id, { productionPerTurn: production })!.finishesThisTurn).toBe(true);
-  });
+  }, simTimeout(927));
 
   it('says how many turns a purchase saves when production would take longer', () => {
     const { container, city, state, production } = fixture();

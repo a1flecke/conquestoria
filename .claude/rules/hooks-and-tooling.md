@@ -99,11 +99,8 @@ capacity for publication (#1166); the rules are in `.claude/rules/verification-s
   `tests/scripts/ci-test-shard-selection.test.ts` fails until you do. The selection table and the steps:
   `.claude/rules/test-selection.md`.
 
-## Heavy simulation tests need an explicit, headroom-sized timeout (#608)
-- A test that simulates cities, eras, seeds or a timeline never relies on Vitest's 5 s default (shared hosts make it
-  flaky). Use `simTimeout(soloWorstCaseMs)` (`tests/helpers/sim-timeout.ts`) with a comment giving the observed duration
-  and #608. `tests/scripts/heavy-sim-timeouts.test.ts` flags 15+ simulated turns on the default. Never raise the global
-  default.
+## Heavy tests need a measured, headroom-sized timeout (#608, #2085)
+- Moved to `test-selection.md`, same heading: a measured ledger now enforces it.
 
 ## Worktree setup: trust mise before the first push
 - Run `mise trust <worktree>/mise.toml` right after creating a worktree (`EnterWorktree` does not);

@@ -16,6 +16,7 @@ import { seededLcg } from '@/systems/seeded-lcg';
 import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/systems/deterministic-hex-plane';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const mkCtx = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -572,6 +573,7 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
       .toBeLessThan(pops(() => findPath(from, to, walled, 'land', opts)) / 2);
   });
 
+  // 2.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('maxCost: the bounded search returns the unbounded route when its cost fits, else null (#1864)', () => {
     let fitted = 0;
     let refused = 0;
@@ -600,7 +602,7 @@ describe('#1042 MR5 — findPath matches the pre-MR5 linear-scan oracle exactly'
     // Both outcomes are exercised, so the comparison is not vacuous.
     expect(fitted).toBeGreaterThan(500);
     expect(refused).toBeGreaterThan(500);
-  });
+  }, simTimeout(1_425));
 
   it('getPathMovementCost sums the canonical step costs of a route (#1864)', () => {
     const map = randomMap(7);

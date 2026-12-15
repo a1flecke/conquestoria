@@ -8,8 +8,6 @@ import { processMinorCivTurn } from '@/systems/minor-civ-system';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
 
-// Solo: ~1.6 s for both tests; simTimeout applies the shared loaded-host factor (#608).
-const ROUNDS_TIMEOUT_MS = simTimeout(2_000);
 
 /**
  * #1934: the world turn hands the city-states' turn its own working state (`ownsInput`), so the turn skips its
@@ -69,6 +67,7 @@ describe('city-states\' turn on an owned state (#1934)', () => {
     assertSimulationEquivalent(input, state, 'the copying turn leaves its input alone');
   });
 
+  // 9.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('plays a city-state world the same over many rounds', () => {
     let state = createNewGame({ civType: 'rome', mapSize: 'medium', opponentCount: 2, gameTitle: 'Owned minor turn', seed: '1934-minor-civ-rounds' });
     for (let round = 0; round < 30; round += 1) {
@@ -80,5 +79,5 @@ describe('city-states\' turn on an owned state (#1934)', () => {
       expect(owning.emitted).toEqual(copying.emitted);
       state = processTurn(state, new EventBus());
     }
-  }, ROUNDS_TIMEOUT_MS);
+  }, simTimeout(4_895));
 });
