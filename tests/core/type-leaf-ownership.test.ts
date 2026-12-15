@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildImportGraph, loadRepoSources } from '../app/architecture/import-graph';
+import { simTimeout } from '../helpers/sim-timeout';
 
 /**
  * #1361 — bounded-context type leaves under `src/core/types/` own their definitions; `src/core/types.ts`
@@ -31,8 +32,7 @@ function reexportedFromLeaf(barrelSource: string, leaf: string): string[] {
 }
 
 /** `from → name` for every production import of a moved symbol through the barrel. */
-function findBarrelLeaks(files: Readonly<Record<string, string>>, moved: ReadonlySet<string>): string[] {
-  const graph = buildImportGraph(files);
+function barrelLeaks(graph: ReturnType<typeof buildImportGraph>, moved: ReadonlySet<string>): string[] {
   const leaks: string[] = [];
   for (const edge of graph.edges) {
     if (edge.to !== BARREL || !edge.from.startsWith('src/') || edge.from === BARREL) continue;
@@ -40,6 +40,15 @@ function findBarrelLeaks(files: Readonly<Record<string, string>>, moved: Readonl
   }
   return leaks.sort();
 }
+
+function findBarrelLeaks(files: Readonly<Record<string, string>>, moved: ReadonlySet<string>): string[] {
+  return barrelLeaks(buildImportGraph(files), moved);
+}
+
+// Reading every `src` file and building its import graph is the expensive part; each guarded leaf asks the same
+// graph a different question, so it is built once (it used to be rebuilt for every leaf).
+let repositoryGraph: ReturnType<typeof buildImportGraph> | undefined;
+const repositoryImportGraph = () => (repositoryGraph ??= buildImportGraph(loadRepoSources(['src'])));
 
 describe('#1361 — moved type contracts have exactly one owner', () => {
   const root = resolve(__dirname, '../..');
@@ -63,10 +72,10 @@ describe('#1361 — moved type contracts have exactly one owner', () => {
         }
       });
 
+      // The first leaf to run builds the repository graph: 3.8 s in a loaded full-suite profile (#2085).
       it('no production module imports a moved symbol through the barrel', () => {
-        const sources = loadRepoSources(['src']);
-        expect(findBarrelLeaks(sources, new Set(moved))).toEqual([]);
-      });
+        expect(barrelLeaks(repositoryImportGraph(), new Set(moved))).toEqual([]);
+      }, simTimeout(1_900));
 
       it('the leaf imports no runtime code and never the barrel (no type cycle)', () => {
         expect(leafSource).not.toMatch(/from\s+'(?:@\/core\/types|\.\.\/types|\.\/\.\.\/types)'/);

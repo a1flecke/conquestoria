@@ -4,6 +4,7 @@ import { createSlotIndex } from '@/ui/dom-slot-index';
 import { createCityPanel } from '@/ui/city-panel';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
+import { simTimeout } from '../helpers/sim-timeout';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -71,11 +72,12 @@ describe('city panel placeholder lookups do not scale with the number of rows', 
     return { queries, rows: panel.querySelectorAll('.build-item').length };
   }
 
+  // 2.2 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('runs about as many attribute queries for the whole catalogue as for the early game', () => {
     const early = countAttributeQueries(2);
     const full = countAttributeQueries(Number.POSITIVE_INFINITY);
     // The two renders differ by dozens of rows; a per-row query would add at least one query for each.
     expect(full.rows - early.rows).toBeGreaterThan(30);
     expect(full.queries - early.queries).toBeLessThan(10);
-  });
+  }, simTimeout(1_096));
 });

@@ -7,6 +7,7 @@ import type { GameState, HexCoord, StartStyle } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { describeStartPreferenceFacts } from '@/systems/start-preferences';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const SEEDS = 12;
 
@@ -32,6 +33,7 @@ function spread(state: GameState): number {
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 describe('start style at game creation', () => {
+  // 2.5 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('is recorded on the game and absent when not chosen', () => {
     expect(solo('style-a', 'wild').settings.startStyle).toBe('wild');
     expect(solo('style-a').settings.startStyle).toBeUndefined();
@@ -44,7 +46,7 @@ describe('start style at game creation', () => {
       ],
     }, 'style-hot', 'hot');
     expect(hot.settings.startStyle).toBe('fair');
-  });
+  }, simTimeout(1_259));
 
   it('Fair starts are closest in quality, Wild the furthest apart', () => {
     const measure = (style: StartStyle) => mean(Array.from({ length: SEEDS }, (_, n) => spread(solo(`style-${n}`, style))));

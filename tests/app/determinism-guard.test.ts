@@ -7,6 +7,7 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processTurn } from '@/core/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import type { GameState, SoloSetupConfig } from '@/core/types';
+import { simTimeout } from '../helpers/sim-timeout';
 
 /**
  * Run-to-run determinism guard, permanent (unlike the now-retired
@@ -76,7 +77,8 @@ function advance(state: GameState, rounds: number): GameState {
 // a cheap unit test, and must never sit on vitest's 5s default. Sized well above
 // the worst observed run so contention from parallel worktree agents cannot turn
 // it into a phantom regression. Do not tighten toward solo-run timings.
-const TWO_RUN_TIMEOUT_MS = 30_000;
+// The slower of the two took 10.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
+const TWO_RUN_TIMEOUT_MS = simTimeout(5_382);
 
 describe('determinism guard', () => {
   it(`${ROUNDS} rounds over the same start produce an identical state across runs`, () => {

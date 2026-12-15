@@ -12,6 +12,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 
 describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
   beforeAll(() => preloadGeoMapData());
+  // The slower campaign took 129.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('preserves invariants, load stability, wrap, civ identity and viewer isolation through 160 AI rounds', () => {
     const rounds: number[] = [];
     for (const { round, state } of corpusSnapshots(scenario)) {
@@ -24,7 +25,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       checkSeatPrivacy(state, context);
     }
     expect(rounds).toEqual([1, 25, 80, 160]);
-  }, simTimeout(40_000)); // #608: cold four-campaign file took 40s locally.
+  }, simTimeout(64_655));
 });
 
 /**

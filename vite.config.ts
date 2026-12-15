@@ -52,6 +52,9 @@ export default defineConfig(({ mode }) => {
       //  - `simulation/arena/**` — the #1934 arena (current AI vs a frozen earlier AI), via
       //    `vitest.arena.config.ts` (`yarn test:arena`). Guarded by `tests/scripts/arena-isolation.test.ts`.
       exclude: ['e2e/**', 'simulation/long-horizon/**', 'simulation/arena/**', 'perf/report/**'],
+      // A test the profile measured as heavy must declare a budget sized from that measurement; this compares the
+      // declared timeout with scripts/data/test-budget-ledger.json after each file (scripts/test-budget.mjs).
+      setupFiles: [resolve(__dirname, 'tests/setup/test-budget-guard.ts')],
       // Vitest only manages workers inside one process. A local 25% budget leaves
       // headroom for up to four concurrent worktree runs; CI is isolated and can use
       // the available parallelism. VITEST_MAX_WORKERS is Vitest's official override.

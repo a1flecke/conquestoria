@@ -5,6 +5,7 @@ import { applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { ActiveCrisis } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
+import { simTimeout } from '../helpers/sim-timeout';
 
 function clickElement(element: Element | null | undefined): void {
   expect(element).toBeTruthy();
@@ -26,6 +27,7 @@ function withPlagueCrisis(overrides: Partial<ActiveCrisis> = {}) {
 }
 
 describe('city-panel crisis chip', () => {
+  // 1.7 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('shows only the current hot-seat player their Stampede warning and containment status', () => {
     const { container, city, state } = makeWonderPanelFixture();
     state.stampedes = {
@@ -43,7 +45,7 @@ describe('city-panel crisis chip', () => {
     state.currentPlayer = 'player-2';
     const other = createCityPanel(container, city, state, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
     expect(other.textContent).not.toContain('Stampede active');
-  });
+  }, simTimeout(840));
 
   it('shows the era display name, yield penalty, and advisor line on an afflicted city', () => {
     const { container, city, state } = withPlagueCrisis();

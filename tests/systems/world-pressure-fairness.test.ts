@@ -6,6 +6,7 @@ import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { initializeScenario } from '../simulation/ai-playability-fixture';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const SEEDS = ['fairness-seed-1', 'fairness-seed-2', 'fairness-seed-3'];
 const TURNS = 150;
@@ -145,6 +146,7 @@ function simulatePressureExposure(seed: string): { humanExposure: number; aiExpo
 //    AI pressure becomes genuinely overwhelming (average approaching the
 //    150-turn max).
 describe('world pressure fairness (#529 MR3)', () => {
+  // 396.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it(
     'AI civs experience world pressure comparable to the human target-turn exposure (40%-200%, or an absolute confound ceiling when human exposure is itself near zero), pooled across seeds',
     () => {
@@ -183,11 +185,8 @@ describe('world pressure fairness (#529 MR3)', () => {
         Math.max(averageHumanRate * 2, ABSOLUTE_CONFOUND_CEILING) + 1 / aiSamples,
       );
     },
-    // Widened from 120s (#608): under contention from concurrent Claude Code
-    // worktree agents on this dev machine, this simulation (3 seeds x 150
-    // turns) was observed taking up to 462.7s with no code regression. 600s
-    // gives headroom above that worst-observed value while still failing on
-    // a genuine hang or runaway simulation.
-    600_000,
+    // #608: once observed at 462.7 s under heavy contention (3 seeds x 150 turns). Budget sized from the profile
+    // noted above the test.
+    simTimeout(198_156),
   );
 });

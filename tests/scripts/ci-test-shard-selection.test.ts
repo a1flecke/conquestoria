@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const REPO_ROOT = resolve(process.cwd());
 const RUN_CI_SHARD = resolve(REPO_ROOT, 'scripts/run-ci-test-shard.mjs');
@@ -37,6 +38,7 @@ function listShard(shard: string, manifest = SHARD_MANIFEST) {
 }
 
 (PROFILE_MODE ? describe.skip : describe)('#1075 checked-in CI shard selection', () => {
+  // 27.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('assigns every default-discovered test exactly once and prints each checked-in shard', () => {
     const expectedFiles = defaultDiscovery();
     const manifest = JSON.parse(readFileSync(SHARD_MANIFEST, 'utf8'));
@@ -73,7 +75,7 @@ function listShard(shard: string, manifest = SHARD_MANIFEST) {
     expect(resultB.stdout.trim().split('\n')).toEqual(shardB);
     expect(resultC.stdout.trim().split('\n')).toEqual(shardC);
     expect(resultD.stdout.trim().split('\n')).toEqual(shardD);
-  }, 60_000);
+  }, simTimeout(13_536));
 
   it('rejects stale or unassigned files before it lists a shard', () => {
     const directory = mkdtempSync(join(tmpdir(), 'conquestoria-ci-shard-selection-'));

@@ -124,7 +124,7 @@ print(json.dumps([r, a, mask.getpixel((x, y))[1]]))
 }
 
 // Every test here starts python3 (several times) and does numpy/scipy image work, so it is a heavy test in the sense of
-// .claude/rules/hooks-and-tooling.md ("Heavy simulation tests need an explicit, headroom-sized timeout", #608): solo, the slowest
+// .claude/rules/test-selection.md ("Heavy tests need a measured, headroom-sized timeout", #608): solo, the slowest
 // takes about 4.4 s on a quiet host, and the 5 s default failed the push gate (and so the PR) when the host was busy. One constant sizes
 // the whole block from the solo worst case, so a test added later inherits the headroom.
 const PYTHON_TOOL_TIMEOUT_MS = simTimeout(5000);

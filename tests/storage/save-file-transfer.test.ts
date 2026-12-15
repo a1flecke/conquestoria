@@ -6,6 +6,7 @@ import {
   parseSaveFile,
   serializeSaveFile,
 } from '@/storage/save-file-transfer';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const mocks = vi.hoisted(() => ({
   loadAutoSave: vi.fn(),
@@ -89,6 +90,7 @@ describe('save-file-transfer', () => {
     }
   });
 
+  // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('parses a real generated game save', async () => {
     const { createNewGame } = await import('@/core/game-state');
     const state = createNewGame(undefined, 'real-save-shape', 'small');
@@ -96,7 +98,7 @@ describe('save-file-transfer', () => {
     const parsed = parseSaveFile(serializeSaveFile(state));
 
     expect(parsed.status).toBe('success');
-  });
+  }, simTimeout(934));
 
   it('rejects invalid JSON with a clear error', () => {
     expect(parseSaveFile('{not-json')).toEqual({

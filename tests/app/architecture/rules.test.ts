@@ -15,9 +15,10 @@ const messages = (graph: ReturnType<typeof buildImportGraph>, rules: readonly Ar
   evaluateRules(graph, rules).map(violation => violation.message);
 
 describe('#1241 — the repository satisfies its import-seam rules', () => {
+  // 7.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('has no violations (each failure names the rule id, the edge and the why)', () => {
     expect(evaluateRules(loadRepoImportGraph(), ARCHITECTURE_RULES).map(formatViolation)).toEqual([]);
-  }, simTimeout(3_000));
+  }, simTimeout(3_949));
 
   it('every rule id is unique and carries a real why', () => {
     const ids = ARCHITECTURE_RULES.map(rule => rule.id);
@@ -28,6 +29,7 @@ describe('#1241 — the repository satisfies its import-seam rules', () => {
     }
   });
 
+  // 2.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('bites on the real tree: an extra binding taken across the crisis dispatch seam reports the rule id and its why', () => {
     const sources = loadRepoSources(['src']);
     sources['src/systems/crisis-lifecycle.ts'] += "\nimport { getCrisisSeverity } from '@/systems/crisis-progression';\n";
@@ -35,7 +37,7 @@ describe('#1241 — the repository satisfies its import-seam rules', () => {
     const hit = evaluateRules(graph, ARCHITECTURE_RULES).find(violation => violation.ruleId === 'crisis-lifecycle-single-dispatch-seam');
     expect(hit?.message).toContain('the only allowed seam is {tickCrisisByArchetype}');
     expect(formatViolation(hit!)).toContain(`why: ${ARCHITECTURE_RULES[0]!.why}`);
-  });
+  }, simTimeout(1_068));
 });
 
 describe('#1241 — the graph parser', () => {
