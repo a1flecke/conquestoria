@@ -58,7 +58,7 @@
     {
       "id": "hooks",
       "commands": ["./scripts/run-with-mise.sh yarn test:hooks"],
-      "why": "AGENTS.md → after editing .claude/hooks/**, .claude/settings.json, .agents/hooks/**, .agents/hooks.json, or tests/hooks/**, run the hook suite."
+      "why": "AGENTS.md → after editing .claude/hooks/**, .claude/settings.json, .agents/hooks/**, .agents/hooks.json, tests/hooks/**, scripts/** or .githooks/**, run the hook suite."
     },
     {
       "id": "unit-sfx-validate",
@@ -178,9 +178,9 @@
     },
     {
       "id": "hooks",
-      "match": [".claude/hooks/**", ".claude/settings.json", ".agents/hooks/**", ".agents/hooks.json", "tests/hooks/**"],
+      "match": [".claude/hooks/**", ".claude/settings.json", ".agents/hooks/**", ".agents/hooks.json", "tests/hooks/**", "scripts/**", ".githooks/**"],
       "require": ["hooks"],
-      "why": "AGENTS.md → after editing hook scripts/settings/tests."
+      "why": "AGENTS.md → after editing hook scripts/settings/tests. scripts/** and .githooks/** too: the hook suite is their test suite, and the local push gate runs it only when this rule requires it (#2110)."
     },
     {
       "id": "shard-manifest",

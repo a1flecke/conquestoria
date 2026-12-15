@@ -724,6 +724,18 @@ ceiling was raised to 2400 s as a stopgap after the regular selection took 1232 
 the Claude hook the gate still clamps every phase to the hook's deadline, so it fails closed. Getting the push
 gate back under its original budget is #2110.
 
+**The regular selection's cost, measured (#2110).** On the same host at load 10-49, the regular selection took 1555 s: Vitest
+911 s (it took 1232 s before) and the hook suite 628 s. Three changes brought it there. First, the six regular files
+over 30 s in the CI profile (sprite tooling, the three graduation campaigns, `ai-playability`) were 38% of the regular
+profile; they moved to `SLOW_TEST_FILES`, and `local-test-tier-selection.test.ts` now keeps any regular file over 30 s,
+and a regular total over 1,100 s, out of the selection by reading `scripts/ci-test-shards.json`, so it times nothing.
+Second, `unused-warning-guard.test.sh` ran a whole-repository `tsc` that the build runs again with the same config; it
+now pins that the build does. Third, the hook suite runs in the regular selection only when `verify:impact` requires it,
+because CI's hooks job always runs it: `scripts/hook-tests-required.sh` asks the impact contract and runs the suite
+whenever it cannot tell. The impact rule that requires it now names `scripts/**` and `.githooks/**` too, since the hook
+suite is their test suite. A change that needs no hook tests now spends about 925 s in the test phase. One that does
+still exceeds 1200 s under load, which is why the stopgap ceiling stays until the slow hook tests are cheaper.
+
 ### PID-liveness checks must not trust `kill -0` alone across a privilege boundary (#1133 MR8)
 
 `hvl_pid_is_live` (`scripts/host-verification-lease.sh`) — the primitive every reclaim decision
