@@ -145,7 +145,9 @@ status="$(run_scenario job-register '
 root="$tmpdir/waiter-only"
 mkdir -p "$root"
 (
-  HOST_VERIFICATION_LEASE_ROOT="$root" LIB="$LIB" exec sh -c '. "$LIB"; hvl_acquire holder; sleep 30'
+  # The holder waits on a registered job, never a foreground `sleep`: a shell runs its TERM trap only once a foreground
+  # child exits, so the cleanup's `kill; wait` below sat out the whole sleep (30 of this test's 33 seconds).
+  HOST_VERIFICATION_LEASE_ROOT="$root" LIB="$LIB" exec sh -c '. "$LIB"; hvl_acquire holder; hvl_run_registering_job sleep 30; wait "$HVL_JOB_PID"'
 ) >/dev/null 2>&1 &
 holder_pid=$!
 i=0
