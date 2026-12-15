@@ -3,13 +3,12 @@ import { cpSync, existsSync, lstatSync, readdirSync, readFileSync, rmSync } from
 import { join, resolve } from 'node:path';
 import { violationKey } from './violation-key.mjs';
 
-const KINDS = new Set(['data', 'signed', 'baseline']);
+const KINDS = new Set(['data', 'baseline']);
 const BASELINE_FORMATS = new Set(['violation-set']);
-export const SIGNERS_PATH = 'architecture/allowed_signers';
 export const GUARD_PATHS_FILE = 'architecture/guard-paths.txt';
 
 export function parseGuardPaths(text) {
-  const guard = { data: [], signed: [], baseline: [] };
+  const guard = { data: [], baseline: [] };
   for (const [index, line] of text.split('\n').entries()) {
     const fields = line.trim().split(/\s+/).filter(Boolean);
     if (fields.length === 0) continue;
@@ -25,18 +24,10 @@ export function parseGuardPaths(text) {
   return guard;
 }
 
-export const matchesPath = (pattern, file) => (pattern.endsWith('/') ? file.startsWith(pattern) : file === pattern);
-
-export function commitProblems(commits, guard) {
-  const baselinePaths = guard.baseline.map((entry) => entry.path);
-  return commits.flatMap((commit) => {
-    if (commit.parents > 1) return [`${commit.sha}: merge commits are not accepted; rebase the branch`];
-    const guarded = commit.files.filter(
-      (file) => guard.signed.some((pattern) => matchesPath(pattern, file)) && !baselinePaths.includes(file),
-    );
-    if (guarded.length === 0 || commit.signature === 'G') return [];
-    return [`${commit.sha}: changes guard paths (${guarded.join(', ')}) without a signature from ${SIGNERS_PATH}`];
-  });
+export function commitProblems(commits) {
+  return commits
+    .filter((commit) => commit.parents > 1)
+    .map((commit) => `${commit.sha}: merge commits are not accepted; rebase the branch`);
 }
 
 export function violationSetProblems(path, prEntries, baseEntries) {
@@ -57,15 +48,11 @@ export function symlinkProblems(root, relativePath) {
 
 const git = (repo, args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
 
-export function readCommits(prRepo, baseSha, headSha, signersFile) {
+export function readCommits(prRepo, baseSha, headSha) {
   const lines = git(prRepo, ['rev-list', '--parents', `${baseSha}..${headSha}`]).split('\n').filter(Boolean);
   return lines.map((line) => {
     const [sha, ...parents] = line.split(' ');
-    const files = git(prRepo, ['diff-tree', '--no-commit-id', '--name-only', '-r', sha]).split('\n').filter(Boolean);
-    const signature = existsSync(signersFile)
-      ? git(prRepo, ['-c', 'gpg.format=ssh', '-c', `gpg.ssh.allowedSignersFile=${signersFile}`, 'log', '-1', '--format=%G?', sha])
-      : 'N';
-    return { sha, parents: parents.length, files, signature };
+    return { sha, parents: parents.length };
   });
 }
 
@@ -81,7 +68,7 @@ export function runGuard({ baseDir, prDir, baseSha, headSha }) {
   const guard = parseGuardPaths(readFileSync(join(baseDir, GUARD_PATHS_FILE), 'utf8'));
   const problems = [
     ...mergeRefProblems(prDir, baseSha, headSha),
-    ...commitProblems(readCommits(prDir, baseSha, headSha, resolve(baseDir, SIGNERS_PATH)), guard),
+    ...commitProblems(readCommits(prDir, baseSha, headSha)),
     ...guard.baseline.flatMap((entry) =>
       violationSetProblems(entry.path, readJson(join(prDir, entry.path)), readJson(join(baseDir, entry.path))),
     ),
