@@ -1,5 +1,5 @@
 import { Camera } from '@/renderer/camera';
-import type { HexCoord } from '@/core/types';
+import type { HexCoord } from '@/core/types/hex';
 
 export interface InputCallbacks {
   onHexTap: (coord: HexCoord) => void;

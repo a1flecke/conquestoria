@@ -21,6 +21,8 @@ import {
 } from '@/systems/city-capture-system';
 import { transferLegendaryWondersForCity } from '@/systems/legendary-wonder-ownership';
 import { getLegendaryWonderCivYieldBonus, getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
+import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
+import { assertEspionageSpyIntegrity } from '@/systems/state-invariants/content-invariants';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1169,5 +1171,52 @@ describe('a wonder follows its city (#1755 W1)', () => {
     const { state, cityId } = worldWithWonderCity();
     const transferred = transferCapturedCityOwnership(state, cityId, 'player', 12);
     expect(transferred.completedLegendaryWonders?.['great-pyramid'].ownerId).toBe('player');
+  });
+});
+
+describe('a spy never stays infiltrated in a city its own civ takes (#1934)', () => {
+  // lh-explorer-small: ai-2's spy sat stationed in Antium when ai-2 took it, and stayed "infiltrated in its own city"
+  // until ai-2's next espionage turn, so the round broke espionage-spy-integrity.
+  function captureWorldWithCaptorSpy(): GameState {
+    const state = createNewGame(undefined, 'spy-in-captured-city', 'small');
+    state.civilizations.player.cities = [];
+    state.civilizations['ai-1'].cities = ['athens'];
+    state.cities = {
+      athens: {
+        ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
+        id: 'athens', name: 'Athens', owner: 'ai-1', position: { q: 1, r: 0 }, population: 2, buildings: [],
+        ownedTiles: [{ q: 1, r: 0 }],
+      },
+    };
+    state.map.tiles[hexKey({ q: 1, r: 0 })].owner = 'ai-1';
+    const { state: esp, spy } = createSpyFromUnit(state.espionage!.player, 'spy-1', 'player', 'spy_scout', 'seed');
+    state.espionage!.player = {
+      ...esp,
+      spies: {
+        [spy.id]: {
+          ...spy, status: 'on_mission', targetCivId: 'ai-1', targetCityId: 'athens', infiltrationCityId: 'athens',
+          position: { q: 1, r: 0 },
+          currentMission: { type: 'monitor_troops', turnsRemaining: 1, turnsTotal: 2, targetCivId: 'ai-1', targetCityId: 'athens' },
+        },
+      },
+    };
+    assertEspionageSpyIntegrity(state);
+    return state;
+  }
+
+  it('transferCapturedCityOwnership withdraws the captor\'s spy from the city it took', () => {
+    const next = transferCapturedCityOwnership(captureWorldWithCaptorSpy(), 'athens', 'player', 10);
+    expect(next.cities.athens.owner).toBe('player');
+    expect(next.espionage!.player.spies['spy-1']).toMatchObject({
+      status: 'cooldown', infiltrationCityId: null, targetCivId: null, currentMission: null,
+    });
+    expect(() => assertEspionageSpyIntegrity(next)).not.toThrow();
+  });
+
+  it('an occupying capture withdraws the captor\'s spy too', () => {
+    const next = resolveMajorCityCapture(captureWorldWithCaptorSpy(), 'athens', 'player', 'occupy', 10).state;
+    expect(next.cities.athens.owner).toBe('player');
+    expect(next.espionage!.player.spies['spy-1'].status).toBe('cooldown');
+    expect(() => assertEspionageSpyIntegrity(next)).not.toThrow();
   });
 });

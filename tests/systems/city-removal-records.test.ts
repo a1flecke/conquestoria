@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { createNewGame } from '@/core/game-state';
+import type { GameState, Spy } from '@/core/types';
+import { releaseRecordsOfRemovedCity } from '@/systems/city-removal-records';
+import { foundCity } from '@/systems/city-system';
+import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
+import { assertEspionageSpyIntegrity } from '@/systems/state-invariants/content-invariants';
+
+function worldWithSpiesInCity(): { state: GameState; cityId: string } {
+  const state = createNewGame({ civType: 'rome', seed: 'city-removal-spies', mapSize: 'small', opponentCount: 2, gameTitle: 't' });
+  const anchor = state.units[state.civilizations['ai-1'].units[0]];
+  const city = foundCity('ai-1', anchor.position, state.map, state.idCounters);
+  state.cities[city.id] = city;
+  state.civilizations['ai-1'].cities.push(city.id);
+  const plant = (owner: string, spyId: string, status: Spy['status']) => {
+    const { state: esp, spy } = createSpyFromUnit(state.espionage![owner], spyId, owner, 'spy_scout', spyId);
+    state.espionage![owner] = {
+      ...esp,
+      spies: { ...esp.spies, [spy.id]: { ...spy, status, targetCivId: 'ai-1', targetCityId: city.id, infiltrationCityId: city.id } },
+    };
+  };
+  plant('player', 'spy-stationed', 'stationed');
+  plant('ai-2', 'spy-on-mission', 'on_mission');
+  return { state, cityId: city.id };
+}
+
+/** What the caller does after releasing the records: the city leaves the map. */
+function removeCity(state: GameState, cityId: string): GameState {
+  const { [cityId]: _gone, ...cities } = state.cities;
+  return { ...state, cities };
+}
+
+describe('releaseRecordsOfRemovedCity: spies (#1934)', () => {
+  it('recalls every civ\'s spy working inside the city, so none targets a city that is gone', () => {
+    const { state, cityId } = worldWithSpiesInCity();
+
+    const next = removeCity(releaseRecordsOfRemovedCity(state, cityId), cityId);
+
+    for (const [civId, spyId] of [['player', 'spy-stationed'], ['ai-2', 'spy-on-mission']] as const) {
+      expect(next.espionage![civId].spies[spyId]).toMatchObject({
+        status: 'idle', targetCivId: null, targetCityId: null, infiltrationCityId: null, currentMission: null, position: null,
+      });
+    }
+    expect(() => assertEspionageSpyIntegrity(next)).not.toThrow();
+  });
+
+  it('leaves spies working in other cities alone', () => {
+    const { state, cityId } = worldWithSpiesInCity();
+    expect(releaseRecordsOfRemovedCity(state, 'another-city').espionage).toBe(state.espionage);
+    expect(state.espionage!.player.spies['spy-stationed'].targetCityId).toBe(cityId);
+  });
+});

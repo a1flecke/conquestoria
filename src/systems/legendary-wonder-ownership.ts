@@ -6,8 +6,8 @@
  * that holds it now. Capture moved only the host city's in-progress project, so a conquered wonder kept paying its
  * former owner, gave the captor neither bonus, and showed the captor a "lost race" for a wonder standing in its city.
  *
- * One function moves everything that belongs to the city: the completed record and any project hosted there. Each
- * path that changes a city's owner calls it (capture, reconquest, loyalty flip, incitement, cession, secession).
+ * One function moves every wonder that belongs to the city: the completed record and any project hosted there. Each
+ * path that changes a city's owner reaches it through `handOverCity` (`city-handover.ts`), its only importer.
  * A razed city is a separate case, not handled here. The record is never deleted: it is the Hall-of-Fame entry.
  */
 type WonderOwnershipState = {

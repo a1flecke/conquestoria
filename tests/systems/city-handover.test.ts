@@ -1,0 +1,71 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { createNewGame } from '@/core/game-state';
+import type { GameState, Spy } from '@/core/types';
+import { handOverCity } from '@/systems/city-handover';
+import { foundCity } from '@/systems/city-system';
+import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
+
+function worldWithCity(): { state: GameState; cityId: string } {
+  const state = createNewGame({ civType: 'rome', seed: 'city-handover', mapSize: 'small', opponentCount: 2, gameTitle: 't' });
+  const anchor = state.units[state.civilizations['ai-1'].units[0]];
+  const city = foundCity('ai-1', anchor.position, state.map, state.idCounters);
+  state.cities[city.id] = city;
+  state.civilizations['ai-1'].cities.push(city.id);
+  return { state, cityId: city.id };
+}
+
+function plantSpy(state: GameState, owner: string, spyId: string, cityId: string, status: Spy['status']): void {
+  const { state: esp, spy } = createSpyFromUnit(state.espionage![owner], spyId, owner, 'spy_scout', spyId);
+  state.espionage![owner] = {
+    ...esp,
+    spies: { ...esp.spies, [spy.id]: { ...spy, status, targetCivId: 'ai-1', targetCityId: cityId, infiltrationCityId: cityId } },
+  };
+}
+
+describe('handOverCity (#1934)', () => {
+  it('moves the city\'s wonders and brings the new owner\'s spies home', () => {
+    const { state, cityId } = worldWithCity();
+    state.completedLegendaryWonders = { 'great-pyramid': { ownerId: 'ai-1', cityId, turnCompleted: 5 } };
+    plantSpy(state, 'player', 'spy-stationed', cityId, 'stationed');
+
+    const next = handOverCity(state, cityId, 'player');
+
+    expect(next.completedLegendaryWonders?.['great-pyramid'].ownerId).toBe('player');
+    expect(next.espionage!.player.spies['spy-stationed']).toMatchObject({
+      status: 'cooldown', cooldownTurns: 5, targetCivId: null, targetCityId: null, infiltrationCityId: null,
+    });
+    expect(state.espionage!.player.spies['spy-stationed'].status).toBe('stationed');
+  });
+
+  it('leaves a third civ\'s spy to its owner\'s espionage turn, which tells that owner why it left', () => {
+    const { state, cityId } = worldWithCity();
+    plantSpy(state, 'ai-2', 'spy-third', cityId, 'on_mission');
+
+    const next = handOverCity(state, cityId, 'player');
+
+    expect(next.espionage!['ai-2'].spies['spy-third'].status).toBe('on_mission');
+  });
+
+  it('changes nothing for a city with no wonder and no spy of the new owner', () => {
+    const { state, cityId } = worldWithCity();
+    plantSpy(state, 'player', 'spy-idle', cityId, 'idle');
+    expect(handOverCity(state, cityId, 'player')).toBe(state);
+  });
+
+  it('is the only importer of the wonder transfer, so every ownership path hands over everything', () => {
+    // A path that imported transferLegendaryWondersForCity directly would move the wonders and leave the new owner's
+    // spies infiltrated in its own city. (architecture/ is owner-signed, so this pin lives here, not in module-rules.)
+    const srcRoot = resolve(__dirname, '../../src');
+    const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const full = resolve(dir, entry.name);
+      return entry.isDirectory() ? walk(full) : /\.tsx?$/.test(entry.name) ? [full] : [];
+    });
+    const importers = walk(srcRoot)
+      .filter(file => /from\s+['"](?:@\/systems\/|\.\/)legendary-wonder-ownership['"]/.test(readFileSync(file, 'utf8')))
+      .map(file => file.slice(srcRoot.length + 1))
+      .sort();
+    expect(importers).toEqual(['systems/city-handover.ts']);
+  });
+});
