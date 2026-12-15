@@ -628,6 +628,41 @@ function rankAirStrikes(
   return [...unitTargets, ...cityTargets];
 }
 
+/**
+ * Above every strike a fighter can rank (unit strikes 650 + cost/10, city strikes 620 + 2 x HP lost + 60): a fighter
+ * covers what it guards before it strikes when enemy bombers it can see could reach that cover (#1934). Before, any
+ * visible unit in range was a strike target that outranked the intercept stance, so the AI intercepted only when it
+ * had nothing to strike, and the long matrix's one intercept vanished when a campaign took another course.
+ */
+const AIR_COVER_INTERCEPT_SCORE = 800;
+
+/**
+ * What an interceptor at `unit` should guard against, from hostile units the actor can observe (fog and concealment,
+ * #1830): `'strike-aircraft'` when a based enemy aircraft that can strike reaches the fighter's cover (its own
+ * operational range plus the fighter's), `'unit'` when only some other hostile unit is in the fighter's range.
+ */
+function observedInterceptThreat(
+  context: AITacticalContext,
+  unit: Unit,
+  range: number,
+): 'strike-aircraft' | 'unit' | null {
+  let threat: 'unit' | null = null;
+  for (const candidate of Object.values(context.state.units)) {
+    if (candidate.owner === context.actorId) continue;
+    const distance = mapDistance(context.state.map, candidate.position, unit.position);
+    const strikeReach = candidate.airBase && UNIT_DEFINITIONS[candidate.type].airOperation?.missions.includes('strike')
+      ? UNIT_DEFINITIONS[candidate.type].airOperation?.operationalRange ?? 0
+      : null;
+    const covers = strikeReach !== null && distance <= range + strikeReach;
+    if (!covers && (threat !== null || distance > range)) continue;
+    if (!isAIHostileOwner(context.state, context.actorId, candidate.owner)) continue;
+    if (getObservedUnitForViewer(context.state, context.actorId, candidate) === undefined) continue;
+    if (covers) return 'strike-aircraft';
+    threat = 'unit';
+  }
+  return threat;
+}
+
 function rankAirSupport(
   context: AITacticalContext,
   unit: Unit,
@@ -652,13 +687,9 @@ function rankAirSupport(
     }
   }
   if (operation.missions.includes('intercept')) {
-    // Only react to hostile units the actor can actually observe (respects fog of war and concealment, #1830).
-    const threatened = Object.values(context.state.units).some(candidate =>
-      candidate.owner !== context.actorId
-      && isAIHostileOwner(context.state, context.actorId, candidate.owner)
-      && getObservedUnitForViewer(context.state, context.actorId, candidate) !== undefined
-      && mapDistance(context.state.map, candidate.position, unit.position) <= operation.operationalRange);
-    if (threatened) actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, 460));
+    const threat = observedInterceptThreat(context, unit, operation.operationalRange);
+    if (threat === 'strike-aircraft') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, AIR_COVER_INTERCEPT_SCORE));
+    else if (threat === 'unit') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, 460));
   }
   const destination = getLegalRebaseDestinations(context.state, unit.id)[0];
   if (destination && context.plan.objective === 'defend' && readiness === 'ready') {
