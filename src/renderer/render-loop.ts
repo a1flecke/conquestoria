@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
-import { Camera } from './camera';
+import { Camera } from '@/app/view-models/camera';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { drawFogOfWar } from './fog-renderer';
@@ -14,7 +14,7 @@ import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type Paint
 import { hexToPixel, hexKey, isInMapBounds } from '@/systems/hex-utils';
 import { collectVisibleMapTiles, getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getVisibility } from '@/systems/fog-of-war';
-import { getFreightCourseForViewer, type FreightCoursePresentation } from './tile-presentation';
+import { getFreightCourseForViewer, type FreightCoursePresentation } from '@/app/view-models/tile-presentation';
 import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
 import { resolveUnitVisual } from './unit-visual-resolver';
 import { drawUnitGlyph } from './unit-renderer';

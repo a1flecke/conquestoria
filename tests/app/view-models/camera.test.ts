@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import { hexToPixel } from '@/systems/hex-utils';
 
 describe('Camera.setMinZoomForMap', () => {

@@ -1,9 +1,7 @@
 import type { GameMap, HexCoord, Unit } from '@/core/types';
 import type { UnitMotionState } from '@/renderer/unit-visual-resolver';
 import { nearestWrappedCoord } from '@/renderer/wrap-rendering';
-
-export const MOVEMENT_MS_PER_HEX = 220;
-export const MOVEMENT_MAX_MS = 800;
+import { getMovementDurationMs } from '@/app/view-models/unit-movement-timing';
 
 export interface UnitMovementAnimation {
   unit: Unit;
@@ -21,10 +19,6 @@ export interface UnitMovementFrame {
 
 function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-}
-
-export function getMovementDurationMs(stepCount: number): number {
-  return Math.min(MOVEMENT_MAX_MS, stepCount * MOVEMENT_MS_PER_HEX);
 }
 
 function wrappedRenderStep(from: HexCoord, to: HexCoord, map: GameMap): HexCoord {

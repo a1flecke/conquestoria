@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { resolveTilePresentationForViewer } from '@/renderer/tile-presentation';
+import { resolveTilePresentationForViewer } from '@/app/view-models/tile-presentation';
 import { getWonderDefinition } from '@/systems/wonder-definitions';
 import { wrapHexCoord } from '@/systems/hex-utils';
 

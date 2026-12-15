@@ -101,7 +101,7 @@ Characterization tests added in this phase (all passing, and mutation-checked):
   timed-effect callback exactly once, movement callback exactly once across
   repeated renders, immediate callback when no state is published, cached
   motion sprite vs `spriteOverride: null` fallback wiring.
-- tests/renderer/camera.test.ts — pan zoom-scaling, centerOn viewport
+- tests/app/view-models/camera.test.ts — pan zoom-scaling, centerOn viewport
   centering, zoom clamping + `targetZoom` tracking, anchor-preserving
   `setZoom`, `smoothZoom` step factors (1.1/0.9 — not exact inverses),
   screen↔world and screen→hex round-trips, inertia decay-to-zero through
@@ -176,7 +176,7 @@ input below now publishes a signal from inside its owner, so no controller needs
 
 | Input | Owner / API | Signal | Direct writers (after this PR) | Regression guard |
 |---|---|---|---|---|
-| Camera position, zoom, bounds, viewport, fling velocity | `Camera` accessors + methods (`src/renderer/camera.ts`) | `camera.onChange` → `RenderLoop.invalidate` | `touch-handler` (`vx/vy`, via setter), `mouse-handler`/`touch-handler` (`pan`, `setZoom`, `smoothZoom`), controllers (`centerOn`), `resizeCanvas`/`setMinZoomForMap` | `camera-observable.test.ts` — every write path publishes exactly once, no-ops publish nothing |
+| Camera position, zoom, bounds, viewport, fling velocity | `Camera` accessors + methods (`src/app/view-models/camera.ts`) | `camera.onChange` → `RenderLoop.invalidate` | `touch-handler` (`vx/vy`, via setter), `mouse-handler`/`touch-handler` (`pan`, `setZoom`, `smoothZoom`), controllers (`centerOn`), `resizeCanvas`/`setMinZoomForMap` | `camera-observable.test.ts` — every write path publishes exactly once, no-ops publish nothing |
 | Authoritative game state | `RenderLoop.setGameState` (called from the `GameSession` subscriber in `bootstrap.ts`) | `invalidate` | `bootstrap.ts` only | `render-loop-invalidation.test.ts` |
 | Selection, highlights, journey path, launch preview, overlay toggles, touch handler ref | private fields on `RenderLoop`, mutated only through its setters | `invalidate` in each setter | the setters themselves (fields are private) | `render-loop-invalidation.test.ts` (table-driven) |
 | Timed effects | `RenderLoop.playEffect` (the `AnimationSystem` is private) | `invalidate` on enrolment | `animateUnitAppear`, `requestWonderDiscoveryHighlight`, `player-combat-actions` | no `animations` property exists (`render-loop-invalidation.test.ts`) |

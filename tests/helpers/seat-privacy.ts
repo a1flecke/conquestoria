@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { getNotificationsForPlayer } from '@/core/notification-log';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import { drawCities } from '@/renderer/city-renderer';
 import { drawUnits } from '@/renderer/unit-renderer';
 import { buildUnitMapPresentations } from '@/renderer/unit-map-presentation';

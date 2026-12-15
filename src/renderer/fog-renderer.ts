@@ -1,7 +1,7 @@
 import type { VisibilityMap } from '@/core/types';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
-import { Camera } from './camera';
+import { Camera } from '@/app/view-models/camera';
 import { collectVisibleMapTiles, type VisibleMapTile } from './wrap-rendering';
 
 export function drawFogOfWar(

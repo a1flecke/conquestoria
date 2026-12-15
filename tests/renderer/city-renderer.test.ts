@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Camera } from '@/renderer/camera';
+import type { Camera } from '@/app/view-models/camera';
 import {
   drawCities,
   getCityRenderData,

@@ -1,6 +1,6 @@
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import type { SupplyOverlayPresentation } from '@/systems/supply-overlay-presentation';
-import type { Camera } from './camera';
+import type { Camera } from '@/app/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 
 const COVERAGE_FILL: Record<'full' | 'stable-unsupported', string> = {

@@ -12,7 +12,7 @@
 import { hexToPixel } from '@/systems/hex-utils';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralPresentation } from '@/systems/great-general-presentation';
-import type { Camera } from './camera';
+import type { Camera } from '@/app/view-models/camera';
 import type { UnitMapPresentation } from './unit-map-presentation';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 

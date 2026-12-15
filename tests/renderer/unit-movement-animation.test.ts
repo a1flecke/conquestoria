@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameMap, Unit } from '@/core/types';
-import { createMovementAnimation, getMovementAnimationPosition, getMovementDurationMs, getMovingUnitIds, MOVEMENT_MS_PER_HEX, MOVEMENT_MAX_MS } from '@/renderer/unit-movement-animation';
+import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds } from '@/renderer/unit-movement-animation';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -12,26 +12,6 @@ function unit(id: string): Unit {
 }
 
 describe('unit-movement-animation', () => {
-  describe('getMovementDurationMs', () => {
-    it('uses 220 ms per step for a single-hex move', () => {
-      expect(getMovementDurationMs(1)).toBe(MOVEMENT_MS_PER_HEX);
-    });
-
-    it('scales linearly up to the cap', () => {
-      expect(getMovementDurationMs(2)).toBe(MOVEMENT_MS_PER_HEX * 2);
-      expect(getMovementDurationMs(3)).toBe(MOVEMENT_MS_PER_HEX * 3);
-    });
-
-    it('caps at MOVEMENT_MAX_MS for long paths', () => {
-      expect(getMovementDurationMs(100)).toBe(MOVEMENT_MAX_MS);
-    });
-
-    it('exports named constants so callers can reason about timing', () => {
-      expect(MOVEMENT_MS_PER_HEX).toBe(220);
-      expect(MOVEMENT_MAX_MS).toBe(800);
-    });
-  });
-
   describe('createMovementAnimation (path-based)', () => {
     it('accepts a path array and derives from/to from its endpoints', () => {
       const anim = createMovementAnimation(unit('u1'), [{ q: 0, r: 1 }, { q: 1, r: 1 }], map);

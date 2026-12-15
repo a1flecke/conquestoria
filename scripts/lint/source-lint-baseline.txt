@@ -146,7 +146,7 @@ src/renderer/sprites/sprite-system.tsx	EPhmrBhGigehRCGi-GdQBV
 src/renderer/sprites/v2/index.ts	1aB59d0i3vHQlK23KDMvsu 7qavRnA-odTRbMa4xLurfB IUadd2t7mP_2g2nwAyrOr6 Ko5a2Qh8Hp_DJ95MVXPESR P2_3_kVTCy4AHTTwOhMnsP r170Q_60UgQsssTVsi_QpN yVZYXAewG_bVaCd3-VWIUz
 src/renderer/sprites/wonders.tsx	EPhmrBhGigehRCGi-GdQBV
 src/renderer/terrain-label-presentation.ts	1yebu6ui8VY4lllm-P95IZ TQrdPDbcsl2PpKmQBo9gBK qZos0aw9ZT5KsCbBFCpMLR
-src/renderer/tile-presentation.ts	22XY5OC6PXMAEd7GNqMiB1 PGESYc5QeaO0lo6r6iA-rA*2 RotApLcz2eaR2AupPIuP2V lTd1AMghj1evHESXAWIdmn qNf-DeX8NUiO4kvkPHvTsY xx0an1QmqGIkzra-fhdSQg
+src/app/view-models/tile-presentation.ts	22XY5OC6PXMAEd7GNqMiB1 PGESYc5QeaO0lo6r6iA-rA*2 RotApLcz2eaR2AupPIuP2V lTd1AMghj1evHESXAWIdmn qNf-DeX8NUiO4kvkPHvTsY xx0an1QmqGIkzra-fhdSQg
 src/renderer/unit-map-presentation.ts	2yZbPIgXJ3vxkttclwexzM 7EcMI4kFAbu_Lnia-w1zYb ANTxKuFEvLPiQv5GlFauZh*2 VBy0E9XaYdttjSfjRKHh0B oqaKho466EamtDUNVvO0dE tP0kUIYwpu-nptHjUMHPfW
 src/renderer/unit-visual-resolver.ts	1Khbf-U4dfdcxu54EjoQ53 ZZ0xghVwJa7eqFUvp7NpHJ cpFQi4LRCqkN9Oyh33R-TX*2
 src/renderer/wonders/legendary-wonder-bespoke-assets.ts	IwQT2mYbkoI4tm3BdCXRWm

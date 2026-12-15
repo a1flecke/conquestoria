@@ -3,7 +3,7 @@ import type { PirateMaritimeStage } from '@/core/pirate-state';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { hexToPixel } from '@/systems/hex-utils';
 import { getHorizontalWrapRenderCoords } from '@/renderer/wrap-rendering';
-import type { Camera } from '@/renderer/camera';
+import type { Camera } from '@/app/view-models/camera';
 import { spriteCache } from '@/renderer/sprites/sprite-loader';
 import type { PirateHeadquartersSpriteId } from '@/renderer/sprites/sprite-catalog';
 import type { SpriteEntity } from '@/renderer/sprite-overlay';

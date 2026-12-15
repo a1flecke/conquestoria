@@ -1,6 +1,6 @@
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import type { BorderTensionPresentation } from '@/systems/border-confrontation';
-import type { Camera } from './camera';
+import type { Camera } from '@/app/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 
 const AREA_FILL = 'rgba(255, 152, 0, 0.14)';

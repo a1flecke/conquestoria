@@ -1,6 +1,6 @@
 import type { Unit, VisibilityMap, GameState } from '@/core/types';
 import { hexToPixel } from '@/systems/hex-utils';
-import { Camera } from './camera';
+import { Camera } from '@/app/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 import { spriteCache } from './sprites/sprite-loader';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';

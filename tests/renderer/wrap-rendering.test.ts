@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import { getHorizontalWrapRenderCoords, nearestWrappedCoord } from '@/renderer/wrap-rendering';
 
 describe('getHorizontalWrapRenderCoords', () => {

@@ -1,13 +1,13 @@
 import type { GameMap, HexCoord, HexTile, TerrainType, VisibilityMap } from '@/core/types';
 import { hexToPixel, mapHexesInRange, mapNeighbors, HEX_CORNERS_POINTY, hexKey } from '@/systems/hex-utils';
-import { Camera } from './camera';
+import { Camera } from '@/app/view-models/camera';
 import type { PaintBounds } from './paint-clock';
 import { getHorizontalWrapRenderCoords, nearestWrappedCoord, visibleTilesInTerrainDrawOrder, type VisibleMapTile } from './wrap-rendering';
 import { shouldRenderOwnedTileBorder, shouldRenderOwnedTileBorderForPresentation } from './render-visibility';
 import {
   getChartedFreightPassage, resolveTilePresentationForViewer, terrainTransitionEdges,
   type TerrainTransitionEdge, type TerrainTransitionKind, type TilePresentationKind,
-} from './tile-presentation';
+} from '@/app/view-models/tile-presentation';
 import { drawNaturalWonderLandmark } from './wonders/natural-wonder-renderer';
 import { RESOURCE_ICONS, RESOURCE_TECH } from '@/systems/resource-definitions';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/renderer/sprites/sprite-system';

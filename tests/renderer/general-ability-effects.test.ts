@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, Unit } from '@/core/types';
-import { Camera } from '@/renderer/camera';
+import { Camera } from '@/app/view-models/camera';
 import {
   drawBreachedCityMarkers,
   drawGeneralAbilityEffect,
