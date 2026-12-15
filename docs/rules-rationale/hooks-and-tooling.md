@@ -1079,6 +1079,24 @@ Two mechanisms close the class rather than these two cases:
   longest-budget-first by `tests/hooks/lib/hook-test-shards.sh` (a pure function of the budgets file); source lint,
   size ceilings and `yarn test:lint-src` run in shard 1 only.
 
+### Leftover processes (#2085)
+
+On 2026-12-15 the shared 10-core host sat at 0% idle with 42-45% of its CPU in the kernel, and a load average of 35-97,
+while sampled processes accounted for under 4 busy cores. The difference was 153 orphaned helpers from
+`host-verification-lease-invariants.test.sh`, aged 2 to 42 hours, each polling `while [ ! -e "$TMPD/release" ]; do sleep
+0.1; done`. Scenarios 2 and 5 start one inside `run_bounded`'s `sh -c`, so it is a grandchild of the test: the EXIT
+trap's `touch release; wait; rm -rf` returned from `wait` at once and removed the file before the helper's next look.
+Every local run left two; CI never saw it because its runners are discarded. Together they started about 1,465
+processes a second (one measured at 0.023 cores, so about 3.5 cores in all). Stopping them, with an orphaned headless
+Firefox, dropped the one-minute load from 97 to about 10 within four minutes, with the same suites still running.
+
+The fix is the helpers', and the guard is the runner's: every test's processes inherit a marker descriptor
+(`HOOK_TEST_MARKER_FD` on `$hook_tmp/.hook-test-marker`), and after the test `lsof -t` (or `/proc/*/fd` without lsof)
+lists whoever still holds it. An environment marker was tried first and does not work on macOS: `ps -E` cannot read the
+environment of platform binaries such as `/bin/sh` and `/bin/sleep`, which is exactly what the helpers are. Process
+groups were not used, because this repository forbids process-group signalling (`verification-scheduler.md`); the guard
+stops exactly the pids it lists.
+
 ## Launching and stopping runs on a shared host
 
 Claude, Codex and OpenCode agents run on this one machine **at the same time**, in different

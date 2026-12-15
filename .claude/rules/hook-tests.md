@@ -26,3 +26,9 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets, s
   unsets `HVL_RECORD_AUDIT_FILE` for that call.
 - A process a test will signal waits on a background child (`hvl_run_registering_job ...; wait "$HVL_JOB_PID"`), never
   a foreground `sleep`: a shell runs its trap only after the foreground child exits, so `kill; wait` sits out the sleep.
+
+## A hook test stops every process it starts (#2085)
+- `run.sh` holds a marker open on a descriptor each test's processes inherit (`lib/leftover-processes.sh`). One still
+  running 5 s after the test fails it, and `run.sh` stops exactly those pids (`hook-test-leftover-processes.test.sh`).
+- A helper that waits for a release file also stops when its temp directory is gone: an EXIT trap that creates the file
+  and deletes the directory in one breath strands it forever, and `wait` never waits for a grandchild.

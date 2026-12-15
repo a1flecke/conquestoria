@@ -9,18 +9,23 @@
 #   judge by its grace period (HVL_RECORD_AUDIT_FILE, see hvl_audit_record): a hand-written fixture that silently
 #   turns each judgement into a sleep;
 # - on CI, it took more than twice its budget in time-budgets.txt plus 10 seconds (hook-test-budgets.test.sh keeps
-#   every test budgeted and each shard's budgets inside the job's limit).
+#   every test budgeted and each shard's budgets inside the job's limit);
+# - a process it started was still running a few seconds after it finished (lib/leftover-processes.sh, #2085). The
+#   runner names and stops exactly those pids.
 set -u
 HOOKS_DIR="$(cd "$(dirname "$0")" && pwd)"
 HOOK_TEST_LEASE_LIBRARY="$HOOKS_DIR/../../scripts/host-verification-lease.sh"
 . "$HOOKS_DIR/lib/hermetic-env.sh"
 . "$HOOKS_DIR/lib/hook-test-shards.sh"
+. "$HOOKS_DIR/lib/leftover-processes.sh"
 budgets="$HOOKS_DIR/time-budgets.txt"
 # The seconds a test may run past twice its budget; hook-test-budgets.test.sh lowers it to prove the check fails.
 slack="${HOOK_TEST_BUDGET_SLACK_SECONDS:-10}"
+# How long a test's processes may take to exit after the test itself has (lib/leftover-processes.sh).
+leftover_grace="${HOOK_TEST_LEFTOVER_GRACE_SECONDS:-5}"
 shard="${HOOK_TEST_SHARD:-}"
 # Neither is a test's business: a hook test that runs run.sh itself must not inherit them.
-unset HOOK_TEST_BUDGET_SLACK_SECONDS HOOK_TEST_SHARD
+unset HOOK_TEST_BUDGET_SLACK_SECONDS HOOK_TEST_SHARD HOOK_TEST_LEFTOVER_GRACE_SECONDS
 
 tests=""
 for t in "$HOOKS_DIR"/*.test.sh; do
@@ -47,8 +52,24 @@ for name in $tests; do
   hook_tmp="$(mktemp -d)"
   audit="$(hook_test_record_audit_file "$hook_tmp")"
   started="$(date +%s)"
-  if (hook_test_hermetic_env "$hook_tmp"; bash "$t"); then verdict=PASS; else verdict=FAIL; fi
+  marker="$hook_tmp/.hook-test-marker"
+  : > "$marker"
+  # The marker descriptor is open only in this subshell, so every process the test starts inherits it and run.sh does not.
+  # Close it first: when run.sh itself runs inside a hook test, bash 3.2 silently keeps an inherited descriptor open
+  # instead of reopening it, and the inner tests' processes would hold the outer marker.
+  if (eval "exec $HOOK_TEST_MARKER_FD>&- $HOOK_TEST_MARKER_FD>>\"\$marker\""; hook_test_hermetic_env "$hook_tmp"; bash "$t"); then
+    verdict=PASS
+  else
+    verdict=FAIL
+  fi
   finished="$(date +%s)"
+  leftovers="$(hook_test_leftover_pids "$marker" "$leftover_grace")"
+  if [ -n "$leftovers" ]; then
+    echo "$name: left processes running after it finished; a test must stop what it starts (lib/leftover-processes.sh):"
+    # shellcheck disable=SC2086
+    hook_test_stop_leftovers $leftovers
+    verdict=FAIL
+  fi
   elapsed=$(( ${finished:-0} - ${started:-0} ))
   if [ -s "$audit" ]; then
     echo "$name: the lease library judged a record its writers could not have produced (fix the fixture; see hvl_audit_record):"

@@ -39,6 +39,7 @@
 8 hook-test-budgets.test.sh
 2 hook-tests-required.test.sh
 1 hook-test-hermetic-env.test.sh
+6 hook-test-leftover-processes.test.sh
 22 host-verification-lease-admission.test.sh
 10 host-verification-lease-budget.test.sh
 3 host-verification-lease-cancel-window.test.sh
