@@ -30,6 +30,7 @@ import { getWrappedHexNeighbors } from '@/systems/deterministic-hex-plane';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { expectViewerSafety, expectHotSeatDifferential } from '../helpers/viewer-safety';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
+import { simTimeout } from '../helpers/sim-timeout';
 
 function reloadCampaign(state: GameState): GameState {
   const parsed = parseSaveFile(serializeSaveFile(state));
@@ -138,6 +139,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     expect(findActiveWarBetween(result.state, actor, defender)).toBeDefined();
   });
 
+  // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('survives final-city loss aboard a reciprocal transport, then unloads and resettles after reload', () => {
     let state = makeSovereigntyFixture();
     state = removeUnits(state, state.civilizations[defender].units, { reason: 'destroyed' }).state;
@@ -167,7 +169,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
       assertModel(next, SOVEREIGN_IDS, [[actor, defender]]);
       return next;
     });
-  });
+  }, simTimeout(973));
 
   it.each(['vassal', 'overlord'] as const)('B: %s elimination clears obligations before reload and further rounds', role => {
     let state = makeSovereigntyFixture();
@@ -195,6 +197,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     });
   });
 
+  // 1.7 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('C: Open Borders entry, access loss, persisted egress, renewed treaty and continued movement', () => {
     let state = makeSovereigntyFixture();
     state.currentPlayer = actor;
@@ -243,7 +246,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
       if (!returned.ok) throw new Error(returned.message);
       return checked(returned.state, 'C renewed movement');
     });
-  });
+  }, simTimeout(851));
 
   it('D: conquest goal, capital loss, pending settlement, recipient acceptance and stable historical outcome', () => {
     let state = makeSovereigntyFixture();

@@ -20,6 +20,7 @@ import { processTurn } from '@/core/turn-manager';
 import { createEspionageCivState } from '@/systems/espionage-state';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { simTimeout } from '../helpers/sim-timeout';
 
 function prepared(
   state: ReturnType<typeof createNewGame>,
@@ -194,6 +195,7 @@ describe('AI round scheduler', () => {
    * #1934: the round clones once and runs every civilization's turn in place on that copy. The result must be the
    * one a clone per turn gives, and the caller's state must come back untouched.
    */
+  // 3.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('runs every turn on one copy per round with the result of a copy per turn, leaving its input alone', () => {
     let state = createNewGame({
       civType: 'egypt',
@@ -226,8 +228,9 @@ describe('AI round scheduler', () => {
     }
     expect(Object.values(state.espionage!['ai-1'].spies).map(spy => spy.status)).toContain('embedded');
     expect(state.turn).toBeGreaterThan(5);
-  });
+  }, simTimeout(1_560));
 
+  // 2.6 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('with an owned input, skips the execution copy and plays the same round (#1934)', () => {
     let state = createNewGame({
       civType: 'egypt',
@@ -253,7 +256,7 @@ describe('AI round scheduler', () => {
       expect(owned.result.traces).toEqual(copying.result.traces);
       state = processTurn(owned.result.state, new EventBus());
     }
-  });
+  }, simTimeout(1_285));
 
   it('excludes humans, eliminated AI, and inert empty records but includes cityless settlers', () => {
     const state = createNewGame({

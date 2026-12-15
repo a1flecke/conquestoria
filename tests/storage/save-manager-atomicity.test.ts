@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeIndexedDb, type FakeIdbHandle } from '../helpers/fake-indexeddb';
+import { simTimeout } from '../helpers/sim-timeout';
 
 // #1450: payload + meta are one transaction. These run save-manager over the
 // real db.ts and a transaction-lifecycle IndexedDB double.
@@ -32,6 +33,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
       txIndex === n && requestIndex === 0 ? new DOMException('quota', 'QuotaExceededError') : undefined;
   };
 
+  // 1.7 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('fresh manual save: abort after the payload request commits neither key, retry succeeds', async () => {
     failNthTx(0);
     await expect(sm.saveGame('slot-a', 'A', makeState(5))).rejects.toThrow(/QuotaExceededError/);
@@ -41,7 +43,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
     idb.faults.abortAfterRequest = undefined;
     await sm.saveGame('slot-a', 'A', makeState(5));
     expect(keys()).toEqual(['meta:slot-a', 'save:slot-a']);
-  });
+  }, simTimeout(864));
 
   it('overwriting a slot: a failed overwrite preserves the previous payload AND meta', async () => {
     await sm.saveGame('slot-a', 'Old', makeState(5));

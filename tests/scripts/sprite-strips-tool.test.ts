@@ -322,6 +322,7 @@ describe.skipIf(!haveDeps)('strips.py four-leg rig (#364 prototype)', { timeout:
   const quadPy = (root: string, body: string): any =>
     JSON.parse(execFileSync('python3', ['-I', '-c', `${prelude(root)}\n${QUAD}\n${body}`], { encoding: 'utf8' }));
 
+  // 15.6 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('four legs, one gait: two hooves down in every frame, each leg leads at its own phase', () => {
     const { root } = sandbox();
     const out = quadPy(root, `
@@ -344,8 +345,9 @@ print(json.dumps(rows))
     const lead = [0, 1, 2, 3].map((k) => out.map((f: { x: number }[]) => f[k].x).indexOf(Math.max(...out.map((f: { x: number }[]) => f[k].x))));
     // hind-far 0.0, hind-near 0.5, fore-far 0.75, fore-near 0.25 of the cycle
     expect(lead).toEqual([0, 4, 6, 2]);
-  }, 30000);
+  }, simTimeout(7_784));
 
+  // 15.4 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('a tail hanging clear of the ground is not a leg and stays with the body', () => {
     const { root } = sandbox();
     const out = quadPy(root, `
@@ -362,7 +364,7 @@ print(json.dumps({'cut': cut['cut_y'], 'tail': tail}))
     // the tail is drawn once, by the body, in every frame (a few edge pixels change as the bobbing body is resampled)
     expect(Math.max(...out.tail) - Math.min(...out.tail)).toBeLessThan(0.05 * out.tail[0]);
     expect(out.tail[0]).toBeGreaterThan(1000);
-  }, 30000);
+  }, simTimeout(7_681));
 
   it('three posts fail: calibrate exits 1 naming the expected four legs', () => {
     const { root, sources, tool } = sandbox();

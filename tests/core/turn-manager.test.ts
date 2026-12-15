@@ -65,6 +65,7 @@ function createWrappedGrasslandMap(width: number, height: number): GameState['ma
 }
 
 describe('processTurn', () => {
+  // 2.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('with an owned input, skips the working copy and plays the same rounds as on a copy (#1934)', () => {
     let state = createNewGame({
       civType: 'rome', mapSize: 'small', opponentCount: 3, gameTitle: 'Owned world turn', seed: 'owned-world-turn',
@@ -81,7 +82,7 @@ describe('processTurn', () => {
       state = result;
     }
     expect(state.turn).toBe(9);
-  });
+  }, simTimeout(1_140));
 
   it('records a stable NetworkPlan resolution through the live owner-turn loop for player and AI owners', () => {
     const state = createNewGame('rome', 'network-plan-history-turn-loop', 'small');

@@ -9,8 +9,10 @@ vi.mock('@/systems/planning-system', async importOriginal => {
 
 import { formatContinuityReport, summarizeProductionContinuity } from './ai-production-continuity';
 import { runContinuityCampaign } from './ai-production-continuity-campaign';
+import { simTimeout } from '../helpers/sim-timeout';
 
 describe('AI production continuity evidence: fallback disabled control', () => {
+  // 24.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('reports no conversion and strictly more wasted output than the real behaviour would', () => {
     const evidence = summarizeProductionContinuity(runContinuityCampaign());
     expect(evidence.reduce((sum, e) => sum + e.convertingCityRounds, 0)).toBe(0);
@@ -18,5 +20,5 @@ describe('AI production continuity evidence: fallback disabled control', () => {
     if (process.env.CONTINUITY_REPORT === '1') {
       throw new Error(`\n${formatContinuityReport('fallback disabled (pre-fix)', evidence)}`);
     }
-  }, 60_000);
+  }, simTimeout(12_398));
 });

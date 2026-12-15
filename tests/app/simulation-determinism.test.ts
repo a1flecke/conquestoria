@@ -15,6 +15,7 @@ import {
   firstSimulationDivergence,
 } from '../helpers/deterministic-state';
 import type { GameState, HotSeatConfig, SoloSetupConfig } from '@/core/types';
+import { simTimeout } from '../helpers/sim-timeout';
 
 /**
  * #1004 — whole-simulation determinism contracts.
@@ -398,6 +399,7 @@ describe('#1064 expansion determinism', () => {
     assertSimulationEquivalent(a, b, '#1064: same seed, expansion active');
   }, CONTRACT_TIMEOUT_MS);
 
+  // 68.6 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('survives a save/reload boundary with an expand plan in flight', () => {
     const uninterrupted = advance(freshGame('expansion-save-reload'), ROUNDS);
 
@@ -423,5 +425,5 @@ describe('#1064 expansion determinism', () => {
     for (const civId of Object.keys(continued.civilizations)) {
       expect(continued.opponentAI?.majorCivs[civId]).toEqual(uninterrupted.opponentAI?.majorCivs[civId]);
     }
-  }, CONTRACT_TIMEOUT_MS);
+  }, simTimeout(34_308));
 });

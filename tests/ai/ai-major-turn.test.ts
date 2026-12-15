@@ -44,6 +44,7 @@ import { rankUnitTacticalActions } from '@/ai/ai-tactics';
 import * as tactics from '@/ai/ai-tactics';
 import * as attackExecution from '@/ai/ai-unit-attack-execution';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from '@/ai/ai-operational-routing';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const AI = 'ai-1';
 const HUMAN = 'player';
@@ -379,6 +380,7 @@ describe('processMajorCivStrategicTurn', () => {
     expect(result.state.opponentAI!.majorCivs[AI]!.primaryPlan!.lastProgressTurn).toBe(state.turn);
   });
 
+  // mixed-support took 2.0 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it.each(['detour', 'mixed-support'] as const)('keeps whole-state determinism across a mid-operation save for %s', kind => {
     const fixture = detourFixture();
     let initial = fixture.state;
@@ -415,7 +417,7 @@ describe('processMajorCivStrategicTurn', () => {
     expect(reloaded.actions).toEqual(uninterrupted.actions);
     assertSimulationEquivalent(uninterrupted.state, repeated.state, `${kind}: repeat`);
     assertSimulationEquivalent(uninterrupted.state, reloaded.state, `${kind}: save/reload`);
-  });
+  }, simTimeout(977));
 
   it('preserves the sole last-city defender despite wounds and severe supply', () => {
     const state = makeState();

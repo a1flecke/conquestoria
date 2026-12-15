@@ -201,6 +201,7 @@ describe('representative multi-city reference economy', () => {
   }, 150_000);
 
   // 58.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
+  // 77.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('pins the canonical 60% representative profile for eras 10-13', () => {
     const outputs = [10, 11, 12, 13].map(era => {
       const output = getRepresentativeEmpireOutput(era);
@@ -225,7 +226,7 @@ describe('representative multi-city reference economy', () => {
     // but exceeds the old 60s ceiling on a loaded CI runner (times out on main
     // too). Matches the 150s override its sibling infra-sensitivity test above
     // already carries. Assertions are unchanged.
-  }, simTimeout(29_409));
+  }, simTimeout(38_643));
 
   it('keeps maximal as the era 10-13 target while representative is diagnostic', () => {
     for (const era of [10, 11, 12, 13]) {

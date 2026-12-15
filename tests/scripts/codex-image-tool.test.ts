@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { simTimeout } from '../helpers/sim-timeout';
 
 // #609: the local codex-image pipeline. It runs in a throwaway copy of the two scripts (the tool derives the repo root from its
 // own path), so the real public/ and design/ trees are never touched. Skipped where python3 + Pillow are unavailable.
@@ -105,6 +106,7 @@ describe.skipIf(!havePillow)('codex-image pipeline (#609)', () => {
     expect(existsSync(join(root, 'public/images/wonders/codex/demo-wonder.jpg'))).toBe(false);
   });
 
+  // 2.7 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('refuses an over-size output instead of shipping it, and an unfittable crop', () => {
     const { root, sources, tool } = sandbox();
     makeImage(join(sources, 'demo.png'), 'png', [1600, 900]);
@@ -117,8 +119,9 @@ describe.skipIf(!havePillow)('codex-image pipeline (#609)', () => {
     writeFileSync(join(root, 'tall.json'), JSON.stringify(spec({ sourceFile: 'tall.png', crop: { x: 0, y: 0.99, w: 1 } })));
     const tall = run(tool, ['preview', join(root, 'tall.json')], { CODEX_SOURCES_DIR: sources });
     expect(tall.status).toBe(0); // a portrait source can still give a 16:9 window; the window stays inside the image
-  });
+  }, simTimeout(1_364));
 
+  // 1.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('retouch blurs only the named rectangle (invented lettering) and rejects an empty one', () => {
     const { root, sources, tool } = sandbox();
     // A sharp black-and-white stripe pattern: blurring it must change the patch and leave everything else alone.
@@ -154,7 +157,7 @@ print(span(inside), span(outside))
 
     writeFileSync(join(root, 'empty.json'), JSON.stringify(spec({ sourceFile: 'stripes.png', id: 'empty', retouch: [{ x: 0.5, y: 0.5, w: 0, h: 0.1 }] })));
     expect(run(tool, ['build', join(root, 'empty.json')], { CODEX_SOURCES_DIR: sources }).status).not.toBe(0);
-  });
+  }, simTimeout(890));
 
   it('preview writes a contact sheet showing the desktop and phone crops, and needs the sources directory', () => {
     const { root, sources, tool } = sandbox();

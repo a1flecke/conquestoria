@@ -68,6 +68,7 @@ describe('city-states\' turn on an owned state (#1934)', () => {
   });
 
   // 9.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
+  // 10.7 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('plays a city-state world the same over many rounds', () => {
     let state = createNewGame({ civType: 'rome', mapSize: 'medium', opponentCount: 2, gameTitle: 'Owned minor turn', seed: '1934-minor-civ-rounds' });
     for (let round = 0; round < 30; round += 1) {
@@ -79,5 +80,5 @@ describe('city-states\' turn on an owned state (#1934)', () => {
       expect(owning.emitted).toEqual(copying.emitted);
       state = processTurn(state, new EventBus());
     }
-  }, simTimeout(4_895));
+  }, simTimeout(5_360));
 });

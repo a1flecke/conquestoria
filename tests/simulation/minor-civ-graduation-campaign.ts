@@ -40,8 +40,9 @@ const MATURE_ERA = 5;
 // Solo: ~1.5 s per 260-turn seed x 6 seeds; simTimeout applies the shared loaded-host factor.
 const CAMPAIGN_TIMEOUT_MS = simTimeout(45_000);
 const MEDIUM_SEEDS_PER_TIER = 6;
-// A medium world is heavier per round than the single-city-state fixture; sized from the first measured run.
-const MEDIUM_TIMEOUT_MS = simTimeout(60_000);
+// A medium world is heavier per round than the single-city-state fixture. The veteran tier took 151.4 s in a loaded
+// full-suite profile; budget from scripts/test-budget.mjs (#2085).
+const MEDIUM_TIMEOUT_MS = simTimeout(75_700);
 
 interface CampaignResult {
   graduationTurns: number[];
