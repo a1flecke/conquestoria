@@ -1006,7 +1006,8 @@
     "tests/scripts/strict-index-ratchet.test.ts": 571.659423828125,
     "tests/renderer/campaign-asset-warmup.test.ts": 20,
     "tests/renderer/render-loop-geometry.test.ts": 20,
-    "tests/audio/audio-system-game-audio.test.ts": 20
+    "tests/audio/audio-system-game-audio.test.ts": 20,
+    "tests/input/map-input-devices.test.ts": 20
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1567,6 +1568,7 @@
       "tests/core/pirate-state.test.ts",
       "tests/core/turn-manager-event-chain.test.ts",
       "tests/helpers/save-state-invariants.test.ts",
+      "tests/input/map-input-devices.test.ts",
       "tests/integration/fog-of-war-differential-proof.test.ts",
       "tests/integration/m4b1-diplomacy-integration.test.ts",
       "tests/integration/m4e-council-guidance.test.ts",
