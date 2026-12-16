@@ -9,6 +9,7 @@ Before editing files under `src/`, read the applicable canonical rules:
 - `.claude/rules/caller-discipline.md` — prefer structural invariants over "caller must remember" contracts.
 - `.claude/rules/spec-fidelity.md` — preserve spec conjunctions, gating, and visible-UI contracts.
 - `.claude/rules/architecture-layers.md` — which layer each file is in and which imports the dependency-cruiser check forbids.
+- `.claude/rules/strict-index.md` — the `noUncheckedIndexedAccess` ratchet: handle a lookup that can miss, never `!`/`as` on it.
 - `.claude/rules/incremental-mr-completion.md` — avoid dead-end UX and follow partial-MR conventions when slicing work.
 
 Before editing `public/sw.js` or `scripts/version-sw-cache.mjs`, read `.claude/rules/service-worker.md` (caching invariants).

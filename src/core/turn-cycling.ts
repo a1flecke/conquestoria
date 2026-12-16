@@ -12,13 +12,13 @@ export function getAIPlayers(config: HotSeatConfig): HotSeatPlayer[] {
 export function getNextPlayer(config: HotSeatConfig, currentSlotId: string): string {
   const humans = getHumanPlayers(config);
   const idx = humans.findIndex(p => p.slotId === currentSlotId);
-  if (idx === -1 || idx === humans.length - 1) return humans[0].slotId;
-  return humans[idx + 1].slotId;
+  const next = idx === -1 ? humans[0] : humans[idx + 1] ?? humans[0];
+  return next?.slotId ?? currentSlotId;
 }
 
 export function isRoundComplete(config: HotSeatConfig, currentSlotId: string): boolean {
   const humans = getHumanPlayers(config);
-  return humans[humans.length - 1].slotId === currentSlotId;
+  return humans.at(-1)?.slotId === currentSlotId;
 }
 
 export function getActiveHumanPlayers(state: GameState): HotSeatPlayer[] {
@@ -34,12 +34,13 @@ export function getNextActiveHumanPlayerId(
 ): string | null {
   const configured = state.hotSeat?.players ?? [];
   const active = getActiveHumanPlayers(state);
-  if (active.length === 0) return null;
+  const first = active[0];
+  if (!first) return null;
   const currentIndex = configured.findIndex(player => player.slotId === currentSlotId);
   const later = active.find(player =>
     configured.findIndex(candidate => candidate.slotId === player.slotId) > currentIndex,
   );
-  return (later ?? active[0]).slotId;
+  return (later ?? first).slotId;
 }
 
 export function isActiveHumanRoundComplete(

@@ -1,0 +1,1110 @@
+{
+  "issue": 1975,
+  "project": "tsconfig.strict-index.json",
+  "files": {
+    "src/ai/ai-air-cover.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/ai/ai-amphibious-routing.ts": {
+      "diagnostics": 2,
+      "suppressions": 10
+    },
+    "src/ai/ai-camp-clearing.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ai/ai-crisis-response.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ai/ai-diplomacy.ts": {
+      "diagnostics": 11,
+      "suppressions": 4
+    },
+    "src/ai/ai-expansion-sites.ts": {
+      "diagnostics": 0,
+      "suppressions": 3
+    },
+    "src/ai/ai-general-command.ts": {
+      "diagnostics": 3,
+      "suppressions": 2
+    },
+    "src/ai/ai-grand-contests.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/ai/ai-home-guard.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/ai/ai-hostility.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ai/ai-idle-rest.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ai/ai-known-borders.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ai/ai-major-turn.ts": {
+      "diagnostics": 10,
+      "suppressions": 1
+    },
+    "src/ai/ai-national-intent.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ai/ai-naval-homeward.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ai/ai-network-intents.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/ai/ai-network-planning.ts": {
+      "diagnostics": 3,
+      "suppressions": 1
+    },
+    "src/ai/ai-operational-routing.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/ai/ai-path-knowledge.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/ai/ai-perception.ts": {
+      "diagnostics": 1,
+      "suppressions": 2
+    },
+    "src/ai/ai-pirate-response.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/ai/ai-prepared-turn.ts": {
+      "diagnostics": 23,
+      "suppressions": 2
+    },
+    "src/ai/ai-production.ts": {
+      "diagnostics": 9,
+      "suppressions": 1
+    },
+    "src/ai/ai-reconnaissance.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/ai/ai-research.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ai/ai-resettlement.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/ai/ai-resource-marketplace.ts": {
+      "diagnostics": 1,
+      "suppressions": 1
+    },
+    "src/ai/ai-spy-decisions.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ai/ai-standing-journeys.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ai/ai-strategic-doctrine.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ai/ai-strategy.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/ai/ai-tactics.ts": {
+      "diagnostics": 39,
+      "suppressions": 12
+    },
+    "src/ai/ai-treasury.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ai/ai-unit-assignment.ts": {
+      "diagnostics": 12,
+      "suppressions": 0
+    },
+    "src/ai/ai-upgrades.ts": {
+      "diagnostics": 8,
+      "suppressions": 0
+    },
+    "src/ai/ai-war-goals.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ai/ai-worker-development.ts": {
+      "diagnostics": 9,
+      "suppressions": 3
+    },
+    "src/ai/basic-ai.ts": {
+      "diagnostics": 75,
+      "suppressions": 3
+    },
+    "src/app/bootstrap.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/app/controllers/city-panel-actions-controller.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/app/controllers/diplomacy-actions-controller.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/app/controllers/espionage-panel-actions-controller.ts": {
+      "diagnostics": 9,
+      "suppressions": 0
+    },
+    "src/app/controllers/game-session-controller.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/app/controllers/homeland-panel-controller.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/app/controllers/hud-controller.ts": {
+      "diagnostics": 25,
+      "suppressions": 0
+    },
+    "src/app/controllers/map-previews.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/app/controllers/player-espionage-capture.ts": {
+      "diagnostics": 13,
+      "suppressions": 2
+    },
+    "src/app/controllers/player-unit-actions.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/app/controllers/selection-commands-air.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/app/controllers/selection-controller.ts": {
+      "diagnostics": 2,
+      "suppressions": 1
+    },
+    "src/app/controllers/turn-city-capture.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/app/controllers/turn-presentation.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/app/controllers/turn-round-replay.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/app/cross-cutting-helpers.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/app/panel-focus-manager.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/app/view-models/tile-presentation.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/audio/audio-loader.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/audio/ogg-vorbis.ts": {
+      "diagnostics": 0,
+      "suppressions": 30
+    },
+    "src/audio/stream-plan.ts": {
+      "diagnostics": 0,
+      "suppressions": 11
+    },
+    "src/audio/streamed-loop.ts": {
+      "diagnostics": 0,
+      "suppressions": 12
+    },
+    "src/core/opponent-ai-state.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/core/round-phases/beasts.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/core/round-phases/era-progression.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/input/map-tap-intent.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/input/touch-handler.ts": {
+      "diagnostics": 38,
+      "suppressions": 0
+    },
+    "src/input/unit-stack-selection.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/presentation/register-city-presentation.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/presentation/register-network-presentation.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/renderer/border-tension-overlay-renderer.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/renderer/city-map-presentation.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/renderer/city-render-passes.ts": {
+      "diagnostics": 5,
+      "suppressions": 0
+    },
+    "src/renderer/city-renderer.ts": {
+      "diagnostics": 9,
+      "suppressions": 0
+    },
+    "src/renderer/fog-renderer.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/renderer/hex-renderer.ts": {
+      "diagnostics": 6,
+      "suppressions": 2
+    },
+    "src/renderer/render-loop.ts": {
+      "diagnostics": 0,
+      "suppressions": 8
+    },
+    "src/renderer/sprite-overlay.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/renderer/sprites/buildings.tsx": {
+      "diagnostics": 4,
+      "suppressions": 5
+    },
+    "src/renderer/sprites/sprite-loader.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/renderer/strategic-launch-overlay-renderer.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/renderer/supply-overlay-renderer.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/renderer/terrain/terrain-atlas.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/renderer/terrain/terrain-tile-loader.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/renderer/terrain/terrain-tiles.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/renderer/unit-map-presentation.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/renderer/unit-movement-animation.ts": {
+      "diagnostics": 0,
+      "suppressions": 7
+    },
+    "src/renderer/wonders/legendary-wonder-bespoke-assets.ts": {
+      "diagnostics": 19,
+      "suppressions": 0
+    },
+    "src/renderer/wonders/legendary-wonder-slots.ts": {
+      "diagnostics": 5,
+      "suppressions": 0
+    },
+    "src/renderer/wonders/natural-wonder-renderer.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/renderer/wrap-rendering.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/storage/migrations/steps/cargo-reciprocity.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/storage/migrations/steps/coastal-hulls.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/storage/migrations/steps/landmass-seam-tags.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/storage/migrations/steps/ships-on-sailable-water.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/storage/save-manager.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/ai-roster-selection.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/air-base-loss.ts": {
+      "diagnostics": 0,
+      "suppressions": 3
+    },
+    "src/systems/air-operations-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 6
+    },
+    "src/systems/airborne-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 10
+    },
+    "src/systems/auto-explore-system.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/balanced-map-generator.ts": {
+      "diagnostics": 15,
+      "suppressions": 0
+    },
+    "src/systems/barbarian-archetype.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/barbarian-camp-placement.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/barbarian-system.ts": {
+      "diagnostics": 5,
+      "suppressions": 4
+    },
+    "src/systems/beast-system.ts": {
+      "diagnostics": 15,
+      "suppressions": 0
+    },
+    "src/systems/binary-heap.ts": {
+      "diagnostics": 0,
+      "suppressions": 11
+    },
+    "src/systems/blockade-system.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/border-confrontation.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/breakaway-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 8
+    },
+    "src/systems/city-capture-system.ts": {
+      "diagnostics": 4,
+      "suppressions": 2
+    },
+    "src/systems/city-founding-system.ts": {
+      "diagnostics": 9,
+      "suppressions": 0
+    },
+    "src/systems/city-levy-system.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/city-maturity-system.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/city-production-cost.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/city-siege-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/city-territory-system.ts": {
+      "diagnostics": 3,
+      "suppressions": 2
+    },
+    "src/systems/city-turn.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/systems/city-work-system.ts": {
+      "diagnostics": 28,
+      "suppressions": 0
+    },
+    "src/systems/civilization-elimination-system.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/systems/combat-reward-system.ts": {
+      "diagnostics": 6,
+      "suppressions": 6
+    },
+    "src/systems/continent-map-generator.ts": {
+      "diagnostics": 13,
+      "suppressions": 0
+    },
+    "src/systems/crisis-flavor-definitions.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/crisis-interaction-definitions.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/crisis-interaction-system.ts": {
+      "diagnostics": 11,
+      "suppressions": 1
+    },
+    "src/systems/crisis-progression.ts": {
+      "diagnostics": 12,
+      "suppressions": 0
+    },
+    "src/systems/deterministic-hex-plane.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/systems/diplomacy-state.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/diplomacy-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/diplomacy-tribute.ts": {
+      "diagnostics": 12,
+      "suppressions": 0
+    },
+    "src/systems/diplomacy-vassalage.ts": {
+      "diagnostics": 26,
+      "suppressions": 0
+    },
+    "src/systems/diplomacy-war.ts": {
+      "diagnostics": 10,
+      "suppressions": 0
+    },
+    "src/systems/diplomatic-strength.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/systems/domination-intel.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/domination-knowledge.ts": {
+      "diagnostics": 1,
+      "suppressions": 1
+    },
+    "src/systems/domination-sovereignty.ts": {
+      "diagnostics": 2,
+      "suppressions": 5
+    },
+    "src/systems/economy-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/era-resolution.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/espionage-counterintel.ts": {
+      "diagnostics": 14,
+      "suppressions": 0
+    },
+    "src/systems/espionage-infiltration-target.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/espionage-interrogation.ts": {
+      "diagnostics": 16,
+      "suppressions": 0
+    },
+    "src/systems/espionage-missions.ts": {
+      "diagnostics": 11,
+      "suppressions": 0
+    },
+    "src/systems/espionage-remote-targets.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/espionage-spy-lifecycle.ts": {
+      "diagnostics": 1,
+      "suppressions": 1
+    },
+    "src/systems/espionage-state.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/espionage-turn.ts": {
+      "diagnostics": 27,
+      "suppressions": 0
+    },
+    "src/systems/event-chain-scheduling.ts": {
+      "diagnostics": 7,
+      "suppressions": 0
+    },
+    "src/systems/fog-of-war.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/grand-contest-actions.ts": {
+      "diagnostics": 0,
+      "suppressions": 3
+    },
+    "src/systems/grand-contest-presentation.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/grand-contest-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/great-general-abilities.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/systems/great-general-career.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/great-general-fallback-content.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/systems/great-general-system.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/hex-utils.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/homeland-options.ts": {
+      "diagnostics": 10,
+      "suppressions": 0
+    },
+    "src/systems/improvement-turn-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/landmass-tagger.ts": {
+      "diagnostics": 5,
+      "suppressions": 0
+    },
+    "src/systems/last-seen-presentation.ts": {
+      "diagnostics": 0,
+      "suppressions": 5
+    },
+    "src/systems/late-resource-placement.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/legacy-victory-presentation.ts": {
+      "diagnostics": 1,
+      "suppressions": 1
+    },
+    "src/systems/legacy-victory-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/legendary-wonder-system.ts": {
+      "diagnostics": 3,
+      "suppressions": 3
+    },
+    "src/systems/map-generator.ts": {
+      "diagnostics": 18,
+      "suppressions": 1
+    },
+    "src/systems/min-cost-assignment.ts": {
+      "diagnostics": 15,
+      "suppressions": 0
+    },
+    "src/systems/minor-civ-actions.ts": {
+      "diagnostics": 28,
+      "suppressions": 0
+    },
+    "src/systems/minor-civ-coalition-system.ts": {
+      "diagnostics": 5,
+      "suppressions": 3
+    },
+    "src/systems/minor-civ-economy-system.ts": {
+      "diagnostics": 23,
+      "suppressions": 0
+    },
+    "src/systems/minor-civ-graduation-conversion.ts": {
+      "diagnostics": 3,
+      "suppressions": 5
+    },
+    "src/systems/minor-civ-graduation.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/minor-civ-league-presentation.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/minor-civ-league-system.ts": {
+      "diagnostics": 11,
+      "suppressions": 0
+    },
+    "src/systems/minor-civ-system.ts": {
+      "diagnostics": 47,
+      "suppressions": 1
+    },
+    "src/systems/network-effect-resolver.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/network-plan-system.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/systems/pirate-actions.ts": {
+      "diagnostics": 19,
+      "suppressions": 0
+    },
+    "src/systems/pirate-behavior.ts": {
+      "diagnostics": 10,
+      "suppressions": 0
+    },
+    "src/systems/pirate-definitions.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/pirate-ecology.ts": {
+      "diagnostics": 5,
+      "suppressions": 2
+    },
+    "src/systems/pirate-notifications.ts": {
+      "diagnostics": 1,
+      "suppressions": 1
+    },
+    "src/systems/pirate-system.ts": {
+      "diagnostics": 6,
+      "suppressions": 8
+    },
+    "src/systems/production-decision.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/quest-chain-definitions.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/quest-chain-system.ts": {
+      "diagnostics": 28,
+      "suppressions": 0
+    },
+    "src/systems/quest-objective-system.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/systems/quest-system.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/religion-loyalty-system.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/systems/religion-system.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/systems/research-output-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/research-pacing-model.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/resource-acquisition-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/resource-fuel-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/resource-shipment-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/resource-source-eligibility.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/river-system.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/road-network.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/rogue-elephant-host-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/rush-buy-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/systems/seeded-lcg.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/systems/stampede-route-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/stampede-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 3
+    },
+    "src/systems/start-placement-system.ts": {
+      "diagnostics": 11,
+      "suppressions": 0
+    },
+    "src/systems/start-preferences.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/start-quality.ts": {
+      "diagnostics": 11,
+      "suppressions": 0
+    },
+    "src/systems/start-site-selection.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/systems/start-viability.ts": {
+      "diagnostics": 22,
+      "suppressions": 0
+    },
+    "src/systems/state-invariants/eliminated-civ-areas.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/state-invariants/entity-invariants.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/systems/state-invariants/relationship-invariants.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/systems/strategic-assessment.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/systems/strategic-launch-execution-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/strategic-strike-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/systems/strategic-warning-system.ts": {
+      "diagnostics": 23,
+      "suppressions": 0
+    },
+    "src/systems/supply-sources.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/tech-definitions.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/tech-progression.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/systems/territorial-access.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/threat-pressure-system.ts": {
+      "diagnostics": 10,
+      "suppressions": 1
+    },
+    "src/systems/trade-route-contract.ts": {
+      "diagnostics": 0,
+      "suppressions": 3
+    },
+    "src/systems/trade-route-runner.ts": {
+      "diagnostics": 1,
+      "suppressions": 2
+    },
+    "src/systems/trade-route-travel.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/systems/transport-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/systems/unit-journey.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/unit-movement-cost.ts": {
+      "diagnostics": 0,
+      "suppressions": 3
+    },
+    "src/systems/unit-movement-queries.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/unit-movement-system.ts": {
+      "diagnostics": 14,
+      "suppressions": 1
+    },
+    "src/systems/unit-movement-validation.ts": {
+      "diagnostics": 3,
+      "suppressions": 2
+    },
+    "src/systems/unit-pathfinding.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/unit-production-completion.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/systems/unit-removal-system.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/systems/unit-strategic-roles.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/systems/unit-upgrade-system.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/systems/veterancy-tiers.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/victory-system.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/viewer-intel.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/systems/viewer-military-intel.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/village-system.ts": {
+      "diagnostics": 9,
+      "suppressions": 0
+    },
+    "src/systems/war-goal-system.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/systems/war-history-system.ts": {
+      "diagnostics": 1,
+      "suppressions": 2
+    },
+    "src/systems/wonder-codex/sources.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/systems/wonder-system.ts": {
+      "diagnostics": 6,
+      "suppressions": 0
+    },
+    "src/systems/worker-action-system.ts": {
+      "diagnostics": 3,
+      "suppressions": 0
+    },
+    "src/systems/world-race-system.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/testing/e2e-dev-harness.ts": {
+      "diagnostics": 5,
+      "suppressions": 0
+    },
+    "src/testing/freight-replay-capital.ts": {
+      "diagnostics": 3,
+      "suppressions": 1
+    },
+    "src/testing/freight-replay-panel.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/testing/scenario-builder.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/testing/scenario-steps/freight-coast.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/testing/scenario-steps/freight-replay.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/ui/advisor-system.ts": {
+      "diagnostics": 5,
+      "suppressions": 0
+    },
+    "src/ui/campaign-setup.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/ui/city-grid.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/city-panel-building-icon.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/city-panel.ts": {
+      "diagnostics": 45,
+      "suppressions": 1
+    },
+    "src/ui/civ-select.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/council-panel.ts": {
+      "diagnostics": 4,
+      "suppressions": 0
+    },
+    "src/ui/diplomacy-panel.ts": {
+      "diagnostics": 5,
+      "suppressions": 0
+    },
+    "src/ui/espionage-panel.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ui/establish-route-panel.ts": {
+      "diagnostics": 0,
+      "suppressions": 4
+    },
+    "src/ui/guarded-async-action.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/hotseat-setup.ts": {
+      "diagnostics": 11,
+      "suppressions": 0
+    },
+    "src/ui/legacy-opponent-challenge-prompt.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/ui/marketplace-panel.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ui/network-intent-panel.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/network-panel.ts": {
+      "diagnostics": 2,
+      "suppressions": 0
+    },
+    "src/ui/notification-log-panel.ts": {
+      "diagnostics": 0,
+      "suppressions": 2
+    },
+    "src/ui/notification-routes/crisis-routes.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/notification-routes/world-routes.ts": {
+      "diagnostics": 5,
+      "suppressions": 0
+    },
+    "src/ui/pause-menu-panel.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ui/selected-unit-info-helpers.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/selected-unit-info.ts": {
+      "diagnostics": 0,
+      "suppressions": 3
+    },
+    "src/ui/strategic-launch-flow.ts": {
+      "diagnostics": 0,
+      "suppressions": 1
+    },
+    "src/ui/tech-panel.ts": {
+      "diagnostics": 33,
+      "suppressions": 0
+    },
+    "src/ui/turn-handoff.ts": {
+      "diagnostics": 2,
+      "suppressions": 1
+    },
+    "src/ui/unit-stack-panel.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/wonder-panel.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    },
+    "src/ui/wonder-vignette.ts": {
+      "diagnostics": 1,
+      "suppressions": 0
+    }
+  }
+}

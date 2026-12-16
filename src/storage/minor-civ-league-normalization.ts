@@ -93,14 +93,14 @@ function normalizeReadiness(state: GameState, value: unknown): MinorCivLeagueRea
 }
 
 function membersAreCompatible(state: GameState, memberIds: readonly string[]): boolean {
-  for (let leftIndex = 0; leftIndex < memberIds.length; leftIndex += 1) {
-    const leftId = memberIds[leftIndex];
+  for (const [leftIndex, leftId] of memberIds.entries()) {
     const left = state.minorCivs[leftId];
-    const leftCity = state.cities[left.cityId];
-    for (let rightIndex = leftIndex + 1; rightIndex < memberIds.length; rightIndex += 1) {
-      const rightId = memberIds[rightIndex];
+    const leftCity = left ? state.cities[left.cityId] : undefined;
+    if (!left || !leftCity) return false;
+    for (const rightId of memberIds.slice(leftIndex + 1)) {
       const right = state.minorCivs[rightId];
-      const rightCity = state.cities[right.cityId];
+      const rightCity = right ? state.cities[right.cityId] : undefined;
+      if (!right || !rightCity) return false;
       const leftWars = Array.isArray(left.diplomacy?.atWarWith) ? left.diplomacy.atWarWith : [];
       const rightWars = Array.isArray(right.diplomacy?.atWarWith) ? right.diplomacy.atWarWith : [];
       if (leftWars.includes(rightId) || rightWars.includes(leftId)) return false;

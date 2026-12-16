@@ -25,7 +25,7 @@ function runCommerceResources(state: GameState, _context: RoundPhaseContext): Ga
     if (!getCivilizationLiveness(state, civId).living) continue;
     next = accrueNativeStockForCompletedRound(next, civId, state.turn);
 
-    const cityIds = [...(next.civilizations[civId].cities ?? [])].sort();
+    const cityIds = [...(next.civilizations[civId]?.cities ?? [])].sort();
     for (const cityId of cityIds) {
       next = syncCityMaterialCommitment(next, cityId);
     }

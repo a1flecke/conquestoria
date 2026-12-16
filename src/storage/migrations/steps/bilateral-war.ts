@@ -46,7 +46,7 @@ export function normalizeBilateralWar(state: GameState): GameState {
   const civilizations: GameState['civilizations'] = {};
   for (const [civId, civ] of Object.entries(civs)) {
     const original = civ.diplomacy?.atWarWith ?? [];
-    const next = cleaned[civId];
+    const next = cleaned[civId] ?? original;
     if (next.length === original.length && next.every((id, i) => id === original[i])) {
       civilizations[civId] = civ;
       continue;

@@ -15,7 +15,9 @@ export const spriteArt: SpriteArt = {
   unitSvg: (unitType, palette) =>
     isUnitSprite(unitType) ? UNIT_SPRITE_CATALOG[unitType]({ palette, svgOnly: true }) || null : null,
   unitIcon: getUnitIconSource,
-  buildingSvg: (buildingId, palette) =>
-    isBuildingSprite(buildingId) ? BUILDING_SPRITE_CATALOG[buildingId]({ palette, svgOnly: true }) || null : null,
+  buildingSvg: (buildingId, palette) => {
+    const sprite = isBuildingSprite(buildingId) ? BUILDING_SPRITE_CATALOG[buildingId] : undefined;
+    return sprite?.({ palette, svgOnly: true }) || null;
+  },
   buildingArtSvg: buildBuildingArtPanelSvg,
 };

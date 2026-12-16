@@ -385,7 +385,7 @@ export function migrateLegacyPirateFleets(state: GameState): GameState {
   const entries = isRecord(state.pirateFleets) ? Object.entries(state.pirateFleets) : [];
   const allFleets = entries.flatMap(([id, fleet]) =>
     isRecord(fleet) && fleet.id === id && typeof fleet.unitId === 'string'
-      && Object.hasOwn(state.units, fleet.unitId) && state.units[fleet.unitId].owner === 'pirate'
+      && Object.hasOwn(state.units, fleet.unitId) && state.units[fleet.unitId]?.owner === 'pirate'
       ? [fleet] : []).sort((a, b) => a.id.localeCompare(b.id));
   const huntFleets = allFleets.filter(fleet => huntFleetIds.has(fleet.id));
   const legacyFleets = allFleets.filter(fleet => !huntFleetIds.has(fleet.id));

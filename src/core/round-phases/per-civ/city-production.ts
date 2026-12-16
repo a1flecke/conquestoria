@@ -164,11 +164,13 @@ function applyCityTurnResult(state: GameState, turn: CivTurn, cityId: string, re
 
     if (result.grew) {
       const grownCity = newState.cities[cityId];
-      const focusResult = grownCity.focus === 'custom'
-        ? normalizeWorkedTilesForCity(newState, cityId)
-        : assignCityFocus(newState, cityId, grownCity.focus);
-      newState = focusResult.state;
-      bus.emit('city:grew', { cityId, newPopulation: newState.cities[cityId].population });
+      if (grownCity) {
+        const focusResult = grownCity.focus === 'custom'
+          ? normalizeWorkedTilesForCity(newState, cityId)
+          : assignCityFocus(newState, cityId, grownCity.focus);
+        newState = focusResult.state;
+        bus.emit('city:grew', { cityId, newPopulation: newState.cities[cityId]?.population ?? grownCity.population });
+      }
     }
     if (result.completedBuilding) {
       // #1704: one completion for the turn path and the rush-buy (`building-production-completion.ts`).

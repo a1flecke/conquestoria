@@ -7,6 +7,8 @@ import type { CivTurn } from './types';
  */
 export function tickCivTimers(state: GameState, turn: CivTurn): void {
   const { civId, currentCivState } = turn;
+  const live = state.civilizations[civId];
+  if (!live) return;
 
   // Clear expired advisor disable timers after all start-of-turn effects are processed.
   if (currentCivState.advisorDisabledUntil) {
@@ -16,14 +18,14 @@ export function tickCivTimers(state: GameState, turn: CivTurn): void {
         stillDisabled[advisor as AdvisorType] = untilTurn as number;
       }
     }
-    state.civilizations[civId].advisorDisabledUntil =
+    live.advisorDisabledUntil =
       Object.keys(stillDisabled).length > 0 ? stillDisabled : undefined;
   }
 
   if ((currentCivState.researchPenaltyTurns ?? 0) > 0) {
-    state.civilizations[civId].researchPenaltyTurns = Math.max(0, (currentCivState.researchPenaltyTurns ?? 0) - 1);
-    if ((state.civilizations[civId].researchPenaltyTurns ?? 0) === 0) {
-      state.civilizations[civId].researchPenaltyMultiplier = 0;
+    live.researchPenaltyTurns = Math.max(0, (currentCivState.researchPenaltyTurns ?? 0) - 1);
+    if ((live.researchPenaltyTurns ?? 0) === 0) {
+      live.researchPenaltyMultiplier = 0;
     }
   }
 
@@ -34,6 +36,6 @@ export function tickCivTimers(state: GameState, turn: CivTurn): void {
       updatedTargets[targetCivId] = nextTurns;
     }
   }
-  state.civilizations[civId].satelliteSurveillanceTargets =
+  live.satelliteSurveillanceTargets =
     Object.keys(updatedTargets).length > 0 ? updatedTargets : undefined;
 }

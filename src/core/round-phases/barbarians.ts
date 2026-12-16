@@ -179,7 +179,7 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
     if (newState.opponentAI) {
       const campId = newState.opponentAI.barbarianHomeCampByUnitId[order.attackerUnitId];
       const plan = campId ? newState.opponentAI.barbarianCamps[campId] : undefined;
-      if (plan?.target.kind === 'city' && plan.target.id === order.cityId) {
+      if (campId && plan?.target.kind === 'city' && plan.target.id === order.cityId) {
         newState.opponentAI.barbarianCamps[campId] = {
           ...plan,
           phase: 'withdrawing',

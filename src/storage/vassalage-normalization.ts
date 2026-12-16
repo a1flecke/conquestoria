@@ -1,4 +1,4 @@
-import type { GameState } from '@/core/types';
+import type { Civilization, GameState } from '@/core/types';
 import type { VassalageState } from '@/core/types/diplomacy';
 import { normalizePendingDiplomaticRequests } from '@/storage/pending-request-normalization';
 import { VASSALAGE_PROTECTION_TURNS } from '@/systems/diplomacy-vassal-rules';
@@ -13,23 +13,25 @@ export function normalizeVassalage(state: GameState): GameState {
   const civs = state.civilizations ?? {};
   const living = (id: unknown): id is string => typeof id === 'string'
     && Object.hasOwn(civs, id) && getCivilizationLiveness(state, id).living;
-  const records: Record<string, VassalageState> = Object.create(null);
-  for (const [id, civ] of Object.entries(civs)) {
+  const initialRecord = (id: string, civ: Civilization): VassalageState => {
     const raw = civ.diplomacy?.vassalage;
     const vassals = Array.isArray(raw?.vassals) ? [...new Set(raw.vassals.filter(v => living(v) && v !== id))] : [];
-    records[id] = {
+    return {
       overlord: living(raw?.overlord) && raw.overlord !== id ? raw.overlord : null,
       vassals,
       peakCities: count(raw?.peakCities), peakMilitary: count(raw?.peakMilitary),
       protectionScore: Math.min(100, count(raw?.protectionScore, 100)),
       protectionTimers: [],
     };
-  }
+  };
+  const records: Record<string, VassalageState> = Object.create(null);
+  for (const [id, civ] of Object.entries(civs)) records[id] = initialRecord(id, civ);
   const pairs = new Map<string, string>();
   for (const [id, record] of Object.entries(records)) {
     const lord = record.overlord;
-    if (!living(id) || !lord || records[lord].overlord || record.vassals.length || !records[lord].vassals.includes(id)) continue;
-    const treaty = (civId: string) => civs[civId].diplomacy?.treaties?.some(t => t?.type === 'vassalage'
+    const lordRecord = lord ? records[lord] : undefined;
+    if (!living(id) || !lord || !lordRecord || lordRecord.overlord || record.vassals.length || !lordRecord.vassals.includes(id)) continue;
+    const treaty = (civId: string) => civs[civId]?.diplomacy?.treaties?.some(t => t?.type === 'vassalage'
       && ((t.civA === id && t.civB === lord) || (t.civB === id && t.civA === lord)));
     if (treaty(id) && treaty(lord)) pairs.set(id, lord);
   }
@@ -37,21 +39,24 @@ export function normalizeVassalage(state: GameState): GameState {
     record.overlord = pairs.get(id) ?? null;
     record.vassals = record.vassals.filter(v => pairs.get(v) === id);
     if (!record.overlord) { record.protectionScore = 100; continue; }
-    const rawTimers = civs[id].diplomacy.vassalage?.protectionTimers;
+    const civ = civs[id];
+    const lordCiv = civs[record.overlord];
+    if (!civ || !lordCiv) continue;
+    const rawTimers = civ.diplomacy.vassalage?.protectionTimers;
     const seen = new Set<string>();
     for (const timer of Array.isArray(rawTimers) ? rawTimers : []) {
       if (!timer || !Number.isInteger(timer.turnsRemaining) || timer.turnsRemaining <= 0) continue;
       const attacker = timer.attackerCivId;
-      const validEnemy = living(attacker) || (typeof attacker === 'string' && Object.hasOwn(state.minorCivs ?? {}, attacker) && !state.minorCivs[attacker].isDestroyed);
+      const validEnemy = living(attacker) || (typeof attacker === 'string' && Object.hasOwn(state.minorCivs ?? {}, attacker) && !state.minorCivs[attacker]?.isDestroyed);
       if (!validEnemy || attacker === id || attacker === record.overlord || seen.has(attacker)
-        || !civs[id].diplomacy.atWarWith?.includes(attacker)
-        || civs[record.overlord].diplomacy.atWarWith?.includes(attacker)) continue;
+        || !civ.diplomacy.atWarWith?.includes(attacker)
+        || lordCiv.diplomacy.atWarWith?.includes(attacker)) continue;
       seen.add(attacker);
       record.protectionTimers.push({ attackerCivId: attacker, turnsRemaining: Math.min(VASSALAGE_PROTECTION_TURNS, count(timer.turnsRemaining, VASSALAGE_PROTECTION_TURNS)) });
     }
   }
   const civilizations = Object.fromEntries(Object.entries(civs).map(([id, civ]) => [id, {
-    ...civ, diplomacy: { ...civ.diplomacy, vassalage: records[id],
+    ...civ, diplomacy: { ...civ.diplomacy, vassalage: records[id] ?? initialRecord(id, civ),
       treaties: (civ.diplomacy?.treaties ?? []).filter(t => t.type !== 'vassalage'
         || pairs.get(t.civA) === t.civB || pairs.get(t.civB) === t.civA),
     },

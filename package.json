@@ -41,6 +41,8 @@
     "test:hooks": "bash tests/hooks/run.sh",
     "architecture": "node scripts/architecture/dependency-check.mjs",
     "architecture:prune": "node scripts/architecture/dependency-check.mjs --prune",
+    "strict-index": "node scripts/strict-index-ratchet.mjs check",
+    "strict-index:refresh": "node scripts/strict-index-ratchet.mjs refresh",
     "lint:src": "node scripts/lint/run-source-lint.mjs",
     "lint:src:refresh-baseline": "node scripts/lint/run-source-lint.mjs --refresh-baseline",
     "test:lint-src": "node --test tests/hooks/source-lint-rules.mjs",

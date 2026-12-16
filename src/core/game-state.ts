@@ -249,7 +249,10 @@ function generateMapWithStarts(
   const assigned = (map: GameMap, starts: HexCoord[]) => ({
     map,
     startPositions: assignStartsByPreference({ map, sites: starts, preferences: style.preferences, weight: preferenceWeight })
-      .map(siteIndex => starts[siteIndex]),
+      .flatMap(siteIndex => {
+        const site = starts[siteIndex];
+        return site ? [site] : [];
+      }),
   });
   let lastFailure: StartPlacementError | undefined;
   for (let attempt = 0; attempt < GENERATED_MAP_ATTEMPTS; attempt += 1) {
@@ -383,6 +386,20 @@ function normalizeSoloSetupConfig(
   };
 }
 
+// #1975: start placement returns one start per civilization (it throws StartPlacementError otherwise), so a missing
+// entry is a placement bug; fail here rather than create a unit with no position.
+function startPositionFor(startPositions: readonly HexCoord[], index: number): HexCoord {
+  const position = startPositions[index];
+  if (!position) throw new Error(`game creation: no start position for civilization ${index}`);
+  return position;
+}
+
+function firstHotSeatPlayerId(config: HotSeatConfig): string {
+  const first = config.players[0];
+  if (!first) throw new Error('createHotSeatGame: the hot-seat config has no players');
+  return first.slotId;
+}
+
 export function createNewGame(config: SoloSetupConfig): GameState;
 export function createNewGame(civType?: string, seed?: string, mapSize?: 'small' | 'medium' | 'large', gameTitle?: string): GameState;
 export function createNewGame(
@@ -496,10 +513,10 @@ export function createNewGame(
     player: playerCiv,
   };
 
-  for (let index = 0; index < aiCivDefs.length; index++) {
+  const aiCivs: Array<{ civ: Civilization; def: (typeof aiCivDefs)[number] }> = [];
+  for (const [index, aiCivDef] of aiCivDefs.entries()) {
     const civId = `ai-${index + 1}`;
-    const aiCivDef = aiCivDefs[index];
-    civilizations[civId] = {
+    const aiCiv: Civilization = {
       id: civId,
       name: aiCivDef.name,
       color: aiCivDef.color,
@@ -514,33 +531,35 @@ export function createNewGame(
       score: 0,
       diplomacy: createDiplomacyState(allCivIds, civId, getDiplomacyStartBonus(settings, aiCivDef.id)),
     };
+    civilizations[civId] = aiCiv;
+    aiCivs.push({ civ: aiCiv, def: aiCivDef });
   }
 
   // Create starting units
   const units: Record<string, Unit> = {};
 
-  const playerSettler = createUnit('settler', 'player', startPositions[0], idCounters, playerCivDef?.bonusEffect);
-  const playerWarrior = createUnit('warrior', 'player', startPositions[0], idCounters, playerCivDef?.bonusEffect);
+  const playerSettler = createUnit('settler', 'player', startPositionFor(startPositions, 0), idCounters, playerCivDef?.bonusEffect);
+  const playerWarrior = createUnit('warrior', 'player', startPositionFor(startPositions, 0), idCounters, playerCivDef?.bonusEffect);
   units[playerSettler.id] = playerSettler;
   units[playerWarrior.id] = playerWarrior;
   playerCiv.units = [playerSettler.id, playerWarrior.id];
 
-  for (let index = 0; index < aiCivDefs.length; index++) {
-    const civId = `ai-${index + 1}`;
-    const aiCivDef = aiCivDefs[index];
-    const aiSettler = createUnit('settler', civId, startPositions[index + 1], idCounters, aiCivDef?.bonusEffect);
-    const aiWarrior = createUnit('warrior', civId, startPositions[index + 1], idCounters, aiCivDef?.bonusEffect);
+  for (const [index, { civ: aiCiv, def: aiCivDef }] of aiCivs.entries()) {
+    const aiSettler = createUnit('settler', aiCiv.id, startPositionFor(startPositions, index + 1), idCounters, aiCivDef.bonusEffect);
+    const aiWarrior = createUnit('warrior', aiCiv.id, startPositionFor(startPositions, index + 1), idCounters, aiCivDef.bonusEffect);
     units[aiSettler.id] = aiSettler;
     units[aiWarrior.id] = aiWarrior;
-    civilizations[civId].units = [aiSettler.id, aiWarrior.id];
+    aiCiv.units = [aiSettler.id, aiWarrior.id];
   }
 
   // Initial visibility
   playerCiv.visibility = updateVisibility(playerCiv.visibility, [playerSettler, playerWarrior], map).visibility;
-  for (let index = 0; index < aiCivDefs.length; index++) {
-    const civId = `ai-${index + 1}`;
-    const aiUnits = civilizations[civId].units.map(unitId => units[unitId]);
-    civilizations[civId].visibility = updateVisibility(civilizations[civId].visibility, aiUnits, map).visibility;
+  for (const { civ: aiCiv } of aiCivs) {
+    const aiUnits = aiCiv.units.flatMap(unitId => {
+      const unit = units[unitId];
+      return unit ? [unit] : [];
+    });
+    aiCiv.visibility = updateVisibility(aiCiv.visibility, aiUnits, map).visibility;
   }
 
   // Spawn initial barbarian camps scaled by map size (shared with Hot Seat, #1830)
@@ -626,11 +645,8 @@ export function createNewGame(
   state.minorCivLeagues = createMinorCivLeagueState(state);
 
   for (const civId of Object.keys(state.civilizations)) {
-    const refreshed = refreshLastSeenPresentationsForCiv(state, civId);
-    state = {
-      ...state,
-      civilizations: { ...state.civilizations, [civId]: refreshed.civilizations[civId] },
-    };
+    const refreshed = refreshLastSeenPresentationsForCiv(state, civId).civilizations[civId];
+    if (refreshed) state = { ...state, civilizations: { ...state.civilizations, [civId]: refreshed } };
     syncCivilizationContactsFromVisibility(state, civId);
   }
 
@@ -716,8 +732,7 @@ export function createHotSeatGame(
   const civilizations: Record<string, Civilization> = {};
   const units: Record<string, Unit> = {};
 
-  for (let i = 0; i < config.players.length; i++) {
-    const player = config.players[i];
+  for (const [i, player] of config.players.entries()) {
     const civDef = resolveCivDefinition({ settings }, player.civType);
     const startBonus = civDef?.bonusEffect.type === 'diplomacy_start_bonus'
       ? (civDef.bonusEffect as { type: 'diplomacy_start_bonus'; bonus: number }).bonus
@@ -741,8 +756,8 @@ export function createHotSeatGame(
       ...(homelandChoiceFor(homelands.options.get(i)) ? { homelandChoice: homelandChoiceFor(homelands.options.get(i)) } : {}),
     };
 
-    const settler = createUnit('settler', player.slotId, startPositions[i], idCounters, civDef?.bonusEffect);
-    const warrior = createUnit('warrior', player.slotId, startPositions[i], idCounters, civDef?.bonusEffect);
+    const settler = createUnit('settler', player.slotId, startPositionFor(startPositions, i), idCounters, civDef?.bonusEffect);
+    const warrior = createUnit('warrior', player.slotId, startPositionFor(startPositions, i), idCounters, civDef?.bonusEffect);
     units[settler.id] = settler;
     units[warrior.id] = warrior;
     civ.units = [settler.id, warrior.id];
@@ -786,7 +801,7 @@ export function createHotSeatGame(
     marketplace: createMarketplaceState(),
     commercePermissions: createCommercePermissionsState(),
     tutorial: { active: false, currentStep: 'welcome', completedSteps: [] },
-    currentPlayer: config.players[0].slotId,
+    currentPlayer: firstHotSeatPlayerId(config),
     gameOver: false,
     winner: null,
     hotSeat: config,
@@ -833,11 +848,8 @@ export function createHotSeatGame(
   state.minorCivLeagues = createMinorCivLeagueState(state);
 
   for (const civId of Object.keys(state.civilizations)) {
-    const refreshed = refreshLastSeenPresentationsForCiv(state, civId);
-    state = {
-      ...state,
-      civilizations: { ...state.civilizations, [civId]: refreshed.civilizations[civId] },
-    };
+    const refreshed = refreshLastSeenPresentationsForCiv(state, civId).civilizations[civId];
+    if (refreshed) state = { ...state, civilizations: { ...state.civilizations, [civId]: refreshed } };
     syncCivilizationContactsFromVisibility(state, civId);
   }
 

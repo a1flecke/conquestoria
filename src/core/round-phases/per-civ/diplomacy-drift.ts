@@ -51,7 +51,8 @@ export function driftCivDiplomacy(state: GameState, turn: CivTurn, grossGoldByCi
       }
     }
 
-    state.civilizations[civId].diplomacy = dipState;
+    const live = state.civilizations[civId];
+    if (live) live.diplomacy = dipState;
   }
 }
 
@@ -65,11 +66,13 @@ export function recordVassalagePeaks(state: GameState, turn: CivTurn): void {
   if (currentCivState.diplomacy) {
     const cityCount = currentCivState.cities.length;
     const milCount = getVassalageMilitaryCount(state, civId);
+    const live = state.civilizations[civId];
+    if (!live) return;
     if (cityCount > currentCivState.diplomacy.vassalage.peakCities) {
-      state.civilizations[civId].diplomacy.vassalage.peakCities = cityCount;
+      live.diplomacy.vassalage.peakCities = cityCount;
     }
     if (milCount > currentCivState.diplomacy.vassalage.peakMilitary) {
-      state.civilizations[civId].diplomacy.vassalage.peakMilitary = milCount;
+      live.diplomacy.vassalage.peakMilitary = milCount;
     }
   }
 }

@@ -15,7 +15,9 @@ export function runCivResearch(state: GameState, turn: CivTurn, income: CivIncom
 
   const researchOutput = calculateCivResearchOutput(newState, civId, { authoritativeCityScience });
   const researchResult = processResearch(civ.techState, researchOutput.finalScience);
-  newState.civilizations[civId].techState = researchResult.state;
+  const live = newState.civilizations[civId];
+  if (!live) return newState;
+  live.techState = researchResult.state;
   if (researchResult.completedTech) {
     const techId = researchResult.completedTech;
     bus.emit('tech:completed', {
