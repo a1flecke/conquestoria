@@ -90,19 +90,20 @@ function landReach(knownMap: GameMap, starts: readonly HexCoord[], avoid: Readon
  * #1934: the sites a settler could walk to over known land only through a tile where another civ's unit stands, which
  * it may not enter. lh-veteran-medium: a scout stood on the only bridge for 120 rounds and ai-1's settler waited behind
  * it for a site past it, with 59 legal sites on its own side. Such a site is skipped while the tile is held, and comes
- * back once the unit moves. Undefined when nothing is held.
+ * back once the unit moves. The way is measured from `walkFrom`, where the walk starts: the civ there had a city past
+ * the scout, so measured from its cities the site still counted as reachable. Undefined when nothing is held.
  */
 function heldWalledTiles(
   knownMap: GameMap,
-  anchors: readonly HexCoord[],
+  walkFrom: readonly HexCoord[],
   heldHexKeys: ReadonlySet<string>,
 ): ((key: string) => boolean) | undefined {
   if (heldHexKeys.size === 0) return undefined;
   let open: Set<string> | undefined;
   let around: Set<string> | undefined;
   return key => {
-    open ??= landReach(knownMap, anchors, new Set());
-    around ??= landReach(knownMap, anchors, heldHexKeys);
+    open ??= landReach(knownMap, walkFrom, new Set());
+    around ??= landReach(knownMap, walkFrom, heldHexKeys);
     return open.has(key) && !around.has(key);
   };
 }
@@ -144,10 +145,10 @@ export function getKnownExpansionSites(
   limit: number,
   needsCoastalAccess = false,
   pinnedAnchor?: HexCoord,
-  heldHexKeys: ReadonlySet<string> = new Set(),
+  held: { hexKeys: ReadonlySet<string>; walkFrom?: readonly HexCoord[] } = { hexKeys: new Set() },
 ): AIExpansionSite[] {
   if (anchors.length === 0 || limit <= 0) return [];
-  const walledByHeld = heldWalledTiles(knownMap, anchors, heldHexKeys);
+  const walledByHeld = heldWalledTiles(knownMap, held.walkFrom ?? anchors, held.hexKeys);
 
   const considered = new Map<string, HexCoord>();
   for (const anchor of anchors) {
