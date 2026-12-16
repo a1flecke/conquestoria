@@ -4,1095 +4,3196 @@
   "files": {
     "src/ai/ai-air-cover.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "R0n-4GAr90pkFnVwLEo8dL",
+        "nxkGiolUcax25OypGdXgxP"
+      ]
     },
     "src/ai/ai-amphibious-routing.ts": {
       "diagnostics": 2,
-      "suppressions": 10
+      "suppressions": 10,
+      "sites": [
+        "H0DsX5aNA_WGWaSl70ZC9O",
+        "H0DsX5aNA_WGWaSl70ZC9O",
+        "H1v1iXOLdRo1qVKrmOVqvx",
+        "K8Ut8CXkKOFYgfmNwO7MdE",
+        "OO-Nyg4dckTZPlkAwjUe_V",
+        "Qsv1bezp02FGxjT1fomyiX",
+        "Qsv1bezp02FGxjT1fomyiX",
+        "R1ODSTQIXfTevcerr1Uf8f",
+        "evOhhsDQrIPRii_NePZ2vP",
+        "nfBR2AdLXEtWO_aofSvawW",
+        "rMNfeBvMFwWPjGpbCuT1P7",
+        "rMNfeBvMFwWPjGpbCuT1P7"
+      ]
     },
     "src/ai/ai-camp-clearing.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "BNeL-gLOZZzE-i0_srJipc"
+      ]
     },
     "src/ai/ai-crisis-response.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "JV6QtGRc5Y-1UjjUXyDvHP"
+      ]
     },
     "src/ai/ai-diplomacy.ts": {
       "diagnostics": 11,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "54MDgF1-1byNKabHz38_-C",
+        "D02DYxlrgO28jwewf8Hunh",
+        "MU9eaHHFlrGQB4cM7Wt6iC",
+        "OY3c2dheJ9DA4hoZLYDSax",
+        "SObAsErUFkWJDPh-4Siywk",
+        "VSn_P9-zdGBuvs5HJilWUC",
+        "VSn_P9-zdGBuvs5HJilWUC",
+        "W4tiZl5kMew-t6rM8btqZy",
+        "d64Rr4hdfzG-FDmMttzqG7",
+        "d64Rr4hdfzG-FDmMttzqG7",
+        "lZtBt98uZEYp_Am6Se9OcQ",
+        "ni1Mni5oTFJne2OeBOQXXU",
+        "sYFCAd8mgCPbPkdvPyMVCC",
+        "wFdjZMH41evYsdRExCO8Ay",
+        "xYRRUBc-9Bc5cg4qL8WL5K"
+      ]
     },
     "src/ai/ai-expansion-sites.ts": {
       "diagnostics": 0,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "IrIJLLqyVopfu1TB5-TZZV",
+        "nE-EoVUO5-J4oEvamRWEfG",
+        "qk8kRQyzEBaJZBT-sawBvB"
+      ]
     },
     "src/ai/ai-general-command.ts": {
       "diagnostics": 3,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "-Vj_LEKkrLoYTzS1J6_Dl5",
+        "-X4fhLFyscPQcwPce41y5t",
+        "55xzT2AqF83HhVOlZtoSu8",
+        "Hjz9GVur0d_EjDksql2xE7",
+        "m-gkb2nnkeZIQwiA5n7XN0"
+      ]
     },
     "src/ai/ai-grand-contests.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "GbMgfpPe2akdJUAoYJg9XA",
+        "k9292CKheJaj1-ZhiJBO9E"
+      ]
     },
     "src/ai/ai-home-guard.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "NwB9-EnWrx3HGwPlqwFY7K",
+        "XEni1Div-gQaa6YTJagSss",
+        "XEni1Div-gQaa6YTJagSss",
+        "gT0hmCJXF_jEf8uSIHenBr"
+      ]
     },
     "src/ai/ai-hostility.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "f1AiUPSaYCMBWoWNBE-yeZ"
+      ]
     },
     "src/ai/ai-idle-rest.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "0RsVK2YkO_wCKcmSyxZWYR"
+      ]
     },
     "src/ai/ai-known-borders.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "Svkm6kQPwUsRKXlO7182Yh"
+      ]
     },
     "src/ai/ai-major-turn.ts": {
       "diagnostics": 10,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "8Z9tJNrJr5NYCdl_K5PJdc",
+        "M-ERXODvlYvJ9bWmwWTe-G",
+        "NyKW-2zlBDqRRC0QN9twTI",
+        "SP5GfeegBgGEQgcDF_Cy7y",
+        "TsSu-9p7Auzy8IYUHVEdcw",
+        "TxIJp30gENtObIJswSPKj-",
+        "_fj9FnGdRY_4TTbTewUhkP",
+        "jyHDmfxmFKtMYk12II2lhw",
+        "jyHDmfxmFKtMYk12II2lhw",
+        "jyHDmfxmFKtMYk12II2lhw",
+        "tZDcgqhDw0UVWwxOt3NKlu"
+      ]
     },
     "src/ai/ai-national-intent.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "WWIKVevXv8Zp3M8TXJOZ-i"
+      ]
     },
     "src/ai/ai-naval-homeward.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "r0JulZ0CcmGREIzniLqrT-"
+      ]
     },
     "src/ai/ai-network-intents.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "30D915NwE40RsI6Xh0N7AZ",
+        "MAspQwZ7I0UFRhPwbZB8EH"
+      ]
     },
     "src/ai/ai-network-planning.ts": {
       "diagnostics": 3,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "3Q2AblS-zpJYKFPFY5Im2j",
+        "HdAbLy1Qx7NvpZC8ZgjrZL",
+        "avOLN5ZEmCFy9YBfnf-0QP",
+        "oJWQuS_4WDJsVwDcC12s93"
+      ]
     },
     "src/ai/ai-operational-routing.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "7N_Ev-whnSDgwRs4AQXPBK",
+        "DXX8F2gn6REfkZfO-YPQ6d",
+        "j9UV8LozLgrraF3uOhltxd"
+      ]
     },
     "src/ai/ai-path-knowledge.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "Svkm6kQPwUsRKXlO7182Yh",
+        "_0duz3oRkUHqwEN0yaPmfl"
+      ]
     },
     "src/ai/ai-perception.ts": {
       "diagnostics": 1,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "DLFFLlSurpUDT2bG-lW6w9",
+        "Svkm6kQPwUsRKXlO7182Yh",
+        "e0e-Ege9cBtfl6uzhkf5Tq"
+      ]
     },
     "src/ai/ai-pirate-response.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "lgmvryD_q2Vdf4axXh-UTB",
+        "lgmvryD_q2Vdf4axXh-UTB",
+        "nYajMFK157D54tQoWB2qEg",
+        "q4xipqHF14uIfF7Ntl4SnO",
+        "tDv2_k74OM_OmSovEudu7-",
+        "xG3mf_XTa3U8SSuxqGykuQ"
+      ]
     },
     "src/ai/ai-prepared-turn.ts": {
       "diagnostics": 23,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "-J7bkz1rB_DksXE0bAf0NS",
+        "4YQtPBymxaLmKut72FlLn3",
+        "5WzrBww30LjxBh9HdcwsB8",
+        "EL5qkc0OjT1UdRbX7fMznw",
+        "ELtmafFjlX9_ahoGo1zYES",
+        "EYu1W6YbPZLTE9Dj9by-OZ",
+        "Fjv34d6FP2zcMVTJsAL8dT",
+        "KyeOw5LfT4dZHZZ8tUC7ed",
+        "KyeOw5LfT4dZHZZ8tUC7ed",
+        "Mr4fAU3Qg-6JbYgKBv7MnB",
+        "OgkD1d6Yxb0ZCwblWtXixA",
+        "QVQzPdNazLKIg7ZwKfA4Pn",
+        "_N6LI22fBnK6EyVJs0qTY7",
+        "dmzJzvQLIGWcViOuB93lf_",
+        "eRNG7uPpzRNkvq_N6I67cE",
+        "jpDhfFwJ3bmDVAMxq1g7wD",
+        "mJgTXLM2IYHB0BzwAZwSVp",
+        "ms-7xmrRtZQWf7PZrAcI7J",
+        "ms-7xmrRtZQWf7PZrAcI7J",
+        "ms-7xmrRtZQWf7PZrAcI7J",
+        "t55tOt0s2NKKTg02H_m7X7",
+        "uWroIqk9wm8UZsUYfm955r",
+        "vVkn_ZtZEP3GsLJesr6uqC",
+        "wkRgcdHHJVWeIpGxQQZcQN",
+        "wkRgcdHHJVWeIpGxQQZcQN"
+      ]
     },
     "src/ai/ai-production.ts": {
       "diagnostics": 9,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "3976eedujxG-Ji1uiS_Nfz",
+        "5eKCABuTRhQS_MZQoEm-Ii",
+        "C63ScLrGGJrai1zYeVNNd9",
+        "Oj86Eo8It8NNOmvc59iSko",
+        "__T5W-d1NSP_7Uj1T34YPR",
+        "bgOUGb7GuVGzT4-O3mA0PR",
+        "ialwI8gvsagiL14B1CmOcS",
+        "oB-uRnryL_ljsh9PlhfNEs",
+        "t6JXyXiL7nIRjw2X4fQ-KS",
+        "t6JXyXiL7nIRjw2X4fQ-KS"
+      ]
     },
     "src/ai/ai-reconnaissance.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "XTe8SobH9_D-9Eefx4-1RT",
+        "i8N6Tw8jStVYWrgPVm-wNF"
+      ]
     },
     "src/ai/ai-research.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "k9292CKheJaj1-ZhiJBO9E"
+      ]
     },
     "src/ai/ai-resettlement.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "i8N6Tw8jStVYWrgPVm-wNF",
+        "i8N6Tw8jStVYWrgPVm-wNF",
+        "i8N6Tw8jStVYWrgPVm-wNF",
+        "x0TpYgG71w0xlQiWloctMh"
+      ]
     },
     "src/ai/ai-resource-marketplace.ts": {
       "diagnostics": 1,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "44rCecxT7vtzzOWR3bgPBz",
+        "7dp7TcS4B3cVJzntIxZO1Z"
+      ]
     },
     "src/ai/ai-spy-decisions.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "ShJEl69Z5DsG3Aw5G5tGMQ"
+      ]
     },
     "src/ai/ai-standing-journeys.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "uOHugL4NFtY3czc2QyQTal"
+      ]
     },
     "src/ai/ai-strategic-doctrine.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "817JFnr7dyEL1uptk-8Srl"
+      ]
     },
     "src/ai/ai-strategy.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "40qE-coF0FHfNaDB-PtmME",
+        "Gv_nK9GlvlnqzWHnkcRHhQ",
+        "LfIf3SSnxZ_OQNK9naxtU0",
+        "_uzVL86y4Dgl3ElhZ90llA",
+        "fl_EEmrIriQT-G04qN7Y-q",
+        "omj_MCKVL1fCZxKiEKyk3u"
+      ]
     },
     "src/ai/ai-tactics.ts": {
       "diagnostics": 39,
-      "suppressions": 12
+      "suppressions": 12,
+      "sites": [
+        "5jx2qfkUTcrnjgM8w962Wt",
+        "6sL-dUxx1Nk1mCcMG9mO-m",
+        "6sL-dUxx1Nk1mCcMG9mO-m",
+        "8awO3rwQ4-EMWwFaM3xEMU",
+        "8awO3rwQ4-EMWwFaM3xEMU",
+        "9AMlJMfwiLn6u27VZhCuqD",
+        "CPdCP13_9K8uzOc60iUCg6",
+        "DYwcDBipFxTAP15B5G3pPN",
+        "E9AayAtcwkJLTOxV6oN-Lm",
+        "GEKQha90BgRi3E63rXkYYW",
+        "GsropDtdZC1fABdFBlG1sQ",
+        "HeSGCZKxa1NCz9u5zyrJhx",
+        "JTAPaCqQx8_nsXmoidn06t",
+        "JTAPaCqQx8_nsXmoidn06t",
+        "JTAPaCqQx8_nsXmoidn06t",
+        "KVdKaS9M7wp_7cVPJ95G13",
+        "KVdKaS9M7wp_7cVPJ95G13",
+        "KyAl4mHknMEhOACa33OWHR",
+        "QQ_TWCcazI5vpXCAD-m7dn",
+        "QQ_TWCcazI5vpXCAD-m7dn",
+        "RafAKHO2JLi-jY_p-RUapI",
+        "RafAKHO2JLi-jY_p-RUapI",
+        "StQjhYcLa6VKpy-VImFoMM",
+        "TQu-QL9AAbbp-H85v4-eiu",
+        "UoW76dK-Uy_rjCfXurlbZX",
+        "Viq95AQ_Cd9VZuMPtiO6Kn",
+        "YM7yEshSFisYjnfP2qWgio",
+        "ZWF4SJAeFswCS_uPxK6DMw",
+        "ZtgOSnARgLo78ExOG6Ei67",
+        "_aL2qsk37F5_P0GfbatyHu",
+        "aYFGNyh24uMhNdR5HhbWh4",
+        "aYFGNyh24uMhNdR5HhbWh4",
+        "cC0eIOen53jMsz4k1EhO7L",
+        "caJ3JgjSbsShaUQcXJUGpZ",
+        "cdxa9Z8vT4kAy_nkMP2Obg",
+        "cp4RPhpWPR4pas6mrI-Thu",
+        "cp4RPhpWPR4pas6mrI-Thu",
+        "fOSKJ9zcpKRrbWDDYMPeHP",
+        "h08HX1FbTZi9-uV2HUBXZo",
+        "i5kdssyN8qdYkX92fOelFh",
+        "iCno40Q2ZonQB1eFbxgU9y",
+        "iYW_SsNjS5hjVDgJjr3ggZ",
+        "nAjRRQVJba6Z3wjQatYuV0",
+        "okwcMvfcrgRxczwOIXXHMi",
+        "qQsVjbJt8qQ2ZcX3hNWdGk",
+        "uWxP0rygBW1B97cuLHPV-o",
+        "uoHjzxqysONnlc9jqLGgrB",
+        "wJmlqe1hEbwMSwt1UhVThj",
+        "x9igoAvehU8Jco94tHeXw5",
+        "x9igoAvehU8Jco94tHeXw5",
+        "zJHsC-A-behUb0glxY9W5U"
+      ]
     },
     "src/ai/ai-treasury.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "7riWOYet28hpm17qWtFxtO"
+      ]
     },
     "src/ai/ai-unit-assignment.ts": {
       "diagnostics": 12,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "2dXha7xrqwlHKGEnIU7Qzk",
+        "HGToE0_5NGk6CuhNwQAz5o",
+        "Hm6vFo5jCGtlnrkoxvGRX6",
+        "K5b2zRgNBI7goBRtLGiKyy",
+        "L8NIRlvlglEVssaW4etzyZ",
+        "SjIPOwzoEIBFeExHiOZPFJ",
+        "_szACkGT8kX-i5D84gEroT",
+        "_szACkGT8kX-i5D84gEroT",
+        "rd1LdohT2CVwdphkdtIVMK",
+        "rd1LdohT2CVwdphkdtIVMK",
+        "sSPQa3tSRQU2snpn2uMOSG",
+        "vkUoXagLl2QBN8v-c5M7pn"
+      ]
     },
     "src/ai/ai-upgrades.ts": {
       "diagnostics": 8,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "76ZmA4P_PvX8XwBjzGuxx4",
+        "79uPC257GBkIeNSqe3tbof",
+        "C7-R21dW_KTyJ056RbUyMw",
+        "KsP-ez2AjE48vBFha82qbp",
+        "TZw-5kfnj4LQ7lNWGunK98",
+        "_M9WJHn0atP3LKJ_eVXFdp",
+        "_dP6AtLDHPrK4zwbBErJBJ",
+        "sMyAcWi_86xx62f_r-YVVi"
+      ]
     },
     "src/ai/ai-war-goals.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "SYeThTn2W3PeMySw5KzdFp"
+      ]
     },
     "src/ai/ai-worker-development.ts": {
       "diagnostics": 9,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "EGrXW5u8_lbgCVYQtGfjfA",
+        "EGrXW5u8_lbgCVYQtGfjfA",
+        "EGrXW5u8_lbgCVYQtGfjfA",
+        "Ir1bcd44m_KSqn_Dmm7iSA",
+        "ZbCAYGAd0Co3vSdfTyG7oH",
+        "_CmeEfQrtc9xH2BbMye6Cu",
+        "iROa2lWHidZaNeri4p6TTQ",
+        "i_5mChlRYWDLJml4aZYUFr",
+        "i_5mChlRYWDLJml4aZYUFr",
+        "i_5mChlRYWDLJml4aZYUFr",
+        "i_5mChlRYWDLJml4aZYUFr",
+        "rgAmq25Uqkg0aPqE-XuQ0v"
+      ]
     },
     "src/ai/basic-ai.ts": {
       "diagnostics": 75,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "-i0CNzutyPFApIipyswmee",
+        "2LioS1oQZ_3EinN5fOdNxm",
+        "2LioS1oQZ_3EinN5fOdNxm",
+        "2LioS1oQZ_3EinN5fOdNxm",
+        "2XcBJNw3CkrxPv67RiGQwz",
+        "2uhJInwPDe62DjiaJJilh_",
+        "4N_CGVir_ITiNGGqZ3pO8M",
+        "4aqaNkA6vT5_ftmLJmIys6",
+        "514pZ8laM5Z8XppjB0WCP3",
+        "570nJ4CNTSK8gUTWe0s4xd",
+        "67cJlT6lgb16tsxguis9tB",
+        "6UQjg13lsQCqtZNCX-hwkp",
+        "6aU9a45LJOjnCy6-EBrazl",
+        "8KhKx6sl6suP_cuIFBuK_s",
+        "8KhKx6sl6suP_cuIFBuK_s",
+        "C1O6Ot0qrwiLh1TRVFgYK8",
+        "CqXqc6Ns-VgQxbd1pjeM-f",
+        "EL5qkc0OjT1UdRbX7fMznw",
+        "FXC4ysRPo7NtidTXOQNDfc",
+        "G44mUEsOiP7mV7gtdJfScT",
+        "HABP2HcalN3ckfyTOtuF1S",
+        "HLVjMQvliBTxR6dyLcsBW-",
+        "HLVjMQvliBTxR6dyLcsBW-",
+        "IKf4bo3ztnN4qaGRlvN4US",
+        "IQA1GxO4CEN_ObPhoE-lM2",
+        "J7qOA9kwwU2TtI6t7B2Me9",
+        "KJCPEzqdIVXr9LiI_3Rw2q",
+        "KNrLroB5gCIN_Zj5QfH1Fe",
+        "KyeOw5LfT4dZHZZ8tUC7ed",
+        "LDVosXRCr8S6lHhwtyH1n9",
+        "LDVosXRCr8S6lHhwtyH1n9",
+        "LDVosXRCr8S6lHhwtyH1n9",
+        "OkppHpiNwIxbeoVdGH0SZi",
+        "Ola3b5Hid6z0wX0pS5SKzG",
+        "P0GXpyVpmO__AEjsGnvvHY",
+        "QdInBZez2Cp-dFiKZgqAip",
+        "RPh-jevczSjXFBrkCudD2O",
+        "RhWLsJpHHnG8C4XaTBVbD0",
+        "UE-MdYPPCzDdM7pE-xC0a_",
+        "Uq9wPk_T_072GidZoBdQob",
+        "V0TYmaJJYWGzuqeMPg0YrU",
+        "VZJ0wzsAxv7gmPFRPkJlXC",
+        "WlwpdTK4P7MrDdaIOi0dAv",
+        "WsPA3X88mqSsp3yGnmY1Xj",
+        "XR3-6y90BJRC184IMN94gL",
+        "ZYP9VQu-jHKAHjMf7Z9m9G",
+        "ZaXK72mIVb7rOxucIwQLyp",
+        "Zkok7zvs0FNilGT66Yo3I3",
+        "_6AQERIbtdM7YWo74gumtV",
+        "bKso1z3I2joLkRbS3h5LJ6",
+        "bTiX80W1VfYcMnw5j6fpio",
+        "btexp3yN_vvVt545e2-qVY",
+        "dJfrwiMfE1BUST5qhtBjzW",
+        "eRNG7uPpzRNkvq_N6I67cE",
+        "efKE4EncOTVKu-c6t1SJLS",
+        "eyufhSIHnHcZQUwVmp_TdC",
+        "h-iCl4hVMZDE0fMfc-hCDC",
+        "h2_yGySbASqhObHjUVjk6X",
+        "h2_yGySbASqhObHjUVjk6X",
+        "h2_yGySbASqhObHjUVjk6X",
+        "h2_yGySbASqhObHjUVjk6X",
+        "iAScZXpg6ACwuP9w1PJFW2",
+        "jR9ZXbfWscdbh8ASgL-Gkw",
+        "kFNUA1d2PBI-f5t71d7aSV",
+        "kw1imbSzpeSX_Mqd96pzzN",
+        "lsfmYu-LQJy3b0NOnWSy2c",
+        "lxQcsKj15eiaDoTptGWHvV",
+        "m4h3aCvjh2Ng2wqdaiDqeW",
+        "naBNHFqf5clbp6v-m9RRum",
+        "s0SfeGPOt_B-9PkPZ3ruLd",
+        "sEjA4d7JepFcw2h4prYRvC",
+        "svek7Ygj7PdCogCKoWxugK",
+        "tKgY3EsLKp4Qaqx8hEW01X",
+        "uP8OmaD68tfwpAEZHyshhH",
+        "uRvwVx8KaRmUSKFX5Y8SY7",
+        "ub19BJbX2rvAQgmC9oKnnc",
+        "z4IpiPRvScZKBMT5dFQI1U",
+        "z7S9GXzari-lGA7BVeH7UB"
+      ]
     },
     "src/app/bootstrap.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "-kRozTX1hIzCzUdAn_nIYu"
+      ]
     },
     "src/app/controllers/city-panel-actions-controller.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "C0RzzHh9jwOsMWiN0cld_p",
+        "I8Ly6FjrZhYXVKynDwqi22",
+        "V54-E6lMQjX9nGFOkgF0j9"
+      ]
     },
     "src/app/controllers/diplomacy-actions-controller.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "-iuCf_TNVgOGWU9cHjXWbk",
+        "-iuCf_TNVgOGWU9cHjXWbk"
+      ]
     },
     "src/app/controllers/espionage-panel-actions-controller.ts": {
       "diagnostics": 9,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "7MTRBit4fFYBaXdB3EEwVi",
+        "Ivqc3rrEQNg6S-T57xZLuj",
+        "Wjv_DDdxs_QhhEkhUZmcBG",
+        "h2_yGySbASqhObHjUVjk6X",
+        "h2_yGySbASqhObHjUVjk6X",
+        "h5oCNKdExew6hM13MZ9jED",
+        "hjXQbrp-BK04aGGRpxsA-s",
+        "tJSJgY6W4Tu5OIfMyLltW9",
+        "zhVM1uwmqyD7mstNaH-Dvt"
+      ]
     },
     "src/app/controllers/game-session-controller.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "_iwR_rp0rq2uPkCP6kcEoP",
+        "he4DC9gjKUaOmOMVpC-7J6",
+        "qx6CalEzZVMifz9pOzlgDN"
+      ]
     },
     "src/app/controllers/homeland-panel-controller.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "zDgo5VNCOaag4-jxIe1SCl"
+      ]
     },
     "src/app/controllers/hud-controller.ts": {
       "diagnostics": 25,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "-BRfz3wtHPEjwzUBk8Tq4t",
+        "-xrwH6u6U6CdaM2cpEL-8n",
+        "2LioS1oQZ_3EinN5fOdNxm",
+        "7X1o0zHQcumxelgDcePQ9v",
+        "EJy_pYSCUiqd-89brpnyOb",
+        "ESOehM-pX9ISgFVb0TUeAi",
+        "HKgnjdYlMNBdiRv3TCVFcg",
+        "ItZSVRylj_9rsjs3PZPqR-",
+        "KcZlRVmQ_IY4GEDvRy4G1F",
+        "MMIxU4xqnAn7Dz5zVjGL1V",
+        "N7eBmzO7U1wh4uWQ9eg8Bw",
+        "QRyiL-GY1e833ldnqv8cJF",
+        "XW-4N8vb1k5iPj_ZFOBk44",
+        "YPZqkIMRY01BYdqfzrzngT",
+        "Z1GDI2uv3yBnb6v3yKhua2",
+        "_Hqf6ZG216zVTI42Y9K5R2",
+        "_xQid-zYhcqHPpwIvaqkab",
+        "aF0yB3NYGl0_-boMio2Ax_",
+        "bTYsMlDOwmfCgfj7MdH4RR",
+        "fWPcMQAZ68bRoT3Eho3cqa",
+        "gusKT0haviDpfRdGkQIseW",
+        "iSa76J3vmINhj4BBlK1aNx",
+        "jAUj9LmUP9Z47t2ZyFM3a5",
+        "qCnoFpKRXI3bzMhKs1BJ1P",
+        "xYyMJeMUH8Oc3O7SjzKIyp"
+      ]
     },
     "src/app/controllers/map-previews.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "GYaXjaA1pGKgMNkEzf6yXj",
+        "ZdjypUkpHcE8nkT3mZcLKz"
+      ]
     },
     "src/app/controllers/player-espionage-capture.ts": {
       "diagnostics": 13,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "1crTVEdolMdcgV7WIxGK9w",
+        "DXsZWLs4tMz1DKSOMNtBck",
+        "LSo701HchGSuACr_Fi9_3t",
+        "M3ntFfdeUZVdUwUaQggf0m",
+        "Tn_fPNEYHNtdImLCWF_UXd",
+        "_lClzXpIxpReYPabJ6UXuO",
+        "bNKts7dKuSptaV90aPOI-6",
+        "grsAon1IQLryrGufs9IMQo",
+        "h2_yGySbASqhObHjUVjk6X",
+        "h2_yGySbASqhObHjUVjk6X",
+        "h2_yGySbASqhObHjUVjk6X",
+        "jR9ZXbfWscdbh8ASgL-Gkw",
+        "kNIbT-4jkCbKtFbbTcU3Na",
+        "pOEqKWKo99QE0TeYuC04N6",
+        "qFExaG0wrG7isplnvR5Iqg"
+      ]
     },
     "src/app/controllers/player-unit-actions.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "EKiT45kt3QYRe3ehSgu_d9"
+      ]
     },
     "src/app/controllers/selection-commands-air.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "2MEEbAGEL1mHvx7B8F-A3l",
+        "AhAAA8z9QI5JstfyiTyP7k",
+        "AhAAA8z9QI5JstfyiTyP7k",
+        "plzxW1CBCBBXBg0wlC9QBI"
+      ]
     },
     "src/app/controllers/selection-controller.ts": {
       "diagnostics": 2,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "-Bm6iRlAIapsp1SfSVuc8A",
+        "a585rt_1flGeA1gaycAS2e",
+        "pt5MoXaHUvqJD-gCHa_MYY"
+      ]
     },
     "src/app/controllers/turn-city-capture.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "-WTnMVsi6AZefPiR3Q-7hc",
+        "h2_yGySbASqhObHjUVjk6X"
+      ]
     },
     "src/app/controllers/turn-presentation.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "6gErhLTMR8fAljRSUZ093s"
+      ]
     },
     "src/app/controllers/turn-round-replay.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "aDmJPP3cg2wF9hiQsNK7NU"
+      ]
     },
     "src/app/cross-cutting-helpers.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "bWtrm7k6o03gwQ1wV4-0l9"
+      ]
     },
     "src/app/panel-focus-manager.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "e1vzFOwiy3mJVwCs1JY_X_"
+      ]
     },
     "src/app/view-models/tile-presentation.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "GSaaCBNiEpEcNTQt5ONvPY",
+        "RdVogahI0Y2wH54cJQ0eCi"
+      ]
     },
     "src/audio/audio-loader.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "kU9890uUmdDSejlQ1nAxoo"
+      ]
     },
     "src/audio/ogg-vorbis.ts": {
       "diagnostics": 0,
-      "suppressions": 30
+      "suppressions": 30,
+      "sites": [
+        "2btdqESFC1cbP1H0SQp82w",
+        "5-ipXm8KvrXz8ctlapQ-Zi",
+        "6oVEVuiNlhUNF6RkEQy34q",
+        "AqAeO5OjjN4kOqKtu88AjQ",
+        "B_ftnEw3taTBzbSksDYTmc",
+        "KOa6hNqB7Exn1s-k1pdPQO",
+        "McOxn9sD-eH8PUvah1yTk4",
+        "Mcn00Ffr-YOJBtt7AWWUXt",
+        "Mcn00Ffr-YOJBtt7AWWUXt",
+        "Mcn00Ffr-YOJBtt7AWWUXt",
+        "Mcn00Ffr-YOJBtt7AWWUXt",
+        "VrApMR7KKonK9riw1kI8OO",
+        "ZpxoShvwDGE_aKYq37z23Z",
+        "e73whVge8bhZ3oJqkrRWjs",
+        "eGvKCO4ysU2zGDsZeGiNsH",
+        "eGvKCO4ysU2zGDsZeGiNsH",
+        "exBMc9XAfNFfsMWqgdDIr8",
+        "exBMc9XAfNFfsMWqgdDIr8",
+        "he_pqGFoETkueFcTVl0eep",
+        "isayk80tl_tHaPOs7BY3eD",
+        "kmuhVUif7OyfDrA3-86x7r",
+        "lHFlz0jI-bMtCOIz8eV-dR",
+        "lHFlz0jI-bMtCOIz8eV-dR",
+        "lHFlz0jI-bMtCOIz8eV-dR",
+        "pEHmFKxuh5wpvNP-MMsUvy",
+        "qN_o2GEFGUpInJRUej97M9",
+        "r49gGAJRWmVK4VU3hP-FpO",
+        "uzrwm8bfISpfBxv1hnaBo4",
+        "z1xuNfcwpnEL8MekSSEZDq",
+        "zvcPWg4i8OGhZSlHMV6ibx"
+      ]
     },
     "src/audio/stream-plan.ts": {
       "diagnostics": 0,
-      "suppressions": 11
+      "suppressions": 11,
+      "sites": [
+        "3SmCu3w8IqDMEHTYndqOPz",
+        "7eX88wQ5hVe1I6_AM-Zl48",
+        "Ll0iZY9d1ZsVM6fWXcLZ_b",
+        "O2MNcmq80qTMgsR2peVwBd",
+        "O2MNcmq80qTMgsR2peVwBd",
+        "SXnSzAN0SAjl8GM3SwHZk9",
+        "bg_6_QU4sgevWRppaMLeEX",
+        "iVAUFP3HIjexWcako6b72r",
+        "jiSGLA6EpCEBkUg7E8w0ys",
+        "p_yIZY62DfRmqJ9p5QXFSM",
+        "xdWeNtYZNsJd0PnOj4H-z4"
+      ]
     },
     "src/audio/streamed-loop.ts": {
       "diagnostics": 0,
-      "suppressions": 12
-    },
-    "src/core/opponent-ai-state.ts": {
-      "diagnostics": 0,
-      "suppressions": 1
-    },
-    "src/core/round-phases/beasts.ts": {
-      "diagnostics": 0,
-      "suppressions": 1
-    },
-    "src/core/round-phases/era-progression.ts": {
-      "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 12,
+      "sites": [
+        "-tdtwAEXhOrafKELCxFb86",
+        "Eg4gDapv1PIuwTxGXiYhLA",
+        "GYjilYohqtMTV2A97GD378",
+        "NJsIDtMqXt8xq_jGLcRGun",
+        "cW8fShvmAtPQKqYR-Hsz5g",
+        "ecCaV_J82xMVDowi-Ydimm",
+        "ecCaV_J82xMVDowi-Ydimm",
+        "ht1XcvRoM9xd1ueO5HM0WI",
+        "ka8frUxaUDVhysw8Krzzi-",
+        "pDhsquZnhtD0L9pQ8HGhKQ",
+        "qEiC3kBZ9Rs8fheOr5cThq",
+        "sdZoxZnIZWY6TsSW2V5aOx"
+      ]
     },
     "src/input/touch-handler.ts": {
       "diagnostics": 38,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "6DG9kOG-8SWDj42EgTDenP",
+        "6DG9kOG-8SWDj42EgTDenP",
+        "ASozodDq3DQpJA1wvdAUik",
+        "ASozodDq3DQpJA1wvdAUik",
+        "ASozodDq3DQpJA1wvdAUik",
+        "ASozodDq3DQpJA1wvdAUik",
+        "O6B8CQGYlujY00Ln__-pz_",
+        "O6B8CQGYlujY00Ln__-pz_",
+        "RJ6_lXfSK7tr6lFi76WuKc",
+        "RJ6_lXfSK7tr6lFi76WuKc",
+        "VyFSAyvkv9mturkGHANTq1",
+        "VyFSAyvkv9mturkGHANTq1",
+        "VyFSAyvkv9mturkGHANTq1",
+        "VyFSAyvkv9mturkGHANTq1",
+        "Y2iclSeSC2b0stXbponpoP",
+        "bExUm0e3hsmY_APtyCd7IH",
+        "bExUm0e3hsmY_APtyCd7IH",
+        "dprja_3KXDihaPU2NGcAQj",
+        "dprja_3KXDihaPU2NGcAQj",
+        "jXOGexETcnv8Xp0qWvnc7v",
+        "jXOGexETcnv8Xp0qWvnc7v",
+        "jaFZFXIvPlJkygzgzJxM7n",
+        "jaFZFXIvPlJkygzgzJxM7n",
+        "jhWRBtGmW2vQet9hQGritr",
+        "jhWRBtGmW2vQet9hQGritr",
+        "jhWRBtGmW2vQet9hQGritr",
+        "jhWRBtGmW2vQet9hQGritr",
+        "kCDDiqb47BQO0oAv_Logo8",
+        "m0UnqBykoGl_jvxHex8PeN",
+        "nwH-xeihEU1hwr8walrC3r",
+        "nwH-xeihEU1hwr8walrC3r",
+        "nwH-xeihEU1hwr8walrC3r",
+        "nwH-xeihEU1hwr8walrC3r",
+        "qRctMrSytTyaJ3C5GoFQDw",
+        "sDzSE2MuOAOCkAUj1Elbk6",
+        "sDzSE2MuOAOCkAUj1Elbk6",
+        "sDzSE2MuOAOCkAUj1Elbk6",
+        "sDzSE2MuOAOCkAUj1Elbk6"
+      ]
     },
     "src/presentation/register-city-presentation.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "3iiW-eUrSrn8sYVHILZNAH"
+      ]
     },
     "src/presentation/register-network-presentation.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "uB3PTaCBfv59IDexnegkSO",
+        "w46pNdhJtQkrr4TgfHOtLZ"
+      ]
     },
     "src/renderer/border-tension-overlay-renderer.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8hBpIM_N36CnJ43i8WniCQ",
+        "hDpv2bokKT2pb3FESueuXt"
+      ]
     },
     "src/renderer/city-map-presentation.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "7zBteL_y6A4BOsZBSVNHaX"
+      ]
     },
     "src/renderer/city-render-passes.ts": {
       "diagnostics": 5,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8eYoTgejI097FOk71U4kuE",
+        "AhDBGQWS2qBUkYJv4Ovlgd",
+        "Isy50ndbW_MMZQXzQMHldc",
+        "lnokZWYiXZMQ2QlAwmobm3",
+        "sDoVmBswCAwJcwHYiFGuB0"
+      ]
     },
     "src/renderer/city-renderer.ts": {
       "diagnostics": 9,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "JhZSFsgHev17mNCuMjrD1W",
+        "VgzkFkPPglGoM2T8JFG2GP",
+        "hxcvfl88j1iYVIwDsVPLab",
+        "j1_T65k1GWtuA2Mf_YwImd",
+        "jM_UeuKmytgFhDBbEz5BOC",
+        "jjo6hGstjUAsctuegkN78K",
+        "kUK4sC35T6MlTU8jwGbHYH",
+        "kUK4sC35T6MlTU8jwGbHYH",
+        "zYlYSjXdwzIUeiIJ2uHss1"
+      ]
     },
     "src/renderer/fog-renderer.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8hBpIM_N36CnJ43i8WniCQ",
+        "hDpv2bokKT2pb3FESueuXt"
+      ]
     },
     "src/renderer/hex-renderer.ts": {
       "diagnostics": 6,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "2xRh2N4tOgmHafAiZzJTiY",
+        "6oSFHcXQChfS8ypZU47SBM",
+        "6oSFHcXQChfS8ypZU47SBM",
+        "9_GQrBT26WVgaqo-OwolK4",
+        "Mnizxz7MwHjzz0KCqF-FAb",
+        "Mnizxz7MwHjzz0KCqF-FAb",
+        "ORfK3jXIZP94uYXicrebOX",
+        "jQvX-eUNKpxgNlHZnLDeJ_"
+      ]
     },
     "src/renderer/render-loop.ts": {
       "diagnostics": 0,
-      "suppressions": 8
+      "suppressions": 8,
+      "sites": [
+        "Aiw0DwJvDaz3xwp4xzMt7f",
+        "Aiw0DwJvDaz3xwp4xzMt7f",
+        "STiOS6uyFXAxEkZvX75LZQ",
+        "bfDXa7VWe4CIrciisfJ-JD",
+        "bfDXa7VWe4CIrciisfJ-JD",
+        "tNdRymQsHg12UT3AIPndsm",
+        "tNdRymQsHg12UT3AIPndsm",
+        "vqR0mz3e5hOLNpIchhTRGB"
+      ]
     },
     "src/renderer/sprite-overlay.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "0LuH78zCvXi0dNr_Qj-9Fp",
+        "CARV4Z79GsPBYBTOgdF7ui",
+        "CARV4Z79GsPBYBTOgdF7ui",
+        "GrE36bVcK_0RxVNfhAnpKo",
+        "YncaNfcQZ75ONa2Dit0-Dv",
+        "yQToV3EVXT6XuYDCsadDqO"
+      ]
     },
     "src/renderer/sprites/buildings.tsx": {
       "diagnostics": 4,
-      "suppressions": 5
+      "suppressions": 5,
+      "sites": [
+        "Lg4OrKvLFa-agsZvJpLptT",
+        "Lg4OrKvLFa-agsZvJpLptT",
+        "uVXdKEF6Sk4VSyD5ZJKiuf",
+        "uVXdKEF6Sk4VSyD5ZJKiuf",
+        "uVXdKEF6Sk4VSyD5ZJKiuf",
+        "uVXdKEF6Sk4VSyD5ZJKiuf",
+        "x0rvULYFQ0hJXjui89Cj9L",
+        "x0rvULYFQ0hJXjui89Cj9L",
+        "x0rvULYFQ0hJXjui89Cj9L"
+      ]
     },
     "src/renderer/sprites/sprite-loader.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "mAUET_kdrcCVhKyDyIGZzP"
+      ]
     },
     "src/renderer/strategic-launch-overlay-renderer.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8hBpIM_N36CnJ43i8WniCQ",
+        "hDpv2bokKT2pb3FESueuXt"
+      ]
     },
     "src/renderer/supply-overlay-renderer.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8hBpIM_N36CnJ43i8WniCQ",
+        "hDpv2bokKT2pb3FESueuXt"
+      ]
     },
     "src/renderer/terrain/terrain-atlas.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "5IXstTy1zayREcoLXVJFPr",
+        "BtT77cRsaJzU-Yphpnn4aV",
+        "_zbUqWmg6Acpe79jmHYVcq",
+        "ecc4W44bly21JThzbYiqYB"
+      ]
     },
     "src/renderer/terrain/terrain-tile-loader.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "jSgmY-rMG1SY-JHmHb3rrJ"
+      ]
     },
     "src/renderer/terrain/terrain-tiles.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "rCJ4h82XVoHkZp1aQ-JlCX"
+      ]
     },
     "src/renderer/unit-map-presentation.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "3QxhJinGpjvcDARnkf04Q6",
+        "7lfOguppENfyH1VfqOI9AL",
+        "Acvep7J2j0BzV1io_xqfn6"
+      ]
     },
     "src/renderer/unit-movement-animation.ts": {
       "diagnostics": 0,
-      "suppressions": 7
+      "suppressions": 7,
+      "sites": [
+        "ARsUHACNIovR4_Nb2Tcsa3",
+        "O-7Iw3Nrto9WoYyyi0xw3K",
+        "Q4V8u1QU9H3pMkjwYyrX-5",
+        "jeOBP-5ahpTqV6CILiMPnF",
+        "njdyhDv89-a_dWzNGt4kLz",
+        "za6RK9QCmonHUiatezI6nP",
+        "za6RK9QCmonHUiatezI6nP"
+      ]
     },
     "src/renderer/wonders/legendary-wonder-bespoke-assets.ts": {
       "diagnostics": 19,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "4NoYfU7AnucTpoGgY8yyjr",
+        "4NoYfU7AnucTpoGgY8yyjr",
+        "4NoYfU7AnucTpoGgY8yyjr",
+        "4NoYfU7AnucTpoGgY8yyjr",
+        "4uMOh073OJX3F2qhhJ-29T",
+        "H60-kOuAZkDJrvrCg5W7fl",
+        "WntBGCBQriVJjs9jUsQCbL",
+        "ZqctdYgSuvOepTnlZBu3MZ",
+        "ZqctdYgSuvOepTnlZBu3MZ",
+        "a0rU0C0L3p-WDTeEb5rS_E",
+        "a0rU0C0L3p-WDTeEb5rS_E",
+        "a0rU0C0L3p-WDTeEb5rS_E",
+        "a1AERpqkomiKk_jmrRMTvN",
+        "a1AERpqkomiKk_jmrRMTvN",
+        "a1AERpqkomiKk_jmrRMTvN",
+        "grkRmN0XjfwJsjzz8_fUWB",
+        "grkRmN0XjfwJsjzz8_fUWB",
+        "rqN70duWpHt6wwY8A9xaT0",
+        "rqN70duWpHt6wwY8A9xaT0"
+      ]
     },
     "src/renderer/wonders/legendary-wonder-slots.ts": {
       "diagnostics": 5,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "SEax_4nIRPwsvJHqsEGRzr",
+        "VzX9SMoA7QqZRlmGqo08Gg",
+        "eTUGYw0XfaCLS47HhCVe4y",
+        "jyexcuy9QclM4wMhT5oG-D",
+        "yjqvA9trIF2YJ1TpKeXIml"
+      ]
     },
     "src/renderer/wonders/natural-wonder-renderer.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "SZhQ4C8DbBXP7yzidwqqPQ"
+      ]
     },
     "src/renderer/wrap-rendering.ts": {
       "diagnostics": 0,
-      "suppressions": 2
-    },
-    "src/storage/migrations/steps/cargo-reciprocity.ts": {
-      "diagnostics": 0,
-      "suppressions": 2
-    },
-    "src/storage/migrations/steps/coastal-hulls.ts": {
-      "diagnostics": 0,
-      "suppressions": 1
-    },
-    "src/storage/migrations/steps/landmass-seam-tags.ts": {
-      "diagnostics": 0,
-      "suppressions": 1
-    },
-    "src/storage/migrations/steps/ships-on-sailable-water.ts": {
-      "diagnostics": 0,
-      "suppressions": 1
-    },
-    "src/storage/save-manager.ts": {
-      "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 2,
+      "sites": [
+        "-pm2A8imIt-q8IKw3OevZR",
+        "ElAGlV3MwFEHZPlAJ5YB7C"
+      ]
     },
     "src/systems/ai-roster-selection.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8kdmQa7kLs-MINxLSO9P3c"
+      ]
     },
     "src/systems/air-base-loss.ts": {
       "diagnostics": 0,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "2-hP3zb4vaMDZ-y-XwuytR",
+        "fHWQaXjU9YImSPxZYaSHui",
+        "lQLy_lpdzASnrryM2Lj32r"
+      ]
     },
     "src/systems/air-operations-system.ts": {
       "diagnostics": 0,
-      "suppressions": 6
+      "suppressions": 6,
+      "sites": [
+        "2WBfkLCE9VZ3ENQuR0NI6U",
+        "A7uXaKFsXWQU9hcD3Cnl-b",
+        "A7uXaKFsXWQU9hcD3Cnl-b",
+        "eBzkOQGUtREw5Z7TRBfRHS",
+        "jnPiARjaBrCjTFyMoBOcRX",
+        "lzJwTlXdPdFSZL4-i5jZrE"
+      ]
     },
     "src/systems/airborne-system.ts": {
       "diagnostics": 0,
-      "suppressions": 10
+      "suppressions": 10,
+      "sites": [
+        "f_thDinega1aXVtRVfk3Sh",
+        "jn7i3gLLKJUn7EkA2uRfTs",
+        "royJHfpVf4RRr7VgISPt6i",
+        "royJHfpVf4RRr7VgISPt6i",
+        "royJHfpVf4RRr7VgISPt6i",
+        "royJHfpVf4RRr7VgISPt6i",
+        "royJHfpVf4RRr7VgISPt6i",
+        "royJHfpVf4RRr7VgISPt6i",
+        "u-G2R34GLAzpHF8r9HMJVt",
+        "wJRlgufLH7vIMCAolW6oRU"
+      ]
     },
     "src/systems/auto-explore-system.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "NIn-hgxqcaspDLa4aRfEcs",
+        "X49rFapRWr_kF2vL8IsyrO"
+      ]
     },
     "src/systems/balanced-map-generator.ts": {
       "diagnostics": 15,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "7lokd1CjxOxO3NBLmOf0gV",
+        "8dAZK8K5Ufr8vIYED0sFS6",
+        "8dAZK8K5Ufr8vIYED0sFS6",
+        "AJZveh9JAjZYUV6_5gQ7cL",
+        "IfhoqkaptE54IsufLpysOM",
+        "KDM4zV_Fc-fnz1unWHizYf",
+        "OBBzuCHEYLFYtVU2Id_FYB",
+        "RGqvLKKoI0j4u_fs4GDhOj",
+        "SSdbtNjpi980mAEPBYGBkM",
+        "UZy6CjLhtzcDGL8y2_nHVN",
+        "WbrzjggX9Q6-0-8B3Sh9m4",
+        "WgRqtRVukBJ4-XxQRTfuLS",
+        "dqg2FXnysoX43bxc3LILEg",
+        "su22Pg8MGe6fU-FDFj2cNr",
+        "xdR6zLk9o5WVzAszg8Dz8M"
+      ]
     },
     "src/systems/barbarian-archetype.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "ujHTf2vZEWAz9Xq6KAyAK0"
+      ]
     },
     "src/systems/barbarian-camp-placement.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "UK8stYoY5oeJZ3sVd3NbPU"
+      ]
     },
     "src/systems/barbarian-system.ts": {
       "diagnostics": 5,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "0k5ww8HiU7jH3HU-jS-I4K",
+        "1RwGDdxKTSu9-bvyYYtgjp",
+        "IAMZS3SE9W7-Af0WnlmXJ9",
+        "Xs4zcALZbVW7ysS4mP8xy4",
+        "YIH0p36CruLAK_rCJ_N8q1",
+        "cWmdH-gXOr9yfAPTxUNUA2",
+        "exlhMkR92hiGnr3wHGANCN",
+        "hUdvF1mFI-AxJSdMzVZZ1U",
+        "njkye_6RQmP3E5ze4DnkBS"
+      ]
     },
     "src/systems/beast-system.ts": {
       "diagnostics": 15,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "7vS6w1S_9jcdOJvPezIDXO",
+        "98SZktGKKw7tixrGv_uFFg",
+        "AgkkF2-WOzTpUjlGXMcPHo",
+        "AgkkF2-WOzTpUjlGXMcPHo",
+        "FAmtgwAAMMZjZOMOzSwJ3c",
+        "IQCilWIdLUJJOAVp2Uakcu",
+        "IuznG8R5uvW1diVsi810TQ",
+        "SPg_viaD1cDo2o6N03--SU",
+        "ZpwBwvKaZJuTTLlH0bU6BF",
+        "b1nlgOVktdFPsHAwPYWcni",
+        "cloJlJ9vKWU7TjYbt-i5fs",
+        "eH_xQkuFL8VbX9wCkZ7xi0",
+        "h2_yGySbASqhObHjUVjk6X",
+        "m5xMIH6g1saqzujQpODMHO",
+        "vBYR4Mi_HPnAtwohcV5h2w"
+      ]
     },
     "src/systems/binary-heap.ts": {
       "diagnostics": 0,
-      "suppressions": 11
+      "suppressions": 11,
+      "sites": [
+        "48I-c-LP2PM6dxtjamrkdr",
+        "48I-c-LP2PM6dxtjamrkdr",
+        "faHDCP6rNKS_4BWIiwEoo0",
+        "faHDCP6rNKS_4BWIiwEoo0",
+        "ic4dXyRK7rJ8rnh3QIFJqN",
+        "ic4dXyRK7rJ8rnh3QIFJqN",
+        "sEM6Yp4EAo_3t7CSyC16Wo",
+        "sEM6Yp4EAo_3t7CSyC16Wo",
+        "x_0-2HbKr0gGFrxB3JO7Km",
+        "zK36FtCfI-WOOxIsjOXmqc",
+        "zK36FtCfI-WOOxIsjOXmqc"
+      ]
     },
     "src/systems/blockade-system.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "q5oQaW72Rtk4GxEkPXIgk5"
+      ]
     },
     "src/systems/border-confrontation.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8upoEddMwrjoxpbxPlIgle",
+        "ZQzyuGpM_so-sirhSoQUaU"
+      ]
     },
     "src/systems/breakaway-system.ts": {
       "diagnostics": 0,
-      "suppressions": 8
+      "suppressions": 8,
+      "sites": [
+        "2Yz1eHW-DLZNxUNVez1wje",
+        "743dD644Pa5RNF3SUzG3Mw",
+        "G0P3TJa8KrvBWX-6zv0i7Y",
+        "JFZ0brv4dx7Er-kk09xXPy",
+        "U6mAS-tR_qDLM8BAJktOuZ",
+        "YQvNwb495zUW0PZZCaA2i7",
+        "nihc9-POxt-KFhnE1WvpfD",
+        "wLcPqhk_gbXYC6eDBQZNe0"
+      ]
     },
     "src/systems/city-capture-system.ts": {
       "diagnostics": 4,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "KU6SEGL2ie3zmjjV7XXmVN",
+        "_kPacDBx2RSTLjxnMvqlsm",
+        "_kPacDBx2RSTLjxnMvqlsm",
+        "_kPacDBx2RSTLjxnMvqlsm",
+        "_kPacDBx2RSTLjxnMvqlsm",
+        "vSVOxi6GmWjAtdLR489ONz"
+      ]
     },
     "src/systems/city-founding-system.ts": {
       "diagnostics": 9,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "71TsBVX3g7Pt7qymAFEnOo",
+        "GhvMtrOTL_ZLcWuvFBjcXr",
+        "WEpZZlAhNYjt8D1nHzv37_",
+        "XxgH84pnuXndsXaK1c--aU",
+        "eq_sY_7pPYRobNl6--EMNA",
+        "h2_yGySbASqhObHjUVjk6X",
+        "si9KTV3M485vKDmdcZ1vCj",
+        "xU-UFiPZ-4xmcEs4AJb6Jw",
+        "yMj7mO1tUoGSrJzcs83j9p"
+      ]
     },
     "src/systems/city-levy-system.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "bLR5IkkLbAF-BA4wNS2fq-"
+      ]
     },
     "src/systems/city-maturity-system.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "gyvpkIgc2xzzCzxgtg4Dir"
+      ]
     },
     "src/systems/city-production-cost.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "LHcMU_1op3LIDGk-GzX3_I"
+      ]
     },
     "src/systems/city-siege-system.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "_HoB-CkaPNiRX3Py6bg4Sp"
+      ]
     },
     "src/systems/city-territory-system.ts": {
       "diagnostics": 3,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "8xnB6Z7-bM2n81Kdp-VCdJ",
+        "KjYHTdOXNTekDE0gFNawpo",
+        "YUcJxTIWv6V2Ulp0O-rI-G",
+        "bCQYoyNs1DyLPhT8z3RY2L",
+        "zf4OxLWdZwbhFTyZcdRgJ6"
+      ]
     },
     "src/systems/city-turn.ts": {
       "diagnostics": 5,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "IUDltnJSsyy9t0FDGS__uX",
+        "UIaMYM4NugOE7OZtxQJTjD",
+        "UMKQVCoAeHCFxhyLp0p00V",
+        "mBkuPLwdXPbD1ZCo5iMAPD",
+        "rkr_CNehn7ygqsgYNX-QI_"
+      ]
     },
     "src/systems/city-work-system.ts": {
       "diagnostics": 28,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8JaprQXRCdzTwhvAe2v7Pe",
+        "EbXH0OLuNjmfh9z82ImuYM",
+        "L2EghjQOA6XdQAlS4aQJY0",
+        "OkOx-vqPNkwtH3NzSjvvz8",
+        "Ufc9Lyo-Ohph4AWJWCr_-D",
+        "WSwEmgt6mgEKzL2ePmlm26",
+        "ZiwZ4XumWL-TtMpoxEzLws",
+        "aWTubBnZOCDs5DqjAVDnrt",
+        "aqF7NLNbkVFOCrEtleSX09",
+        "et1BYQRyk5ZBjE3bnfo0zI",
+        "gbLb-_KTGI_AevBYYHpZp1",
+        "hb_WYpdLAtMFhiNDbVuqfB",
+        "jOeIDq4ZCSSLmFv92nbNnE",
+        "l4elRCSEHthcQA0ynBJWFg",
+        "nSPHSgNazVHsUi4hF3BEzy",
+        "qU4zqUqth3OHe9zcVuqPPz",
+        "qU4zqUqth3OHe9zcVuqPPz",
+        "rVAojm88Mhb6m3V68QgdLl",
+        "rVAojm88Mhb6m3V68QgdLl",
+        "u3ZNnlIkeyf-wcSa2ux_dz",
+        "vC2LdbchG06CtLd9zsevzO",
+        "xG9ALasDryMhRDV0ZMbSWs",
+        "zzhOkeYHwsz-m8aVMpFSc3",
+        "zzhOkeYHwsz-m8aVMpFSc3",
+        "zzhOkeYHwsz-m8aVMpFSc3",
+        "zzhOkeYHwsz-m8aVMpFSc3",
+        "zzhOkeYHwsz-m8aVMpFSc3",
+        "zzhOkeYHwsz-m8aVMpFSc3"
+      ]
     },
     "src/systems/civilization-elimination-system.ts": {
       "diagnostics": 3,
-      "suppressions": 0
-    },
-    "src/systems/combat-reward-system.ts": {
-      "diagnostics": 6,
-      "suppressions": 6
+      "suppressions": 0,
+      "sites": [
+        "-u2NO07w1bfZWf03Hd9GiQ",
+        "NHwvD2Hq-2UD2ZX3e8-NJd",
+        "n9ZsdcY_lg7U3aib0GuyGN"
+      ]
     },
     "src/systems/continent-map-generator.ts": {
       "diagnostics": 13,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "QtIvWD-Qb3S3S4ESTzFpUs",
+        "VKrk9mNOocOMoWfSEuugDm",
+        "VKrk9mNOocOMoWfSEuugDm",
+        "VKrk9mNOocOMoWfSEuugDm",
+        "VKrk9mNOocOMoWfSEuugDm",
+        "ft-2BhLo11rtz6HeLBzs9z",
+        "ft-2BhLo11rtz6HeLBzs9z",
+        "kTcIQINcj0IXiBy7V-OW6n",
+        "kTcIQINcj0IXiBy7V-OW6n",
+        "kTcIQINcj0IXiBy7V-OW6n",
+        "kTcIQINcj0IXiBy7V-OW6n",
+        "xiCp3qGnQoqIAa9q4MttA-",
+        "xiCp3qGnQoqIAa9q4MttA-"
+      ]
     },
     "src/systems/crisis-flavor-definitions.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "ghC7fAZFK7UoYMo3NSnUE5"
+      ]
     },
     "src/systems/crisis-interaction-definitions.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "6edWOOipFODuWiGCXTAVSz"
+      ]
     },
     "src/systems/crisis-interaction-system.ts": {
       "diagnostics": 11,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "CyLAnH2N2ytA4b2AteyfEz",
+        "MX-Kh1RWvcqqGs9kYNYiCp",
+        "PLY4sW5DAYB5iT7C8nwUqC",
+        "XPmFx_RqF4mRwwA3W0fZw2",
+        "Y9rqmmCCTLmexmzXvjw_OT",
+        "asowAEmv3NxPVwhS5THaBz",
+        "jB8lVQa_bDVDy0hrQ_UEGc",
+        "jKEzfTIQdQXnzks6EcHUBZ",
+        "pgAX9pCKvb2Svc1aw7k8SS",
+        "pgOQMP8GjbJ3tuBWYNqkjo",
+        "pgOQMP8GjbJ3tuBWYNqkjo",
+        "wclXvLWfdauQZynHPEug-S"
+      ]
     },
     "src/systems/crisis-progression.ts": {
       "diagnostics": 12,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "27rV_vsAHZxeLnZQNXmjDa",
+        "AIG9M6YwqU5kAYT4cAk6vm",
+        "AIG9M6YwqU5kAYT4cAk6vm",
+        "FirMwqHRGpsIRpfIebUx8C",
+        "VKu23SuaQnqW6973kNTKrP",
+        "a8X9B3BQJZG1E12xzoWvB1",
+        "ivo9imUHFIb5MqAhw50nyL",
+        "rRg-TRKCgVady-ZLNvvfIm",
+        "uSQokAz7oBnhZDVaa6pAR6",
+        "vqyT13Zs3R-seQ4H8t--Tz",
+        "xEtnVszQuK6_l24eRtGkCe",
+        "xRTWQ3eRLM0MHbF7TffEQ0"
+      ]
     },
     "src/systems/deterministic-hex-plane.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "3nDbJSuQvNDVzoUJrEkFbY",
+        "Eu2gQ0EyddjQ5YEnBd2Wry",
+        "ImJrskFe52pRUrPdk9aPK9",
+        "mBAsNwsEIfl5H1G79H5SoC"
+      ]
     },
     "src/systems/diplomacy-state.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "s2NVYp2BZUg5c85CHJx35V"
+      ]
     },
     "src/systems/diplomacy-system.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "reuvhh7J8XyjTnO0whYjmW"
+      ]
     },
     "src/systems/diplomacy-tribute.ts": {
       "diagnostics": 12,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "41iShcmdhfFiEuupZf93fy",
+        "41iShcmdhfFiEuupZf93fy",
+        "4bLWk336i2ByLjiawP7E39",
+        "9dCk1Atp1hJMZvaUDWheD8",
+        "9dCk1Atp1hJMZvaUDWheD8",
+        "AMpNvOLiuwgIDi3jgDaJ7w",
+        "BlcAYz0E-ohMEGqAMLrg0N",
+        "V908onhzwo-vfhr-dc8dnp",
+        "XKwNqMMPxK14eeumK8qWNr",
+        "_IzWVG0vMKYYBXFbhMhSZt",
+        "h2_yGySbASqhObHjUVjk6X",
+        "px1v5CbJOQsthOTn1_KfU9"
+      ]
     },
     "src/systems/diplomacy-vassalage.ts": {
       "diagnostics": 26,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "10iu5eCzrVYdFzqkfTGiRp",
+        "55xeThzQuc7EjS_ibnaFBf",
+        "55xeThzQuc7EjS_ibnaFBf",
+        "AVdQHSmLDUnNcSJWd7e1sJ",
+        "C6n2XtMraYwq4T1P9sGKMe",
+        "C6n2XtMraYwq4T1P9sGKMe",
+        "ICc1UjdYn63usXgygtLhBr",
+        "J3r0Mq3xFTp4GbS1Fuo2tN",
+        "LvbSs8SOM2t6vsGx1KFu7R",
+        "NlodhbtxE8PxQ4th986Ykk",
+        "NlodhbtxE8PxQ4th986Ykk",
+        "OffHzpIbdwvZ2A7g0rPpt5",
+        "OqB4vFql6tGTxwZha4J-Ag",
+        "PKHbU-y4iviixylj6j0Tr8",
+        "TxwFIv-mvfExemuZn35Eo5",
+        "V0S-IKej5Vcpk8vZnyH3Ys",
+        "V8Ogz6CCcxIUqZUjFLZjCa",
+        "V8Ogz6CCcxIUqZUjFLZjCa",
+        "aUDvAxHAvFO5NCXgoe7pXd",
+        "cnkGp2Qef3z7Uo8UN0CtZB",
+        "g-1v6WBg9X1Q-GaNGAVVzk",
+        "g5EEEJzCSxqmgBZJy5c6zM",
+        "k7_R1N6QcEujyVxh4W7lbJ",
+        "kLVPHDw2h_jCW64xdm8Abc",
+        "qWSHSDHhY-PygkxVbGgTdP",
+        "rSrUaPwpgT74R0EgMd2DPR"
+      ]
     },
     "src/systems/diplomacy-war.ts": {
       "diagnostics": 10,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "JwWQIVrtX67h2mseNHl89S",
+        "Ntrr0XLIAXWd3uCRftfGIb",
+        "QTen0mchDcIeN7mQ5tCgC3",
+        "Qi9pwVXd3tg2hweqccNYsG",
+        "Y-Qzlw5sDUzEvD7jjEl50j",
+        "mjNG0_iPciIUu3b_SVZ8l_",
+        "pCDy96l4p67_iErZoJMd24",
+        "tUr-ER6ca-XtSqnz2qbBtv",
+        "vVeYYbewbsqTKZrZpQ55jr",
+        "vkgHYTl3elAIY-qWmoa_cw"
+      ]
     },
     "src/systems/diplomatic-strength.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "-y15G5MXyw4du4qZ5oSgoa",
+        "-y15G5MXyw4du4qZ5oSgoa",
+        "2dXNOVq2VqWaGTtMDPmBI9"
+      ]
     },
     "src/systems/domination-intel.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "OtHvrititDO85-oxqb1IuK"
+      ]
     },
     "src/systems/domination-knowledge.ts": {
       "diagnostics": 1,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "BlcAYz0E-ohMEGqAMLrg0N",
+        "K7azRmuEZWmJ9mSXP1LUkZ"
+      ]
     },
     "src/systems/domination-sovereignty.ts": {
       "diagnostics": 2,
-      "suppressions": 5
+      "suppressions": 5,
+      "sites": [
+        "4TrkuFQgJriTqJragWWsBt",
+        "BLZM6KxFJ5FDSewu4_SH38",
+        "GGnzEY79GeEKTdl9tzRod0",
+        "OUINJF2aDd4aBEp3LIOBl1",
+        "hIiPPQksdgaFRy8A7yH3mj",
+        "vY0dXr22iRGgAsrTzuJJC3",
+        "vY0dXr22iRGgAsrTzuJJC3"
+      ]
     },
     "src/systems/economy-system.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "M8z03qBHDd-8c9QE939tgN"
+      ]
     },
     "src/systems/era-resolution.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "aCwIE-oE3deC6ZKQKXyk8H",
+        "uWHlyof6z2yyVFwNVv1KOi"
+      ]
     },
     "src/systems/espionage-counterintel.ts": {
       "diagnostics": 14,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "5I4aZ2eBuEP6OKnq6xOeE5",
+        "7NVv91so4ugbA1pRgzxQyi",
+        "GCMw8lBPbpDOOkVXO-_OR_",
+        "OBnj2cKqKc9T1UcAQKObcD",
+        "UDnmdPUCkN15ytYJsiQnGf",
+        "UvNQNAtrU1M3JgruFBjgXZ",
+        "UwctZvjKfpTUEe6EYsKWW7",
+        "ZbNBg44TJdRHaIAME6UrJS",
+        "gh4NJ10BiJFJplBl5RBjVf",
+        "jR9ZXbfWscdbh8ASgL-Gkw",
+        "l0v47U4aIDRHbaIHBhrTva",
+        "uj6jxpbWuGRTPY-09fXUse",
+        "xUmrExMsMt_vkAHY0QVega",
+        "z6MLWIrYYKtIPTi6c2hAkx"
+      ]
     },
     "src/systems/espionage-infiltration-target.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "vn0cZVZqAq9X8zMwMLtS6d"
+      ]
     },
     "src/systems/espionage-interrogation.ts": {
       "diagnostics": 16,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "965DFSFV-mFIqpNTGZw0XY",
+        "965DFSFV-mFIqpNTGZw0XY",
+        "965DFSFV-mFIqpNTGZw0XY",
+        "965DFSFV-mFIqpNTGZw0XY",
+        "FkQ75T5TbaYrFF_mV1mSb4",
+        "RBh4Vj4e6S6-6JAROzV9Nt",
+        "RBh4Vj4e6S6-6JAROzV9Nt",
+        "RBh4Vj4e6S6-6JAROzV9Nt",
+        "RWkNnpo-lYEVlzTvQBt6ta",
+        "RWkNnpo-lYEVlzTvQBt6ta",
+        "TalmOhFOOUZAL3JZyHO69V",
+        "TalmOhFOOUZAL3JZyHO69V",
+        "m5R5JyRTZOREMmamwppoKp",
+        "wVp89rEej9Q_vHw58OHh0Y",
+        "wVp89rEej9Q_vHw58OHh0Y",
+        "wVp89rEej9Q_vHw58OHh0Y"
+      ]
     },
     "src/systems/espionage-missions.ts": {
       "diagnostics": 11,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "BKl6oQ_FK5j0QGAxT2Z8ih",
+        "IlvpjiG6vEsIViMhQyDch6",
+        "IlvpjiG6vEsIViMhQyDch6",
+        "PKb57xLVHQ0qQN141-ryPi",
+        "QhFVpMaRKcI5UZIiy3Lzm6",
+        "XpLBFLgEvg4n1xPu7qwl_v",
+        "hBOU3tf_KJbMrqCxvzGXKC",
+        "mPGeo7DbAt5yTDHA_2v5Dn",
+        "mPGeo7DbAt5yTDHA_2v5Dn",
+        "q4tHAc9hHQ6CAMCw_eJyB3",
+        "yj35WV8Fd7g8B13NqKi0m1"
+      ]
     },
     "src/systems/espionage-remote-targets.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "6GuhB4EmyJD5_Yom-GPAl5"
+      ]
     },
     "src/systems/espionage-spy-lifecycle.ts": {
       "diagnostics": 1,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "10J5HKj5CmKHWmSV2XsZrQ",
+        "rvWE5lgcwdw8y8LJ9jFReE"
+      ]
     },
     "src/systems/espionage-state.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "dbw4-BRbcKXWXDf7VGaham"
+      ]
     },
     "src/systems/espionage-turn.ts": {
       "diagnostics": 27,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "4uvwkNzyZ6pDpCpxgN0sEi",
+        "4uvwkNzyZ6pDpCpxgN0sEi",
+        "DugazFODYxUrcXGjAY1iox",
+        "DugazFODYxUrcXGjAY1iox",
+        "DugazFODYxUrcXGjAY1iox",
+        "DugazFODYxUrcXGjAY1iox",
+        "DugazFODYxUrcXGjAY1iox",
+        "DugazFODYxUrcXGjAY1iox",
+        "FYgBNwgwAHj_FlG85tWj1q",
+        "HjtJtnM5y9kbMhWTYZ0X_S",
+        "L6Z_87OdcIgGQbo8mKdH0x",
+        "MW9HrCu19JDgIzCdCXyzy9",
+        "TIPY0eK93r724zlrRv4TtZ",
+        "_VYicU_lajyjgK_K9cGBF2",
+        "_VYicU_lajyjgK_K9cGBF2",
+        "_VYicU_lajyjgK_K9cGBF2",
+        "dHGxoTxRXDg5XKeL3I_dSl",
+        "dHGxoTxRXDg5XKeL3I_dSl",
+        "dJYXML4omYAgXdOLd2vQ7t",
+        "fIU9xxeJF0IoRsRCF3mBCT",
+        "h2_yGySbASqhObHjUVjk6X",
+        "jR9ZXbfWscdbh8ASgL-Gkw",
+        "jR9ZXbfWscdbh8ASgL-Gkw",
+        "mtnqPF4hv_0GMprZ8udYGm",
+        "nqvB6sgpBK5gej86jc0MwO",
+        "q5A7R_YxLjF135rNLf1IMO",
+        "urCUaF9kMJkAHcxFeoZfmp"
+      ]
     },
     "src/systems/event-chain-scheduling.ts": {
       "diagnostics": 7,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "A4MOPJR8geMFFEGbpHeKFH",
+        "A4MOPJR8geMFFEGbpHeKFH",
+        "L_kJ0SckXlAZb5BbUoDZUZ",
+        "WIX_pRA7HE5RCZlUEdZldY",
+        "WIX_pRA7HE5RCZlUEdZldY",
+        "WIX_pRA7HE5RCZlUEdZldY",
+        "vzMlhA374su8IkUx1Nvz2d"
+      ]
     },
     "src/systems/fog-of-war.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "YWaYu9nUgJMiJm4n_JAYqJ"
+      ]
     },
     "src/systems/grand-contest-actions.ts": {
       "diagnostics": 0,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "2hFLLYciXj5hmswZASKLUr",
+        "k9292CKheJaj1-ZhiJBO9E",
+        "k9292CKheJaj1-ZhiJBO9E"
+      ]
     },
     "src/systems/grand-contest-presentation.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "GKrTVd5wjIHw3wBHVwfJYQ"
+      ]
     },
     "src/systems/grand-contest-system.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "hBXsp1I8DgB5KDSIAm4Lnn",
+        "nii129MBGL_BZeUR0W_M3I"
+      ]
     },
     "src/systems/great-general-abilities.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "KvXTqValJrE8OLpi8PqHr9",
+        "KvXTqValJrE8OLpi8PqHr9",
+        "KvXTqValJrE8OLpi8PqHr9",
+        "lzJwTlXdPdFSZL4-i5jZrE"
+      ]
     },
     "src/systems/great-general-career.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "wHCAtY40rt60lrh5j10phY"
+      ]
     },
     "src/systems/great-general-fallback-content.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "DMwg669wOgeXsYA3Qc7U7j",
+        "ED170HPDv3kIOjhEbJb3ow",
+        "UJc2r5O319y2ZRhH9yfPzI",
+        "btGvGgFG2f2RsEYRZSL--N"
+      ]
     },
     "src/systems/great-general-system.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "M8EdZ3YOzHJGC-BbDBP6_z"
+      ]
     },
     "src/systems/hex-utils.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "-ctY9lt64p2pUvKcWxtQMz",
+        "-ctY9lt64p2pUvKcWxtQMz"
+      ]
     },
     "src/systems/homeland-options.ts": {
       "diagnostics": 10,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "45wNEvv8-_W_-SsQQFGeF8",
+        "8Aj9HoD7yj7fzs_CbWB2NK",
+        "h9Jb_aPUkvQKU-eNBrCU9B",
+        "h9Jb_aPUkvQKU-eNBrCU9B",
+        "hGfUI7_N-aQj_7HsP1vQXG",
+        "omICi7v8AEIxKFQVyBn4nq",
+        "omICi7v8AEIxKFQVyBn4nq",
+        "rtkqt9FqFzQXvUUNPXdxP5",
+        "rtkqt9FqFzQXvUUNPXdxP5",
+        "s7H0jygDEQMhsnwywms6_6"
+      ]
     },
     "src/systems/improvement-turn-system.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "JPW5fYM9bVrwdD0Ke84JEe",
+        "JPW5fYM9bVrwdD0Ke84JEe"
+      ]
     },
     "src/systems/landmass-tagger.ts": {
       "diagnostics": 5,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "3jh06MklcbKTVBusEJ0Gpu",
+        "3jh06MklcbKTVBusEJ0Gpu",
+        "bKHKKy262Ccdk05BkZBSk0",
+        "bKHKKy262Ccdk05BkZBSk0",
+        "gNGlN9H1k5KckxlyL89p4K"
+      ]
     },
     "src/systems/last-seen-presentation.ts": {
       "diagnostics": 0,
-      "suppressions": 5
+      "suppressions": 5,
+      "sites": [
+        "Svkm6kQPwUsRKXlO7182Yh",
+        "Svkm6kQPwUsRKXlO7182Yh",
+        "_0duz3oRkUHqwEN0yaPmfl",
+        "dgsKBrNooMB-P1sCfuKl5l",
+        "dgsKBrNooMB-P1sCfuKl5l"
+      ]
     },
     "src/systems/late-resource-placement.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "cl4QkDNquH0mAjo7uN2CLL",
+        "cl4QkDNquH0mAjo7uN2CLL"
+      ]
     },
     "src/systems/legacy-victory-presentation.ts": {
       "diagnostics": 1,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "Uu8G_9_RIrHylJsiGSZnrZ",
+        "hQVEtbX0o0XUJUw3b3DxC0"
+      ]
     },
     "src/systems/legacy-victory-system.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "gz7ILsUm1iPlUpZOWSDG_6"
+      ]
     },
     "src/systems/legendary-wonder-system.ts": {
       "diagnostics": 3,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "ApdamCJ8Rv0P1UVMlqc0yC",
+        "ApdamCJ8Rv0P1UVMlqc0yC",
+        "KbjWMfWn77CkKxmerjUs_b",
+        "h2_yGySbASqhObHjUVjk6X",
+        "ki6L3fQ4P-2ls7jCXOAyIP",
+        "uZtk7bDOJyWZnV0uWlNtSE"
+      ]
     },
     "src/systems/map-generator.ts": {
       "diagnostics": 18,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "-zBnMsEO_4WDCWtv52JU_K",
+        "30-Idzo31ak7hYStN3l_LY",
+        "30-Idzo31ak7hYStN3l_LY",
+        "8GJefyNHPvzvvKaqCuUR_P",
+        "8GJefyNHPvzvvKaqCuUR_P",
+        "9IHy8_9DFQqkWrdihgIp83",
+        "9IHy8_9DFQqkWrdihgIp83",
+        "LGgxPuvsJGxEebbsy2XlRG",
+        "VI7INU3ZfljuZZ1C0uBEtr",
+        "VI7INU3ZfljuZZ1C0uBEtr",
+        "XHoLWlkYU-WMTQEGGjBEJs",
+        "YvgfIAboh7W8eFDQfxyVPw",
+        "_zGeQEQUIXpOjnGq1fXy6o",
+        "f1jH6YSwhuMWX1h_eQVD8R",
+        "jMOCPz3_bL6UFpBibIuNJS",
+        "s96DScB0QYISO-CG9w9jX2",
+        "s96DScB0QYISO-CG9w9jX2",
+        "tdVRK-trWFxUVhWziPz1Kk",
+        "xITokIfODpm3n3HdiIkZfp"
+      ]
     },
     "src/systems/min-cost-assignment.ts": {
       "diagnostics": 15,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "-Tos5rrZeksmG4f_fmECNE",
+        "5VYtORqlv_RxjJRZ-57mm8",
+        "OyqUa2ox6Kf60NEVt_v5j1",
+        "Q6-3qi4-k9JhnxVGjvflg9",
+        "TST2tHuvU-XpltCS3PS-RU",
+        "Uxwuu0NRQjgToyCuOBqGYM",
+        "XarfEoOOqGPvVzm140iAvL",
+        "XarfEoOOqGPvVzm140iAvL",
+        "XarfEoOOqGPvVzm140iAvL",
+        "bHUCMpncQJap7ow5_AYsFJ",
+        "erefXtmNrPiRvSQweLXy4G",
+        "oCPN3wGygkoQ8utKn3S8vp",
+        "oCPN3wGygkoQ8utKn3S8vp",
+        "yjn2ZeIOGUwMnYYNhZ8tdo",
+        "zG-dPKeb4_c6H_FFba-YGq"
+      ]
     },
     "src/systems/minor-civ-actions.ts": {
       "diagnostics": 28,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "2o61iIcx5ahC9lGwaG0M05",
+        "2o61iIcx5ahC9lGwaG0M05",
+        "DktVlCHpnXAE_YOV6i7gRr",
+        "DktVlCHpnXAE_YOV6i7gRr",
+        "JufZQ-ulXcEfOyZW3xfXZl",
+        "JufZQ-ulXcEfOyZW3xfXZl",
+        "Lx2UoIvG7iJDL0w5NRlJtR",
+        "O1j4-QFwa98RLGb8h7Fi1h",
+        "ObkhQn3lisrRuNIV2G9gD8",
+        "RrnIHPIpJ9p44QP0tyZvlP",
+        "RyOKoBmI5B3t8Qx5gdXzlF",
+        "SY8rax7hYvN-rmghOVzOEZ",
+        "SZSqBMDTlPt9hu4GtwWDv0",
+        "SZSqBMDTlPt9hu4GtwWDv0",
+        "W8MiMwsWWP6mB4CpiJoB3s",
+        "W8MiMwsWWP6mB4CpiJoB3s",
+        "X56S6GmGoXT3RAwnplIKKV",
+        "X56S6GmGoXT3RAwnplIKKV",
+        "d8hRtyJbJQd_iVL6Q9QQeD",
+        "d8hRtyJbJQd_iVL6Q9QQeD",
+        "heQOtOSGh9be8VOWNtyCK4",
+        "l-tK8wTPyIEqMVNkbKLLbr",
+        "lATZeAxfq8prjpynDGGW7d",
+        "lATZeAxfq8prjpynDGGW7d",
+        "oKSqa3GQnA3SEBqx_Ii2U4",
+        "w0-fPig6gNkfBQOU7x-pik",
+        "w0-fPig6gNkfBQOU7x-pik",
+        "w8x7XVIm5k98mU-JijtwZD"
+      ]
     },
     "src/systems/minor-civ-coalition-system.ts": {
       "diagnostics": 5,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "-k1h7C4IgCLuVPQXMVaixm",
+        "6xIFmpCv5cLeahUH18eNHe",
+        "90QafwwilgmeBdOCkY5ZbN",
+        "FiC1vBHQDwvSVDoXKB9QuA",
+        "LADc8DDmyoeVF3Vd5PHVkr",
+        "LADc8DDmyoeVF3Vd5PHVkr",
+        "oqltqjfn-Rh2omLccOGWj9",
+        "oqltqjfn-Rh2omLccOGWj9"
+      ]
     },
     "src/systems/minor-civ-economy-system.ts": {
       "diagnostics": 23,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "3sp24kYi0Xvyt9L78lG2AH",
+        "53haUB71iOIhgGhMOrkEKP",
+        "5tbDqIQLL6bjUwceM3msGs",
+        "8FT-S1HtDWy0DtieoLFbL-",
+        "BEgO2gRU0uiUaerZ0j0YUn",
+        "JJD-IFTy0akHohenidOCjT",
+        "LLtzvn2Tm_S4kOmBI90GKM",
+        "PcbcLceDXhGSUwBd0oy9CR",
+        "PcbcLceDXhGSUwBd0oy9CR",
+        "PcbcLceDXhGSUwBd0oy9CR",
+        "QBfBusTKfVwzDaR2xb1Rwp",
+        "QBfBusTKfVwzDaR2xb1Rwp",
+        "Sf7leiaMepmFTSia49_2Pi",
+        "YeHF7Lri1QBUnFf0HfyI3S",
+        "_5XbpDg0GI3xv6mvu6FG9z",
+        "bLR5IkkLbAF-BA4wNS2fq-",
+        "bLR5IkkLbAF-BA4wNS2fq-",
+        "bLR5IkkLbAF-BA4wNS2fq-",
+        "bVQZQADJ19HbIa5TkbG4T0",
+        "h8_4zh4VU_uCMaqB6LxzUw",
+        "iPAn4HuWSlQResUkYsopWf",
+        "t3tyFzVcL-6bkvoHrS_YRg",
+        "uYOCp6susgMAQ7I-gxHPwl"
+      ]
     },
     "src/systems/minor-civ-graduation-conversion.ts": {
       "diagnostics": 3,
-      "suppressions": 5
+      "suppressions": 5,
+      "sites": [
+        "28aHnDRpdc-_OXCpULiemR",
+        "LXlEzMN9F5RJw1OxobDpIM",
+        "c3syAW9Rse8pchfk-oDR75",
+        "hSFDF8ZWR2T-15gTHu-IYy",
+        "umP9gz_R9pGlazWc8JI_Jo",
+        "v4nrZTHF9chQyS9BSVuJOq",
+        "xsxmMPI39ukTL-yoHKoQXt",
+        "yM1yj6NGe2DW9NjDg1BqfY"
+      ]
     },
     "src/systems/minor-civ-graduation.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "RFBokyylb2X9oENXuOtxN0"
+      ]
     },
     "src/systems/minor-civ-league-presentation.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "IlCQX878q14NU9-vdcgaTc"
+      ]
     },
     "src/systems/minor-civ-league-system.ts": {
       "diagnostics": 11,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "2cSXGes-vhf8GQxtbGmKDp",
+        "8nTfvgm2eEdJdCNBZzlQNx",
+        "RgTtrvv05HlxjA-i8R2LrF",
+        "W8Gy3MopHyhnZPW5GgC87y",
+        "XZZfx-Y5jWTE_DJjAY8JrL",
+        "cQH9N4KjApKEaNkybGRETu",
+        "fHaUjcJTn-qP0ohhoyg0Hi",
+        "pdIYuvpZ2enXK9KniddOkA",
+        "q5BuqgOHCum0qvMFqwVaAA",
+        "v5UG9grPnPGUisc6urstMz",
+        "whgWB5R4XmfSjMdwzBmrU1"
+      ]
     },
     "src/systems/minor-civ-system.ts": {
       "diagnostics": 47,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "-wBjhil4kDRmDVXDP17YRx",
+        "19NR5gn3ck5Ol5tCsiFQik",
+        "1ylO34lWqwDNfwi7w0V8uB",
+        "1ylO34lWqwDNfwi7w0V8uB",
+        "3LBeGQqZ1t0RjtYdIYADpU",
+        "5QOsIJRhW2yWkygBFXu_gU",
+        "76FItoyTZDgno0BZmvsiNV",
+        "7VTLznPuxm14xmRq9aq87H",
+        "BEXZmNtqoMlOsWIWPr0tg8",
+        "BEXZmNtqoMlOsWIWPr0tg8",
+        "EBHJiC09WDVQyXxhc1lIRL",
+        "Ed5oenxBDU4xcioNVr0FUZ",
+        "F691W3J9bUJMRhgNgsQK7c",
+        "F6T3R3yPL2fbKzZrpyP9hz",
+        "GOUn44BE9-GFdJCREIj55g",
+        "KnZyXxs8wGmSyyKE8UP4-Z",
+        "MCDEFkW7vn9_Sb9zNofEhE",
+        "NxaIqvOme5Ypf1eFzDAZ-o",
+        "NxaIqvOme5Ypf1eFzDAZ-o",
+        "ST2RFl9Ag1X6eMG5d58svz",
+        "ST2RFl9Ag1X6eMG5d58svz",
+        "U3k0bpBimTMvftf1oDquva",
+        "Wc6nsM7GlQwKeC4akkaC7r",
+        "XclsrT2npMXeQ5NxY1thHs",
+        "XclsrT2npMXeQ5NxY1thHs",
+        "Yo4g9hP7DjI83jm4mguOA2",
+        "Yo4g9hP7DjI83jm4mguOA2",
+        "YyCXohqEApnfdcDSw3NWFN",
+        "YyCXohqEApnfdcDSw3NWFN",
+        "ZFBUe0ePrhSxlIEUY_W2FC",
+        "_bvTCSB6DlIkzcRxLAC3eo",
+        "bvI1gV-5CkiGaxAEwbpL_a",
+        "bvI1gV-5CkiGaxAEwbpL_a",
+        "cXzgLVWjzQk3UChgIdWZW9",
+        "hb-dWGa_lXoAGlAecJDNq8",
+        "hb-dWGa_lXoAGlAecJDNq8",
+        "kXs_13rnkHvkHjhmmC7ZN_",
+        "kzJdqNxBmoGOVzUGyPHBLn",
+        "nmjT2KjAhmBvTYoq6DvnDu",
+        "os3IshXcbYriKFgmZFYCI3",
+        "vpQOTj-qqUwYdnKv_bLrgl",
+        "vpQOTj-qqUwYdnKv_bLrgl",
+        "xa0FUCjMHilrehA_4EJprF",
+        "xa0FUCjMHilrehA_4EJprF",
+        "y8jWz7N58c2kpcjHKw8Co9",
+        "yGKE2Ppb5jzqY6dWGB1B5q",
+        "zFzShxN0kw0sXytQSSZnxl",
+        "zcQS_9HUEjjC5NiXQqShJf"
+      ]
     },
     "src/systems/network-effect-resolver.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "Hx6n1xFnx2vRrkv48Z_XH_",
+        "zsE9DpMa91-gy5AuKMgUVf"
+      ]
     },
     "src/systems/network-plan-system.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "Hx6n1xFnx2vRrkv48Z_XH_",
+        "Hx6n1xFnx2vRrkv48Z_XH_",
+        "aJjZZQqG6_6qaBoM0Hgl9q",
+        "kd7Zr7z2GA4BS_mHQhJQen"
+      ]
     },
     "src/systems/pirate-actions.ts": {
       "diagnostics": 19,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "7iE1NI5s33JkqaB-sJii0-",
+        "B-60xpJaPebOnwQIzVqpvN",
+        "EX956oONeMCWoHKspJRQYV",
+        "FUfaXurh2stWqp3Blcb0Ub",
+        "GeKVc1THzBniRfcJQOiKVP",
+        "K4uIosMxWv7oNOTA88mUWz",
+        "PLS5wh-QPov_Cc-lrVJtJl",
+        "Q1-JaqMdb0Ag1vTl0PRWoi",
+        "QDNeMmksqEI_0YUi6r3HAN",
+        "Qh6V2NlMUj9bc4ix0CZs_X",
+        "R_s5LXORgUYTFefz1kp99h",
+        "Tt6R0i0xU5_CgTQERdYPCr",
+        "Tt6R0i0xU5_CgTQERdYPCr",
+        "WqfF7dyGWiWp3-1KzH0Une",
+        "_MRr5Ttnxgcj84LXxsMQCE",
+        "k2FgUAnexiPVvTkgl23QaK",
+        "lspWkVObkt02D23LyDODp_",
+        "riac9xlh4TDi5IxIkUTTpr",
+        "xFmB-FL1DYOjCIP1U8Ri9R"
+      ]
     },
     "src/systems/pirate-behavior.ts": {
       "diagnostics": 10,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "14YT1SFgxsDblZ9We40KVS",
+        "9ILQC-6GzV--eizsxr9d2n",
+        "B-60xpJaPebOnwQIzVqpvN",
+        "JVBLajLtlihMIZqpiSX30Y",
+        "PRfwQFUg5rLBuEfsWMCoY_",
+        "R3Og6Z9By4xCav42cI6Mwl",
+        "WOh04Y89zBIA-Ck0JJjcAG",
+        "_do60WUHdIn6AxyaplG081",
+        "nl91hLRH1sG4r6gnmXx7Vm",
+        "pSdszF_4vMIxG4FgmLPtA3"
+      ]
     },
     "src/systems/pirate-definitions.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "4a7Qj1gPM43tFjd2MgJfdn",
+        "B1onGpyTRN_nssknfIgUr1"
+      ]
     },
     "src/systems/pirate-ecology.ts": {
       "diagnostics": 5,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "1FKWYtOF_HlKotLNuQm_kV",
+        "1baNmQEb5YL82SC7CpT7Fl",
+        "3ST5DGm1cT8GtD7KLN1NKV",
+        "8yFceSeSSkGP80nMMkbnIZ",
+        "Njeadciv0TMmQ4-dh3KB5M",
+        "hayE5xdWKyV0RLNSOCgCVS",
+        "q6MnvVqw1VecHepHICPPRK"
+      ]
     },
     "src/systems/pirate-notifications.ts": {
       "diagnostics": 1,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "VSC5R_eioF9TNe8TXn9qyd",
+        "maH08CGwjFMaUfAtNxD8--"
+      ]
     },
     "src/systems/pirate-system.ts": {
       "diagnostics": 6,
-      "suppressions": 8
+      "suppressions": 8,
+      "sites": [
+        "6B6boVyQ38XcQNlxPDRKbu",
+        "9PpvbYFbKvMVDyiNjUNFVk",
+        "B-60xpJaPebOnwQIzVqpvN",
+        "H3fLnfuuw0HsvU9KFf4i0W",
+        "IwpmsJYh0p5fBqkHUkmoVl",
+        "KWW1Mea-F7BWKgBulHQzfv",
+        "KWW1Mea-F7BWKgBulHQzfv",
+        "KXgeOaMhWQSH_5Cc39zWEV",
+        "LbmakrVQyp_MGuSTus7f4g",
+        "__Mw5wY2168Y01v51Q1FHz",
+        "cHS8ieP0BGI7B1HBDIUxQz",
+        "m6O6r5uxI6HTLkTzpgwYIV",
+        "m6O6r5uxI6HTLkTzpgwYIV",
+        "zqYoddzTWH4LswtnO9O3wR"
+      ]
     },
     "src/systems/production-decision.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "lzJwTlXdPdFSZL4-i5jZrE"
+      ]
     },
     "src/systems/quest-chain-definitions.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8xG8J5SLhejZZceakqi3Dm"
+      ]
     },
     "src/systems/quest-chain-system.ts": {
       "diagnostics": 28,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "093yGHWUUOPSa6bnQwikd6",
+        "1YLFbLF3a6rajTsGEuH-jd",
+        "6sp3to1sG6RmieeKOkKd3l",
+        "6sp3to1sG6RmieeKOkKd3l",
+        "A2k7ixOq2TLtrK9-ELVW-3",
+        "A2k7ixOq2TLtrK9-ELVW-3",
+        "J0kUXO9V9So5EasANmKwbZ",
+        "K6x3gccuu97xCX3Gsz-Wx2",
+        "LC4Haq1ORkNVjraa1ytpj_",
+        "Q-BOrZlfn-tYqb8M3jhWul",
+        "WPu-sHQclxykEmRxcdNjBL",
+        "c9tvjsopBFHV7g0pJNkH_K",
+        "eVcSv_a6cektUa6HupMLuk",
+        "eVcSv_a6cektUa6HupMLuk",
+        "ieSbVTK3QvFR6mcf2Ys9nh",
+        "j0ZI4NzO1Q03STG9VEquEs",
+        "j0ZI4NzO1Q03STG9VEquEs",
+        "myEZ3KyjW0m3Ealr5m5qeo",
+        "oo6nMT3dRgihTMkbyS4VUY",
+        "pwWOV0SN3qlpFy_V0fD2kt",
+        "pwWOV0SN3qlpFy_V0fD2kt",
+        "sM9kcL6XD7iVkc-Z3ZJlgt",
+        "smysUqrcAvAV1glKfuRaDD",
+        "u9ZVCZZRzdEtHq_YqPdnvD",
+        "ukorxhI39Ey2MBuo-wqqmf",
+        "wIrSpPdF8H3wMFeUYmb7FH",
+        "z83pq9ogdUqLk6q4vnXWKO",
+        "zaM-BXdWKqbn6nZ6QjcmGi"
+      ]
     },
     "src/systems/quest-objective-system.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "1aXeBpEVV0IhrjA4DkYME_",
+        "6UZug8NNJuXAJ5zDdJnWIY",
+        "Ptc_s2KG7UZvRYDrpesdCj",
+        "dtSQmuelecnNt6CjQpDNHz",
+        "jVH96AHbaDUaBAWp_IzuFR",
+        "tIwEB1WJzXckTGfJ1JAf_T"
+      ]
     },
     "src/systems/quest-system.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "KgJ9Fz5_qsw80l-O5bpD6E",
+        "KgJ9Fz5_qsw80l-O5bpD6E"
+      ]
     },
     "src/systems/religion-loyalty-system.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "1nFrSmdDSXLForhFY-PvN7",
+        "FxZjCj6_RWsBdEbF-8g3Lt",
+        "XnMJPAEU4_lcQmWWVMizPw",
+        "oqltqjfn-Rh2omLccOGWj9",
+        "u5oWf0bCffKrc0BjWwFZiA",
+        "w8qZUxrY31-5IoLO33BqUl"
+      ]
     },
     "src/systems/religion-system.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "2gY_yP94O3ubqy2Aeza6jT",
+        "gZCNuEAG0Y9eVt3udGZQke",
+        "gZCNuEAG0Y9eVt3udGZQke"
+      ]
     },
     "src/systems/research-output-system.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "FtjMJF42QpooVVnDq1BQ1j",
+        "Qkz-V5PwjhFRHnk9-c6Llv"
+      ]
     },
     "src/systems/research-pacing-model.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "5ExjoV2jG0uNFRNVVONSDf"
+      ]
     },
     "src/systems/resource-acquisition-system.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "rv--j70Vn-zh-L8z1Iy5ts",
+        "y25bW24exVvUBQevJZBhrd"
+      ]
     },
     "src/systems/resource-fuel-system.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "dqrN5dfFqH0RtZGec5DIzG"
+      ]
     },
     "src/systems/resource-shipment-system.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "A6IETTAufqmHssO2gzv4cs",
+        "FGHgef2PMYTYYuoI_cKkgA"
+      ]
     },
     "src/systems/resource-source-eligibility.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "jIICxUU7V5oI4TFRaTx2F8"
+      ]
     },
     "src/systems/river-system.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "NH1C9cp_DyTWushb-e2InE",
+        "NH1C9cp_DyTWushb-e2InE"
+      ]
     },
     "src/systems/road-network.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "Svkm6kQPwUsRKXlO7182Yh"
+      ]
     },
     "src/systems/rogue-elephant-host-system.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "DFVGJO4TOKt8_lQg2GI2Dv",
+        "NzkdyvouTqXhqq50vJmKRH"
+      ]
     },
     "src/systems/rush-buy-system.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "I584E8mFvlwsCxniCwMEyq",
+        "I584E8mFvlwsCxniCwMEyq",
+        "I584E8mFvlwsCxniCwMEyq",
+        "QM9wmLDyABLKaujlTrGVTo"
+      ]
     },
     "src/systems/seeded-lcg.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "DMyCEojc7ftSNp1BMqK5BO",
+        "JgynBujjW44D6j5m5-IxUo",
+        "i-AK-p7kk_gXEHSrdmw5qj"
+      ]
     },
     "src/systems/stampede-route-system.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "2Ybc8xCebuZTTLcY0FOtUV",
+        "g1ptkUlWkFe_vH7zCY-iFn"
+      ]
     },
     "src/systems/stampede-system.ts": {
       "diagnostics": 0,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "-rqjVej-40YpjFsi-Vpa7P",
+        "RUTgKZjCHlio_nNEXFWK6y",
+        "nRaLVG9aCnKiM_vDyCM7ou"
+      ]
     },
     "src/systems/start-placement-system.ts": {
       "diagnostics": 11,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "EWvF553XXEjfGBq8E52wh_",
+        "FNnKWGvWLpIWofLMaNikKK",
+        "FRReSU_joryuxQI2i5OR4N",
+        "Htol7kJiwug0hxRJVl-WqW",
+        "MyhVY1ge42LSeB71CxQlYB",
+        "MyhVY1ge42LSeB71CxQlYB",
+        "On2as-_3-2PsP4NEZ4KklH",
+        "SREW58FdzIytZlPv1NQ7TU",
+        "SXvP2ZkH20AAmF0Lk05QCK",
+        "VdTUFt5xIFmx6TuBQkZMX-",
+        "VdTUFt5xIFmx6TuBQkZMX-"
+      ]
     },
     "src/systems/start-preferences.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "5p5kbE9YYgIbUaBStrgrGX"
+      ]
     },
     "src/systems/start-quality.ts": {
       "diagnostics": 11,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "5-dHsEGJxBPt7gmwEajdm4",
+        "BWdN3igoIsdm4fsYTu9Brv",
+        "BuZq3LDP6qRAKqW3No-DK5",
+        "GPFXJjdYur0nxE76wt2IBj",
+        "Ho0-gjnMDiYNcs92Nb9eQS",
+        "OIox4auM_k4t10KEYR8V_E",
+        "TchNcibBYEiJdBPqg1MDdW",
+        "VL-MEJhr9jnoH0n6D6Xp1R",
+        "bLchOg0lCUuTs-hiX5OKZ5",
+        "kNlhvH26Ajgvrw_ZK8b-Ae",
+        "kObbH9FwUCHMNEf2Xs0qv3"
+      ]
     },
     "src/systems/start-site-selection.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "i0ssl9x0KB7v8URQj8AKYG",
+        "sS3OYpKtCW3BNJQKEpgN6w",
+        "sS3OYpKtCW3BNJQKEpgN6w"
+      ]
     },
     "src/systems/start-viability.ts": {
       "diagnostics": 22,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "4NoU1jg8XwvtnkNi60VqB9",
+        "74MibZ89F9qK4pF2oJvlzS",
+        "74MibZ89F9qK4pF2oJvlzS",
+        "7yKUcvViJ7zuQ2qlo9SFvS",
+        "BGBmN0Zqnn99NU_G3LS9WE",
+        "D8y8vjXxftvwBFfYr8EjQW",
+        "GuZVmM6Qq9sOzRBHuZyy1b",
+        "T3LpELe2MWJMWAasGaSZPO",
+        "T3LpELe2MWJMWAasGaSZPO",
+        "VbIi3hoeSxXCDWUxV_h799",
+        "X2yqUsBhE8JCfcVyHoDbvR",
+        "XgH3h230mnbTbmG_8dvZNJ",
+        "b5S2VnO4Sy_wEQGjitwr5u",
+        "b5S2VnO4Sy_wEQGjitwr5u",
+        "iBi18gwnUfhmmT5iLY0cVN",
+        "j-WDRG7YPiNPUp9IzsCh6X",
+        "odA3T16zGSAeeoYm8bLKCo",
+        "qBaceH1rmA2BHslk1KquMW",
+        "rCt80GazVJ1tHFVQpnuh4X",
+        "wwsSw5uxOLE1jXtwVbL3Ba",
+        "yJbrwkfR5Y-EJL0zqMkWBe",
+        "ybHeHWKM5xck0TG6vrw71M"
+      ]
     },
     "src/systems/state-invariants/eliminated-civ-areas.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "_oItjxzTIeVOYkJlr1oM2j",
+        "zEjGo1bPjE2gxHBfpFwyvK"
+      ]
     },
     "src/systems/state-invariants/entity-invariants.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "RwUx1iPKpmbi2DyI3Vg48F",
+        "RwUx1iPKpmbi2DyI3Vg48F",
+        "WprNTwANy7W3Fy2ue8HSZ8",
+        "ctZGdIvatK0vII4XNXlBBy",
+        "tLsmMNb4z9hByvGUA0bJxf",
+        "zv6aYPtg1wigrNWRiE9UYy"
+      ]
     },
     "src/systems/state-invariants/relationship-invariants.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "3ZtDaSRTEDHga-P3e7R1qQ",
+        "5jU_J1xS7_h14976XK8KtJ",
+        "6L5PQBKp9i-dJx5tcRh8HT",
+        "JhHU65NHhENIMsYgAozrda",
+        "_4aKoIuU7Z7mGcLzAXxYpU",
+        "fFIbJLYGauUlepkJqQW4nm"
+      ]
     },
     "src/systems/strategic-assessment.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "Xjy328Y_MIVtXMOLcJav2c",
+        "Xjy328Y_MIVtXMOLcJav2c",
+        "ezsMk6vYkTEWyWJka_Cabx",
+        "ezsMk6vYkTEWyWJka_Cabx",
+        "ezsMk6vYkTEWyWJka_Cabx",
+        "ezsMk6vYkTEWyWJka_Cabx"
+      ]
     },
     "src/systems/strategic-launch-execution-system.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "TYMbE7Kz6ejV7DRKw38b48"
+      ]
     },
     "src/systems/strategic-strike-system.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "0Md6cStZyMt-bfOBSjJilb",
+        "6Fe79VH6-QNWr5FUKMRuh4",
+        "Rz6Siv-TwkSL5Er5DbXVUw",
+        "V_8aUX2LENrIUHSGrQrSS9"
+      ]
     },
     "src/systems/strategic-warning-system.ts": {
       "diagnostics": 23,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "408ZLvbDMefKMKjyOzji5Y",
+        "408ZLvbDMefKMKjyOzji5Y",
+        "AXmOLfhvSfeuwjl2N4jAuy",
+        "AXmOLfhvSfeuwjl2N4jAuy",
+        "EjpoLJJ39qMkFLUveeYon5",
+        "I5NOzTtKvyxPzqCARbDAgz",
+        "Kq2_uZ8OcVjDkWg-nJUvUG",
+        "NlHRTKzxhuyfbtlTf7fLAm",
+        "OES-FHDIJBvkGAl3-rWoJW",
+        "PPObKipbdDj-QRBhaqdLnl",
+        "PcGiU8L7VakRE21_cCpaoI",
+        "UYGevLYUjsI30hJYah_ZJZ",
+        "YB0UKkrJJkHt4I9j-fKrXN",
+        "elJKWvUISNfAGIgD5UGV-n",
+        "elJKWvUISNfAGIgD5UGV-n",
+        "hPifmyuqkFo2lvmojBsnYf",
+        "qulLrhH9g1PwyrB3s2AuBU",
+        "qzWfhjc--0wsQp1vvXdArN",
+        "qzWfhjc--0wsQp1vvXdArN",
+        "vOKy8yRsvbjL_4r57aLSVf",
+        "w8YOoJUCkZspRkkjKraH1J",
+        "wUuofDqV8F192kdSkALEaN",
+        "x-jAXTDrr43zLzju5lPIr7"
+      ]
     },
     "src/systems/supply-sources.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "8sSbiroRnh4m3MFfuuWTTX"
+      ]
     },
     "src/systems/tech-definitions.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "UvCGmhNc4gjWMddvzz8xvD"
+      ]
     },
     "src/systems/tech-progression.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "Ja11w5V9gtPMJWbZT_HVDv",
+        "L1knxW0ewtoBnX9v2YavyS",
+        "RUeq400Le3F4mE6cDgb79F",
+        "fYb-brhN3XGNyF4Wj4Yzie"
+      ]
     },
     "src/systems/territorial-access.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "iAmCPKsE6VTXwAjHFoQje4"
+      ]
     },
     "src/systems/threat-pressure-system.ts": {
       "diagnostics": 10,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "2gY_yP94O3ubqy2Aeza6jT",
+        "4uDx5CKuTGyti5vlligT0I",
+        "OaTuIpFWNcqDMTM7MZNRV3",
+        "UK8stYoY5oeJZ3sVd3NbPU",
+        "UK8stYoY5oeJZ3sVd3NbPU",
+        "YPrIG_auoKP4Nc7WZVyf7v",
+        "YQseT9ew9IyXjOLgqWVAht",
+        "YQseT9ew9IyXjOLgqWVAht",
+        "Z0ay_LcKu7r2LSCN_za1fH",
+        "mXqnftk8y-2EcnN4oLiOuy",
+        "rWL0dgqEA7duVfDYMog9VT"
+      ]
     },
     "src/systems/trade-route-contract.ts": {
       "diagnostics": 0,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "3WyjaQbfmuxELW34WxLF73",
+        "Cgncp7H4rVSaF1Tr8Ka6wF",
+        "r7HLyaby3Z3sWONRRLvfQP"
+      ]
     },
     "src/systems/trade-route-runner.ts": {
       "diagnostics": 1,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "5mRQbiILMrC9IFE18GAcsz",
+        "N2iJhW0Ge0Fwlo1FQ-FzUE",
+        "kswjQCGIRVEWV3JkgdPRwa"
+      ]
     },
     "src/systems/trade-route-travel.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "ScSN1fUfACQWKKum1PCgcI",
+        "ZjWV0q-wd7-qs8MviA7pn-",
+        "ZjWV0q-wd7-qs8MviA7pn-",
+        "jt33n71A_jg3lT9d-t9uDe"
+      ]
     },
     "src/systems/transport-system.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "C1UehG9uFT_GFif8ZpOxdm",
+        "C1UehG9uFT_GFif8ZpOxdm",
+        "LhncH29NYD0fHsKERGEeYO",
+        "royJHfpVf4RRr7VgISPt6i"
+      ]
     },
     "src/systems/unit-journey.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "QXRV4ubRjSMh6B2ei4tqKo"
+      ]
     },
     "src/systems/unit-movement-cost.ts": {
       "diagnostics": 0,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "S-aBym3f0NmHPe1-kOsFBe",
+        "Tci-DFS2vfdN7FwmCSVdhw",
+        "cZwhoDtLwRyAwhtPhAfMqt"
+      ]
     },
     "src/systems/unit-movement-queries.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "sB-dJEhSeQdjLWsJVk-m2j",
+        "sjoLxRDHt5JL35SVRZjjfO"
+      ]
     },
     "src/systems/unit-movement-system.ts": {
       "diagnostics": 14,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "7GgZwikzUx_Eyq0ZSmMVUR",
+        "9v79ZH22T5Z7Hrnrdv1dQx",
+        "GFp8koQQfXtFifOGUbFQLj",
+        "Lw7PdYq1_Z2yvPXD_JmcXL",
+        "MZrvDKHC_MqeZ77jLNk6Gs",
+        "e6IicZ7uCAFF0OiqyvLo3x",
+        "e9viyA3mHKXX3ppxegFRGL",
+        "e9viyA3mHKXX3ppxegFRGL",
+        "h2_yGySbASqhObHjUVjk6X",
+        "oPeNH67EnCLwQ70uWpWh1E",
+        "royJHfpVf4RRr7VgISPt6i",
+        "sHGwmT_SP5lZ-DP88kE10j",
+        "uVxkp5jWMDJVuup-zjbhk2",
+        "vICJkJ7XZjQ69WIXpawrcT",
+        "vLYC_To_dlFgEDsX5pjnZY"
+      ]
     },
     "src/systems/unit-movement-validation.ts": {
       "diagnostics": 3,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "No994ji7ITJbI8dfWb0dIA",
+        "YtobbvtA3iC_b8rQp66Xqw",
+        "YtobbvtA3iC_b8rQp66Xqw",
+        "yEUGDhAVicmw49-bc_LpBY",
+        "zk_J_hUulpqfodoZvd4aun"
+      ]
     },
     "src/systems/unit-pathfinding.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "eijhQXml9z_k3s9a1mpsOk",
+        "eijhQXml9z_k3s9a1mpsOk"
+      ]
     },
     "src/systems/unit-production-completion.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "UitYWZrvHywlXYqExnIUFh",
+        "lc5IbEWX0UrqIQB9SA7_g8"
+      ]
     },
     "src/systems/unit-removal-system.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "AL1B7fO2ac5UHpMj3Wy2Ec",
+        "AL1B7fO2ac5UHpMj3Wy2Ec",
+        "EBL4hUuSjwCAb3XGxoe5ON",
+        "xRsCr7LWkc_hAYAbic28w9"
+      ]
     },
     "src/systems/unit-strategic-roles.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "tR3yszg1aENmMeNI2fPlAL"
+      ]
     },
     "src/systems/unit-upgrade-system.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "AF2hjPFkXVpG9COYLqkJzM",
+        "Qc01MkJ8RVY8AHjVu-mqD7",
+        "gyxFQzwvfq7rHbqQfvNJwI"
+      ]
     },
     "src/systems/veterancy-tiers.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "ABt7J3d0E8lHMsNDA-bIjy"
+      ]
     },
     "src/systems/victory-system.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "69FBDn--NO_bGJR7U0RVo0"
+      ]
     },
     "src/systems/viewer-intel.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "Svkm6kQPwUsRKXlO7182Yh",
+        "_0duz3oRkUHqwEN0yaPmfl"
+      ]
     },
     "src/systems/viewer-military-intel.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "-aaAilnOrQ9VMsBjmzWjT4"
+      ]
     },
     "src/systems/village-system.ts": {
       "diagnostics": 9,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "2LGgQShbdyOPAncJHnbYqk",
+        "7lQApFGtxMwOSPHBdlfjMG",
+        "C4WJimxu77cCfuylXal0zj",
+        "FPjfzHDHYEvPsq-fCEFXYn",
+        "OOyXtr7H0fNUj0VpszEffi",
+        "OOyXtr7H0fNUj0VpszEffi",
+        "ebScewl1r7YV2wc5JuG7ZI",
+        "l1ijMYfx9B-TSPxTrnRUO1",
+        "t4v94DcOS8ZYInrQyno9qe"
+      ]
     },
     "src/systems/war-goal-system.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "3Oz51_JncZNUCfrji1l21U",
+        "TrOrY_YDDafAgxsTwoXwN2",
+        "gBd9CCRyt5gvMWlf-5Rq9f",
+        "px1v5CbJOQsthOTn1_KfU9"
+      ]
     },
     "src/systems/war-history-system.ts": {
       "diagnostics": 1,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "GOsBDibuCEqG_p-UzmyxET",
+        "IwLxE7Vpore1PeouzapWgj",
+        "qq0cT2rDCxwdLUy2ZPaNDK"
+      ]
     },
     "src/systems/wonder-codex/sources.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "jkGqqlTFJgRntwOg4J_r2i"
+      ]
     },
     "src/systems/wonder-system.ts": {
       "diagnostics": 6,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "5DA7r3EfJVmO9OketNUjex",
+        "BJB3aa_PlqHgZIgH5WxthW",
+        "BiT5bgyqCxXe4bU58sZYb0",
+        "mR1-Qi6UYDUGmPZV1O2lEQ",
+        "tXLE0sZNF0gbNOisIZGQkQ",
+        "tXLE0sZNF0gbNOisIZGQkQ"
+      ]
     },
     "src/systems/worker-action-system.ts": {
       "diagnostics": 3,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "1UhF7S2TipjTQjDd01uK7L",
+        "BYgJ9hBN_1RPVz_cGSPG4w",
+        "uoeUG8kVpYBjcE9aKnS-ep"
+      ]
     },
     "src/systems/world-race-system.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "0i4BmWF6xskguHC2Nd4PPY",
+        "0i4BmWF6xskguHC2Nd4PPY",
+        "v6KbdkDaTeejd5bNWuGT_p",
+        "vq6kssmuDu894hIzdb514i"
+      ]
     },
     "src/testing/e2e-dev-harness.ts": {
       "diagnostics": 5,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "1NCnLki0DU2dZw2mIn32Yn",
+        "1OHhz673s8FRKE2HAG07rG",
+        "UC3SvPKAXbVEUy3kTz20nG",
+        "Urf0VPJmEGp-qL5wmbIxRG",
+        "mnQRpMGzdbplQ0rwFkHCjU"
+      ]
     },
     "src/testing/freight-replay-capital.ts": {
       "diagnostics": 3,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "2Xk6N8Z5K-srbBaIx2_BhS",
+        "4SGlYhXWhB8dSm9uDzERSM",
+        "_CmeEfQrtc9xH2BbMye6Cu",
+        "hYBt8TrE1_u3iJ_JtMSswx"
+      ]
     },
     "src/testing/freight-replay-panel.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "7gNvFKXsukwOQdGefOKO1M",
+        "QwFuhAYxXKSgDIaVPF3hEi",
+        "UJoYOkdkHjJOpXEFXDp4CP",
+        "y4bTZXWGOy50NcqT2jdP_K"
+      ]
     },
     "src/testing/scenario-builder.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "1uCFXBO-jiFLg-s3651jcQ",
+        "1uCFXBO-jiFLg-s3651jcQ",
+        "NbLbIg0qB5R8jxJfcKVmy5",
+        "ZUpoPsZ111eGbluvcwh9bP"
+      ]
     },
     "src/testing/scenario-steps/freight-coast.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "iTxy1nA0LDGA5v4gHtWJEP",
+        "jFrkurxR9XtncEEJ3iRnY-",
+        "px1v5CbJOQsthOTn1_KfU9",
+        "ytMpLG17vmIdo-9Tx4DsaQ"
+      ]
     },
     "src/testing/scenario-steps/freight-replay.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "BMftEiShagjurnj6pnaGWj",
+        "gbrrV2-HIu3gWJKTDMeGYo",
+        "rRJ5aimrH5_weX_1V3tUfP",
+        "s_tHrNyb9GJbkXk03g6Sye"
+      ]
     },
     "src/ui/campaign-setup.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "zzO5Qwj_BhslRkUapkUnan",
+        "zzO5Qwj_BhslRkUapkUnan"
+      ]
     },
     "src/ui/city-grid.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "NqxOuAsB7kgX21cwhQ6ux8"
+      ]
     },
     "src/ui/city-panel-building-icon.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "vPOuGqgBluJLTksletdTJx"
+      ]
     },
     "src/ui/city-panel.ts": {
       "diagnostics": 45,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "1ug0LWASiphLaMvnobi0ve",
+        "1ug0LWASiphLaMvnobi0ve",
+        "1ug0LWASiphLaMvnobi0ve",
+        "27PRaf07_GbuWmbTITfInh",
+        "2dXQWr6TrqztPA8w9tTpjl",
+        "4P297AjwadUpS2AuIXwU7j",
+        "6mDki97Dx72sNMP8yVRoc_",
+        "7EtqQJ0UrhJUs8o5F4Mb0E",
+        "AEhXaLuRXvJYA6MMaP4R6M",
+        "B_bRM3sg6M3fctDHKLBIgD",
+        "B_bRM3sg6M3fctDHKLBIgD",
+        "CchjdA9XSSRWPU1gWhD71w",
+        "Kk0li2uuZ4XiTo937fGOWN",
+        "KsZt2KH43YjzZyw29YcMfK",
+        "Lz_YAVBFAAIqFjeLjahxZ1",
+        "TNKsMX5RuxsnK7VTHN9toP",
+        "TbwLSz6OpndLSKykwEKL7D",
+        "Tf5jio3rmqv3nmS20SRK2t",
+        "UhpOEw6Ih38H4R3L7MMDcX",
+        "VFOoEzS32cxCn9EdCXCwqd",
+        "X5UK7S1lcsnsN_xEDJ1MBe",
+        "ZvIpBzY4buhgNoNXuTwPlN",
+        "bYm3SuCu6tfT5x-Vn1je3J",
+        "bsq2m_qJl0Uoe9pdEErToX",
+        "dELNzmNq6ePMIj_3PZ2JP2",
+        "dwVKfxRLMyGDTh9CV_KJ-3",
+        "fFccXtqz904HGtVNyRwdxl",
+        "fFccXtqz904HGtVNyRwdxl",
+        "fLgZbmhP7vQca-qZi7lJ6g",
+        "fQa7H2Uish5Tn4D5F9Dw0t",
+        "gjbUOV24pELoY59zuTxrGH",
+        "gyD-Fb668QkxX22H5PK0rm",
+        "gyD-Fb668QkxX22H5PK0rm",
+        "hnnSejXAbwD_7AVPHtBjov",
+        "jKB2RGGZxLrrBkHca8hhcP",
+        "lh_7T6aOXT1IHgAP69JayY",
+        "lr_fmA6SmJmN2vBrPBgDJp",
+        "mGKuQY8EsE2tyhe00GNnDY",
+        "mfyel9fYQhHXm4BGy5Q-CY",
+        "qhLwuNGNRGuttPFiTZDk-o",
+        "qyfs7MTmMp2N_Fwro91oiq",
+        "sdNER8Ku4ZdvV2P17k4UN_",
+        "tbHGRt5Z86tEcmhNx2J0Om",
+        "vKiTjua6BrKL71ZHAVYMWM",
+        "zC0dRn4_PYoUM0UZ2XWwbJ",
+        "zC0dRn4_PYoUM0UZ2XWwbJ"
+      ]
     },
     "src/ui/civ-select.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "9NzA7nVa9N6PT8U2dcVBQp"
+      ]
     },
     "src/ui/council-panel.ts": {
       "diagnostics": 4,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "JOyOr7shdKRgS2GNgKDz_V",
+        "YddDeGd1yKwY40V46Cj5pD",
+        "liClRyu84Up0YudVK87Pw_",
+        "oOVZivf1lcMFHAUpNTBvYK"
+      ]
     },
     "src/ui/diplomacy-panel.ts": {
       "diagnostics": 5,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "IjEra7Zy8pPwNMH7_6IVDn",
+        "Itd7deHuugFOlUgFL0y_nk",
+        "NMT_0bfC0QZh4SJwWuSV5d",
+        "XTqdNnMvw2DwuhCPdGjXJE",
+        "w445v3mFSa_CVk2KUceJwG"
+      ]
     },
     "src/ui/espionage-panel.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "EV3636JzNH28Xdi4_yosnR"
+      ]
     },
     "src/ui/establish-route-panel.ts": {
       "diagnostics": 0,
-      "suppressions": 4
+      "suppressions": 4,
+      "sites": [
+        "21k4RbCoEZmeps3HljaGCN",
+        "21k4RbCoEZmeps3HljaGCN",
+        "eI4sS-_fqt0BBBq_DF6xU-",
+        "eI4sS-_fqt0BBBq_DF6xU-"
+      ]
     },
     "src/ui/guarded-async-action.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "EmDQ-Rl1PX7sqgjHFqzmqV"
+      ]
     },
     "src/ui/hotseat-setup.ts": {
       "diagnostics": 11,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "0VDUPsBAqrT9JSfK4pho-l",
+        "2saIw0xESmEjwTXYHhPyW9",
+        "DGA01uLG3CE9wXtoP9_zuJ",
+        "PPnQNLi2JbfA8zNOmscOGg",
+        "SnoKboEM4_CQKt7I5k05hc",
+        "U0706myGMctf-L_Gj26L39",
+        "aMtvSvGig8IQ-XAlHyYThJ",
+        "fIY0xms8D7moxPTw0Ee2My",
+        "j1LsRCznVuqN7VVh_VjMQP",
+        "kQ4t1yYD4VHzLnMo_nl2rV",
+        "wNflhyykoS-dldciaZ4i1X"
+      ]
     },
     "src/ui/legacy-opponent-challenge-prompt.ts": {
       "diagnostics": 2,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "N2C8RCjZi8642EGm4EGqg5",
+        "v2eAIYlUorQmBep40Xckbw"
+      ]
     },
     "src/ui/marketplace-panel.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "lRnrWXCA4z_7P4ykGLijMQ"
+      ]
     },
     "src/ui/network-intent-panel.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "9cgextBTX73fF-rhThn46f"
+      ]
     },
     "src/ui/network-panel.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "Aw_VjQim_3ZYikDDQzaBmd"
+      ]
     },
     "src/ui/notification-log-panel.ts": {
       "diagnostics": 0,
-      "suppressions": 2
+      "suppressions": 2,
+      "sites": [
+        "FEVfpgl3ZD3AQ_1yU5Uxyk",
+        "vasoULABA8fMeeG_4UOY_C"
+      ]
     },
     "src/ui/notification-routes/crisis-routes.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "8NifCd5Io4UU6ClpWou6i8"
+      ]
     },
     "src/ui/notification-routes/world-routes.ts": {
       "diagnostics": 5,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "jVq-Az5hqAWEA0hKyqSVKT",
+        "k2XHEHVBlMKNpo-RS5jIDP",
+        "k2XHEHVBlMKNpo-RS5jIDP",
+        "k2XHEHVBlMKNpo-RS5jIDP",
+        "l5D7RKxPtKxPBT4uQp3rba"
+      ]
     },
     "src/ui/pause-menu-panel.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "aj2STd5MbRV_BIPKAWx0gS"
+      ]
     },
     "src/ui/selected-unit-info-helpers.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "X7fcLr3qjaNzP34HrCYDOS"
+      ]
     },
     "src/ui/selected-unit-info.ts": {
       "diagnostics": 0,
-      "suppressions": 3
+      "suppressions": 3,
+      "sites": [
+        "C9MEkApfZPKd3ssbg86DHL",
+        "UBMFp3SsOvyPcYC97QFGxr",
+        "b1QEAPN04ybJhY6NW4jqZI"
+      ]
     },
     "src/ui/strategic-launch-flow.ts": {
       "diagnostics": 0,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "xJpERdge1NXjcbQkPFiick"
+      ]
     },
     "src/ui/tech-panel.ts": {
       "diagnostics": 33,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "-kc8gPu_D6Zyzy_XaFgd4w",
+        "-kc8gPu_D6Zyzy_XaFgd4w",
+        "0gHWIXm76ORJpTRNBdyNz0",
+        "2G4XTB1hZKR95o2OfiMerQ",
+        "3SsEJTCXwLqOPWEVJ3V81H",
+        "6R8KNiptLHyLnjakQOouZA",
+        "6h8mxpgVPFd3jvFiuhhlr1",
+        "8DqGc1yv95WfwrPlHYbdnV",
+        "BoArr8in3QM9HOcIlLhw2X",
+        "EvyvbYSxNxObKK_7PLvJ0o",
+        "EvyvbYSxNxObKK_7PLvJ0o",
+        "H_RS2AtcIDzKOjSNf0CpiB",
+        "J1bFZH3NUQzeGug_zS9Pmh",
+        "MP-2DSaKTS_KF_NS0HoIke",
+        "MUBco9v9M5sOgDDK4KubN7",
+        "MUBco9v9M5sOgDDK4KubN7",
+        "N7eBmzO7U1wh4uWQ9eg8Bw",
+        "PNXi44tX46og9N-Pwj3kZw",
+        "QmvNZDvf9GWhSTWFKNzj38",
+        "QmvNZDvf9GWhSTWFKNzj38",
+        "QmvNZDvf9GWhSTWFKNzj38",
+        "RyR8YJbRndSENdGaUGG-Zc",
+        "XR5csKHVzpwPyC48o-tghU",
+        "aRmapUl3CUreo9_LkL2UHw",
+        "cUFKmNQsW0TsWZUXAccPVz",
+        "hSA618U60GHklT6vzcDvji",
+        "iMKfeiSh4ZwgMhwQ7MGxlS",
+        "iMKfeiSh4ZwgMhwQ7MGxlS",
+        "nzqPcZs0XfL9AUItvjz_Bk",
+        "o1fNsKWUzUQC5TX97uQOgc",
+        "rReXwMQXQHnfwgC2VD6PsJ",
+        "sWEBTJziP2kgoK2L1_eL-l",
+        "zYsGSbNP25JthgyFa7JVDM"
+      ]
     },
     "src/ui/turn-handoff.ts": {
       "diagnostics": 2,
-      "suppressions": 1
+      "suppressions": 1,
+      "sites": [
+        "EuB-7ARclvm2zx7MzxTUdI",
+        "OnRwXId-f8_613jP0XM0P2",
+        "gLEUKdtGOD4sSj0lzoUwra"
+      ]
     },
     "src/ui/unit-stack-panel.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "nScidXcTgAQnSLsiVXqJQB"
+      ]
     },
     "src/ui/wonder-panel.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "FrvFCYSQwBZM-mGnLnnqLc"
+      ]
     },
     "src/ui/wonder-vignette.ts": {
       "diagnostics": 1,
-      "suppressions": 0
+      "suppressions": 0,
+      "sites": [
+        "QPjaY7GybrTRRlUKks-WNr"
+      ]
     }
   }
 }

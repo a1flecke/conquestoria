@@ -104,7 +104,7 @@ function isIndependentThreatId(threatId: unknown): threatId is string {
     threatId.startsWith('barbarian:')
     || threatId.startsWith('pirate:')
     || threatId.startsWith('beast:')
-  ) && threatId.split(':')[1]!.length > 0;
+  ) && Boolean(threatId.split(':')[1]);
 }
 
 function isTarget(value: unknown): value is AITarget {

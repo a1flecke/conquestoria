@@ -12,6 +12,9 @@
 //                 way, so the error cannot be traded for an unchecked assertion. Handle the missing case instead
 //                 (`?? fallback`, a guard, or `getMajorCiv`/`requireMajorCiv` from src/systems/civilization-liveness.ts).
 //
+//   sites         fingerprints of the lines behind those counts. Replacing one unsafe read with another in the same
+//                 file must fail even if the total falls. Legacy merge bases have counts only.
+//
 // Modes:
 //   check [--previous <baseline at the merge base>]
 //            Exit 1 when a file has more of either than scripts/data/strict-index-baseline.json lists, when an entry is
@@ -28,6 +31,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { compareFindings, countFindings, fingerprint } from './lint/source-lint-baseline.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT = resolve(ROOT, 'tsconfig.strict-index.json');
@@ -46,11 +50,15 @@ function isConstAssertion(node) {
 }
 
 /** `x[i]!`, `(x[i])!`, `x[i] as T` and `<T>x[i]` in one source file, never `as const`. */
-export function countSuppressions(sourceFile) {
+export function countSuppressions(sourceFile, onFinding = () => {}) {
   let count = 0;
   const visit = node => {
-    if (ts.isNonNullExpression(node) && isIndexedAccess(node.expression)) count++;
-    else if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && !isConstAssertion(node) && isIndexedAccess(node.expression)) count++;
+    const assertion = ts.isNonNullExpression(node)
+      || ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) && !isConstAssertion(node));
+    if (assertion && isIndexedAccess(node.expression)) {
+      count++;
+      onFinding(node);
+    }
     ts.forEachChild(node, visit);
   };
   visit(sourceFile);
@@ -71,26 +79,52 @@ export function measureStrictIndexDetailed(project = PROJECT, root = ROOT) {
   const program = ts.createProgram({ rootNames: parsed.fileNames, options: { ...parsed.options, noEmit: true, incremental: false } });
   const files = {};
   const messages = {};
-  const entry = key => (files[key] ??= { diagnostics: 0, suppressions: 0 });
+  const entry = key => (files[key] ??= { diagnostics: 0, suppressions: 0, sites: [] });
+  // Ignore line numbers and machine-specific diagnostic text. Keep duplicate
+  // sites so removing one lookup cannot pay for a different one in this file.
+  const lines = new WeakMap();
+  function record(source, start, end, ruleId) {
+    if (!lines.has(source)) lines.set(source, source.text.split(/\r?\n/));
+    const line = source.getLineAndCharacterOfPosition(start).line + 1;
+    const endLine = source.getLineAndCharacterOfPosition(Math.max(start, end - 1)).line + 1;
+    const id = fingerprint({ line, endLine, ruleId, message: '' }, lines.get(source));
+    entry(toKey(root, source.fileName)).sites.push(id);
+  }
   for (const d of ts.getPreEmitDiagnostics(program)) {
     if (!d.file) throw new Error(`project-level diagnostic: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`);
     const key = toKey(root, d.file.fileName);
     entry(key).diagnostics++;
+    record(d.file, d.start ?? 0, (d.start ?? 0) + (d.length ?? 0), 'TS' + d.code);
     const { line, character } = d.file.getLineAndCharacterOfPosition(d.start ?? 0);
     (messages[key] ??= []).push(`${key}:${line + 1}:${character + 1} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`);
   }
   const roots = new Set(parsed.fileNames.map(f => resolve(f)));
   for (const sourceFile of program.getSourceFiles()) {
     if (!roots.has(resolve(sourceFile.fileName))) continue;
-    const n = countSuppressions(sourceFile);
+    const n = countSuppressions(sourceFile, node => {
+      const start = node.getStart(sourceFile);
+      record(sourceFile, start, node.end, ts.SyntaxKind[node.kind]);
+      const { line, character } = sourceFile.getLineAndCharacterOfPosition(start);
+      const key = toKey(root, sourceFile.fileName);
+      (messages[key] ??= []).push(`${key}:${line + 1}:${character + 1} suppressed indexed access`);
+    });
     if (n) entry(toKey(root, sourceFile.fileName)).suppressions += n;
   }
+  for (const entry of Object.values(files)) entry.sites.sort();
   const sorted = Object.fromEntries(Object.keys(files).sort().map(k => [k, files[k]]));
   return { files: sorted, messages };
 }
 
 export function measureStrictIndex(project = PROJECT, root = ROOT) {
-  return measureStrictIndexDetailed(project, root).files;
+  const { files } = measureStrictIndexDetailed(project, root);
+  return Object.fromEntries(Object.entries(files).map(([name, { diagnostics, suppressions }]) =>
+    [name, { diagnostics, suppressions }]));
+}
+
+function addsSite(now, listed) {
+  // The merge base predating site tracking has counts only.
+  if (!listed.sites || !now.sites) return false;
+  return compareFindings(countFindings(now.sites), countFindings(listed.sites)).added.size > 0;
 }
 
 const ZERO = { diagnostics: 0, suppressions: 0 };
@@ -107,6 +141,10 @@ export function ratchetProblems(current, baseline, previous) {
   for (const name of names) {
     const now = current[name] ?? ZERO;
     const listed = baseline[name] ?? ZERO;
+    if (addsSite(now, listed)) problems.push(`${name}: new indexed access outside the recorded sites`);
+    if (now.sites && baseline[name] && listed.sites?.length !== listed.diagnostics + listed.suppressions) {
+      problems.push(`${name}: missing or incomplete indexed access sites`);
+    }
     for (const [kind, one, many] of KINDS) {
       if (now[kind] > listed[kind]) {
         problems.push(`${name}: ${plural(now[kind], one, many)}, baseline ${listed[kind]}; handle the missing case (a guard, \`?? fallback\`, getMajorCiv/requireMajorCiv) instead of adding one`);
@@ -118,6 +156,7 @@ export function ratchetProblems(current, baseline, previous) {
   if (previous) {
     for (const name of Object.keys(baseline).sort()) {
       const was = previous[name] ?? ZERO;
+      if (addsSite(baseline[name], was)) problems.push(`${name}: indexed access added to baseline against the merge base`);
       for (const [kind, , many] of KINDS) {
         if (baseline[name][kind] > was[kind]) {
           problems.push(`${name}: the baseline raised ${many} from ${was[kind]} to ${baseline[name][kind]} against the merge base; the baseline only shrinks`);
@@ -134,7 +173,7 @@ export function refreshBaseline(current, baseline) {
   const refused = [];
   for (const name of Object.keys(current).sort()) {
     const listed = baseline[name] ?? ZERO;
-    if (KINDS.some(([kind]) => current[name][kind] > listed[kind])) {
+    if (addsSite(current[name], listed) || KINDS.some(([kind]) => current[name][kind] > listed[kind])) {
       refused.push(`${name}: has ${current[name].diagnostics} errors and ${current[name].suppressions} suppressions, baseline ${listed.diagnostics} and ${listed.suppressions}`);
       if (baseline[name]) next[name] = baseline[name];
       continue;
@@ -159,7 +198,7 @@ function previousFromMergeBase() {
 function main(argv) {
   const [mode, ...rest] = argv;
   if (mode === 'refresh') {
-    const { baseline, refused } = refreshBaseline(measureStrictIndex(), readBaseline(BASELINE));
+    const { baseline, refused } = refreshBaseline(measureStrictIndexDetailed().files, readBaseline(BASELINE));
     writeBaseline(baseline);
     for (const line of refused) console.error(`refused: ${line}`);
     console.log(`wrote ${relative(ROOT, BASELINE)}`);
@@ -177,7 +216,7 @@ function main(argv) {
   for (const problem of problems) {
     console.error(problem);
     const name = problem.slice(0, problem.indexOf(':'));
-    if (problem.includes('unchecked-index error') && !problem.includes('baseline lists') && messages[name]) {
+    if (!problem.includes('baseline lists') && messages[name]) {
       for (const line of messages[name]) console.error(`    ${line}`);
     }
   }

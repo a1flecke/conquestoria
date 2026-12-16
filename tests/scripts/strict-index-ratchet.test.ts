@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   measureStrictIndex,
+  measureStrictIndexDetailed,
   ratchetProblems,
   refreshBaseline,
 } from '../../scripts/strict-index-ratchet.mjs';
@@ -38,6 +39,25 @@ const DEBT = [
 ].join('\n');
 
 describe('#1975 strict-index ratchet', () => {
+  it('rejects exchanging a finding for a different one in the same file, even during refresh', () => {
+    const dir = makeProject({ 'debt.ts': DEBT + 'export const c = civs["c"]!;\n' });
+    const measure = () => measureStrictIndexDetailed(join(dir, 'tsconfig.json'), dir).files;
+    const baseline = measure();
+    const path = join(dir, 'src/debt.ts');
+    const original = readFileSync(path, 'utf8');
+    writeFileSync(path, '\n' + original);
+    expect(ratchetProblems(measure(), baseline)).toEqual([]);
+    for (const id of ['a', 'c']) {
+      writeFileSync(path, original.replace(`["${id}"]`, '["other"]'));
+      const swapped = measure();
+      expect(ratchetProblems(swapped, baseline)).toEqual([expect.stringContaining('new indexed access')]);
+      expect(ratchetProblems(swapped, swapped, baseline)).toEqual([expect.stringContaining('merge base')]);
+      expect(refreshBaseline(swapped, baseline).refused).toHaveLength(1);
+    }
+    writeFileSync(path, original.replace('civs["a"].name', 'civs["a"]?.name ?? ""'));
+    expect(refreshBaseline(measure(), baseline).refused).toEqual([]);
+  });
+
   it('counts unchecked-index errors per file, and nothing for a clean file', () => {
     const dir = makeProject({ 'clean.ts': CLEAN, 'debt.ts': DEBT });
     expect(measureStrictIndex(join(dir, 'tsconfig.json'), dir)).toEqual({
@@ -131,6 +151,8 @@ describe('#1975 strict-index ratchet', () => {
     for (const name of names) {
       expect(() => readFileSync(resolve(root, name)), `${name} is listed but does not exist`).not.toThrow();
       const entry = baseline[name];
+      expect(entry.sites).toHaveLength(entry.diagnostics + entry.suppressions);
+      expect(entry.sites).toEqual([...entry.sites].sort());
       expect(entry.diagnostics + entry.suppressions, `${name} is listed with nothing to pay down`).toBeGreaterThan(0);
     }
   });
