@@ -3,6 +3,8 @@ paths:
   - "src/input/**"
   - "src/ui/**"
   - "src/app/controllers/**"
+  - "src/app/game-session.ts"
+  - "tests/helpers/model-check.ts"
   - "tests/e2e/**"
 ---
 
@@ -29,6 +31,15 @@ paths:
   the same promise settlement.
 - Regression tests must call through at least two overlapping requests and prove one mutation, then
   prove a request after settlement still runs.
+
+## Small state machines are model-checked (#1992)
+
+- `tests/helpers/model-check.ts` enumerates every action and failure sequence of an independent model up to a
+  bound (`exploreScripts` throws past `maxScripts`), replays each against the real code (`scriptedDecider`) and
+  reports the shortest failing trace (`minimalCounterexample`). Machines checked: solo End Turn, the hot-seat
+  handoff, `GameSession` writes and batches, the guarded async action and the save panel's write/retry/close.
+- Changing one of these machines changes its model in the same PR. A new async flow with interleavings or
+  injected failures gets a model too, and removing its critical guard must produce a failing trace.
 
 ## Touch classification belongs to the event stream
 

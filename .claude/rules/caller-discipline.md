@@ -90,9 +90,8 @@ Pinning tests and the mutations they catch: the full table in `docs/rules-ration
 - **Owner change:** `withNewOwner` is the only writer of `unit.owner`, so the new owner's movement bonus applies; a unit
   that changes owner in place is settled with `isUnitStranded` / `settleStrandedUnits` (#1698); every caller is listed.
 - **Units conjured onto the map:** `unit-spawn-placement.ts`; every `createUnit` caller is listed with its reason.
-- **Solo End Turn and the hot-seat handoff** are model-checked: `turn-flow-solo-model.test.ts` and
-  `turn-flow-handoff-model.test.ts` explore every interleaving and outcome against the real controller. A new fallible
-  step in `performEndTurn` is a new `Decision` in the model.
+- **Solo End Turn and the hot-seat handoff** are model-checked (`input-reliability.md`): a new fallible step in
+  `performEndTurn` is a new `Decision` in the model.
 - **Handoff teardown:** `turn-flow-veil-teardown.test.ts` checks the real panel registry; a new panel id must be
   registered, removed by `closePanelsForHandoff`, or justified in `SAFE_ACROSS_HANDOFF`. Register it rather than exempt it.
 - **Viewer safety:** a presentation registrar shows a seat only what that seat has earned. Prove it with a projection of
