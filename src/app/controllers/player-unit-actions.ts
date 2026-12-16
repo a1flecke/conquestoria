@@ -3,11 +3,9 @@
  * worker action, preach, rest, war-state guard, upgrade and found-city. Bodies verbatim.
  */
 import type { UnitType, WorkerActionType } from '@/core/types';
-import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
-import { createUnitTurnFlow } from '@/ui/unit-turn-flow';
+import { createUnitTurnFlow, type UnitTurnFlow } from './unit-turn-flow';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { preach } from '@/systems/religion-system';
-import { createUnitDeleteConfirmationPanel } from '@/ui/unit-delete-confirmation-panel';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { restUnit } from '@/systems/unit-healing';
 import { getRestActionAvailability } from '@/systems/supply-combat';
@@ -39,6 +37,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
   function getUnitTurnFlow(): UnitTurnFlow {
     return createUnitTurnFlow({
       uiLayer: deps.uiLayer,
+      views: deps.panelViews.unitTurn,
       getState: () => deps.session.getState(),
       commit: nextState => { deps.session.commit(nextState); },
       batch: fn => deps.session.batch(fn),
@@ -48,7 +47,6 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       selectNextUnit: deps.selectionController.selectNextUnit,
       centerOn: coord => deps.renderLoop.camera.centerOn(coord),
       refreshVisibility: deps.selectionController.refreshCurrentPlayerVisibility,
-      updateHUD: () => deps.hud.update(),
       showNotification: deps.showNotification,
       setBlockingOverlay: deps.setBlockingOverlay,
       endTurn: options => { void deps.turnFlow.endTurn(options); },
@@ -107,7 +105,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
     if (result.unitConsumed) {
       deps.selectionController.deselectUnit();
       deps.setBlockingOverlay('unit-delete-confirmation');
-      createUnitDeleteConfirmationPanel(deps.uiLayer, {
+      deps.panelViews.unitTurn.unitDeleteConfirmation(deps.uiLayer, {
         unitName: unit ? UNIT_DEFINITIONS[unit.type].name : 'Missionary',
         title: 'Missionary Used Up',
         bodyText: `${message} That was its last charge, so the missionary is gone.`,

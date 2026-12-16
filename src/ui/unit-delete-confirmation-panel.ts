@@ -1,28 +1,5 @@
 import { markModal } from '@/ui/modal-contract';
-
-export interface UnitDeleteConfirmationConfig {
-  unitName: string;
-  /** Overrides the default `Delete ${unitName}?` title — use for non-destructive but
-   * final actions (e.g. a missionary consumed by a successful preach) so the framing
-   * doesn't read as a warning about an accidental/destructive action. */
-  title?: string;
-  bodyText?: string;
-  /** Overrides the default "Delete Unit" confirm-button label — pair with `hideCancel`
-   * for actions where the removal already happened and this panel is acknowledging it,
-   * not gating it. */
-  confirmLabel?: string;
-  /** Hides the Cancel button — use when the unit removal already occurred (e.g. a
-   * missionary consumed by its own last preach charge) so there is nothing left to
-   * cancel; onConfirm becomes the single "OK" dismissal. */
-  hideCancel?: boolean;
-  /** 'danger' (default) is the destructive-action red styling. 'neutral' swaps the title
-   * color and the confirm button to a calm, non-alarming palette — use for acknowledgment
-   * dialogs (like a missionary consumed by a successful preach) where nothing bad
-   * happened; a red "OK" button after good news reads as a warning to younger players. */
-  tone?: 'danger' | 'neutral';
-  onConfirm: () => void;
-  onCancel: () => void;
-}
+import type { UnitDeleteConfirmationConfig } from '@/app/ports';
 
 function createButton(label: string, styles: string, onClick: () => void): HTMLButtonElement {
   const button = document.createElement('button');

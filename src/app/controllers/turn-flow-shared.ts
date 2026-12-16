@@ -1,6 +1,6 @@
 /** The deps, narrowed renderer/audio slices, AI-move record and public `TurnFlowController` interface. Slices import from here, never from the composite. */
 import type { EventBus } from '@/core/event-bus';
-import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
+import type { UnitTurnFlow } from '@/app/controllers/unit-turn-flow';
 import type { GameState, HexCoord, Unit, Civilization, CivBonusEffect } from '@/core/types';
 import type { GameAudio, GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';

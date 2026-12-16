@@ -30,6 +30,8 @@ import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { createWonderPanel } from '@/ui/wonder-panel';
+import { createEndTurnWarningPanel } from '@/ui/end-turn-warning-panel';
+import { createUnitDeleteConfirmationPanel } from '@/ui/unit-delete-confirmation-panel';
 
 export const panelViews: PanelViews = {
   knowledge: {
@@ -68,5 +70,9 @@ export const panelViews: PanelViews = {
     unitStack: (...args) => renderUnitStackPanel(...args),
     victoryProgress: (...args) => createVictoryProgressPanel(...args),
     wonder: (container, state, cityId, callbacks) => createWonderPanel(container, state, cityId, callbacks),
+  },
+  unitTurn: {
+    endTurnWarning: (container, config) => createEndTurnWarningPanel(container, config),
+    unitDeleteConfirmation: (container, config) => createUnitDeleteConfirmationPanel(container, config),
   },
 };

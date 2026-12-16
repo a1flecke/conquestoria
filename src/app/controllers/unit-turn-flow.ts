@@ -4,11 +4,12 @@ import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { getUnmovedUnitsForEndTurn, removePlayerUnitFromState, skipUnitInState } from '@/systems/unit-lifecycle-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/systems/trade-route-economy';
-import { createEndTurnWarningPanel } from '@/ui/end-turn-warning-panel';
-import { createUnitDeleteConfirmationPanel } from '@/ui/unit-delete-confirmation-panel';
+import type { UnitTurnPanelViews } from '@/app/ports';
 
 export interface UnitTurnFlowDeps {
   uiLayer: HTMLElement;
+  /** The two decision modals (#2056 B4): the UI adapter's, handed in. */
+  views: UnitTurnPanelViews;
   getState: () => GameState;
   /** Publishing write (`GameSession.commit`): renderer, HUD and panels refresh (#1015). */
   commit: (state: GameState) => void;
@@ -20,7 +21,6 @@ export interface UnitTurnFlowDeps {
   selectNextUnit: () => void;
   centerOn: (coord: HexCoord) => void;
   refreshVisibility: () => void;
-  updateHUD: () => void;
   showNotification: (message: string, type: 'info' | 'success' | 'warning') => void;
   setBlockingOverlay: (id: string | null) => void;
   endTurn: (options: { allowUnmovedUnits?: boolean }) => void;
@@ -109,7 +109,7 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
     }
 
     deps.setBlockingOverlay('unit-delete-confirmation');
-    createUnitDeleteConfirmationPanel(deps.uiLayer, {
+    deps.views.unitDeleteConfirmation(deps.uiLayer, {
       unitName: displayName,
       bodyText,
       onConfirm: () => {
@@ -152,7 +152,7 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
     if (deps.uiLayer.querySelector('#end-turn-warning-panel')) return true;
 
     deps.setBlockingOverlay('end-turn-warning');
-    createEndTurnWarningPanel(deps.uiLayer, {
+    deps.views.endTurnWarning(deps.uiLayer, {
       unmovedUnits: unmovedUnits.map(unit => ({
         unitId: unit.id,
         label: UNIT_DEFINITIONS[unit.type].name,
@@ -167,7 +167,6 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         if (!target) return;
         deps.selectUnit(unitId);
         deps.centerOn(target.position);
-        deps.updateHUD();
       },
       onEndTurnAnyway: () => {
         closeEndTurnWarningPanel();

@@ -14,7 +14,7 @@ import { createGameSession } from '@/app/game-session';
 import { createSelectionStore } from '@/app/selection-store';
 import { createPanelHost } from '@/app/panel-host';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
-import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
+import type { UnitTurnFlow } from '@/app/controllers/unit-turn-flow';
 import {
   createSelectionController,
   type SelectionControllerDeps,

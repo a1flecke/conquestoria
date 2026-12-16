@@ -19,7 +19,7 @@ import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStor
 import type { PanelHost } from '@/app/panel-host';
 import type { AdvisorSystem } from '@/app/advisor-system';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
-import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
+import type { UnitTurnFlow } from '@/app/controllers/unit-turn-flow';
 import type { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 

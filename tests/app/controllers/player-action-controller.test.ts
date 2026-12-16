@@ -27,9 +27,10 @@ function fakeFailedMove(message: string): ExecuteUnitMoveResult {
   };
 }
 
-vi.mock('@/ui/unit-turn-flow', () => ({ createUnitTurnFlow: vi.fn(() => ({ mocked: 'unit-turn-flow' })) }));
+vi.mock('@/app/controllers/unit-turn-flow', () => ({ createUnitTurnFlow: vi.fn(() => ({ mocked: 'unit-turn-flow' })) }));
 
-import { createUnitTurnFlow } from '@/ui/unit-turn-flow';
+import { createUnitTurnFlow } from '@/app/controllers/unit-turn-flow';
+import { panelViews } from '@/ui/panel-views';
 
 function mockedCallArg<T = unknown>(mockFn: unknown, callIndex: number, argIndex: number): T {
   return (mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex][argIndex] as T;
@@ -77,6 +78,7 @@ function makeDeps(state: GameState, overrides: Partial<PlayerActionControllerDep
     audio: { playCue: vi.fn() },
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
+    panelViews,
     selection: { getSelectedUnitId: vi.fn(() => null), setPendingIntent: vi.fn() },
     selectionController: {
       selectUnit: vi.fn(), deselectUnit: vi.fn(), selectNextUnit: vi.fn(), refreshCurrentPlayerVisibility: vi.fn(),

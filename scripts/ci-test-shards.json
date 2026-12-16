@@ -506,7 +506,7 @@
     "tests/ui/unit-delete-confirmation-panel.test.ts": 90.15234375,
     "tests/ui/unit-role-presentation.test.ts": 3.14599609375,
     "tests/ui/unit-stack-panel.test.ts": 84.805908203125,
-    "tests/ui/unit-turn-flow.test.ts": 105.252197265625,
+    "tests/app/controllers/unit-turn-flow.test.ts": 105.252197265625,
     "tests/ui/unrest-guidance-copy.test.ts": 3.313720703125,
     "tests/ui/vassalage-controls.test.ts": 382.130859375,
     "tests/ui/vassalage-notifications.test.ts": 75.818359375,
@@ -1293,6 +1293,7 @@
       "tests/app/controllers/selection-controller-establish-outpost.test.ts",
       "tests/app/controllers/turn-flow-handoff-model.test.ts",
       "tests/app/controllers/turn-flow-veil-teardown.test.ts",
+      "tests/app/controllers/unit-turn-flow.test.ts",
       "tests/app/cross-cutting-helpers.test.ts",
       "tests/app/map-intents/selected-unit-tap-intent.test.ts",
       "tests/app/panel-host.test.ts",
@@ -1517,7 +1518,6 @@
       "tests/ui/strategic-launch-flow.test.ts",
       "tests/ui/treasury-drawer.test.ts",
       "tests/ui/unit-stack-panel.test.ts",
-      "tests/ui/unit-turn-flow.test.ts",
       "tests/ui/wonder-discovery-ceremony.test.ts"
     ],
     "test-suite-shard-c": [

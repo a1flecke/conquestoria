@@ -1,19 +1,6 @@
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-
-export interface EndTurnWarningUnit {
-  unitId: string;
-  label: string;
-  positionLabel: string;
-  health?: number;
-}
-
-export interface EndTurnWarningConfig {
-  unmovedUnits: EndTurnWarningUnit[];
-  onGoToUnit: (unitId: string) => void;
-  onEndTurnAnyway: () => void;
-  onCancel: () => void;
-}
+import type { EndTurnWarningConfig } from '@/app/ports';
 
 export function createEndTurnWarningPanel(
   container: HTMLElement,

@@ -27,6 +27,8 @@ import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { createWonderPanel } from '@/ui/wonder-panel';
+import { createEndTurnWarningPanel } from '@/ui/end-turn-warning-panel';
+import { createUnitDeleteConfirmationPanel } from '@/ui/unit-delete-confirmation-panel';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -52,6 +54,8 @@ vi.mock('@/ui/strategic-launch-flow', () => ({ createStrategicLaunchFlow: vi.fn(
 vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
 vi.mock('@/ui/victory-progress-panel', () => ({ createVictoryProgressPanel: vi.fn() }));
 vi.mock('@/ui/wonder-panel', () => ({ createWonderPanel: vi.fn() }));
+vi.mock('@/ui/end-turn-warning-panel', () => ({ createEndTurnWarningPanel: vi.fn() }));
+vi.mock('@/ui/unit-delete-confirmation-panel', () => ({ createUnitDeleteConfirmationPanel: vi.fn() }));
 
 // Each port opener must hand its arguments to the panel unchanged and return the panel it built.
 describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
@@ -87,6 +91,8 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['city', 'unitStack', renderUnitStackPanel, [container, state, { q: 1, r: 2 }, ['u1', 'u2'], callbacks, { selectedUnitId: 'u1' }]],
     ['city', 'victoryProgress', createVictoryProgressPanel, [{ rows: [] }, callbacks, { title: 'Science' }, { routes: [] }]],
     ['city', 'wonder', createWonderPanel, [container, state, 'c1', callbacks]],
+    ['unitTurn', 'endTurnWarning', createEndTurnWarningPanel, [container, { unmovedUnits: [] }]],
+    ['unitTurn', 'unitDeleteConfirmation', createUnitDeleteConfirmationPanel, [container, { unitName: 'Warrior' }]],
   ];
 
   it.each(cases)('%s.%s forwards to its panel factory', (group, method, factory, args) => {
