@@ -4,6 +4,7 @@ paths:
   - "src/ui/**"
   - "src/app/controllers/**"
   - "src/app/game-session.ts"
+  - "src/systems/diplomacy-requests.ts"
   - "tests/helpers/model-check.ts"
   - "tests/e2e/**"
 ---
@@ -37,7 +38,8 @@ paths:
 - `tests/helpers/model-check.ts` enumerates every action and failure sequence of an independent model up to a
   bound (`exploreScripts` throws past `maxScripts`), replays each against the real code (`scriptedDecider`) and
   reports the shortest failing trace (`minimalCounterexample`). Machines checked: solo End Turn, the hot-seat
-  handoff, `GameSession` writes and batches, the guarded async action and the save panel's write/retry/close.
+  handoff, `GameSession` writes and batches, the guarded async action, the save panel's write/retry/close, the
+  peace-request lifecycle with elimination, and the ceremony coordinator across seats.
 - Changing one of these machines changes its model in the same PR. A new async flow with interleavings or
   injected failures gets a model too, and removing its critical guard must produce a failing trace.
 

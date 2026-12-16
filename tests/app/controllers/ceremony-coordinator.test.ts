@@ -11,6 +11,7 @@ import { createPanelHost } from '@/app/panel-host';
 import { panelViews } from '@/ui/panel-views';
 import { createCeremonyCoordinator, type CeremonyCoordinatorDeps } from '@/app/controllers/ceremony-coordinator';
 import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
+import { exploreScripts, formatCounterexample, minimalCounterexample, type Decide } from '../../helpers/model-check';
 
 function wonderItem(overrides: Partial<WonderDiscoveryRevealItem> = {}): WonderDiscoveryRevealItem {
   return {
@@ -589,5 +590,161 @@ describe('ceremony coordinator', () => {
       expect(host.isInteractionBlocked()).toBe(false);
       layer.remove();
     });
+  });
+});
+
+/**
+ * #1992 — ceremonies across hot-seat seats, model-checked against the real coordinator.
+ *
+ * Every sequence of: a wonder reveal or an event-chain conclusion queued for the seat now playing, an animated move
+ * starting (only while nothing is presenting, as the UI allows) and settling, the presenting ceremony finishing,
+ * a hot-seat handoff (not mid-move) and victory. The order across queues is the engine's business, not the
+ * contract's, so the model accepts any eligible choice and checks the choice the real coordinator makes:
+ *
+ *   - at most one ceremony presents, and each plays at most once;
+ *   - a ceremony that starts was queued for the seat now playing and is still queued (a handoff drops the backlog,
+ *     victory drops everything but itself), and it is the oldest of its kind;
+ *   - a reveal queued during a move waits for the move to settle;
+ *   - after victory only victory plays, and nothing new is queued;
+ *   - nothing eligible is left waiting while nothing presents and no move is in progress.
+ */
+describe('#1992 — ceremonies across seats, model-checked', () => {
+  type Op = 'wonder' | 'chain' | 'move' | 'settle' | 'finish' | 'handoff' | 'victory';
+  type Kind = 'wonder' | 'chain' | 'victory';
+  interface Moment { id: string; kind: Kind; seat: 'A' | 'B'; waiting: boolean }
+  interface CeremonyModel {
+    seat: 'A' | 'B';
+    moving: boolean;
+    terminal: boolean;
+    presenting: Moment | null;
+    backlog: Moment[];
+    queued: number;
+  }
+  const STEPS = 6;
+
+  function enabledOps(model: CeremonyModel): Op[] {
+    const ops: Op[] = ['wonder', 'chain'];
+    if (!model.presenting && !model.moving) ops.push('move');
+    if (model.moving) ops.push('settle');
+    if (model.presenting) ops.push('finish');
+    if (!model.moving && !model.terminal) ops.push('handoff', 'victory');
+    return ops;
+  }
+
+  function apply(model: CeremonyModel, op: Op): void {
+    if (op === 'wonder' || op === 'chain') {
+      model.queued += 1;
+      if (model.terminal) return; // after victory nothing new is queued
+      model.backlog.push({ id: `${op}-${model.queued}`, kind: op, seat: model.seat, waiting: op === 'wonder' && model.moving });
+    } else if (op === 'move') {
+      model.moving = true;
+    } else if (op === 'settle') {
+      model.moving = false;
+      for (const moment of model.backlog) moment.waiting = false;
+    } else if (op === 'finish') {
+      model.presenting = null;
+    } else if (op === 'handoff') {
+      model.seat = model.seat === 'A' ? 'B' : 'A';
+      model.backlog = [];
+    } else {
+      model.terminal = true;
+      model.backlog = [{ id: 'victory', kind: 'victory', seat: model.seat, waiting: false }];
+    }
+  }
+
+  /** The steps a script takes; the model is re-driven against the real choices in the check. */
+  function runModel(decide: Decide<Op>): Op[] {
+    const model: CeremonyModel = { seat: 'A', moving: false, terminal: false, presenting: null, backlog: [], queued: 0 };
+    const ops: Op[] = [];
+    for (let i = 0; i < STEPS; i++) {
+      const op = decide(enabledOps(model));
+      ops.push(op);
+      apply(model, op);
+      // The model's own presentation choice while exploring: the first eligible moment, so the reachable states
+      // (and so the offered ops) match the real coordinator's in every case the contract cares about.
+      if (!model.presenting) {
+        const next = model.backlog.find(moment => !moment.waiting);
+        if (next) {
+          model.presenting = next;
+          model.backlog = model.backlog.filter(moment => moment !== next);
+        }
+      }
+    }
+    return ops;
+  }
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+  }
+
+  async function check(ops: readonly Op[]): Promise<{ step: number; consumed: number; message: string } | null> {
+    const host = createPanelHost(document.createElement('div'));
+    let presenting: { id: string; finish: () => void } | null = null;
+    const started: string[] = [];
+    const overlap: string[] = [];
+    const present = (id: string, overlay: boolean) => new Promise<void>(resolve => {
+      if (presenting) overlap.push(`${id} started while ${presenting.id} was presenting`);
+      started.push(id);
+      if (overlay) host.setBlockingOverlay(`ceremony-${id}`);
+      presenting = {
+        id,
+        finish: () => {
+          presenting = null;
+          if (overlay) host.setBlockingOverlay(null);
+          resolve();
+        },
+      };
+    });
+    const coordinator = createCeremonyCoordinator(baseDeps({
+      host,
+      // The wonder adapter pushes its own overlay around `present`; the others are replaced whole, overlay included.
+      presentWonderDiscovery: item => present(item.wonderId, false).then(() => 'continue' as const),
+      presentEventChainConclusion: item => present(item.chainId, true),
+      presentVictory: () => present('victory', true),
+    }));
+
+    const model: CeremonyModel = { seat: 'A', moving: false, terminal: false, presenting: null, backlog: [], queued: 0 };
+    for (const [index, op] of ops.entries()) {
+      const fail = (message: string) => ({ step: index + 1, consumed: index + 1, message: `after ${op}: ${message}` });
+      const before = started.length;
+      apply(model, op);
+      const civId = model.seat === 'A' ? 'player-1' : 'player-2';
+      if (op === 'wonder') coordinator.enqueueWonderDiscovery(wonderItem({ civId, wonderId: `wonder-${model.queued}` }));
+      else if (op === 'chain') coordinator.enqueueEventChainConclusion(eventChainItem({ civId, chainId: `chain-${model.queued}` }));
+      else if (op === 'move') coordinator.beginDeferredAction();
+      else if (op === 'settle') coordinator.endAction();
+      else if (op === 'finish') (presenting as { finish: () => void } | null)?.finish();
+      else if (op === 'handoff') coordinator.clearForHandoff();
+      else coordinator.enqueueVictory(victoryOptions());
+      await settle();
+
+      if (overlap.length > 0) return fail(overlap[0]!);
+      for (const id of started.slice(before)) {
+        const moment = model.backlog.find(candidate => candidate.id === id);
+        if (!moment) return fail(`${id} started, but it is not queued (played already, or dropped by a handoff or victory)`);
+        if (moment.seat !== model.seat) return fail(`${id} was queued for seat ${moment.seat} but started on seat ${model.seat}'s turn`);
+        if (moment.waiting) return fail(`${id} started while the move it was queued during has not settled`);
+        const oldest = model.backlog.find(candidate => candidate.kind === moment.kind);
+        if (oldest !== moment) return fail(`${id} started before the older ${oldest!.id}`);
+        model.backlog = model.backlog.filter(candidate => candidate !== moment);
+        model.presenting = moment;
+      }
+      const realPresenting = (presenting as { id: string } | null)?.id ?? null;
+      if (realPresenting !== (model.presenting?.id ?? null)) {
+        return fail(`presenting ${realPresenting ?? 'nothing'}, the model has ${model.presenting?.id ?? 'nothing'}`);
+      }
+      const stuck = model.backlog.find(moment => !moment.waiting);
+      if (!model.presenting && !model.moving && stuck) return fail(`${stuck.id} is eligible but nothing is presenting`);
+    }
+    return null;
+  }
+
+  // Bounded: every ceremony sequence of STEPS operations.
+  const scripts = exploreScripts<Op, Op[]>(runModel, { maxScripts: 50_000 });
+
+  it(`the real coordinator satisfies the model for all ${scripts.length} sequences of ${STEPS} operations`, async () => {
+    expect(scripts.length).toBeGreaterThan(1_000);
+    const counterexample = await minimalCounterexample(scripts, ({ result: ops }) => check(ops));
+    expect(counterexample && formatCounterexample(counterexample, op => op)).toBeNull();
   });
 });

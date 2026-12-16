@@ -9,7 +9,20 @@ import { proposeVassalage } from '@/systems/diplomacy-vassalage';
 import { declareWar, makePeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
 import { civilizationEraFromNumber } from '@/systems/era-types';
 import { EventBus } from '@/core/event-bus';
-import { createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { simTimeout } from '../helpers/sim-timeout';
+import { declareMajorWar } from '@/systems/diplomacy-system';
+import { eliminateCivilization } from '@/systems/civilization-elimination-system';
+import { removeUnits } from '@/systems/unit-removal-system';
+import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
+import { deepFreeze } from '@/systems/published-state-freeze';
+import {
+  exploreScripts,
+  firstMismatch,
+  formatCounterexample,
+  minimalCounterexample,
+  type Decide,
+} from '../helpers/model-check';
 import type { GameState } from '@/core/types';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { TECH_TREE } from '@/systems/tech-definitions';
@@ -830,4 +843,200 @@ describe('diplomacy-system', () => {
       );
     });
   });
+});
+
+/**
+ * #1992 — the peace-request lifecycle, model-checked against the real commands.
+ *
+ * Three human seats (requests queue only for a human target): A and B at war, C a bystander. Every sequence of
+ * proposals both ways, accepting or rejecting the oldest pending request, answering an already-answered request
+ * again (a duplicate commit), five turns passing with the per-turn prune, a new war, and A being eliminated, is run
+ * against `applyDiplomaticAction('request_peace')`, `acceptDiplomaticRequest`, `rejectDiplomaticRequest`,
+ * `pruneExpiredDiplomaticRequests`, `declareMajorWar` and `eliminateCivilization`. Every input is deep-frozen, so a
+ * command that writes to the state it was given throws. The model, written from the contract rather than the code:
+ *
+ *   - one war-resolution request per pair, either direction; a second proposal is a no-op;
+ *   - accepting a live request makes peace on both sides and clears every request between the pair;
+ *   - a refused accept (gone, or no longer valid) changes nothing at all;
+ *   - a request lives `PENDING_DIPLOMATIC_REQUEST_TTL_TURNS` turns, then the prune removes it;
+ *   - eliminating a civilization removes every request it sent or received and every war it was in;
+ *   - every state keeps every `GAME_STATE_INVARIANTS` entry.
+ *
+ * Request ids are `peace:<from>:<to>:<turn>`, so a request rejected and proposed again in the same turn gets the
+ * same id, and a repeated answer to the first one answers the second: they are the same offer, so the model treats
+ * a request as identified by its id, as the panel does.
+ */
+describe('#1992 — peace-request lifecycle, model-checked', () => {
+  const [A, B, C] = ['player-1', 'player-2', 'player-3'] as const;
+  type Op = 'A-asks-peace' | 'B-asks-peace' | 'accept' | 'reject' | 'answer-again' | 'wait' | 'war' | 'eliminate-A';
+  const STEPS = 5;
+  const TTL = 10;
+  const WAIT = 5;
+
+  interface Request { id: string; from: string; to: string; turnIssued: number }
+  interface Observation {
+    turn: number;
+    /** A's view and B's view of the war between them. */
+    war: [boolean, boolean];
+    requests: string[];
+    /** What the last accept returned, or null when the step was not an accept. */
+    accept: string | null;
+    aAlive: boolean;
+  }
+  interface LifecycleModel { turn: number; atWar: boolean; aAlive: boolean; requests: Request[]; answered: Request | null; accept: string | null }
+
+  const label = (request: Request): string => `${request.from}>${request.to}@${request.turnIssued}`;
+  const isPair = (request: Request): boolean =>
+    (request.from === A && request.to === B) || (request.from === B && request.to === A);
+
+  function enabledOps(model: LifecycleModel): Op[] {
+    const ops: Op[] = [];
+    if (model.aAlive && model.atWar) ops.push('A-asks-peace', 'B-asks-peace');
+    if (model.requests.length > 0) ops.push('accept', 'reject');
+    if (model.answered) ops.push('answer-again');
+    ops.push('wait');
+    if (model.aAlive && !model.atWar) ops.push('war');
+    if (model.aAlive) ops.push('eliminate-A');
+    return ops;
+  }
+
+  function accept(model: LifecycleModel, id: string, by: string): string {
+    const request = model.requests.find(candidate => candidate.id === id);
+    if (!request || request.to !== by) return 'request-not-found';
+    model.atWar = false;
+    model.requests = model.requests.filter(candidate => !isPair(candidate));
+    return 'ok';
+  }
+
+  function apply(model: LifecycleModel, op: Op): void {
+    model.accept = null;
+    if (op === 'A-asks-peace' || op === 'B-asks-peace') {
+      const [from, to] = op === 'A-asks-peace' ? [A, B] : [B, A];
+      if (model.requests.some(isPair)) return;
+      model.requests.push({ id: `peace:${from}:${to}:${model.turn}`, from, to, turnIssued: model.turn });
+    } else if (op === 'accept') {
+      const request = model.requests[0]!;
+      model.answered = request;
+      model.accept = accept(model, request.id, request.to);
+    } else if (op === 'reject') {
+      const request = model.requests[0]!;
+      model.answered = request;
+      model.requests = model.requests.filter(candidate => candidate.id !== request.id);
+    } else if (op === 'answer-again') {
+      model.accept = accept(model, model.answered!.id, model.answered!.to);
+    } else if (op === 'wait') {
+      model.turn += WAIT;
+      model.requests = model.requests.filter(request => model.turn - request.turnIssued < TTL);
+    } else if (op === 'war') {
+      model.atWar = true;
+    } else {
+      model.aAlive = false;
+      model.atWar = false;
+      model.requests = model.requests.filter(request => request.from !== A && request.to !== A);
+    }
+  }
+
+  const observe = (model: LifecycleModel): Observation => ({
+    turn: model.turn,
+    war: [model.atWar, model.atWar],
+    requests: model.requests.map(label),
+    accept: model.accept,
+    aAlive: model.aAlive,
+  });
+
+  let world: GameState | undefined;
+  /** Three humans, A and B at war, during the bystander C's turn (A can be eliminated then); cloned per script. */
+  function freshWorld(): GameState {
+    world ??= { ...declareMajorWar(createHotSeatGame({
+      playerCount: 3,
+      mapSize: 'small',
+      players: [
+        { name: 'A', slotId: A, civType: 'rome', isHuman: true },
+        { name: 'B', slotId: B, civType: 'egypt', isHuman: true },
+        { name: 'C', slotId: C, civType: 'greece', isHuman: true },
+      ],
+    }, 'model-check-1992-peace'), A, B), currentPlayer: C };
+    return structuredClone(world);
+  }
+
+  function runModel(decide: Decide<Op>): { ops: Op[]; expected: Observation[] } {
+    const model: LifecycleModel = { turn: freshWorld().turn, atWar: true, aAlive: true, requests: [], answered: null, accept: null };
+    const ops: Op[] = [];
+    const expected: Observation[] = [];
+    for (let i = 0; i < STEPS; i++) {
+      const op = decide(enabledOps(model));
+      ops.push(op);
+      apply(model, op);
+      expected.push(observe(model));
+    }
+    return { ops, expected };
+  }
+
+  /** Runs `ops` against the real commands; each step's input is deep-frozen. */
+  function runReal(ops: readonly Op[]): Array<Observation & { violations: string | null }> {
+    let state = freshWorld();
+    const bus = new EventBus();
+    let answered: { id: string; to: string } | null = null;
+    const out: Array<Observation & { violations: string | null }> = [];
+    for (const op of ops) {
+      const input = deepFreeze(state);
+      let acceptResult: string | null = null;
+      const oldest = (): { id: string; toCivId: string } => input.pendingDiplomacyRequests![0]!;
+      if (op === 'A-asks-peace' || op === 'B-asks-peace') {
+        const [from, to] = op === 'A-asks-peace' ? [A, B] : [B, A];
+        const result = applyDiplomaticAction(input, from, to, 'request_peace', bus);
+        state = result.state;
+      } else if (op === 'accept' || op === 'answer-again') {
+        const target: { id: string; to: string } = op === 'accept' ? { id: oldest().id, to: oldest().toCivId } : answered!;
+        answered = target;
+        const result = acceptDiplomaticRequest(input, target.to, target.id, bus);
+        acceptResult = result.ok ? 'ok' : result.reason;
+        if (!result.ok && result.state !== input) acceptResult = `${result.reason} (and changed the state)`;
+        state = result.state;
+      } else if (op === 'reject') {
+        answered = { id: oldest().id, to: oldest().toCivId };
+        state = rejectDiplomaticRequest(input, answered.to, answered.id, bus);
+      } else if (op === 'wait') {
+        state = pruneExpiredDiplomaticRequests({ ...input, turn: input.turn + WAIT });
+      } else if (op === 'war') {
+        state = declareMajorWar(input, A, B);
+      } else {
+        const unitIds = Object.values(input.units).filter(unit => unit.owner === A).map(unit => unit.id);
+        const stripped = removeUnits(input, unitIds, { reason: 'destroyed' }).state;
+        state = eliminateCivilization(stripped, A, B).state;
+      }
+      const violations = collectGameStateViolations(state);
+      out.push({
+        turn: state.turn,
+        war: [isAtWar(state.civilizations[A]!.diplomacy, B), isAtWar(state.civilizations[B]!.diplomacy, A)],
+        requests: (state.pendingDiplomacyRequests ?? []).map(request => label({
+          id: request.id, from: request.fromCivId, to: request.toCivId, turnIssued: request.turnIssued,
+        })),
+        accept: acceptResult,
+        aAlive: !state.civilizations[A]!.isEliminated,
+        violations: violations.length > 0 ? formatGameStateViolations(violations) : null,
+      });
+    }
+    return out;
+  }
+
+  // Bounded: every sequence of STEPS lifecycle operations.
+  const scripts = exploreScripts<Op, ReturnType<typeof runModel>>(runModel, { maxScripts: 20_000 });
+
+  it(`the real commands agree with the model for all ${scripts.length} request sequences of ${STEPS} operations`, async () => {
+    expect(scripts.length).toBeGreaterThan(1_000);
+    const counterexample = await minimalCounterexample(scripts, ({ result: { ops, expected } }) => {
+      const actual = runReal(ops);
+      for (const [index, want] of expected.entries()) {
+        const got = actual[index]!;
+        const mismatch = firstMismatch({
+          ...Object.fromEntries((Object.keys(want) as Array<keyof Observation>).map(key => [key, { actual: got[key], expected: want[key] }])),
+          invariants: { actual: got.violations, expected: null },
+        });
+        if (mismatch) return { step: index + 1, consumed: index + 1, message: `after ${ops[index]}: ${mismatch}` };
+      }
+      return null;
+    });
+    expect(counterexample && formatCounterexample(counterexample, op => op)).toBeNull();
+  }, simTimeout(40_000));
 });
