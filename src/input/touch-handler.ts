@@ -3,6 +3,13 @@ import type { InputCallbacks } from '@/app/ports';
 
 export type { InputCallbacks } from '@/app/ports';
 
+/**
+ * How long a still touch must be held to be a long press. One threshold, measured in event time: a touch released
+ * before it is a tap, however slowly, and one released after it is a long press even if a busy main thread ran the
+ * timer late. The timer only lets a held finger see the long press before lifting.
+ */
+export const LONG_PRESS_MS = 500;
+
 export class TouchHandler {
   private camera: Camera;
   private callbacks: InputCallbacks;
@@ -68,7 +75,7 @@ export class TouchHandler {
           const coord = this.camera.screenToHex(touch.clientX, touch.clientY);
           this.callbacks.onHexLongPress(coord);
         }
-      }, 500);
+      }, LONG_PRESS_MS);
     }
 
     if (e.touches.length === 2) {
@@ -137,13 +144,14 @@ export class TouchHandler {
     this.clearLongPress();
     this.setPinching(e.touches.length >= 2);
 
+    // Still a candidate: the long-press timer has not run. The gesture's own timestamps decide what it was.
     if (this.tapCandidate && e.changedTouches.length === 1 && !this.isPanning) {
-      const elapsed = e.timeStamp - this.touchStartTime;
-      if (elapsed < 300) {
-        // Tap
+      const held = e.timeStamp - this.touchStartTime;
+      if (held < LONG_PRESS_MS) {
         const touch = e.changedTouches[0];
-        const coord = this.camera.screenToHex(touch.clientX, touch.clientY);
-        this.callbacks.onHexTap(coord);
+        this.callbacks.onHexTap(this.camera.screenToHex(touch.clientX, touch.clientY));
+      } else {
+        this.callbacks.onHexLongPress(this.camera.screenToHex(this.touchStartPos.x, this.touchStartPos.y));
       }
     }
 

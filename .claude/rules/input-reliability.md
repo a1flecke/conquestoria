@@ -45,6 +45,8 @@ paths:
 
 - Measure gesture duration with event timestamps from the same gesture, not `Date.now()` when the
   handler happens to run. Main-thread load must not turn a short tap into a long gesture.
+- One threshold, `LONG_PRESS_MS` (`touch-handler.ts`): released before it is a tap, however slow; after it a long
+  press, even when the timer runs late. No dead band between the two (#1932; `touch-handler-timing.test.ts`).
 - `touchcancel` is cleanup only. It must clear timers and candidate state and must never call tap,
   long-press, movement, or other gameplay callbacks.
 - Starting a pinch or crossing the pan threshold cancels the tap candidate explicitly.
@@ -61,6 +63,8 @@ paths:
 - Raw coordinate clicks must inspect the current `elementFromPoint` result. If a known live overlay
   such as a notification owns the point, dismiss it through the UI, wait for that exact node to leave,
   recalculate the coordinate, and try again. Unknown interceptors fail with a diagnostic.
+- Tap the map only with `clickVisibleHex(page, coord, 'tap')`: it hit-tests and delivers the gesture in one page
+  task. A touchscreen tap is two CDP messages whose gap the host decides (#1932); `e2e-canvas-touch-discipline.test.ts`.
 - Do not add unconditional retries that can repeat a completed mutation. Check the postcondition
   before every retry.
 
