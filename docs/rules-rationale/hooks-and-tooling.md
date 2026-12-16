@@ -720,9 +720,9 @@ watchdog's job; the ceiling only has to bound a process that keeps burning CPU. 
 a healthy, CPU-progressing foreground run at 599 s (exit 124) when an unscheduled extra heavyweight job pushed the
 host to load ~9; the measured worst *permitted* case is 409 s. The Claude push-gate hook timeout must stay above
 the verifier's total budget (now 1800 s), because a timed-out hook lets the push through unverified. The test
-ceiling was raised to 2400 s as a stopgap after the regular selection took 1232 s at load 40-88 (#2107); inside
-the Claude hook the gate still clamps every phase to the hook's deadline, so it fails closed. Getting the push
-gate back under its original budget is #2110.
+ceiling was raised to 2400 s as a stopgap after the regular selection took 1232 s at load 40-88 (#2107), and went
+back to 1200 s once #2110 cut the selection's cost (below); inside the Claude hook the gate still clamps every
+phase to the hook's deadline, so it fails closed.
 
 **The regular selection's cost, measured (#2110).** On the same host at load 10-49, the regular selection took 1555 s: Vitest
 911 s (it took 1232 s before) and the hook suite 628 s. Three changes brought it there. First, the six regular files
@@ -734,7 +734,9 @@ now pins that the build does. Third, the hook suite runs in the regular selectio
 because CI's hooks job always runs it: `scripts/hook-tests-required.sh` asks the impact contract and runs the suite
 whenever it cannot tell. The impact rule that requires it now names `scripts/**` and `.githooks/**` too, since the hook
 suite is their test suite. A change that needs no hook tests now spends about 925 s in the test phase. One that does
-still exceeds 1200 s under load, which is why the stopgap ceiling stays until the slow hook tests are cheaper.
+still exceeded 1200 s under load, so the stopgap stayed until the two slowest hook tests were fixed (see "The two
+slowest hook tests, measured"). After that, a change that needs the hook tests ran the regular selection in 606 s at
+load about 10 (Vitest 269 s, hook suite 320 s), and the test ceiling went back to 1200 s.
 
 ### PID-liveness checks must not trust `kill -0` alone across a privilege boundary (#1133 MR8)
 
