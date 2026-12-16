@@ -9,7 +9,7 @@ import tempfile
 import time
 
 from verification_budget import COST, admit, connect, enqueue, pressure, record, release, report
-from verification_processes import drain, identity, refresh, signal_owned
+from verification_processes import Unobservable, drain, identity, refresh, signal_owned
 
 cancelled = 0
 
@@ -79,10 +79,21 @@ def supervise(client, kind, command, snapshot=None):
         if kind == 'edit':
             env['VERIFICATION_EDIT_REQUEST_MS'] = str(int((time.time() - time.monotonic() + started) * 1000))
         job = subprocess.Popen(command, env=env, pass_fds=INHERITED)
-        root = identity(job.pid)
-        if root:
-            live = {job.pid: root[1]}
-            publish(live)
+        # The direct child's PID cannot be reused until we reap it. Allow a
+        # brief exec transition, then fail closed if it remains invisible.
+        for attempt in range(10):
+            try:
+                root = identity(job.pid)
+                if root:
+                    live = {job.pid: root[1]}
+                    publish(live)
+                break
+            except Unobservable:
+                if job.poll() is not None:
+                    break
+                if attempt == 9:
+                    raise
+                time.sleep(0.01)
         while job.poll() is None:
             observed = refresh(live)
             if observed != live:

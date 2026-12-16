@@ -6,11 +6,27 @@ import subprocess
 import sys
 import tempfile
 import time
+from unittest.mock import patch
 
 scripts = Path(__file__).resolve().parents[3] / 'scripts'
 sys.path.insert(0, str(scripts))
 from verification_budget import admit, candidates, connect, enqueue, fits, release
 from verification_processes import identity, refresh, signal_owned
+import verification_processes as processes
+
+# A disappearing sibling must not abort the entire walk or grant signal authority.
+def sample(pid):
+    if pid == 101:
+        raise processes.Unobservable('transient')
+    return (100, 2) if pid == 102 else (1, 1)
+
+
+with patch.object(processes, 'identity', sample), patch.object(
+        processes, 'children', lambda pid: [101, 102] if pid == 100 else []), patch.object(os, 'kill') as send:
+    assert refresh({100: 1}) == {100: 1, 102: 2}
+    assert refresh({101: 3}) == {101: 3}
+    assert signal_owned({101: 3, 102: 2}, signal.SIGTERM) == {(102, 2)}
+    send.assert_called_once_with(102, signal.SIGTERM)
 
 assert fits('edit', 'a', [('heavy', 'b')], 'normal')
 assert not fits('edit', 'a', [('edit', 'a')], 'normal')
