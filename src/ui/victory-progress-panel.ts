@@ -1,22 +1,9 @@
 import type { DominationPanelModel } from '@/systems/domination-types';
 import type { LegacyPathCardModel, LegacyVictoryHubModel } from '@/systems/legacy-victory-presentation';
-import type { LegacyActionRoute } from '@/systems/legacy-victory-definitions';
 import { createGameButton } from '@/ui/ui-kit';
+import type { DominationPanelCallbacks, VictoryProgressSection } from '@/app/ports';
 
-export interface DominationPanelCallbacks {
-  onClose(): void;
-  onOpenDiplomacy(): void;
-  onOpenCity(cityId: string): void;
-  onOpenEspionage(): void;
-  onOpenTech?: () => void;
-  onOpenLegacyRoute?: (route: LegacyActionRoute) => void;
-}
-
-export interface VictoryProgressSection {
-  readonly title: string;
-  readonly subtitle: string;
-  readonly rows: readonly { label: string; status: string }[];
-}
+export type { VictoryProgressSection };
 
 function createProgressSection(model: VictoryProgressSection): HTMLElement {
   const section = document.createElement('section');

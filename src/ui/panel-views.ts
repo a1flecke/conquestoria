@@ -1,6 +1,9 @@
 /**
  * The UI adapter for the {@link PanelViews} port (#2056 B4): maps each panel the application
  * opens to the DOM factory that renders it. `src/main.ts` hands this object in.
+ *
+ * An opener with optional parameters forwards `...args`, so the factory sees exactly the arguments
+ * the controller passed (an omitted optional stays omitted, not an explicit `undefined`).
  */
 import type { PanelViews } from '@/app/ports';
 import { createPacingDebugPanel } from '@/ui/pacing-debug-panel';
@@ -19,12 +22,20 @@ import { createPirateHeadquartersAssaultPanel } from '@/ui/pirate-headquarters-a
 import { createNetworkPanel } from '@/ui/network-panel';
 import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
 import { createGrandContestPanel } from '@/ui/grand-contest-panel';
+import { createCityOverviewPanel } from '@/ui/city-overview-panel';
+import { createCityPanelView } from '@/ui/city-panel';
+import { createGovernancePanel } from '@/ui/governance-panel';
+import { createStrategicArsenalPanel } from '@/ui/strategic-arsenal-panel';
+import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
+import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
+import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
+import { createWonderPanel } from '@/ui/wonder-panel';
 
 export const panelViews: PanelViews = {
   knowledge: {
     pacingDebug: (container, state) => createPacingDebugPanel(container, state),
     bestiary: (container, entries, callbacks) => createBestiaryPanel(container, entries, callbacks),
-    hallOfFame: (container, entries, callbacks, medals) => createHallOfFamePanel(container, entries, callbacks, medals),
+    hallOfFame: (...args) => createHallOfFamePanel(...args),
     wonderAtlas: (container, state, callbacks) => createWonderAtlasPanel(container, state, callbacks),
     notificationLog: (entries, options) => createNotificationLogPanel(entries, options),
     council: (container, state, callbacks) => createCouncilPanel(container, state, callbacks),
@@ -46,5 +57,16 @@ export const panelViews: PanelViews = {
     networkIntent: (state, ownerCivId, sourceUnitId, callbacks) =>
       createNetworkIntentPanel(state, ownerCivId, sourceUnitId, callbacks),
     grandContest: (container, view, callbacks) => createGrandContestPanel(container, view, callbacks),
+  },
+  city: {
+    overview: (container, state, callbacks) => createCityOverviewPanel(container, state, callbacks),
+    cityPanel: (...args) => createCityPanelView(...args),
+    governance: (container, presentation, onTogglePolicy, onToggleGovernor, onMoveGovernor, onClose) =>
+      createGovernancePanel(container, presentation, onTogglePolicy, onToggleGovernor, onMoveGovernor, onClose),
+    strategicArsenal: (container, presentation, onClose) => createStrategicArsenalPanel(container, presentation, onClose),
+    strategicLaunch: (container, state, actorCivId, callbacks) => createStrategicLaunchFlow(container, state, actorCivId, callbacks),
+    unitStack: (...args) => renderUnitStackPanel(...args),
+    victoryProgress: (...args) => createVictoryProgressPanel(...args),
+    wonder: (container, state, cityId, callbacks) => createWonderPanel(container, state, cityId, callbacks),
   },
 };

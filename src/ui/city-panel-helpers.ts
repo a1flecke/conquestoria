@@ -1,58 +1,15 @@
 import type { City, CityFocus, GameState, HexCoord, ResourceType } from '@/core/types';
 import { getCivTotalHappiness } from '@/systems/civ-happiness';
-import type { RouteControlHandler } from './trade-route-presentation';
 import { canUpgradeUnit } from '@/systems/unit-upgrade-system';
 import { getCivMaterialLedger } from '@/systems/resource-material-state';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { ProductionCostContext } from '@/systems/production-cost-context';
 import type { RushBuyDisabledReason } from '@/systems/economy-system';
-import type { SpriteArt } from '@/app/ports';
+import type { CityPanelCallbacks, CityPanelTab, CityPanelView } from '@/app/ports';
+
+export type { CityPanelCallbacks, CityPanelTab, CityPanelView };
 
 export type { City, CityFocus, GameState, HexCoord, ResourceType };
-
-export interface CityPanelCallbacks {
-  /** Not a callback: the production-icon sprites (#2056 B4), the renderer's catalog handed in, never imported. */
-  art: SpriteArt;
-  onBuild: (cityId: string, itemId: string) => GameState | void;
-  onMoveQueueItem?: (cityId: string, fromIndex: number, toIndex: number) => GameState | void;
-  onRemoveQueueItem?: (cityId: string, index: number) => GameState | void;
-  onOpenWonderPanel: (cityId: string) => void;
-  onSetCityFocus?: (cityId: string, focus: Exclude<CityFocus, 'custom'>) => GameState | void;
-  onToggleWorkedTile?: (cityId: string, coord: HexCoord, worked: boolean) => GameState | void;
-  onPlaceBuilding?: (cityId: string, buildingId: string, row: number, col: number) => void;
-  onClose: () => void;
-  /** Called when a locked-item frustration tip fires (5 s of looking at locked items). */
-  onTip?: (message: string) => void;
-  onPrevCity?: () => void;
-  onNextCity?: () => void;
-  onUpgradeUnit?: (unitId: string) => void;
-  /** Selects a unit (e.g. clicking a committed trade route row). */
-  onSelectUnit?: (unitId: string) => void;
-  /** #1502 MR05: the owner's pause / resume / cancel-and-return controls on a route row. */
-  onRouteControl?: RouteControlHandler;
-  /** Opens the destination-city picker for an idle trade unit — same path as
-   *  selected-unit-info.ts's Establish Route button. */
-  onEstablishRoute?: (caravanId: string) => void;
-  onSetIdleProduction?: (cityId: string, mode: 'gold' | 'science' | null) => GameState | void;
-  onRushBuyActiveProduction?: (cityId: string) => GameState | void;
-  /** #1338: place or end the light Imperial Levy on a city held by recent conquest. */
-  onSetCityLevy?: (cityId: string, enabled: boolean) => GameState | void;
-  onAppeaseFaction?: (cityId: string) => GameState | void;
-  onConcedeToMovement?: (cityId: string) => GameState | void;
-  onQuarantineCrisis?: (crisisId: string, cityId: string) => GameState | void;
-  onRemedyCrisis?: (crisisId: string, cityId: string) => GameState | void;
-  onEmpireContainment?: (crisisId: string) => GameState | void; // #919 MR1: Medicine-gated nationwide remedy
-  onFindResources?: (
-    highlights: HexCoord[],
-    toasts: Array<{ message: string; type: 'info' | 'warning' }>,
-  ) => void;
-  /** Resolves the current human empire's pending Circular Manufacturing choice. */
-  onChooseCircularManufacturingMaterial?: (material: ResourceType) => void;
-  /** #545 MR4 §14 stage 1: opens the strategic-launch flow for this city's Missile Silo. */
-  onPrepareStrategicLaunch?: (cityId: string) => void;
-}
-
-export type CityPanelTab = 'list' | 'districts' | 'citizens' | 'wonders';
 
 export function getWonderBuildListStatus(state: string): string {
   switch (state) {
@@ -93,15 +50,6 @@ export function getRushBuyReasonText(reason: RushBuyDisabledReason | null): stri
 export function civHappinessForBreakdown(state: GameState, civId: string): number {
   // The same figure processFactionTurn uses, so the panel's breakdown matches the turn.
   return getCivTotalHappiness(state, civId);
-}
-
-export interface CityPanelView {
-  /** The currently mounted city-panel element (replaced on each internal rerender). */
-  element: HTMLElement;
-  /** Re-render from a committed state, preserving the open tab. No-op once the panel is closed. */
-  update(state: GameState): void;
-  /** Remove the panel. The caller owns any subscription lifecycle. */
-  close(): void;
 }
 
 

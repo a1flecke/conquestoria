@@ -10,21 +10,14 @@
  * `PanelActionsCrossCalls` so this module never imports a peer controller.
  */
 import type { City, GameState, HexCoord } from '@/core/types';
-import { createWonderPanel } from '@/ui/wonder-panel';
-import { createCityOverviewPanel } from '@/ui/city-overview-panel';
-import { createStrategicArsenalPanel } from '@/ui/strategic-arsenal-panel';
 import { getStrategicArsenalSummaryPresentation } from '@/systems/strategic-arsenal-summary-presentation';
-import { createGovernancePanel } from '@/ui/governance-panel';
 import { getGovernancePresentation } from '@/systems/governance-presentation';
 import { setGovernancePolicy } from '@/systems/governance-policy-system';
 import { assignGovernor, removeGovernor, moveGovernor } from '@/systems/governor-system';
-import { createVictoryProgressPanel, type VictoryProgressSection } from '@/ui/victory-progress-panel';
+import type { CityPanelView, VictoryProgressSection } from '@/app/ports';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
-import { createCityPanelView, type CityPanelView } from '@/ui/city-panel';
-import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
-import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 import { initializeLegendaryWonderProjectsForCity, startLegendaryWonderBuild } from '@/systems/legendary-wonder-system';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
@@ -56,6 +49,7 @@ export function createCityPanelActionsController(
   deps: PanelActionsCommonDeps,
   cross: PanelActionsCrossCalls,
 ): CityPanelActionsController {
+  const views = deps.panelViews.city;
   let stopVictoryProgressUpdates: (() => void) | null = null;
   let renderVictoryProgressPanel: (() => void) | null = null;
   let removeVictoryProgressPanel: (() => void) | null = null;
@@ -71,13 +65,13 @@ export function createCityPanelActionsController(
 
   function openStrategicArsenalPanel(): void {
     const presentation = getStrategicArsenalSummaryPresentation(deps.session.getState(), deps.session.getState().currentPlayer);
-    createStrategicArsenalPanel(deps.uiLayer, presentation, () => {});
+    views.strategicArsenal(deps.uiLayer, presentation, () => {});
   }
 
   function openGovernancePanel(): void {
     const civId = deps.session.getState().currentPlayer;
     const rerender = () => {
-      createGovernancePanel(
+      views.governance(
         deps.uiLayer,
         getGovernancePresentation(deps.session.getState(), civId),
         (policyId, enabled) => {
@@ -148,7 +142,7 @@ export function createCityPanelActionsController(
         return;
       }
       panel?.remove();
-      panel = createVictoryProgressPanel(projectDominationProgressForViewer(state, viewerId), {
+      panel = views.victoryProgress(projectDominationProgressForViewer(state, viewerId), {
         onClose: close,
         onOpenDiplomacy: () => {
           close();
@@ -210,7 +204,7 @@ export function createCityPanelActionsController(
 
     const openWonderPanel = () => {
       deps.getElementById('wonder-panel')?.remove();
-      createWonderPanel(deps.uiLayer, deps.session.getState(), selectedCityId, {
+      views.wonder(deps.uiLayer, deps.session.getState(), selectedCityId, {
         onStartBuild: (buildCityId, wonderId) => {
           deps.session.commit(startLegendaryWonderBuild(deps.session.getState(), deps.session.getState().currentPlayer, buildCityId, wonderId, deps.bus));
           const targetCity = deps.session.getState().cities[buildCityId];
@@ -239,7 +233,7 @@ export function createCityPanelActionsController(
     deps.hud.closeDrawer();
     const existing = deps.getElementById('city-overview-panel');
     if (existing) existing.remove();
-    createCityOverviewPanel(deps.uiLayer, deps.session.getState(), {
+    views.overview(deps.uiLayer, deps.session.getState(), {
       onOpenCity: (cityId) => {
         const overview = deps.getElementById('city-overview-panel');
         overview?.remove();
@@ -269,7 +263,7 @@ export function createCityPanelActionsController(
     const panel = deps.getElementById('info-panel');
     if (!panel) return;
 
-    renderUnitStackPanel(panel, deps.session.getState(), coord, unitIds, {
+    views.unitStack(panel, deps.session.getState(), coord, unitIds, {
       onSelectUnit: (unitId) => deps.selectionController.selectUnit(unitId),
       onOpenCity: (cityId) => {
         const city = deps.session.getState().cities[cityId];
@@ -293,7 +287,7 @@ export function createCityPanelActionsController(
 
     closeCityPanel();
     const viewerId = deps.session.getState().currentPlayer;
-    cityPanelView = createCityPanelView(deps.uiLayer, city, deps.session.getState(), {
+    cityPanelView = views.cityPanel(deps.uiLayer, city, deps.session.getState(), {
       art: deps.art,
       onBuild: (cityId, itemId) => {
         const targetCity = deps.session.getState().cities[cityId];
@@ -310,7 +304,7 @@ export function createCityPanelActionsController(
       onPrepareStrategicLaunch: (cityId: string) => {
         const launchingCity = deps.session.getState().cities[cityId];
         if (!launchingCity) return;
-        createStrategicLaunchFlow(deps.uiLayer, deps.session.getState(), launchingCity.owner, {
+        views.strategicLaunch(deps.uiLayer, deps.session.getState(), launchingCity.owner, {
           onSetPreview: preview => deps.renderLoop.setStrategicLaunchPreview(preview),
           onConfirmLaunch: targetCityId => {
             const targetCivId = deps.session.getState().cities[targetCityId]?.owner;
