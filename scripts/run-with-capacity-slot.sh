@@ -27,6 +27,9 @@ hvl_acquire_budget_slot "$label"
 trap hvl_release_budget_slot EXIT
 trap 'hvl_cancel_and_release INT 130' INT
 trap 'hvl_cancel_and_release TERM 143' TERM
+if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
+  set -- python3 -B "$script_dir/verification-supervisor.py" heavy "$@"
+fi
 set +e
 HVL_LABEL="$label" hvl_run_registering_job "$@"
 run_status=$?

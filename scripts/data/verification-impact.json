@@ -101,7 +101,7 @@
   "rules": [
     {
       "id": "verification-infrastructure",
-      "match": ["scripts/verification*", "scripts/verify-*", "scripts/run-test*", "scripts/run-durable*", "scripts/run-with-*", "scripts/host-verification-lease.sh", "scripts/edit-check.mjs", "scripts/data/verification-impact.json", ".github/workflows/**", ".githooks/**", "package.json", "yarn.lock", "vite.config.*"],
+      "match": ["scripts/verification*", "scripts/verify-*", "scripts/run-test*", "scripts/run-durable*", "scripts/run-with-*", "scripts/run-verified-build.sh", "scripts/run-playwright.sh", "scripts/host-verification-lease.sh", "scripts/edit-check.mjs", "scripts/data/verification-*.json", ".github/workflows/**", ".githooks/**", "package.json", "yarn.lock", "vite.config.*"],
       "require": ["durable-full"],
       "why": "AGENTS.md → Required Verification. Exercise the local suite when changing its execution or CI contract."
     },

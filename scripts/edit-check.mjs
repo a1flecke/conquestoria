@@ -53,7 +53,7 @@ const FLAGS = new Set(['--if-changed', '--list', '--publication-list']);
 
 const args = process.argv.slice(2);
 if (args.some(arg => !FLAGS.has(arg))) {
-  console.error('usage: node scripts/edit-check.mjs [--if-changed] [--list]');
+  console.error('usage: node scripts/edit-check.mjs [--if-changed] [--list] | --publication-list');
   process.exit(2);
 }
 const IF_CHANGED = args.includes('--if-changed');
@@ -80,12 +80,13 @@ function changedFiles() {
     if (!base || git('status', '--porcelain', '--untracked-files=all')) process.exit(2);
     const diff = git('diff', '--name-status', '-z', base, 'HEAD').split('\0');
     const changed = [];
+    const slow = slowTestFiles();
     const covered = testSeconds();
     for (let i = 0; i < diff.length - 1; i += 2) {
       const path = diff[i + 1];
       if (diff[i] !== 'M' || !/^(src|tests)\/[\w./-]+\.tsx?$/.test(path) || !isTs(path)) process.exit(2);
       const mirror = path.startsWith('src/') ? path.replace(/^src\//, 'tests/').replace(/\.tsx?$/, '.test.ts') : path;
-      if (!isTest(mirror) || !covered.has(mirror) || !existsSync(join(ROOT, mirror)) || slowTestFiles().has(mirror)) process.exit(2);
+      if (!isTest(mirror) || !covered.has(mirror) || !existsSync(join(ROOT, mirror)) || slow.has(mirror)) process.exit(2);
       changed.push(path);
     }
     if (!changed.length) process.exit(2);

@@ -53,11 +53,10 @@ if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
   kind=""
   case "${1:-},${2:-}" in
     node,*edit-check.mjs) kind=edit ;;
-    yarn,vitest|yarn,test:arena|yarn,test:watch) kind=focused ;;
+    yarn,vitest|yarn,test:watch) kind=focused ;;
     yarn,tsc) kind=types ;;
     yarn,test:hooks) kind=hooks ;;
-    yarn,test:web-smoke*|yarn,playwright) kind=browser ;;
-    yarn,test:profile:default) kind=heavy ;;
+    yarn,playwright|node,*capture-issue-*.mjs|node,*startup-payload/*.cjs) kind=browser ;;
     node,*run-with-timeout.mjs)
       case "${4:-}" in
         ai-playability) kind=focused ;;

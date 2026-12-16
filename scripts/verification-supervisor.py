@@ -14,6 +14,21 @@ from verification_processes import drain, identity, refresh, signal_owned
 cancelled = 0
 
 
+def marker_fds():
+    # Forward the repository's inherited marker through both Python spawns.
+    if os.getenv('CONQUESTORIA_RUN_ID'):
+        try:
+            os.fstat(7)
+            return (7,)
+        except OSError:
+            pass
+    return ()
+
+
+# Read this before creating SQLite or completion descriptors that might use fd 7.
+INHERITED = marker_fds()
+
+
 def cancel(sig, _frame):
     global cancelled
     cancelled = 128 + sig
@@ -63,7 +78,7 @@ def supervise(client, kind, command, snapshot=None):
         env = environment(kind, ticket)
         if kind == 'edit':
             env['VERIFICATION_EDIT_REQUEST_MS'] = str(int((time.time() - time.monotonic() + started) * 1000))
-        job = subprocess.Popen(command, env=env)
+        job = subprocess.Popen(command, env=env, pass_fds=INHERITED)
         root = identity(job.pid)
         if root:
             live = {job.pid: root[1]}
@@ -102,7 +117,7 @@ def client(kind, command):
     snapshot = tempfile.TemporaryFile()
     fd = snapshot.fileno()
     proc = subprocess.Popen([sys.executable, '-B', __file__, '--owner', str(os.getpid()),
-                             str(w), str(fd), kind, *command], start_new_session=True, pass_fds=(w, fd))
+                             str(w), str(fd), kind, *command], start_new_session=True, pass_fds=(w, fd, *INHERITED))
     os.close(w)
     with snapshot, os.fdopen(r, 'rb') as result:
         while proc.poll() is None:

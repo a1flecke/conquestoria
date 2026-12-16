@@ -5,8 +5,8 @@
 # Usage:
 #   verify-local-status.sh [--json] [--watch [seconds]]
 #
-# Shows, from durable files and lease/budget metadata only -- NEVER from
-# `ps` heuristics:
+# Owned jobs come from durable files and lease/budget records. Unattributed
+# process hints are reported separately and never authorize cleanup.
 #   - the host-wide mutex's current holder (if any) and FIFO-ordered waiters;
 #   - the ai-long singleton mutex's holder and FIFO-ordered waiters (#1166);
 #   - each host capacity lane's (#1166: foreground / background) current
