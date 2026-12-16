@@ -23,7 +23,7 @@
  * deps.
  */
 import type { EventBus } from '@/core/event-bus';
-import type { AdvisorSystem } from '@/ui/advisor-system';
+import type { AdvisorSystem } from '@/app/advisor-system';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';

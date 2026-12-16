@@ -2,7 +2,7 @@ import { deepFreeze } from '@/systems/published-state-freeze';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { describe, it, expect, afterEach } from 'vitest';
-import { AdvisorSystem, getAdvisorMessageIds, SESSION_SHOWN_TIPS, fireResourceDiscoveredTip, fireFirstBombardmentTip } from '@/ui/advisor-system';
+import { AdvisorSystem, getAdvisorMessageIds, SESSION_SHOWN_TIPS, fireResourceDiscoveredTip, fireFirstBombardmentTip } from '@/app/advisor-system';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';

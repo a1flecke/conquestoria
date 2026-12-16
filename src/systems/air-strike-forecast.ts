@@ -23,7 +23,7 @@ import { resolveCombatStrengths, type CombatContext } from './combat-system';
  * The inputs (contexts, the city leg) are supplied by the caller already prepared for the audience --
  * this module is omniscient about whatever it is handed. What a *player* may be told, and which
  * interceptor (if any) may be reasoned about at all, is decided by
- * `src/ui/air-strike-forecast-projection.ts`.
+ * `src/app/view-models/air-strike-forecast-projection.ts`.
  */
 
 export interface AirStrikeUnitLeg {

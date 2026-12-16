@@ -20,7 +20,7 @@ import { buildGrandContestMedalCase } from '@/systems/grand-contest-presentation
 import { createWonderAtlasPanel } from '@/ui/wonder-atlas-panel';
 import { createNotificationLogPanel } from '@/ui/notification-log-panel';
 import { getNotificationsForPlayer } from '@/core/notification-log';
-import { markNotificationRead, resolvePirateNotificationReview } from '@/ui/pirate-notification-listeners';
+import { markNotificationRead, resolvePirateNotificationReview } from '@/app/notifications/pirate-notification-listeners';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 import { getLegendaryWonderEligibility } from '@/systems/legendary-wonder-system';
 import { createCouncilPanel } from '@/ui/council-panel';

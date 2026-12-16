@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import type { UiInteractionState } from '@/ui/ui-interaction-state';
+import type { UiInteractionState } from '@/app/ui-interaction-state';
 
 export interface ContextMenuTarget {
   unitId?: string;

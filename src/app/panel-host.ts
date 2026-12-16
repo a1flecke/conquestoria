@@ -36,7 +36,7 @@
  * null) => void`) keeps working without modification, per this phase's own
  * LSP constraint on `UiInteractionState`.
  */
-import type { UiInteractionState } from '@/ui/ui-interaction-state';
+import type { UiInteractionState } from '@/app/ui-interaction-state';
 
 export interface PanelHost extends UiInteractionState {
   readonly layer: HTMLElement;

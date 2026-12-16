@@ -17,7 +17,7 @@ import type { EventBus } from '@/core/event-bus';
 import type { HexCoord, UnitType, WorkerActionType, Civilization } from '@/core/types';
 import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
-import type { AdvisorSystem } from '@/ui/advisor-system';
+import type { AdvisorSystem } from '@/app/advisor-system';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
 import type { renderSelectedUnitInfo } from '@/ui/selected-unit-info';

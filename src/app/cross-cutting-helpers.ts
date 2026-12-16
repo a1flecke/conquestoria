@@ -52,7 +52,7 @@ import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getVisibility, isVisible } from '@/systems/fog-of-war';
-import { formatNotificationTargetFocusMessage } from '@/ui/notification-targets';
+import { formatNotificationTargetFocusMessage } from '@/app/notifications/notification-targets';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { recordBeastSightings } from '@/systems/beast-presentation';
 import { hexKey, parseHexKey } from '@/systems/hex-utils';

@@ -7,7 +7,7 @@ import type { GameAudio, GameSession, MapRenderer, Notifier, SelectionStore } fr
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';
-import type { AdvisorSystem } from '@/ui/advisor-system';
+import type { AdvisorSystem } from '@/app/advisor-system';
 import type { Civilization, CivBonusEffect, CombatResult, HexCoord, UnitType, WorkerActionType } from '@/core/types';
 import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
 

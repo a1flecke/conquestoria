@@ -28,7 +28,7 @@
  * this file only ever reads/writes it through the accessor pair.
  */
 import type { EventBus } from '@/core/event-bus';
-import { AdvisorSystem } from '@/ui/advisor-system';
+import { AdvisorSystem } from '@/app/advisor-system';
 import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import type { GameAudio, GameSession, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';

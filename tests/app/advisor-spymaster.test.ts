@@ -1,6 +1,6 @@
 // tests/ui/advisor-spymaster.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { AdvisorSystem } from '@/ui/advisor-system';
+import { AdvisorSystem } from '@/app/advisor-system';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { createEspionageCivState } from '@/systems/espionage-system';

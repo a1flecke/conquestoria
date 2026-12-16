@@ -1,4 +1,4 @@
-import type { BattleForecastView } from './battle-forecast-projection';
+import type { BattleForecastView } from '@/app/view-models/battle-forecast-projection';
 
 /**
  * The unit-vs-unit battle preview card (#1135), extracted from `map-interaction-controller.ts`.

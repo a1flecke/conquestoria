@@ -16,7 +16,7 @@ describe('domination architecture boundaries', () => {
   it('keeps authoritative sovereignty and victory queries out of UI and AI', () => {
     const forbidden = /@\/systems\/(domination-sovereignty|victory-system)/;
     for (const path of [
-      'src/ui/advisor-system.ts',
+      'src/app/advisor-system.ts',
       'src/ui/vassalage-controls.ts',
       'src/ui/victory-panel.ts',
       'src/ui/victory-progress-panel.ts',

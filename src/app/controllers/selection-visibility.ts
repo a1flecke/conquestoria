@@ -11,7 +11,7 @@
 import { getVisibility } from '@/systems/fog-of-war';
 import { parseHexKey } from '@/systems/hex-utils';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
-import { fireResourceDiscoveredTip } from '@/ui/advisor-system';
+import { fireResourceDiscoveredTip } from '@/app/advisor-system';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import type { SelectionCommonDeps } from './selection-shared';
 
