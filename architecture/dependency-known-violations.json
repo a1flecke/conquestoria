@@ -107,24 +107,6 @@
   {
     "type": "dependency",
     "from": "src/app/bootstrap.ts",
-    "to": "src/audio/audio-system.ts",
-    "unresolvedTo": "@/audio/audio-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/bootstrap.ts",
     "to": "src/platform/save-file-adapter.ts",
     "unresolvedTo": "@/platform/save-file-adapter",
     "dependencyTypes": [
@@ -218,24 +200,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/campaign-entry-controller.ts",
-    "to": "src/audio/audio-system.ts",
-    "unresolvedTo": "@/audio/audio-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {
@@ -705,41 +669,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/game-session-controller.ts",
-    "to": "src/audio/audio-system.ts",
-    "unresolvedTo": "@/audio/audio-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/game-session-controller.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/game-session-controller.ts",
     "to": "src/input/keyboard-map-cursor.ts",
     "unresolvedTo": "@/input/keyboard-map-cursor",
     "dependencyTypes": [
@@ -1184,23 +1113,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/map-engagements.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-engagements.ts",
     "to": "src/input/foreign-city-entry-flow.ts",
     "unresolvedTo": "@/input/foreign-city-entry-flow",
     "dependencyTypes": [
@@ -1286,23 +1198,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/map-interaction-controller.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-interaction-controller.ts",
     "to": "src/input/map-tap-intent.ts",
     "unresolvedTo": "@/input/map-tap-intent",
     "dependencyTypes": [
@@ -1353,24 +1248,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/map-interaction-shared.ts",
-    "to": "src/audio/audio-system.ts",
-    "unresolvedTo": "@/audio/audio-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/map-long-press.ts",
     "to": "src/input/natural-wonder-audio-focus.ts",
     "unresolvedTo": "@/input/natural-wonder-audio-focus",
@@ -1391,23 +1268,6 @@
     "from": "src/app/controllers/map-long-press.ts",
     "to": "src/ui/territory-inspection-panel.ts",
     "unresolvedTo": "@/ui/territory-inspection-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-pending-intent.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1477,23 +1337,6 @@
     "from": "src/app/controllers/map-pending-intent.ts",
     "to": "src/ui/general-command-panel.ts",
     "unresolvedTo": "@/ui/general-command-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-previews.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1593,24 +1436,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/panel-actions-shared.ts",
-    "to": "src/audio/audio-system.ts",
-    "unresolvedTo": "@/audio/audio-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/player-action-shared.ts",
     "to": "src/ui/advisor-system.ts",
     "unresolvedTo": "@/ui/advisor-system",
@@ -1648,23 +1473,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/player-combat-actions.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/player-combat-actions.ts",
     "to": "src/ui/advisor-system.ts",
     "unresolvedTo": "@/ui/advisor-system",
     "dependencyTypes": [
@@ -1684,23 +1492,6 @@
     "from": "src/app/controllers/player-combat-actions.ts",
     "to": "src/ui/city-capture-panel.ts",
     "unresolvedTo": "@/ui/city-capture-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/player-unit-actions.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1766,23 +1557,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/selection-commands-air.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/selection-commands-general.ts",
     "to": "src/ui/general-command-panel.ts",
     "unresolvedTo": "@/ui/general-command-panel",
@@ -1803,23 +1577,6 @@
     "from": "src/app/controllers/selection-commands-general.ts",
     "to": "src/ui/strategic-launch-flow.ts",
     "unresolvedTo": "@/ui/strategic-launch-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-commands-transport.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1871,23 +1628,6 @@
     "from": "src/app/controllers/selection-commands-unit-actions.ts",
     "to": "src/ui/worker-task-warning-panel.ts",
     "unresolvedTo": "@/ui/worker-task-warning-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-controller.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -2026,23 +1766,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/turn-flow-controller.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/turn-flow-controller.ts",
     "to": "src/ui/pirate-waters-panel.ts",
     "unresolvedTo": "@/ui/pirate-waters-panel",
     "dependencyTypes": [
@@ -2094,24 +1817,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/turn-flow-shared.ts",
-    "to": "src/audio/audio-system.ts",
-    "unresolvedTo": "@/audio/audio-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/turn-flow-shared.ts",
     "to": "src/ui/unit-turn-flow.ts",
     "unresolvedTo": "@/ui/unit-turn-flow",
     "dependencyTypes": [
@@ -2149,23 +1854,6 @@
     "from": "src/app/controllers/turn-required-choices.ts",
     "to": "src/ui/required-choice-panel.ts",
     "unresolvedTo": "@/ui/required-choice-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/world-threat-panel-actions-controller.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -2368,77 +2056,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/presentation/register-city-presentation.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/presentation/register-combat-presentation.ts",
     "to": "src/ui/combat-resolved-presentation.ts",
     "unresolvedTo": "@/ui/combat-resolved-presentation",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/presentation/register-era-presentation.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/presentation/register-raider-presentation.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/presentation/register-strategic-strike-presentation.ts",
-    "to": "src/audio/sfx.ts",
-    "unresolvedTo": "@/audio/sfx",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

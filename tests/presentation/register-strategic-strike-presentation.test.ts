@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { Civilization } from '@/core/types';
-import { SFX } from '@/audio/sfx';
 import { registerStrategicStrikePresentation } from '@/presentation/register-strategic-strike-presentation';
-import { makePresentationContext } from '../helpers/presentation-context';
+import { makePresentationContext, timesCuePlayed } from '../helpers/presentation-context';
 
 // Crash-safe against hasMetCivilizationByCurrentEvidence's fallback (reached
 // whenever knownCivilizations doesn't already prove contact) -- that
@@ -81,7 +80,6 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
   });
 
   it("the human's own launch plays SFX exactly once (regression: no double-fire between the controller and the registrar)", () => {
-    const spy = vi.spyOn(SFX, 'strategicStrike').mockImplementation(() => {});
     const bus = new EventBus();
     const ctx = makePresentationContext({
       state: {
@@ -95,11 +93,10 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
     registerStrategicStrikePresentation(bus, ctx);
     bus.emit('city:strategic-strike', { cityId: 'target', recipientCivId: 'p2', actorCivId: 'p1', goldLost: 0 });
 
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(timesCuePlayed(ctx, 'strategicStrike')).toBe(1);
   });
 
   it('an AI striking the human plays SFX (new coverage — this case was silent before MR5)', () => {
-    const spy = vi.spyOn(SFX, 'strategicStrike').mockImplementation(() => {});
     const bus = new EventBus();
     const ctx = makePresentationContext({
       state: {
@@ -114,11 +111,10 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
     bus.emit('city:strategic-strike', { cityId: 'target', recipientCivId: 'p1', actorCivId: 'ai-1', goldLost: 50 });
 
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.any(String), 'warning');
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(timesCuePlayed(ctx, 'strategicStrike')).toBe(1);
   });
 
   it('an AI-vs-AI strike the human has met both civs in plays SFX and delivers a witness notification', () => {
-    const spy = vi.spyOn(SFX, 'strategicStrike').mockImplementation(() => {});
     const bus = new EventBus();
     const ctx = makePresentationContext({
       state: {
@@ -137,11 +133,10 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
     bus.emit('city:strategic-strike', { cityId: 'target', recipientCivId: 'ai-2', actorCivId: 'ai-1', goldLost: 20 });
 
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('Rome'), 'warning');
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(timesCuePlayed(ctx, 'strategicStrike')).toBe(1);
   });
 
   it("an AI-vs-AI strike the human hasn't met both civs in produces no witness notification and no SFX", () => {
-    const spy = vi.spyOn(SFX, 'strategicStrike').mockImplementation(() => {});
     const bus = new EventBus();
     const ctx = makePresentationContext({
       state: {
@@ -161,11 +156,10 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
 
     // p1 still gets nothing beyond what recipientCivId ('ai-2', not human) already got.
     expect(ctx.deliver).not.toHaveBeenCalledWith('p1', expect.anything(), expect.anything());
-    expect(spy).not.toHaveBeenCalled();
+    expect(timesCuePlayed(ctx, 'strategicStrike')).toBe(0);
   });
 
   it('a second hot-seat human who met both civs is notified even when not the current viewer, but SFX does not fire an extra time', () => {
-    const spy = vi.spyOn(SFX, 'strategicStrike').mockImplementation(() => {});
     const bus = new EventBus();
     const ctx = makePresentationContext({
       state: {
@@ -185,6 +179,6 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
     bus.emit('city:strategic-strike', { cityId: 'target', recipientCivId: 'ai-2', actorCivId: 'ai-1', goldLost: 20 });
 
     expect(ctx.deliver).toHaveBeenCalledWith('p2', expect.stringContaining('Rome'), 'warning');
-    expect(spy).not.toHaveBeenCalled(); // p1 (the active viewer) hasn't met either civ
+    expect(timesCuePlayed(ctx, 'strategicStrike')).toBe(0); // p1 (the active viewer) hasn't met either civ
   });
 });

@@ -60,7 +60,8 @@ function fakeAudio(overrides: Partial<GameSessionAudio> = {}): GameSessionAudio 
   return {
     start: vi.fn(),
     setMasterVolume: vi.fn(),
-    getSfxRoutingNode: vi.fn(() => ({ context: {} }) as unknown as AudioNode),
+    routeSoundEffects: vi.fn(),
+    playCue: vi.fn(),
     setMusicVolume: vi.fn(),
     setSfxVolume: vi.fn(),
     setStingerVolume: vi.fn(),
@@ -231,6 +232,16 @@ describe('GameSessionController', () => {
   });
 
   describe('startGame', () => {
+    it('#2056 B4: routes the sound effects through the injected audio once the campaign starts', () => {
+      const audio = fakeAudio();
+      const gameSession = createGameSessionController(baseDeps(makeFixture(), { audio }));
+
+      void gameSession.startGame().catch(() => {});
+
+      expect(audio.routeSoundEffects).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(audio.start).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(audio.routeSoundEffects).mock.invocationCallOrder[0]);
+    });
+
     it('#2056 B4: warms the map art through the injected port with the campaign state, and returns its sprite promise', () => {
       const state = makeFixture();
       const spritesReady = Promise.resolve();

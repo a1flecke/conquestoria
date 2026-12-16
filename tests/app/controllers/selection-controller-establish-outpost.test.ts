@@ -98,6 +98,7 @@ function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> 
   return {
     focusMap: vi.fn(),
     session,
+    audio: { playCue: vi.fn() },
     saves: createModuleBackedSaveRepository(),
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),

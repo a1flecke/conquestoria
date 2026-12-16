@@ -65,7 +65,6 @@ import { createNetworkPanel } from '@/ui/network-panel';
 import { saveSettings } from '@/storage/save-manager';
 import { createCityPanelView } from '@/ui/city-panel';
 import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
-import { SFX } from '@/audio/sfx';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance, hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { createEspionagePanel } from '@/ui/espionage-panel';
@@ -162,6 +161,7 @@ function makeDeps(state: GameState, overrides: Partial<PanelActionsControllerDep
     selectionController: { selectUnit: vi.fn(), deselectUnit: vi.fn(), startAutoExplore: vi.fn() },
     hud: { closeDrawer: vi.fn(), update: vi.fn() },
     audio: {
+      playCue: vi.fn(),
       stopNaturalWonderAmbient: vi.fn(), startNaturalWonderCodexAmbient: vi.fn(), playNaturalWonderReplay: vi.fn(),
       stopPirateAmbience: vi.fn(), startPirateHeadquartersAmbience: vi.fn(),
     },
@@ -1001,7 +1001,6 @@ describe('PanelActionsController', () => {
       state.civilizations.player.diplomacy.atWarWith = [aiCivId];
       state.civilizations.player.visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
       const { deps, controller } = build(state);
-      const strategicStrikeSpy = vi.spyOn(SFX, 'strategicStrike').mockImplementation(() => {});
       const emitted: unknown[] = [];
       deps.bus.on('city:strategic-strike', payload => emitted.push(payload));
 
@@ -1019,9 +1018,8 @@ describe('PanelActionsController', () => {
       expect(deps.session.getState().civilizations.player.diplomacy.relationships[aiCivId]).toBe(-60);
       expect(deps.showNotification).toHaveBeenCalledWith('Strategic strike launched.', 'warning');
       // #545 MR5: SFX now fires from the registrar, never directly from the controller.
-      expect(strategicStrikeSpy).not.toHaveBeenCalled();
+      expect(deps.audio.playCue).not.toHaveBeenCalledWith('strategicStrike');
       expect(emitted).toEqual([{ cityId: 'target', recipientCivId: aiCivId, actorCivId: 'player', goldLost: expect.any(Number) }]);
-      strategicStrikeSpy.mockRestore();
     });
 
     it('queues real production via session.commit, publishes to subscribers, and returns the fresh state for the panel to re-render', () => {

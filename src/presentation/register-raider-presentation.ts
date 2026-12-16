@@ -4,7 +4,6 @@
  * civ sees a "raiders spotted!" entry only the first time its visibility
  * covers any raider from a given camp.
  */
-import { SFX } from '@/audio/sfx';
 import { isVisible } from '@/systems/fog-of-war';
 import { routeBarbarianSpawned } from '@/ui/notification-routes/map-routes';
 import type { PresentationRegistrar } from '@/presentation/register-all';
@@ -31,7 +30,7 @@ export const registerRaiderPresentation: PresentationRegistrar = (bus, ctx) => {
         ? `${banditLordName ?? 'A bandit lord'} has united the raiders and threatens your lands!`
         : 'Barbarian forces are resurgent on your lands!';
       ctx.notifier.deliver(civId, message, 'warning');
-      SFX.barbarianResurgence?.();
+      ctx.playCue('barbarianResurgence');
     }),
     bus.on('barbarian:city-attacked', ({ cityId, hpLost }) => {
       const state = ctx.session.getState();

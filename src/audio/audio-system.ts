@@ -10,13 +10,14 @@ import { getFamilyForCiv } from './civ-audio-family';
 import { ERA_BASE, WAR_LAYER, ACCENT, resolveEra, type TrackEntry } from './audio-catalog';
 import { allSfxEntries, CRISIS_SFX, isCrisisToastCue, LOSS_SFX } from './sfx-catalog';
 import { SfxDirector } from './sfx-director';
-import { routeSfxComponents } from './sfx';
+import { routeSfxComponents, routeSfxThrough, SFX } from './sfx';
 import { PirateAudioDirector, type PirateAmbientStopReason } from './pirate-audio-director';
 import { ReligionAudioDirector } from './religion-audio-director';
 import { NetworkAudioDirector } from './network-audio-director';
 import type { GameEvents } from '@/core/types';
+import type { GameAudio, SoundCue } from '@/app/ports';
 
-export class AudioSystem {
+export class AudioSystem implements GameAudio {
   private loader: AudioLoader;
   private mixer: AudioMixer;
   private director: MusicDirector;
@@ -162,6 +163,16 @@ export class AudioSystem {
 
   getSfxRoutingNode(): AudioNode {
     return this.mixer.getSfxRoutingNode();
+  }
+
+  /** #2056 B4: sends the synthesized sound effects through this system's mixer, so its volume and mute apply. */
+  routeSoundEffects(): void {
+    routeSfxThrough(this.getSfxRoutingNode());
+  }
+
+  /** #2056 B4: plays a named sound effect; the application names the cue and never imports `sfx.ts`. */
+  playCue(cue: SoundCue): void {
+    SFX[cue]();
   }
 
   playNaturalWonderDiscovery(wonderId: string): Promise<boolean> {

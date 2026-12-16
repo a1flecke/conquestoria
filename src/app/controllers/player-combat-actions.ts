@@ -18,7 +18,6 @@ import { applyCombatOutcomeToState, getCaptureNotificationLabel } from '@/system
 import { resolveCombatEra } from '@/systems/era-resolution';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
-import { SFX } from '@/audio/sfx';
 import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { buildUnitOccupancy, hasHostileUnitAtCoord } from '@/systems/unit-occupancy';
 import { beginPlayerCityAssaultChoice, shouldPromptForPlayerCityCapture } from '@/app/city-assault-flow';
@@ -61,7 +60,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     emitMinorCivQuestTransitions(deps.bus, conquered.transitions);
     if (conquered.conquered) deps.bus.emit('minor-civ:destroyed', { minorCivId, conquerorId: deps.session.getState().currentPlayer });
     deps.showNotification(`${cityName} has been conquered!`, 'success');
-    SFX.tap();
+    deps.audio.playCue('tap');
   }
 
   /**
@@ -89,7 +88,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     if (bombardment.cityEvent) deps.bus.emit('city:bombarded', bombardment.cityEvent);
     if (bombardment.batteryEvent) deps.bus.emit('city:coastal-battery-fired', bombardment.batteryEvent);
     // Bombardment gets its own duller cue, distinct from a unit-vs-unit exchange (#974).
-    SFX.bombard();
+    deps.audio.playCue('bombard');
     fireFirstBombardmentTip(deps.session.getState(), deps.bus);
 
     const after = deps.session.getState();
@@ -260,7 +259,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
       ));
     }
 
-    SFX.combat();
+    deps.audio.playCue('combat');
   }
 
   function executeAttack(attackerId: string, targetKey: string): void {
@@ -427,7 +426,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
       return null;
     });
 
-    SFX.combat();
+    deps.audio.playCue('combat');
     deps.selectionController.refreshSelectedUnitAfterCombat();
     if (assault) {
       if (assault.assaultStatus === 'resolved') {

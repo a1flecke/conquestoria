@@ -27,12 +27,11 @@
  * still cross the file boundary exactly as before -- `main.ts` owns the box,
  * this file only ever reads/writes it through the accessor pair.
  */
-import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
 import { AdvisorSystem } from '@/ui/advisor-system';
 import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import type { GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createCeremonyCoordinator, type CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -106,7 +105,7 @@ export interface AppCompositionDeps {
   readonly canvas: HTMLCanvasElement;
   readonly uiLayer: HTMLDivElement;
   readonly renderLoop: MapRenderer;
-  readonly audio: AudioSystem;
+  readonly audio: GameAudio;
   readonly bus: EventBus;
   readonly roundPresentationGate: RoundPresentationGate;
   readonly session: GameSession;
@@ -373,6 +372,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
    */
   const selectionController: SelectionController = createSelectionController({
     session,
+    audio,
     saves,
     selection,
     renderLoop,
@@ -484,6 +484,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   const playerActions: PlayerActionController = createPlayerActionController({
     session,
     bus,
+    audio,
     uiLayer,
     selection,
     selectionController,
@@ -642,6 +643,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     showEspionageCaptureChoice: (spyId, spyOwner) => playerActions.showEspionageCaptureChoice(spyId, spyOwner),
     uiLayer,
     art,
+    playCue: cue => audio.playCue(cue),
     maybeShowPendingHoardChoice: () => maybeShowPendingHoardChoice(),
     isPresentationSuppressed: () => roundPresentationGate.isSuppressed(),
     resetAdvisorMessage: id => advisorSystem.resetMessage(id),

@@ -117,6 +117,7 @@ function makeRealSelectionController(session: GameSession, selection: ReturnType
   const deps: SelectionControllerDeps = {
     focusMap: vi.fn(),
     session,
+    audio: { playCue: vi.fn() },
     saves: createModuleBackedSaveRepository(),
     selection,
     renderLoop: fakeSelectionRenderer(),
@@ -157,6 +158,7 @@ function fakeRenderer(): MapInteractionRenderer {
 
 function fakeAudio(): MapInteractionAudio {
   return {
+    playCue: vi.fn(),
     startNaturalWonderMapFocusAmbient: vi.fn().mockResolvedValue(undefined),
     stopNaturalWonderAmbient: vi.fn(),
   };

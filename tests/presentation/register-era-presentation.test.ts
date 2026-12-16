@@ -1,9 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
-import { SFX } from '@/audio/sfx';
 import { registerEraPresentation } from '@/presentation/register-era-presentation';
 import { civilizationEraFromNumber, worldAgeFromNumber } from '@/systems/era-types';
-import { makePresentationContext } from '../helpers/presentation-context';
+import { makePresentationContext, timesCuePlayed } from '../helpers/presentation-context';
 
 function civ(overrides: { isHuman?: boolean; name?: string } = {}) {
   return { isHuman: true, name: 'Civ', ...overrides };
@@ -55,16 +54,13 @@ describe('era presentation', () => {
         civilizations: { p1: civ({ name: 'Rome' }), p2: civ({ name: 'Egypt' }) } as never,
       },
     });
-    const notification = vi.spyOn(SFX, 'notification').mockImplementation(() => {});
 
     registerEraPresentation(bus, ctx);
     bus.emit('civilization:era-advanced', { civId: 'p2', previousEra: civilizationEraFromNumber(2), era: civilizationEraFromNumber(3) });
-    expect(notification).not.toHaveBeenCalled();
+    expect(timesCuePlayed(ctx, 'notification')).toBe(0);
 
     bus.emit('civilization:era-advanced', { civId: 'p1', previousEra: civilizationEraFromNumber(2), era: civilizationEraFromNumber(3) });
-    expect(notification).toHaveBeenCalledTimes(1);
-
-    notification.mockRestore();
+    expect(timesCuePlayed(ctx, 'notification')).toBe(1);
   });
 
   it('disposing removes every subscription this registrar added', () => {

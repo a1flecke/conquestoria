@@ -15,7 +15,6 @@
  * `src/app/controllers/*`.
  */
 import type { HexCoord } from '@/core/types';
-import { SFX } from '@/audio/sfx';
 import { hexKey, wrapHexCoord } from '@/systems/hex-utils';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { resolveMapTapIntent } from '@/input/map-tap-intent';
@@ -68,7 +67,7 @@ export function createMapInteractionController(deps: MapInteractionControllerDep
             ? 'Tap a highlighted hex within command range to hold, or Cancel in the panel.'
             : 'Tap a highlighted hex to disembark, or Cancel in the panel.';
           deps.showNotification(message, 'warning');
-          SFX.error();
+          deps.audio.playCue('error');
         }
         return;
       }
@@ -124,7 +123,7 @@ export function createMapInteractionController(deps: MapInteractionControllerDep
           {
             showNotification: deps.showNotification,
             reselectUnit: unitId => selectionController.selectUnit(unitId, { suppressSelectionSfx: true }),
-            playError: SFX.error,
+            playError: () => deps.audio.playCue('error'),
           },
         );
         return;
@@ -185,7 +184,7 @@ export function createMapInteractionController(deps: MapInteractionControllerDep
           if (moveResult.ok) session.commit(moveResult.state);
           return moveResult;
         });
-        SFX.tap();
+        deps.audio.playCue('tap');
         return;
       }
 
@@ -208,13 +207,13 @@ export function createMapInteractionController(deps: MapInteractionControllerDep
         const audioFocus = resolveNaturalWonderAudioFocus(session.getState(), session.getState().currentPlayer, intent.coord);
         if (audioFocus) void audio.startNaturalWonderMapFocusAmbient(audioFocus.wonderId);
         deps.openWonderAtlas(intent.wonderId);
-        SFX.tap();
+        deps.audio.playCue('tap');
         return;
       }
 
       case 'deselect': {
         selectionController.deselectUnit();
-        SFX.tap();
+        deps.audio.playCue('tap');
         return;
       }
 

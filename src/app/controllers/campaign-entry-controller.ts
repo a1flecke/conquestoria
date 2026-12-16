@@ -17,10 +17,9 @@
  * does NOT move (`showNotification`) are threaded through as deps.
  */
 import type { EventBus } from '@/core/event-bus';
-import type { AudioSystem } from '@/audio/audio-system';
 import type { GameState, MapScript } from '@/core/types';
 import { isGeographicMapScript, isGeoMapDataLoaded, loadGeoMapData } from '@/systems/geo-map-data';
-import type { GameSession, SaveRepository, UnpublishedStateWriter } from '@/app/ports';
+import type { GameAudio, GameSession, SaveRepository, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';
@@ -48,7 +47,7 @@ export interface CampaignEntryControllerDeps {
   /** #1015: `pre-world-entry` / `viewer-not-yet-revealed` are the only reasons this controller may write silently. */
   readonly unpublished: UnpublishedStateWriter;
   readonly uiLayer: HTMLDivElement;
-  readonly audio: Pick<AudioSystem, 'setMasterVolume'>;
+  readonly audio: Pick<GameAudio, 'setMasterVolume'>;
   readonly bus: EventBus;
   readonly roundPresentationGate: RoundPresentationGate;
   readonly host: Pick<PanelHost, 'setBlockingOverlay'>;

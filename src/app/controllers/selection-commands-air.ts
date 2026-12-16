@@ -4,7 +4,6 @@
  */
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { hexKey } from '@/systems/hex-utils';
-import { SFX } from '@/audio/sfx';
 import { AIR_MISSION_FAILURE_MESSAGES, startIntercept, getInterceptCoverage, getLegalRebaseDestinations, getAirBaseRoster, getAirBaseCapacity, rebaseAircraft, getLegalAirMissionTargets } from '@/systems/air-operations-system';
 import { getParadropTargets, getAirAssaultTargets, getAirAssaultLaunchState, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
@@ -25,7 +24,7 @@ export function createAirCommands(
         return;
       }
       session.commit(result.state);
-      SFX.airScramble();
+      deps.audio.playCue('airScramble');
       core.selectUnit(uid);
       renderLoop.setHighlights(getInterceptCoverage(session.getState(), uid).map(coord => ({ coord, type: 'air-intercept' as const })));
     },
@@ -43,7 +42,7 @@ export function createAirCommands(
         return;
       }
       session.commit(result.state);
-      SFX.airRebase();
+      deps.audio.playCue('airRebase');
       core.selectUnit(uid);
     },
     onStartAirMission: (uid, mission) => {

@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { GameState } from '@/core/types';
-import type { SelectionStore } from '@/app/ports';
+import type { SelectionStore, SoundCue } from '@/app/ports';
 import type { PresentationContext } from '@/presentation/register-all';
 import { NO_LAND_UNIT_WATER_RECOVERY } from '@/systems/unit-water-recovery';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
@@ -105,10 +105,16 @@ export function makePresentationContext(overrides: {
     // (from a jsdom-enabled test) if a registrar actually touches it.
     uiLayer: overrides.uiLayer ?? ({} as HTMLElement),
     art: spriteArt,
+    playCue: vi.fn(),
     maybeShowPendingHoardChoice: vi.fn(),
     isPresentationSuppressed: () => false,
     resetAdvisorMessage: vi.fn(),
     checkAdvisors: vi.fn(),
     showNotification: vi.fn(),
   };
+}
+
+/** #2056 B4: how many times a registrar played `cue` through the context's injected `playCue`. */
+export function timesCuePlayed(ctx: { readonly playCue: (cue: SoundCue) => void }, cue: SoundCue): number {
+  return vi.mocked(ctx.playCue).mock.calls.filter(([played]) => played === cue).length;
 }

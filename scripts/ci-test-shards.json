@@ -1005,7 +1005,8 @@
     "tests/renderer/sprites/sprite-art.test.ts": 20,
     "tests/scripts/strict-index-ratchet.test.ts": 571.659423828125,
     "tests/renderer/campaign-asset-warmup.test.ts": 20,
-    "tests/renderer/render-loop-geometry.test.ts": 20
+    "tests/renderer/render-loop-geometry.test.ts": 20,
+    "tests/audio/audio-system-game-audio.test.ts": 20
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1546,6 +1547,7 @@
       "tests/app/view-models/camera.test.ts",
       "tests/audio/audio-loader.test.ts",
       "tests/audio/audio-mixer.test.ts",
+      "tests/audio/audio-system-game-audio.test.ts",
       "tests/audio/civ-audio-family.test.ts",
       "tests/audio/music-director.test.ts",
       "tests/audio/ogg-vorbis.test.ts",

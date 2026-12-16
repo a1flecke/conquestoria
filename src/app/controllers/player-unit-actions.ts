@@ -19,7 +19,6 @@ import { resolveOpponentKind } from '@/systems/diplomacy-war';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/systems/city-territory-system';
-import { SFX } from '@/audio/sfx';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
@@ -221,7 +220,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       deps.selectionController.deselectUnit();
       const foundedCity = deps.session.getState().cities[result.cityId];
       deps.showNotification(`${foundedCity.name} has been founded!`, 'success');
-      SFX.foundCity();
+      deps.audio.playCue('foundCity');
 
       // Update visibility
       deps.session.commit(updateAndRefreshVisibility(deps.session.getState(), deps.session.getState().currentPlayer));

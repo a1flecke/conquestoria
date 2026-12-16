@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
-import { SFX } from '@/audio/sfx';
 import { registerCityPresentation } from '@/presentation/register-city-presentation';
-import { makePresentationContext } from '../helpers/presentation-context';
+import { makePresentationContext, timesCuePlayed } from '../helpers/presentation-context';
 
 function city(overrides: { owner?: string; name?: string } = {}) {
   return { owner: 'p1', name: 'Rome', ...overrides };
@@ -13,22 +12,18 @@ describe('city presentation', () => {
   it('announces completed research, with a bonus fishing tip, gated to the active viewer for the SFX cue', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { currentPlayer: 'p1' } });
-    const research = vi.spyOn(SFX, 'research').mockImplementation(() => {});
 
     registerCityPresentation(bus, ctx);
     bus.emit('tech:completed', { civId: 'p1', techId: 'fishing' });
 
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('Research complete'), 'success');
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('Dock'), 'info');
-    expect(research).toHaveBeenCalledTimes(1);
-
-    research.mockRestore();
+    expect(timesCuePlayed(ctx, 'research')).toBe(1);
   });
 
   it('uses the technology display name, not the raw id, in the completion notice', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { currentPlayer: 'p1' } });
-    vi.spyOn(SFX, 'research').mockImplementation(() => {});
 
     registerCityPresentation(bus, ctx);
     bus.emit('tech:completed', { civId: 'p1', techId: 'bronze-working' });
@@ -41,7 +36,6 @@ describe('city presentation', () => {
   it('names the carried-over science and its successor when queue overflow occurred (MR4, #917)', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { currentPlayer: 'p1' } });
-    vi.spyOn(SFX, 'research').mockImplementation(() => {});
 
     registerCityPresentation(bus, ctx);
     bus.emit('tech:completed', { civId: 'p1', techId: 'fire', carriedProgress: 8, carriedIntoTechId: 'writing' });
@@ -53,7 +47,6 @@ describe('city presentation', () => {
   it('names banked overflow science when a tech completes with no queued successor (#1942)', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { currentPlayer: 'p1' } });
-    vi.spyOn(SFX, 'research').mockImplementation(() => {});
 
     registerCityPresentation(bus, ctx);
     bus.emit('tech:completed', { civId: 'p1', techId: 'fire', carriedProgress: 8, carriedIntoTechId: null });
@@ -65,7 +58,6 @@ describe('city presentation', () => {
   it('adds no carry clause when the completion carried nothing', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { currentPlayer: 'p1' } });
-    vi.spyOn(SFX, 'research').mockImplementation(() => {});
 
     registerCityPresentation(bus, ctx);
     bus.emit('tech:completed', { civId: 'p1', techId: 'fire', carriedProgress: 0, carriedIntoTechId: null });
@@ -77,13 +69,11 @@ describe('city presentation', () => {
   it('does not play the research cue for a non-active civ', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { currentPlayer: 'p2' } });
-    const research = vi.spyOn(SFX, 'research').mockImplementation(() => {});
 
     registerCityPresentation(bus, ctx);
     bus.emit('tech:completed', { civId: 'p1', techId: 'bronze-working' });
 
-    expect(research).not.toHaveBeenCalled();
-    research.mockRestore();
+    expect(timesCuePlayed(ctx, 'research')).toBe(0);
   });
 
   it('announces city growth', () => {
@@ -109,27 +99,23 @@ describe('city presentation', () => {
   it('announces a completed building and plays the national-project SFX only for national projects', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { cities: { 'city-a': city() } as never } });
-    const npBuilt = vi.spyOn(SFX, 'nationalProjectBuilt').mockImplementation(() => {});
 
     registerCityPresentation(bus, ctx);
     bus.emit('city:building-complete', { cityId: 'city-a', buildingId: 'granary' });
 
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('completed'), 'success');
-    expect(npBuilt).not.toHaveBeenCalled();
-    npBuilt.mockRestore();
+    expect(timesCuePlayed(ctx, 'nationalProjectBuilt')).toBe(0);
   });
 
   it('announces an expired national project and plays its SFX', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state: { cities: { 'city-a': city() } as never } });
-    const npExpired = vi.spyOn(SFX, 'nationalProjectExpired').mockImplementation(() => {});
 
     registerCityPresentation(bus, ctx);
     bus.emit('city:national-project-expired', { civId: 'p1', cityId: 'city-a', buildingId: 'grand_bazaar' });
 
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('expired'), 'warning');
-    expect(npExpired).toHaveBeenCalledTimes(1);
-    npExpired.mockRestore();
+    expect(timesCuePlayed(ctx, 'nationalProjectExpired')).toBe(1);
   });
 
   it('announces a dropped production item', () => {

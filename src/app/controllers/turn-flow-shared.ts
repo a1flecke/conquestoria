@@ -1,9 +1,8 @@
 /** The deps, narrowed renderer/audio slices, AI-move record and public `TurnFlowController` interface. Slices import from here, never from the composite. */
 import type { EventBus } from '@/core/event-bus';
-import type { AudioSystem } from '@/audio/audio-system';
 import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
 import type { GameState, HexCoord, Unit, Civilization, CivBonusEffect } from '@/core/types';
-import type { GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -15,8 +14,8 @@ export type TurnFlowRenderer = Pick<MapRenderer, 'setGameState' | 'animateUnitMo
   readonly camera: Pick<MapRenderer['camera'], 'centerOn'>;
 };
 
-/** The narrow slice of `AudioSystem` this controller needs. */
-export type TurnFlowAudio = Pick<AudioSystem, 'setMasterVolume' | 'stopPirateAmbience'>;
+/** The narrow slice of `GameAudio` this controller needs. */
+export type TurnFlowAudio = Pick<GameAudio, 'playCue' | 'setMasterVolume' | 'stopPirateAmbience'>;
 
 export type AIMoveRecord = {
   unit: Unit;

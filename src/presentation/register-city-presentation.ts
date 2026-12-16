@@ -4,7 +4,6 @@
  * verbatim from `main.ts`. `tech:completed` and `territory:tile-flipped`
  * group here by theme (city/civ progress) despite their own namespaces.
  */
-import { SFX } from '@/audio/sfx';
 import { BUILDINGS } from '@/systems/city-system';
 import { getTechById } from '@/systems/tech-system';
 import { routeDroppedProductionItem } from '@/ui/notification-routes/empire-routes';
@@ -29,7 +28,7 @@ export const registerCityPresentation: PresentationRegistrar = (bus, ctx) => {
       if (techId === 'fishing') {
         ctx.notifier.deliver(civId, 'Fishing unlocked — build a Dock in your coastal cities to boost food and trade.', 'info');
       }
-      if (civId === ctx.session.getState().currentPlayer) SFX.research();
+      if (civId === ctx.session.getState().currentPlayer) ctx.playCue('research');
     }),
     bus.on('city:grew', ({ cityId, newPopulation }) => {
       const city = ctx.session.getState().cities[cityId];
@@ -49,7 +48,7 @@ export const registerCityPresentation: PresentationRegistrar = (bus, ctx) => {
       const buildingName = bldg?.name ?? buildingId;
       ctx.notifier.deliver(city.owner, `${city.name}: ${buildingName} completed!`, 'success');
       if (bldg?.nationalProject) {
-        SFX.nationalProjectBuilt();
+        ctx.playCue('nationalProjectBuilt');
       }
     }),
     bus.on('city:national-project-expired', ({ civId, cityId, buildingId }) => {
@@ -60,7 +59,7 @@ export const registerCityPresentation: PresentationRegistrar = (bus, ctx) => {
         `${city.name}: ${bldg.name} has expired — your civilization has grown beyond this era's institutions.`,
       );
       ctx.notifier.deliver(civId, msg.textContent ?? '', 'warning');
-      SFX.nationalProjectExpired();
+      ctx.playCue('nationalProjectExpired');
     }),
     bus.on('city:production-item-dropped', event => routeDroppedProductionItem(ctx.session.getState(), event, ctx.notifier.deliver)),
     bus.on('territory:tile-flipped', event => {

@@ -17,9 +17,8 @@
  * group importing another, so construction order stays linear and no group
  * depends on a peer's concrete module.
  */
-import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
-import type { GameSession, MapRenderer, SaveRepository, SelectionStore, SpriteArt } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore, SpriteArt } from '@/app/ports';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { DiplomacyActionsController } from '@/app/controllers/diplomacy-actions-controller';
@@ -52,10 +51,10 @@ export type PanelActionsRenderer = Pick<
   'setSelectedPirateFactionId' | 'applyPirateHeadquartersAssaultVisual' | 'setGameState' | 'setHighlights' | 'setStrategicLaunchPreview'
 > & { readonly camera: Pick<MapRenderer['camera'], 'centerOn'> };
 
-/** The narrow slice of `AudioSystem` these controllers need. */
+/** The narrow slice of `GameAudio` these controllers need. */
 export type PanelActionsAudio = Pick<
-  AudioSystem,
-  'stopNaturalWonderAmbient' | 'startNaturalWonderCodexAmbient' | 'playNaturalWonderReplay'
+  GameAudio,
+  'playCue' | 'stopNaturalWonderAmbient' | 'startNaturalWonderCodexAmbient' | 'playNaturalWonderReplay'
   | 'stopPirateAmbience' | 'startPirateHeadquartersAmbience'
 >;
 

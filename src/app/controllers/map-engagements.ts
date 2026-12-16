@@ -4,7 +4,6 @@
  * assault and the busy-worker move warning. Bodies are moved verbatim.
  */
 import type { HexCoord, ImprovementType } from '@/core/types';
-import { SFX } from '@/audio/sfx';
 import { hexKey } from '@/systems/hex-utils';
 import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
 import { createCityCapturePanel } from '@/ui/city-capture-panel';
@@ -48,7 +47,7 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
             onRaze: () => deps.finalizePendingCityCaptureChoice('raze'),
           });
         }
-        SFX.tap();
+        deps.audio.playCue('tap');
       },
       onCancel: () => selectionController.selectUnit(selectedId),
     });
@@ -86,7 +85,7 @@ export function assaultMinorCiv(deps: MapInteractionControllerDeps, intent: { re
     if (mc && !mc.isDestroyed) {
       deps.executeMinorCivConquest(intent.attackerId, intent.coord, intent.minorCivId, intent.cityId);
     } else {
-      SFX.tap();
+      deps.audio.playCue('tap');
       setTimeout(() => selectionController.selectNextUnit(), 400);
     }
     return;
@@ -114,7 +113,7 @@ export function confirmBusyWorkerTap(deps: MapInteractionControllerDeps, intent:
           if (moveResult.ok) session.commit(moveResult.state);
           return moveResult;
         });
-        SFX.tap();
+        deps.audio.playCue('tap');
       },
     });
     return;
