@@ -6,7 +6,7 @@
 import type { HexCoord } from '@/core/types/hex';
 import { hexKey } from '@/systems/hex-utils';
 import { wrapHexCoord } from '@/systems/hex-utils';
-import { resolveNaturalWonderAudioFocus } from '@/input/natural-wonder-audio-focus';
+import { resolveNaturalWonderAudioFocus } from '@/app/map-intents/natural-wonder-audio-focus';
 import { createTerritoryInspectionPanel } from '@/ui/territory-inspection-panel';
 import { getVisibility } from '@/systems/fog-of-war';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';

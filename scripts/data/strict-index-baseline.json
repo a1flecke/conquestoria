@@ -254,16 +254,8 @@
       "diagnostics": 0,
       "suppressions": 1
     },
-    "src/input/map-tap-intent.ts": {
-      "diagnostics": 1,
-      "suppressions": 0
-    },
     "src/input/touch-handler.ts": {
       "diagnostics": 38,
-      "suppressions": 0
-    },
-    "src/input/unit-stack-selection.ts": {
-      "diagnostics": 1,
       "suppressions": 0
     },
     "src/presentation/register-city-presentation.ts": {

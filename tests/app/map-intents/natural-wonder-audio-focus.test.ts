@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGame } from '../../src/core/game-state';
-import type { GameState, VisibilityMap } from '../../src/core/types';
-import { resolveNaturalWonderAudioFocus } from '../../src/input/natural-wonder-audio-focus';
-import { hexKey } from '../../src/systems/hex-utils';
+import { createNewGame } from '../../../src/core/game-state';
+import type { GameState, VisibilityMap } from '../../../src/core/types';
+import { resolveNaturalWonderAudioFocus } from '../../../src/app/map-intents/natural-wonder-audio-focus';
+import { hexKey } from '../../../src/systems/hex-utils';
 
 function stateWithWonder(): GameState {
   const state = createNewGame(undefined, 'natural-wonder-audio-focus-test');

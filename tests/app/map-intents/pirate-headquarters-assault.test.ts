@@ -6,7 +6,7 @@ import {
   confirmPirateHeadquartersAssault,
   findAvailablePirateHeadquartersAssault,
   preparePirateHeadquartersAssault,
-} from '@/input/pirate-headquarters-assault';
+} from '@/app/map-intents/pirate-headquarters-assault';
 
 function fixture(): GameState {
   const state = createNewGame(undefined, 'pirate-assault-input', 'small');

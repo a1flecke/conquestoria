@@ -25,13 +25,14 @@ export function getFriendlyUnitIdsAtHex(
 export function resolveFriendlyUnitStackTap(
   state: GameState,
   coord: HexCoord,
-  selectedUnitId: string | null,
+  // A lone friendly unit is selected whether or not it is already the selection; the stack picker ignores it too.
+  _selectedUnitId: string | null,
 ): FriendlyUnitStackTap {
   const unitIds = getFriendlyUnitIdsAtHex(state, coord);
-  if (unitIds.length === 0) return { kind: 'none' };
+  const onlyUnitId = unitIds.at(0);
+  if (onlyUnitId === undefined) return { kind: 'none' };
   if (unitIds.length > 1) return { kind: 'open-stack-picker', unitIds };
-  if (selectedUnitId && unitIds[0] === selectedUnitId) return { kind: 'select-unit', unitId: unitIds[0] };
-  return { kind: 'select-unit', unitId: unitIds[0] };
+  return { kind: 'select-unit', unitId: onlyUnitId };
 }
 
 export function handleFriendlyUnitStackTap(

@@ -5,12 +5,12 @@ import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { isWorkerBusy } from '@/systems/unit-movement-system';
 import { hexKey } from '@/systems/hex-utils';
 import { canUnitAttackBeast } from '@/systems/beast-system';
-import { resolvePirateHeadquartersSelection } from '@/input/pirate-headquarters-selection';
-import { findBoardableTransportAtHex } from '@/input/selected-unit-highlights';
-import { resolveFriendlyUnitStackTap } from '@/input/unit-stack-selection';
-import { resolveSelectedUnitTapIntent } from '@/input/selected-unit-tap-intent';
-import { resolveWonderAtlasIntent } from '@/input/wonder-atlas-intent';
-import { selectDefenderEntryAtKey } from '@/input/hex-defender-selection';
+import { resolvePirateHeadquartersSelection } from '@/app/map-intents/pirate-headquarters-selection';
+import { findBoardableTransportAtHex } from '@/app/map-intents/selected-unit-highlights';
+import { resolveFriendlyUnitStackTap } from '@/app/map-intents/unit-stack-selection';
+import { resolveSelectedUnitTapIntent } from '@/app/map-intents/selected-unit-tap-intent';
+import { resolveWonderAtlasIntent } from '@/app/map-intents/wonder-atlas-intent';
+import { selectDefenderEntryAtKey } from '@/app/map-intents/hex-defender-selection';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 
 /**
@@ -214,9 +214,9 @@ export function resolveMapTapIntent(
       // transport attacks from the transport's position, not its own) --
       // distinct from the earlier `blocked-naval-gate` check above, which
       // only runs when the tap is NOT a legal move/attack target at all.
-      const amphibiousAssault = Boolean(unit.transportId);
-      const previewAttacker = amphibiousAssault && unit.transportId
-        ? { ...unit, position: { ...state.units[unit.transportId]?.position }, transportId: undefined }
+      const transport = unit.transportId ? state.units[unit.transportId] : undefined;
+      const previewAttacker = transport
+        ? { ...unit, position: { ...transport.position }, transportId: undefined }
         : unit;
       const navalGate = canUnitAttackBeast(previewAttacker, defenderEntry[1]);
       if (!navalGate.allowed) {

@@ -6,11 +6,11 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { NO_LAND_UNIT_WATER_RECOVERY } from '@/systems/unit-water-recovery';
 import type { PendingMapIntent, SelectionSnapshot } from '@/app/ports';
-import { resolveMapTapIntent } from '@/input/map-tap-intent';
-import { handleSelectedUnitMovementBlocker } from '@/input/selected-unit-movement-feedback';
+import { resolveMapTapIntent } from '@/app/map-intents/map-tap-intent';
+import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-unit-movement-feedback';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
-import { explainerState } from '../systems/helpers/movement-explainer-fixture';
+import { explainerState } from '../../systems/helpers/movement-explainer-fixture';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

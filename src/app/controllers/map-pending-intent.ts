@@ -21,7 +21,7 @@ import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation'
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 import { describeForeignOwner } from './map-interaction-shared';
-import type { ResolvablePendingIntent } from '@/input/map-tap-intent';
+import type { ResolvablePendingIntent } from '@/app/map-intents/map-tap-intent';
 
 export function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId: string, coord: HexCoord, notice?: string): void {
   const { session, selection, selectionController, bus } = deps;

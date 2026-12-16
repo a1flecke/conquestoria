@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
-import { resolveFriendlyUnitStackTap } from '@/input/unit-stack-selection';
+import { resolveFriendlyUnitStackTap } from '@/app/map-intents/unit-stack-selection';
 
 function unit(id: string, owner: string, q: number, r: number): Unit {
   return {

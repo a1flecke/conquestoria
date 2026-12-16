@@ -1155,7 +1155,7 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
       'systems/transport-system.ts',
       'systems/airborne-system.ts',
       'systems/auto-explore-system.ts',
-      'input/selected-unit-tap-intent.ts',
+      'app/map-intents/selected-unit-tap-intent.ts',
     ]) {
       expect(importsTerritorial(rel), `${rel} must consume territorial-access`).toBe(true);
     }
@@ -1165,7 +1165,7 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
     for (const rel of [
       'systems/unit-movement-validation.ts', 'systems/unit-movement-queries.ts', 'systems/unit-pathfinding.ts',
       'systems/unit-movement-cost.ts', 'systems/unit-movement-explainer.ts', 'systems/transport-system.ts',
-      'systems/airborne-system.ts', 'systems/auto-explore-system.ts', 'input/selected-unit-tap-intent.ts',
+      'systems/airborne-system.ts', 'systems/auto-explore-system.ts', 'app/map-intents/selected-unit-tap-intent.ts',
     ]) {
       expect(readSrc(rel), `${rel} must not read treaty types itself`).not.toMatch(/open_borders|['"]alliance['"]/);
     }

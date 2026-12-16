@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, VisibilityMap } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
-import { resolveWonderAtlasIntent } from '@/input/wonder-atlas-intent';
+import { resolveWonderAtlasIntent } from '@/app/map-intents/wonder-atlas-intent';
 
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-atlas-intent-test');

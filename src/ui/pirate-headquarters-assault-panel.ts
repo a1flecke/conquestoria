@@ -1,4 +1,4 @@
-import type { PendingPirateHeadquartersAssault } from '@/input/pirate-headquarters-assault';
+import type { PendingPirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 

@@ -88,24 +88,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/ui/pirate-headquarters-assault-panel.ts",
-    "to": "src/input/pirate-headquarters-assault.ts",
-    "unresolvedTo": "@/input/pirate-headquarters-assault",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "adapter-ui-not-to-other-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/bootstrap.ts",
     "to": "src/platform/save-file-adapter.ts",
     "unresolvedTo": "@/platform/save-file-adapter",
@@ -1113,40 +1095,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/map-engagements.ts",
-    "to": "src/input/foreign-city-entry-flow.ts",
-    "unresolvedTo": "@/input/foreign-city-entry-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-engagements.ts",
-    "to": "src/input/worker-movement-flow.ts",
-    "unresolvedTo": "@/input/worker-movement-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-engagements.ts",
     "to": "src/ui/city-capture-panel.ts",
     "unresolvedTo": "@/ui/city-capture-panel",
     "dependencyTypes": [
@@ -1197,74 +1145,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/map-interaction-controller.ts",
-    "to": "src/input/map-tap-intent.ts",
-    "unresolvedTo": "@/input/map-tap-intent",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-interaction-controller.ts",
-    "to": "src/input/natural-wonder-audio-focus.ts",
-    "unresolvedTo": "@/input/natural-wonder-audio-focus",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-interaction-controller.ts",
-    "to": "src/input/selected-unit-movement-feedback.ts",
-    "unresolvedTo": "@/input/selected-unit-movement-feedback",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-long-press.ts",
-    "to": "src/input/natural-wonder-audio-focus.ts",
-    "unresolvedTo": "@/input/natural-wonder-audio-focus",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/map-long-press.ts",
     "to": "src/ui/territory-inspection-panel.ts",
     "unresolvedTo": "@/ui/territory-inspection-panel",
@@ -1273,24 +1153,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-pending-intent.ts",
-    "to": "src/input/map-tap-intent.ts",
-    "unresolvedTo": "@/input/map-tap-intent",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {
@@ -1337,23 +1199,6 @@
     "from": "src/app/controllers/map-pending-intent.ts",
     "to": "src/ui/general-command-panel.ts",
     "unresolvedTo": "@/ui/general-command-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-previews.ts",
-    "to": "src/input/hex-defender-selection.ts",
-    "unresolvedTo": "@/input/hex-defender-selection",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1591,60 +1436,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/selection-commands-transport.ts",
-    "to": "src/input/pirate-headquarters-assault.ts",
-    "unresolvedTo": "@/input/pirate-headquarters-assault",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-commands-unit-actions.ts",
-    "to": "src/input/unit-stack-selection.ts",
-    "unresolvedTo": "@/input/unit-stack-selection",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/selection-commands-unit-actions.ts",
     "to": "src/ui/worker-task-warning-panel.ts",
     "unresolvedTo": "@/ui/worker-task-warning-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-controller.ts",
-    "to": "src/input/selected-unit-highlights.ts",
-    "unresolvedTo": "@/input/selected-unit-highlights",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1698,24 +1492,6 @@
     "from": "src/app/controllers/selection-shared.ts",
     "to": "src/ui/unit-turn-flow.ts",
     "unresolvedTo": "@/ui/unit-turn-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-unit-commands.ts",
-    "to": "src/input/selected-unit-highlights.ts",
-    "unresolvedTo": "@/input/selected-unit-highlights",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1854,23 +1630,6 @@
     "from": "src/app/controllers/turn-required-choices.ts",
     "to": "src/ui/required-choice-panel.ts",
     "unresolvedTo": "@/ui/required-choice-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/world-threat-panel-actions-controller.ts",
-    "to": "src/input/pirate-headquarters-assault.ts",
-    "unresolvedTo": "@/input/pirate-headquarters-assault",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
