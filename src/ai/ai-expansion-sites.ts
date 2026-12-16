@@ -73,8 +73,8 @@ function landReach(knownMap: GameMap, starts: readonly HexCoord[], avoid: Readon
   const params = movementStepCostParamsForType(undefined, 'land');
   const reached = new Set(starts.map(hexKey));
   const queue = [...starts];
-  for (let i = 0; i < queue.length; i++) {
-    const current = queue[i]!;
+  // An array iterator also visits what the walk appends.
+  for (const current of queue) {
     for (const next of mapNeighbors(knownMap, current)) {
       const key = hexKey(next);
       if (reached.has(key) || avoid.has(key) || !entryOf(knownMap.tiles, key)) continue;
