@@ -15,7 +15,7 @@ import { advanceCityMaterialRevision, beginCityMaterialOccurrence } from './city
 import { evaluateMaterialFunding, getMaterialRecipe } from './resource-material-costs';
 import { getCivMaterialLedger } from './resource-material-state';
 
-const MAX_CITY_QUEUE_ITEMS = 4;
+export const MAX_CITY_QUEUE_ITEMS = 4;
 const MAX_RESEARCH_QUEUE_ITEMS = 3;
 
 /** Why a production enqueue did nothing. Copy never names another civilization. */
