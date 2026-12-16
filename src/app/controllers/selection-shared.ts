@@ -13,10 +13,9 @@
  * command set and the automation/visibility slices reach the selection core
  * through `SelectionCore`, so no slice imports a peer module.
  */
-import type { RenderLoop } from '@/renderer/render-loop';
 import type { EventBus } from '@/core/event-bus';
 import type { HexCoord, UnitType, WorkerActionType, Civilization } from '@/core/types';
-import type { GameSession, SaveRepository, SelectionStore } from '@/app/ports';
+import type { GameSession, MapRenderer, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { AdvisorSystem } from '@/ui/advisor-system';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -24,9 +23,9 @@ import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
 import type { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 
-/** The narrow slice of `RenderLoop` the selection family needs. */
+/** The narrow slice of `MapRenderer` the selection family needs. */
 export type SelectionControllerRenderer = Pick<
-  RenderLoop,
+  MapRenderer,
   | 'hasMovingUnit'
   | 'setSelectedUnitId'
   | 'setHighlights'
@@ -39,7 +38,7 @@ export type SelectionControllerRenderer = Pick<
   | 'animateUnitAppear'
   | 'setStrategicLaunchPreview'
 > & {
-  readonly camera: Pick<RenderLoop['camera'], 'centerOn'>;
+  readonly camera: Pick<MapRenderer['camera'], 'centerOn'>;
 };
 
 /** Ports shared by every selection slice contract. */

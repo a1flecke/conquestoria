@@ -1,19 +1,18 @@
 /** The deps, narrowed renderer/audio slices, AI-move record and public `TurnFlowController` interface. Slices import from here, never from the composite. */
 import type { EventBus } from '@/core/event-bus';
-import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
 import type { GameState, HexCoord, Unit, Civilization, CivBonusEffect } from '@/core/types';
-import type { GameSession, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
+import type { GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { type CompletedRoundResult } from '@/core/completed-round-orchestrator';
 
-/** The narrow slice of `RenderLoop` this controller needs. */
-export type TurnFlowRenderer = Pick<RenderLoop, 'setGameState' | 'animateUnitMove' | 'setSelectedPirateFactionId' | 'setStrategicLaunchPreview'> & {
-  readonly camera: Pick<RenderLoop['camera'], 'centerOn'>;
+/** The narrow slice of `MapRenderer` this controller needs. */
+export type TurnFlowRenderer = Pick<MapRenderer, 'setGameState' | 'animateUnitMove' | 'setSelectedPirateFactionId' | 'setStrategicLaunchPreview'> & {
+  readonly camera: Pick<MapRenderer['camera'], 'centerOn'>;
 };
 
 /** The narrow slice of `AudioSystem` this controller needs. */

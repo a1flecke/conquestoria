@@ -9,13 +9,18 @@
  * Composition-root rules: CLAUDE.md ("`src/main.ts` is a composition root only") and
  * `tests/app/architecture-boundaries.test.ts`.
  */
-import type { GameState, HexCoord, SaveSlotMeta } from '@/core/types';
+import type { CombatResult, GameState, HexCoord, SaveSlotMeta, Unit } from '@/core/types';
 import type { NormalizedGameState } from '@/storage/save-state-normalization';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/app/city-assault-flow';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
 import type { FactionPalette } from '@/app/view-models/faction-palette';
+import type { Camera } from '@/app/view-models/camera';
+import type { HexHighlight } from '@/app/view-models/hex-highlight';
+import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
+import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 
 /**
  * The single owner of game state.
@@ -309,3 +314,45 @@ export interface SpriteArt {
 export type UnitIconSource =
   | { readonly kind: 'png'; readonly html: string }
   | { readonly kind: 'svg'; readonly svg: string };
+
+/**
+ * #2056 B4: the map canvas as the application drives it. `RenderLoop` (src/renderer) implements it and `main.ts`
+ * constructs that; controllers and the composition see only this. Each setter invalidates the canvas
+ * (`.claude/rules/renderer-invalidation.md`), so a caller never asks for a repaint.
+ */
+export interface MapRenderer {
+  readonly camera: Camera;
+  setGameState(state: GameState): void;
+  start(): void;
+  resizeCanvas(): void;
+  /** The touch input's pinch state, so a pinch never reads as a tap. */
+  setTouchHandler(touch: { isPinching: boolean; onPinchChange?(listener: () => void): () => void }): void;
+  setKeyboardCursor(coord: HexCoord | null): void;
+  setSelectedUnitId(unitId: string | null): void;
+  setSelectedPirateFactionId(factionId: string | null): void;
+  setHighlights(highlights: HexHighlight[]): void;
+  clearHighlights(): void;
+  setJourneyPath(path: HexCoord[] | null): void;
+  setStrategicLaunchPreview(presentation: StrategicLaunchPreviewPresentation | null): void;
+  /** Pans so a move from `from` to `to` stays in view below `topInset` screen pixels. */
+  frameMovement(from: HexCoord, to: HexCoord, topInset: number): void;
+  animateUnitMove(unit: Unit, path: HexCoord[], onComplete?: () => void): void;
+  animateUnitSlide(unit: Unit, destination: HexCoord): void;
+  animateUnitAppear(position: HexCoord): void;
+  hasMovingUnit(unitId: string): boolean;
+  /** A timed map effect; returns its id. The application plays only the combat flash. */
+  playEffect(type: 'combat-flash', duration: number, data: { coord: HexCoord }, onComplete?: () => void): string;
+  applyCombatVisual(result: CombatResult): void;
+  applyDeliveryVisual(unitId: string): void;
+  applyPirateHeadquartersAssaultVisual(
+    factionId: string, unitId: string, options: { destroyed: boolean; attackerSurvived: boolean },
+  ): void;
+  playGeneralAbility(moment: GeneralAbilityMoment): void;
+  requestWonderDiscoveryHighlight(coord: HexCoord, visual: WonderVisualDefinition, options: { reducedMotion: boolean }): void;
+  /** For `viewerId` (default: the current player). */
+  isSupplyOverlayEnabled(viewerId?: string): boolean;
+  toggleSupplyOverlay(): boolean;
+  /** For `viewerId` (default: the current player). */
+  isAirDefenseOverlayEnabled(viewerId?: string): boolean;
+  toggleAirDefenseOverlay(): boolean;
+}

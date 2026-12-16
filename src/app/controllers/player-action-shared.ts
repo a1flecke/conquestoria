@@ -2,9 +2,8 @@
  * Shared vocabulary for the use-case split of `player-action-controller.ts` (#1243): the public
  * `PlayerActionController` interface and its deps. Slices import from here, never from the composite.
  */
-import type { RenderLoop } from '@/renderer/render-loop';
 import type { EventBus } from '@/core/event-bus';
-import type { GameSession, SelectionStore, Notifier } from '@/app/ports';
+import type { GameSession, MapRenderer, Notifier, SelectionStore } from '@/app/ports';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';
@@ -35,10 +34,10 @@ export interface PlayerActionController {
   executeMinorCivConquest(unitId: string, target: HexCoord, minorCivId: string, cityId: string): void;
 }
 
-/** The narrow slice of `RenderLoop` this controller needs. */
+/** The narrow slice of `MapRenderer` this controller needs. */
 export type PlayerActionRenderer =
-  & Pick<RenderLoop, 'setGameState' | 'playEffect'>
-  & { readonly camera: Pick<RenderLoop['camera'], 'centerOn'> };
+  & Pick<MapRenderer, 'setGameState' | 'playEffect'>
+  & { readonly camera: Pick<MapRenderer['camera'], 'centerOn'> };
 
 export interface PlayerActionControllerDeps {
   readonly session: GameSession;
