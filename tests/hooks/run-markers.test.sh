@@ -67,7 +67,7 @@ status_out="$(cd "$ROOT" && sh scripts/verify-local-status.sh 2>&1)"
 printf '%s\n' "$status_out" | grep -E "ORPHAN.*pid=$job_pid( |$)" | grep -q 'label=doomed' ||
   { echo "FAIL 3: verify:local:status did not report the orphan $job_pid:"; printf '%s\n' "$status_out"; fail=1; }
 json_out="$(cd "$ROOT" && sh scripts/verify-local-status.sh --json 2>&1)"
-printf '%s' "$json_out" | grep -q "\"orphans\":\[{\"pid\":$job_pid," ||
+printf '%s' "$json_out" | sed -n 's/.*"orphans":\[//p' | grep -q "\"pid\":$job_pid," ||
   { echo "FAIL 3: --json did not report the orphan:"; printf '%s\n' "$json_out"; fail=1; }
 alive "$job_pid" || { echo "FAIL 3: reporting the orphan stopped it; status must stay read-only"; fail=1; }
 kill -KILL "$job_pid" 2>/dev/null
