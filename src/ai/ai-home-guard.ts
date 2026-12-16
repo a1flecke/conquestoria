@@ -68,6 +68,9 @@ export const HOME_GUARD_REACH_CHECKS = 4;
  * free warriors could reach their cities only through a peaceful neighbour's closed territory; each was ordered
  * there, refused, and ordered again every round. `isHeld` says whether another civ's unit stands, in sight, on a city's
  * tile; that city gets no order this round.
+ *
+ * #2133: `isStruck` says whether an enemy the civ sees can strike a city this turn. Such a city takes the unit kept
+ * roaming: lh-late-era-medium, ai-3's only soldier roamed seven tiles off while an ai-1 tank razed its new city.
  */
 export function planHomeGuardStations(
   state: HomeGuardWorld,
@@ -75,6 +78,7 @@ export function planHomeGuardStations(
   unavailableUnitIds: ReadonlySet<string>,
   canReach: (unitId: string, destination: HexCoord) => boolean = () => true,
   isHeld: (cityPosition: HexCoord) => boolean = () => false,
+  isStruck: (cityPosition: HexCoord) => boolean = () => false,
 ): HomeGuardStations {
   const civ = state.civilizations[civId];
   if (!civ) return { stationedUnitIds: [], orders: [] };
@@ -89,9 +93,13 @@ export function planHomeGuardStations(
     const key = hexKey(city.position);
     const standing = guards.find(unitId =>
       !stationedUnitIds.includes(unitId) && hexKey(state.units[unitId]!.position) === key);
-    // The roamer comes first: with no unit to spare, one standing in a city is free to go exploring.
-    if (standing && stationedUnitIds.length < guards.length - HOME_GUARD_ROAMERS) stationedUnitIds.push(standing);
-    else unguarded.push(city);
+    // The roamer comes first: with no unit to spare, one standing in a city is free to go exploring, unless an enemy
+    // can strike that city this turn (#2133).
+    if (standing && (stationedUnitIds.length < guards.length - HOME_GUARD_ROAMERS || isStruck(city.position))) {
+      stationedUnitIds.push(standing);
+    } else {
+      unguarded.push(city);
+    }
   }
 
   const free = guards.filter(unitId => !stationedUnitIds.includes(unitId));
@@ -108,7 +116,7 @@ export function planHomeGuardStations(
     });
     // Keep one unit roaming: exploration is what finds the next city site (ai-simulation.md, #1064),
     // and a civ whose only soldier stood guard stopped expanding.
-    if (!enRoute && free.length <= HOME_GUARD_ROAMERS) break;
+    if (!enRoute && free.length <= HOME_GUARD_ROAMERS && !isStruck(city.position)) continue;
     const chosen = enRoute ?? takeFeasible([...free].sort((left, right) =>
       mapDistance(state.map, state.units[left]!.position, city.position) - mapDistance(state.map, state.units[right]!.position, city.position)
       || left.localeCompare(right)), {

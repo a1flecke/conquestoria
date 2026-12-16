@@ -11,6 +11,7 @@ import { cityFollowsOwnFaith } from '@/systems/city-system';
 import { preach, isPreachTargetEligible } from '@/systems/religion-system';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
+import { isFoundingSiteExposed, visibleWarStrikers } from './ai-founding-safety';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -666,6 +667,7 @@ function processAITurnInternal(
   // #1866: a journey spends the turn's whole movement, so a settler reaches its site with none left. It founds next
   // turn where it stands; it is not idle, and must not be sent on to whatever site is best this round.
   const settlersWaitingToFound = new Set<string>();
+  const warStrikers = visibleWarStrikers(newState, civId);
   for (const settler of settlers) {
     const enRouteJourney = settler.automation?.mode === 'journey'
       && hexKey(settler.position) !== hexKey(settler.automation.destination);
@@ -674,6 +676,8 @@ function processAITurnInternal(
       && hexKey(settler.position) !== hexKey(expandPlan.target.anchor);
     if (enRouteJourney || assignedToExpand) continue;
     if (!canFoundCityAt(newState, settler.position)) continue;
+    // #2133: at war, not where an enemy in sight would strike the city before a defender stands in it.
+    if (isFoundingSiteExposed(newState, civId, settler.position, warStrikers)) continue;
     if (!settler.hasActed && settler.movementPointsLeft > 0) {
       newState = foundCityInState(newState, settler.id, bus).state;
       civ = newState.civilizations[civId];
