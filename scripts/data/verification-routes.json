@@ -1,0 +1,111 @@
+{
+  "description": "Every entry point that starts Vitest or a browser, and how it is admitted on a shared host (#2085). Checked by scripts/check-verification-routes.mjs (tests/hooks/verification-routes.test.sh); rules in .claude/rules/verification-routes.md.",
+  "routes": [
+    {
+      "route": "package.json#test:manifest",
+      "admission": "listing",
+      "reason": "vitest list --filesOnly prints the default test files; no test runs."
+    },
+    {
+      "route": "package.json#test:profile:default",
+      "admission": "lease",
+      "reason": "The full default suite with timing reporters, run to refresh the shard map and test ledger; it waits for a capacity slot through run-with-capacity-slot.sh."
+    },
+    {
+      "route": "package.json#test:arena",
+      "admission": "lease",
+      "reason": "Plays the current AI against a frozen tree for many rounds; it waits for a capacity slot through run-with-capacity-slot.sh."
+    },
+    {
+      "route": "package.json#test:watch",
+      "admission": "focused",
+      "reason": "Watch mode re-runs only the files a person is editing, in their own terminal; never started by an agent tool or a gate."
+    },
+    {
+      "route": "scripts/benchmark-verification-scheduler.mjs",
+      "admission": "diagnostic",
+      "reason": "Benchmarks the scheduler by hand: real mode refuses to start while the host has active verification, runs its suites through the admitted runners, and calls Vitest itself only for one focused file (the ungated case it measures); synthetic mode uses fake work in a private lease root."
+    },
+    {
+      "route": "scripts/capture-issue-709-sprite-review.mjs",
+      "admission": "diagnostic",
+      "reason": "One headless Chromium that screenshots sprite art for a review, run by hand."
+    },
+    {
+      "route": "scripts/capture-issue-710-sprite-review.mjs",
+      "admission": "diagnostic",
+      "reason": "One headless Chromium that screenshots sprite art for a review, run by hand."
+    },
+    {
+      "route": "scripts/capture-issue-711-remote-review.mjs",
+      "admission": "diagnostic",
+      "reason": "One headless Chromium that screenshots a remote review page, run by hand."
+    },
+    {
+      "route": "scripts/capture-issue-711-sprite-review.mjs",
+      "admission": "diagnostic",
+      "reason": "One headless Chromium that screenshots sprite art for a review, run by hand."
+    },
+    {
+      "route": "scripts/dev.sh",
+      "admission": "focused",
+      "reason": "`dev.sh test <paths>` runs only the test files or directories under tests/ that the caller names; the suite-sized tasks go through run-test-suite.sh."
+    },
+    {
+      "route": "scripts/edit-check.mjs",
+      "admission": "budget",
+      "reason": "The per-turn edit-time check: a measured 60 s test budget and two Vitest workers (#2116)."
+    },
+    {
+      "route": "scripts/run-ai-long-horizon.sh",
+      "admission": "lease",
+      "reason": "Its own singleton mutex, then one background capacity slot per attempt."
+    },
+    {
+      "route": "scripts/run-ai-playability-regressions.sh",
+      "admission": "bounded",
+      "reason": "One test file (tests/simulation/ai-playability.test.ts), so one Vitest worker, under a 300 s runaway ceiling."
+    },
+    {
+      "route": "scripts/run-ci-test-shard.mjs",
+      "admission": "ci-only",
+      "reason": "One quarter of the full suite on a GitHub runner (test:ci:shard-a..d in the deploy workflow); not a local tier."
+    },
+    {
+      "route": "scripts/run-perf-report.sh",
+      "admission": "lease",
+      "reason": "Wall-clock perf fixtures; a capacity slot is taken before the runaway ceiling, so timings are not measured beside another suite."
+    },
+    {
+      "route": "scripts/run-playwright.sh",
+      "admission": "lease",
+      "reason": "Every test:web-smoke script: browsers and a dev server, as a registered run holding a capacity slot."
+    },
+    {
+      "route": "scripts/run-test-suite.sh",
+      "admission": "lease",
+      "reason": "yarn test, test:regular and test:intensive-simulations: one capacity slot per suite."
+    },
+    {
+      "route": "scripts/run-tests-by-local-tier.sh",
+      "admission": "nested",
+      "via": "scripts/run-test-suite.sh",
+      "reason": "Selects the regular or intensive-simulations files for run-test-suite.sh, which holds the slot; called directly only with --list-files."
+    },
+    {
+      "route": "scripts/run-wonder-regressions.sh",
+      "admission": "bounded",
+      "reason": "Thirteen named unit-test files for wonder and turn regressions, the focused check verify:impact asks for."
+    },
+    {
+      "route": "scripts/startup-payload/geo-flow.cjs",
+      "admission": "diagnostic",
+      "reason": "One headless Chromium measuring a geographic start against a local build (docs/geo-data-startup-1456.md), run by hand."
+    },
+    {
+      "route": "scripts/startup-payload/measure-startup.cjs",
+      "admission": "diagnostic",
+      "reason": "One headless Chromium measuring startup payload against a local build (docs/geo-data-startup-1456.md), run by hand."
+    }
+  ]
+}

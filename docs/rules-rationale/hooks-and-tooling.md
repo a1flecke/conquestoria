@@ -1132,6 +1132,27 @@ stops exactly the pids it lists.
 - Status reports orphans and never stops them: a supervisor killed outright may belong to another agent, and the
   decision to stop it stays with a person or the agent that owns it (`verification-scheduler.md`).
 
+### Verification routes: no unadmitted way to load the host (#2085)
+
+The host overload behind #2085 had two halves. Leaked processes were fixed at their choke points (the hook-test guard,
+then run markers). The other half is load nobody admitted: an entry point that starts Vitest workers or browsers
+without waiting for a capacity slot competes with every leased suite on the host and makes their timeouts and timings
+lie. When the route inventory landed, four routes did that: every `test:web-smoke*` script (Playwright's default is
+half the cores in browsers), `perf:report` (wall-clock timings measured beside other suites), `test:profile:default`
+(the whole suite on every worker) and `test:arena`. All four now wait for a slot.
+
+A rule saying "take a slot" was not enough: a new script would not know it exists. So the routes are an inventory,
+like the shard map: `scripts/check-verification-routes.mjs` discovers every entry point that starts Vitest or a browser
+from the code itself and fails one that is not listed with an admission. The admission is a closed set, and the
+machine-checkable ones need their evidence in code, not comments: the benchmark's first classification as `lease`
+matched only a file name in a copy list, which is why comments and incidental mentions do not count. There is no
+"unadmitted" admission and no baseline: every route found was admitted in the same change, so there is nothing to
+ratchet. The ones a reviewer judges (`focused`, `bounded`, `diagnostic`) say their size in `reason`.
+
+`scripts/run-with-capacity-slot.sh` exists for a heavyweight command that is not a suite of its own. It takes only a
+capacity slot, never the publication mutex that `run-under-host-lease.sh` takes, so a profile or arena run can sit
+beside a push; it runs the command as a registered run so its leftovers are stopped too.
+
 ## Launching and stopping runs on a shared host
 
 Claude, Codex and OpenCode agents run on this one machine **at the same time**, in different

@@ -13,13 +13,20 @@
 #   yarn perf:report                 # full report
 #   yarn perf:report -- -t findPath  # one area
 #
-# It does NOT take the host verification lease (matching
-# run-ai-playability-regressions.sh / run-ai-long-horizon.sh) — developer tool,
-# not a push gate.
+# It never takes the publication mutex (developer tool, not a push gate), but it
+# does wait for a capacity slot of the host verification lease (#2085), like
+# run-ai-long-horizon.sh: timings measured beside another suite are not worth
+# reporting, and an unadmitted run overloads the shared host. The slot is taken
+# before the runaway ceiling, so the ceiling times the run, not the queue.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+
+# shellcheck source=./host-verification-lease.sh
+. "$ROOT/scripts/host-verification-lease.sh"
+hvl_acquire_budget_slot perf-report
+trap hvl_release_budget_slot EXIT
 
 ./scripts/run-with-mise.sh node ./scripts/run-with-timeout.mjs 900 perf-report -- \
   ./scripts/run-with-mise.sh yarn vitest run \

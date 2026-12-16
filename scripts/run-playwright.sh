@@ -3,7 +3,7 @@
 # markers"). Browsers carry the run's marker in their environment, so whatever Playwright leaves running -- a browser
 # whose runner was interrupted, a dev server it started -- is stopped by pid when this run ends, and if this wrapper
 # itself is killed outright, `yarn verify:local:status` reports them as orphans. An orphaned headless Firefox once
-# ran for 10 days at about one core (#2085).
+# ran for 10 days at about one core (#2085). It runs holding a capacity slot of the host lease.
 #
 # Usage: run-playwright.sh [playwright test arguments...]
 # Exit code: Playwright's; 130/143 when this wrapper is interrupted.
@@ -13,6 +13,10 @@ set -eu
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=./host-verification-lease.sh
 . "$script_dir/host-verification-lease.sh"
+
+# Browsers are heavyweight: wait for a capacity slot like any test suite (#2085; none on CI).
+hvl_acquire_budget_slot playwright
+trap hvl_release_budget_slot EXIT
 
 interrupted=0
 run_marker_begin playwright
