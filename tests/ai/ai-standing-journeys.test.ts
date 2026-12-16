@@ -10,6 +10,27 @@ import type { HexCoord } from '@/core/types';
 import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
 
 describe('stationHomeGuards (#1704, #1934)', () => {
+  it('keeps a city\'s only soldier in it at war, where at peace it roams (#1934)', () => {
+    // lh-veteran-small: the unit kept roaming walked out of the civ's last guarded city in a war.
+    const state = createNewGame(undefined, 'home-guard-war', 'small');
+    const civ = state.civilizations['ai-1']!;
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    for (const id of Object.keys(state.units)) {
+      if (state.units[id]!.owner !== 'player' || mapDistance(state.map, state.units[id]!.position, anchor) <= 10) delete state.units[id];
+    }
+    civ.units = [];
+    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    state.units['guard'] = { ...createUnit('warrior', civ.id, anchor, state.idCounters), id: 'guard' };
+    civ.units.push('guard');
+
+    expect(stationHomeGuards(state, civ.id, new Set()).guardUnitIds.has('guard')).toBe(false);
+    civ.diplomacy.atWarWith = ['player'];
+    state.civilizations['player']!.diplomacy.atWarWith = [civ.id];
+    expect(stationHomeGuards(state, civ.id, new Set()).guardUnitIds.has('guard')).toBe(true);
+  });
+
   it('sends a guard that has a way to the city, not a nearer one with none', () => {
     // lh-veteran-small: ai-1's nearest free warriors had no way to their cities but through a neighbour's closed
     // territory. Each was ordered there, refused and ordered again, every round for the rest of the campaign.

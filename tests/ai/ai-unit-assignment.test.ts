@@ -537,6 +537,48 @@ describe('AI unit assignment', () => {
     });
   });
 
+  it('keeps a city\'s held garrison out of an offensive plan, so the plan asks production for a soldier (#1934)', () => {
+    const result = assignUnitsToPortfolio({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: plan('capture', 'capture', { frontline: 1 }) },
+      units: [unit('guard', 'warrior', { capture: 1 }, { garrisonCityId: 'home' })],
+      profile: { maxPrimaryForce: 3, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {}, eliminationDefensePlanIds: [], onlyImmediateDefenderUnitIds: [], requiresEmbarkationByPlanId: {},
+    });
+    expect(result.assignmentsByPlanId.capture).toEqual([]);
+    expect(result.rejectedByUnitId.guard).toEqual(['garrison']);
+    expect(result.forceDemands).toEqual(expect.arrayContaining([
+      expect.objectContaining({ role: 'frontline', missing: 1 }),
+    ]));
+  });
+
+  it('lets a held garrison defend its own city, never another city (#1934)', () => {
+    const defend = (cityId: string) => ({ ...plan(`defend-${cityId}`, 'defend', { frontline: 1 }), target: { kind: 'city' as const, id: cityId, lastKnownPosition: { q: 0, r: 0 } } });
+    const context = {
+      portfolio: { ...createEmptyMajorCivPortfolio(), defensePlansByCityId: { capital: defend('capital'), port: defend('port') } },
+      profile: { maxPrimaryForce: 3, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {}, eliminationDefensePlanIds: [], onlyImmediateDefenderUnitIds: [], requiresEmbarkationByPlanId: {},
+    };
+    const heldInPort = assignUnitsToPortfolio({
+      ...context,
+      units: [unit('guard', 'warrior', { 'defend-capital': 0, 'defend-port': 0 }, { garrisonCityId: 'port' })],
+    });
+    expect(heldInPort.assignmentsByPlanId['defend-capital']).toEqual([]);
+    expect(heldInPort.assignmentsByPlanId['defend-port']).toEqual(['guard']);
+  });
+
+  it('never reinforces an offensive plan with a held garrison (#1934)', () => {
+    const result = assignUnitsToPortfolio({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: plan('capture', 'capture', { frontline: 1 }) },
+      units: [
+        unit('attacker', 'warrior', { capture: 1 }),
+        unit('guard', 'swordsman', { capture: 1 }, { garrisonCityId: 'home' }),
+      ],
+      profile: { maxPrimaryForce: 3, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: {}, eliminationDefensePlanIds: [], onlyImmediateDefenderUnitIds: [], requiresEmbarkationByPlanId: {},
+    });
+    expect(result.assignmentsByPlanId.capture).toEqual(['attacker']);
+  });
+
   it('uses stable IDs to break equal assignment ties and caps the primary force', () => {
     const primary = {
       ...plan('primary', 'capture', { frontline: 3 }),

@@ -1847,8 +1847,12 @@ describe('prepared major-civilization planning', () => {
       target: { kind: 'city', id: targetCity.id },
       requiredRoles: { frontline: 2, capture: 1 },
     });
+    // #1934: at war, the civ's only warrior stands in its only city and is held there as its garrison, so the plan
+    // is short both frontline soldiers and production owes it two.
+    const garrison = civ.units.find(id => state.units[id]?.type === 'warrior')!;
+    expect(prepared.assignments.rejectedByUnitId[garrison]).toEqual(['garrison']);
     expect(prepared.forceDemands.find(demand => demand.role === 'frontline')).toMatchObject({
-      desired: 2, assigned: 1, missing: 1,
+      desired: 2, assigned: 0, missing: 2,
     });
 
     const next = applyAIProduction(state, civ.id, prepared.forceDemands, {
