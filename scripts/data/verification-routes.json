@@ -54,7 +54,7 @@
     {
       "route": "scripts/edit-check.mjs",
       "admission": "budget",
-      "reason": "The per-turn edit-time check: a measured 60 s test budget and two Vitest workers (#2116)."
+      "reason": "The per-turn check adds at most ten importer tests within 15 estimated seconds and uses at most two workers. Clean, covered publication changes can expand to 35 importers within 45 estimated seconds."
     },
     {
       "route": "scripts/run-ai-long-horizon.sh",

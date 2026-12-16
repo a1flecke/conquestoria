@@ -19,8 +19,12 @@ hvl_acquire_budget_slot playwright
 trap hvl_release_budget_slot EXIT
 
 interrupted=0
+set -- playwright test "$@"
+if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
+  set -- python3 -B "$script_dir/verification-supervisor.py" browser "$@"
+fi
 run_marker_begin playwright
-playwright test "$@" &
+"$@" &
 job=$!
 run_marker_detach
 trap 'interrupted=130; kill -INT "$job" 2>/dev/null || true' INT
