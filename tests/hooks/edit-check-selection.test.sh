@@ -47,7 +47,7 @@ out="$(cd "$repo" && node scripts/edit-check.mjs --list)"; rc=$?
 [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'nothing to check' || { echo "FAIL: clean tree (rc=$rc): $out"; fail=1; }
 
 # The measured-time budget (#2116). Timings in ms, like scripts/ci-test-shards.json: the mirrored test is over the
-# 60 s budget on its own and still runs; the direct importers then fit only cheapest first, so the dearer one and the
+# 15 s budget on its own and still runs; the direct importers then fit only cheapest first, so the dearer one and the
 # whole second level are cut, reported on stderr, and never listed.
 cat > "$repo/scripts/ci-test-shards.json" <<'EOF'
 { "files": { "tests/core/a.test.ts": 70000, "tests/core/direct.test.ts": 1000, "tests/core/dear.test.ts": 9000,
@@ -64,7 +64,7 @@ over budget: tests/systems/b.test.ts"
 [ "$(cat "$tmp/cut")" = "$want_cut" ] || { echo "FAIL: over budget, reported:"; cat "$tmp/cut"; fail=1; }
 
 # Within budget, direct importers go cheapest first; one that no longer fits stops the second level.
-printf '{ "files": { "tests/core/a.test.ts": 50000, "tests/core/direct.test.ts": 1000, "tests/core/dear.test.ts": 9500, "tests/systems/b.test.ts": 500 } }\n' > "$repo/scripts/ci-test-shards.json"
+printf '{ "files": { "tests/core/a.test.ts": 10000, "tests/core/direct.test.ts": 1000, "tests/core/dear.test.ts": 9500, "tests/systems/b.test.ts": 500 } }\n' > "$repo/scripts/ci-test-shards.json"
 got="$(cd "$repo" && node scripts/edit-check.mjs --list 2>"$tmp/cut")"
 want="tests/core/a.test.ts
 tests/core/direct.test.ts"
@@ -73,6 +73,31 @@ want_cut="over budget: tests/core/dear.test.ts
 over budget: tests/systems/b.test.ts"
 [ "$(cat "$tmp/cut")" = "$want_cut" ] || { echo "FAIL: partial budget, reported:"; cat "$tmp/cut"; fail=1; }
 git -C "$repo" checkout -q -- src/core/a.ts scripts/ci-test-shards.json
+
+# Tiny files must still respect the count limit. Only change the source after committing the fixtures.
+printf '{"files":{"tests/core/a.test.ts":1' > "$repo/scripts/ci-test-shards.json"
+for i in {1..14}; do
+  printf "import { a } from '@/core/a';\n" > "$repo/tests/core/tiny$i.test.ts"
+  printf ',"tests/core/tiny%s.test.ts":1' "$i" >> "$repo/scripts/ci-test-shards.json"
+done
+printf '}}\n' >> "$repo/scripts/ci-test-shards.json"
+git -C "$repo" add tests scripts && git -C "$repo" -c user.email=t@example.com -c user.name=t commit -q -m tiny
+printf 'export const a = 4;\n' > "$repo/src/core/a.ts"
+got="$(cd "$repo" && node scripts/edit-check.mjs --list 2>"$tmp/cut")"
+[ "$(printf '%s\n' "$got" | grep -c tiny)" = 10 ] || { echo "FAIL: importer count: $got"; fail=1; }
+git -C "$repo" checkout -q -- src/core/a.ts
+
+# Publication can narrow only a clean revision with a CI-covered mirror.
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+printf 'export const a = 5;\n' > "$repo/src/core/a.ts"
+if (cd "$repo" && node scripts/edit-check.mjs --publication-list); then echo 'FAIL: dirty publication'; fail=1; fi
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qam publish
+got="$(cd "$repo" && node scripts/edit-check.mjs --publication-list)"
+[ "$(printf '%s\n' "$got" | grep -c tiny)" = 14 ] || { echo 'FAIL: publication did not expand'; fail=1; }
+printf 'tool\n' > "$repo/scripts/tool"
+git -C "$repo" add scripts/tool
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qm tooling
+if (cd "$repo" && node scripts/edit-check.mjs --publication-list); then echo 'FAIL: narrowed tooling publication'; fail=1; fi
 
 # An unknown flag is a usage error.
 (cd "$repo" && node scripts/edit-check.mjs --all >/dev/null 2>&1); rc=$?

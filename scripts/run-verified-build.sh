@@ -17,6 +17,10 @@ if [ "${1:-}" = '--tauri' ]; then
 fi
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
+if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ] && [ -f "$script_dir/verification-supervisor.py" ]; then
+  if [ "$mode" = tauri ]; then set -- --tauri "$@"; fi
+  exec python3 -B "$script_dir/verification-supervisor.py" build sh "$0" "$@"
+fi
 repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
 # shellcheck source=./host-verification-lease.sh
 . "$repo_root/scripts/host-verification-lease.sh"

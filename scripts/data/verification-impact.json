@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "note": "THE required-evidence contract (#1232, #1362): given changed files, `yarn verify:impact` prints exactly what evidence is required before the change is complete, and this file is where that is decided. CLAUDE.md, AGENTS.md and .claude/rules explain WHY evidence exists; they must not define a second required-gate matrix (scripts/check-agent-policy-parity.mjs, rule `required-gates-defer-to-impact`, fails a prose requirement for a gated command that this file does not own). `evidence` is the ordered catalog; a rule's `require` refers to evidence ids; `baseline` always applies (pre-push obligations). `diagnostics` are optional, never required, never a merge gate: a rule may `suggest` one, and `verify:impact` lists it separately from required evidence. Every rule/evidence/diagnostic cites the policy surface that explains it in `why`/`source`, and that surface must still contain the cited heading. Durable evidence stays reusable: its commands pair a runner with its `:status` readback, so a proof for the same HEAD is read, not re-run.",
-  "baseline": ["build", "durable-full"],
+  "baseline": ["build"],
   "evidence": [
     {
       "id": "architecture",
@@ -84,7 +84,7 @@
         "./scripts/run-with-mise.sh yarn test:durable",
         "./scripts/run-with-mise.sh yarn test:durable:status"
       ],
-      "why": "CLAUDE.md / AGENTS.md → before git push, PR creation, or merge, run the durable full suite and confirm its status."
+      "why": "AGENTS.md → Required Verification. Changes to the gate itself need a local full run and status readback in addition to CI."
     }
   ],
   "diagnostics": [
@@ -99,6 +99,12 @@
     }
   ],
   "rules": [
+    {
+      "id": "verification-infrastructure",
+      "match": ["scripts/verification*", "scripts/verify-*", "scripts/run-test*", "scripts/run-durable*", "scripts/run-with-*", "scripts/host-verification-lease.sh", "scripts/edit-check.mjs", "scripts/data/verification-impact.json", ".github/workflows/**", ".githooks/**", "package.json", "yarn.lock", "vite.config.*"],
+      "require": ["durable-full"],
+      "why": "AGENTS.md → Required Verification. Exercise the local suite when changing its execution or CI contract."
+    },
     {
       "id": "src-files",
       "match": ["src/**"],

@@ -40,7 +40,7 @@ const mirrorFor = (source: string) => `tests/${source.slice('src/'.length).repla
 describe('#1232 verification impact map', () => {
   it('maps a single AI source file to the current-policy evidence', () => {
     const payload = impact('--changed', 'M:src/ai/basic-ai.ts');
-    expect(ids(payload)).toEqual(['architecture', 'src-rules', 'related-tests', 'ai-playability', 'build', 'durable-full']);
+    expect(ids(payload)).toEqual(['architecture', 'src-rules', 'related-tests', 'ai-playability', 'build']);
     expect(payload.mirroredTests).toEqual([{ source: 'src/ai/basic-ai.ts', test: 'tests/ai/basic-ai.test.ts' }]);
     expect(payload.changed).toEqual([{ path: 'src/ai/basic-ai.ts', status: 'M' }]);
   });
@@ -60,7 +60,8 @@ describe('#1232 verification impact map', () => {
     const second = run('--json', '--changed', 'M:src/ai/basic-ai.ts').stdout;
     expect(first).toBe(second);
     const list = ids(impact('--changed', 'M:src/ai/basic-ai.ts'));
-    expect(list.indexOf('build')).toBeLessThan(list.indexOf('durable-full'));
+    expect(list.at(-1)).toBe('build');
+    expect(ids(impact('--changed', 'M:scripts/verify-before-push.sh'))).toContain('durable-full');
   });
 
   it('lists only mirrored tests that actually exist', () => {
@@ -73,7 +74,7 @@ describe('#1232 verification impact map', () => {
   });
 
   it('requires only the baseline for an unknown path', () => {
-    expect(ids(impact('--changed', 'M:docs/notes/unknown.md'))).toEqual(['build', 'durable-full']);
+    expect(ids(impact('--changed', 'M:docs/notes/unknown.md'))).toEqual(['build']);
   });
 
   it('flags added, removed and renamed tests (but not edited tests) for shard allocation', () => {
@@ -98,6 +99,7 @@ describe('#1232 verification impact map', () => {
       rules: Array<{ id: string; require: string[] }>;
     };
     const fixtures: Record<string, string> = {
+      'verification-infrastructure': 'M:scripts/verification-supervisor.py',
       'src-files': 'M:src/ai/basic-ai.ts',
       'architecture-layers': 'M:architecture/layers.mjs',
       'ai-behavior': 'M:src/ai/basic-ai.ts',
@@ -166,14 +168,15 @@ describe('#1232 verification impact map', () => {
 
   it('an unrelated file gains no unrelated evidence and no diagnostics', () => {
     const payload = impact('--changed', 'M:docs/some-note.md');
-    expect(ids(payload)).toEqual(['build', 'durable-full']);
+    expect(ids(payload)).toEqual(['build']);
     expect(payload.diagnostics).toEqual([]);
   });
 
   it('reuses one proof when two rules require it, and pairs every durable runner with its :status readback', () => {
     const payload = impact('--changed', 'M:src/ai/ai-round-scheduler.ts', '--changed', 'M:src/storage/save-manager.ts');
     expect(ids(payload).filter(id => id === 'perf-report')).toHaveLength(1);
-    expect(ids(payload).filter(id => id === 'durable-full')).toHaveLength(1);
+    const tools = impact('--changed', 'M:scripts/edit-check.mjs', '--changed', 'M:package.json');
+    expect(ids(tools).filter(id => id === 'durable-full')).toHaveLength(1);
     const config = JSON.parse(readFileSync(CONFIG, 'utf8')) as { evidence: Array<{ id: string; commands: string[] }>; diagnostics: Array<{ id: string; commands: string[] }> };
     for (const entry of [...config.evidence, ...config.diagnostics]) {
       for (const runner of ['test:durable', 'test:ai-long', 'test:ai-playability']) {

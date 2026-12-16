@@ -1,9 +1,14 @@
 import { defineConfig, devices, type PlaywrightTestConfig } from '@playwright/test';
 
+const port = Number(process.env.CONQUESTORIA_E2E_PORT ?? 5173);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid E2E port');
+const baseURL = `http://127.0.0.1:${port}/conquestoria/`;
+
 export function resolvePlaywrightDevCommand(ci = process.env.CI): string {
-  return ci
+  const command = ci
     ? 'yarn dev --mode e2e --host 127.0.0.1'
     : './scripts/run-with-mise.sh yarn dev --mode e2e --host 127.0.0.1';
+  return `${command} --port ${port} --strictPort`;
 }
 
 /**
@@ -28,6 +33,7 @@ export function resolvePlaywrightProjects(
 
 export default defineConfig({
   testDir: './tests/e2e',
+  workers: process.env.CI ? undefined : 1,
   reporter: [
     ['line'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
@@ -38,12 +44,12 @@ export default defineConfig({
   },
   webServer: {
     command: resolvePlaywrightDevCommand(),
-    url: 'http://127.0.0.1:5173/conquestoria/',
-    reuseExistingServer: !process.env.CI,
+    url: baseURL,
+    reuseExistingServer: false,
     timeout: 60_000,
   },
   use: {
-    baseURL: 'http://127.0.0.1:5173/conquestoria/',
+    baseURL,
     trace: 'retain-on-failure',
     // #1486: these smoke tests assert live network/renderer behavior, not PWA caching.
     // Trace response-body collection can race worker destruction in Chromium 149's

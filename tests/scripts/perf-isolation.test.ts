@@ -120,6 +120,14 @@ describe('#1007 perf-report isolation', () => {
 
     for (const relPath of gatingFiles) {
       const contents = readFileSync(resolve(REPO_ROOT, relPath), 'utf8');
+      if (relPath === '.github/workflows/diagnostics.yml') {
+        // Only the manually invoked workflow may mention this suite.
+        expect(contents.split('\n').filter(line => /^\S/.test(line))).toEqual([
+          'name: Manual verification diagnostics', 'on: workflow_dispatch', 'permissions:', 'concurrency:', 'jobs:',
+        ]);
+        expect(contents).toContain('--config vitest.perf.config.ts');
+        continue;
+      }
       // package.json legitimately DEFINES the script, plus its #1133 durable
       // variant (also explicit/opt-in, never reached by any default path).
       const allowedPackageJsonLines = ['"perf:report"', '"perf:report:durable"', '"perf:report:durable:status"'];
