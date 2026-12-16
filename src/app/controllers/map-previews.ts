@@ -9,7 +9,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { classifyOwner, isAlwaysHostilePair } from '@/core/owner-kind';
-import { visibleHostileUnitEntriesAtKey, visibleUnitEntriesAtKey } from '@/input/hex-defender-selection';
+import { visibleHostileUnitEntriesAtKey, visibleUnitEntriesAtKey } from '@/app/map-intents/hex-defender-selection';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { buildBattleForecastView } from '@/ui/battle-forecast-projection';

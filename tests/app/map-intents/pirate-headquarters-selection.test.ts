@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
-import { resolvePirateHeadquartersSelection } from '@/input/pirate-headquarters-selection';
+import { resolvePirateHeadquartersSelection } from '@/app/map-intents/pirate-headquarters-selection';
 
 function fixture() {
   const state = createNewGame(undefined, 'pirate-map-selection', 'small');

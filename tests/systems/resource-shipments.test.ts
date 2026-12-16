@@ -3,7 +3,7 @@ import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
 import type { City, Civilization, GameEvents, GameState, TradeRoute } from '@/core/types';
-import { buildSelectedUnitHighlights } from '@/input/selected-unit-highlights';
+import { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { foundCity, processCity } from '@/systems/city-system';

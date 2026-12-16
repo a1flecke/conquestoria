@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord } from '@/core/types';
-import { handleSelectedUnitMovementBlocker } from '@/input/selected-unit-movement-feedback';
+import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-unit-movement-feedback';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getLandUnitWaterRecovery } from '@/systems/unit-water-recovery';
 

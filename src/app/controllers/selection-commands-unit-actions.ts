@@ -6,7 +6,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { createWorkerReplacementConfirmPanel } from '@/ui/worker-task-warning-panel';
-import { handleFriendlyUnitStackTap } from '@/input/unit-stack-selection';
+import { handleFriendlyUnitStackTap } from '@/app/map-intents/unit-stack-selection';
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { canPillageTile, getPillageGoldReward, applyPillageToState, isPillageWarSatisfied, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';

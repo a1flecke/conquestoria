@@ -17,9 +17,9 @@
 import type { HexCoord } from '@/core/types';
 import { hexKey, wrapHexCoord } from '@/systems/hex-utils';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { resolveMapTapIntent } from '@/input/map-tap-intent';
-import { handleSelectedUnitMovementBlocker } from '@/input/selected-unit-movement-feedback';
-import { resolveNaturalWonderAudioFocus } from '@/input/natural-wonder-audio-focus';
+import { resolveMapTapIntent } from '@/app/map-intents/map-tap-intent';
+import { handleSelectedUnitMovementBlocker } from '@/app/map-intents/selected-unit-movement-feedback';
+import { resolveNaturalWonderAudioFocus } from '@/app/map-intents/natural-wonder-audio-focus';
 import { resolvePendingIntent } from './map-pending-intent';
 import { showEnemyUnitInfo, showCombatPreview, showAssaultPreview, showCampAssaultPreview } from './map-previews';
 import { confirmWarOnCity, confirmWarOnMinorCiv, assaultMinorCiv, confirmBusyWorkerTap } from './map-engagements';

@@ -19,7 +19,7 @@ import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { explainMovementFailureForViewer } from '@/systems/unit-movement-explainer';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
-import { buildSelectedUnitHighlights, getNearestMoveDestination } from '@/input/selected-unit-highlights';
+import { buildSelectedUnitHighlights, getNearestMoveDestination } from '@/app/map-intents/selected-unit-highlights';
 import { getUnmovedUnits } from '@/systems/unit-order-state';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { createSelectionAutomationSlice } from './selection-automation';

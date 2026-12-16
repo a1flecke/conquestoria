@@ -5,7 +5,7 @@
 import type { Unit } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getUnitCargoSize, getTransportCargoUsed, getTransportCapacity, canLoadUnitOntoTransport, getTransportCargo, getUnloadDestinations, loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
-import { findAvailablePirateHeadquartersAssault } from '@/input/pirate-headquarters-assault';
+import { findAvailablePirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 

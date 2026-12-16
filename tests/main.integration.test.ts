@@ -139,7 +139,7 @@ describe('map interaction controller wiring (#787 phase 8d)', () => {
     expect(handleHexTap).toContain('switch (intent.kind)');
     expect(handleHexTap).toContain('const _exhaustive: never = intent;');
 
-    // One case per current MapTapIntent variant (src/input/map-tap-intent.ts) --
+    // One case per current MapTapIntent variant (src/app/map-intents/map-tap-intent.ts) --
     // resolveMapTapIntent's own test suite proves which *data* reaches each
     // kind; this only proves handleHexTap still has a live dispatch arm for it.
     const expectedKinds = [

@@ -21,7 +21,7 @@ import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { resolveTilePresentationForViewer } from '@/app/view-models/tile-presentation';
 import { hexKey, wrapHexCoord } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { visibleUnitEntriesAtKey } from '@/input/hex-defender-selection';
+import { visibleUnitEntriesAtKey } from '@/app/map-intents/hex-defender-selection';
 
 const STEPS: Record<string, { plain: HexCoord; shift: HexCoord }> = {
   ArrowRight: { plain: { q: 1, r: 0 }, shift: { q: 1, r: 0 } },

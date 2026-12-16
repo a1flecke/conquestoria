@@ -7,13 +7,13 @@ import type { HexCoord, ImprovementType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
 import { createCityCapturePanel } from '@/ui/city-capture-panel';
-import { beginConfirmedForeignCityEntry } from '@/input/foreign-city-entry-flow';
+import { beginConfirmedForeignCityEntry } from '@/app/map-intents/foreign-city-entry-flow';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
 import { getImprovementDisplayName } from '@/systems/improvement-system';
-import { confirmBusyWorkerMove } from '@/input/worker-movement-flow';
+import { confirmBusyWorkerMove } from '@/app/map-intents/worker-movement-flow';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 
 export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { readonly attackerId: string; readonly cityId: string; readonly defenderId: string }): void {

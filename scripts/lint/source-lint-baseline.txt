@@ -78,6 +78,13 @@ src/app/controllers/turn-presentation.ts	0WGoCuewBMJntqYkwWH64J NZXXgoFHacNN5agY
 src/app/controllers/turn-required-choices.ts	5C29hxk5utNEXO_2lIeIsa*2 8Gaal49CzyCanfSRlvO_AG YRNFrhm1L9jPJTBTgwHBKA
 src/app/controllers/world-threat-panel-actions-controller.ts	RYrxJpvQz5J_klRVateJ80*2 f15-Ca7mhx0aXssKa5s4IU h6BjmQH-VfTYe4AA9xO7xc j8ms7eGMs7TRDh0OdjciO- pAdRti-K8UgwIQd0GduAvo wjwgwg5LKJ6N-h_jRcPHGK
 src/app/cross-cutting-helpers.ts	Fj9944VKmG6aHV6eL46nHp lsEm12ZqbvdFh3-cL3nuib wffNtk3iPZhmHaC7gi8Slp xhGVEWm4ThMpNKhcIwLwfI
+src/app/map-intents/foreign-city-entry-flow.ts	ImSc98biQLjzjel1vVS9sg gnPDqGIJnEYTU9IOBp-LsG*2 id2MyrvWb8m_pwFAIqhV9j jfO1TANTrmFuujbyl5xRZK
+src/app/map-intents/map-tap-intent.ts	43d4KpGT1nShZc5Vjz8si8 d-E6pSNfgjktRm1fV9QGCi dC32tG4LbYC-gU9cZYaAWw
+src/app/map-intents/natural-wonder-audio-focus.ts	1yebu6ui8VY4lllm-P95IZ 6RUNr3rP1dzRc-YnAoahkO PBf1iY7R7VgdD9d5GKuqF_
+src/app/map-intents/selected-unit-highlights.ts	1QQpsBtImlGvRy9acA199j 5gZ8KIcSAs5ydu-VhYVXhz Bl7HN3WkgkY-MFgOgGvG-- JB8nVdvEgEIELTd5GEY-MS Q379RxSVJNo48yeXL1nvzv Q7AxXoMt1_8L7uXR_DnO_S anIIdo6aSeuHeGo07eP-j7 jWhYp6B2PRVJrHNeQdnyQ2 kUgTeEzaNhY_FzrDLbu6Ah lITlh95083Inm2FI1OCidi n0y-0CT8hDBbk-wOjAv9T_ qKf09f4Bl-2kGR9W-ofg1Z*2 u-iPg6tYyUqvitNV-fIMb1
+src/app/map-intents/selected-unit-movement-feedback.ts	blgx5wqtVFd8czOxdpuGeg
+src/app/map-intents/selected-unit-tap-intent.ts	2Z9SCoqVZCxSA-w0mJ90FH*2 6hm_cuoBX7FWnHofp0Y3fE*2 ES_xXhaY_nWT66S6Wg--0P*2 TguN_Y6Zs7_y-qzkDOxy0O V1l3AakQ7y8prfQCHrJYtL blgx5wqtVFd8czOxdpuGeg*2 evlX16LXbgRUa_XLf-Jlwz*2 o0OBL1qB5DSBuRF1diUHSk*2 rZvX3pShqjIEGjrZRAEl3O x_XNJgxRV7D0LQRCNJQGaJ
+src/app/map-intents/wonder-atlas-intent.ts	1aLve2xQDP2bQIGtA5-228 1yebu6ui8VY4lllm-P95IZ oqtr7xQpyHmTpLIR3JtUdJ
 src/app/panel-focus-manager.ts	QNYg6olHbkym1jiG3uXueb boOMOLGYrEELrkbbVTr9e_ eJU_K5Y_LkF_2Q-r-hZCeM xNMifiurzngjvDWI82gB5j
 src/app/playtest-recorder.ts	HYhPEgXVB8xGIBRILukhTR K3Odx_QN0eAjotM-_FBLj0 QIXnV8u60_3ln1JTsP1KaG
 src/app/settings-merge.ts	mM2wqIWcdrb_81GbcSdNMe
@@ -117,14 +124,7 @@ src/core/round-phases/per-civ/unit-recovery.ts	A4IxMvsLcgskQvDGoHqnr9 SLoUqG5AHi
 src/core/round-phases/per-civ/upkeep-and-remittances.ts	9OGR4wLzBnbYGda1WQ0YNs njymILM3b8Wgg9rLSWgYcy xr1m85Eu-YCU-9EnoEMxS9
 src/core/round-phases/per-civ/vision-and-contacts.ts	0M5OvPXa6Ut3lTZ085lexx Eu7Ly93fyJ82afLO08r2F2 Lhj7BJHMEhcwAHUlbyf3Ru MyoINzP5JmfGxtclT1srfS fA10LSg1TpjUkBHf9AG_Kt gTN9BGRMzttupcFLL7KIZ1 jNNIFzvNHJDwjfzChDIP9E oQC78lIJZjdqduwSTdyzD0
 src/core/turn-cycling.ts	MofJcSzPuz6WN5kw8wCJvL SiC-IuXMdpM7lMFEQ08wbo fWN1EKg-UIKKjlknxgENpG
-src/input/foreign-city-entry-flow.ts	ImSc98biQLjzjel1vVS9sg gnPDqGIJnEYTU9IOBp-LsG*2 id2MyrvWb8m_pwFAIqhV9j jfO1TANTrmFuujbyl5xRZK
 src/input/keyboard-map-cursor.ts	7WosijTL4Z69RMQkyMdfbu BcQPGgJJulPTcDPK8Z9sxY ClQKKfi2MBKfe84IlB7EPV HCsMBkujwF-d9IMTuMbVDc JJ6TCIDrbdZ8Ly-1kwZEb5 P-cn5yGpafNyiYeubSZb-g UR13V8_UZs8t6Cq2Og1IzZ bqHNoArxaIjCC9kWB_bOgp gsGqcCCNpsDEo67ZrpFkqg nd--389xn78Htf5MKjoVGc xHik8zVzrw_mFKG_byfL7t xS5L2EayZ6vwlqMxiWx42O zIaR5uBgscM8LidTzC9KsF
-src/input/map-tap-intent.ts	43d4KpGT1nShZc5Vjz8si8 XXrWUHn60jXpzK03aOJB_5 d-E6pSNfgjktRm1fV9QGCi dC32tG4LbYC-gU9cZYaAWw
-src/input/natural-wonder-audio-focus.ts	1yebu6ui8VY4lllm-P95IZ 6RUNr3rP1dzRc-YnAoahkO PBf1iY7R7VgdD9d5GKuqF_
-src/input/selected-unit-highlights.ts	1QQpsBtImlGvRy9acA199j 5gZ8KIcSAs5ydu-VhYVXhz Bl7HN3WkgkY-MFgOgGvG-- JB8nVdvEgEIELTd5GEY-MS Q379RxSVJNo48yeXL1nvzv Q7AxXoMt1_8L7uXR_DnO_S anIIdo6aSeuHeGo07eP-j7 jWhYp6B2PRVJrHNeQdnyQ2 kUgTeEzaNhY_FzrDLbu6Ah lITlh95083Inm2FI1OCidi n0y-0CT8hDBbk-wOjAv9T_ qKf09f4Bl-2kGR9W-ofg1Z*2 u-iPg6tYyUqvitNV-fIMb1
-src/input/selected-unit-movement-feedback.ts	blgx5wqtVFd8czOxdpuGeg
-src/input/selected-unit-tap-intent.ts	2Z9SCoqVZCxSA-w0mJ90FH*2 6hm_cuoBX7FWnHofp0Y3fE*2 ES_xXhaY_nWT66S6Wg--0P*2 TguN_Y6Zs7_y-qzkDOxy0O V1l3AakQ7y8prfQCHrJYtL blgx5wqtVFd8czOxdpuGeg*2 evlX16LXbgRUa_XLf-Jlwz*2 o0OBL1qB5DSBuRF1diUHSk*2 rZvX3pShqjIEGjrZRAEl3O x_XNJgxRV7D0LQRCNJQGaJ
-src/input/wonder-atlas-intent.ts	1aLve2xQDP2bQIGtA5-228 1yebu6ui8VY4lllm-P95IZ oqtr7xQpyHmTpLIR3JtUdJ
 src/presentation/register-beast-presentation.ts	L8Jszi8xts-7wQ2m3ezXZ7 b1__sEhEI5v6NisL-2Lqq4 oJbYmpkeUDTk1tcd2u8vYv
 src/presentation/register-city-presentation.ts	1kEQty49CMCQR3qYJbicM7 4XjQf5cVSmVeHyVPGs56z4 5C29hxk5utNEXO_2lIeIsa*3 LoRjubGSSi51C2XniSBmMm gmI_YHzgS2XQGjn9pA14s0 v1gOyW2UE4PUmQbmsBS9Bc*2
 src/presentation/register-combat-presentation.ts	49GiNN6yYVAqJWBniuc_dV 55nwhgrzqz2ep1dzfEuw1Q 57vXv889NYQRicVAcR8loU 65S_LIamVCiD_sh0yPT6tH G_DmfhdVmA6dkWy3KQrlcB GiaFSLl6gjjd8GKfvivtFu LaZ7ef9QwZHTvLKt-vn0P3 kOhepdEN5C9Nuv7mZL_7gD lfRdwCfWGDnvwHgxONx7l-

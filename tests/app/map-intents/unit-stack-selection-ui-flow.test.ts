@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
-import { handleFriendlyUnitStackTap } from '@/input/unit-stack-selection';
+import { handleFriendlyUnitStackTap } from '@/app/map-intents/unit-stack-selection';
 import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 

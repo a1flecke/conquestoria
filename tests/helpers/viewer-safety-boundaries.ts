@@ -62,7 +62,7 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     scope: PLAYER_FACING,
     pattern: /\b(resolveUnitMoveIntent|validateUnitMove)\b/,
     allow: {
-      'src/input/worker-movement-flow.ts':
+      'src/app/map-intents/worker-movement-flow.ts':
         'legality gate only; its failure flows to executeAnimatedUnitMove, which explains it via explainMovementFailureForViewer',
     },
   },

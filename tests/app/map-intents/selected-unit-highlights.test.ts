@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
-import { buildSelectedUnitHighlights } from '@/input/selected-unit-highlights';
+import { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
 import { hexDistance } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { resolveMapTapIntent } from '@/input/map-tap-intent';
+import { resolveMapTapIntent } from '@/app/map-intents/map-tap-intent';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

@@ -13,7 +13,7 @@ import { createPanelHost } from '@/app/panel-host';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
-import { buildSelectedUnitHighlights } from '@/input/selected-unit-highlights';
+import { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
 import { hexKey } from '@/systems/hex-utils';
 import { hexNeighbors } from '@/systems/deterministic-hex-plane';
 import { completeUnitProduction } from '@/systems/unit-production-completion';

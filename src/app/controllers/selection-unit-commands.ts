@@ -15,7 +15,7 @@
  * Each returns a `Pick` of the callback bag, so a callback missing from the spread below is a compile error.
  */
 import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
-import type { buildSelectedUnitHighlights } from '@/input/selected-unit-highlights';
+import type { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
 import { createGeneralCommands } from './selection-commands-general';
 import { createAirCommands } from './selection-commands-air';
 import { createTransportCommands } from './selection-commands-transport';

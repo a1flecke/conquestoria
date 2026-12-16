@@ -14,7 +14,7 @@
 import { createPirateWatersPanel } from '@/ui/pirate-waters-panel';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { hirePirateFlotilla, payPirateTribute } from '@/systems/pirate-actions';
-import { confirmPirateHeadquartersAssault, preparePirateHeadquartersAssault } from '@/input/pirate-headquarters-assault';
+import { confirmPirateHeadquartersAssault, preparePirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
 import { createPirateHeadquartersAssaultPanel } from '@/ui/pirate-headquarters-assault-panel';
 import { assignNetworkPlan, cancelNetworkPlan, holdNetworkPlan, isAutonomyActivated, retargetNetworkPlan } from '@/systems/network-plan-system';
 import { beginAutonomySurge, requestAutonomyPosture } from '@/systems/autonomy-postures';

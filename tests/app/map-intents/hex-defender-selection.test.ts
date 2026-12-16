@@ -6,7 +6,7 @@ import {
   visibleUnitEntriesAtKey,
   visibleHostileUnitEntriesAtKey,
   selectDefenderEntryAtKey,
-} from '@/input/hex-defender-selection';
+} from '@/app/map-intents/hex-defender-selection';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 
 function setup(): GameState {

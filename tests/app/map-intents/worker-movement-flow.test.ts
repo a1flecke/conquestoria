@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
-import { confirmBusyWorkerMove } from '@/input/worker-movement-flow';
-import { makeEdgeMoveState } from '../systems/unit-movement-system.test-helpers';
+import { confirmBusyWorkerMove } from '@/app/map-intents/worker-movement-flow';
+import { makeEdgeMoveState } from '../../systems/unit-movement-system.test-helpers';
 
 describe('worker-movement-flow', () => {
   it('abandons in-progress work and then moves the worker', () => {
