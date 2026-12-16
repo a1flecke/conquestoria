@@ -1,6 +1,6 @@
 import type { PirateWatersPresentation } from '@/systems/pirate-presentation';
 import { createGameButton } from '@/ui/ui-kit';
-import type { PirateWatersCallbacks } from '@/app/ports';
+import type { PirateWatersCallbacks } from '@/app/panel-views-port';
 
 function text(tag: 'div' | 'span' | 'strong' | 'h2' | 'p', value: string): HTMLElement {
   const element = document.createElement(tag);

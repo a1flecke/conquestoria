@@ -1,10 +1,7 @@
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-
-export interface EventChainConclusionCeremonyCallbacks {
-  onResolve: () => void;
-}
+import type { EventChainConclusionCeremonyCallbacks } from '@/app/panel-views-port';
 
 function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style: string): HTMLElement {
   const element = document.createElement(tag);

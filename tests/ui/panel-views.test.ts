@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
-import type { PanelViews } from '@/app/ports';
+import type { PanelViews } from '@/app/panel-views-port';
 import { panelViews } from '@/ui/panel-views';
 import { createPacingDebugPanel } from '@/ui/pacing-debug-panel';
 import { createBestiaryPanel } from '@/ui/bestiary-panel';
@@ -29,6 +29,13 @@ import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { createWonderPanel } from '@/ui/wonder-panel';
 import { createEndTurnWarningPanel } from '@/ui/end-turn-warning-panel';
 import { createUnitDeleteConfirmationPanel } from '@/ui/unit-delete-confirmation-panel';
+import { createWonderDiscoveryCeremony } from '@/ui/wonder-discovery-ceremony';
+import { createLegendaryWonderCompletionCeremony } from '@/ui/legendary-wonder-completion-ceremony';
+import { createEventChainConclusionCeremony } from '@/ui/event-chain-conclusion-ceremony';
+import { createWorldRaceConclusionCeremony } from '@/ui/world-race-conclusion-ceremony';
+import { showGeneralRetirementCeremony } from '@/ui/general-retirement-ceremony';
+import { createGrandContestMedalCeremony } from '@/ui/grand-contest-medal-ceremony';
+import { showVictoryPanel } from '@/ui/victory-panel';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -56,6 +63,13 @@ vi.mock('@/ui/victory-progress-panel', () => ({ createVictoryProgressPanel: vi.f
 vi.mock('@/ui/wonder-panel', () => ({ createWonderPanel: vi.fn() }));
 vi.mock('@/ui/end-turn-warning-panel', () => ({ createEndTurnWarningPanel: vi.fn() }));
 vi.mock('@/ui/unit-delete-confirmation-panel', () => ({ createUnitDeleteConfirmationPanel: vi.fn() }));
+vi.mock('@/ui/wonder-discovery-ceremony', () => ({ createWonderDiscoveryCeremony: vi.fn() }));
+vi.mock('@/ui/legendary-wonder-completion-ceremony', () => ({ createLegendaryWonderCompletionCeremony: vi.fn() }));
+vi.mock('@/ui/event-chain-conclusion-ceremony', () => ({ createEventChainConclusionCeremony: vi.fn() }));
+vi.mock('@/ui/world-race-conclusion-ceremony', () => ({ createWorldRaceConclusionCeremony: vi.fn() }));
+vi.mock('@/ui/general-retirement-ceremony', () => ({ showGeneralRetirementCeremony: vi.fn() }));
+vi.mock('@/ui/grand-contest-medal-ceremony', () => ({ createGrandContestMedalCeremony: vi.fn() }));
+vi.mock('@/ui/victory-panel', () => ({ showVictoryPanel: vi.fn() }));
 
 // Each port opener must hand its arguments to the panel unchanged and return the panel it built.
 describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
@@ -93,6 +107,13 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['city', 'wonder', createWonderPanel, [container, state, 'c1', callbacks]],
     ['unitTurn', 'endTurnWarning', createEndTurnWarningPanel, [container, { unmovedUnits: [] }]],
     ['unitTurn', 'unitDeleteConfirmation', createUnitDeleteConfirmationPanel, [container, { unitName: 'Warrior' }]],
+    ['ceremonies', 'wonderDiscovery', createWonderDiscoveryCeremony, [container, { wonderId: 'w1' }, callbacks, { reducedMotion: true }]],
+    ['ceremonies', 'legendaryWonderCompletion', createLegendaryWonderCompletionCeremony, [container, { wonderId: 'w2' }, callbacks, { reducedMotion: true }]],
+    ['ceremonies', 'eventChainConclusion', createEventChainConclusionCeremony, [container, { chainId: 'c1' }, callbacks]],
+    ['ceremonies', 'worldRaceConclusion', createWorldRaceConclusionCeremony, [container, { kind: 'race' }, callbacks]],
+    ['ceremonies', 'generalRetirement', showGeneralRetirementCeremony, [container, { name: 'Ada' }]],
+    ['ceremonies', 'grandContestMedal', createGrandContestMedalCeremony, [container, { contestId: 'g1' }, callbacks]],
+    ['ceremonies', 'victory', showVictoryPanel, [container, { winnerName: 'Rome' }]],
   ];
 
   it.each(cases)('%s.%s forwards to its panel factory', (group, method, factory, args) => {

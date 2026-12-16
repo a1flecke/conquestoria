@@ -4,3 +4,7 @@
  * `panel.id = '…'` and the registry's `domId` stay literals: `turn-flow-veil-teardown.test.ts` scans for them.
  */
 export const GRAND_CONTEST_PANEL_ID = 'grand-contest-panel';
+
+/** The Grand Contest medal ceremony's overlay: the ceremony removes a stale one by it, and the coordinator names it as
+ * the blocking overlay while the medal plays. */
+export const GRAND_CONTEST_MEDAL_CEREMONY_ID = 'grand-contest-medal-ceremony';

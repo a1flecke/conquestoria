@@ -3,7 +3,8 @@
  * `PlayerActionController` interface and its deps. Slices import from here, never from the composite.
  */
 import type { EventBus } from '@/core/event-bus';
-import type { GameAudio, GameSession, MapRenderer, Notifier, PanelViews, SelectionStore } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, Notifier, SelectionStore } from '@/app/ports';
+import type { PanelViews } from '@/app/panel-views-port';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';

@@ -8,6 +8,7 @@ import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presen
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { createPanelHost } from '@/app/panel-host';
 import { createCeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
+import { panelViews } from '@/ui/panel-views';
 import {
   expectHotSeatDifferential,
   expectViewerSafety,
@@ -91,6 +92,7 @@ const surface: ViewerSurface<World, string[]> = {
     };
     const host = createPanelHost(document.createElement('div'));
     const coordinator = createCeremonyCoordinator({
+      views: panelViews.ceremonies,
       host,
       reducedMotion: () => false,
       requestMapHighlight: () => {},

@@ -1,28 +1,7 @@
-import type { GeneralPresentation } from '@/systems/great-general-presentation';
 import { createGeneralPortrait } from '@/ui/general-portrait';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-
-/**
- * #889: the retirement moment (presented through the ceremony coordinator's big-moment queue). A Great General's career ends at the end of the owner's round after
- * Final Command, silently, so this is the player's one chance to see who left and that their story
- * was kept. It is deliberately short: crest, one line of who, the existing end-of-career sentence
- * (the system already wrote it, with the career's real numbers), and two buttons. No animation
- * (so nothing to gate on reduced motion) and no audio of its own (mute is untouched).
- *
- * Sequencing is not this file's job: `CeremonyCoordinator.enqueueGeneralRetirement` queues it behind any other
- * ceremony, one at a time, dropped on a hot-seat handoff, and calls `onResolve` when the player is done.
- */
-export interface GeneralRetirementCeremonyOptions {
-  name: string;
-  /** Undefined only when the definition cannot be resolved; the card then shows the name without a crest. */
-  presentation?: GeneralPresentation;
-  /** The end-of-career line written by the system. */
-  careerLine: string;
-  onOpenHallOfFame?: () => void;
-  /** Fired once, after the card is gone (Continue, Enter, Escape or View Hall of Fame). */
-  onResolve: () => void;
-}
+import type { GeneralRetirementCeremonyOptions } from '@/app/panel-views-port';
 
 const CEREMONY_ID = 'general-retirement-ceremony';
 

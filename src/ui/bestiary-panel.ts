@@ -1,7 +1,7 @@
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { createGameButton } from '@/ui/ui-kit';
-import type { BestiaryPanelCallbacks } from '@/app/ports';
+import type { BestiaryPanelCallbacks } from '@/app/panel-views-port';
 
 const TIER_LABELS: Record<number, string> = {
   1: 'Dangerous', 2: 'Fearsome', 3: 'Terrifying', 4: 'Legendary',

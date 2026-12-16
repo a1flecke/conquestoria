@@ -5,7 +5,7 @@
  * An opener with optional parameters forwards `...args`, so the factory sees exactly the arguments
  * the controller passed (an omitted optional stays omitted, not an explicit `undefined`).
  */
-import type { PanelViews } from '@/app/ports';
+import type { PanelViews } from '@/app/panel-views-port';
 import { createPacingDebugPanel } from '@/ui/pacing-debug-panel';
 import { createBestiaryPanel } from '@/ui/bestiary-panel';
 import { createHallOfFamePanel } from '@/ui/hall-of-fame-panel';
@@ -32,6 +32,13 @@ import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { createWonderPanel } from '@/ui/wonder-panel';
 import { createEndTurnWarningPanel } from '@/ui/end-turn-warning-panel';
 import { createUnitDeleteConfirmationPanel } from '@/ui/unit-delete-confirmation-panel';
+import { createWonderDiscoveryCeremony } from '@/ui/wonder-discovery-ceremony';
+import { createLegendaryWonderCompletionCeremony } from '@/ui/legendary-wonder-completion-ceremony';
+import { createEventChainConclusionCeremony } from '@/ui/event-chain-conclusion-ceremony';
+import { createWorldRaceConclusionCeremony } from '@/ui/world-race-conclusion-ceremony';
+import { showGeneralRetirementCeremony } from '@/ui/general-retirement-ceremony';
+import { createGrandContestMedalCeremony } from '@/ui/grand-contest-medal-ceremony';
+import { showVictoryPanel } from '@/ui/victory-panel';
 
 export const panelViews: PanelViews = {
   knowledge: {
@@ -74,5 +81,14 @@ export const panelViews: PanelViews = {
   unitTurn: {
     endTurnWarning: (container, config) => createEndTurnWarningPanel(container, config),
     unitDeleteConfirmation: (container, config) => createUnitDeleteConfirmationPanel(container, config),
+  },
+  ceremonies: {
+    wonderDiscovery: (...args) => createWonderDiscoveryCeremony(...args),
+    legendaryWonderCompletion: (...args) => createLegendaryWonderCompletionCeremony(...args),
+    eventChainConclusion: (container, item, callbacks) => createEventChainConclusionCeremony(container, item, callbacks),
+    worldRaceConclusion: (container, item, callbacks) => createWorldRaceConclusionCeremony(container, item, callbacks),
+    generalRetirement: (container, options) => showGeneralRetirementCeremony(container, options),
+    grandContestMedal: (container, item, callbacks) => createGrandContestMedalCeremony(container, item, callbacks),
+    victory: (container, options) => showVictoryPanel(container, options),
   },
 };

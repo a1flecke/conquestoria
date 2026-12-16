@@ -1,0 +1,531 @@
+/**
+ * #2056 B4: the panel port. The panels the application opens, one group per controller family. The UI adapter
+ * implements them (`src/ui/panel-views.ts`) and `src/main.ts` hands them in, so controllers construct no DOM panel
+ * themselves and never import `src/ui`. The callback and option types live here, on the application side of the
+ * port, and the panels implement them. Split from `ports.ts` to keep both files focused; this module imports from
+ * `ports.ts`, never the reverse.
+ */
+import type { City, CityFocus, GameOverReason, GameState, HexCoord, ResourceType } from '@/core/types';
+import type { NotificationCityAction, NotificationEntry, NotificationMapTarget, PirateNotificationReview } from '@/core/notification-log';
+import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
+import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
+import type { CommerceResourcePolicy } from '@/core/types/commerce';
+import type { RouteControlAction } from '@/systems/trade-route-lifecycle';
+import type { EspionagePanelCallbacks } from '@/app/view-models/espionage-panel-model';
+import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/app/view-models/network-panel-model';
+import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
+import type { DonateCheck } from '@/systems/grand-contest-actions';
+import type { GrandContestPanelView, GrandContestMedalMomentItem, GrandContestMedalCaseEntry } from '@/systems/grand-contest-presentation';
+import type { PirateFocusTarget, PirateWatersPresentation } from '@/systems/pirate-presentation';
+import type { PirateActionResult } from '@/systems/pirate-actions';
+import type { PendingPirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
+import type { GovernancePresentation } from '@/systems/governance-presentation';
+import type { GovernancePolicyId } from '@/systems/governance-types';
+import type { StrategicArsenalSummaryPresentation } from '@/systems/strategic-arsenal-summary-presentation';
+import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
+import type { DominationPanelModel } from '@/systems/domination-types';
+import type { LegacyVictoryHubModel } from '@/systems/legacy-victory-presentation';
+import type { LegacyActionRoute } from '@/systems/legacy-victory-definitions';
+import type { GeneralPresentation } from '@/systems/great-general-presentation';
+import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
+import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
+import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
+import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
+import type { BestiaryEntry } from '@/systems/beast-presentation';
+import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
+import type { SpriteArt } from '@/app/ports';
+
+export interface BestiaryPanelCallbacks {
+  onClose: () => void;
+  slayerNameFor: (civId: string) => string;
+  /** Each beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
+  art: SpriteArt;
+}
+
+export interface HallOfFamePanelCallbacks {
+  onClose: () => void;
+}
+
+export interface WonderAtlasCallbacks {
+  onViewOnMap: (coord: HexCoord, wonderId: string) => void;
+  onClose: () => void;
+  onOpenCity?: (cityId: string) => void;
+  initialWonderId?: string;
+  reducedMotion?: boolean;
+  onNaturalWonderPageShown?: (wonderId: string) => void;
+  onNaturalWonderPageHidden?: (wonderId: string) => void;
+  onNaturalWonderReplay?: (wonderId: string) => void;
+}
+
+export interface NotificationLogPanelOptions {
+  currentTurn?: number;
+  onClose: () => void;
+  onFocusTarget: (target: NotificationMapTarget) => void;
+  onOpenCity?: (cityId: string) => void;
+  onOpenWonderCity?: (action: NotificationCityAction) => void;
+  onReviewPirate?: (review: PirateNotificationReview) => void;
+  onMarkRead?: (notificationId: string) => void;
+}
+
+export interface CouncilPanelCallbacks {
+  onClose: () => void;
+  onTalkLevelChange: (level: CouncilTalkLevel) => void;
+  /** Fired when the player clicks a card's action button, with that card's
+   * `id` and (for a non-event-chain card) its typed `action` context. An
+   * event-chain decision card (`EVENT_CHAIN_CARD_ID_PREFIX`) has no `action`
+   * field — its id alone is parsed by the caller (`parseEventChainCardId`,
+   * unchanged from #990). Every other card with `actionLabel` carries a
+   * matching `action` (#1237: informational cards -- World Race, gold,
+   * supply, research -- have neither); `createBucket` below only renders a
+   * button when one of the two is present, so a card never shows a dead
+   * button. */
+  onCardAction?: (cardId: string, action?: CouncilCardAction) => void;
+}
+
+export interface TechPanelCallbacks {
+  /**
+   * Queue/reorder/remove handlers may return the post-commit {@link GameState}.
+   * The controller routes these through `session.commit()`, which installs a
+   * brand-new state object, so the panel must reopen from the returned value
+   * rather than the reference captured at creation time (#915). Returning
+   * nothing (e.g. a rejected queue-limit path) keeps the panel as-is.
+   */
+  onQueueResearch: (techId: string) => GameState | void;
+  onMoveQueuedResearch: (fromIndex: number, toIndex: number) => GameState | void;
+  onRemoveQueuedResearch: (index: number) => GameState | void;
+  onClose: () => void;
+}
+
+/** Each opener replaces any open copy of its panel and returns the panel's root element. */
+export interface KnowledgePanelViews {
+  pacingDebug(container: HTMLElement, state: GameState): HTMLElement;
+  bestiary(container: HTMLElement, entries: BestiaryEntry[], callbacks: BestiaryPanelCallbacks): HTMLElement;
+  hallOfFame(
+    container: HTMLElement,
+    entries: HallOfFameEntry[],
+    callbacks: HallOfFamePanelCallbacks,
+    medals?: readonly GrandContestMedalCaseEntry[],
+  ): HTMLElement;
+  wonderAtlas(container: HTMLElement, state: GameState, callbacks: WonderAtlasCallbacks): HTMLElement;
+  /** Builds the log detached: the caller places it. */
+  notificationLog(entries: NotificationEntry[], options: NotificationLogPanelOptions): HTMLElement;
+  council(container: HTMLElement, state: GameState, callbacks: CouncilPanelCallbacks): HTMLDivElement;
+  tech(container: HTMLElement, state: GameState, callbacks: TechPanelCallbacks): HTMLElement;
+}
+
+export interface DiplomacyPanelCallbacks {
+  onAction: (targetCivId: string, action: DiplomaticAction) => void;
+  onAcceptPeaceRequest?: (requestId: string) => void;
+  onRejectPeaceRequest?: (requestId: string) => void;
+  onAcceptTreatyProposal?: (requestId: string) => void;
+  onDeclineTreatyProposal?: (requestId: string) => void;
+  onBreakTreaty?: (civId: string, treatyType: TreatyType) => void;
+  onGiftGold?: (mcId: string) => void;
+  onSponsorFestival?: (mcId: string) => void;
+  onMinorCivReparations?: (mcId: string) => void;
+  onMinorCivWarPeace?: (mcId: string, currentlyAtWar: boolean) => void;
+  onSendAid?: (crisisId: string) => void;
+  onDeclareWarGoal?: (targetCivId: string, kind: WarGoalKind, targetCityId?: string) => void;
+  onProposeSettlement?: (targetCivId: string, terms: SettlementTerm[]) => void;
+  onAcceptSettlementOffer?: (requestId: string) => void;
+  onRejectSettlementOffer?: (requestId: string) => void;
+  /** #1766: the player demands that an AI pull its armed units back from the player's cities. */
+  onDemandWithdrawal?: (targetCivId: string) => void;
+  /** #1766: the player answers an incoming withdrawal demand. */
+  onAcceptWithdrawalDemand?: (requestId: string) => void;
+  onRefuseWithdrawalDemand?: (requestId: string) => void;
+  onClose: () => void;
+  /** A minor civ id to scroll to and highlight on open (e.g. the Council's
+   * "Review quest" card action) -- matches `WonderAtlasCallbacks.initialWonderId`'s
+   * precedent of carrying a render-time focus target alongside the callbacks. */
+  focusMinorCivId?: string;
+}
+
+export interface MarketplaceCallbacks {
+  onClose: () => void;
+  onSelectUnit?: (unitId: string) => void;
+  /** #1502 MR05: the owner's pause / resume / cancel-and-return controls on a route row. */
+  onRouteControl?: (routeId: string, action: RouteControlAction) => void;
+  /** #1509 MR12: the seller's protected reserve and partner grants. */
+  onSetResourcePolicy?: (policy: CommerceResourcePolicy) => void;
+  /** #1512 MR15: national fuel-conservation posture. */
+  onSetFuelConservation?: (policy: 'balanced' | 'conserve') => void;
+}
+
+/** The Diplomacy and Marketplace panels (`diplomacy-trade-panel-actions-controller`). */
+export interface DiplomacyTradePanelViews {
+  diplomacy(container: HTMLElement, state: GameState, callbacks: DiplomacyPanelCallbacks): HTMLElement;
+  /** Null when the viewer has nothing to trade, so no panel opened. */
+  marketplace(container: HTMLElement, state: GameState, callbacks: MarketplaceCallbacks): HTMLElement | null;
+}
+
+/**
+ * The target choice for a remote-capable espionage mission (#1780). It replaced a
+ * `window.prompt` that listed raw ids of every foreign city in the world.
+ *
+ * It renders only what it is given: the controller passes the viewer-scoped list from
+ * `getRemoteMissionTargetsForViewer`, so this module never reads game state.
+ */
+export interface EspionageTargetOption {
+  civId: string;
+  civName: string;
+  cityId: string;
+  cityName: string;
+}
+
+export interface EspionageTargetPickerConfig {
+  missionLabel: string;
+  /** `empire`: one row per empire. `city`: one row per city. */
+  mode: 'empire' | 'city';
+  targets: readonly EspionageTargetOption[];
+  onChoose: (target: EspionageTargetOption) => void;
+  onCancel: () => void;
+}
+
+/** The Espionage panel and its mission-target picker (`espionage-panel-actions-controller`). */
+export interface EspionagePanelViews {
+  /** Builds the panel detached: the caller places it. */
+  panel(state: GameState, callbacks: EspionagePanelCallbacks): HTMLDivElement;
+  targetPicker(container: HTMLElement, config: EspionageTargetPickerConfig): HTMLElement;
+}
+
+export interface GrandContestPanelCallbacks {
+  /** The donation contract for the viewer (`canDonateToContest`); the panel offers nothing it refuses. */
+  checkDonation(amount: number): DonateCheck;
+  onDonate(amount: number): void;
+  onClose(): void;
+}
+
+export interface NetworkIntentPanelCallbacks {
+  onAssign: (definitionId: NetworkPlanDefinitionId, cityId: string) => void;
+  onHold: () => void;
+  onClose: () => void;
+}
+
+export interface PirateHeadquartersAssaultPanelCallbacks {
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+export interface PirateWatersCallbacks {
+  onClose(): void;
+  onSelectFaction(factionId: string): void;
+  onSelectHistory?(historyId: string): void;
+  onFocus(target: PirateFocusTarget): void;
+  onPayTribute(factionId: string): PirateActionResult | unknown;
+  onHireFlotilla(factionId: string, targetId: string): PirateActionResult | unknown;
+  onOpenAssault(factionId: string): void;
+}
+
+/** The Pirate Waters, pirate-headquarters assault, Network, Network intent and Grand Contest panels
+ * (`world-threat-panel-actions-controller`). */
+export interface WorldThreatPanelViews {
+  pirateWaters(container: HTMLElement, presentation: PirateWatersPresentation, callbacks: PirateWatersCallbacks): HTMLElement;
+  pirateHeadquartersAssault(
+    container: HTMLElement,
+    pending: PendingPirateHeadquartersAssault,
+    callbacks: PirateHeadquartersAssaultPanelCallbacks,
+  ): HTMLElement;
+  /** Builds the panel detached: the caller places it. */
+  network(model: NetworkPanelModel, callbacks: NetworkPanelCallbacks): HTMLElement;
+  /** Builds the panel detached: the caller places it. */
+  networkIntent(state: GameState, ownerCivId: string, sourceUnitId: string, callbacks: NetworkIntentPanelCallbacks): HTMLElement;
+  /** Replaces any open copy, which carries `GRAND_CONTEST_PANEL_ID` (`src/app/panel-dom-ids.ts`). */
+  grandContest(container: HTMLElement, view: GrandContestPanelView, callbacks: GrandContestPanelCallbacks): HTMLElement;
+}
+
+export interface CityPanelCallbacks {
+  /** Not a callback: the production-icon sprites (#2056 B4), the renderer's catalog handed in, never imported. */
+  art: SpriteArt;
+  onBuild: (cityId: string, itemId: string) => GameState | void;
+  onMoveQueueItem?: (cityId: string, fromIndex: number, toIndex: number) => GameState | void;
+  onRemoveQueueItem?: (cityId: string, index: number) => GameState | void;
+  onOpenWonderPanel: (cityId: string) => void;
+  onSetCityFocus?: (cityId: string, focus: Exclude<CityFocus, 'custom'>) => GameState | void;
+  onToggleWorkedTile?: (cityId: string, coord: HexCoord, worked: boolean) => GameState | void;
+  onPlaceBuilding?: (cityId: string, buildingId: string, row: number, col: number) => void;
+  onClose: () => void;
+  /** Called when a locked-item frustration tip fires (5 s of looking at locked items). */
+  onTip?: (message: string) => void;
+  onPrevCity?: () => void;
+  onNextCity?: () => void;
+  onUpgradeUnit?: (unitId: string) => void;
+  /** Selects a unit (e.g. clicking a committed trade route row). */
+  onSelectUnit?: (unitId: string) => void;
+  /** #1502 MR05: the owner's pause / resume / cancel-and-return controls on a route row. */
+  onRouteControl?: (routeId: string, action: RouteControlAction) => void;
+  /** Opens the destination-city picker for an idle trade unit — same path as
+   *  selected-unit-info.ts's Establish Route button. */
+  onEstablishRoute?: (caravanId: string) => void;
+  onSetIdleProduction?: (cityId: string, mode: 'gold' | 'science' | null) => GameState | void;
+  onRushBuyActiveProduction?: (cityId: string) => GameState | void;
+  /** #1338: place or end the light Imperial Levy on a city held by recent conquest. */
+  onSetCityLevy?: (cityId: string, enabled: boolean) => GameState | void;
+  onAppeaseFaction?: (cityId: string) => GameState | void;
+  onConcedeToMovement?: (cityId: string) => GameState | void;
+  onQuarantineCrisis?: (crisisId: string, cityId: string) => GameState | void;
+  onRemedyCrisis?: (crisisId: string, cityId: string) => GameState | void;
+  onEmpireContainment?: (crisisId: string) => GameState | void; // #919 MR1: Medicine-gated nationwide remedy
+  onFindResources?: (
+    highlights: HexCoord[],
+    toasts: Array<{ message: string; type: 'info' | 'warning' }>,
+  ) => void;
+  /** Resolves the current human empire's pending Circular Manufacturing choice. */
+  onChooseCircularManufacturingMaterial?: (material: ResourceType) => void;
+  /** #545 MR4 §14 stage 1: opens the strategic-launch flow for this city's Missile Silo. */
+  onPrepareStrategicLaunch?: (cityId: string) => void;
+}
+
+export type CityPanelTab = 'list' | 'districts' | 'citizens' | 'wonders';
+
+export interface CityPanelView {
+  /** The currently mounted city-panel element (replaced on each internal rerender). */
+  element: HTMLElement;
+  /** Re-render from a committed state, preserving the open tab. No-op once the panel is closed. */
+  update(state: GameState): void;
+  /** Remove the panel. The caller owns any subscription lifecycle. */
+  close(): void;
+}
+
+export interface CityOverviewPanelCallbacks {
+  onOpenCity: (cityId: string) => void;
+  onFocusCity?: (cityId: string) => void;
+  onAppeaseFaction: (cityId: string) => void;
+  onConcedeToMovement: (cityId: string) => void;
+  onClose: () => void;
+}
+
+export interface StrategicLaunchFlowCallbacks {
+  /** Drives the map overlay -- called with a non-null presentation the moment
+   * a target is selected (stage 2), and with null on advancing to stage 3,
+   * cancelling, or closing. */
+  onSetPreview: (presentation: StrategicLaunchPreviewPresentation | null) => void;
+  onConfirmLaunch: (targetCityId: string) => void;
+  onClose: () => void;
+}
+
+export interface UnitStackPanelCallbacks {
+  onSelectUnit: (unitId: string) => void;
+  onOpenCity?: (cityId: string) => void;
+  onClose?: () => void;
+}
+
+export interface UnitStackPanelOptions {
+  selectedUnitId?: string | null;
+}
+
+export interface DominationPanelCallbacks {
+  onClose(): void;
+  onOpenDiplomacy(): void;
+  onOpenCity(cityId: string): void;
+  onOpenEspionage(): void;
+  onOpenTech?: () => void;
+  onOpenLegacyRoute?: (route: LegacyActionRoute) => void;
+}
+
+export interface VictoryProgressSection {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly rows: readonly { label: string; status: string }[];
+}
+
+export interface WonderPanelCallbacks {
+  onStartBuild: (cityId: string, wonderId: string) => void;
+  onClose: () => void;
+}
+
+/** The city panel and the panels reached from it or from the city/empire toolbar (`city-panel-actions-controller`):
+ * City overview, Governance, Strategic arsenal, Strategic launch, Unit stack, Victory progress and Wonder. */
+export interface CityPanelViews {
+  overview(container: HTMLElement, state: GameState, callbacks: CityOverviewPanelCallbacks): HTMLDivElement;
+  /** Opens the city panel, or re-targets `sharedView` (the one already open) at `city`. */
+  cityPanel(
+    container: HTMLElement,
+    city: City,
+    state: GameState,
+    callbacks: CityPanelCallbacks,
+    initialTab?: CityPanelTab,
+    sharedView?: CityPanelView,
+  ): CityPanelView;
+  governance(
+    container: HTMLElement,
+    presentation: GovernancePresentation,
+    onTogglePolicy: (policyId: GovernancePolicyId, enabled: boolean) => void,
+    onToggleGovernor: (cityId: string, assign: boolean) => void,
+    onMoveGovernor: (fromCityId: string, toCityId: string) => void,
+    onClose: () => void,
+  ): HTMLElement;
+  strategicArsenal(container: HTMLElement, presentation: StrategicArsenalSummaryPresentation, onClose: () => void): HTMLElement;
+  strategicLaunch(container: HTMLElement, state: GameState, actorCivId: string, callbacks: StrategicLaunchFlowCallbacks): HTMLElement;
+  unitStack(
+    container: HTMLElement,
+    state: GameState,
+    coord: HexCoord,
+    unitIds: string[],
+    callbacks: UnitStackPanelCallbacks,
+    options?: UnitStackPanelOptions,
+  ): void;
+  /** Builds the panel detached: the caller places it. */
+  victoryProgress(
+    model: DominationPanelModel,
+    callbacks: DominationPanelCallbacks,
+    additionalProgress?: VictoryProgressSection,
+    legacyHub?: LegacyVictoryHubModel,
+  ): HTMLElement;
+  wonder(container: HTMLElement, state: GameState, cityId: string, callbacks: WonderPanelCallbacks): HTMLElement;
+}
+
+export interface EndTurnWarningUnit {
+  unitId: string;
+  label: string;
+  positionLabel: string;
+  health?: number;
+}
+
+export interface EndTurnWarningConfig {
+  unmovedUnits: EndTurnWarningUnit[];
+  onGoToUnit: (unitId: string) => void;
+  onEndTurnAnyway: () => void;
+  onCancel: () => void;
+}
+
+export interface UnitDeleteConfirmationConfig {
+  unitName: string;
+  /** Overrides the default `Delete ${unitName}?` title — use for non-destructive but
+   * final actions (e.g. a missionary consumed by a successful preach) so the framing
+   * doesn't read as a warning about an accidental/destructive action. */
+  title?: string;
+  bodyText?: string;
+  /** Overrides the default "Delete Unit" confirm-button label — pair with `hideCancel`
+   * for actions where the removal already happened and this panel is acknowledging it,
+   * not gating it. */
+  confirmLabel?: string;
+  /** Hides the Cancel button — use when the unit removal already occurred (e.g. a
+   * missionary consumed by its own last preach charge) so there is nothing left to
+   * cancel; onConfirm becomes the single "OK" dismissal. */
+  hideCancel?: boolean;
+  /** 'danger' (default) is the destructive-action red styling. 'neutral' swaps the title
+   * color and the confirm button to a calm, non-alarming palette — use for acknowledgment
+   * dialogs (like a missionary consumed by a successful preach) where nothing bad
+   * happened; a red "OK" button after good news reads as a warning to younger players. */
+  tone?: 'danger' | 'neutral';
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+/** The decision modals of the unit turn (`unit-turn-flow`, `player-unit-actions`): the unmoved-units warning at
+ * End Turn and the delete / consumed-unit confirmation. */
+export interface UnitTurnPanelViews {
+  endTurnWarning(container: HTMLElement, config: EndTurnWarningConfig): HTMLElement;
+  unitDeleteConfirmation(container: HTMLElement, config: UnitDeleteConfirmationConfig): HTMLElement;
+}
+
+export interface EventChainConclusionCeremonyCallbacks {
+  onResolve: () => void;
+}
+
+/**
+ * #889: the retirement moment (presented through the ceremony coordinator's big-moment queue). A Great General's career ends at the end of the owner's round after
+ * Final Command, silently, so this is the player's one chance to see who left and that their story
+ * was kept. It is deliberately short: crest, one line of who, the existing end-of-career sentence
+ * (the system already wrote it, with the career's real numbers), and two buttons. No animation
+ * (so nothing to gate on reduced motion) and no audio of its own (mute is untouched).
+ *
+ * Sequencing is not this file's job: `CeremonyCoordinator.enqueueGeneralRetirement` queues it behind any other
+ * ceremony, one at a time, dropped on a hot-seat handoff, and calls `onResolve` when the player is done.
+ */
+export interface GeneralRetirementCeremonyOptions {
+  name: string;
+  /** Undefined only when the definition cannot be resolved; the card then shows the name without a crest. */
+  presentation?: GeneralPresentation;
+  /** The end-of-career line written by the system. */
+  careerLine: string;
+  onOpenHallOfFame?: () => void;
+  /** Fired once, after the card is gone (Continue, Enter, Escape or View Hall of Fame). */
+  onResolve: () => void;
+}
+
+export interface GrandContestMedalCeremonyCallbacks {
+  onResolve: () => void;
+}
+
+export interface VictoryPanelOptions {
+  winnerName: string;
+  victoryType: string;
+  outcome?: 'victory' | 'defeat';
+  reason?: GameOverReason;
+  /** A hot-seat conclusion is public, but must not disclose a private winner. */
+  sharedResult?: boolean;
+  /** Already recipient-safe explanation from the outcome projection. */
+  summary?: string;
+  /** Configured human standings for a shared hot-seat result. */
+  standings?: string[];
+  turn: number;
+  onNewGame: () => void;
+}
+
+export interface WorldRaceConclusionCeremonyCallbacks {
+  onResolve: () => void;
+}
+
+export type WonderDiscoveryCeremonyAction = 'continue' | 'skip' | 'open-atlas';
+
+export interface WonderDiscoveryCeremonyCallbacks {
+  onResolve: (action: WonderDiscoveryCeremonyAction) => void;
+}
+
+export interface WonderDiscoveryCeremonyOptions {
+  reducedMotion?: boolean;
+  revealDurationMs?: number;
+}
+
+export type LegendaryWonderCompletionCeremonyAction = 'continue' | 'skip' | 'open-city' | 'open-journal';
+
+export interface LegendaryWonderCompletionCeremonyCallbacks {
+  onResolve: (action: LegendaryWonderCompletionCeremonyAction) => void;
+}
+
+export interface LegendaryWonderCompletionCeremonyOptions {
+  reducedMotion?: boolean;
+}
+
+/** The big moments the ceremony coordinator sequences (`ceremony-coordinator`, its two queues): each opener only
+ * renders; when and in which order they play is the coordinator's. */
+export interface CeremonyPanelViews {
+  wonderDiscovery(
+    container: HTMLElement,
+    item: WonderDiscoveryRevealItem,
+    callbacks: WonderDiscoveryCeremonyCallbacks,
+    options?: WonderDiscoveryCeremonyOptions,
+  ): HTMLElement;
+  legendaryWonderCompletion(
+    container: HTMLElement,
+    item: LegendaryWonderCompletionCeremonyItem,
+    callbacks: LegendaryWonderCompletionCeremonyCallbacks,
+    options?: LegendaryWonderCompletionCeremonyOptions,
+  ): HTMLElement;
+  eventChainConclusion(
+    container: HTMLElement,
+    item: EventChainConclusionMomentItem,
+    callbacks: EventChainConclusionCeremonyCallbacks,
+  ): HTMLElement;
+  worldRaceConclusion(
+    container: HTMLElement,
+    item: WorldRaceConclusionMomentItem,
+    callbacks: WorldRaceConclusionCeremonyCallbacks,
+  ): HTMLElement;
+  generalRetirement(container: HTMLElement, options: GeneralRetirementCeremonyOptions): HTMLElement;
+  grandContestMedal(container: HTMLElement, item: GrandContestMedalMomentItem, callbacks: GrandContestMedalCeremonyCallbacks): HTMLElement;
+  victory(container: HTMLElement, options: VictoryPanelOptions): void;
+}
+
+export interface PanelViews {
+  /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
+  readonly knowledge: KnowledgePanelViews;
+  readonly diplomacyTrade: DiplomacyTradePanelViews;
+  readonly espionage: EspionagePanelViews;
+  readonly worldThreat: WorldThreatPanelViews;
+  readonly city: CityPanelViews;
+  readonly unitTurn: UnitTurnPanelViews;
+  readonly ceremonies: CeremonyPanelViews;
+}

@@ -16,7 +16,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getUnitRolePresentation } from '@/ui/unit-role-presentation';
 import { createSlotIndex } from './dom-slot-index';
-import type { TechPanelCallbacks } from '@/app/ports';
+import type { TechPanelCallbacks } from '@/app/panel-views-port';
 
 function getUnlockLines(tech: Tech, completedTechs?: readonly string[]): string[] {
   const lines = [...tech.unlocks];

@@ -4,17 +4,7 @@ import { createGameButton } from '@/ui/ui-kit';
 import { createWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderSpectacleVignette } from '@/ui/wonder-spectacle-vignette';
 import { markModal } from '@/ui/modal-contract';
-
-export type WonderDiscoveryCeremonyAction = 'continue' | 'skip' | 'open-atlas';
-
-export interface WonderDiscoveryCeremonyCallbacks {
-  onResolve: (action: WonderDiscoveryCeremonyAction) => void;
-}
-
-export interface WonderDiscoveryCeremonyOptions {
-  reducedMotion?: boolean;
-  revealDurationMs?: number;
-}
+import type { WonderDiscoveryCeremonyAction, WonderDiscoveryCeremonyCallbacks, WonderDiscoveryCeremonyOptions } from '@/app/panel-views-port';
 
 function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style: string): HTMLElement {
   const element = document.createElement(tag);

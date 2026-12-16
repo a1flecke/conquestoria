@@ -514,8 +514,8 @@ describe('#993 — big-moment queue engine boundaries', () => {
   it('big-moment-queue.ts is domain-free: no wonder/legendary/event-chain/victory/coordinator import', () => {
     const source = read('src/systems/big-moment-queue.ts');
     for (const specifier of [
-      '@/ui/wonder-discovery-queue',
-      '@/ui/legendary-wonder-completion-queue',
+      '@/app/controllers/wonder-discovery-queue',
+      '@/app/controllers/legendary-wonder-completion-queue',
       '@/ui/event-chain-conclusion-ceremony',
       '@/ui/victory-panel',
       '@/systems/event-chain-presentation',
@@ -529,8 +529,8 @@ describe('#993 — big-moment queue engine boundaries', () => {
 
   it('every queue the ceremony coordinator owns consumes the one shared engine', () => {
     for (const file of [
-      'src/ui/wonder-discovery-queue.ts',
-      'src/ui/legendary-wonder-completion-queue.ts',
+      'src/app/controllers/wonder-discovery-queue.ts',
+      'src/app/controllers/legendary-wonder-completion-queue.ts',
       'src/app/controllers/ceremony-coordinator.ts',
     ]) {
       expect(

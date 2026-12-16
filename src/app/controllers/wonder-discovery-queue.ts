@@ -1,9 +1,11 @@
 import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import { createWonderDiscoveryCeremony, type WonderDiscoveryCeremonyAction } from '@/ui/wonder-discovery-ceremony';
+import type { CeremonyPanelViews, WonderDiscoveryCeremonyAction } from '@/app/panel-views-port';
 import { createBigMomentQueue, type BigMomentQueue } from '@/systems/big-moment-queue';
 
 export interface WonderDiscoveryRevealQueueOptions {
   container: HTMLElement;
+  /** Renders the ceremony when `present` is not given: the UI adapter's (#2056 B4). */
+  views: Pick<CeremonyPanelViews, 'wonderDiscovery'>;
   isInteractionBlocked: () => boolean;
   requestMapHighlight: (item: WonderDiscoveryRevealItem, reducedMotion: boolean) => void;
   openAtlas: (wonderId: string) => void;
@@ -22,7 +24,7 @@ function keyFor(item: WonderDiscoveryRevealItem): string {
 
 export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQueueOptions): WonderDiscoveryRevealQueue {
   const present = options.present ?? ((item: WonderDiscoveryRevealItem) => new Promise<WonderDiscoveryCeremonyAction>(resolve => {
-    createWonderDiscoveryCeremony(
+    options.views.wonderDiscovery(
       options.container,
       item,
       { onResolve: resolve },

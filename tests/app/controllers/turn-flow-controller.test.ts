@@ -22,6 +22,7 @@ import {
 } from '@/app/controllers/turn-flow-controller';
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
 import { baseDeps, clearRequiredChoices, fakeRenderer, idCounters, makeFixture } from '../../helpers/turn-flow-harness';
+import { panelViews } from '@/ui/panel-views';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -928,6 +929,7 @@ describe('createTurnFlowController', () => {
       // coordinator's own victory overlay is genuinely exercised, not
       // stubbed away.
       const ceremonies = createCeremonyCoordinator({
+        views: panelViews.ceremonies,
         host,
         reducedMotion: () => false,
         requestMapHighlight: vi.fn(),

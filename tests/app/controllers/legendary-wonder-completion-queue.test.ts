@@ -2,8 +2,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
-import type { LegendaryWonderCompletionCeremonyAction } from '@/ui/legendary-wonder-completion-ceremony';
-import { createLegendaryWonderCompletionQueue } from '@/ui/legendary-wonder-completion-queue';
+import type { LegendaryWonderCompletionCeremonyAction } from '@/app/panel-views-port';
+import { createLegendaryWonderCompletionQueue } from '@/app/controllers/legendary-wonder-completion-queue';
+import { panelViews } from '@/ui/panel-views';
 
 function item(overrides: Partial<LegendaryWonderCompletionCeremonyItem> = {}): LegendaryWonderCompletionCeremonyItem {
   return {
@@ -28,6 +29,7 @@ describe('legendary-wonder-completion-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as const));
     const queue = createLegendaryWonderCompletionQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => blocked,
       reducedMotion: () => false,
       openCity: vi.fn(),
@@ -48,6 +50,7 @@ describe('legendary-wonder-completion-queue', () => {
     const calls: string[] = [];
     const queue = createLegendaryWonderCompletionQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       reducedMotion: () => false,
       openCity: cityId => calls.push(`city:${cityId}`),
@@ -63,6 +66,7 @@ describe('legendary-wonder-completion-queue', () => {
 
     const cityQueue = createLegendaryWonderCompletionQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       reducedMotion: () => false,
       openCity: cityId => calls.push(`city:${cityId}`),
@@ -80,6 +84,7 @@ describe('legendary-wonder-completion-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as const));
     const queue = createLegendaryWonderCompletionQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       reducedMotion: () => false,
       openCity: vi.fn(),
@@ -97,6 +102,7 @@ describe('legendary-wonder-completion-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as LegendaryWonderCompletionCeremonyAction));
     const queue = createLegendaryWonderCompletionQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       reducedMotion: () => false,
       openCity: vi.fn(),
@@ -117,6 +123,7 @@ describe('legendary-wonder-completion-queue', () => {
     let blocked = true;
     const queue = createLegendaryWonderCompletionQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => blocked,
       reducedMotion: () => false,
       openCity: vi.fn(),
@@ -140,6 +147,7 @@ describe('legendary-wonder-completion-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as const));
     const queue = createLegendaryWonderCompletionQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       reducedMotion: () => false,
       openCity: vi.fn(),

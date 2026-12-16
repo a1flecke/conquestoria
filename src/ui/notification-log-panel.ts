@@ -1,6 +1,6 @@
 import type { NotificationEntry } from '@/core/notification-log';
 import { createGameButton } from '@/ui/ui-kit';
-import type { NotificationLogPanelOptions } from '@/app/ports';
+import type { NotificationLogPanelOptions } from '@/app/panel-views-port';
 
 type JournalFilter = 'all' | 'this-turn' | 'alerts';
 

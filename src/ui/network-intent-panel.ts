@@ -5,7 +5,7 @@ import { isAtWar } from '@/systems/diplomacy-queries';
 import { mapDistance } from '@/systems/hex-utils';
 import { NETWORK_PLAN_DEFINITIONS } from '@/systems/network-plan-definitions';
 import { createGameButton } from '@/ui/ui-kit';
-import type { NetworkIntentPanelCallbacks } from '@/app/ports';
+import type { NetworkIntentPanelCallbacks } from '@/app/panel-views-port';
 
 export interface NetworkIntentTargetOption {
   cityId: string;

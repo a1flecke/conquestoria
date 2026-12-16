@@ -1,21 +1,6 @@
-import type { GameOverReason } from '@/core/types';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-
-export interface VictoryPanelOptions {
-  winnerName: string;
-  victoryType: string;
-  outcome?: 'victory' | 'defeat';
-  reason?: GameOverReason;
-  /** A hot-seat conclusion is public, but must not disclose a private winner. */
-  sharedResult?: boolean;
-  /** Already recipient-safe explanation from the outcome projection. */
-  summary?: string;
-  /** Configured human standings for a shared hot-seat result. */
-  standings?: string[];
-  turn: number;
-  onNewGame: () => void;
-}
+import type { VictoryPanelOptions } from '@/app/panel-views-port';
 
 export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOptions): void {
   container.querySelector('#victory-panel')?.remove();

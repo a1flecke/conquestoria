@@ -2,14 +2,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
-import type { LegendaryWonderCompletionCeremonyAction } from '@/ui/legendary-wonder-completion-ceremony';
-import type { WonderDiscoveryCeremonyAction } from '@/ui/wonder-discovery-ceremony';
+import type { LegendaryWonderCompletionCeremonyAction, VictoryPanelOptions, WonderDiscoveryCeremonyAction } from '@/app/panel-views-port';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
-import type { VictoryPanelOptions } from '@/ui/victory-panel';
 import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
 import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { createPanelHost } from '@/app/panel-host';
+import { panelViews } from '@/ui/panel-views';
 import { createCeremonyCoordinator, type CeremonyCoordinatorDeps } from '@/app/controllers/ceremony-coordinator';
 import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
 
@@ -84,6 +83,7 @@ function worldRaceItem(overrides: Partial<WorldRaceConclusionMomentItem> = {}): 
 function baseDeps(overrides: Partial<CeremonyCoordinatorDeps> = {}): CeremonyCoordinatorDeps {
   return {
     host: createPanelHost(document.createElement('div')),
+    views: panelViews.ceremonies,
     reducedMotion: () => false,
     requestMapHighlight: vi.fn(),
     playDiscoveryAudio: vi.fn(),
@@ -516,6 +516,7 @@ describe('ceremony coordinator', () => {
       const host = createPanelHost(layer);
       const openHallOfFame = vi.fn();
       const coordinator = createCeremonyCoordinator({
+        views: panelViews.ceremonies,
         host, reducedMotion: () => false, requestMapHighlight: vi.fn(), playDiscoveryAudio: vi.fn(),
         openAtlas: vi.fn(), openCity: vi.fn(), openJournal: vi.fn(), openHallOfFame,
       });
@@ -574,6 +575,7 @@ describe('ceremony coordinator', () => {
       document.body.appendChild(layer);
       const host = createPanelHost(layer);
       const coordinator = createCeremonyCoordinator({
+        views: panelViews.ceremonies,
         host, reducedMotion: () => false, requestMapHighlight: vi.fn(), playDiscoveryAudio: vi.fn(),
         openAtlas: vi.fn(), openCity: vi.fn(), openJournal: vi.fn(),
       });
