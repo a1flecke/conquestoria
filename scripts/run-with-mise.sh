@@ -47,4 +47,26 @@ if [ "${1:-}" = 'yarn' ] && { [ ! -f "$CURRENT_ROOT/.pnp.cjs" ] || [ -L "$CURREN
 fi
 
 cd "$CURRENT_ROOT"
+# Admit the actual work, never a durable launcher or a caller holding a queue position.
+# Suite and build entry points also cover Yarn calls made inside verify:pr.
+if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
+  kind=""
+  case "${1:-},${2:-}" in
+    node,*edit-check.mjs) kind=edit ;;
+    yarn,vitest|yarn,test:arena|yarn,test:watch) kind=focused ;;
+    yarn,tsc) kind=types ;;
+    yarn,test:hooks) kind=hooks ;;
+    yarn,test:web-smoke*|yarn,playwright) kind=browser ;;
+    yarn,test:profile:default) kind=heavy ;;
+    node,*run-with-timeout.mjs)
+      case "${4:-}" in
+        ai-playability) kind=focused ;;
+        ai-long-horizon|perf-report) kind=heavy ;;
+      esac ;;
+  esac
+  if [ -n "$kind" ]; then
+    run_without_local_git_env python3 -B scripts/verification-supervisor.py "$kind" mise exec -- "$@"
+    exit $?
+  fi
+fi
 run_without_local_git_env mise exec -- "$@"

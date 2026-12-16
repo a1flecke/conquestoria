@@ -9,6 +9,16 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=./host-verification-lease.sh
 . "$script_dir/host-verification-lease.sh"
 
+# Preserve mutex -> capacity ordering. The host budget covers each executing
+# phase, including shells that Yarn invokes directly inside verify:pr.
+run_phase_owned() {
+  if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ] && [ -f "$script_dir/verification-supervisor.py" ]; then
+    python3 -B "$script_dir/verification-supervisor.py" heavy "$@"
+  else
+    "$@"
+  fi
+}
+
 record_failure_kind() {
   [ -n "${DURABLE_FAILURE_KIND_FILE:-}" ] || return 0
   printf '%s\n' "$1" > "$DURABLE_FAILURE_KIND_FILE"
@@ -73,7 +83,7 @@ case "$mode" in
     # classification (and, worse, falling through to run the hook-test
     # step as if Vitest had passed).
     set +e
-    { yarn vitest run "$@"; echo "$?" > "$vitest_exit_file"; } 2>&1 | tee "$vitest_log"
+    { run_phase_owned yarn vitest run "$@"; echo "$?" > "$vitest_exit_file"; } 2>&1 | tee "$vitest_log"
     set -e
     vitest_status="$(cat "$vitest_exit_file")"
     case "$vitest_status" in
@@ -87,7 +97,7 @@ case "$mode" in
       record_failure_kind "$(classify_vitest_log "$vitest_log")"
       exit 1
     fi
-    if ! bash tests/hooks/run.sh; then
+    if ! run_phase_owned bash tests/hooks/run.sh; then
       record_failure_kind hook-test
       exit 1
     fi
@@ -101,11 +111,20 @@ case "$mode" in
     # the trap fire.
     hvl_acquire_budget_slot regular
     trap hvl_release_budget_slot EXIT
-    sh scripts/run-tests-by-local-tier.sh regular "$@"
+    publication="${CONQUESTORIA_PUBLICATION:-}"
+    unset CONQUESTORIA_PUBLICATION
+    if [ "$publication" = 1 ] && [ -z "${CI:-}" ] && [ "$#" -eq 0 ] &&
+        selection="$(node scripts/edit-check.mjs --publication-list)" && [ -n "$selection" ]; then
+      # The selector accepts only root-relative paths without whitespace or glob characters.
+      # shellcheck disable=SC2086
+      run_phase_owned yarn vitest run $selection
+    else
+      run_phase_owned sh scripts/run-tests-by-local-tier.sh regular "$@"
+    fi
     # #2110: the hook suite only when the change set requires it (scripts/hook-tests-required.sh decides from the
     # verification-impact contract and fails safe); CI's hooks job runs all of it on every pull request.
     if sh scripts/hook-tests-required.sh; then
-      bash tests/hooks/run.sh
+      run_phase_owned bash tests/hooks/run.sh
       exit "$?"
     fi
     echo "Hook tests skipped: this change set does not require them (verify:impact); CI's hooks job runs them. VERIFY_HOOK_TESTS=always runs them here."
@@ -114,7 +133,7 @@ case "$mode" in
   intensive-simulations)
     hvl_acquire_budget_slot intensive-simulations
     trap hvl_release_budget_slot EXIT
-    sh scripts/run-tests-by-local-tier.sh intensive-simulations "$@"
+    run_phase_owned sh scripts/run-tests-by-local-tier.sh intensive-simulations "$@"
     exit "$?"
     ;;
   *)

@@ -97,6 +97,14 @@ describe('#1005 long-horizon suite isolation', () => {
 
     for (const relPath of gatingFiles) {
       const contents = readFileSync(resolve(REPO_ROOT, relPath), 'utf8');
+      if (relPath === '.github/workflows/diagnostics.yml') {
+        // Only the manually invoked workflow may mention this suite.
+        expect(contents.split('\n').filter(line => /^\S/.test(line))).toEqual([
+          'name: Manual verification diagnostics', 'on: workflow_dispatch', 'permissions:', 'concurrency:', 'jobs:',
+        ]);
+        expect(contents).toContain('--config vitest.long-horizon.config.ts');
+        continue;
+      }
       // package.json legitimately DEFINES the script, plus its #1132 durable
       // status reader. Both are explicit/opt-in and never reached by any
       // default path -- those are the only allowed mentions anywhere in the

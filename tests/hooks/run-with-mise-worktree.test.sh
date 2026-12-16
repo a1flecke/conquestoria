@@ -17,6 +17,7 @@ git -C "$main" config user.name Test
 git -C "$main" config user.email test@example.com
 mkdir -p "$main/scripts" "$fake_bin"
 cp "$ROOT/scripts/run-with-mise.sh" "$main/scripts/run-with-mise.sh"
+cp "$ROOT/scripts/verification-supervisor.py" "$ROOT/scripts/verification_budget.py" "$ROOT/scripts/verification_processes.py" "$main/scripts/"
 printf 'runtime base\n' > "$main/base.txt"
 git -C "$main" add .
 git -C "$main" commit -q -m base
@@ -100,7 +101,9 @@ for command in 'test:regular' 'test:intensive-simulations' 'test:manifest' 'test
     echo "$command did not execute through the active worktree package command" >&2
     exit 1
   }
+  [ "$(wc -l < "$mise_log")" -eq 1 ] || { echo "duplicate $command"; exit 1; }
 done
+python3 -B "$ROOT/tests/hooks/lib/verification-supervisor.py"
 
 # Installation is active-worktree-local: it materializes the PnP map for that
 # exact package.json/yarn.lock while Yarn's download cache remains shared.

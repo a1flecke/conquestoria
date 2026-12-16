@@ -63,10 +63,8 @@ lets the approval system recognize the narrow safe forms below.
 - Run `./scripts/run-with-mise.sh yarn build` whenever TypeScript correctness
   matters. Follow the existing dual-release and domain-specific verification
   requirements; do not substitute bare `yarn`, `npm`, `npx`, or `node`.
-- Before a push, PR, or merge, run the required build and durable verification:
-  `./scripts/run-with-mise.sh yarn build`,
-  `./scripts/run-with-mise.sh yarn test:durable`, and
-  `./scripts/run-with-mise.sh yarn test:durable:status`. Inspect both the
+- Before a push, PR, or merge, follow `yarn verify:impact`, including the
+  durable run and status readback when selected. Inspect both the
   branch diff and the uncommitted diff before reporting completion.
 
 ### Task dispatcher: `./scripts/dev.sh` (#1256)
@@ -349,8 +347,8 @@ Test-selection rule (`scripts/edit-check.mjs`, #2000):
   mirrored test `tests/foo/bar.test.ts` of each changed `src/foo/bar.ts`, and the tests of its direct importers (one
   importer level). It leaves the heavy simulation files of the regular selection to CI.
 - The importers are spent against a measured-time budget (#2116): changed and mirrored tests always run; direct
-  importers, cheapest first by their time in `scripts/ci-test-shards.json`, only while the budget lasts; second-level
-  importers only when all direct ones fit. It reports what it cut (the push gate and CI run it) and runs Vitest on 2
+  importers, cheapest first by their time in `scripts/ci-test-shards.json`, up to 10 importers and 15 estimated seconds; second-level
+  importers only when all direct ones fit. CI runs the deferred default tests. The edit check uses at most 2
   workers.
 - A Stop hook runs the same check once per turn that changed something and reports a failure in that turn.
 - If nothing targeted is selected for the changed area, run the smallest existing relevant test file in the same domain directory.
@@ -370,11 +368,10 @@ can break the Tauri package itself; workflow-only, test, docs, ordinary
 gameplay/UI, and unrelated script changes must not trigger hosted macOS.
 `tauri-frontend-build` and merge-gate coverage remain required on every PR.
 
-Before `git push`, PR creation, or merge, run:
-
-- `./scripts/run-with-mise.sh yarn build`
-- `./scripts/run-with-mise.sh yarn test:durable`
-- `./scripts/run-with-mise.sh yarn test:durable:status`
+Before publication use `yarn verify:impact` for local evidence. The protected
+`merge-gate` requires all default Vitest shards, hook shards, browser smoke
+and both frontend builds. Verification infrastructure changes retain a local
+durable run as selected by the map. Never treat a focused run as a full proof.
 
 For agent-driven full-suite verification, do not use plain `yarn test` as
 completion evidence: terminal output may be truncated after the process has

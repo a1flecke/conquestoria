@@ -17,8 +17,8 @@
 // The importers are bounded by measured cost (#2116): a mid-graph system file reached 271 test files, 535 CPU-s, on
 // every agent turn, outside the host lease. Changed and mirrored tests always run. Direct importers follow, cheapest
 // first by their measured time in scripts/ci-test-shards.json, while the total stays within TEST_BUDGET_SECONDS;
-// second-level importers run only when every direct importer fit. What is cut is reported, and the push gate and CI
-// run it. Vitest runs on at most EDIT_CHECK_WORKERS workers (VITEST_MAX_WORKERS overrides), so the cost does not grow
+// second-level importers run only when every direct importer fit. CI runs deferred default tests.
+// Vitest runs on at most EDIT_CHECK_WORKERS workers under local admission, so the cost does not grow
 // with the host's core count.
 // Not `vitest related`: that follows the graph transitively, and a core module such as combat-system.ts reaches 500
 // test files through the turn manager (a 400 s run). The heavy simulation files the regular push-gate selection leaves
@@ -39,7 +39,9 @@ const STAMP = join(ROOT, '.verification', 'edit-check.stamp');
 const LOCAL_TIERS = join(ROOT, 'scripts', 'run-tests-by-local-tier.sh');
 const SHARD_TIMINGS = join(ROOT, 'scripts', 'ci-test-shards.json');
 const MAX_ERROR_LINES = 30;
-const TEST_BUDGET_SECONDS = 60;
+const PUBLICATION = process.argv[2] === '--publication-list';
+const TEST_BUDGET_SECONDS = PUBLICATION ? 45 : 15;
+const MAX_IMPORTERS = PUBLICATION ? 35 : 10;
 // A test file the timing map does not know yet (new since its last regeneration) is costed at this.
 const UNMEASURED_TEST_SECONDS = 2;
 // What a file costs beyond its measured test time: worker start, imports, collection. Measured on the dev host
@@ -47,7 +49,7 @@ const UNMEASURED_TEST_SECONDS = 2;
 // 188 tiny ones in 74 s (about 0.75 s a file). Without it a core module's hundreds of sub-second files all "fit".
 const PER_FILE_OVERHEAD_SECONDS = 0.6;
 const EDIT_CHECK_WORKERS = '2';
-const FLAGS = new Set(['--if-changed', '--list']);
+const FLAGS = new Set(['--if-changed', '--list', '--publication-list']);
 
 const args = process.argv.slice(2);
 if (args.some(arg => !FLAGS.has(arg))) {
@@ -55,10 +57,11 @@ if (args.some(arg => !FLAGS.has(arg))) {
   process.exit(2);
 }
 const IF_CHANGED = args.includes('--if-changed');
-const LIST_ONLY = args.includes('--list');
+const LIST_ONLY = PUBLICATION || args.includes('--list');
 
 function git(...gitArgs) {
   const result = spawnSync('git', gitArgs, { cwd: ROOT, encoding: 'utf8' });
+  if (PUBLICATION && result.status !== 0) process.exit(2);
   return result.status === 0 ? result.stdout : '';
 }
 
@@ -71,6 +74,23 @@ const isTest = path => /^tests\/.+\.test\.tsx?$/.test(path);
 
 function changedFiles() {
   const base = git('merge-base', 'HEAD', 'origin/main').trim();
+  if (PUBLICATION) {
+    // Fail back to regular on dirty trees, additions, deletes, tools, fixtures,
+    // unmirrored modules or tests outside the default CI matrix.
+    if (!base || git('status', '--porcelain', '--untracked-files=all')) process.exit(2);
+    const diff = git('diff', '--name-status', '-z', base, 'HEAD').split('\0');
+    const changed = [];
+    const covered = testSeconds();
+    for (let i = 0; i < diff.length - 1; i += 2) {
+      const path = diff[i + 1];
+      if (diff[i] !== 'M' || !/^(src|tests)\/[\w./-]+\.tsx?$/.test(path) || !isTs(path)) process.exit(2);
+      const mirror = path.startsWith('src/') ? path.replace(/^src\//, 'tests/').replace(/\.tsx?$/, '.test.ts') : path;
+      if (!isTest(mirror) || !covered.has(mirror) || !existsSync(join(ROOT, mirror)) || slowTestFiles().has(mirror)) process.exit(2);
+      changed.push(path);
+    }
+    if (!changed.length) process.exit(2);
+    return changed;
+  }
   const paths = new Set([
     ...(base ? lines(git('diff', '--name-only', base, 'HEAD')) : []),
     ...lines(git('diff', '--name-only', 'HEAD')),
@@ -173,7 +193,10 @@ function selectTests(changed) {
     if (cut.length > 0) { cut.push(...tier); continue; }
     const ranked = [...tier].sort((a, b) => cost(a) - cost(b) || (a < b ? -1 : a > b ? 1 : 0));
     for (const test of ranked) {
-      if (cut.length === 0 && spent + cost(test) <= TEST_BUDGET_SECONDS) { kept.push(test); spent += cost(test); }
+      if (!cut.length && kept.length - tierLists[0].length < MAX_IMPORTERS && spent + cost(test) <= TEST_BUDGET_SECONDS) {
+        kept.push(test);
+        spent += cost(test);
+      }
       else cut.push(test);
     }
   }
@@ -224,19 +247,30 @@ if (files.length === 0) {
 
 const { tests, skippedSlow, cut, cutSeconds } = selectTests(files);
 if (LIST_ONLY) {
+  if (PUBLICATION && (!tests.length || tests.some(t => !/^tests\/[\w./-]+\.test\.tsx?$/.test(t)))) process.exit(2);
   for (const test of tests) console.log(test);
-  for (const test of cut) console.error(`over budget: ${test}`);
+  if (!PUBLICATION) for (const test of cut) console.error(`over budget: ${test}`);
+  else console.error(`Publication: ${tests.length} related files, ${cut.length + skippedSlow.length} deferred to CI`);
   process.exit(0);
 }
 
 const print = fingerprint(files);
 if (IF_CHANGED && existsSync(STAMP) && readFileSync(STAMP, 'utf8').trim() === print) process.exit(0);
+// Same-worktree requests are serialized. Only share a successful check that
+// finished after this request arrived, with the same input fingerprint.
+const success = STAMP + '.passed';
+const requested = Number(process.env.VERIFICATION_EDIT_REQUEST_MS);
+if (requested > 0 && existsSync(success) && statSync(success).mtimeMs >= requested &&
+    readFileSync(success, 'utf8').trim() === print) {
+  console.log('edit-check: identical concurrent check passed');
+  process.exit(0);
+}
 
 console.log(`edit-check: ${files.length} changed file(s), ${tests.length} test file(s) selected` +
   (skippedSlow.length ? ` (${skippedSlow.length} heavy simulation file(s) left to CI)` : ''));
 if (cut.length > 0) {
   console.log(`edit-check: ${cut.length} more importer test file(s) (~${Math.round(cutSeconds)}s measured) are over the ` +
-    `${TEST_BUDGET_SECONDS}s edit-time budget; the push gate and CI run them`);
+    `${TEST_BUDGET_SECONDS}s / ${MAX_IMPORTERS} importer edit-time budget; CI runs them`);
 }
 mkdirSync(STATE_DIR, { recursive: true });
 let failed = false;
@@ -258,7 +292,13 @@ if (tests.length > 0) {
 
 // Record what was checked, pass or fail, so --if-changed does not re-run the same tree on the next turn.
 mkdirSync(dirname(STAMP), { recursive: true });
-writeFileSync(STAMP, `${print}\n`);
+if (fingerprint(changedFiles()) === print) {
+  writeFileSync(STAMP, `${print}\n`);
+  if (!failed) writeFileSync(success, `${print}\n`);
+} else {
+  console.log('edit-check: inputs changed during verification; result is stale');
+  process.exit(1);
+}
 
 if (failed) {
   console.log('edit-check: fix the errors above; re-run with ./scripts/dev.sh check');

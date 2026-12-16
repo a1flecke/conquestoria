@@ -37,7 +37,7 @@ done
 # full suite as the required merge gate, on isolated hardware where
 # contention isn't a factor.
 case "$TEST_SCOPE" in
-  regular) TEST_YARN_SCRIPT=test:regular ;;
+  regular) TEST_YARN_SCRIPT=test:regular; export CONQUESTORIA_PUBLICATION=1 ;;
   *) TEST_YARN_SCRIPT=test ;;
 esac
 

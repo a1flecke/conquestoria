@@ -1,0 +1,33 @@
+name: Manual verification diagnostics
+on: workflow_dispatch
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnostics-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagnostics:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [campaign, performance]
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '26.4.0'
+      - run: corepack enable
+      - run: yarn install --immutable
+      - name: Campaign scenarios
+        if: matrix.suite == 'campaign'
+        run: yarn vitest run --config vitest.long-horizon.config.ts --testTimeout=1800000 --hookTimeout=1800000
+      - name: Performance report (diagnostic only)
+        if: matrix.suite == 'performance'
+        timeout-minutes: 15
+        run: yarn vitest run --config vitest.perf.config.ts --testTimeout=600000 --hookTimeout=600000

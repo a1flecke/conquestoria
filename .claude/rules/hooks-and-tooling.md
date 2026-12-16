@@ -43,7 +43,7 @@ each loading for the files it governs: `verification-scheduler.md`, `dev-servers
 
 ## Pre-push gate: what it runs and how long it takes
 - `require-green-before-push.sh` fires for `git push`, `gh pr create` and `gh pr merge` (never `git commit`) and runs
-  `scripts/verify-before-push.sh --regular` (regular selection, then the build). The regular selection runs the hook
+  `scripts/verify-before-push.sh --regular` (related tests with regular fallback, then the build). The regular selection runs the hook
   suite only when `verify:impact` requires it (`scripts/hook-tests-required.sh`, fails safe; #2110). A plain `git push` defers to
   `.githooks/pre-push` when this worktree's hooks are wired (#1133). A passing `yarn verify:pr` proof for this exact
   clean `HEAD` is reused (#1166). CI runs the complete suite across shards a-d, all required by `merge-gate`.

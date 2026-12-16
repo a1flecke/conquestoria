@@ -1,0 +1,157 @@
+"""One atomic admission decision per user across worktrees. No per-waiter shell polls."""
+import ctypes
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import time
+
+from verification_processes import identity, refresh
+
+ROOT = Path('/tmp') / f'conquestoria-admission-{os.getuid()}'
+# CPU, memory (MiB), exclusive host resource, Vitest workers
+COST = {
+    'edit': (2, 2700, '', 2),
+    'focused': (1, 1600, '', 1),
+    'types': (1, 2560, '', 1),
+    'build': (2, 3072, 'build', 1),
+    'browser': (3, 4096, 'browser', 1),
+    'hooks': (2, 3072, 'heavy', 1),
+    'heavy': (4, 5120, 'heavy', 2),
+}
+INTERACTIVE = {'edit', 'focused', 'types'}
+CPU = 6
+RAM = 12288
+
+
+def pressure():
+    level = ctypes.c_int()
+    size = ctypes.c_size_t(ctypes.sizeof(level))
+    if sys.platform == 'darwin':
+        ctypes.CDLL(None).sysctlbyname(b'kern.memorystatus_vm_pressure_level',
+                                      ctypes.byref(level), ctypes.byref(size), None, 0)
+    ratio = os.getloadavg()[0] / (os.cpu_count() or 1)
+    if level.value >= 4 or ratio >= 3:
+        return 'critical'
+    return 'busy' if level.value >= 2 or ratio >= 1.8 else 'normal'
+
+
+def fits(kind, tree, active, state):
+    cpu, ram, lock, _ = COST[kind]
+    if state == 'critical' or (state == 'busy' and kind not in INTERACTIVE):
+        return False
+    background = 0 if kind in INTERACTIVE else cpu
+    for other, path in active:
+        units, memory, resource, _ = COST[other]
+        if (lock and resource == lock) or (kind == other == 'edit' and path == tree):
+            return False
+        cpu += units
+        ram += memory
+        if other not in INTERACTIVE:
+            background += units
+    return cpu <= (2 if state == 'busy' else CPU) and ram <= RAM and background <= CPU - 2
+
+
+def connect(root=ROOT, readonly=False):
+    if not readonly:
+        root.mkdir(mode=0o700, exist_ok=True)
+    st = root.lstat()
+    if root.is_symlink() or st.st_uid != os.getuid() or st.st_mode & 0o077:
+        raise RuntimeError('Unsafe verification directory')
+    db = sqlite3.connect((root / 'jobs.db').as_uri() + ('?mode=ro' if readonly else '?mode=rwc'),
+                         timeout=5, uri=True)
+    db.row_factory = sqlite3.Row
+    if not readonly:
+        db.execute('''CREATE TABLE IF NOT EXISTS jobs (
+            ticket INTEGER PRIMARY KEY AUTOINCREMENT, pid INTEGER, birth INTEGER,
+            kind TEXT, tree TEXT, queued REAL, started REAL, owned TEXT DEFAULT '{}')''')
+    return db
+
+
+def enqueue(db, kind):
+    pid = os.getpid()
+    with db:
+        return db.execute('INSERT INTO jobs(pid,birth,kind,tree,queued) VALUES(?,?,?,?,?)',
+                          (pid, identity(pid)[1], kind, os.getcwd(), time.time())).lastrowid
+
+
+def admit(db, ticket, state):
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        active, waiting = [], []
+        for row in db.execute('SELECT * FROM jobs ORDER BY ticket').fetchall():
+            owner = identity(row['pid'])
+            if not owner or owner[1] != row['birth']:
+                # Never signal from a persisted record. Keep accounting for survivors.
+                if not refresh({int(p): b for p, b in json.loads(row['owned']).items()}):
+                    db.execute('DELETE FROM jobs WHERE ticket=?', (row['ticket'],))
+                    continue
+            if row['started']:
+                active.append((row['kind'], row['tree']))
+            else:
+                waiting.append(row)
+        for row in waiting:
+            if fits(row['kind'], row['tree'], active, state):
+                if row['ticket'] != ticket:
+                    return False
+                db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
+                return True
+        return False
+
+
+def record(db, ticket, owned):
+    with db:
+        db.execute('UPDATE jobs SET owned=? WHERE ticket=?', (json.dumps(owned), ticket))
+
+
+def release(db, ticket):
+    with db:
+        db.execute('DELETE FROM jobs WHERE ticket=?', (ticket,))
+
+
+def candidates(lines, trees, tracked):
+    """Attribution is intentionally weaker than ownership. Never use for signals."""
+    for line in lines:
+        fields = line.split(None, 5)
+        if len(fields) != 6:
+            continue
+        pid, parent, uid, age, cpu, command = fields
+        if parent != '1' or uid != str(os.getuid()) or int(pid) in tracked:
+            continue
+        tree = next((t for t in trees if t + '/' in command), None)
+        if 'ms-playwright/' in command:
+            kind = 'browser'
+        elif 'tests/hooks/' in command:
+            kind = 'hook helper'
+        elif tree and ('node' in command or 'vitest' in command):
+            kind = 'node'
+        else:
+            continue
+        yield dict(pid=int(pid), kind=kind, age=age, cpu=cpu, worktree=tree or 'unknown')
+
+
+def report():
+    result = {'pressure': pressure(), 'load': os.getloadavg(), 'jobs': []}
+    if (ROOT / 'jobs.db').exists():
+        with connect(readonly=True) as db:
+            for row in db.execute('SELECT * FROM jobs ORDER BY ticket'):
+                owner = identity(row['pid'])
+                status = 'running' if row['started'] else 'waiting'
+                if not owner or owner[1] != row['birth']:
+                    status = 'abandoned'
+                result['jobs'].append(dict(ticket=row['ticket'], kind=row['kind'], worktree=row['tree'],
+                    status=status, pid=row['pid'], age=int(time.time()-row['queued']),
+                    tracked=list(json.loads(row['owned']))))
+    result['suspected_orphans'] = []
+    try:
+        trees = subprocess.check_output(['git', 'worktree', 'list', '--porcelain', '-z'])
+        paths = [os.fsdecode(line[9:]) for line in trees.split(b'\0') if line.startswith(b'worktree ')]
+        rows = subprocess.check_output(['ps', '-axww', '-o', 'pid=,ppid=,uid=,etime=,time=,command='])
+        tracked = {int(pid) for job in result['jobs'] if job['status'] == 'running'
+                   for pid in job['tracked']}
+        result['suspected_orphans'] = list(candidates(os.fsdecode(rows).splitlines(), paths, tracked))
+    except (OSError, subprocess.CalledProcessError):
+        result['suspected_orphans'] = None
+    return result

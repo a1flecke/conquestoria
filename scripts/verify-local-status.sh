@@ -463,7 +463,12 @@ render_json() {
       "$o_pid" "$(json_esc "$o_elapsed")" "$(json_esc "$o_cpu")" "$(json_esc "$o_label")" "$(json_esc "$o_wt")" \
       "$(json_esc "$o_branch")" "$(json_esc "$o_cmd")"
   done
-  printf ']}\n'
+  printf ']'
+  if [ -f "$script_dir/verification-supervisor.py" ]; then
+    printf ',"admission":'
+    python3 -B "$script_dir/verification-supervisor.py" --status --json
+  fi
+  printf '}\n'
 }
 
 render_once() {
@@ -471,6 +476,9 @@ render_once() {
     render_json
   else
     render_text
+    if [ -f "$script_dir/verification-supervisor.py" ]; then
+      python3 -B "$script_dir/verification-supervisor.py" --status
+    fi
   fi
 }
 
