@@ -22,6 +22,13 @@ import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '
 import type { CommerceResourcePolicy } from '@/core/types/commerce';
 import type { RouteControlAction } from '@/systems/trade-route-lifecycle';
 import type { EspionagePanelCallbacks } from '@/app/view-models/espionage-panel-model';
+import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/app/view-models/network-panel-model';
+import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
+import type { DonateCheck } from '@/systems/grand-contest-actions';
+import type { GrandContestPanelView } from '@/systems/grand-contest-presentation';
+import type { PirateFocusTarget, PirateWatersPresentation } from '@/systems/pirate-presentation';
+import type { PirateActionResult } from '@/systems/pirate-actions';
+import type { PendingPirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
 import type { GrandContestMedalCaseEntry } from '@/systems/grand-contest-presentation';
@@ -649,9 +656,55 @@ export interface EspionagePanelViews {
   targetPicker(container: HTMLElement, config: EspionageTargetPickerConfig): HTMLElement;
 }
 
+export interface GrandContestPanelCallbacks {
+  /** The donation contract for the viewer (`canDonateToContest`); the panel offers nothing it refuses. */
+  checkDonation(amount: number): DonateCheck;
+  onDonate(amount: number): void;
+  onClose(): void;
+}
+
+export interface NetworkIntentPanelCallbacks {
+  onAssign: (definitionId: NetworkPlanDefinitionId, cityId: string) => void;
+  onHold: () => void;
+  onClose: () => void;
+}
+
+export interface PirateHeadquartersAssaultPanelCallbacks {
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+export interface PirateWatersCallbacks {
+  onClose(): void;
+  onSelectFaction(factionId: string): void;
+  onSelectHistory?(historyId: string): void;
+  onFocus(target: PirateFocusTarget): void;
+  onPayTribute(factionId: string): PirateActionResult | unknown;
+  onHireFlotilla(factionId: string, targetId: string): PirateActionResult | unknown;
+  onOpenAssault(factionId: string): void;
+}
+
+/** The Pirate Waters, pirate-headquarters assault, Network, Network intent and Grand Contest panels
+ * (`world-threat-panel-actions-controller`). */
+export interface WorldThreatPanelViews {
+  pirateWaters(container: HTMLElement, presentation: PirateWatersPresentation, callbacks: PirateWatersCallbacks): HTMLElement;
+  pirateHeadquartersAssault(
+    container: HTMLElement,
+    pending: PendingPirateHeadquartersAssault,
+    callbacks: PirateHeadquartersAssaultPanelCallbacks,
+  ): HTMLElement;
+  /** Builds the panel detached: the caller places it. */
+  network(model: NetworkPanelModel, callbacks: NetworkPanelCallbacks): HTMLElement;
+  /** Builds the panel detached: the caller places it. */
+  networkIntent(state: GameState, ownerCivId: string, sourceUnitId: string, callbacks: NetworkIntentPanelCallbacks): HTMLElement;
+  /** Replaces any open copy, which carries `GRAND_CONTEST_PANEL_ID` (`src/app/panel-dom-ids.ts`). */
+  grandContest(container: HTMLElement, view: GrandContestPanelView, callbacks: GrandContestPanelCallbacks): HTMLElement;
+}
+
 export interface PanelViews {
   /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
   readonly knowledge: KnowledgePanelViews;
   readonly diplomacyTrade: DiplomacyTradePanelViews;
   readonly espionage: EspionagePanelViews;
+  readonly worldThreat: WorldThreatPanelViews;
 }

@@ -35,10 +35,7 @@ vi.mock('@/ui/council-panel', () => ({ createCouncilPanel: vi.fn() }));
 vi.mock('@/ui/tech-panel', () => ({ createTechPanel: vi.fn() }));
 vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
 vi.mock('@/ui/network-intent-panel', () => ({ createNetworkIntentPanel: vi.fn(() => document.createElement('div')) }));
-vi.mock('@/ui/network-panel', async () => {
-  const actual = await vi.importActual<typeof import('@/ui/network-panel')>('@/ui/network-panel');
-  return { createNetworkPanel: vi.fn(() => document.createElement('div')), getNetworkPanelModel: actual.getNetworkPanelModel };
-});
+vi.mock('@/ui/network-panel', () => ({ createNetworkPanel: vi.fn(() => document.createElement('div')) }));
 vi.mock('@/storage/save-manager', () => ({ saveSettings: vi.fn(() => Promise.resolve()) }));
 vi.mock('@/ui/city-panel', () => ({ createCityPanel: vi.fn(), createCityPanelView: vi.fn() }));
 vi.mock('@/ui/strategic-launch-flow', () => ({ createStrategicLaunchFlow: vi.fn() }));

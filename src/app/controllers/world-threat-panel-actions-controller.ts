@@ -11,18 +11,15 @@
  * group; there are no peer-controller cross-calls, so the `cross` handle is
  * accepted only for factory symmetry with the other groups.
  */
-import { createPirateWatersPanel } from '@/ui/pirate-waters-panel';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { hirePirateFlotilla, payPirateTribute } from '@/systems/pirate-actions';
 import { confirmPirateHeadquartersAssault, preparePirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
-import { createPirateHeadquartersAssaultPanel } from '@/ui/pirate-headquarters-assault-panel';
 import { assignNetworkPlan, cancelNetworkPlan, holdNetworkPlan, isAutonomyActivated, retargetNetworkPlan } from '@/systems/network-plan-system';
 import { beginAutonomySurge, requestAutonomyPosture } from '@/systems/autonomy-postures';
-import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
-import { createNetworkPanel, getNetworkPanelModel } from '@/ui/network-panel';
+import { getNetworkPanelModel } from '@/app/view-models/network-panel-model';
 import { canDonateToContest, donateToContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
-import { createGrandContestPanel, GRAND_CONTEST_PANEL_ID } from '@/ui/grand-contest-panel';
+import { GRAND_CONTEST_PANEL_ID } from '@/app/panel-dom-ids';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
 
 export interface WorldThreatPanelActionsController {
@@ -37,6 +34,7 @@ export function createWorldThreatPanelActionsController(
   deps: PanelActionsCommonDeps,
   cross: PanelActionsCrossCalls,
 ): WorldThreatPanelActionsController {
+  const views = deps.panelViews.worldThreat;
   function openPirateWaters(focus?: { factionId?: string; historyId?: string }): void {
     if (focus?.factionId) {
       deps.selection.setPirateSelection(focus.factionId, null);
@@ -67,7 +65,7 @@ export function createWorldThreatPanelActionsController(
         ...(factionId && !historyId ? { selectedFactionId: factionId } : {}),
         ...(historyId ? { selectedHistoryId: historyId } : {}),
       };
-      createPirateWatersPanel(deps.uiLayer, presentation, {
+      views.pirateWaters(deps.uiLayer, presentation, {
         onClose: () => {
           deps.getElementById('pirate-waters-panel')?.remove();
           deps.renderLoop.setSelectedPirateFactionId(null);
@@ -119,7 +117,7 @@ export function createWorldThreatPanelActionsController(
       deps.showNotification(pending.preview.reason ?? 'This enclave cannot be assaulted now.', 'warning');
       return;
     }
-    const panel = createPirateHeadquartersAssaultPanel(deps.uiLayer, pending, {
+    const panel = views.pirateHeadquartersAssault(deps.uiLayer, pending, {
       onCancel: () => panel.remove(),
       onConfirm: () => {
         const result = confirmPirateHeadquartersAssault(deps.session.getState(), pending);
@@ -177,7 +175,7 @@ export function createWorldThreatPanelActionsController(
 
     let panel: HTMLElement | undefined;
     const close = () => panel?.remove();
-    panel = createNetworkIntentPanel(deps.session.getState(), ownerCivId, sourceUnitId, {
+    panel = views.networkIntent(deps.session.getState(), ownerCivId, sourceUnitId, {
       onAssign: (definitionId, cityId) => {
         const current = Object.values(deps.session.getState().autonomyByCiv?.[ownerCivId]?.plans ?? {})
           .find(plan => plan.sourceUnitId === sourceUnitId);
@@ -222,7 +220,7 @@ export function createWorldThreatPanelActionsController(
     let panel: HTMLElement | undefined;
     const rerender = () => {
       panel?.remove();
-      panel = createNetworkPanel(getNetworkPanelModel(deps.session.getState(), civId), {
+      panel = views.network(getNetworkPanelModel(deps.session.getState(), civId), {
         onAssign: request => {
           const result = assignNetworkPlan(deps.session.getState(), request);
           if (!result.validation.ok) {
@@ -274,7 +272,7 @@ export function createWorldThreatPanelActionsController(
         deps.getElementById(GRAND_CONTEST_PANEL_ID)?.remove();
         return;
       }
-      createGrandContestPanel(deps.uiLayer, view, {
+      views.grandContest(deps.uiLayer, view, {
         checkDonation: amount => canDonateToContest(deps.session.getState(), viewerId, amount),
         onDonate: amount => {
           const result = donateToContest(deps.session.getState(), viewerId, amount, deps.bus);

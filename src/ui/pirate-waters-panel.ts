@@ -1,19 +1,6 @@
-import type { PirateActionResult } from '@/systems/pirate-actions';
-import type {
-  PirateFocusTarget,
-  PirateWatersPresentation,
-} from '@/systems/pirate-presentation';
+import type { PirateWatersPresentation } from '@/systems/pirate-presentation';
 import { createGameButton } from '@/ui/ui-kit';
-
-export interface PirateWatersCallbacks {
-  onClose(): void;
-  onSelectFaction(factionId: string): void;
-  onSelectHistory?(historyId: string): void;
-  onFocus(target: PirateFocusTarget): void;
-  onPayTribute(factionId: string): PirateActionResult | unknown;
-  onHireFlotilla(factionId: string, targetId: string): PirateActionResult | unknown;
-  onOpenAssault(factionId: string): void;
-}
+import type { PirateWatersCallbacks } from '@/app/ports';
 
 function text(tag: 'div' | 'span' | 'strong' | 'h2' | 'p', value: string): HTMLElement {
   const element = document.createElement(tag);
