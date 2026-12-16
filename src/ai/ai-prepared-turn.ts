@@ -21,14 +21,14 @@ import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { canFoundCityAt, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
-import { getVisibility, isVisible } from '@/systems/fog-of-war';
+import { isVisible } from '@/systems/fog-of-war';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import {
   getCityTerritoryKeys,
   getCivAvailableResources,
   getOutpostSiteDenial,
 } from '@/systems/resource-acquisition-system';
-import { buildKnownPathMap, visibleForeignUnitKeys } from './ai-path-knowledge';
+import { buildKnownPathMap, knownCampKeys, settlerClosedKeys } from './ai-path-knowledge';
 import { entryOf } from '@/systems/record-entry';
 import { campClearingCandidate } from './ai-camp-clearing';
 export { buildKnownPathMap } from './ai-path-knowledge';
@@ -433,7 +433,7 @@ function objectiveCandidates(
       EXPANSION_SITE_SHORTLIST,
       !civHasCoastalCity(state, civId),
       currentExpandTarget?.anchor,
-      visibleForeignUnitKeys(state, civId),
+      settlerClosedKeys(state, civId),
     )) {
       const anchor = nearestAnchor(site.anchor);
       const travelTurns = Math.ceil(mapDistance(state.map, anchor, site.anchor) / 2);
@@ -876,10 +876,7 @@ function cityThreats(
 ): AICityThreat[] {
   const actor = state.civilizations[civId];
   if (!actor) return [];
-  // #1693: a camp the civ has explored is a structure it remembers, like a city.
-  const knownCampKeys = new Set(Object.values(state.barbarianCamps ?? {})
-    .filter(camp => getVisibility(actor.visibility, camp.position) !== 'unexplored')
-    .map(camp => hexKey(camp.position)));
+  const campKeys = knownCampKeys(state, civId);
   return perception.ownCities.flatMap((city, index) => {
     const coastal = isCityCoastal(city, state.map);
     const hostile = perception.units
@@ -888,7 +885,7 @@ function cityThreats(
         && isAIHostileOwner(state, civId, unit.owner)
         && unit.type
         && hasAICombatRole(unit.type)
-        && canThreatenCity(unit.owner, unit.type, unit.position, coastal, knownCampKeys))
+        && canThreatenCity(unit.owner, unit.type, unit.position, coastal, campKeys))
       .map(unit => ({
         unit,
         turns: Math.ceil(mapDistance(state.map, city.position, unit.position!) / 2),
@@ -1373,7 +1370,7 @@ export function prepareMajorCivStrategicPlan(
       ? amphibiousCrossingByPlanId.get(preparedAssignments.portfolio.primaryPlan.id)
       : undefined,
     settlementSite: sideSettlementSite([...candidates, ...settlementOnly], preparedAssignments.portfolio.primaryPlan,
-      visibleForeignUnitKeys(state, civId)),
+      settlerClosedKeys(state, civId)),
   };
 }
 

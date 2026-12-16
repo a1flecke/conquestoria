@@ -176,3 +176,18 @@ export function visibleForeignUnitKeys(state: GameState, civId: string): Set<str
     unit.owner !== civId && !unit.transportId && getVisibility(visibility, unit.position) === 'visible'
       ? [hexKey(unit.position)] : []));
 }
+
+/** #1693: the barbarian camps this civ has explored. It remembers a camp like a city, in sight or not. */
+export function knownCampKeys(state: GameState, civId: string): Set<string> {
+  const visibility = entryOf(state.civilizations, civId)?.visibility;
+  if (!visibility) return new Set();
+  return new Set(Object.values(state.barbarianCamps)
+    .filter(camp => getVisibility(visibility, camp.position) !== 'unexplored')
+    .map(camp => hexKey(camp.position)));
+}
+
+/** #1934: the tiles no settler of this civ may walk through or settle on, as far as it knows: another civ's unit it
+ * sees standing there, or a camp it remembers (no unit of a civ may enter a camp's tile). */
+export function settlerClosedKeys(state: GameState, civId: string): Set<string> {
+  return new Set([...visibleForeignUnitKeys(state, civId), ...knownCampKeys(state, civId)]);
+}

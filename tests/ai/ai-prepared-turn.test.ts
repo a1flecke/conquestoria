@@ -2408,6 +2408,25 @@ describe('#1064 expand objective candidates', () => {
     expect(after).not.toBe(before);
   });
 
+  it('names no expand site on a barbarian camp the civ has explored, even out of sight (#1934)', () => {
+    const state = createNewGame(undefined, 'expand-single-candidate', 'small');
+    const civ = state.civilizations['ai-1'];
+    const expandId = (current: GameState) => prepareMajorCivStrategicPlan(current, civ.id).traces
+      .find(entry => entry.decision === 'objective')?.candidates.find(entry => entry.id.startsWith('expand:'))?.id;
+    const before = expandId(structuredClone(state));
+    expect(before).toBeDefined();
+    const [q, r] = before!.slice('expand:region:settle:'.length).split(',').map(Number);
+    const site = { q: q!, r: r! };
+    // A settler may never enter a camp's tile, so a site on one is refused at its last step every round
+    // (lh-standard-small: an ai-2 settler, rounds 121-132). The civ remembers a camp it has seen, like a city.
+    state.barbarianCamps['site-camp'] = { id: 'site-camp', position: site, strength: 3, spawnCooldown: 5 };
+    civ.visibility.tiles[hexKey(site)] = 'fog';
+
+    const after = expandId(state);
+    expect(after).toBeDefined();
+    expect(after).not.toBe(before);
+  });
+
   it('makes an otherwise-unreachable expand candidate eligible once a sea crossing exists (#1066)', () => {
     function setTerrain(coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
       const key = hexKey(coord);
