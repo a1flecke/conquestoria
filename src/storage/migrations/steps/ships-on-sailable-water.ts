@@ -7,10 +7,12 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 /** The lightest pirate hull that can sail open ocean: what a stranded coast-only pirate ship is refitted as. */
 function lightestOceanPirateHull(): PirateHullType {
-  return [...PIRATE_HULL_TYPES]
+  const hull = [...PIRATE_HULL_TYPES]
     .filter(type => canPirateHullSail(type, 'ocean'))
     .sort((a, b) => PIRATE_HULL_DEFINITIONS[a].introducedAtStage - PIRATE_HULL_DEFINITIONS[b].introducedAtStage
-      || a.localeCompare(b))[0]!;
+      || a.localeCompare(b)).at(0);
+  if (!hull) throw new Error('No ocean-capable pirate hull is defined');
+  return hull;
 }
 
 function isPirateHull(type: string): type is PirateHullType {

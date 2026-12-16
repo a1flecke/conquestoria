@@ -83,7 +83,8 @@ export function groupSaveEpics(saves: SaveSlotMeta[]): SaveEpic[] {
       const autosaves = sorted.filter(save => save.kind === 'autosave').slice(0, 5);
       const manualSaves = sorted.filter(save => save.kind !== 'autosave');
       const visibleSaves = [...manualSaves, ...autosaves].sort(compareSaveMeta);
-      const latest = visibleSaves[0]!;
+      const latest = visibleSaves.at(0);
+      if (!latest) throw new Error(`No visible saves for campaign ${gameId}`);
       const epic: SaveEpic = {
         gameId,
         title: latest.gameTitle ?? latest.name,

@@ -1,4 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
+import { entryOf } from '@/systems/record-entry';
 import { hexKey, mapNeighbors } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { appendNotification } from '@/core/notification-log';
@@ -97,7 +98,8 @@ export function migrateCoastalHullsOffOcean(state: GameState): GameState {
   let working: GameState = { ...state, units, civilizations };
   for (const unitId of relocatedIds) {
     working = syncTransportCargoPositions(working, unitId);
-    const unit = working.units[unitId]!;
+    const unit = entryOf(working.units, unitId);
+    if (!unit) continue;
     const name = UNIT_DEFINITIONS[unit.type]?.name ?? unit.type;
     appendNotification(working, unit.owner, {
       message: `Your ${name} couldn't survive the open ocean and put in near shore.`,
