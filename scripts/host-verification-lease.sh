@@ -1907,19 +1907,18 @@ run_marker_holders() {
   rm_id="${rm_dir##*/}"
   [ -f "$rm_dir/marker" ] || return 0
   {
-    if command -v lsof >/dev/null 2>&1; then
-      lsof -t -- "$rm_dir/marker" 2>/dev/null || true
-    fi
     if [ -d /proc/self/fd ]; then
-      for rm_link in /proc/[0-9]*/fd/*; do
-        [ "$(readlink "$rm_link" 2>/dev/null || true)" = "$rm_dir/marker" ] || continue
-        rm_p="${rm_link#/proc/}"; printf '%s\n' "${rm_p%%/*}"
-      done
-      for rm_env in /proc/[0-9]*/environ; do
-        tr '\000' '\n' < "$rm_env" 2>/dev/null | grep -qx "CONQUESTORIA_RUN_ID=$rm_id" || continue
-        rm_p="${rm_env#/proc/}"; printf '%s\n' "${rm_p%%/*}"
-      done
+      # One find and one grep for the whole host, never a process per entry: a readlink and a tr per descriptor and
+      # environment made every leased job seconds slower on CI (about 1 s a scan against 11 ms). -lname takes a glob,
+      # so the marker path's glob characters are escaped. Other users' entries are unreadable and stay silent.
+      rm_glob="$(printf '%s' "$rm_dir/marker" | sed 's/[][*?\\]/\\&/g')"
+      find /proc/[0-9]*/fd -maxdepth 1 -lname "$rm_glob" 2>/dev/null | sed -n 's|^/proc/\([0-9]*\)/fd/.*|\1|p' || true
+      grep -lzxF -- "CONQUESTORIA_RUN_ID=$rm_id" /proc/[0-9]*/environ 2>/dev/null |
+        sed -n 's|^/proc/\([0-9]*\)/environ$|\1|p' || true
     else
+      if command -v lsof >/dev/null 2>&1; then
+        lsof -t -- "$rm_dir/marker" 2>/dev/null || true
+      fi
       ps -axE -o pid= -o command= 2>/dev/null |
         awk -v m="CONQUESTORIA_RUN_ID=$rm_id" '{ for (i = 2; i <= NF; i++) if ($i == m) { print $1; break } }' || true
     fi
