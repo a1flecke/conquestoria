@@ -16,6 +16,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getUnitRolePresentation } from '@/ui/unit-role-presentation';
 import { createSlotIndex } from './dom-slot-index';
+import type { TechPanelCallbacks } from '@/app/ports';
 
 function getUnlockLines(tech: Tech, completedTechs?: readonly string[]): string[] {
   const lines = [...tech.unlocks];
@@ -52,20 +53,6 @@ function getUnlockLines(tech: Tech, completedTechs?: readonly string[]): string[
 
 function getFirstUnlockHint(tech: Tech): string {
   return getUnlockLines(tech)[0] ?? 'New options for your empire';
-}
-
-export interface TechPanelCallbacks {
-  /**
-   * Queue/reorder/remove handlers may return the post-commit {@link GameState}.
-   * The controller routes these through `session.commit()`, which installs a
-   * brand-new state object, so the panel must reopen from the returned value
-   * rather than the reference captured at creation time (#915). Returning
-   * nothing (e.g. a rejected queue-limit path) keeps the panel as-is.
-   */
-  onQueueResearch: (techId: string) => GameState | void;
-  onMoveQueuedResearch: (fromIndex: number, toIndex: number) => GameState | void;
-  onRemoveQueuedResearch: (index: number) => GameState | void;
-  onClose: () => void;
 }
 
 const TRACK_ICONS: Record<TechTrack, string> = {

@@ -11,20 +11,13 @@
  */
 import { getTechById } from '@/systems/tech-system';
 import type { CouncilCardAction } from '@/core/types/council';
-import { createPacingDebugPanel } from '@/ui/pacing-debug-panel';
 import { getBestiaryEntriesForPlayer } from '@/systems/beast-presentation';
-import { createBestiaryPanel } from '@/ui/bestiary-panel';
 import { getHallOfFameForViewer } from '@/systems/great-general-hall-of-fame';
-import { createHallOfFamePanel } from '@/ui/hall-of-fame-panel';
 import { buildGrandContestMedalCase } from '@/systems/grand-contest-presentation';
-import { createWonderAtlasPanel } from '@/ui/wonder-atlas-panel';
-import { createNotificationLogPanel } from '@/ui/notification-log-panel';
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { markNotificationRead, resolvePirateNotificationReview } from '@/app/notifications/pirate-notification-listeners';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 import { getLegendaryWonderEligibility } from '@/systems/legendary-wonder-system';
-import { createCouncilPanel } from '@/ui/council-panel';
-import { createTechPanel } from '@/ui/tech-panel';
 import { enqueueResearch, moveQueuedResearch, removeQueuedResearch } from '@/systems/planning-system';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { parseEventChainCardId } from '@/systems/event-chain-presentation';
@@ -45,18 +38,19 @@ export function createKnowledgePanelActionsController(
   deps: PanelActionsCommonDeps,
   cross: PanelActionsCrossCalls,
 ): KnowledgePanelActionsController {
+  const views = deps.panelViews.knowledge;
   /**
-   * `createPacingDebugPanel` self-removes any prior instance from `uiLayer`,
+   * The pacing-debug opener self-removes any prior instance from `uiLayer`,
    * so the router's own DOM-derived `isOpen`/`close` need no extra bookkeeping
    * here (#787 phase 5).
    */
   function openPacingDebugPanel(): void {
     const state = deps.session.getStateIfPresent();
-    if (state) createPacingDebugPanel(deps.uiLayer, state);
+    if (state) views.pacingDebug(deps.uiLayer, state);
   }
 
   function openBestiary(): void {
-    createBestiaryPanel(deps.uiLayer, getBestiaryEntriesForPlayer(deps.session.getState(), deps.session.getState().currentPlayer), {
+    views.bestiary(deps.uiLayer, getBestiaryEntriesForPlayer(deps.session.getState(), deps.session.getState().currentPlayer), {
       onClose: () => {},
       slayerNameFor: (civId) => deps.session.getState().civilizations[civId]?.name ?? civId,
       art: deps.art,
@@ -65,7 +59,7 @@ export function createKnowledgePanelActionsController(
 
   function openHallOfFame(): void {
     const state = deps.session.getState();
-    createHallOfFamePanel(
+    views.hallOfFame(
       deps.uiLayer,
       getHallOfFameForViewer(state, state.currentPlayer),
       { onClose: () => {} },
@@ -76,7 +70,7 @@ export function createKnowledgePanelActionsController(
   function openWonderAtlas(initialWonderId?: string): void {
     deps.hud.closeDrawer();
     deps.audio.stopNaturalWonderAmbient('codex-page-hidden');
-    createWonderAtlasPanel(deps.uiLayer, deps.session.getState(), {
+    views.wonderAtlas(deps.uiLayer, deps.session.getState(), {
       initialWonderId,
       onViewOnMap: coord => {
         deps.renderLoop.camera.centerOn(coord);
@@ -108,7 +102,7 @@ export function createKnowledgePanelActionsController(
     const entries = state
       ? getNotificationsForPlayer(state.notificationLog ?? {}, state.currentPlayer)
       : [];
-    const panel = createNotificationLogPanel(entries, {
+    const panel = views.notificationLog(entries, {
       currentTurn: state?.turn,
       onClose: () => panel.remove(),
       onFocusTarget: target => {
@@ -158,7 +152,7 @@ export function createKnowledgePanelActionsController(
 
   function openCouncilPanel(): void {
     deps.hud.closeDrawer();
-    createCouncilPanel(deps.uiLayer, deps.session.getState(), {
+    views.council(deps.uiLayer, deps.session.getState(), {
       onClose: () => {
         deps.getElementById('council-panel')?.remove();
       },
@@ -258,7 +252,7 @@ export function createKnowledgePanelActionsController(
 
   function openTechPanel(): void {
     deps.hud.closeDrawer();
-    createTechPanel(deps.uiLayer, deps.session.getState(), {
+    views.tech(deps.uiLayer, deps.session.getState(), {
       onQueueResearch: (techId) => {
         const civ = deps.currentCiv();
         let nextTechState;

@@ -31,7 +31,7 @@ import type { EventBus } from '@/core/event-bus';
 import { AdvisorSystem } from '@/app/advisor-system';
 import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import type { GameAudio, GameSession, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
+import type { GameAudio, GameSession, MapInputDevices, MapRenderer, Notifier, PanelViews, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createCeremonyCoordinator, type CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -119,6 +119,8 @@ export interface AppCompositionDeps {
   /** #2056 B4: starts loading a campaign's map art (the renderer's `warmCampaignAssets`). */
   readonly warmMapAssets: (state: GameState) => Promise<void>;
   readonly inputDevices: MapInputDevices;
+  /** #2056 B4: the DOM panels the controllers open (the UI adapter's `panelViews`). */
+  readonly panelViews: PanelViews;
   readonly getNotifier: () => Notifier;
   readonly setNotifier: (notifier: Notifier) => void;
   /**
@@ -144,7 +146,7 @@ export interface AppComposition {
 export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   const {
     canvas, uiLayer, renderLoop, audio, bus, roundPresentationGate,
-    session, unpublished, selection, userSettingsStore, saves, art, warmMapAssets, inputDevices, getNotifier, setNotifier,
+    session, unpublished, selection, userSettingsStore, saves, art, warmMapAssets, inputDevices, panelViews, getNotifier, setNotifier,
   } = deps;
   // #1996: what the notifier and the advisor Council record about what they have already shown (the
   // notification log, the hot-seat handoff queue, the Council callback ledger). Either can run during a
@@ -331,6 +333,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     saves,
     bus,
     uiLayer,
+    panelViews,
     art,
     getElementById: id => document.getElementById(id),
     selection,

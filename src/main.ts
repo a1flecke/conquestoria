@@ -3,6 +3,7 @@ import { RenderLoop } from '@/renderer/render-loop';
 import { createSaveRepository } from '@/storage/save-file-transfer';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
 import { mapInputDevices } from '@/input/map-input-devices';
+import { panelViews } from '@/ui/panel-views';
 import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
 import { getSaveFileAdapter } from '@/platform/save-file-adapter';
 import { AudioSystem } from '@/audio/audio-system';
@@ -95,6 +96,7 @@ const composition: AppComposition = createAppComposition({
   art: spriteArt,
   warmMapAssets: warmCampaignAssets,
   inputDevices: mapInputDevices,
+  panelViews,
   getNotifier: () => notifierBox.current!,
   setNotifier: n => { notifierBox.current = n; },
   // #1244: `?playtest=1` builds the local-only playtest recorder; any other query leaves it off.

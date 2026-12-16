@@ -6,21 +6,7 @@ import type { AssessmentChange } from '@/systems/strategic-assessment';
 import { formatCouncilMemoryEntry, getCouncilMemoryEntries } from '@/systems/council-memory';
 import { createGameButton } from '@/ui/ui-kit';
 import { EVENT_CHAIN_CARD_ID_PREFIX } from '@/systems/event-chain-presentation';
-
-export interface CouncilPanelCallbacks {
-  onClose: () => void;
-  onTalkLevelChange: (level: CouncilTalkLevel) => void;
-  /** Fired when the player clicks a card's action button, with that card's
-   * `id` and (for a non-event-chain card) its typed `action` context. An
-   * event-chain decision card (`EVENT_CHAIN_CARD_ID_PREFIX`) has no `action`
-   * field — its id alone is parsed by the caller (`parseEventChainCardId`,
-   * unchanged from #990). Every other card with `actionLabel` carries a
-   * matching `action` (#1237: informational cards -- World Race, gold,
-   * supply, research -- have neither); `createBucket` below only renders a
-   * button when one of the two is present, so a card never shows a dead
-   * button. */
-  onCardAction?: (cardId: string, action?: CouncilCardAction) => void;
-}
+import type { CouncilPanelCallbacks } from '@/app/ports';
 
 const BUCKET_COLORS: Record<string, string> = {
   'Do Now': '#d94a4a',

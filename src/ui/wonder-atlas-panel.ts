@@ -1,16 +1,6 @@
-import type { GameState, HexCoord } from '@/core/types';
+import type { GameState } from '@/core/types';
 import { createWonderCodexPanel } from '@/ui/wonder-codex-panel';
-
-export interface WonderAtlasCallbacks {
-  onViewOnMap: (coord: HexCoord, wonderId: string) => void;
-  onClose: () => void;
-  onOpenCity?: (cityId: string) => void;
-  initialWonderId?: string;
-  reducedMotion?: boolean;
-  onNaturalWonderPageShown?: (wonderId: string) => void;
-  onNaturalWonderPageHidden?: (wonderId: string) => void;
-  onNaturalWonderReplay?: (wonderId: string) => void;
-}
+import type { WonderAtlasCallbacks } from '@/app/ports';
 
 export function createWonderAtlasPanel(
   container: HTMLElement,
