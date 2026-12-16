@@ -40,10 +40,11 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
       const migrationSeed = (newState.gameId ?? 'legacy') + '-beasts-migration';
       const lairs = placeBeastLairs(newState.map, cityPositions, mapSize, migrationSeed);
       newState = { ...newState, beasts: { ...newState.beasts, lairs, migrationPending: undefined } };
-      if (!newState.pendingEvents) newState = { ...newState, pendingEvents: {} };
+      const pendingEvents: NonNullable<GameState['pendingEvents']> = newState.pendingEvents ?? {};
+      newState = { ...newState, pendingEvents };
       for (const civId of Object.keys(newState.civilizations)) {
-        if (!newState.pendingEvents![civId]) newState.pendingEvents![civId] = [];
-        newState.pendingEvents![civId]!.push({
+        const events = pendingEvents[civId] ??= [];
+        events.push({
           type: 'info',
           message: 'Ancient legends are stirring in the wilderness. Legendary beasts now roam forgotten lairs across the land.',
           turn: newState.turn,

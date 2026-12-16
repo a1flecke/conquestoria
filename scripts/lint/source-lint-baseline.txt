@@ -111,7 +111,7 @@ src/core/opponent-ai-state.ts	-DjkXrJ9dWFKRQJZFOnRTo 1ZDxPQ_n2W1eD3axMrL9-P 6UrY
 src/core/opponent-challenge.ts	TMvQi581wd1Hkp04Nwl-7u cZzaNLQ2CThivzqui5HODT eqUnkTSTHL9Fw6Qila-OmO lnepahbqBFZ_e7cgY7_N-3
 src/core/round-phases/barbarians.ts	CROKKcZY3c9EsGv1-BlyCO CePu_x8t7GSWNY_ufxe2ph*2 fUJp-wirh-JX509wATzARW hPnYDUCCzMk-12_ziF9SxK hZoDvUAtrMMb2q8yWH088B lea1A2uzjDF_Smx31zKlY_ sNk5fqFoag_jv6O1uh6OAS x6p0EV59dm8StB3yPRvL2I
 src/core/round-phases/beast-rewards.ts	l3MdVg81mI-US9-qlbMuQT
-src/core/round-phases/beasts.ts	2gZXdaExtGlGAJ-Wm5yRKU CePu_x8t7GSWNY_ufxe2ph*2 Sen1RDBSoWEfmMhTh7dD9I*2 VKJknUSSkVardhZHKmQaS6 c9YNdptS0VBOiSinSsOV7C qAu31wKLX4QmZyvVToaPuT w0aYmU-DoSOIxmNa4RZTFs xz6-BZloRqd20d-pSoPqTu
+src/core/round-phases/beasts.ts	2gZXdaExtGlGAJ-Wm5yRKU CePu_x8t7GSWNY_ufxe2ph*2 Sen1RDBSoWEfmMhTh7dD9I*2 VKJknUSSkVardhZHKmQaS6 c9YNdptS0VBOiSinSsOV7C qAu31wKLX4QmZyvVToaPuT xz6-BZloRqd20d-pSoPqTu
 src/core/round-phases/commerce-resources.ts	EpdUpW_b5vgdjKp5YmdVL9 QiDJmhFxyqfiD44qSz9mQY
 src/core/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh Nz77HIIXu3b1bOFdJ64CgF
 src/core/round-phases/era-progression.ts	REscQjjtgtMwYEuPsu0_KG XpBMgFYoFPX914d184uu_F fUJp-wirh-JX509wATzARW flzj4wSCWt2dSFWi7ooDV0 mmOG0ggHvbMB-tI5HLCap8 ozSi4qwoxOHCyBp0j5AeEw
