@@ -92,6 +92,17 @@ describe('#1075 merge gate', () => {
     },
   );
 
+  it.each(['test-suite-shard-a', 'test-suite-shard-b', 'test-suite-shard-c', 'test-suite-shard-d',
+    'hooks', 'web-smoke', 'security-analysis', 'pirate-audio-reproducibility', 'tauri-frontend-build'])(
+    'rejects a skipped PR job relied on for deferred coverage: %s', job => {
+      const needs = successfulNeeds();
+      needs[job] = { result: 'skipped' };
+      const result = runGate(needs);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(job);
+    },
+  );
+
   it('rejects a missing mandatory child', () => {
     const needs = successfulNeeds();
     delete needs.hooks;

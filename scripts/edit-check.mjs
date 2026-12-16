@@ -31,6 +31,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assignedTests } from './verification-shards.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_DIR = join(ROOT, '.vite');
@@ -81,12 +82,11 @@ function changedFiles() {
     const diff = git('diff', '--name-status', '-z', base, 'HEAD').split('\0');
     const changed = [];
     const slow = slowTestFiles();
-    const covered = testSeconds();
     for (let i = 0; i < diff.length - 1; i += 2) {
       const path = diff[i + 1];
       if (diff[i] !== 'M' || !/^(src|tests)\/[\w./-]+\.tsx?$/.test(path) || !isTs(path)) process.exit(2);
       const mirror = path.startsWith('src/') ? path.replace(/^src\//, 'tests/').replace(/\.tsx?$/, '.test.ts') : path;
-      if (!isTest(mirror) || !covered.has(mirror) || !existsSync(join(ROOT, mirror)) || slow.has(mirror)) process.exit(2);
+      if (!isTest(mirror) || !existsSync(join(ROOT, mirror)) || slow.has(mirror)) process.exit(2);
       changed.push(path);
     }
     if (!changed.length) process.exit(2);
@@ -153,9 +153,24 @@ function slowTestFiles() {
 }
 
 // Measured seconds per test file, from the CI shard map (milliseconds there); empty when the map is absent.
-function testSeconds() {
-  if (!existsSync(SHARD_TIMINGS)) return new Map();
-  const files = JSON.parse(readFileSync(SHARD_TIMINGS, 'utf8')).files ?? {};
+function testSeconds(candidates) {
+  let manifest;
+  try {
+    manifest = existsSync(SHARD_TIMINGS) ? JSON.parse(readFileSync(SHARD_TIMINGS, 'utf8')) : null;
+    if (PUBLICATION) {
+      // Include slow tests and over-budget importers before pruning. A nonzero
+      // exit with no list makes run-test-suite.sh run its regular selection.
+      const covered = assignedTests(manifest);
+      for (const file of candidates) {
+        if (!covered.has(file)) throw new Error(`No required CI shard for ${file}`);
+      }
+    }
+  } catch (error) {
+    if (!PUBLICATION) throw error;
+    console.error(`Publication: ${error.message}; using regular selection`);
+    process.exit(2);
+  }
+  const files = manifest?.files ?? {};
   return new Map(Object.entries(files).map(([file, ms]) => [file, ms / 1000]));
 }
 
@@ -185,7 +200,7 @@ function selectTests(changed) {
     if (slow.has(test)) { skippedSlow.add(test); return false; }
     return true;
   }));
-  const seconds = testSeconds();
+  const seconds = testSeconds(seen);
   const cost = test => (seconds.get(test) ?? UNMEASURED_TEST_SECONDS) + PER_FILE_OVERHEAD_SECONDS;
   const kept = [...tierLists[0]];
   let spent = kept.reduce((sum, test) => sum + cost(test), 0);
