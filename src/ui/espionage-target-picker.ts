@@ -1,28 +1,6 @@
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-
-/**
- * The target choice for a remote-capable espionage mission (#1780). It replaced a
- * `window.prompt` that listed raw ids of every foreign city in the world.
- *
- * It renders only what it is given: the controller passes the viewer-scoped list from
- * `getRemoteMissionTargetsForViewer`, so this module never reads game state.
- */
-export interface EspionageTargetOption {
-  civId: string;
-  civName: string;
-  cityId: string;
-  cityName: string;
-}
-
-export interface EspionageTargetPickerConfig {
-  missionLabel: string;
-  /** `empire`: one row per empire. `city`: one row per city. */
-  mode: 'empire' | 'city';
-  targets: readonly EspionageTargetOption[];
-  onChoose: (target: EspionageTargetOption) => void;
-  onCancel: () => void;
-}
+import type { EspionageTargetPickerConfig } from '@/app/ports';
 
 export const ESPIONAGE_TARGET_PICKER_ID = 'espionage-target-picker';
 
