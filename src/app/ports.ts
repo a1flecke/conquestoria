@@ -11,7 +11,16 @@
  */
 import type { CombatResult, GameState, HexCoord, SaveSlotMeta, Unit } from '@/core/types';
 import type { NormalizedGameState } from '@/storage/save-state-normalization';
-import type { NotificationEntry } from '@/core/notification-log';
+import type {
+  NotificationCityAction,
+  NotificationEntry,
+  NotificationMapTarget,
+  PirateNotificationReview,
+} from '@/core/notification-log';
+import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
+import type { BestiaryEntry } from '@/systems/beast-presentation';
+import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
+import type { GrandContestMedalCaseEntry } from '@/systems/grand-contest-presentation';
 import type { EventBus } from '@/core/event-bus';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/app/city-assault-flow';
@@ -474,4 +483,93 @@ export interface MapInputDevices {
   ): PinchState;
   installKeyboardShortcuts(target: Document, callbacks: KeyboardShortcutCallbacks, options?: KeyboardShortcutOptions): void;
   installKeyboardMapCursor(deps: KeyboardMapCursorDeps): KeyboardMapCursor;
+}
+
+// ── Panel views (#2056 B4) ─────────────────────────────────────────────────────────────────────
+// The panels the application opens, one group per controller family. The UI adapter implements
+// them (`src/ui/panel-views.ts`) and `src/main.ts` hands them in, so controllers construct no DOM
+// panel themselves and never import `src/ui`. The callback and option types live here, on the
+// application side of the port, and the panels implement them.
+
+export interface BestiaryPanelCallbacks {
+  onClose: () => void;
+  slayerNameFor: (civId: string) => string;
+  /** Each beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
+  art: SpriteArt;
+}
+
+export interface HallOfFamePanelCallbacks {
+  onClose: () => void;
+}
+
+export interface WonderAtlasCallbacks {
+  onViewOnMap: (coord: HexCoord, wonderId: string) => void;
+  onClose: () => void;
+  onOpenCity?: (cityId: string) => void;
+  initialWonderId?: string;
+  reducedMotion?: boolean;
+  onNaturalWonderPageShown?: (wonderId: string) => void;
+  onNaturalWonderPageHidden?: (wonderId: string) => void;
+  onNaturalWonderReplay?: (wonderId: string) => void;
+}
+
+export interface NotificationLogPanelOptions {
+  currentTurn?: number;
+  onClose: () => void;
+  onFocusTarget: (target: NotificationMapTarget) => void;
+  onOpenCity?: (cityId: string) => void;
+  onOpenWonderCity?: (action: NotificationCityAction) => void;
+  onReviewPirate?: (review: PirateNotificationReview) => void;
+  onMarkRead?: (notificationId: string) => void;
+}
+
+export interface CouncilPanelCallbacks {
+  onClose: () => void;
+  onTalkLevelChange: (level: CouncilTalkLevel) => void;
+  /** Fired when the player clicks a card's action button, with that card's
+   * `id` and (for a non-event-chain card) its typed `action` context. An
+   * event-chain decision card (`EVENT_CHAIN_CARD_ID_PREFIX`) has no `action`
+   * field — its id alone is parsed by the caller (`parseEventChainCardId`,
+   * unchanged from #990). Every other card with `actionLabel` carries a
+   * matching `action` (#1237: informational cards -- World Race, gold,
+   * supply, research -- have neither); `createBucket` below only renders a
+   * button when one of the two is present, so a card never shows a dead
+   * button. */
+  onCardAction?: (cardId: string, action?: CouncilCardAction) => void;
+}
+
+export interface TechPanelCallbacks {
+  /**
+   * Queue/reorder/remove handlers may return the post-commit {@link GameState}.
+   * The controller routes these through `session.commit()`, which installs a
+   * brand-new state object, so the panel must reopen from the returned value
+   * rather than the reference captured at creation time (#915). Returning
+   * nothing (e.g. a rejected queue-limit path) keeps the panel as-is.
+   */
+  onQueueResearch: (techId: string) => GameState | void;
+  onMoveQueuedResearch: (fromIndex: number, toIndex: number) => GameState | void;
+  onRemoveQueuedResearch: (index: number) => GameState | void;
+  onClose: () => void;
+}
+
+/** Each opener replaces any open copy of its panel and returns the panel's root element. */
+export interface KnowledgePanelViews {
+  pacingDebug(container: HTMLElement, state: GameState): HTMLElement;
+  bestiary(container: HTMLElement, entries: BestiaryEntry[], callbacks: BestiaryPanelCallbacks): HTMLElement;
+  hallOfFame(
+    container: HTMLElement,
+    entries: HallOfFameEntry[],
+    callbacks: HallOfFamePanelCallbacks,
+    medals?: readonly GrandContestMedalCaseEntry[],
+  ): HTMLElement;
+  wonderAtlas(container: HTMLElement, state: GameState, callbacks: WonderAtlasCallbacks): HTMLElement;
+  /** Builds the log detached: the caller places it. */
+  notificationLog(entries: NotificationEntry[], options: NotificationLogPanelOptions): HTMLElement;
+  council(container: HTMLElement, state: GameState, callbacks: CouncilPanelCallbacks): HTMLDivElement;
+  tech(container: HTMLElement, state: GameState, callbacks: TechPanelCallbacks): HTMLElement;
+}
+
+export interface PanelViews {
+  /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
+  readonly knowledge: KnowledgePanelViews;
 }

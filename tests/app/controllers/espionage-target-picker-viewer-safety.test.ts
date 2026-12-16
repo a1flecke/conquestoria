@@ -22,6 +22,7 @@ vi.mock('@/ui/espionage-panel', async () => {
 });
 
 import { createEspionagePanel } from '@/ui/espionage-panel';
+import { panelViews } from '@/ui/panel-views';
 
 /**
  * #1002 differential cover for the remote-mission target picker (#1780).
@@ -102,6 +103,7 @@ function makeDeps(state: GameState): PanelActionsControllerDeps {
     session,
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
+    panelViews,
     getElementById: (id: string) => document.getElementById(id),
     hud: { closeDrawer: vi.fn(), update: vi.fn() },
     showNotification: vi.fn(),

@@ -18,7 +18,7 @@
  * depends on a peer's concrete module.
  */
 import type { EventBus } from '@/core/event-bus';
-import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore, SpriteArt } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, PanelViews, SaveRepository, SelectionStore, SpriteArt } from '@/app/ports';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { DiplomacyActionsController } from '@/app/controllers/diplomacy-actions-controller';
@@ -68,6 +68,8 @@ export interface PanelActionsCommonDeps {
   readonly saves: Pick<SaveRepository, 'autoSave' | 'saveSettings'>;
   readonly bus: EventBus;
   readonly uiLayer: HTMLDivElement;
+  /** #2056 B4: the DOM panels this family opens, the UI adapter's, from `main.ts`. */
+  readonly panelViews: PanelViews;
   /** #2056 B4: the sprite art the bestiary and city panel draw, from `main.ts`. */
   readonly art: SpriteArt;
   readonly getElementById: (id: string) => HTMLElement | null;

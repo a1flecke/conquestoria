@@ -2,6 +2,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { spriteArt } from '../../helpers/sprite-art';
+import { panelViews } from '@/ui/panel-views';
 import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
@@ -151,6 +152,8 @@ function makeDeps(state: GameState, overrides: Partial<PanelActionsControllerDep
     saves: createModuleBackedSaveRepository(),
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
+    // The real adapter: its factories are this file's `vi.mock`s, so the assertions below see each call.
+    panelViews,
     art: spriteArt,
     getElementById: vi.fn((id: string) => document.getElementById(id)),
     selection: {

@@ -1,14 +1,7 @@
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { createGameButton } from '@/ui/ui-kit';
-import type { SpriteArt } from '@/app/ports';
-
-export interface BestiaryPanelCallbacks {
-  onClose: () => void;
-  slayerNameFor: (civId: string) => string;
-  /** Each beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
-  art: SpriteArt;
-}
+import type { BestiaryPanelCallbacks } from '@/app/ports';
 
 const TIER_LABELS: Record<number, string> = {
   1: 'Dangerous', 2: 'Fearsome', 3: 'Terrifying', 4: 'Legendary',

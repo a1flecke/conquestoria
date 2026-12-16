@@ -1007,7 +1007,8 @@
     "tests/renderer/campaign-asset-warmup.test.ts": 20,
     "tests/renderer/render-loop-geometry.test.ts": 20,
     "tests/audio/audio-system-game-audio.test.ts": 20,
-    "tests/input/map-input-devices.test.ts": 20
+    "tests/input/map-input-devices.test.ts": 20,
+    "tests/ui/panel-views.test.ts": 20
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1503,6 +1504,7 @@
       "tests/ui/legendary-wonder-thumbnail.test.ts",
       "tests/ui/marketplace-panel-effects.test.ts",
       "tests/ui/minor-civ-notification-listeners.test.ts",
+      "tests/ui/panel-views.test.ts",
       "tests/ui/pause-menu-panel.test.ts",
       "tests/ui/religion-notification-routing.test.ts",
       "tests/ui/research-breakdown.test.ts",

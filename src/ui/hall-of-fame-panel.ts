@@ -2,10 +2,7 @@ import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
 import type { GrandContestMedalCaseEntry } from '@/systems/grand-contest-presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import { createGeneralPortrait } from '@/ui/general-portrait';
-
-export interface HallOfFamePanelCallbacks {
-  onClose: () => void;
-}
+import type { HallOfFamePanelCallbacks } from '@/app/ports';
 
 const STATUS_WORD: Record<HallOfFameEntry['status'], string> = {
   active: 'Active',

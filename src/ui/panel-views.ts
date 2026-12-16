@@ -1,0 +1,24 @@
+/**
+ * The UI adapter for the {@link PanelViews} port (#2056 B4): maps each panel the application
+ * opens to the DOM factory that renders it. `src/main.ts` hands this object in.
+ */
+import type { PanelViews } from '@/app/ports';
+import { createPacingDebugPanel } from '@/ui/pacing-debug-panel';
+import { createBestiaryPanel } from '@/ui/bestiary-panel';
+import { createHallOfFamePanel } from '@/ui/hall-of-fame-panel';
+import { createWonderAtlasPanel } from '@/ui/wonder-atlas-panel';
+import { createNotificationLogPanel } from '@/ui/notification-log-panel';
+import { createCouncilPanel } from '@/ui/council-panel';
+import { createTechPanel } from '@/ui/tech-panel';
+
+export const panelViews: PanelViews = {
+  knowledge: {
+    pacingDebug: (container, state) => createPacingDebugPanel(container, state),
+    bestiary: (container, entries, callbacks) => createBestiaryPanel(container, entries, callbacks),
+    hallOfFame: (container, entries, callbacks, medals) => createHallOfFamePanel(container, entries, callbacks, medals),
+    wonderAtlas: (container, state, callbacks) => createWonderAtlasPanel(container, state, callbacks),
+    notificationLog: (entries, options) => createNotificationLogPanel(entries, options),
+    council: (container, state, callbacks) => createCouncilPanel(container, state, callbacks),
+    tech: (container, state, callbacks) => createTechPanel(container, state, callbacks),
+  },
+};
