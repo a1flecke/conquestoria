@@ -29,6 +29,10 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets, s
 - A test that drives a lease waiter through many polls sets `HOST_VERIFICATION_LEASE_POLL_SECONDS` low (default 1 s).
 - A test checks invariants on wall time it controls, never on CPU work that stretches with host load: the scheduler
   benchmark test uses `--work sleep`. Independent scenarios in one test may run side by side (#2110).
+- A test never proves a behaviour by how long it took on the real clock. Hold the resource until a release file, read
+  a clock the test controls (a `date` shim on `FAKE_CLOCK_FILE`), or check what the slow path leaves behind.
+  `no-wall-clock-durations.test.sh` fails `SECONDS` and any `$(( ))` subtracting two real-clock readings; a deliberate
+  measurement says so on the line (`# wall-clock-ok: <reason>`).
 
 ## A hook test stops every process it starts (#2085)
 - `run.sh` holds a marker open on a descriptor each test's processes inherit (`lib/leftover-processes.sh`). One still

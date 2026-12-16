@@ -30,19 +30,31 @@ set -e
   exit 1
 }
 
-started="$(date +%s)"
+# The child writes its pid, and touches `finished` only if it reaches its natural end. A runner that waited for it
+# instead of ending it at the deadline returns with `finished` present; one that ended it leaves no live child. This
+# says nothing about seconds, so a loaded host cannot fail it (it used to time the run against 4 wall-clock seconds).
+sleeper_dir="$(mktemp -d)"
+trap 'rm -rf "$sleeper_dir"' EXIT
 set +e
-timeout_output="$(run_node "$RUNNER" 1 sleeper -- sh -c 'sleep 10' 2>&1)"
+timeout_output="$(run_node "$RUNNER" 1 sleeper -- sh -c "echo \$\$ > '$sleeper_dir/pid'; sleep 30; touch '$sleeper_dir/finished'" 2>&1)"
 timeout_status=$?
 set -e
-elapsed="$(( $(date +%s) - started ))"
 
 [ "$timeout_status" -eq 124 ] || {
   echo "timed out child returned $timeout_status instead of 124"
   exit 1
 }
-[ "$elapsed" -le 4 ] || {
-  echo "timed out child was not terminated promptly: ${elapsed}s"
+[ ! -e "$sleeper_dir/finished" ] || {
+  echo "the timeout runner waited for the child to finish instead of ending it at its deadline"
+  exit 1
+}
+sleeper_pid="$(cat "$sleeper_dir/pid" 2>/dev/null || true)"
+[ -n "$sleeper_pid" ] || {
+  echo "the timed-out child never recorded its pid"
+  exit 1
+}
+! kill -0 "$sleeper_pid" 2>/dev/null || {
+  echo "the timed-out child ($sleeper_pid) is still running after the runner returned"
   exit 1
 }
 printf '%s' "$timeout_output" | grep -Fq 'sleeper timed out after 1s' || {
@@ -51,9 +63,10 @@ printf '%s' "$timeout_output" | grep -Fq 'sleeper timed out after 1s' || {
 }
 
 # Stall watchdog: a process producing zero CPU progress must be killed by the
-# stall path (distinct exit code 125, distinct message) well before the
-# absolute ceiling, once the tight boot/stall grace windows below elapse.
-started="$(date +%s)"
+# stall path (distinct exit code 125, distinct message) before the absolute
+# ceiling, once the tight boot/stall grace windows below elapse. The ceiling
+# ends it with 124, so the exit code alone says which path fired (this used to
+# also require under 10 wall-clock seconds, which a loaded host could exceed).
 set +e
 stall_output="$(
   STALL_BOOT_GRACE_SECONDS=1 STALL_GRACE_SECONDS=1 STALL_CHECK_INTERVAL_SECONDS=1 \
@@ -61,14 +74,9 @@ stall_output="$(
 )"
 stall_status=$?
 set -e
-elapsed="$(( $(date +%s) - started ))"
 
 [ "$stall_status" -eq 125 ] || {
-  echo "stalled child returned $stall_status instead of 125"
-  exit 1
-}
-[ "$elapsed" -le 10 ] || {
-  echo "stalled child was not terminated promptly: ${elapsed}s (ceiling was 30s -- the stall path should fire long before it)"
+  echo "stalled child returned $stall_status instead of 125 (124 is the 30s ceiling: the stall path never fired)"
   exit 1
 }
 printf '%s' "$stall_output" | grep -Fq 'STALL: stall-sleeper produced zero CPU progress' || {
@@ -133,7 +141,7 @@ disabled_output="$(
 )"
 disabled_status=$?
 set -e
-elapsed="$(( $(date +%s) - started ))"
+elapsed="$(( $(date +%s) - started ))"  # wall-clock-ok: a lower bound below; host load only lengthens it
 [ "$disabled_status" -eq 124 ] || {
   echo "STALL_WATCHDOG_DISABLE=1 did not fall back to the plain ceiling (exit $disabled_status)"
   exit 1

@@ -41,13 +41,20 @@ git -C "$repo" commit -qm initial
 git -C "$repo" add scripts
 git -C "$repo" commit -qm runner
 
-# --- 1. --no-lease never touches the shared lease: a concurrent holder is
-#        not made to wait, and the run still succeeds immediately ---------
+# --- 1. --no-lease never touches the shared lease: it completes while an
+#        unrelated holder still has it. The holder keeps the lease until an
+#        explicit release file, so this does not depend on timing: a run that
+#        contended would queue until the release and never finish in the
+#        window. (It used to time the run against 2 wall-clock seconds, which a
+#        loaded host exceeded without any contention.) -----------------------
 
 holder_log="$tmpdir/holder.log"
+release1="$tmpdir/release1"
+rm -f "$release1"
 (
   HOST_VERIFICATION_LEASE_ROOT="$lease_root" \
-    exec sh "$ROOT/scripts/run-under-host-lease.sh" unrelated-holder -- sh -c 'sleep 3'
+    exec sh "$ROOT/scripts/run-under-host-lease.sh" unrelated-holder -- \
+    sh -c "while [ ! -e '$release1' ] && [ -d '$tmpdir' ]; do sleep 0.1; done"
 ) > "$holder_log" 2>&1 &
 holder_pid=$!
 attempts=0
@@ -66,25 +73,40 @@ while [ ! -f "$lease_root/active/owner" ]; do
   sleep 0.1
 done
 
-start_epoch="$(date +%s)"
-set +e
 (
   cd "$repo"
   sh scripts/run-durable-test-suite.sh no-lease-scope --no-lease -- sh -c 'exit 0'
-) > "$tmpdir/no-lease-run.log" 2>&1
+) > "$tmpdir/no-lease-run.log" 2>&1 &
+no_lease_pid=$!
+# Generous: the run finishes in about a second; this only bounds a run that
+# queued behind the holder.
+attempts=0
+while kill -0 "$no_lease_pid" 2>/dev/null; do
+  attempts=$((attempts + 1))
+  if [ "$attempts" -ge 600 ]; then
+    touch "$release1"
+    wait "$no_lease_pid" 2>/dev/null || true
+    wait "$holder_pid" 2>/dev/null || true
+    echo "--no-lease run did not finish while the shared lease was held -- it must never contend for it" >&2
+    cat "$tmpdir/no-lease-run.log" >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+set +e
+wait "$no_lease_pid"
 no_lease_status=$?
 set -e
-elapsed=$(( $(date +%s) - start_epoch ))
-
+[ -f "$lease_root/active/owner" ] || {
+  echo "test setup error: the holder released before the --no-lease run finished" >&2
+  exit 1
+}
+touch "$release1"
 wait "$holder_pid" 2>/dev/null || true
 
 [ "$no_lease_status" -eq 0 ] || {
   echo "--no-lease run failed unexpectedly: $no_lease_status" >&2
   cat "$tmpdir/no-lease-run.log" >&2
-  exit 1
-}
-[ "$elapsed" -lt 2 ] || {
-  echo "--no-lease run waited ${elapsed}s -- it must never contend for the shared lease" >&2
   exit 1
 }
 grep -Fxq 'exit_code=0' "$repo/.verification/no-lease-scope-suite.status" || {

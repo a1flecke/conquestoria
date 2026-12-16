@@ -56,7 +56,18 @@ esac
 exit 97
 EOF
 
-chmod +x "$fake_bin/node" "$fake_bin/yarn"
+# FAKE_CLOCK_FILE makes `date +%s` read a clock the scenario controls (the deadline ceiling below); every other use is
+# the real date.
+cat > "$fake_bin/date" <<'EOF'
+#!/bin/sh
+if [ -n "${FAKE_CLOCK_FILE:-}" ] && [ "$*" = '+%s' ]; then
+  cat "$FAKE_CLOCK_FILE"
+  exit 0
+fi
+exec /bin/date "$@"
+EOF
+
+chmod +x "$fake_bin/node" "$fake_bin/yarn" "$fake_bin/date"
 
 run_verifier() {
   rm -f "$command_log"
@@ -179,12 +190,16 @@ deadline_run() {
 deadline_run "$(( $(date +%s) - 1 ))"
 [ "$verifier_status" -eq 124 ] && [ ! -s "$command_log" ] \
   || { echo "an expired deadline did not fail closed before running anything (status $verifier_status)"; exit 1; }
-deadline_run "$(( $(date +%s) + 100 ))"
+# The gate reads a clock this scenario holds still, so the time left is exactly what the deadline says. (It used to read
+# the real clock and accept 91-100 seconds left, which a loaded host could fall below.)
+fake_clock="$tmpdir/fake-clock"
+printf '%s\n' 1800000000 > "$fake_clock"
+FAKE_CLOCK_FILE="$fake_clock" deadline_run 1800000100
 [ "$verifier_status" -eq 0 ] || { cat "$tmpdir/deadline.out"; echo "a generous deadline failed the gate"; exit 1; }
 [ "$(cat "$command_log.deadline")" = none ] \
   || { echo "the gate passed its deadline on to the phases it runs"; exit 1; }
 test_ceiling="$(grep '^test suite|' "$timeout_log" | cut -d'|' -f2)"
-[ "$test_ceiling" -le 100 ] && [ "$test_ceiling" -gt 90 ] \
+[ "$test_ceiling" = 100 ] \
   || { echo "the test-phase ceiling was not clamped to the time left before the deadline: $(cat "$timeout_log")"; exit 1; }
 
 # Queued behind full capacity, the gate gives up at the deadline instead of waiting past it.
@@ -207,12 +222,22 @@ for lane in foreground background; do
     sleep 0.1
   done
 done
-started="$(date +%s)"
-deadline_run "$(( started + 3 ))"
-elapsed=$(( $(date +%s) - started ))
+# A gate that waited past its deadline would queue until the holders let go. They let go after 60 seconds at the latest,
+# so such a gate then runs its phases (and leaves a command log) instead of hanging the test; one that gives up at its
+# deadline returns first with nothing run. This says nothing about how long the give-up took (it used to require under
+# 10 wall-clock seconds, which a loaded host could exceed).
+(
+  ticks=0
+  while [ "$ticks" -lt 600 ] && [ ! -e "$tmpdir/holders-release" ] && [ -d "$tmpdir" ]; do
+    sleep 0.1; ticks=$((ticks + 1))
+  done
+  [ ! -d "$tmpdir" ] || : > "$tmpdir/holders-release"
+) &
+now="$(date +%s)"
+deadline_run "$(( ${now:-0} + 3 ))"
 : > "$tmpdir/holders-release"
 wait
-[ "$verifier_status" -eq 124 ] && [ ! -s "$command_log" ] && [ "$elapsed" -lt 10 ] \
-  || { cat "$tmpdir/deadline.out"; echo "a gate queued past its deadline did not fail closed in time (status $verifier_status, ${elapsed}s)"; exit 1; }
+[ "$verifier_status" -eq 124 ] && [ ! -s "$command_log" ] \
+  || { cat "$tmpdir/deadline.out"; echo "a gate queued past its deadline did not fail closed at it (status $verifier_status)"; exit 1; }
 [ -z "$(ls "$scope/budget-foreground/waiting" 2>/dev/null)" ] \
   || { echo "the abandoned wait left a waiting record"; exit 1; }
