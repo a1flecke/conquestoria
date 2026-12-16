@@ -1,4 +1,4 @@
-import type { GameState, Spy, SpyMissionType, SpyPromotion, InterrogationIntel } from '../core/types';
+import type { GameState, Spy, SpyMissionType, SpyPromotion, InterrogationIntel } from '@/core/types';
 import type { AdvisorType } from '@/core/types/council';
 import {
   DEBRIEF_TURNS,
@@ -10,9 +10,9 @@ import {
   getMissionDuration,
   getSpySuccessChance,
   missionRequiresPlacedSpy,
-} from '../systems/espionage-presentation';
+} from '@/systems/espionage-presentation';
 
-import { getProductionLabel } from '../systems/economy-system';
+import { getProductionLabel } from '@/systems/economy-system';
 
 export type { GameState, Spy, SpyMissionType, SpyPromotion, InterrogationIntel };
 export { DEBRIEF_TURNS, PROMOTION_XP_THRESHOLD, getDebriefDenial, getGoPublicDenial };

@@ -1,40 +1,15 @@
 import type { GameState } from '@/core/types';
-import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
+import type { DiplomaticAction, SettlementTerm, TreatyType } from '@/core/types/diplomacy';
 import { describeWarGoalLabel } from '@/systems/war-goal-system';
 import { getRivalryForViewer } from '@/systems/rivalry-system';
 import type { SendAidFailureReason } from '@/systems/crisis-interaction-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { getMinorCivLeaguePresentationForPlayer } from '@/systems/minor-civ-league-presentation';
+import type { DiplomacyPanelCallbacks } from '@/app/ports';
+
+export type { DiplomacyPanelCallbacks };
 
 export type { GameState };
-
-export interface DiplomacyPanelCallbacks {
-  onAction: (targetCivId: string, action: DiplomaticAction) => void;
-  onAcceptPeaceRequest?: (requestId: string) => void;
-  onRejectPeaceRequest?: (requestId: string) => void;
-  onAcceptTreatyProposal?: (requestId: string) => void;
-  onDeclineTreatyProposal?: (requestId: string) => void;
-  onBreakTreaty?: (civId: string, treatyType: TreatyType) => void;
-  onGiftGold?: (mcId: string) => void;
-  onSponsorFestival?: (mcId: string) => void;
-  onMinorCivReparations?: (mcId: string) => void;
-  onMinorCivWarPeace?: (mcId: string, currentlyAtWar: boolean) => void;
-  onSendAid?: (crisisId: string) => void;
-  onDeclareWarGoal?: (targetCivId: string, kind: WarGoalKind, targetCityId?: string) => void;
-  onProposeSettlement?: (targetCivId: string, terms: SettlementTerm[]) => void;
-  onAcceptSettlementOffer?: (requestId: string) => void;
-  onRejectSettlementOffer?: (requestId: string) => void;
-  /** #1766: the player demands that an AI pull its armed units back from the player's cities. */
-  onDemandWithdrawal?: (targetCivId: string) => void;
-  /** #1766: the player answers an incoming withdrawal demand. */
-  onAcceptWithdrawalDemand?: (requestId: string) => void;
-  onRefuseWithdrawalDemand?: (requestId: string) => void;
-  onClose: () => void;
-  /** A minor civ id to scroll to and highlight on open (e.g. the Council's
-   * "Review quest" card action) -- matches `WonderAtlasCallbacks.initialWonderId`'s
-   * precedent of carrying a render-time focus target alongside the callbacks. */
-  focusMinorCivId?: string;
-}
 
 // Reasons canSendAid can disable the button for -- all player-facing, per spec's "cost,
 // effect, and risk inline at the point of choice" UI requirement.

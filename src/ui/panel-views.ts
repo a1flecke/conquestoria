@@ -10,6 +10,10 @@ import { createWonderAtlasPanel } from '@/ui/wonder-atlas-panel';
 import { createNotificationLogPanel } from '@/ui/notification-log-panel';
 import { createCouncilPanel } from '@/ui/council-panel';
 import { createTechPanel } from '@/ui/tech-panel';
+import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
+import { createMarketplacePanel } from '@/ui/marketplace-panel';
+import { createEspionagePanel } from '@/ui/espionage-panel';
+import { createEspionageTargetPicker } from '@/ui/espionage-target-picker';
 
 export const panelViews: PanelViews = {
   knowledge: {
@@ -20,5 +24,13 @@ export const panelViews: PanelViews = {
     notificationLog: (entries, options) => createNotificationLogPanel(entries, options),
     council: (container, state, callbacks) => createCouncilPanel(container, state, callbacks),
     tech: (container, state, callbacks) => createTechPanel(container, state, callbacks),
+  },
+  diplomacyTrade: {
+    diplomacy: (container, state, callbacks) => createDiplomacyPanel(container, state, callbacks),
+    marketplace: (container, state, callbacks) => createMarketplacePanel(container, state, callbacks),
+  },
+  espionage: {
+    panel: (state, callbacks) => createEspionagePanel(state, callbacks),
+    targetPicker: (container, config) => createEspionageTargetPicker(container, config),
   },
 };

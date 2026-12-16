@@ -1,5 +1,4 @@
 import type { GameState, ResourceType } from '@/core/types';
-import type { CommerceResourcePolicy } from '@/core/types/commerce';
 import { RESOURCE_DEFINITIONS, getResourceAccessBenefit, getResourceAccessLabel } from '@/systems/resource-definitions';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { getCommercialPassagePermission, getCommerceResourcePolicy } from '@/systems/commerce-permissions';
@@ -9,18 +8,8 @@ import { getFuelConservationPolicy } from '@/systems/resource-fuel-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { createGameButton } from './ui-kit';
 import { createSlotIndex } from './dom-slot-index';
-import { buildPlayerRouteListSection, type RouteControlHandler } from './trade-route-presentation';
-
-interface MarketplaceCallbacks {
-  onClose: () => void;
-  onSelectUnit?: (unitId: string) => void;
-  /** #1502 MR05: the owner's pause / resume / cancel-and-return controls on a route row. */
-  onRouteControl?: RouteControlHandler;
-  /** #1509 MR12: the seller's protected reserve and partner grants. */
-  onSetResourcePolicy?: (policy: CommerceResourcePolicy) => void;
-  /** #1512 MR15: national fuel-conservation posture. */
-  onSetFuelConservation?: (policy: 'balanced' | 'conserve') => void;
-}
+import { buildPlayerRouteListSection } from './trade-route-presentation';
+import type { MarketplaceCallbacks } from '@/app/ports';
 
 export function createMarketplacePanel(
   container: HTMLElement,

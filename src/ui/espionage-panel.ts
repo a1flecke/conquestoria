@@ -9,7 +9,7 @@ import {
   type MissionStageGroup,
   type SpyMissionType,
   type SpySummary,
-} from './espionage-panel-model';
+} from '@/app/view-models/espionage-panel-model';
 import {
   appendActionButton,
   appendBulletList,
@@ -36,7 +36,7 @@ export {
   getEspionagePanelViewModel,
   getEspionagePanelData,
   getSpyActions,
-} from './espionage-panel-model';
+} from '@/app/view-models/espionage-panel-model';
 
 function appendMissionStage(
   parent: HTMLElement,

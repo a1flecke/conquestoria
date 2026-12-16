@@ -9,8 +9,7 @@
  * factory symmetry.
  */
 import type { GameState, HexCoord, SpyMissionType } from '@/core/types';
-import { createEspionagePanel, getSpyMissionLabel } from '@/ui/espionage-panel';
-import { createEspionageTargetPicker } from '@/ui/espionage-target-picker';
+import { getSpyMissionLabel } from '@/app/view-models/espionage-panel-model';
 import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import {
   embedSpy, recallSpy, runCounterIntelSweep, SWEEP_DENIAL_MESSAGES, getAvailableMissions, getMissionStartDenial, missionRequiresPlacedSpy,
@@ -32,6 +31,7 @@ export function createEspionagePanelActionsController(
   deps: PanelActionsCommonDeps,
   cross: PanelActionsCrossCalls,
 ): EspionagePanelActionsController {
+  const views = deps.panelViews.espionage;
   function openEspionagePanel(): void {
     deps.hud.closeDrawer();
     const chooseFriendlyCityTarget = (): { cityId: string; position: HexCoord } | null => {
@@ -87,7 +87,7 @@ export function createEspionagePanelActionsController(
       return window.prompt(`Choose mission:\n${missions.join('\n')}`, missions[0]) as SpyMissionType | null;
     };
 
-    deps.uiLayer.appendChild(createEspionagePanel(deps.session.getState(), {
+    deps.uiLayer.appendChild(views.panel(deps.session.getState(), {
       onClose: () => deps.getElementById('espionage-panel')?.remove(),
       onShowCaptureChoice: (spyId, spyOwner) => {
         // The verdict dialog is the decision surface; close the panel rather than leave a stale
@@ -147,7 +147,7 @@ export function createEspionagePanelActionsController(
         // #1780: a remote mission may only be aimed at what this player has earned: met empires
         // with a found city (or, for a city strike, the found cities themselves).
         const state = deps.session.getState();
-        createEspionageTargetPicker(deps.uiLayer, {
+        views.targetPicker(deps.uiLayer, {
           missionLabel: getSpyMissionLabel(mission),
           mode: getRemoteMissionTargetMode(mission),
           targets: getRemoteMissionTargetsForViewer(state, state.currentPlayer, mission),

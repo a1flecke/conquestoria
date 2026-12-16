@@ -4,8 +4,6 @@
  *
  * Depends only on the shared ports.
  */
-import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
-import { createMarketplacePanel } from '@/ui/marketplace-panel';
 import { setCommerceResourcePolicy } from '@/systems/resource-market-offers';
 import { setFuelConservationPolicy } from '@/systems/resource-fuel-system';
 import { controlTradeRoute, type PanelActionsCommonDeps } from './panel-actions-shared';
@@ -19,6 +17,7 @@ export interface DiplomacyTradePanelActionsController {
 export function createDiplomacyTradePanelActionsController(
   deps: PanelActionsCommonDeps,
 ): DiplomacyTradePanelActionsController {
+  const views = deps.panelViews.diplomacyTrade;
   let stopMarketplaceUpdates: (() => void) | null = null;
   // #1766: a dedicated controller, so the border-confrontation feature does not expand the shared diplomacy
   // controller. It only needs ports this controller already has.
@@ -39,7 +38,7 @@ export function createDiplomacyTradePanelActionsController(
     const previous = deps.getElementById('marketplace-panel');
     const scrollTop = previous?.scrollTop ?? 0;
     previous?.remove();
-    const panel = createMarketplacePanel(deps.uiLayer, deps.session.getState(), {
+    const panel = views.marketplace(deps.uiLayer, deps.session.getState(), {
       onClose: () => closeMarketplacePanel(),
       onSelectUnit: (unitId) => {
         closeMarketplacePanel();
@@ -64,7 +63,7 @@ export function createDiplomacyTradePanelActionsController(
   function openDiplomacyPanel(focusMinorCivId?: string): void {
     deps.hud.closeDrawer();
     deps.getElementById('diplomacy-panel')?.remove();
-    createDiplomacyPanel(deps.uiLayer, deps.session.getState(), {
+    views.diplomacy(deps.uiLayer, deps.session.getState(), {
       focusMinorCivId,
       onAction: deps.diplomacyActions.handleDiplomaticAction,
       onAcceptPeaceRequest: deps.diplomacyActions.handleAcceptPeaceRequest,

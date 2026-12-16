@@ -18,6 +18,10 @@ import type {
   PirateNotificationReview,
 } from '@/core/notification-log';
 import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
+import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
+import type { CommerceResourcePolicy } from '@/core/types/commerce';
+import type { RouteControlAction } from '@/systems/trade-route-lifecycle';
+import type { EspionagePanelCallbacks } from '@/app/view-models/espionage-panel-model';
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
 import type { GrandContestMedalCaseEntry } from '@/systems/grand-contest-presentation';
@@ -569,7 +573,85 @@ export interface KnowledgePanelViews {
   tech(container: HTMLElement, state: GameState, callbacks: TechPanelCallbacks): HTMLElement;
 }
 
+export interface DiplomacyPanelCallbacks {
+  onAction: (targetCivId: string, action: DiplomaticAction) => void;
+  onAcceptPeaceRequest?: (requestId: string) => void;
+  onRejectPeaceRequest?: (requestId: string) => void;
+  onAcceptTreatyProposal?: (requestId: string) => void;
+  onDeclineTreatyProposal?: (requestId: string) => void;
+  onBreakTreaty?: (civId: string, treatyType: TreatyType) => void;
+  onGiftGold?: (mcId: string) => void;
+  onSponsorFestival?: (mcId: string) => void;
+  onMinorCivReparations?: (mcId: string) => void;
+  onMinorCivWarPeace?: (mcId: string, currentlyAtWar: boolean) => void;
+  onSendAid?: (crisisId: string) => void;
+  onDeclareWarGoal?: (targetCivId: string, kind: WarGoalKind, targetCityId?: string) => void;
+  onProposeSettlement?: (targetCivId: string, terms: SettlementTerm[]) => void;
+  onAcceptSettlementOffer?: (requestId: string) => void;
+  onRejectSettlementOffer?: (requestId: string) => void;
+  /** #1766: the player demands that an AI pull its armed units back from the player's cities. */
+  onDemandWithdrawal?: (targetCivId: string) => void;
+  /** #1766: the player answers an incoming withdrawal demand. */
+  onAcceptWithdrawalDemand?: (requestId: string) => void;
+  onRefuseWithdrawalDemand?: (requestId: string) => void;
+  onClose: () => void;
+  /** A minor civ id to scroll to and highlight on open (e.g. the Council's
+   * "Review quest" card action) -- matches `WonderAtlasCallbacks.initialWonderId`'s
+   * precedent of carrying a render-time focus target alongside the callbacks. */
+  focusMinorCivId?: string;
+}
+
+export interface MarketplaceCallbacks {
+  onClose: () => void;
+  onSelectUnit?: (unitId: string) => void;
+  /** #1502 MR05: the owner's pause / resume / cancel-and-return controls on a route row. */
+  onRouteControl?: (routeId: string, action: RouteControlAction) => void;
+  /** #1509 MR12: the seller's protected reserve and partner grants. */
+  onSetResourcePolicy?: (policy: CommerceResourcePolicy) => void;
+  /** #1512 MR15: national fuel-conservation posture. */
+  onSetFuelConservation?: (policy: 'balanced' | 'conserve') => void;
+}
+
+/** The Diplomacy and Marketplace panels (`diplomacy-trade-panel-actions-controller`). */
+export interface DiplomacyTradePanelViews {
+  diplomacy(container: HTMLElement, state: GameState, callbacks: DiplomacyPanelCallbacks): HTMLElement;
+  /** Null when the viewer has nothing to trade, so no panel opened. */
+  marketplace(container: HTMLElement, state: GameState, callbacks: MarketplaceCallbacks): HTMLElement | null;
+}
+
+/**
+ * The target choice for a remote-capable espionage mission (#1780). It replaced a
+ * `window.prompt` that listed raw ids of every foreign city in the world.
+ *
+ * It renders only what it is given: the controller passes the viewer-scoped list from
+ * `getRemoteMissionTargetsForViewer`, so this module never reads game state.
+ */
+export interface EspionageTargetOption {
+  civId: string;
+  civName: string;
+  cityId: string;
+  cityName: string;
+}
+
+export interface EspionageTargetPickerConfig {
+  missionLabel: string;
+  /** `empire`: one row per empire. `city`: one row per city. */
+  mode: 'empire' | 'city';
+  targets: readonly EspionageTargetOption[];
+  onChoose: (target: EspionageTargetOption) => void;
+  onCancel: () => void;
+}
+
+/** The Espionage panel and its mission-target picker (`espionage-panel-actions-controller`). */
+export interface EspionagePanelViews {
+  /** Builds the panel detached: the caller places it. */
+  panel(state: GameState, callbacks: EspionagePanelCallbacks): HTMLDivElement;
+  targetPicker(container: HTMLElement, config: EspionageTargetPickerConfig): HTMLElement;
+}
+
 export interface PanelViews {
   /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
   readonly knowledge: KnowledgePanelViews;
+  readonly diplomacyTrade: DiplomacyTradePanelViews;
+  readonly espionage: EspionagePanelViews;
 }
