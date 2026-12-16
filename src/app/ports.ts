@@ -9,7 +9,7 @@
  * Composition-root rules: CLAUDE.md ("`src/main.ts` is a composition root only") and
  * `tests/app/architecture-boundaries.test.ts`.
  */
-import type { CombatResult, GameState, HexCoord, SaveSlotMeta, Unit } from '@/core/types';
+import type { City, CityFocus, CombatResult, GameState, HexCoord, ResourceType, SaveSlotMeta, Unit } from '@/core/types';
 import type { NormalizedGameState } from '@/storage/save-state-normalization';
 import type {
   NotificationCityAction,
@@ -29,6 +29,13 @@ import type { GrandContestPanelView } from '@/systems/grand-contest-presentation
 import type { PirateFocusTarget, PirateWatersPresentation } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
 import type { PendingPirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
+import type { GovernancePresentation } from '@/systems/governance-presentation';
+import type { GovernancePolicyId } from '@/systems/governance-types';
+import type { StrategicArsenalSummaryPresentation } from '@/systems/strategic-arsenal-summary-presentation';
+import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
+import type { DominationPanelModel } from '@/systems/domination-types';
+import type { LegacyVictoryHubModel } from '@/systems/legacy-victory-presentation';
+import type { LegacyActionRoute } from '@/systems/legacy-victory-definitions';
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
 import type { GrandContestMedalCaseEntry } from '@/systems/grand-contest-presentation';
@@ -40,7 +47,6 @@ import type { FactionPalette } from '@/app/view-models/faction-palette';
 import type { Camera } from '@/app/view-models/camera';
 import type { HexHighlight } from '@/app/view-models/hex-highlight';
 import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/app/view-models/city-badge-slots';
-import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 
@@ -701,10 +707,152 @@ export interface WorldThreatPanelViews {
   grandContest(container: HTMLElement, view: GrandContestPanelView, callbacks: GrandContestPanelCallbacks): HTMLElement;
 }
 
+export interface CityPanelCallbacks {
+  /** Not a callback: the production-icon sprites (#2056 B4), the renderer's catalog handed in, never imported. */
+  art: SpriteArt;
+  onBuild: (cityId: string, itemId: string) => GameState | void;
+  onMoveQueueItem?: (cityId: string, fromIndex: number, toIndex: number) => GameState | void;
+  onRemoveQueueItem?: (cityId: string, index: number) => GameState | void;
+  onOpenWonderPanel: (cityId: string) => void;
+  onSetCityFocus?: (cityId: string, focus: Exclude<CityFocus, 'custom'>) => GameState | void;
+  onToggleWorkedTile?: (cityId: string, coord: HexCoord, worked: boolean) => GameState | void;
+  onPlaceBuilding?: (cityId: string, buildingId: string, row: number, col: number) => void;
+  onClose: () => void;
+  /** Called when a locked-item frustration tip fires (5 s of looking at locked items). */
+  onTip?: (message: string) => void;
+  onPrevCity?: () => void;
+  onNextCity?: () => void;
+  onUpgradeUnit?: (unitId: string) => void;
+  /** Selects a unit (e.g. clicking a committed trade route row). */
+  onSelectUnit?: (unitId: string) => void;
+  /** #1502 MR05: the owner's pause / resume / cancel-and-return controls on a route row. */
+  onRouteControl?: (routeId: string, action: RouteControlAction) => void;
+  /** Opens the destination-city picker for an idle trade unit — same path as
+   *  selected-unit-info.ts's Establish Route button. */
+  onEstablishRoute?: (caravanId: string) => void;
+  onSetIdleProduction?: (cityId: string, mode: 'gold' | 'science' | null) => GameState | void;
+  onRushBuyActiveProduction?: (cityId: string) => GameState | void;
+  /** #1338: place or end the light Imperial Levy on a city held by recent conquest. */
+  onSetCityLevy?: (cityId: string, enabled: boolean) => GameState | void;
+  onAppeaseFaction?: (cityId: string) => GameState | void;
+  onConcedeToMovement?: (cityId: string) => GameState | void;
+  onQuarantineCrisis?: (crisisId: string, cityId: string) => GameState | void;
+  onRemedyCrisis?: (crisisId: string, cityId: string) => GameState | void;
+  onEmpireContainment?: (crisisId: string) => GameState | void; // #919 MR1: Medicine-gated nationwide remedy
+  onFindResources?: (
+    highlights: HexCoord[],
+    toasts: Array<{ message: string; type: 'info' | 'warning' }>,
+  ) => void;
+  /** Resolves the current human empire's pending Circular Manufacturing choice. */
+  onChooseCircularManufacturingMaterial?: (material: ResourceType) => void;
+  /** #545 MR4 §14 stage 1: opens the strategic-launch flow for this city's Missile Silo. */
+  onPrepareStrategicLaunch?: (cityId: string) => void;
+}
+
+export type CityPanelTab = 'list' | 'districts' | 'citizens' | 'wonders';
+
+export interface CityPanelView {
+  /** The currently mounted city-panel element (replaced on each internal rerender). */
+  element: HTMLElement;
+  /** Re-render from a committed state, preserving the open tab. No-op once the panel is closed. */
+  update(state: GameState): void;
+  /** Remove the panel. The caller owns any subscription lifecycle. */
+  close(): void;
+}
+
+export interface CityOverviewPanelCallbacks {
+  onOpenCity: (cityId: string) => void;
+  onFocusCity?: (cityId: string) => void;
+  onAppeaseFaction: (cityId: string) => void;
+  onConcedeToMovement: (cityId: string) => void;
+  onClose: () => void;
+}
+
+export interface StrategicLaunchFlowCallbacks {
+  /** Drives the map overlay -- called with a non-null presentation the moment
+   * a target is selected (stage 2), and with null on advancing to stage 3,
+   * cancelling, or closing. */
+  onSetPreview: (presentation: StrategicLaunchPreviewPresentation | null) => void;
+  onConfirmLaunch: (targetCityId: string) => void;
+  onClose: () => void;
+}
+
+export interface UnitStackPanelCallbacks {
+  onSelectUnit: (unitId: string) => void;
+  onOpenCity?: (cityId: string) => void;
+  onClose?: () => void;
+}
+
+export interface UnitStackPanelOptions {
+  selectedUnitId?: string | null;
+}
+
+export interface DominationPanelCallbacks {
+  onClose(): void;
+  onOpenDiplomacy(): void;
+  onOpenCity(cityId: string): void;
+  onOpenEspionage(): void;
+  onOpenTech?: () => void;
+  onOpenLegacyRoute?: (route: LegacyActionRoute) => void;
+}
+
+export interface VictoryProgressSection {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly rows: readonly { label: string; status: string }[];
+}
+
+export interface WonderPanelCallbacks {
+  onStartBuild: (cityId: string, wonderId: string) => void;
+  onClose: () => void;
+}
+
+/** The city panel and the panels reached from it or from the city/empire toolbar (`city-panel-actions-controller`):
+ * City overview, Governance, Strategic arsenal, Strategic launch, Unit stack, Victory progress and Wonder. */
+export interface CityPanelViews {
+  overview(container: HTMLElement, state: GameState, callbacks: CityOverviewPanelCallbacks): HTMLDivElement;
+  /** Opens the city panel, or re-targets `sharedView` (the one already open) at `city`. */
+  cityPanel(
+    container: HTMLElement,
+    city: City,
+    state: GameState,
+    callbacks: CityPanelCallbacks,
+    initialTab?: CityPanelTab,
+    sharedView?: CityPanelView,
+  ): CityPanelView;
+  governance(
+    container: HTMLElement,
+    presentation: GovernancePresentation,
+    onTogglePolicy: (policyId: GovernancePolicyId, enabled: boolean) => void,
+    onToggleGovernor: (cityId: string, assign: boolean) => void,
+    onMoveGovernor: (fromCityId: string, toCityId: string) => void,
+    onClose: () => void,
+  ): HTMLElement;
+  strategicArsenal(container: HTMLElement, presentation: StrategicArsenalSummaryPresentation, onClose: () => void): HTMLElement;
+  strategicLaunch(container: HTMLElement, state: GameState, actorCivId: string, callbacks: StrategicLaunchFlowCallbacks): HTMLElement;
+  unitStack(
+    container: HTMLElement,
+    state: GameState,
+    coord: HexCoord,
+    unitIds: string[],
+    callbacks: UnitStackPanelCallbacks,
+    options?: UnitStackPanelOptions,
+  ): void;
+  /** Builds the panel detached: the caller places it. */
+  victoryProgress(
+    model: DominationPanelModel,
+    callbacks: DominationPanelCallbacks,
+    additionalProgress?: VictoryProgressSection,
+    legacyHub?: LegacyVictoryHubModel,
+  ): HTMLElement;
+  wonder(container: HTMLElement, state: GameState, cityId: string, callbacks: WonderPanelCallbacks): HTMLElement;
+}
+
 export interface PanelViews {
   /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
   readonly knowledge: KnowledgePanelViews;
   readonly diplomacyTrade: DiplomacyTradePanelViews;
   readonly espionage: EspionagePanelViews;
   readonly worldThreat: WorldThreatPanelViews;
+  readonly city: CityPanelViews;
 }

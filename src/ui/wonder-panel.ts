@@ -15,11 +15,7 @@ import {
   type StartWonderAction,
   type WonderCardMode,
 } from '@/ui/wonder-panel-view';
-
-export interface WonderPanelCallbacks {
-  onStartBuild: (cityId: string, wonderId: string) => void;
-  onClose: () => void;
-}
+import type { WonderPanelCallbacks } from '@/app/ports';
 
 function appendText(parent: HTMLElement, tagName: keyof HTMLElementTagNameMap, text: string): HTMLElement {
   const element = document.createElement(tagName);

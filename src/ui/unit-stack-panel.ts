@@ -6,16 +6,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { canHeal } from '@/systems/unit-healing';
 import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
-
-export interface UnitStackPanelCallbacks {
-  onSelectUnit: (unitId: string) => void;
-  onOpenCity?: (cityId: string) => void;
-  onClose?: () => void;
-}
-
-export interface UnitStackPanelOptions {
-  selectedUnitId?: string | null;
-}
+import type { UnitStackPanelCallbacks, UnitStackPanelOptions } from '@/app/ports';
 
 function unitStatus(unit: Unit, turn: number): string {
   if (unit.automation?.mode === 'auto-explore') return 'Auto-explore';

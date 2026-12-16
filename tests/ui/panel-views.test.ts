@@ -19,6 +19,14 @@ import { createPirateHeadquartersAssaultPanel } from '@/ui/pirate-headquarters-a
 import { createNetworkPanel } from '@/ui/network-panel';
 import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
 import { createGrandContestPanel } from '@/ui/grand-contest-panel';
+import { createCityOverviewPanel } from '@/ui/city-overview-panel';
+import { createCityPanelView } from '@/ui/city-panel';
+import { createGovernancePanel } from '@/ui/governance-panel';
+import { createStrategicArsenalPanel } from '@/ui/strategic-arsenal-panel';
+import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
+import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
+import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
+import { createWonderPanel } from '@/ui/wonder-panel';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -36,12 +44,21 @@ vi.mock('@/ui/pirate-headquarters-assault-panel', () => ({ createPirateHeadquart
 vi.mock('@/ui/network-panel', () => ({ createNetworkPanel: vi.fn() }));
 vi.mock('@/ui/network-intent-panel', () => ({ createNetworkIntentPanel: vi.fn() }));
 vi.mock('@/ui/grand-contest-panel', () => ({ createGrandContestPanel: vi.fn() }));
+vi.mock('@/ui/city-overview-panel', () => ({ createCityOverviewPanel: vi.fn() }));
+vi.mock('@/ui/city-panel', () => ({ createCityPanelView: vi.fn() }));
+vi.mock('@/ui/governance-panel', () => ({ createGovernancePanel: vi.fn() }));
+vi.mock('@/ui/strategic-arsenal-panel', () => ({ createStrategicArsenalPanel: vi.fn() }));
+vi.mock('@/ui/strategic-launch-flow', () => ({ createStrategicLaunchFlow: vi.fn() }));
+vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
+vi.mock('@/ui/victory-progress-panel', () => ({ createVictoryProgressPanel: vi.fn() }));
+vi.mock('@/ui/wonder-panel', () => ({ createWonderPanel: vi.fn() }));
 
 // Each port opener must hand its arguments to the panel unchanged and return the panel it built.
 describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
   const container = document.createElement('div');
   const state = { turn: 7 } as unknown as GameState;
   const callbacks = { onClose: () => {} };
+  const noop = (): void => {};
 
   const picker = { missionLabel: 'Steal Tech', mode: 'city' as const, targets: [], onChoose: () => {}, onCancel: () => {} };
 
@@ -62,6 +79,14 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['worldThreat', 'network', createNetworkPanel, [{ active: true }, callbacks]],
     ['worldThreat', 'networkIntent', createNetworkIntentPanel, [state, 'rome', 'unit-1', callbacks]],
     ['worldThreat', 'grandContest', createGrandContestPanel, [container, { contestName: 'Games' }, callbacks]],
+    ['city', 'overview', createCityOverviewPanel, [container, state, callbacks]],
+    ['city', 'cityPanel', createCityPanelView, [container, { id: 'c1' }, state, callbacks, 'citizens', { element: container }]],
+    ['city', 'governance', createGovernancePanel, [container, { policies: [] }, noop, noop, noop, noop]],
+    ['city', 'strategicArsenal', createStrategicArsenalPanel, [container, { rows: [] }, noop]],
+    ['city', 'strategicLaunch', createStrategicLaunchFlow, [container, state, 'rome', callbacks]],
+    ['city', 'unitStack', renderUnitStackPanel, [container, state, { q: 1, r: 2 }, ['u1', 'u2'], callbacks, { selectedUnitId: 'u1' }]],
+    ['city', 'victoryProgress', createVictoryProgressPanel, [{ rows: [] }, callbacks, { title: 'Science' }, { routes: [] }]],
+    ['city', 'wonder', createWonderPanel, [container, state, 'c1', callbacks]],
   ];
 
   it.each(cases)('%s.%s forwards to its panel factory', (group, method, factory, args) => {
@@ -70,6 +95,13 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     const open = (panelViews[group] as unknown as Record<string, (...a: unknown[]) => unknown>)[method];
     expect(open?.(...args)).toBe(built);
     expect(factory).toHaveBeenCalledWith(...args);
+  });
+
+  it('forwards exactly the arguments given: an omitted optional parameter stays omitted', () => {
+    panelViews.city.cityPanel(container, { id: 'c1' } as never, state, callbacks as never);
+    expect(vi.mocked(createCityPanelView).mock.lastCall).toHaveLength(4);
+    panelViews.knowledge.hallOfFame(container, [], callbacks);
+    expect(vi.mocked(createHallOfFamePanel).mock.lastCall).toHaveLength(3);
   });
 
   it('covers every opener in every group', () => {

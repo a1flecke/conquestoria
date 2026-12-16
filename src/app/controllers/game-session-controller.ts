@@ -24,8 +24,7 @@
  */
 import type { EventBus } from '@/core/event-bus';
 import type { AdvisorSystem } from '@/app/advisor-system';
-import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
-import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
+import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore, VictoryProgressSection } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { PanelRouter } from '@/app/panel-router';
 import type { UserSettingsStore } from '@/app/user-settings-store';

@@ -9,15 +9,7 @@ import {
   getStrategicLaunchPreviewPresentation,
   type StrategicLaunchPreviewPresentation,
 } from '@/systems/strategic-launch-preview-presentation';
-
-export interface StrategicLaunchFlowCallbacks {
-  /** Drives the map overlay -- called with a non-null presentation the moment
-   * a target is selected (stage 2), and with null on advancing to stage 3,
-   * cancelling, or closing. */
-  onSetPreview: (presentation: StrategicLaunchPreviewPresentation | null) => void;
-  onConfirmLaunch: (targetCityId: string) => void;
-  onClose: () => void;
-}
+import type { StrategicLaunchFlowCallbacks } from '@/app/ports';
 
 const REPUTATION_DELTAS_BY_KIND = {
   unprovoked: { target: -60, witness: -25 },

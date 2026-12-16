@@ -8,14 +8,7 @@ import { getTopUnrestLever } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/ui/unrest-guidance-copy';
 import { createGameButton } from '@/ui/ui-kit';
 import { getProductionDisplayName, getProductionIconForItem } from '@/systems/city-production-presentation';
-
-export interface CityOverviewPanelCallbacks {
-  onOpenCity: (cityId: string) => void;
-  onFocusCity?: (cityId: string) => void;
-  onAppeaseFaction: (cityId: string) => void;
-  onConcedeToMovement: (cityId: string) => void;
-  onClose: () => void;
-}
+import type { CityOverviewPanelCallbacks } from '@/app/ports';
 
 type SortKey = 'name' | 'population' | 'unrest' | 'production';
 type FilterKey = 'all' | 'idle' | 'unrest';
