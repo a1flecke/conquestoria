@@ -220,6 +220,9 @@ export function resolveDiplomaticAction(
   if (action !== 'declare_war' && isVassalBlocked(action, Boolean(target.diplomacy.vassalage.overlord))) {
     return deny('vassal-restricted');
   }
+  // `declareMajorWar` refuses war on the attacker's own vassal; the resolver says so too, or the AI chose that war
+  // every round and the player's executor reported a war it never wrote (#2133, lh-veteran-medium).
+  if (action === 'declare_war' && actor.diplomacy.vassalage.vassals.includes(targetCivId)) return deny('vassal-restricted');
 
   if (isOfferedDiplomaticAction(action)) {
     return checkDiplomaticActionOffer(actor.diplomacy, targetCivId, getDiplomacyActionContext(state, actorId), action);
