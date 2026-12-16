@@ -11,7 +11,6 @@
  * kept off the site list (`knownCampKeys`), and counting every passing raider would stop expansion outright.
  * Fog-safe: only units the actor sees now, and not concealed from it.
  */
-import type { GameState, UnitType } from '@/core/types';
 import type { HexCoord } from '@/core/types/hex';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
@@ -23,6 +22,11 @@ import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMajorCiv } from '@/systems/civilization-liveness';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+
+// The world and unit-type contracts, read off the functions this file already calls rather than from the
+// `@/core/types` compatibility barrel (shrink-only, #1361).
+type GameState = Parameters<typeof isUnitConcealedFrom>[0];
+type UnitType = Parameters<typeof getUnitAttackProfile>[0];
 
 /**
  * #1693: whether a seen hostile unit can threaten a city at all. A camp's own guard standing on its camp is

@@ -60,6 +60,15 @@ function actorIsVassal(state: GameState): GameState {
   return state;
 }
 
+function targetIsActorsVassal(state: GameState): GameState {
+  const treaty = { type: 'vassalage' as const, civA: 'player', civB: 'ai-1', turnsRemaining: -1 };
+  state.civilizations.player.diplomacy.vassalage.vassals = ['ai-1'];
+  state.civilizations['ai-1'].diplomacy.vassalage.overlord = 'player';
+  state.civilizations.player.diplomacy.treaties = [{ ...treaty }];
+  state.civilizations['ai-1'].diplomacy.treaties = [{ ...treaty }];
+  return state;
+}
+
 const SCENARIOS: Array<[string, () => GameState]> = [
   ['unmet, no techs', () => baseGame()],
   ['unmet, era 4 techs', () => unlock(baseGame(), 4)],
@@ -72,6 +81,7 @@ const SCENARIOS: Array<[string, () => GameState]> = [
   ['met, era 4 techs', () => unlock(meet(baseGame()), 4)],
   ['met, era 4 techs, at war', () => atWar(unlock(meet(baseGame()), 4))],
   ['met, era 4 techs, actor is a vassal', () => actorIsVassal(unlock(meet(baseGame()), 4))],
+  ['met, era 4 techs, target is the actor\'s own vassal', () => targetIsActorsVassal(unlock(meet(baseGame()), 4))],
 ];
 
 describe('#1221 diplomatic executor revalidates the offer surface', () => {
@@ -145,6 +155,14 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
     const outcome = applyDiplomaticAction(state, 'player', 'ai-1', 'reabsorb_breakaway', new EventBus());
     expect(outcome.ok).toBe(false);
     expect(outcome.ok ? null : outcome.reason).toBe('not-available');
+  });
+
+  it('an overlord cannot declare war on its own vassal (#2133 matrix)', () => {
+    // lh-veteran-medium: from round 370 the AI-played player seat chose war on its vassal every round. The resolver
+    // allowed it and declareMajorWar refused it, so the AI tried again each round (26 refused declarations).
+    const state = targetIsActorsVassal(unlock(meet(baseGame()), 4));
+    expect(resolveDiplomaticAction(state, 'player', 'ai-1', 'declare_war')).toEqual({ ok: false, reason: 'vassal-restricted' });
+    expect(getAvailableDiplomaticActions(state, 'player', 'ai-1')).not.toContain('declare_war');
   });
 
   it('an unknown target is refused without throwing', () => {
