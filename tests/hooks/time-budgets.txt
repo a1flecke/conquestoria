@@ -49,7 +49,7 @@
 4 host-verification-lease-invariants.test.sh
 1 host-verification-lease-overflow-nesting.test.sh
 1 host-verification-lease-pid-visibility.test.sh
-3 host-verification-lease-poll.test.sh
+5 host-verification-lease-poll.test.sh
 6 host-verification-lease-pipefail.test.sh
 4 host-verification-lease-process-group.test.sh
 10 host-verification-lease-reclaim-aba.test.sh
