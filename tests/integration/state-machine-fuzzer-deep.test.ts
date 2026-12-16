@@ -1,4 +1,4 @@
-import { beforeAll, describe, it, expect } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
@@ -9,6 +9,57 @@ import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
+import {
+  atWarVariant,
+  CORPUS_ACTION_FAMILIES,
+  CORPUS_FAMILY_COVERAGE,
+  corpusFamilyCoverageProblems,
+  corpusVacuityProblems,
+  readInventoryFamilies,
+  runCorpusActionFamilies,
+  type CorpusFamilyTally,
+} from '../helpers/corpus-action-families';
+
+// Offered/withheld counts of every action family, summed over the campaigns; judged once all of them have run.
+const familyTally: CorpusFamilyTally = new Map();
+const sweptCampaigns = new Set<string>();
+
+afterAll(() => {
+  if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
+  expect(corpusVacuityProblems(familyTally)).toEqual([]);
+});
+
+describe('corpus action-family coverage (#1985)', () => {
+  it('classifies every action family of docs/action-contract-inventory.md', () => {
+    expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
+  });
+
+  it('fails an inventory family that is neither registered nor deferred (missing-family control)', () => {
+    const inventory = [...readInventoryFamilies(), 'Hypothetical new family'];
+    expect(corpusFamilyCoverageProblems(inventory)).toEqual([
+      'inventory family "Hypothetical new family" is neither registered nor deferred in CORPUS_FAMILY_COVERAGE',
+    ]);
+    const { ['Rush-buy']: _dropped, ...withoutRushBuy } = CORPUS_FAMILY_COVERAGE;
+    expect(corpusFamilyCoverageProblems(readInventoryFamilies(), withoutRushBuy)).toEqual([
+      'inventory family "Rush-buy" is neither registered nor deferred in CORPUS_FAMILY_COVERAGE',
+    ]);
+    const unregistered = CORPUS_ACTION_FAMILIES.filter(family => family.family !== 'Rush-buy');
+    expect(corpusFamilyCoverageProblems(readInventoryFamilies(), CORPUS_FAMILY_COVERAGE, unregistered)).toEqual([
+      '"Rush-buy" is marked registered but CORPUS_ACTION_FAMILIES has no such family',
+    ]);
+  });
+
+  it('fails a registered family the corpus never offers, and a stale known-vacuous entry', () => {
+    const tally: CorpusFamilyTally = new Map(CORPUS_ACTION_FAMILIES.map(({ family }) => [family, { offered: 1, withheld: 1 }]));
+    tally.set('Rush-buy', { offered: 0, withheld: 9 });
+    expect(corpusVacuityProblems(tally, {})).toEqual([
+      '"Rush-buy" was never offered across the corpus: its coverage is vacuous',
+    ]);
+    expect(corpusVacuityProblems(tally, { 'Rush-buy': 'x', 'Unit attack': 'y' })).toEqual([
+      '"Unit attack" is in CORPUS_KNOWN_VACUOUS but was offered 1 times: remove it from the table',
+    ]);
+  });
+});
 
 describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
   beforeAll(() => preloadGeoMapData());
@@ -23,8 +74,15 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
+      // Every offered action of every registered family is accepted by its executor, every withheld one refused,
+      // against the unchanged frozen snapshot, at peace and with every major pair at war.
+      expect([
+        ...runCorpusActionFamilies(state, context, familyTally),
+        ...runCorpusActionFamilies(atWarVariant(state), context + ' (all at war)', familyTally),
+      ]).toEqual([]);
     }
     expect(rounds).toEqual([1, 25, 80, 160]);
+    sweptCampaigns.add(scenario.seed);
   }, simTimeout(64_655));
 });
 

@@ -6,6 +6,7 @@ import { foundCity } from '@/systems/city-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
 import { abandonWorkerTask, executeUnitMove } from '@/systems/unit-movement-system';
+import { deepFreeze } from '@/systems/published-state-freeze';
 import { SPY_FOREIGN_CITY_MESSAGE } from '@/systems/unit-movement-legality';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { makeEdgeMoveState } from './unit-movement-system.test-helpers';
@@ -125,6 +126,28 @@ describe('unit-movement-system', () => {
     if (!result.ok) return;
     expect(state).toEqual(before); // input untouched
     expect(result.state.units[mover.id].position).toEqual({ q: 1, r: 0 });
+  });
+
+  // #1985: the generated corpus froze its snapshot and a village visit threw "object is not extensible": the reward
+  // wrote into the caller's village table, discovery records, gold, rosters and id counters through a shallow copy.
+  it('#1985: a village visit or a wonder discovery leaves the passed state untouched', () => {
+    for (let index = 0; index < 40; index += 1) {
+      const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
+      const wonderTile = { ...tile({ q: 3, r: 0 }), wonder: 'great_volcano' };
+      const state = movementState(mover, [tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: 0 }), wonderTile]);
+      state.civilizations.player.visibility.tiles[hexKey(wonderTile.coord)] = 'unexplored';
+      state.civilizations.player.techState.currentResearch = 'pottery';
+      state.tribalVillages[`village-${index}`] = { id: `village-${index}`, position: { q: 1, r: 0 } };
+      const before = structuredClone(state);
+
+      const result = executeUnitMove(deepFreeze(state), mover.id, { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.villageOutcome).toBeDefined();
+      expect(result.state.tribalVillages[`village-${index}`]).toBeUndefined();
+      expect(state).toEqual(before);
+    }
   });
 
   it('ends movement after a legal zone-of-control entry', () => {

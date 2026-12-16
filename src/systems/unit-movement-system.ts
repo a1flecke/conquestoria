@@ -1,5 +1,6 @@
 import type { EventBus } from '@/core/event-bus';
-import type { GameState, HexCoord } from '@/core/types';
+import type { GameState, HexCoord, HexTile } from '@/core/types';
+import { getMajorCiv } from './civilization-liveness';
 import type { VillageOutcomeType } from '@/core/types/world';
 import { getCivCityVisionBonus, updateVisibility } from '@/systems/fog-of-war';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
@@ -93,6 +94,34 @@ function getCivCityPositions(state: GameState, civId: string): HexCoord[] {
   return state.civilizations[civId]?.cities
     .map(id => state.cities[id]?.position)
     .filter((coord): coord is HexCoord => coord !== undefined) ?? [];
+}
+
+/**
+ * #1985: `visitVillage` and `processWonderDiscovery` write in place (the village table, the discovery records, the
+ * mover's gold, roster, research and cities, the id counters). `nextState` is a shallow copy of the caller's state,
+ * so without this they wrote into the caller's state too: a preview, the AI's lookahead and a frozen published
+ * state saw the village gone and the reward paid. This copies exactly those slices, only when a reward happens.
+ */
+function withOwnedRewardSlices(state: GameState, civId: string): GameState {
+  const civ = getMajorCiv(state.civilizations, civId);
+  const history = state.legendaryWonderHistory;
+  return {
+    ...state,
+    idCounters: { ...state.idCounters },
+    units: { ...state.units },
+    tribalVillages: { ...state.tribalVillages },
+    wonderDiscoverers: Object.fromEntries(
+      Object.entries(state.wonderDiscoverers).map(([wonderId, civIds]) => [wonderId, [...civIds]]),
+    ),
+    discoveredWonders: { ...state.discoveredWonders },
+    ...(history ? { legendaryWonderHistory: { ...history, discoveredSites: [...history.discoveredSites] } } : {}),
+    civilizations: civ
+      ? { ...state.civilizations, [civId]: { ...civ, units: [...civ.units], techState: { ...civ.techState } } }
+      : state.civilizations,
+    cities: Object.fromEntries(
+      Object.entries(state.cities).map(([cityId, city]) => [cityId, city.owner === civId ? { ...city } : city]),
+    ),
+  };
 }
 
 export function executeUnitMove(
@@ -251,6 +280,7 @@ export function executeValidatedUnitMove(
     // never in the seed either. No ordinal is needed: a village is deleted on
     // visit (village-system.ts), so (turn, villageId, unitId) can only ever
     // occur once.
+    nextState = withOwnedRewardSlices(nextState, options.civId);
     const villageRng = createSimulationRng(nextState, { domain: 'village-visit', actorId: unit.id, targetId: villageAtDestination.id });
     const result = visitVillage(nextState, villageAtDestination.id, nextState.units[unitId], villageRng);
     villageOutcome = {
@@ -297,6 +327,13 @@ export function executeValidatedUnitMove(
   }
 
   const discoveredWonders: WonderDiscoveryResult[] = [];
+  const revealsWonder = revealedTiles.some(coord => {
+    const tiles: Readonly<Record<string, HexTile | undefined>> = nextState.map.tiles;
+    return Boolean(tiles[hexKey(coord)]?.wonder);
+  });
+  if (revealsWonder) {
+    nextState = withOwnedRewardSlices(nextState, options.civId);
+  }
   for (const revealedCoord of revealedTiles) {
     const revealedTile = nextState.map.tiles[hexKey(revealedCoord)];
     if (!revealedTile?.wonder) {
