@@ -12,7 +12,7 @@ import { classifyOwner, isAlwaysHostilePair } from '@/core/owner-kind';
 import { visibleHostileUnitEntriesAtKey, visibleUnitEntriesAtKey } from '@/app/map-intents/hex-defender-selection';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
-import { buildBattleForecastView } from '@/ui/battle-forecast-projection';
+import { buildBattleForecastView } from '@/app/view-models/battle-forecast-projection';
 import { renderBattleForecastCard, type BattleForecastCardInput } from '@/ui/battle-forecast-card';
 import { getBeastDefinitionByUnitType } from '@/systems/beast-definitions';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';

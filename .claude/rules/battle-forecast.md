@@ -16,13 +16,13 @@ The unit-vs-unit attack preview (`combat-preview` tap intent) is a *forecast*, n
   expectation, the range and the kill chances come from the real formula without touching RNG or the
   seed. A seeded real fight always lands inside the forecast range (test-pinned). Bands:
   `classifyBattleOutcome` / `BAND_THRESHOLDS`.
-- **Viewer-safe by construction.** UI/controllers must use `src/ui/battle-forecast-projection.ts`
+- **Viewer-safe by construction.** UI/controllers must use `src/app/view-models/battle-forecast-projection.ts`
   (source rule `raw-battle-forecast`). It forecasts over `redactCombatContextForViewer`: any
   owner-visibility fact on a side the viewer does not own (enemy tech, supply/readiness/endurance
   state, combined arms, networks, air-defense, city-defense tech, concealed supporters) is
   neutralised *before* the numbers exist, so the numbers cannot encode it. A constant note says
   unseen factors are excluded; whether any exist is never revealed. Held by the differential harness
-  (`tests/ui/battle-forecast-projection.test.ts`, incl. hot seat). A new `CombatContext` fact field
+  (`tests/app/view-models/battle-forecast-projection.test.ts`, incl. hot seat). A new `CombatContext` fact field
   must be classified in `neutraliseSide` or it leaks.
 - **Layers.** Headline (icon + words) → two damage lines → one-line why → `More details`
   (working for/against you, not-active, tips, constant caveat). Tips are keyed by canonical fact key
@@ -31,7 +31,7 @@ The unit-vs-unit attack preview (`combat-preview` tap intent) is a *forecast*, n
   flown; interception is *explained inside it*, never separately confirmed. `forecastAirStrike`
   (`src/systems/air-strike-forecast.ts`) chains the interceptor exchange into the target leg over the
   same roll grid (the target leg is conditioned on the striker's surviving health; a striker lost in stage
-  one deals nothing); the viewer entry is `src/ui/air-strike-forecast-projection.ts` (same `raw-battle-forecast`
+  one deals nothing); the viewer entry is `src/app/view-models/air-strike-forecast-projection.ts` (same `raw-battle-forecast`
   rule). **Not radar:** an enemy's intercept stance, base, readiness, SAM cover and tech are owner-private, so
   the projection reasons only about public capability — a hostile interceptor-capable aircraft the viewer can
   currently see, in range (`canInterceptIncomingStrike`) — and shows a *conditional* "if it intercepts" block;

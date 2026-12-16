@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { renderBattleForecastCard } from '@/ui/battle-forecast-card';
-import type { BattleForecastView } from '@/ui/battle-forecast-projection';
+import type { BattleForecastView } from '@/app/view-models/battle-forecast-projection';
 
 function view(overrides: Partial<BattleForecastView> = {}): BattleForecastView {
   return {

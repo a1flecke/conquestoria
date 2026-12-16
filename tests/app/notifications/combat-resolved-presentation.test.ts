@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameEvents, GameState } from '@/core/types';
-import { handleCombatResolvedEvent } from '@/ui/combat-resolved-presentation';
+import { handleCombatResolvedEvent } from '@/app/notifications/combat-resolved-presentation';
 
 function makeState(): GameState {
   return {

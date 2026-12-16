@@ -2052,7 +2052,7 @@ describe('#1223 — an air mission failure is a closed typed reason with one cop
 
   it('the executor and the #1213 forecast preflight share one strike eligibility source', () => {
     expect(asksBeforeWriting(read('src/systems/air-operations-system.ts'), 'resolveAirStrike')).toBe(true);
-    const forecast = stripComments(read('src/ui/air-strike-forecast-projection.ts'));
+    const forecast = stripComments(read('src/app/view-models/air-strike-forecast-projection.ts'));
     expect(forecast).toMatch(/\bgetAirStrikeDenial\(/);
     // No second, confirm-only vocabulary: the forecast neither re-derives legality nor words its own refusal.
     expect(forecast).not.toMatch(/\bgetLegalAirMissionTargets\b/);

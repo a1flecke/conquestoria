@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { installKeyboardShortcuts } from '@/input/keyboard-shortcuts';
-import type { UiInteractionState } from '@/ui/ui-interaction-state';
+import type { UiInteractionState } from '@/app/ui-interaction-state';
 
 // #787 phase 11: `createUiInteractionState` (the factory) was retired once
 // `PanelHost` -- its only remaining production constructor -- inlined the

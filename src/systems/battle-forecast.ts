@@ -19,7 +19,7 @@ import {
  * The output is an expectation, a bounded range and kill chances: honest about variance.
  *
  * This module is omniscient (it knows every modifier, as the resolver must). What a *player* may be
- * told is decided by `src/ui/battle-forecast-projection.ts`.
+ * told is decided by `src/app/view-models/battle-forecast-projection.ts`.
  */
 
 export type BattleOutcomeBand = 'strong-advantage' | 'advantage' | 'even' | 'risky' | 'severe-risk';

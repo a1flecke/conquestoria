@@ -3,8 +3,8 @@ import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/systems/hex-utils';
-import { buildBattleForecastView, type BattleForecastView } from '@/ui/battle-forecast-projection';
-import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
+import { buildBattleForecastView, type BattleForecastView } from '@/app/view-models/battle-forecast-projection';
+import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../../helpers/viewer-safety';
 import { calculateCombatStrengths } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { forecastCombat } from '@/systems/battle-forecast';
@@ -185,7 +185,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 });
 
 // ───────────────────────── #1213 — air-strike forecast ─────────────────────────
-import { buildAirStrikeForecastView, airForecastSignature } from '@/ui/air-strike-forecast-projection';
+import { buildAirStrikeForecastView, airForecastSignature } from '@/app/view-models/air-strike-forecast-projection';
 import { resolveAirStrike } from '@/systems/air-operations-system';
 
 function airWorld(opts: { target?: 'unit' | 'city'; visibleInterceptor?: boolean; garrison?: boolean; fighter?: boolean } = {}): GameState {

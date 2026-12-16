@@ -4,7 +4,7 @@
  * routes through its canonical contract (#1219 attack, #966 city interaction); bodies
  * verbatim. `ensurePlayerWarState` is the unit-actions slice's, reached through `cross`.
  */
-import { fireFirstBombardmentTip } from '@/ui/advisor-system';
+import { fireFirstBombardmentTip } from '@/app/advisor-system';
 import type { CivBonusEffect, CombatResult, HexCoord } from '@/core/types';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { hexKey, parseHexKey, mapDistance } from '@/systems/hex-utils';

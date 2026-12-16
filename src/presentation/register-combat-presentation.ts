@@ -3,7 +3,7 @@
  * notifications (#787 phase 7). Moved verbatim from `main.ts`.
  */
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { handleCombatResolvedEvent } from '@/ui/combat-resolved-presentation';
+import { handleCombatResolvedEvent } from '@/app/notifications/combat-resolved-presentation';
 import { routeCombatSpyIdentified, routeCombatRewardEarned } from '@/ui/notification-routes/combat-routes';
 import type { PresentationRegistrar } from '@/presentation/register-all';
 

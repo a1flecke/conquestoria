@@ -1,4 +1,4 @@
-import type { GameState, MinorCivDefinition, TutorialStep, Unit } from '@/core/types';
+import type { City, GameState, MinorCivDefinition, TutorialStep, Unit } from '@/core/types';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import type { AdvisorType } from '@/core/types/council';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
@@ -181,12 +181,12 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
       const civ = state.civilizations[state.currentPlayer];
       if (!civ) return false;
       const generals = civ.units
-        .map(id => state.units[id])
-        .filter((u): u is Unit => Boolean(u) && u.type === 'great_general' && !u.generalNoCommandThisTurn);
+        .map((id): Unit | undefined => state.units[id])
+        .filter((u): u is Unit => u !== undefined && u.type === 'great_general' && !u.generalNoCommandThisTurn);
       if (generals.length === 0) return false;
       const woundedNearby = civ.units
-        .map(id => state.units[id])
-        .filter((u): u is Unit => Boolean(u) && u.health <= 25 && !UNIT_CLASS_BY_TYPE[u.type]?.includes('civilian'));
+        .map((id): Unit | undefined => state.units[id])
+        .filter((u): u is Unit => u !== undefined && u.health <= 25 && !UNIT_CLASS_BY_TYPE[u.type].includes('civilian'));
       return woundedNearby.some(unit => generals.some(general => {
         const definition = resolveGeneralDefinition(state, general.generalDefinitionId);
         if (!definition) return false;
@@ -395,10 +395,9 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
         && isHostileOwnerTo(state, state.currentPlayer, unit.owner)
         && vis.tiles[`${unit.position.q},${unit.position.r}`] === 'visible'
         && !isUnitConcealedFrom(state, unit, state.currentPlayer));
-      return playerCities.some(cityId => {
-        const city = state.cities[cityId];
-        return Boolean(city) && enemies.some(unit => mapDistance(state.map, unit.position, city.position) <= 4);
-      });
+      return playerCities
+        .map((cityId): City | undefined => state.cities[cityId])
+        .some(city => city !== undefined && enemies.some(unit => mapDistance(state.map, unit.position, city.position) <= 4));
     },
   },
   {

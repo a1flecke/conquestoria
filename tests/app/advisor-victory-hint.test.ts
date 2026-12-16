@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AdvisorSystem } from '@/ui/advisor-system';
+import { AdvisorSystem } from '@/app/advisor-system';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';

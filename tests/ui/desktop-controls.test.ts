@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { createContextMenu } from '@/ui/context-menu';
 import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import { createTooltipLayer } from '@/ui/tooltip-layer';
-import type { UiInteractionState } from '@/ui/ui-interaction-state';
+import type { UiInteractionState } from '@/app/ui-interaction-state';
 import { makeDesktopControlFixture } from './helpers/desktop-controls-fixture';
 
 // #787 phase 11: `createUiInteractionState` (the factory) was retired once

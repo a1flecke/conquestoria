@@ -15,7 +15,7 @@ import { getCivilizationStatusForViewer } from '@/systems/civilization-status-pr
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
-import { AdvisorSystem, SESSION_SHOWN_TIPS } from '@/ui/advisor-system';
+import { AdvisorSystem, SESSION_SHOWN_TIPS } from '@/app/advisor-system';
 import { perturbHiddenStateForViewer } from './hidden-state';
 
 // Record arguments and paint changes, since an identical call count can still reveal a name or health.

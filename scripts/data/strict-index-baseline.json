@@ -986,10 +986,6 @@
       "diagnostics": 4,
       "suppressions": 0
     },
-    "src/ui/advisor-system.ts": {
-      "diagnostics": 5,
-      "suppressions": 0
-    },
     "src/ui/campaign-setup.ts": {
       "diagnostics": 2,
       "suppressions": 0

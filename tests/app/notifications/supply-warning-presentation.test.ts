@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { presentSupplyWarning } from '@/ui/supply-warning-presentation';
+import { presentSupplyWarning } from '@/app/notifications/supply-warning-presentation';
 
 describe('presentSupplyWarning', () => {
   it('formats losing-full as an info-level notification, not a warning', () => {

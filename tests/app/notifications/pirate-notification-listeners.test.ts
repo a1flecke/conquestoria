@@ -4,7 +4,7 @@ import { createEmptyPirateState } from '@/core/pirate-state';
 import {
   markNotificationRead,
   resolvePirateNotificationReview,
-} from '@/ui/pirate-notification-listeners';
+} from '@/app/notifications/pirate-notification-listeners';
 
 describe('pirate notification listeners', () => {
   it('marks only the viewers matching notification read without mutating input', () => {

@@ -21,7 +21,7 @@ import {
   buildBattleForecastView,
   type BattleForecastView,
   type BattleInterceptionView,
-} from './battle-forecast-projection';
+} from '@/app/view-models/battle-forecast-projection';
 
 /**
  * The viewer-safe air-strike forecast (#1213). A *forecast*, never a resolver and never an

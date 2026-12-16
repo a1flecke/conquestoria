@@ -143,7 +143,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `tribal-council` | 1 | civics | KEEP | 0 | era-only | - | - |
 | `code-of-laws` | 1 | civics | KEEP | 3 | unlock-valued | - | systems/unrest-guidance |
 | `early-empire` | 2 | civics | KEEP | 3 | era-only | - | systems/city-maturity-system |
-| `magistracy` | 2 | civics | KEEP | 3 | unlock-valued | - | systems/unrest-guidance, ui/advisor-system, ui/notification-routes/empire-routes |
+| `magistracy` | 2 | civics | KEEP | 3 | unlock-valued | - | app/advisor-system, systems/unrest-guidance, ui/notification-routes/empire-routes |
 | `state-workforce` | 2 | civics | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
 | `diplomacy-tech` | 3 | civics | KEEP | 3 | era-only | - | systems/diplomacy-actions |
 | `civil-service` | 3 | civics | KEEP | 3 | unlock-valued | - | systems/city-maturity-system, systems/unrest-guidance |

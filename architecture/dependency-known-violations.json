@@ -106,24 +106,6 @@
   {
     "type": "dependency",
     "from": "src/app/bootstrap.ts",
-    "to": "src/ui/advisor-system.ts",
-    "unresolvedTo": "@/ui/advisor-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/bootstrap.ts",
     "to": "src/ui/beast-hoard-panel.ts",
     "unresolvedTo": "@/ui/beast-hoard-panel",
     "dependencyTypes": [
@@ -685,24 +667,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/game-session-controller.ts",
-    "to": "src/ui/advisor-system.ts",
-    "unresolvedTo": "@/ui/advisor-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/game-session-controller.ts",
     "to": "src/ui/game-shell.ts",
     "unresolvedTo": "@/ui/game-shell",
     "dependencyTypes": [
@@ -976,23 +940,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/knowledge-panel-actions-controller.ts",
-    "to": "src/ui/pirate-notification-listeners.ts",
-    "unresolvedTo": "@/ui/pirate-notification-listeners",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/knowledge-panel-actions-controller.ts",
     "to": "src/ui/tech-panel.ts",
     "unresolvedTo": "@/ui/tech-panel",
     "dependencyTypes": [
@@ -1095,23 +1042,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/map-pending-intent.ts",
-    "to": "src/ui/air-strike-forecast-projection.ts",
-    "unresolvedTo": "@/ui/air-strike-forecast-projection",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-pending-intent.ts",
     "to": "src/ui/battle-forecast-card.ts",
     "unresolvedTo": "@/ui/battle-forecast-card",
     "dependencyTypes": [
@@ -1163,23 +1093,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/map-previews.ts",
-    "to": "src/ui/battle-forecast-projection.ts",
-    "unresolvedTo": "@/ui/battle-forecast-projection",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-previews.ts",
     "to": "src/ui/city-action-preview.ts",
     "unresolvedTo": "@/ui/city-action-preview",
     "dependencyTypes": [
@@ -1214,24 +1127,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/player-action-shared.ts",
-    "to": "src/ui/advisor-system.ts",
-    "unresolvedTo": "@/ui/advisor-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/player-action-shared.ts",
     "to": "src/ui/unit-turn-flow.ts",
     "unresolvedTo": "@/ui/unit-turn-flow",
     "dependencyTypes": [
@@ -1240,23 +1135,6 @@
       "aliased-tsconfig-paths",
       "local",
       "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/player-combat-actions.ts",
-    "to": "src/ui/advisor-system.ts",
-    "unresolvedTo": "@/ui/advisor-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
       "import"
     ],
     "rule": {
@@ -1386,24 +1264,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/selection-shared.ts",
-    "to": "src/ui/advisor-system.ts",
-    "unresolvedTo": "@/ui/advisor-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-shared.ts",
     "to": "src/ui/selected-unit-info.ts",
     "unresolvedTo": "@/ui/selected-unit-info",
     "dependencyTypes": [
@@ -1442,23 +1302,6 @@
     "from": "src/app/controllers/selection-unit-commands.ts",
     "to": "src/ui/selected-unit-info.ts",
     "unresolvedTo": "@/ui/selected-unit-info",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-visibility.ts",
-    "to": "src/ui/advisor-system.ts",
-    "unresolvedTo": "@/ui/advisor-system",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -1661,23 +1504,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/cross-cutting-helpers.ts",
-    "to": "src/ui/notification-targets.ts",
-    "unresolvedTo": "@/ui/notification-targets",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/panel-focus-manager.ts",
     "to": "src/ui/modal-contract.ts",
     "unresolvedTo": "@/ui/modal-contract",
@@ -1686,24 +1512,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/panel-host.ts",
-    "to": "src/ui/ui-interaction-state.ts",
-    "unresolvedTo": "@/ui/ui-interaction-state",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {
@@ -1733,40 +1541,6 @@
     "from": "src/presentation/register-beast-presentation.ts",
     "to": "src/ui/beast-slay-ceremony.ts",
     "unresolvedTo": "@/ui/beast-slay-ceremony",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/presentation/register-combat-presentation.ts",
-    "to": "src/ui/combat-resolved-presentation.ts",
-    "unresolvedTo": "@/ui/combat-resolved-presentation",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/presentation/register-supply-presentation.ts",
-    "to": "src/ui/supply-warning-presentation.ts",
-    "unresolvedTo": "@/ui/supply-warning-presentation",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
