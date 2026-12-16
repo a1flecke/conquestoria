@@ -6,7 +6,8 @@ import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { drawFogOfWar } from './fog-renderer';
 import { selectTerrainAtlasTier, type TerrainAtlasTier } from './terrain/terrain-atlas';
 import { drawUnitPresentations } from './unit-renderer';
-import { drawCities } from './city-renderer';
+import { drawCities, getVisibleCityBadgeSlots, getVisibleHexViewportCopies } from './city-renderer';
+import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/app/view-models/city-badge-slots';
 import { AnimationSystem, type EffectAnimationData, type EffectAnimationType } from './animation-system';
 import { drawBreachedCityMarkers, drawLastStandHoldMarkers, FINAL_COMMAND_GOLD, type GeneralAbilityEffectType } from './general-ability-effects';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
@@ -189,6 +190,15 @@ export class RenderLoop implements MapRenderer {
 
   isSupplyOverlayEnabled(viewerId = this.state?.currentPlayer): boolean {
     return viewerId !== undefined && this.supplyOverlayEnabledByViewer.get(viewerId) === true;
+  }
+
+  // Read-only geometry of what is drawn (the published state, its viewer, this camera); the e2e harness clicks on it.
+  visibleHexCopies(coord: HexCoord): Array<{ x: number; y: number }> {
+    return this.state ? getVisibleHexViewportCopies(this.state, this.camera, this.state.currentPlayer, coord) : [];
+  }
+
+  cityBadgeSlots(cityId: string, slot: CityBadgeSlot): CityBadgeSlotLayout[] {
+    return this.state ? getVisibleCityBadgeSlots(this.state, this.camera, this.state.currentPlayer, cityId, slot) : [];
   }
 
   private strategicLaunchPreview: StrategicLaunchPreviewPresentation | null = null;

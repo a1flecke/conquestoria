@@ -1003,7 +1003,9 @@
     "tests/testing/e2e-dev-harness.test.ts": 2700,
     "tests/app/view-models/unit-movement-timing.test.ts": 4,
     "tests/renderer/sprites/sprite-art.test.ts": 20,
-    "tests/scripts/strict-index-ratchet.test.ts": 571.659423828125
+    "tests/scripts/strict-index-ratchet.test.ts": 571.659423828125,
+    "tests/renderer/campaign-asset-warmup.test.ts": 20,
+    "tests/renderer/render-loop-geometry.test.ts": 20
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1324,11 +1326,13 @@
       "tests/presentation/register-era-presentation.test.ts",
       "tests/renderer/air-defense-overlay.test.ts",
       "tests/renderer/border-tension-overlay-renderer.test.ts",
+      "tests/renderer/campaign-asset-warmup.test.ts",
       "tests/renderer/damage-tier.test.ts",
       "tests/renderer/fog-renderer.test.ts",
       "tests/renderer/legendary-wonder-slots.test.ts",
       "tests/renderer/movement-highlights.test.ts",
       "tests/renderer/pirate-sprite-state.test.ts",
+      "tests/renderer/render-loop-geometry.test.ts",
       "tests/renderer/render-loop-idle.test.ts",
       "tests/renderer/render-loop-invalidation-boundary.test.ts",
       "tests/renderer/render-loop-wrap.test.ts",

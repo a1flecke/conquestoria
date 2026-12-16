@@ -117,6 +117,8 @@ export interface AppCompositionDeps {
   readonly saves: SaveRepository;
   /** #2056 B4: the renderer's sprite art, for the DOM panels that draw it. */
   readonly art: SpriteArt;
+  /** #2056 B4: starts loading a campaign's map art (the renderer's `warmCampaignAssets`). */
+  readonly warmMapAssets: (state: GameState) => Promise<void>;
   readonly getNotifier: () => Notifier;
   readonly setNotifier: (notifier: Notifier) => void;
   /**
@@ -142,7 +144,7 @@ export interface AppComposition {
 export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   const {
     canvas, uiLayer, renderLoop, audio, bus, roundPresentationGate,
-    session, unpublished, selection, userSettingsStore, saves, art, getNotifier, setNotifier,
+    session, unpublished, selection, userSettingsStore, saves, art, warmMapAssets, getNotifier, setNotifier,
   } = deps;
   // #1996: what the notifier and the advisor Council record about what they have already shown (the
   // notification log, the hot-seat handoff queue, the Council callback ledger). Either can run during a
@@ -586,6 +588,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     saves,
     selection,
     renderLoop,
+    warmMapAssets,
     audio,
     bus,
     canvas,

@@ -9,6 +9,7 @@ import { createPanelHost } from '@/app/panel-host';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import * as saveManager from '@/storage/save-manager';
 import * as loyaltyPressureBadgeMarker from '@/renderer/improvements/loyalty-pressure-badge-marker';
+import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
 import type { HudController } from '@/app/controllers/hud-controller';
 import {
   createGameSessionController,
@@ -45,6 +46,8 @@ function fakeRenderer(overrides: Partial<GameSessionRenderer> = {}): GameSession
     toggleSupplyOverlay: vi.fn(() => false),
     isSupplyOverlayEnabled: vi.fn(() => false),
     setKeyboardCursor: vi.fn(),
+    visibleHexCopies: vi.fn(() => []),
+    cityBadgeSlots: vi.fn(() => []),
     camera: {
       centerOn: vi.fn(), setMinZoomForMap: vi.fn(), hexSize: 32, width: 800, height: 600, isHexVisible: vi.fn(() => true),
       screenToHex: vi.fn(() => ({ q: 0, r: 0 })),
@@ -91,6 +94,7 @@ function baseDeps(state: GameState, overrides: Partial<GameSessionControllerDeps
     recordNotificationBookkeeping: next => session.unpublished.adopt(next, 'presentation-bookkeeping'),
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),
+    warmMapAssets: vi.fn(() => Promise.resolve()),
     audio: fakeAudio(),
     bus: new EventBus(),
     canvas: document.createElement('canvas'),
@@ -227,6 +231,17 @@ describe('GameSessionController', () => {
   });
 
   describe('startGame', () => {
+    it('#2056 B4: warms the map art through the injected port with the campaign state, and returns its sprite promise', () => {
+      const state = makeFixture();
+      const spritesReady = Promise.resolve();
+      const warmMapAssets = vi.fn(() => spritesReady);
+      const gameSession = createGameSessionController(baseDeps(state, { warmMapAssets }));
+
+      expect(gameSession.startGame()).toBe(spritesReady);
+      expect(warmMapAssets).toHaveBeenCalledTimes(1);
+      expect(warmMapAssets).toHaveBeenCalledWith(state);
+    });
+
     it('mounts the drawer, refreshes the map/HUD, autosaves, and starts the render loop', async () => {
       const state = makeFixture();
       const deps = baseDeps(state);
@@ -328,10 +343,11 @@ describe('GameSessionController', () => {
       const preloadSpy = vi.spyOn(loyaltyPressureBadgeMarker, 'preloadLoyaltyPressureBadgeMarker')
         .mockResolvedValue(undefined);
       const state = makeFixture();
-      const deps = baseDeps(state);
+      // The renderer's real warm-up, as main.ts hands it over (#2056 B4).
+      const deps = baseDeps(state, { warmMapAssets: warmCampaignAssets });
       const gameSession = createGameSessionController(deps);
 
-      void gameSession.startGame();
+      void gameSession.startGame().catch(() => {});
 
       expect(preloadSpy).toHaveBeenCalledTimes(1);
       preloadSpy.mockRestore();
