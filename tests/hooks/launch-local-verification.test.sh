@@ -153,19 +153,20 @@ grep -q '2026-01-01T00:00:00Z' "$tmpdir/out7" || fail "7: reuse did not report c
 [ ! -e "$repo7/.verification/launch-full.pid" ] || fail "7: reuse recorded a launcher pid"
 echo "ok 7: passing same-HEAD evidence is reused without launching"
 
-# --- 8. --wait reuses a passing result and exits 0 quickly -------------------
+# --- 8. --wait reuses a passing result and exits 0 without waiting -----------
 repo8="$(make_worktree eight)"
 mkdir -p "$repo8/.verification"
 printf 'completed_at=2026-01-01T00:00:00Z\n' > "$repo8/.verification/full-suite.status"
 MARKER8="$tmpdir/runner8"
-SECONDS=0
 set +e
 FAKE_STATUS=passed LAUNCH_VERIFICATION_COMMAND="touch $MARKER8" \
   sh "$repo8/scripts/launch-local-verification.sh" --wait full >"$tmpdir/out8" 2>&1
 code=$?
 set -e
 [ "$code" -eq 0 ] || fail "8: wait reuse exit code $code (want 0)"
-[ "$SECONDS" -lt 5 ] || fail "8: wait reuse took ${SECONDS}s (want <5s)"
+# The wait loop comes after the host snapshot, so a reuse that printed no snapshot never waited. (This used to require
+# under 5 wall-clock seconds, which a loaded host could exceed.)
+! grep -q -- '--- host snapshot' "$tmpdir/out8" || fail "8: wait reuse went on to launch and wait: $(cat "$tmpdir/out8")"
 grep -q 'Reusing durable full evidence' "$tmpdir/out8" || fail "8: wait reuse was not reported"
 [ ! -e "$MARKER8" ] || fail "8: runner was invoked in wait reuse"
 echo "ok 8: --wait reuses a passing result and exits 0 without launching"

@@ -70,7 +70,7 @@ for name in $tests; do
     hook_test_stop_leftovers $leftovers
     verdict=FAIL
   fi
-  elapsed=$(( ${finished:-0} - ${started:-0} ))
+  elapsed=$(( ${finished:-0} - ${started:-0} ))  # wall-clock-ok: the budget report this runner exists to print
   if [ -s "$audit" ]; then
     echo "$name: the lease library judged a record its writers could not have produced (fix the fixture; see hvl_audit_record):"
     sed 's/^/  /' "$audit"
