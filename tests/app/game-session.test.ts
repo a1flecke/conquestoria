@@ -2,6 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { createGameSession } from '@/app/game-session';
 import type { GameState } from '@/core/types';
 import { deepFreeze, freezePublishedState } from '@/systems/published-state-freeze';
+import {
+  exploreScripts,
+  firstMismatch,
+  formatCounterexample,
+  minimalCounterexample,
+  type Decide,
+} from '../helpers/model-check';
 
 const stub = (turn: number): GameState => ({ turn } as unknown as GameState);
 
@@ -262,5 +269,145 @@ describe('#1996 — deepFreeze', () => {
   it('passes primitives and null through', () => {
     expect(deepFreeze(null)).toBeNull();
     expect(deepFreeze(3)).toBe(3);
+  });
+});
+
+/**
+ * #1992 — every sequence of session writes, model-checked against the real session.
+ *
+ * Writes: `commit`, `update`, an `update` whose function throws, the silent `adopt`, and `batch`es nested two deep
+ * that end normally or by throwing. A subscriber that always throws is installed first, so every publication must
+ * still reach the one after it. The model is the publication contract written out independently: a write outside a
+ * batch publishes at once; inside one it marks the batch, and the outermost batch publishes the final state once
+ * when it returns or throws; `adopt` and a throwing `update` never publish. Batches still open when a script ends
+ * are closed in order.
+ */
+describe('#1992 — GameSession writes and batches, model-checked', () => {
+  type Op = 'commit' | 'update' | 'update-throws' | 'adopt' | 'begin' | 'end' | 'raise';
+  const MAX_DEPTH = 2;
+  const STEPS = 5;
+
+  interface Observation { turn: number; published: number[] }
+  interface SessionModel { turn: number; depth: number; dirty: boolean; published: number[] }
+
+  function enabledOps(model: SessionModel): Op[] {
+    const ops: Op[] = ['commit', 'update', 'update-throws', 'adopt'];
+    if (model.depth < MAX_DEPTH) ops.push('begin');
+    if (model.depth > 0) ops.push('end', 'raise');
+    return ops;
+  }
+
+  function apply(model: SessionModel, op: Op): void {
+    switch (op) {
+      case 'commit':
+      case 'update':
+        model.turn += 1;
+        if (model.depth > 0) model.dirty = true;
+        else model.published.push(model.turn);
+        return;
+      case 'update-throws':
+        return; // the function threw before anything was written
+      case 'adopt':
+        model.turn += 1; // silent by design
+        return;
+      case 'begin':
+        model.depth += 1;
+        return;
+      case 'end':
+      case 'raise':
+        model.depth -= 1;
+        if (model.depth === 0 && model.dirty) {
+          model.dirty = false;
+          model.published.push(model.turn);
+        }
+    }
+  }
+
+  /** The ops a script chose, and the observation the model predicts after each one and after the final close. */
+  function runModel(decide: Decide<Op>): { ops: Op[]; expected: Observation[] } {
+    const model: SessionModel = { turn: 1, depth: 0, dirty: false, published: [] };
+    const ops: Op[] = [];
+    const expected: Observation[] = [];
+    for (let i = 0; i < STEPS; i++) {
+      const op = decide(enabledOps(model));
+      ops.push(op);
+      apply(model, op);
+      expected.push({ turn: model.turn, published: [...model.published] });
+    }
+    while (model.depth > 0) apply(model, 'end');
+    expected.push({ turn: model.turn, published: [...model.published] });
+    return { ops, expected };
+  }
+
+  const RAISE = new Error('batch body threw');
+
+  /** Runs `ops` against a real session; batches nest by recursion, so `end` and `raise` return from a level. */
+  function runReal(ops: readonly Op[], seed = createGameSession): Observation[] {
+    const session = seed(stub(1));
+    const published: number[] = [];
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    session.subscribe(() => { throw new Error('a failing view'); });
+    session.subscribe(state => { published.push(state.turn); });
+    const observations: Observation[] = [];
+    const observe = (): void => { observations.push({ turn: session.getState().turn, published: [...published] }); };
+    let cursor = 0;
+    let turn = 1;
+    const level = (): 'end' | 'raise' | 'eof' => {
+      while (cursor < ops.length) {
+        const op = ops[cursor++]!;
+        if (op === 'end' || op === 'raise') return op;
+        if (op === 'begin') {
+          let closedBy: 'end' | 'raise' | 'eof' = 'eof';
+          try {
+            session.batch(() => {
+              observe();
+              closedBy = level();
+              if (closedBy === 'raise') throw RAISE;
+            });
+          } catch (error) {
+            if (error !== RAISE) throw error;
+          }
+          if (closedBy !== 'eof') observe();
+          else return 'eof';
+          continue;
+        }
+        if (op === 'commit') session.commit(stub(++turn));
+        else if (op === 'update') session.update(() => stub(++turn));
+        else if (op === 'adopt') session.unpublished.adopt(stub(++turn), 'pre-world-entry');
+        else {
+          try { session.update(() => { throw new Error('the update function threw'); }); } catch { /* expected */ }
+        }
+        observe();
+      }
+      return 'eof';
+    };
+    level();
+    observe(); // after every open batch has closed
+    errors.mockRestore();
+    // The observation for a batch's `end`/`raise` step is taken after the batch returns, as the model's is.
+    return observations;
+  }
+
+  // Bounded: every write sequence of STEPS operations with at most MAX_DEPTH open batches.
+  const scripts = exploreScripts<Op, ReturnType<typeof runModel>>(runModel, { maxScripts: 20_000 });
+
+  it(`the real session agrees with the model for all ${scripts.length} write sequences of ${STEPS} operations`, async () => {
+    expect(scripts.length).toBeGreaterThan(1_000);
+    const counterexample = await minimalCounterexample(scripts, ({ result: { ops, expected } }) => {
+      const actual = runReal(ops);
+      for (const [index, want] of expected.entries()) {
+        const got = actual[index];
+        const mismatch = firstMismatch({
+          'current turn': { actual: got?.turn, expected: want.turn },
+          'states published to the working view': { actual: got?.published, expected: want.published },
+        });
+        if (mismatch) {
+          const after = index < ops.length ? ops[index] : 'closing the open batches';
+          return { step: index + 1, consumed: Math.min(index + 1, ops.length), message: `after ${after}: ${mismatch}` };
+        }
+      }
+      return null;
+    });
+    expect(counterexample && formatCounterexample(counterexample, op => op)).toBeNull();
   });
 });

@@ -15,6 +15,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 import { createSavePanel, type SavePanelStorage } from '@/ui/save-panel';
+import {
+  exploreScripts,
+  firstMismatch,
+  formatCounterexample,
+  minimalCounterexample,
+  type Decide,
+} from '../helpers/model-check';
+import { simTimeout } from '../helpers/sim-timeout';
 
 const storage: SavePanelStorage = {
   listSaves: mocks.listSaves,
@@ -1143,6 +1151,131 @@ describe('save-panel', () => {
     expect(mocks.deleteSaveEntry).not.toHaveBeenCalled();
     write.resolve();
     await vi.waitFor(() => expect(ui.panel()).toBeNull());
+  });
+
+  // --- #1992: the write / retry / close sequence, model-checked -------------
+
+  /**
+   * Every sequence of Save, Overwrite, Cancel and write settlements, against the real panel. The contract (#1451):
+   * a write holds the dialog open and locks every button; a second Save or Overwrite, or Cancel, does nothing
+   * while it is pending; success closes the dialog once; failure keeps it with an alert and unlocks it; a retry of
+   * a new save rewrites the slot its first attempt chose instead of minting another; Cancel closes when idle.
+   * An exploration ends when the dialog closes.
+   */
+  describe('#1992 — write / retry / close, model-checked', () => {
+    type Op = 'save' | 'overwrite' | 'cancel' | 'succeed' | 'fail';
+    type Target = 'new' | 'slot-1';
+    const STEPS = 5;
+
+    interface Observation { open: boolean; writes: string[]; alert: boolean; locked: boolean }
+    interface PanelModel extends Observation { pending: boolean }
+
+    const enabledOps = (model: PanelModel): Op[] =>
+      model.pending ? ['save', 'overwrite', 'cancel', 'succeed', 'fail'] : ['save', 'overwrite', 'cancel'];
+
+    /** A closed dialog shows nothing: no alert, no locked buttons. */
+    function close(model: PanelModel): void {
+      model.open = false;
+      model.alert = false;
+      model.locked = false;
+    }
+
+    function apply(model: PanelModel, op: Op): void {
+      if (op === 'save' || op === 'overwrite') {
+        if (model.pending) return; // locked: the click does nothing
+        const target: Target = op === 'save' ? 'new' : 'slot-1';
+        model.writes.push(target);
+        model.pending = true;
+        model.locked = true;
+        model.alert = false;
+      } else if (op === 'cancel') {
+        if (!model.pending) close(model);
+      } else if (op === 'succeed') {
+        model.pending = false;
+        close(model);
+      } else {
+        model.pending = false;
+        model.locked = false;
+        model.alert = true;
+      }
+    }
+
+    function runModel(decide: Decide<Op>): { ops: Op[]; expected: Observation[] } {
+      const model: PanelModel = { open: true, writes: [], alert: false, locked: false, pending: false };
+      const ops: Op[] = [];
+      const expected: Observation[] = [];
+      for (let i = 0; i < STEPS && model.open; i++) {
+        const op = decide(enabledOps(model));
+        ops.push(op);
+        apply(model, op);
+        const { pending: _pending, ...observation } = structuredClone(model);
+        expected.push(observation);
+      }
+      return { ops, expected };
+    }
+
+    async function runReal(ops: readonly Op[]): Promise<Observation[]> {
+      document.body.innerHTML = '';
+      let clock = 1_000;
+      const now = vi.spyOn(Date, 'now').mockImplementation(() => ++clock);
+      const writes: Array<{ slotId: string; write: ReturnType<typeof deferred<void>> }> = [];
+      const ui = await mountSaveMode(slotId => {
+        const write = deferred();
+        writes.push({ slotId, write });
+        return write.promise;
+      });
+      const newSlotIds: string[] = [];
+      const label = (slotId: string): string => {
+        if (slotId === manualSave.id) return 'slot-1';
+        if (!newSlotIds.includes(slotId)) newSlotIds.push(slotId);
+        return newSlotIds.indexOf(slotId) === 0 ? 'new' : `new-${newSlotIds.indexOf(slotId) + 1}`;
+      };
+      const observations: Observation[] = [];
+      let settled = 0;
+      try {
+        for (const op of ops) {
+          if (op === 'save') ui.saveButton().click();
+          else if (op === 'overwrite') ui.overwriteButton().click();
+          else if (op === 'cancel') ui.cancelButton().click();
+          else {
+            const pending = writes[settled++];
+            if (op === 'succeed') pending?.write.resolve();
+            else pending?.write.reject(new Error('QuotaExceededError'));
+          }
+          // The handlers settle on microtasks; a macrotask flush per step made this test four times slower.
+          for (let tick = 0; tick < 20; tick++) await Promise.resolve();
+          const panel = ui.panel();
+          observations.push({
+            open: panel !== null,
+            writes: writes.map(({ slotId }) => label(slotId)),
+            alert: panel !== null && !ui.error().hidden,
+            locked: panel !== null && ui.saveButton().disabled && ui.cancelButton().disabled,
+          });
+        }
+      } finally {
+        now.mockRestore();
+      }
+      return observations;
+    }
+
+    // Bounded: every Save / Overwrite / Cancel / settlement sequence of up to STEPS operations.
+    const scripts = exploreScripts<Op, ReturnType<typeof runModel>>(runModel, { maxScripts: 5_000 });
+
+    it(`the real panel agrees with the model for all ${scripts.length} sequences of up to ${STEPS} operations`, async () => {
+      expect(scripts.length).toBeGreaterThan(100);
+      const counterexample = await minimalCounterexample(scripts, async ({ result: { ops, expected } }) => {
+        const actual = await runReal(ops);
+        for (const [index, want] of expected.entries()) {
+          const got = actual[index]!;
+          const mismatch = firstMismatch(Object.fromEntries(
+            (Object.keys(want) as Array<keyof Observation>).map(key => [key, { actual: got[key], expected: want[key] }]),
+          ));
+          if (mismatch) return { step: index + 1, consumed: index + 1, message: `after ${ops[index]}: ${mismatch}` };
+        }
+        return null;
+      });
+      expect(counterexample && formatCounterexample(counterexample, op => op)).toBeNull();
+    }, simTimeout(20_000));
   });
 });
 

@@ -5,6 +5,15 @@ import * as aiRoundScheduler from '@/ai/ai-round-scheduler';
 import { createTurnFlowController } from '@/app/controllers/turn-flow-controller';
 import { baseDeps, makeFixture } from '../../helpers/turn-flow-harness';
 import { simTimeout } from '../../helpers/sim-timeout';
+import {
+  exploreScripts,
+  firstMismatch,
+  formatCounterexample,
+  minimalCounterexample,
+  replayDecide,
+  scriptedDecider,
+  type Decide,
+} from '../../helpers/model-check';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -62,36 +71,23 @@ function press(model: Model, ask: (kind: Decision) => Outcome): void {
   }
 }
 
-class NeedChoice extends Error {
-  constructor(readonly kind: Decision) { super('need choice'); }
+/** One fallible step's outcome, tagged with which step it was. */
+interface Choice { k: Decision; v: Outcome }
+
+const freshModel = (turn: number): Model => ({ turn, unsaved: false, simAttempts: 0, saves: [], durable: turn });
+
+/** Drives a fresh model through `presses` End Turn presses, asking `decide` for every fallible step. */
+function runModel(startTurn: number, presses: number, decide: Decide<Choice>): Model[] {
+  const model = freshModel(startTurn);
+  const snapshots: Model[] = [];
+  for (let i = 0; i < presses; i++) {
+    press(model, kind => decide([{ k: kind, v: 'ok' as const }, { k: kind, v: 'fail' as const }]).v);
+    snapshots.push(structuredClone(model));
+  }
+  return snapshots;
 }
 
-/** Every complete script of outcomes the model can be asked for over `presses` presses (depth-first). */
-function enumerateScripts(startTurn: number, presses: number): Array<{ script: Outcome[]; kinds: Decision[] }> {
-  const leaves: Array<{ script: Outcome[]; kinds: Decision[] }> = [];
-  const explore = (prefix: Outcome[]): void => {
-    const kinds: Decision[] = [];
-    const model: Model = { turn: startTurn, unsaved: false, simAttempts: 0, saves: [], durable: startTurn };
-    let cursor = 0;
-    try {
-      for (let i = 0; i < presses; i++) {
-        press(model, kind => {
-          if (cursor >= prefix.length) throw new NeedChoice(kind);
-          kinds.push(kind);
-          return prefix[cursor++]!;
-        });
-      }
-    } catch (error) {
-      if (!(error instanceof NeedChoice)) throw error;
-      explore([...prefix, 'ok']);
-      explore([...prefix, 'fail']);
-      return;
-    }
-    leaves.push({ script: prefix, kinds });
-  };
-  explore([]);
-  return leaves;
-}
+const describeScript = (script: readonly Choice[]): string => `script [${script.map(c => `${c.k}:${c.v}`).join(',')}]`;
 
 const PRESSES = 3;
 
@@ -101,35 +97,33 @@ describe('solo End Turn: model-checked against the real controller', () => {
   });
 
   it('the model alone never runs a round on top of a round that is not durable', () => {
-    const scripts = enumerateScripts(1, 4);
+    const scripts = exploreScripts<Choice, Model[]>(decide => runModel(1, 4, decide), { maxScripts: 1_000 });
     expect(scripts.length).toBeGreaterThan(50);
     for (const { script } of scripts) {
-      const model: Model = { turn: 1, unsaved: false, simAttempts: 0, saves: [], durable: 1 };
-      let cursor = 0;
-      const ask = (): Outcome => script[cursor++]!;
+      const model = freshModel(1);
+      const decide = replayDecide(script);
+      const ask = (kind: Decision): Outcome => decide([{ k: kind, v: 'ok' as const }, { k: kind, v: 'fail' as const }]).v;
       for (let i = 0; i < 4; i++) {
         const before = { ...model };
         press(model, ask);
         const ranARound = model.simAttempts > before.simAttempts;
         // A round may start only when everything before it is durable.
-        if (ranARound) expect(before.unsaved && model.durable < before.turn, script.join(',')).toBe(false);
-        expect(model.turn - model.durable, `${script.join(',')} left two rounds undurable`).toBeLessThanOrEqual(1);
+        if (ranARound) expect(before.unsaved && model.durable < before.turn, describeScript(script)).toBe(false);
+        expect(model.turn - model.durable, `${describeScript(script)} left two rounds undurable`).toBeLessThanOrEqual(1);
       }
     }
   });
 
   const startTurn = makeFixture().turn;
-  const scripts = enumerateScripts(startTurn, PRESSES);
+  // Bounded: every outcome sequence over PRESSES presses (34 today).
+  const scripts = exploreScripts<Choice, Model[]>(decide => runModel(startTurn, PRESSES, decide), { maxScripts: 1_000 });
 
   it(`the real controller agrees with the model for all ${scripts.length} outcome sequences over ${PRESSES} presses`, async () => {
     const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
-    for (const { script, kinds } of scripts) {
-      let cursor = 0;
-      const asked: Decision[] = [];
-      const next = (kind: Decision): Outcome => {
-        asked.push(kind);
-        return script[cursor++] ?? 'ok';
-      };
+    const counterexample = await minimalCounterexample(scripts, async ({ script, result: snapshots }) => {
+      // The real flow must ask for outcomes in exactly the order the model did: each answer names its step.
+      const answers = scriptedDecider(script);
+      const next = (kind: Decision): Outcome => answers.next(`a ${kind} outcome`, choice => choice.k === kind).v;
       vi.mocked(saveManager.autoSave).mockReset();
       vi.mocked(saveManager.autoSave).mockImplementation(async () => {
         if (next('save') === 'fail') throw new Error('QuotaExceededError');
@@ -142,22 +136,20 @@ describe('solo End Turn: model-checked against the real controller', () => {
 
       const deps = baseDeps(makeFixture());
       const turnFlow = createTurnFlowController(deps);
-      const model: Model = { turn: startTurn, unsaved: false, simAttempts: 0, saves: [], durable: startTurn };
-      let modelCursor = 0;
-      const label = `script [${script.join(',')}]`;
-
       for (let i = 0; i < PRESSES; i++) {
-        press(model, () => script[modelCursor++]!);
         await turnFlow.endTurn({ allowUnmovedUnits: true });
-
-        expect(deps.session.getState().turn, `${label}, press ${i + 1}: turn`).toBe(model.turn);
-        expect(vi.mocked(aiRoundScheduler.processNonHumanMajorRound).mock.calls.length, `${label}, press ${i + 1}: rounds attempted`)
-          .toBe(model.simAttempts);
-        expect(vi.mocked(saveManager.autoSave).mock.calls.map(([saved]) => saved.turn), `${label}, press ${i + 1}: saves`)
-          .toEqual(model.saves);
+        const expected = snapshots[i]!;
+        const mismatch = firstMismatch({
+          turn: { actual: deps.session.getState().turn, expected: expected.turn },
+          'rounds attempted': { actual: vi.mocked(aiRoundScheduler.processNonHumanMajorRound).mock.calls.length, expected: expected.simAttempts },
+          saves: { actual: vi.mocked(saveManager.autoSave).mock.calls.map(([saved]) => saved.turn), expected: expected.saves },
+        });
+        if (answers.problem) return { step: i + 1, consumed: answers.cursor, message: answers.problem };
+        if (mismatch) return { step: i + 1, consumed: answers.cursor, message: `press ${i + 1}: ${mismatch}` };
       }
-      // The real flow asked for outcomes in exactly the order the model did, and used all of them.
-      expect(asked, `${label}: order of fallible steps`).toEqual(kinds);
-    }
+      answers.assertUsedAll();
+      return null;
+    });
+    expect(counterexample && formatCounterexample(counterexample, choice => `${choice.k}:${choice.v}`)).toBeNull();
   }, simTimeout(20_000));
 });

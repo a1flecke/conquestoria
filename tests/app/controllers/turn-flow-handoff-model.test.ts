@@ -6,6 +6,15 @@ import type { GameState } from '@/core/types';
 import { createTurnFlowController } from '@/app/controllers/turn-flow-controller';
 import { baseDeps, clearRequiredChoices, makeFixture } from '../../helpers/turn-flow-harness';
 import { simTimeout } from '../../helpers/sim-timeout';
+import {
+  exploreScripts,
+  firstMismatch,
+  formatCounterexample,
+  minimalCounterexample,
+  replayDecide,
+  scriptedDecider,
+  type Decide,
+} from '../../helpers/model-check';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -126,41 +135,19 @@ const freshModel = (turn: number): Model => ({
 /** One decision in a script: which action the player took, or how a fallible step went. */
 type Choice = { k: 'action'; v: Action } | { k: 'sim' | 'save'; v: Outcome };
 
-class NeedChoice extends Error {
-  constructor(readonly options: Array<Choice>) { super('need choice'); }
-}
-
-/** Every script of `steps` player actions the model can be driven through (depth-first, lazy). */
-function enumerateScripts(startTurn: number, steps: number): Array<{ script: Choice[]; snapshots: Model[] }> {
-  const leaves: Array<{ script: Choice[]; snapshots: Model[] }> = [];
-  const explore = (prefix: Choice[]): void => {
-    const model = freshModel(startTurn);
-    const snapshots: Model[] = [];
-    let cursor = 0;
-    const ask: Ask = {
-      action: options => {
-        if (cursor >= prefix.length) throw new NeedChoice(options.map(v => ({ k: 'action', v })));
-        return (prefix[cursor++] as Extract<Choice, { k: 'action' }>).v;
-      },
-      outcome: kind => {
-        if (cursor >= prefix.length) throw new NeedChoice([{ k: kind, v: 'ok' }, { k: kind, v: 'fail' }]);
-        return (prefix[cursor++] as Extract<Choice, { k: Fallible }>).v;
-      },
-    };
-    try {
-      for (let i = 0; i < steps; i++) {
-        step(model, ask.action(enabled(model)), ask);
-        snapshots.push(structuredClone(model));
-      }
-    } catch (error) {
-      if (!(error instanceof NeedChoice)) throw error;
-      for (const option of error.options) explore([...prefix, option]);
-      return;
-    }
-    leaves.push({ script: prefix, snapshots });
+/** Drives a fresh model through `steps` player actions, asking `decide` at every branch; returns each step's model. */
+function runModel(startTurn: number, steps: number, decide: Decide<Choice>): Model[] {
+  const model = freshModel(startTurn);
+  const snapshots: Model[] = [];
+  const ask: Ask = {
+    action: options => (decide(options.map(v => ({ k: 'action' as const, v }))) as Extract<Choice, { k: 'action' }>).v,
+    outcome: kind => decide([{ k: kind, v: 'ok' as const }, { k: kind, v: 'fail' as const }]).v as Outcome,
   };
-  explore([]);
-  return leaves;
+  for (let i = 0; i < steps; i++) {
+    step(model, ask.action(enabled(model)), ask);
+    snapshots.push(structuredClone(model));
+  }
+  return snapshots;
 }
 
 const STEPS = 6;
@@ -195,23 +182,25 @@ describe('hot-seat handoff: model-checked against the real controller', () => {
   });
 
   const startTurn = makeHotSeat().state.turn;
-  const scripts = enumerateScripts(startTurn, STEPS);
+  // Bounded: every action and failure sequence over STEPS steps (257 today).
+  const scripts = exploreScripts<Choice, Model[]>(decide => runModel(startTurn, STEPS, decide), { maxScripts: 1_000 });
+  const describeScript = (script: readonly Choice[]): string => `script [${script.map(c => c.v).join(',')}]`;
 
   it('the model alone: End Turn under the veil is a no-op, and a retry after a failed save never runs a round', () => {
     expect(scripts.length).toBeGreaterThan(200);
     for (const { script } of scripts) {
       const model = freshModel(startTurn);
-      let cursor = 0;
+      const decide = replayDecide(script);
       const ask: Ask = {
-        action: () => (script[cursor++] as Extract<Choice, { k: 'action' }>).v,
-        outcome: () => (script[cursor++] as Extract<Choice, { k: Fallible }>).v,
+        action: options => (decide(options.map(v => ({ k: 'action' as const, v }))) as Extract<Choice, { k: 'action' }>).v,
+        outcome: kind => decide([{ k: kind, v: 'ok' as const }, { k: kind, v: 'fail' as const }]).v as Outcome,
       };
       for (let i = 0; i < STEPS; i++) {
         const action = ask.action(enabled(model));
         const before = structuredClone(model);
         step(model, action, ask);
         if (action === 'endTurn' && before.phase !== 'playing') {
-          expect(model, `${script.map(c => c.v).join(',')}: End Turn under the veil changed something`).toEqual(before);
+          expect(model, `${describeScript(script)}: End Turn under the veil changed something`).toEqual(before);
         }
         if (action === 'retry' && before.errorKind !== 'sim') {
           expect(model.sims, 'a save retry ran a round').toBe(before.sims);
@@ -223,15 +212,11 @@ describe('hot-seat handoff: model-checked against the real controller', () => {
 
   it(`the real controller agrees with the model for all ${scripts.length} action/failure sequences over ${STEPS} steps`, async () => {
     const actual = await vi.importActual<typeof aiRoundScheduler>('@/ai/ai-round-scheduler');
-    for (const { script, snapshots } of scripts) {
-      let cursor = 0;
+    const counterexample = await minimalCounterexample(scripts, async ({ script, result: snapshots }) => {
+      const answers = scriptedDecider(script);
       let revealing = false;
-      const nextOutcome = (kind: Fallible): Outcome => {
-        const choice = script[cursor++];
-        expect(choice?.k, `${label()}: the real flow asked for ${kind} but the script had ${choice?.k}`).toBe(kind);
-        return choice!.v as Outcome;
-      };
-      const label = (): string => `script [${script.map(c => c.v).join(',')}] (cursor ${cursor})`;
+      const nextOutcome = (kind: Fallible): Outcome =>
+        answers.next(`a ${kind} outcome`, choice => choice.k === kind).v as Outcome;
 
       vi.mocked(saveManager.autoSave).mockReset();
       vi.mocked(saveManager.autoSave).mockImplementation(async () => {
@@ -251,34 +236,40 @@ describe('hot-seat handoff: model-checked against the real controller', () => {
       const turnFlow = createTurnFlowController(deps);
       const handoffsShown = (): number => vi.mocked(deps.setBlockingOverlay).mock.calls.filter(call => call[0] === 'turn-handoff').length;
 
-      for (let i = 0; i < STEPS; i++) {
-        const choice = script[cursor++]!;
-        expect(choice.k, `${label()}: expected an action`).toBe('action');
-        const action = choice.v as Action;
-        if (action === 'endTurn') {
-          await turnFlow.endTurn({ allowUnmovedUnits: true });
-        } else if (action === 'retry') {
-          document.querySelector<HTMLButtonElement>('[data-action="retry-handoff"]')!.click();
-        } else {
-          revealing = true;
-          document.querySelector<HTMLButtonElement>('#handoff-confirm')!.click();
+      try {
+        for (let i = 0; i < STEPS; i++) {
+          const action = answers.next('an action', choice => choice.k === 'action').v as Action;
+          if (action === 'endTurn') {
+            await turnFlow.endTurn({ allowUnmovedUnits: true });
+          } else if (action === 'retry') {
+            document.querySelector<HTMLButtonElement>('[data-action="retry-handoff"]')!.click();
+          } else {
+            revealing = true;
+            document.querySelector<HTMLButtonElement>('#handoff-confirm')!.click();
+            await settle();
+            document.querySelector<HTMLButtonElement>('#handoff-start')!.click();
+          }
           await settle();
-          document.querySelector<HTMLButtonElement>('#handoff-start')!.click();
-        }
-        await settle();
-        revealing = false;
+          revealing = false;
 
-        const expected = snapshots[i]!;
-        const where = `${label()}, step ${i + 1} (${action})`;
-        expect(deps.session.getState().turn, `${where}: turn`).toBe(expected.turn);
-        expect(deps.session.getState().currentPlayer, `${where}: current seat`).toBe(SEAT_ID[expected.current]);
-        expect(vi.mocked(aiRoundScheduler.processNonHumanMajorRound).mock.calls.length, `${where}: rounds attempted`).toBe(expected.sims);
-        expect(vi.mocked(saveManager.autoSave).mock.calls.map(([saved]) => saved.turn), `${where}: saves`).toEqual(expected.saves);
-        expect(handoffsShown(), `${where}: handoff screens shown`).toBe(expected.handoffs);
-        expect(document.querySelectorAll('#turn-handoff').length, `${where}: veil present`).toBe(expected.phase === 'playing' ? 0 : 1);
+          const expected = snapshots[i]!;
+          const mismatch = firstMismatch({
+            turn: { actual: deps.session.getState().turn, expected: expected.turn },
+            'current seat': { actual: deps.session.getState().currentPlayer, expected: SEAT_ID[expected.current] },
+            'rounds attempted': { actual: vi.mocked(aiRoundScheduler.processNonHumanMajorRound).mock.calls.length, expected: expected.sims },
+            saves: { actual: vi.mocked(saveManager.autoSave).mock.calls.map(([saved]) => saved.turn), expected: expected.saves },
+            'handoff screens shown': { actual: handoffsShown(), expected: expected.handoffs },
+            'veil present': { actual: document.querySelectorAll('#turn-handoff').length, expected: expected.phase === 'playing' ? 0 : 1 },
+          });
+          if (answers.problem) return { step: i + 1, consumed: answers.cursor, message: answers.problem };
+          if (mismatch) return { step: i + 1, consumed: answers.cursor, message: `after ${action}: ${mismatch}` };
+        }
+        answers.assertUsedAll();
+        return null;
+      } finally {
+        document.querySelector('#turn-handoff')?.remove();
       }
-      expect(cursor, `${label()}: every decision was used`).toBe(script.length);
-      document.querySelector('#turn-handoff')?.remove();
-    }
+    });
+    expect(counterexample && formatCounterexample(counterexample, choice => `${choice.k}:${choice.v}`)).toBeNull();
   }, simTimeout(60_000));
 });
