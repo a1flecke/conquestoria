@@ -21,6 +21,7 @@ import { resolveCityInteraction } from '@/systems/city-interaction';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS } from '@/systems/blockade-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
+import { isFoundingSiteExposed } from './ai-founding-safety';
 import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance, hexKey } from '@/systems/hex-utils';
 import {
@@ -1055,8 +1056,9 @@ function rankCivilianAndTransportActions(
 
   if (unit.type === 'settler' && !unit.hasActed && unit.movementPointsLeft > 0) {
     // Legality still wins over belief: canFoundCityAt is the canonical rule, so a site
-    // the civ merely BELIEVED legal is refused here rather than founded.
-    if (canFoundCityAt(context.state, unit.position)) {
+    // the civ merely BELIEVED legal is refused here rather than founded. #2133: and at war, not where an enemy in
+    // sight would strike the city this turn; the plan picks a safer site next round.
+    if (canFoundCityAt(context.state, unit.position) && !isFoundingSiteExposed(context.state, context.actorId, unit.position)) {
       return [ranked({ kind: 'found-city', unitId: unit.id, destination: unit.position }, 650)];
     }
     // #1064: MIN_CITY_CENTER_DISTANCE is 4, so a settler trained in a city can never

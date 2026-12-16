@@ -1,6 +1,7 @@
 import type { HexCoord } from '@/core/types/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
+import { isStruckBy, visibleWarStrikers } from './ai-founding-safety';
 import { entryOf } from '@/systems/record-entry';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
@@ -86,8 +87,10 @@ export function stationHomeGuards(
     return routes.get(key) ?? null;
   };
   const heldHexKeys = visibleForeignUnitKeys(state, civId);
+  const warStrikers = visibleWarStrikers(state, civId);
   const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds,
-    (unitId, destination) => routeTo(unitId, destination) !== null, position => heldHexKeys.has(hexKey(position)));
+    (unitId, destination) => routeTo(unitId, destination) !== null, position => heldHexKeys.has(hexKey(position)),
+    position => isStruckBy(state, warStrikers, position));
   let next = state;
   for (const order of homeGuard.orders) {
     const city = entryOf(next.cities, order.cityId);

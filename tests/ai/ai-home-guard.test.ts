@@ -67,5 +67,40 @@ describe('planHomeGuardStations (#1704 A2)', () => {
     unreachable.add('guard-seam');
     expect(planHomeGuardStations(world, 'civ-1', new Set(), unitId => !unreachable.has(unitId)).orders).toEqual([]);
   });
+
+  it('sends the unit kept roaming to a city an enemy can strike this turn (#2133)', () => {
+    // lh-late-era-medium: ai-3's only soldier roamed seven tiles off while an ai-1 tank razed its new city. The roamer
+    // finds the next city site; a city about to be struck needs it more. An unthreatened city still keeps it roaming.
+    const world: HomeGuardWorld = {
+      map: { width: 20, wrapsHorizontally: true },
+      civilizations: {
+        'civ-1': { cities: ['city-safe', 'city-struck'], units: ['only-guard'] },
+      },
+      cities: {
+        'city-safe': { id: 'city-safe', owner: 'civ-1', position: { q: 2, r: 5 } },
+        'city-struck': { id: 'city-struck', owner: 'civ-1', position: { q: 8, r: 5 } },
+      },
+      units: {
+        'only-guard': { type: 'warrior', position: { q: 12, r: 5 } },
+      },
+    };
+    const struck = (position: { q: number; r: number }) => position.q === 8;
+    expect(planHomeGuardStations(world, 'civ-1', new Set(), () => true, () => false, struck).orders)
+      .toEqual([{ unitId: 'only-guard', cityId: 'city-struck' }]);
+    expect(planHomeGuardStations(world, 'civ-1', new Set(), () => true, () => false, () => false).orders).toEqual([]);
+  });
+
+  it('keeps the only unit in a city an enemy can strike this turn, instead of letting it roam (#2133)', () => {
+    const world: HomeGuardWorld = {
+      map: { width: 20, wrapsHorizontally: true },
+      civilizations: { 'civ-1': { cities: ['city-struck'], units: ['only-guard'] } },
+      cities: { 'city-struck': { id: 'city-struck', owner: 'civ-1', position: { q: 8, r: 5 } } },
+      units: { 'only-guard': { type: 'warrior', position: { q: 8, r: 5 } } },
+    };
+    expect(planHomeGuardStations(world, 'civ-1', new Set(), () => true, () => false, () => true))
+      .toEqual({ stationedUnitIds: ['only-guard'], orders: [] });
+    expect(planHomeGuardStations(world, 'civ-1', new Set(), () => true, () => false, () => false).stationedUnitIds)
+      .toEqual([]);
+  });
 });
 

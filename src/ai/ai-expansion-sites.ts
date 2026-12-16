@@ -145,7 +145,12 @@ export function getKnownExpansionSites(
   limit: number,
   needsCoastalAccess = false,
   pinnedAnchor?: HexCoord,
-  held: { hexKeys: ReadonlySet<string>; walkFrom?: readonly HexCoord[] } = { hexKeys: new Set() },
+  held: {
+    hexKeys: ReadonlySet<string>;
+    walkFrom?: readonly HexCoord[];
+    /** #2133: a site a city could not survive on this turn (an enemy in sight can strike it). Tested before the cut. */
+    isUnsafe?: (site: HexCoord) => boolean;
+  } = { hexKeys: new Set() },
 ): AIExpansionSite[] {
   if (anchors.length === 0 || limit <= 0) return [];
   const walledByHeld = heldWalledTiles(knownMap, held.walkFrom ?? anchors, held.hexKeys);
@@ -180,6 +185,7 @@ export function getKnownExpansionSites(
     const tooClose = knownCityPositions.some(city =>
       cityDistance(coord, city, knownMap) < MIN_CITY_CENTER_DISTANCE);
     if (tooClose) continue;
+    if (held.isUnsafe?.(coord)) continue;
     const baseScore = scoreNeighbourhood(knownMap, coord);
     const score = needsCoastalAccess && isPositionCoastal(coord, knownMap)
       ? baseScore + COASTAL_ACCESS_RECOVERY_BONUS

@@ -17,8 +17,6 @@ import {
   getTrainableUnitsForCiv,
   TRAINABLE_UNITS,
 } from '@/systems/city-system';
-import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
-import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { canFoundCityAt, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { isVisible } from '@/systems/fog-of-war';
@@ -82,6 +80,7 @@ import {
   canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
 } from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';
+import { canThreatenCity, isFoundingSiteExposed, visibleWarStrikers } from './ai-founding-safety';
 import {
   resolveOpponentChallenge,
 } from '@/core/opponent-challenge';
@@ -236,9 +235,13 @@ function objectiveCandidates(
     ? operationalAnchors.some(anchor =>
         mapDistance(state.map, anchor, currentExpandTargetRaw.anchor) <= EXPANSION_SEARCH_RADIUS)
     : false;
+  // #2133: at war, a site an enemy in sight can strike this turn is no site; the settler goes to a safer one.
+  const warStrikers = visibleWarStrikers(state, civId);
+  const exposed = (site: HexCoord) => isFoundingSiteExposed(state, civId, site, warStrikers);
   const currentExpandTarget = currentExpandTargetRaw
     && currentExpandTargetInReach
     && canFoundCityAt(state, currentExpandTargetRaw.anchor)
+    && !exposed(currentExpandTargetRaw.anchor)
     ? currentExpandTargetRaw
     : undefined;
   const nearestAnchor = (target: { q: number; r: number }) =>
@@ -437,7 +440,11 @@ function objectiveCandidates(
       !civHasCoastalCity(state, civId),
       currentExpandTarget?.anchor,
       // A site is for a settler the civ has, or will train in a city: its way starts where that settler stands.
-      { hexKeys: settlerClosedKeys(state, civId), walkFrom: settlerPositions.length > 0 ? settlerPositions : operationalAnchors },
+      {
+        hexKeys: settlerClosedKeys(state, civId),
+        walkFrom: settlerPositions.length > 0 ? settlerPositions : operationalAnchors,
+        isUnsafe: exposed,
+      },
     )) {
       const anchor = nearestAnchor(site.anchor);
       const travelTurns = Math.ceil(mapDistance(state.map, anchor, site.anchor) / 2);
@@ -847,30 +854,6 @@ function reachableCrisisProduction(
     if (Object.keys(eligible).length > 0) return eligible;
   }
   return undefined;
-}
-
-/**
- * #1693: whether a seen hostile unit can threaten a city at all. A camp's own guard standing on its camp is
- * a garrison, not a raid (raiders that leave it count again), and a ship cannot reach a city with no water
- * beside it. Before this, a camp guard and a sea serpent kept both cities of a civ under "urgent defense"
- * for 90 rounds without ever moving.
- *
- * #1876: and a unit threatens a city only if it can capture or bombard it, the consequences a land defense
- * exists to stop. A pirate ship targets units only and never attacks a city, yet it raised an emergency land
- * defense at an undefended port, where a warrior then outbid the galley that could answer it. A pirate fleet is
- * still answered at sea (the `repel` crisis dispatch); a land force that can take the city keeps its alarm.
- */
-function canThreatenCity(
-  owner: string,
-  type: UnitType,
-  position: HexCoord,
-  cityIsCoastal: boolean,
-  knownCampKeys: ReadonlySet<string>,
-): boolean {
-  if (!canUnitOccupyCity({ type }) && !isCityBombardmentCapable({ type, owner })) return false;
-  if ((UNIT_DEFINITIONS[type]?.domain ?? 'land') === 'naval' && !cityIsCoastal) return false;
-  if (owner === 'barbarian' && knownCampKeys.has(hexKey(position))) return false;
-  return true;
 }
 
 function cityThreats(
