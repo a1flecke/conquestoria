@@ -16,7 +16,7 @@ const required: Record<Matrix, Family[]> = {
   extended: [...common, ...later, 'rally'],
   long: [
     ...common, ...later, 'paradrop', 'strike', 'rebase', 'governor', 'relocate',
-    'load', 'unload', 'bombard', 'lastStand', 'seize', 'settlement',
+    'load', 'unload', 'bombard', 'lastStand', 'seize', 'settlement', 'route',
   ],
 };
 
@@ -27,7 +27,7 @@ export const AI_DOES_NOT_USE: Partial<Record<Family, `#${number}`>> = {
   airAssault: '#1934',
   reorder: '#1934', reabsorb: '#1934',
   breach: '#1973', recon: '#1934', patrol: '#1934',
-  publish: '#1973', route: '#1934', procurement: '#1934',
+  publish: '#1973', procurement: '#1934',
 };
 
 export function campaignUsageFailures(matrix: Matrix, totals: Usage) {
