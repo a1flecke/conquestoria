@@ -1,5 +1,6 @@
 import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
 import { Camera } from '@/app/view-models/camera';
+import type { MapRenderer } from '@/app/ports';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { drawFogOfWar } from './fog-renderer';
@@ -91,7 +92,7 @@ export {
   getHexHighlightStyle,
 };
 
-export class RenderLoop {
+export class RenderLoop implements MapRenderer {
   private ctx: CanvasRenderingContext2D;
   private canvas: HTMLCanvasElement;
   /** DPR currently baked into the context transform; 0 until the first resize so it is always applied once. */

@@ -160,24 +160,6 @@
   {
     "type": "dependency",
     "from": "src/app/bootstrap.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/bootstrap.ts",
     "to": "src/ui/advisor-system.ts",
     "unresolvedTo": "@/ui/advisor-system",
     "dependencyTypes": [
@@ -997,24 +979,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/game-session-controller.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/game-session-controller.ts",
     "to": "src/renderer/sprites/sprite-loader.ts",
     "unresolvedTo": "@/renderer/sprites/sprite-loader",
     "dependencyTypes": [
@@ -1204,24 +1168,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/homeland-panel-controller.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/homeland-panel-controller.ts",
     "to": "src/ui/homeland-panel.ts",
     "unresolvedTo": "@/ui/homeland-panel",
     "dependencyTypes": [
@@ -1229,24 +1175,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/hud-controller.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {
@@ -1648,24 +1576,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/map-interaction-shared.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/map-long-press.ts",
     "to": "src/input/natural-wonder-audio-focus.ts",
     "unresolvedTo": "@/input/natural-wonder-audio-focus",
@@ -1891,42 +1801,6 @@
     "from": "src/app/controllers/panel-actions-shared.ts",
     "to": "src/audio/audio-system.ts",
     "unresolvedTo": "@/audio/audio-system",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/panel-actions-shared.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/player-action-shared.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -2251,24 +2125,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/selection-shared.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-shared.ts",
     "to": "src/ui/advisor-system.ts",
     "unresolvedTo": "@/ui/advisor-system",
     "dependencyTypes": [
@@ -2461,24 +2317,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/turn-flow-shared.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/turn-flow-shared.ts",
     "to": "src/ui/unit-turn-flow.ts",
     "unresolvedTo": "@/ui/unit-turn-flow",
     "dependencyTypes": [
@@ -2640,24 +2478,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/cross-cutting-helpers.ts",
-    "to": "src/renderer/render-loop.ts",
-    "unresolvedTo": "@/renderer/render-loop",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {

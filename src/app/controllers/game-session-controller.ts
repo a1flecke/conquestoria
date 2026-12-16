@@ -22,12 +22,11 @@
  * main.ts-local functions this phase does NOT move are threaded through as
  * deps.
  */
-import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
 import type { AdvisorSystem } from '@/ui/advisor-system';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
-import type { GameSession, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
+import type { GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { PanelRouter } from '@/app/panel-router';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -68,9 +67,9 @@ import { initializeDesktopMenu } from '@/platform/desktop-menu';
 import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallengeForCiv, setPendingChallengeForCiv } from '@/core/opponent-challenge';
 import { resolveSuperweaponsFlag } from '@/systems/superweapons-flag';
 
-/** The narrow slice of `RenderLoop` this controller needs. */
-export type GameSessionRenderer = Pick<RenderLoop, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor'> & {
-  readonly camera: RenderLoop['camera'];
+/** The narrow slice of `MapRenderer` this controller needs. */
+export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor'> & {
+  readonly camera: MapRenderer['camera'];
 };
 
 /** The narrow slice of `AudioSystem` this controller needs. */

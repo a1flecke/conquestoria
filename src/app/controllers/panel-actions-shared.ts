@@ -17,10 +17,9 @@
  * group importing another, so construction order stays linear and no group
  * depends on a peer's concrete module.
  */
-import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
-import type { GameSession, SaveRepository, SelectionStore, SpriteArt } from '@/app/ports';
+import type { GameSession, MapRenderer, SaveRepository, SelectionStore, SpriteArt } from '@/app/ports';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { DiplomacyActionsController } from '@/app/controllers/diplomacy-actions-controller';
@@ -47,11 +46,11 @@ export function controlTradeRoute(
   saveTradeRouteChange(deps, result.state, ROUTE_CONTROL_NOTIFICATIONS[action], 'info');
 }
 
-/** The narrow slice of `RenderLoop` these controllers need. */
+/** The narrow slice of `MapRenderer` these controllers need. */
 export type PanelActionsRenderer = Pick<
-  RenderLoop,
+  MapRenderer,
   'setSelectedPirateFactionId' | 'applyPirateHeadquartersAssaultVisual' | 'setGameState' | 'setHighlights' | 'setStrategicLaunchPreview'
-> & { readonly camera: Pick<RenderLoop['camera'], 'centerOn'> };
+> & { readonly camera: Pick<MapRenderer['camera'], 'centerOn'> };
 
 /** The narrow slice of `AudioSystem` these controllers need. */
 export type PanelActionsAudio = Pick<

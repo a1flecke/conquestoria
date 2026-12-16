@@ -44,8 +44,7 @@
  *   (the `bootstrap({...})` call) and was inlined directly there instead of
  *   moved here at all.
  */
-import type { GameSession, SelectionStore, Notifier, UnpublishedStateWriter } from '@/app/ports';
-import type { RenderLoop } from '@/renderer/render-loop';
+import type { GameSession, MapRenderer, Notifier, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { EventBus } from '@/core/event-bus';
 import type { Civilization, CivDefinition } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
@@ -143,7 +142,7 @@ export function scanSubmarineSightings(session: GameSession, bus: EventBus): voi
 }
 
 export function focusNotificationTarget(
-  renderLoop: { readonly camera: Pick<RenderLoop['camera'], 'centerOn'> },
+  renderLoop: { readonly camera: Pick<MapRenderer['camera'], 'centerOn'> },
   notifier: Pick<Notifier, 'toast'>,
   session: GameSession,
   target: NotificationEntry['target'],
@@ -156,7 +155,7 @@ export function focusNotificationTarget(
 }
 
 export function focusPirateTarget(
-  renderLoop: { readonly camera: Pick<RenderLoop['camera'], 'centerOn'> },
+  renderLoop: { readonly camera: Pick<MapRenderer['camera'], 'centerOn'> },
   notifier: Pick<Notifier, 'toast'>,
   target: PirateFocusTarget,
 ): void {

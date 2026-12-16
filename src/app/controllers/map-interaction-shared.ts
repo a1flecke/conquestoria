@@ -11,18 +11,17 @@
  * Coordinate normalization (`wrapHexCoord`) stays at the input boundary in the
  * composite and the long-press slice; the slices only ever receive normalized coords.
  */
-import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, City, CivBonusEffect, CombatResult } from '@/core/types';
-import type { GameSession, SelectionStore } from '@/app/ports';
+import type { GameSession, MapRenderer, SelectionStore } from '@/app/ports';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import { classifyOwner } from '@/core/owner-kind';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 
-/** The narrow slice of `RenderLoop` this controller needs. */
-export type MapInteractionRenderer = Pick<RenderLoop, 'setGameState' | 'animateUnitAppear'> & {
-  readonly camera: Pick<RenderLoop['camera'], 'centerOn'>;
+/** The narrow slice of `MapRenderer` this controller needs. */
+export type MapInteractionRenderer = Pick<MapRenderer, 'setGameState' | 'animateUnitAppear'> & {
+  readonly camera: Pick<MapRenderer['camera'], 'centerOn'>;
 };
 
 /** The narrow slice of `AudioSystem` this controller needs. */

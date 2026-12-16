@@ -15,8 +15,7 @@
  * that toolbar.
  */
 import { getTechById } from '@/systems/tech-system';
-import type { RenderLoop } from '@/renderer/render-loop';
-import type { GameSession } from '@/app/ports';
+import type { GameSession, MapRenderer } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
 import { createTreasuryDrawer, type TreasuryDrawer } from '@/ui/treasury-drawer';
 import { createGameButton } from '@/ui/ui-kit';
@@ -44,8 +43,8 @@ import { getCivilizationStatusForViewer } from '@/systems/civilization-status-pr
 import { hasRequiredTurnChoices } from './turn-required-choices';
 import { buildGrandContestMedalCase, getGrandContestBadge } from '@/systems/grand-contest-presentation';
 
-/** The narrow slice of `RenderLoop` this controller needs. */
-export type HudRenderer = Pick<RenderLoop, 'isAirDefenseOverlayEnabled' | 'toggleAirDefenseOverlay' | 'resizeCanvas'>;
+/** The narrow slice of `MapRenderer` this controller needs. */
+export type HudRenderer = Pick<MapRenderer, 'isAirDefenseOverlayEnabled' | 'toggleAirDefenseOverlay' | 'resizeCanvas'>;
 
 export interface HudController {
   update(): void;

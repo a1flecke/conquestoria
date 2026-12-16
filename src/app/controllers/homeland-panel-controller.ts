@@ -3,8 +3,7 @@
  * pick through `confirmHomeland` (the one executor) and the session, and removes the panel the moment the choice is
  * over (a city founded, the turn ended, the seat changed). Depends only on `ports.ts` types and a camera slice.
  */
-import type { GameSession } from '@/app/ports';
-import type { RenderLoop } from '@/renderer/render-loop';
+import type { GameSession, MapRenderer } from '@/app/ports';
 import { createHomelandPanel } from '@/ui/homeland-panel';
 import { confirmHomeland, getActiveHomelandChoice } from '@/systems/start-placement-system';
 
@@ -12,7 +11,7 @@ export interface HomelandPanelControllerDeps {
   readonly session: GameSession;
   readonly uiLayer: HTMLElement;
   readonly getElementById: (id: string) => HTMLElement | null;
-  readonly renderLoop: { readonly camera: Pick<RenderLoop['camera'], 'centerOn'> };
+  readonly renderLoop: { readonly camera: Pick<MapRenderer['camera'], 'centerOn'> };
   readonly showNotification: (message: string, type?: 'info' | 'success' | 'warning') => void;
 }
 
