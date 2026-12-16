@@ -81,10 +81,6 @@
    "count": 4
   },
   {
-   "pair": "app -> renderer",
-   "count": 11
-  },
-  {
    "pair": "app -> systems",
    "count": 233
   },
@@ -142,7 +138,7 @@
   },
   {
    "pair": "main.ts -> renderer",
-   "count": 2
+   "count": 3
   },
   {
    "pair": "main.ts -> storage",

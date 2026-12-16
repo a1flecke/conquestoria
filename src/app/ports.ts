@@ -18,6 +18,7 @@ import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
 import type { FactionPalette } from '@/app/view-models/faction-palette';
 import type { Camera } from '@/app/view-models/camera';
 import type { HexHighlight } from '@/app/view-models/hex-highlight';
+import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/app/view-models/city-badge-slots';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
@@ -355,4 +356,8 @@ export interface MapRenderer {
   /** For `viewerId` (default: the current player). */
   isAirDefenseOverlayEnabled(viewerId?: string): boolean;
   toggleAirDefenseOverlay(): boolean;
+  /** Screen points of every drawn copy of `coord` (one per wrap copy) the current viewer can see; [] before a state. */
+  visibleHexCopies(coord: HexCoord): Array<{ x: number; y: number }>;
+  /** Where `slot` of `cityId`'s badges is drawn, for each visible copy of the city; [] before a state. */
+  cityBadgeSlots(cityId: string, slot: CityBadgeSlot): CityBadgeSlotLayout[];
 }

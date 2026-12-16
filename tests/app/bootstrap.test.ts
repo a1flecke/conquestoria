@@ -125,6 +125,7 @@ function makeCompositionDeps(overrides: Partial<AppCompositionDeps> = {}): AppCo
     userSettingsStore: createUserSettingsStore({ load: async () => undefined }),
     saves: createFakeSaveRepository(),
     art: spriteArt,
+    warmMapAssets: vi.fn(() => Promise.resolve()),
     getNotifier: () => notifier as Notifier,
     setNotifier: n => { notifier = n; },
     ...overrides,

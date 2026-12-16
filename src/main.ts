@@ -2,6 +2,7 @@ import { EventBus } from '@/core/event-bus';
 import { RenderLoop } from '@/renderer/render-loop';
 import { createSaveRepository } from '@/storage/save-file-transfer';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
+import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
 import { getSaveFileAdapter } from '@/platform/save-file-adapter';
 import { AudioSystem } from '@/audio/audio-system';
 import { createSelectionStore } from '@/app/selection-store';
@@ -91,6 +92,7 @@ const composition: AppComposition = createAppComposition({
   userSettingsStore,
   saves,
   art: spriteArt,
+  warmMapAssets: warmCampaignAssets,
   getNotifier: () => notifierBox.current!,
   setNotifier: n => { notifierBox.current = n; },
   // #1244: `?playtest=1` builds the local-only playtest recorder; any other query leaves it off.

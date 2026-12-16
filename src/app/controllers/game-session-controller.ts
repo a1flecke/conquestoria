@@ -49,17 +49,6 @@ import { installKeyboardMapCursor } from '@/input/keyboard-map-cursor';
 import { createKeyboardCursorStatus } from '@/ui/keyboard-cursor-status';
 import { hexToPixel } from '@/systems/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
-import { collectSpriteDemand, initSprites } from '@/renderer/sprites/sprite-loader';
-import { preloadOutpostMarker } from '@/renderer/improvements/resource-outpost-marker';
-import { preloadFortMarker } from '@/renderer/improvements/fort-marker';
-import { preloadCrisisBadgeMarkers } from '@/renderer/improvements/crisis-badge-markers';
-import { preloadReligionBadgeMarker } from '@/renderer/improvements/religion-badge-marker';
-import { preloadLoyaltyPressureBadgeMarker } from '@/renderer/improvements/loyalty-pressure-badge-marker';
-import { preloadRailSegment } from '@/renderer/improvements/rail-segment-loader';
-import { preloadTerrainTiles } from '@/renderer/terrain/terrain-tile-loader';
-import { preloadNaturalWonderTiles } from '@/renderer/terrain/wonder-tile-loader';
-import { preloadLegendaryWonderArt } from '@/renderer/wonders/legendary-wonder-art-loader';
-import { getVisibleCityBadgeSlots, getVisibleHexViewportCopies } from '@/renderer/city-renderer';
 import { SFX, routeSfxThrough } from '@/audio/sfx';
 import { installGlobalShortcuts } from '@/app/global-shortcuts';
 import { registerConquestoriaServiceWorker } from '@/platform/service-worker';
@@ -68,7 +57,7 @@ import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallenge
 import { resolveSuperweaponsFlag } from '@/systems/superweapons-flag';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
-export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor'> & {
+export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor' | 'visibleHexCopies' | 'cityBadgeSlots'> & {
   readonly camera: MapRenderer['camera'];
 };
 
@@ -90,11 +79,8 @@ export interface GameSessionDevHarnessContext {
   readonly enterSoloCampaign: (state: GameState) => Promise<void>;
   readonly centerOn: (coord: HexCoord) => void;
   readonly selectUnit: (unitId: string) => void;
-  readonly getVisibleHexCopies: (coord: HexCoord) => ReturnType<typeof getVisibleHexViewportCopies>;
-  readonly getCityBadgeSlots: (
-    cityId: string,
-    slot: Parameters<typeof getVisibleCityBadgeSlots>[4],
-  ) => ReturnType<typeof getVisibleCityBadgeSlots>;
+  readonly getVisibleHexCopies: MapRenderer['visibleHexCopies'];
+  readonly getCityBadgeSlots: MapRenderer['cityBadgeSlots'];
 }
 
 /** A campaign the harness entered; `victoryProgress` adds a scenario's own section to the Victory panel. */
@@ -123,6 +109,8 @@ export interface GameSessionControllerDeps {
   readonly saves: SaveRepository;
   readonly selection: SelectionStore;
   readonly renderLoop: GameSessionRenderer;
+  /** #2056 B4: starts loading the map art a campaign needs (the renderer's `warmCampaignAssets`, from `main.ts`). */
+  readonly warmMapAssets: (state: GameState) => Promise<void>;
   readonly audio: GameSessionAudio;
   readonly bus: EventBus;
   readonly canvas: HTMLCanvasElement;
@@ -342,22 +330,8 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     deps.ceremonies.clearForNewGame();
     deps.hud.ensureDrawerMounted();
 
-    // Warm sprite cache non-blocking — renderers fall back to emoji while loading
-    const civColors: Record<string, string> = {};
-    for (const [civId, civ] of Object.entries(deps.session.getState().civilizations)) {
-      civColors[civId] = civ.color;
-    }
-    const spritesReady = initSprites(civColors, collectSpriteDemand(deps.session.getState()));
-    void spritesReady.catch(() => {});
-    preloadOutpostMarker().catch(() => {});
-    preloadFortMarker().catch(() => {});
-    preloadCrisisBadgeMarkers().catch(() => {});
-    preloadReligionBadgeMarker().catch(() => {});
-    preloadLoyaltyPressureBadgeMarker().catch(() => {});
-    preloadRailSegment().catch(() => {});
-    preloadTerrainTiles().catch(() => {});
-    preloadNaturalWonderTiles().catch(() => {});
-    preloadLegendaryWonderArt().catch(() => {});
+    // Warm the map's art without blocking: the map draws emoji and flat colours while it loads.
+    const spritesReady = deps.warmMapAssets(deps.session.getState());
 
     // Set the wrapping zoom floor before centering. A bounded map has no repeated copies.
     const { map } = deps.session.getState();
@@ -543,12 +517,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
 
     if (import.meta.env.MODE === 'e2e') {
       // Browser tests use the live camera transform without accessing game state or the camera.
-      window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__ = coord => getVisibleHexViewportCopies(
-        deps.session.getState(),
-        deps.renderLoop.camera,
-        deps.session.getState().currentPlayer,
-        coord,
-      );
+      window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__ = coord => deps.renderLoop.visibleHexCopies(coord);
     }
 
     // #846 / #2056: a developer scenario or an e2e autosave entry, when the page asks for one. The
@@ -565,19 +534,8 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         enterSoloCampaign: state => deps.campaignEntry.enterCampaignForE2E(state),
         centerOn: coord => deps.renderLoop.camera.centerOn(coord),
         selectUnit: id => deps.selectionController.selectUnit(id),
-        getVisibleHexCopies: coord => getVisibleHexViewportCopies(
-          deps.session.getState(),
-          deps.renderLoop.camera,
-          deps.session.getState().currentPlayer,
-          coord,
-        ),
-        getCityBadgeSlots: (cityId, slot) => getVisibleCityBadgeSlots(
-          deps.session.getState(),
-          deps.renderLoop.camera,
-          deps.session.getState().currentPlayer,
-          cityId,
-          slot,
-        ),
+        getVisibleHexCopies: coord => deps.renderLoop.visibleHexCopies(coord),
+        getCityBadgeSlots: (cityId, slot) => deps.renderLoop.cityBadgeSlots(cityId, slot),
       }, window.location.search);
       if (entry) {
         projectScenarioProgress = entry.victoryProgress;
