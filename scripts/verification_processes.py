@@ -1,11 +1,16 @@
 """Track only observed descendants. Never select signal recipients by name or group."""
 import ctypes
+import errno
 import os
 from pathlib import Path
 import signal
 import struct
 import sys
 import time
+
+
+class Unobservable(OSError):
+    """No safe identity this sample. This is neither a death nor permission to signal."""
 
 
 if sys.platform == 'darwin':
@@ -17,14 +22,15 @@ if sys.platform == 'darwin':
         buf = ctypes.create_string_buffer(bsd.size)
         size = lib.proc_pidinfo(pid, 3, 0, buf, len(buf))
         if size != len(buf):
-            if ctypes.get_errno() == 3:  # ESRCH
+            error = ctypes.get_errno()
+            if error == errno.ESRCH:
                 return None
-            raise RuntimeError(f'Cannot verify identity of pid {pid}')
+            raise Unobservable(error, f'Cannot verify identity of pid {pid}')
         fields = bsd.unpack(buf.raw)
         if fields[1] == 5:  # zombie
             return None
         if fields[3] != pid or fields[5] != os.getuid():
-            raise RuntimeError(f'Unexpected process owner for {pid}')
+            raise Unobservable(errno.EPERM, f'Unexpected process owner for {pid}')
         return fields[4], fields[-2] * 1000000 + fields[-1]
 
     def children(pid):
@@ -35,7 +41,7 @@ if sys.platform == 'darwin':
             if size < 0:
                 if identity(pid) is None:
                     return []
-                raise RuntimeError(f'Cannot inspect children of pid {pid}')
+                raise Unobservable(ctypes.get_errno(), f'Cannot inspect children of pid {pid}')
             # proc_listchildpids returns a PID count, unlike proc_listpids (bytes).
             if size < count:
                 return [p for p in buf if p > 0]
@@ -65,25 +71,39 @@ def refresh(known):
         pid, birth = pending.pop()
         if pid in live:
             continue
-        record = identity(pid)
-        if not record or record[1] != birth:
+        try:
+            record = identity(pid)
+            if not record or record[1] != birth:
+                continue
+            descendants = children(pid)
+        except Unobservable:
+            # Keep established identities reserved until a later positive check.
+            live[pid] = birth
             continue
         live[pid] = birth
-        for child in children(pid):
-            info = identity(child)
-            if info and info[0] == pid and identity(pid) == record:
-                pending.append((child, info[1]))
+        for child in descendants:
+            try:
+                info = identity(child)
+                if info and info[0] == pid and identity(pid) == record:
+                    pending.append((child, info[1]))
+            except Unobservable:
+                # A child may exit or exec between enumeration and lookup.
+                # Never infer ownership. Revisit it from its parent next sample.
+                continue
     return live
 
 
 def signal_owned(live, sig):
+    sent = set()
     for pid, birth in live.items():
-        info = identity(pid)
-        if info and info[1] == birth:
-            try:
+        try:
+            info = identity(pid)
+            if info and info[1] == birth:
                 os.kill(pid, sig)
-            except ProcessLookupError:
-                pass
+                sent.add((pid, birth))
+        except (Unobservable, ProcessLookupError, PermissionError):
+            continue
+    return sent
 
 
 def drain(live):
@@ -93,8 +113,7 @@ def drain(live):
         while live and time.monotonic() < until:
             live = refresh(live)
             if sig:
-                signal_owned({p: b for p, b in live.items() if (p, b) not in sent}, sig)
-                sent.update(live.items())
+                sent.update(signal_owned({p: b for p, b in live.items() if (p, b) not in sent}, sig))
             if live:
                 time.sleep(0.05)
     return refresh(live)

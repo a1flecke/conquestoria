@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from verification_processes import identity, refresh
+from verification_processes import Unobservable, identity, refresh
 
 ROOT = Path('/tmp') / f'conquestoria-admission-{os.getuid()}'
 # CPU, memory (MiB), exclusive host resource, Vitest workers
@@ -77,13 +77,20 @@ def enqueue(db, kind):
                           (pid, identity(pid)[1], kind, os.getcwd(), time.time())).lastrowid
 
 
+def owner_state(row):
+    try:
+        owner = identity(row['pid'])
+    except Unobservable:
+        return 'unknown'
+    return 'live' if owner and owner[1] == row['birth'] else 'abandoned'
+
+
 def admit(db, ticket, state):
     with db:
         db.execute('BEGIN IMMEDIATE')
         active, waiting = [], []
         for row in db.execute('SELECT * FROM jobs ORDER BY ticket').fetchall():
-            owner = identity(row['pid'])
-            if not owner or owner[1] != row['birth']:
+            if owner_state(row) == 'abandoned':
                 # Never signal from a persisted record. Keep accounting for survivors.
                 if not refresh({int(p): b for p, b in json.loads(row['owned']).items()}):
                     db.execute('DELETE FROM jobs WHERE ticket=?', (row['ticket'],))
@@ -137,10 +144,9 @@ def report():
     if (ROOT / 'jobs.db').exists():
         with connect(readonly=True) as db:
             for row in db.execute('SELECT * FROM jobs ORDER BY ticket'):
-                owner = identity(row['pid'])
-                status = 'running' if row['started'] else 'waiting'
-                if not owner or owner[1] != row['birth']:
-                    status = 'abandoned'
+                status = owner_state(row)
+                if status == 'live':
+                    status = 'running' if row['started'] else 'waiting'
                 result['jobs'].append(dict(ticket=row['ticket'], kind=row['kind'], worktree=row['tree'],
                     status=status, pid=row['pid'], age=int(time.time()-row['queued']),
                     tracked=list(json.loads(row['owned']))))
