@@ -1,7 +1,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameMap, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
-import { HOME_GUARD_ROAMERS } from '@/ai/ai-home-guard';
-import { classifyOwner } from '@/core/owner-kind';
+import { chooseWarGarrisons, HOME_GUARD_ROAMERS } from '@/ai/ai-home-guard';
+import { classifyOwner, majorCivWarOpponentIds } from '@/core/owner-kind';
 import type {
   AIStrategicPlan,
   AIStrategicRole,
@@ -38,7 +38,7 @@ import { worldAgeFromNumber } from '@/systems/era-types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, getMajorCiv } from '@/systems/civilization-liveness';
 import { getAvailableActions } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
@@ -1078,6 +1078,8 @@ export function prepareMajorCivStrategicPlan(
       if (!warTarget || !denied.has(warTarget)) return denied;
       return new Set([...denied].filter(owner => owner !== warTarget));
     };
+    // #1934: at war with a major civ, each city's garrison stays out of every plan but its own defence plan.
+    const warGarrisons = majorCivWarOpponentIds(getMajorCiv(state.civilizations, civId)?.diplomacy.atWarWith ?? []).length > 0 ? chooseWarGarrisons(state, civId) : new Map<string, string>();
     const assignments = assignUnitsToPortfolio({
       portfolio,
       units: perception.ownUnits.map(unit => ({
@@ -1088,6 +1090,7 @@ export function prepareMajorCivStrategicPlan(
         embarked: Boolean(unit.transportId),
         transportId: unit.transportId,
         activeOtherDuty: hasOtherDuty(unit),
+        ...(warGarrisons.has(unit.id) ? { garrisonCityId: warGarrisons.get(unit.id) } : {}),
         travelTurnsByPlanId: Object.fromEntries(plans.map(plan => {
           const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
           // #871: travel estimates apply the executor's denied set over the actor's known tiles.

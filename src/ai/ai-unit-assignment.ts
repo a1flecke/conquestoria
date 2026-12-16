@@ -12,6 +12,11 @@ export interface AIUnitAssignmentCandidate {
   /** The ship an embarked unit is aboard. */
   transportId?: string;
   activeOtherDuty: boolean;
+  /**
+   * #1934: at war, the own city this unit is held in as its garrison (`chooseWarGarrisons`). Only that city's defence
+   * plan may take it; a plan short of it asks production for a soldier instead of emptying the city.
+   */
+  garrisonCityId?: string;
   travelTurnsByPlanId: Record<string, number>;
 }
 
@@ -168,6 +173,8 @@ export function assignUnitsToPortfolio(
         ? candidatesById.get(unit.transportId)
         : undefined;
     const aboardPlanShip = (unit: AIUnitAssignmentCandidate) => planShipCarrying(unit) !== undefined;
+    const heldElsewhere = (unit: AIUnitAssignmentCandidate) => unit.garrisonCityId !== undefined
+      && !(plan.objective === 'defend' && plan.target.kind === 'city' && plan.target.id === unit.garrisonCityId);
     const travelTurns = (unit: AIUnitAssignmentCandidate) =>
       (planShipCarrying(unit) ?? unit).travelTurnsByPlanId[plan.id] ?? Number.POSITIVE_INFINITY;
     let remainingPrimarySlots = plan.id === primaryId
@@ -203,6 +210,7 @@ export function assignUnitsToPortfolio(
               && !recovering.has(unit.id)
               && (!unit.embarked || aboardPlanShip(unit))
               && !unit.activeOtherDuty
+              && !heldElsewhere(unit)
               && roleFit(unit.type, role) > 0
               && Number.isFinite(travelTurns(unit)));
           const capacityEligibleCandidates = compatibleCandidates.filter(unit => {
@@ -313,6 +321,7 @@ export function assignUnitsToPortfolio(
               || recovering.has(unit.id)
               || (unit.embarked && !aboardPlanShip(unit))
               || unit.activeOtherDuty
+              || heldElsewhere(unit)
               || !Number.isFinite(travelTurns(unit))
             ) {
               continue;
@@ -364,7 +373,7 @@ export function assignUnitsToPortfolio(
       ? ['embarked']
       : unit.activeOtherDuty
         ? ['active-other-duty']
-        : ['no-open-compatible-slot'];
+        : unit.garrisonCityId !== undefined ? ['garrison'] : ['no-open-compatible-slot'];
   }
 
   const demandByRole = new Map<AIStrategicRole, AIForceDemand>();

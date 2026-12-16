@@ -3,6 +3,7 @@ import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
 import { isStruckBy, visibleWarStrikers } from './ai-founding-safety';
 import { entryOf } from '@/systems/record-entry';
+import { majorCivWarOpponentIds } from '@/core/owner-kind';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { buildKnownPathMap, lastStepInSight, visibleForeignUnitKeys } from './ai-path-knowledge';
@@ -88,9 +89,11 @@ export function stationHomeGuards(
   };
   const heldHexKeys = visibleForeignUnitKeys(state, civId);
   const warStrikers = visibleWarStrikers(state, civId);
+  const atWar = majorCivWarOpponentIds(entryOf(state.civilizations, civId)?.diplomacy.atWarWith ?? []).length > 0;
   const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds,
     (unitId, destination) => routeTo(unitId, destination) !== null, position => heldHexKeys.has(hexKey(position)),
-    position => isStruckBy(state, warStrikers, position));
+    // #1934: at war with a major civ every city holds its guard; otherwise only one an enemy can strike (#2133).
+    position => atWar || isStruckBy(state, warStrikers, position));
   let next = state;
   for (const order of homeGuard.orders) {
     const city = entryOf(next.cities, order.cityId);

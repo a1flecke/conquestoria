@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planHomeGuardStations } from '@/ai/ai-home-guard';
+import { chooseWarGarrisons, planHomeGuardStations } from '@/ai/ai-home-guard';
 import type { HomeGuardWorld } from '@/ai/ai-home-guard';
 
 /**
@@ -101,6 +101,37 @@ describe('planHomeGuardStations (#1704 A2)', () => {
       .toEqual({ stationedUnitIds: ['only-guard'], orders: [] });
     expect(planHomeGuardStations(world, 'civ-1', new Set(), () => true, () => false, () => false).stationedUnitIds)
       .toEqual([]);
+  });
+});
+
+describe('chooseWarGarrisons (#1934)', () => {
+  // lh-veteran-small: at war, plans claimed every soldier and 30% of the AI's city-rounds had no defender in them.
+  const world = (): HomeGuardWorld => ({
+    map: { width: 20, wrapsHorizontally: true },
+    civilizations: { 'civ-1': { cities: ['capital', 'port', 'empty'], units: ['tank', 'warrior', 'scout', 'aboard', 'field'] } },
+    cities: {
+      capital: { id: 'capital', owner: 'civ-1', position: { q: 2, r: 5 } },
+      port: { id: 'port', owner: 'civ-1', position: { q: 8, r: 5 } },
+      empty: { id: 'empty', owner: 'civ-1', position: { q: 14, r: 5 } },
+    },
+    units: {
+      tank: { type: 'tank', position: { q: 2, r: 5 } },
+      warrior: { type: 'warrior', position: { q: 2, r: 5 } },
+      scout: { type: 'scout', position: { q: 8, r: 5 } },
+      aboard: { type: 'warrior', position: { q: 8, r: 5 }, transportId: 'ship' },
+      field: { type: 'warrior', position: { q: 13, r: 5 } },
+    },
+  });
+
+  it('holds the weakest guard standing in each city, one per city', () => {
+    expect([...chooseWarGarrisons(world(), 'civ-1')]).toEqual([['warrior', 'capital']]);
+  });
+
+  it('holds no scout, no unit aboard a ship and no unit outside a city', () => {
+    const held = [...chooseWarGarrisons(world(), 'civ-1').keys()];
+    expect(held).not.toContain('scout');
+    expect(held).not.toContain('aboard');
+    expect(held).not.toContain('field');
   });
 });
 
