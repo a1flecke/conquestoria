@@ -1,5 +1,6 @@
 ---
 paths:
+  - "scripts/verification*.py"
   - "scripts/data/verification-routes.json"
   - "scripts/check-verification-routes.mjs"
   - "scripts/run-with-capacity-slot.sh"
@@ -37,3 +38,19 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Verification routes: no un
 - There is no "unadmitted". A heavyweight entry point that is not a suite of its own runs through
   `scripts/run-with-capacity-slot.sh <label> -- <command>`: a slot (none on CI), a registered run, never the publication
   mutex.
+
+## Shared local admission (#2085)
+
+The lease lanes still coordinate publication and durable work. After acquiring any required lease, local
+execution also uses `scripts/verification-supervisor.py` (Python 3, standard library). The per-user SQLite
+queue serializes admission across clones, worktrees and agents. `scripts/verification_budget.py` owns the
+reservations. Six CPU units and 12 GiB are estimates, with two CPU units reserved for interactive work.
+Only one build, one browser job and one heavy suite can run in their respective classes. A busy host admits
+only interactive work at reduced capacity. Critical pressure pauses new work. Exit 75 means no admission
+within three minutes. Check `./scripts/dev.sh verify-status` before retrying.
+
+The client and independent owner share a private snapshot of observed descendants. Recheck PID start identity
+immediately before each signal. The owner drains children on exit or client loss. If the owner dies the client
+uses its private snapshot and fails closed. A lost pair, an unobservable child or one that reparents before
+sampling can require manual investigation. Status reports possible orphans read-only, never as a kill list.
+Nested work inherits the reservation. CI uses its own runner limits. Use the repository wrapper for all local work.
