@@ -645,7 +645,7 @@ export function createCityPanelView(
         : upkeep > 0
           ? `Upkeep: -${upkeep} gold/turn`
           : 'Free support';
-      const icon = getAnimatedBuildingIconHtml(bid, buildingIconPalette, `${city.id}:${bid}`);
+      const icon = getAnimatedBuildingIconHtml(callbacks.art, bid, buildingIconPalette, `${city.id}:${bid}`);
       buildingPlaceholders += `<div style="background:rgba(255,255,255,0.05);border-radius:6px;padding:8px;margin-bottom:4px;font-size:12px;display:flex;gap:8px;align-items:flex-start;">
         ${icon}
         <div style="flex:1;min-width:0;">
@@ -689,7 +689,7 @@ export function createCityPanelView(
     // A real button: a clickable div cannot be focused or activated from the keyboard, and this is how a city
     // queues production (#1459).
     buildItemPlaceholders += `<button type="button" class="build-item" data-build-category="building" data-item-id="${b.id}" style="display:block;width:100%;color:inherit;font:inherit;text-align:left;background:rgba(255,255,255,0.1);${npBorder}border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;">
-      <span style="display:block;font-weight:bold;font-size:13px;">${getProductionItemIconHtml(b.id, productionIconOwner)} <span data-text="build-name-${idx}"></span></span>
+      <span style="display:block;font-weight:bold;font-size:13px;">${getProductionItemIconHtml(callbacks.art, b.id, productionIconOwner)} <span data-text="build-name-${idx}"></span></span>
       <span style="display:block;font-size:11px;opacity:0.7;">${yieldStr}${turns} turns${upkeepStr}${deadline}</span>
       ${resourceRequirementLine(b.id, b.resourceRequired)}
       ${arsenalStatusLine(b.id)}
@@ -915,7 +915,7 @@ export function createCityPanelView(
   let lockedItemsHtml = '';
   for (const item of visibleLockedItems) {
     lockedItemsHtml += `<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px;margin-bottom:6px;opacity:0.5;">`;
-    lockedItemsHtml += `<div style="font-weight:bold;font-size:13px;">🔒 ${getProductionItemIconHtml(item.id, productionIconOwner)} `;
+    lockedItemsHtml += `<div style="font-weight:bold;font-size:13px;">🔒 ${getProductionItemIconHtml(callbacks.art, item.id, productionIconOwner)} `;
     lockedItemsHtml += `<span data-locked-name="${item.id}"></span></div>`;
     lockedItemsHtml += `<div style="font-size:11px;" data-locked-reason="${item.id}"></div>`;
     lockedItemsHtml += `</div>`;
@@ -939,7 +939,7 @@ export function createCityPanelView(
     const cost = getDisplayedCost(u.type);
     const turns = yields.production > 0 ? Math.ceil(cost / yields.production) : '∞';
     unitPlaceholders += `<button type="button" class="build-item" data-build-category="unit" data-item-id="${u.type}" style="display:block;width:100%;color:inherit;font:inherit;text-align:left;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;">
-      <span style="display:block;font-weight:bold;font-size:13px;">${getProductionItemIconHtml(u.type, productionIconOwner)} <span data-text="unit-name-${idx}"></span></span>
+      <span style="display:block;font-weight:bold;font-size:13px;">${getProductionItemIconHtml(callbacks.art, u.type, productionIconOwner)} <span data-text="unit-name-${idx}"></span></span>
       <span style="display:block;font-size:11px;opacity:0.7;">Cost: ${cost} · ${turns} turns</span>
       <span style="display:block;font-size:11px;opacity:0.82;margin-top:3px;" data-unit-role-summary="${u.type}"></span>
       <span style="display:block;font-size:10px;opacity:0.72;margin-top:2px;line-height:1.35;" data-unit-role-facts="${u.type}"></span>
@@ -1049,7 +1049,7 @@ export function createCityPanelView(
     currentProductionHtml = `
       <div style="background:rgba(255,255,255,0.1);border-radius:10px;padding:12px;margin-bottom:16px;">
         <div data-current-production-summary tabindex="-1">
-          <div style="font-weight:bold;color:#e8c170;">Producing: ${getProductionItemIconHtml(currentItem, productionIconOwner)} <span data-text="prod-name"></span></div>
+          <div style="font-weight:bold;color:#e8c170;">Producing: ${getProductionItemIconHtml(callbacks.art, currentItem, productionIconOwner)} <span data-text="prod-name"></span></div>
           <div style="font-size:12px;opacity:0.7;" data-text="prod-eta"></div>
         </div>
         <div style="background:rgba(0,0,0,0.3);border-radius:4px;height:8px;margin-top:8px;">
@@ -1119,7 +1119,7 @@ export function createCityPanelView(
     queueRowsHtml += `
       <div data-queue-index="${idx}" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;background:rgba(255,255,255,0.06);border-radius:8px;padding:8px;">
         <div>
-          <div style="font-weight:bold;">${getProductionItemIconHtml(city.productionQueue[idx], productionIconOwner)} <span data-text="queue-name-${idx}"></span></div>
+          <div style="font-weight:bold;">${getProductionItemIconHtml(callbacks.art, city.productionQueue[idx], productionIconOwner)} <span data-text="queue-name-${idx}"></span></div>
           <div style="font-size:11px;opacity:0.7;">${slotLabel}</div>
           ${timingLabel ? `<div style="font-size:11px;opacity:0.7;">${timingLabel}</div>` : ''}
           ${material && material.rows.length > 0 ? `<div style="font-size:11px;opacity:0.8;margin-top:2px;" data-text="queue-material-${idx}"></div>` : ''}
@@ -1928,7 +1928,7 @@ export function createCityPanelView(
     const hiddenItems = lockedItems.slice(LOCKED_SHOW_LIMIT);
     for (const item of hiddenItems) {
       let html = `<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:10px;margin-bottom:6px;opacity:0.5;">`;
-      html += `<div style="font-weight:bold;font-size:13px;">🔒 ${getProductionItemIconHtml(item.id, productionIconOwner)} `;
+      html += `<div style="font-weight:bold;font-size:13px;">🔒 ${getProductionItemIconHtml(callbacks.art, item.id, productionIconOwner)} `;
       html += `<span data-locked-name-extra="${item.id}"></span></div>`;
       html += `<div style="font-size:11px;" data-locked-reason-extra="${item.id}"></div>`;
       html += `</div>`;

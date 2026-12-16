@@ -20,7 +20,7 @@ import {
 } from '@/systems/planning-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { generateAIProductionCandidates } from '@/ai/ai-production';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
 
 const CITY = 'city-river';

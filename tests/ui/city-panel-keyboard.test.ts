@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 
 // #1459: the city panel is where a campaign's production is decided. Everything a pointer can click in it must be a

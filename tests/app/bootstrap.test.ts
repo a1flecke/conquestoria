@@ -13,6 +13,7 @@ import { createNewGame } from '@/core/game-state';
 import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
 import { createFakeSaveRepository } from '../helpers/fake-save-repository';
+import { spriteArt } from '../helpers/sprite-art';
 
 vi.mock('@/presentation/register-all', async () => {
   const actual = await vi.importActual<typeof registerAllModule>('@/presentation/register-all');
@@ -123,6 +124,7 @@ function makeCompositionDeps(overrides: Partial<AppCompositionDeps> = {}): AppCo
     selection: createSelectionStore(),
     userSettingsStore: createUserSettingsStore({ load: async () => undefined }),
     saves: createFakeSaveRepository(),
+    art: spriteArt,
     getNotifier: () => notifier as Notifier,
     setNotifier: n => { notifier = n; },
     ...overrides,

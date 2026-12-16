@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { GameState } from '@/core/types';
-import { createCityPanel, createCityPanelView } from '@/ui/city-panel';
+import { createCityPanel, createCityPanelView } from '../helpers/city-panel';
 import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
 import { hexKey } from '@/systems/hex-utils';
 import { resourceGoodId } from '@/systems/trade-good-definitions';

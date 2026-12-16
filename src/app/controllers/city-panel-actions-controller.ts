@@ -294,6 +294,7 @@ export function createCityPanelActionsController(
     closeCityPanel();
     const viewerId = deps.session.getState().currentPlayer;
     cityPanelView = createCityPanelView(deps.uiLayer, city, deps.session.getState(), {
+      art: deps.art,
       onBuild: (cityId, itemId) => {
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;

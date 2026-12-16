@@ -15,6 +15,7 @@ import type { NotificationEntry } from '@/core/notification-log';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/app/city-assault-flow';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
+import type { FactionPalette } from '@/app/view-models/faction-palette';
 
 /**
  * The single owner of game state.
@@ -287,3 +288,24 @@ export interface SaveRepository {
   readInvariantJournal(): Promise<InvariantJournalRecord[]>;
   clearInvariantJournal(): Promise<void>;
 }
+
+/**
+ * #2056 B4: the sprite art the DOM panels draw (bestiary, beast banners, the city panel's production icons). The
+ * renderer owns the sprite catalogs and implements this; `main.ts` hands it in, so `src/ui` never imports the renderer.
+ * Every method returns null for an id with no art of that kind, and the panel keeps its emoji.
+ */
+export interface SpriteArt {
+  /** A unit's catalogued SVG sprite, drawn in `palette`. */
+  unitSvg(unitType: string, palette: FactionPalette): string | null;
+  /** A unit's production icon in its owner's colour (`ownerColor` null for a neutral owner): its PNG sheet or its SVG. */
+  unitIcon(unitType: string, ownerColor: string | null): UnitIconSource | null;
+  /** A building's catalogued SVG sprite, drawn in `palette`. */
+  buildingSvg(buildingId: string, palette: FactionPalette): string | null;
+  /** A building's painted production art with the owner's banner over it, `sizePx` square. */
+  buildingArtSvg(buildingId: string, palette: FactionPalette, sizePx: number): string | null;
+}
+
+/** What a panel draws for a unit icon (#1535). The panel owns sizing, id numbering and the wrapper. */
+export type UnitIconSource =
+  | { readonly kind: 'png'; readonly html: string }
+  | { readonly kind: 'svg'; readonly svg: string };

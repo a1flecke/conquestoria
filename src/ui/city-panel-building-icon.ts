@@ -1,8 +1,6 @@
-import { BUILDING_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
 import { escapeHtmlAttr } from '@/core/html-safety';
 import { PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
-import { buildBuildingArtPanelSvg } from '@/renderer/buildings/building-art-sprite';
-import { getUnitIconSource, type UnitIconSource } from '@/renderer/sprites/unit-icon-source';
+import type { SpriteArt, UnitIconSource } from '@/app/ports';
 import { productionIconHtml } from './legendary-wonder-icon';
 import { djb2XorUnsigned } from '@/systems/deterministic-hash';
 import type { FactionPalette } from '@/app/view-models/faction-palette';
@@ -63,34 +61,34 @@ function unitIconHtml(unitType: string, source: UnitIconSource): string {
  * wonder's art, or the shared emoji). The name is always rendered next to it, so the icon is decorative and hidden from assistive
  * technology.
  */
-export function getProductionItemIconHtml(itemId: string, owner: ProductionIconOwner): string {
-  const artSvg = buildBuildingArtPanelSvg(itemId, owner.palette, PRODUCTION_ICON_SIZE_PX);
+export function getProductionItemIconHtml(art: SpriteArt, itemId: string, owner: ProductionIconOwner): string {
+  const artSvg = art.buildingArtSvg(itemId, owner.palette, PRODUCTION_ICON_SIZE_PX);
   if (artSvg) return `<span data-building-art="${escapeHtmlAttr(itemId)}" aria-hidden="true" style="${PRODUCTION_ICON_STYLE}">${artSvg}</span>`;
-  const unitSource = getUnitIconSource(itemId, owner.color);
+  const unitSource = art.unitIcon(itemId, owner.color);
   if (unitSource) return unitIconHtml(itemId, unitSource);
   return productionIconHtml(itemId);
 }
 
 export function getAnimatedBuildingIconHtml(
+  art: SpriteArt,
   buildingId: string,
   palette: FactionPalette,
   phaseKey: string,
 ): string {
   // #620: production art (a plain file URL inside the panel's own inline SVG) with the owner's banner over it.
-  const artSvg = buildBuildingArtPanelSvg(buildingId, palette, ICON_SIZE_PX);
+  const artSvg = art.buildingArtSvg(buildingId, palette, ICON_SIZE_PX);
   if (artSvg) {
     return `<div class="cq-sprite-wrap cq-v2" data-state="idle" data-kind="building" ` +
       `style="width:${ICON_SIZE_PX}px;height:${ICON_SIZE_PX}px;flex:none;overflow:hidden;border-radius:6px;">${artSvg}</div>`;
   }
 
-  const spriteFn = BUILDING_SPRITE_CATALOG[buildingId];
-  if (!spriteFn) {
+  const rawSvg = art.buildingSvg(buildingId, palette);
+  if (!rawSvg) {
     return `<div style="width:${ICON_SIZE_PX}px;height:${ICON_SIZE_PX}px;flex:none;` +
       `display:flex;align-items:center;justify-content:center;font-size:20px;">` +
       `${PRODUCTION_ICON_FALLBACK}</div>`;
   }
 
-  const rawSvg = spriteFn({ palette, svgOnly: true });
   const hash = Math.abs(djb2XorUnsigned(phaseKey));
   const suffix = `${buildingId}-${hash}`;
   // SpriteFrame's svgOnly output always bakes in `width="192" height="192"` (the sprite's

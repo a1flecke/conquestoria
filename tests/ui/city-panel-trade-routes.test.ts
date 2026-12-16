@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { GameState, HexCoord } from '@/core/types';

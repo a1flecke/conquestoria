@@ -1,11 +1,13 @@
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { createGameButton } from '@/ui/ui-kit';
-import { UNIT_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
+import type { SpriteArt } from '@/app/ports';
 
 export interface BestiaryPanelCallbacks {
   onClose: () => void;
   slayerNameFor: (civId: string) => string;
+  /** Each beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
+  art: SpriteArt;
 }
 
 const TIER_LABELS: Record<number, string> = {
@@ -126,11 +128,10 @@ export function createBestiaryPanel(
       art.textContent = '❓';
       art.style.fontSize = '40px';
     } else if (entry.unitType) {
-      const sprite = UNIT_SPRITE_CATALOG[entry.unitType];
       const holder = document.createElement('div');
       holder.style.cssText = 'width:72px;height:72px;overflow:hidden;';
       // Sprite SVGs are module-authored strings, never game/user input — safe for innerHTML.
-      holder.innerHTML = sprite({ palette: NEUTRAL_FACTION_PALETTE, svgOnly: true });
+      holder.innerHTML = callbacks.art.unitSvg(entry.unitType, NEUTRAL_FACTION_PALETTE) ?? '';
       const svg = holder.querySelector('svg');
       svg?.setAttribute('width', '100%');
       svg?.setAttribute('height', '100%');

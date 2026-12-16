@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { spriteArt } from '../../helpers/sprite-art';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -110,7 +111,7 @@ describe('building production art (#620)', () => {
       });
 
       it('shows in the city panel icon at 36 px from a plain file URL, with no inline SVG id to collide', () => {
-        const html = getAnimatedBuildingIconHtml(id, derivePalette('#c0392b'), `city:${id}`);
+        const html = getAnimatedBuildingIconHtml(spriteArt, id, derivePalette('#c0392b'), `city:${id}`);
         expect(html).toContain(`images/buildings/art/${id}.png`);
         expect(html).toContain('width="36"');
         expect(html).not.toMatch(/\bid="/);
@@ -120,7 +121,7 @@ describe('building production art (#620)', () => {
 
   it('a building without art still gets its SVG sprite in the panel icon', () => {
     const unpainted = getUnpaintedBuildingId();
-    const html = getAnimatedBuildingIconHtml(unpainted, derivePalette('#c0392b'), `city:${unpainted}`);
+    const html = getAnimatedBuildingIconHtml(spriteArt, unpainted, derivePalette('#c0392b'), `city:${unpainted}`);
     expect(html).not.toContain('images/buildings/art/');
     expect(html).toContain('<svg');
   });

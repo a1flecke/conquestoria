@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createSlotIndex } from '@/ui/dom-slot-index';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import { simTimeout } from '../helpers/sim-timeout';

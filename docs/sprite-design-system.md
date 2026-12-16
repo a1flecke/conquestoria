@@ -118,7 +118,7 @@ Live render surfaces:
   and any other legendary wonder keeps the construction emoji.
   Canvas-rasterized, always static (see sprite-loader.ts's two-pipeline note below).
 - **City panel Buildings list** — `src/ui/city-panel-building-icon.ts`'s
-  `getAnimatedBuildingIconHtml()` renders every *built* building as a small (36px) animated
+  `getAnimatedBuildingIconHtml()` (fed the renderer's art through the `SpriteArt` port, #2056 B4) renders every *built* building as a small (36px) animated
   `.cq-v2` DOM sprite next to its row, picking up `sprite-animations-v2.css` idle animation for
   free. Falls back to `PRODUCTION_ICON_FALLBACK` (🏗️) for the ~70 of 74 legendary-wonder ids with
   no `BUILDING_SPRITE_CATALOG` entry (only `pyramids`, `colosseum`, `great_library` and `lighthouse`

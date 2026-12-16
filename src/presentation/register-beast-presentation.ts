@@ -59,6 +59,7 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
             slayerName,
             rewardLines,
             onContinue: () => { if (!isApex) ctx.maybeShowPendingHoardChoice(); },
+            art: ctx.art,
           });
         }
         // #551: the tier<3 case's toast used to be a separate showNotification
@@ -90,6 +91,7 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
           unitType: def.unitType,
           onContinue: () => {},
           onOpenBestiary: () => ctx.router.open('bestiary'),
+          art: ctx.art,
         });
       }
     }),

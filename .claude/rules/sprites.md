@@ -53,9 +53,11 @@ detail and history: `docs/rules-rationale/sprites.md`.
   never preload the set.
 - Pipeline: `python3 -I scripts/building-sprite/building_sprite.py scan|preview|build <spec>`; originals never
   committed; provenance in `design/building-art/`; update the ledger count.
-- **Every city-panel production list draws icons through `getProductionItemIconHtml(itemId, owner)`**, with the
+- **Every city-panel production list draws icons through `getProductionItemIconHtml(art, itemId, owner)`**, with the
   *city owner's* `{ palette, color }` (hot seat: never the viewer's). Never `getProductionIconForItem`
   (`city-panel-production-art.test.ts`, `unit-icon-source.test.ts`).
+- **`src/ui` draws sprite art only through the `SpriteArt` port** (`src/app/ports.ts`; the renderer's `spriteArt`,
+  handed in from `main.ts`), never by importing `src/renderer` (#2056 B4; the layer check refuses `ui → renderer`).
 
 ## DOM-Overlay Live Fallback For Uncovered Unit Sprites
 
