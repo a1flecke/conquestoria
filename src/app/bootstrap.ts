@@ -490,6 +490,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     bus,
     audio,
     uiLayer,
+    panelViews,
     selection,
     selectionController,
     turnFlow,

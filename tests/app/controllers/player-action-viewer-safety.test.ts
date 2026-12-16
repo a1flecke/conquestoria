@@ -11,6 +11,7 @@ import {
   createPlayerActionController,
   type PlayerActionControllerDeps,
 } from '@/app/controllers/player-action-controller';
+import { panelViews } from '@/ui/panel-views';
 import {
   expectViewerSafety,
   type ViewerSurface,
@@ -63,6 +64,7 @@ const surface: ViewerSurface<World, unknown> = {
       bus,
       audio: { playCue: vi.fn() },
       uiLayer: document.createElement('div'),
+      panelViews,
       selection: { getSelectedUnitId: () => null, setPendingIntent: vi.fn() },
       selectionController: {
         selectUnit: vi.fn(), deselectUnit: vi.fn(), selectNextUnit: vi.fn(), refreshCurrentPlayerVisibility: vi.fn(),

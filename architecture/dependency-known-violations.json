@@ -768,61 +768,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/player-action-shared.ts",
-    "to": "src/ui/unit-turn-flow.ts",
-    "unresolvedTo": "@/ui/unit-turn-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/player-combat-actions.ts",
     "to": "src/ui/city-capture-panel.ts",
     "unresolvedTo": "@/ui/city-capture-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/player-unit-actions.ts",
-    "to": "src/ui/unit-delete-confirmation-panel.ts",
-    "unresolvedTo": "@/ui/unit-delete-confirmation-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/player-unit-actions.ts",
-    "to": "src/ui/unit-turn-flow.ts",
-    "unresolvedTo": "@/ui/unit-turn-flow",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
@@ -923,24 +871,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/selection-shared.ts",
-    "to": "src/ui/unit-turn-flow.ts",
-    "unresolvedTo": "@/ui/unit-turn-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/selection-unit-commands.ts",
     "to": "src/ui/selected-unit-info.ts",
     "unresolvedTo": "@/ui/selected-unit-info",
@@ -1000,24 +930,6 @@
       "aliased-tsconfig",
       "aliased-tsconfig-paths",
       "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/turn-flow-shared.ts",
-    "to": "src/ui/unit-turn-flow.ts",
-    "unresolvedTo": "@/ui/unit-turn-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
       "import"
     ],
     "rule": {

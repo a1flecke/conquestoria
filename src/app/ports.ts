@@ -848,6 +848,51 @@ export interface CityPanelViews {
   wonder(container: HTMLElement, state: GameState, cityId: string, callbacks: WonderPanelCallbacks): HTMLElement;
 }
 
+export interface EndTurnWarningUnit {
+  unitId: string;
+  label: string;
+  positionLabel: string;
+  health?: number;
+}
+
+export interface EndTurnWarningConfig {
+  unmovedUnits: EndTurnWarningUnit[];
+  onGoToUnit: (unitId: string) => void;
+  onEndTurnAnyway: () => void;
+  onCancel: () => void;
+}
+
+export interface UnitDeleteConfirmationConfig {
+  unitName: string;
+  /** Overrides the default `Delete ${unitName}?` title — use for non-destructive but
+   * final actions (e.g. a missionary consumed by a successful preach) so the framing
+   * doesn't read as a warning about an accidental/destructive action. */
+  title?: string;
+  bodyText?: string;
+  /** Overrides the default "Delete Unit" confirm-button label — pair with `hideCancel`
+   * for actions where the removal already happened and this panel is acknowledging it,
+   * not gating it. */
+  confirmLabel?: string;
+  /** Hides the Cancel button — use when the unit removal already occurred (e.g. a
+   * missionary consumed by its own last preach charge) so there is nothing left to
+   * cancel; onConfirm becomes the single "OK" dismissal. */
+  hideCancel?: boolean;
+  /** 'danger' (default) is the destructive-action red styling. 'neutral' swaps the title
+   * color and the confirm button to a calm, non-alarming palette — use for acknowledgment
+   * dialogs (like a missionary consumed by a successful preach) where nothing bad
+   * happened; a red "OK" button after good news reads as a warning to younger players. */
+  tone?: 'danger' | 'neutral';
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+/** The decision modals of the unit turn (`unit-turn-flow`, `player-unit-actions`): the unmoved-units warning at
+ * End Turn and the delete / consumed-unit confirmation. */
+export interface UnitTurnPanelViews {
+  endTurnWarning(container: HTMLElement, config: EndTurnWarningConfig): HTMLElement;
+  unitDeleteConfirmation(container: HTMLElement, config: UnitDeleteConfirmationConfig): HTMLElement;
+}
+
 export interface PanelViews {
   /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
   readonly knowledge: KnowledgePanelViews;
@@ -855,4 +900,5 @@ export interface PanelViews {
   readonly espionage: EspionagePanelViews;
   readonly worldThreat: WorldThreatPanelViews;
   readonly city: CityPanelViews;
+  readonly unitTurn: UnitTurnPanelViews;
 }

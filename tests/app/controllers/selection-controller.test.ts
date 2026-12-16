@@ -11,7 +11,7 @@ import { createGameSession } from '@/app/game-session';
 import { createSelectionStore } from '@/app/selection-store';
 import { createPanelHost } from '@/app/panel-host';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
-import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
+import type { UnitTurnFlow } from '@/app/controllers/unit-turn-flow';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
 import { hexKey } from '@/systems/hex-utils';

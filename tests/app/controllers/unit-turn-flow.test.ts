@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { createUnitTurnFlow, type UnitTurnFlowDeps } from '@/ui/unit-turn-flow';
+import { createUnitTurnFlow, type UnitTurnFlowDeps } from '@/app/controllers/unit-turn-flow';
+import { panelViews } from '@/ui/panel-views';
 import { createGameSession } from '@/app/game-session';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -108,6 +109,7 @@ function makeFlow(initialState: GameState, bus?: EventBus) {
   };
   const deps: UnitTurnFlowDeps = {
     uiLayer: document.body,
+    views: panelViews.unitTurn,
     getState: () => session.getState(),
     commit: next => session.commit(next),
     batch: fn => session.batch(fn),
@@ -117,7 +119,6 @@ function makeFlow(initialState: GameState, bus?: EventBus) {
     selectNextUnit: calls.selectNextUnit,
     centerOn: calls.centerOn,
     refreshVisibility: calls.refreshVisibility,
-    updateHUD: calls.updateHUD,
     showNotification: calls.showNotification,
     setBlockingOverlay: id => { overlayStates.push(id); },
     endTurn: calls.endTurn,

@@ -3,13 +3,13 @@
  * `PlayerActionController` interface and its deps. Slices import from here, never from the composite.
  */
 import type { EventBus } from '@/core/event-bus';
-import type { GameAudio, GameSession, MapRenderer, Notifier, SelectionStore } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, Notifier, PanelViews, SelectionStore } from '@/app/ports';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';
 import type { AdvisorSystem } from '@/app/advisor-system';
 import type { Civilization, CivBonusEffect, CombatResult, HexCoord, UnitType, WorkerActionType } from '@/core/types';
-import type { UnitTurnFlow } from '@/ui/unit-turn-flow';
+import type { UnitTurnFlow } from '@/app/controllers/unit-turn-flow';
 
 export interface PlayerActionController {
   getUnitTurnFlow(): UnitTurnFlow;
@@ -45,6 +45,8 @@ export interface PlayerActionControllerDeps {
   /** #2056 B4: the action sound effects (found city, attack, bombard). */
   readonly audio: Pick<GameAudio, 'playCue'>;
   readonly uiLayer: HTMLDivElement;
+  /** #2056 B4: the unit-turn decision modals, the UI adapter's, from `main.ts`. */
+  readonly panelViews: Pick<PanelViews, 'unitTurn'>;
   readonly selection: Pick<SelectionStore, 'getSelectedUnitId' | 'setPendingIntent'>;
   readonly selectionController: Pick<
     SelectionController,
