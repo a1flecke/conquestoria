@@ -1,0 +1,21 @@
+import type { SpriteArt } from '@/app/ports';
+import { buildBuildingArtPanelSvg } from '../buildings/building-art-sprite';
+import { BUILDING_SPRITE_CATALOG, UNIT_SPRITE_CATALOG } from './sprite-catalog';
+import { getUnitIconSource } from './unit-icon-source';
+
+const isUnitSprite = (unitType: string): unitType is keyof typeof UNIT_SPRITE_CATALOG =>
+  Object.prototype.hasOwnProperty.call(UNIT_SPRITE_CATALOG, unitType);
+const isBuildingSprite = (buildingId: string): boolean => Object.prototype.hasOwnProperty.call(BUILDING_SPRITE_CATALOG, buildingId);
+
+/**
+ * The renderer's sprite catalogs, as the DOM panels see them (#2056 B4). `main.ts` passes this in; `src/ui` reaches the
+ * art only through the `SpriteArt` port. Lookups are own-property checks, so an id such as `__proto__` has no art.
+ */
+export const spriteArt: SpriteArt = {
+  unitSvg: (unitType, palette) =>
+    isUnitSprite(unitType) ? UNIT_SPRITE_CATALOG[unitType]({ palette, svgOnly: true }) || null : null,
+  unitIcon: getUnitIconSource,
+  buildingSvg: (buildingId, palette) =>
+    isBuildingSprite(buildingId) ? BUILDING_SPRITE_CATALOG[buildingId]({ palette, svgOnly: true }) || null : null,
+  buildingArtSvg: buildBuildingArtPanelSvg,
+};

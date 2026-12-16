@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { makeLegendaryWonderFixture } from '../systems/helpers/legendary-wonder-fixture';
 import type { GameState } from '@/core/types';
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { ActiveCrisis } from '@/core/types';

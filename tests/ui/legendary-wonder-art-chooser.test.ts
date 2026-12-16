@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { getProductionIconForItem } from '@/systems/city-production-presentation';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 

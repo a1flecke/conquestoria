@@ -1,7 +1,7 @@
 import type { UnitType } from '@/core/types';
 import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { createGameButton } from '@/ui/ui-kit';
-import { UNIT_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
+import type { SpriteArt } from '@/app/ports';
 
 export interface BeastSightingBannerOptions {
   name: string;
@@ -9,6 +9,8 @@ export interface BeastSightingBannerOptions {
   unitType: UnitType;
   onContinue: () => void;
   onOpenBestiary: () => void;
+  /** The beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
+  art: SpriteArt;
 }
 
 export function showBeastSightingBanner(container: HTMLElement, options: BeastSightingBannerOptions): HTMLElement {
@@ -28,9 +30,8 @@ export function showBeastSightingBanner(container: HTMLElement, options: BeastSi
 
   const art = document.createElement('div');
   art.style.cssText = 'width:120px;height:120px;margin:0 auto 8px;';
-  const sprite = UNIT_SPRITE_CATALOG[options.unitType];
   // Sprite SVGs are module-authored strings, never game/user input — safe for innerHTML.
-  art.innerHTML = sprite({ palette: NEUTRAL_FACTION_PALETTE, svgOnly: true });
+  art.innerHTML = options.art.unitSvg(options.unitType, NEUTRAL_FACTION_PALETTE) ?? '';
   card.appendChild(art);
 
   const nameEl = document.createElement('h2');

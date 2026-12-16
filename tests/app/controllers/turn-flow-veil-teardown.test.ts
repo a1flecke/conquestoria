@@ -8,6 +8,7 @@ import { createPanelRouter } from '@/app/panel-router';
 import type { PanelDescriptor, PanelId, PanelRegistry } from '@/app/panel-registry';
 import { createTurnFlowController } from '@/app/controllers/turn-flow-controller';
 import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
+import { spriteArt } from '../../helpers/sprite-art';
 import { baseDeps, clearRequiredChoices, makeFixture } from '../../helpers/turn-flow-harness';
 
 /**
@@ -140,6 +141,7 @@ describe('hot-seat veil teardown (#1014 follow-up: derived, not hand-listed)', (
       flavor: 'A basilisk was sighted near your border.',
       unitType: 'warrior',
       onContinue: () => {},
+      art: spriteArt,
       onOpenBestiary: () => {},
     });
     expect(uiLayer.querySelector('#beast-sighting-banner')).not.toBeNull();

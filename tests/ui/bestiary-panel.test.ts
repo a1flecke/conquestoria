@@ -2,6 +2,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createBestiaryPanel } from '@/ui/bestiary-panel';
+import { spriteArt } from '../helpers/sprite-art';
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 
 const unknownEntry: BestiaryEntry = {
@@ -25,7 +26,7 @@ describe('bestiary panel', () => {
   });
 
   it('renders unknown entries with hint only — never the name (negative privacy test)', () => {
-    createBestiaryPanel(container, [unknownEntry], { onClose: () => {}, slayerNameFor: () => '' });
+    createBestiaryPanel(container, [unknownEntry], { onClose: () => {}, slayerNameFor: () => '', art: spriteArt });
     const panel = container.querySelector('#bestiary-panel')!;
     expect(panel.textContent).toContain('Something heavy lives there');
     expect(panel.textContent).not.toContain('Giant Boar');
@@ -33,14 +34,14 @@ describe('bestiary panel', () => {
   });
 
   it('renders sighted entries with name and tier', () => {
-    createBestiaryPanel(container, [sightedEntry], { onClose: () => {}, slayerNameFor: () => '' });
+    createBestiaryPanel(container, [sightedEntry], { onClose: () => {}, slayerNameFor: () => '', art: spriteArt });
     const panel = container.querySelector('#bestiary-panel')!;
     expect(panel.textContent).toContain('Giant Boar');
     expect(panel.textContent).toContain('Sighted');
   });
 
   it('contains discovered beast art inside its fixed 72px slot', () => {
-    createBestiaryPanel(container, [{ ...sightedEntry, unitType: 'beast_sea_serpent' }], { onClose: () => {}, slayerNameFor: () => '' });
+    createBestiaryPanel(container, [{ ...sightedEntry, unitType: 'beast_sea_serpent' }], { onClose: () => {}, slayerNameFor: () => '', art: spriteArt });
 
     const art = container.querySelector('[data-bestiary-entry] > div') as HTMLElement;
     const holder = art.firstElementChild as HTMLElement;
@@ -52,7 +53,7 @@ describe('bestiary panel', () => {
   });
 
   it('renders slain entries with slayer credit and turn', () => {
-    createBestiaryPanel(container, [slainEntry], { onClose: () => {}, slayerNameFor: () => 'Rome' });
+    createBestiaryPanel(container, [slainEntry], { onClose: () => {}, slayerNameFor: () => 'Rome', art: spriteArt });
     const panel = container.querySelector('#bestiary-panel')!;
     expect(panel.textContent).toContain('Slain');
     expect(panel.textContent).toContain('Rome');
@@ -61,8 +62,8 @@ describe('bestiary panel', () => {
 
   it('close button removes the panel; reopening never duplicates', () => {
     let closed = 0;
-    createBestiaryPanel(container, [unknownEntry], { onClose: () => { closed++; }, slayerNameFor: () => '' });
-    createBestiaryPanel(container, [unknownEntry], { onClose: () => { closed++; }, slayerNameFor: () => '' });
+    createBestiaryPanel(container, [unknownEntry], { onClose: () => { closed++; }, slayerNameFor: () => '', art: spriteArt });
+    createBestiaryPanel(container, [unknownEntry], { onClose: () => { closed++; }, slayerNameFor: () => '', art: spriteArt });
     expect(container.querySelectorAll('#bestiary-panel')).toHaveLength(1);
     (container.querySelector('#bestiary-panel button[data-action="close"]') as HTMLButtonElement).click();
     expect(container.querySelector('#bestiary-panel')).toBeNull();
@@ -70,7 +71,7 @@ describe('bestiary panel', () => {
   });
 
   it('lists every provided entry (catalog completeness)', () => {
-    createBestiaryPanel(container, [unknownEntry, sightedEntry], { onClose: () => {}, slayerNameFor: () => '' });
+    createBestiaryPanel(container, [unknownEntry, sightedEntry], { onClose: () => {}, slayerNameFor: () => '', art: spriteArt });
     expect(container.querySelectorAll('#bestiary-panel [data-bestiary-entry]')).toHaveLength(2);
   });
 
@@ -81,7 +82,7 @@ describe('bestiary panel', () => {
         { ...unknownEntry, lairId: 'lair-1' },
         { ...sightedEntry, lairId: 'lair-2' },
       ],
-      { onClose: () => {}, slayerNameFor: () => 'Rome' },
+      { onClose: () => {}, slayerNameFor: () => 'Rome', art: spriteArt },
     );
 
     const filterBtns = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-bestiary-filter]'));

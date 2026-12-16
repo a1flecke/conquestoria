@@ -1,6 +1,7 @@
 import { createGameButton } from '@/ui/ui-kit';
 import type { UnitType } from '@/core/types';
-import { UNIT_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
+import type { SpriteArt } from '@/app/ports';
+import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 import { markModal } from '@/ui/modal-contract';
 
 export interface BeastSlayCeremonyOptions {
@@ -9,6 +10,8 @@ export interface BeastSlayCeremonyOptions {
   slayerName: string;
   rewardLines: string[];
   onContinue: () => void;
+  /** The beast's sprite (#2056 B4): the renderer's catalog, handed in, never imported. */
+  art: SpriteArt;
 }
 
 export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlayCeremonyOptions): HTMLElement {
@@ -28,10 +31,8 @@ export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlay
 
   const art = document.createElement('div');
   art.style.cssText = 'width:140px;height:140px;margin:0 auto 8px;filter:drop-shadow(0 0 12px rgba(232,193,112,0.5));';
-  const spriteRenderer = UNIT_SPRITE_CATALOG[options.unitType];
-  if (spriteRenderer) {
-    art.innerHTML = spriteRenderer({ palette: { mid: '#888', dark: '#555', bright: '#bbb', trim: '#999' } as never, svgOnly: true });
-  }
+  // Sprite SVGs are module-authored strings, never game/user input — safe for innerHTML.
+  art.innerHTML = options.art.unitSvg(options.unitType, NEUTRAL_FACTION_PALETTE) ?? '';
   card.appendChild(art);
 
   const title = document.createElement('h2');

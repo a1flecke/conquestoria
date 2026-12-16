@@ -20,7 +20,7 @@
 import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
-import type { GameSession, SaveRepository, SelectionStore } from '@/app/ports';
+import type { GameSession, SaveRepository, SelectionStore, SpriteArt } from '@/app/ports';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { DiplomacyActionsController } from '@/app/controllers/diplomacy-actions-controller';
@@ -70,6 +70,8 @@ export interface PanelActionsCommonDeps {
   readonly saves: Pick<SaveRepository, 'autoSave' | 'saveSettings'>;
   readonly bus: EventBus;
   readonly uiLayer: HTMLDivElement;
+  /** #2056 B4: the sprite art the bestiary and city panel draw, from `main.ts`. */
+  readonly art: SpriteArt;
   readonly getElementById: (id: string) => HTMLElement | null;
   readonly selection: Pick<SelectionStore, 'setPirateSelection' | 'getPirateSelection' | 'getSelectedUnitId'>;
   readonly selectionController: Pick<SelectionController, 'selectUnit' | 'deselectUnit' | 'startAutoExplore'>;

@@ -2,6 +2,9 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
+import { spriteArt } from '../helpers/sprite-art';
+import type { SpriteArt } from '@/app/ports';
+import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
 
 const BASE_OPTIONS = {
   name: 'Giant Boar',
@@ -9,6 +12,7 @@ const BASE_OPTIONS = {
   unitType: 'beast_boar' as const,
   onContinue: vi.fn(),
   onOpenBestiary: vi.fn(),
+  art: spriteArt,
 };
 
 describe('beast-sighting-banner', () => {
@@ -18,6 +22,17 @@ describe('beast-sighting-banner', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     vi.clearAllMocks();
+  });
+
+  it('draws the art it is handed (#2056 B4), and draws nothing for a beast without art', () => {
+    const unitSvg = vi.fn<SpriteArt['unitSvg']>(() => '<svg data-test-art="boar"></svg>');
+    showBeastSightingBanner(container, { ...BASE_OPTIONS, art: { ...spriteArt, unitSvg } });
+    expect(unitSvg).toHaveBeenCalledWith('beast_boar', NEUTRAL_FACTION_PALETTE);
+    expect(container.querySelector('[data-test-art="boar"]')).not.toBeNull();
+
+    showBeastSightingBanner(container, { ...BASE_OPTIONS, art: { ...spriteArt, unitSvg: () => null } });
+    expect(container.querySelector('#beast-sighting-banner svg')).toBeNull();
+    expect(container.querySelector('#beast-sighting-banner')!.textContent).toContain('Giant Boar');
   });
 
   it('renders beast name and flavor text', () => {

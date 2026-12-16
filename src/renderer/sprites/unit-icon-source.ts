@@ -2,16 +2,11 @@ import { UNIT_SPRITE_CATALOG } from './sprite-catalog';
 import { derivePalette, NEUTRAL_FACTION_PALETTE } from './sprite-system';
 import { listPngUnitManifests } from './png/png-sprite-catalog';
 import { buildPngUnitSpriteHtml, resolvePngTint } from './png/png-sprite-html';
+import type { UnitIconSource } from '@/app/ports';
 
-/**
- * What a panel draws for a unit icon (#1535): the unit's real sprite from the canonical catalogs, never a list kept beside them.
- * A unit with a PNG manifest is a PNG unit (tinted at runtime, so any owner colour works); every other unit comes from the SVG
- * catalog. The panel owns sizing, id numbering and the wrapper; this module only says which sprite and in what colour.
- */
-export type UnitIconSource =
-  | { readonly kind: 'png'; readonly html: string }
-  | { readonly kind: 'svg'; readonly svg: string };
-
+// What a panel draws for a unit icon (#1535): the unit's real sprite from the canonical catalogs, never a list kept
+// beside them. A unit with a PNG manifest is a PNG unit (tinted at runtime, so any owner colour works); every other
+// unit comes from the SVG catalog.
 const isCatalogued = (unitType: string): unitType is keyof typeof UNIT_SPRITE_CATALOG =>
   Object.prototype.hasOwnProperty.call(UNIT_SPRITE_CATALOG, unitType);
 

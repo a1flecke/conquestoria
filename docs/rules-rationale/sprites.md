@@ -154,7 +154,7 @@ file is missing or fails to load (a catalog test fails if it goes).
   256 px, quantises to a palette PNG (<= 70 KB) and writes `design/building-art/<id>.provenance.json`. Update the `ChatGPT image generation
   (building sprites)` count in `docs/asset-rights-ledger.md` (`asset-rights-ledger.test.ts` fails otherwise).
 - **Every production list in the city panel** (build chooser, unit rows, locked-items list and its "show more" expansion, the "Producing" line
-  and the queue) draws its icon through `getProductionItemIconHtml(itemId, owner)` (`city-panel-building-icon.ts`), where `owner` is the required
+  and the queue) draws its icon through `getProductionItemIconHtml(art, itemId, owner)` (`city-panel-building-icon.ts`; `art` is the `SpriteArt` port, #2056 B4), where `owner` is the required
   `{ palette, color }` of the *city's* owner (hot seat: never the viewer's seat). It returns, in order: a building with art as the 28 px art with
   the owner's banner (`data-building-art`); a unit as its real sprite (`data-unit-art`, from `getUnitIconSource`, `src/renderer/sprites/unit-icon-source.ts`:
   the SVG catalog, or the first frame of the PNG sheet for a unit with a manifest, held still by `.cq-png-static`; SVG ids are numbered per icon);

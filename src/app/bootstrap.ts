@@ -33,7 +33,7 @@ import type { EventBus } from '@/core/event-bus';
 import { AdvisorSystem } from '@/ui/advisor-system';
 import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import type { GameSession, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
+import type { GameSession, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createCeremonyCoordinator, type CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -116,6 +116,8 @@ export interface AppCompositionDeps {
   readonly selection: SelectionStore;
   readonly userSettingsStore: UserSettingsStore;
   readonly saves: SaveRepository;
+  /** #2056 B4: the renderer's sprite art, for the DOM panels that draw it. */
+  readonly art: SpriteArt;
   readonly getNotifier: () => Notifier;
   readonly setNotifier: (notifier: Notifier) => void;
   /**
@@ -141,7 +143,7 @@ export interface AppComposition {
 export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   const {
     canvas, uiLayer, renderLoop, audio, bus, roundPresentationGate,
-    session, unpublished, selection, userSettingsStore, saves, getNotifier, setNotifier,
+    session, unpublished, selection, userSettingsStore, saves, art, getNotifier, setNotifier,
   } = deps;
   // #1996: what the notifier and the advisor Council record about what they have already shown (the
   // notification log, the hot-seat handoff queue, the Council callback ledger). Either can run during a
@@ -328,6 +330,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     saves,
     bus,
     uiLayer,
+    art,
     getElementById: id => document.getElementById(id),
     selection,
     audio,
@@ -636,6 +639,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     playGeneralAbility: moment => renderLoop.playGeneralAbility(moment),
     showEspionageCaptureChoice: (spyId, spyOwner) => playerActions.showEspionageCaptureChoice(spyId, spyOwner),
     uiLayer,
+    art,
     maybeShowPendingHoardChoice: () => maybeShowPendingHoardChoice(),
     isPresentationSuppressed: () => roundPresentationGate.isSuppressed(),
     resetAdvisorMessage: id => advisorSystem.resetMessage(id),

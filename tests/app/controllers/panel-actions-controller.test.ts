@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
+import { spriteArt } from '../../helpers/sprite-art';
 import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
@@ -151,6 +152,7 @@ function makeDeps(state: GameState, overrides: Partial<PanelActionsControllerDep
     saves: createModuleBackedSaveRepository(),
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
+    art: spriteArt,
     getElementById: vi.fn((id: string) => document.getElementById(id)),
     selection: {
       setPirateSelection: vi.fn(),

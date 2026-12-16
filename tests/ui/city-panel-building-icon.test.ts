@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { spriteArt } from '../helpers/sprite-art';
 import { namespaceSvgIds, getAnimatedBuildingIconHtml } from '@/ui/city-panel-building-icon';
 import { NEUTRAL_FACTION_PALETTE } from '@/renderer/sprites/sprite-system';
 import { getUnpaintedBuildingId, getUnpaintedBuildingIds } from '../helpers/unpainted-buildings';
@@ -56,7 +57,7 @@ describe('getAnimatedBuildingIconHtml', () => {
   });
 
   it('renders the animated wrapper for a building present in BUILDING_SPRITE_CATALOG', () => {
-    const html = getAnimatedBuildingIconHtml(unpainted, NEUTRAL_FACTION_PALETTE, `city-a:${unpainted}`);
+    const html = getAnimatedBuildingIconHtml(spriteArt, unpainted, NEUTRAL_FACTION_PALETTE, `city-a:${unpainted}`);
     expect(html).toContain('cq-sprite-wrap');
     expect(html).toContain('cq-v2');
     expect(html).toContain('data-state="idle"');
@@ -64,21 +65,21 @@ describe('getAnimatedBuildingIconHtml', () => {
   });
 
   it('does not throw and falls back to the production-icon emoji for a legendary-wonder id with no catalog entry', () => {
-    expect(() => getAnimatedBuildingIconHtml('grand-canal', NEUTRAL_FACTION_PALETTE, 'city-a:grand-canal')).not.toThrow();
-    const html = getAnimatedBuildingIconHtml('grand-canal', NEUTRAL_FACTION_PALETTE, 'city-a:grand-canal');
+    expect(() => getAnimatedBuildingIconHtml(spriteArt, 'grand-canal', NEUTRAL_FACTION_PALETTE, 'city-a:grand-canal')).not.toThrow();
+    const html = getAnimatedBuildingIconHtml(spriteArt, 'grand-canal', NEUTRAL_FACTION_PALETTE, 'city-a:grand-canal');
     expect(html).toContain('🏗️');
     expect(html).not.toContain('cq-sprite-wrap');
   });
 
   it('renders a covered wonder (pyramids) as an animated sprite, not the fallback', () => {
-    const html = getAnimatedBuildingIconHtml('pyramids', NEUTRAL_FACTION_PALETTE, 'city-a:pyramids');
+    const html = getAnimatedBuildingIconHtml(spriteArt, 'pyramids', NEUTRAL_FACTION_PALETTE, 'city-a:pyramids');
     expect(html).toContain('cq-sprite-wrap');
     expect(html).not.toContain('🏗️');
   });
 
   it('gives two different phaseKeys two different --phase values, so identical building types desync', () => {
-    const a = getAnimatedBuildingIconHtml(unpainted, NEUTRAL_FACTION_PALETTE, `city-a:${unpainted}`);
-    const b = getAnimatedBuildingIconHtml(unpainted, NEUTRAL_FACTION_PALETTE, `city-b:${unpainted}`);
+    const a = getAnimatedBuildingIconHtml(spriteArt, unpainted, NEUTRAL_FACTION_PALETTE, `city-a:${unpainted}`);
+    const b = getAnimatedBuildingIconHtml(spriteArt, unpainted, NEUTRAL_FACTION_PALETTE, `city-b:${unpainted}`);
     const phaseOf = (html: string) => /--phase:([\d.]+)/.exec(html)?.[1];
     expect(phaseOf(a)).not.toBe(phaseOf(b));
   });
@@ -88,7 +89,7 @@ describe('getAnimatedBuildingIconHtml', () => {
     // icons are art with no ids, and the assertion below passed without comparing anything.)
     const idsOf = (html: string) => [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
     const withIds = getUnpaintedBuildingIds()
-      .map(id => getAnimatedBuildingIconHtml(id, NEUTRAL_FACTION_PALETTE, `city-a:${id}`))
+      .map(id => getAnimatedBuildingIconHtml(spriteArt, id, NEUTRAL_FACTION_PALETTE, `city-a:${id}`))
       .filter(html => idsOf(html).length > 0)
       .slice(0, 2);
     expect(withIds, 'need two unpainted buildings whose SVG declares ids').toHaveLength(2);
@@ -98,7 +99,7 @@ describe('getAnimatedBuildingIconHtml', () => {
   });
 
   it('scales the icon to 36px without leaving the sprite\'s native 192px width/height as a duplicate attribute', () => {
-    const html = getAnimatedBuildingIconHtml(unpainted, NEUTRAL_FACTION_PALETTE, `city-a:${unpainted}`);
+    const html = getAnimatedBuildingIconHtml(spriteArt, unpainted, NEUTRAL_FACTION_PALETTE, `city-a:${unpainted}`);
     const svgTagMatch = /<svg\b[^>]*>/.exec(html);
     expect(svgTagMatch).toBeTruthy();
     const svgTag = svgTagMatch![0];

@@ -142,7 +142,7 @@
   },
   {
    "pair": "main.ts -> renderer",
-   "count": 1
+   "count": 2
   },
   {
    "pair": "main.ts -> storage",
@@ -206,15 +206,11 @@
   },
   {
    "pair": "ui -> app",
-   "count": 6
+   "count": 7
   },
   {
    "pair": "ui -> core",
    "count": 14
-  },
-  {
-   "pair": "ui -> renderer",
-   "count": 6
   },
   {
    "pair": "ui -> storage",

@@ -59,6 +59,7 @@ export function createKnowledgePanelActionsController(
     createBestiaryPanel(deps.uiLayer, getBestiaryEntriesForPlayer(deps.session.getState(), deps.session.getState().currentPlayer), {
       onClose: () => {},
       slayerNameFor: (civId) => deps.session.getState().civilizations[civId]?.name ?? civId,
+      art: deps.art,
     });
   }
 

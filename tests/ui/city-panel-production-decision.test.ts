@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { EventBus } from '@/core/event-bus';
 import type { City, GameState } from '@/core/types';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';

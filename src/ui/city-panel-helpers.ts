@@ -6,10 +6,13 @@ import { getCivMaterialLedger } from '@/systems/resource-material-state';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { ProductionCostContext } from '@/systems/production-cost-context';
 import type { RushBuyDisabledReason } from '@/systems/economy-system';
+import type { SpriteArt } from '@/app/ports';
 
 export type { City, CityFocus, GameState, HexCoord, ResourceType };
 
 export interface CityPanelCallbacks {
+  /** Not a callback: the production-icon sprites (#2056 B4), the renderer's catalog handed in, never imported. */
+  art: SpriteArt;
   onBuild: (cityId: string, itemId: string) => GameState | void;
   onMoveQueueItem?: (cityId: string, fromIndex: number, toIndex: number) => GameState | void;
   onRemoveQueueItem?: (cityId: string, index: number) => GameState | void;

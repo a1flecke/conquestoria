@@ -1001,7 +1001,8 @@
     "tests/renderer/sprites/v2/cannon-grenadier-native.test.ts": 5.97998046875,
     "tests/renderer/sprites/v2/index.test.ts": 171.436767578125,
     "tests/testing/e2e-dev-harness.test.ts": 2700,
-    "tests/app/view-models/unit-movement-timing.test.ts": 4
+    "tests/app/view-models/unit-movement-timing.test.ts": 4,
+    "tests/renderer/sprites/sprite-art.test.ts": 20
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1582,6 +1583,7 @@
       "tests/renderer/render-loop-unit-death-pose.test.ts",
       "tests/renderer/sprite-overlay.test.ts",
       "tests/renderer/sprites/png/png-sprite-overlay.test.ts",
+      "tests/renderer/sprites/sprite-art.test.ts",
       "tests/renderer/sprites/sprite-catalog.test.ts",
       "tests/renderer/sprites/sprite-demand.test.ts",
       "tests/renderer/sprites/sprite-load-queue.test.ts",

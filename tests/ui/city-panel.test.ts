@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createCityPanel, createCityPanelView } from '@/ui/city-panel';
+import { createCityPanel, createCityPanelView } from '../helpers/city-panel';
 import { getProductionIconForItem, PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
 import { getUnpaintedBuildingId } from '../helpers/unpainted-buildings';
 import { SESSION_SHOWN_TIPS } from '@/ui/advisor-system';

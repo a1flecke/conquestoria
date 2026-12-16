@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { spriteArt } from '../helpers/sprite-art';
 import { describe, it, expect, vi } from 'vitest';
-import { createCityPanel } from '@/ui/city-panel';
+import { createCityPanel } from '../helpers/city-panel';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { derivePalette } from '@/renderer/sprites/sprite-system';
 import { BUILDING_ART_IDS } from '@/renderer/buildings/building-art-catalog';
@@ -214,10 +215,10 @@ describe('getProductionItemIconHtml', () => {
   const red = owner('#c0392b');
 
   it('is the art for a building with art, the sprite for a unit, and the unchanged production icon for everything else', () => {
-    expect(getProductionItemIconHtml('royal_mint', red)).toContain('data-building-art="royal_mint"');
-    expect(getProductionItemIconHtml('warrior', red)).toContain('data-unit-art="warrior"');
-    expect(getProductionItemIconHtml(getUnpaintedBuildingId(), red)).not.toMatch(/data-(building|unit)-art/);
-    const fallback = getProductionItemIconHtml('legendary:not-a-wonder', red);
+    expect(getProductionItemIconHtml(spriteArt, 'royal_mint', red)).toContain('data-building-art="royal_mint"');
+    expect(getProductionItemIconHtml(spriteArt, 'warrior', red)).toContain('data-unit-art="warrior"');
+    expect(getProductionItemIconHtml(spriteArt, getUnpaintedBuildingId(), red)).not.toMatch(/data-(building|unit)-art/);
+    const fallback = getProductionItemIconHtml(spriteArt, 'legendary:not-a-wonder', red);
     expect(fallback).not.toContain('<svg');
     expect(fallback).not.toMatch(/data-(building|unit)-art/);
   });
@@ -227,20 +228,20 @@ describe('getProductionItemIconHtml', () => {
     const pngUnit = TRAINABLE_UNITS.find(unit => getPngUnitManifest(unit.type))!.type;
     const svgUnit = TRAINABLE_UNITS.find(unit => !getPngUnitManifest(unit.type))!.type;
     for (const id of ['royal_mint', svgUnit, pngUnit]) {
-      const a = getProductionItemIconHtml(id, red);
-      const b = getProductionItemIconHtml(id, blue);
+      const a = getProductionItemIconHtml(spriteArt, id, red);
+      const b = getProductionItemIconHtml(spriteArt, id, blue);
       expect(a, id).not.toBe(b);
       expect(a, id).toMatch(/c0392b|#[0-9a-f]{6}/i);
     }
-    expect(getProductionItemIconHtml('royal_mint', red)).toContain(derivePalette('#c0392b').mid);
-    expect(getProductionItemIconHtml('royal_mint', blue)).toContain(derivePalette('#2980b9').mid);
-    expect(getProductionItemIconHtml(pngUnit, red)).toContain('--cq-tint:#c0392b');
-    expect(getProductionItemIconHtml(pngUnit, blue)).toContain('--cq-tint:#2980b9');
+    expect(getProductionItemIconHtml(spriteArt, 'royal_mint', red)).toContain(derivePalette('#c0392b').mid);
+    expect(getProductionItemIconHtml(spriteArt, 'royal_mint', blue)).toContain(derivePalette('#2980b9').mid);
+    expect(getProductionItemIconHtml(spriteArt, pngUnit, red)).toContain('--cq-tint:#c0392b');
+    expect(getProductionItemIconHtml(spriteArt, pngUnit, blue)).toContain('--cq-tint:#2980b9');
   });
 
   it('holds a PNG unit on its first frame, so a list of icons never animates', () => {
     const pngUnit = TRAINABLE_UNITS.find(unit => getPngUnitManifest(unit.type))!.type;
-    const html = getProductionItemIconHtml(pngUnit, red);
+    const html = getProductionItemIconHtml(spriteArt, pngUnit, red);
     expect(html).toContain('cq-png-static');
     expect(html).toContain('data-unit-art-kind="png"');
   });
@@ -248,16 +249,16 @@ describe('getProductionItemIconHtml', () => {
   it('numbers the ids inside an SVG unit icon so repeated icons stay independent', () => {
     const svgWithIds = TRAINABLE_UNITS
       .map(unit => unit.type)
-      .find(type => !getPngUnitManifest(type) && /\bid="/.test(getProductionItemIconHtml(type, red)));
+      .find(type => !getPngUnitManifest(type) && /\bid="/.test(getProductionItemIconHtml(spriteArt, type, red)));
     if (!svgWithIds) return; // no unit sprite uses an id today: nothing to collide
-    const first = getProductionItemIconHtml(svgWithIds, red);
-    const second = getProductionItemIconHtml(svgWithIds, red);
+    const first = getProductionItemIconHtml(spriteArt, svgWithIds, red);
+    const second = getProductionItemIconHtml(spriteArt, svgWithIds, red);
     const idsOf = (html: string) => Array.from(html.matchAll(/\bid="([^"]+)"/g)).map(m => m[1]);
     for (const id of idsOf(first)) expect(idsOf(second)).not.toContain(id);
   });
 
   it('uses the neutral look for an owner with no colour rather than a hard-coded civ', () => {
-    const html = getProductionItemIconHtml('warrior', { palette: derivePalette('#8a8a8a'), color: null });
+    const html = getProductionItemIconHtml(spriteArt, 'warrior', { palette: derivePalette('#8a8a8a'), color: null });
     expect(html).toContain('data-unit-art="warrior"');
     expect(html).not.toContain('c0392b');
   });
