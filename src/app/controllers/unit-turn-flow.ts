@@ -4,7 +4,7 @@ import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { getUnmovedUnitsForEndTurn, removePlayerUnitFromState, skipUnitInState } from '@/systems/unit-lifecycle-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/systems/trade-route-economy';
-import type { UnitTurnPanelViews } from '@/app/ports';
+import type { UnitTurnPanelViews } from '@/app/panel-views-port';
 
 export interface UnitTurnFlowDeps {
   uiLayer: HTMLElement;

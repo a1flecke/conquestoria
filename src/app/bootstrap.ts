@@ -31,7 +31,8 @@ import type { EventBus } from '@/core/event-bus';
 import { AdvisorSystem } from '@/app/advisor-system';
 import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import type { GameAudio, GameSession, MapInputDevices, MapRenderer, Notifier, PanelViews, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
+import type { GameAudio, GameSession, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
+import type { PanelViews } from '@/app/panel-views-port';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createCeremonyCoordinator, type CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -267,6 +268,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
    */
   const ceremonies: CeremonyCoordinator = createCeremonyCoordinator({
     host,
+    views: panelViews.ceremonies,
     reducedMotion: prefersReducedMotion,
     requestMapHighlight: (item, reducedMotion) => {
       renderLoop.requestWonderDiscoveryHighlight(item.coord, item.visual, { reducedMotion });

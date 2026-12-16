@@ -54,20 +54,16 @@ import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-revea
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
-import type { VictoryPanelOptions } from '@/ui/victory-panel';
+import type { CeremonyPanelViews, VictoryPanelOptions } from '@/app/panel-views-port';
 import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
 import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
-import { createGrandContestMedalCeremony, GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/ui/grand-contest-medal-ceremony';
-import { showGeneralRetirementCeremony } from '@/ui/general-retirement-ceremony';
-import { createWonderDiscoveryRevealQueue, type WonderDiscoveryRevealQueueOptions } from '@/ui/wonder-discovery-queue';
+import { GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/app/panel-dom-ids';
+import { createWonderDiscoveryRevealQueue, type WonderDiscoveryRevealQueueOptions } from './wonder-discovery-queue';
 import {
   createLegendaryWonderCompletionQueue,
   type LegendaryWonderCompletionQueueOptions,
-} from '@/ui/legendary-wonder-completion-queue';
+} from './legendary-wonder-completion-queue';
 import { createBigMomentQueue } from '@/systems/big-moment-queue';
-import { createEventChainConclusionCeremony } from '@/ui/event-chain-conclusion-ceremony';
-import { createWorldRaceConclusionCeremony } from '@/ui/world-race-conclusion-ceremony';
-import { showVictoryPanel } from '@/ui/victory-panel';
 
 export interface CeremonyCoordinator {
   /** Queue a natural-wonder reveal. Plays when nothing is blocking and no move is settling. */
@@ -115,6 +111,8 @@ export interface CeremonyCoordinator {
 
 export interface CeremonyCoordinatorDeps {
   readonly host: PanelHost;
+  /** The ceremonies themselves, the UI adapter's (#2056 B4); the coordinator only sequences them. */
+  readonly views: CeremonyPanelViews;
   readonly reducedMotion: () => boolean;
   readonly requestMapHighlight: (item: WonderDiscoveryRevealItem, reducedMotion: boolean) => void;
   readonly playDiscoveryAudio: (wonderId: string) => void;
@@ -139,6 +137,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
 
   const wonderDiscoveryQueue = createWonderDiscoveryRevealQueue({
     container: deps.host.layer,
+    views: deps.views,
     isInteractionBlocked: () => deps.host.isInteractionBlocked(),
     requestMapHighlight: deps.requestMapHighlight,
     openAtlas: deps.openAtlas,
@@ -150,6 +149,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
 
   const legendaryCompletionQueue = createLegendaryWonderCompletionQueue({
     container: deps.host.layer,
+    views: deps.views,
     isInteractionBlocked: () => deps.host.isInteractionBlocked(),
     reducedMotion: deps.reducedMotion,
     openCity: deps.openCity,
@@ -161,7 +161,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   const presentEventChainConclusion = deps.presentEventChainConclusion
     ?? ((item: EventChainConclusionMomentItem) => new Promise<void>(resolve => {
       deps.host.setBlockingOverlay('event-chain-conclusion-ceremony');
-      createEventChainConclusionCeremony(deps.host.layer, item, {
+      deps.views.eventChainConclusion(deps.host.layer, item, {
         onResolve: () => {
           deps.host.setBlockingOverlay(null);
           resolve();
@@ -178,7 +178,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   const presentWorldRaceConclusion = deps.presentWorldRaceConclusion
     ?? ((item: WorldRaceConclusionMomentItem) => new Promise<void>(resolve => {
       deps.host.setBlockingOverlay('world-race-conclusion-ceremony');
-      createWorldRaceConclusionCeremony(deps.host.layer, item, {
+      deps.views.worldRaceConclusion(deps.host.layer, item, {
         onResolve: () => {
           deps.host.setBlockingOverlay(null);
           resolve();
@@ -198,7 +198,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   const presentGeneralRetirement = deps.presentGeneralRetirement
     ?? ((item: GeneralRetirementMomentItem) => new Promise<void>(resolve => {
       deps.host.setBlockingOverlay('general-retirement-ceremony');
-      showGeneralRetirementCeremony(deps.host.layer, {
+      deps.views.generalRetirement(deps.host.layer, {
         name: item.name,
         presentation: item.presentation,
         careerLine: item.careerLine,
@@ -219,7 +219,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   const presentGrandContestMedal = deps.presentGrandContestMedal
     ?? ((item: GrandContestMedalMomentItem) => new Promise<void>(resolve => {
       deps.host.setBlockingOverlay(GRAND_CONTEST_MEDAL_CEREMONY_ID);
-      createGrandContestMedalCeremony(deps.host.layer, item, {
+      deps.views.grandContestMedal(deps.host.layer, item, {
         onResolve: () => {
           deps.host.setBlockingOverlay(null);
           resolve();
@@ -236,7 +236,7 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
   const presentVictory = deps.presentVictory
     ?? ((options: VictoryPanelOptions) => new Promise<void>(resolve => {
       deps.host.setBlockingOverlay('victory-panel');
-      showVictoryPanel(deps.host.layer, {
+      deps.views.victory(deps.host.layer, {
         ...options,
         onNewGame: () => {
           deps.host.setBlockingOverlay(null);

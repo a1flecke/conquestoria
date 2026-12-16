@@ -6,7 +6,7 @@ import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
 import type { GrandContestPanelView, GrandContestRowView } from '@/systems/grand-contest-presentation';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-import type { GrandContestPanelCallbacks } from '@/app/ports';
+import type { GrandContestPanelCallbacks } from '@/app/panel-views-port';
 import { GRAND_CONTEST_PANEL_ID } from '@/app/panel-dom-ids';
 
 const MEDAL_LABEL: Record<GrandContestMedal, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };

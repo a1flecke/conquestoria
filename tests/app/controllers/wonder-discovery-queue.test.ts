@@ -3,8 +3,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
-import type { WonderDiscoveryCeremonyAction } from '@/ui/wonder-discovery-ceremony';
-import { createWonderDiscoveryRevealQueue } from '@/ui/wonder-discovery-queue';
+import type { WonderDiscoveryCeremonyAction } from '@/app/panel-views-port';
+import { createWonderDiscoveryRevealQueue } from '@/app/controllers/wonder-discovery-queue';
+import { panelViews } from '@/ui/panel-views';
 
 function item(wonderId: string, q: number): WonderDiscoveryRevealItem {
   return {
@@ -26,6 +27,7 @@ describe('wonder-discovery-queue', () => {
     const presented: WonderDiscoveryRevealItem[] = [];
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present: reveal => { presented.push(reveal); return Promise.resolve('continue'); },
       requestMapHighlight: vi.fn(),
@@ -46,6 +48,7 @@ describe('wonder-discovery-queue', () => {
     const requestMapHighlight = vi.fn();
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present: reveal => new Promise(resolve => { resolvers.push(resolve); document.body.dataset.activeWonder = reveal.wonderId; }),
       requestMapHighlight,
@@ -74,6 +77,7 @@ describe('wonder-discovery-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as const));
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => blocked,
       present,
       requestMapHighlight: vi.fn(),
@@ -94,6 +98,7 @@ describe('wonder-discovery-queue', () => {
     const calls: string[] = [];
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present: () => Promise.resolve('open-atlas'),
       requestMapHighlight: reveal => { calls.push(`highlight:${reveal.wonderId}`); },
@@ -112,6 +117,7 @@ describe('wonder-discovery-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as const));
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present,
       requestMapHighlight: vi.fn(),
@@ -131,6 +137,7 @@ describe('wonder-discovery-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as const));
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present,
       requestMapHighlight: vi.fn(),
@@ -156,6 +163,7 @@ describe('wonder-discovery-queue', () => {
     const overlays: Array<string | null> = [];
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present: () => Promise.resolve('continue'),
       requestMapHighlight: vi.fn(),
@@ -176,6 +184,7 @@ describe('wonder-discovery-queue', () => {
     let blocked = true;
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => blocked,
       present,
       requestMapHighlight: vi.fn(),
@@ -199,6 +208,7 @@ describe('wonder-discovery-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as const));
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present,
       requestMapHighlight: vi.fn(),
@@ -223,6 +233,7 @@ describe('wonder-discovery-queue', () => {
     const present = vi.fn(() => Promise.resolve('continue' as const));
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present,
       requestMapHighlight: vi.fn(),
@@ -247,6 +258,7 @@ describe('wonder-discovery-queue', () => {
     const onRevealStarted = vi.fn();
     const queue = createWonderDiscoveryRevealQueue({
       container: document.body,
+      views: panelViews.ceremonies,
       isInteractionBlocked: () => false,
       present: () => Promise.resolve('continue'),
       requestMapHighlight: vi.fn(),

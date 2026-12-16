@@ -3,16 +3,7 @@ import { createGameButton } from '@/ui/ui-kit';
 import { createWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderVisualVignette } from '@/ui/wonder-vignette';
 import { markModal } from '@/ui/modal-contract';
-
-export type LegendaryWonderCompletionCeremonyAction = 'continue' | 'skip' | 'open-city' | 'open-journal';
-
-export interface LegendaryWonderCompletionCeremonyCallbacks {
-  onResolve: (action: LegendaryWonderCompletionCeremonyAction) => void;
-}
-
-export interface LegendaryWonderCompletionCeremonyOptions {
-  reducedMotion?: boolean;
-}
+import type { LegendaryWonderCompletionCeremonyAction, LegendaryWonderCompletionCeremonyCallbacks, LegendaryWonderCompletionCeremonyOptions } from '@/app/panel-views-port';
 
 function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style: string): HTMLElement {
   const element = document.createElement(tag);

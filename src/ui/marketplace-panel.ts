@@ -9,7 +9,7 @@ import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { createGameButton } from './ui-kit';
 import { createSlotIndex } from './dom-slot-index';
 import { buildPlayerRouteListSection } from './trade-route-presentation';
-import type { MarketplaceCallbacks } from '@/app/ports';
+import type { MarketplaceCallbacks } from '@/app/panel-views-port';
 
 export function createMarketplacePanel(
   container: HTMLElement,

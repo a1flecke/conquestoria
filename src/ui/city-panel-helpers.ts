@@ -5,7 +5,7 @@ import { getCivMaterialLedger } from '@/systems/resource-material-state';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { ProductionCostContext } from '@/systems/production-cost-context';
 import type { RushBuyDisabledReason } from '@/systems/economy-system';
-import type { CityPanelCallbacks, CityPanelTab, CityPanelView } from '@/app/ports';
+import type { CityPanelCallbacks, CityPanelTab, CityPanelView } from '@/app/panel-views-port';
 
 export type { CityPanelCallbacks, CityPanelTab, CityPanelView };
 

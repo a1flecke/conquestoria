@@ -11,6 +11,7 @@ import { retireGeneralsAtTurnEnd } from '@/systems/great-general-system';
 import type { Unit } from '@/core/types';
 import { createGeneralPortrait } from '@/ui/general-portrait';
 import { makePresentationContext } from '../helpers/presentation-context';
+import { panelViews } from '@/ui/panel-views';
 
 describe('#889 General retirement lifecycle', () => {
   function retireCaesar() {
@@ -18,6 +19,7 @@ describe('#889 General retirement lifecycle', () => {
     document.body.appendChild(layer);
     const host = createPanelHost(layer);
     const coordinator = createCeremonyCoordinator({
+      views: panelViews.ceremonies,
       host, reducedMotion: () => false, requestMapHighlight: () => {}, playDiscoveryAudio: () => {},
       openAtlas: () => {}, openCity: () => {}, openJournal: () => {},
     });

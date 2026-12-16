@@ -1,12 +1,11 @@
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
-import {
-  createLegendaryWonderCompletionCeremony,
-  type LegendaryWonderCompletionCeremonyAction,
-} from '@/ui/legendary-wonder-completion-ceremony';
+import type { CeremonyPanelViews, LegendaryWonderCompletionCeremonyAction } from '@/app/panel-views-port';
 import { createBigMomentQueue, type BigMomentQueue } from '@/systems/big-moment-queue';
 
 export interface LegendaryWonderCompletionQueueOptions {
   container: HTMLElement;
+  /** Renders the ceremony when `present` is not given: the UI adapter's (#2056 B4). */
+  views: Pick<CeremonyPanelViews, 'legendaryWonderCompletion'>;
   isInteractionBlocked: () => boolean;
   reducedMotion: () => boolean;
   openCity: (cityId: string) => void;
@@ -26,7 +25,7 @@ export function createLegendaryWonderCompletionQueue(
   options: LegendaryWonderCompletionQueueOptions,
 ): LegendaryWonderCompletionQueue {
   const present = options.present ?? ((item: LegendaryWonderCompletionCeremonyItem) => new Promise<LegendaryWonderCompletionCeremonyAction>(resolve => {
-    createLegendaryWonderCompletionCeremony(
+    options.views.legendaryWonderCompletion(
       options.container,
       item,
       { onResolve: resolve },

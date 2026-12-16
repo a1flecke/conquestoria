@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { createWonderCodexPanel } from '@/ui/wonder-codex-panel';
-import type { WonderAtlasCallbacks } from '@/app/ports';
+import type { WonderAtlasCallbacks } from '@/app/panel-views-port';
 
 export function createWonderAtlasPanel(
   container: HTMLElement,

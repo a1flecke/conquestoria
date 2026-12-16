@@ -1,5 +1,5 @@
 import { markModal } from '@/ui/modal-contract';
-import type { UnitDeleteConfirmationConfig } from '@/app/ports';
+import type { UnitDeleteConfirmationConfig } from '@/app/panel-views-port';
 
 function createButton(label: string, styles: string, onClick: () => void): HTMLButtonElement {
   const button = document.createElement('button');

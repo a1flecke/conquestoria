@@ -14,7 +14,7 @@ import { getStrategicArsenalSummaryPresentation } from '@/systems/strategic-arse
 import { getGovernancePresentation } from '@/systems/governance-presentation';
 import { setGovernancePolicy } from '@/systems/governance-policy-system';
 import { assignGovernor, removeGovernor, moveGovernor } from '@/systems/governor-system';
-import type { CityPanelView, VictoryProgressSection } from '@/app/ports';
+import type { CityPanelView, VictoryProgressSection } from '@/app/panel-views-port';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';

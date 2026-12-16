@@ -6,7 +6,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { canHeal } from '@/systems/unit-healing';
 import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
-import type { UnitStackPanelCallbacks, UnitStackPanelOptions } from '@/app/ports';
+import type { UnitStackPanelCallbacks, UnitStackPanelOptions } from '@/app/panel-views-port';
 
 function unitStatus(unit: Unit, turn: number): string {
   if (unit.automation?.mode === 'auto-explore') return 'Auto-explore';

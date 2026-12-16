@@ -1,7 +1,7 @@
 import type { PendingPirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-import type { PirateHeadquartersAssaultPanelCallbacks } from '@/app/ports';
+import type { PirateHeadquartersAssaultPanelCallbacks } from '@/app/panel-views-port';
 
 function line(value: string): HTMLParagraphElement {
   const paragraph = document.createElement('p');

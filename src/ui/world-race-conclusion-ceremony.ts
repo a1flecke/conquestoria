@@ -1,10 +1,7 @@
 import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-
-export interface WorldRaceConclusionCeremonyCallbacks {
-  onResolve: () => void;
-}
+import type { WorldRaceConclusionCeremonyCallbacks } from '@/app/panel-views-port';
 
 function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style: string): HTMLElement {
   const element = document.createElement(tag);

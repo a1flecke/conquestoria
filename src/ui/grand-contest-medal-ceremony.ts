@@ -1,12 +1,8 @@
 import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-
-export interface GrandContestMedalCeremonyCallbacks {
-  onResolve: () => void;
-}
-
-export const GRAND_CONTEST_MEDAL_CEREMONY_ID = 'grand-contest-medal-ceremony';
+import type { GrandContestMedalCeremonyCallbacks } from '@/app/panel-views-port';
+import { GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/app/panel-dom-ids';
 
 function appendText(parent: HTMLElement, tag: keyof HTMLElementTagNameMap, text: string, style: string): HTMLElement {
   const element = document.createElement(tag);

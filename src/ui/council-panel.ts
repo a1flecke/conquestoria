@@ -6,7 +6,7 @@ import type { AssessmentChange } from '@/systems/strategic-assessment';
 import { formatCouncilMemoryEntry, getCouncilMemoryEntries } from '@/systems/council-memory';
 import { createGameButton } from '@/ui/ui-kit';
 import { EVENT_CHAIN_CARD_ID_PREFIX } from '@/systems/event-chain-presentation';
-import type { CouncilPanelCallbacks } from '@/app/ports';
+import type { CouncilPanelCallbacks } from '@/app/panel-views-port';
 
 const BUCKET_COLORS: Record<string, string> = {
   'Do Now': '#d94a4a',

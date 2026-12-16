@@ -5,7 +5,7 @@ import { getRivalryForViewer } from '@/systems/rivalry-system';
 import type { SendAidFailureReason } from '@/systems/crisis-interaction-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { getMinorCivLeaguePresentationForPlayer } from '@/systems/minor-civ-league-presentation';
-import type { DiplomacyPanelCallbacks } from '@/app/ports';
+import type { DiplomacyPanelCallbacks } from '@/app/panel-views-port';
 
 export type { DiplomacyPanelCallbacks };
 
