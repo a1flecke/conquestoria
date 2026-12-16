@@ -426,6 +426,9 @@ function objectiveCandidates(
           return city ? [city.position] : [];
         }),
     ];
+    const settlerPositions = perception.ownUnits
+      .filter(unit => unit.type === 'settler' && !unit.transportId)
+      .map(unit => unit.position);
     for (const site of getKnownExpansionSites(
       knownMap,
       knownCityPositions,
@@ -433,7 +436,8 @@ function objectiveCandidates(
       EXPANSION_SITE_SHORTLIST,
       !civHasCoastalCity(state, civId),
       currentExpandTarget?.anchor,
-      settlerClosedKeys(state, civId),
+      // A site is for a settler the civ has, or will train in a city: its way starts where that settler stands.
+      { hexKeys: settlerClosedKeys(state, civId), walkFrom: settlerPositions.length > 0 ? settlerPositions : operationalAnchors },
     )) {
       const anchor = nearestAnchor(site.anchor);
       const travelTurns = Math.ceil(mapDistance(state.map, anchor, site.anchor) / 2);

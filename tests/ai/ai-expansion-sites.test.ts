@@ -338,22 +338,36 @@ describe('getKnownExpansionSites around held tiles (#1934)', () => {
   const pastBridge = (site: { anchor: HexCoord }) => site.anchor.q >= 5;
 
   it('offers sites past the bridge when no unit holds it', () => {
-    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, new Set());
+    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, { hexKeys: new Set() });
     expect(sites.some(pastBridge)).toBe(true);
   });
 
   it('skips sites the civ can reach only through a tile another civ\'s unit holds', () => {
     const held = new Set([hexKey({ q: 3, r: 0 })]);
-    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, held);
+    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, { hexKeys: held });
     expect(sites.length).toBeGreaterThan(0);
     expect(sites.some(pastBridge)).toBe(false);
   });
 
   it('keeps a site a held tile does not wall off, and never offers the held tile', () => {
     const held = new Set([hexKey({ q: 7, r: 0 })]);
-    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, held);
+    const sites = getKnownExpansionSites(bridged(), [ORIGIN], [ORIGIN], 100, false, undefined, { hexKeys: held });
     expect(sites.some(pastBridge)).toBe(true);
     expect(sites.some(site => hexKey(site.anchor) === hexKey({ q: 7, r: 0 }))).toBe(false);
+  });
+
+  it('measures the way from where the settlers stand, not from a city past the held tile', () => {
+    // lh-veteran-medium: ai-1 had a city past the scout, so a site there still counted as reachable, and its settler
+    // on the near side walked toward it for 170 rounds without moving.
+    const held = new Set([hexKey({ q: 3, r: 0 })]);
+    const farCity = { q: 8, r: 0 };
+    const fromCities = getKnownExpansionSites(bridged(), [ORIGIN, farCity], [ORIGIN, farCity], 100, false, undefined,
+      { hexKeys: held });
+    expect(fromCities.some(pastBridge)).toBe(true);
+    const fromSettler = getKnownExpansionSites(bridged(), [ORIGIN, farCity], [ORIGIN, farCity], 100, false, undefined,
+      { hexKeys: held, walkFrom: [ORIGIN] });
+    expect(fromSettler.length).toBeGreaterThan(0);
+    expect(fromSettler.some(pastBridge)).toBe(false);
   });
 });
 
