@@ -328,7 +328,7 @@ export interface MapRenderer {
   start(): void;
   resizeCanvas(): void;
   /** The touch input's pinch state, so a pinch never reads as a tap. */
-  setTouchHandler(touch: { isPinching: boolean; onPinchChange?(listener: () => void): () => void }): void;
+  setTouchHandler(touch: PinchState): void;
   setKeyboardCursor(coord: HexCoord | null): void;
   setSelectedUnitId(unitId: string | null): void;
   setSelectedPirateFactionId(factionId: string | null): void;
@@ -409,4 +409,69 @@ export interface GameAudio {
   stopNaturalWonderAmbient(reason: NaturalWonderAmbientStopReason): void;
   startPirateHeadquartersAmbience(factionId: string): Promise<boolean>;
   stopPirateAmbience(reason: PirateAmbientStopReason): void;
+}
+
+/** #2056 B4: whether a two-finger pinch is under way, so the renderer never reads one as a tap. */
+export interface PinchState {
+  readonly isPinching: boolean;
+  onPinchChange?(listener: () => void): () => void;
+}
+
+/** What a pointer tap or long press on the map does. */
+export interface InputCallbacks {
+  onHexTap: (coord: HexCoord) => void;
+  onHexLongPress: (coord: HexCoord) => void;
+}
+
+export interface KeyboardShortcutCallbacks {
+  onOpenCouncil: () => void;
+  onOpenTech: () => void;
+  onEndTurn: () => void;
+  onCenterUnit?: () => void;
+  onFortify?: () => void;
+  onSettle?: () => void;
+  onNextUnit?: () => void;
+  onStartJourney?: () => void;
+  onToggleOutliner?: () => void;
+  getSelectedUnitId?: () => string | null;
+}
+
+export interface KeyboardShortcutOptions {
+  canHandle?: () => boolean;
+}
+
+export interface KeyboardMapCursorDeps {
+  readonly target: Document;
+  readonly getState: () => GameState;
+  readonly getSelectedUnitId: () => string | null;
+  /** The hex under the middle of the viewport; where the cursor starts when no unit is selected. */
+  readonly getViewCenter: () => HexCoord;
+  readonly isInteractionBlocked: () => boolean;
+  /** Same entry as a pointer tap (`handleHexTap`). */
+  readonly onTap: (coord: HexCoord) => void;
+  /** `null` hides the cursor. */
+  readonly onCursorChange: (coord: HexCoord | null) => void;
+  readonly announce: (text: string) => void;
+}
+
+export interface KeyboardMapCursor {
+  /** Hides the cursor (a viewer change must not carry the previous player's position over). */
+  hide(): void;
+  dispose(): void;
+}
+
+/**
+ * #2056 B4: the devices that drive the map: touch, mouse, keyboard shortcuts and the keyboard map cursor.
+ * `mapInputDevices` (src/input) implements it and `main.ts` hands it in; the application never imports src/input.
+ */
+export interface MapInputDevices {
+  /** Touch and mouse on the map canvas. Returns the touch input's pinch state, for `MapRenderer.setTouchHandler`. */
+  installPointer(
+    canvas: HTMLCanvasElement,
+    camera: Camera,
+    callbacks: InputCallbacks,
+    options: { readonly canInteract: () => boolean },
+  ): PinchState;
+  installKeyboardShortcuts(target: Document, callbacks: KeyboardShortcutCallbacks, options?: KeyboardShortcutOptions): void;
+  installKeyboardMapCursor(deps: KeyboardMapCursorDeps): KeyboardMapCursor;
 }

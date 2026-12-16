@@ -25,7 +25,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { AdvisorSystem } from '@/ui/advisor-system';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
-import type { GameAudio, GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
+import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { PanelRouter } from '@/app/panel-router';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -41,10 +41,6 @@ import { createGameShell, type GameShellOutliner } from '@/ui/game-shell';
 import { createNotificationCenter } from '@/ui/notification-center';
 import { createIconLegendOverlay } from '@/ui/icon-legend';
 import { showPauseMenu } from '@/ui/pause-menu-panel';
-import { TouchHandler, type InputCallbacks } from '@/input/touch-handler';
-import { MouseHandler } from '@/input/mouse-handler';
-import { installKeyboardShortcuts } from '@/input/keyboard-shortcuts';
-import { installKeyboardMapCursor } from '@/input/keyboard-map-cursor';
 import { createKeyboardCursorStatus } from '@/ui/keyboard-cursor-status';
 import { hexToPixel } from '@/systems/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
@@ -109,6 +105,8 @@ export interface GameSessionControllerDeps {
   readonly renderLoop: GameSessionRenderer;
   /** #2056 B4: starts loading the map art a campaign needs (the renderer's `warmCampaignAssets`, from `main.ts`). */
   readonly warmMapAssets: (state: GameState) => Promise<void>;
+  /** #2056 B4: touch, mouse and keyboard on the map, from `main.ts`. */
+  readonly inputDevices: MapInputDevices;
   readonly audio: GameSessionAudio;
   readonly bus: EventBus;
   readonly canvas: HTMLCanvasElement;
@@ -387,12 +385,11 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         onHexTap: deps.mapInteraction.handleHexTap,
         onHexLongPress: deps.mapInteraction.handleHexLongPress,
       };
-      const touchHandler = new TouchHandler(deps.canvas, deps.renderLoop.camera, callbacks);
-      deps.renderLoop.setTouchHandler(touchHandler);
-      new MouseHandler(deps.canvas, deps.renderLoop.camera, callbacks, {
+      const pinch = deps.inputDevices.installPointer(deps.canvas, deps.renderLoop.camera, callbacks, {
         canInteract: () => !deps.host.isInteractionBlocked(),
       });
-      installKeyboardShortcuts(deps.documentRef, {
+      deps.renderLoop.setTouchHandler(pinch);
+      deps.inputDevices.installKeyboardShortcuts(deps.documentRef, {
         onOpenCouncil: () => deps.router.open('council'),
         onOpenTech: () => deps.router.open('tech'),
         onEndTurn: () => { void deps.turnFlow.endTurn(); },
@@ -437,7 +434,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       });
       // #1459: keyboard access to the map. Enter reuses the pointer's tap path.
       const cursorStatus = createKeyboardCursorStatus(deps.uiLayer);
-      const mapCursor = installKeyboardMapCursor({
+      const mapCursor = deps.inputDevices.installKeyboardMapCursor({
         target: deps.documentRef,
         getState: () => deps.session.getState(),
         getSelectedUnitId: () => deps.selection.getSelectedUnitId(),

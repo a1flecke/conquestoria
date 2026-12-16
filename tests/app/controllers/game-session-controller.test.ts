@@ -20,6 +20,7 @@ import {
 } from '@/app/controllers/game-session-controller';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
+import { mapInputDevices } from '@/input/map-input-devices';
 
 vi.mock('@/storage/save-manager', async () => {
   const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
@@ -96,6 +97,7 @@ function baseDeps(state: GameState, overrides: Partial<GameSessionControllerDeps
     selection: createSelectionStore(),
     renderLoop: fakeRenderer(),
     warmMapAssets: vi.fn(() => Promise.resolve()),
+    inputDevices: mapInputDevices,
     audio: fakeAudio(),
     bus: new EventBus(),
     canvas: document.createElement('canvas'),
@@ -383,6 +385,32 @@ describe('GameSessionController', () => {
       void gameSession.startGame();
 
       expect(deps.renderLoop.setTouchHandler).toHaveBeenCalledTimes(1);
+    });
+
+    it('#2056 B4: installs the map input through the injected devices, once, and hands the pinch state to the renderer', () => {
+      const pinch = { isPinching: false };
+      const inputDevices = {
+        installPointer: vi.fn(() => pinch),
+        installKeyboardShortcuts: vi.fn(),
+        installKeyboardMapCursor: vi.fn(() => ({ hide: vi.fn(), dispose: vi.fn() })),
+      };
+      const deps = baseDeps(makeFixture(), { inputDevices });
+      const gameSession = createGameSessionController(deps);
+
+      void gameSession.startGame().catch(() => {});
+      void gameSession.startGame().catch(() => {});
+
+      expect(inputDevices.installPointer).toHaveBeenCalledTimes(1);
+      expect(inputDevices.installPointer).toHaveBeenCalledWith(
+        deps.canvas, deps.renderLoop.camera,
+        { onHexTap: deps.mapInteraction.handleHexTap, onHexLongPress: deps.mapInteraction.handleHexLongPress },
+        { canInteract: expect.any(Function) },
+      );
+      expect(deps.renderLoop.setTouchHandler).toHaveBeenCalledWith(pinch);
+      expect(inputDevices.installKeyboardShortcuts).toHaveBeenCalledTimes(1);
+      expect(inputDevices.installKeyboardShortcuts).toHaveBeenCalledWith(deps.documentRef, expect.any(Object), { canHandle: expect.any(Function) });
+      expect(inputDevices.installKeyboardMapCursor).toHaveBeenCalledTimes(1);
+      expect(inputDevices.installKeyboardMapCursor).toHaveBeenCalledWith(expect.objectContaining({ target: deps.documentRef }));
     });
 
     it('routes a canvas tap through MapInteractionController.handleHexTap and a right-click through handleHexLongPress', async () => {

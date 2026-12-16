@@ -1,19 +1,6 @@
-export interface KeyboardShortcutCallbacks {
-  onOpenCouncil: () => void;
-  onOpenTech: () => void;
-  onEndTurn: () => void;
-  onCenterUnit?: () => void;
-  onFortify?: () => void;
-  onSettle?: () => void;
-  onNextUnit?: () => void;
-  onStartJourney?: () => void;
-  onToggleOutliner?: () => void;
-  getSelectedUnitId?: () => string | null;
-}
+import type { KeyboardShortcutCallbacks, KeyboardShortcutOptions } from '@/app/ports';
 
-export interface KeyboardShortcutOptions {
-  canHandle?: () => boolean;
-}
+export type { KeyboardShortcutCallbacks, KeyboardShortcutOptions } from '@/app/ports';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {

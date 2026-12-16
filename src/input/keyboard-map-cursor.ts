@@ -1,3 +1,4 @@
+import type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/app/ports';
 /**
  * Keyboard access to the hex map (#1459).
  *
@@ -78,30 +79,13 @@ export function describeCursorTile(state: GameState, coord: HexCoord): string {
   return `${parts.join(', ')}.`;
 }
 
-export interface KeyboardMapCursorDeps {
-  readonly target: Document;
-  readonly getState: () => GameState;
-  readonly getSelectedUnitId: () => string | null;
-  /** The hex under the middle of the viewport; where the cursor starts when no unit is selected. */
-  readonly getViewCenter: () => HexCoord;
-  readonly isInteractionBlocked: () => boolean;
-  /** Same entry as a pointer tap (`handleHexTap`). */
-  readonly onTap: (coord: HexCoord) => void;
-  /** `null` hides the cursor. */
-  readonly onCursorChange: (coord: HexCoord | null) => void;
-  readonly announce: (text: string) => void;
-}
 
 function ownsMapKeys(target: EventTarget | null, doc: Document): boolean {
   if (target === doc || target === doc.body || target === doc.documentElement) return true;
   return target instanceof HTMLCanvasElement;
 }
 
-export interface KeyboardMapCursor {
-  /** Hides the cursor (a viewer change must not carry the previous player's position over). */
-  hide(): void;
-  dispose(): void;
-}
+export type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/app/ports';
 
 export function installKeyboardMapCursor(deps: KeyboardMapCursorDeps): KeyboardMapCursor {
   let cursor: HexCoord | null = null;

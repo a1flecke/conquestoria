@@ -1,10 +1,7 @@
 import { Camera } from '@/app/view-models/camera';
-import type { HexCoord } from '@/core/types/hex';
+import type { InputCallbacks } from '@/app/ports';
 
-export interface InputCallbacks {
-  onHexTap: (coord: HexCoord) => void;
-  onHexLongPress: (coord: HexCoord) => void;
-}
+export type { InputCallbacks } from '@/app/ports';
 
 export class TouchHandler {
   private camera: Camera;

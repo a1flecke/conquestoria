@@ -65,10 +65,6 @@
    "count": 16
   },
   {
-   "pair": "app -> input",
-   "count": 4
-  },
-  {
    "pair": "app -> platform",
    "count": 3
   },
@@ -122,6 +118,10 @@
   },
   {
    "pair": "main.ts -> core",
+   "count": 1
+  },
+  {
+   "pair": "main.ts -> input",
    "count": 1
   },
   {
