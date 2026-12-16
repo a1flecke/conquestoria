@@ -1,4 +1,5 @@
 import type { GameState, Unit } from '@/core/types';
+import { entryOf } from '@/systems/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/systems/transport-system';
 
@@ -107,12 +108,14 @@ export function normalizeCargoReciprocity(state: GameState): GameState {
 
   // --- carrier / city air basing (derived roster) --------------------------
   const carrierDeckUsed = new Map<string, number>();
-  const basedAircraftIds = Object.keys(units)
-    .filter(id => units[id]!.airBase !== undefined)
+  const basedAircraftIds = Object.entries(units)
+    .filter(([, unit]) => unit.airBase !== undefined)
+    .map(([id]) => id)
     .sort(); // deterministic: the same excess aircraft is trimmed on every reload
 
   for (const unitId of basedAircraftIds) {
-    const unit = units[unitId]!;
+    const unit = entryOf(units, unitId);
+    if (!unit) continue;
     const base = unit.airBase;
 
     if (base == null || typeof base !== 'object' || (base.kind !== 'carrier' && base.kind !== 'city')) {
