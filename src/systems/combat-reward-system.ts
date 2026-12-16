@@ -15,14 +15,14 @@ import { consumeLastStandHoldFormationWide } from '@/systems/great-general-abili
 import { appendGeneralCareerEvent, summarizeGeneralCareer } from '@/systems/great-general-career';
 import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
 import {
-  breakPirateTributeOnAttack, destroyPirateFaction,
-  type PirateActionEvent,
+  breakPirateTributeOnAttack, destroyPirateFaction, type PirateActionEvent,
 } from '@/systems/pirate-actions';
 import { applyVassalageWarConsequences } from './diplomacy-system';
 import { recordMilitaryAttack } from './diplomacy-war';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { resolveBoundedSplash } from '@/systems/combat-system';
 import { hasOwnKey, invariant } from '@/systems/invariant';
+import { entryOf } from './record-entry';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
 import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { resolveRogueElephantHostHandlerDeaths } from '@/systems/rogue-elephant-host-system';
@@ -430,15 +430,15 @@ function applyCombatVictoryProduction(state: GameState, victorCivId: string, pos
   if (!victor) return state;
   const bonus = resolveCivDefinition(state, victor.civType ?? '')?.bonusEffect;
   if (bonus?.type !== 'combat_production' || bonus.productionBonus <= 0) return state;
-  let nearest: { id: string; distance: number } | undefined;
+  let nearest: { city: GameState['cities'][string]; distance: number } | undefined;
   for (const cityId of [...victor.cities].sort()) {
     const city = state.cities[cityId];
     if (!city || city.owner !== victorCivId) continue;
     const distance = mapDistance(state.map, city.position, position);
-    if (!nearest || distance < nearest.distance) nearest = { id: cityId, distance };
+    if (!nearest || distance < nearest.distance) nearest = { city, distance };
   }
   if (!nearest) return state;
-  const city = state.cities[nearest.id]!;
+  const { city } = nearest;
   return {
     ...state,
     cities: { ...state.cities, [city.id]: { ...city, productionProgress: city.productionProgress + bonus.productionBonus } },
@@ -778,10 +778,9 @@ export function applyCombatOutcomeToState(
     const formerStackMates = () => Object.values(units)
       .filter(unit => unit.id !== capturedId && !unit.transportId && !unit.airBase
         && unit.owner === formerOwnerId && hexKey(unit.position) === key)
-      .map(unit => unit.id)
-      .sort();
-    for (const mateId of formerStackMates()) {
-      const mate = units[mateId]!;
+      .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    for (const mate of formerStackMates()) {
+      const mateId = mate.id;
       if (
         !UNIT_CLASS_BY_TYPE[mate.type].includes('civilian')
         || mate.type === 'great_general' // a General is never taken along with a stack; it withdraws
@@ -797,8 +796,8 @@ export function applyCombatOutcomeToState(
       .filter(coord => hexKey(coord) !== key)
       .sort((a, b) => mapDistance(state.map, position, a) - mapDistance(state.map, position, b)
         || hexKey(a).localeCompare(hexKey(b)));
-    for (const mateId of formerStackMates()) {
-      const mate = units[mateId]!;
+    for (const mate of formerStackMates()) {
+      const mateId = mate.id;
       let working = workingState();
       const destination = findLegalSpawnTile(working, { ownerId: mate.owner, unitType: mate.type, stacking: 'same-owner' }, ring);
       if (!destination) continue;
@@ -994,12 +993,13 @@ export function applyCombatOutcomeToState(
   const afterVassalage = applyVassalageWarConsequences(state, nextState, bus);
   const assertUnitOutcome = (id: string, defeated: boolean, captured: boolean, captorOwner: string, role: string): void => {
     const present = hasOwnKey(afterVassalage.units, id);
+    const unit = entryOf(afterVassalage.units, id);
     if (defeated) {
       invariant(!present, `applyCombatOutcomeToState: defeated ${role} still present`, { id });
     } else if (captured) {
-      invariant(present && afterVassalage.units[id].owner === captorOwner, `applyCombatOutcomeToState: captured ${role} owner mismatch`, { id, captorOwner });
+      invariant(present && unit?.owner === captorOwner, `applyCombatOutcomeToState: captured ${role} owner mismatch`, { id, captorOwner });
     } else {
-      invariant(present && afterVassalage.units[id].health > 0, `applyCombatOutcomeToState: surviving ${role} missing or dead`, { id });
+      invariant(present && (unit?.health ?? 0) > 0, `applyCombatOutcomeToState: surviving ${role} missing or dead`, { id });
     }
   };
   assertUnitOutcome(result.attackerId, attackerActuallyDefeated, attackerCaptured, defenderBefore.owner, 'attacker');

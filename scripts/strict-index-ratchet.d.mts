@@ -3,6 +3,7 @@ import type { SourceFile } from 'typescript';
 export interface StrictIndexEntry {
   diagnostics: number;
   suppressions: number;
+  sites?: string[];
 }
 export type StrictIndexCounts = Record<string, StrictIndexEntry>;
 

@@ -17,6 +17,10 @@ capture code spread `civilizations[newOwner]` for a barbarian owner and injected
   `scripts/data/strict-index-baseline.json`. More of either fails, in a clean file or one with debt; fewer fails until the
   entry is lowered (`./scripts/dev.sh strict-index-refresh`, which only lowers). CI (hooks shard 1) also fails a
   baseline that grew against the PR's base. `./scripts/dev.sh strict-index` runs the check.
+- The baseline also fingerprints the trimmed source lines and diagnostic code or assertion kind. Moving the same
+  lines is safe. Replacing one unsafe read with a different one in the same file fails even at equal counts.
+  When editing a line with existing debt, handle the missing case before refreshing. The check keeps duplicate
+  occurrences and compares the recorded sites against the PR base once that base carries fingerprints.
 - `src/core` and `src/storage` are clean: keep them so.
 
 ## Handle the missing case
