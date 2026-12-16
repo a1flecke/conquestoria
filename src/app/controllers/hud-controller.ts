@@ -29,7 +29,7 @@ import { getCivHappinessFromResources } from '@/systems/resource-acquisition-sys
 import { isAutonomyActivated } from '@/systems/network-plan-system';
 import { getStrategicArsenal, getStrategicArsenalCapacity } from '@/systems/strategic-arsenal-system';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
-import { getNetworkPanelModel } from '@/ui/network-panel';
+import { getNetworkPanelModel } from '@/app/view-models/network-panel-model';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
 import { createResearchBreakdown } from '@/ui/research-breakdown';

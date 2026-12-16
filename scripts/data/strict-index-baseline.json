@@ -1043,7 +1043,7 @@
       "suppressions": 0
     },
     "src/ui/network-panel.ts": {
-      "diagnostics": 2,
+      "diagnostics": 1,
       "suppressions": 0
     },
     "src/ui/notification-log-panel.ts": {

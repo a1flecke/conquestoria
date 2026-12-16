@@ -14,6 +14,11 @@ import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
 import { createMarketplacePanel } from '@/ui/marketplace-panel';
 import { createEspionagePanel } from '@/ui/espionage-panel';
 import { createEspionageTargetPicker } from '@/ui/espionage-target-picker';
+import { createPirateWatersPanel } from '@/ui/pirate-waters-panel';
+import { createPirateHeadquartersAssaultPanel } from '@/ui/pirate-headquarters-assault-panel';
+import { createNetworkPanel } from '@/ui/network-panel';
+import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
+import { createGrandContestPanel } from '@/ui/grand-contest-panel';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -26,6 +31,11 @@ vi.mock('@/ui/diplomacy-panel', () => ({ createDiplomacyPanel: vi.fn() }));
 vi.mock('@/ui/marketplace-panel', () => ({ createMarketplacePanel: vi.fn() }));
 vi.mock('@/ui/espionage-panel', () => ({ createEspionagePanel: vi.fn() }));
 vi.mock('@/ui/espionage-target-picker', () => ({ createEspionageTargetPicker: vi.fn() }));
+vi.mock('@/ui/pirate-waters-panel', () => ({ createPirateWatersPanel: vi.fn() }));
+vi.mock('@/ui/pirate-headquarters-assault-panel', () => ({ createPirateHeadquartersAssaultPanel: vi.fn() }));
+vi.mock('@/ui/network-panel', () => ({ createNetworkPanel: vi.fn() }));
+vi.mock('@/ui/network-intent-panel', () => ({ createNetworkIntentPanel: vi.fn() }));
+vi.mock('@/ui/grand-contest-panel', () => ({ createGrandContestPanel: vi.fn() }));
 
 // Each port opener must hand its arguments to the panel unchanged and return the panel it built.
 describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
@@ -47,6 +57,11 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['diplomacyTrade', 'marketplace', createMarketplacePanel, [container, state, callbacks]],
     ['espionage', 'panel', createEspionagePanel, [state, callbacks]],
     ['espionage', 'targetPicker', createEspionageTargetPicker, [container, picker]],
+    ['worldThreat', 'pirateWaters', createPirateWatersPanel, [container, { factions: [] }, callbacks]],
+    ['worldThreat', 'pirateHeadquartersAssault', createPirateHeadquartersAssaultPanel, [container, { factionId: 'p1' }, callbacks]],
+    ['worldThreat', 'network', createNetworkPanel, [{ active: true }, callbacks]],
+    ['worldThreat', 'networkIntent', createNetworkIntentPanel, [state, 'rome', 'unit-1', callbacks]],
+    ['worldThreat', 'grandContest', createGrandContestPanel, [container, { contestName: 'Games' }, callbacks]],
   ];
 
   it.each(cases)('%s.%s forwards to its panel factory', (group, method, factory, args) => {

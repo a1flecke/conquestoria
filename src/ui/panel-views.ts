@@ -14,6 +14,11 @@ import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
 import { createMarketplacePanel } from '@/ui/marketplace-panel';
 import { createEspionagePanel } from '@/ui/espionage-panel';
 import { createEspionageTargetPicker } from '@/ui/espionage-target-picker';
+import { createPirateWatersPanel } from '@/ui/pirate-waters-panel';
+import { createPirateHeadquartersAssaultPanel } from '@/ui/pirate-headquarters-assault-panel';
+import { createNetworkPanel } from '@/ui/network-panel';
+import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
+import { createGrandContestPanel } from '@/ui/grand-contest-panel';
 
 export const panelViews: PanelViews = {
   knowledge: {
@@ -32,5 +37,14 @@ export const panelViews: PanelViews = {
   espionage: {
     panel: (state, callbacks) => createEspionagePanel(state, callbacks),
     targetPicker: (container, config) => createEspionageTargetPicker(container, config),
+  },
+  worldThreat: {
+    pirateWaters: (container, presentation, callbacks) => createPirateWatersPanel(container, presentation, callbacks),
+    pirateHeadquartersAssault: (container, pending, callbacks) =>
+      createPirateHeadquartersAssaultPanel(container, pending, callbacks),
+    network: (model, callbacks) => createNetworkPanel(model, callbacks),
+    networkIntent: (state, ownerCivId, sourceUnitId, callbacks) =>
+      createNetworkIntentPanel(state, ownerCivId, sourceUnitId, callbacks),
+    grandContest: (container, view, callbacks) => createGrandContestPanel(container, view, callbacks),
   },
 };

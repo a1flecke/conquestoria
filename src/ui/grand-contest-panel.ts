@@ -1,20 +1,14 @@
 import type { GrandContestMedal } from '@/core/types/grand-contests';
 import {
-  GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY, type DonateCheck,
+  GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY,
 } from '@/systems/grand-contest-actions';
 import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
 import type { GrandContestPanelView, GrandContestRowView } from '@/systems/grand-contest-presentation';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
+import type { GrandContestPanelCallbacks } from '@/app/ports';
+import { GRAND_CONTEST_PANEL_ID } from '@/app/panel-dom-ids';
 
-export interface GrandContestPanelCallbacks {
-  /** The donation contract for the viewer (`canDonateToContest`); the panel offers nothing it refuses. */
-  checkDonation(amount: number): DonateCheck;
-  onDonate(amount: number): void;
-  onClose(): void;
-}
-
-export const GRAND_CONTEST_PANEL_ID = 'grand-contest-panel';
 const MEDAL_LABEL: Record<GrandContestMedal, string> = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold' };
 const MEDAL_COLOR: Record<GrandContestMedal, string> = { bronze: '#cd7f32', silver: '#c0c0c0', gold: '#e8c170' };
 const MEDALS: readonly GrandContestMedal[] = ['bronze', 'silver', 'gold'];

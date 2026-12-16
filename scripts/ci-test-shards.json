@@ -1008,7 +1008,8 @@
     "tests/renderer/render-loop-geometry.test.ts": 20,
     "tests/audio/audio-system-game-audio.test.ts": 20,
     "tests/input/map-input-devices.test.ts": 20,
-    "tests/ui/panel-views.test.ts": 20
+    "tests/ui/panel-views.test.ts": 20,
+    "tests/app/view-models/network-panel-model.test.ts": 20
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1554,6 +1555,7 @@
       "tests/app/settings-merge.test.ts",
       "tests/app/sprite-stylesheets-loaded.test.ts",
       "tests/app/view-models/camera.test.ts",
+      "tests/app/view-models/network-panel-model.test.ts",
       "tests/audio/audio-loader.test.ts",
       "tests/audio/audio-mixer.test.ts",
       "tests/audio/audio-system-game-audio.test.ts",

@@ -5,6 +5,7 @@ import { isAtWar } from '@/systems/diplomacy-queries';
 import { mapDistance } from '@/systems/hex-utils';
 import { NETWORK_PLAN_DEFINITIONS } from '@/systems/network-plan-definitions';
 import { createGameButton } from '@/ui/ui-kit';
+import type { NetworkIntentPanelCallbacks } from '@/app/ports';
 
 export interface NetworkIntentTargetOption {
   cityId: string;
@@ -18,12 +19,6 @@ export interface NetworkIntentPanelModel {
   exploitDescription: string;
   hardenTargets: NetworkIntentTargetOption[];
   exploitTargets: NetworkIntentTargetOption[];
-}
-
-export interface NetworkIntentPanelCallbacks {
-  onAssign: (definitionId: NetworkPlanDefinitionId, cityId: string) => void;
-  onHold: () => void;
-  onClose: () => void;
 }
 
 function getCurrentPlanLabel(state: GameState, ownerCivId: string, sourceUnitId: string): string {

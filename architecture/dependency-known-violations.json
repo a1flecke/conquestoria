@@ -719,23 +719,6 @@
   {
     "type": "dependency",
     "from": "src/app/controllers/hud-controller.ts",
-    "to": "src/ui/network-panel.ts",
-    "unresolvedTo": "@/ui/network-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/hud-controller.ts",
     "to": "src/ui/research-breakdown.ts",
     "unresolvedTo": "@/ui/research-breakdown",
     "dependencyTypes": [
@@ -1218,91 +1201,6 @@
     "from": "src/app/controllers/turn-required-choices.ts",
     "to": "src/ui/required-choice-panel.ts",
     "unresolvedTo": "@/ui/required-choice-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/world-threat-panel-actions-controller.ts",
-    "to": "src/ui/grand-contest-panel.ts",
-    "unresolvedTo": "@/ui/grand-contest-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/world-threat-panel-actions-controller.ts",
-    "to": "src/ui/network-intent-panel.ts",
-    "unresolvedTo": "@/ui/network-intent-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/world-threat-panel-actions-controller.ts",
-    "to": "src/ui/network-panel.ts",
-    "unresolvedTo": "@/ui/network-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/world-threat-panel-actions-controller.ts",
-    "to": "src/ui/pirate-headquarters-assault-panel.ts",
-    "unresolvedTo": "@/ui/pirate-headquarters-assault-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/world-threat-panel-actions-controller.ts",
-    "to": "src/ui/pirate-waters-panel.ts",
-    "unresolvedTo": "@/ui/pirate-waters-panel",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",
