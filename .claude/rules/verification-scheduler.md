@@ -29,22 +29,6 @@ paths:
 
 # Verification Scheduler Rules
 
-## Shared local admission (#2085)
-
-The lease lanes below still coordinate publication and durable work. After acquiring any required lease, local
-execution also uses `scripts/verification-supervisor.py` (Python 3, standard library). The per-user SQLite
-queue serializes admission across clones, worktrees and agents. `scripts/verification_budget.py` owns the
-reservations. Six CPU units and 12 GiB are estimates, with two CPU units reserved for interactive work.
-Only one build, one browser job and one heavy suite can run in their respective classes. A busy host admits
-only interactive work at reduced capacity. Critical pressure pauses new work. Exit 75 means no admission
-within three minutes. Check `./scripts/dev.sh verify-status` before retrying.
-
-The client and independent owner share a private snapshot of observed descendants. Recheck PID start identity
-immediately before each signal. The owner drains children on exit or client loss. If the owner dies the client
-uses its private snapshot and fails closed. A lost pair, an unobservable child or one that reparents before
-sampling can require manual investigation. Status reports possible orphans read-only, never as a kill list.
-Nested work inherits the reservation. CI uses its own runner limits. Use the repository wrapper for all local work.
-
 Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rules-rationale/hooks-and-tooling.md`.
 
 ## Host verification lease (#892)
@@ -96,7 +80,7 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
 
 - **Publication** (the push gate and `yarn verify:pr`) holds the publication lease and the **foreground** lane; durable,
   `test`, `test:regular` and `test:intensive-simulations` runs use the background lane; ai-long holds a background slot
-  **per attempt only**. Build, focused runs and watch use shared local admission outside these lanes. CI skips local admission.
+  **per attempt**. See `verification-routes.md` for local admission. CI skips both.
 - Lanes: `HOST_VERIFICATION_FOREGROUND_BUDGET` and `HOST_VERIFICATION_BACKGROUND_BUDGET` (the deprecated alias is
   `HOST_VERIFICATION_LEASE_BUDGET`); neither borrows from the other. `HVL_CAPACITY_LANE=foreground` is consumed by the
   acquisition (descendants default to background), an invalid value fails, and only `verify-before-push.sh` and
