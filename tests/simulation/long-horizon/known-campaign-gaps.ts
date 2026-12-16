@@ -188,7 +188,10 @@ export interface AcceptedOccurrence {
  *
  * 2026-12-16, idle-settler round 2 (#1934): soft-cap settlers settle, sites skip known camps and tiles walled by a
  * visible foreign unit measured from the settler. Babylon's second site moved two tiles and was razed at war while
- * undefended; its `tech-frozen` (98 rounds) is registered against #2133, which fixes the undefended founding.
+ * undefended; its `tech-frozen` (98 rounds) was registered against #2133.
+ *
+ * 2026-12-16, #2133: at war, no city is founded where an enemy in sight can strike it this turn, and a struck city
+ * takes the home guard's roaming unit. Babylon's `tech-frozen` no longer reproduces; the register is empty again.
  *
  * `lh-late-era-medium` uses `mapSeed: 'lh-1107-search-0'`; why that map was chosen (a recoverable 43-tile landmass
  * for `ai-1`) is in `docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md`.
@@ -207,15 +210,7 @@ export interface AcceptedOccurrence {
  *     ratchet's first direction still fails the run for any finding that is not covered, so an empty register can
  *     never hide a new stall.
  */
-export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
-  {
-    code: 'tech-frozen',
-    issue: '#2133',
-    why: 'Babylon (ai-3, lh-late-era-medium), at war with ai-1 from round 8, founds its second city at round 9 with no defender beside a visible ai-1 tank; the city is razed by round 12 and ai-3 stays at one city until round 55, so its first Era-9 tech lands at round 98 (held at 278 for 98 rounds). The idle-settler round 2 site rules moved the site from (26,41) to (26,39) and exposed it.',
-    scenarios: ['lh-late-era-medium'],
-    accepted: [{ scenario: 'lh-late-era-medium', civId: 'ai-3', maxRounds: 98 }],
-  },
-];
+export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [];
 
 export type UnknownFindingReason = 'unregistered' | 'new-civ' | 'worsened';
 
