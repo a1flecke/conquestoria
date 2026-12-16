@@ -27,7 +27,8 @@ function runEconomy(state: GameState, context: RoundPhaseContext): GameState {
   for (const civId of Object.keys(newState.civilizations)) {
     if (!getCivilizationLiveness(newState, civId).living) continue;
     newState = applyEconomyTurn(newState, civId, grossGoldByCiv[civId] ?? 0, modifiers);
-    emitEconomyStrainIfNeeded(previousEconomyStatusByCiv[civId], newState.economyStatusByCiv![civId], bus, civId);
+    const economyStatus = newState.economyStatusByCiv?.[civId];
+    if (economyStatus) emitEconomyStrainIfNeeded(previousEconomyStatusByCiv[civId], economyStatus, bus, civId);
   }
   return newState;
 }

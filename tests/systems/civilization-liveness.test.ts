@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { GameState, UnitType } from '@/core/types';
+import type { Civilization, GameState, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, getMajorCiv, requireMajorCiv, updateMajorCiv } from '@/systems/civilization-liveness';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 
 function aiSettlerState(): { state: GameState; settlerId: string } {
@@ -120,5 +120,43 @@ describe('getCivilizationLiveness', () => {
       .filter(definition => definition.canFoundCity)
       .map(definition => definition.type))
       .toEqual(['settler']);
+  });
+});
+
+// #1975: `state.civilizations[id]` types as `Civilization` for any string, but barbarians, pirates, minor civs, rebels,
+// beasts, crisis forces and stale ids are never keys. 910d95e6a: capture code wrote
+// `civilizations[newOwner] = { ...civilizations[newOwner], units }` for a barbarian owner and injected a partial
+// civilization that crashed the next `Object.values(state.civilizations)` reader.
+
+const civ = (id: string): Civilization => ({ id, name: id, units: [], cities: [] }) as unknown as Civilization;
+
+function record(): Record<string, Civilization> {
+  return { player: civ('player'), 'ai-1': civ('ai-1') };
+}
+
+describe('#1975 major-civilization access', () => {
+  it('getMajorCiv returns the civ for a major id and undefined for every other owner kind', () => {
+    const civs = record();
+    expect(getMajorCiv(civs, 'player')).toBe(civs.player);
+    for (const id of ['barbarian', 'pirate', 'pirate-2', 'mc-genoa', 'rebels', 'beasts', 'crisis-force', 'gone', 'toString', '__proto__']) {
+      expect(getMajorCiv(civs, id), id).toBeUndefined();
+    }
+  });
+
+  it('requireMajorCiv throws, naming the id and the caller, when the id is not a major civilization in the record', () => {
+    const civs = record();
+    expect(requireMajorCiv(civs, 'ai-1', 'test')).toBe(civs['ai-1']);
+    expect(() => requireMajorCiv(civs, 'barbarian', 'capture')).toThrow(/capture: 'barbarian' is not a major civilization/);
+    expect(() => requireMajorCiv(civs, 'gone', 'capture')).toThrow(/capture: no major civilization 'gone'/);
+  });
+
+  it('updateMajorCiv writes a complete civ for a major owner, and never injects one for any other owner (910d95e6a)', () => {
+    const civs = record();
+    expect(updateMajorCiv(civs, 'player', c => ({ ...c, name: 'renamed' }))).toBe(true);
+    expect(civs.player?.name).toBe('renamed');
+    for (const owner of ['barbarian', 'pirate', 'mc-genoa', 'rebels', 'beasts', 'crisis-force', 'gone']) {
+      expect(updateMajorCiv(civs, owner, c => ({ ...c, units: [] })), owner).toBe(false);
+    }
+    expect(Object.keys(civs).sort()).toEqual(['ai-1', 'player']);
   });
 });

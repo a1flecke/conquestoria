@@ -121,12 +121,14 @@ function runEspionage(state: GameState, context: RoundPhaseContext): GameState {
   {
     let espionage = newState.espionage ?? {};
     for (const [civId, civ] of Object.entries(newState.civilizations)) {
-      if (!espionage[civId]) continue;
+      let civEspionage = espionage[civId];
+      if (!civEspionage) continue;
       for (const cityId of civ.cities) {
         const city = newState.cities[cityId];
         if (!city) continue;
-        const updated = applyBuildingCI(cityId, city, espionage[civId], civ.techState.completed);
-        if (updated !== espionage[civId]) {
+        const updated = applyBuildingCI(cityId, city, civEspionage, civ.techState.completed);
+        if (updated !== civEspionage) {
+          civEspionage = updated;
           espionage = { ...espionage, [civId]: updated };
         }
       }

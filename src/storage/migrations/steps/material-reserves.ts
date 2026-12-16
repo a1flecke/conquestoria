@@ -200,7 +200,7 @@ export function migrateMaterialReserves(state: GameState): GameState {
   const ledgers: Record<string, ReserveLedger> = { ...(state.materialReservesByCiv ?? {}) };
 
   const livingCivIds = Object.keys(state.civilizations)
-    .filter(civId => !state.civilizations[civId].isEliminated)
+    .filter(civId => !state.civilizations[civId]?.isEliminated)
     .sort();
   for (const civId of livingCivIds) {
     // An existing ledger is authoritative — never reseed a save that already carries one.
@@ -209,13 +209,14 @@ export function migrateMaterialReserves(state: GameState): GameState {
 
   const cities: Record<string, City> = { ...state.cities };
   const orderedCityIds = Object.keys(state.cities).sort((left, right) => {
-    const ownerOrder = state.cities[left].owner.localeCompare(state.cities[right].owner);
+    const ownerOrder = (state.cities[left]?.owner ?? '').localeCompare(state.cities[right]?.owner ?? '');
     return ownerOrder !== 0 ? ownerOrder : left.localeCompare(right);
   });
 
   for (const cityId of orderedCityIds) {
     const city = state.cities[cityId];
-    if (!city || !ledgers[city.owner]) continue;
+    const ownerLedger = city ? ledgers[city.owner] : undefined;
+    if (!city || !ownerLedger) continue;
 
     const materials = city.productionMaterials ?? createNeutralCityMaterials();
     const itemId = city.productionQueue[0];
@@ -229,7 +230,7 @@ export function migrateMaterialReserves(state: GameState): GameState {
         // loss, which is exactly the case the old access rule would have papered over.
         const invested = city.productionProgress > 0;
         if (entitled || invested) {
-          const funded = fundOccurrence(ledgers[city.owner], city, lookup.recipe, materials.activeOccurrence);
+          const funded = fundOccurrence(ownerLedger, city, lookup.recipe, materials.activeOccurrence);
           ledgers[city.owner] = funded.ledger;
           commitment = funded.commitment;
         }

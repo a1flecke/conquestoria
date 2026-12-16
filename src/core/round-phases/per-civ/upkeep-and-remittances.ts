@@ -35,7 +35,8 @@ export function settleUpkeepAndRemittances(state: GameState, turn: CivTurn, inco
   // longer live is removed from both civs. Written back in place: the rest of this civ's turn holds `turn.civ`.
   const standaloneTribute = settleTributeForCiv(state, civId, bus);
   for (const [id, updated] of Object.entries(standaloneTribute.state.civilizations)) {
-    if (updated.diplomacy !== state.civilizations[id].diplomacy) state.civilizations[id].diplomacy = updated.diplomacy;
+    const live = state.civilizations[id];
+    if (live && updated.diplomacy !== live.diplomacy) live.diplomacy = updated.diplomacy;
   }
   for (const [id, delta] of Object.entries(standaloneTribute.goldDeltaByCiv)) {
     grossGoldByCiv[id] = (grossGoldByCiv[id] ?? 0) + delta;

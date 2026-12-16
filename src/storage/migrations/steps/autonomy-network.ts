@@ -28,6 +28,7 @@ export function migrateAutonomyNetwork(state: GameState): GameState {
     for (const sourceUnitId of sourceIds) {
       const source = working.units[sourceUnitId];
       const owner = working.civilizations[civId];
+      if (!source || !owner) continue;
       const target = Object.values(working.cities)
         .filter(city => city.owner !== civId
           && working.civilizations[city.owner]

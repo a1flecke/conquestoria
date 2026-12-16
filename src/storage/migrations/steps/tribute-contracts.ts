@@ -39,7 +39,7 @@ export function normalizeTributeContracts(state: GameState): GameState {
     });
   }
   const civilizations = Object.fromEntries(Object.entries(civs).map(([civId, civ]) => {
-    const treaties = wellFormed[civId].filter(treaty => {
+    const treaties = (wellFormed[civId] ?? []).filter(treaty => {
       if (treaty.type !== 'tribute') return true;
       const mirror = (wellFormed[treaty.civB] ?? []).some(other =>
         other.type === 'tribute' && other.civA === treaty.civB && other.civB === civId && sameTerms(treaty, other));

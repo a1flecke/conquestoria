@@ -1002,7 +1002,8 @@
     "tests/renderer/sprites/v2/index.test.ts": 171.436767578125,
     "tests/testing/e2e-dev-harness.test.ts": 2700,
     "tests/app/view-models/unit-movement-timing.test.ts": 4,
-    "tests/renderer/sprites/sprite-art.test.ts": 20
+    "tests/renderer/sprites/sprite-art.test.ts": 20,
+    "tests/scripts/strict-index-ratchet.test.ts": 571.659423828125
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1842,6 +1843,7 @@
       "tests/scripts/local-test-tier-selection.test.ts",
       "tests/scripts/serialize-sprites-phase.test.ts",
       "tests/scripts/sprite-nano-banana-pipeline.test.ts",
+      "tests/scripts/strict-index-ratchet.test.ts",
       "tests/scripts/verification-impact.test.ts",
       "tests/simulation/ai-production-continuity.test.ts",
       "tests/simulation/arena-match.test.ts",

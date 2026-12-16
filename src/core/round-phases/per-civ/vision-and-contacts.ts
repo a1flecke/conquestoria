@@ -26,17 +26,19 @@ export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRos
 
   // Update visibility
   {
-    const visionCompletedTechs = newState.civilizations[civId].techState.completed;
+    const live = newState.civilizations[civId];
+    if (!live) return newState;
+    const visionCompletedTechs = live.techState.completed;
     const visionActiveNPs = getActiveNationalProjectsForCiv(newState, civId);
     const { visibility: visionAfterUpdate } = updateVisibility(
-      newState.civilizations[civId].visibility,
+      live.visibility,
       civUnits,
       newState.map,
       cityPositions,
       unit => getVisionBonus(unit.type, visionCompletedTechs, visionActiveNPs) + getNetworkUnitVisionBonus(newState, unit.id),
       getCivCityVisionBonus(newState, civId),
     );
-    newState.civilizations[civId].visibility = visionAfterUpdate;
+    live.visibility = visionAfterUpdate;
     newState = applyReconReveals(newState, civId);
   }
 
@@ -57,13 +59,15 @@ export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRos
  */
 export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): void {
   const { civId } = turn;
+  const live = state.civilizations[civId];
+  if (!live) return;
 
   // Reveal minor civ cities near explored tiles
   const mcCityPositions = Object.values(state.minorCivs)
     .filter(mc => !mc.isDestroyed)
     .map(mc => state.cities[mc.cityId]?.position)
     .filter(Boolean) as HexCoord[];
-  revealMinorCivCities(state.civilizations[civId].visibility, mcCityPositions, state.map);
+  revealMinorCivCities(live.visibility, mcCityPositions, state.map);
 
   // Shared vision for friendly minor civs
   for (const mc of Object.values(state.minorCivs)) {
@@ -74,22 +78,22 @@ export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): void
         state.cities[mc.cityId]?.position,
         ...mc.units.map(uid => state.units[uid]?.position),
       ].filter(Boolean) as HexCoord[];
-      applySharedVision(state.civilizations[civId].visibility, mcPositions, state.map);
+      applySharedVision(live.visibility, mcPositions, state.map);
     }
   }
 
   // #524 MR1: electric-telegraph — allied major civs share vision around their cities.
   // One-directional per tech holder: your telegraph, your intel; the ally needs their own
   // tech to see yours.
-  if (state.civilizations[civId].techState.completed.includes('electric-telegraph')) {
-    const allies = state.civilizations[civId].diplomacy.treaties
+  if (live.techState.completed.includes('electric-telegraph')) {
+    const allies = live.diplomacy.treaties
       .filter(t => t.type === 'alliance')
       .map(t => (t.civA === civId ? t.civB : t.civA));
     for (const allyId of allies) {
       const allyCityPositions = (state.civilizations[allyId]?.cities ?? [])
         .map(cid => state.cities[cid]?.position)
         .filter(Boolean) as HexCoord[];
-      applySharedVision(state.civilizations[civId].visibility, allyCityPositions, state.map);
+      applySharedVision(live.visibility, allyCityPositions, state.map);
     }
   }
 }
