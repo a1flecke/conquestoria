@@ -9,7 +9,7 @@ import type { EventBus } from '@/core/event-bus';
 import type { CombatResult } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import type { NotificationEntry } from '@/core/notification-log';
-import type { GameSession, Notifier, SelectionStore, SpriteArt } from '@/app/ports';
+import type { GameSession, Notifier, SelectionStore, SoundCue, SpriteArt } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import { registerDiplomacyPresentation } from '@/presentation/register-diplomacy-presentation';
@@ -68,6 +68,8 @@ export interface PresentationContext {
   readonly uiLayer: HTMLElement;
   /** #2056 B4: the beast sprites the sighting banner and slay ceremony draw, from `main.ts`. */
   readonly art: SpriteArt;
+  /** #2056 B4: plays a named sound effect (research, era, strikes, national projects, raiders). */
+  readonly playCue: (cue: SoundCue) => void;
   /**
    * Opens the queued beast-hoard-choice panel for the active viewer, if one
    * is pending. Kept as a callback -- it mutates state via

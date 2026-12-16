@@ -3,7 +3,6 @@
  * Moved verbatim from `main.ts`; the routing logic itself (`routeEraAdvanced`)
  * is untouched.
  */
-import { SFX } from '@/audio/sfx';
 import type { PresentationRegistrar } from '@/presentation/register-all';
 import { routeEraAdvanced } from '@/ui/notification-routes/world-routes';
 
@@ -23,7 +22,7 @@ export const registerEraPresentation: PresentationRegistrar = (bus, ctx) => {
         `${civ.name} has entered Era ${era}. Your technology now sets your civilization's era.`,
         'success',
       );
-      if (civId === ctx.session.getState().currentPlayer) SFX.notification();
+      if (civId === ctx.session.getState().currentPlayer) ctx.playCue('notification');
     }),
   ];
 

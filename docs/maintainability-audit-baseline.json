@@ -61,10 +61,6 @@
    "count": 1
   },
   {
-   "pair": "app -> audio",
-   "count": 12
-  },
-  {
    "pair": "app -> core",
    "count": 16
   },
@@ -147,10 +143,6 @@
   {
    "pair": "main.ts -> testing",
    "count": 1
-  },
-  {
-   "pair": "presentation -> audio",
-   "count": 4
   },
   {
    "pair": "presentation -> systems",

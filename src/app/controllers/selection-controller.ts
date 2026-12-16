@@ -19,7 +19,6 @@ import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { explainMovementFailureForViewer } from '@/systems/unit-movement-explainer';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
-import { SFX } from '@/audio/sfx';
 import { buildSelectedUnitHighlights, getNearestMoveDestination } from '@/input/selected-unit-highlights';
 import { getUnmovedUnits } from '@/systems/unit-order-state';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
@@ -130,7 +129,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       });
     }
 
-    if (!opts?.suppressSelectionSfx) SFX.select();
+    if (!opts?.suppressSelectionSfx) deps.audio.playCue('select');
   }
 
   function focusMove(unitId: string): boolean {
@@ -208,7 +207,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
         // #1002: never echo the omniscient resolver's message — explain the refusal only from
         // what the unit owner has earned (same rule as the tap preview).
         deps.showNotification(explainMovementFailureForViewer(session.getState(), unitId, moveResult), 'warning');
-        SFX.error();
+        deps.audio.playCue('error');
         return moveResult;
       }
       if (moveResult.stopReason === 'zone-of-control') {

@@ -12,6 +12,7 @@
 import type { CombatResult, GameState, HexCoord, SaveSlotMeta, Unit } from '@/core/types';
 import type { NormalizedGameState } from '@/storage/save-state-normalization';
 import type { NotificationEntry } from '@/core/notification-log';
+import type { EventBus } from '@/core/event-bus';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/app/city-assault-flow';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
@@ -360,4 +361,52 @@ export interface MapRenderer {
   visibleHexCopies(coord: HexCoord): Array<{ x: number; y: number }>;
   /** Where `slot` of `cityId`'s badges is drawn, for each visible copy of the city; [] before a state. */
   cityBadgeSlots(cityId: string, slot: CityBadgeSlot): CityBadgeSlotLayout[];
+}
+
+/** #2056 B4: the sound effects the application plays, by name (`src/audio/sfx.ts` defines each). */
+export type SoundCue =
+  | 'tap' | 'select' | 'error' | 'notification' | 'endTurn' | 'foundCity' | 'research'
+  | 'combat' | 'bombard' | 'strategicStrike' | 'barbarianResurgence'
+  | 'transportLoad' | 'transportUnload' | 'airScramble' | 'airRecon' | 'airRebase'
+  | 'nationalProjectBuilt' | 'nationalProjectExpired';
+
+/** Why a natural wonder's ambient bed stops. */
+export type NaturalWonderAmbientStopReason =
+  | 'codex-page-hidden'
+  | 'map-focus-timeout'
+  | 'panel-closed'
+  | 'player-changed'
+  | 'game-ended'
+  | 'system-disposed';
+
+/** Why a pirate headquarters' ambience stops. */
+export type PirateAmbientStopReason =
+  | 'panel-closed' | 'focus-changed' | 'player-changed'
+  | 'game-ended' | 'muted' | 'system-disposed';
+
+/**
+ * #2056 B4: the game's audio as the application drives it. `AudioSystem` (src/audio) implements it and `main.ts`
+ * constructs that; controllers, registrars and the composition see only this.
+ */
+export interface GameAudio {
+  /** Binds the audio to a campaign: its event subscriptions, and whether presentation is currently suppressed. */
+  start(state: GameState, bus: EventBus, getState?: () => GameState, isPresentationSuppressed?: () => boolean): void;
+  /** Sends the sound effects through this system's mixer (volume and mute settings apply to them). */
+  routeSoundEffects(): void;
+  playCue(cue: SoundCue): void;
+  playNotificationStinger(cue: string): Promise<void>;
+  setMasterVolume(volume: number): void;
+  setMusicVolume(volume: number): void;
+  setSfxVolume(volume: number): void;
+  setStingerVolume(volume: number): void;
+  setMusicEnabled(enabled: boolean): void;
+  setSfxEnabled(enabled: boolean): void;
+  setStingerEnabled(enabled: boolean): void;
+  playNaturalWonderDiscovery(wonderId: string): Promise<boolean>;
+  playNaturalWonderReplay(wonderId: string): Promise<boolean>;
+  startNaturalWonderCodexAmbient(wonderId: string): Promise<boolean>;
+  startNaturalWonderMapFocusAmbient(wonderId: string): Promise<boolean>;
+  stopNaturalWonderAmbient(reason: NaturalWonderAmbientStopReason): void;
+  startPirateHeadquartersAmbience(factionId: string): Promise<boolean>;
+  stopPirateAmbience(reason: PirateAmbientStopReason): void;
 }

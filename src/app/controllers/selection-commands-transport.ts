@@ -4,7 +4,6 @@
  */
 import type { Unit } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { SFX } from '@/audio/sfx';
 import { getUnitCargoSize, getTransportCargoUsed, getTransportCapacity, canLoadUnitOntoTransport, getTransportCargo, getUnloadDestinations, loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
 import { findAvailablePirateHeadquartersAssault } from '@/input/pirate-headquarters-assault';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
@@ -21,7 +20,7 @@ export function executeBoardTransport(
   const result = loadUnitOntoTransport(session.getState(), uid, transportId);
   if (!result.ok) {
     deps.showNotification(result.message, 'warning');
-    SFX.error();
+    deps.audio.playCue('error');
     return;
   }
   session.commit(result.state);
@@ -36,7 +35,7 @@ export function executeBoardTransport(
   core.selectUnit(transportId);
   const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport']?.name ?? 'Transport';
   deps.showNotification(`Unit loaded onto ${tName}.`, 'info');
-  SFX.transportLoad();
+  deps.audio.playCue('transportLoad');
 }
 
 export function createTransportCommands(
@@ -116,7 +115,7 @@ export function createTransportCommands(
       const result = unloadUnitFromTransport(session.getState(), transportId, cargoUnitId, destination);
       if (!result.ok) {
         deps.showNotification(result.message, 'warning');
-        SFX.error();
+        deps.audio.playCue('error');
         return;
       }
       const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport']?.name ?? 'Transport';
@@ -127,7 +126,7 @@ export function createTransportCommands(
       // Stay on the transport so the player can unload remaining cargo
       core.selectUnit(transportId);
       deps.showNotification(`${cName} disembarked from ${tName}.`, 'info');
-      SFX.transportUnload();
+      deps.audio.playCue('transportUnload');
     },
   };
 }

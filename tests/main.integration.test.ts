@@ -59,7 +59,7 @@ describe('land-unit water recovery wiring', () => {
     expect(tapFlow).toContain('selection.getWaterRecovery()');
     expect(tapFlow).not.toContain('getLandUnitWaterRecovery(');
     expect(tapFlow).toContain('reselectUnit: unitId => selectionController.selectUnit(unitId, { suppressSelectionSfx: true })');
-    expect(tapFlow).toContain('playError: SFX.error');
+    expect(tapFlow).toContain("playError: () => deps.audio.playCue('error')");
   });
 });
 

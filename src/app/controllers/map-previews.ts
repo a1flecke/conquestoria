@@ -5,7 +5,6 @@
  * card. Bodies are moved verbatim.
  */
 import type { HexCoord } from '@/core/types/hex';
-import { SFX } from '@/audio/sfx';
 import { hexKey } from '@/systems/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
@@ -241,7 +240,7 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
         onCapture: () => {
           // Read live, as the module binding this replaced did.
           const assaultStatus = deps.beginPlayerCityAssault(selection.getSelectedUnitId()!, intent.cityId, undefined, undefined, intent.embarkedAssault);
-          SFX.combat();
+          deps.audio.playCue('combat');
           if (assaultStatus === 'resolved') {
             setTimeout(() => selectionController.selectNextUnit(), 400);
           }

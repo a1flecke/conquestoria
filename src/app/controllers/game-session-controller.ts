@@ -22,11 +22,10 @@
  * main.ts-local functions this phase does NOT move are threaded through as
  * deps.
  */
-import type { AudioSystem } from '@/audio/audio-system';
 import type { EventBus } from '@/core/event-bus';
 import type { AdvisorSystem } from '@/ui/advisor-system';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
-import type { GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { PanelRouter } from '@/app/panel-router';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -49,7 +48,6 @@ import { installKeyboardMapCursor } from '@/input/keyboard-map-cursor';
 import { createKeyboardCursorStatus } from '@/ui/keyboard-cursor-status';
 import { hexToPixel } from '@/systems/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
-import { SFX, routeSfxThrough } from '@/audio/sfx';
 import { installGlobalShortcuts } from '@/app/global-shortcuts';
 import { registerConquestoriaServiceWorker } from '@/platform/service-worker';
 import { initializeDesktopMenu } from '@/platform/desktop-menu';
@@ -61,10 +59,10 @@ export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHa
   readonly camera: MapRenderer['camera'];
 };
 
-/** The narrow slice of `AudioSystem` this controller needs. */
+/** The narrow slice of `GameAudio` this controller needs. */
 export type GameSessionAudio = Pick<
-  AudioSystem,
-  'start' | 'setMasterVolume' | 'getSfxRoutingNode' | 'setMusicVolume' | 'setSfxVolume'
+  GameAudio,
+  'start' | 'setMasterVolume' | 'routeSoundEffects' | 'playCue' | 'setMusicVolume' | 'setSfxVolume'
   | 'setStingerVolume' | 'setMusicEnabled' | 'setSfxEnabled' | 'setStingerEnabled' | 'playNotificationStinger'
 >;
 
@@ -473,7 +471,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       () => deps.roundPresentationGate.isSuppressed(),
     );
     deps.audio.setMasterVolume(deps.userSettingsStore.getMasterVolume());
-    routeSfxThrough(deps.audio.getSfxRoutingNode());
+    deps.audio.routeSoundEffects();
     deps.turnFlow.emitCurrentPlayerAudioSnapshot(deps.session.getState().currentPlayer);
 
     // Initial advisor check
@@ -504,7 +502,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         if (cue) {
           void deps.audio.playNotificationStinger(cue).catch(() => {});
         } else {
-          SFX.notification();
+          deps.audio.playCue('notification');
         }
       },
       onFocusTarget: deps.focusNotificationTarget,

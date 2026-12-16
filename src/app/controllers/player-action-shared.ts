@@ -3,7 +3,7 @@
  * `PlayerActionController` interface and its deps. Slices import from here, never from the composite.
  */
 import type { EventBus } from '@/core/event-bus';
-import type { GameSession, MapRenderer, Notifier, SelectionStore } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, Notifier, SelectionStore } from '@/app/ports';
 import type { HudController } from '@/app/controllers/hud-controller';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';
@@ -42,6 +42,8 @@ export type PlayerActionRenderer =
 export interface PlayerActionControllerDeps {
   readonly session: GameSession;
   readonly bus: EventBus;
+  /** #2056 B4: the action sound effects (found city, attack, bombard). */
+  readonly audio: Pick<GameAudio, 'playCue'>;
   readonly uiLayer: HTMLDivElement;
   readonly selection: Pick<SelectionStore, 'getSelectedUnitId' | 'setPendingIntent'>;
   readonly selectionController: Pick<

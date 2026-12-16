@@ -15,7 +15,7 @@
  */
 import type { EventBus } from '@/core/event-bus';
 import type { HexCoord, UnitType, WorkerActionType, Civilization } from '@/core/types';
-import type { GameSession, MapRenderer, SaveRepository, SelectionStore } from '@/app/ports';
+import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
 import type { AdvisorSystem } from '@/ui/advisor-system';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -44,6 +44,8 @@ export type SelectionControllerRenderer = Pick<
 /** Ports shared by every selection slice contract. */
 export interface SelectionCommonDeps {
   readonly session: GameSession;
+  /** #2056 B4: the selection and command sound effects (select, error, transport, air). */
+  readonly audio: Pick<GameAudio, 'playCue'>;
   readonly saves: Pick<SaveRepository, 'autoSave'>;
   readonly selection: SelectionStore;
   readonly renderLoop: SelectionControllerRenderer;

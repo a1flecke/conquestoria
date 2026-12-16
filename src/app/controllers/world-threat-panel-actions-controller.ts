@@ -20,7 +20,6 @@ import { assignNetworkPlan, cancelNetworkPlan, holdNetworkPlan, isAutonomyActiva
 import { beginAutonomySurge, requestAutonomyPosture } from '@/systems/autonomy-postures';
 import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
 import { createNetworkPanel, getNetworkPanelModel } from '@/ui/network-panel';
-import { SFX } from '@/audio/sfx';
 import { canDonateToContest, donateToContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
 import { createGrandContestPanel, GRAND_CONTEST_PANEL_ID } from '@/ui/grand-contest-panel';
@@ -142,7 +141,7 @@ export function createWorldThreatPanelActionsController(
         }
         deps.session.commit(result.state);
         panel.remove();
-        SFX.combat();
+        deps.audio.playCue('combat');
         const bountyAwarded = result.events.find(event => event.type === 'faction-destroyed')?.bountyAwarded ?? 0;
         deps.showNotification(
           result.destroyed

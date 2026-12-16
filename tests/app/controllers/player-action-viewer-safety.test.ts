@@ -61,6 +61,7 @@ const surface: ViewerSurface<World, unknown> = {
     const deps = {
       session,
       bus,
+      audio: { playCue: vi.fn() },
       uiLayer: document.createElement('div'),
       selection: { getSelectedUnitId: () => null, setPendingIntent: vi.fn() },
       selectionController: {

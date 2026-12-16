@@ -1,6 +1,5 @@
 /** Turn advancement: `endTurn`, the hot-seat handoff, and entering a viewer's turn. The other slices are in `turn-*.ts`. */
 import type { GameState } from '@/core/types';
-import { SFX } from '@/audio/sfx';
 import {
   getNextActiveHumanPlayerId,
   isActiveHumanRoundComplete,
@@ -348,7 +347,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
 
       session.update(state => recordAssessmentDigest(state, state.currentPlayer));
 
-      SFX.endTurn();
+      deps.audio.playCue('endTurn');
       deps.deselectUnit();
 
       const hotSeat = session.getState().hotSeat;

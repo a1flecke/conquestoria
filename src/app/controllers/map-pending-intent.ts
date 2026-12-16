@@ -7,7 +7,6 @@
  */
 import type { HexCoord } from '@/core/types/hex';
 
-import { SFX } from '@/audio/sfx';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
 import { AIR_MISSION_FAILURE_MESSAGES, resolveAirStrike, resolveAirStrikeTarget, resolveReconMission, resolvePatrolMission } from '@/systems/air-operations-system';
@@ -81,7 +80,7 @@ export function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId
       session.commit(result.state);
       if (result.spyIdentification) bus.emit('combat:spy-identified', result.spyIdentification);
       selectionController.refreshCurrentPlayerVisibility();
-      SFX.combat();
+      deps.audio.playCue('combat');
       selectionController.selectUnit(unitId);
     },
   });
@@ -131,7 +130,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
         selection.setPendingIntent({ kind: 'none' });
         session.commit(result.state);
         selectionController.refreshCurrentPlayerVisibility();
-        SFX.airRecon();
+        deps.audio.playCue('airRecon');
         selectionController.selectUnit(pending.unitId);
         return;
       }
@@ -171,8 +170,8 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
         // is the closest existing analog for "a unit newly arrives on
         // a tile"; combat is reused for any HP-loss event (flak,
         // interception, or both).
-        if (result.flak || result.interception) SFX.combat();
-        else SFX.transportUnload();
+        if (result.flak || result.interception) deps.audio.playCue('combat');
+        else deps.audio.playCue('transportUnload');
         if (survived) selectionController.selectUnit(pending.unitId);
         return;
       }
@@ -201,8 +200,8 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
             : `Unit was destroyed on the air assault${outcomeSuffix}.`,
           survived && outcomeParts.length === 0 ? 'info' : 'warning',
         );
-        if (result.flak || result.interception) SFX.combat();
-        else SFX.transportUnload();
+        if (result.flak || result.interception) deps.audio.playCue('combat');
+        else deps.audio.playCue('transportUnload');
         if (survived) selectionController.selectUnit(pending.unitId);
         return;
       }
@@ -217,7 +216,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
           const result = unloadUnitFromTransport(session.getState(), transportId, cargoUnitId, coord);
           if (!result.ok) {
             deps.showNotification(result.message, 'warning');
-            SFX.error();
+            deps.audio.playCue('error');
           } else {
             const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport']?.name ?? 'Transport';
             const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior']?.name ?? 'Unit';
@@ -226,7 +225,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
             renderLoop.animateUnitAppear(coord);
             selectionController.selectUnit(transportId);
             deps.showNotification(`${cName} disembarked from ${tName}.`, 'info');
-            SFX.transportUnload();
+            deps.audio.playCue('transportUnload');
           }
         }
         return;

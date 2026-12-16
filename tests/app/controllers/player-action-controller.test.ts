@@ -74,6 +74,7 @@ function placeSpy(state: GameState, civId: string, spyId: string, overrides: Par
 function makeDeps(state: GameState, overrides: Partial<PlayerActionControllerDeps> = {}) {
   const deps = {
     session: createGameSession(state),
+    audio: { playCue: vi.fn() },
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
     selection: { getSelectedUnitId: vi.fn(() => null), setPendingIntent: vi.fn() },

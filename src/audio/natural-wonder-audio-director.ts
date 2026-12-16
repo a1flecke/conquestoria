@@ -1,3 +1,4 @@
+import type { NaturalWonderAmbientStopReason } from '@/app/ports';
 import type { AudioLoader } from './audio-loader';
 import type { AudioMixer } from './audio-mixer';
 import { getCompleteNaturalWonderAudioEntry } from './natural-wonder-audio-catalog';
@@ -14,13 +15,7 @@ const DEFAULT_TIMERS: NaturalWonderAudioTimerFns = {
   clearTimeout: id => clearTimeout(id as ReturnType<typeof setTimeout>),
 };
 
-export type NaturalWonderAmbientStopReason =
-  | 'codex-page-hidden'
-  | 'map-focus-timeout'
-  | 'panel-closed'
-  | 'player-changed'
-  | 'game-ended'
-  | 'system-disposed';
+export type { NaturalWonderAmbientStopReason } from '@/app/ports';
 
 export class NaturalWonderAudioDirector {
   private ambientTimer: TimerId | null = null;
