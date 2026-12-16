@@ -27,7 +27,9 @@ Split out of `hooks-and-tooling.md` (#2005): the local test selections and the C
 
 An edit expands to at most ten importer files within 15 estimated seconds. A local publication may expand to 35
 within 45 estimated seconds for a clean change consisting only of modified TypeScript files with regular,
-CI-covered mirrors. Changed tests and mirrors stay selected. Uncertain coverage falls back to regular.
+CI-covered mirrors. Changed tests and mirrors stay selected. Before narrowing, `scripts/verification-shards.mjs`
+checks that timings and required shard assignments agree. Every candidate, including deferred importers and slow
+tests, needs exactly one assignment. Uncertain coverage falls back to regular. CI also checks live discovery.
 The protected merge gate runs all four default shards and both hook shards. Use `yarn verify:impact` for local
 obligations. Manual verification diagnostics in GitHub Actions run campaign and performance suites on demand.
 Hosted performance measurements are diagnostic and do not replace calibrated local evidence.

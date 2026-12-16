@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 
+import { SHARDS } from './verification-shards.mjs';
+
 const REQUIRED_JOBS = [
   'web-build',
-  'test-suite-shard-a',
-  'test-suite-shard-b',
-  'test-suite-shard-c',
-  'test-suite-shard-d',
+  ...SHARDS,
   'hooks',
   'web-smoke',
   'security-analysis',

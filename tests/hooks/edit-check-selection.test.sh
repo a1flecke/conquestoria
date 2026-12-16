@@ -9,6 +9,7 @@ fail=0
 repo="$tmp/repo"
 mkdir -p "$repo/scripts" "$repo/src/core" "$repo/src/systems" "$repo/tests/core" "$repo/tests/systems" "$repo/tests/far"
 cp "$SCRIPT" "$repo/scripts/edit-check.mjs"
+cp "${SCRIPT%/*}/verification-shards.mjs" "$repo/scripts/"
 cat > "$repo/scripts/run-tests-by-local-tier.sh" <<'EOF'
 SLOW_TEST_FILES="tests/far/slow.test.ts"
 EOF
@@ -92,12 +93,46 @@ git -C "$repo" update-ref refs/remotes/origin/main HEAD
 printf 'export const a = 5;\n' > "$repo/src/core/a.ts"
 if (cd "$repo" && node scripts/edit-check.mjs --publication-list); then echo 'FAIL: dirty publication'; fail=1; fi
 git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qam publish
+# Timing data alone cannot prove that CI executes the omitted work.
+if (cd "$repo" && node scripts/edit-check.mjs --publication-list > "$tmp/list"); then
+  echo 'FAIL: publication narrowed with timings but no shard assignments'; fail=1
+fi
+
+# Commit the manifest as part of the base, so dirty-tree and tooling fallbacks
+# cannot mask a broken assignment check.
+node - "$repo/scripts/ci-test-shards.json" <<'EOF'
+const fs = require('node:fs');
+const path = process.argv[2];
+const { files } = JSON.parse(fs.readFileSync(path));
+const shards = {
+  'test-suite-shard-a': Object.keys(files),
+  'test-suite-shard-b': ['tests/core/direct.test.ts'],
+  'test-suite-shard-c': ['tests/core/dear.test.ts', 'tests/systems/b.test.ts'],
+  'test-suite-shard-d': ['tests/far/slow.test.ts'],
+};
+for (const file of Object.values(shards).flat()) files[file] = 1;
+fs.writeFileSync(path, JSON.stringify({schemaVersion: 1, files, shards}));
+EOF
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qam assignments
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+printf 'export const a = 6;\n' > "$repo/src/core/a.ts"
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qam covered
 got="$(cd "$repo" && node scripts/edit-check.mjs --publication-list)"
 [ "$(printf '%s\n' "$got" | grep -c tiny)" = 14 ] || { echo 'FAIL: publication did not expand'; fail=1; }
+if printf '%s\n' "$got" | grep -qx 'tests/far/slow.test.ts'; then echo 'FAIL: ran CI-only simulation locally'; fail=1; fi
 printf 'tool\n' > "$repo/scripts/tool"
 git -C "$repo" add scripts/tool
 git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qm tooling
 if (cd "$repo" && node scripts/edit-check.mjs --publication-list); then echo 'FAIL: narrowed tooling publication'; fail=1; fi
+
+printf 'import { a } from "@/core/a";\n' >> "$repo/tests/far/unrelated.test.ts"
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qam importer
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+printf 'export const a = 7;\n' > "$repo/src/core/a.ts"
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qam uncovered
+if (cd "$repo" && node scripts/edit-check.mjs --publication-list > "$tmp/list"); then
+  echo 'FAIL: narrowed despite an unassigned importer'; fail=1
+fi
 
 # An unknown flag is a usage error.
 (cd "$repo" && node scripts/edit-check.mjs --all >/dev/null 2>&1); rc=$?

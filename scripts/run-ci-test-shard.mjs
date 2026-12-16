@@ -3,13 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-
-const SHARDS = [
-  'test-suite-shard-a',
-  'test-suite-shard-b',
-  'test-suite-shard-c',
-  'test-suite-shard-d',
-];
+import { assignedTests, SHARDS } from './verification-shards.mjs';
 
 function argument(flag) {
   const index = process.argv.indexOf(flag);
@@ -35,28 +29,9 @@ function defaultDiscovery() {
 }
 
 function validateManifest(manifest) {
-  if (manifest?.schemaVersion !== 1 || !manifest.files || Array.isArray(manifest.files) || !manifest.shards) {
-    fail('CI shard manifest has an unsupported schema');
-  }
-  const assignments = [];
-  for (const shard of SHARDS) {
-    const files = manifest.shards[shard];
-    if (!Array.isArray(files)) fail(`CI shard manifest is missing ${shard}`);
-    assignments.push(...files);
-  }
-  const uniqueAssignments = new Set(assignments);
-  if (assignments.some(path => typeof path !== 'string' || !path.startsWith('tests/')) || uniqueAssignments.size !== assignments.length) {
-    fail('CI shard manifest contains an invalid or duplicate assignment');
-  }
-  const assigned = [...uniqueAssignments].sort();
-  const weightedFiles = Object.keys(manifest.files).sort();
+  const assigned = [...assignedTests(manifest)].sort();
   const discovered = defaultDiscovery();
-  if (
-    assigned.length !== discovered.length
-    || assigned.some((path, index) => path !== discovered[index])
-    || weightedFiles.length !== discovered.length
-    || weightedFiles.some((path, index) => path !== discovered[index])
-  ) {
+  if (assigned.length !== discovered.length || assigned.some((path, index) => path !== discovered[index])) {
     fail('CI shard manifest does not match default discovery; regenerate it after adding, removing, or renaming tests');
   }
   return manifest.shards;
