@@ -64,6 +64,26 @@ if [ "$#" -gt 0 ]; then
   shift
 fi
 
+# Retain clean results across commits for CI comparisons. Never read these as proofs.
+history_head() {
+  [ -z "$(git status --porcelain --untracked-files=all || echo unknown)" ] &&
+    git rev-parse HEAD
+}
+history_pass() {
+  [ -n "${VERIFICATION_HISTORY_HEAD:-}" ] || return 0
+  [ "$(history_head)" = "$VERIFICATION_HISTORY_HEAD" ] || return 0
+  python3 -B "$script_dir/verification_budget.py" --passed ||
+    echo 'Could not save verification timing history' >&2
+}
+unset VERIFICATION_HISTORY_HEAD VERIFICATION_HISTORY_SUITE
+# Private lease roots include hook fixtures with fake Yarn. Never count those passes.
+if [ -z "${CI:-}${HOST_VERIFICATION_LEASE_ROOT:-}${VERIFICATION_PARENT_TICKET:-}" ] &&
+    [ "$#" -eq 0 ] && [ -f "$script_dir/verification_budget.py" ]; then
+  VERIFICATION_HISTORY_HEAD="$(history_head || true)"
+  VERIFICATION_HISTORY_SUITE="$mode"
+  export VERIFICATION_HISTORY_HEAD VERIFICATION_HISTORY_SUITE
+fi
+
 case "$mode" in
   full)
     # #1133 items H/J: every heavy Vitest invocation now competes for the
@@ -101,6 +121,7 @@ case "$mode" in
       record_failure_kind hook-test
       exit 1
     fi
+    history_pass
     ;;
   regular)
     # #1133 items H/J: same shared budget as "full" above. This mode used to
@@ -116,6 +137,7 @@ case "$mode" in
     if [ "$publication" = 1 ] && [ -z "${CI:-}" ] && [ "$#" -eq 0 ] &&
         selection="$(node scripts/edit-check.mjs --publication-list)" && [ -n "$selection" ]; then
       # The selector accepts only root-relative paths without whitespace or glob characters.
+      export VERIFICATION_HISTORY_SUITE=publication-subset
       # shellcheck disable=SC2086
       run_phase_owned yarn vitest run $selection
     else
@@ -125,16 +147,19 @@ case "$mode" in
     # verification-impact contract and fails safe); CI's hooks job runs all of it on every pull request.
     if sh scripts/hook-tests-required.sh; then
       run_phase_owned bash tests/hooks/run.sh
-      exit "$?"
+      history_pass
+      exit 0
     fi
     echo "Hook tests skipped: this change set does not require them (verify:impact); CI's hooks job runs them. VERIFY_HOOK_TESTS=always runs them here."
+    history_pass
     exit 0
     ;;
   intensive-simulations)
     hvl_acquire_budget_slot intensive-simulations
     trap hvl_release_budget_slot EXIT
     run_phase_owned sh scripts/run-tests-by-local-tier.sh intensive-simulations "$@"
-    exit "$?"
+    history_pass
+    exit 0
     ;;
   *)
     echo 'Usage: run-test-suite.sh full|regular|intensive-simulations [-- vitest arguments]' >&2

@@ -15,6 +15,7 @@ mkdir -p "$fake_bin"
 
 cat > "$fake_bin/yarn" <<'EOF'
 #!/bin/sh
+[ -z "${VERIFICATION_HISTORY_HEAD:-}" ] || exit 1
 printf 'yarn %s\n' "$*" >> "$TEST_LOG"
 EOF
 cat > "$fake_bin/bash" <<'EOF'

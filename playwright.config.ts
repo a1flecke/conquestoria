@@ -36,6 +36,7 @@ export default defineConfig({
   workers: process.env.CI ? undefined : 1,
   reporter: [
     ['line'],
+    ...(process.env.PLAYWRIGHT_JUNIT_OUTPUT_FILE ? [['junit'] as ['junit']] : []),
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
   ],
   timeout: 30_000,

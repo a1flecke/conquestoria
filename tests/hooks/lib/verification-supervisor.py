@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 scripts = Path(__file__).resolve().parents[3] / 'scripts'
 sys.path.insert(0, str(scripts))
-from verification_budget import admit, candidates, connect, enqueue, fits, release
+from verification_budget import admit, candidates, connect, enqueue, fits, release, save_pass
 from verification_processes import identity, refresh, signal_owned
 import verification_processes as processes
 
@@ -43,6 +43,12 @@ assert list(candidates(sample, ['/tree'], {100})) == [
 
 with tempfile.TemporaryDirectory() as tmp:
     db = connect(Path(tmp))
+    db.executemany('INSERT INTO passes VALUES(?,?,?,?)',
+                   [(tmp, str(i), 'regular', i) for i in range(256)])
+    save_pass(db, '256', 'publication-subset')
+    passes = db.execute('SELECT head,suite FROM passes ORDER BY rowid').fetchall()
+    assert len(passes) == 256 and passes[0]['head'] == '1'
+    assert tuple(passes[-1]) == ('256', 'publication-subset')
     tickets = [enqueue(db, 'focused') for i in range(10)]
     assert not admit(db, tickets[-1], 'normal')
     assert [admit(db, t, 'normal') for t in tickets] == [True]*6 + [False]*4
@@ -52,54 +58,8 @@ with tempfile.TemporaryDirectory() as tmp:
         release(db, ticket)
     db.close()
 
-    # Race ten independent low-cost clients, with a barrier to keep winners
-    # active until all six units are occupied. No sleeps poll via shell forks.
-    client_code = """
-import sys, pathlib, time
-sys.path.insert(0, sys.argv[1])
-from verification_budget import admit, connect, enqueue, release
-root = pathlib.Path(sys.argv[2])
-db = connect(root)
-ticket = enqueue(db, 'focused')
-deadline = time.monotonic() + 8
-try:
-    while not admit(db, ticket, 'normal'):
-        assert time.monotonic() < deadline
-        time.sleep(0.03)
-    while not (root / 'release').exists():
-        assert time.monotonic() < deadline
-        time.sleep(0.03)
-finally:
-    release(db, ticket)
-"""
-    group = []
-    try:
-        for _ in range(10):
-            group.append(subprocess.Popen([sys.executable, '-B', '-c', client_code, str(scripts), tmp]))
-        db = connect(Path(tmp))
-        deadline = time.monotonic() + 7
-        while True:
-            queued, active = db.execute('SELECT count(*),count(started) FROM jobs').fetchone()
-            assert active <= 6 and time.monotonic() < deadline, (queued, active)
-            if (queued, active) == (10, 6):
-                break
-            time.sleep(0.03)
-        print('ten simultaneous clients: 6 running, 4 queued')
-    finally:
-        (Path(tmp) / 'release').touch()
-        results = [proc.wait(timeout=10) for proc in group]
-    assert results == [0] * 10
-    assert db.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0
-    db.close()
-
-    sibling = subprocess.Popen(['sleep', '20'])
-    try:
-        assert sibling.pid in refresh({os.getpid(): identity(os.getpid())[1]})
-        wrong = {sibling.pid: identity(sibling.pid)[1]+1}
-        assert not refresh(wrong)
-        signal_owned(wrong, signal.SIGTERM)
-        # Run the owner with an isolated database and deterministic pressure.
-        code = """
+    # Use the real owner loop with an isolated queue and deterministic pressure.
+    code = """
 import sys,runpy,pathlib
 sys.path.insert(0, sys.argv[1])
 import verification_budget as budget
@@ -110,6 +70,58 @@ budget.pressure = lambda: 'normal'
 sys.argv = sys.argv[3:]
 runpy.run_path(sys.argv[0], run_name='__main__')
 """
+    client_code = """
+import pathlib, sys, time
+root = pathlib.Path(sys.argv[1])
+deadline = time.monotonic() + 10
+while not (root / 'release').exists():
+    assert time.monotonic() < deadline
+    time.sleep(0.03)
+"""
+    group = []
+    db = connect(Path(tmp))
+    try:
+        for _ in range(10):
+            read, write = os.pipe()
+            try:
+                owner = subprocess.Popen([sys.executable, '-B', '-c', code, str(scripts), tmp,
+                    str(scripts / 'verification-supervisor.py'), '--owner', str(os.getpid()),
+                    str(write), '-1', 'focused', sys.executable, '-B', '-c', client_code, tmp],
+                    pass_fds=(write,))
+                group.append((owner, read))
+            finally:
+                os.close(write)
+        deadline = time.monotonic() + 8
+        while True:
+            rows = db.execute('SELECT pid,started,owned FROM jobs').fetchall()
+            active = [r for r in rows if r['started']]
+            assert len(active) <= 6 and time.monotonic() < deadline
+            if len(rows) == 10 and len(active) == 6 and all(r['owned'] != '{}' for r in active):
+                break
+            time.sleep(0.03)
+        victim = next(p for p, _ in group if p.pid == active[0]['pid'])
+        victim.terminate()
+        assert victim.wait(timeout=5) == 143
+    finally:
+        (Path(tmp) / 'release').touch()
+        for proc, read in group:
+            proc.wait(timeout=10)
+            with os.fdopen(read, 'rb') as result:
+                assert result.read() == b'complete'
+    assert sorted(p.returncode for p, _ in group) == [0]*9 + [143]
+    assert db.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0
+    rows = db.execute('SELECT * FROM history ORDER BY wait_ms').fetchall()
+    assert len(rows) == 10 and all(r['survivors'] == 0 for r in rows)
+    print(f"10 clients, 6 active, 4 queued, one interrupted, no survivors. "
+          f"Queue p50 {rows[4]['wait_ms']}ms p90 {rows[8]['wait_ms']}ms")
+    db.close()
+
+    sibling = subprocess.Popen(['sleep', '20'])
+    try:
+        assert sibling.pid in refresh({os.getpid(): identity(os.getpid())[1]})
+        wrong = {sibling.pid: identity(sibling.pid)[1]+1}
+        assert not refresh(wrong)
+        signal_owned(wrong, signal.SIGTERM)
         fixture = """
 import os, subprocess, time, sys, signal
 from pathlib import Path
@@ -130,6 +142,11 @@ if sys.argv[2] == 'kill':
                 assert owner.wait(timeout=10) == expected
                 assert os.read(read, 20) == b'complete'
                 assert identity(int(marker.read_text())) is None, 'detached child escaped'
+                with connect(Path(tmp)) as history:
+                    row = history.execute('SELECT * FROM history ORDER BY ticket DESC LIMIT 1').fetchone()
+                    assert row['exit_code'] == expected and row['survivors'] == 0
+                    assert row['peak'] >= 2 and row['cpu_ms'] >= 0
+                    assert row['wait_ms'] >= 0 and row['run_ms'] > 0
                 assert sibling.poll() is None
             finally:
                 os.close(read)
