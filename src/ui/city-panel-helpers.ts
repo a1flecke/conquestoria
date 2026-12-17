@@ -42,6 +42,18 @@ export function getRushBuyReasonText(reason: RushBuyDisabledReason | null): stri
       return 'Only the owner can buy production.';
     case 'invalid-active-item':
       return 'This production item cannot be bought.';
+    case 'already-built-elsewhere':
+      return 'Your empire already has this national project.';
+    case 'build-window-expired':
+      return 'This national project can no longer be built in your era.';
+    case 'obsoleted':
+      return 'This item is obsolete.';
+    case 'coastal-access-lost':
+      return 'This city has no coast to build this on.';
+    case 'training-building-missing':
+      return 'This city lacks the building that trains this unit.';
+    case 'no-longer-available':
+      return 'Your empire cannot build this here.';
     default:
       return null;
   }

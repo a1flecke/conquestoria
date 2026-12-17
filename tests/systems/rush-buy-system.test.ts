@@ -10,6 +10,10 @@ import { getRushBuyQuote } from '@/systems/economy-system';
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { getReserveBalance, validateReserveLedger } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { TECH_TREE } from '@/systems/tech-definitions';
+import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { processCity } from '@/systems/city-turn';
+import { buildProductionCostContext } from '@/systems/production-cost-context';
 
 /**
  * #1506 MR09 task 6 — rush-buy pays the same hard recipe as natural completion, exactly once,
@@ -190,3 +194,81 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     expect(completesFromOwnProduction(waiting.state, 'player', waiting.cityId)).toBe(false);
   });
 });
+
+describe('rush-buy refuses a national project its owner may not build', () => {
+  // lh-veteran-medium: the player retook a city whose captor had queued a Sacred Council, then bought it, though it had
+  // already built one elsewhere; it held two. The turn path dropped such an item, the rush-buy quote did not.
+  const inEraThree = (queue: string[]) => {
+    const built = fixture('rush-national-project', { queue, progress: 10, gold: 5000 });
+    built.state.civilizations.player.techState.completed = TECH_TREE.filter(tech => tech.era <= 3).map(tech => tech.id);
+    // The Sacred Council requires a temple in the city.
+    built.state.cities[built.cityId]!.buildings.push('temple');
+    return built;
+  };
+
+  it('refuses a unique project the owner has already built in another city', () => {
+    const { state, cityId } = inEraThree(['sacred_council']);
+    expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
+    state.builtNationalProjects = { 'player:sacred_council': { civId: 'player', cityId: 'city-elsewhere', eraBuilt: 3 } };
+
+    const quote = getRushBuyQuote(state, 'player', cityId);
+    expect(quote).toMatchObject({ available: false, reason: 'already-built-elsewhere' });
+    const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus());
+    expect(result.success).toBe(false);
+    expect(result.state.cities[cityId]!.buildings).not.toContain('sacred_council');
+  });
+
+  it('refuses a national project past its build window', () => {
+    const { state, cityId } = inEraThree(['sacred_grove']);
+    expect(getRushBuyQuote(state, 'player', cityId)).toMatchObject({ available: false, reason: 'build-window-expired' });
+    state.civilizations.player.techState.completed = TECH_TREE.filter(tech => tech.era <= 1).map(tech => tech.id);
+    expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
+  });
+});
+
+describe('rush-buy refuses an item its owner could not queue itself', () => {
+  // A captured city keeps its captor's queue. The turn path drops what the new owner cannot build; rush-buy bought it.
+  it('refuses a unit its owner cannot train', () => {
+    const { state, cityId } = fixture('rush-unit-tech', { queue: ['archer'], progress: 10 });
+    const civ = state.civilizations.player;
+    civ.techState.completed = civ.techState.completed.filter(tech => tech !== 'archery');
+    expect(getRushBuyQuote(state, 'player', cityId)).toMatchObject({ available: false, reason: 'no-longer-available' });
+    civ.techState.completed = [...civ.techState.completed, 'archery'];
+    expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
+  });
+});
+
+describe('rush-buy buys only what the turn would let complete (#1934)', () => {
+  // The guard against the two drifting apart again: for every catalog item at the head of the queue, the quote refuses
+  // it for a queue reason exactly when the turn's queue (`processCity`, called as the city-production phase calls it)
+  // drops it. lh-veteran-medium: the turn dropped an inherited Sacred Council, rush-buy bought a second one.
+  const QUEUE_REASONS = new Set([
+    'obsoleted', 'no-longer-available', 'build-window-expired', 'already-built-elsewhere', 'coastal-access-lost', 'training-building-missing',
+  ]);
+
+  it.each([3, 8])('agrees with the turn on every building and unit at era %i', era => {
+    const { state, cityId } = fixture(`rush-turn-parity-${era}`, { gold: 1_000_000 });
+    const civ = state.civilizations.player;
+    civ.techState.completed = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
+    state.builtNationalProjects = { 'player:sacred_council': { civId: 'player', cityId: 'city-elsewhere', eraBuilt: 3 } };
+    const builtKeys = new Set(Object.keys(state.builtNationalProjects));
+    const items = [...Object.keys(BUILDINGS), ...TRAINABLE_UNITS.map(unit => unit.type)];
+
+    const disagreements: string[] = [];
+    let dropped = 0;
+    for (const itemId of items) {
+      state.cities[cityId] = { ...state.cities[cityId]!, productionQueue: [itemId], productionProgress: 0 };
+      const city = state.cities[cityId]!;
+      const turn = processCity(city, state.map, 0, 0, buildProductionCostContext(state, 'player', cityId), civ.civType, builtKeys);
+      const turnDrops = turn.droppedProductionItems.some(item => item.itemId === itemId);
+      const reason = getRushBuyQuote(state, 'player', cityId).reason;
+      const quoteRefuses = reason !== null && QUEUE_REASONS.has(reason);
+      if (turnDrops) dropped++;
+      if (turnDrops !== quoteRefuses) disagreements.push(`${itemId}: turn ${turnDrops ? 'drops' : 'keeps'}, quote ${reason ?? 'available'}`);
+    }
+    // Earned control: the sweep reaches items the turn drops, so agreement is not vacuous.
+    expect(dropped).toBeGreaterThan(5);
+    expect(disagreements).toEqual([]);
+  });
+});
+
