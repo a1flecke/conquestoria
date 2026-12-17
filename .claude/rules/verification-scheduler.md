@@ -78,9 +78,9 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
 `docs/superpowers/specs/2026-09-27-issue-1166-verification-scheduler-design.md`; benchmark:
 `docs/verification-scheduler-benchmark.md`.
 
-- **Publication** (the push gate and `yarn verify:pr`) holds the publication lease and the **foreground** lane; durable,
-  `test`, `test:regular` and `test:intensive-simulations` runs use the background lane; ai-long holds a background slot
-  **per attempt**. See `verification-routes.md` for local admission. CI skips both.
+- `verify:pr` builds first (exclusive build slot), then takes the publication lease and foreground slot for durable
+  tests. Push uses foreground without the lease. Standalone durable, `test`, `test:regular`, `test:intensive-simulations`
+  and ai-long (per attempt) use background. CI skips both. See `verification-routes.md`.
 - Lanes: `HOST_VERIFICATION_FOREGROUND_BUDGET` and `HOST_VERIFICATION_BACKGROUND_BUDGET` (the deprecated alias is
   `HOST_VERIFICATION_LEASE_BUDGET`); neither borrows from the other. `HVL_CAPACITY_LANE=foreground` is consumed by the
   acquisition (descendants default to background), an invalid value fails, and only `verify-before-push.sh` and
