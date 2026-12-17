@@ -10,7 +10,8 @@ import sys
 import tempfile
 import time
 
-from verification_budget import COST, admit, connect, enqueue, finish, pressure, record, release, report, worker_limit
+from verification_budget import (COST, admit, connect, enqueue, finish, local_command,
+                                 pressure, record, release, report, worker_limit)
 from verification_processes import Unobservable, drain, identity, refresh, signal_owned
 
 cancelled = 0
@@ -83,7 +84,7 @@ def supervise(client, kind, command, snapshot=None):
         env = environment(db, kind, ticket, command)
         if kind == 'edit':
             env['VERIFICATION_EDIT_REQUEST_MS'] = str(int((time.time() - time.monotonic() + started) * 1000))
-        job = subprocess.Popen(command, env=env, pass_fds=INHERITED)
+        job = subprocess.Popen(local_command(db, ticket, kind, command), env=env, pass_fds=INHERITED)
         peak = 1
         # The direct child's PID cannot be reused until we reap it. Allow a
         # brief exec transition, then fail closed if it remains invisible.

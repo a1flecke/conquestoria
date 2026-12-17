@@ -58,8 +58,9 @@ uses its private snapshot and fails closed. A lost pair, an unobservable child o
 sampling can require manual investigation. Status reports possible orphans read-only, never as a kill list.
 Nested work inherits the reservation. CI uses its own runner limits. Use the repository wrapper for all local work.
 
-Within a local full or regular suite, the supervised heavy hook phase runs both existing CI shards
-under one reservation. It waits for both results and runs source lint once. Standalone hook runs stay serial.
+Within a local full or regular suite, the heavy hook phase runs two shards under one reservation.
+It rechecks the hardware, load, pressure and queue conditions below at hook launch and uses three
+shards when they hold. It waits for every result and runs source lint once. Standalone hooks stay serial.
 
 Only unfiltered full Vitest runs may use three workers inside the four-unit reservation. At launch
 the Mac must have at least eight physical cores, 24 GiB RAM, normal memory pressure, one-minute load

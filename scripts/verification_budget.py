@@ -41,6 +41,20 @@ def mac_capacity():
             mac_value(b'kern.memorystatus_vm_pressure_level'))
 
 
+def quiet_mac(db, ticket):
+    cores, gib, level = mac_capacity()
+    if cores < 8 or gib < 24 or level != 1 or os.getloadavg()[0] >= 0.75 * cores:
+        return False
+    return db.execute('SELECT 1 FROM jobs WHERE ticket != ? LIMIT 1', (ticket,)).fetchone() is None
+
+
+def local_command(db, ticket, kind, command):
+    # Recheck at hook launch. A lengthy Vitest phase may have changed host load.
+    if kind == 'heavy' and command == ['bash', 'tests/hooks/run.sh', '--local-shards'] and quiet_mac(db, ticket):
+        return [*command, '3']
+    return command
+
+
 def worker_limit(db, ticket, kind, command, requested):
     limit = COST[kind][3]
     if requested:
@@ -49,12 +63,7 @@ def worker_limit(db, ticket, kind, command, requested):
     # CPU units. Choose once at launch. Keep the existing cap under contention.
     if kind != 'heavy' or command != ['yarn', 'vitest', 'run']:
         return limit
-    cores, gib, level = mac_capacity()
-    if cores < 8 or gib < 24 or level != 1 or os.getloadavg()[0] >= 0.75 * cores:
-        return limit
-    if db.execute('SELECT 1 FROM jobs WHERE ticket != ? LIMIT 1', (ticket,)).fetchone():
-        return limit
-    return 3
+    return 3 if quiet_mac(db, ticket) else limit
 
 
 def pressure():
