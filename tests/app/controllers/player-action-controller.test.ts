@@ -354,6 +354,21 @@ describe('PlayerActionController', () => {
   });
 
   describe('restAction', () => {
+    it.each([true, false])('ignores a stale selection owned by another seat (supported %s)', supported => {
+      const { state, aiCivId } = makeFixture('rest-stale-selection');
+      placeUnit(state, 'warrior', 'other', { q: 0, r: 0 }, {
+        owner: aiCivId, health: 50,
+        landSupply: supported ? undefined : { state: 'stable-unsupported', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 },
+      });
+      const { deps, controller } = build(state, {
+        selection: { getSelectedUnitId: vi.fn(() => 'other'), setPendingIntent: vi.fn() },
+      });
+      controller.restAction();
+      expect(deps.session.getState()).toBe(state);
+      expect(deps.showNotification).not.toHaveBeenCalled();
+      expect(deps.selectionController.deselectUnit).not.toHaveBeenCalled();
+    });
+
     it('does nothing when no unit is selected', () => {
       const { deps, controller } = build(makeFixture('rest-none-selected').state);
 

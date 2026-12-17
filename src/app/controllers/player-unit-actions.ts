@@ -8,8 +8,7 @@ import { createUnitTurnFlow, type UnitTurnFlow } from './unit-turn-flow';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { preach } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { restUnit } from '@/systems/unit-healing';
-import { getRestActionAvailability } from '@/systems/supply-combat';
+import { applyRestOrder } from '@/systems/supply-combat';
 import { classifyOwner, isMajorCivOwner } from '@/core/owner-kind';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
@@ -161,25 +160,13 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
   function restAction(): void {
     const selectedUnitId = deps.selection.getSelectedUnitId();
     if (!selectedUnitId) return;
-    const unit = deps.session.getState().units[selectedUnitId];
-    if (!unit) return;
-
-    // One legality source with the panel's Rest button (#544 "Rest UX"): an
-    // unsupported unit cannot recover, so resting it would silently consume
-    // its action and movement while promising +15 HP the round-end heal loop
-    // never delivers. The supply denial is explained; the plain hide cases
-    // (full health, already moved/acted, no movement) stay silent.
-    const rest = getRestActionAvailability(unit);
-    if (!rest.available) {
+    const rest = applyRestOrder(deps.session.getState(), selectedUnitId);
+    if (!rest.ok) {
       if (rest.reason) deps.showNotification(rest.reason, 'warning');
       return;
     }
-
-    deps.session.commit({
-      ...deps.session.getState(),
-      units: { ...deps.session.getState().units, [selectedUnitId]: restUnit(unit) },
-    });
-    deps.showNotification(`${UNIT_DEFINITIONS[unit.type].name} is resting and will heal +15 HP next turn`, 'info');
+    deps.session.commit(rest.state);
+    deps.showNotification(`${UNIT_DEFINITIONS[rest.unit.type].name} is resting and will heal +15 HP next turn`, 'info');
     deps.selectionController.deselectUnit();
   }
 

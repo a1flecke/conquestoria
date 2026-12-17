@@ -1,5 +1,6 @@
-import type { Unit, UnitLandSupplyStatus } from '@/core/types';
-import { canHeal } from './unit-healing';
+import type { GameState, Unit, UnitLandSupplyStatus } from '@/core/types';
+import { canHeal, restUnit } from './unit-healing';
+import { entryOf } from './record-entry';
 
 export const OVEREXTENDED_COMBAT_MULTIPLIER = 0.9; // contract §29: -10%, data-driven
 
@@ -58,4 +59,16 @@ export function getRestActionAvailability(
   }
   const rest = getRestAvailability(unit.landSupply);
   return rest.canRest ? { available: true } : { available: false, reason: rest.reason };
+}
+
+/** Revalidate the selection against the active seat before exposing a supply reason. */
+export function applyRestOrder(state: GameState, id: string):
+  | { ok: false; state: GameState; reason?: string }
+  | { ok: true; state: GameState; unit: Unit } {
+  const unit = entryOf(state.units, id);
+  if (!unit || unit.owner !== state.currentPlayer) return { ok: false, state };
+  const rest = getRestActionAvailability(unit);
+  if (!rest.available) return { ok: false, state, reason: rest.reason };
+  const resting = restUnit(unit);
+  return { ok: true, state: { ...state, units: { ...state.units, [id]: resting } }, unit: resting };
 }
