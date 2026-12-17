@@ -699,7 +699,7 @@ describe('#1008 — city-system decomposition boundaries', () => {
     const imports = importsOf('city-turn.ts');
     expect(imports).toContain('city-availability');
     expect(imports).toContain('city-production-cost');
-    expect(imports).toContain('city-lifecycle');
+    // #1934: the coastal check reaches the turn through city-availability's queue-head rule, which rush-buy shares.
     expect(imports).toContain('city-building-catalog');
     expect(imports).toContain('city-unit-catalog');
     expect(imports).not.toContain('city-production-presentation');

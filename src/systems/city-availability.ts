@@ -159,15 +159,66 @@ export function getAvailableBuildings(
     if (b.requiresBuildings?.length) {
       if (!b.requiresBuildings.every((req: string) => city.buildings.includes(req))) return false;
     }
-    if (b.nationalProject) {
-      const currentEra = era ?? civilizationEraFromNumber(1);
-      const belowWindow = currentEra < b.nationalProject.homeEra;
-      // Milestone NPs (#591 MR4) have no upper build-window bound -- they're buildable
-      // from homeEra onward forever, unlike a normal NP's homeEra..homeEra+1 window.
-      const aboveWindow = !b.nationalProject.milestone && currentEra > b.nationalProject.homeEra + 1;
-      if (belowWindow || aboveWindow) return false;
-      if (b.uniquePerEmpire && civId && builtNationalProjectKeys?.has(`${civId}:${b.id}`)) return false;
-    }
+    if (getNationalProjectBuildDenial(b, era ?? civilizationEraFromNumber(1), civId, builtNationalProjectKeys)) return false;
     return true;
   });
+}
+
+/** Why a building already in a city's queue may no longer be completed there by the city's owner. */
+export type QueuedBuildingDenial = 'obsoleted' | 'no-longer-available';
+
+/**
+ * Whether a building already in a city's queue may still complete there: not obsolete for the owner, and every building
+ * it requires standing in the city. The turn's queue (`processCity`) and rush-buy (`getRushBuyQuote`) both ask it.
+ */
+export function getQueuedBuildingDenial(
+  building: Building,
+  city: Pick<City, 'buildings'>,
+  completedTechs: string[],
+): QueuedBuildingDenial | null {
+  if (isBuildingObsolete(building, completedTechs)) return 'obsoleted';
+  if (building.requiresBuildings?.some(required => !city.buildings.includes(required)) ?? false) return 'no-longer-available';
+  return null;
+}
+
+/** Why the head of a city's queue cannot complete in this city, whoever owns it. */
+export type QueueHeadSiteDenial = 'coastal-access-lost' | 'training-building-missing';
+
+/**
+ * The site half of "may the queue head complete here": a coastal-only building or unit in an inland city, or a unit
+ * whose training building the city lacks. The turn's queue (`processCity`) and rush-buy (`getRushBuyQuote`) both ask it.
+ */
+export function getQueueHeadSiteDenial(itemId: string, city: City, map: GameMap): QueueHeadSiteDenial | null {
+  const building = Object.hasOwn(BUILDINGS, itemId) ? BUILDINGS[itemId] : undefined;
+  if (building?.coastalRequired && !isCityCoastal(city, map)) return 'coastal-access-lost';
+  const unit = TRAINABLE_UNITS.find(entry => entry.type === itemId);
+  if (!unit) return null;
+  if (unit.coastalRequired && !isCityCoastal(city, map)) return 'coastal-access-lost';
+  if (unit.trainedFromBuilding && !city.buildings.includes(unit.trainedFromBuilding)) return 'training-building-missing';
+  return null;
+}
+
+/** Why a national project may not be built or completed now. */
+export type NationalProjectBuildDenial = 'build-window-expired' | 'already-built-elsewhere';
+
+/**
+ * The one rule for whether a national project may be built or completed now: the build list (`getAvailableBuildings`),
+ * the turn's queue (`processCity`) and rush-buy (`getRushBuyQuote`) all ask it. lh-veteran-medium (#1934): rush-buy did
+ * not, so the player bought a Sacred Council its captor had queued in a city it retook, though it had one already.
+ * Null for any building that is not a national project.
+ */
+export function getNationalProjectBuildDenial(
+  building: Building,
+  era: CivilizationEra,
+  civId: string | undefined,
+  builtNationalProjectKeys: ReadonlySet<string> | undefined,
+): NationalProjectBuildDenial | null {
+  if (!building.nationalProject) return null;
+  // Milestone NPs (#591 MR4) have no upper build-window bound -- they're buildable
+  // from homeEra onward forever, unlike a normal NP's homeEra..homeEra+1 window.
+  const belowWindow = era < building.nationalProject.homeEra;
+  const aboveWindow = !building.nationalProject.milestone && era > building.nationalProject.homeEra + 1;
+  if (belowWindow || aboveWindow) return 'build-window-expired';
+  if (building.uniquePerEmpire && civId && builtNationalProjectKeys?.has(`${civId}:${building.id}`)) return 'already-built-elsewhere';
+  return null;
 }
