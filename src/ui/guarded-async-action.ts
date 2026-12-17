@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 export interface GuardedAsyncActionOptions {
   /** Controls to lock while the action is pending; read fresh on every run. */
   controls: () => HTMLButtonElement[];
@@ -48,7 +49,7 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
         options.busyTarget.setAttribute('aria-busy', 'false');
         return true;
       } catch (error) {
-        controls.forEach((control, index) => { control.disabled = priorDisabled[index]; });
+        controls.forEach((control, index) => { control.disabled = requireIndex(priorDisabled, index); });
         options.status.textContent = '';
         options.busyTarget.setAttribute('aria-busy', 'false');
         options.error.textContent = typeof options.failureMessage === 'function'

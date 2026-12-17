@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { BarbarianRoleSlot, GameState, Unit } from '@/core/types';
 import { createStableIdentityRng } from './simulation-rng';
 import { mapDistance } from './hex-utils';
@@ -78,7 +79,7 @@ export function resolveBarbarianArchetype(
 ): BarbarianArchetype {
   const roll = createStableIdentityRng(state, { domain: 'barbarian-archetype', actorId: campId })();
   const index = Math.floor(roll * BARBARIAN_ARCHETYPES.length);
-  return BARBARIAN_ARCHETYPES[Math.min(index, BARBARIAN_ARCHETYPES.length - 1)]!;
+  return requireIndex(BARBARIAN_ARCHETYPES, Math.min(index, BARBARIAN_ARCHETYPES.length - 1));
 }
 
 const PREDATOR_WOUNDED_HEALTH_THRESHOLD = 50;

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, LandSupplyState, LastStandHoldState, Unit } from '@/core/types';
 import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
 import { BASELINE_GENERAL_MECHANICS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
@@ -211,7 +212,7 @@ export function issueRally(state: GameState, generalUnitId: string): GameState {
     };
   }
 
-  const general = state.units[generalUnitId]!;
+  const general = requireIndex(state.units, generalUnitId);
   const afterSpend = spendHeroicCommandCharge({ ...state, units }, generalUnitId);
   // #887 MR1: canonical "Rally used" career moment — counts + total HP only,
   // no unit-id list, no snapshots.
@@ -303,7 +304,7 @@ export function issueLastStand(state: GameState, generalUnitId: string, targetHe
   const formationId = `${generalUnitId}-${state.turn}-${targetHex.q},${targetHex.r}`;
   // #885: the hold carries the *resolved* multiplier/duration this General had
   // when it was cast, so an in-flight hold never retro-changes on a content patch.
-  const general = state.units[generalUnitId]!;
+  const general = requireIndex(state.units, generalUnitId);
   const definition = resolveGeneralDefinition(state, general.generalDefinitionId)!;
   const lastStand = resolveGeneralMechanics(definition).lastStand;
   const hold: LastStandHoldState = {
@@ -663,8 +664,8 @@ export function getBreachPreview(state: GameState, generalUnitId: string, cityId
 export function issueBreach(state: GameState, generalUnitId: string, cityId: string): GameState {
   const preview = getBreachPreview(state, generalUnitId, cityId);
   if (preview.denial !== undefined) return state;
-  const general = state.units[generalUnitId]!;
-  const city = state.cities[cityId]!;
+  const general = requireIndex(state.units, generalUnitId);
+  const city = requireIndex(state.cities, cityId);
   const withBreach: GameState = {
     ...state,
     cities: {

@@ -8,6 +8,7 @@ export { hexKey, wrapHexCoord };
 
 export function parseHexKey(key: string): HexCoord {
   const [q, r] = key.split(',').map(Number);
+  if (q === undefined || r === undefined) throw new Error(`Incomplete hex key: ${key}`);
   return { q, r };
 }
 

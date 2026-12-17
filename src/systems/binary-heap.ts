@@ -29,8 +29,9 @@ export class BinaryHeap<T> {
   pop(): T | undefined {
     const { items } = this;
     if (items.length === 0) return undefined;
-    const top = items[0]!;
-    const last = items.pop()!;
+    const top = items[0];
+    const last = this.item(items.length - 1);
+    items.pop();
     if (items.length > 0) {
       items[0] = last;
       this.siftDown(0);
@@ -38,13 +39,21 @@ export class BinaryHeap<T> {
     return top;
   }
 
+  private item(index: number): T {
+    const item = this.items.at(index);
+    if (item === undefined) throw new RangeError(`Missing heap item at ${index}`);
+    return item;
+  }
+
   private siftUp(index: number): void {
     const { items, compare } = this;
     let i = index;
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if (compare(items[i]!, items[parent]!) >= 0) break;
-      [items[i], items[parent]] = [items[parent]!, items[i]!];
+      const child = this.item(i);
+      const above = this.item(parent);
+      if (compare(child, above) >= 0) break;
+      [items[i], items[parent]] = [above, child];
       i = parent;
     }
   }
@@ -57,10 +66,10 @@ export class BinaryHeap<T> {
       const left = 2 * i + 1;
       const right = left + 1;
       let smallest = i;
-      if (left < n && compare(items[left]!, items[smallest]!) < 0) smallest = left;
-      if (right < n && compare(items[right]!, items[smallest]!) < 0) smallest = right;
+      if (left < n && compare(this.item(left), this.item(smallest)) < 0) smallest = left;
+      if (right < n && compare(this.item(right), this.item(smallest)) < 0) smallest = right;
       if (smallest === i) break;
-      [items[i], items[smallest]] = [items[smallest]!, items[i]!];
+      [items[i], items[smallest]] = [this.item(smallest), this.item(i)];
       i = smallest;
     }
   }

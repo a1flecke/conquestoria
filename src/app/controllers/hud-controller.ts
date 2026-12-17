@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Owns the HUD readout, the treasury drawer, the anti-aircraft-overlay
  * toggle button, and the map viewport bottom inset the primary action bar's
@@ -117,7 +118,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
   return {
     update(): void {
       const state = deps.session.getState();
-      const civ = state.civilizations[state.currentPlayer];
+      const civ = requireIndex(state.civilizations, state.currentPlayer);
       const airDefenseAvailable = civHasAirDefenseCoverage(state, civ.id);
       const airDefenseEnabled = deps.renderLoop.isAirDefenseOverlayEnabled(state.currentPlayer);
       updateAirDefenseOverlayPresentation(airDefenseEnabled, airDefenseAvailable);

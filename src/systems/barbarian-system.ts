@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { rolling31UnsignedByCodePoint } from './deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
@@ -58,7 +59,7 @@ export function applyCampDestruction(
       { civId, campId, position: camp.position, turn },
     ],
   };
-  nextState.civilizations[civId].gold += reward;
+  requireIndex(nextState.civilizations, civId).gold += reward;
 
   const progress = applyQuestGameplayAction(nextState, {
     type: 'camp_destroyed', actorCivId: civId, campId, position: camp.position, turn,
@@ -141,7 +142,7 @@ function minimumEraForBarbarianUnit(unitType: UnitType): number {
   const rosterIndex = BARBARIAN_ROSTER_BY_ERA.findIndex(roster =>
     roster.melee.includes(unitType) || roster.ranged.includes(unitType));
   if (rosterIndex <= 0) return 1;
-  return BARBARIAN_ROSTER_BY_ERA[rosterIndex - 1]!.maxEra + 1;
+  return requireIndex(BARBARIAN_ROSTER_BY_ERA, rosterIndex - 1).maxEra + 1;
 }
 
 export function canBarbarianPressureEngage(
@@ -288,7 +289,7 @@ function chooseStepToward(
   let best: { firstStep: HexCoord; dist: number; depth: number } | null = null;
   let head = 0;
   while (head < queue.length && visited.size < BARBARIAN_DETOUR_MAX_VISITED) {
-    const current = queue[head++]!;
+    const current = requireIndex(queue, head++);
     if (current.depth >= BARBARIAN_DETOUR_MAX_DEPTH) continue;
     const nextNeighbors = mapNeighbors(state.map, current.coord)
       .sort((a, b) =>
@@ -813,8 +814,8 @@ export function processBarbarians(
               return !occupiedByUnit.get(hexKey(coord));
             });
             if (passable.length > 0) {
-              let best = passable[0]!;
-              let bestD = mapDistance(map, passable[0]!, nearestCity.position);
+              let best = requireIndex(passable, 0);
+              let bestD = mapDistance(map, requireIndex(passable, 0), nearestCity.position);
               for (const coord of passable) {
                 const d = mapDistance(map, coord, nearestCity.position);
                 if (d < bestD) { bestD = d; best = coord; }
@@ -853,8 +854,8 @@ export function processBarbarians(
     if (passable.length === 0) continue;
 
     // Pick the neighbor closest to the target
-    let bestCoord = passable[0];
-    let bestDist = mapDistance(map, passable[0], nearestTarget.position);
+    let bestCoord = requireIndex(passable, 0);
+    let bestDist = mapDistance(map, requireIndex(passable, 0), nearestTarget.position);
     for (const coord of passable) {
       const d = mapDistance(map, coord, nearestTarget.position);
       if (d < bestDist) {

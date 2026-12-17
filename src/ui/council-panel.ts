@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { CouncilCard, CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
 import { buildCouncilAgenda } from '@/systems/council-system';
@@ -276,10 +277,10 @@ export function createCouncilPanel(
 
   // --- Agenda buckets ---
   if (changes.length > 0) sections.push(createSinceLastTurnSection(changes));
-  sections.push(createBucket('do-now', 'Do Now', agenda.doNow, BUCKET_COLORS['Do Now'], callbacks.onCardAction));
-  sections.push(createBucket('soon', 'Soon', agenda.soon, BUCKET_COLORS['Soon'], callbacks.onCardAction));
-  sections.push(createBucket('to-win', 'To Win', agenda.toWin, BUCKET_COLORS['To Win'], callbacks.onCardAction));
-  sections.push(createBucket('council-drama', 'Council Drama', agenda.drama, BUCKET_COLORS['Council Drama'], callbacks.onCardAction));
+  sections.push(createBucket('do-now', 'Do Now', agenda.doNow, requireIndex(BUCKET_COLORS, 'Do Now'), callbacks.onCardAction));
+  sections.push(createBucket('soon', 'Soon', agenda.soon, requireIndex(BUCKET_COLORS, 'Soon'), callbacks.onCardAction));
+  sections.push(createBucket('to-win', 'To Win', agenda.toWin, requireIndex(BUCKET_COLORS, 'To Win'), callbacks.onCardAction));
+  sections.push(createBucket('council-drama', 'Council Drama', agenda.drama, requireIndex(BUCKET_COLORS, 'Council Drama'), callbacks.onCardAction));
 
   // --- Memory ---
   sections.push(createMemorySection(

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import { mapDistance, hexKey } from '@/systems/hex-utils';
 
@@ -79,7 +80,7 @@ export function selectStartSites(input: SiteSelectionInput): SiteSelectionResult
   const solutions: Array<{ sites: ScoredSite[]; weakest: number; strongest: number; total: number; key: string }> = [];
   let maximumPlaced = 0;
   for (let pass = 0; pass < START_SELECTION.passes; pass++) {
-    const first = pool[Math.floor(rng() ** 2 * Math.min(START_SELECTION.firstPickPool, pool.length))];
+    const first = requireIndex(pool, Math.floor(rng() ** 2 * Math.min(START_SELECTION.firstPickPool, pool.length)));
     const chosen: ScoredSite[] = [first];
     while (chosen.length < count) {
       let best: ScoredSite | null = null;
@@ -122,7 +123,7 @@ export function selectStartSites(input: SiteSelectionInput): SiteSelectionResult
       .sort((a, b) => (a.strongest - a.weakest) - (b.strongest - b.weakest) || (a.key < b.key ? -1 : 1))
       .slice(0, Math.max(1, Math.ceil(qualifying.length * START_SELECTION.evenShare)))
     : qualifying;
-  const picked = drawFrom[Math.floor(rng() * drawFrom.length)];
+  const picked = requireIndex(drawFrom, Math.floor(rng() * drawFrom.length));
   return { ok: true, sites: picked.sites, weakestScore: picked.weakest };
   }
 }

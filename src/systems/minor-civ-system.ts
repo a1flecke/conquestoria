@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   GameMap,
   GameState,
@@ -261,7 +262,7 @@ export function processMinorCivTurn(
   // All member-owned grievance decay must settle before compact readiness or an
   // individual member economy observes the shared state for this world turn.
   for (const mcId of Object.keys(nextState.minorCivs).sort()) {
-    const minorCiv = nextState.minorCivs[mcId];
+    const minorCiv = requireIndex(nextState.minorCivs, mcId);
     if (minorCiv.isDestroyed) {
       // Older saves can still carry a war with this city-state.
       clearDestroyedMinorCivWars(nextState, minorCiv);
@@ -281,7 +282,7 @@ export function processMinorCivTurn(
     }),
   );
   for (const mcId of Object.keys(nextState.minorCivs).sort()) {
-    let mc = nextState.minorCivs[mcId];
+    let mc = requireIndex(nextState.minorCivs, mcId);
     if (mc.isDestroyed) continue;
 
     const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
@@ -293,7 +294,7 @@ export function processMinorCivTurn(
     }
     const economyResult = processMinorCivEconomyTurn(nextState, mcId, bus);
     nextState = economyResult.state;
-    mc = nextState.minorCivs[mcId];
+    mc = requireIndex(nextState.minorCivs, mcId);
     const planned = planPurposefulMinorCivTurn(nextState, mcId);
     if (planned.plan) {
       nextState.opponentAI!.minorCivs[mcId] = planned.plan;
@@ -302,11 +303,11 @@ export function processMinorCivTurn(
     }
     nextState = executePurposefulMinorCivOrders(nextState, planned, bus);
     nextState = processQuests(nextState, mcId, def, bus);
-    mc = nextState.minorCivs[mcId];
+    mc = requireIndex(nextState.minorCivs, mcId);
     nextState = applyAllyBonuses(nextState, mc, def, bus);
-    mc = nextState.minorCivs[mcId];
+    mc = requireIndex(nextState.minorCivs, mcId);
     nextState = processGarrison(nextState, mc);
-    emitRelationshipThresholds(nextState, nextState.minorCivs[mcId], bus);
+    emitRelationshipThresholds(nextState, requireIndex(nextState.minorCivs, mcId), bus);
   }
 
   nextState = processMinorCivCoalitionsTurn(nextState);
@@ -334,7 +335,7 @@ function makeMinorPlan(
   objective: AIStrategicPlan['objective'],
   reason: AIStrategicPlan['reasonCodes'][number],
 ): AIStrategicPlan {
-  const city = state.cities[mc.cityId]!;
+  const city = requireIndex(state.cities, mc.cityId);
   return {
     id: `minor-plan:${mc.id}:${state.turn}:${objective}`,
     actorId: mc.id,
@@ -436,7 +437,7 @@ export function planPurposefulMinorCivTurn(
     .filter(coord => {
       const tile = state.map.tiles[hexKey(coord)];
       return minorDistance(state, city.position, coord) <= MINOR_RESOURCE_RADIUS
-        && Boolean(tile?.resource)
+        && !!tile?.resource
         && tile.improvement !== 'none'
         && tile.improvementTurnsLeft === 0;
     });
@@ -480,7 +481,7 @@ export function planPurposefulMinorCivTurn(
   const existingTargetRemainsHostile = existing?.target.kind !== 'unit'
     || Boolean(
       state.units[existing.target.id]
-      && isMinorCivHostileToOwner(state, mc.id, state.units[existing.target.id].owner),
+      && isMinorCivHostileToOwner(state, mc.id, requireIndex(state.units, existing.target.id).owner),
     );
   const existingMatchesChosen = Boolean(
     chosen
@@ -603,7 +604,7 @@ function processQuests(
     nextState = reconciled.state;
     emitMinorCivQuestTransitions(bus, reconciled.transitions);
 
-    const current = nextState.minorCivs[minorCivId];
+    const current = requireIndex(nextState.minorCivs, minorCivId);
     if (current.activeQuests[civId] || current.chainStatusByCiv[civId]?.status === 'pending') continue;
     if (nextState.turn < (current.questCooldownUntilByCiv[civId] ?? 0)) continue;
     if (current.chainStatusByCiv[civId]?.status === 'allied') continue;
@@ -749,7 +750,7 @@ export function conquestMinorCiv(
   // is fragile for movement. Checked here too so a future caller cannot reintroduce the bypass.
   if (!isMinorCivAtWar(state, conquerorId, mcId)) return { state, transitions: [], conquered: false };
   const nextState = structuredClone(state);
-  const mc = nextState.minorCivs[mcId];
+  const mc = requireIndex(nextState.minorCivs, mcId);
   const transitions: ChainTransition[] = [];
   for (const [majorCivId, status] of Object.entries(mc.chainStatusByCiv)) {
     if (status.status === 'allied') {
@@ -776,7 +777,7 @@ export function conquestMinorCiv(
   // The garrison goes with its city-state. `nextState` is our own clone, so the roster reset below (for ids
   // that no longer name a live unit) is safe to write in place.
   const garrisonRemoved = removeUnits(nextState, mc.units, { reason: 'eliminated' }).state;
-  garrisonRemoved.minorCivs[mcId] = { ...garrisonRemoved.minorCivs[mcId], units: [] };
+  garrisonRemoved.minorCivs[mcId] = { ...requireIndex(garrisonRemoved.minorCivs, mcId), units: [] };
 
   return {
     state: reconcileMinorCivLeagues(
@@ -803,7 +804,7 @@ export function peacefullyAbsorbMinorCiv(
   const existing = state.minorCivs[mcId];
   if (!existing || existing.isDestroyed) return { state, transitions: [], absorbed: false };
   const nextState = structuredClone(state);
-  const mc = nextState.minorCivs[mcId];
+  const mc = requireIndex(nextState.minorCivs, mcId);
   const transitions: ChainTransition[] = [];
   for (const [majorCivId, status] of Object.entries(mc.chainStatusByCiv)) {
     if (status.status === 'allied') {
@@ -828,9 +829,10 @@ export function peacefullyAbsorbMinorCiv(
   }
 
   const transferredUnitIds = mc.units.filter(uid => nextState.units[uid] !== undefined);
-  for (const unitId of transferredUnitIds) {
-    nextState.units[unitId] = withNewOwner(nextState, nextState.units[unitId], newOwnerId);
-  }
+  const garrison = transferredUnitIds.map(id => [
+    id, withNewOwner(nextState, requireIndex(nextState.units, id), newOwnerId),
+  ] as const);
+  nextState.units = { ...nextState.units, ...Object.fromEntries(garrison) };
   const civ = nextState.civilizations[newOwnerId];
   if (civ) {
     civ.units = [...civ.units, ...transferredUnitIds.filter(id => !civ.units.includes(id))];
@@ -973,7 +975,7 @@ export function checkCampEvolution(
     if (allCityPositions.some(c => mapDistance(state.map, camp.position, c) < 6)) continue;
     if (startPositions.some(s => mapDistance(state.map, camp.position, s) < 6)) continue;
 
-    const def = unusedDefs[0];
+    const def = requireIndex(unusedDefs, 0);
     const minorCivId = `mc-${def.id}`;
     // #1001: a mid-game city-state spawn holds no relationship with an already-eliminated civ.
     const majorCivIds = Object.entries(state.civilizations).filter(([, civ]) => !civ.isEliminated).map(([id]) => id);

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import {
@@ -90,8 +91,8 @@ export function resolveStrategicStrike(
   const legality = getStrategicLaunchLegality(state, actorCivId, targetCityId);
   if (!legality.ok) return { ok: false, reason: legality.reason };
 
-  const targetCity = state.cities[targetCityId]!;
-  const targetCiv = state.civilizations[targetCity.owner]!;
+  const targetCity = requireIndex(state.cities, targetCityId);
+  const targetCiv = requireIndex(state.civilizations, targetCity.owner);
   const hasGarrison = getCityGarrisonUnit(state.units, targetCity) !== undefined;
 
   const cityResult = resolveCitySiegeDamage({
@@ -109,7 +110,7 @@ export function resolveStrategicStrike(
 
   const goldLost = hasGarrison ? 0 : Math.round(targetCiv.gold * SACK_GOLD_LOSS_FRACTION);
   if (goldLost > 0) {
-    const updatedCiv = nextState.civilizations[targetCiv.id]!;
+    const updatedCiv = requireIndex(nextState.civilizations, targetCiv.id);
     nextState = {
       ...nextState,
       civilizations: {
@@ -193,7 +194,7 @@ function applyStrategicFallout(
 
   const tiles = { ...state.map.tiles };
   for (const key of affectedKeys) {
-    tiles[key] = { ...tiles[key]!, devastatedUntilTurn };
+    tiles[key] = { ...requireIndex(tiles, key), devastatedUntilTurn };
   }
 
   return { state: { ...state, map: { ...state.map, tiles } }, affectedKeys };

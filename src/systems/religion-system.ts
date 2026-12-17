@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CityFaith, GameState, HexCoord, Religion, ReligionBoon } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { createSimulationRng } from './simulation-rng';
@@ -15,7 +16,7 @@ import { removeUnits } from '@/systems/unit-removal-system';
 
 function pickReligionName(civType: string, rng: () => number): string {
   const pool = NAME_CANDIDATES[civType] ?? NEUTRAL_NAME_CANDIDATES;
-  return pool[Math.floor(rng() * pool.length)];
+  return requireIndex(pool, Math.floor(rng() * pool.length));
 }
 
 export function foundReligion(
@@ -136,7 +137,7 @@ export function getStrongestPressure(state: GameState, cityId: string): Religion
 
   if (sources.size === 0) return null;
   const sorted = [...sources.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  return { religionId: sorted[0][0], accrual: sorted[0][1] };
+  return { religionId: requireIndex(sorted, 0)[0], accrual: requireIndex(sorted, 0)[1] };
 }
 
 // #592 MR5: reads one religion's bucket from the per-religion progress ledger (see

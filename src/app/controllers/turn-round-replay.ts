@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /** Completed-round run and AI-move capture and replay. */
 import type { GameState } from '@/core/types';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
@@ -60,7 +61,7 @@ export function createTurnRoundReplay(deps: TurnFlowControllerDeps): TurnRoundRe
       for (const path of visibleSegments.filter(segment => segment.length >= 2)) {
         if (roundPresentationGate.isSuppressed() || session.getState().currentPlayer !== visibleMoves[0]?.viewerId) return;
         await new Promise<void>(resolve => renderLoop.animateUnitMove(
-          { ...unit, position: path[0]! },
+          { ...unit, position: requireIndex(path, 0) },
           path,
           resolve,
         ));

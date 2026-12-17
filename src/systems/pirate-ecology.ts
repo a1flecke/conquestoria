@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import {
@@ -260,7 +261,7 @@ function getSpawnWaterPositions(
   const used = new Set<string>();
   for (const hull of ships) {
     const position = available.find(coord =>
-      !used.has(hexKey(coord)) && canPirateHullSail(hull, state.map.tiles[hexKey(coord)]!.terrain));
+      !used.has(hexKey(coord)) && canPirateHullSail(hull, requireIndex(state.map.tiles, hexKey(coord)).terrain));
     if (!position) break;
     used.add(hexKey(position));
     positions.push(position);
@@ -275,7 +276,7 @@ function chooseWeightedCandidate(candidates: PirateHabitatCandidate[], rng: () =
     draw -= candidate.score;
     if (draw < 0) return candidate;
   }
-  return candidates[candidates.length - 1];
+  return requireIndex(candidates, candidates.length - 1);
 }
 
 export function choosePirateSpawn(state: GameState, seed: string): PirateSpawnPlan | null {
@@ -342,7 +343,7 @@ function allocatePirateName(state: GameState, factionId: PirateFactionId, seed: 
   const start = (number - 1 + Math.floor(rng() * PIRATE_NAMES.length)) % PIRATE_NAMES.length;
   const activeNames = new Set(Object.values(state.pirates?.factions ?? {}).map(faction => faction.name));
   for (let offset = 0; offset < PIRATE_NAMES.length; offset++) {
-    const name = PIRATE_NAMES[(start + offset) % PIRATE_NAMES.length];
+    const name = requireIndex(PIRATE_NAMES, (start + offset) % PIRATE_NAMES.length);
     if (!activeNames.has(name)) return name;
   }
   return `${PIRATE_NAMES[start]} ${number}`;
@@ -378,7 +379,7 @@ function isSpawnPlanStillLegal(state: GameState, plan: PirateSpawnPlan): boolean
     const canonical = canonicalCoord(state, position);
     const tile = state.map.tiles[hexKey(canonical)];
     if (!tile || occupied.has(hexKey(canonical))) return false;
-    if (!canPirateHullSail(plan.fleet[index]!, tile.terrain)) return false;
+    if (!canPirateHullSail(requireIndex(plan.fleet, index), tile.terrain)) return false;
     return plan.habitat === 'deep-sea-flotilla' ? tile.terrain === 'ocean' : isWaterTerrain(tile.terrain);
   });
 }
@@ -398,7 +399,7 @@ export function spawnPirateFaction(
   const factionId = `pirate-${factionNumber}` as PirateFactionId;
   const units = { ...state.units };
   const createdUnits = plan.fleet.map((type, index) => {
-    const unit = createUnit(type, factionId, unitPositions[index], idCounters);
+    const unit = createUnit(type, factionId, requireIndex(unitPositions, index), idCounters);
     units[unit.id] = unit;
     return unit;
   });
@@ -415,7 +416,7 @@ export function spawnPirateFaction(
       ? { kind: 'coastal-enclave', position: headquartersPosition, integrity: 100, maxIntegrity: 100 }
       : {
           kind: 'deep-sea-flotilla',
-          flagshipUnitId: createdUnits[0].id,
+          flagshipUnitId: requireIndex(createdUnits, 0).id,
           relocation: { planned: null, lastRelocatedRound: null },
         },
     tributeByCiv: {},

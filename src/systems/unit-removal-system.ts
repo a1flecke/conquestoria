@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, TradeRoute, Unit } from '@/core/types';
 import { cleanupDeadSpyUnit } from '@/systems/espionage-spy-lifecycle';
@@ -244,7 +245,7 @@ export function removeUnitsFromSlice<S extends UnitRemovalSlice>(
   if (requested.length === 0) return { slice, removed: [], endedRoutes: [] };
 
   const removedIds = collectRemovalClosure(slice.units, requested);
-  const removed = [...removedIds].sort().map(id => slice.units[id]);
+  const removed = [...removedIds].sort().map(id => requireIndex(slice.units, id));
 
   const units: Record<string, Unit> = { ...slice.units };
   for (const id of removedIds) delete units[id];

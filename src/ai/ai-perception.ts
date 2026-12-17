@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   City,
   GameMap,
@@ -92,7 +93,7 @@ function createRelevantOwnerPredicate(
   actorId: string,
   contactedSet: ReadonlySet<string>,
 ): (ownerId: string) => boolean {
-  const actor = state.civilizations[actorId];
+  const actor = requireIndex(state.civilizations, actorId);
   // The foe of a hunt aimed at this civ may be a beast the AI otherwise ignores; it must still be seen,
   // or a plan against it could never confirm its target.
   const huntFoeOwners = new Set([...getOwnHuntFoeUnitIds(state, actorId)].map(id => state.units[id]?.owner).filter(Boolean));
@@ -188,7 +189,7 @@ export function buildMajorCivPerception(
   let firstIndex = indexPositions();
   const tiles = state.map.tiles;
   for (const key of mapTileKeys(tiles)) {
-    const tile = tiles[key]!;
+    const tile = requireIndex(tiles, key);
     if (
       !isKnownResourceType(tile.resource)
       || getVisibility(actor.visibility, tile.coord) !== 'visible'
@@ -218,7 +219,7 @@ export function buildMajorCivPerception(
   }
   // Sorted by `hexKey(position)` as before, with each key built once (a stable sort given the same comparisons).
   const sortedResources = knownResources
-    .map((resource, index) => ({ resource, positionKey: positionKeys[index]! }))
+    .map((resource, index) => ({ resource, positionKey: requireIndex(positionKeys, index) }))
     .sort((left, right) => left.positionKey.localeCompare(right.positionKey))
     .map(entry => entry.resource);
 

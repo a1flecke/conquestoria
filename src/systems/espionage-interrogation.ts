@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   EspionageCivState,
   GameState,
@@ -100,27 +101,27 @@ function resolveInterrogationIntel(
       const otherSpies = Object.values(state.espionage?.[spyOwner]?.spies ?? {})
         .filter(s => s.status !== 'captured' && s.status !== 'interrogated');
       if (otherSpies.length === 0) return null;
-      const spy = otherSpies[Math.floor(rng() * otherSpies.length)];
+      const spy = requireIndex(otherSpies, Math.floor(rng() * otherSpies.length));
       return { type, data: { spyId: spy.id, spyName: spy.name, status: spy.status, location: spy.infiltrationCityId ?? null } };
     }
     case 'city_location': {
       const cities = spyCiv.cities.map(id => state.cities?.[id]).filter(Boolean);
       if (cities.length === 0) return null;
-      const city = cities[Math.floor(rng() * cities.length)];
+      const city = requireIndex(cities, Math.floor(rng() * cities.length));
       return { type, data: { cityId: city.id, cityName: city.name, position: city.position } };
     }
     case 'production_queue': {
-      const cities = spyCiv.cities.map(id => state.cities?.[id]).filter(c => c?.productionQueue.length > 0);
+      const cities = spyCiv.cities.map(id => state.cities[id]).filter(c => !!c && c.productionQueue.length > 0);
       if (cities.length === 0) return null;
-      const city = cities[Math.floor(rng() * cities.length)];
+      const city = requireIndex(cities, Math.floor(rng() * cities.length));
       return { type, data: { cityId: city.id, cityName: city.name, queue: [...city.productionQueue] } };
     }
     case 'wonder_in_progress': {
       const wonderCities = spyCiv.cities.map(id => state.cities?.[id])
         .filter(c => c?.productionQueue[0]?.startsWith('legendary:'));
       if (wonderCities.length === 0) return null;
-      const city = wonderCities[Math.floor(rng() * wonderCities.length)];
-      return { type, data: { cityId: city.id, wonderId: city.productionQueue[0].replace('legendary:', '') } };
+      const city = requireIndex(wonderCities, Math.floor(rng() * wonderCities.length));
+      return { type, data: { cityId: city.id, wonderId: requireIndex(city.productionQueue, 0).replace('legendary:', '') } };
     }
     case 'map_area': {
       // Enumerate the spy's known tiles (the representation is the only source of
@@ -133,7 +134,7 @@ function resolveInterrogationIntel(
       const shuffled = [...tiles];
       for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        [shuffled[i], shuffled[j]] = [requireIndex(shuffled, j), requireIndex(shuffled, i)];
       }
       const sample = shuffled.slice(0, 8).map(k => {
         const [q, r] = k.split(',').map(Number);

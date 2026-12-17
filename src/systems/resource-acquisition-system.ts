@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
   HexTile,
@@ -95,7 +96,7 @@ export function getCivAvailableResources(
   // Pass 2 — resource outpost tiles owned by this civ (outside city territory)
   // Uses the round's cached outpost key list (#1956) so we inspect only outpost tiles instead of all 6,400+ hexes.
   for (const tileKey of mapResourceOutpostKeys(mapTiles)) {
-    const tile = mapTiles[tileKey]!;
+    const tile = requireIndex(mapTiles, tileKey);
     if (
       tile.improvement !== 'resource_outpost' ||
       tile.improvementTurnsLeft !== 0 ||
@@ -174,7 +175,7 @@ export function getActiveResourceSourceCount(
 
   const tiles = state.map.tiles;
   for (const tileKey of mapResourceOutpostKeys(tiles)) {
-    const tile = tiles[tileKey]!;
+    const tile = requireIndex(tiles, tileKey);
     if (!isResourceOutpostSource(state, civId, tile, definition)) continue;
     if (tile.resource !== resource) continue;
     const key = hexKey(tile.coord);

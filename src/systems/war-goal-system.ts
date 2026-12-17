@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import type { WarGoal, WarGoalKind, WarGoalStatus } from '@/core/types/diplomacy';
@@ -58,7 +59,7 @@ export function declareWarGoal(
   turn: number,
 ): GameState {
   if (!canDeclareWarGoal(state, civId, opponentCivId, kind, targetCityId).ok) return state;
-  const civ = state.civilizations[civId];
+  const civ = requireIndex(state.civilizations, civId);
   // #988: redeclaring a goal against an opponent this civ ALREADY holds a
   // goal against (escalating war aims mid-war is legitimate) carries the
   // existing overreach bookkeeping forward rather than resetting it -- a

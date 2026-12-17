@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { invariantViolated } from './invariant-support';
@@ -47,7 +48,7 @@ const isEliminatedId = (id: string | null | undefined, ctx: EliminatedCivScanCon
   typeof id === 'string' && ctx.eliminated.has(id);
 
 /** First segment of a `${civId}:${rest}` composite key. */
-const compositeCivId = (key: string): string => key.split(':', 1)[0]!;
+const compositeCivId = (key: string): string => requireIndex(key.split(':', 1), 0);
 
 /**
  * Every unit reference a `MajorCivPlanPortfolio` can hold — an assigned unit
@@ -505,7 +506,7 @@ export const ELIMINATED_CIV_AREAS: Record<keyof GameState, EliminatedCivArea> = 
     why: 'a coalition formed against a dead major civ has no adversary',
     scan: (state, ctx) => Object.entries(state.minorCivCoalitions ?? {})
       .filter(([, c]) => isEliminatedId(c.targetCivId, ctx))
-      .map(([id]) => `minorCivCoalitions["${id}"] still targets eliminated civ "${state.minorCivCoalitions![id]!.targetCivId}"`),
+      .map(([id]) => `minorCivCoalitions["${id}"] still targets eliminated civ "${requireIndex(state.minorCivCoalitions!, id).targetCivId}"`),
   },
   territoryFrontiers: {
     kind: 'teardown',

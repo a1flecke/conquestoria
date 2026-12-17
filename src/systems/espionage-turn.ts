@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   EspionageCivState,
   GameEvents,
@@ -211,7 +212,7 @@ function pruneDetectedThreats(
 function turnEligibleCapturedSpiesForCiv(state: GameState, civId: string, bus: EventBus): GameState {
   const ownerHasSecurityBureau = (state.civilizations[civId]?.cities ?? [])
     .some(cityId => state.cities[cityId]?.owner === civId && state.cities[cityId]?.buildings.includes('security-bureau'));
-  for (const spy of Object.values(state.espionage![civId].spies)) {
+  for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     const captorId = spy.targetCivId;
     const captorTechs = captorId ? state.civilizations[captorId]?.techState.completed ?? [] : [];
     const canTurnCapturedSpy = captorTechs.includes('counter-intelligence') || captorTechs.includes('digital-surveillance');
@@ -234,7 +235,7 @@ function turnEligibleCapturedSpiesForCiv(state: GameState, civId: string, bus: E
 }
 
 function withSpy(state: GameState, civId: string, spy: Spy): GameState {
-  const civEsp = state.espionage![civId];
+  const civEsp = requireIndex(state.espionage!, civId);
   return { ...state, espionage: { ...state.espionage, [civId]: { ...civEsp, spies: { ...civEsp.spies, [spy.id]: spy } } } };
 }
 
@@ -244,10 +245,10 @@ function withSpy(state: GameState, civId: string, spy: Spy): GameState {
  * learns its agent was burned.
  */
 function resolveDueDebriefsForCiv(state: GameState, civId: string, bus: EventBus): GameState {
-  for (const spy of Object.values(state.espionage![civId].spies)) {
+  for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if (spy.debriefUntilTurn === undefined || spy.debriefUntilTurn > state.turn) continue;
     const roll = createSimulationRng(state, { domain: 'spy-debrief', actorId: spy.id })();
-    const outcome = finishDebrief(state.espionage![civId], spy.id, state.turn, roll);
+    const outcome = finishDebrief(requireIndex(state.espionage!, civId), spy.id, state.turn, roll);
     state = { ...state, espionage: { ...state.espionage, [civId]: outcome.state } };
     if (outcome.exposed) {
       bus.emit('espionage:double-agent-exposed', {
@@ -315,8 +316,8 @@ function applySpyTurnEvents(
         if (evt.missionType === 'steal_tech' && result.stolenTechId) {
           const stolenId = result.stolenTechId as string;
           let completedStolenTech = false;
-          if (!state.civilizations[civId].techState.completed.includes(stolenId)) {
-            state.civilizations[civId].techState.completed.push(stolenId);
+          if (!requireIndex(state.civilizations, civId).techState.completed.includes(stolenId)) {
+            requireIndex(state.civilizations, civId).techState.completed.push(stolenId);
             bus.emit('tech:completed', { civId, techId: stolenId });
             completedStolenTech = true;
           }
@@ -603,8 +604,8 @@ function applySpyTurnEvents(
                 civilizations: {
                   ...state.civilizations,
                   [targetCivId]: {
-                    ...state.civilizations[targetCivId],
-                    diplomacy: modifyRelationship(state.civilizations[targetCivId].diplomacy, partnerId, EXPOSE_SCANDAL_PENALTY),
+                    ...requireIndex(state.civilizations, targetCivId),
+                    diplomacy: modifyRelationship(requireIndex(state.civilizations, targetCivId).diplomacy, partnerId, EXPOSE_SCANDAL_PENALTY),
                   },
                   [partnerId]: {
                     ...state.civilizations[partnerId],
@@ -822,7 +823,7 @@ function applySpyTurnEvents(
         // The owner is told of the capture, so it may know the spy could have been turned (the debrief cue).
         // Turning itself happens at the start of the captor's next espionage turn (turnEligibleCapturedSpiesForCiv).
         if (updatedEsp.spies[evt.spyId]) {
-          updatedEsp = { ...updatedEsp, spies: { ...updatedEsp.spies, [evt.spyId]: { ...updatedEsp.spies[evt.spyId], capturedOnTurn: state.turn } } };
+          updatedEsp = { ...updatedEsp, spies: { ...updatedEsp.spies, [evt.spyId]: { ...requireIndex(updatedEsp.spies, evt.spyId), capturedOnTurn: state.turn } } };
           state.espionage![civId] = updatedEsp;
         }
         bus.emit('espionage:spy-captured', {
@@ -837,11 +838,11 @@ function applySpyTurnEvents(
 
 /** Recall spies whose target city is gone, and embedded spies whose own city fell. */
 function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventBus): GameState {
-  for (const spy of Object.values(state.espionage![civId].spies)) {
+  for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if ((spy.status === 'stationed' || spy.status === 'on_mission') && spy.targetCityId) {
       const targetCity = state.cities[spy.targetCityId];
       if (!targetCity) {
-        state.espionage![civId].spies[spy.id] = {
+        requireIndex(state.espionage!, civId).spies[spy.id] = {
           ...spy,
           status: 'idle',
           targetCivId: null,
@@ -858,7 +859,7 @@ function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventB
     if (spy.status === 'embedded' && spy.targetCityId) {
       const targetCity = state.cities[spy.targetCityId];
       if (!targetCity || targetCity.owner !== civId) {
-        state.espionage![civId].spies[spy.id] = {
+        requireIndex(state.espionage!, civId).spies[spy.id] = {
           ...spy,
           status: 'cooldown',
           cooldownTurns: 5,
@@ -877,7 +878,7 @@ function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventB
 /** Auto-exfiltrate spies whose infiltration city changed hands or was destroyed. */
 function autoExfiltrateDisplacedSpies(state: GameState, civId: string, bus: EventBus): GameState {
   const toAutoExfil: Array<{ spyId: string; cityId: string }> = [];
-  for (const spy of Object.values(state.espionage![civId].spies)) {
+  for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if ((spy.status === 'stationed' || spy.status === 'on_mission') && spy.infiltrationCityId) {
       const infiltCity = state.cities[spy.infiltrationCityId];
       // Trigger when city is gone OR the current owner is no longer the original target civ
@@ -887,16 +888,16 @@ function autoExfiltrateDisplacedSpies(state: GameState, civId: string, bus: Even
     }
   }
   for (const { spyId, cityId } of toAutoExfil) {
-    const spy = state.espionage![civId].spies[spyId];
+    const spy = requireIndex(state.espionage!, civId).spies[spyId];
     if (!spy) continue;
     state = {
       ...state,
       espionage: {
         ...state.espionage,
         [civId]: {
-          ...state.espionage![civId],
+          ...requireIndex(state.espionage!, civId),
           spies: {
-            ...state.espionage![civId].spies,
+            ...requireIndex(state.espionage!, civId).spies,
             [spyId]: { ...spy, status: 'cooldown', cooldownTurns: 5, infiltrationCityId: null, cityVisionTurnsLeft: 0, targetCivId: null },
           },
         },
@@ -914,7 +915,7 @@ function applyPassiveCaptureDetection(state: GameState, civId: string, bus: Even
     actorId: civId,
   });
   const toCapture: string[] = [];
-  for (const spy of Object.values(state.espionage![civId].spies)) {
+  for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if (spy.status !== 'cooldown' || !spy.infiltrationCityId || !spy.targetCivId) continue;
     const ci = state.espionage?.[spy.targetCivId]?.counterIntelligence[spy.infiltrationCityId] ?? 0;
     const baseChance = spy.cooldownMode === 'passive_observe' ? 0.04 : 0.02;
@@ -924,7 +925,7 @@ function applyPassiveCaptureDetection(state: GameState, civId: string, bus: Even
     }
   }
   for (const spyId of toCapture) {
-    const spy = state.espionage![civId].spies[spyId];
+    const spy = requireIndex(state.espionage!, civId).spies[spyId];
     if (!spy) continue;
     const capturedById = spy.targetCivId;
     state = {
@@ -932,9 +933,9 @@ function applyPassiveCaptureDetection(state: GameState, civId: string, bus: Even
       espionage: {
         ...state.espionage,
         [civId]: {
-          ...state.espionage![civId],
+          ...requireIndex(state.espionage!, civId),
           spies: {
-            ...state.espionage![civId].spies,
+            ...requireIndex(state.espionage!, civId).spies,
             // The captor stays recorded (as for a capture on a mission), so it can turn the spy next turn.
             [spyId]: { ...spy, status: 'captured', infiltrationCityId: null, capturedOnTurn: state.turn },
           },
@@ -958,12 +959,12 @@ function applyPassiveCaptureDetection(state: GameState, civId: string, bus: Even
 
 /** Stationed spies passively reveal fog around their target and report nearby troops. */
 function applyStationedSpyPassiveAbilities(state: GameState, civId: string, bus: EventBus): GameState {
-  for (const spy of Object.values(state.espionage![civId].spies)) {
+  for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if (spy.status === 'stationed' && spy.targetCivId && spy.targetCityId) {
       const targetCity = state.cities[spy.targetCityId];
       if (!targetCity) {
         // City was destroyed/captured — recall spy to idle
-        state.espionage![civId].spies[spy.id] = {
+        requireIndex(state.espionage!, civId).spies[spy.id] = {
           ...spy,
           status: 'idle',
           targetCivId: null,
@@ -1013,7 +1014,7 @@ function refreshMaxSpies(state: GameState, civId: string): GameState {
         maxSpies = Math.max(maxSpies, spyCount);
       }
     }
-    state = { ...state, espionage: { ...state.espionage!, [civId]: { ...state.espionage![civId], maxSpies } } };
+    state = { ...state, espionage: { ...state.espionage!, [civId]: { ...requireIndex(state.espionage!, civId), maxSpies } } };
   }
   return state;
 }
@@ -1087,7 +1088,7 @@ export function processEspionageTurn(state: GameState, bus: EventBus): GameState
     state = turnEligibleCapturedSpiesForCiv(state, civId, bus);
     state = resolveDueDebriefsForCiv(state, civId, bus);
 
-    state.espionage![civId] = pruneDetectedThreats(state.espionage![civId], state.turn);
+    state.espionage![civId] = pruneDetectedThreats(requireIndex(state.espionage!, civId), state.turn);
     const civEspBefore: EspionageCivState = state.espionage![civId];
     const civBonus = resolveCivDefinition(state, state.civilizations[civId]?.civType ?? '')?.bonusEffect;
     const xpMultiplier = civBonus?.type === 'espionage_growth' ? 1 + civBonus.experienceBonus : 1;
@@ -1163,8 +1164,8 @@ export function runCounterIntelSweep(
   for (const [ownerId, ownerEsp] of Object.entries(state.espionage ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
     if (ownerId === sweeperCivId) continue;
     for (const caughtId of swept.detectedSpyIds.filter(id => ownerEsp.spies[id]).sort()) {
-      const caught = ownerEsp.spies[caughtId];
-      next = { ...next, espionage: { ...next.espionage, [ownerId]: expelSpy(next.espionage![ownerId], caughtId, EXPULSION_COOLDOWN) } };
+      const caught = requireIndex(ownerEsp.spies, caughtId);
+      next = { ...next, espionage: { ...next.espionage, [ownerId]: expelSpy(requireIndex(next.espionage!, ownerId), caughtId, EXPULSION_COOLDOWN) } };
       const sweeper = next.civilizations[sweeperCivId];
       const owner = next.civilizations[ownerId];
       if (sweeper && owner) {

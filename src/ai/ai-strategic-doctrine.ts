@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, Unit } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getCapitalCity } from '@/systems/capital-system';
@@ -75,7 +76,7 @@ function getMajorCivLegalTargetsByOwner(state: GameState, civId: string): Map<st
 // scoring system (YAGNI).
 function pickPreferredTarget(state: GameState, targets: City[], opponentCivId: string): City {
   const capital = getCapitalCity(state, opponentCivId);
-  return targets.find(city => city.id === capital?.id) ?? targets[0];
+  return targets.find(city => city.id === capital?.id) ?? requireIndex(targets, 0);
 }
 
 /**

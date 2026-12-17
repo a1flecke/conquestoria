@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { WonderAtlasEntry } from '@/systems/wonder-atlas-presentation';
 import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 
@@ -42,7 +43,7 @@ function appendShape(svg: SVGSVGElement, visual: WonderVisualDefinition, reduced
     storm: 'M56 14 L28 54 H48 L38 86 L76 42 H54 Z',
     volcano: 'M18 78 L40 26 L50 54 L60 26 L84 78 Z',
   };
-  accent.setAttribute('d', shapeByVignette[visual.vignette] ?? shapeByVignette.crystal);
+  accent.setAttribute('d', shapeByVignette[visual.vignette] ?? requireIndex(shapeByVignette, 'crystal'));
   accent.setAttribute('fill', 'none');
   accent.setAttribute('stroke', visual.palette.accent);
   accent.setAttribute('stroke-width', '7');

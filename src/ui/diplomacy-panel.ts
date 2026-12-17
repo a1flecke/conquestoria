@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { createVassalageControls } from '@/ui/vassalage-controls';
 import { escapeHtmlAttr, sanitizeHexColor } from '@/core/html-safety';
 import { createTributeControls } from '@/ui/tribute-controls';
@@ -65,7 +66,7 @@ export function createDiplomacyPanel(
   panel.id = 'diplomacy-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,15,25,0.95);z-index:30;overflow-y:auto;padding:16px;padding-bottom:80px;';
 
-  const playerCiv = state.civilizations[state.currentPlayer];
+  const playerCiv = requireIndex(state.civilizations, state.currentPlayer);
   const playerDiplomacy = playerCiv.diplomacy;
   // Anchor surface for the later interaction buttons (spec §Visibility) -- viewer-safe,
   // single read path, never state.activeCrises directly.
@@ -366,7 +367,7 @@ export function createDiplomacyPanel(
     const reparationsCost = minorCivReparationsCost(state, state.currentPlayer);
     const grievanceStatusLabel = grievance?.status
       .split('-')
-      .map(part => part[0].toUpperCase() + part.slice(1))
+      .map(part => requireIndex(part, 0).toUpperCase() + part.slice(1))
       .join(' ');
     const economyPresentation = getMinorCivEconomyPresentationForPlayer(state, state.currentPlayer, mcId);
     const compactPresentation = getMinorCivLeaguePresentationForPlayer(state, state.currentPlayer, mcId);
@@ -389,7 +390,7 @@ export function createDiplomacyPanel(
       defColor: presentation.color,
       archIcon,
       statusColor,
-      statusText: `${status === 'at-war' ? 'At War' : status[0].toUpperCase() + status.slice(1)} (${rel})`,
+      statusText: `${status === 'at-war' ? 'At War' : requireIndex(status, 0).toUpperCase() + status.slice(1)} (${rel})`,
       questDescription,
       giftLabel: quest?.target.type === 'gift_gold' ? `Gift ${quest.target.amount} Gold` : 'Gift 25 Gold',
       festivalLabel: festivalTarget

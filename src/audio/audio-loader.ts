@@ -150,7 +150,7 @@ export class AudioLoader {
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(4, pending.length) }, async () => {
       while (next < pending.length && generation === this.generation) {
-        const path = pending[next++]!;
+        const path = pending[next++];
         try {
           const response = await fetch((import.meta.env?.BASE_URL ?? '/') + path);
           // Consume the response; encoded bytes can then be collected. The SW caches its clone.

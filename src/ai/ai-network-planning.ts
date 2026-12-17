@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
@@ -49,7 +50,7 @@ export function getNetworkPlanCandidates(state: GameState, civId: string): reado
   for (const controller of controllers) {
     const recipients = civ.units
       .map(unitId => state.units[unitId])
-      .filter((unit): unit is NonNullable<typeof unit> => Boolean(unit)
+      .filter((unit): unit is NonNullable<typeof unit> => !!unit
         && unit.id !== controller.id
         && isMilitaryUnitType(unit.type)
         && mapDistance(state.map, controller.position, unit.position) <= 2)
@@ -84,5 +85,5 @@ export function planNetworkTurn(state: GameState, civId: string): GameState {
   const index = rng() < profile.seededSuboptimalChance
     ? Math.min(Math.max(0, profile.tacticalTopK - 1), candidates.length - 1)
     : 0;
-  return assignNetworkPlan(state, candidates[index]!.request).state;
+  return assignNetworkPlan(state, requireIndex(candidates, index).request).state;
 }

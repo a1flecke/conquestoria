@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { getCivilizationLiveness } from './civilization-liveness';
@@ -119,7 +120,7 @@ function witnessedDecisiveSurvivalLoss(
   if (!visibility) return false;
 
   const sawLostCity = Object.values(before.cities).some(city => city.owner === victimId
-    && (!after.cities[city.id] || after.cities[city.id].owner !== victimId)
+    && (!after.cities[city.id] || requireIndex(after.cities, city.id).owner !== victimId)
     && isVisible(visibility, city.position));
   if (sawLostCity) return true;
 

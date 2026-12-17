@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
   HexCoord,
@@ -95,9 +96,9 @@ function issueChainStep(
   pendingWindow?: { statusTurn: number; pendingExpiresOnTurn: number },
 ): ChainTransitionResult {
   const nextState = withWritableQuestRecords(state, majorCivId, minorCivId);
-  const minorCiv = nextState.minorCivs[minorCivId];
+  const minorCiv = requireIndex(nextState.minorCivs, minorCivId);
   const step = chain.steps[stepIndex];
-  const variant = getQuestStepVariant(chain, stepIndex, resolveCivilizationEra(nextState.civilizations[majorCivId].techState.completed));
+  const variant = getQuestStepVariant(chain, stepIndex, resolveCivilizationEra(requireIndex(nextState.civilizations, majorCivId).techState.completed));
   for (const option of [variant.preferred, ...variant.fallbacks]) {
     const target = createQuestTarget(
       { state: nextState, minorCivId, majorCivId, currentTurn, duration: step.duration },
@@ -196,17 +197,17 @@ function completeQuest(
   const transitions: ChainTransition[] = [
     { type: 'completed', majorCivId, minorCivId, quest: completedQuest, reward: quest.reward, ...(completedTechId ? { completedTechId } : {}) },
   ];
-  delete nextState.minorCivs[minorCivId].activeQuests[majorCivId];
+  delete requireIndex(nextState.minorCivs, minorCivId).activeQuests[majorCivId];
 
   if (!quest.chainId || quest.stepIndex === undefined) {
-    const relationship = nextState.minorCivs[minorCivId].diplomacy.relationships[majorCivId] ?? 0;
+    const relationship = requireIndex(nextState.minorCivs, minorCivId).diplomacy.relationships[majorCivId] ?? 0;
     const chain = getChainForMinor(nextState, minorCivId);
     if (relationship >= 30 && chain && !isMinorCivAtWar(nextState, majorCivId, minorCivId)) {
-      delete nextState.minorCivs[minorCivId].chainStatusByCiv[majorCivId];
+      delete requireIndex(nextState.minorCivs, minorCivId).chainStatusByCiv[majorCivId];
       const issued = issueChainStep(nextState, minorCivId, majorCivId, chain, 0, currentTurn);
       return { state: issued.state, transitions: [...transitions, ...issued.transitions] };
     }
-    nextState.minorCivs[minorCivId].questCooldownUntilByCiv[majorCivId] = currentTurn + 3;
+    requireIndex(nextState.minorCivs, minorCivId).questCooldownUntilByCiv[majorCivId] = currentTurn + 3;
     return { state: nextState, transitions };
   }
 
@@ -224,7 +225,7 @@ function completeQuest(
     return { state: issued.state, transitions: [...transitions, ...issued.transitions] };
   }
 
-  const minorCiv = nextState.minorCivs[minorCivId];
+  const minorCiv = requireIndex(nextState.minorCivs, minorCivId);
   minorCiv.diplomacy.relationships[majorCivId] = Math.max(60, minorCiv.diplomacy.relationships[majorCivId] ?? 0);
   minorCiv.chainStatusByCiv[majorCivId] = {
     chainId: chain.id,
@@ -247,7 +248,7 @@ export function applyQuestGameplayAction(state: GameState, action: QuestAction):
     const appliedState = applyQuestObjectiveAction(nextState, minorCivId, quest, action);
     if (!appliedState) continue;
     nextState = appliedState;
-    const activeQuest = nextState.minorCivs[minorCivId].activeQuests[action.actorCivId];
+    const activeQuest = requireIndex(requireIndex(nextState.minorCivs, minorCivId).activeQuests, action.actorCivId);
     if (isQuestObjectiveComplete(activeQuest)) {
       const completed = completeQuest(nextState, minorCivId, action.actorCivId, activeQuest, action.turn);
       nextState = completed.state;
@@ -270,7 +271,7 @@ export function reconcileMinorCivQuestTurn(
   const quest = minorCiv.activeQuests[majorCivId];
   if (quest?.expiresOnTurn !== null && quest?.expiresOnTurn !== undefined && currentTurn > quest.expiresOnTurn) {
     const nextState = withWritableQuestRecords(state, majorCivId, minorCivId);
-    const nextMinor = nextState.minorCivs[minorCivId];
+    const nextMinor = requireIndex(nextState.minorCivs, minorCivId);
     delete nextMinor.activeQuests[majorCivId];
     delete nextMinor.chainStatusByCiv[majorCivId];
     nextMinor.diplomacy = modifyRelationship(nextMinor.diplomacy, majorCivId, -5);
@@ -283,7 +284,7 @@ export function reconcileMinorCivQuestTurn(
     if (!isQuestTargetFeasible(state, majorCivId, minorCivId, quest, remainingTurns)) {
       const chain = getQuestChain(quest.chainId);
       if (!chain) return { state, transitions: [] };
-      const variant = getQuestStepVariant(chain, quest.stepIndex, resolveCivilizationEra(state.civilizations[majorCivId].techState.completed));
+      const variant = getQuestStepVariant(chain, quest.stepIndex, resolveCivilizationEra(requireIndex(state.civilizations, majorCivId).techState.completed));
       for (const option of [variant.preferred, ...variant.fallbacks]) {
         const target = createQuestTarget(
           { state, minorCivId, majorCivId, currentTurn, duration: Math.max(1, remainingTurns) },
@@ -299,12 +300,12 @@ export function reconcileMinorCivQuestTurn(
           cityId: target.type === 'defeat_units' ? target.cityId : undefined,
           progress: 0,
         };
-        nextState.minorCivs[minorCivId].activeQuests[majorCivId] = retargeted;
+        requireIndex(nextState.minorCivs, minorCivId).activeQuests[majorCivId] = retargeted;
         return { state: nextState, transitions: [{ type: 'retargeted', majorCivId, minorCivId, quest: retargeted }] };
       }
       const pendingState = withWritableQuestRecords(state, majorCivId, minorCivId);
-      delete pendingState.minorCivs[minorCivId].activeQuests[majorCivId];
-      pendingState.minorCivs[minorCivId].chainStatusByCiv[majorCivId] = {
+      delete requireIndex(pendingState.minorCivs, minorCivId).activeQuests[majorCivId];
+      requireIndex(pendingState.minorCivs, minorCivId).chainStatusByCiv[majorCivId] = {
         chainId: chain.id,
         status: 'pending',
         statusTurn: currentTurn,
@@ -322,8 +323,8 @@ export function reconcileMinorCivQuestTurn(
   if (pending?.status === 'pending') {
     if (currentTurn > pending.pendingExpiresOnTurn) {
       const nextState = withWritableQuestRecords(state, majorCivId, minorCivId);
-      delete nextState.minorCivs[minorCivId].chainStatusByCiv[majorCivId];
-      nextState.minorCivs[minorCivId].questCooldownUntilByCiv[majorCivId] = currentTurn + 3;
+      delete requireIndex(nextState.minorCivs, minorCivId).chainStatusByCiv[majorCivId];
+      requireIndex(nextState.minorCivs, minorCivId).questCooldownUntilByCiv[majorCivId] = currentTurn + 3;
       return {
         state: nextState,
         transitions: [{ type: 'cancelled', majorCivId, minorCivId, chainId: pending.chainId, stepIndex: pending.pendingStepIndex }],

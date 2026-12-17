@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { MINOR_CIV_LEAGUE_CHARTERS } from './minor-civ-league-definitions';
@@ -147,7 +148,7 @@ function presentationForLeague(
         ? 'Preparing local defenses'
         : 'Concern reported';
   return {
-    name: `${league.nameKey[0].toUpperCase()}${league.nameKey.slice(1)} Compact`,
+    name: `${requireIndex(league.nameKey, 0).toUpperCase()}${league.nameKey.slice(1)} Compact`,
     charterLabel: `${charter.label} charter`,
     summary: charter.purpose,
     readinessLabel,

@@ -243,7 +243,7 @@ function buildAudioSettings(callbacks: PauseMenuCallbacks): HTMLElement {
 
   type AudioRow = {
     label: string;
-    volumeKey: keyof AudioSettingsSnapshot & string;
+    volumeKey: 'masterVolume' | 'musicVolume' | 'sfxVolume' | 'stingerVolume';
     enabledKey: (keyof AudioSettingsSnapshot & string) | '';
   };
 
@@ -278,7 +278,7 @@ function buildAudioSettings(callbacks: PauseMenuCallbacks): HTMLElement {
     slider.min = '0';
     slider.max = '1';
     slider.step = '0.05';
-    slider.value = String(s[row.volumeKey] as number ?? 1);
+    slider.value = String(s[row.volumeKey]);
     Object.assign(slider.style, {
       flex: '1',
       minHeight: '44px',

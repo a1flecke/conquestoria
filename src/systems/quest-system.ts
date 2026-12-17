@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { MinorCivArchetype, Quest, QuestReward, QuestTarget, QuestType, GameState } from '@/core/types';
 import type { IdCounters } from '@/core/types/ids';
 import { createQuestTarget } from './quest-objective-system';
@@ -55,7 +56,7 @@ export function generateQuest(
     }
   }
 
-  const fallback = candidates[candidates.length - 1];
+  const fallback = requireIndex(candidates, candidates.length - 1);
   return makeQuest(fallback.type, fallback.target, currentTurn, counters);
 }
 

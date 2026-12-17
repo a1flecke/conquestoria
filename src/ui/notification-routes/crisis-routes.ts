@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/ui/notification-routes/crisis-routes.ts
 // #1250: crises, event chains, the witness/ally interactions around them, and the met-civ-gated
 // world-pressure fan-out. Each router states its own recipient rule in its comment.
@@ -51,7 +52,7 @@ export function routeCrisisEscalated(
   const flavor = crisis ? getCrisisFlavor(crisis.flavorId) : undefined;
   // cityIds is set once at crisis creation and never changes afterward, so it's safe
   // to read from a possibly-stale snapshot even though foeName/civId are not.
-  const city = crisis ? state.cities[crisis.cityIds[0]] : undefined;
+  const city = crisis ? state.cities[requireIndex(crisis.cityIds, 0)] : undefined;
   const target = city ? { kind: 'map' as const, coord: { ...city.position }, label: event.foeName } : undefined;
 
   if (event.stage === 'menacing' && flavor) {

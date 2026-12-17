@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { BuildingCategory, City, CityMaturity, GameState } from '@/core/types';
 import { getCapitalCityId } from '@/systems/capital-system';
 import { CITY_MATURITY_DEFINITIONS } from '@/systems/city-maturity-system';
@@ -45,7 +46,7 @@ export interface CityWonderSelection {
 }
 
 export function resolvePopulationTier(population: number): CityMaturity {
-  let result: CityMaturity = CITY_MATURITY_DEFINITIONS[0].id;
+  let result: CityMaturity = requireIndex(CITY_MATURITY_DEFINITIONS, 0).id;
   for (const definition of CITY_MATURITY_DEFINITIONS) {
     if (population >= definition.populationRequired) result = definition.id;
   }

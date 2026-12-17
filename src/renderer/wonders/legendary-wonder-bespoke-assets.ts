@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { markTimeVaryingPaint } from '../paint-clock';
 import { recordRenderOperation } from '../render-operations';
 import type { LegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-types';
@@ -410,12 +411,12 @@ function drawInternet(options: LegendaryWonderBespokeDrawOptions): void {
 
   ctx.beginPath();
   for (let index = 0; index < nodes.length - 1; index += 1) {
-    const node = nodes[index];
-    const next = nodes[(index + 1) % (nodes.length - 1)];
+    const node = requireIndex(nodes, index);
+    const next = requireIndex(nodes, (index + 1) % (nodes.length - 1));
     ctx.moveTo(node.x, node.y);
     ctx.lineTo(next.x, next.y);
     ctx.moveTo(node.x, node.y);
-    ctx.lineTo(nodes[5].x, nodes[5].y);
+    ctx.lineTo(requireIndex(nodes, 5).x, requireIndex(nodes, 5).y);
   }
   ctx.stroke();
 
@@ -1247,7 +1248,7 @@ function drawEmpireStateBuilding(options: LegendaryWonderBespokeDrawOptions): vo
   const stepH = [r * 0.55, r * 0.7, r * 0.82, r * 0.9, r * 0.96];
   for (let i = 0; i < stepW.length; i++) {
     ctx.fillStyle = i === 0 ? metadata.palette.accent : metadata.palette.base;
-    ctx.fillRect(cx - stepW[i], cy + r * 0.2 - stepH[i], stepW[i] * 2, stepH[i]);
+    ctx.fillRect(cx - requireIndex(stepW, i), cy + r * 0.2 - requireIndex(stepH, i), requireIndex(stepW, i) * 2, requireIndex(stepH, i));
   }
   // Mooring mast
   ctx.strokeStyle = metadata.palette.glow;
@@ -1452,7 +1453,7 @@ function drawUnitedNations(options: LegendaryWonderBespokeDrawOptions): void {
     ctx.moveTo(fx, flagY);
     ctx.lineTo(fx, flagY - r * 0.22);
     ctx.stroke();
-    ctx.fillStyle = flagColors[i];
+    ctx.fillStyle = requireIndex(flagColors, i);
     ctx.fillRect(fx, flagY - r * 0.22, r * 0.11, r * 0.07);
   }
 
@@ -1494,7 +1495,7 @@ function drawApolloProgram(options: LegendaryWonderBespokeDrawOptions): void {
   // Stars scattered across the background
   ctx.fillStyle = '#ffffff';
   const starPositions = [[-0.6,-0.65],[0.55,-0.7],[-0.4,-0.5],[0.3,-0.55],[-0.7,-0.2],[0.65,-0.3],
-    [-0.5, 0.1],[0.7,0.05],[-0.35,-0.75],[0.5,-0.2],[0.15,-0.7],[-0.75,-0.45]];
+    [-0.5, 0.1],[0.7,0.05],[-0.35,-0.75],[0.5,-0.2],[0.15,-0.7],[-0.75,-0.45]] as const;
   for (const [sx, sy] of starPositions) {
     ctx.beginPath();
     ctx.arc(cx + sx * r, cy + sy * r, r * 0.012, 0, Math.PI * 2);
@@ -1516,7 +1517,7 @@ function drawApolloProgram(options: LegendaryWonderBespokeDrawOptions): void {
   // crater rings
   ctx.strokeStyle = '#808088';
   ctx.lineWidth = r * 0.012;
-  for (const [kx, ky, kr] of [[-0.08, 0.08, 0.07],[ 0.15,-0.1, 0.05],[-0.18,-0.1, 0.04]] as number[][]) {
+  for (const [kx, ky, kr] of [[-0.08, 0.08, 0.07],[ 0.15,-0.1, 0.05],[-0.18,-0.1, 0.04]] as const) {
     ctx.beginPath();
     ctx.arc(moonX + kx * moonR * 2, moonY + ky * moonR * 2, kr * moonR * 2, 0, Math.PI * 2);
     ctx.stroke();
@@ -1617,8 +1618,8 @@ function drawOpenIntelligenceCommons(options: LegendaryWonderBespokeDrawOptions)
   }
   ctx.strokeStyle = metadata.palette.base;
   for (let index = 0; index < nodes.length; index += 1) {
-    const [fromX, fromY] = nodes[index];
-    const [toX, toY] = nodes[(index + 1) % nodes.length];
+    const [fromX, fromY] = requireIndex(nodes, index);
+    const [toX, toY] = requireIndex(nodes, (index + 1) % nodes.length);
     ctx.beginPath();
     ctx.moveTo(fromX, fromY);
     ctx.lineTo(toX, toY);

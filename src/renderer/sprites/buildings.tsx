@@ -3460,10 +3460,10 @@ export function PlanetaryDataGridSprite({ palette, svgOnly = false }: BuildingSp
 
 /* Global Logistics Network — dominant: a round sorting platform with four conveyor spokes before a mustard freight terminal. */
 export function GlobalLogisticsNetworkSprite({ palette, svgOnly = false }: BuildingSpriteProps): string {
-  const doors = [[30, '#a34a3a'], [66, '#3a5f8a'], [102, '#4a6e4a']].map(d => (
+  const doors = ([[30, '#a34a3a'], [66, '#3a5f8a'], [102, '#4a6e4a']] as const).map(d => (
     <g>
-      <rect x={d[0] as number} y="100" width="28" height="30" fill={d[1] as string} stroke={P.ink.line} strokeWidth="0.9" />
-      <path d={`M${d[0]},108 L${(d[0] as number) + 28},108 M${d[0]},116 L${(d[0] as number) + 28},116 M${d[0]},124 L${(d[0] as number) + 28},124`} stroke={P.ink.line} strokeWidth="0.5" opacity="0.6" />
+      <rect x={d[0]} y="100" width="28" height="30" fill={d[1]} stroke={P.ink.line} strokeWidth="0.9" />
+      <path d={`M${d[0]},108 L${d[0] + 28},108 M${d[0]},116 L${d[0] + 28},116 M${d[0]},124 L${d[0] + 28},124`} stroke={P.ink.line} strokeWidth="0.5" opacity="0.6" />
     </g>
   )).join('');
   return (
@@ -3533,11 +3533,11 @@ export function OrbitalFabricationProgramSprite({ palette, svgOnly = false }: Bu
 /* 1 — NetworkOperationsCenterSprite (science · replaces DataCenterSprite)
    Dominant: antenna crown atop a low control room; live topology display. */
 export function NetworkOperationsCenterSprite({ palette, svgOnly = false }: BuildingSpriteProps): string {
-  const masts = [[50, 46], [70, 30], [96, 22], [122, 32], [142, 48]].map(m => (
+  const masts = ([[50, 46], [70, 30], [96, 22], [122, 32], [142, 48]] as const).map(([x, y]) => (
     <g>
-      <line x1={m[0]} y1="90" x2={m[0]} y2={m[1]} stroke={P.metal.steel} strokeWidth="2" />
-      <line x1={m[0] - 4} y1={m[1] + 8} x2={m[0] + 4} y2={m[1] + 8} stroke={P.metal.iron} strokeWidth="1.4" />
-      <circle className="cq-glow" cx={m[0]} cy={m[1]} r="2.6" fill={palette.bright} />
+      <line x1={x} y1="90" x2={x} y2={y} stroke={P.metal.steel} strokeWidth="2" />
+      <line x1={x - 4} y1={y + 8} x2={x + 4} y2={y + 8} stroke={P.metal.iron} strokeWidth="1.4" />
+      <circle className="cq-glow" cx={x} cy={y} r="2.6" fill={palette.bright} />
     </g>
   )).join('');
   return (

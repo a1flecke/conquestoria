@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Viewer-scoped military intel (#1334): what one civilization legitimately knows about the units and cities of the
  * civilizations it has met, built only from its own visibility and trusted last-seen snapshots.
@@ -217,7 +218,7 @@ export function collectPerceivedCities(
     else knownCities.push(known);
   };
   for (const civId of contacted) {
-    for (const cityId of state.civilizations[civId].cities) {
+    for (const cityId of requireIndex(state.civilizations, civId).cities) {
       recordVisibleCity(state.cities[cityId]);
     }
     if (options.includeRumoredSeat && !knownCities.some(city => city.owner === civId)) {

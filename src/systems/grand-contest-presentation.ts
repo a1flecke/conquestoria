@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // #1693 Grand Contests: what one seat is shown. Validation reads the whole state; this projection does not.
 import { sanitizeHexColor } from '@/core/html-safety';
 import type { GrandContestEffect, GrandContestId, GrandContestMedal } from '@/core/types/grand-contests';
@@ -246,7 +247,7 @@ export function buildGrandContestMedalMomentItem(state: GameState, event: Contes
   const prizeLines: string[] = [];
   if (own.medal) {
     const tier = MEDALS_LOW_TO_HIGH.indexOf(own.medal);
-    prizeLines.push(describeGrandContestEffect({ kind: def.medalEffectKind, amount: def.medalAmounts[tier]! }));
+    prizeLines.push(describeGrandContestEffect({ kind: def.medalEffectKind, amount: requireIndex(def.medalAmounts, tier) }));
   }
   if (own.champion) prizeLines.push(describeGrandContestEffect(def.championEffect));
   return {

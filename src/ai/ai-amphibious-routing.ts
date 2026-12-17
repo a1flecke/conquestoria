@@ -20,7 +20,7 @@ import {
   getTransportCapacity, getTransportCargoUsed, getUnitCargoSize, isLandUnitCompatibleWithShip,
 } from '@/systems/transport-system';
 import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 
 export interface RegionCrossing {
   targetRegionKey: string;
@@ -52,7 +52,7 @@ function landApproachSteps(map: GameMap, start: HexCoord): ReadonlyMap<string, n
   const steps = new Map([[hexKey(start), 0]]);
   const queue = [start];
   for (let i = 0; i < queue.length; i++) {
-    const current = queue[i]!;
+    const current = requireIndex(queue, i);
     const nextSteps = steps.get(hexKey(current))! + 1;
     for (const next of neighborsOf(map, current)) {
       const key = hexKey(next);
@@ -115,7 +115,7 @@ export function findRegionCrossings(
   while (queue.size > 0) {
     const current = queue.pop()!;
     if (best.get(current.key) !== current) continue;
-    for (const neighbor of neighborsOf(map, map.tiles[current.key]!.coord)) {
+    for (const neighbor of neighborsOf(map, requireIndex(map.tiles, current.key).coord)) {
       const key = hexKey(neighbor);
       const tile = map.tiles[key];
       if (!tile) continue;
@@ -129,7 +129,7 @@ export function findRegionCrossings(
       const landfalls = crossings.get(targetRegionKey) ?? [];
       landfalls.push({
         targetRegionKey,
-        embarkTile: map.tiles[current.embarkKey]!.coord,
+        embarkTile: requireIndex(map.tiles, current.embarkKey).coord,
         disembarkTile: neighbor,
         navalDistance: current.navalDistance,
       });
@@ -149,7 +149,7 @@ export function tilesReachingByLand(map: GameMap, destination: HexCoord): Readon
   const reached = new Set([hexKey(destination)]);
   const queue = [destination];
   for (let i = 0; i < queue.length; i++) {
-    const current = queue[i]!;
+    const current = requireIndex(queue, i);
     for (const neighbor of neighborsOf(map, current)) {
       const key = hexKey(neighbor);
       if (reached.has(key) || !map.tiles[key]) continue;
@@ -181,7 +181,7 @@ export function waterReachingLandmass(map: GameMap, target: HexCoord): ReadonlyS
     landQueue.push(target);
   }
   for (let i = 0; i < landQueue.length; i++) {
-    for (const neighbor of neighborsOf(map, landQueue[i]!)) {
+    for (const neighbor of neighborsOf(map, requireIndex(landQueue, i))) {
       const key = hexKey(neighbor);
       const tile = entryOf(map.tiles, key);
       if (!tile || seen.has(key)) continue;
@@ -195,7 +195,7 @@ export function waterReachingLandmass(map: GameMap, target: HexCoord): ReadonlyS
     }
   }
   for (let i = 0; i < waterQueue.length; i++) {
-    for (const neighbor of neighborsOf(map, waterQueue[i]!)) {
+    for (const neighbor of neighborsOf(map, requireIndex(waterQueue, i))) {
       const key = hexKey(neighbor);
       const tile = entryOf(map.tiles, key);
       if (!tile || water.has(key) || !isNavalPassable(tile.terrain)) continue;
@@ -226,7 +226,7 @@ export function waterNavigableBy<Ship extends Pick<Unit, 'type' | 'owner' | 'pos
     const seen = new Set([hexKey(ship.position)]);
     const queue: HexCoord[] = [ship.position];
     for (let i = 0; i < queue.length; i++) {
-      for (const neighbor of neighborsOf(map, queue[i]!)) {
+      for (const neighbor of neighborsOf(map, requireIndex(queue, i))) {
         const key = hexKey(neighbor);
         const tile = entryOf(map.tiles, key);
         if (seen.has(key) || !tile || !sails(tile)) continue;
@@ -356,9 +356,9 @@ export function hasReadyAmphibiousCapture(
   if (plan.target.kind !== 'city') return false;
   const destination = plan.target.lastKnownPosition;
   const travelLimit = getWarTravelTurnLimit(plan);
-  const completedTechs = state.civilizations[plan.actorId]!.techState.completed;
+  const completedTechs = requireIndex(state.civilizations, plan.actorId).techState.completed;
   const units = [...new Set(plan.assignedUnitIds)].map(id => state.units[id])
-    .filter((unit): unit is Unit => Boolean(unit) && unit.owner === plan.actorId && unit.health > 0);
+    .filter((unit): unit is Unit => !!unit && unit.owner === plan.actorId && unit.health > 0);
   const troops = units.filter(unit => (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land');
   const deniedAfterDeclaration = (unit: Unit) => {
     const denied = new Set(getDeniedTerritoryOwners(state, unit));
@@ -372,7 +372,7 @@ export function hasReadyAmphibiousCapture(
     let remaining = 0;
     const moves = UNIT_DEFINITIONS[unit.type].movementPoints;
     for (let i = 1; i < path.length; i++) {
-      const cost = getMovementStepCost(unit, map, path[i - 1]!, path[i]!, { completedTechs });
+      const cost = getMovementStepCost(unit, map, requireIndex(path, i - 1), requireIndex(path, i), { completedTechs });
       if (cost > moves) return Number.POSITIVE_INFINITY;
       if (cost > remaining) {
         turns += 1;

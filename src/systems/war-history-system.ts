@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * #991 -- a persistent, named historical record per major-vs-major war.
  * Deliberately a cycle-free-in-one-direction leaf (imports only `@/core/types`
@@ -134,7 +135,7 @@ export const WAR_NAME_TEMPLATES: ReadonlyArray<(aggressor: string, defender: str
 ];
 
 export function renderWarName(record: Pick<WarRecord, 'nameTemplateIndex'>, aggressorName: string, defenderName: string, ordinal: number): string {
-  const template = WAR_NAME_TEMPLATES[record.nameTemplateIndex] ?? WAR_NAME_TEMPLATES[0];
+  const template = WAR_NAME_TEMPLATES[record.nameTemplateIndex] ?? requireIndex(WAR_NAME_TEMPLATES, 0);
   return template(aggressorName, defenderName, ordinal);
 }
 
@@ -271,10 +272,10 @@ export function recordParticipantEliminated(state: GameState, civId: string, tur
     if (record.endTurn !== undefined || !isActiveParticipant(record, civId)) continue;
     const withEvent: WarRecord = { ...record, events: pushEvent(record, { type: 'participant-eliminated', turn, civId }) };
     next = withRecord(next, withEvent);
-    const stored = next.wars![record.id]!;
+    const stored = requireIndex(next.wars!, record.id);
     const idx = stored.participants.findIndex(p => p.civId === civId && p.leftTurn === undefined);
     const participants = [...stored.participants];
-    participants[idx] = { ...participants[idx]!, leftTurn: turn, leaveReason: 'eliminated' };
+    participants[idx] = { ...requireIndex(participants, idx), leftTurn: turn, leaveReason: 'eliminated' };
     const side = sideOf(stored, civId)!;
     const outcome: WarOutcome = side === 'aggressor' ? 'aggressor-eliminated' : 'defender-eliminated';
     next = concludeIfResolved(next, { ...stored, participants }, turn, outcome);

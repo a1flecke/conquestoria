@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Tech completion, city growth/maturity/building/national-project, dropped
  * production, and territory-flip notifications (#787 phase 7). Moved
@@ -38,7 +39,7 @@ export const registerCityPresentation: PresentationRegistrar = (bus, ctx) => {
     bus.on('city:maturity-upgraded', ({ cityId, current }) => {
       const city = ctx.session.getState().cities[cityId];
       if (!city) return;
-      const label = `${current[0].toUpperCase()}${current.slice(1)}`;
+      const label = `${requireIndex(current, 0).toUpperCase()}${current.slice(1)}`;
       ctx.notifier.deliver(city.owner, `${city.name} became a ${label}. New city slots unlocked.`, 'success');
     }),
     bus.on('city:building-complete', ({ cityId, buildingId }) => {

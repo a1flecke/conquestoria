@@ -1,3 +1,4 @@
+import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import type { GameState, ResourceType } from '@/core/types';
 import { RESOURCE_DEFINITIONS, getResourceAccessBenefit, getResourceAccessLabel } from '@/systems/resource-definitions';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
@@ -241,9 +242,12 @@ export function createMarketplacePanel(
     ].filter(id => id !== state.currentPlayer
       && getCommercialPassagePermission(state, state.currentPlayer, id).allowed)
       .sort();
-    const partnerName = (id: string) => state.civilizations[id]?.name
-      ?? (state.minorCivs?.[id] as { name?: string } | undefined)?.name
-      ?? id;
+    const partnerName = (id: string) => {
+      const major = state.civilizations[id];
+      if (major) return major.name || id;
+      const minor = state.minorCivs[id];
+      return MINOR_CIV_DEFINITIONS.find(def => def.id === minor?.definitionId)?.name ?? id;
+    };
     const policyDefs = RESOURCE_DEFINITIONS.filter(def =>
       viewerTechs.has(def.tech)
       && (reserveRows.has(resourceGoodId(def.id))

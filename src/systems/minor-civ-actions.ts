@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import { modifyRelationship } from './diplomacy-state';
@@ -51,9 +52,9 @@ export function performMinorCivGift(
 ): MinorCivActionResult {
   const invalid = validatePair(state, majorCivId, minorCivId);
   if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
-  const quest = state.minorCivs[minorCivId].activeQuests[majorCivId];
+  const quest = requireIndex(state.minorCivs, minorCivId).activeQuests[majorCivId];
   const amount = quest?.target.type === 'gift_gold' ? quest.target.amount : 25;
-  if (state.civilizations[majorCivId].gold < amount) {
+  if (requireIndex(state.civilizations, majorCivId).gold < amount) {
     return { state, ok: false, reason: `Requires ${amount} gold.`, transitions: [] };
   }
 
@@ -65,8 +66,8 @@ export function performMinorCivGift(
   }
 
   const nextState = withWritable(state, [majorCivId], [minorCivId]);
-  nextState.civilizations[majorCivId].gold -= amount;
-  const minorCiv = nextState.minorCivs[minorCivId];
+  requireIndex(nextState.civilizations, majorCivId).gold -= amount;
+  const minorCiv = requireIndex(nextState.minorCivs, minorCivId);
   minorCiv.diplomacy = modifyRelationship(minorCiv.diplomacy, majorCivId, 10);
   return { state: nextState, ok: true, transitions: [] };
 }
@@ -78,14 +79,14 @@ export function performMinorCivFestival(
 ): MinorCivActionResult {
   const invalid = validatePair(state, majorCivId, minorCivId);
   if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
-  const quest = state.minorCivs[minorCivId].activeQuests[majorCivId];
+  const quest = requireIndex(state.minorCivs, minorCivId).activeQuests[majorCivId];
   if (quest?.target.type !== 'sponsor_festival') {
     return { state, ok: false, reason: 'No festival is currently requested.', transitions: [] };
   }
   if (!hasAccessibleLuxury(state, majorCivId)) {
     return { state, ok: false, reason: 'Requires access to a luxury resource.', transitions: [] };
   }
-  if (state.civilizations[majorCivId].gold < quest.target.amount) {
+  if (requireIndex(state.civilizations, majorCivId).gold < quest.target.amount) {
     return { state, ok: false, reason: `Requires ${quest.target.amount} gold.`, transitions: [] };
   }
   const result = applyQuestGameplayAction(state, {
@@ -112,18 +113,18 @@ export function performMinorCivReparations(
 ): MinorCivActionResult {
   const invalid = validatePair(state, majorCivId, minorCivId);
   if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
-  const grievance = state.minorCivs[minorCivId].regionalGrievanceByCiv?.[majorCivId];
+  const grievance = requireIndex(state.minorCivs, minorCivId).regionalGrievanceByCiv?.[majorCivId];
   if (!grievance || grievance.pressure < 20) {
     return { state, ok: false, reason: 'No active regional grievance.', transitions: [] };
   }
   const cost = minorCivReparationsCost(state, majorCivId);
-  if (state.civilizations[majorCivId].gold < cost) {
+  if (requireIndex(state.civilizations, majorCivId).gold < cost) {
     return { state, ok: false, reason: `Requires ${cost} gold.`, transitions: [] };
   }
 
   const nextState = withWritable(state, [majorCivId], [minorCivId]);
-  nextState.civilizations[majorCivId].gold -= cost;
-  const nextMinor = nextState.minorCivs[minorCivId];
+  requireIndex(nextState.civilizations, majorCivId).gold -= cost;
+  const nextMinor = requireIndex(nextState.minorCivs, minorCivId);
   const nextPressure = Math.max(0, grievance.pressure - REPARATIONS_PRESSURE_REDUCTION);
   nextMinor.diplomacy = modifyRelationship(nextMinor.diplomacy, majorCivId, REPARATIONS_RELATIONSHIP_REPAIR);
   nextMinor.regionalGrievanceByCiv = { ...(nextMinor.regionalGrievanceByCiv ?? {}) };
@@ -136,7 +137,7 @@ export function performMinorCivReparations(
   nextMinor.regionalGrievanceByCiv[majorCivId] = {
     ...grievance,
     pressure: nextPressure,
-    status: grievanceStatusForPressure(nextPressure, resolveCivilizationEra(nextState.civilizations[majorCivId].techState.completed)),
+    status: grievanceStatusForPressure(nextPressure, resolveCivilizationEra(requireIndex(nextState.civilizations, majorCivId).techState.completed)),
     lastUpdatedTurn: nextState.turn,
     causes: [...grievance.causes, reparationsCause].slice(-8),
   };
@@ -163,8 +164,8 @@ export function setMinorCivWarState(
   }
 
   const nextState = withWritable(state, [majorCivId, ...getActiveVassalIds(state, majorCivId)], [minorCivId]);
-  const nextMajor = nextState.civilizations[majorCivId];
-  const nextMinor = nextState.minorCivs[minorCivId];
+  const nextMajor = requireIndex(nextState.civilizations, majorCivId);
+  const nextMinor = requireIndex(nextState.minorCivs, minorCivId);
   if (atWar) {
     if (!majorAtWar) nextMajor.diplomacy = declareWar(nextMajor.diplomacy, minorCivId, state.turn);
     if (!minorAtWar) nextMinor.diplomacy = declareWar(nextMinor.diplomacy, majorCivId, state.turn);

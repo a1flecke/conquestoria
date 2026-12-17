@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameMap, GameState, ResourceYield, Unit } from '@/core/types';
 import type { HexCoord } from '@/core/types/hex';
 import type { ResourceType, WorkerActionType } from '@/core/types/resources';
@@ -105,7 +106,7 @@ function collectJobs(state: GameState, civId: string, knownMap: GameMap | undefi
     const marginalWorkedScore = workedScores.length < city.population ? 0 : Math.min(...workedScores);
     for (const entry of workable) {
       const key = hexKey(entry.coord);
-      const tile = state.map.tiles[key]!;
+      const tile = requireIndex(state.map.tiles, key);
       if (getVisibility(civ.visibility, entry.coord) !== 'visible' || unsafe(entry.coord)
         || tile.improvementTurnsLeft > 0 || (tile.roadTurnsLeft ?? 0) > 0
         || (tile.devastatedUntilTurn ?? 0) > state.turn) continue;
@@ -163,7 +164,7 @@ export function assignWorkerDevelopmentJobs(
 ): WorkerDevelopmentAssignment[] {
   const civ = state.civilizations[civId];
   if (!civ || civ.isHuman || civ.isEliminated) return [];
-  const workers = civ.units.map(id => state.units[id]).filter((unit): unit is Unit => Boolean(unit)
+  const workers = civ.units.map(id => state.units[id]).filter((unit): unit is Unit => !!unit
     && unit.owner === civId && unit.type === 'worker' && !unit.hasActed && unit.movementPointsLeft > 0
     && !unit.transportId && !unit.committedToRouteId && !isWorkerBusy(state, unit.id)
     && getWorkerChargesRemaining(unit) > 0 && !excludedWorkerIds.has(unit.id));
@@ -177,7 +178,7 @@ export function assignWorkerDevelopmentJobs(
   const reservedSites = new Set<string>();
   const reservedResources = new Set<ResourceType>();
   const assignments: WorkerDevelopmentAssignment[] = [];
-  const blocked = getBlockingMapEntityKeys(state, workers[0]!);
+  const blocked = getBlockingMapEntityKeys(state, requireIndex(workers, 0));
   for (const key of [...blocked]) {
     const coord = state.map.tiles[key]?.coord;
     if (!coord || getVisibility(civ.visibility, coord) !== 'visible') blocked.delete(key);
@@ -202,7 +203,7 @@ export function assignWorkerDevelopmentJobs(
     const queue = [worker.position];
     componentByKey.set(startKey, startKey);
     for (let index = 0; index < queue.length; index++) {
-      for (const coord of mapNeighbors(knownMap, queue[index]!)) {
+      for (const coord of mapNeighbors(knownMap, requireIndex(queue, index))) {
         const key = hexKey(coord);
         const tile = knownMap.tiles[key];
         if (!tile || componentByKey.has(key) || blocked.has(key)

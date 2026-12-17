@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
 import { notifyCanvasAssetReady } from '../canvas-asset-ready';
 import { SPRITE_PRIORITY, spriteLoadQueue } from '../sprites/sprite-loader';
@@ -18,9 +19,9 @@ export type TerrainAtlasTier = typeof TIERS[number];
 export function selectTerrainAtlasTier(pixels: number, current?: TerrainAtlasTier): TerrainAtlasTier {
   let tier = TIERS.indexOf(current ?? 64);
   const buffer = current === undefined ? 0 : HYSTERESIS;
-  while (tier < TIERS.length - 1 && pixels > TIERS[tier]! * (1 + buffer)) tier++;
-  while (tier > 0 && pixels < TIERS[tier - 1]! * (1 - buffer)) tier--;
-  return TIERS[tier]!;
+  while (tier < TIERS.length - 1 && pixels > requireIndex(TIERS, tier) * (1 + buffer)) tier++;
+  while (tier > 0 && pixels < requireIndex(TIERS, tier - 1) * (1 - buffer)) tier--;
+  return requireIndex(TIERS, tier);
 }
 
 export function terrainAtlasVariant(q: number, r: number): number {
@@ -98,7 +99,7 @@ export function getTerrainAtlasTile(terrain: TerrainType, tier: TerrainAtlasTier
   requestTerrainAtlas(terrain, 64);
   requestTerrainAtlas(terrain, tier);
   for (let i = TIERS.indexOf(tier); i >= 0; i--) {
-    const fallbackTier = TIERS[i]!;
+    const fallbackTier = TIERS[i];
     const tiles = atlases.get(`${terrain}-${fallbackTier}`);
     if (tiles) return tiles[terrainAtlasVariant(q, r)];
   }

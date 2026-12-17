@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { escapeHtmlAttr } from '@/core/html-safety';
 import { PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
 import type { SpriteArt, UnitIconSource } from '@/app/ports';
@@ -10,7 +11,7 @@ export function namespaceSvgIds(svg: string, suffix: string): string {
   const idPattern = /\bid="([^"]+)"/g;
   let match: RegExpExecArray | null;
   while ((match = idPattern.exec(svg)) !== null) {
-    ids.add(match[1]);
+    ids.add(requireIndex(match, 1));
   }
   if (ids.size === 0) return svg;
 

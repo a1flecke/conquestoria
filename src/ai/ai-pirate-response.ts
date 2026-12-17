@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, PersonalityTraits, Unit } from './ai-perception';
 import { mapDistance, hexKey } from '@/systems/hex-utils';
@@ -97,7 +98,7 @@ function choosePirateGoal(
     .filter(faction => faction.headquarters?.current && faction.headquarters.kind === 'coastal-enclave')
     .filter(faction => !faction.observedUnitIds.some(unitId => {
       return Object.hasOwn(state.units, unitId)
-        && mapDistance(state.map, state.units[unitId].position, faction.headquarters!.position) === 1;
+        && mapDistance(state.map, requireIndex(state.units, unitId).position, faction.headquarters!.position) === 1;
     }))
     .map(faction => faction.headquarters!.position)
     .sort((left, right) => mapDistance(state.map, warship.position, left) - mapDistance(state.map, warship.position, right))[0];
@@ -138,7 +139,7 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
   const afterTribute = getPirateWatersPresentation(nextState, civId);
   for (const faction of afterTribute.factions) {
     const target = faction.contractTargets.find(candidate => civ.diplomacy.atWarWith.includes(candidate.civId));
-    if (!target || nextState.civilizations[civId].gold < target.cost * 2) continue;
+    if (!target || requireIndex(nextState.civilizations, civId).gold < target.cost * 2) continue;
     const hired = hirePirateFlotilla(nextState, faction.factionId, civId, target.civId);
     if (hired.success) {
       nextState = hired.state;
@@ -148,17 +149,17 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
 
   const currentPresentation = getPirateWatersPresentation(nextState, civId);
   const knownPirateUnitIds = knownPirateResponseUnitIds(nextState, civId, currentPresentation.factions);
-  const warshipIds = nextState.civilizations[civId].units.filter(unitId => {
+  const warshipIds = requireIndex(nextState.civilizations, civId).units.filter(unitId => {
     const unit = nextState.units[unitId];
     return Boolean(unit && isCombatWarship(unit) && !unit.hasActed && unit.movementPointsLeft > 0);
   });
 
   for (const unitId of warshipIds) {
-    let warship = nextState.units[unitId];
+    const warship = nextState.units[unitId];
     if (!warship) continue;
     const adjacentPirate = [...knownPirateUnitIds]
       .map(pirateUnitId => nextState.units[pirateUnitId])
-      .filter((unit): unit is Unit => Boolean(unit) && mapDistance(nextState.map, warship.position, unit.position) === 1)
+      .filter((unit): unit is Unit => !!unit && mapDistance(nextState.map, warship.position, unit.position) === 1)
       .filter(unit => isFavorablePirateFight(warship, unit))
       // #1219: favourability is only a preference. Whether this warship may fight this ship is the canonical
       // unit-vs-unit legality (domain, profile, action points, visibility, and being the tile's defender),
@@ -203,10 +204,10 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
       continue;
     }
 
-    warship = nextState.units[unitId];
-    if (!warship) continue;
-    const goal = choosePirateGoal(nextState, civId, currentPresentation.factions, warship);
-    if (goal) nextState = moveWarshipToward(nextState, civId, warship, goal, bus);
+    const currentWarship = nextState.units[unitId];
+    if (!currentWarship) continue;
+    const goal = choosePirateGoal(nextState, civId, currentPresentation.factions, currentWarship);
+    if (goal) nextState = moveWarshipToward(nextState, civId, currentWarship, goal, bus);
   }
   return nextState;
 }

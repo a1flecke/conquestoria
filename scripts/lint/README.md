@@ -20,9 +20,8 @@ its occurrence count. `./scripts/run-with-mise.sh yarn lint:src:refresh-baseline
 regenerates the ledger for an intentional, reviewed change to the rules or
 baseline. Review the baseline diff before committing it. A different finding
 should be fixed at its source. The bulk of the initial ledger comes from
-`no-unnecessary-condition`. The existing TypeScript configuration assumes
-indexed reads succeed, which can make real checks on sparse records look
-redundant. Changing that compiler setting requires its own migration.
+`no-unnecessary-condition`. Source lint uses `tsconfig.strict-index.json`
+so guards on sparse indexed reads agree with the compiler check (#1975).
 
 The baseline also tracks the existing double assertions described in #2006.
 They cover session initialization, legacy save decoding, audio context

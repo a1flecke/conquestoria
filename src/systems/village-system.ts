@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, GameState, TechState, Unit, TribalVillage } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
@@ -35,7 +36,7 @@ export function placeVillages(
   // Shuffle candidates
   for (let i = candidates.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    [candidates[i], candidates[j]] = [requireIndex(candidates, j), requireIndex(candidates, i)];
   }
 
   for (const coord of candidates) {
@@ -109,7 +110,7 @@ export function visitVillage(
     case 'food': {
       const amount = Math.round((15 + Math.floor(rng() * 16)) * rewardMultiplier); // 15-30
       const citiesOwned = civ?.cities ?? [];
-      let nearestCity = citiesOwned.length > 0 ? state.cities[citiesOwned[0]] : null;
+      let nearestCity = citiesOwned.length > 0 ? state.cities[requireIndex(citiesOwned, 0)] : null;
       let nearestDist = Infinity;
       for (const cityId of citiesOwned) {
         const city = state.cities[cityId];
@@ -170,7 +171,7 @@ export function visitVillage(
         t.prerequisites.every(p => civ.techState.completed.includes(p)),
       );
       if (availableTechs.length > 0) {
-        const tech = availableTechs[Math.floor(rng() * availableTechs.length)];
+        const tech = requireIndex(availableTechs, Math.floor(rng() * availableTechs.length));
         if (civ.techState.currentResearch === tech.id) {
           const remainingCost = Math.max(0, getEffectiveTechCost(tech, civ.techState.completed) - civ.techState.researchProgress);
           civ.techState = applyResearchBonus(civ.techState, remainingCost).state;
@@ -211,7 +212,7 @@ export function visitVillage(
       });
       const spawnCount = Math.min(1 + Math.floor(rng() * 2), passable.length); // 1-2
       for (let i = 0; i < spawnCount; i++) {
-        const barbarian = createUnit('warrior', 'barbarian', passable[i], state.idCounters);
+        const barbarian = createUnit('warrior', 'barbarian', requireIndex(passable, i), state.idCounters);
         state.units = { ...state.units, [barbarian.id]: barbarian };
       }
       message = spawnCount > 0

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   Building,
   GameState,
@@ -81,7 +82,7 @@ export function getMinorCivPopulationCeiling(state: GameState, minorCivId: strin
   const city = minorCiv ? state.cities[minorCiv.cityId] : undefined;
   const pressureEra = city ? resolveNeutralPressureEra(state, city.position) ?? 1 : 1;
   const band = MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND.find(entry => pressureEra <= entry.maxEra);
-  return band?.ceiling ?? MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND[MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND.length - 1].ceiling;
+  return band?.ceiling ?? requireIndex(MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND, MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND.length - 1).ceiling;
 }
 
 // Emergency levy (#951, consolidating the #490 H3/M2/M3 audit findings). Ordinary defense is
@@ -732,16 +733,16 @@ function performMinorCivEmergencyLevy(
     return { state };
   }
 
-  const city = state.cities[state.minorCivs[minorCivId].cityId];
+  const city = requireIndex(state.cities, requireIndex(state.minorCivs, minorCivId).cityId);
   let nextState: GameState = {
     ...spawned.state,
     units: {
       ...spawned.state.units,
-      [spawned.unitId]: { ...spawned.state.units[spawned.unitId], health: MINOR_CIV_LEVY_UNIT_HEALTH },
+      [spawned.unitId]: { ...requireIndex(spawned.state.units, spawned.unitId), health: MINOR_CIV_LEVY_UNIT_HEALTH },
     },
     cities: {
       ...spawned.state.cities,
-      [city.id]: { ...spawned.state.cities[city.id], population: city.population - MINOR_CIV_LEVY_POPULATION_COST },
+      [city.id]: { ...requireIndex(spawned.state.cities, city.id), population: city.population - MINOR_CIV_LEVY_POPULATION_COST },
     },
   };
   nextState = updateMinorEconomy(nextState, minorCivId, {
@@ -834,7 +835,7 @@ export function processMinorCivEconomyTurn(
     : assignCityFocus(nextState, city.id, posture === 'recovering' ? 'food' : posture === 'mobilizing' ? 'production' : 'balanced');
   nextState = work.state;
 
-  const currentCity = nextState.cities[city.id];
+  const currentCity = requireIndex(nextState.cities, city.id);
   let queue = currentCity.productionQueue;
   let madeQueueDecision = false;
   const queueHeadLegal = isMinorCivQueueHeadLegal(nextState, minorCivId, queue[0]);
@@ -863,16 +864,16 @@ export function processMinorCivEconomyTurn(
   // only the head is checked (nothing behind it is "in production" yet), and progress resets to 0
   // only if the resulting queue is empty — a non-empty queue's progress carries to its new head,
   // exactly like that existing convention.
-  const queueHeadAfterDecision = nextState.cities[city.id].productionQueue;
+  const queueHeadAfterDecision = requireIndex(nextState.cities, city.id).productionQueue;
   const queueHeadIsUnit = queueHeadAfterDecision.length > 0
     && TRAINABLE_UNITS.some(unit => unit.type === queueHeadAfterDecision[0]);
   if (queueHeadIsUnit) {
-    const liveUnitsBeforeCompletion = nextState.minorCivs[minorCivId].units
+    const liveUnitsBeforeCompletion = requireIndex(nextState.minorCivs, minorCivId).units
       .filter(unitId => Boolean(nextState.units[unitId])).length;
     const liveCap = getMinorCivUnitCap(nextState, minorCivId, posture);
     if (liveUnitsBeforeCompletion >= liveCap) {
       const remainingQueue = queueHeadAfterDecision.slice(1);
-      const cityBeforeDrop = nextState.cities[city.id];
+      const cityBeforeDrop = requireIndex(nextState.cities, city.id);
       nextState = {
         ...nextState,
         cities: {
@@ -889,7 +890,7 @@ export function processMinorCivEconomyTurn(
 
   const completedTechs = getMinorCivCompletedTechBand(nextState, minorCivId);
   const availableResources = getMinorCivAvailableResources(nextState, minorCivId);
-  const cityForYields = nextState.cities[city.id];
+  const cityForYields = requireIndex(nextState.cities, city.id);
   const yields = calculateCityYields(cityForYields, nextState.map, undefined, completedTechs, {}, nextState.turn);
   const productionYield = Math.max(0, Math.floor(yields.production * tuning.productionMultiplier));
 

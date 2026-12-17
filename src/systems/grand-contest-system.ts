@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestAward, GrandContestState } from '@/core/types/grand-contests';
@@ -50,7 +51,7 @@ function emitPrizeFades(before: GameState, after: GameState, bus: EventBus): voi
   const comingTurn = { ...after, turn: after.turn + 1 };
   (before.grandContests?.awards ?? []).forEach((award, index) => {
     const was = getGrandContestPrizeStrength(before, award);
-    const now = getGrandContestPrizeStrength(comingTurn, after.grandContests!.awards[index]!);
+    const now = getGrandContestPrizeStrength(comingTurn, requireIndex(after.grandContests!.awards, index));
     if (now >= was) return;
     bus.emit('grand-contest:prize-faded', {
       civId: award.civId, contestId: award.contestId, edition: award.edition, strength: now === 0 ? 0 : 0.5,
@@ -78,7 +79,7 @@ function enrolEligibleCivs(state: GameState, contest: ActiveGrandContest): Activ
     if (entrants[civId] || !getGrandContestEligibility(state, civId, contest.contestId).eligible) continue;
     const projection = calculateCivEconomy(state, civId);
     const wealth = computeContestWealth({
-      treasury: state.civilizations[civId]!.gold,
+      treasury: requireIndex(state.civilizations, civId).gold,
       projectedNetGold: projection.netGoldPerTurn,
       grossGoldPerTurn: projection.grossGoldPerTurn,
       turnsRemaining: contest.closesAfterTurn - state.turn,

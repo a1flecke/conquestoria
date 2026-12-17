@@ -1,5 +1,6 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord } from '@/core/types';
-import { hexToPixel } from '@/systems/hex-utils';
+import { parseHexKey, hexToPixel } from '@/systems/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { getGrandContestTrophyMapEntries, type GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
@@ -236,8 +237,8 @@ function createCityRenderItems(
 
   for (const [coordKey, landmarkEntries] of landmarksByCoord.entries()) {
     if (projectedKeys.has(coordKey)) continue;
-    const [q, r] = coordKey.split(',').map(Number);
-    const coord = { q, r };
+    const coord = parseHexKey(coordKey);
+
     const renderCoords = state.map.wrapsHorizontally
       ? getHorizontalWrapRenderCoords(coord, state.map.width, camera)
       : [coord];
@@ -246,7 +247,7 @@ function createCityRenderItems(
       const pixel = hexToPixel(renderCoord, camera.hexSize);
       const screen = camera.worldToScreen(pixel.x, pixel.y);
       const size = camera.hexSize * camera.zoom;
-      const firstEntry = landmarkEntries[0];
+      const firstEntry = requireIndex(landmarkEntries, 0);
       items.push({
         projection: {
           name: firstEntry.cityName ?? firstEntry.label,

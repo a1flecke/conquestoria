@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { ActiveCrisis, City, GameState, Unit } from '@/core/types';
 import { getChallengeProfileForCiv, resolveChallengeForCiv } from '@/core/opponent-challenge';
 import { getPirateFleetLeader } from '@/systems/pirate-behavior';
@@ -37,7 +38,7 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
   const profile = getChallengeProfileForCiv(state, civId);
   const candidates: CrisisDispatchCandidate[] = [];
   for (const factionId of Object.keys(state.pirates?.factions ?? {}).sort()) {
-    const faction = state.pirates!.factions[factionId];
+    const faction = requireIndex(state.pirates!.factions, factionId);
     if (faction.intent?.targetCivId !== civId) continue;
     const leader = getPirateFleetLeader(state, factionId);
     if (!leader) continue;

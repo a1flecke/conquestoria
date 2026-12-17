@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Border confrontations (#1766): a civ whose cities are approached by another civ's armed units can demand a
  * withdrawal, and the intruder answers with either a timed promise or a refusal.
@@ -467,9 +468,9 @@ export function refuseWithdrawalDemand(
   };
   let next: GameState = appendRecord(removeRequest(state, requestId), record);
   next = withDiplomacy(next, request.fromCivId,
-    modifyRelationship(next.civilizations[request.fromCivId].diplomacy, request.toCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
+    modifyRelationship(requireIndex(next.civilizations, request.fromCivId).diplomacy, request.toCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
   next = withDiplomacy(next, request.toCivId,
-    modifyRelationship(next.civilizations[request.toCivId].diplomacy, request.fromCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
+    modifyRelationship(requireIndex(next.civilizations, request.toCivId).diplomacy, request.fromCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
   next = withDiplomaticEvent(next, request.fromCivId, 'border_withdrawal_refused', request.toCivId);
   next = withDiplomaticEvent(next, request.toCivId, 'border_withdrawal_refused', request.fromCivId);
   bus?.emit('diplomacy:withdrawal-refused', { hostCivId: request.fromCivId, intruderCivId: request.toCivId });

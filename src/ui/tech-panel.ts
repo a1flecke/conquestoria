@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, Tech, TechTrack } from '@/core/types';
 import { BUILDINGS, getTrainableUnit } from '@/systems/city-system';
 import { calculateCivResearchOutput, type ResearchOutputBreakdown } from '@/systems/research-output-system';
@@ -392,7 +393,7 @@ export function createTechPanel(
   panel.dataset.layout = 'tech-dependency-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,15,25,0.95);z-index:30;overflow-y:auto;padding:16px;padding-bottom:80px;color:white;';
 
-  const civ = state.civilizations[state.currentPlayer];
+  const civ = requireIndex(state.civilizations, state.currentPlayer);
   const researchOutput = calculateCivResearchOutput(state, civ.id);
   const sciencePerTurn = Math.max(1, researchOutput.finalScience);
   const queueTiming = simulateResearchQueueTiming(civ.techState, sciencePerTurn);
@@ -400,7 +401,7 @@ export function createTechPanel(
   let zoom: TechTreeZoom = 'focus';
   let selectedTechId: string | null = civ.techState.currentResearch
     ?? civ.techState.researchQueue[0]
-    ?? (civ.techState.completed.length > 0 ? civ.techState.completed[civ.techState.completed.length - 1] : null);
+    ?? (civ.techState.completed.length > 0 ? requireIndex(civ.techState.completed, civ.techState.completed.length - 1) : null);
 
   const reopenPanel = (nextState: GameState | void = state) => {
     panel.remove();

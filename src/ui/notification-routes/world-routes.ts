@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/ui/notification-routes/world-routes.ts
 // #1250: world-scale events — era advance, legendary wonders, world races, strategic warnings. Public
 // ones name no civ; ones that name a civ anonymise it for a viewer who has not met them.
@@ -90,7 +91,7 @@ export function routeMinorCivGraduated(
 }
 
 function getLegendaryWonderNotificationName(wonderId: string): string {
-  return wonderId.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+  return wonderId.split('-').map(word => requireIndex(word, 0).toUpperCase() + word.slice(1)).join(' ');
 }
 
 // Era advancement is a world event, not attributable to whoever currentPlayer
@@ -189,7 +190,7 @@ export function routeLegacyStageReached(
 ): void {
   if (event.stage === 3) return; // Victory ceremony announces Stage 3 completion.
   const def = getLegacyPathDefinition(event.pathId);
-  const stageMeta = def.stages[event.stage - 1];
+  const stageMeta = requireIndex(def.stages, event.stage - 1);
   const contender = state.civilizations[event.civId];
   if (!contender || contender.isEliminated) return;
 

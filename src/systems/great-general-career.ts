@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * #887 MR1 — the Great General campaign chronicle: a transition-owned career
  * ledger + pure aggregation.
@@ -42,7 +43,7 @@ export function appendGeneralCareerEvent(
   const index = history.findIndex(e => e.generalDefinitionId === generalDefinitionId);
   if (index === -1) return state;
 
-  const entry = history[index]!;
+  const entry = requireIndex(history, index);
   const nextEntry: GeneralHistoryEntry = {
     ...entry,
     careerEvents: [...(entry.careerEvents ?? []), event],

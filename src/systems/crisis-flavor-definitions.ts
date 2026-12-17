@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CrisisArchetype, GameState, HexCoord, HexTile, TerrainType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { hexKey, mapNeighbors } from './hex-utils';
@@ -367,9 +368,9 @@ export function getCrisisFlavor(id: string): CrisisFlavor | undefined {
 
 export function getCrisisDisplayName(flavor: CrisisFlavor, era: number): string {
   const keys = Object.keys(flavor.displayNamesByEra).map(Number).sort((a, b) => a - b);
-  let chosen = keys[0];
+  let chosen = requireIndex(keys, 0);
   for (const key of keys) {
     if (key <= era) chosen = key;
   }
-  return flavor.displayNamesByEra[chosen];
+  return requireIndex(flavor.displayNamesByEra, chosen);
 }

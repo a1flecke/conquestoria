@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import type { StartPreference } from '@/core/types/start-style';
 import { mapDistance, hexKey, mapHexesInRange } from '@/systems/hex-utils';
@@ -123,7 +124,7 @@ export function assignStartsByPreference(input: PreferenceAssignmentInput): numb
     const base = anchors
       ? (anchor ? mapDistance(map, anchor, site) / PREFERENCE_HEXES_PER_POINT : 0)
       : (civIndex === siteIndex ? 0 : 1);
-    return base - weight * scoreStartPreference(facts[siteIndex], list ?? []);
+    return base - weight * scoreStartPreference(requireIndex(facts, siteIndex), list ?? []);
   }));
   return solveMinCostAssignment(cost);
 }

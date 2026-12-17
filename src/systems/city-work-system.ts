@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CityFocus, CivBonusEffect, GameState, HexCoord, ResourceYield } from '@/core/types';
 import { hexKey } from './hex-utils';
 import { calculateCityYields } from './resource-system';
@@ -143,7 +144,7 @@ function pickBalancedTiles(available: WorkableCityTile[], population: number): H
         bestIndex = index;
       }
     });
-    const [best] = remaining.splice(bestIndex, 1);
+    const best = requireIndex(remaining.splice(bestIndex, 1), 0);
     picked.push(best.coord);
     food += best.yield.food;
     production += best.yield.production;
@@ -153,7 +154,7 @@ function pickBalancedTiles(available: WorkableCityTile[], population: number): H
 
 /** The food a city makes before any citizen works a tile: its centre, buildings and civilization bonus. */
 function cityFoodWithoutWorkedTiles(state: GameState, cityId: string): number {
-  const city = state.cities[cityId];
+  const city = requireIndex(state.cities, cityId);
   const ownerBonus = resolveCivDefinition(state, state.civilizations?.[city.owner]?.civType ?? '')?.bonusEffect;
   const completedTechs = state.civilizations?.[city.owner]?.techState.completed ?? [];
   const hostsCompletedLegendaryWonder = Object.values(state.completedLegendaryWonders ?? {})
@@ -176,7 +177,7 @@ function pickFocusedTiles(
   available: WorkableCityTile[],
   focus: Exclude<CityFocus, 'custom' | 'balanced'>,
 ): HexCoord[] {
-  const population = state.cities[cityId].population;
+  const population = requireIndex(state.cities, cityId).population;
   const ranked = [...available].sort((left, right) =>
     scoreYieldForFocus(right.yield, focus) - scoreYieldForFocus(left.yield, focus)
     || hexKey(left.coord).localeCompare(hexKey(right.coord)));
@@ -188,13 +189,13 @@ function pickFocusedTiles(
       // Give up the picked tile with the least food (the lowest-ranked among equals) for the spare tile with the
       // most food (the highest-ranked among equals).
       const outIndex = picked.reduce((worst, tile, index) =>
-        tile.yield.food <= picked[worst].yield.food ? index : worst, 0);
+        tile.yield.food <= requireIndex(picked, worst).yield.food ? index : worst, 0);
       const inIndex = spare.reduce((best, tile, index) =>
-        tile.yield.food > spare[best].yield.food ? index : best, 0);
-      const gain = spare[inIndex].yield.food - picked[outIndex].yield.food;
+        tile.yield.food > requireIndex(spare, best).yield.food ? index : best, 0);
+      const gain = requireIndex(spare, inIndex).yield.food - requireIndex(picked, outIndex).yield.food;
       if (gain <= 0) break;
-      const [incoming] = spare.splice(inIndex, 1);
-      const [outgoing] = picked.splice(outIndex, 1, incoming);
+      const incoming = requireIndex(spare.splice(inIndex, 1), 0);
+      const outgoing = requireIndex(picked.splice(outIndex, 1, incoming), 0);
       spare.push(outgoing);
       food += gain;
     }
@@ -210,13 +211,13 @@ function countUnassigned(cityPopulation: number, workedTiles: HexCoord[]): numbe
 function pickWorkedTilesForFocus(state: GameState, cityId: string, focus: Exclude<CityFocus, 'custom'>): HexCoord[] {
   const available = getWorkableTilesForCity(state, cityId).filter(tile => tile.available);
   return focus === 'balanced'
-    ? pickBalancedTiles(available, state.cities[cityId].population)
+    ? pickBalancedTiles(available, requireIndex(state.cities, cityId).population)
     : pickFocusedTiles(state, cityId, available, focus);
 }
 
 /** The worked tiles a custom-focus city keeps, before the claims of other cities are settled. */
 function keepValidWorkedTiles(state: GameState, cityId: string): HexCoord[] {
-  const city = state.cities[cityId];
+  const city = requireIndex(state.cities, cityId);
   const validKeys = new Set(getWorkableTilesForCity(state, cityId).filter(tile => tile.available).map(tile => hexKey(tile.coord)));
   return city.workedTiles
     .map(coord => canonicalizeCityCoord(coord, state.map))
@@ -234,7 +235,7 @@ export function assignCityFocus(state: GameState, cityId: string, focus: Exclude
     [cityId]: { ...city, focus, workedTiles },
   };
   const normalized = normalizeCityWorkClaims({ ...state, cities });
-  const normalizedCity = normalized.state.cities[cityId];
+  const normalizedCity = requireIndex(normalized.state.cities, cityId);
   return {
     state: normalized.state,
     changed: true,
@@ -268,7 +269,7 @@ export function setCityWorkedTile(state: GameState, cityId: string, coord: HexCo
     [cityId]: { ...city, focus: 'custom' as const, workedTiles: nextWorkedTiles },
   };
   const normalized = normalizeCityWorkClaims({ ...state, cities });
-  const normalizedCity = normalized.state.cities[cityId];
+  const normalizedCity = requireIndex(normalized.state.cities, cityId);
   return {
     state: normalized.state,
     changed: true,
@@ -283,7 +284,7 @@ export function normalizeWorkedTilesForCity(state: GameState, cityId: string): C
   const workedTiles = keepValidWorkedTiles(state, cityId);
   const cities = { ...state.cities, [cityId]: { ...city, workedTiles } };
   const normalized = normalizeCityWorkClaims({ ...state, cities });
-  const normalizedCity = normalized.state.cities[cityId];
+  const normalizedCity = requireIndex(normalized.state.cities, cityId);
   return {
     state: normalized.state,
     changed: true,
@@ -306,7 +307,7 @@ export function normalizeCityWorkAfterTerritoryChange(state: GameState, cityId: 
  * normalization would.
  */
 export function projectWorkedCity(state: GameState, cityId: string): City {
-  const city = state.cities[cityId];
+  const city = requireIndex(state.cities, cityId);
   const assigned = city.focus === 'custom'
     ? { ...city, workedTiles: keepValidWorkedTiles(state, cityId) }
     : { ...city, focus: city.focus, workedTiles: pickWorkedTilesForFocus(state, cityId, city.focus) };

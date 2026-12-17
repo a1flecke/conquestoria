@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * City / empire-management panel openers (#1242), split out of the monolithic
  * `panel-actions-controller.ts`. Covers the City panel and its production /
@@ -361,7 +362,7 @@ export function createCityPanelActionsController(
       onSetCityFocus: (cityId, focus) => {
         const result = assignCityFocus(deps.session.getState(), cityId, focus);
         deps.session.commit(result.state);
-        deps.showNotification(`${deps.session.getState().cities[cityId].name} reassigned citizens for ${focus} focus.`, 'info');
+        deps.showNotification(`${requireIndex(deps.session.getState().cities, cityId).name} reassigned citizens for ${focus} focus.`, 'info');
         return deps.session.getState();
       },
       onToggleWorkedTile: (cityId, coord, worked) => {
@@ -382,7 +383,7 @@ export function createCityPanelActionsController(
         if (cities.length <= 1) return;
         const currentIdx = cities.indexOf(city.id);
         const prevIdx = (currentIdx - 1 + cities.length) % cities.length;
-        const prevCity = deps.session.getState().cities[cities[prevIdx]];
+        const prevCity = deps.session.getState().cities[requireIndex(cities, prevIdx)];
         if (prevCity) openCityPanelForCity(prevCity);
       },
       onNextCity: () => {
@@ -390,7 +391,7 @@ export function createCityPanelActionsController(
         if (cities.length <= 1) return;
         const currentIdx = cities.indexOf(city.id);
         const nextIdx = (currentIdx + 1) % cities.length;
-        const nextCity = deps.session.getState().cities[cities[nextIdx]];
+        const nextCity = deps.session.getState().cities[requireIndex(cities, nextIdx)];
         if (nextCity) openCityPanelForCity(nextCity);
       },
       onUpgradeUnit: (unitId) => {

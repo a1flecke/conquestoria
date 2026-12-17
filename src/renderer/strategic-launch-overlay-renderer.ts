@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 import type { Camera } from '@/app/view-models/camera';
@@ -30,7 +31,7 @@ export function drawStrategicLaunchPreviewOverlay(
       const scaledSize = size * camera.zoom;
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
-        const corner = HEX_CORNERS_POINTY[i];
+        const corner = requireIndex(HEX_CORNERS_POINTY, i);
         const x = screen.x + corner.dx * scaledSize;
         const y = screen.y + corner.dy * scaledSize;
         if (i === 0) ctx.moveTo(x, y);

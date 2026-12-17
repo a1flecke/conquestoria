@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -48,7 +49,7 @@ export function getNetworkIntentPanelModel(
   const exploitTargets = candidates
     .filter(city => city.owner !== ownerCivId && owner && state.civilizations[city.owner]
       && isAtWar(owner.diplomacy, city.owner)
-      && isAtWar(state.civilizations[city.owner].diplomacy, ownerCivId))
+      && isAtWar(requireIndex(state.civilizations, city.owner).diplomacy, ownerCivId))
     .map(city => ({ cityId: city.id, cityName: city.name }));
 
   return {

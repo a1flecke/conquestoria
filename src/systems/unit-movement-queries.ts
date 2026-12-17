@@ -223,12 +223,12 @@ export function getMovementRangeDetails(
       const occupants = normalizeOccupants(unitPositions[key]).filter(id => id !== unit.id);
       const neutralOccupant = occupants.some(id => {
         const owner = unitOwners[id];
-        return Boolean(owner) && owner !== unit.owner && !hostileOwners.has(owner);
+        return !!owner && owner !== unit.owner && !hostileOwners.has(owner);
       });
       if (neutralOccupant) continue;
       const hostileOccupant = occupants.some(id => {
         const owner = unitOwners[id];
-        return Boolean(owner) && owner !== unit.owner && hostileOwners.has(owner);
+        return !!owner && owner !== unit.owner && hostileOwners.has(owner);
       });
       const blockingEntity = blockingEntitiesByHex.get(key) ?? null;
       // A blocking map entity's own tile is only ever "reachable" (for tap-to-assault) when

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { appendNotification, createNotificationLog, type PirateNotificationReview } from '@/core/notification-log';
 import type { GameState } from '@/core/types';
 
@@ -113,7 +114,7 @@ export function applyPirateNotifications(state: GameState, events: PirateNotific
   }
 
   for (const group of routineGroups.values()) {
-    const event = group[0]!;
+    const event = requireIndex(group, 0);
     const key = eventKey(nextState, event, true);
     if (alreadyEmitted(nextState, event, key)) continue;
     appendNotification(nextState, event.viewerId, {
@@ -139,7 +140,7 @@ export function deliverPirateActivationWarnings(state: GameState): GameState {
   let nextState = cloneForNotifications(state);
   const delivered = { ...state.pirates.activationWarningDeliveredByCiv };
   for (const civId of Object.keys(state.civilizations)) {
-    if (state.civilizations[civId].isEliminated || delivered[civId]) continue;
+    if (requireIndex(state.civilizations, civId).isEliminated || delivered[civId]) continue;
     appendNotification(nextState, civId, {
       message: 'Rumors spread of organized pirate waters beyond the coast.',
       type: 'warning',

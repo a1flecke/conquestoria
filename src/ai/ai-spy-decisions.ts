@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { EspionageCivState, GameState, HexCoord, MajorCivPerception, PersonalityTraits, SpyMissionType } from './ai-perception';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -113,7 +114,7 @@ export function chooseAiSpyTarget(
   targets.sort((a, b) => b.score - a.score);
   if (targets.length === 0) return null;
 
-  const bestCivId = targets[0].civId;
+  const bestCivId = requireIndex(targets, 0).civId;
   const city = perception
     ? perception.knownCities
         .filter(candidate =>

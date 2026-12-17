@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import { appendNotification } from '@/core/notification-log';
 import type { GameState } from '@/core/types';
@@ -31,7 +32,7 @@ export function processImprovementTurns(
       type: tile.improvement,
     });
     next = clearCompletedWorkerTasksForImprovement(next, tile.coord);
-    const completedTile = next.map.tiles[key]!;
+    const completedTile = requireIndex(next.map.tiles, key);
     if (owner && completedTile.improvement === 'fort') {
       const city = Object.values(next.cities).find(candidate =>
         candidate.owner === owner
@@ -72,7 +73,7 @@ export function processImprovementTurns(
     tile.hasRoad = true;
     bus.emit('road:completed', { coord: { ...tile.coord } });
     next = clearCompletedWorkerTasksForRoad(next, tile.coord);
-    const completedTile = next.map.tiles[key]!;
+    const completedTile = requireIndex(next.map.tiles, key);
     if (roadOwner) {
       appendNotification(next, roadOwner, {
         message: 'Road completed!',

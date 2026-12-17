@@ -2,6 +2,7 @@ import type { UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
 import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { entryOf } from '@/systems/record-entry';
 import { canHullEnterOcean } from '@/systems/unit-movement-cost';
 
 export const NAVAL_RECONNAISSANCE_SOURCE_ID = 'naval-reconnaissance';
@@ -95,7 +96,7 @@ export function isNavalReconnaissanceHull(type: UnitType): boolean {
  */
 export function isLandPathfinderHull(type: UnitType): boolean {
   // A city queue item may be a building id, so the lookup can miss.
-  const definition = UNIT_DEFINITIONS[type] as (typeof UNIT_DEFINITIONS)[UnitType] | undefined;
+  const definition = entryOf(UNIT_DEFINITIONS, type);
   if (!definition || (definition.domain ?? 'land') !== 'land' || definition.strength <= 0 || definition.movementPoints < 2) return false;
   const roles = getAIStrategicRoles(type);
   return roles.length > 0 && roles.every(role => role === 'recon');

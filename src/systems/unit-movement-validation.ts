@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -245,11 +246,11 @@ export function validateUnitMove(
     if (options.actor === 'world') {
       return movementFailure(from, target, path, 'occupied', 'An enemy unit is blocking the way.');
     }
-    const visibility = state.civilizations[options.civId].visibility;
+    const visibility = requireIndex(state.civilizations, options.civId).visibility;
     for (const [key, ids] of Object.entries(occupancy.unitIdsByHex)) {
       if (ids.some(id => occupancy.ownersByUnitId[id] !== unit.owner
-        && getVisibility(visibility, state.units[id].position) === 'visible'
-        && !isUnitConcealedFrom(state, state.units[id], unit.owner))) blockedHexKeys.add(key);
+        && getVisibility(visibility, requireIndex(state.units, id).position) === 'visible'
+        && !isUnitConcealedFrom(state, requireIndex(state.units, id), unit.owner))) blockedHexKeys.add(key);
     }
     const detour = findPath(from, target, state.map, domain, {
       ...movementContext, blockedHexKeys, deniedOwnerIds: deniedOwners,
@@ -300,7 +301,7 @@ export function validateUnitMove(
   const budget = getUnitMovementBudget(unit, state.turn);
   let cost = 0;
   for (let i = 1; i < path.length; i++) {
-    cost += getMovementStepCostFor(costParams, state.map, path[i - 1]!, path[i]!);
+    cost += getMovementStepCostFor(costParams, state.map, requireIndex(path, i - 1), requireIndex(path, i));
   }
 
   const distance = mapDistance(state.map, from, target);

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { classifyOwner } from '@/core/owner-kind';
 import { getCivilizationLiveness } from './civilization-liveness';
@@ -53,8 +54,8 @@ export function resolveNeutralPressureEra(
       .map(city => city.owner),
   );
   const candidates = [...nearbyOwnerIds]
-    .map(civId => ({ civId, era: resolveCivilizationEra(state.civilizations[civId]!.techState.completed) }))
+    .map(civId => ({ civId, era: resolveCivilizationEra(requireIndex(state.civilizations, civId).techState.completed) }))
     .sort((left, right) => left.era - right.era || left.civId.localeCompare(right.civId));
   if (candidates.length === 0) return null;
-  return candidates[Math.floor((candidates.length - 1) / 2)]!.era;
+  return requireIndex(candidates, Math.floor((candidates.length - 1) / 2)).era;
 }

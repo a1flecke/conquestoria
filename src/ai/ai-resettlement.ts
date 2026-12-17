@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
@@ -16,7 +17,7 @@ function sameCoord(left: HexCoord, right: HexCoord): boolean {
 }
 
 function planningMap(state: GameState, civId: string, settler: Unit): GameMap {
-  const visibility = state.civilizations[civId].visibility;
+  const visibility = requireIndex(state.civilizations, civId).visibility;
   const tiles = Object.fromEntries(Object.entries(state.map.tiles).filter(([key, tile]) =>
     key === hexKey(settler.position) || getVisibility(visibility, tile.coord) === 'visible'));
   return { ...state.map, tiles };
@@ -32,7 +33,7 @@ function visibleFoundingSites(state: GameState, civId: string, settler: Unit): H
 
 function visibleEscapeSites(state: GameState, civId: string, settler: Unit): HexCoord[] {
   const map = planningMap(state, civId, settler);
-  const visibility = state.civilizations[civId].visibility;
+  const visibility = requireIndex(state.civilizations, civId).visibility;
   const cities = Object.values(state.cities).filter(city =>
     getVisibility(visibility, city.position) !== 'unexplored');
   const minCityDist = (coord: HexCoord): number => (
@@ -54,7 +55,7 @@ function visibleEscapeSites(state: GameState, civId: string, settler: Unit): Hex
 
 function processEmbarkedSettler(state: GameState, civId: string, settler: Unit): GameState {
   if (!settler.transportId) return state;
-  const visibility = state.civilizations[civId].visibility;
+  const visibility = requireIndex(state.civilizations, civId).visibility;
   const destinations = getUnloadDestinations(state, settler.transportId, settler.id)
     .filter(destination => getVisibility(visibility, destination) === 'visible')
     .sort((left, right) => hexKey(left).localeCompare(hexKey(right)));
@@ -110,7 +111,7 @@ export function processAIResettlement(
   if (!path) return state;
 
   const next = structuredClone(state);
-  const movement = executeUnitMove(next, settler.id, path.path[1], { actor: 'ai', civId, bus });
+  const movement = executeUnitMove(next, settler.id, requireIndex(path.path, 1), { actor: 'ai', civId, bus });
   if (!movement.ok) return state;
   const movedState = movement.state;
   const movedSettler = movedState.units[settler.id];

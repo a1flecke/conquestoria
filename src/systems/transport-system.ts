@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import {
   canUnitAttackTarget,
@@ -291,8 +292,8 @@ export function loadUnitOntoTransport(
   const check = canLoadUnitOntoTransport(state, unitId, transportId);
   if (!check.ok) return { ...check, state };
 
-  const unit = state.units[unitId]!;
-  const transport = state.units[transportId]!;
+  const unit = requireIndex(state.units, unitId);
+  const transport = requireIndex(state.units, transportId);
   const cargoIds = [...(transport.cargoUnitIds ?? [])];
   if (!cargoIds.includes(unitId)) cargoIds.push(unitId);
 
@@ -401,8 +402,8 @@ export function unloadUnitFromTransport(
   const check = canUnloadUnitFromTransport(state, transportId, cargoUnitId, destination);
   if (!check.ok) return { ...check, state };
 
-  const transport = state.units[transportId]!;
-  const cargo = state.units[cargoUnitId]!;
+  const transport = requireIndex(state.units, transportId);
+  const cargo = requireIndex(state.units, cargoUnitId);
   const { transportId: _transportId, ...cargoWithoutTransport } = cargo;
   const normalizedDestination = normalizeDestination(state, destination);
   const uncontestedFriendly = isUncontestedFriendlyDisembark(state, cargo, normalizedDestination);

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { rolling31Signed } from './deterministic-hash';
 import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange } from './hex-utils';
@@ -28,7 +29,7 @@ export function createNoise(rng: () => number) {
   const perm = Array.from({ length: 256 }, (_, i) => i);
   for (let i = 255; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [perm[i], perm[j]] = [perm[j], perm[i]];
+    [perm[i], perm[j]] = [requireIndex(perm, j), requireIndex(perm, i)];
   }
 
   function fade(t: number): number {
@@ -54,10 +55,10 @@ export function createNoise(rng: () => number) {
     const u = fade(xf);
     const v = fade(yf);
 
-    const aa = perm[(perm[X] + Y) & 255];
-    const ab = perm[(perm[X] + Y + 1) & 255];
-    const ba = perm[(perm[(X + 1) & 255] + Y) & 255];
-    const bb = perm[(perm[(X + 1) & 255] + Y + 1) & 255];
+    const aa = requireIndex(perm, (requireIndex(perm, X) + Y) & 255);
+    const ab = requireIndex(perm, (requireIndex(perm, X) + Y + 1) & 255);
+    const ba = requireIndex(perm, (requireIndex(perm, (X + 1) & 255) + Y) & 255);
+    const bb = requireIndex(perm, (requireIndex(perm, (X + 1) & 255) + Y + 1) & 255);
 
     return lerp(
       lerp(grad(aa, xf, yf), grad(ba, xf - 1, yf), u),
@@ -236,7 +237,7 @@ export function placeResources(tiles: Record<string, HexTile>, rng: () => number
     if (!candidates || candidates.length === 0) continue;
     const prob = TERRAIN_PROBABILITIES[tile.terrain] ?? DEFAULT_RESOURCE_PROBABILITY;
     if (rng() < prob) {
-      tile.resource = candidates[Math.floor(rng() * candidates.length)] as typeof tile.resource;
+      tile.resource = requireIndex(candidates, Math.floor(rng() * candidates.length));
     }
   }
 }
@@ -313,12 +314,12 @@ export function normaliseFairStarts(
   const quality = createStartQualityIndex(map);
   const scores = placedStarts.map(start => quality.assess(start).score).sort((a, b) => a - b);
   const middle = Math.floor(scores.length / 2);
-  const median = scores.length % 2 === 1 ? scores[middle] : (scores[middle - 1] + scores[middle]) / 2;
+  const median = scores.length % 2 === 1 ? requireIndex(scores, middle) : (requireIndex(scores, middle - 1) + requireIndex(scores, middle)) / 2;
   const before = sites.map(site => quality.assess(site));
   const terrainResourceMap = buildTerrainResourceMap();
   let added = 0;
   sites.forEach((site, index) => {
-    let { score, resourceCount } = before[index];
+    let { score, resourceCount } = requireIndex(before, index);
     const neighbourhood = getCandidateNeighborhood(map, site, 2)
       .filter(coord => hexKey(coord) !== hexKey(site))
       .map(coord => ({ coord, tile: map.tiles[hexKey(coord)] }))
@@ -413,11 +414,11 @@ function guaranteePlaceResource(
   }));
   keyed.sort((a, b) => a.distance - b.distance || a.tie - b.tie);
 
-  const target = keyed[0];
+  const target = requireIndex(keyed, 0);
   const candidates = (terrainResourceMap[target.tile.terrain] ?? [])
     .filter(resource => targetIds.has(resource));
   if (candidates.length === 0) return false;
-  target.tile.resource = candidates[Math.floor(rng() * candidates.length)];
+  target.tile.resource = requireIndex(candidates, Math.floor(rng() * candidates.length));
   return true;
 }
 

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { getCivilizationLiveness } from './civilization-liveness';
@@ -37,7 +38,7 @@ function buildContext(state: GameState): SovereigntyContext {
 
   const validOverlordByVassal = new Map<string, string>();
   for (const vassalId of ids) {
-    const overlordId = state.civilizations[vassalId].diplomacy.vassalage.overlord;
+    const overlordId = requireIndex(state.civilizations, vassalId).diplomacy.vassalage.overlord;
     if (overlordId && isValidDirectVassalage(state, vassalId, overlordId, livenessById)) {
       validOverlordByVassal.set(vassalId, overlordId);
     }
@@ -78,10 +79,10 @@ function hasSingleActiveVassalageTreaty(
     && ((treaty.civA === selfId && treaty.civB === otherId)
       || (treaty.civA === otherId && treaty.civB === selfId)));
   return pairTreaties.length === 1
-    && pairTreaties[0]!.civA === selfId
-    && pairTreaties[0]!.civB === otherId
-    && Number.isInteger(pairTreaties[0]!.turnsRemaining)
-    && (pairTreaties[0]!.turnsRemaining === -1 || pairTreaties[0]!.turnsRemaining > 0);
+    && requireIndex(pairTreaties, 0).civA === selfId
+    && requireIndex(pairTreaties, 0).civB === otherId
+    && Number.isInteger(requireIndex(pairTreaties, 0).turnsRemaining)
+    && (requireIndex(pairTreaties, 0).turnsRemaining === -1 || requireIndex(pairTreaties, 0).turnsRemaining > 0);
 }
 
 function classifyActor(
@@ -107,7 +108,7 @@ function isProvisionalSecession(
   civId: string,
   context: SovereigntyContext,
 ): boolean {
-  const civ = state.civilizations[civId];
+  const civ = requireIndex(state.civilizations, civId);
   const breakaway = civ.breakaway;
   if (!breakaway || breakaway.status !== 'secession'
     || state.turn >= breakaway.establishesOnTurn

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type {
   City,
@@ -297,7 +298,7 @@ export function beginMajorCityAssault(
     const from = { ...attacker.position };
     const to = { ...city.position };
     nextState.units[attackerId] = {
-      ...nextState.units[attackerId],
+      ...requireIndex(nextState.units, attackerId),
       position: to,
       movementPointsLeft: 0,
       hasMoved: true,
@@ -366,7 +367,7 @@ export function beginMajorCityAssault(
         // Gene Therapy turns the walls' lethal answer into a 1 HP survival (the charge is spent); the assault then
         // resolves exactly as after any non-lethal counter-fire, so the turn is not spent before the roll.
         nextState.units[attackerId] = {
-          ...nextState.units[attackerId],
+          ...requireIndex(nextState.units, attackerId),
           health: geneTherapySurvivor ? 1 : healthAfter,
           ...(geneTherapySurvivor ? { geneTherapyReady: false } : {}),
         };
@@ -374,7 +375,7 @@ export function beginMajorCityAssault(
       const assaultResult = resolveCityAssault(strengths.attackerStrength, strengths.intrinsicStrength, assaultSeed);
       if (!assaultResult.attackerWins) {
         nextState.units[attackerId] = {
-          ...nextState.units[attackerId],
+          ...requireIndex(nextState.units, attackerId),
           hasMoved: true,
           hasActed: true,
           movementPointsLeft: 0,
@@ -400,7 +401,7 @@ export function beginMajorCityAssault(
     }
     nextState = movement.state;
     nextState.units[attackerId] = {
-      ...nextState.units[attackerId],
+      ...requireIndex(nextState.units, attackerId),
       movementPointsLeft: 0,
       hasMoved: true,
       hasActed: true,
@@ -578,7 +579,7 @@ export function resolveMajorCityCapture(
   // its own ledger afterwards -- the rule every other ownership transfer (`transferCapturedCityOwnership`)
   // already applies.
   const released = forcedDisposition === 'occupy' ? releaseCityMaterialCommitment(state, cityId) : state;
-  const releasedCity = released.cities[cityId]!;
+  const releasedCity = requireIndex(released.cities, cityId);
 
   if (forcedDisposition === 'occupy' && previousOwner?.breakaway?.originOwnerId === newOwnerId) {
     const reconquered = beginCityMaterialOccurrence(
@@ -829,7 +830,7 @@ export function transferCapturedCityOwnership(
   // owner's ledger first, so the conqueror never inherits stock or migration assistance; the new
   // owner then funds inherited work from its own ledger below.
   const releasedState = releaseCityMaterialCommitment(state, cityId);
-  const releasedCity = releasedState.cities[cityId]!;
+  const releasedCity = requireIndex(releasedState.cities, cityId);
 
   if (previousOwner?.breakaway?.originOwnerId === newOwnerId) {
     const nextState = moveForeignOccupantsOut(removeNationalProjectsHostedBy(
