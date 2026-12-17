@@ -12,6 +12,7 @@ import { BUILDINGS, isBuildingObsolete, TRAINABLE_UNITS } from './city-system';
 import { getTrainableUnit } from './city-unit-catalog';
 import { isSpyUnitType } from './spy-unit-types';
 import { TECH_TREE } from './tech-definitions';
+import { getNationalProjectBuildDenial, getQueuedBuildingDenial, getQueueHeadSiteDenial, getTrainableUnitsForCiv, type NationalProjectBuildDenial, type QueuedBuildingDenial, type QueueHeadSiteDenial } from './city-availability';
 import { calculateProjectedCityYields } from './city-work-system';
 import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
 import { getNationalProjectCivYieldBonus } from './national-project-system';
@@ -20,7 +21,7 @@ import { getClaimedTrophyGoldPerTurn } from './beast-system';
 import { getReligionTithesGold } from './religion-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { resolveCivDefinition } from './civ-registry';
-import { getProductionCostForCivItem } from './production-cost-context';
+import { buildProductionCostContext, getProductionCostForCivItem } from './production-cost-context';
 
 import { getCityMaterialProjection } from './city-production-materials';
 import type { MaterialFundingRow } from './resource-material-costs';
@@ -233,7 +234,40 @@ export type RushBuyDisabledReason =
   | 'not-enough-materials'
   | 'stale-occurrence'
   | 'treasury-strain-too-high'
-  | 'wonders-cannot-be-bought';
+  | 'wonders-cannot-be-bought'
+  | QueuedBuildingDenial
+  | QueueHeadSiteDenial
+  | NationalProjectBuildDenial;
+
+type QueuedItemDenial = QueuedBuildingDenial | QueueHeadSiteDenial | NationalProjectBuildDenial;
+
+const QUEUED_ITEM_DENIAL_MESSAGES: Record<QueuedItemDenial, string> = {
+  'already-built-elsewhere': 'Your empire already has this national project.',
+  'build-window-expired': 'This national project can no longer be built in your era.',
+  obsoleted: 'This item is obsolete.',
+  'coastal-access-lost': 'This city has no coast to build this on.',
+  'training-building-missing': 'This city lacks the building that trains this unit.',
+  'no-longer-available': 'Your empire cannot build this here.',
+};
+
+/** The rules the turn's queue drops an item by (`processCity`), asked of the item rush-buy would complete. */
+function queuedItemDenial(state: GameState, civId: string, civType: string, city: City, itemId: string): QueuedItemDenial | null {
+  const context = buildProductionCostContext(state, civId, city.id);
+  // A unit at the head of the queue has no building entry.
+  const building = Object.hasOwn(BUILDINGS, itemId) ? BUILDINGS[itemId] : undefined;
+  if (building) {
+    return getQueuedBuildingDenial(building, city, context.completedTechs)
+      ?? getQueueHeadSiteDenial(itemId, city, state.map)
+      ?? getNationalProjectBuildDenial(building, context.era, civId, new Set(Object.keys(state.builtNationalProjects ?? {})));
+  }
+  const siteDenial = getQueueHeadSiteDenial(itemId, city, state.map);
+  if (siteDenial) return siteDenial;
+  if (!TRAINABLE_UNITS.some(unit => unit.type === itemId)) return null;
+  const graced = (city.legacyResourceGrace ?? []).includes(itemId) || (city.legacyTechGrace ?? []).includes(itemId);
+  const trainable = getTrainableUnitsForCiv(context.completedTechs, civType, context.availableResources)
+    .some(unit => unit.type === itemId);
+  return trainable || graced ? null : 'no-longer-available';
+}
 
 export interface RushBuyQuote {
   available: boolean;
@@ -856,6 +890,13 @@ export function getRushBuyQuote(
 
   if (itemId.startsWith('legendary:')) {
     return { available: false, itemId, cost: 0, reason: 'wonders-cannot-be-bought', message: 'Wonders cannot be bought.', status: ownerStatus, missingMaterials: [] };
+  }
+
+  // #1934: buy only what the turn would let complete. A captured city keeps its captor's queue; the turn drops what the
+  // new owner cannot build, and rush-buy had bought it (lh-veteran-medium: a second Sacred Council).
+  const itemDenial = queuedItemDenial(state, civId, civ.civType, city, itemId);
+  if (itemDenial) {
+    return { available: false, itemId, cost: 0, reason: itemDenial, message: QUEUED_ITEM_DENIAL_MESSAGES[itemDenial], status: ownerStatus, missingMaterials: [] };
   }
 
   if (ownerStatus.strainLevel === 'high' || ownerStatus.strainLevel === 'critical') {

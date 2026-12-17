@@ -455,7 +455,7 @@
       "suppressions": 2
     },
     "src/systems/city-turn.ts": {
-      "diagnostics": 6,
+      "diagnostics": 5,
       "suppressions": 0
     },
     "src/systems/city-work-system.ts": {

@@ -493,6 +493,8 @@ describe('rush buy', () => {
     const state = makeState();
     state.civilizations.player.gold = 500;
     city(state).productionQueue = ['missionary'];
+    // A missionary trains from a temple; the turn drops one queued without it, so rush-buy refuses it too (#1934).
+    city(state).buildings.push('temple');
 
     const result = rushBuyActiveProduction(state, 'player', 'capital', new EventBus());
 

@@ -145,7 +145,8 @@ describe('AI Grand Contest donations (#1693)', () => {
     }
     state.civilizations[AI] = { ...state.civilizations[AI]!, units: civ.units.filter(id => id !== settler.id) };
     delete state.units[settler.id];
-    state.cities[cityId] = { ...state.cities[cityId]!, population: 4, productionQueue: ['warrior'], productionProgress: 0 };
+    // A monument, not a warrior: at era 8 a warrior is obsolete, and rush-buy refuses what the turn would drop.
+    state.cities[cityId] = { ...state.cities[cityId]!, population: 4, productionQueue: ['monument'], productionProgress: 0 };
 
     const purchases: string[] = [];
     const queueAtGift: string[][] = [];
