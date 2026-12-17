@@ -13,6 +13,7 @@ sys.path.insert(0, str(scripts))
 from verification_budget import admit, candidates, connect, enqueue, fits, release, save_pass
 from verification_processes import identity, refresh, signal_owned
 import verification_processes as processes
+import verification_budget as budget
 
 # A disappearing sibling must not abort the entire walk or grant signal authority.
 def sample(pid):
@@ -46,6 +47,29 @@ assert list(candidates(sample, ['/tree'], {100})) == [
 
 with tempfile.TemporaryDirectory() as tmp:
     db = connect(Path(tmp))
+    full = ['yarn', 'vitest', 'run']
+    with patch.object(budget, 'mac_capacity', return_value=(10, 32, 1)) as capacity, \
+            patch.object(os, 'getloadavg', return_value=(3, 3, 3)) as load:
+        ticket = enqueue(db, 'heavy')
+        assert admit(db, ticket, 'normal')
+        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 3
+        assert budget.worker_limit(db, ticket, 'heavy', full, '1') == 1
+        assert budget.worker_limit(db, ticket, 'heavy', full, '2') == 2
+        assert budget.worker_limit(db, ticket, 'heavy', full + ['tests'], '') == 2
+        assert budget.worker_limit(db, ticket, 'heavy', ['bash', 'tests/hooks/run.sh'], '') == 2
+        assert budget.worker_limit(db, ticket, 'focused', full, '') == 1
+        other = enqueue(db, 'focused')
+        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 2
+        assert admit(db, other, 'normal')
+        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 2
+        release(db, other)
+        load.return_value = (8, 3, 3)
+        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 2
+        load.return_value = (3, 3, 3)
+        for sample_capacity in [(4, 32, 1), (10, 16, 1), (10, 32, 2), (10, 32, 0), (0, 0, 0)]:
+            capacity.return_value = sample_capacity
+            assert budget.worker_limit(db, ticket, 'heavy', full, '') == 2
+        release(db, ticket)
     db.executemany('INSERT INTO passes VALUES(?,?,?,?)',
                    [(tmp, str(i), 'regular', i) for i in range(256)])
     save_pass(db, '256', 'publication-subset')

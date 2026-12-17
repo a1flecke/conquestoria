@@ -26,16 +26,43 @@ CPU = 6
 RAM = 12288
 
 
+def mac_value(name, value_type=ctypes.c_int):
+    if sys.platform != 'darwin':
+        return 0
+    value = value_type()
+    size = ctypes.c_size_t(ctypes.sizeof(value))
+    if ctypes.CDLL(None).sysctlbyname(name, ctypes.byref(value), ctypes.byref(size), None, 0):
+        return 0
+    return value.value
+
+
+def mac_capacity():
+    return (mac_value(b'hw.physicalcpu'), mac_value(b'hw.memsize', ctypes.c_uint64) // (1024**3),
+            mac_value(b'kern.memorystatus_vm_pressure_level'))
+
+
+def worker_limit(db, ticket, kind, command, requested):
+    limit = COST[kind][3]
+    if requested:
+        return min(limit, int(requested)) if requested.isdigit() and int(requested) else limit
+    # Only the unfiltered local full suite can spend more of its four reserved
+    # CPU units. Choose once at launch. Keep the existing cap under contention.
+    if kind != 'heavy' or command != ['yarn', 'vitest', 'run']:
+        return limit
+    cores, gib, level = mac_capacity()
+    if cores < 8 or gib < 24 or level != 1 or os.getloadavg()[0] >= 0.75 * cores:
+        return limit
+    if db.execute('SELECT 1 FROM jobs WHERE ticket != ? LIMIT 1', (ticket,)).fetchone():
+        return limit
+    return 3
+
+
 def pressure():
-    level = ctypes.c_int()
-    size = ctypes.c_size_t(ctypes.sizeof(level))
-    if sys.platform == 'darwin':
-        ctypes.CDLL(None).sysctlbyname(b'kern.memorystatus_vm_pressure_level',
-                                      ctypes.byref(level), ctypes.byref(size), None, 0)
+    level = mac_value(b'kern.memorystatus_vm_pressure_level')
     ratio = os.getloadavg()[0] / (os.cpu_count() or 1)
-    if level.value >= 4 or ratio >= 3:
+    if level >= 4 or ratio >= 3:
         return 'critical'
-    return 'busy' if level.value >= 2 or ratio >= 1.8 else 'normal'
+    return 'busy' if level >= 2 or ratio >= 1.8 else 'normal'
 
 
 def fits(kind, tree, active, state, *, interactive_waiting=True):
