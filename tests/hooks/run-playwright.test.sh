@@ -60,6 +60,28 @@ rc=$?
 browser="$(sed -n '1p' "$leak_pids")"
 [ -n "$browser" ] && alive "$browser" && { echo "FAIL 2: the browser $browser outlived the interrupted run"; fail=1; }
 
+# Check admission without starting a browser or touching the shared queue.
+cat > "$tmp/bin/python3" <<'EOF'
+#!/bin/sh
+echo "reservation=$3"
+EOF
+chmod +x "$tmp/bin/python3"
+check_reservation() {
+  local expected="$1"
+  shift
+  (cd "$ROOT" && unset CI VERIFICATION_PARENT_TICKET && PATH="$tmp/bin:$PATH" \
+    sh scripts/run-playwright.sh "$@") > "$tmp/reservation.log" 2>&1
+  grep -Fxq "reservation=$expected" "$tmp/reservation.log" || {
+    cat "$tmp/reservation.log"
+    echo "FAIL: expected $expected for $*"
+    fail=1
+  }
+}
+check_reservation focused --list
+check_reservation focused --list --shard=2/2
+check_reservation browser --shard=1/2
+check_reservation browser --list --config=elsewhere
+
 # --- 3. every package.json script that runs `playwright test` goes through the wrapper -----------------------------
 bypass="$(sed -n 's/^ *"\([^"]*\)": *"\(.*\)",\{0,1\}$/\1	\2/p' "$ROOT/package.json" |
   awk -F'\t' '$2 ~ /(^|[ ;&|])playwright test/ && $2 !~ /run-playwright\.sh/ { print $1 }')"

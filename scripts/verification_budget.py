@@ -67,7 +67,20 @@ def connect(root=ROOT, readonly=False):
         db.execute('''CREATE TABLE IF NOT EXISTS jobs (
             ticket INTEGER PRIMARY KEY AUTOINCREMENT, pid INTEGER, birth INTEGER,
             kind TEXT, tree TEXT, queued REAL, started REAL, owned TEXT DEFAULT '{}')''')
+        db.execute('''CREATE TABLE IF NOT EXISTS history (
+            ticket INTEGER PRIMARY KEY, kind TEXT, tree TEXT, finished REAL,
+            wait_ms INTEGER, run_ms INTEGER, cpu_ms INTEGER, peak INTEGER,
+            survivors INTEGER, exit_code INTEGER, head TEXT, suite TEXT)''')
+        db.execute('''CREATE TABLE IF NOT EXISTS passes (
+            tree TEXT, head TEXT, suite TEXT, finished REAL)''')
     return db
+
+
+def save_pass(db, head, suite):
+    with db:
+        db.execute('INSERT INTO passes VALUES(?,?,?,?)', (os.getcwd(), head, suite, time.time()))
+        db.execute('''DELETE FROM passes WHERE rowid IN
+            (SELECT rowid FROM passes ORDER BY rowid DESC LIMIT -1 OFFSET 256)''')
 
 
 def enqueue(db, kind):
@@ -113,6 +126,19 @@ def record(db, ticket, owned):
         db.execute('UPDATE jobs SET owned=? WHERE ticket=?', (json.dumps(owned), ticket))
 
 
+def finish(db, ticket, wait_ms, run_ms, cpu_ms, peak, survivors, code):
+    # Diagnostic only. Never consult history for admission, signalling or proof reuse.
+    with db:
+        db.execute('''INSERT INTO history
+            SELECT ticket,kind,tree,?,?,?,?,?,?,?,?,? FROM jobs WHERE ticket=?''',
+            (time.time(), wait_ms, run_ms, cpu_ms, peak, survivors, code,
+             os.getenv('VERIFICATION_HISTORY_HEAD'), os.getenv('VERIFICATION_HISTORY_SUITE'), ticket))
+        db.execute('''DELETE FROM history WHERE ticket IN
+            (SELECT ticket FROM history ORDER BY finished DESC LIMIT -1 OFFSET 512)''')
+        if not survivors:
+            db.execute('DELETE FROM jobs WHERE ticket=?', (ticket,))
+
+
 def release(db, ticket):
     with db:
         db.execute('DELETE FROM jobs WHERE ticket=?', (ticket,))
@@ -139,10 +165,21 @@ def candidates(lines, trees, tracked):
         yield dict(pid=int(pid), kind=kind, age=age, cpu=cpu, worktree=tree or 'unknown')
 
 
-def report():
+def report(include_history=False):
     result = {'pressure': pressure(), 'load': os.getloadavg(), 'jobs': []}
+    if include_history:
+        result['history'] = []
+        result['passes'] = []
     if (ROOT / 'jobs.db').exists():
         with connect(readonly=True) as db:
+            if include_history and db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='passes'").fetchone():
+                result['passes'] = [dict(r) for r in db.execute(
+                    'SELECT * FROM passes ORDER BY rowid DESC LIMIT 256')]
+            if include_history and db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='history'").fetchone():
+                result['history'] = [dict(r) for r in db.execute(
+                    'SELECT * FROM history ORDER BY finished DESC LIMIT 512')]
             for row in db.execute('SELECT * FROM jobs ORDER BY ticket'):
                 status = owner_state(row)
                 if status == 'live':
@@ -161,3 +198,8 @@ def report():
     except (OSError, subprocess.CalledProcessError):
         result['suspected_orphans'] = None
     return result
+
+
+if __name__ == '__main__' and sys.argv[1:] == ['--passed']:
+    with connect() as database:
+        save_pass(database, os.environ['VERIFICATION_HISTORY_HEAD'], os.environ['VERIFICATION_HISTORY_SUITE'])

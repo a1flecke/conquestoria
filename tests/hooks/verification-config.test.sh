@@ -314,6 +314,12 @@ fi
 web_smoke_job="$(
   sed -n '/^  web-smoke:/,/^  tauri-frontend-build:/p' "$ROOT/.github/workflows/deploy.yml"
 )"
+for contract in 'fail-fast: false' 'shard: [1, 2]' 'yarn test:web-smoke --shard=${{ matrix.shard }}/2' 'name: playwright-failure-evidence-${{ matrix.shard }}' 'name: playwright-timing-${{ matrix.shard }}' "if: github.event_name == 'workflow_dispatch' && matrix.shard == 1"; do
+  printf '%s' "$web_smoke_job" | grep -Fq "$contract" || {
+    echo "Missing browser shard contract $contract"
+    exit 1
+  }
+done
 printf '%s' "$web_smoke_job" | grep -Fq 'if: failure()' || {
   echo "GitHub web smoke job does not retain evidence after a failure"
   exit 1

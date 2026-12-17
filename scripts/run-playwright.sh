@@ -14,14 +14,23 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=./host-verification-lease.sh
 . "$script_dir/host-verification-lease.sh"
 
+kind=browser
+# Discovery loads specs but starts neither Chromium nor the Vite server.
+if [ "${1:-}" = --list ]; then
+  case "$#:${2:-}" in
+    1:|2:--shard=1/2|2:--shard=2/2) kind=focused ;;
+  esac
+fi
 # Browsers are heavyweight: wait for a capacity slot like any test suite (#2085; none on CI).
-hvl_acquire_budget_slot playwright
-trap hvl_release_budget_slot EXIT
+if [ "$kind" = browser ]; then
+  hvl_acquire_budget_slot playwright
+  trap hvl_release_budget_slot EXIT
+fi
 
 interrupted=0
 set -- playwright test "$@"
 if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
-  set -- python3 -B "$script_dir/verification-supervisor.py" browser "$@"
+  set -- python3 -B "$script_dir/verification-supervisor.py" "$kind" "$@"
 fi
 run_marker_begin playwright
 "$@" &

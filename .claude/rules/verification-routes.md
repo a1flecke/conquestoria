@@ -54,3 +54,12 @@ immediately before each signal. The owner drains children on exit or client loss
 uses its private snapshot and fails closed. A lost pair, an unobservable child or one that reparents before
 sampling can require manual investigation. Status reports possible orphans read-only, never as a kill list.
 Nested work inherits the reservation. CI uses its own runner limits. Use the repository wrapper for all local work.
+
+The JSON status includes up to 512 completed phase records and 256 clean suite passes per user.
+Phase times in milliseconds cover the supervisor queue, execution including cleanup, and CPU reported
+for reaped children. Earlier lease waits and CPU of detached children may be absent. Peak process
+count and survivors cover observed identities only. Passes require matching clean commits at both
+ends. A narrowed push uses `publication-subset`. History is diagnostic and cannot authorize proof reuse.
+
+Playwright discovery with just `--list` and optionally a CI shard uses focused capacity. Chromium
+execution remains serial locally. CI runs two shards with separate timing and failure artifacts.

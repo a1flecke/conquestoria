@@ -1,6 +1,8 @@
 """Local verification client and independently running child owner."""
 import json
 import os
+import resource
+import select
 import signal
 import socket
 import subprocess
@@ -8,7 +10,7 @@ import sys
 import tempfile
 import time
 
-from verification_budget import COST, admit, connect, enqueue, pressure, record, release, report
+from verification_budget import COST, admit, connect, enqueue, finish, pressure, record, release, report
 from verification_processes import Unobservable, drain, identity, refresh, signal_owned
 
 cancelled = 0
@@ -65,6 +67,7 @@ def supervise(client, kind, command, snapshot=None):
     job = None
     live = {}
     started = time.monotonic()
+    peak = 0
     try:
         while not admit(db, ticket, pressure()):
             if cancelled or os.getppid() != client:
@@ -75,10 +78,12 @@ def supervise(client, kind, command, snapshot=None):
             time.sleep(0.35)
         if cancelled or os.getppid() != client:
             return cancelled or 143
+        admitted = time.monotonic()
         env = environment(kind, ticket)
         if kind == 'edit':
             env['VERIFICATION_EDIT_REQUEST_MS'] = str(int((time.time() - time.monotonic() + started) * 1000))
         job = subprocess.Popen(command, env=env, pass_fds=INHERITED)
+        peak = 1
         # The direct child's PID cannot be reused until we reap it. Allow a
         # brief exec transition, then fail closed if it remains invisible.
         for attempt in range(10):
@@ -98,6 +103,7 @@ def supervise(client, kind, command, snapshot=None):
             observed = refresh(live)
             if observed != live:
                 live = observed
+                peak = max(peak, len(live))
                 publish(live)
             if cancelled or os.getppid() != client:
                 signal_owned(live, signal.SIGTERM)
@@ -110,14 +116,20 @@ def supervise(client, kind, command, snapshot=None):
                 job.terminate()
             remaining = drain(live)
             job.wait(timeout=3)
+            usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+            code = job.returncode if job.returncode >= 0 else 128 - job.returncode
+            code = cancelled or (143 if os.getppid() != client else code)
             if remaining:
                 record(db, ticket, remaining)
+            finish(db, ticket, round((admitted-started)*1000), round((time.monotonic()-admitted)*1000),
+                   round((usage.ru_utime+usage.ru_stime)*1000), peak, len(remaining),
+                   2 if remaining or sys.exc_info()[0] else code)
+            if remaining:
                 raise RuntimeError(f'Quarantined verification {ticket}, surviving pids {list(remaining)}')
-        release(db, ticket)
+        else:
+            release(db, ticket)
         db.close()
-    if cancelled or os.getppid() != client:
-        return cancelled or 143
-    return job.returncode if job.returncode >= 0 else 128 - job.returncode
+    return code
 
 
 def client(kind, command):
@@ -135,7 +147,9 @@ def client(kind, command):
             if cancelled or os.getppid() != parent:
                 proc.terminate()
                 break
-            time.sleep(0.1)
+            # Wake on completion or pipe close without repeatedly polling waitpid.
+            if select.select([result], [], [], 0.1)[0]:
+                break
         code = proc.wait()
         if result.read() != b'complete':
             saved = snapshot.readline()
@@ -149,7 +163,7 @@ def client(kind, command):
 
 
 def status(as_json):
-    data = report()
+    data = report(include_history=as_json)
     if as_json:
         print(json.dumps(data))
     else:
