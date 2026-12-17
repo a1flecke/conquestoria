@@ -35,9 +35,7 @@ worktree_state() {
   worktree_porcelain | cksum | awk '{print $1 "-" $2}'
 }
 
-# #1166: PR verification is publication work -- it runs in the foreground
-# capacity lane and holds the publication mutex (see host-verification-
-# lease.sh "Capacity lanes" and run-durable-test-suite.sh).
+# The durable suite takes the publication mutex before its foreground slot.
 export HVL_CAPACITY_LANE=foreground
 
 mkdir -p "$artifact_dir"
@@ -68,20 +66,25 @@ if [ -z "${CI:-}" ] && [ "${VERIFY_REUSE_PROOF:-1}" != 0 ] && [ "$initially_clea
   fi
 fi
 
-# Hold the publication mutex once across any cold build + durable suite phases
-# so another waiter cannot barge in between them (domain-keyed reentrancy in
-# hvl_acquire makes nested acquisitions by child runners a no-op).
-if [ "$need_build" -eq 1 ] || [ "$need_test" -eq 1 ]; then
+# run-verified-build.sh owns the exclusive build reservation. Finish and
+# release it before queuing for the suite, retaining cancellation and markers.
+if [ "$need_build" -eq 1 ]; then
+  HVL_SKIPPED=1
+  HVL_LABEL="verify-pr build"
+  trap 'hvl_cancel_and_release INT 130' INT
+  trap 'hvl_cancel_and_release TERM 143' TERM
+  set +e
+  hvl_run_registering_job yarn build
+  exit_code=$?
+  set -e
+  if [ "$exit_code" -ne 0 ]; then failure_kind=build; fi
+fi
+
+if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then
   hvl_acquire "verify-pr"
   trap hvl_release EXIT
   trap 'hvl_cancel_and_release INT 130' INT
   trap 'hvl_cancel_and_release TERM 143' TERM
-fi
-
-if [ "$need_build" -eq 1 ]; then
-  if sh "$repo_root/scripts/run-under-host-lease.sh" "verify-pr build" -- yarn build; then :; else exit_code=$?; failure_kind=build; fi
-fi
-if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then
   if yarn test:durable; then :; else exit_code=$?; failure_kind=test; fi
 fi
 if [ "$exit_code" -eq 0 ] && [ "$need_test" -eq 1 ]; then
