@@ -31,7 +31,11 @@ grep -Fxq 'yarn vitest run --run tests/systems/city-system.test.ts' "$log" || {
   echo 'focused filters were not forwarded to Vitest' >&2
   exit 1
 }
-grep -Fxq 'bash tests/hooks/run.sh' "$log" || {
+hook_command='bash tests/hooks/run.sh'
+if [ -z "${VERIFICATION_PARENT_TICKET:-}" ]; then
+  hook_command="$hook_command --local-shards"
+fi
+grep -Fxq "$hook_command" "$log" || {
   echo 'full test suite did not run hook smoke tests after Vitest' >&2
   exit 1
 }
@@ -49,7 +53,7 @@ EOF
 chmod +x "$fake_bin/node"
 : > "$log"
 (cd "$ROOT" && PATH="$fake_bin:$PATH" TEST_LOG="$log" FAKE_IMPACT=hooks sh scripts/run-test-suite.sh regular) >/dev/null
-grep -Fxq 'bash tests/hooks/run.sh' "$log" || { echo 'regular suite skipped the hook suite although the change set requires it' >&2; exit 1; }
+grep -Fxq "$hook_command" "$log" || { echo 'regular suite skipped the hook suite although the change set requires it' >&2; exit 1; }
 : > "$log"
 out="$(cd "$ROOT" && PATH="$fake_bin:$PATH" TEST_LOG="$log" FAKE_IMPACT=other sh scripts/run-test-suite.sh regular)"
 if grep -Fq 'tests/hooks/run.sh' "$log"; then echo 'regular suite ran the hook suite although the change set does not require it' >&2; exit 1; fi

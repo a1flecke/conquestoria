@@ -58,6 +58,9 @@ uses its private snapshot and fails closed. A lost pair, an unobservable child o
 sampling can require manual investigation. Status reports possible orphans read-only, never as a kill list.
 Nested work inherits the reservation. CI uses its own runner limits. Use the repository wrapper for all local work.
 
+Within a local full or regular suite, the supervised heavy hook phase runs both existing CI shards
+under one reservation. It waits for both results and runs source lint once. Standalone hook runs stay serial.
+
 The JSON status includes up to 512 completed phase records and 256 clean suite passes per user.
 Phase times in milliseconds cover the supervisor queue, execution including cleanup, and CPU reported
 for reaped children. Earlier lease waits and CPU of detached children may be absent. Peak process

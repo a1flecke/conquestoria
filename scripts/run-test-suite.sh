@@ -13,6 +13,10 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 # phase, including shells that Yarn invokes directly inside verify:pr.
 run_phase_owned() {
   if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ] && [ -f "$script_dir/verification-supervisor.py" ]; then
+    # Only the top-level local heavy reservation can run both hook shards.
+    if [ "$1" = bash ] && [ "${2:-}" = tests/hooks/run.sh ]; then
+      set -- "$@" --local-shards
+    fi
     python3 -B "$script_dir/verification-supervisor.py" heavy "$@"
   else
     "$@"
