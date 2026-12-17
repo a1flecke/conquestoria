@@ -31,6 +31,9 @@ with patch.object(processes, 'identity', sample), patch.object(
 assert fits('edit', 'a', [('heavy', 'b')], 'normal')
 assert not fits('edit', 'a', [('edit', 'a')], 'normal')
 assert not fits('build', 'a', [('build', 'b')], 'normal')
+assert not fits('heavy', 'a', [('build', 'b')], 'normal', interactive_waiting=False)
+assert not fits('build', 'a', [('browser', 'b')], 'normal', interactive_waiting=False)
+assert not fits('build', 'a', [('heavy', 'b'), ('focused', 'c')], 'normal', interactive_waiting=False)
 assert not fits('browser', 'a', [('browser', 'b')], 'normal')
 assert not fits('heavy', 'a', [], 'busy')
 assert not fits('edit', 'a', [], 'critical')
@@ -56,6 +59,31 @@ with tempfile.TemporaryDirectory() as tmp:
     assert admit(db, tickets[6], 'normal')
     for ticket in tickets[1:]:
         release(db, ticket)
+
+    # A short build can use idle interactive capacity during a long suite.
+    # Even a younger interactive request gets first refusal on that reserve.
+    heavy = enqueue(db, 'heavy')
+    assert admit(db, heavy, 'normal')
+    build = enqueue(db, 'build')
+    edit = enqueue(db, 'edit')
+    assert not admit(db, build, 'normal')
+    assert admit(db, edit, 'normal')
+    assert not admit(db, build, 'normal')
+    release(db, edit)
+    assert not admit(db, build, 'busy')
+    assert not admit(db, build, 'critical')
+    assert admit(db, build, 'normal')
+    waiting = [enqueue(db, k) for k in ('build', 'focused', 'browser', 'heavy')]
+    assert all(not admit(db, t, 'normal') for t in waiting)
+    release(db, build)
+    assert admit(db, waiting[1], 'normal')
+    for t in waiting:
+        release(db, t)
+    for kind in ('browser', 'hooks'):
+        t = enqueue(db, kind)
+        assert not admit(db, t, 'normal')
+        release(db, t)
+    release(db, heavy)
     db.close()
 
     # Use the real owner loop with an isolated queue and deterministic pressure.
