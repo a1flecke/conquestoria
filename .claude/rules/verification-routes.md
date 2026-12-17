@@ -45,6 +45,9 @@ The lease lanes still coordinate publication and durable work. After acquiring a
 execution also uses `scripts/verification-supervisor.py` (Python 3, standard library). The per-user SQLite
 queue serializes admission across clones, worktrees and agents. `scripts/verification_budget.py` owns the
 reservations. Six CPU units and 12 GiB are estimates, with two CPU units reserved for interactive work.
+Under normal pressure a build may borrow the two idle interactive units alongside an already running
+heavy suite if no interactive request is waiting. An edit arriving after admission may wait for that
+build to finish. The reverse order is excluded so a long suite cannot borrow the reserve.
 Only one build, one browser job and one heavy suite can run in their respective classes. A busy host admits
 only interactive work at reduced capacity. Critical pressure pauses new work. Exit 75 means no admission
 within three minutes. Check `./scripts/dev.sh verify-status` before retrying.

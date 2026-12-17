@@ -38,7 +38,7 @@ def pressure():
     return 'busy' if level.value >= 2 or ratio >= 1.8 else 'normal'
 
 
-def fits(kind, tree, active, state):
+def fits(kind, tree, active, state, *, interactive_waiting=True):
     cpu, ram, lock, _ = COST[kind]
     if state == 'critical' or (state == 'busy' and kind not in INTERACTIVE):
         return False
@@ -51,7 +51,14 @@ def fits(kind, tree, active, state):
         ram += memory
         if other not in INTERACTIVE:
             background += units
-    return cpu <= (2 if state == 'busy' else CPU) and ram <= RAM and background <= CPU - 2
+    if cpu > (2 if state == 'busy' else CPU) or ram > RAM:
+        return False
+    if background <= CPU - 2:
+        return True
+    # Only a build joining an existing heavy suite can borrow the reserve.
+    # Never start a long suite on borrowed capacity or jump an interactive waiter.
+    return (state == 'normal' and kind == 'build' and not interactive_waiting
+            and any(other == 'heavy' for other, _ in active))
 
 
 def connect(root=ROOT, readonly=False):
@@ -112,8 +119,9 @@ def admit(db, ticket, state):
                 active.append((row['kind'], row['tree']))
             else:
                 waiting.append(row)
+        interactive_waiting = any(row['kind'] in INTERACTIVE for row in waiting)
         for row in waiting:
-            if fits(row['kind'], row['tree'], active, state):
+            if fits(row['kind'], row['tree'], active, state, interactive_waiting=interactive_waiting):
                 if row['ticket'] != ticket:
                     return False
                 db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
