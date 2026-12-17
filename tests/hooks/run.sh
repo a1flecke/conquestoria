@@ -14,6 +14,19 @@
 #   runner names and stops exactly those pids.
 set -u
 HOOKS_DIR="$(cd "$(dirname "$0")" && pwd)"
+# The suite supervisor owns both children and their descendants. Reuse the
+# CI partition and wait for both shards even if one fails. Only shard 1 lints.
+if [ "${1:-}" = --local-shards ]; then
+  [ -n "${VERIFICATION_PARENT_TICKET:-}" ] || { echo 'Local shards require supervision' >&2; exit 2; }
+  HOOK_TEST_SHARD=1/2 bash "$HOOKS_DIR/run.sh" &
+  first=$!
+  HOOK_TEST_SHARD=2/2 bash "$HOOKS_DIR/run.sh" &
+  second=$!
+  fail=0
+  wait "$first" || fail=1
+  wait "$second" || fail=1
+  exit "$fail"
+fi
 HOOK_TEST_LEASE_LIBRARY="$HOOKS_DIR/../../scripts/host-verification-lease.sh"
 . "$HOOKS_DIR/lib/hermetic-env.sh"
 . "$HOOKS_DIR/lib/hook-test-shards.sh"

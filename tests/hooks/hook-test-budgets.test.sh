@@ -125,4 +125,31 @@ done
   || fail "5: the shards did not run every test exactly once: $(LC_ALL=C sort "$tmp/ran" | tr '\n' ' ')"
 echo "ok 5: HOOK_TEST_SHARD runs every test in exactly one shard"
 
+# Local heavy runs share one reservation. Use a barrier to prove the two shards
+# overlap, and fail one shard to check that we still collect both verdicts.
+cat > "$iso/tests/hooks/a.test.sh" <<'EOF'
+touch "$PAIR_DIR/a"
+for _ in {1..100}; do
+  if [ -f "$PAIR_DIR/b" ]; then echo "paired a"; exit 1; fi
+  sleep 0.05
+done
+exit 2
+EOF
+cat > "$iso/tests/hooks/b.test.sh" <<'EOF'
+touch "$PAIR_DIR/b"
+for _ in {1..100}; do
+  if [ -f "$PAIR_DIR/a" ]; then echo "paired b"; exit 0; fi
+  sleep 0.05
+done
+exit 2
+EOF
+printf '#!/bin/sh\necho "$*" >> "$PAIR_DIR/lint"\n' > "$tmp/bin/yarn"
+rc=0
+VERIFICATION_PARENT_TICKET=fixture PAIR_DIR="$tmp" PATH="$tmp/bin:$PATH" TMPDIR="$tmp/runtmp" \
+  bash "$iso/tests/hooks/run.sh" --local-shards > "$tmp/pair.log" 2>&1 || rc=$?
+[ "$rc" = 1 ] && grep -qx 'paired a' "$tmp/pair.log" && grep -qx 'paired b' "$tmp/pair.log" \
+  || fail "6: local shards did not overlap or propagate failure: $(cat "$tmp/pair.log")"
+[ "$(cat "$tmp/lint")" = test:lint-src ] || fail "6: expected exactly one source lint"
+awk '/^(PASS|FAIL) / { print $2 }' "$tmp/pair.log" | LC_ALL=C sort > "$tmp/paired"
+LC_ALL=C sort "$tmp/ran" | cmp - "$tmp/paired" || fail "6: local shards changed test coverage"
 echo "all hook-test budget scenarios passed"
