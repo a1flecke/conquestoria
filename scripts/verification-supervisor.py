@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 
-from verification_budget import COST, admit, connect, enqueue, finish, pressure, record, release, report
+from verification_budget import COST, admit, connect, enqueue, finish, pressure, record, release, report, worker_limit
 from verification_processes import Unobservable, drain, identity, refresh, signal_owned
 
 cancelled = 0
@@ -41,11 +41,12 @@ def watch_signals():
         signal.signal(sig, cancel)
 
 
-def environment(kind, ticket):
+def environment(db, kind, ticket, command):
     env = dict(os.environ, VERIFICATION_PARENT_TICKET=str(ticket))
-    workers = env.get('VITEST_MAX_WORKERS', '')
-    limit = COST[kind][3]
-    env['VITEST_MAX_WORKERS'] = str(min(limit, int(workers)) if workers.isdigit() and int(workers) else limit)
+    limit = worker_limit(db, ticket, kind, command, env.get('VITEST_MAX_WORKERS', ''))
+    env['VITEST_MAX_WORKERS'] = str(limit)
+    if limit > COST[kind][3]:
+        print(f'Full Vitest suite admitted with {limit} workers on an idle host.', file=sys.stderr)
     if kind == 'browser':
         # Vite also uses strictPort, so an intervening bind fails closed.
         with socket.socket() as port:
@@ -79,7 +80,7 @@ def supervise(client, kind, command, snapshot=None):
         if cancelled or os.getppid() != client:
             return cancelled or 143
         admitted = time.monotonic()
-        env = environment(kind, ticket)
+        env = environment(db, kind, ticket, command)
         if kind == 'edit':
             env['VERIFICATION_EDIT_REQUEST_MS'] = str(int((time.time() - time.monotonic() + started) * 1000))
         job = subprocess.Popen(command, env=env, pass_fds=INHERITED)

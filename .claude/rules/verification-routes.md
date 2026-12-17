@@ -61,6 +61,11 @@ Nested work inherits the reservation. CI uses its own runner limits. Use the rep
 Within a local full or regular suite, the supervised heavy hook phase runs both existing CI shards
 under one reservation. It waits for both results and runs source lint once. Standalone hook runs stay serial.
 
+Only unfiltered full Vitest runs may use three workers inside the four-unit reservation. At launch
+the Mac must have at least eight physical cores, 24 GiB RAM, normal memory pressure, one-minute load
+below 75% of the physical core count and no other active or waiting tickets. A worker override,
+unknown capacity or a different platform keeps the existing cap. Workers do not resize mid-run.
+
 The JSON status includes up to 512 completed phase records and 256 clean suite passes per user.
 Phase times in milliseconds cover the supervisor queue, execution including cleanup, and CPU reported
 for reaped children. Earlier lease waits and CPU of detached children may be absent. Peak process
