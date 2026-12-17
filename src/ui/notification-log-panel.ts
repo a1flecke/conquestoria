@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createGameButton } from '@/ui/ui-kit';
 import type { NotificationLogPanelOptions } from '@/app/panel-views-port';
@@ -30,7 +31,7 @@ export function consolidateJournalIncidents(entries: readonly NotificationEntry[
   const groups: Array<{ key: string; items: NotificationEntry[] }> = [];
   const byKey = new Map<string, { key: string; items: NotificationEntry[] }>();
   for (let i = entries.length - 1; i >= 0; i--) {
-    const entry = entries[i]!;
+    const entry = requireIndex(entries, i);
     const key = incidentKeyForEntry(entry);
     const existing = byKey.get(key);
     if (existing) {
@@ -44,7 +45,7 @@ export function consolidateJournalIncidents(entries: readonly NotificationEntry[
   return groups.map(({ items }) => {
     const primaryIndex = items.findIndex(item => item.type === 'warning');
     const chosenIndex = primaryIndex >= 0 ? primaryIndex : 0;
-    const primary = items[chosenIndex]!;
+    const primary = requireIndex(items, chosenIndex);
     const related = items.filter((_, idx) => idx !== chosenIndex);
     return { turn: primary.turn, primary, related };
   });

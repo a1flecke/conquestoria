@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
 import { Camera } from '@/app/view-models/camera';
 import type { MapRenderer } from '@/app/ports';
@@ -862,12 +863,12 @@ export class RenderLoop implements MapRenderer {
     // Draw journey path overlay. Seam-crossing steps are unwrapped into a
     // pixel-continuous polyline, then drawn once per visible wrap copy.
     if (this.journeyPath && this.journeyPath.length >= 2) {
-      const renderPath: HexCoord[] = [this.journeyPath[0]!];
+      const renderPath: HexCoord[] = [requireIndex(this.journeyPath, 0)];
       for (let i = 1; i < this.journeyPath.length; i++) {
         renderPath.push(
           this.state.map.wrapsHorizontally
-            ? nearestWrappedCoord(renderPath[i - 1]!, this.journeyPath[i]!, this.state.map.width)
-            : this.journeyPath[i]!,
+            ? nearestWrappedCoord(requireIndex(renderPath, i - 1), requireIndex(this.journeyPath, i), this.state.map.width)
+            : requireIndex(this.journeyPath, i),
         );
       }
       this.ctx.save();
@@ -1197,7 +1198,7 @@ export class RenderLoop implements MapRenderer {
     this.ctx.setLineDash([6, 4]);
     this.ctx.strokeStyle = '#f4ecbd';
     this.ctx.lineWidth = 2.5;
-    for (let i = 1; i < points.length; i++) this.drawTradeRouteSegment(points[i - 1]!, points[i]!);
+    for (let i = 1; i < points.length; i++) this.drawTradeRouteSegment(requireIndex(points, i - 1), requireIndex(points, i));
     this.ctx.restore();
   }
 
@@ -1225,7 +1226,7 @@ export class RenderLoop implements MapRenderer {
     if (!this.state?.map.wrapsHorizontally || coords.length === 0) return [0];
     const width = this.state.map.width;
     const offsets = new Set<number>();
-    for (const endpoint of [coords[0]!, coords[coords.length - 1]!]) {
+    for (const endpoint of [requireIndex(coords, 0), requireIndex(coords, coords.length - 1)]) {
       for (const copy of getHorizontalWrapRenderCoords(endpoint, width, this.camera)) {
         offsets.add(copy.q - endpoint.q);
       }

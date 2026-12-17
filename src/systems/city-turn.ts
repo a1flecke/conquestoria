@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CivBonusEffect, DroppedProductionItem, GameMap, ProductionDropReason, UnitType } from '@/core/types';
 import { BUILDINGS } from './city-building-catalog';
 import { TRAINABLE_UNITS } from './city-unit-catalog';
@@ -241,7 +242,7 @@ export function processCity(
     const filtered = newQueue.filter(item => {
       if (item.startsWith('legendary:')) return true;
       if (BUILDING_IDS.has(item)) {
-        const reason = getQueuedBuildingDenial(BUILDINGS[item], city, completedTechs);
+        const reason = getQueuedBuildingDenial(requireIndex(BUILDINGS, item), city, completedTechs);
         if (reason) {
           droppedProductionItems.push({ itemId: item, itemKind: 'building', reason });
           return false;
@@ -360,7 +361,7 @@ export function processCity(
   } else if (newQueue.length > 0) {
     newProgress += productionYield;
     appliedToBuild = productionYield;
-    const currentItem = newQueue[0];
+    const currentItem = requireIndex(newQueue, 0);
 
     const unitDef = TRAINABLE_UNITS.find(u => u.type === currentItem);
     const currentItemCost = getProductionCostForItem(currentItem, { ...productionCost, city });

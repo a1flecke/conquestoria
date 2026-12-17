@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
   PersonalityTraits,
@@ -517,7 +518,7 @@ function buildResearchPlanningContext(
   personality: PersonalityTraits,
   sciencePerTurn: number,
 ): AIResearchPlanningContext {
-  const civ = state.civilizations[civId]!;
+  const civ = requireIndex(state.civilizations, civId);
   const resources = getCivAvailableResources(state, civId);
   const coastalEmpire = civHasCoastalCity(state, civId);
   // City identities are scoped to the relief source whose rows they can cut. This

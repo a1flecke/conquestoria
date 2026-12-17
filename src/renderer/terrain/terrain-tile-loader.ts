@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { loadStaticSvgImage } from '@/renderer/static-svg-image';
 // src/renderer/terrain/terrain-tile-loader.ts
 import type { TerrainType } from '@/core/types';
@@ -15,7 +16,7 @@ function loadTerrainTile(terrain: TerrainType, index: number): Promise<void> {
   if (cache.has(key)) return Promise.resolve();
   const existing = pending.get(key);
   if (existing) return existing;
-  const load = loadStaticSvgImage(TERRAIN_TILES[terrain][index]!).then(image => {
+  const load = loadStaticSvgImage(requireIndex(TERRAIN_TILES[terrain], index)).then(image => {
     cache.set(key, image);
     notifyCanvasAssetReady();
   }).finally(() => pending.delete(key));

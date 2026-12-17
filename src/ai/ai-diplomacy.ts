@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, PersonalityTraits, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
@@ -306,7 +307,7 @@ function minorCivPlanTarget(state: GameState, plan: AIStrategicPlan): string | u
 function hasRoutedCaptureUnit(state: GameState, plan: AIStrategicPlan, requireStaging = false): boolean {
   if (plan.target.kind !== 'city') return false;
   const destination = plan.target.lastKnownPosition;
-  const visibility = state.civilizations[plan.actorId].visibility;
+  const visibility = requireIndex(state.civilizations, plan.actorId).visibility;
   if (requireStaging && getVisibility(visibility, destination) !== 'visible') return false;
   const routing = createOperationalRouting();
   return plan.assignedUnitIds.some(unitId => {
@@ -335,7 +336,7 @@ export function applyAiCityStateWar(
   if (!targetId || !canStartAiCityStateConquest(state, civId, targetId, personality, posture)) return state;
   // After a settlement, another route from afar is the same bet. Wait until an
   // assigned capture unit has reached the approach and can see the way into the city.
-  const settledBefore = state.civilizations[civId].diplomacy.events.some(event =>
+  const settledBefore = requireIndex(state.civilizations, civId).diplomacy.events.some(event =>
     event.type === 'peace_made' && event.otherCiv === targetId);
   if (!hasRoutedCaptureUnit(state, plan, settledBefore)) return state;
   const result = setMinorCivWarState(state, civId, targetId, true, bus);
@@ -353,7 +354,7 @@ function activeCityStateWar(state: GameState, civId: string, madeProgress: boole
   const reconsideration = plan.reconsiderAfterTurn - plan.createdTurn;
   if (madeProgress || (plan.lastProgressTurn > plan.createdTurn
     && state.turn - plan.lastProgressTurn < reconsideration)) return targetId;
-  const recentlyDeclared = state.civilizations[civId].diplomacy.events.some(event =>
+  const recentlyDeclared = requireIndex(state.civilizations, civId).diplomacy.events.some(event =>
     event.type === 'war_declared' && event.otherCiv === targetId
     && state.turn - event.turn < reconsideration);
   if (recentlyDeclared && hasRoutedCaptureUnit(state, plan)) return targetId;
@@ -397,11 +398,11 @@ export function applyAiMinorCivReparations(
   const reserve = getAiCrisisRemedyReserve(state, civId);
   const targetId = Object.keys(state.minorCivs ?? {})
     .filter(minorCivId => {
-      const status = state.minorCivs[minorCivId].regionalGrievanceByCiv?.[civId]?.status;
+      const status = requireIndex(state.minorCivs, minorCivId).regionalGrievanceByCiv?.[civId]?.status;
       return (status === 'mobilizing' || status === 'coalition-talks')
         && !wantsCityStateConquest(state, civId, minorCivId, personality, posture);
     })
-    .sort((a, b) => (state.minorCivs[b].regionalGrievanceByCiv![civId]!.pressure - state.minorCivs[a].regionalGrievanceByCiv![civId]!.pressure)
+    .sort((a, b) => (requireIndex(requireIndex(state.minorCivs, b).regionalGrievanceByCiv!, civId).pressure - requireIndex(requireIndex(state.minorCivs, a).regionalGrievanceByCiv!, civId).pressure)
       || a.localeCompare(b))[0];
   if (!targetId) return state;
   const result = performMinorCivReparations(state, civId, targetId);
@@ -418,7 +419,7 @@ export function applyAiMinorCivReparations(
  * cured, so a city-state's request waits until the cure is paid for.
  */
 function keepsCureReserve(next: GameState, civId: string, reserve: number): boolean {
-  return next.civilizations[civId].gold >= reserve;
+  return requireIndex(next.civilizations, civId).gold >= reserve;
 }
 
 /** Pays the civ's assigned city-state gift and festival quests, in a stable order. */
@@ -426,7 +427,7 @@ export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bu
   const reserve = getAiCrisisRemedyReserve(state, civId);
   let next = state;
   for (const minorCivId of Object.keys(next.minorCivs ?? {}).sort()) {
-    const quest = next.minorCivs[minorCivId].activeQuests[civId];
+    const quest = requireIndex(next.minorCivs, minorCivId).activeQuests[civId];
     const action = quest?.target.type === 'gift_gold'
       ? performMinorCivGift(next, civId, minorCivId)
       : quest?.target.type === 'sponsor_festival'
@@ -452,7 +453,7 @@ export function applyAiMinorCivGifts(
 ): GameState {
   const candidates: Record<string, MinorCivState> = {};
   for (const minorCivId of Object.keys(state.minorCivs ?? {}).sort()) {
-    const minorCiv = state.minorCivs[minorCivId];
+    const minorCiv = requireIndex(state.minorCivs, minorCivId);
     if (minorCiv.activeQuests[civId]?.target.type === 'gift_gold') continue;
     if (!hasDiscoveredMinorCiv(state, civId, minorCivId)) continue;
     if (isMinorCivAtWar(state, civId, minorCivId)) continue;
@@ -461,7 +462,7 @@ export function applyAiMinorCivGifts(
 
   const reserve = getAiCrisisRemedyReserve(state, civId);
   const decisions = evaluateMinorCivDiplomacy(
-    personality, candidates, civId, state.civilizations[civId].gold, posture,
+    personality, candidates, civId, requireIndex(state.civilizations, civId).gold, posture,
   );
   let next = state;
   for (const decision of decisions) {
@@ -582,8 +583,8 @@ export function buildDiplomacyContexts(
   const civ = state.civilizations[civId];
   if (!civ) return {};
   const sharedKnownBorders = getKnownSharedBorderOwners(state, civId);
-  const ownCities = civ.cities.flatMap(id => state.cities[id] ? [state.cities[id]!] : []);
-  const ownUnits = civ.units.flatMap(id => state.units[id] ? [state.units[id]!] : []);
+  const ownCities = civ.cities.flatMap(id => state.cities[id] ? [state.cities[id]] : []);
+  const ownUnits = civ.units.flatMap(id => state.units[id] ? [state.units[id]] : []);
   // Region keys are fixed map geometry. Only look them up for already located cities.
   const ownRegions = new Set(ownCities.map(city => state.map.tiles[hexKey(city.position)]?.regionKey).filter(Boolean));
   const contexts: Record<string, Required<DiplomaticContext>> = {};

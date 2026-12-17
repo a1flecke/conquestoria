@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { DetectedSpyThreat, EspionageCivState, EspionageState, GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { IncidentTracedEvent, OperationIncident, OperationLandedEvent } from '@/core/types/espionage-incident';
@@ -348,18 +349,18 @@ export type GoPublicResult =
 export function goPublicAboutIncident(state: GameState, victimId: string, incidentId: string): GoPublicResult {
   const denial = getGoPublicDenial(state, victimId, incidentId);
   if (denial) return { ok: false, reason: denial };
-  const victim = state.espionage![victimId];
-  const incident = victim.attributedIncidents![incidentId];
+  const victim = requireIndex(state.espionage!, victimId);
+  const incident = requireIndex(victim.attributedIncidents!, incidentId);
   const partnerCivIds = getScandalPartnerIds(state, incident.actorCivId, victimId);
   const civilizations = { ...state.civilizations };
   for (const partnerId of partnerCivIds) {
     civilizations[incident.actorCivId] = {
-      ...civilizations[incident.actorCivId],
-      diplomacy: modifyRelationship(civilizations[incident.actorCivId].diplomacy, partnerId, EXPOSE_SCANDAL_PENALTY),
+      ...requireIndex(civilizations, incident.actorCivId),
+      diplomacy: modifyRelationship(requireIndex(civilizations, incident.actorCivId).diplomacy, partnerId, EXPOSE_SCANDAL_PENALTY),
     };
     civilizations[partnerId] = {
-      ...civilizations[partnerId],
-      diplomacy: modifyRelationship(civilizations[partnerId].diplomacy, incident.actorCivId, EXPOSE_SCANDAL_PENALTY),
+      ...requireIndex(civilizations, partnerId),
+      diplomacy: modifyRelationship(requireIndex(civilizations, partnerId).diplomacy, incident.actorCivId, EXPOSE_SCANDAL_PENALTY),
     };
   }
   return {

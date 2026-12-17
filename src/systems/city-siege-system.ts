@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import type { OpponentChallenge } from '@/core/types/ai';
@@ -14,7 +15,6 @@ import { resolveAirBaseLoss } from '@/systems/air-base-loss';
 import { releaseRecordsOfRemovedCity } from '@/systems/city-removal-records';
 import { findLegalSpawnTile, spawnNeighbours } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
-
 // Retuned from the design doc's original 5/3 (#522 pre-merge review): a population-1
 // unwalled outpost at 5+1*3=8 put a warrior (strength 10, the cheapest and most common
 // early-capture unit) at only a ~55-57% win rate against the "trivially weak" reference
@@ -359,7 +359,7 @@ export function applyCitySiegeOutcome(state: GameState, cityId: string, result: 
       .map(unit => unit.id)
       .sort();
     for (const shipId of shipsInPort) {
-      const ship = next.units[shipId]!;
+      const ship = requireIndex(next.units, shipId);
       const water = findLegalSpawnTile(
         next,
         { ownerId: ship.owner, unitType: ship.type, stacking: 'same-owner' },

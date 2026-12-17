@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import type { PirateFactionState } from '@/core/pirate-state';
@@ -270,21 +271,21 @@ function choosePurposefulMoveDestination(
   let cost = 0;
   const reachable: HexCoord[] = [];
   for (let index = 1; index < path.length; index++) {
-    const stepCost = getMovementStepCost(unit, state.map, path[index - 1]!, path[index]!, {});
+    const stepCost = getMovementStepCost(unit, state.map, requireIndex(path, index - 1), requireIndex(path, index), {});
     if (!Number.isFinite(stepCost) || cost + stepCost > unit.movementPointsLeft) break;
-    if (occupied.has(hexKey(path[index]!))) break;
+    if (occupied.has(hexKey(requireIndex(path, index)))) break;
     cost += stepCost;
-    reachable.push(path[index]!);
+    reachable.push(requireIndex(path, index));
   }
   if (reachable.length === 0) return null;
   if (!leaderPosition) return reachable.at(-1)!;
   return [...reachable]
     .reverse()
     .find(coord => mapDistance(state.map, coord, leaderPosition) <= 2)
-    ?? reachable.sort((a, b) =>
+    ?? requireIndex(reachable.sort((a, b) =>
       mapDistance(state.map, a, leaderPosition) - mapDistance(state.map, b, leaderPosition)
       || a.q - b.q
-      || a.r - b.r)[0]!;
+      || a.r - b.r), 0);
 }
 
 function processPurposefulMovementAndCombat(
@@ -403,8 +404,8 @@ function processPurposefulMovementAndCombat(
                 move.path,
               ),
             });
-            unit = nextState.units[unitId]!;
-            if (unitId === leader.id) currentLeaderPosition = { ...unit.position };
+            unit = nextState.units[unitId];
+            if (unit && unitId === leader.id) currentLeaderPosition = { ...unit.position };
           }
         }
       }
@@ -558,8 +559,8 @@ function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
     const placeable = (type: PirateHullType) =>
       pool.find(candidate => !taken.has(hexKey(candidate.coord)) && canPirateHullSail(type, candidate.terrain));
     for (let index = 0; index < additions.length; index++) {
-      let tile = placeable(additions[index]!);
-      if (!tile && oceanSubstitute && !canPirateHullSail(additions[index]!, 'ocean')) {
+      let tile = placeable(requireIndex(additions, index));
+      if (!tile && oceanSubstitute && !canPirateHullSail(requireIndex(additions, index), 'ocean')) {
         tile = placeable(oceanSubstitute);
         if (tile) additions[index] = oceanSubstitute;
       }
@@ -572,7 +573,7 @@ function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
     const units = { ...removeUnits(nextState, retiredIds, { reason: 'consumed' }).state.units };
     const idCounters = { ...nextState.idCounters };
     const created = additions.map((type, index) => {
-      const unit = createUnit(type, faction.id, positions[index], idCounters);
+      const unit = createUnit(type, faction.id, requireIndex(positions, index), idCounters);
       units[unit.id] = unit;
       return unit;
     });
@@ -644,7 +645,7 @@ export function processPiratesForCompletedRound(
   const relocated = new Set<string>();
   const relocationFacts: PirateRoundFacts['movements'] = [];
   for (const factionId of Object.keys(nextState.pirates?.factions ?? {}).sort()) {
-    const faction = nextState.pirates!.factions[factionId];
+    const faction = requireIndex(nextState.pirates!.factions, factionId);
     if (faction.headquarters.kind !== 'deep-sea-flotilla') continue;
     if (!faction.headquarters.relocation.planned) {
       const plan = planFlotillaRelocation(nextState, factionId);

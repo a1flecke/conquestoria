@@ -119,8 +119,9 @@ function rankCandidate(
   occupancy: UnitOccupancyIndex,
 ): { score: number; reason: string } | null {
   const unit = state.units[unitId];
+  if (!unit) return null;
   const viewer = state.civilizations[unit.owner];
-  if (!unit || !viewer) {
+  if (!viewer) {
     return null;
   }
 
@@ -217,7 +218,7 @@ export function applyAutoExploreOrder(
 
   const order = chooseAutoExploreMove(state, unitId, options.leash);
   if (!order) {
-    const { automation: _automation, ...unitWithoutAutomation } = state.units[unitId];
+    const { automation: _automation, ...unitWithoutAutomation } = unit;
     state.units = {
       ...state.units,
       [unitId]: unitWithoutAutomation,

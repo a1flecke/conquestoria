@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
 import { getMajorCiv } from './civilization-liveness';
@@ -149,7 +150,7 @@ function assertPostMoveInvariants(
   wasInOwnerRoster: boolean,
 ): void {
   invariant(hasOwnKey(state.units, unitId), 'executeValidatedUnitMove: moved unit missing from state.units', { unitId });
-  const movedUnit = state.units[unitId];
+  const movedUnit = requireIndex(state.units, unitId);
   const destinationKey = hexKey(movedUnit.position);
   invariant(destinationKey === hexKey(expectedTo), 'executeValidatedUnitMove: unit position disagrees with move result', {
     unitId,
@@ -166,7 +167,7 @@ function assertPostMoveInvariants(
   });
   if (wasInOwnerRoster) {
     invariant(
-      hasOwnKey(state.civilizations, movedUnit.owner) && state.civilizations[movedUnit.owner].units.includes(unitId),
+      hasOwnKey(state.civilizations, movedUnit.owner) && requireIndex(state.civilizations, movedUnit.owner).units.includes(unitId),
       'executeValidatedUnitMove: owner roster lost moved unit',
       { unitId, owner: movedUnit.owner },
     );
@@ -174,7 +175,7 @@ function assertPostMoveInvariants(
   if (movedUnit.cargoUnitIds?.length) {
     for (const cargoId of movedUnit.cargoUnitIds) {
       invariant(
-        hasOwnKey(state.units, cargoId) && hexKey(state.units[cargoId].position) === destinationKey,
+        hasOwnKey(state.units, cargoId) && hexKey(requireIndex(state.units, cargoId).position) === destinationKey,
         'executeValidatedUnitMove: cargo position desynchronized from transport',
         { unitId, cargoId, destinationKey },
       );
@@ -187,9 +188,9 @@ export function executeValidatedUnitMove(
   command: ValidatedUnitMove,
 ): ExecuteUnitMoveResult {
   const { unitId, options } = command;
-  const unit = state.units[unitId]!;
+  const unit = requireIndex(state.units, unitId);
   const wasInOwnerRoster = hasOwnKey(state.civilizations, unit.owner)
-    && state.civilizations[unit.owner].units.includes(unitId);
+    && requireIndex(state.civilizations, unit.owner).units.includes(unitId);
   const from = { ...unit.position };
   const movePath = command.path;
   let moved = unit;
@@ -282,7 +283,7 @@ export function executeValidatedUnitMove(
     // occur once.
     nextState = withOwnedRewardSlices(nextState, options.civId);
     const villageRng = createSimulationRng(nextState, { domain: 'village-visit', actorId: unit.id, targetId: villageAtDestination.id });
-    const result = visitVillage(nextState, villageAtDestination.id, nextState.units[unitId], villageRng);
+    const result = visitVillage(nextState, villageAtDestination.id, requireIndex(nextState.units, unitId), villageRng);
     villageOutcome = {
       outcome: result.outcome,
       message: result.message,
@@ -299,7 +300,7 @@ export function executeValidatedUnitMove(
   const movementCompletedTechs = nextState.civilizations[options.civId]?.techState.completed ?? [];
   const movementActiveNPs = getActiveNationalProjectsForCiv(nextState, options.civId);
   const visibilityResult = updateVisibility(
-    nextState.civilizations[options.civId].visibility,
+    requireIndex(nextState.civilizations, options.civId).visibility,
     getFreeStandingOwnedUnits(nextState, options.civId),
     nextState.map,
     getCivCityPositions(nextState, options.civId),
@@ -311,7 +312,7 @@ export function executeValidatedUnitMove(
     civilizations: {
       ...nextState.civilizations,
       [options.civId]: {
-        ...nextState.civilizations[options.civId],
+        ...requireIndex(nextState.civilizations, options.civId),
         visibility: visibilityResult.visibility,
       },
     },

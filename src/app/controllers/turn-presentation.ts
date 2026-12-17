@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /** Turn-boundary presentation: council interrupt, victory ceremony routing, audio snapshot, camera centering. */
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { isCivUnitInBeastTerritory } from '@/systems/beast-system';
@@ -92,7 +93,7 @@ export function createTurnPresentation(deps: TurnFlowControllerDeps): TurnPresen
   function centerOnCurrentPlayer(): void {
     const units = Object.values(session.getState().units).filter(u => u.owner === session.getState().currentPlayer);
     if (units.length > 0) {
-      renderLoop.camera.centerOn(units[0].position);
+      renderLoop.camera.centerOn(requireIndex(units, 0).position);
     }
   }
 

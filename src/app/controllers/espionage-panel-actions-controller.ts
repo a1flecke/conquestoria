@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Espionage panel opener (#1242), split out of the monolithic
  * `panel-actions-controller.ts`. The Espionage panel is its own player use
@@ -44,7 +45,7 @@ export function createEspionagePanelActionsController(
       }
       const selection = window.prompt(
         `Choose friendly city by id:\n${choices.map(city => city.id).join('\n')}`,
-        choices[0].id,
+        requireIndex(choices, 0).id,
       );
       if (!selection) return null;
       const city = deps.session.getState().cities[selection];
@@ -102,7 +103,7 @@ export function createEspionagePanelActionsController(
         const unit = deps.session.getState().units[spyId];
         const nextEspionage = {
           ...deps.session.getState().espionage,
-          [currentPlayer]: embedSpy(deps.session.getState().espionage![currentPlayer], spyId, target.cityId, target.position),
+          [currentPlayer]: embedSpy(requireIndex(deps.session.getState().espionage!, currentPlayer), spyId, target.cityId, target.position),
         };
         // The spy goes off-map but its record IS the spy now: 'consumed' keeps it (#1198).
         const withEspionage: GameState = { ...deps.session.getState(), espionage: nextEspionage };
@@ -159,7 +160,7 @@ export function createEspionagePanelActionsController(
         const currentPlayer = deps.session.getState().currentPlayer;
         deps.session.commit({
           ...deps.session.getState(),
-          espionage: { ...deps.session.getState().espionage, [currentPlayer]: recallSpy(deps.session.getState().espionage![currentPlayer], spyId) },
+          espionage: { ...deps.session.getState().espionage, [currentPlayer]: recallSpy(requireIndex(deps.session.getState().espionage!, currentPlayer), spyId) },
         });
         deps.router.open('espionage');
         deps.showNotification('Spy recalled.', 'info');
@@ -167,7 +168,7 @@ export function createEspionagePanelActionsController(
       onDebriefAgent: (spyId) => {
         const state = deps.session.getState();
         const currentPlayer = state.currentPlayer;
-        const result = startDebrief(state.espionage![currentPlayer], spyId, state.turn);
+        const result = startDebrief(requireIndex(state.espionage!, currentPlayer), spyId, state.turn);
         if (!result.ok) {
           deps.showNotification(DEBRIEF_DENIAL_MESSAGES[result.reason], 'warning');
           return;
@@ -191,6 +192,7 @@ export function createEspionagePanelActionsController(
           return;
         }
 
+        const player = requireIndex(deps.session.getState().civilizations, currentPlayer);
         const idCounters = { ...deps.session.getState().idCounters };
         const newUnit = createUnit(spy.unitType, currentPlayer, spawnPos, idCounters);
         const updatedSpy = {
@@ -204,7 +206,7 @@ export function createEspionagePanelActionsController(
           units: { ...deps.session.getState().units, [newUnit.id]: newUnit },
           civilizations: {
             ...deps.session.getState().civilizations,
-            [currentPlayer]: { ...deps.session.getState().civilizations[currentPlayer], units: [...(deps.session.getState().civilizations[currentPlayer].units ?? []), newUnit.id] },
+            [currentPlayer]: { ...player, units: [...player.units, newUnit.id] },
           },
           espionage: { ...deps.session.getState().espionage, [currentPlayer]: { ...ownerEsp!, spies: { ...rest, [newUnit.id]: updatedSpy } } },
         });
@@ -247,7 +249,7 @@ export function createEspionagePanelActionsController(
         const idCounters = { ...deps.session.getState().idCounters };
         const newUnit = createUnit(spy.unitType, currentPlayer, spawnPos, idCounters);
         const unembedded = unembedSpy(ownerEsp!, spyId);
-        const rekeyed = { ...unembedded.spies[spyId], id: newUnit.id };
+        const rekeyed = { ...requireIndex(unembedded.spies, spyId), id: newUnit.id };
         const { [spyId]: _old, ...rest } = unembedded.spies;
         deps.session.commit({
           ...deps.session.getState(),
@@ -255,7 +257,7 @@ export function createEspionagePanelActionsController(
           units: { ...deps.session.getState().units, [newUnit.id]: newUnit },
           civilizations: {
             ...deps.session.getState().civilizations,
-            [currentPlayer]: { ...deps.session.getState().civilizations[currentPlayer], units: [...deps.session.getState().civilizations[currentPlayer].units, newUnit.id] },
+            [currentPlayer]: { ...requireIndex(deps.session.getState().civilizations, currentPlayer), units: [...requireIndex(deps.session.getState().civilizations, currentPlayer).units, newUnit.id] },
           },
           espionage: { ...deps.session.getState().espionage, [currentPlayer]: { ...unembedded, spies: { ...rest, [newUnit.id]: rekeyed } } },
         });

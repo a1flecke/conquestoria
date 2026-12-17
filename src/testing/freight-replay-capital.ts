@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import { getCommercialPassagePermission } from '@/systems/commerce-permissions';
 import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';
@@ -27,7 +28,7 @@ export interface CapitalOffer {
 
 function openPassage(state: ScenarioState, replay: FreightStudySite): ScenarioState {
   const key = hexKey(replay.passage);
-  const tile = state.map.tiles[key]!;
+  const tile = requireIndex(state.map.tiles, key);
   return {
     ...state,
     map: { ...state.map, tiles: { ...state.map.tiles, [key]: { ...tile, freightPassage: { ...tile.freightPassage!, open: true } } } },
@@ -35,7 +36,7 @@ function openPassage(state: ScenarioState, replay: FreightStudySite): ScenarioSt
 }
 
 function knownTrip(state: ScenarioState, trader: ScenarioState['units'][string], replay: FreightStudySite): number | undefined {
-  const home = state.cities[replay.west];
+  const home = requireIndex(state.cities, replay.west);
   const atHome = { ...trader, position: home.position };
   // An unexplored shortcut cannot influence even the availability of a forecast.
   const tiles = Object.fromEntries(Object.entries(state.map.tiles)
@@ -147,7 +148,7 @@ export function applyCapitalOffer(
       : { ok: false, reason: 'purchase-refused', message: purchase.message };
   }
   const opened = openPassage(state, replay);
-  const civ = opened.civilizations[viewer];
+  const civ = requireIndex(opened.civilizations, viewer);
   return {
     ok: true,
     state: { ...opened, civilizations: { ...opened.civilizations, [viewer]: { ...civ, gold: civ.gold - current.cost } } },

@@ -24,7 +24,7 @@ import { modifyRelationship } from './diplomacy-state';
 import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type ViewerMilitaryIntel } from './diplomatic-strength';
 import { resolveCivilizationEra } from './tech-definitions';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from './diplomacy-requests';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 
 /** Iron Age: the first era that can field credible coercive force. */
 export const TRIBUTE_MIN_ERA = 3;
@@ -119,8 +119,8 @@ export function isTributeContractLive(state: GameState, terms: TributeTerms): bo
   const { demanderId, payerId } = terms;
   return getCivilizationLiveness(state, demanderId).living
     && getCivilizationLiveness(state, payerId).living
-    && !isAtWar(state.civilizations[demanderId].diplomacy, payerId)
-    && !isAtWar(state.civilizations[payerId].diplomacy, demanderId)
+    && !isAtWar(requireIndex(state.civilizations, demanderId).diplomacy, payerId)
+    && !isAtWar(requireIndex(state.civilizations, payerId).diplomacy, demanderId)
     && !hasVassalLink(state, demanderId, payerId);
 }
 
@@ -234,7 +234,7 @@ export function getTributeDemandStanding(state: GameState, demanderId: string, t
     event.type === type && event.otherCiv === targetId && event.turn >= demandTurn);
   if (since('tribute_accepted') || since('peace_made')) return 'none';
   // A grievance the demander went to war over stands until that war ends in peace.
-  const atWar = isAtWar(state.civilizations[demanderId].diplomacy, targetId);
+  const atWar = isAtWar(requireIndex(state.civilizations, demanderId).diplomacy, targetId);
   if (!atWar && state.turn - demandTurn > TRIBUTE_GRIEVANCE_ROUNDS) return 'none';
   if (since('tribute_refused')) return 'spurned';
   const live = (state.pendingDiplomacyRequests ?? []).some(request =>
@@ -249,7 +249,7 @@ export type TributeDemandResult =
   | { ok: false; state: GameState; reason: TributeDenialReason };
 
 function withEvent(state: GameState, civId: string, type: string, otherCiv: string): GameState {
-  const civ = state.civilizations[civId];
+  const civ = requireIndex(state.civilizations, civId);
   return {
     ...state,
     civilizations: {
@@ -318,7 +318,7 @@ export function acceptTributeDemand(state: GameState, actingCivId: string, reque
 
   const { rounds, ...terms } = request.tribute;
   const committed = commitTributeAgreement(removeRequest(state, requestId), terms, rounds);
-  if (committed.civilizations[terms.demanderId].diplomacy.treaties === state.civilizations[terms.demanderId].diplomacy.treaties) {
+  if (requireIndex(committed.civilizations, terms.demanderId).diplomacy.treaties === requireIndex(state.civilizations, terms.demanderId).diplomacy.treaties) {
     return { ok: false, state, reason: 'request-no-longer-valid' };
   }
   bus?.emit('diplomacy:tribute-accepted', { demanderId: terms.demanderId, payerId: terms.payerId, goldPerRound: terms.goldPerRound, rounds });
@@ -359,7 +359,7 @@ export interface TributeSettlement {
 
 function removeTributeBetween(state: GameState, terms: TributeTerms): GameState {
   const strip = (holderId: string): GameState['civilizations'][string] => {
-    const civ = state.civilizations[holderId];
+    const civ = requireIndex(state.civilizations, holderId);
     return {
       ...civ,
       diplomacy: {
@@ -403,7 +403,7 @@ export function settleTributeForCiv(state: GameState, civId: string, bus?: Event
       continue;
     }
     if (terms.payerId !== civId) continue;
-    const treasury = Math.max(0, Math.floor(next.civilizations[civId].gold ?? 0));
+    const treasury = Math.max(0, Math.floor(requireIndex(next.civilizations, civId).gold));
     const payment = Math.min(terms.goldPerRound, treasury);
     if (payment > 0) {
       goldDeltaByCiv[civId] = (goldDeltaByCiv[civId] ?? 0) - payment;

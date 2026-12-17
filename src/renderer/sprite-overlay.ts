@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { djb2XorUnsigned } from '@/systems/deterministic-hash';
 import { isSafeHexColor } from '@/core/html-safety';
 import { hexToPixel } from '@/systems/hex-utils';
@@ -150,7 +151,7 @@ export class SpriteOverlay {
         : [entity.coord];
 
       for (let i = 0; i < coords.length; i++) {
-        const coord = coords[i];
+        const coord = requireIndex(coords, i);
         const key = `${entity.id}:${i}`;
         seen.add(key);
 

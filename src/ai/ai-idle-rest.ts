@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * #1934: a wounded unit that no plan owns rests while it is badly hurt.
  *
@@ -62,7 +63,7 @@ export function restWoundedIdleUnits<S extends IdleRestWorld & { units: Readonly
   const units = { ...state.units };
   for (const unitId of restedUnitIds) {
     // The explorer stops here to heal: its standing order would walk it on next round.
-    const { automation: _stopped, ...unit } = units[unitId]!;
+    const { automation: _stopped, ...unit } = requireIndex(units, unitId);
     units[unitId] = restUnit(unit);
   }
   return { state: { ...state, units }, restedUnitIds };

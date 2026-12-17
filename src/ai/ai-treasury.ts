@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import {
@@ -160,7 +161,7 @@ export function applyAIGoldSpending(state: GameState, civId: string, bus: EventB
     if (!quote.available) continue;
     cachedMaintenance ??= totalMaintenanceFor(nextState, civId);
     cureReserve ??= getAiCrisisRemedyReserve(nextState, civId);
-    const civGold = nextState.civilizations[civId]!.gold;
+    const civGold = requireIndex(nextState.civilizations, civId).gold;
     if (civGold - quote.cost < treasuryReserveFrom(cachedMaintenance, cureReserve)) continue;
     // #1415: last, because it is the only check that projects city yields -- it runs only for a purchase that
     // would otherwise happen. A purchase production makes redundant forfeits the turn's output.

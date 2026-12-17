@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameEvents, GameState, HexCoord, ResourceType } from '@/core/types';
 import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';
 import type { EventBus } from '@/core/event-bus';
@@ -178,7 +179,7 @@ function deriveMajorWarnings(
   for (const actorId of Object.keys(after.opponentAI?.majorCivs ?? {}).sort()) {
     const actor = after.civilizations[actorId];
     if (!actor || actor.isHuman || !getCivilizationLiveness(after, actorId).living) continue;
-    const plan = after.opponentAI!.majorCivs[actorId].primaryPlan;
+    const plan = requireIndex(after.opponentAI!.majorCivs, actorId).primaryPlan;
     if (!plan) continue;
     const beforePlan = before.opponentAI?.majorCivs[actorId]?.primaryPlan;
     const kind = plan.phase === 'mobilizing'
@@ -218,7 +219,7 @@ function derivePirateWarnings(
   const beforeIntel = before.pirates?.intelByCiv[viewerId] ?? {};
   const afterIntel = after.pirates?.intelByCiv[viewerId] ?? {};
   for (const factionId of Object.keys(afterIntel).sort()) {
-    const intel = afterIntel[factionId];
+    const intel = requireIndex(afterIntel, factionId);
     const previous = beforeIntel[factionId];
     // besieging (#522) reuses the 'blockade' warning kind rather than a new one -- a
     // siege requires an active blockade, and the existing "review known pirate waters"
@@ -280,7 +281,7 @@ function deriveBarbarianWarnings(
 ): StrategicWarning[] {
   const warnings: StrategicWarning[] = [];
   for (const campId of Object.keys(after.opponentAI?.barbarianCamps ?? {}).sort()) {
-    const plan = after.opponentAI!.barbarianCamps[campId];
+    const plan = requireIndex(after.opponentAI!.barbarianCamps, campId);
     const previous = before.opponentAI?.barbarianCamps[campId];
     if (plan.objective !== 'raid') continue;
     // An unchanged plan is old news, unless it is aimed at the viewer and the viewer only now sees it (#1693):
@@ -416,7 +417,7 @@ function derivePostureWarnings(
     const actor = after.civilizations[actorId];
     if (!actor || actor.isHuman || !getCivilizationLiveness(after, actorId).living) continue;
     if (!shouldListMajorCivForViewer(after, viewerId, actorId)) continue;
-    const current = after.opponentAI!.nationalIntentByCiv[actorId].current;
+    const current = requireIndex(after.opponentAI!.nationalIntentByCiv, actorId).current;
     if (!NOTEWORTHY_POSTURES.has(current as NoteworthyPosture)) continue;
     const previousIntent = before.opponentAI?.nationalIntentByCiv[actorId]?.current;
     // #1693: an unchanged posture is old news only if the viewer could already see this civ. One that turned to

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, GameState, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
@@ -12,7 +13,7 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
   const result = [...arr];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
+    [result[i], result[j]] = [requireIndex(result, j), requireIndex(result, i)];
   }
   return result;
 }
@@ -58,8 +59,8 @@ export function placeWonders(
     if (candidates.length === 0) continue;
 
     // Pick a random candidate
-    const chosen = candidates[Math.floor(rng() * candidates.length)];
-    const tile = map.tiles[hexKey(chosen)];
+    const chosen = requireIndex(candidates, Math.floor(rng() * candidates.length));
+    const tile = requireIndex(map.tiles, hexKey(chosen));
     tile.wonder = wonder.id;
     tile.resource = null; // Wonder replaces resource
     placedPositions.push(chosen);

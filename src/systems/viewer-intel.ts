@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { projectUnitForPlayer } from './espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -35,8 +36,8 @@ export function getOwnersWithVisibleTerritory(state: GameState, viewerCivId: str
   const keys = mapTileKeys(tiles);
   const coordKey = mapTileCoordKeys(tiles);
   for (let index = 0; index < keys.length; index++) {
-    const key = keys[index]!;
-    const tile = tiles[key]!;
+    const key = requireIndex(keys, index);
+    const tile = requireIndex(tiles, key);
     // `hasVisibleCoord(state, viewerCivId, tile.coord)`, keyed through the round's saved coordinate keys.
     if (tile.owner && !owners.has(tile.owner) && tile.coord && visibilityTiles[coordKey(index, key, tile)] === 'visible') {
       owners.add(tile.owner);

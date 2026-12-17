@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, ResourceType } from '@/core/types';
 import {
   BUILDINGS,
@@ -26,7 +27,7 @@ function getResourcePurchaseCandidates(state: GameState, civId: string, cityId: 
   const civ = state.civilizations[civId];
   const city = state.cities[cityId];
   if (!civ || !city) return [];
-  if (city.productionQueue.length > 0) return [city.productionQueue[0]];
+  if (city.productionQueue.length > 0) return [requireIndex(city.productionQueue, 0)];
 
   const reservedNationalProjects = getReservedNationalProjectKeys(state, civId);
   return [
@@ -60,7 +61,7 @@ export function getAIMissingResource(state: GameState, civId: string): ResourceT
   for (const cityId of [...civ.cities].sort()) {
     for (const itemId of getResourcePurchaseCandidates(state, civId, cityId)) {
       const missing = getRequiredResources(itemId).filter(resource => !available.has(resource));
-      if (missing.length === 1) return missing[0]!;
+      if (missing.length === 1) return requireIndex(missing, 0);
     }
   }
   return null;

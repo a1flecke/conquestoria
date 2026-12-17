@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/systems/resource-fuel-system.ts
 // #1512 MR15: selected industrial fuel demand, one allocation before city yields.
 //
@@ -34,7 +35,7 @@ export function getCityFuelDemands(city: City): CityFuelDemand[] {
   return (city.buildings ?? []).flatMap(buildingId => {
     const demand = buildingFuelDemand(BUILDINGS[buildingId]);
     if (!demand) return [];
-    const powered = demand.poweredYields?.production ?? BUILDINGS[buildingId]!.yields.production;
+    const powered = demand.poweredYields?.production ?? requireIndex(BUILDINGS, buildingId).yields.production;
     const fallback = demand.fallbackYields.production ?? 0;
     return [{
       cityId: city.id,

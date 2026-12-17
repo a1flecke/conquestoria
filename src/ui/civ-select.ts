@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { CivDefinition } from '@/core/types';
 import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
 import { createRng } from '@/systems/map-generator';
@@ -268,7 +269,7 @@ export function createCivSelectPanel(
     if (available.length === 0) return;
     const pickRng = createRng(`civ-pick-${Date.now()}`);
     const randomIdx = Math.floor(pickRng() * available.length);
-    selectedCiv = available[randomIdx].id;
+    selectedCiv = requireIndex(available, randomIdx).id;
     for (const card of cards) {
       const selected = card.dataset.civId === selectedCiv;
       card.style.borderColor = selected ? '#e8c170' : 'transparent';

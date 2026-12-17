@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CityMaturity } from '@/core/types';
 import { getTechById } from './tech-system';
 
@@ -60,7 +61,7 @@ function hasMaturityTechAtEra(completedTechs: string[], era: number): boolean {
 }
 
 export function getCityMaturityDefinition(id: CityMaturity): CityMaturityDefinition {
-  return CITY_MATURITY_DEFINITIONS.find(def => def.id === id) ?? CITY_MATURITY_DEFINITIONS[0];
+  return CITY_MATURITY_DEFINITIONS.find(def => def.id === id) ?? requireIndex(CITY_MATURITY_DEFINITIONS, 0);
 }
 
 export function resolveCityMaturity(population: number, completedTechs: string[]): CityMaturity {

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * The turn-1 homeland choice panel (#1837, phase C): opens it for the viewing seat while a choice is live, applies a
  * pick through `confirmHomeland` (the one executor) and the session, and removes the panel the moment the choice is
@@ -53,7 +54,7 @@ export function createHomelandPanelController(deps: HomelandPanelControllerDeps)
           return;
         }
         session.commit(result.state);
-        deps.renderLoop.camera.centerOn(choice.options[index].coord);
+        deps.renderLoop.camera.centerOn(requireIndex(choice.options, index).coord);
         render();
       },
       onClose: () => {},

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { VisibilityMap } from '@/core/types';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/systems/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -27,7 +28,7 @@ export function drawFogOfWar(
       const screen = camera.worldToScreen(pixel.x, pixel.y);
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
-        const corner = HEX_CORNERS_POINTY[i];
+        const corner = requireIndex(HEX_CORNERS_POINTY, i);
         const x = screen.x + corner.dx * scaledSize;
         const y = screen.y + corner.dy * scaledSize;
         if (i === 0) ctx.moveTo(x, y);

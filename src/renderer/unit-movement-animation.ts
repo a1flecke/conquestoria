@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, Unit } from '@/core/types';
 import type { UnitMotionState } from '@/renderer/unit-visual-resolver';
 import { nearestWrappedCoord } from '@/renderer/wrap-rendering';
@@ -31,17 +32,17 @@ export function createMovementAnimation(unit: Unit, path: HexCoord[], map: GameM
     const coord = path[0] ?? unit.position;
     return { unit, path: [coord], renderPath: [coord], from: coord, to: coord, duration: 0 };
   }
-  const renderPath: HexCoord[] = [path[0]!];
+  const renderPath: HexCoord[] = [requireIndex(path, 0)];
   for (let i = 1; i < path.length; i++) {
-    renderPath.push(wrappedRenderStep(renderPath[i - 1]!, path[i]!, map));
+    renderPath.push(wrappedRenderStep(requireIndex(renderPath, i - 1), requireIndex(path, i), map));
   }
   const steps = path.length - 1;
   return {
     unit,
     path,
     renderPath,
-    from: path[0]!,
-    to: path[path.length - 1]!,
+    from: requireIndex(path, 0),
+    to: requireIndex(path, path.length - 1),
     duration: getMovementDurationMs(steps),
   };
 }
@@ -63,8 +64,8 @@ export function getMovementAnimationPosition(animation: UnitMovementAnimation, p
   // Ease-in-out applied per segment so each hex traversal feels weighted
   const segEased = easeInOut(stepFraction);
 
-  const segFrom = animation.renderPath[stepIndex]!;
-  const segTo = animation.renderPath[stepIndex + 1]!;
+  const segFrom = requireIndex(animation.renderPath, stepIndex);
+  const segTo = requireIndex(animation.renderPath, stepIndex + 1);
 
   return {
     coord: {

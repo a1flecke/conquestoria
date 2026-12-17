@@ -2,7 +2,7 @@ import type { HexCoord } from '@/core/types/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
 import { isStruckBy, visibleWarStrikers } from './ai-founding-safety';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 import { majorCivWarOpponentIds } from '@/core/owner-kind';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
@@ -124,7 +124,7 @@ export function startPathfinderJourneys(
     if (!scout || scout.owner !== civId || claimedUnitIds.has(unitId)) continue;
     next = withJourney(next, unitId, destination);
     if (scout.movementPointsLeft > 0 && !scout.hasActed) {
-      next = advanceJourney(next, unitId, destination, civId, next.civilizations[civId]!.techState.completed, bus);
+      next = advanceJourney(next, unitId, destination, civId, requireIndex(next.civilizations, civId).techState.completed, bus);
     }
     journeyingUnitIds.add(unitId);
   }

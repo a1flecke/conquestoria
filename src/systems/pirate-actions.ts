@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32CodePointLeadRaw } from './deterministic-hash';
 import type { GameState, HexCoord } from '@/core/types';
 import { appendNotification, createNotificationLog } from '@/core/notification-log';
@@ -116,7 +117,7 @@ function addNotification(
 }
 
 function activeTribute(faction: PirateFactionState, civId: string, round: number): boolean {
-  return Object.hasOwn(faction.tributeByCiv, civId) && isPirateTributeInForce(faction.tributeByCiv[civId], round);
+  return Object.hasOwn(faction.tributeByCiv, civId) && isPirateTributeInForce(requireIndex(faction.tributeByCiv, civId), round);
 }
 
 export function getPirateTributeQuote(state: GameState, factionId: string, civId: string): PirateActionQuote {
@@ -136,8 +137,8 @@ export function payPirateTribute(state: GameState, factionId: string, civId: str
   const quote = getPirateTributeQuote(state, factionId, civId);
   if (!quote.available) return failure(state, quote.reason ?? 'Tribute is unavailable.', quote.cost);
   const pirates = state.pirates!;
-  const faction = pirates.factions[factionId];
-  const civ = state.civilizations[civId];
+  const faction = requireIndex(pirates.factions, factionId);
+  const civ = requireIndex(state.civilizations, civId);
   const demandByCiv = { ...faction.demandByCiv };
   delete demandByCiv[civId];
   const intent = faction.intent?.targetCivId === civId ? null : faction.intent;
@@ -276,8 +277,8 @@ export function hirePirateFlotilla(
   const quote = getPirateContractQuote(state, factionId, employerId, targetId);
   if (!quote.available) return failure(state, quote.reason ?? 'Contract is unavailable.', quote.cost);
   const pirates = state.pirates!;
-  const faction = pirates.factions[factionId];
-  const employer = state.civilizations[employerId];
+  const faction = requireIndex(pirates.factions, factionId);
+  const employer = requireIndex(state.civilizations, employerId);
   const contract = {
     employerId,
     targetId,
@@ -490,8 +491,8 @@ export function destroyPirateFaction(state: GameState, input: DestroyPirateFacti
     civilizations: majorDestroyer ? {
       ...nextState.civilizations,
       [majorDestroyer]: {
-        ...nextState.civilizations[majorDestroyer],
-        gold: nextState.civilizations[majorDestroyer].gold + bountyAwarded,
+        ...requireIndex(nextState.civilizations, majorDestroyer),
+        gold: requireIndex(nextState.civilizations, majorDestroyer).gold + bountyAwarded,
       },
     } : nextState.civilizations,
     pirates: { ...pirates, factions, intelByCiv, history: [...pirates.history, ...contractEntry, destroyedEntry] },
@@ -517,10 +518,10 @@ export function destroyPirateFaction(state: GameState, input: DestroyPirateFacti
 export function assaultPirateEnclave(state: GameState, factionId: string, unitId: string): PirateActionResult {
   const preview = getEnclaveAssaultPreview(state, factionId, unitId);
   if (!preview.available) return failure(state, preview.reason ?? 'Enclave assault is unavailable.');
-  const faction = state.pirates!.factions[factionId];
+  const faction = requireIndex(state.pirates!.factions, factionId);
   const headquarters = faction.headquarters;
   if (headquarters.kind !== 'coastal-enclave') return failure(state, 'This faction has no coastal enclave.');
-  const attacker = state.units[unitId];
+  const attacker = requireIndex(state.units, unitId);
   const attackerHealth = Math.max(0, attacker.health - preview.counterfireDamage);
   const geneTherapySurvivor = attackerHealth <= 0 ? surviveLethalHitWithGeneTherapy(attacker) : null;
   const nextHeadquarters = { ...headquarters, integrity: preview.integrityAfter };

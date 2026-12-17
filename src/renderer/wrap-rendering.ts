@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import { hexKey, hexToPixel, wrapHexCoord } from '@/systems/hex-utils';
 import type { Camera } from '@/app/view-models/camera';
@@ -14,7 +15,7 @@ export function nearestWrappedCoord(from: HexCoord, to: HexCoord, mapWidth: numb
   const directDelta = to.q - from.q;
   const westDelta = to.q - mapWidth - from.q;
   const eastDelta = to.q + mapWidth - from.q;
-  const bestDelta = [directDelta, westDelta, eastDelta].sort((a, b) => Math.abs(a) - Math.abs(b))[0]!;
+  const bestDelta = requireIndex([directDelta, westDelta, eastDelta].sort((a, b) => Math.abs(a) - Math.abs(b)), 0);
   return { q: from.q + bestDelta, r: to.r };
 }
 
@@ -155,7 +156,7 @@ export function visibleTilesInTerrainDrawOrder(
     let previous: HexCoord | undefined;
     const keys = Object.keys(tiles);
     for (const key of keys) {
-      const next = tiles[key]!.coord;
+      const next = requireIndex(tiles, key).coord;
       if (previous && (next.r < previous.r || (next.r === previous.r && next.q < previous.q))) {
         order = new Map(keys.map((tileKey, index) => [tileKey, index]));
         break;

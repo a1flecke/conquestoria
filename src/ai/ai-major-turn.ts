@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import { normalizeOpponentAIState } from '@/core/opponent-ai-state';
 import {
@@ -487,7 +488,7 @@ export function processSeizedUnitActions(
   const seized = (working.civilizations[civId]?.units ?? [])
     .map(id => working.units[id])
     .filter((unit): unit is Unit =>
-      Boolean(unit)
+      !!unit
       && unit.seizeGrantedBy?.turn === working.turn
       && unit.seizeGrantedBy.spent !== true)
     .sort((left, right) => left.id.localeCompare(right.id));
@@ -522,7 +523,7 @@ function hasRequiredRoles(
   assignedUnitIds: readonly string[],
 ): boolean {
   const units = assignedUnitIds.map(unitId => state.units[unitId])
-    .filter((unit): unit is Unit => Boolean(unit) && unit.owner === plan.actorId);
+    .filter((unit): unit is Unit => !!unit && unit.owner === plan.actorId);
   const available = countAIStrategicRoleCapabilities(units, plan.requiredRoles);
   return Object.entries(plan.requiredRoles).every(([role, desired]) =>
     (available[role as AIStrategicRole] ?? 0) >= (desired ?? 0));
@@ -795,7 +796,7 @@ function actionAdvancesPlan(
     case 'establish-outpost':
     case 'worker-action':
       return plan.objective === 'secure-resource' && plan.target.kind === 'resource'
-        && hexKey(before.units[action.unitId]!.position) === hexKey(plan.target.position);
+        && hexKey(requireIndex(before.units, action.unitId).position) === hexKey(plan.target.position);
     case 'load': {
       // Boarding is progress only for a unit that still needs a ship to reach the target (#1434).
       const passenger = before.units[action.unitId];

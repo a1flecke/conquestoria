@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Espionage capture choice dialog (#1243), split out of `player-action-controller.ts`:
  * expel / execute / interrogate a captured spy. Body verbatim.
@@ -35,7 +36,7 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
           let expelledSpyId = spyId;
           // Three writes, one publication (#1015).
           deps.session.batch(() => {
-            const updatedOwnerEsp = expelSpy(deps.session.getState().espionage![spyOwner], spyId, 15);
+            const updatedOwnerEsp = expelSpy(requireIndex(deps.session.getState().espionage!, spyOwner), spyId, 15);
             const capital = getCapitalCity(deps.session.getState(), spyOwner);
             // The expelled spy walks home into its capital, or beside it if a foreign unit holds it.
             const homeTile = capital
@@ -51,8 +52,8 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
                 civilizations: {
                   ...deps.session.getState().civilizations,
                   [spyOwner]: {
-                    ...deps.session.getState().civilizations[spyOwner],
-                    units: [...deps.session.getState().civilizations[spyOwner].units, newUnit.id],
+                    ...requireIndex(deps.session.getState().civilizations, spyOwner),
+                    units: [...requireIndex(deps.session.getState().civilizations, spyOwner).units, newUnit.id],
                   },
                 },
               });
@@ -63,7 +64,7 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
                   ...deps.session.getState().espionage,
                   [spyOwner]: {
                     ...updatedOwnerEsp,
-                    spies: { ...rest, [newUnit.id]: { ...updatedOwnerEsp.spies[spyId]!, id: newUnit.id } },
+                    spies: { ...rest, [newUnit.id]: { ...requireIndex(updatedOwnerEsp.spies, spyId), id: newUnit.id } },
                   },
                 },
               });
@@ -78,15 +79,15 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
               civilizations: {
                 ...deps.session.getState().civilizations,
                 [captorId]: {
-                  ...deps.session.getState().civilizations[captorId],
+                  ...requireIndex(deps.session.getState().civilizations, captorId),
                   diplomacy: recordSpyCaught(modifyRelationship(
-                    deps.session.getState().civilizations[captorId].diplomacy, spyOwner, relPenalty,
+                    requireIndex(deps.session.getState().civilizations, captorId).diplomacy, spyOwner, relPenalty,
                   ), spyOwner, expelTurn),
                 },
                 [spyOwner]: {
-                  ...deps.session.getState().civilizations[spyOwner],
+                  ...requireIndex(deps.session.getState().civilizations, spyOwner),
                   diplomacy: recordSpyCaught(modifyRelationship(
-                    deps.session.getState().civilizations[spyOwner].diplomacy, captorId, relPenalty,
+                    requireIndex(deps.session.getState().civilizations, spyOwner).diplomacy, captorId, relPenalty,
                   ), captorId, expelTurn),
                 },
               },
@@ -125,21 +126,21 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
                     ...deps.session.getState(),
                     espionage: {
                       ...deps.session.getState().espionage,
-                      [spyOwner]: executeSpy(deps.session.getState().espionage![spyOwner], spyId),
+                      [spyOwner]: executeSpy(requireIndex(deps.session.getState().espionage!, spyOwner), spyId),
                     },
                     // Bilateral: captor's view AND spy owner's view
                     civilizations: {
                       ...deps.session.getState().civilizations,
                       [captorId]: {
-                        ...deps.session.getState().civilizations[captorId],
+                        ...requireIndex(deps.session.getState().civilizations, captorId),
                         diplomacy: recordSpyCaught(modifyRelationship(
-                          deps.session.getState().civilizations[captorId].diplomacy, spyOwner, relPenalty * 2,
+                          requireIndex(deps.session.getState().civilizations, captorId).diplomacy, spyOwner, relPenalty * 2,
                         ), spyOwner, executeTurn),
                       },
                       [spyOwner]: {
-                        ...deps.session.getState().civilizations[spyOwner],
+                        ...requireIndex(deps.session.getState().civilizations, spyOwner),
                         diplomacy: recordSpyCaught(modifyRelationship(
-                          deps.session.getState().civilizations[spyOwner].diplomacy, captorId, relPenalty * 2,
+                          requireIndex(deps.session.getState().civilizations, spyOwner).diplomacy, captorId, relPenalty * 2,
                         ), captorId, executeTurn),
                       },
                     },
@@ -157,7 +158,7 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
       {
         label: 'Interrogate (4 turns)',
         onClick: () => {
-          const ownerEsp = deps.session.getState().espionage![spyOwner];
+          const ownerEsp = requireIndex(deps.session.getState().espionage!, spyOwner);
           deps.session.commit({
             ...deps.session.getState(),
             espionage: {
@@ -168,7 +169,7 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
                 ...ownerEsp,
                 spies: {
                   ...ownerEsp.spies,
-                  [spyId]: { ...ownerEsp.spies[spyId]!, status: 'interrogated' as const },
+                  [spyId]: { ...requireIndex(ownerEsp.spies, spyId), status: 'interrogated' as const },
                 },
               },
             },

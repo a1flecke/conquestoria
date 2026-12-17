@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { PacingBand, PacingMetadata, Tech, TrainableUnitEntry } from '@/core/types';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { getTerminalCombatUnitReasons } from '@/systems/combat-role-definitions';
@@ -48,7 +49,7 @@ export function isStarterPrerequisiteTech(tech: Tech, techs: Tech[] = TECH_TREE)
 }
 export function isFirstRealUnlockTech(tech: Tech, techs: Tech[] = TECH_TREE): boolean {
   if (tech.era > 2 || tech.prerequisites.length !== 1) return false;
-  const prerequisite = findTech(tech.prerequisites[0], techs);
+  const prerequisite = findTech(requireIndex(tech.prerequisites, 0), techs);
   return Boolean(prerequisite && isStarterPrerequisiteTech(prerequisite, techs));
 }
 export function getResearchOutputProfileForTech(tech: Tech, techs: Tech[] = TECH_TREE): ResearchOutputProfile {

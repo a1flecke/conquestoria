@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/systems/resource-shipment-system.ts
 // #1509 MR12: one load at the supplier, one delivery at home.
 //
@@ -243,8 +244,8 @@ export function recordFreightPassageTravel(state: GameState, unit: Unit, execute
 
   let crossing: FreightVoyageCrossing | undefined = voyage.crossing;
   for (let step = 1; step < executedPath.length; step++) {
-    const from = hexKey(executedPath[step - 1]!);
-    const to = hexKey(executedPath[step]!);
+    const from = hexKey(requireIndex(executedPath, step - 1));
+    const to = hexKey(requireIndex(executedPath, step));
     if (crossing) {
       const passage = state.map.tiles[from]?.freightPassage;
       if (from === crossing.passageHex && passage?.id === crossing.passageId && to === crossing.exitHex) {

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, Unit, UnitType } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import {
@@ -218,7 +219,7 @@ export function getPathMovementCost(
   );
   let cost = 0;
   for (let i = 1; i < path.length; i++) {
-    cost += getMovementStepCostFor(costParams, map, path[i - 1]!, path[i]!);
+    cost += getMovementStepCostFor(costParams, map, requireIndex(path, i - 1), requireIndex(path, i));
   }
   return cost;
 }

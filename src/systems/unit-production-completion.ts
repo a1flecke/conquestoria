@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, Spy, Unit, UnitType } from '@/core/types';
@@ -107,7 +108,7 @@ export function completeUnitProduction(
   } else {
     next = { ...next, units: { ...next.units, [unit.id]: unit } };
   }
-  const owner = next.civilizations[civId];
+  const owner = requireIndex(next.civilizations, civId);
   next = { ...next, civilizations: { ...next.civilizations, [civId]: { ...owner, units: [...owner.units, unit.id] } } };
 
   let spy: Spy | undefined;

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
 import { tagLandmassRegions } from './landmass-tagger';
 import {
@@ -83,11 +84,11 @@ export function generateBalancedMap(
   // Voronoi — assign each hex to nearest start (wrap-aware on this horizontally wrapping map, #1900)
   const tileKeys = Object.keys(tiles);
   const zones: number[] = tileKeys.map(key => {
-    const tile = tiles[key];
+    const tile = requireIndex(tiles, key);
     let nearestZone = 0;
     let nearestDist = Infinity;
     for (let i = 0; i < startPositions.length; i++) {
-      const d = mapDistance(mapBase, tile.coord, startPositions[i]);
+      const d = mapDistance(mapBase, tile.coord, requireIndex(startPositions, i));
       if (d < nearestDist) { nearestDist = d; nearestZone = i; }
     }
     return nearestZone;
@@ -99,9 +100,9 @@ export function generateBalancedMap(
   const zoneTiles: HexTile[][] = Array.from({ length: civCount }, () => []);
 
   for (let i = 0; i < tileKeys.length; i++) {
-    const tile = tiles[tileKeys[i]];
-    const z = zones[i];
-    zoneTiles[z].push(tile);
+    const tile = requireIndex(tiles, requireIndex(tileKeys, i));
+    const z = requireIndex(zones, i);
+    requireIndex(zoneTiles, z).push(tile);
     if (tile.resource) zoneResourceCounts[z]++;
     zoneQualityScores[z] += terrainQualityScore(tile.terrain);
   }
@@ -112,7 +113,7 @@ export function generateBalancedMap(
   const meanQuality = zoneQualityScores.reduce((s, c) => s + c, 0) / civCount;
   for (let z = 0; z < civCount; z++) {
     if (zoneQualityScores[z] < meanQuality) {
-      const poorTiles = zoneTiles[z].filter(
+      const poorTiles = requireIndex(zoneTiles, z).filter(
         t => t.terrain === 'desert' || t.terrain === 'tundra',
       ).slice(0, 2);
       for (const t of poorTiles) {
@@ -159,7 +160,7 @@ export function generateBalancedMap(
       const tile = tiles[curKey];
       const validLuxuries = tile ? luxuryChoicesForTerrain(tile.terrain) : [];
       if (tile && !startKeySet.has(curKey) && isUsableLand(tile.terrain) && validLuxuries.length > 0) {
-        tile.resource = validLuxuries[Math.floor(rng() * validLuxuries.length)];
+        tile.resource = requireIndex(validLuxuries, Math.floor(rng() * validLuxuries.length));
         placed++;
       }
       for (const nb of mapNeighbors(mapBase, cur)) {
@@ -180,10 +181,10 @@ export function generateBalancedMap(
   const postCounts = new Array(civCount).fill(0);
   const postLandCounts = new Array(civCount).fill(0);
   for (let i = 0; i < tileKeys.length; i++) {
-    const tile = tiles[tileKeys[i]];
+    const tile = requireIndex(tiles, requireIndex(tileKeys, i));
     if (isUsableLand(tile.terrain)) {
-      postLandCounts[zones[i]]++;
-      if (tile.resource) postCounts[zones[i]]++;
+      postLandCounts[requireIndex(zones, i)]++;
+      if (tile.resource) postCounts[requireIndex(zones, i)]++;
     }
   }
   const densities = postCounts.map((c, z) => postLandCounts[z] > 0 ? c / postLandCounts[z] : 0);
@@ -192,13 +193,13 @@ export function generateBalancedMap(
   for (let z = 0; z < civCount; z++) {
     const target = Math.floor(postLandCounts[z] * targetDensity);
     while (postCounts[z] < target) {
-      const candidates = zoneTiles[z].filter(
+      const candidates = requireIndex(zoneTiles, z).filter(
         t => !t.resource && isUsableLand(t.terrain) && luxuryChoicesForTerrain(t.terrain).length > 0,
       );
       if (candidates.length === 0) break;
-      const pick = candidates[Math.floor(rng() * candidates.length)];
+      const pick = requireIndex(candidates, Math.floor(rng() * candidates.length));
       const validLuxuries = luxuryChoicesForTerrain(pick.terrain);
-      pick.resource = validLuxuries[Math.floor(rng() * validLuxuries.length)];
+      pick.resource = requireIndex(validLuxuries, Math.floor(rng() * validLuxuries.length));
       postCounts[z]++;
     }
   }

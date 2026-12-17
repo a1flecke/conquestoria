@@ -7,14 +7,14 @@ export function hexKey(coord: HexCoord): string {
 
 // --- Neighbors ---
 
-const DIRECTIONS: HexCoord[] = [
+const DIRECTIONS = [
   { q: 1, r: 0 },
   { q: 1, r: -1 },
   { q: 0, r: -1 },
   { q: -1, r: 0 },
   { q: -1, r: 1 },
   { q: 0, r: 1 },
-];
+] as const satisfies readonly HexCoord[];
 
 export function hexNeighbors(coord: HexCoord): HexCoord[] {
   return DIRECTIONS.map(d => ({ q: coord.q + d.q, r: coord.r + d.r }));
@@ -39,12 +39,12 @@ export function hexRing(center: HexCoord, radius: number): HexCoord[] {
     r: center.r + DIRECTIONS[4].r * radius,
   };
 
-  for (let i = 0; i < 6; i++) {
+  for (const direction of DIRECTIONS) {
     for (let j = 0; j < radius; j++) {
       results.push({ ...current });
       current = {
-        q: current.q + DIRECTIONS[i].q,
-        r: current.r + DIRECTIONS[i].r,
+        q: current.q + direction.q,
+        r: current.r + direction.r,
       };
     }
   }

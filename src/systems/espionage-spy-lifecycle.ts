@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   DisguiseType,
   EspionageCivState,
@@ -187,7 +188,7 @@ export type DebriefResult =
 export function startDebrief(state: EspionageCivState, spyId: string, turn: number): DebriefResult {
   const denial = getDebriefDenial(state, spyId);
   if (denial) return { ok: false, state, reason: denial };
-  const spy = state.spies[spyId];
+  const spy = requireIndex(state.spies, spyId);
   return {
     ok: true,
     state: { ...state, spies: { ...state.spies, [spyId]: { ...spy, debriefUntilTurn: turn + DEBRIEF_TURNS } } },
@@ -273,7 +274,7 @@ export function finishDebrief(state: EspionageCivState, spyId: string, turn: num
   const falseReports = spy.falseReports ?? [];
   for (const ref of falseReports) {
     const field = REPORT_FIELD[ref.kind];
-    next = { ...next, [field]: withoutReport(next[field] as Record<string, { turn: number }> | undefined, ref.key, ref.turn) };
+    next = { ...next, [field]: withoutReport<{ turn: number }>(next[field], ref.key, ref.turn) };
   }
   const { turnedBy: _captor, feedsFalseIntel: _lying, turnedOnTurn, falseReports: _struck, ...honest } = rest;
   return {

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import { getAirBaseKind, getAirBaseRoster, selectInterceptor } from '@/systems/air-operations-system';
@@ -98,7 +99,7 @@ function isLegalAirborneLandingTile(
 export function getParadropTargets(state: GameState, unitId: string): HexCoord[] {
   const launchState = getParadropLaunchState(state, unitId);
   if (!launchState.ok) return [];
-  const unit = state.units[unitId]!;
+  const unit = requireIndex(state.units, unitId);
   const capability = UNIT_DEFINITIONS[unit.type].paradrop!;
   const occupancy = buildUnitOccupancy(state.units);
   const blockingKeys = getBlockingMapEntityKeys(state, unit);
@@ -111,7 +112,7 @@ export function getParadropTargets(state: GameState, unitId: string): HexCoord[]
 export function canParadrop(state: GameState, unitId: string, destination: HexCoord): { ok: true } | { ok: false; reason: ParadropFailureReason } {
   const launchState = getParadropLaunchState(state, unitId);
   if (!launchState.ok) return launchState;
-  const unit = state.units[unitId]!;
+  const unit = requireIndex(state.units, unitId);
   const capability = UNIT_DEFINITIONS[unit.type].paradrop!;
   const visibility = state.civilizations[unit.owner]?.visibility;
 
@@ -196,7 +197,7 @@ function airAssaultRange(state: GameState, launchCityId: string): number {
 export function getAirAssaultTargets(state: GameState, unitId: string): HexCoord[] {
   const launchState = getAirAssaultLaunchState(state, unitId);
   if (!launchState.ok) return [];
-  const unit = state.units[unitId]!;
+  const unit = requireIndex(state.units, unitId);
   const launchCity = findLaunchCity(state, unit)!;
   const range = airAssaultRange(state, launchCity.id);
   const occupancy = buildUnitOccupancy(state.units);
@@ -210,7 +211,7 @@ export function getAirAssaultTargets(state: GameState, unitId: string): HexCoord
 export function canAirAssault(state: GameState, unitId: string, destination: HexCoord): { ok: true; helicopterId: string } | { ok: false; reason: AirAssaultFailureReason } {
   const launchState = getAirAssaultLaunchState(state, unitId);
   if (!launchState.ok) return launchState;
-  const unit = state.units[unitId]!;
+  const unit = requireIndex(state.units, unitId);
   const launchCity = findLaunchCity(state, unit)!;
   const range = airAssaultRange(state, launchCity.id);
   const visibility = state.civilizations[unit.owner]?.visibility;
@@ -330,7 +331,7 @@ function resolveAirborneLanding(state: GameState, unit: Unit, destination: HexCo
     );
     nextState = applyCombatOutcomeToState(nextState, result, seed, bus).state;
     if (nextState.units[interceptor.id]) {
-      nextState = { ...nextState, units: { ...nextState.units, [interceptor.id]: { ...nextState.units[interceptor.id]!, interceptedTurn: state.turn } } };
+      nextState = { ...nextState, units: { ...nextState.units, [interceptor.id]: { ...requireIndex(nextState.units, interceptor.id), interceptedTurn: state.turn } } };
     }
     interception = { interceptorId: interceptor.id, result };
     if (!nextState.units[unit.id]) {
@@ -344,14 +345,14 @@ function resolveAirborneLanding(state: GameState, unit: Unit, destination: HexCo
 export function executeParadrop(state: GameState, unitId: string, destination: HexCoord, bus?: EventBus): ParadropResult {
   const check = canParadrop(state, unitId, destination);
   if (!check.ok) return { ok: false, state, reason: check.reason };
-  const unit = state.units[unitId]!;
+  const unit = requireIndex(state.units, unitId);
 
   const landing = resolveAirborneLanding(state, unit, destination, bus);
   if (!landing.survived) {
     return { ok: true, state: notifyAirborneOutcome(landing.state, unit, destination, { flak: landing.flak, interception: landing.interception, destroyed: true }, 'landed'), flak: landing.flak, interception: landing.interception };
   }
 
-  const survivor = landing.state.units[unitId]!;
+  const survivor = requireIndex(landing.state.units, unitId);
   const landedState: GameState = {
     ...landing.state,
     units: { ...landing.state.units, [unitId]: { ...survivor, movementPointsLeft: 0, hasMoved: true, hasActed: true } },
@@ -366,7 +367,7 @@ export type AirAssaultResult =
 export function executeAirAssault(state: GameState, unitId: string, destination: HexCoord, bus?: EventBus): AirAssaultResult {
   const check = canAirAssault(state, unitId, destination);
   if (!check.ok) return { ok: false, state, reason: check.reason };
-  const unit = state.units[unitId]!;
+  const unit = requireIndex(state.units, unitId);
   const helicopterId = check.helicopterId;
 
   const landing = resolveAirborneLanding(state, unit, destination, bus);
@@ -377,7 +378,7 @@ export function executeAirAssault(state: GameState, unitId: string, destination:
     ...landing.state,
     units: {
       ...landing.state.units,
-      [helicopterId]: { ...landing.state.units[helicopterId]!, movementPointsLeft: 0, hasMoved: true, hasActed: true },
+      [helicopterId]: { ...requireIndex(landing.state.units, helicopterId), movementPointsLeft: 0, hasMoved: true, hasActed: true },
     },
   };
 
@@ -389,7 +390,7 @@ export function executeAirAssault(state: GameState, unitId: string, destination:
     };
   }
 
-  const survivor = lockedHelicopterState.units[unitId]!;
+  const survivor = requireIndex(lockedHelicopterState.units, unitId);
   const landedState: GameState = {
     ...lockedHelicopterState,
     units: { ...lockedHelicopterState.units, [unitId]: { ...survivor, movementPointsLeft: 0, hasMoved: true, hasActed: true } },

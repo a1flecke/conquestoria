@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Folds a ScenarioDefinition into a GameState by starting from the canonical
  * createNewGame/createHotSeatGame constructor, then applying each step
@@ -43,7 +44,7 @@ function applyStep(state: GameState, step: ScenarioStep): GameState {
 
 function refreshVisibilityAndContacts(state: GameState): GameState {
   for (const civId of Object.keys(state.civilizations)) {
-    const civ = state.civilizations[civId];
+    const civ = requireIndex(state.civilizations, civId);
     const civUnits = civ.units
       .map(unitId => state.units[unitId])
       .filter((unit): unit is Unit => unit != null);
@@ -56,7 +57,7 @@ function refreshVisibilityAndContacts(state: GameState): GameState {
     const refreshed = refreshLastSeenPresentationsForCiv(state, civId);
     state = {
       ...state,
-      civilizations: { ...state.civilizations, [civId]: refreshed.civilizations[civId] },
+      civilizations: { ...state.civilizations, [civId]: requireIndex(refreshed.civilizations, civId) },
     };
     syncCivilizationContactsFromVisibility(state, civId);
   }

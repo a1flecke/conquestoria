@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { MinorCivArchetype, QuestReward } from '@/core/types';
 
 export type QuestEra = 1 | 2 | 3 | 4;
@@ -165,7 +166,7 @@ export function getQuestChain(chainId: string): QuestChainDefinition | null {
 }
 
 export function getQuestChainForArchetype(archetype: MinorCivArchetype): QuestChainDefinition {
-  return QUEST_CHAINS_BY_ARCHETYPE[archetype][0];
+  return requireIndex(QUEST_CHAINS_BY_ARCHETYPE[archetype], 0);
 }
 
 export function getQuestStepVariant(chain: QuestChainDefinition, stepIndex: 0 | 1 | 2, era: number): QuestChainEraVariant {

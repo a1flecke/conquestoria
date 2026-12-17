@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import type { HexCoord } from '@/core/types/hex';
 import { canFoundCityAt } from '@/systems/city-territory-system';
@@ -34,14 +35,14 @@ export function configureFreightCoast(initial: ScenarioState, coast: FreightCoas
   const tiles = {
     ...initial.map.tiles,
     [gateKey]: {
-      ...initial.map.tiles[gateKey],
+      ...requireIndex(initial.map.tiles, gateKey),
       freightPassage: { id: site.passageId, ownerId: BUYER, open: false, allowedOperatorIds: [], approaches },
     },
   };
   const civilizations = { ...initial.civilizations };
   const earlyTechs = TECH_TREE.filter(tech => tech.era <= 4 && tech.id !== 'natural-philosophy').map(tech => tech.id);
   for (const owner of [BUYER, SELLER]) {
-    const civ = civilizations[owner];
+    const civ = requireIndex(civilizations, owner);
     civilizations[owner] = {
       ...civ,
       name: owner === BUYER ? 'North Reach' : 'South Reach',

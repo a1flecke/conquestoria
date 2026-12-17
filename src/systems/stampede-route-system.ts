@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32 } from './deterministic-hash';
 import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
 import type { CrisisForce, GameState, HerdRoute, HexCoord, Unit } from '@/core/types';
@@ -56,7 +57,7 @@ function legal(state: GameState, unit: Unit, coord: HexCoord, allowHostileBlocke
   const blockers = Object.values(state.units)
     .filter(candidate => candidate.id !== unit.id && !candidate.transportId && hexKey(candidate.position) === hexKey(coord));
   return Boolean(tile && LAND_TERRAINS.has(tile.terrain) && !isCityCenter(state, coord)
-    && (blockers.length === 0 || (blockers.length === 1 && allowHostileBlocker && isHostileOwnerTo(state, unit.owner, blockers[0]!.owner))));
+    && (blockers.length === 0 || (blockers.length === 1 && allowHostileBlocker && isHostileOwnerTo(state, unit.owner, requireIndex(blockers, 0).owner))));
 }
 
 function nextStep(state: GameState, record: CrisisForce, unit: Unit, center: HexCoord, from: HexCoord, allowHostileBlocker: boolean): HexCoord | undefined {
@@ -101,7 +102,7 @@ export function getHerdRoutePresentationForViewer(state: GameState, viewerId: st
       if (!unit || getVisibility(viewer.visibility, unit.position) !== 'visible') return [];
       const visibleSteps = route.steps.filter(step => getVisibility(viewer.visibility, step) === 'visible').map(step => ({ ...step }));
       if (visibleSteps.length !== route.steps.length) return [];
-      return [{ unitId: route.unitId, steps: visibleSteps, stopsAtFort: route.steps.length === 1 && isFort(state, route.steps[0]!) }];
+      return [{ unitId: route.unitId, steps: visibleSteps, stopsAtFort: route.steps.length === 1 && isFort(state, requireIndex(route.steps, 0)) }];
     });
   });
   return { routes };

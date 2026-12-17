@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
   MinorCivLeague,
@@ -57,10 +58,10 @@ function getLivingIndependentMinorIds(state: GameState): string[] {
 
 function isCompatibleMemberSet(state: GameState, memberIds: readonly string[]): boolean {
   for (let leftIndex = 0; leftIndex < memberIds.length; leftIndex += 1) {
-    const left = getLivingIndependentMinor(state, memberIds[leftIndex]);
+    const left = getLivingIndependentMinor(state, requireIndex(memberIds, leftIndex));
     if (!left) return false;
     for (let rightIndex = leftIndex + 1; rightIndex < memberIds.length; rightIndex += 1) {
-      const rightId = memberIds[rightIndex];
+      const rightId = requireIndex(memberIds, rightIndex);
       const right = getLivingIndependentMinor(state, rightId);
       if (!right) return false;
       const leftWars = left.minorCiv.diplomacy.atWarWith ?? [];
@@ -254,7 +255,7 @@ function chooseNameKey(state: GameState, compactId: string, usedNames: ReadonlyS
   const rng = createRng(`${state.gameId ?? 'legacy-game'}${compactId}`);
   const firstIndex = Math.floor(rng() * MINOR_CIV_LEAGUE_NAME_KEYS.length);
   for (let offset = 0; offset < MINOR_CIV_LEAGUE_NAME_KEYS.length; offset += 1) {
-    const nameKey = MINOR_CIV_LEAGUE_NAME_KEYS[(firstIndex + offset) % MINOR_CIV_LEAGUE_NAME_KEYS.length];
+    const nameKey = requireIndex(MINOR_CIV_LEAGUE_NAME_KEYS, (firstIndex + offset) % MINOR_CIV_LEAGUE_NAME_KEYS.length);
     if (!usedNames.has(nameKey)) return nameKey;
   }
   return null;
@@ -287,7 +288,7 @@ function formOrJoinCompacts(state: GameState): GameState {
       availableIds.slice(leftIndex + 1)
         .filter(rightId => isCompatibleMemberSet(state, [leftId, rightId]))
         .map(rightId => {
-          const [firstId, secondId] = [leftId, rightId].sort();
+          const [firstId, secondId] = leftId <= rightId ? [leftId, rightId] as const : [rightId, leftId] as const;
           const first = getLivingIndependentMinor(state, firstId)!;
           const second = getLivingIndependentMinor(state, secondId)!;
           return {

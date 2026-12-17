@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
   MinorCivCoalitionRecord,
@@ -183,14 +184,14 @@ export function applyRegionalGrievanceForMinorCivConquest(
       minorCivs: {
         ...nextState.minorCivs,
         [minorCivId]: {
-          ...nextState.minorCivs[minorCivId],
+          ...requireIndex(nextState.minorCivs, minorCivId),
           diplomacy: modifyRelationship(
-            nextState.minorCivs[minorCivId].diplomacy,
+            requireIndex(nextState.minorCivs, minorCivId).diplomacy,
             conquerorId,
             relationshipPenaltyForConquest(minorCiv, distance),
           ),
           regionalGrievanceByCiv: {
-            ...(nextState.minorCivs[minorCivId].regionalGrievanceByCiv ?? {}),
+            ...(requireIndex(nextState.minorCivs, minorCivId).regionalGrievanceByCiv ?? {}),
             [conquerorId]: nextGrievance,
           },
         },
@@ -226,7 +227,7 @@ export function processMinorCivRegionalGrievanceTurn(
     let nextGrievance: MinorCivRegionalGrievance = {
       ...grievance,
       pressure: Math.max(0, grievance.pressure),
-      status: resolveGrievanceStatus(grievance.pressure, resolveNeutralPressureEra(nextState, nextState.cities[minorCiv.cityId]!.position, targetCivId) ?? 1),
+      status: resolveGrievanceStatus(grievance.pressure, resolveNeutralPressureEra(nextState, requireIndex(nextState.cities, minorCiv.cityId).position, targetCivId) ?? 1),
       causes: [...grievance.causes],
     };
     if ((nextGrievance.decayBlockedUntilTurn ?? 0) < nextState.turn) {
@@ -237,7 +238,7 @@ export function processMinorCivRegionalGrievanceTurn(
     }
     nextGrievance = {
       ...nextGrievance,
-      status: resolveGrievanceStatus(nextGrievance.pressure, resolveNeutralPressureEra(nextState, nextState.cities[nextState.minorCivs[minorCivId]!.cityId]!.position, targetCivId) ?? 1),
+      status: resolveGrievanceStatus(nextGrievance.pressure, resolveNeutralPressureEra(nextState, requireIndex(nextState.cities, requireIndex(nextState.minorCivs, minorCivId).cityId).position, targetCivId) ?? 1),
     };
 
     grievanceByCiv[targetCivId] = nextGrievance;
@@ -248,7 +249,7 @@ export function processMinorCivRegionalGrievanceTurn(
     minorCivs: {
       ...nextState.minorCivs,
       [minorCivId]: {
-        ...nextState.minorCivs[minorCivId],
+        ...requireIndex(nextState.minorCivs, minorCivId),
         regionalGrievanceByCiv: grievanceByCiv,
       },
     },
@@ -475,7 +476,7 @@ function normalizeMemberIds(value: unknown, state: GameState): string[] | null {
   const ids = value.filter((memberId): memberId is string => (
     typeof memberId === 'string'
     && Boolean(state.minorCivs[memberId])
-    && !state.minorCivs[memberId].isDestroyed
+    && !requireIndex(state.minorCivs, memberId).isDestroyed
   ));
   if (ids.length !== value.length) return null;
   return Array.from(new Set(ids)).sort();

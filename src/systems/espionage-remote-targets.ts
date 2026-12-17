@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Who a remote-capable espionage mission may be aimed at (#1780).
  *
@@ -72,7 +73,7 @@ export function getRemoteMissionTargetsForViewer(
   const targets: RemoteMissionTarget[] = [];
   for (const civId of Object.keys(state.civilizations).sort()) {
     if (!isTargetableCiv(state, viewerCivId, civId)) continue;
-    const civName = state.civilizations[civId]!.name;
+    const civName = requireIndex(state.civilizations, civId).name;
     if (mode === 'empire') {
       const city = anchorCity(state, viewerCivId, civId);
       if (city) targets.push({ civId, civName, cityId: city.id, cityName: city.name });

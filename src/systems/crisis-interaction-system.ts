@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { getCityAppeaseCost } from './faction-commands';
@@ -95,8 +96,8 @@ export function applySendAid(
   const check = canSendAid(state, actorCivId, crisisId);
   if (!check.ok) return state;
 
-  const crisis = state.activeCrises![crisisId];
-  const actor = state.civilizations[actorCivId]!;
+  const crisis = requireIndex(state.activeCrises!, crisisId);
+  const actor = requireIndex(state.civilizations, actorCivId);
   const city = getSendAidCity(state, crisis)!;
 
   let nextState: GameState = {

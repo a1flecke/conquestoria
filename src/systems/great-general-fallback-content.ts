@@ -306,10 +306,10 @@ function toRoman(n: number): string {
 function buildIdentityFromDraw(civType: string, era: number, draw: FallbackDraw): GeneratedGeneralIdentity {
   const pool = GENERAL_FALLBACK_NAME_POOLS[draw.familyKey];
   const titles = GENERAL_FALLBACK_TITLES[draw.familyKey];
-  const given = pool.given[draw.givenIdx % pool.given.length]!;
-  const surname = pool.surname[draw.surnameIdx % pool.surname.length]!;
-  const title = titles[draw.titleIdx % titles.length]!;
-  const epithet = GENERAL_FALLBACK_EPITHETS[draw.epithetIdx % GENERAL_FALLBACK_EPITHETS.length]!;
+  const given = pool.given[draw.givenIdx % pool.given.length];
+  const surname = pool.surname[draw.surnameIdx % pool.surname.length];
+  const title = titles[draw.titleIdx % titles.length];
+  const epithet = GENERAL_FALLBACK_EPITHETS[draw.epithetIdx % GENERAL_FALLBACK_EPITHETS.length];
   const roman = draw.ordinal >= 2 ? ` ${toRoman(draw.ordinal)}` : '';
 
   const baseName = `${given} ${surname}`.replace(/\s+/g, ' ').trim();

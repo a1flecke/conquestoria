@@ -53,7 +53,10 @@ export function observedInterceptThreat(
  */
 export function airCoverRebaseDestination(context: AITacticalContext, unit: Unit, range: number) {
   return getLegalRebaseDestinations(context.state, unit.id)
-    .find(base => observedInterceptThreat(context, getAirBasePosition(context.state, base), range) === 'strike-aircraft');
+    .find(base => {
+      const position = getAirBasePosition(context.state, base);
+      return position && observedInterceptThreat(context, position, range) === 'strike-aircraft';
+    });
 }
 
 /**
@@ -65,7 +68,9 @@ export function defendRebaseDestination(context: AITacticalContext, unit: Unit, 
   const { state } = context;
   let best: { base: ReturnType<typeof getLegalRebaseDestinations>[number]; distance: number } | undefined;
   for (const base of getLegalRebaseDestinations(state, unit.id)) {
-    const distance = mapDistance(state.map, getAirBasePosition(state, base), target);
+    const position = getAirBasePosition(state, base);
+    if (!position) continue;
+    const distance = mapDistance(state.map, position, target);
     if (!best || distance < best.distance) best = { base, distance };
   }
   return best && best.distance < mapDistance(state.map, unit.position, target) ? best.base : undefined;

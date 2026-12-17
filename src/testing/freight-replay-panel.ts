@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import './freight-replay-panel.css';
 import type { GameSession } from '@/app/ports';
 import type { EventBus } from '@/core/event-bus';
@@ -107,9 +108,9 @@ function getFreightResult(state: ScenarioState, viewer: string, model: CapitalCo
       ? `${arrival} The Factory can use it next round.` : arrival;
   }
 
-  const demand = BUILDINGS.factory.fuelDemand!;
-  const production = (demand.poweredYields?.production ?? BUILDINGS.factory.yields.production) - (demand.fallbackYields.production ?? 0);
-  const science = (demand.poweredYields?.science ?? BUILDINGS.factory.yields.science) - (demand.fallbackYields.science ?? 0);
+  const demand = requireIndex(BUILDINGS, 'factory').fuelDemand!;
+  const production = (demand.poweredYields?.production ?? requireIndex(BUILDINGS, 'factory').yields.production) - (demand.fallbackYields.production ?? 0);
+  const science = (demand.poweredYields?.science ?? requireIndex(BUILDINGS, 'factory').yields.science) - (demand.fallbackYields.science ?? 0);
   const powered = `Round ${project.firstFueledRound}: ${homeName}’s Factory gained +${production} production and +${science} science from imported coal.`;
   const build = showBuild ? project.firstFueledBuild : undefined;
   const work = build ? ` The city put ${build.applied} production into ${getProductionDisplayName(build.itemId)} that round.` : '';
@@ -379,7 +380,7 @@ export function mountFreightReplayPanel(
       harbor.cost.textContent = model.harborBuilt || model.harborCost === undefined ? '' : `${model.harborCost} gold`;
       harborStatus.textContent = `Harbor completed in ${model.northName}`;
       harborStatus.hidden = !model.harborBuilt || Boolean(reviewed);
-      const harborYields = BUILDINGS.harbor.yields;
+      const harborYields = requireIndex(BUILDINGS, 'harbor').yields;
       const netGold = harborYields.gold - model.harborUpkeep;
       goldYield.value.textContent = `${netGold > 0 ? '+' : ''}${netGold}`;
       foodYield.value.textContent = `+${harborYields.food}`;

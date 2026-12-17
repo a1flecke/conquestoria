@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, HexCoord, Unit, WorkerActionType } from '@/core/types';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 import { getPrimarySupplySource } from '@/systems/supply-sources';
@@ -270,7 +271,7 @@ export function applyCompactReference(
     .filter(element => element.dataset?.unitReference === 'true');
   if (reference.length === 0) return;
 
-  if (actions.parentElement === wrapper) wrapper.insertBefore(actions, reference[0]);
+  if (actions.parentElement === wrapper) wrapper.insertBefore(actions, requireIndex(reference, 0));
 
   const toggle = document.createElement('button');
   toggle.type = 'button';

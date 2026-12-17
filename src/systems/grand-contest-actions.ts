@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-contests';
@@ -56,7 +57,7 @@ export function canDonateToContest(state: GameState, civId: string, amount: numb
   if (!eligibility.eligible) return { ok: false, reason: eligibility.reason };
   if (!contest.entrants[civId]) return { ok: false, reason: 'not-yet-entered' };
   if (!Number.isInteger(amount) || amount <= 0) return { ok: false, reason: 'invalid-amount' };
-  const civ = state.civilizations[civId]!;
+  const civ = requireIndex(state.civilizations, civId);
   if (amount > civ.gold) return { ok: false, reason: 'insufficient-gold' };
 
   const warnings: DonateWarning[] = [];
@@ -71,8 +72,8 @@ export function donateToContest(state: GameState, civId: string, amount: number,
   const check = canDonateToContest(state, civId, amount);
   if (!check.ok) return check;
   const contest = getOpenGrandContest(state)!;
-  const civ = state.civilizations[civId]!;
-  const entrant = contest.entrants[civId]!;
+  const civ = requireIndex(state.civilizations, civId);
+  const entrant = requireIndex(contest.entrants, civId);
   const nextState: GameState = {
     ...state,
     civilizations: { ...state.civilizations, [civId]: { ...civ, gold: civ.gold - amount } },

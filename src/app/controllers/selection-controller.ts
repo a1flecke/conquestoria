@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Owns unit selection: `selectUnit`, `deselectUnit`, `selectNextUnit`, and the
  * animated-move lifecycle around a selected unit (#787 phase 8c).
@@ -175,7 +176,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     selection.setRanges([], []);
     deps.clearUnloadState();
     renderLoop.clearHighlights();
-    renderLoop.animateUnitMove({ ...movedUnit, position: path[0]! }, path, () => {
+    renderLoop.animateUnitMove({ ...movedUnit, position: requireIndex(path, 0) }, path, () => {
       ceremonies.endAction();
       onSettled?.();
     });
@@ -257,7 +258,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     }
     // Skip current unit if it's in the list
     const filtered = unmoved.filter(u => u.id !== selection.getSelectedUnitId());
-    const next = filtered.length > 0 ? filtered[0] : unmoved[0];
+    const next = filtered.length > 0 ? requireIndex(filtered, 0) : requireIndex(unmoved, 0);
     selectUnit(next.id);
     renderLoop.camera.centerOn(next.position);
   }

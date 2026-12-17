@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapNeighbors } from './hex-utils';
 import { mapTileKeys } from './map-tile-keys';
@@ -155,7 +156,7 @@ export function getOwnedRoadTileCount(state: GameState, civId: string): number {
   let count = 0;
   const tiles = state.map.tiles;
   for (const key of mapTileKeys(tiles)) {
-    const tile = tiles[key]!;
+    const tile = requireIndex(tiles, key);
     if (tile.hasRoad && tile.owner === civId) count += 1;
   }
   return count;
