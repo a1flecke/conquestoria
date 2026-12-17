@@ -152,4 +152,28 @@ VERIFICATION_PARENT_TICKET=fixture PAIR_DIR="$tmp" PATH="$tmp/bin:$PATH" TMPDIR=
 [ "$(cat "$tmp/lint")" = test:lint-src ] || fail "6: expected exactly one source lint"
 awk '/^(PASS|FAIL) / { print $2 }' "$tmp/pair.log" | LC_ALL=C sort > "$tmp/paired"
 LC_ALL=C sort "$tmp/ran" | cmp - "$tmp/paired" || fail "6: local shards changed test coverage"
+# On a quiet host the third shard must participate and its failure must count.
+for name in a b c; do
+  cat > "$iso/tests/hooks/$name.test.sh" <<'EOF'
+name="${0##*/}"
+touch "$PAIR_DIR/$name"
+for _ in {1..100}; do
+  if [ -f "$PAIR_DIR/a.test.sh" ] && [ -f "$PAIR_DIR/b.test.sh" ] && [ -f "$PAIR_DIR/c.test.sh" ]; then
+    [ "$name" != c.test.sh ]
+    exit $?
+  fi
+  sleep 0.05
+done
+exit 2
+EOF
+done
+: > "$tmp/lint"
+rc=0
+VERIFICATION_PARENT_TICKET=fixture PAIR_DIR="$tmp" PATH="$tmp/bin:$PATH" TMPDIR="$tmp/runtmp" \
+  bash "$iso/tests/hooks/run.sh" --local-shards 3 > "$tmp/triple.log" 2>&1 || rc=$?
+[ "$rc" = 1 ] && grep -q '^FAIL c.test.sh' "$tmp/triple.log" && \
+  [ "$(grep -c '^PASS ' "$tmp/triple.log")" = 5 ] || fail "7: expected only shard three to fail: $(cat "$tmp/triple.log")"
+[ "$(cat "$tmp/lint")" = test:lint-src ] || fail "7: expected exactly one source lint"
+awk '/^(PASS|FAIL) / { print $2 }' "$tmp/triple.log" | LC_ALL=C sort > "$tmp/triple"
+LC_ALL=C sort "$tmp/ran" | cmp - "$tmp/triple" || fail "7: local shards changed test coverage"
 echo "all hook-test budget scenarios passed"
