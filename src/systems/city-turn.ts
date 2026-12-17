@@ -1,9 +1,8 @@
 import type { City, CivBonusEffect, DroppedProductionItem, GameMap, ProductionDropReason, UnitType } from '@/core/types';
 import { BUILDINGS } from './city-building-catalog';
 import { TRAINABLE_UNITS } from './city-unit-catalog';
-import { getTrainableUnitsForCiv, isBuildingObsolete, isUnitObsolete } from './city-availability';
+import { getNationalProjectBuildDenial, getQueueHeadSiteDenial, getQueuedBuildingDenial, getTrainableUnitsForCiv, isUnitObsolete } from './city-availability';
 import { getProductionCostForItem, type ProductionCostContext } from './city-production-cost';
-import { isCityCoastal } from './city-lifecycle';
 
 /**
  * City production completion and per-turn orchestration (#1008).
@@ -242,13 +241,9 @@ export function processCity(
     const filtered = newQueue.filter(item => {
       if (item.startsWith('legendary:')) return true;
       if (BUILDING_IDS.has(item)) {
-        const building = BUILDINGS[item];
-        if (isBuildingObsolete(building, completedTechs)) {
-          droppedProductionItems.push({ itemId: item, itemKind: 'building', reason: 'obsoleted' });
-          return false;
-        }
-        if (building.requiresBuildings?.some(required => !city.buildings.includes(required)) ?? false) {
-          droppedProductionItems.push({ itemId: item, itemKind: 'building', reason: 'no-longer-available' });
+        const reason = getQueuedBuildingDenial(BUILDINGS[item], city, completedTechs);
+        if (reason) {
+          droppedProductionItems.push({ itemId: item, itemKind: 'building', reason });
           return false;
         }
         return true;
@@ -287,8 +282,7 @@ export function processCity(
     const filteredNP = newQueue.filter((item: string) => {
       const bldg = BUILDINGS[item];
       if (!bldg?.nationalProject) return true;
-      const inWindow = era >= bldg.nationalProject.homeEra
-        && (bldg.nationalProject.milestone || era <= bldg.nationalProject.homeEra + 1);
+      const inWindow = getNationalProjectBuildDenial(bldg, era, undefined, undefined) !== 'build-window-expired';
       if (!inWindow) {
         droppedProductionItems.push({ itemId: item, itemKind: 'building', reason: 'build-window-expired' });
       }
@@ -312,7 +306,7 @@ export function processCity(
     const filteredDup = newQueue.filter((item: string) => {
       const bldg = BUILDINGS[item];
       if (!bldg?.nationalProject || !bldg.uniquePerEmpire) return true;
-      const alreadyBuiltElsewhere = builtNationalProjectKeys.has(`${city.owner}:${item}`);
+      const alreadyBuiltElsewhere = getNationalProjectBuildDenial(bldg, era, city.owner, builtNationalProjectKeys) === 'already-built-elsewhere';
       if (alreadyBuiltElsewhere) {
         droppedProductionItems.push({ itemId: item, itemKind: 'building', reason: 'already-built-elsewhere' });
       }
@@ -329,20 +323,18 @@ export function processCity(
   // A building with coastalRequired cannot be built in an inland city; if this city
   // lost coastal access (e.g. map-script edge case), remove the item silently.
   if (newQueue.length > 0) {
-    const headBuilding = BUILDINGS[newQueue[0]];
-    if (headBuilding?.coastalRequired && !isCityCoastal(city, map)) {
+    const headBuildingId = newQueue.at(0);
+    if (headBuildingId !== undefined && Object.hasOwn(BUILDINGS, headBuildingId)
+      && getQueueHeadSiteDenial(headBuildingId, city, map) === 'coastal-access-lost') {
       const dropped = newQueue.shift()!;
       droppedProductionItems.push({ itemId: dropped, itemKind: 'building', reason: 'coastal-access-lost' });
       newProgress = 0;
     }
     const headUnit = TRAINABLE_UNITS.find(unit => unit.type === newQueue[0]);
-    if (headUnit?.coastalRequired && !isCityCoastal(city, map)) {
+    const headUnitSiteDenial = headUnit ? getQueueHeadSiteDenial(headUnit.type, city, map) : null;
+    if (headUnitSiteDenial) {
       const dropped = newQueue.shift() as UnitType;
-      droppedProductionItems.push({ itemId: dropped, itemKind: 'unit', reason: 'coastal-access-lost' });
-      newProgress = 0;
-    } else if (headUnit?.trainedFromBuilding && !(city.buildings ?? []).includes(headUnit.trainedFromBuilding)) {
-      const dropped = newQueue.shift() as UnitType;
-      droppedProductionItems.push({ itemId: dropped, itemKind: 'unit', reason: 'training-building-missing' });
+      droppedProductionItems.push({ itemId: dropped, itemKind: 'unit', reason: headUnitSiteDenial });
       newProgress = 0;
     } else if (headUnit) {
       const blocker = unitCompletionBlocker?.(headUnit.type);
