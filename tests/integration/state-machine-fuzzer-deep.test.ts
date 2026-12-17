@@ -4,6 +4,7 @@ import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 import { checkCorpusProperties } from '../helpers/corpus-properties';
+import { checkCorpusOrders } from '../helpers/corpus-orders';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { normalizeLoadedState } from '@/storage/save-manager';
@@ -70,6 +71,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       rounds.push(round);
       const context = scenario.seed + ' round ' + round;
       assertGameStateInvariants(state, context);
+      checkCorpusOrders(state, context);
       const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)));
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
