@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { BarbarianCamp, City, PirateFleet, GameState, GameMap, HexCoord } from '@/core/types';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';
@@ -58,7 +59,7 @@ function humanAssetPositions(state: GameState, humanId: string): HexCoord[] {
     ...Object.values(state.units)
       .filter(unit => unit.owner === humanId && !unit.transportId)
       .map(unit => unit.position),
-    ...mapTileKeys(state.map.tiles).map(key => state.map.tiles[key]!)
+    ...mapTileKeys(state.map.tiles).map(key => requireIndex(state.map.tiles, key))
       .filter(tile =>
         tile.owner === humanId
         && tile.resource !== null
@@ -301,7 +302,7 @@ export function processIndependentThreatPressure(
   };
   for (const humanId of humanIds) {
     const landmassIds = [...new Set(
-      nextState.civilizations[humanId].cities.flatMap(cityId => {
+      requireIndex(nextState.civilizations, humanId).cities.flatMap(cityId => {
         const city = nextState.cities[cityId];
         const regionKey = city
           ? nextState.map.tiles[hexKey(city.position)]?.regionKey
@@ -405,8 +406,8 @@ const BANDIT_LORD_NAMES: Record<string, string[]> = {
 };
 
 export function pickBanditName(civType: string, rng: () => number): string {
-  const pool = BANDIT_LORD_NAMES[civType] ?? BANDIT_LORD_NAMES['generic'];
-  return pool[Math.floor(rng() * pool.length)];
+  const pool = BANDIT_LORD_NAMES[civType] ?? requireIndex(BANDIT_LORD_NAMES, 'generic');
+  return requireIndex(pool, Math.floor(rng() * pool.length));
 }
 
 // ── Resurgent camp strength by era ───────────────────────────────────────────
@@ -415,7 +416,7 @@ const ERA_STRENGTH: Record<number, [number, number]> = {
 };
 
 function resurgenceCampStrength(era: number, rng: () => number): number {
-  const [low, high] = ERA_STRENGTH[era] ?? ERA_STRENGTH[4];
+  const [low, high] = ERA_STRENGTH[era] ?? requireIndex(ERA_STRENGTH, 4);
   return low + Math.floor(rng() * (high - low));
 }
 
@@ -479,7 +480,7 @@ export function processLandResurgence(
 
   if (candidates.length === 0) return state;
 
-  const chosen = candidates[Math.floor(rng() * candidates.length)];
+  const chosen = requireIndex(candidates, Math.floor(rng() * candidates.length));
   const isBanditLord = score >= BANDIT_LORD_THRESHOLD;
   const civ = state.civilizations[civId];
   const strength = resurgenceCampStrength(resolveCivilizationEra(civ?.techState.completed ?? []), rng);
@@ -571,7 +572,7 @@ export function createPirateFleetNear(
 
   if (spawnCandidates.length === 0) return { state, fleetId: null };
 
-  const spawnTile = spawnCandidates[Math.floor(rng() * spawnCandidates.length)];
+  const spawnTile = requireIndex(spawnCandidates, Math.floor(rng() * spawnCandidates.length));
 
   const pirateUnit = createUnit(unitType, PIRATE_OWNER, spawnTile.coord, state.idCounters);
   const fleetId = `fleet-${pirateUnit.id}`;

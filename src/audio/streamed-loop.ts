@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Streamed playback of a long looping music track (#1466).
  *
@@ -95,7 +96,7 @@ export class StreamedLoopTrack {
   /** Whether a decode covers the packets `first..last` at the length the plan promised (see `LENGTH_TOLERANCE`). */
   private hasExpectedLength(buffer: AudioBuffer, first: number, last: number): boolean {
     const { p, q } = this.plan.ratio;
-    const frames = Math.round(((this.stream.granules[last]! - this.stream.granules[first]!) * p) / q);
+    const frames = Math.round(((requireIndex(this.stream.granules, last) - requireIndex(this.stream.granules, first)) * p) / q);
     return Math.abs(buffer.length - frames) <= LENGTH_TOLERANCE;
   }
 
@@ -108,24 +109,24 @@ export class StreamedLoopTrack {
     const { stream } = this;
     const { p, q } = this.plan.ratio;
     const rate = ctx.sampleRate;
-    const firstWindow = this.plan.windows[0]!;
+    const firstWindow = requireIndex(this.plan.windows, 0);
     if (!this.hasExpectedLength(first, firstWindow.firstPacket, firstWindow.lastPacket)) return false;
     const lastFrame = firstWindow.startFrame + first.length;
     // A packet on the resampler grid between 1 s and the end of window 0 (minus room for the comparison).
     let probe = -1;
     for (let i = 1; i < stream.packets.length; i++) {
-      if (stream.granules[i]! % q !== 0) continue;
-      const frame = (stream.granules[i]! / q) * p;
+      if (requireIndex(stream.granules, i) % q !== 0) continue;
+      const frame = (requireIndex(stream.granules, i) / q) * p;
       if (frame < rate) continue;
       if (frame + 1.6 * rate > lastFrame) break;
       probe = i;
       break;
     }
     if (probe < 0) return false;
-    const probeStart = (stream.granules[probe]! / q) * p;
+    const probeStart = (requireIndex(stream.granules, probe) / q) * p;
     let probeEnd = probe + 1;
-    const targetGranule = stream.granules[probe]! + Math.ceil((1.1 * rate * q) / p);
-    while (probeEnd < stream.packets.length - 1 && stream.granules[probeEnd]! < targetGranule) probeEnd++;
+    const targetGranule = requireIndex(stream.granules, probe) + Math.ceil((1.1 * rate * q) / p);
+    while (probeEnd < stream.packets.length - 1 && requireIndex(stream.granules, probeEnd) < targetGranule) probeEnd++;
     let mini: AudioBuffer;
     try {
       const bytes = buildWindowStream(stream, probe, probeEnd);
@@ -144,7 +145,7 @@ export class StreamedLoopTrack {
       for (let i = from; i < to; i++) {
         const reference = a[probeStart - firstWindow.startFrame + i];
         if (reference === undefined) return false;
-        max = Math.max(max, Math.abs(reference - b[i]!));
+        max = Math.max(max, Math.abs(reference - requireIndex(b, i)));
       }
       if (!(max <= VERIFY_TOLERANCE)) return false;
     }
@@ -155,7 +156,7 @@ export class StreamedLoopTrack {
   async prepare(ctx: StreamContext): Promise<PreparedStreamedLoop | null> {
     let first: AudioBuffer;
     try {
-      first = await this.decodeWindow(ctx, this.plan.windows[0]!);
+      first = await this.decodeWindow(ctx, requireIndex(this.plan.windows, 0));
     } catch {
       return null;
     }
@@ -228,7 +229,7 @@ export class StreamedLoopPlayer {
     const first = this.firstBuffer;
     this.firstBuffer = null;
     if (first) {
-      this.schedule(this.track.plan.windows[0]!, first);
+      this.schedule(requireIndex(this.track.plan.windows, 0), first);
       this.nextIndex = 1 % this.track.plan.windows.length;
     }
     this.pump();
@@ -282,7 +283,7 @@ export class StreamedLoopPlayer {
     if (this.state !== 'playing' || this.decoding) return;
     if (this.aheadSeconds() >= this.track.options.lookaheadSeconds) return;
     const windows = this.track.plan.windows;
-    const window = windows[this.nextIndex]!;
+    const window = requireIndex(windows, this.nextIndex);
     const generation = this.generation;
     this.decoding = true;
     this.track.decodeWindow(this.ctx, window).then(buffer => {

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { notifyCanvasAssetReady } from '../canvas-asset-ready';
 import { derivePalette } from './sprite-system';
 import {
@@ -95,7 +96,7 @@ class SpriteLoadQueue {
   schedule(priority: number, work: () => Promise<void>): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       let index = this.pending.length;
-      while (index > 0 && this.pending[index - 1]!.priority > priority) index -= 1;
+      while (index > 0 && requireIndex(this.pending, index - 1).priority > priority) index -= 1;
       this.pending.splice(index, 0, { priority, work, resolve, reject });
       // Start work on a microtask, not here: a synchronous burst (pirates, then every civilization)
       // must be fully queued and sorted before the first task is chosen, or the first few entries

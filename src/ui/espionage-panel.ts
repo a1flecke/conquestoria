@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/ui/espionage-panel.ts
 import { DEBRIEF_TURNS, PROMOTION_XP_THRESHOLD } from '../systems/espionage-presentation';
 import {
@@ -75,7 +76,7 @@ function appendMissionStage(
       durationTag.style.cssText = 'color:#b8bfd0;font-size:10px;';
       topRow.appendChild(durationTag);
       if (successChances && successChances[mission.id] !== undefined) {
-        const pct = Math.round((successChances[mission.id] as number) * 100);
+        const pct = Math.round((requireIndex(successChances, mission.id)) * 100);
         const pctTag = createEl('span', `${pct}%`);
         pctTag.style.cssText = 'color:#7cff8a;font-size:10px;font-weight:700;';
         const breakdown = successBreakdown?.[mission.id];

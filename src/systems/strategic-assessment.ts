@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // #1236: the viewer-safe "state of the nation" projection the Council (#1237) and its
 // change history (#1238) consume. Pure and deterministic: no RNG, no mutation, no events,
 // no session/DOM, no save field. It summarizes facts the game already owns -- it never
@@ -217,8 +218,8 @@ function buildConstraints(state: GameState, viewerCivId: string): StrategicConst
     const causeText = causes.length === 0
       ? ''
       : causes.length === 1
-        ? ` Its biggest pressure is ${causes[0].label} (+${causes[0].amount}).`
-        : ` Its biggest pressures are ${causes[0].label} (+${causes[0].amount}) and ${causes[1].label} (+${causes[1].amount}).`;
+        ? ` Its biggest pressure is ${requireIndex(causes, 0).label} (+${requireIndex(causes, 0).amount}).`
+        : ` Its biggest pressures are ${requireIndex(causes, 0).label} (+${requireIndex(causes, 0).amount}) and ${requireIndex(causes, 1).label} (+${requireIndex(causes, 1).amount}).`;
     constraints.push({
       kind: 'unrest',
       severity: clampSeverity(revolt ? 85 + Math.min(10, unrest.unrestTurns) : 55 + Math.min(15, unrest.unrestTurns * 3)),

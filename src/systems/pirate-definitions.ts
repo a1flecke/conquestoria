@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32Raw } from './deterministic-hash';
 import type { UnitType } from '@/core/types';
 import type { PirateBehavior, PirateMaritimeStage } from '@/core/pirate-state';
@@ -193,7 +194,7 @@ export const PIRATE_ACTION_RULES = {
 } as const;
 
 export function getPirateStageDefinition(stage: PirateMaritimeStage): PirateStageDefinition {
-  return PIRATE_STAGE_DEFINITIONS[stage - 1];
+  return requireIndex(PIRATE_STAGE_DEFINITIONS, stage - 1);
 }
 
 export function getPirateTributeCost(behavior: PirateBehavior, stage: PirateMaritimeStage): number {
@@ -225,7 +226,7 @@ function drawWeightedHull(
     draw -= entry.weight;
     if (draw < 0) return entry.hull;
   }
-  return entries[entries.length - 1].hull;
+  return requireIndex(entries, entries.length - 1).hull;
 }
 
 /**

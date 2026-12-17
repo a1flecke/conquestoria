@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { EventBus } from '@/core/event-bus';
 import type { HexCoord } from '@/core/types/hex';
 import { hexKey } from '@/systems/hex-utils';
@@ -53,14 +54,14 @@ function createMap(shortDetour: boolean): GameMap {
       regionKey: q <= 3 ? (r <= 3 ? 'north-coast' : 'west-coast') : 'east-coast',
     };
   }));
-  Object.assign(tiles[hexKey(PASSAGE)], {
+  Object.assign(requireIndex(tiles, hexKey(PASSAGE)), {
     freightPassage: {
       id: FREIGHT_REPLAY.passageId, ownerId: BUYER, open: false, allowedOperatorIds: [],
       approaches: [{ q: 3, r: 5 }, { q: 5, r: 5 }],
     },
   });
-  Object.assign(tiles[hexKey(OUTPOST)], { terrain: 'forest', resource: 'ivory' });
-  return { width: rows[0].length, height: rows.length, tiles, wrapsHorizontally: false, rivers: [] };
+  Object.assign(requireIndex(tiles, hexKey(OUTPOST)), { terrain: 'forest', resource: 'ivory' });
+  return { width: requireIndex(rows, 0).length, height: rows.length, tiles, wrapsHorizontally: false, rivers: [] };
 }
 
 function addTrader(state: ScenarioState, id: string, position: HexCoord, home: string, good: typeof COAL): ScenarioState {
@@ -156,6 +157,6 @@ export function configureFreightReplay(initial: ScenarioState, shortDetour: bool
   const productionProgress = getProductionCostForCivItem(harbor.state, BUYER, NORTH, 'harbor') - 18;
   return {
     ...harbor.state,
-    cities: { ...harbor.state.cities, [NORTH]: { ...harbor.state.cities[NORTH], productionProgress } },
+    cities: { ...harbor.state.cities, [NORTH]: { ...requireIndex(harbor.state.cities, NORTH), productionProgress } },
   };
 }

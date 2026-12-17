@@ -1,6 +1,7 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord } from '@/core/types';
 import { getLandTerrain, placeResources, createRng, createNoise } from './map-generator';
-import { hexKey } from './hex-utils';
+import { parseHexKey, hexKey } from './hex-utils';
 import { generateRivers, applyRiversToMap } from './river-system';
 import { tagLandmassRegions } from './landmass-tagger';
 
@@ -38,7 +39,7 @@ export function generateContinentMap(
 
     while (queue.length > 0) {
       const cur = queue.shift()!;
-      for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]) {
+      for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]] as const) {
         const nb: HexCoord = { q: cur.q + dq, r: cur.r + dr };
         if (nb.q < 0 || nb.q >= width || nb.r < 0 || nb.r >= height) continue;
         const nbk = hexKey(nb);
@@ -57,7 +58,7 @@ export function generateContinentMap(
 
   // Force 3-hex ocean border at edges
   for (const key of [...landSet]) {
-    const [q, r] = key.split(',').map(Number);
+    const { q, r } = parseHexKey(key);
     if (q < 3 || q >= width - 3 || r < 3 || r >= height - 3) {
       landSet.delete(key);
     }
@@ -76,7 +77,7 @@ export function generateContinentMap(
       if (continentHexes.has(hexKey({ q, r }))) continue;
       let minDist = Infinity;
       for (const ck of continentHexes) {
-        const [cq, cr] = ck.split(',').map(Number);
+        const { q: cq, r: cr } = parseHexKey(ck);
         const d = Math.abs(q - cq) + Math.abs(r - cr);
         if (d < minDist) minDist = d;
       }
@@ -98,7 +99,7 @@ export function generateContinentMap(
         islandHexes.add(hexKey(cur));
         added++;
       }
-      for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]) {
+      for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]] as const) {
         const nb: HexCoord = { q: cur.q + dq, r: cur.r + dr };
         if (nb.q < 3 || nb.q >= width - 3 || nb.r < 3 || nb.r >= height - 3) continue;
         const nbk = hexKey(nb);
@@ -114,7 +115,7 @@ export function generateContinentMap(
   const tiles: Record<string, import('@/core/types').HexTile> = {};
 
   function hasOceanNeighbor(q: number, r: number): boolean {
-    for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]) {
+    for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]] as const) {
       const nbk = hexKey({ q: q + dq, r: r + dr });
       if (!allLand.has(nbk)) return true;
     }
@@ -171,7 +172,7 @@ export function generateContinentMap(
     const tile = tiles[key];
     if (!tile || tile.terrain === 'ocean' || tile.terrain === 'coast') continue;
     if (rng() < 0.15) {
-      tile.resource = ISLAND_RESOURCES[Math.floor(rng() * ISLAND_RESOURCES.length)];
+      tile.resource = requireIndex(ISLAND_RESOURCES, Math.floor(rng() * ISLAND_RESOURCES.length));
     }
   }
 

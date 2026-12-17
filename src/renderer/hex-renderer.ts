@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile, TerrainType, VisibilityMap } from '@/core/types';
 import { hexToPixel, mapHexesInRange, mapNeighbors, HEX_CORNERS_POINTY, hexKey } from '@/systems/hex-utils';
 import { Camera } from '@/app/view-models/camera';
@@ -628,8 +629,8 @@ function drawTerrainTransitions(
   size: number,
 ): void {
   for (const { corner, kind } of edges) {
-    const a = HEX_CORNERS_POINTY[corner]!;
-    const b = HEX_CORNERS_POINTY[(corner + 1) % 6]!;
+    const a = requireIndex(HEX_CORNERS_POINTY, corner);
+    const b = requireIndex(HEX_CORNERS_POINTY, (corner + 1) % 6);
     const style = TERRAIN_EDGE_STYLES[kind];
     const innerInset = 0.24;
     const innerReach = style.feather ? 0.54 : 0.62;
@@ -676,7 +677,7 @@ function drawHex(
 ): void {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
-    const corner = HEX_CORNERS_POINTY[i];
+    const corner = requireIndex(HEX_CORNERS_POINTY, i);
     const x = cx + corner.dx * size;
     const y = cy + corner.dy * size;
     if (i === 0) ctx.moveTo(x, y);
@@ -844,7 +845,7 @@ export function drawHexHighlight(
 ): void {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
-    const corner = HEX_CORNERS_POINTY[i];
+    const corner = requireIndex(HEX_CORNERS_POINTY, i);
     const x = cx + corner.dx * size;
     const y = cy + corner.dy * size;
     if (i === 0) ctx.moveTo(x, y);
@@ -872,7 +873,7 @@ export function drawKeyboardCursor(ctx: CanvasRenderingContext2D, cx: number, cy
   const trace = (): void => {
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
-      const corner = HEX_CORNERS_POINTY[i];
+      const corner = requireIndex(HEX_CORNERS_POINTY, i);
       const x = cx + corner.dx * size * 0.94;
       const y = cy + corner.dy * size * 0.94;
       if (i === 0) ctx.moveTo(x, y);

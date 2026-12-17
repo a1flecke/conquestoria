@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Cyber-drain and network-exploit notifications, plus the shared
  * `network:audio-cue` handler both exploit events emit into (#787 phase 7).
@@ -54,9 +55,9 @@ export const registerNetworkPresentation: PresentationRegistrar = (bus, ctx) => 
     }),
     bus.on('network:audio-cue', ({ cue, viewerIds }) => {
       if (cue === 'constructive-resolution') {
-        ctx.notifier.deliver(viewerIds[0]!, 'Stable network plan milestone reached: three resolutions recorded.', 'success');
+        ctx.notifier.deliver(requireIndex(viewerIds, 0), 'Stable network plan milestone reached: three resolutions recorded.', 'success');
       } else if (cue === 'recovery') {
-        ctx.notifier.deliver(viewerIds[0]!, 'Network recovery complete.', 'success');
+        ctx.notifier.deliver(requireIndex(viewerIds, 0), 'Network recovery complete.', 'success');
       }
     }),
   ];

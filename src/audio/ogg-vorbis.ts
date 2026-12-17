@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Ogg/Vorbis packet layer for streamed music (#1466).
  *
@@ -52,7 +53,7 @@ const CRC_TABLE: Uint32Array = (() => {
 
 export function oggCrc32(bytes: Uint8Array): number {
   let crc = 0;
-  for (let i = 0; i < bytes.length; i++) crc = ((crc << 8) ^ CRC_TABLE[((crc >>> 24) ^ bytes[i]!) & 0xff]!) >>> 0;
+  for (let i = 0; i < bytes.length; i++) crc = ((crc << 8) ^ requireIndex(CRC_TABLE, ((crc >>> 24) ^ requireIndex(bytes, i)) & 0xff)) >>> 0;
   return crc >>> 0;
 }
 
@@ -61,7 +62,7 @@ export function oggCrc32(bytes: Uint8Array): number {
 const VORBIS_ID = [0x76, 0x6f, 0x72, 0x62, 0x69, 0x73]; // "vorbis"
 
 function readU32(bytes: Uint8Array, at: number): number {
-  return (bytes[at]! | (bytes[at + 1]! << 8) | (bytes[at + 2]! << 16) | (bytes[at + 3]! << 24)) >>> 0;
+  return (requireIndex(bytes, at) | (requireIndex(bytes, at + 1) << 8) | (requireIndex(bytes, at + 2) << 16) | (requireIndex(bytes, at + 3) << 24)) >>> 0;
 }
 
 function readGranule(bytes: Uint8Array, at: number): number {
@@ -73,7 +74,7 @@ function readGranule(bytes: Uint8Array, at: number): number {
 }
 
 function bit(bytes: Uint8Array, pos: number): number {
-  return (bytes[pos >> 3]! >> (pos & 7)) & 1;
+  return (requireIndex(bytes, pos >> 3) >> (pos & 7)) & 1;
 }
 
 function bits(bytes: Uint8Array, pos: number, count: number): number {
@@ -91,7 +92,7 @@ function bits(bytes: Uint8Array, pos: number, count: number): number {
 function parseModeBlockFlags(setup: Uint8Array): number[] {
   const last = setup.length - 1;
   let top = 7;
-  while (top >= 0 && !((setup[last]! >> top) & 1)) top--;
+  while (top >= 0 && !((requireIndex(setup, last) >> top) & 1)) top--;
   if (top < 0) throw new OggVorbisError('setup header has no framing bit');
   const framingPos = last * 8 + top;
   let best: number[] | null = null;
@@ -129,18 +130,18 @@ function readPackets(bytes: Uint8Array): { serial: number; packets: RawPacket[] 
     const pageSerial = readU32(bytes, p + 14);
     if (serial === null) serial = pageSerial;
     else if (pageSerial !== serial) throw new OggVorbisError('multiplexed or chained Ogg streams are not supported');
-    const segmentCount = bytes[p + 26]!;
+    const segmentCount = requireIndex(bytes, p + 26);
     let body = p + 27 + segmentCount;
     if (body > bytes.length) throw new OggVorbisError('truncated segment table');
     for (let s = 0; s < segmentCount; s++) {
-      const length = bytes[p + 27 + s]!;
+      const length = requireIndex(bytes, p + 27 + s);
       if (body + length > bytes.length) throw new OggVorbisError('truncated page body');
       carry.push(bytes.subarray(body, body + length));
       body += length;
       if (length < 255) {
         let packet: Uint8Array;
         if (carry.length === 1) {
-          packet = carry[0]!;
+          packet = requireIndex(carry, 0);
         } else {
           let total = 0;
           for (const part of carry) total += part.length;
@@ -167,15 +168,15 @@ function hasVorbisId(packet: Uint8Array, type: number): boolean {
 export function parseOggVorbis(bytes: Uint8Array): OggVorbisStream {
   const { serial, packets: raw } = readPackets(bytes);
   if (raw.length < 5) throw new OggVorbisError('too few packets');
-  const [identification, comment, setup] = [raw[0]!.bytes, raw[1]!.bytes, raw[2]!.bytes];
+  const [identification, comment, setup] = [requireIndex(raw, 0).bytes, requireIndex(raw, 1).bytes, requireIndex(raw, 2).bytes];
   if (!hasVorbisId(identification, 1) || identification.length < 30) throw new OggVorbisError('missing Vorbis identification header');
   if (!hasVorbisId(comment, 3)) throw new OggVorbisError('missing Vorbis comment header');
   if (!hasVorbisId(setup, 5)) throw new OggVorbisError('missing Vorbis setup header');
   if (readU32(identification, 7) !== 0) throw new OggVorbisError('unsupported Vorbis version');
-  const channels = identification[11]!;
+  const channels = requireIndex(identification, 11);
   const nativeRate = readU32(identification, 12);
-  const shortBlock = 1 << (identification[28]! & 0x0f);
-  const longBlock = 1 << (identification[28]! >> 4);
+  const shortBlock = 1 << (requireIndex(identification, 28) & 0x0f);
+  const longBlock = 1 << (requireIndex(identification, 28) >> 4);
   if (channels < 1 || nativeRate < 8000 || shortBlock > longBlock) throw new OggVorbisError('implausible Vorbis parameters');
   // Header packets are written on pages of their own; one that cannot fit a page is not supported.
   if (Math.ceil(setup.length / 255) + 1 > 255) throw new OggVorbisError('setup header too large');
@@ -188,9 +189,9 @@ export function parseOggVorbis(bytes: Uint8Array): OggVorbisStream {
   let total = 0;
   let previousSize = 0;
   for (let i = 0; i < audio.length; i++) {
-    const packet = audio[i]!.bytes;
-    if (packet.length === 0 || (packet[0]! & 1) !== 0) throw new OggVorbisError('unexpected non-audio packet');
-    const mode = modeBits === 0 ? 0 : (packet[0]! >> 1) & ((1 << modeBits) - 1);
+    const packet = requireIndex(audio, i).bytes;
+    if (packet.length === 0 || (requireIndex(packet, 0) & 1) !== 0) throw new OggVorbisError('unexpected non-audio packet');
+    const mode = modeBits === 0 ? 0 : (requireIndex(packet, 0) >> 1) & ((1 << modeBits) - 1);
     if (mode >= modes.length) throw new OggVorbisError('packet names an unknown mode');
     const size = modes[mode] ? longBlock : shortBlock;
     if (i > 0) total += previousSize / 4 + size / 4;
@@ -204,22 +205,22 @@ export function parseOggVorbis(bytes: Uint8Array): OggVorbisStream {
   // A minority may be off by less than half a long block without accumulating: three shipped war tracks have a
   // handful of pages whose granule is 448 samples ahead, while the decoder's own output agrees with the packet
   // accounting (verified against the full decode), so the encoder's granule is the loose one there.
-  let totalNativeSamples = granules[audio.length - 1]!;
+  let totalNativeSamples = requireIndex(granules, audio.length - 1);
   let anchored = 0;
   let exact = 0;
   for (let i = 0; i < audio.length; i++) {
-    const pageGranule = audio[i]!.pageGranule;
+    const pageGranule = requireIndex(audio, i).pageGranule;
     if (pageGranule < 0) continue;
     if (i === audio.length - 1) {
       // The final page may be trimmed (the end of the last block is padding), never extended.
-      if (pageGranule > granules[i]! || granules[i]! - pageGranule >= 2 * longBlock) {
+      if (pageGranule > requireIndex(granules, i) || requireIndex(granules, i) - pageGranule >= 2 * longBlock) {
         throw new OggVorbisError('final granule position disagrees with the packet sizes');
       }
       totalNativeSamples = pageGranule;
       continue;
     }
     anchored++;
-    const deviation = Math.abs(pageGranule - granules[i]!);
+    const deviation = Math.abs(pageGranule - requireIndex(granules, i));
     if (deviation >= longBlock / 2) throw new OggVorbisError('page granule positions disagree with the packet sizes');
     if (deviation === 0) exact++;
   }
@@ -273,21 +274,21 @@ export function buildWindowStream(stream: OggVorbisStream, first: number, last: 
   if (!Number.isInteger(first) || !Number.isInteger(last) || first < 0 || last <= first || last >= stream.packets.length) {
     throw new OggVorbisError(`invalid packet window ${first}..${last}`);
   }
-  const base = stream.granules[first]!;
+  const base = requireIndex(stream.granules, first);
   const pages: Uint8Array[] = [];
   let sequence = 0;
   pages.push(writePage(stream.serial, sequence++, 0x02, 0, [stream.headers[0]]));
   pages.push(writePage(stream.serial, sequence++, 0, 0, [stream.headers[1]]));
   pages.push(writePage(stream.serial, sequence++, 0, 0, [stream.headers[2]]));
-  pages.push(writePage(stream.serial, sequence++, 0, 0, [stream.packets[first]!]));
+  pages.push(writePage(stream.serial, sequence++, 0, 0, [requireIndex(stream.packets, first)]));
   let group: Uint8Array[] = [];
   let groupBytes = 0;
   for (let i = first + 1; i <= last; i++) {
-    group.push(stream.packets[i]!);
-    groupBytes += stream.packets[i]!.length;
+    group.push(requireIndex(stream.packets, i));
+    groupBytes += requireIndex(stream.packets, i).length;
     const isLast = i === last;
     if (isLast || groupBytes >= 3500 || group.length >= 100) {
-      pages.push(writePage(stream.serial, sequence++, isLast ? 0x04 : 0, stream.granules[i]! - base, group));
+      pages.push(writePage(stream.serial, sequence++, isLast ? 0x04 : 0, requireIndex(stream.granules, i) - base, group));
       group = [];
       groupBytes = 0;
     }

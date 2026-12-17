@@ -23,7 +23,7 @@ import { hexKey, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isPositionCoastal } from '@/systems/city-system';
 import { evaluateExpansionTarget } from './ai-strategy';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 
 /**
  * How far from an operational anchor a site may sit. This is a COST bound, not a
@@ -160,7 +160,7 @@ export function getKnownExpansionSites(
     for (const coord of mapHexesInRange(knownMap, anchor, EXPANSION_SEARCH_RADIUS)) {
       const key = hexKey(coord);
       if (considered.has(key) || !knownMap.tiles[key]) continue;
-      considered.set(key, knownMap.tiles[key]!.coord);
+      considered.set(key, knownMap.tiles[key].coord);
     }
   }
   // A pinned site (the civ's currently in-progress expand target) must stay
@@ -169,12 +169,12 @@ export function getKnownExpansionSites(
   // an anchor), but this keeps the guarantee independent of that assumption.
   const pinnedKey = pinnedAnchor ? hexKey(pinnedAnchor) : undefined;
   if (pinnedKey && !considered.has(pinnedKey) && knownMap.tiles[pinnedKey]) {
-    considered.set(pinnedKey, knownMap.tiles[pinnedKey]!.coord);
+    considered.set(pinnedKey, knownMap.tiles[pinnedKey].coord);
   }
 
   const sites: AIExpansionSite[] = [];
   for (const [key, coord] of considered) {
-    const tile = knownMap.tiles[key]!;
+    const tile = requireIndex(knownMap.tiles, key);
     if (!isCityCenterTerrain(tile.terrain)) continue;
     // Claimed territory always lies within MAX_CULTURAL_TERRITORY_RADIUS of its city, which is
     // inside MIN_CITY_CENTER_DISTANCE, so a tile the civ sees as claimed is too close to some

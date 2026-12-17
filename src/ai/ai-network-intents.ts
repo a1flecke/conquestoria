@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getChallengeProfileForCiv } from '@/core/opponent-challenge';
@@ -72,8 +73,8 @@ export function assignNetworkIntentsForAI(
 
     const rng = createRng(`${nextState.gameId ?? 'legacy'}:${nextState.turn}:${civId}:${sourceUnitId}:network`);
     const chosen = rng() < profile.seededSuboptimalChance && candidates.length > 1
-      ? candidates[Math.min(profile.tacticalTopK, candidates.length) - 1]!
-      : candidates[0]!;
+      ? requireIndex(candidates, Math.min(profile.tacticalTopK, candidates.length) - 1)
+      : requireIndex(candidates, 0);
     const assigned = assignNetworkPlan(nextState, {
       ownerCivId: civId,
       sourceUnitId,

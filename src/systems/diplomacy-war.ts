@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * War and peace transitions. The public, bilateral entry points are
  * `declareMajorWar` / `makeMajorPeace` (#995); the single-side `declareWar` /
@@ -160,7 +161,7 @@ export function addWarPair(state: GameState, attackerId: string, defenderId: str
     const diplomacy = { ...declared, treaties: declared.treaties.filter(t => t.civA !== attackerId && t.civB !== attackerId) };
     if (next.civilizations[defenderId]) next = withDiplomacy(next, defenderId, diplomacy);
     else {
-      const ended = endMinorCivQuestForWar({ ...next.minorCivs[defenderId], diplomacy }, attackerId, state.turn);
+      const ended = endMinorCivQuestForWar({ ...requireIndex(next.minorCivs, defenderId), diplomacy }, attackerId, state.turn);
       next = { ...next, minorCivs: { ...next.minorCivs, [defenderId]: ended.minor } };
       if (ended.brokenChainId) bus?.emit('minor-civ:alliance-broken', { minorCivId: defenderId, majorCivId: attackerId, chainId: ended.brokenChainId });
     }
@@ -193,9 +194,9 @@ function removeMajorWarPair(state: GameState, aId: string, bId: string): GameSta
   // Retire only combatants whose last opponent in a record is this peace pair.
   if (isAtWar(a.diplomacy, bId)) next = recordParticipantLeft(next, aId, bId, state.turn);
   if (isAtWar(b.diplomacy, aId)) next = recordParticipantLeft(next, bId, aId, state.turn);
-  if (isAtWar(a.diplomacy, bId)) next = withDiplomacy(next, aId, makePeace(next.civilizations[aId].diplomacy, bId, state.turn));
-  if (isAtWar(next.civilizations[bId].diplomacy, aId)) {
-    next = withDiplomacy(next, bId, makePeace(next.civilizations[bId].diplomacy, aId, state.turn));
+  if (isAtWar(a.diplomacy, bId)) next = withDiplomacy(next, aId, makePeace(requireIndex(next.civilizations, aId).diplomacy, bId, state.turn));
+  if (isAtWar(requireIndex(next.civilizations, bId).diplomacy, aId)) {
+    next = withDiplomacy(next, bId, makePeace(requireIndex(next.civilizations, bId).diplomacy, aId, state.turn));
   }
   return next;
 }
@@ -273,16 +274,16 @@ export function applyVassalageWarConsequences(before: GameState, after: GameStat
   for (const [vassalId, candidate] of Object.entries(after.civilizations)) {
     const overlordId = candidate.diplomacy?.vassalage?.overlord;
     if (!overlordId || !hasActiveVassalage(next, vassalId, overlordId)) continue;
-    const overlord = next.civilizations[overlordId];
+    const overlord = requireIndex(next.civilizations, overlordId);
     const newAgreement = before.civilizations[vassalId]?.diplomacy.vassalage.overlord !== overlordId;
     for (const enemyId of overlord.diplomacy.atWarWith) {
-      if (enemyId === vassalId || isAtWar(next.civilizations[vassalId].diplomacy, enemyId)) continue;
+      if (enemyId === vassalId || isAtWar(requireIndex(next.civilizations, vassalId).diplomacy, enemyId)) continue;
       if (!newAgreement && before.civilizations[overlordId]?.diplomacy.atWarWith.includes(enemyId)) continue;
       const joined = addWarPair(next, vassalId, enemyId, false, bus);
       if (joined !== next) bus?.emit('diplomacy:vassal-auto-war', { vassalId, overlordId, targetCivId: enemyId });
       next = joined;
     }
-    let dip = next.civilizations[vassalId].diplomacy;
+    let dip = requireIndex(next.civilizations, vassalId).diplomacy;
     if (newAgreement) {
       for (const enemyId of dip.atWarWith) {
         if (enemyId !== overlordId && !isAtWar(overlord.diplomacy, enemyId)) dip = onVassalAttacked(dip, enemyId);
@@ -296,7 +297,7 @@ export function applyVassalageWarConsequences(before: GameState, after: GameStat
         bus?.emit('diplomacy:protection-requested', { vassalId, overlordId, attackerId: timer.attackerCivId });
       }
     }
-    if (dip !== next.civilizations[vassalId].diplomacy || timers.length !== dip.vassalage.protectionTimers.length) {
+    if (dip !== requireIndex(next.civilizations, vassalId).diplomacy || timers.length !== dip.vassalage.protectionTimers.length) {
       next = withDiplomacy(next, vassalId, { ...dip, vassalage: { ...dip.vassalage, protectionTimers: timers } });
     }
   }

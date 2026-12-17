@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EspionageCivState, EspionageState, GameState } from '@/core/types';
 import { ESPIONAGE_TECH_MAX_SPIES } from './espionage-catalog';
 
@@ -30,7 +31,7 @@ export function initializeEspionage(state: GameState): EspionageState {
     // Calculate max spies based on completed espionage techs
     let maxSpies = 0;
     for (const [techId, spyCount] of Object.entries(ESPIONAGE_TECH_MAX_SPIES)) {
-      if (state.civilizations[civId].techState.completed.includes(techId)) {
+      if (requireIndex(state.civilizations, civId).techState.completed.includes(techId)) {
         maxSpies = Math.max(maxSpies, spyCount);
       }
     }

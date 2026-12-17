@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, MinorCivState, Quest, QuestAction, QuestTarget, QuestType } from '@/core/types';
 import { calculateCivEconomy } from './economy-system';
 import { getCivAvailableResources } from './resource-acquisition-system';
@@ -149,7 +150,7 @@ function hasRouteCapacity(state: GameState, cityId: string): boolean {
 }
 
 function idleCaravanCanReachDestination(state: GameState, majorCivId: string, destinationId: string): boolean {
-  return state.civilizations[majorCivId].units
+  return requireIndex(state.civilizations, majorCivId).units
     .map(unitId => state.units[unitId])
     .filter(unit => unit?.type === 'caravan' && !unit.committedToRouteId)
     .some(caravan => Boolean(caravan && canEstablishRoute(state, caravan, destinationId).ok));
@@ -252,9 +253,9 @@ function applyProgress(
   goldCost: number = 0,
 ): GameState {
   const nextState = withWritableQuestRecords(state, actorCivId, minorCivId);
-  if (goldCost > 0) nextState.civilizations[actorCivId].gold -= goldCost;
-  const activeQuests = nextState.minorCivs[minorCivId].activeQuests;
-  activeQuests[actorCivId] = { ...activeQuests[actorCivId], progress: activeQuests[actorCivId].progress + 1 };
+  if (goldCost > 0) requireIndex(nextState.civilizations, actorCivId).gold -= goldCost;
+  const activeQuests = requireIndex(nextState.minorCivs, minorCivId).activeQuests;
+  activeQuests[actorCivId] = { ...requireIndex(activeQuests, actorCivId), progress: requireIndex(activeQuests, actorCivId).progress + 1 };
   return nextState;
 }
 
@@ -263,7 +264,7 @@ const destroyCampHandler: QuestObjectiveHandler = {
     if (option.type !== 'destroy_camp') return null;
     const issuer = getIssuerContext(context);
     if (!issuer) return null;
-    const visibility = context.state.civilizations[context.majorCivId].visibility;
+    const visibility = requireIndex(context.state.civilizations, context.majorCivId).visibility;
     const camp = Object.values(context.state.barbarianCamps)
       .filter(candidate => mapDistance(context.state.map, candidate.position, issuer.issuerCity.position) <= option.radius)
       .filter(candidate => getVisibility(visibility, candidate.position) === 'visible')

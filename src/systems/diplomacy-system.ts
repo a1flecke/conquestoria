@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Diplomacy integration layer + public command surface.
  *
@@ -291,7 +292,7 @@ export function applyDiplomaticAction(
   const eligibility = resolveDiplomaticAction(state, actorId, targetCivId, action);
   if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason };
 
-  const target = state.civilizations[targetCivId]!;
+  const target = requireIndex(state.civilizations, targetCivId);
   const done = (next: GameState): DiplomaticActionResult => ({ ok: true, state: next });
 
   switch (action) {

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { hasActiveRecoveredHarnesses } from './world-actor-queries';
 import { fnv1a32 } from './deterministic-hash';
 import type { GameState, RogueElephantHostState, RogueHostTarget, UnitType } from '@/core/types';
@@ -109,7 +110,7 @@ export function startRogueElephantHostWarning(
   if (!positions) return state;
   const forceId = `rogue-elephant-host-${targetCivId}-${state.turn}`;
   let next: GameState = { ...state, units: { ...state.units } };
-  const handler = createUnit('rogue_handler', CRISIS_FORCE_OWNER, positions[0]!, next.idCounters);
+  const handler = createUnit('rogue_handler', CRISIS_FORCE_OWNER, requireIndex(positions, 0), next.idCounters);
   handler.combatStrengthOverride = getRogueHandlerStrength(era);
   next.units[handler.id] = handler;
   const unitIds = [handler.id];
@@ -259,7 +260,7 @@ export function resolveRogueElephantHostOutcome(
 
 export function consumeRecoveredHarnesses(state: GameState, targetCivId: string, unitType: UnitType): GameState {
   if (unitType !== 'war_elephant' || !hasActiveRecoveredHarnesses(state, targetCivId)) return state;
-  const host = state.rogueElephantHosts![targetCivId]!;
+  const host = requireIndex(state.rogueElephantHosts!, targetCivId);
   return {
     ...state,
     rogueElephantHosts: { ...state.rogueElephantHosts, [targetCivId]: { ...host, recoveredHarnesses: { ...host.recoveredHarnesses!, consumed: true } } },

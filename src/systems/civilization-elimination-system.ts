@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import type { EventBus } from '@/core/event-bus';
@@ -122,12 +123,12 @@ export function eliminateCivilization(
 
   next = removeUnits(next, removedUnits, { reason: 'eliminated' }).state;
   next.civilizations[civId] = {
-    ...next.civilizations[civId],
+    ...requireIndex(next.civilizations, civId),
     cities: [],
     units: [],
     isEliminated: true,
     nearDefeat: false,
-    diplomacy: { ...next.civilizations[civId].diplomacy,
+    diplomacy: { ...requireIndex(next.civilizations, civId).diplomacy,
       relationships: {},
       atWarWith: [],
       treaties: [],
@@ -135,7 +136,7 @@ export function eliminateCivilization(
       // #988: a dead civ pursues no war goal -- its own declared purposes
       // against everyone else are moot the instant it is eliminated.
       warGoals: {},
-      vassalage: { ...defaultVassalage, ...(next.civilizations[civId].diplomacy.vassalage ?? {}), overlord: null, vassals: [], protectionScore: 100, protectionTimers: [] },
+      vassalage: { ...defaultVassalage, ...requireIndex(next.civilizations, civId).diplomacy.vassalage, overlord: null, vassals: [], protectionScore: 100, protectionTimers: [] },
     },
   };
 

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { Tech, TechState, TechTrack } from '@/core/types';
 import { estimateTurnsToComplete } from '@/systems/pacing-model';
 import { TECH_TREE, getEffectiveTechCost } from '@/systems/tech-system';
@@ -109,7 +110,7 @@ function isQueueOrderValid(state: TechState, queue: string[]): boolean {
 }
 
 function getLastCompletedTechId(state: TechState): string | null {
-  return state.completed.length > 0 ? state.completed[state.completed.length - 1] : null;
+  return state.completed.length > 0 ? requireIndex(state.completed, state.completed.length - 1) : null;
 }
 
 function collectPrerequisitePath(techId: string, path: Set<string>, techsById: ReadonlyMap<string, Tech>): void {
@@ -183,7 +184,7 @@ export function simulateResearchQueueTiming(
   let progress = Math.max(0, state.researchProgress);
 
   for (let index = 0; index < queuedIds.length; index += 1) {
-    const techId = queuedIds[index];
+    const techId = requireIndex(queuedIds, index);
     const tech = techs.find(candidate => candidate.id === techId);
     if (!tech || completed.includes(techId)) {
       progress = 0;

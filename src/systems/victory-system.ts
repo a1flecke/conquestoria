@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { isMajorCivOwner } from '@/core/owner-kind';
@@ -23,7 +24,7 @@ export function checkDominationVictory(state: GameState): string | null {
     .filter(fact => evaluateDominationFacts(facts, fact.civId, competitive).conditionMet)
     .map(fact => fact.civId);
 
-  return candidates.length === 1 ? candidates[0] : null;
+  return candidates.length === 1 ? requireIndex(candidates, 0) : null;
 }
 
 export function getDominationResolutionBlocker(

@@ -13,7 +13,7 @@ import type { EventBus } from '@/core/event-bus';
 import { modifyRelationship } from './diplomacy-state';
 import { hasMetCivilization } from './discovery-system';
 import { resolveWorldPressureFlags } from './world-pressure-flags';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 
 export interface CrisisInteractionDefinition {
   id: 'hunt_their_foe' | 'send_aid' | 'exploit_weakness' | 'sabotage_relief';
@@ -82,7 +82,7 @@ export function getWitnessCivIds(state: GameState, actorId: string, targetId: st
   return Object.keys(state.civilizations)
     .filter(civId => civId !== actorId && civId !== targetId)
     // #1934: having met both parties outlives a civ; an eliminated one sees nothing and holds no relationship.
-    .filter(civId => !state.civilizations[civId].isEliminated)
+    .filter(civId => !requireIndex(state.civilizations, civId).isEliminated)
     .filter(civId => hasMetCivilization(state, civId, actorId) && hasMetCivilization(state, civId, targetId))
     .sort();
 }

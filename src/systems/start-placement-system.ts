@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32 } from './deterministic-hash';
 import type {
   GameMap,
@@ -104,7 +105,7 @@ function minimumDistance(positions: HexCoord[], map: GameMap): number | null {
   let result = Infinity;
   for (let i = 0; i < positions.length; i++) {
     for (let j = i + 1; j < positions.length; j++) {
-      result = Math.min(result, getStartPositionDistance(map, positions[i], positions[j]));
+      result = Math.min(result, getStartPositionDistance(map, requireIndex(positions, i), requireIndex(positions, j)));
     }
   }
   return result;
@@ -135,8 +136,8 @@ function assignBalancedSites(
     });
     return input.civilizationTypeIds.map((civilizationTypeId, index) => ({
       civilizationTypeId,
-      position: { ...sites[siteIndexOf[index]].coord },
-      historicalAnchor: anchors[index],
+      position: { ...requireIndex(sites, requireIndex(siteIndexOf, index)).coord },
+      historicalAnchor: requireIndex(anchors, index),
       usedFallback: anchors[index] === null,
     }));
   }
@@ -151,8 +152,8 @@ function assignBalancedSites(
 
   return input.civilizationTypeIds.map((civilizationTypeId, index) => ({
     civilizationTypeId,
-    position: { ...sites[siteIndexOf[index]].coord },
-    historicalAnchor: anchors[index],
+    position: { ...requireIndex(sites, requireIndex(siteIndexOf, index)).coord },
+    historicalAnchor: requireIndex(anchors, index),
     usedFallback: anchors[index] === null,
   }));
 }
@@ -206,18 +207,18 @@ function placeHistorical(
       };
     }
     fallbackIndices.forEach((civIndex, siteIndex) => {
-      positions[civIndex] = { ...selection.sites[siteIndex].coord };
+      positions[civIndex] = { ...requireIndex(selection.sites, siteIndex).coord };
     });
   }
 
-  const fallbackCivilizationTypeIds = fallbackIndices.map(index => input.civilizationTypeIds[index]);
+  const fallbackCivilizationTypeIds = fallbackIndices.map(index => requireIndex(input.civilizationTypeIds, index));
   const resolved = positions as HexCoord[];
   return {
     ok: true,
     positions: resolved,
     assignments: input.civilizationTypeIds.map((civilizationTypeId, index) => ({
       civilizationTypeId,
-      position: resolved[index],
+      position: requireIndex(resolved, index),
       historicalAnchor: isGeographicMapScript(input.mapScript)
         ? getGeographicStartAnchor(input.mapScript, input.mapSize, civilizationTypeId)
         : null,
@@ -343,7 +344,7 @@ export function confirmHomeland(state: GameState, civId: string, index: number):
   if (!choice) return deny('not-active');
   if (!Number.isInteger(index) || index < 0 || index >= choice.options.length) return deny('bad-index');
   const starters = startersOf(state, civId)!;
-  const target = choice.options[index].coord;
+  const target = requireIndex(choice.options, index).coord;
   if (index !== choice.selected) {
     for (const unit of [starters.settler, starters.warrior]) {
       if (!isLegalSpawnTile(state, { ownerId: civId, unitType: unit.type, stacking: 'same-owner' }, target)) return deny('occupied');
@@ -356,7 +357,7 @@ export function confirmHomeland(state: GameState, civId: string, index: number):
     [starters.settler.id]: move(starters.settler),
     [starters.warrior.id]: move(starters.warrior),
   };
-  const civ = state.civilizations[civId];
+  const civ = requireIndex(state.civilizations, civId);
   const civUnits = civ.units.map(id => units[id]).filter((unit): unit is Unit => unit != null);
   const visibility = updateVisibility(createVisibilityMap(), civUnits, state.map).visibility;
   const civilizations: GameState['civilizations'] = {

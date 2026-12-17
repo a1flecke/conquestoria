@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   CustomCivDefinition,
   HotSeatConfig,
@@ -479,8 +480,8 @@ export function showHotSeatSetup(
     // Set placeholder and value via DOM properties (not attributes) to avoid XSS
     const inputs = panel.querySelectorAll('.player-name-input') as NodeListOf<HTMLInputElement>;
     inputs.forEach((input, i) => {
-      input.placeholder = defaultNames[i];
-      input.value = defaultNames[i];
+      input.placeholder = requireIndex(defaultNames, i);
+      input.value = requireIndex(defaultNames, i);
       input.setAttribute('aria-label', `Player ${i + 1} name`);
     });
 
@@ -523,15 +524,15 @@ export function showHotSeatSetup(
       `;
       // Inject player name via textContent (user-entered, XSS risk)
       const passNameEl = panel.querySelector('[data-text="hs-pass-name"]');
-      if (passNameEl) passNameEl.textContent = players[playerIdx].name;
+      if (passNameEl) passNameEl.textContent = requireIndex(players, playerIdx).name;
       const passBtnEl = panel.querySelector('[data-text="hs-pass-btn"]');
-      if (passBtnEl) passBtnEl.textContent = `I'm ${players[playerIdx].name}`;
+      if (passBtnEl) passBtnEl.textContent = `I'm ${requireIndex(players, playerIdx).name}`;
 
       panel.querySelector('#hs-civ-ready')?.addEventListener('click', () => {
         showCivSelector(playerIdx);
       });
       stageReady({
-        title: `Pass the device to ${players[playerIdx].name}`,
+        title: `Pass the device to ${requireIndex(players, playerIdx).name}`,
         initialFocus: panel.querySelector<HTMLElement>('#hs-civ-ready'),
       });
     } else {
@@ -573,7 +574,7 @@ export function showHotSeatSetup(
     replaceSetupOverlay(() => {
       createCivSelectPanel(container, {
         onSelect: (civId: string) => {
-          players[playerIdx].civType = civId;
+          requireIndex(players, playerIdx).civType = civId;
           chosenCivs.push(civId);
           showPersonalChallengeStage(playerIdx);
         },
@@ -582,7 +583,7 @@ export function showHotSeatSetup(
         },
       }, {
         disabledCivs: chosenCivs,
-        headerText: `${players[playerIdx].name}, choose your civilization`,
+        headerText: `${requireIndex(players, playerIdx).name}, choose your civilization`,
         civDefinitions,
         // Every player now passes through the personal-difficulty screen next,
         // so this button never actually starts the game — label it "Next" so it
@@ -601,16 +602,16 @@ export function showHotSeatSetup(
     panel.appendChild(title);
 
     const subtitle = document.createElement('p');
-    subtitle.textContent = `${players[playerIdx].name}, this only affects crises and unrest for your own empire — it's private to you.`;
+    subtitle.textContent = `${requireIndex(players, playerIdx).name}, this only affects crises and unrest for your own empire — it's private to you.`;
     subtitle.style.cssText = 'font-size:13px;opacity:0.72;margin:0 0 20px;text-align:center;max-width:420px;';
     panel.appendChild(subtitle);
 
     const selector = createOpponentChallengeSelector({
-      selected: players[playerIdx].challenge ?? 'standard',
+      selected: requireIndex(players, playerIdx).challenge ?? 'standard',
       mode: 'new-game',
       label: 'Your personal difficulty',
       onSelect: challenge => {
-        players[playerIdx].challenge = challenge;
+        requireIndex(players, playerIdx).challenge = challenge;
       },
     });
     selector.style.maxWidth = '840px';
@@ -621,7 +622,7 @@ export function showHotSeatSetup(
     const nextButton = createGameButton(playerIdx + 1 < players.length ? 'Next Player' : 'Start Game', 'primary');
     nextButton.id = 'hs-personal-challenge-next';
     nextButton.addEventListener('click', () => {
-      players[playerIdx].challenge ??= 'standard';
+      requireIndex(players, playerIdx).challenge ??= 'standard';
       if (playerIdx + 1 < players.length) {
         showCivPickStage(playerIdx + 1);
       } else {

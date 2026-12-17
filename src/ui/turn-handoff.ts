@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import {
   clearEventsForPlayer,
@@ -182,7 +183,7 @@ export function showTurnHandoff(
       overlay.querySelector<HTMLElement>('#turn-handoff-title')?.focus();
       return;
     }
-    const first = focusable[0]!;
+    const first = requireIndex(focusable, 0);
     const last = focusable.at(-1)!;
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
@@ -266,7 +267,7 @@ export function showTurnHandoff(
       ['Cities', String(summary.cities)],
       ['Units', String(summary.units)],
       ['Research', summary.currentResearch ?? 'None'],
-    ]) {
+    ] as const) {
       const fact = document.createElement('div');
       fact.style.cssText = 'min-width:0;background:rgba(255,255,255,0.06);border-radius:8px;padding:10px;';
       appendText(fact, 'strong', value).style.cssText = 'display:block;';

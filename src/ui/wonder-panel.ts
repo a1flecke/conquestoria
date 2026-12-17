@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, LegendaryWonderStartedIntelEntry } from '@/core/types';
 import {
   getLegendaryWonderPresentationForCity,
@@ -152,7 +153,7 @@ export function createWonderPanel(
       const recommendedIds = new Set(recommendedEntries.map(entry => entry.wonderId));
       const laterEntries = cityEntries.filter(entry => !recommendedIds.has(entry.wonderId));
       if (recommendedEntries.length > 0) {
-        appendGuidanceStrip(shell, recommendedEntries[0], startOnce);
+        appendGuidanceStrip(shell, requireIndex(recommendedEntries, 0), startOnce);
       }
       appendProjectSection(
         shell,

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
 import { hexKey, mapNeighbors } from './hex-utils';
 
@@ -70,7 +71,7 @@ export function tagLandmassRegions(map: GameMap): Record<string, HexTile> {
   const components: string[][] = [];
 
   for (const key of Object.keys(tiles)) {
-    const tile = tiles[key];
+    const tile = requireIndex(tiles, key);
     if (visited.has(key)) continue;
     if (tile.terrain === 'ocean' || tile.terrain === 'coast') continue;
 
@@ -82,6 +83,7 @@ export function tagLandmassRegions(map: GameMap): Record<string, HexTile> {
       const cur = queue.shift()!;
       component.push(cur);
       const [q, r] = cur.split(',').map(Number);
+      if (q === undefined || r === undefined) throw new Error(`Invalid tile key: ${cur}`);
       const neighbors = mapNeighbors(map, { q, r });
       for (const nb of neighbors) {
         const nbKey = hexKey(nb);
@@ -106,7 +108,7 @@ export function tagLandmassRegions(map: GameMap): Record<string, HexTile> {
       ? `continent-${continentIdx++}`
       : `island-${islandIdx++}`;
     for (const key of component) {
-      tiles[key] = { ...tiles[key], regionKey: id };
+      tiles[key] = { ...requireIndex(tiles, key), regionKey: id };
     }
   }
 

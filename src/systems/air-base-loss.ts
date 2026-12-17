@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
 import { appendNotification } from '@/core/notification-log';
 import { fnv1a32CodePointLead } from './deterministic-hash';
@@ -117,7 +118,7 @@ export function resolveAirBaseLoss(
           ...nextState,
           units: {
             ...nextState.units,
-            [unit.id]: { ...nextState.units[unit.id]!, airBase: destination, position: { ...position } },
+            [unit.id]: { ...requireIndex(nextState.units, unit.id), airBase: destination, position: { ...position } },
           },
         };
         outcomes.push({ aircraftId: unit.id, outcome: 'evacuated' });
@@ -144,13 +145,13 @@ export function resolveAirBaseLoss(
         const position = getAirBasePosition(nextState, destination!)!;
         nextState = {
           ...nextState,
-          units: { ...nextState.units, [unit.id]: { ...nextState.units[unit.id]!, airBase: destination!, position: { ...position } } },
+          units: { ...nextState.units, [unit.id]: { ...requireIndex(nextState.units, unit.id), airBase: destination!, position: { ...position } } },
         };
       } else if (resolution === 'destroyed') {
         nextState = removeAirUnits(nextState, new Set([unit.id]));
       } else {
         // #884: a captured aircraft comes up fresh for its new owner; strain is the old owner's tempo.
-        const { airStrain: _capturedStrain, ...current } = nextState.units[unit.id]!;
+        const { airStrain: _capturedStrain, ...current } = requireIndex(nextState.units, unit.id);
         const previousOwner = current.owner;
         nextState = {
           ...nextState,

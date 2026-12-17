@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import type {
   PirateFactionId,
@@ -170,7 +171,7 @@ function factionReferencePosition(state: GameState, factionId: string): HexCoord
   const faction = state.pirates?.factions[factionId];
   if (!faction) return null;
   const units = faction.shipIds.map(id => state.units[id]).filter((unit): unit is Unit => Boolean(unit));
-  if (units.length > 0) return [...units].sort((a, b) => a.id.localeCompare(b.id))[0].position;
+  if (units.length > 0) return requireIndex([...units].sort((a, b) => a.id.localeCompare(b.id)), 0).position;
   return faction.headquarters.kind === 'coastal-enclave' ? faction.headquarters.position : null;
 }
 
@@ -470,7 +471,7 @@ export function planFlotillaRelocation(state: GameState, factionId: string): Pir
   }
   if (candidates.length === 0) return null;
   const rng = createRng(`pirate-relocation:${state.gameId ?? 'game'}:${state.turn}:${factionId}`);
-  const candidate = candidates[Math.floor(rng() * candidates.length)];
+  const candidate = requireIndex(candidates, Math.floor(rng() * candidates.length));
   const length = 2 + Math.floor(rng() * Math.min(3, candidate.path.length - 1));
   return { ...candidate, path: candidate.path.slice(0, length) };
 }
@@ -486,7 +487,7 @@ function relocationResult(
 }
 
 function clearRelocationPlan(state: GameState, factionId: PirateFactionId): GameState {
-  const faction = state.pirates!.factions[factionId];
+  const faction = requireIndex(state.pirates!.factions, factionId);
   if (faction.headquarters.kind !== 'deep-sea-flotilla') return state;
   return {
     ...state,
@@ -539,7 +540,7 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
 
   const movingUnits = faction.shipIds
     .map(id => state.units[id])
-    .filter((unit): unit is Unit => Boolean(unit) && mapDistance(state.map, flagship.position, unit.position) <= 2);
+    .filter((unit): unit is Unit => !!unit && mapDistance(state.map, flagship.position, unit.position) <= 2);
   if (!movingUnits.some(unit => unit.id === flagship.id)) return cancel('flagship-missing');
   const movingIds = new Set(movingUnits.map(unit => unit.id));
   const stationary = new Set(Object.values(state.units)
@@ -617,7 +618,7 @@ export function derivePirateRaids(
       .filter(candidate => isEligibleVictim(state, faction.id, candidate.owner) && isCoastalCity(state, candidate.id))
       .filter(candidate => faction.shipIds.some(id => {
         return Object.hasOwn(state.units, id)
-          && mapDistance(state.map, state.units[id].position, candidate.position) === 1;
+          && mapDistance(state.map, requireIndex(state.units, id).position, candidate.position) === 1;
       }))
       .sort((a, b) => a.id.localeCompare(b.id))[0];
     const victimCivId = kill?.victimCivId ?? adjacentCity?.owner;
@@ -697,7 +698,7 @@ export function derivePirateSieges(state: GameState, blockades: PirateBlockade[]
       factionId: faction.id,
       cityId: blockade.cityId,
       victimCivId: blockade.victimCivId,
-      rawDamage: PIRATE_SIEGE_DAMAGE[faction.maritimeStage] ?? 0,
+      rawDamage: PIRATE_SIEGE_DAMAGE[faction.maritimeStage],
     });
   }
   return sieges;

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   BuildableImprovementType,
   City,
@@ -247,7 +248,7 @@ export function applyWorkerAction(
 
   const nextCities = { ...state.cities };
   if (boostedCityId) {
-    const boostedCity = nextCities[boostedCityId];
+    const boostedCity = requireIndex(nextCities, boostedCityId);
     nextCities[boostedCityId] = {
       ...boostedCity,
       productionProgress: boostedCity.productionProgress + forestProductionBonus,
@@ -290,7 +291,7 @@ export function applyWorkerAction(
   }
 
   const messageParts = [getWorkerActionLabel(action)];
-  if (forestProductionBonus > 0) messageParts.push(`+${forestProductionBonus} production in ${nextCities[boostedCityId!].name}`);
+  if (forestProductionBonus > 0) messageParts.push(`+${forestProductionBonus} production in ${requireIndex(nextCities, boostedCityId!).name}`);
   if (workerLost) messageParts.push('worker lost draining swamp');
   else if (workerConsumed) messageParts.push('worker used up');
   else messageParts.push(`${chargesAfter}/${DEFAULT_WORKER_CHARGES} charges left`);

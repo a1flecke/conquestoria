@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/renderer/terrain/terrain-tiles.ts
 // Hand-crafted SVG terrain tile variants for each TerrainType.
 // 4 variants per type; variant selected by Math.abs(q*7 + r*13) % 4.
@@ -88,5 +89,5 @@ export const TERRAIN_TILES: Record<TerrainType, [string, string, string, string]
 
 export function getTerrainTile(terrain: TerrainType, q: number, r: number): string {
   const variants = TERRAIN_TILES[terrain];
-  return variants[Math.abs(q * 7 + r * 13) % 4];
+  return requireIndex(variants, Math.abs(q * 7 + r * 13) % 4);
 }

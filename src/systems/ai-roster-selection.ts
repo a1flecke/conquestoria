@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32 } from './deterministic-hash';
 import type {
   CivDefinition,
@@ -113,7 +114,7 @@ export function selectAIRoster(input: AIRosterSelectionInput): AIRosterSelection
       for (let j = i + 1; j < selectedLocations.length; j++) {
         minimumHistoricalDistance = Math.min(
           minimumHistoricalDistance,
-          distance(selectedLocations[i], selectedLocations[j], input),
+          distance(requireIndex(selectedLocations, i), requireIndex(selectedLocations, j), input),
         );
       }
     }

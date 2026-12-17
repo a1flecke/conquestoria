@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CrisisArchetype, HexCoord, UnitType } from '@/core/types';
 import { getOccupiedCityMood } from '@/systems/city-occupation-system';
 import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
@@ -194,7 +195,7 @@ function drawFittedText(
 export function getCityBannerTextColor(backgroundColor: string): string {
   const match = /^#([0-9a-f]{6})$/i.exec(backgroundColor);
   if (!match) return '#fff';
-  const value = Number.parseInt(match[1], 16);
+  const value = Number.parseInt(requireIndex(match, 1), 16);
   const red = (value >> 16) & 0xff;
   const green = (value >> 8) & 0xff;
   const blue = value & 0xff;
@@ -225,8 +226,8 @@ function getArchitecturePalette(item: CityRenderItem): { wall: string; roof: str
   const eraLightness = Math.min(4, Math.max(0, item.presentation.architectureEra - 1));
   const stale = item.presentation.visibilityMode === 'last-seen';
   return {
-    wall: stale ? '#89857d' : ['#dfcfaa', '#d8c8a4', '#c7c3b5', '#b8bec1', '#adb8bd'][eraLightness],
-    roof: stale ? '#66635e' : FAMILY_ROOF_COLORS[item.presentation.visualFamily] ?? FAMILY_ROOF_COLORS.generic,
+    wall: stale ? '#89857d' : requireIndex(['#dfcfaa', '#d8c8a4', '#c7c3b5', '#b8bec1', '#adb8bd'], eraLightness),
+    roof: stale ? '#66635e' : FAMILY_ROOF_COLORS[item.presentation.visualFamily] ?? requireIndex(FAMILY_ROOF_COLORS, 'generic'),
     trim: stale ? '#55524d' : '#3d3a35',
   };
 }
@@ -497,7 +498,7 @@ export function drawCityProductionBadgePass(ctx: CanvasRenderingContext2D, item:
   // matter beyond looks: an old training emoji shared a glyph with the
   // under-siege status badge on the opposite corner of the city. Wonders without
   // production art and not-yet-loaded sprites fall through to the neutral construction marker.
-  const queueHead = item.city.productionQueue[0];
+  const queueHead = requireIndex(item.city.productionQueue, 0);
   const { center, bounds } = getCityBadgeLayout(item.screen, item.size).production;
   const spriteImage = spriteCache.getBuilding(queueHead, item.city.owner)
     ?? spriteCache.getUnit(queueHead as UnitType, item.city.owner);

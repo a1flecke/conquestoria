@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, TradeRouteModeId } from '@/core/types';
 import type { ResourceProcurementTerms, TradeGoodId } from '@/core/types/commerce';
 import { getResourceDefinition } from '@/systems/resource-source-eligibility';
@@ -366,12 +367,12 @@ export function openEstablishRoutePanel(
           for (const [label, action] of [
             ['↑', () => {
               if (index === 0) return;
-              [procurementOrders[index - 1], procurementOrders[index]] = [procurementOrders[index]!, procurementOrders[index - 1]!];
+              [procurementOrders[index - 1], procurementOrders[index]] = [requireIndex(procurementOrders, index), requireIndex(procurementOrders, index - 1)];
               renderOrders();
             }],
             ['↓', () => {
               if (index >= procurementOrders.length - 1) return;
-              [procurementOrders[index + 1], procurementOrders[index]] = [procurementOrders[index]!, procurementOrders[index + 1]!];
+              [procurementOrders[index + 1], procurementOrders[index]] = [requireIndex(procurementOrders, index), requireIndex(procurementOrders, index + 1)];
               renderOrders();
             }],
             ['✕', () => { procurementOrders.splice(index, 1); renderOrders(); }],

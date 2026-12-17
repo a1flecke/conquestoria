@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { hasActiveHerdingInsight } from './world-actor-queries';
 import { fnv1a32 } from './deterministic-hash';
 import type { GameState, StampedeState, UnitType } from '@/core/types';
@@ -179,7 +180,7 @@ export function startStampedeWarning(state: GameState, targetCivId: string, seve
   const forceId = `stampede-${targetCivId}-${state.turn}`;
   const unitIds = positions.slice(0, profile.herdCount).map(position => {
     const herd = createUnit('beast_stampede_herd', CRISIS_FORCE_OWNER, position, next.idCounters);
-    herd.combatStrengthOverride = 28 + 4 * (Math.max(3, resolveCivilizationEra(state.civilizations[targetCivId]!.techState.completed)) - 3);
+    herd.combatStrengthOverride = 28 + 4 * (Math.max(3, resolveCivilizationEra(requireIndex(state.civilizations, targetCivId).techState.completed)) - 3);
     next.units[herd.id] = herd;
     return herd.id;
   });
@@ -241,7 +242,7 @@ export function getStampedeStatusForViewer(state: GameState, viewerCivId: string
 /** Marks the single reward charge spent after its discounted completion. */
 export function consumeHerdingInsight(state: GameState, targetCivId: string, unitType: UnitType): GameState {
   if ((unitType !== 'beast_handler' && unitType !== 'war_elephant') || !hasActiveHerdingInsight(state, targetCivId)) return state;
-  const stampede = state.stampedes![targetCivId]!;
+  const stampede = requireIndex(state.stampedes!, targetCivId);
   return {
     ...state,
     stampedes: {
@@ -344,7 +345,7 @@ export function processStampedeTurn(state: GameState, targetCivId: string): Game
           next.map,
           deterministicCombatSeed(next.gameId, next.turn, herd.id, blocker.id),
           undefined,
-          resolveCivilizationEra(next.civilizations[targetCivId]!.techState.completed),
+          resolveCivilizationEra(requireIndex(next.civilizations, targetCivId).techState.completed),
           next,
         );
         const applied = applyCombatOutcomeToState(next, combat, deterministicCombatSeed(next.gameId, next.turn, herd.id, blocker.id));

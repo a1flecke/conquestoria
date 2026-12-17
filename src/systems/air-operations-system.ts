@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import type { EventBus } from '@/core/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
@@ -87,7 +88,7 @@ export function baseNewAirUnit(state: GameState, cityId: string, unit: Unit): Ai
   // `unit` may already be in `state` (an upgrade); its own slot is then not a competitor.
   const check = canCompleteAirUnitProduction(state, cityId, unit.type, unit.id);
   if (!check.ok) return { ok: false, state, reason: check.reason };
-  const city = state.cities[cityId]!;
+  const city = requireIndex(state.cities, cityId);
   return {
     ok: true,
     state: { ...state, units: { ...state.units, [unit.id]: { ...unit, airBase: check.base, position: { ...city.position } } } },
@@ -308,7 +309,7 @@ export function resolveAirStrike(
   if (denial) return { ok: false, state, reason: denial };
   const predicting = delivery === 'predict-unintercepted';
   const bus = predicting ? undefined : delivery;
-  const striker = state.units[unitId]!;
+  const striker = requireIndex(state.units, unitId);
   const { city: targetCity, unit: targetUnit } = resolveAirStrikeTarget(state, striker, target);
   let nextState = state;
   const interceptor = predicting ? undefined : selectInterceptor(state, striker, target);
@@ -326,7 +327,7 @@ export function resolveAirStrike(
       tacticalInterceptionMultiplier: tacticalClaim.multiplier,
     }), resolveCombatEra(state, interceptor, striker), nextState);
     nextState = applyAirCombatResult(nextState, result, deterministicCombatSeed(state.gameId, state.turn, interceptor.id, striker.id), bus);
-    if (nextState.units[interceptor.id]) nextState = { ...nextState, units: { ...nextState.units, [interceptor.id]: withAirStrain({ ...nextState.units[interceptor.id]!, interceptedTurn: state.turn }, 'interception') } };
+    if (nextState.units[interceptor.id]) nextState = { ...nextState, units: { ...nextState.units, [interceptor.id]: withAirStrain({ ...requireIndex(nextState.units, interceptor.id), interceptedTurn: state.turn }, 'interception') } };
     if (nextState.units[interceptor.id] && !nextState.units[striker.id]) {
       nextState = appendLegendaryWonderMilitaryFacts(nextState, [{
         id: `interception:${state.turn}:${interceptor.id}:${striker.id}`,
@@ -340,7 +341,7 @@ export function resolveAirStrike(
     if (!nextState.units[striker.id]) return { ok: true, state: nextState, interception };
   }
   const beforeTargetExchange = nextState;
-  const currentStriker = nextState.units[striker.id]!;
+  const currentStriker = requireIndex(nextState.units, striker.id);
   if (targetCity) {
     const currentCity = nextState.cities[targetCity.id];
     const ownerCiv = currentCity && resolveCitySiegeOwner(nextState, currentCity.owner);
@@ -356,7 +357,7 @@ export function resolveAirStrike(
       challenge: resolveChallengeForCiv(nextState, currentCity.owner),
     });
     nextState = applyCitySiegeOutcome(nextState, currentCity.id, cityResult);
-    if (nextState.units[unitId]) nextState = { ...nextState, units: { ...nextState.units, [unitId]: withAirStrain({ ...nextState.units[unitId]!, movementPointsLeft: 0, hasMoved: true, hasActed: true }, 'strike') } };
+    if (nextState.units[unitId]) nextState = { ...nextState, units: { ...nextState.units, [unitId]: withAirStrain({ ...nextState.units[unitId], movementPointsLeft: 0, hasMoved: true, hasActed: true }, 'strike') } };
     return { ok: true, state: recordCampPressureFromAirStrike(nextState, striker, target), interception, cityResult: { cityId: currentCity.id, result: cityResult } };
   }
   const currentTarget = targetUnit && (predicting ? targetUnit : nextState.units[targetUnit.id]);
@@ -369,7 +370,7 @@ export function resolveAirStrike(
   // attack-contract-exempt: air-mission: getAirStrikeDenial validates the strike target, see #1223
   const targetResult = resolveCombat(currentStriker, currentTarget, nextState.map, seed, context, era, nextState);
   nextState = applyAirCombatResult(nextState, targetResult, seed, bus);
-  if (nextState.units[unitId]) nextState = { ...nextState, units: { ...nextState.units, [unitId]: withAirStrain({ ...nextState.units[unitId]!, movementPointsLeft: 0, hasMoved: true, hasActed: true }, 'strike') } };
+  if (nextState.units[unitId]) nextState = { ...nextState, units: { ...nextState.units, [unitId]: withAirStrain({ ...nextState.units[unitId], movementPointsLeft: 0, hasMoved: true, hasActed: true }, 'strike') } };
   const identifications = bus && buildCombatSpyIdentifications(beforeTargetExchange, nextState, currentStriker, currentTarget);
   const spyIdentification = identifications?.defenderIdentified
     ? { recipientCivId: currentStriker.owner, unitType: currentTarget.type }

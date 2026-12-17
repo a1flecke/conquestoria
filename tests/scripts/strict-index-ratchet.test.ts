@@ -143,17 +143,12 @@ describe('#1975 strict-index ratchet', () => {
       .toEqual([expect.stringMatching(/^src\/a\.ts/), expect.stringMatching(/^src\/c\.ts/)]);
   });
 
-  it('keeps the checked-in baseline sorted, positive and pointing at existing files', () => {
+  it('requires strict indexed reads across all production TypeScript with no grandfathered sites', () => {
     const root = resolve(__dirname, '../..');
     const baseline = JSON.parse(readFileSync(resolve(root, 'scripts/data/strict-index-baseline.json'), 'utf8')).files;
-    const names = Object.keys(baseline);
-    expect(names).toEqual([...names].sort());
-    for (const name of names) {
-      expect(() => readFileSync(resolve(root, name)), `${name} is listed but does not exist`).not.toThrow();
-      const entry = baseline[name];
-      expect(entry.sites).toHaveLength(entry.diagnostics + entry.suppressions);
-      expect(entry.sites).toEqual([...entry.sites].sort());
-      expect(entry.diagnostics + entry.suppressions, `${name} is listed with nothing to pay down`).toBeGreaterThan(0);
-    }
+    const project = JSON.parse(readFileSync(resolve(root, 'tsconfig.strict-index.json'), 'utf8'));
+    expect(baseline).toEqual({});
+    expect(project.compilerOptions.noUncheckedIndexedAccess).toBe(true);
+    expect(project.include).toEqual(expect.arrayContaining(['src/**/*.ts', 'src/**/*.tsx']));
   });
 });

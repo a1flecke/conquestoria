@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { createOpponentChallengeSelector } from '@/ui/opponent-challenge-selector';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
@@ -185,8 +186,8 @@ export function showLegacyOpponentChallengePrompt(
       title.focus();
       return;
     }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
+    const first = requireIndex(focusable, 0);
+    const last = requireIndex(focusable, focusable.length - 1);
     const active = document.activeElement;
     if (event.shiftKey && (active === first || active === title || !panel.contains(active))) {
       event.preventDefault();

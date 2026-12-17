@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * One focus contract for every registered panel (#1459).
  *
@@ -107,7 +108,7 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     if (!action) return null;
     const matches = [...doc.querySelectorAll<HTMLElement>('[data-action]')]
       .filter(control => control.dataset.action === action && !managedPanels().some(panel => panel.contains(control)));
-    return matches.length === 1 ? matches[0]! : null;
+    return matches.length === 1 ? requireIndex(matches, 0) : null;
   };
 
   const leave = (id: string): void => {

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // Unified 3-stage Legacy Victory evaluation, milestone tracking, rewards, and resolution (#1125).
 import type { EventBus } from '@/core/event-bus';
 import {
@@ -699,7 +700,7 @@ export function checkLegacyVictory(state: GameState): LegacyResolutionResult | n
   if (candidates.length === 0) return null;
 
   // Deterministic selection: first candidate by sorted civId (then pathId order).
-  const lead = candidates[0]!;
+  const lead = requireIndex(candidates, 0);
   const winners = new Set<string>([lead.civId]);
 
   // Include any simultaneous Stage-3 finishers who have a Legacy Pact with the lead,

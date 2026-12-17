@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // Viewer-safe projections for the unified 5-path Goals Hub and Legacy Victory outcome screen (#1125).
 import { LEGACY_PATH_IDS, type LegacyPathId, type LegacyStage } from '@/core/types/legacy-victory';
 import { isMajorCivOwner } from '@/core/owner-kind';
@@ -48,7 +49,7 @@ export function projectLegacyVictoryOutcome(
     const winnerHeadline = winningHumans.length > 1
       ? `${winningHumans.map(p => p.name).join(' & ')} achieved a Shared ${victoryType}!`
       : winningHumans.length === 1
-        ? `${winningHumans[0]!.name} achieved a ${victoryType}!`
+        ? `${requireIndex(winningHumans, 0).name} achieved a ${victoryType}!`
         : `A rival empire achieved a ${victoryType}.`;
     return {
       sharedResult: true,
@@ -165,7 +166,7 @@ export function projectLegacyVictoryHubForViewer(
     const nextStageMeta = evaluation.nextStage ? def.stages[evaluation.nextStage - 1] : null;
     const currentStageName = evaluation.liveStage === 0
       ? 'Getting Started'
-      : def.stages[evaluation.liveStage - 1].name;
+      : requireIndex(def.stages, evaluation.liveStage - 1).name;
 
     // Viewer-safe rival alerts: strictly check hasMetCivilization; never expose unmet civs.
     const knownRivalContenders: LegacyContenderAlert[] = [];

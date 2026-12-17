@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/systems/resource-source-eligibility.ts
 // #1505 MR08: the one place that says "this tile is a legitimate source of this resource".
 //
@@ -67,7 +68,7 @@ export function isResourceTileDeniedByHostileOccupation(
     return Boolean(
       civ?.diplomacy && isAtWar(civ.diplomacy, unit.owner)
       || state.civilizations[unit.owner]?.diplomacy
-        && isAtWar(state.civilizations[unit.owner].diplomacy, civId),
+        && isAtWar(requireIndex(state.civilizations, unit.owner).diplomacy, civId),
     );
   };
   const indexed = mapUnitsByHexKey(state.units);

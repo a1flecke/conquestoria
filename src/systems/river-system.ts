@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { rolling31Signed } from './deterministic-hash';
 import type { GameMap, HexCoord, ResourceYield } from '@/core/types';
 import { hexKey } from './hex-utils';
@@ -35,7 +36,7 @@ export function generateRivers(
   // Shuffle sources
   for (let i = sources.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [sources[i], sources[j]] = [sources[j], sources[i]];
+    [sources[i], sources[j]] = [requireIndex(sources, j), requireIndex(sources, i)];
   }
 
   for (let r = 0; r < riverCount; r++) {

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HeroicAbilityId, Unit } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import type { GeneralAbilityKind } from '@/core/types/general-presentation';
@@ -145,7 +146,7 @@ export function evaluateSeizeOpportunity(
   // all-unspendable pool scores nothing, letting the decision layer pick another ability.
   const activated = eligible
     .filter(entry => {
-      const unit = state.units[entry.unitId];
+      const unit = requireIndex(state.units, entry.unitId);
       return entry.spendable && hasAICombatRole(unit.type) && (!canSpend || canSpend(unit));
     })
     .slice(0, capacity);
@@ -317,7 +318,7 @@ export function chooseGeneralCommandAction(
     .map(o => ({ opportunity: o, adjustedScore: o.score * profile.heroicCommandEagernessWeight - dangerPenalty }))
     .sort((a, b) => b.adjustedScore - a.adjustedScore || a.opportunity.ability.localeCompare(b.opportunity.ability));
 
-  const winner = scored[0]!;
+  const winner = requireIndex(scored, 0);
   if (winner.adjustedScore <= 0) return null;
   const requiredScore = MINIMUM_OPPORTUNITY_VALUE / profile.heroicCommandEagernessWeight;
   return winner.opportunity.score >= requiredScore ? winner.opportunity : null;
@@ -482,7 +483,7 @@ function ownFieldUnits(state: GameState, civId: string): Unit[] {
   const civ = state.civilizations[civId];
   return (civ?.units ?? [])
     .map(id => state.units[id])
-    .filter((u): u is Unit => Boolean(u) && u.type !== 'great_general');
+    .filter((u): u is Unit => !!u && u.type !== 'great_general');
 }
 
 /**
@@ -572,5 +573,5 @@ export function chooseBestGeneralCandidate(
     return { def, score: base + situational };
   });
   scored.sort((a, b) => b.score - a.score || a.def.id.localeCompare(b.def.id));
-  return scored[0]!.def;
+  return requireIndex(scored, 0).def;
 }

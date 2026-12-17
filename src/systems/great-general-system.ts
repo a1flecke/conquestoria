@@ -428,7 +428,7 @@ export function retireGeneralsAtTurnEnd(state: GameState, civId: string, bus?: E
 
   const retiring = civ.units
     .map(id => state.units[id])
-    .filter((u): u is Unit => Boolean(u) && u.type === 'great_general')
+    .filter((u): u is Unit => !!u && u.type === 'great_general')
     .filter(u => {
       const definition = resolveGeneralDefinition(state, u.generalDefinitionId);
       return definition && (u.generalCommandChargesUsed ?? 0) >= resolveGeneralMechanics(definition).maxCommandCharges;

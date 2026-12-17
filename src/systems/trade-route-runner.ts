@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/systems/trade-route-runner.ts
 // #1502 MR05: what a committed trader does in one round, and what happens when it finishes a leg.
 //
@@ -40,8 +41,7 @@ export function getRouteRunner(state: GameState, routeId: string): Unit | null {
 
 /** A city of the trader's own civilization that may serve as its home. */
 function isOwnHome(state: GameState, caravan: Unit, cityId: string): boolean {
-  const city = state.cities[cityId];
-  return Boolean(city) && city.owner === caravan.owner;
+  return state.cities[cityId]?.owner === caravan.owner;
 }
 
 /** The destination is still the city this route agreed to serve, under the agreed owner. */
@@ -142,7 +142,7 @@ export function planRouteRunnerRound(state: GameState, route: TradeRoute): Route
   const foreign = getForeignOccupiedHexKeys(state, caravan);
   let walkPath = path;
   let detoured = false;
-  if (foreign.has(hexKey(path[1]!))) {
+  if (foreign.has(hexKey(requireIndex(path, 1)))) {
     const detourRoundsUsed = route.detourRoundsUsed ?? 0;
     const detourAllowance = Math.min(
       MAX_ROUTE_DETOUR_ROUNDS,
@@ -163,7 +163,7 @@ export function planRouteRunnerRound(state: GameState, route: TradeRoute): Route
   // so the executor's own (unit-blind) pathfinding cannot pick a cheaper route straight through
   // the obstruction the detour exists to avoid.
   return plan(discovered, 'advance', legTargetCityId, {
-    target: { ...walkPath[1]! },
+    target: { ...requireIndex(walkPath, 1) },
     completesLeg: walkPath.length === (servesFromBeside ? 3 : 2),
     detoured,
   });

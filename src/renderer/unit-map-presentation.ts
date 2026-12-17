@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, HexTile, Unit, VisibilityMap } from '@/core/types';
 export type { GameState, HexTile, Unit, VisibilityMap };
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
@@ -80,7 +81,7 @@ export function getUnitLayoutMetrics(hexSize: number): UnitLayoutMetrics {
 function chooseLead(state: GameState, viewerId: string, stack: Unit[], selectedUnitId: string | null): Unit {
   if (stack.every(unit => unit.owner === viewerId)) {
     const selected = selectedUnitId ? stack.find(unit => unit.id === selectedUnitId) : undefined;
-    return selected ?? sortUnitsForStackPicker(stack)[0];
+    return selected ?? requireIndex(sortUnitsForStackPicker(stack), 0);
   }
 
   const owner = stack[0]?.owner;
@@ -89,8 +90,8 @@ function chooseLead(state: GameState, viewerId: string, stack: Unit[], selectedU
     isAlwaysHostilePair(viewerId, owner)
     || viewerDiplomacy?.atWarWith?.includes(owner)
   ));
-  if (hostile) return selectDefenderForAttack(stack, state.map) ?? stack[0];
-  return [...stack].sort((a, b) => a.id.localeCompare(b.id))[0];
+  if (hostile) return selectDefenderForAttack(stack, state.map) ?? requireIndex(stack, 0);
+  return requireIndex([...stack].sort((a, b) => a.id.localeCompare(b.id)), 0);
 }
 
 /** The sprite faction an owner's units are drawn in: pirates and crisis forces have their own; a civilization maps from its civ type; any other owner id stands for itself. */

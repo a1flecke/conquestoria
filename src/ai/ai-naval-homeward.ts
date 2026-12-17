@@ -2,7 +2,7 @@ import type { HexCoord } from '@/core/types/hex';
 import { hexKey, mapDistance, mapNeighbors } from '@/systems/hex-utils';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { getKnownPathMap, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 
 type GameState = Parameters<typeof getOperationalRoute>[0];
 type Unit = Parameters<typeof getOperationalRoute>[1];
@@ -31,7 +31,7 @@ export function chooseNavalHomeRoute(
   const sea = new Set([hexKey(unit.position)]);
   const queue = [unit.position];
   for (let index = 0; index < queue.length; index += 1) {
-    for (const neighbor of mapNeighbors(map, queue[index]!)) {
+    for (const neighbor of mapNeighbors(map, requireIndex(queue, index))) {
       const key = hexKey(neighbor);
       if (sea.has(key) || !isSea(entryOf(map.tiles, key)?.terrain)) continue;
       sea.add(key);

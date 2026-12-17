@@ -1,3 +1,4 @@
+
 /**
  * The veterancy ladder (#1014) and the pure functions over it (#1248). A leaf: it imports only types.
  *
@@ -16,7 +17,7 @@ export interface VeterancyTier {
   combatModifier: number;
 }
 
-export const VETERANCY_TIERS: VeterancyTier[] = [
+export const VETERANCY_TIERS: [VeterancyTier, ...VeterancyTier[]] = [
   { id: 'recruit', label: 'Recruit', minExperience: 0, combatModifier: 0 },
   { id: 'seasoned', label: 'Seasoned', minExperience: 10, combatModifier: 0.05 },
   { id: 'veteran', label: 'Veteran', minExperience: 25, combatModifier: 0.1 },

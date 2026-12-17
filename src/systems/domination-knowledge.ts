@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { getDominationActorFact } from './domination-sovereignty';
@@ -29,13 +30,13 @@ function selectForeignEvidence(candidates: readonly ForeignEvidence[]): ForeignE
   const dispositions = new Set(newest.map(candidate => `${candidate.disposition}:${candidate.overlordId ?? ''}`));
   if (dispositions.size > 1) {
     return {
-      ...newest[0],
+      ...requireIndex(newest, 0),
       disposition: 'unknown',
       overlordId: null,
       evidence: 'unconfirmed',
     };
   }
-  return newest.sort((a, b) => a.evidence.localeCompare(b.evidence))[0]!;
+  return requireIndex(newest.sort((a, b) => a.evidence.localeCompare(b.evidence)), 0);
 }
 
 function reportEvidence(report: DominationPoliticalReport, civId: string): ForeignEvidence | null {

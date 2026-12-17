@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Owns the diplomacy, minor-civ, and crisis-interaction handlers that mutate
  * state on behalf of the player's diplomacy panel and city/city-overview
@@ -140,7 +141,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     } else if (action === 'release_vassal' || action === 'defend_vassal') {
       if (!resolved) deps.showNotification('This action is no longer available.', 'warning');
     } else if (action === 'request_peace') {
-      const stillAtWar = isAtWar(after.civilizations[cp]?.diplomacy ?? before.civilizations[cp]!.diplomacy, targetCivId);
+      const stillAtWar = isAtWar(after.civilizations[cp]?.diplomacy ?? requireIndex(before.civilizations, cp).diplomacy, targetCivId);
       if (!resolved) {
         deps.showNotification(`${targetName} is unwilling to make peace.`, 'warning');
       } else if (!stillAtWar) {
@@ -422,7 +423,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     emitMinorCivLeagueNotices(before, after, deps.bus);
     deps.openDiplomacyPanel();
     const resolved = after !== before;
-    const stillAtWar = isAtWar(after.civilizations[cp]?.diplomacy ?? before.civilizations[cp]!.diplomacy, targetCivId);
+    const stillAtWar = isAtWar(after.civilizations[cp]?.diplomacy ?? requireIndex(before.civilizations, cp).diplomacy, targetCivId);
     if (!resolved) {
       deps.showNotification(`${targetName} rejected the terms, or the offer was no longer legal.`, 'warning');
     } else if (!stillAtWar) {

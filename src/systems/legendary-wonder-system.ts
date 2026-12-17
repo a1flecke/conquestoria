@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   City,
   Civilization,
@@ -157,7 +158,7 @@ function sanitizeLegendaryWonderProjects(state: GameState): Record<string, Legen
   const projects = state.legendaryWonderProjects ?? {};
   const kept: Record<string, LegendaryWonderProject> = {};
   for (const key in projects) {
-    const project = projects[key]!;
+    const project = requireIndex(projects, key);
     if (shouldKeepLegendaryWonderProject(state, project)) kept[key] = project;
   }
   return kept;
@@ -497,7 +498,7 @@ function projectTripleKey(ownerId: string, cityId: string, wonderId: string): st
 function indexFirstProjectEntries(projects: LegendaryWonderProjectTable): Map<string, string> {
   const index = new Map<string, string>();
   for (const key in projects) {
-    const project = projects[key]!;
+    const project = requireIndex(projects, key);
     const triple = projectTripleKey(project.ownerId, project.cityId, project.wonderId);
     if (!index.has(triple)) index.set(triple, key);
   }
@@ -530,7 +531,7 @@ function seedCityLegendaryWonderProjects(
     const triple = projectTripleKey(civId, cityId, definition.id);
     const existingKey = index.get(triple);
     if (existingKey !== undefined) {
-      const existing = projects[existingKey]!;
+      const existing = requireIndex(projects, existingKey);
       // Same owner, city and wonder, so the index entry stays valid.
       projects[existingKey] = syncLegendaryWonderQuestSteps(seedState, {
         ...existing,
@@ -538,7 +539,7 @@ function seedCityLegendaryWonderProjects(
           ...step,
           description: definition.questSteps.find(candidate => candidate.id === step.id)?.description
             ?? getDefaultQuestStepDescription(
-              definition.questSteps.find(candidate => candidate.id === step.id) ?? definition.questSteps[0],
+              definition.questSteps.find(candidate => candidate.id === step.id) ?? requireIndex(definition.questSteps, 0),
             ),
         })),
       });
@@ -695,8 +696,8 @@ export function scrapLegendaryWonderConstruction(
     civilizations: {
       ...state.civilizations,
       [project.ownerId]: {
-        ...state.civilizations[project.ownerId],
-        gold: state.civilizations[project.ownerId].gold + refundGold,
+        ...requireIndex(state.civilizations, project.ownerId),
+        gold: requireIndex(state.civilizations, project.ownerId).gold + refundGold,
       },
     },
     legendaryWonderProjects: {

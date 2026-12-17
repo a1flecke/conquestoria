@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CivBonusEffect, ResourceType, UnitType } from '@/core/types';
 import type { ReserveLedger } from '@/core/types/commerce';
 import { BUILDINGS } from './city-building-catalog';
@@ -46,7 +47,7 @@ function normalizeProductionEra(era: number | undefined): number {
 
 export function getSettlerProductionCost(era: number = 1): number {
   const normalized = normalizeProductionEra(era);
-  return SETTLER_COST_BY_ERA[normalized] ?? SETTLER_COST_BY_ERA[Math.max(...Object.keys(SETTLER_COST_BY_ERA).map(Number))];
+  return SETTLER_COST_BY_ERA[normalized] ?? requireIndex(SETTLER_COST_BY_ERA, Math.max(...Object.keys(SETTLER_COST_BY_ERA).map(Number)));
 }
 
 export function getCatalogProductionCost(itemId: string, era: number = 1): number {

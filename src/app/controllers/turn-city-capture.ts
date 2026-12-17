@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /** Occupy / raze resolution after a player assault. */
 import type { CivBonusEffect } from '@/core/types';
 import { finalizePlayerCityAssaultChoice } from '@/app/city-assault-flow';
@@ -47,8 +48,8 @@ export function createTurnCityCapture(deps: TurnFlowControllerDeps): TurnCityCap
             civilizations: {
               ...state.civilizations,
               [capturingCiv.id]: {
-                ...state.civilizations[capturingCiv.id],
-                gold: state.civilizations[capturingCiv.id].gold + 30,
+                ...requireIndex(state.civilizations, capturingCiv.id),
+                gold: requireIndex(state.civilizations, capturingCiv.id).gold + 30,
               },
             },
           }));

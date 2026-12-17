@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { Camera } from '@/app/view-models/camera';
 import type { InputCallbacks } from '@/app/ports';
 
@@ -61,7 +62,7 @@ export class TouchHandler {
     e.preventDefault();
 
     if (e.touches.length === 1) {
-      const touch = e.touches[0];
+      const touch = requireIndex(e.touches, 0);
       this.touchStartTime = e.timeStamp;
       this.touchStartPos = { x: touch.clientX, y: touch.clientY };
       this.lastTouchCenter = { x: touch.clientX, y: touch.clientY };
@@ -82,12 +83,12 @@ export class TouchHandler {
       this.setPinching(true);
       this.tapCandidate = false;
       this.clearLongPress();
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dx = requireIndex(e.touches, 0).clientX - requireIndex(e.touches, 1).clientX;
+      const dy = requireIndex(e.touches, 0).clientY - requireIndex(e.touches, 1).clientY;
       this.lastTouchDistance = Math.sqrt(dx * dx + dy * dy);
       this.lastTouchCenter = {
-        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
-        y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+        x: (requireIndex(e.touches, 0).clientX + requireIndex(e.touches, 1).clientX) / 2,
+        y: (requireIndex(e.touches, 0).clientY + requireIndex(e.touches, 1).clientY) / 2,
       };
     }
   };
@@ -96,7 +97,7 @@ export class TouchHandler {
     e.preventDefault();
 
     if (e.touches.length === 1) {
-      const touch = e.touches[0];
+      const touch = requireIndex(e.touches, 0);
       const dx = touch.clientX - this.lastTouchCenter.x;
       const dy = touch.clientY - this.lastTouchCenter.y;
       const totalDx = touch.clientX - this.touchStartPos.x;
@@ -116,14 +117,14 @@ export class TouchHandler {
 
     if (e.touches.length === 2) {
       // Pinch zoom
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dx = requireIndex(e.touches, 0).clientX - requireIndex(e.touches, 1).clientX;
+      const dy = requireIndex(e.touches, 0).clientY - requireIndex(e.touches, 1).clientY;
       const distance = Math.sqrt(dx * dx + dy * dy);
 
       if (this.lastTouchDistance > 0) {
         const scale = distance / this.lastTouchDistance;
-        const centerX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-        const centerY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        const centerX = (requireIndex(e.touches, 0).clientX + requireIndex(e.touches, 1).clientX) / 2;
+        const centerY = (requireIndex(e.touches, 0).clientY + requireIndex(e.touches, 1).clientY) / 2;
         this.camera.setZoom(this.camera.zoom * scale, centerX, centerY);
       }
 
@@ -131,8 +132,8 @@ export class TouchHandler {
 
       // Pan with two fingers
       const center = {
-        x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
-        y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+        x: (requireIndex(e.touches, 0).clientX + requireIndex(e.touches, 1).clientX) / 2,
+        y: (requireIndex(e.touches, 0).clientY + requireIndex(e.touches, 1).clientY) / 2,
       };
       this.camera.pan(center.x - this.lastTouchCenter.x, center.y - this.lastTouchCenter.y);
       this.lastTouchCenter = center;
@@ -148,7 +149,7 @@ export class TouchHandler {
     if (this.tapCandidate && e.changedTouches.length === 1 && !this.isPanning) {
       const held = e.timeStamp - this.touchStartTime;
       if (held < LONG_PRESS_MS) {
-        const touch = e.changedTouches[0];
+        const touch = requireIndex(e.changedTouches, 0);
         this.callbacks.onHexTap(this.camera.screenToHex(touch.clientX, touch.clientY));
       } else {
         this.callbacks.onHexLongPress(this.camera.screenToHex(this.touchStartPos.x, this.touchStartPos.y));
@@ -179,7 +180,7 @@ export class TouchHandler {
    */
   private rebaseAfterMultiTouch(touches: TouchList): void {
     if (touches.length !== 1) return;
-    const remaining = touches[0];
+    const remaining = requireIndex(touches, 0);
     this.touchStartPos = { x: remaining.clientX, y: remaining.clientY };
     this.lastTouchCenter = { x: remaining.clientX, y: remaining.clientY };
     this.camera.vx = 0;

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/systems/hex-utils';
@@ -43,9 +44,9 @@ export function campClearingCandidate(
   const nearest = Object.values(state.barbarianCamps)
     .filter(camp => getVisibility(actor.visibility, camp.position) !== 'unexplored')
     .map(camp => {
-      const [anchor, campDistance] = perception.ownCities
+      const [anchor, campDistance] = requireIndex(perception.ownCities
         .map(city => [city.position, mapDistance(state.map, city.position, camp.position)] as const)
-        .sort((left, right) => left[1] - right[1] || hexKey(left[0]).localeCompare(hexKey(right[0])))[0]!;
+        .sort((left, right) => left[1] - right[1] || hexKey(left[0]).localeCompare(hexKey(right[0]))), 0);
       const campLandmass = landmass(camp.position);
       const acrossWater = campLandmass !== undefined && landmass(anchor) !== undefined
         && campLandmass !== landmass(anchor) ? 1 : 0;

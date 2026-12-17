@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { collectUsedCityNames } from '@/systems/city-name-system';
@@ -52,7 +53,7 @@ export function foundCityInState(
 
   const nextIdCounters = { ...state.idCounters };
   let nextState: GameState = { ...state, idCounters: nextIdCounters };
-  const nextCivilization = nextState.civilizations[settler.owner];
+  const nextCivilization = requireIndex(nextState.civilizations, settler.owner);
   const definition = resolveCivDefinition(nextState, nextCivilization.civType);
   const existingOwnedCityIds = nextCivilization.cities.filter(cityId =>
     nextState.cities[cityId]?.owner === settler.owner);

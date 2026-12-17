@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // #1693 Grand Contests: how an AI civilization gives gold to the open contest.
 import type { EventBus } from '@/core/event-bus';
 import type { GrandContestEntrant } from '@/core/types/grand-contests';
@@ -34,7 +35,7 @@ function ambitionShare(state: GameState, civId: string): number {
  * civ with gold to spare, because each is a rush-buy quote.
  */
 function spareGold(state: GameState, civId: string): number {
-  const civ = state.civilizations[civId]!;
+  const civ = requireIndex(state.civilizations, civId);
   const economicReserve = evaluateAILegacyPlan(state, civId)?.preferredPath === 'economic'
     ? getShownEconomicTreasuryTargetForViewer(state, civId) ?? 0
     : 0;
@@ -47,7 +48,7 @@ function bestMedalGiftWithin(entrant: GrandContestEntrant, spare: number): numbe
   const held = getMedalForShare(getContestShare(entrant));
   const heldRank = held ? MEDALS_LOW_TO_HIGH.indexOf(held) : -1;
   for (let rank = MEDALS_LOW_TO_HIGH.length - 1; rank > heldRank; rank -= 1) {
-    const need = getGoldToReachShare(entrant, GRAND_CONTEST_RULES.medalShares[MEDALS_LOW_TO_HIGH[rank]!]);
+    const need = getGoldToReachShare(entrant, GRAND_CONTEST_RULES.medalShares[requireIndex(MEDALS_LOW_TO_HIGH, rank)]);
     if (need > 0 && need <= spare) return need;
   }
   return 0;

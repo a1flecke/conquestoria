@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/core/event-bus';
 import {
   OPPONENT_CHALLENGE_PROFILES,
@@ -276,7 +277,7 @@ export function processAIUpgradesInPlace(
       continue;
     }
     if (path.length === 1) continue;
-    const movement = executeUnitMove(working, unitId, path[1], {
+    const movement = executeUnitMove(working, unitId, requireIndex(path, 1), {
       actor: 'ai',
       civId,
       bus,
@@ -293,7 +294,7 @@ export function processAIUpgradesInPlace(
   const candidates = civ.units
     .map(unitId => working.units[unitId])
     .filter((unit): unit is Unit =>
-      Boolean(unit)
+      !!unit
       && unit.owner === civId
       && !refused.has(unit.id)
       && !excludedUnitIds.has(unit.id)
@@ -313,7 +314,7 @@ export function processAIUpgradesInPlace(
     if (!current || current.hasActed) continue;
     const targetType = getCanonicalUpgradeTarget(
       current,
-      working.civilizations[civId].techState.completed,
+      requireIndex(working.civilizations, civId).techState.completed,
       undefined,
       availableResources,
     );
@@ -321,7 +322,7 @@ export function processAIUpgradesInPlace(
     const evaluation = evaluateUnitUpgrade(working, current.id, targetType);
     const city = cityAtUnit(working, civId, current);
     if (city && safeCity(working, civId, city, prepared) && remainingCap > 0) {
-      if (!evaluation.canUpgrade || working.civilizations[civId].gold - evaluation.cost < reserve) continue;
+      if (!evaluation.canUpgrade || requireIndex(working.civilizations, civId).gold - evaluation.cost < reserve) continue;
       const result = applyUnitUpgradeToState(
         working,
         current.id,
@@ -386,7 +387,7 @@ export function processAIUpgradesInPlace(
       createdTurn: working.turn,
     };
     const movement = destination.path.length > 1
-      ? executeUnitMove(working, current.id, destination.path[1], {
+      ? executeUnitMove(working, current.id, requireIndex(destination.path, 1), {
           actor: 'ai',
           civId,
           bus,

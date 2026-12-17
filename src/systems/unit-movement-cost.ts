@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile, Unit, UnitType, VisibilityMap } from '@/core/types';
 import type { FreightPassage } from '@/core/types/commerce';
 import { hexKey } from './hex-utils';
@@ -34,7 +35,7 @@ export function getMovementCostForUnit(
     return (terrain === 'ocean' || terrain === 'coast') ? 1 : Infinity;
   }
   if (terrainCostOverrides && terrain in terrainCostOverrides) {
-    return terrainCostOverrides[terrain]!;
+    return requireIndex(terrainCostOverrides, terrain);
   }
   return getMovementCost(terrain);
 }
@@ -65,7 +66,7 @@ export function getMovementCostForUnitInContext(
   }
 
   if (definition?.terrainCostOverrides && terrain in definition.terrainCostOverrides) {
-    return definition.terrainCostOverrides[terrain]!;
+    return requireIndex(definition.terrainCostOverrides, terrain);
   }
   return getMovementCost(terrain);
 }
@@ -98,7 +99,7 @@ function terrainCostForParams(params: MovementStepCostParams, terrain: string): 
     return 1;
   }
   if (params.terrainCostOverrides && terrain in params.terrainCostOverrides) {
-    return params.terrainCostOverrides[terrain]!;
+    return requireIndex(params.terrainCostOverrides, terrain);
   }
   return getMovementCost(terrain);
 }

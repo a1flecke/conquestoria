@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * The composition root (#787 phase 10b-g, extended in phases 13 and 11).
  * `createAppComposition` constructs every controller `main.ts` used to build
@@ -197,7 +198,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
       .find(p => p.civId === session.getState().currentPlayer);
     if (!pending) return;
     const preview = getHoardChoicePreview(session.getState(), pending.lairId);
-    const lair = session.getState().beasts!.lairs[pending.lairId];
+    const lair = requireIndex(session.getState().beasts!.lairs, pending.lairId);
     createBeastHoardPanel(uiLayer, preview, choice => {
       // #1015: this used to be a silent write justified by an audit of hex-renderer's
       // lair glyph ('slain' and 'claimed' both draw the trophy) plus a hand-written
