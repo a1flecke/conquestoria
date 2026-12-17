@@ -126,8 +126,7 @@ function approximateStateBytes(value: unknown): number {
  * for whole-state clones and `calculateCivEconomy` calls. Never part of a
  * budget; only labels the measured total.
  */
-function callSiteFromStack(): string {
-  const stack = new Error().stack ?? '';
+export function callSiteFromStack(stack = new Error().stack ?? ''): string {
   for (const line of stack.split('\n').slice(1)) {
     const match = line.match(/([^\s()]+\.(?:ts|tsx|js|mjs)):\d+:\d+/);
     if (!match) continue;
@@ -135,7 +134,9 @@ function callSiteFromStack(): string {
     // Skip this probe module itself (but NOT `perf-probe.test.ts`), plus vitest's
     // own frames, so the first remaining frame is the real caller.
     if (/(?:^|\/)perf-probe\.(?:ts|tsx|js|mjs)$/.test(file)) continue;
-    if (file.includes('node_modules') || file.includes('vitest')) continue;
+    // A worktree name can contain "vitest". Only discard dependency paths
+    // and Vitest virtual modules, never the caller's checkout directory.
+    if (/(?:^|\/)node_modules\//.test(file) || file.startsWith('vitest:')) continue;
     const repoPath = file.match(/((?:src|tests|scripts)\/.*)$/);
     return repoPath ? repoPath[1]! : file;
   }

@@ -4,7 +4,17 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { createNewGame } from '@/core/game-state';
 import * as economySystem from '@/systems/economy-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { withPerfProbe } from './perf-probe';
+import { callSiteFromStack, withPerfProbe } from './perf-probe';
+
+it('keeps caller paths in a worktree named for Vitest', () => {
+  const stack = [
+    'Error',
+    '    at probe (/work/vitest-capacity/tests/perf/perf-probe.ts:130:10)',
+    '    at spy (/work/vitest-capacity/node_modules/@vitest/spy/index.js:10:8)',
+    '    at caller (/work/vitest-capacity/src/systems/example.ts:42:3)',
+  ].join('\n');
+  expect(callSiteFromStack(stack)).toBe('src/systems/example.ts');
+});
 
 /**
  * #1007 — the probe itself. Fast tier. Proves the counters count, an empty op
