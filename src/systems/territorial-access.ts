@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { classifyOwner } from '@/core/owner-kind';
@@ -208,8 +207,8 @@ export function findUnitsStrandedByAccessLoss(before: GameState, after: GameStat
 export function emitAccessLossNotices(before: GameState, after: GameState, bus: EventBus | undefined): void {
   if (!bus) return;
   const stranded = findUnitsStrandedByAccessLoss(before, after);
-  for (const civId of Object.keys(stranded).sort()) {
-    bus.emit('diplomacy:access-lost', { civId, unitCount: requireIndex(stranded, civId).length });
+  for (const [civId, units] of Object.entries(stranded).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
+    bus.emit('diplomacy:access-lost', { civId, unitCount: units.length });
   }
 }
 

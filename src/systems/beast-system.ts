@@ -411,7 +411,7 @@ export function getHoardChoicePreview(state: GameState, lairId: string, civId?: 
   return {
     gold: baseGold * 2,
     lore: Math.round(baseGold * 1.5),
-    trophyGoldPerTurn: requireIndex(TROPHY_GOLD_PER_TURN, def.tier),
+    trophyGoldPerTurn: getBeastTrophyGoldPerTurn(def.tier),
     beastName: def.name,
   };
 }
@@ -435,7 +435,7 @@ export function getClaimedTrophyGoldPerTurn(state: GameState, civId: string): nu
   let total = 0;
   for (const lair of Object.values(state.beasts.lairs)) {
     if (lair.status === 'claimed' && lair.claimedBy === civId) {
-      total += requireIndex(TROPHY_GOLD_PER_TURN, BEAST_DEFINITIONS[lair.beastId].tier);
+      total += getBeastTrophyGoldPerTurn(BEAST_DEFINITIONS[lair.beastId].tier);
     }
   }
   return total;
