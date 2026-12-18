@@ -314,7 +314,8 @@ function applyCatastropheShock(
 ): { crisis: ActiveCrisis | null; state: GameState } {
   const flavor = getCrisisFlavor(crisis.flavorId);
   const params = flavor?.catastrophe;
-  const targetCity = state.cities[requireIndex(crisis.cityIds, 0)];
+  const cityId = crisis.cityIds[0];
+  const targetCity = cityId === undefined ? undefined : state.cities[cityId];
   if (!flavor || !params || !targetCity) {
     bus.emit('crisis:resolved', { crisisId: crisis.id, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome: 'abandoned' });
     return { crisis: null, state };
@@ -573,7 +574,8 @@ function tickHuntCrisis(
   let nextState = state;
 
   if (working.stage === 'active') {
-    const targetCity = state.cities[requireIndex(working.cityIds, 0)];
+    const cityId = working.cityIds[0];
+    const targetCity = cityId === undefined ? undefined : state.cities[cityId];
     if (!targetCity) {
       bus.emit('crisis:resolved', { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'abandoned' });
       return { crisis: null, state: nextState };

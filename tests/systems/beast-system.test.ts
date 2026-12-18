@@ -342,6 +342,14 @@ describe('hoard choices', () => {
     expect(next.beasts!.pendingHoardChoices ?? []).toEqual([]);
   });
 
+  it('uses zero for a tier 1 trophy in both the preview and claimed income', () => {
+    const { state, victor } = stateWithSlainBasilisk();
+    const lair = makeLair({ beastId: 'giant_boar', status: 'claimed', claimedBy: victor.owner });
+    state.beasts!.lairs[lair.id] = lair;
+    expect(getHoardChoicePreview(state, lair.id).trophyGoldPerTurn).toBe(0);
+    expect(getClaimedTrophyGoldPerTurn(state, victor.owner)).toBe(0);
+  });
+
   it('preview exposes concrete numbers for all three options', () => {
     const { state } = stateWithSlainBasilisk();
     const preview = getHoardChoicePreview(state, 'lair-emerald_basilisk');
