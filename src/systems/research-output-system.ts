@@ -259,8 +259,8 @@ export function calculateCivResearchOutput(
     ? Math.floor(Math.max(0, coordinated.final + flatEmpireBonusScience) * (civBonus.speedMultiplier - 1) + 1e-9)
     : 0;
   const empireBonusScience = flatEmpireBonusScience + researchSpeedScience;
-  const penaltyMultiplier = state.civilizations[civId]?.researchPenaltyTurns && state.civilizations[civId]!.researchPenaltyTurns! > 0
-    ? state.civilizations[civId]!.researchPenaltyMultiplier ?? 0
+  const penaltyMultiplier = state.civilizations[civId]?.researchPenaltyTurns && state.civilizations[civId].researchPenaltyTurns! > 0
+    ? state.civilizations[civId].researchPenaltyMultiplier ?? 0
     : 0;
   const scienceBeforePenalty = coordinated.final + empireBonusScience;
   const finalScience = Math.max(0, Math.floor(scienceBeforePenalty * (1 - penaltyMultiplier)));

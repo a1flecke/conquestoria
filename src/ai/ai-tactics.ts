@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import {
@@ -175,7 +176,7 @@ function visibleThreatCount(context: AITacticalContext, unit: Unit, position: He
   const predictedUnit = { ...unit, position };
   let count = 0;
   for (const id in context.state.units) {
-    const candidate = context.state.units[id]!;
+    const candidate = requireIndex(context.state.units, id);
     if (candidate.id !== unit.id && !candidate.transportId && hostiles.has(candidate.owner)
       && getVisibility(visibleToActor, candidate.position) === 'visible'
       && !isUnitConcealedFrom(context.state, candidate, context.actorId)
@@ -214,7 +215,7 @@ function supportRemainsCohesive(
     .filter(unitId => unitId !== unit.id)
     .map(unitId => context.state.units[unitId])
     .filter((candidate): candidate is Unit =>
-      Boolean(candidate)
+      !!candidate
       && candidate.owner === context.actorId
       && !candidate.transportId
       && hasAICombatRole(candidate.type)
@@ -246,7 +247,7 @@ export function getOperationalRegroupingRoute(context: AITacticalContext, unit: 
   const target = targetPosition(context.plan);
   const ownTargetDistance = mapDistance(context.state.map, unit.position, target);
   const supports = context.assignedUnitIds.map(id => context.state.units[id])
-    .filter((support): support is Unit => Boolean(support)
+    .filter((support): support is Unit => !!support
       && support.id !== unit.id && support.owner === context.actorId
       && !support.transportId && !support.airBase && hasAICombatRole(support.type)
       && (UNIT_DEFINITIONS[support.type].domain ?? 'land') === 'land'
@@ -397,8 +398,8 @@ function chooseNavalHomewardMove(
     .filter(coord => !isBlockedMoveDestination(state, unit, coord))
     .map(hexKey));
   for (let index = route.length - 1; index > 0; index -= 1) {
-    if (reachable.has(hexKey(route[index]!))) {
-      return { kind: 'withdraw', unitId: unit.id, destination: { ...route[index]! } };
+    if (reachable.has(hexKey(requireIndex(route, index)))) {
+      return { kind: 'withdraw', unitId: unit.id, destination: { ...requireIndex(route, index) } };
     }
   }
   return null;
@@ -422,7 +423,7 @@ function isOnlyCaptureUnit(context: AITacticalContext, unit: Unit): boolean {
   return context.assignedUnitIds
     .map(unitId => context.state.units[unitId])
     .filter((candidate): candidate is Unit =>
-      Boolean(candidate)
+      !!candidate
       && candidate.owner === context.actorId
       && candidate.health > 0
       && getAIStrategicRoles(candidate.type).includes('capture'))
@@ -713,7 +714,7 @@ function rankAirAssault(
   // a known hostile armor unit sits within its own operational range
   // (i.e. something it could otherwise strike, or that threatens the
   // launch city it's defending by sitting there).
-  const helicopter = context.state.units[launchState.helicopterId]!;
+  const helicopter = requireIndex(context.state.units, launchState.helicopterId);
   const helicopterDef = UNIT_DEFINITIONS[helicopter.type];
   const roster = getAirBaseRoster(context.state, helicopter.airBase!);
   const isOnlyHelicopter = roster.filter(candidate => UNIT_DEFINITIONS[candidate.type].airAssault !== undefined).length <= 1;
@@ -805,7 +806,7 @@ function canCaptureCityNow(
     return false;
   }
   if (getVisibility(
-    context.state.civilizations[context.actorId].visibility,
+    requireIndex(context.state.civilizations, context.actorId).visibility,
     city.position,
   ) !== 'visible') {
     return false;
@@ -875,7 +876,7 @@ function rankCampAssault(
   const camp = context.state.barbarianCamps[context.plan.target.id];
   if (!camp) return [];
   if (getVisibility(
-    context.state.civilizations[context.actorId].visibility,
+    requireIndex(context.state.civilizations, context.actorId).visibility,
     camp.position,
   ) !== 'visible') {
     return [];
@@ -971,7 +972,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
     // goes on collecting, by the same definition the declaration gate uses (`canAmphibiousForceAct`).
     const force = [...new Set(context.assignedUnitIds)]
       .map(id => context.state.units[id])
-      .filter((member): member is Unit => Boolean(member) && member.owner === context.actorId
+      .filter((member): member is Unit => !!member && member.owner === context.actorId
         && (UNIT_DEFINITIONS[member.type].domain ?? 'land') === 'land'
         && (member.transportId === unit.id
           || (!member.transportId && !unitNeedsShipping(context.state, context.actorId, context.plan, member, context.shippingKnownMap))));
@@ -981,7 +982,7 @@ export function getRendezvousGoal(context: AITacticalContext, unit: Unit): HexCo
   if (room <= 0) return null;
   const pickups = [...new Set(context.assignedUnitIds)]
     .map(id => context.state.units[id])
-    .filter((passenger): passenger is Unit => Boolean(passenger)
+    .filter((passenger): passenger is Unit => !!passenger
       && passenger.owner === context.actorId && !passenger.transportId
       && (UNIT_DEFINITIONS[passenger.type].domain ?? 'land') === 'land'
       && isLandUnitCompatibleWithShip(passenger, unit) && getUnitCargoSize(passenger) <= room
@@ -1078,7 +1079,7 @@ function rankCivilianAndTransportActions(
       },
     );
     if (path && path.length > 1) {
-      const nextStep = path[1]!;
+      const nextStep = requireIndex(path, 1);
       const reachableKeys = new Set(movementRange(context.state, context.actorId, unit).map(hexKey));
       if (reachableKeys.has(hexKey(nextStep)) && !blockedHexKeys.has(hexKey(nextStep))) {
         return [ranked({ kind: 'move', unitId: unit.id, destination: nextStep }, 645)];
@@ -1124,8 +1125,8 @@ function rankCivilianAndTransportActions(
           deniedOwnerIds,
           blockedHexKeys,
         });
-        if (path && path.length > 1 && reachableKeys.has(hexKey(path[1]!))) {
-          return [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 630)];
+        if (path && path.length > 1 && reachableKeys.has(hexKey(requireIndex(path, 1)))) {
+          return [ranked({ kind: 'move', unitId: unit.id, destination: requireIndex(path, 1) }, 630)];
         }
       }
     }
@@ -1141,8 +1142,8 @@ function rankCivilianAndTransportActions(
         deniedOwnerIds,
         blockedHexKeys,
       });
-      if (path && path.length > 1 && reachableKeys.has(hexKey(path[1]!))) {
-        return [ranked({ kind: 'move', unitId: unit.id, destination: path[1]! }, 635)];
+      if (path && path.length > 1 && reachableKeys.has(hexKey(requireIndex(path, 1)))) {
+        return [ranked({ kind: 'move', unitId: unit.id, destination: requireIndex(path, 1) }, 635)];
       }
     }
 
@@ -1343,7 +1344,7 @@ function rankMoves(
     const support = context.assignedUnitIds
       .filter(unitId => unitId !== unit.id)
       .map(unitId => context.state.units[unitId])
-      .filter((candidate): candidate is Unit => Boolean(candidate) && hasAICombatRole(candidate.type));
+      .filter((candidate): candidate is Unit => !!candidate && hasAICombatRole(candidate.type));
     const cohesionBreakTurns = support.length === 0
       ? 0
       : Math.max(0, Math.min(...support.map(candidate =>
@@ -1375,7 +1376,7 @@ function rankReactivePursuitMoves(
   const threat = getRangedAttackersThreateningUnit(context.state, unit)
     .filter(candidate =>
       isAIHostileOwner(context.state, context.actorId, candidate.owner)
-      && getVisibility(context.state.civilizations[context.actorId].visibility, candidate.position) === 'visible')
+      && getVisibility(requireIndex(context.state.civilizations, context.actorId).visibility, candidate.position) === 'visible')
     .sort((left, right) =>
       mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
       || left.id.localeCompare(right.id))[0];
@@ -1403,7 +1404,7 @@ function rankMobileAirDefenseEscortMoves(
   const visibleAircraft = Object.values(context.state.units).filter(candidate =>
     candidate.owner !== context.actorId
       && isAIHostileOwner(context.state, context.actorId, candidate.owner)
-      && getVisibility(context.state.civilizations[context.actorId].visibility, candidate.position) === 'visible'
+      && getVisibility(requireIndex(context.state.civilizations, context.actorId).visibility, candidate.position) === 'visible'
       && UNIT_DEFINITIONS[candidate.type].domain === 'air'
       && UNIT_DEFINITIONS[candidate.type].airOperation?.missions.includes('strike'));
   if (visibleAircraft.length === 0) return [];
@@ -1453,10 +1454,10 @@ function rankDestroyerEscortMoves(
     && UNIT_DEFINITIONS[candidate.type].strength === 0
     && remembered.some(sighting => mapDistance(context.state.map, sighting.position!, candidate.position) <= 4));
   if (vulnerableCivilians.length === 0) return [];
-  const nearestTarget = [...vulnerableCivilians]
+  const nearestTarget = requireIndex([...vulnerableCivilians]
     .sort((left, right) =>
       mapDistance(context.state.map, unit.position, left.position) - mapDistance(context.state.map, unit.position, right.position)
-      || left.id.localeCompare(right.id))[0]!;
+      || left.id.localeCompare(right.id)), 0);
   const currentDist = mapDistance(context.state.map, unit.position, nearestTarget.position);
   return movementRange(context.state, context.actorId, unit).flatMap(destination => {
     if (isBlockedMoveDestination(context.state, unit, destination)) return [];
@@ -1559,7 +1560,7 @@ function chooseRankedAction(
   unitId: string,
 ): RankedAITacticalAction {
   const actions = rankUnitTacticalActions(context, unitId);
-  const best = actions[0]!;
+  const best = requireIndex(actions, 0);
   if (best.mandatory) return best;
   const profile = OPPONENT_CHALLENGE_PROFILES[resolveOpponentChallenge(context.state)];
   const nearBest = actions.filter(action =>
@@ -1575,7 +1576,7 @@ function chooseRankedAction(
     rng() < profile.seededSuboptimalChance
     && nearBest.length > 1
   ) {
-    return nearBest[Math.min(nearBest.length, profile.tacticalTopK) - 1]!;
+    return requireIndex(nearBest, Math.min(nearBest.length, profile.tacticalTopK) - 1);
   }
   return best;
 }
@@ -1631,7 +1632,7 @@ export function chooseTacticalSequence(
         if (acted && !acted.transportId && hasAICombatRole(acted.type)) {
           const reach = Math.max(1, UNIT_DEFINITIONS[acted.type].movementPoints);
           for (const otherId of remaining) {
-            if (!(otherId in scratch.units) || mapDistance(scratch.map, acted.position, scratch.units[otherId].position) <= reach) cachedRanks.delete(otherId);
+            if (!(otherId in scratch.units) || mapDistance(scratch.map, acted.position, requireIndex(scratch.units, otherId).position) <= reach) cachedRanks.delete(otherId);
           }
         }
       } else if ((selected.action.kind === 'move' || selected.action.kind === 'withdraw')

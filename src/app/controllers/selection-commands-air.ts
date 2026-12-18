@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Air commands: intercept, rebase, air missions, paradrop and air assault (#1223 typed failures) (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
@@ -71,7 +72,7 @@ export function createAirCommands(
     onStartParadrop: uid => {
       selection.setPendingIntent({ kind: 'paradrop', unitId: uid });
       const state = session.getState();
-      const unit = state.units[uid]!;
+      const unit = requireIndex(state.units, uid);
       const range = UNIT_DEFINITIONS[unit.type].paradrop!.range;
       const targets = getParadropTargets(state, uid);
       const flakByTile = new Map(targets.map(coord => [
@@ -112,7 +113,7 @@ export function createAirCommands(
     onStartAirAssault: uid => {
       selection.setPendingIntent({ kind: 'air-assault', unitId: uid });
       const state = session.getState();
-      const unit = state.units[uid]!;
+      const unit = requireIndex(state.units, uid);
       const launchState = getAirAssaultLaunchState(state, uid);
       const targets = getAirAssaultTargets(state, uid);
       const flakByTile = new Map(targets.map(coord => [
@@ -129,9 +130,9 @@ export function createAirCommands(
       const flakWarning = worstKnownFlak > 0
         ? ` Highlighted red tiles have known anti-aircraft coverage — up to -${worstKnownFlak} HP on landing.`
         : '';
-      const helicopterName = launchState.ok ? UNIT_DEFINITIONS[state.units[launchState.helicopterId]!.type].name : 'an Attack Helicopter';
+      const helicopterName = launchState.ok ? UNIT_DEFINITIONS[requireIndex(state.units, launchState.helicopterId).type].name : 'an Attack Helicopter';
       const rangeText = launchState.ok
-        ? `Air Assault range: ${UNIT_DEFINITIONS[state.units[launchState.helicopterId]!.type].airOperation!.operationalRange}.`
+        ? `Air Assault range: ${UNIT_DEFINITIONS[requireIndex(state.units, launchState.helicopterId).type].airOperation!.operationalRange}.`
         : AIR_ASSAULT_FAILURE_MESSAGES[launchState.reason];
       deps.showNotification(
         `${rangeText} This will use ${helicopterName} — it won't be able to attack this turn. Lands with no movement and cannot act again this turn.${flakWarning}`,

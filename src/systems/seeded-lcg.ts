@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // Shared seeded LCG — no Math.random() per project rules.
 export function seededLcg(seed: number): () => number {
   let s = seed | 0;
@@ -11,8 +12,8 @@ export function weightedPick<T>(items: T[], weights: number[], rng: () => number
   const total = weights.reduce((a, b) => a + b, 0);
   let roll = rng() * total;
   for (let i = 0; i < items.length; i++) {
-    roll -= weights[i];
-    if (roll <= 0) return items[i];
+    roll -= requireIndex(weights, i);
+    if (roll <= 0) return requireIndex(items, i);
   }
-  return items[items.length - 1];
+  return requireIndex(items, items.length - 1);
 }

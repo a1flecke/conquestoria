@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, Unit } from '@/core/types';
 import { isAtWar } from './diplomacy-queries';
 import { mapDistance } from './hex-utils';
@@ -69,7 +70,7 @@ export function deriveMajorCivBlockades(state: GameState): MajorCivBlockade[] {
     if (!isCityCoastal(city, state.map)) continue;
     for (const blockaderCivId of blockaderCivIds) {
       if (blockaderCivId === city.owner) continue;
-      if (!isAtWar(state.civilizations[blockaderCivId].diplomacy, city.owner)) continue;
+      if (!isAtWar(requireIndex(state.civilizations, blockaderCivId).diplomacy, city.owner)) continue;
       const ships = warshipsByOwner.get(blockaderCivId) ?? [];
       const nearby = ships.filter(ship => mapDistance(state.map, ship.position, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS);
       if (nearby.length < 2) continue;

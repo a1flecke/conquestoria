@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState, MinorCivState } from '@/core/types';
 import { resolveOpponentChallenge } from '@/core/opponent-challenge';
 import { isMajorCivOwner } from '@/core/owner-kind';
@@ -185,7 +186,7 @@ export function selectGraduationCandidate(rolls: readonly MinorCivGraduationRoll
   const winners = rolls.filter(entry => entry.succeeded);
   if (winners.length === 0) return null;
   winners.sort((a, b) => (b.score - a.score) || compareIds(a.minorCivId, b.minorCivId));
-  return winners[0]!.minorCivId;
+  return requireIndex(winners, 0).minorCivId;
 }
 
 /** Civilizations that began as graduated city-states, living or not: the per-game cap counts history. */

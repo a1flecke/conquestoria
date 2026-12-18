@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import type { HomelandBand, HomelandOption } from '@/core/types/homeland';
 import { createRng, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/map-generator';
@@ -45,7 +46,7 @@ function bandOf(value: number, rich: number, fair: number): HomelandBand {
 
 function joinPhrases(parts: string[]): string {
   if (parts.length === 0) return 'Open land all around.';
-  const text = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  const text = parts.length === 1 ? requireIndex(parts, 0) : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
@@ -126,7 +127,7 @@ export function assignHomelandRoom(input: HomelandOptionsInput & { canTradeStart
     for (let ai = 0; ai < starts.length; ai++) {
       if (humans.has(ai)) continue;
       const traded = [...starts];
-      [traded[human], traded[ai]] = [traded[ai], traded[human]];
+      [traded[human], traded[ai]] = [requireIndex(traded, ai), requireIndex(traded, human)];
       const tradedOptions = homelandOptionsFor(context, traded, input.humanIndices, input.seed);
       const bar = best ? countOf(best.options, human) : countOf(options, human);
       if (countOf(tradedOptions, human) <= bar) continue;
@@ -169,7 +170,7 @@ function homelandOptionsFor(
   const result = new Map<number, HomelandOption[]>();
   const reserved: HexCoord[] = [];
   for (const index of [...humanIndices].sort((a, b) => a - b)) {
-    const own = starts[index];
+    const own = requireIndex(starts, index);
     const placed: HomelandOption = { coord: { q: own.q, r: own.r }, ...describeHomelandSite(map, own, quality) };
     const options: HomelandOption[] = [placed];
     const others = [...starts.filter((_, j) => j !== index), ...reserved];

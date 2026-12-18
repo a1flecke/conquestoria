@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Pure, explicit-parameter versions of the cross-cutting helpers that used to
  * live as `main.ts`-local `function`/`const` declarations (#787 phase 10b-f).
@@ -58,7 +59,7 @@ import { recordBeastSightings } from '@/systems/beast-presentation';
 import { hexKey, parseHexKey } from '@/systems/hex-utils';
 
 export function getCurrentCiv(session: GameSession): Civilization {
-  return session.getState().civilizations[session.getState().currentPlayer];
+  return requireIndex(session.getState().civilizations, session.getState().currentPlayer);
 }
 
 export function getCurrentCivDef(session: GameSession): CivDefinition | undefined {

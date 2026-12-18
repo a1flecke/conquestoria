@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   NetworkPlan,
   NetworkPlanDefinitionId,
@@ -354,8 +355,8 @@ export function retargetNetworkPlan(
       autonomyByCiv: {
         ...withoutOldPlan.autonomyByCiv,
         [ownerCivId]: {
-          ...withoutOldPlan.autonomyByCiv![ownerCivId],
-          plans: { ...withoutOldPlan.autonomyByCiv![ownerCivId].plans, [plan.id]: plan },
+          ...requireIndex(withoutOldPlan.autonomyByCiv!, ownerCivId),
+          plans: { ...requireIndex(withoutOldPlan.autonomyByCiv!, ownerCivId).plans, [plan.id]: plan },
         },
       },
     },
@@ -449,7 +450,7 @@ export function beginNetworkPlansForVictimTurn(
     .sort((left, right) => left.plan.id.localeCompare(right.plan.id));
 
   for (const { ownerCivId, plan } of candidates) {
-    const autonomy = nextState.autonomyByCiv![ownerCivId];
+    const autonomy = requireIndex(nextState.autonomyByCiv!, ownerCivId);
     const warnedPlan: NetworkPlan = { ...plan, status: 'active', warnedTurn: nextState.turn };
     nextState = {
       ...nextState,

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Player unit actions (#1243), split out of `player-action-controller.ts`: unit turn flow,
  * worker action, preach, rest, war-state guard, upgrade and found-city. Bodies verbatim.
@@ -216,7 +217,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       deps.session.commit(result.state);
 
       deps.selectionController.deselectUnit();
-      const foundedCity = deps.session.getState().cities[result.cityId];
+      const foundedCity = requireIndex(deps.session.getState().cities, result.cityId);
       deps.showNotification(`${foundedCity.name} has been founded!`, 'success');
       deps.audio.playCue('foundCity');
 

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Viewer-safe diplomatic military strength (#1334).
  *
@@ -165,8 +166,8 @@ export function getMedianLandCombatantStrengthForEra(era: number): number {
   if (strengths.length === 0) return 0;
   const middle = Math.floor(strengths.length / 2);
   return strengths.length % 2 === 0
-    ? (strengths[middle - 1] + strengths[middle]) / 2
-    : strengths[middle];
+    ? (requireIndex(strengths, middle - 1) + requireIndex(strengths, middle)) / 2
+    : requireIndex(strengths, middle);
 }
 
 export function estimatePerceivedCivStrength(

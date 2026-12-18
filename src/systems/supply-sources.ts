@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import { getFortificationTier } from './fortification-system';
@@ -127,7 +128,7 @@ export function getPrimarySupplySource(
 
   if (ranked.length === 0) return null;
   ranked.sort((a, b) => a.distance - b.distance || hexKey(a.coord).localeCompare(hexKey(b.coord)));
-  const { distance: _distance, ...ref } = ranked[0]!;
+  const { distance: _distance, ...ref } = requireIndex(ranked, 0);
   return ref;
 }
 

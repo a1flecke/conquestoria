@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * #988: AI selection of a war goal at the moment war is declared. Deliberately
  * cheap and belief-only -- like `ai-expansion-sites.ts`, this reads only what
@@ -67,9 +68,9 @@ export function chooseWarGoal(input: WarGoalCandidateInput): WarGoalChoice | nul
   const capitalDistance = (to: HexCoord): number =>
     mapDistance(input.map, input.ownCapitalPosition!, to);
 
-  const nearest = [...known].sort((a, b) => {
+  const nearest = requireIndex([...known].sort((a, b) => {
     const distanceDelta = capitalDistance(a.position) - capitalDistance(b.position);
     return distanceDelta !== 0 ? distanceDelta : a.id.localeCompare(b.id);
-  })[0];
+  }), 0);
   return { kind: 'conquer_city', targetCityId: nearest.id };
 }

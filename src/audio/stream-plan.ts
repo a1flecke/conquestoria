@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Cuts a looping music track into decode windows for streamed playback (#1466).
  *
@@ -56,7 +57,7 @@ function lowerBound(values: ArrayLike<number>, target: number): number {
   let hi = values.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (values[mid]! < target) lo = mid + 1;
+    if (requireIndex(values, mid) < target) lo = mid + 1;
     else hi = mid;
   }
   return lo;
@@ -73,7 +74,7 @@ export function planStreamWindows(stream: OggVorbisStream, options: StreamPlanOp
   const loopFrames = Math.round(loopEndSeconds * outputRate);
   // The decoder returns every packet's samples, including the encoder's end padding that the final page granule
   // trims: the buffer path loops over that full length, so the plan is made against it too.
-  const contentFrames = Math.floor((stream.granules[stream.packets.length - 1]! * p) / q);
+  const contentFrames = Math.floor((requireIndex(stream.granules, stream.packets.length - 1) * p) / q);
   if (loopFrames <= 0 || loopFrames > contentFrames) return null;
 
   const coreFrames = Math.round(coreSeconds * outputRate);
@@ -87,8 +88,8 @@ export function planStreamWindows(stream: OggVorbisStream, options: StreamPlanOp
   const alignedGranules: number[] = [];
   const alignedPacket: number[] = [];
   for (let i = 0; i <= last; i++) {
-    if (stream.granules[i]! % q === 0) {
-      alignedGranules.push(stream.granules[i]!);
+    if (requireIndex(stream.granules, i) % q === 0) {
+      alignedGranules.push(requireIndex(stream.granules, i));
       alignedPacket.push(i);
     }
   }
@@ -96,18 +97,18 @@ export function planStreamWindows(stream: OggVorbisStream, options: StreamPlanOp
   const coreStarts: number[] = [];
   for (let c = 0; c < loopFrames; c += coreFrames) coreStarts.push(c);
   // A short remainder joins the previous core rather than becoming a window of its own.
-  if (coreStarts.length > 1 && loopFrames - coreStarts[coreStarts.length - 1]! < coreFrames / 4) coreStarts.pop();
+  if (coreStarts.length > 1 && loopFrames - requireIndex(coreStarts, coreStarts.length - 1) < coreFrames / 4) coreStarts.pop();
 
   const windows: StreamWindow[] = [];
   for (let index = 0; index < coreStarts.length; index++) {
-    const coreStart = coreStarts[index]!;
-    const coreEnd = index + 1 < coreStarts.length ? coreStarts[index + 1]! : loopFrames;
+    const coreStart = requireIndex(coreStarts, index);
+    const coreEnd = index + 1 < coreStarts.length ? requireIndex(coreStarts, index + 1) : loopFrames;
 
     const wantNative = Math.floor((Math.max(0, coreStart - marginFrames) * q) / p);
     const at = lowerBound(alignedGranules, wantNative + 1) - 1; // largest aligned position <= wantNative
     if (at < 0) return null;
-    const firstPacket = alignedPacket[at]!;
-    const startFrame = (stream.granules[firstPacket]! / q) * p;
+    const firstPacket = requireIndex(alignedPacket, at);
+    const startFrame = (requireIndex(stream.granules, firstPacket) / q) * p;
     if (coreStart - startFrame > maxLeadFrames) return null;
 
     const endNative = Math.ceil(((coreEnd + marginFrames) * q) / p);
@@ -116,7 +117,7 @@ export function planStreamWindows(stream: OggVorbisStream, options: StreamPlanOp
     if (lastPacket <= firstPacket) lastPacket = Math.min(firstPacket + 1, last);
     if (lastPacket <= firstPacket) return null;
 
-    const expectedFrames = Math.round(((stream.granules[lastPacket]! - stream.granules[firstPacket]!) * p) / q);
+    const expectedFrames = Math.round(((requireIndex(stream.granules, lastPacket) - requireIndex(stream.granules, firstPacket)) * p) / q);
     if (startFrame + expectedFrames < coreEnd) return null;
 
     windows.push({ index, coreStart, coreEnd, firstPacket, lastPacket, startFrame, expectedFrames });

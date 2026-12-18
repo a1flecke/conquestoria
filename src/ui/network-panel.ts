@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { createGameButton } from '@/ui/ui-kit';
 import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/app/view-models/network-panel-model';
 
@@ -18,7 +19,7 @@ export function createNetworkPanel(model: NetworkPanelModel, callbacks: NetworkP
   panel.appendChild(posture);
   const postureRow = document.createElement('div');
   for (const id of ['safeguarded', 'integrated', 'accelerated'] as const) {
-    const button = createGameButton(id[0].toUpperCase() + id.slice(1), 'secondary');
+    const button = createGameButton(requireIndex(id, 0).toUpperCase() + id.slice(1), 'secondary');
     button.style.marginRight = '6px';
     button.addEventListener('click', () => callbacks.onPosture(id));
     postureRow.appendChild(button);

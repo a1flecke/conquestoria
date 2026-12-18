@@ -17,7 +17,14 @@ capture code spread `civilizations[newOwner]` for a barbarian owner and injected
   `scripts/data/strict-index-baseline.json`. More of either fails, in a clean file or one with debt; fewer fails until the
   entry is lowered (`./scripts/dev.sh strict-index-refresh`, which only lowers). CI (hooks shard 1) also fails a
   baseline that grew against the PR's base. `./scripts/dev.sh strict-index` runs the check.
-- `src/core` and `src/storage` are clean: keep them so.
+- The baseline also fingerprints the trimmed source lines and diagnostic code or assertion kind. Moving the same
+  lines is safe. Replacing one unsafe read with a different one in the same file fails even at equal counts.
+  When editing a line with existing debt, handle the missing case before refreshing. The check keeps duplicate
+  occurrences and compares the recorded sites against the PR base once that base carries fingerprints.
+- All of `src` is clean. The regression test requires an empty baseline. Source lint uses this same project.
+- Preview automated rewrites with `./scripts/run-with-mise.sh yarn fix:strict-index`. Only use `--write` for
+  reviewed migrations. A required value at a use site does not prove the key exists at lookup time.
+  Keep sparse reads optional and reserve `requireIndex` for proven invariants such as a bounded array index.
 
 ## Handle the missing case
 - A lookup that can miss gets a guard, `?? fallback` or a loop over `Object.entries` that carries the value. Never `!`

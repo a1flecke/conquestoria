@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // #1012: archetype-specific per-turn behavior — "what happens to THIS crisis on THIS
 // tick, given its archetype." This is crisis-specific POLICY: outbreak/famine spread and
 // remedy resolution, catastrophe blast/recovery, hunt spawn/escalation. The generic
@@ -129,7 +130,7 @@ function tickOutbreakCrisis(
         c.owner === owner &&
         !working.cityIds.includes(c.id) &&
         mapDistance(nextState.map, c.position, city.position) <= OUTBREAK_MAX_SPREAD_DISTANCE &&
-        !(working.curedUntilTurn?.[c.id] !== undefined && working.curedUntilTurn[c.id] >= nextState.turn)); // #919 MR1 / #1940
+        !(working.curedUntilTurn?.[c.id] !== undefined && requireIndex(working.curedUntilTurn, c.id) >= nextState.turn)); // #919 MR1 / #1940
     if (candidates.length === 0) continue;
     const target = candidates.reduce((closest, c) =>
       mapDistance(nextState.map, c.position, city.position) < mapDistance(nextState.map, closest.position, city.position) ? c : closest);
@@ -252,7 +253,7 @@ function tickFamineCrisis(
         c.owner === owner &&
         !working.cityIds.includes(c.id) &&
         mapDistance(nextState.map, c.position, city.position) <= OUTBREAK_MAX_SPREAD_DISTANCE &&
-        !(working.curedUntilTurn?.[c.id] !== undefined && working.curedUntilTurn[c.id] >= nextState.turn)); // #919 MR1 / #1940
+        !(working.curedUntilTurn?.[c.id] !== undefined && requireIndex(working.curedUntilTurn, c.id) >= nextState.turn)); // #919 MR1 / #1940
     if (candidates.length === 0) continue;
     const target = candidates.reduce((closest, c) =>
       mapDistance(nextState.map, c.position, city.position) < mapDistance(nextState.map, closest.position, city.position) ? c : closest);
@@ -313,7 +314,8 @@ function applyCatastropheShock(
 ): { crisis: ActiveCrisis | null; state: GameState } {
   const flavor = getCrisisFlavor(crisis.flavorId);
   const params = flavor?.catastrophe;
-  const targetCity = state.cities[crisis.cityIds[0]];
+  const cityId = crisis.cityIds[0];
+  const targetCity = cityId === undefined ? undefined : state.cities[cityId];
   if (!flavor || !params || !targetCity) {
     bus.emit('crisis:resolved', { crisisId: crisis.id, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome: 'abandoned' });
     return { crisis: null, state };
@@ -334,7 +336,7 @@ function applyCatastropheShock(
 
   // #982: one epicenter roll per crisis instance per onset tick.
   const rng = createSimulationRng(state, { domain: 'crisis-epicenter', eventId: crisis.id });
-  const epicenter = epicenterCandidates[Math.floor(rng() * epicenterCandidates.length)];
+  const epicenter = requireIndex(epicenterCandidates, Math.floor(rng() * epicenterCandidates.length));
   const epicenterKey = hexKey(epicenter);
 
   const devastationTurns = params.devastationTurnsByChallenge[resolvePressureSeverityForCiv(state, owner)];
@@ -364,7 +366,7 @@ function applyCatastropheShock(
 
   const tiles = { ...state.map.tiles };
   for (const key of affectedKeys) {
-    const tile = tiles[key];
+    const tile = requireIndex(tiles, key);
     tiles[key] = {
       ...tile,
       devastatedUntilTurn,
@@ -454,7 +456,7 @@ function findHuntSpawnHex(
       return getUnitIdsAtCoord(occupancy, coord).length === 0;
     });
   if (candidates.length === 0) return null;
-  return candidates[Math.floor(rng() * candidates.length)];
+  return requireIndex(candidates, Math.floor(rng() * candidates.length));
 }
 
 function spawnBeastHunt(
@@ -466,7 +468,7 @@ function spawnBeastHunt(
   const targetEra = resolveCivilizationEra(state.civilizations[crisis.targetCivId]?.techState.completed ?? []);
   const eligible = Object.values(BEAST_DEFINITIONS).filter(d => d.awakenEra <= targetEra);
   if (eligible.length === 0) return { crisis: null, state };
-  const def = eligible[Math.floor(rng() * eligible.length)];
+  const def = requireIndex(eligible, Math.floor(rng() * eligible.length));
 
   const spawnHex = findHuntSpawnHex(
     state, targetCity,
@@ -572,7 +574,8 @@ function tickHuntCrisis(
   let nextState = state;
 
   if (working.stage === 'active') {
-    const targetCity = state.cities[working.cityIds[0]];
+    const cityId = working.cityIds[0];
+    const targetCity = cityId === undefined ? undefined : state.cities[cityId];
     if (!targetCity) {
       bus.emit('crisis:resolved', { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'abandoned' });
       return { crisis: null, state: nextState };

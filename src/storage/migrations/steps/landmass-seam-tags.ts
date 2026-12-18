@@ -44,9 +44,9 @@ export function migrateLandmassSeamTags(state: GameState): GameState {
   const mergeLatest = (record: Record<string, number> | undefined, rename: (key: string) => string) => {
     if (!record) return record;
     const merged: Record<string, number> = {};
-    for (const key of Object.keys(record).sort()) {
+    for (const [key, value] of Object.entries(record).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
       const target = rename(key);
-      merged[target] = Math.max(merged[target] ?? -Infinity, record[key]!);
+      merged[target] = Math.max(merged[target] ?? -Infinity, value);
     }
     return merged;
   };

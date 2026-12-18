@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * The trade-route family's single legality contract (#1500 MR03).
  *
@@ -250,9 +251,9 @@ export function establishTradeRoute(
   const decision = getTradeRouteEligibility(state, request);
   if (!decision.ok) return { ok: false, state, reason: decision.reason };
 
-  const unit = state.units[request.caravanUnitId]!;
-  const origin = state.cities[decision.originCityId]!;
-  const destination = state.cities[decision.destinationCityId]!;
+  const unit = requireIndex(state.units, request.caravanUnitId);
+  const origin = requireIndex(state.cities, decision.originCityId);
+  const destination = requireIndex(state.cities, decision.destinationCityId);
   const quote = getTradeRouteQuote(state, {
     caravanUnitId: request.caravanUnitId,
     originCityId: decision.originCityId,

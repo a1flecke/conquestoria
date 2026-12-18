@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Owns app startup and the main game loop's one-time setup: `init`,
  * `createUI`, `startGame`, the `inputInitialized` construct-once guard, and
@@ -201,8 +202,8 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       onSelectOutlinerCity: (cityId, position) => {
         deps.renderLoop.camera.centerOn(position);
         const state = deps.session.getState();
-        if (cityId in state.cities && state.cities[cityId].owner === state.currentPlayer) {
-          deps.openCityPanelForCity?.(state.cities[cityId]);
+        if (cityId in state.cities && requireIndex(state.cities, cityId).owner === state.currentPlayer) {
+          deps.openCityPanelForCity?.(requireIndex(state.cities, cityId));
         }
       },
       onSelectOutlinerUnit: (unitId, position) => {
@@ -217,7 +218,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         showPauseMenu(deps.uiLayer, {
           saveStorage: deps.saves,
           turn: deps.session.getState().turn,
-          civName: deps.session.getState().civilizations[deps.session.getState().currentPlayer].name,
+          civName: requireIndex(deps.session.getState().civilizations, deps.session.getState().currentPlayer).name,
           onResume: () => {},
           onSave: async (slotId, name) => {
             await deps.saves.saveGame(slotId, name, deps.session.getState());

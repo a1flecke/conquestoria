@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, PersonalityTraits, UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
 import {
@@ -135,7 +136,8 @@ export function hasQueuedAISpy(cities: readonly Pick<City, 'productionQueue'>[])
 export function releaseAISpyQueueHeads(state: GameState, civId: string): GameState {
   let nextState = state;
   for (const city of getOwnedCities(state, civId)) {
-    if (!isSpyUnitType(city.productionQueue[0] as UnitType)) continue;
+    const head = city.productionQueue[0];
+    if (!head || !isSpyUnitType(head)) continue;
     nextState = removeCityProductionCommand(
       nextState, city.id, 0, city.productionMaterials?.queueRevision ?? 0,
     ).state;
@@ -876,7 +878,7 @@ export function applyAIProductionWithReport(
 
       const candidates = generateWithResidual(nextState, civId, cityId, residual, personality);
       const replacement = candidates.find(candidate => candidate.fundableNow && isUsefulProductionCandidate(candidate));
-      const waitingItem = current.productionQueue[0];
+      const waitingItem = requireIndex(current.productionQueue, 0);
       const progressLost = current.productionProgress;
       const removed = removeCityProductionCommand(
         nextState,
@@ -892,7 +894,7 @@ export function applyAIProductionWithReport(
         const appended = enqueueCityProduction(nextState, cityId, replacement.itemId);
         if (appended.ok) {
           nextState = appended.state;
-          const refreshed = nextState.cities[cityId];
+          const refreshed = requireIndex(nextState.cities, cityId);
           if (refreshed.productionQueue[0] !== replacement.itemId && refreshed.productionQueue.length > 1) {
             const moved = reorderCityProductionCommand(
               nextState,
@@ -903,20 +905,20 @@ export function applyAIProductionWithReport(
             );
             if (moved.ok) nextState = moved.state;
           }
-          if (nextState.cities[cityId].productionQueue[0] === replacement.itemId) {
+          if (requireIndex(nextState.cities, cityId).productionQueue[0] === replacement.itemId) {
             replacementId = replacement.itemId;
             countSelectedDemand(replacement, residual);
           }
         }
       }
 
-      if (!replacementId && nextState.cities[cityId].productionQueue.length === 0) {
+      if (!replacementId && requireIndex(nextState.cities, cityId).productionQueue.length === 0) {
         const mode = chooseAIIdleProductionMode(nextState, civId);
         converted[cityId] = mode;
-        if (nextState.cities[cityId].idleProduction !== mode) {
+        if (requireIndex(nextState.cities, cityId).idleProduction !== mode) {
           nextState = {
             ...nextState,
-            cities: { ...nextState.cities, [cityId]: setIdleProduction(nextState.cities[cityId], mode) },
+            cities: { ...nextState.cities, [cityId]: setIdleProduction(requireIndex(nextState.cities, cityId), mode) },
           };
         }
       }

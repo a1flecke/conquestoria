@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import {
   isCityCenterTerrain,
@@ -106,9 +107,9 @@ export function createStartViabilityIndex(map: StartViabilityMap): StartViabilit
     for (let q = 0; q < width; q++) {
       const base = (r * width + q) * 6;
       for (let d = 0; d < 6; d++) {
-        const nr = r + DR[d];
+        const nr = r + requireIndex(DR, d);
         if (nr < 0 || nr >= height) continue;
-        let nq = q + DQ[d];
+        let nq = q + requireIndex(DQ, d);
         if (nq < 0 || nq >= width) {
           if (!wraps) continue;
           nq = ((nq % width) + width) % width;
@@ -136,10 +137,10 @@ export function createStartViabilityIndex(map: StartViabilityMap): StartViabilit
     stack[top++] = start;
     labels[start] = id;
     while (top > 0) {
-      const current = stack[--top];
+      const current = requireIndex(stack, --top);
       members.push(current);
       for (let d = 0; d < 6; d++) {
-        const next = neighbor[current * 6 + d];
+        const next = requireIndex(neighbor, current * 6 + d);
         if (next < 0 || labels[next] !== -1) continue;
         if ((kind[next] === WATER) !== isWaterKind || kind[next] === MISSING) continue;
         labels[next] = id;
@@ -154,12 +155,12 @@ export function createStartViabilityIndex(map: StartViabilityMap): StartViabilit
   // For each body of water: the landmasses with a legal site that touch it.
   const landsTouchingWater: Array<Set<number> | undefined> = new Array(waterCount);
   landMembers.forEach((members, landId) => {
-    if (legalSites[landId].length === 0) return;
+    if (requireIndex(legalSites, landId).length === 0) return;
     for (const tileIndex of members) {
       for (let d = 0; d < 6; d++) {
-        const next = neighbor[tileIndex * 6 + d];
+        const next = requireIndex(neighbor, tileIndex * 6 + d);
         if (next < 0) continue;
-        const water = waterLabel[next];
+        const water = requireIndex(waterLabel, next);
         if (water < 0) continue;
         (landsTouchingWater[water] ??= new Set<number>()).add(landId);
       }
@@ -176,7 +177,7 @@ export function createStartViabilityIndex(map: StartViabilityMap): StartViabilit
   };
 
   const hasSiteFor = (start: number, landId: number): boolean => {
-    const sites = legalSites[landId];
+    const sites = requireIndex(legalSites, landId);
     // More legal sites than fit inside the excluded neighborhood guarantees one outside it.
     if (sites.length > EXCLUDED_NEIGHBORHOOD) return true;
     return sites.some(site => distance(start, site) >= MIN_CITY_CENTER_DISTANCE);
@@ -189,15 +190,15 @@ export function createStartViabilityIndex(map: StartViabilityMap): StartViabilit
     const { q, r } = coord;
     if (q < 0 || q >= width || r < 0 || r >= height) return none(0, false);
     const start = r * width + q;
-    const landId = landLabel[start];
+    const landId = requireIndex(landLabel, start);
     if (landId < 0) return none(0, false);
-    const landmassTiles = landMembers[landId].length;
+    const landmassTiles = requireIndex(landMembers, landId).length;
 
     const adjacentWater: number[] = [];
     for (let d = 0; d < 6; d++) {
-      const next = neighbor[start * 6 + d];
+      const next = requireIndex(neighbor, start * 6 + d);
       if (next < 0) continue;
-      const water = waterLabel[next];
+      const water = requireIndex(waterLabel, next);
       if (water >= 0 && !adjacentWater.includes(water)) adjacentWater.push(water);
     }
     const coastal = adjacentWater.length > 0;
@@ -219,12 +220,12 @@ export function createStartViabilityIndex(map: StartViabilityMap): StartViabilit
     const { q, r } = coord;
     if (q < 0 || q >= width || r < 0 || r >= height) return 0;
     const start = r * width + q;
-    const landId = landLabel[start];
+    const landId = requireIndex(landLabel, start);
     if (landId < 0) return 0;
     // Stops counting at `limit` (start quality only needs "at least N"), so a huge landmass is not scanned in full
     // for every candidate tile.
     let count = 0;
-    for (const site of legalSites[landId]) {
+    for (const site of requireIndex(legalSites, landId)) {
       if (distance(start, site) >= MIN_CITY_CENTER_DISTANCE && ++count >= limit) break;
     }
     return count;

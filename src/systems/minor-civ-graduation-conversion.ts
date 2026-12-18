@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -91,14 +92,14 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   if (!evaluation.eligible) return { ok: false, reason: evaluation.reason };
   if (countGraduatedCivilizations(state) >= GRADUATION_MAX_PER_GAME) return { ok: false, reason: 'graduation-cap-reached' };
 
-  const minorCiv = state.minorCivs[minorCivId]!;
+  const minorCiv = requireIndex(state.minorCivs, minorCivId);
   const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === minorCiv.definitionId)!;
   const civId = getGraduateCivId(definition.id);
   if (state.civilizations[civId] || state.minorCivs[minorCivId]?.graduation) return { ok: false, reason: 'civ-id-taken' };
 
   const next = structuredClone(state);
-  const mc = next.minorCivs[minorCivId]!;
-  const city = next.cities[mc.cityId]!;
+  const mc = requireIndex(next.minorCivs, minorCivId);
+  const city = requireIndex(next.cities, mc.cityId);
 
   const allianceTransitions: ChainTransition[] = [];
   for (const [majorCivId, status] of Object.entries(mc.chainStatusByCiv)) {
@@ -137,7 +138,7 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   for (const otherId of otherCivIds) {
     const value = relationshipFor(state, minorCivId, otherId);
     diplomacy.relationships[otherId] = value;
-    const other = next.civilizations[otherId]!;
+    const other = requireIndex(next.civilizations, otherId);
     other.diplomacy.relationships[civId] = value;
     // A war with the city-state ends with its independence; carrying it over is a later PR (#497 PR 4).
     other.diplomacy.atWarWith = other.diplomacy.atWarWith.filter(id => id !== minorCivId);
@@ -168,7 +169,8 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   };
   next.civilizations[civId] = civilization;
   // After the civilization exists, so each garrison unit gets the movement bonus its new owner would train it with.
-  for (const unitId of transferredUnitIds) next.units[unitId] = withNewOwner(next, next.units[unitId]!, civId);
+  const garrison = transferredUnitIds.map(id => [id, withNewOwner(next, requireIndex(next.units, id), civId)] as const);
+  next.units = { ...next.units, ...Object.fromEntries(garrison) };
 
   // First contact (#497 PR 4): a living major that had already discovered the city-state keeps knowing it under
   // its new identity, in both directions, and nobody else gains contact from the change. Judged on the state
@@ -180,7 +182,7 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
   // The garrison changed hands where it stood; one left on a tile its new owner may not hold steps out (#1698).
   const finalState = reconcileMinorCivLeagues(settleStrandedUnits(next, transferredUnitIds));
   invariant(
-    hasOwnKey(finalState.minorCivs, minorCivId) && finalState.minorCivs[minorCivId].isDestroyed,
+    hasOwnKey(finalState.minorCivs, minorCivId) && requireIndex(finalState.minorCivs, minorCivId).isDestroyed,
     'graduateMinorCiv: graduated minor civ must be marked destroyed',
     { minorCivId, civId },
   );
@@ -189,13 +191,13 @@ export function graduateMinorCiv(state: GameState, minorCivId: string): MinorCiv
     civId,
   });
   invariant(
-    hasOwnKey(finalState.cities, mc.cityId) && finalState.cities[mc.cityId].owner === civId,
+    hasOwnKey(finalState.cities, mc.cityId) && requireIndex(finalState.cities, mc.cityId).owner === civId,
     'graduateMinorCiv: capital city owner mismatch',
     { minorCivId, civId, cityId: mc.cityId },
   );
   for (const unitId of transferredUnitIds) {
     invariant(
-      hasOwnKey(finalState.units, unitId) && finalState.units[unitId].owner === civId,
+      hasOwnKey(finalState.units, unitId) && requireIndex(finalState.units, unitId).owner === civId,
       'graduateMinorCiv: transferred unit ownership mismatch',
       { minorCivId, civId, unitId },
     );

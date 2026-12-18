@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { PersonalityTraits, Tech, HexCoord } from '@/core/types';
 import { weightTechChoice, weightProductionChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
@@ -12,14 +13,14 @@ export function chooseTech(personality: PersonalityTraits, availableTechs: Tech[
   }
 
   const posture = NATIONAL_INTENT_POSTURE.develop;
-  let bestTech = availableTechs[0];
+  let bestTech = requireIndex(availableTechs, 0);
   let bestWeight = weightTechChoice(personality, bestTech, posture);
 
   for (let i = 1; i < availableTechs.length; i++) {
-    const w = weightTechChoice(personality, availableTechs[i], posture);
+    const w = weightTechChoice(personality, requireIndex(availableTechs, i), posture);
     if (w > bestWeight) {
       bestWeight = w;
-      bestTech = availableTechs[i];
+      bestTech = requireIndex(availableTechs, i);
     }
   }
 
@@ -34,11 +35,11 @@ export function chooseProduction(
 ): string {
   if (availableItems.length === 0) return 'warrior';
 
-  let bestItem = availableItems[0];
+  let bestItem = requireIndex(availableItems, 0);
   let bestWeight = weightProductionChoice(personality, bestItem, underThreat);
 
   for (let i = 1; i < availableItems.length; i++) {
-    let w = weightProductionChoice(personality, availableItems[i], underThreat);
+    let w = weightProductionChoice(personality, requireIndex(availableItems, i), underThreat);
 
     if (availableItems[i] === 'settler' && cityCount >= 4) {
       w *= 0.3;
@@ -46,7 +47,7 @@ export function chooseProduction(
 
     if (w > bestWeight) {
       bestWeight = w;
-      bestItem = availableItems[i];
+      bestItem = requireIndex(availableItems, i);
     }
   }
 

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { NetworkPlan } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getNetworkPlanDefinition } from './network-plan-definitions';
@@ -21,7 +22,7 @@ function findPlan(state: GameState, planId: string): { ownerCivId: string; plan:
 }
 
 function updatePlan(state: GameState, ownerCivId: string, plan: NetworkPlan): GameState {
-  const autonomy = state.autonomyByCiv![ownerCivId];
+  const autonomy = requireIndex(state.autonomyByCiv!, ownerCivId);
   return {
     ...state,
     autonomyByCiv: {

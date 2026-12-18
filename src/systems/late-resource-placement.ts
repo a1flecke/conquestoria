@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord, HexTile, ResourceType } from '@/core/types';
 import { hexKey } from './hex-utils';
 import { RESOURCE_DEFINITIONS } from './resource-definitions';
@@ -23,7 +24,7 @@ function chooseCandidates<T>(candidates: T[], count: number, rng: () => number):
   const shuffled = [...candidates];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const swapIndex = Math.floor(rng() * (index + 1));
-    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+    [shuffled[index], shuffled[swapIndex]] = [requireIndex(shuffled, swapIndex), requireIndex(shuffled, index)];
   }
   return shuffled.slice(0, count);
 }

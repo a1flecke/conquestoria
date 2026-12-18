@@ -54,7 +54,8 @@ export function spawnBarbarianCamp(
 
   if (candidates.length === 0) return null;
 
-  const chosen = candidates[Math.floor(rng() * candidates.length)];
+  const chosen = candidates.at(Math.floor(rng() * candidates.length));
+  if (!chosen) return null;
 
   return {
     id: `camp-${counters.nextCampId++}`,

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, Religion } from '@/core/types';
 import type { AiGameState } from '@/core/types/ai';
 import type { EventBus } from '@/core/event-bus';
@@ -154,10 +155,10 @@ function applyAmbientFaithDrift(state: GameState): GameState {
       minorCivs: {
         ...next.minorCivs,
         [mc.id]: {
-          ...next.minorCivs[mc.id],
+          ...requireIndex(next.minorCivs, mc.id),
           diplomacy: {
-            ...next.minorCivs[mc.id].diplomacy,
-            relationships: { ...next.minorCivs[mc.id].diplomacy.relationships, [religion.ownerCivId]: updated },
+            ...requireIndex(next.minorCivs, mc.id).diplomacy,
+            relationships: { ...requireIndex(next.minorCivs, mc.id).diplomacy.relationships, [religion.ownerCivId]: updated },
           },
         },
       },
@@ -197,7 +198,7 @@ export function processLoyaltyTurn(state: GameState, bus: EventBus): GameState {
       continue;
     }
 
-    const liveCity = next.cities[city.id];
+    const liveCity = requireIndex(next.cities, city.id);
     // Inline review fix: the spec requires ownership transfer to clear the record, not
     // just a change in which civ is pressuring -- otherwise a city conquered by a THIRD
     // civ (unrelated to the loyalty flip) that happens to still border the same faith

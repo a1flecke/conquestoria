@@ -40,6 +40,7 @@
     "perf:report:durable:status": "sh scripts/read-durable-test-result.sh perf",
     "test:hooks": "bash tests/hooks/run.sh",
     "architecture": "node scripts/architecture/dependency-check.mjs",
+    "fix:strict-index": "node scripts/fix-strict-index.mjs",
     "architecture:prune": "node scripts/architecture/dependency-check.mjs --prune",
     "strict-index": "node scripts/strict-index-ratchet.mjs check",
     "strict-index:refresh": "node scripts/strict-index-ratchet.mjs refresh",

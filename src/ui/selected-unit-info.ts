@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { getRestActionAvailability } from '@/systems/supply-combat';
@@ -864,7 +865,7 @@ export function renderSelectedUnitInfo(
   // ── Naval transport cargo panel ───────────────────────────────────────────
   if (isNavalTransport(unit.type) && callbacks.getCargoBoardInfo && callbacks.onSelectCargoToUnload) {
     const cargoItems = callbacks.getCargoBoardInfo(unitId);
-    const capacity = getTransportCapacity(state.units[unitId]!);
+    const capacity = getTransportCapacity(requireIndex(state.units, unitId));
     const used = getTransportCargoUsed(state, unitId);
 
     // Slot bar header
@@ -1100,7 +1101,7 @@ export function renderSelectedUnitInfo(
   // each action re-checks `unit.owner === state.currentPlayer` itself (see
   // the auto-explore block above), so this one must too.
   if (isSuperweaponsEnabled(state) && unit.type === 'missile_submarine' && unit.owner === state.currentPlayer) {
-    const arsenal = getStrategicArsenal(state.civilizations[unit.owner]!);
+    const arsenal = getStrategicArsenal(requireIndex(state.civilizations, unit.owner));
     const launchButton = createGameButton('Prepare Strategic Launch', 'danger', { disabled: arsenal < 1 });
     launchButton.dataset.action = 'prepare-strategic-launch';
     launchButton.addEventListener('click', () => callbacks.onPrepareStrategicLaunch?.(unit.id));
@@ -1233,7 +1234,7 @@ export function renderSelectedUnitInfo(
     if (targetType) {
       const upgrade = evaluateUnitUpgrade(state, unitId, targetType);
       const requirementLabel = (requirement: UpgradeMissingRequirement): string => {
-        const displayId = (id: string) => id.split('_').map(word => word[0]!.toUpperCase() + word.slice(1)).join(' ');
+        const displayId = (id: string) => id.split('_').map(word => requireIndex(word, 0).toUpperCase() + word.slice(1)).join(' ');
         switch (requirement.kind) {
           case 'technology': return `Research ${displayId(requirement.techId)}`;
           case 'building': return `Build ${displayId(requirement.buildingId)}`;

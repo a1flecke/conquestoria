@@ -8,21 +8,21 @@ import { recordCombatForCiv } from '@/systems/threat-pressure-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { applyQuestGameplayAction, type ChainTransition } from '@/systems/quest-chain-system';
 import { canCaptureDefeatedUnits, canReceiveCivilizationCombatRewards, CRISIS_FORCE_OWNER, isMajorCivOwner, isPirateOwner } from '@/core/owner-kind';
+import { getMajorCiv, requireMajorCiv } from './civilization-liveness';
 import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS, GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, describeGeneralCareerEnd } from '@/systems/great-general-system';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { consumeLastStandHoldFormationWide } from '@/systems/great-general-abilities';
 import { appendGeneralCareerEvent, summarizeGeneralCareer } from '@/systems/great-general-career';
 import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
 import {
-  breakPirateTributeOnAttack,
-  destroyPirateFaction,
-  type PirateActionEvent,
+  breakPirateTributeOnAttack, destroyPirateFaction, type PirateActionEvent,
 } from '@/systems/pirate-actions';
 import { applyVassalageWarConsequences } from './diplomacy-system';
 import { recordMilitaryAttack } from './diplomacy-war';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { resolveBoundedSplash } from '@/systems/combat-system';
 import { hasOwnKey, invariant } from '@/systems/invariant';
+import { entryOf } from './record-entry';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
 import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { resolveRogueElephantHostHandlerDeaths } from '@/systems/rogue-elephant-host-system';
@@ -430,15 +430,15 @@ function applyCombatVictoryProduction(state: GameState, victorCivId: string, pos
   if (!victor) return state;
   const bonus = resolveCivDefinition(state, victor.civType ?? '')?.bonusEffect;
   if (bonus?.type !== 'combat_production' || bonus.productionBonus <= 0) return state;
-  let nearest: { id: string; distance: number } | undefined;
+  let nearest: { city: GameState['cities'][string]; distance: number } | undefined;
   for (const cityId of [...victor.cities].sort()) {
     const city = state.cities[cityId];
     if (!city || city.owner !== victorCivId) continue;
     const distance = mapDistance(state.map, city.position, position);
-    if (!nearest || distance < nearest.distance) nearest = { id: cityId, distance };
+    if (!nearest || distance < nearest.distance) nearest = { city, distance };
   }
   if (!nearest) return state;
-  const city = state.cities[nearest.id]!;
+  const { city } = nearest;
   return {
     ...state,
     cities: { ...state.cities, [city.id]: { ...city, productionProgress: city.productionProgress + bonus.productionBonus } },
@@ -474,6 +474,20 @@ export function applyCombatOutcomeToState(
   // Preserve all secondary indexes returned by each removal or capture, including across stack kills.
   let commitments = state;
   const workingState = (): GameState => ({ ...commitments, units, civilizations, minorCivs, espionage });
+  function canTransferRoster(from: string, to: string): boolean {
+    return from !== to && canCaptureDefeatedUnits(to)
+      && !!getMajorCiv(civilizations, from) && !!getMajorCiv(civilizations, to);
+  }
+
+  function transferRoster(unitId: string, from: string, to: string): void {
+    const previous = requireMajorCiv(civilizations, from, 'Capture source');
+    const next = requireMajorCiv(civilizations, to, 'Capture destination');
+    civilizations = {
+      ...civilizations,
+      [from]: { ...previous, units: previous.units.filter(id => id !== unitId) },
+      [to]: { ...next, units: [...next.units, unitId] },
+    };
+  }
   const endedRoutes: EndedTradeRoute[] = [];
   // #1198: every kill in this fight leaves through the one canonical removal, applied to the working copies.
   const removeFromWorkingCopies = (unitIds: readonly string[]): void => {
@@ -574,7 +588,7 @@ export function applyCombatOutcomeToState(
   } else if (
     isCapturableCivilian(attackerBefore.type)
     && !attackerBefore.cargoUnitIds?.length
-    && canCaptureDefeatedUnits(defenderBefore.owner)
+    && canTransferRoster(attackerBefore.owner, defenderBefore.owner)
   ) {
     // Civilian capture: transfer ownership instead of destroying. Covers cyber_unit
     // (already tagged 'civilian') and every other civilian type uniformly — settler
@@ -594,17 +608,7 @@ export function applyCombatOutcomeToState(
     // already cascades cargo cleanup correctly.
     const capturedType = attackerBefore.type === 'settler' ? 'worker' : attackerBefore.type;
     units[result.attackerId] = withNewOwner(state, attackerBefore, defenderBefore.owner, capturedType);
-    civilizations = {
-      ...civilizations,
-      [attackerBefore.owner]: {
-        ...civilizations[attackerBefore.owner],
-        units: (civilizations[attackerBefore.owner]?.units ?? []).filter(id => id !== result.attackerId),
-      },
-      [defenderBefore.owner]: {
-        ...civilizations[defenderBefore.owner],
-        units: [...(civilizations[defenderBefore.owner]?.units ?? []), result.attackerId],
-      },
-    };
+    transferRoster(result.attackerId, attackerBefore.owner, defenderBefore.owner);
     attackerActuallyDefeated = false;
     releaseCaptured(result.attackerId);
     attackerCaptured = true;
@@ -614,27 +618,12 @@ export function applyCombatOutcomeToState(
     && !isPirateFlagship(state, attackerBefore)
     && !attackerBefore.cargoUnitIds?.length
     && !hasAirWing(state.units, attackerBefore.id)
-    // Prize crew moves the ship between two civilizations[] rosters (unlike civilian
-    // capture, naval military ships can legitimately be pirate-owned on either side —
-    // e.g. a player's frigate vs. a pirate_frigate — so both the old and new owner must
-    // be confirmed major civs, not just the new one).
-    && canCaptureDefeatedUnits(attackerBefore.owner)
-    && canCaptureDefeatedUnits(defenderBefore.owner)
+    && canTransferRoster(attackerBefore.owner, defenderBefore.owner)
     && meetsCaptureMargin(result.attackerStrength, result.defenderStrength, Math.max(1, defenderBefore.health - result.defenderDamage))
   ) {
     // Prize crew: a decisive naval defeat captures the hull instead of sinking it.
     units[result.attackerId] = withNewOwner(state, attackerBefore, defenderBefore.owner);
-    civilizations = {
-      ...civilizations,
-      [attackerBefore.owner]: {
-        ...civilizations[attackerBefore.owner],
-        units: (civilizations[attackerBefore.owner]?.units ?? []).filter(id => id !== result.attackerId),
-      },
-      [defenderBefore.owner]: {
-        ...civilizations[defenderBefore.owner],
-        units: [...(civilizations[defenderBefore.owner]?.units ?? []), result.attackerId],
-      },
-    };
+    transferRoster(result.attackerId, attackerBefore.owner, defenderBefore.owner);
     attackerActuallyDefeated = false;
     releaseCaptured(result.attackerId);
     attackerCaptured = true;
@@ -675,23 +664,13 @@ export function applyCombatOutcomeToState(
   } else if (
     isCapturableCivilian(defenderBefore.type)
     && !defenderBefore.cargoUnitIds?.length
-    && canCaptureDefeatedUnits(attackerBefore.owner)
+    && canTransferRoster(defenderBefore.owner, attackerBefore.owner)
   ) {
     // Civilian capture: mirror of the attacker-side branch above (same cargo exclusion,
-    // same major-civ-only capturing-side requirement).
+    // both owners must have major civilization rosters).
     const capturedType = defenderBefore.type === 'settler' ? 'worker' : defenderBefore.type;
     units[result.defenderId] = withNewOwner(state, defenderBefore, attackerBefore.owner, capturedType);
-    civilizations = {
-      ...civilizations,
-      [defenderBefore.owner]: {
-        ...civilizations[defenderBefore.owner],
-        units: (civilizations[defenderBefore.owner]?.units ?? []).filter(id => id !== result.defenderId),
-      },
-      [attackerBefore.owner]: {
-        ...civilizations[attackerBefore.owner],
-        units: [...(civilizations[attackerBefore.owner]?.units ?? []), result.defenderId],
-      },
-    };
+    transferRoster(result.defenderId, defenderBefore.owner, attackerBefore.owner);
     defenderActuallyDefeated = false;
     releaseCaptured(result.defenderId);
     defenderCaptured = true;
@@ -702,23 +681,12 @@ export function applyCombatOutcomeToState(
     && !defenderBefore.cargoUnitIds?.length
     && !hasAirWing(state.units, defenderBefore.id)
     // Mirror of the attacker-side branch above — both old and new owner must be major civs.
-    && canCaptureDefeatedUnits(attackerBefore.owner)
-    && canCaptureDefeatedUnits(defenderBefore.owner)
+    && canTransferRoster(defenderBefore.owner, attackerBefore.owner)
     && meetsCaptureMargin(result.defenderStrength, result.attackerStrength, Math.max(1, attackerBefore.health - result.attackerDamage))
   ) {
     // Prize crew: mirror of the attacker-side branch above.
     units[result.defenderId] = withNewOwner(state, defenderBefore, attackerBefore.owner);
-    civilizations = {
-      ...civilizations,
-      [defenderBefore.owner]: {
-        ...civilizations[defenderBefore.owner],
-        units: (civilizations[defenderBefore.owner]?.units ?? []).filter(id => id !== result.defenderId),
-      },
-      [attackerBefore.owner]: {
-        ...civilizations[attackerBefore.owner],
-        units: [...(civilizations[attackerBefore.owner]?.units ?? []), result.defenderId],
-      },
-    };
+    transferRoster(result.defenderId, defenderBefore.owner, attackerBefore.owner);
     defenderActuallyDefeated = false;
     releaseCaptured(result.defenderId);
     defenderCaptured = true;
@@ -810,29 +778,17 @@ export function applyCombatOutcomeToState(
     const formerStackMates = () => Object.values(units)
       .filter(unit => unit.id !== capturedId && !unit.transportId && !unit.airBase
         && unit.owner === formerOwnerId && hexKey(unit.position) === key)
-      .map(unit => unit.id)
-      .sort();
-    for (const mateId of formerStackMates()) {
-      const mate = units[mateId]!;
+      .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    for (const mate of formerStackMates()) {
+      const mateId = mate.id;
       if (
         !UNIT_CLASS_BY_TYPE[mate.type].includes('civilian')
         || mate.type === 'great_general' // a General is never taken along with a stack; it withdraws
         || mate.cargoUnitIds?.length
-        || !canCaptureDefeatedUnits(newOwnerId)
-        || !civilizations[formerOwnerId]
+        || !canTransferRoster(formerOwnerId, newOwnerId)
       ) continue;
       units[mateId] = withNewOwner(state, mate, newOwnerId, mate.type === 'settler' ? 'worker' : mate.type);
-      civilizations = {
-        ...civilizations,
-        [formerOwnerId]: {
-          ...civilizations[formerOwnerId]!,
-          units: civilizations[formerOwnerId]!.units.filter(id => id !== mateId),
-        },
-        [newOwnerId]: {
-          ...civilizations[newOwnerId]!,
-          units: [...(civilizations[newOwnerId]?.units ?? []), mateId],
-        },
-      };
+      transferRoster(mateId, formerOwnerId, newOwnerId);
       releaseCaptured(mateId);
       capturedStackMateIds.push(mateId);
     }
@@ -840,8 +796,8 @@ export function applyCombatOutcomeToState(
       .filter(coord => hexKey(coord) !== key)
       .sort((a, b) => mapDistance(state.map, position, a) - mapDistance(state.map, position, b)
         || hexKey(a).localeCompare(hexKey(b)));
-    for (const mateId of formerStackMates()) {
-      const mate = units[mateId]!;
+    for (const mate of formerStackMates()) {
+      const mateId = mate.id;
       let working = workingState();
       const destination = findLegalSpawnTile(working, { ownerId: mate.owner, unitType: mate.type, stacking: 'same-owner' }, ring);
       if (!destination) continue;
@@ -1037,12 +993,13 @@ export function applyCombatOutcomeToState(
   const afterVassalage = applyVassalageWarConsequences(state, nextState, bus);
   const assertUnitOutcome = (id: string, defeated: boolean, captured: boolean, captorOwner: string, role: string): void => {
     const present = hasOwnKey(afterVassalage.units, id);
+    const unit = entryOf(afterVassalage.units, id);
     if (defeated) {
       invariant(!present, `applyCombatOutcomeToState: defeated ${role} still present`, { id });
     } else if (captured) {
-      invariant(present && afterVassalage.units[id].owner === captorOwner, `applyCombatOutcomeToState: captured ${role} owner mismatch`, { id, captorOwner });
+      invariant(present && unit?.owner === captorOwner, `applyCombatOutcomeToState: captured ${role} owner mismatch`, { id, captorOwner });
     } else {
-      invariant(present && afterVassalage.units[id].health > 0, `applyCombatOutcomeToState: surviving ${role} missing or dead`, { id });
+      invariant(present && (unit?.health ?? 0) > 0, `applyCombatOutcomeToState: surviving ${role} missing or dead`, { id });
     }
   };
   assertUnitOutcome(result.attackerId, attackerActuallyDefeated, attackerCaptured, defenderBefore.owner, 'attacker');

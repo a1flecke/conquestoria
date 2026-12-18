@@ -12,7 +12,7 @@ import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
 import { executeUnitMove } from './unit-movement-system';
 import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 
 /** Refusals fresh movement next turn clears; anything else in the way of the first step ends a journey. */
 const JOURNEY_WAITS_FOR_MOVEMENT: ReadonlySet<string> = new Set(['insufficient-movement', 'already-acted']);
@@ -81,7 +81,7 @@ export function advanceJourney(
   bus: EventBus,
 ): GameState {
   let newState = state;
-  const start = newState.units[unitId]!;
+  const start = requireIndex(newState.units, unitId);
   const domain = entryOf(UNIT_DEFINITIONS, start.type)?.domain ?? 'land';
   const blocked = getBlockingMapEntityKeys(newState, start);
   const deniedOwnerIds = getDeniedTerritoryOwners(newState, start);

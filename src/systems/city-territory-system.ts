@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameEvents, GameMap, GameState, HexCoord, TerrainType, TerritoryFrontierState } from '@/core/types';
 import { BUILDINGS } from './city-system';
 import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from './hex-utils';
@@ -317,7 +318,7 @@ export function recalculateTerritory(
 
   const keysToResolve = new Set<string>(claimsByTile.keys());
   for (const key of mapTileKeys(state.map.tiles)) {
-    if (state.map.tiles[key].owner) keysToResolve.add(key);
+    if (requireIndex(state.map.tiles, key).owner) keysToResolve.add(key);
   }
 
   for (const key of keysToResolve) {
@@ -752,12 +753,12 @@ export function normalizeCityWorkClaims(state: GameState): CityWorkClaimNormaliz
 
   const allowedByCity = new Map<string, Set<string>>();
   for (const [key, candidates] of claimsByTile.entries()) {
-    const canonical = candidates[0].coord;
+    const canonical = requireIndex(candidates, 0).coord;
     const tileOwner = state.map.tiles[key]?.owner ?? null;
     if (candidates.length === 1) {
       // #1934: one claimant, as on almost every tile. It wins if it may work the tile, and its coordinate is the
       // canonical one, so nothing else changes: the general path below gives the same outcome.
-      const only = candidates[0].city;
+      const only = requireIndex(candidates, 0).city;
       if (only.owner !== tileOwner) {
         changedCityIds.add(only.id);
         continue;
@@ -792,11 +793,11 @@ export function normalizeCityWorkClaims(state: GameState): CityWorkClaimNormaliz
 
   const cities = { ...state.cities };
   for (let cityIndex = 0; cityIndex < cityList.length; cityIndex++) {
-    const city = cityList[cityIndex]!;
+    const city = requireIndex(cityList, cityIndex);
     const allowed = allowedByCity.get(city.id);
     const seen = new Set<string>();
     const normalized: HexCoord[] = [];
-    for (const { coord, key } of canonicalByCity[cityIndex]!) {
+    for (const { coord, key } of requireIndex(canonicalByCity, cityIndex)) {
       if (!allowed?.has(key) || seen.has(key)) continue;
       seen.add(key);
       normalized.push(coord);

@@ -815,7 +815,7 @@ export function emitEconomyStrainIfNeeded(
 }
 
 export function getEconomyStatusForCiv(state: GameState, civId: string): EconomyStatus {
-  return normalizeEconomyStatus(state.economyStatusByCiv?.[civId] as LegacyEconomyStatus | undefined, civId, state.turn);
+  return normalizeEconomyStatus(state.economyStatusByCiv?.[civId], civId, state.turn);
 }
 
 export function getProductionLabel(itemId: string): string {

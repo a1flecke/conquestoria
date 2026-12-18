@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 export interface LegendaryWonderSlotInput {
   wonderId: string;
   turnCompleted: number;
@@ -24,19 +25,19 @@ export function assignLegendaryWonderSlots(inputs: LegendaryWonderSlotInput[], t
       wonderId: input.wonderId,
       turnCompleted: input.turnCompleted,
       slotIndex: index,
-      ...OFFSETS[index],
+      ...requireIndex(OFFSETS, index),
     }));
   }
 
   const windowStart = Math.floor(turn / 5) % sorted.length;
-  const visible = Array.from({ length: 5 }, (_, index) => sorted[(windowStart + index) % sorted.length]);
+  const visible = Array.from({ length: 5 }, (_, index) => requireIndex(sorted, (windowStart + index) % sorted.length));
   const slots: LegendaryWonderSlot[] = visible.map((input, index) => ({
     kind: 'landmark',
     wonderId: input.wonderId,
     turnCompleted: input.turnCompleted,
     slotIndex: index,
-    ...OFFSETS[index],
+    ...requireIndex(OFFSETS, index),
   }));
-  slots.push({ kind: 'overflow', slotIndex: 5, overflowCount: sorted.length - 5, ...OFFSETS[5] });
+  slots.push({ kind: 'overflow', slotIndex: 5, overflowCount: sorted.length - 5, ...requireIndex(OFFSETS, 5) });
   return slots;
 }

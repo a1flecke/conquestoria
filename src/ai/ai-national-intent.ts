@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { PersonalityTraits } from '@/core/types';
 import type {
   NationalIntent,
@@ -120,7 +121,7 @@ function reselect(
   const scores = scoreIntents(input);
   const ranked = (Object.keys(scores) as AmbitionIntent[])
     .sort((left, right) => scores[right] - scores[left] || left.localeCompare(right));
-  const best = ranked[0]!;
+  const best = requireIndex(ranked, 0);
 
   const previousAmbition = previous && previous.current !== 'recover' ? previous.current : null;
   const winner = previousAmbition

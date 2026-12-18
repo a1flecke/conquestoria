@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { escapeHtmlAttr } from '@/core/html-safety';
 import {
   getAvailableBuildings,
@@ -159,7 +160,7 @@ export function createCityPanelView(
   const occupiedMoodText = occupiedMood === 2 ? 'Very Unhappy' : occupiedMood === 1 ? 'Unhappy' : '';
 
   // Resource bonus sections: happiness (empire-wide) and yield (per-city)
-  const currentCiv = state.civilizations[city.owner];
+  const currentCiv = requireIndex(state.civilizations, city.owner);
   const playerResources = getCivAvailableResources(state, city.owner);
   const happinessResources = RESOURCE_DEFINITIONS.filter(
     d => getResourceAccessBenefit(d).kind === 'happiness' && playerResources.has(d.id as never),
@@ -615,13 +616,12 @@ export function createCityPanelView(
 
   // Build placeholders for dynamic data; style attributes with pure numbers (progress%) are safe
   const buildingIconPalette = state.civilizations[city.owner]?.color
-    ? derivePalette(state.civilizations[city.owner]!.color)
+    ? derivePalette(requireIndex(state.civilizations, city.owner).color)
     : NEUTRAL_FACTION_PALETTE;
   // Every production-list icon wears the city owner's colour (hot seat: the owner of this city, not the viewer).
   const productionIconOwner = { palette: buildingIconPalette, color: state.civilizations[city.owner]?.color ?? null };
   let buildingPlaceholders = '';
-  for (let idx = 0; idx < city.buildings.length; idx++) {
-    const bid = city.buildings[idx];
+  for (const [idx, bid] of city.buildings.entries()) {
     const b = BUILDINGS[bid];
     if (b) {
       const row = cityMaintenance.rows.find(r => r.id === bid);
@@ -664,8 +664,7 @@ export function createCityPanelView(
   if (nationalProjectBuildings.length > 0) {
     buildItemPlaceholders += `<div style="font-size:11px;font-weight:bold;color:#f0c040;text-transform:uppercase;letter-spacing:0.05em;padding:4px 0 2px;">National Projects</div>`;
   }
-  for (let idx = 0; idx < orderedBuildings.length; idx++) {
-    const b = orderedBuildings[idx];
+  for (const [idx, b] of orderedBuildings.entries()) {
     const cost = getDisplayedCost(b.id);
     const turns = yields.production > 0 ? Math.ceil(cost / yields.production) : '∞';
     const isNP = !!b.nationalProject;
@@ -934,8 +933,7 @@ export function createCityPanelView(
     : '';
 
   let unitPlaceholders = '';
-  for (let idx = 0; idx < availableUnits.length; idx++) {
-    const u = availableUnits[idx];
+  for (const [idx, u] of availableUnits.entries()) {
     const cost = getDisplayedCost(u.type);
     const turns = yields.production > 0 ? Math.ceil(cost / yields.production) : '∞';
     unitPlaceholders += `<button type="button" class="build-item" data-build-category="unit" data-item-id="${u.type}" style="display:block;width:100%;color:inherit;font:inherit;text-align:left;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;">
@@ -948,8 +946,7 @@ export function createCityPanelView(
   }
 
   let compactWonderHtml = '';
-  for (let idx = 0; idx < compactWonderEntries.length; idx++) {
-    const entry = compactWonderEntries[idx];
+  for (const [idx, entry] of compactWonderEntries.entries()) {
     const turns = yields.production > 0 ? Math.ceil(entry.productionCost / yields.production) : '∞';
     compactWonderHtml += `
       <button type="button" data-wonder-card="${entry.wonderId}" style="display:block;width:100%;color:inherit;font:inherit;text-align:left;background:rgba(232,193,112,0.12);border:1px solid rgba(232,193,112,0.34);border-radius:8px;padding:10px;margin-bottom:6px;cursor:pointer;">
@@ -1036,7 +1033,7 @@ export function createCityPanelView(
 
   let currentProductionHtml = '';
   if (city.productionQueue.length > 0) {
-    const currentItem = city.productionQueue[0];
+    const currentItem = requireIndex(city.productionQueue, 0);
     const totalCost = getDisplayedCost(currentItem);
     const progress = totalCost > 0 ? Math.round((city.productionProgress / totalCost) * 100) : 0;
     const rushBuyLabel = rushBuyQuote.cost > 0 ? `Buy now: ${rushBuyQuote.cost} gold` : 'Buy now';
@@ -1080,12 +1077,12 @@ export function createCityPanelView(
   // Compute timing for each follow-up queue item (productionQueue[1+])
   const followUpTimings: Array<{ startTurns: number; finishTurns: number } | null> = [];
   if (city.productionQueue.length > 1 && yields.production > 0) {
-    const currentItem0 = city.productionQueue[0];
+    const currentItem0 = requireIndex(city.productionQueue, 0);
     const currentCost0 = getDisplayedCost(currentItem0);
     // At least one turn: even an already-covered item completes during end-of-turn processing, never "in 0 turns".
     let elapsed = Math.max(1, Math.ceil(Math.max(0, currentCost0 - city.productionProgress) / yields.production));
     for (let i = 1; i < city.productionQueue.length; i++) {
-      const followId = city.productionQueue[i];
+      const followId = requireIndex(city.productionQueue, i);
       const followCost = getDisplayedCost(followId);
       const duration = Math.ceil(followCost / yields.production);
       followUpTimings.push({ startTurns: elapsed, finishTurns: elapsed + duration });
@@ -1119,7 +1116,7 @@ export function createCityPanelView(
     queueRowsHtml += `
       <div data-queue-index="${idx}" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;background:rgba(255,255,255,0.06);border-radius:8px;padding:8px;">
         <div>
-          <div style="font-weight:bold;">${getProductionItemIconHtml(callbacks.art, city.productionQueue[idx], productionIconOwner)} <span data-text="queue-name-${idx}"></span></div>
+          <div style="font-weight:bold;">${getProductionItemIconHtml(callbacks.art, requireIndex(city.productionQueue, idx), productionIconOwner)} <span data-text="queue-name-${idx}"></span></div>
           <div style="font-size:11px;opacity:0.7;">${slotLabel}</div>
           ${timingLabel ? `<div style="font-size:11px;opacity:0.7;">${timingLabel}</div>` : ''}
           ${material && material.rows.length > 0 ? `<div style="font-size:11px;opacity:0.8;margin-top:2px;" data-text="queue-material-${idx}"></div>` : ''}
@@ -1415,7 +1412,7 @@ export function createCityPanelView(
   }
 
   if (city.productionQueue.length > 0) {
-    const currentItem = city.productionQueue[0];
+    const currentItem = requireIndex(city.productionQueue, 0);
     const totalCost = getDisplayedCost(currentItem);
     // The decision query owns the ETA (min 1 turn, 0 production or a lock => no ETA), so a locked city no longer
     // shows a turn count it cannot reach. #1506 MR09: a materially waiting head has no completion estimate.
@@ -2011,7 +2008,8 @@ export function createCityPanelView(
   panel.querySelectorAll<HTMLButtonElement>('[data-set-levy]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
-      const [cityId, mode] = btn.dataset.setLevy!.split(':');
+      const [cityId, mode] = btn.dataset.setLevy?.split(':') ?? [];
+      if (!cityId || !mode) return;
       const nextState = callbacks.onSetCityLevy?.(cityId, mode === 'on');
       rerenderPanel(nextState);
     });
@@ -2028,7 +2026,8 @@ export function createCityPanelView(
   panel.querySelectorAll<HTMLButtonElement>('[data-quarantine-crisis]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
-      const [crisisId, cityId] = btn.dataset.quarantineCrisis!.split(':');
+      const [crisisId, cityId] = btn.dataset.quarantineCrisis?.split(':') ?? [];
+      if (!crisisId || !cityId) return;
       const nextState = callbacks.onQuarantineCrisis?.(crisisId, cityId);
       rerenderPanel(nextState);
     });
@@ -2037,7 +2036,8 @@ export function createCityPanelView(
   panel.querySelectorAll<HTMLButtonElement>('[data-remedy-crisis]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
-      const [crisisId, cityId] = btn.dataset.remedyCrisis!.split(':');
+      const [crisisId, cityId] = btn.dataset.remedyCrisis?.split(':') ?? [];
+      if (!crisisId || !cityId) return;
       const nextState = callbacks.onRemedyCrisis?.(crisisId, cityId);
       rerenderPanel(nextState);
     });

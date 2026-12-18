@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/systems/trade-route-travel.ts
 // #1502 MR05: how long a trader's leg takes, from the *same* movement model the executor spends.
 //
@@ -56,7 +57,7 @@ export function countPathRounds(stepCosts: readonly number[], allowance: number)
     rounds += 1;
     let remaining = budget;
     while (index < stepCosts.length) {
-      const cost = stepCosts[index]!;
+      const cost = requireIndex(stepCosts, index);
       if (cost <= remaining) {
         remaining -= cost;
         index += 1;
@@ -82,7 +83,7 @@ export function getRouteStepCosts(state: GameState, unit: Unit, path: readonly H
   };
   const costs: number[] = [];
   for (let i = 1; i < path.length; i++) {
-    costs.push(getMovementStepCost(unit, state.map, path[i - 1]!, path[i]!, movementContext));
+    costs.push(getMovementStepCost(unit, state.map, requireIndex(path, i - 1), requireIndex(path, i), movementContext));
   }
   return costs;
 }
@@ -180,7 +181,7 @@ function getRouteWalkPath(
   const path = getRoutePathBetween(state, unit, from, targetCityId, avoid);
   if (!path || path.length === 0) return null;
   // A trader serving from beside the city never walks the last step onto it.
-  const target = state.cities[targetCityId]!;
+  const target = requireIndex(state.cities, targetCityId);
   return path.length > 1 && !canServeFromCityTile(state, unit, target.position) ? path.slice(0, -1) : path;
 }
 

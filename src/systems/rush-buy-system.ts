@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/systems/rush-buy-system.ts
 // #1248: buying the active production item with gold. The *quote* (what it costs, whether it may be bought) is a
 // pure query and stays in economy-system.ts with the rest of the treasury model; this is the *command* that spends the
@@ -97,14 +98,15 @@ export function rushBuyActiveProduction(
     };
   }
   const candidate = materialSpend.state;
-  const candidateCity = candidate.cities[cityId]!;
+  const candidateCity = requireIndex(candidate.cities, cityId);
 
   const completion = completeCityProductionItem(candidateCity, quote.itemId);
   if (!completion.completedBuilding && !completion.completedUnit) {
     return { success: false, state, reason: 'invalid-active-item', message: 'This production item cannot be bought.' };
   }
 
-  const nextCiv = { ...candidate.civilizations[civId]!, gold: candidate.civilizations[civId]!.gold - quote.cost, units: [...candidate.civilizations[civId]!.units] };
+  const buyer = requireIndex(candidate.civilizations, civId);
+  const nextCiv = { ...buyer, gold: buyer.gold - quote.cost, units: [...buyer.units] };
   if (nextCiv.gold < 0) {
     return { success: false, state, reason: 'not-enough-gold', message: `Not enough gold: need ${quote.cost}.` };
   }

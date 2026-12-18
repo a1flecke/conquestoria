@@ -27,7 +27,7 @@ import {
   getOutpostSiteDenial,
 } from '@/systems/resource-acquisition-system';
 import { buildKnownPathMap, knownCampKeys, settlerClosedKeys } from './ai-path-knowledge';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 import { campClearingCandidate } from './ai-camp-clearing';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
@@ -245,9 +245,9 @@ function objectiveCandidates(
     ? currentExpandTargetRaw
     : undefined;
   const nearestAnchor = (target: { q: number; r: number }) =>
-    [...operationalAnchors].sort((left, right) =>
+    requireIndex([...operationalAnchors].sort((left, right) =>
       mapDistance(state.map, left, target) - mapDistance(state.map, right, target)
-      || hexKey(left).localeCompare(hexKey(right)))[0];
+      || hexKey(left).localeCompare(hexKey(right))), 0);
 
   const candidates: AIObjectiveCandidate[] = [];
   const startByCandidate = new Map<AIObjectiveCandidate, { q: number; r: number }>();
@@ -732,7 +732,7 @@ function crisisDispatchPlanCandidates(
     // either: a beast or a camp on land, a pirate hunt's ship at sea.
     const atSea = candidate.kind === 'pirate-fleet'
       || (candidate.kind === 'hunt-foe'
-        && UNIT_DEFINITIONS[state.units[candidate.targetUnitId]!.type]?.domain === 'naval');
+        && UNIT_DEFINITIONS[requireIndex(state.units, candidate.targetUnitId).type].domain === 'naval');
     const role: AIStrategicRole = atSea ? 'naval-combat' : 'frontline';
     if (atSea) {
       const response = assessNavalResponse(target.lastKnownPosition);
@@ -905,7 +905,7 @@ export function prepareMajorCivStrategicPlan(
   civId: string,
 ): PreparedMajorCivPlan {
   const state = planningSnapshot as GameState;
-  const civ = state.civilizations[civId];
+  const civ = requireIndex(state.civilizations, civId);
   const actorEra = resolveCivilizationEra(civ.techState.completed);
   const perception = buildMajorCivPerception(state, civId);
   const knownMap = buildKnownPathMap(state, civId);
@@ -1091,7 +1091,7 @@ export function prepareMajorCivStrategicPlan(
         travelTurnsByPlanId: Object.fromEntries(plans.map(plan => {
           const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
           // #871: travel estimates apply the executor's denied set over the actor's known tiles.
-          const denied = state.units[unit.id] ? travelDeniedOwners(state.units[unit.id]!, plan) : undefined;
+          const denied = state.units[unit.id] ? travelDeniedOwners(requireIndex(state.units, unit.id), plan) : undefined;
           const direct = pathTurns(unit, plan.rallyPoint ?? planTargetPosition(plan), denied);
           const crossing = amphibiousCrossingByPlanId.get(plan.id);
           if (Number.isFinite(direct) || !crossing) return [plan.id, direct];
@@ -1123,7 +1123,7 @@ export function prepareMajorCivStrategicPlan(
       onlyImmediateDefenderUnitIds: perception.ownCities.length === 1
         && Object.keys(portfolio.defensePlansByCityId).length > 0
         && deployedCombat.length === 1
-        ? [deployedCombat[0].id]
+        ? [requireIndex(deployedCombat, 0).id]
         : [],
       requiresEmbarkationByPlanId: Object.fromEntries([...amphibiousCrossingByPlanId.keys()].map(planId => [planId, true])),
     });

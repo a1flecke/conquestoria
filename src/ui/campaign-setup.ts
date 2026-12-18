@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type {
   BeastsMode,
   CustomCivDefinition,
@@ -277,7 +278,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   };
 
   for (const script of MAP_SCRIPT_ORDER) {
-    const info = MAP_SCRIPT_LABELS[script];
+    const info = requireIndex(MAP_SCRIPT_LABELS, script);
     const btn = createChoiceButton(`${info.emoji} ${info.label}`);
     btn.dataset.mapScript = script;
     btn.style.flexDirection = 'column';

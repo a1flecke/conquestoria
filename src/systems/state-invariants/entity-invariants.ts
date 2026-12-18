@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { AirBaseRef, GameState } from '@/core/types';
 import { classifyOwner } from '@/core/owner-kind';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -58,7 +59,7 @@ export function assertBilateralWar(state: GameState): void {
         problems.push(`${civId} is at war with unknown major civ "${otherId}"`);
         continue;
       }
-      const reciprocal = state.civilizations[otherId].diplomacy?.atWarWith ?? [];
+      const reciprocal = requireIndex(state.civilizations, otherId).diplomacy?.atWarWith ?? [];
       if (!reciprocal.includes(civId)) {
         problems.push(`one-sided war: ${civId} lists "${otherId}" but ${otherId} does not list "${civId}"`);
       }
@@ -83,11 +84,11 @@ export function assertCityRosters(state: GameState): void {
     if (kind === 'other') {
       problems.push(`city "${cityId}" owner "${city.owner}" is neither a civilization nor a minor civ`);
     } else if (kind === 'civ') {
-      if (!state.civilizations[city.owner].cities.includes(cityId)) {
+      if (!requireIndex(state.civilizations, city.owner).cities.includes(cityId)) {
         problems.push(`city "${cityId}" is owned by ${city.owner} but not in that civ's roster`);
       }
-    } else if (state.minorCivs[city.owner].cityId !== cityId) {
-      problems.push(`city "${cityId}" is owned by minor civ ${city.owner} but that minor civ's cityId is "${state.minorCivs[city.owner].cityId}"`);
+    } else if (requireIndex(state.minorCivs, city.owner).cityId !== cityId) {
+      problems.push(`city "${cityId}" is owned by minor civ ${city.owner} but that minor civ's cityId is "${requireIndex(state.minorCivs, city.owner).cityId}"`);
     }
   }
 
@@ -138,7 +139,7 @@ export function assertUnitRosters(state: GameState): void {
   for (const [unitId, unit] of Object.entries(state.units)) {
     const kind = ownerKind(state, unit.owner);
     if (kind === 'other') continue;
-    const roster = kind === 'civ' ? state.civilizations[unit.owner].units : state.minorCivs[unit.owner].units;
+    const roster = kind === 'civ' ? requireIndex(state.civilizations, unit.owner).units : requireIndex(state.minorCivs, unit.owner).units;
     if (!roster.includes(unitId)) {
       problems.push(`unit "${unitId}" is owned by ${unit.owner} but not in that owner's roster`);
     }

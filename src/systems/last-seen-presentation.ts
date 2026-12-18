@@ -1,4 +1,4 @@
-import { entryOf } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/systems/record-entry';
 import type {
   City,
   GameState,
@@ -191,18 +191,18 @@ export function refreshLastSeenPresentationsForCiv(
   if (visibleKeys) {
     const unseen: string[] = [];
     for (const key of visibleKeys) {
-      const tile = tiles[key]!;
+      const tile = requireIndex(tiles, key);
       if (Object.hasOwn(lastSeen, key)) record(key, tile, tile.coord, key);
       else unseen.push(key);
     }
-    for (const key of inMapKeyOrder(tiles, unseen)) record(key, tiles[key]!, tiles[key]!.coord, key);
+    for (const key of inMapKeyOrder(tiles, unseen)) record(key, requireIndex(tiles, key), requireIndex(tiles, key).coord, key);
   } else {
     const keys = mapTileKeys(tiles);
     const coordKey = mapTileCoordKeys(tiles);
     const visibilityTiles = civ.visibility.tiles;
     for (let index = 0; index < keys.length; index++) {
-      const key = keys[index]!;
-      const tile = tiles[key]!;
+      const key = requireIndex(keys, index);
+      const tile = requireIndex(tiles, key);
       // `getVisibility(civ.visibility, coord)`, keyed through the round's saved coordinate keys.
       const tileKey = coordKey(index, key, tile);
       if (visibilityTiles[tileKey] !== 'visible') continue;

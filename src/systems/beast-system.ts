@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { BeastLair, BeastsMode, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import type { EventBus } from '@/core/event-bus';
@@ -8,7 +9,6 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyResearchGain } from './tech-completion-system';
-
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;
@@ -31,7 +31,7 @@ export function placeBeastLairs(
   const roster: BeastDefinition[] = Object.values(BEAST_DEFINITIONS);
   for (let i = roster.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [roster[i], roster[j]] = [roster[j], roster[i]];
+    [roster[i], roster[j]] = [requireIndex(roster, j), requireIndex(roster, i)];
   }
 
   for (const def of roster) {
@@ -43,7 +43,7 @@ export function placeBeastLairs(
       && placed.every(p => mapDistance(map, tile.coord, p) >= MIN_DISTANCE_BETWEEN_LAIRS),
     );
     if (candidates.length === 0) continue;   // no valid habitat — skip this beast, never force-place
-    const tile = candidates[Math.floor(rng() * candidates.length)];
+    const tile = requireIndex(candidates, Math.floor(rng() * candidates.length));
     const lair: BeastLair = {
       id: `lair-${def.id}`,
       beastId: def.id,
@@ -343,7 +343,7 @@ export function recordBeastSlain(
       ...next,
       civilizations: {
         ...next.civilizations,
-        [victor.owner]: { ...next.civilizations[victor.owner], gold: next.civilizations[victor.owner].gold + apexGold },
+        [victor.owner]: { ...requireIndex(next.civilizations, victor.owner), gold: requireIndex(next.civilizations, victor.owner).gold + apexGold },
       },
     };
     // Lore — with no active research to speed up, it pays its weight in gold (the
@@ -354,7 +354,7 @@ export function recordBeastSlain(
           ...next,
           civilizations: {
             ...next.civilizations,
-            [victor.owner]: { ...next.civilizations[victor.owner], gold: next.civilizations[victor.owner].gold + apexLore },
+            [victor.owner]: { ...requireIndex(next.civilizations, victor.owner), gold: requireIndex(next.civilizations, victor.owner).gold + apexLore },
           },
         };
     // Auto-claim trophy (skip choice panel)
@@ -362,11 +362,11 @@ export function recordBeastSlain(
       ...next,
       beasts: {
         ...next.beasts!,
-        lairs: { ...next.beasts!.lairs, [lair.id]: { ...next.beasts!.lairs[lair.id], status: 'claimed', claimedBy: victor.owner } },
+        lairs: { ...next.beasts!.lairs, [lair.id]: { ...requireIndex(next.beasts!.lairs, lair.id), status: 'claimed', claimedBy: victor.owner } },
       },
     };
     // Legendary veterancy for the slayer
-    const topTier = VETERANCY_TIERS[VETERANCY_TIERS.length - 1];
+    const topTier = requireIndex(VETERANCY_TIERS, VETERANCY_TIERS.length - 1);
     const hero = next.units[victor.id];
     if (hero) {
       next = {
@@ -404,14 +404,14 @@ export interface HoardChoicePreview {
 }
 
 export function getHoardChoicePreview(state: GameState, lairId: string, civId?: string): HoardChoicePreview {
-  const lair = state.beasts!.lairs[lairId];
+  const lair = requireIndex(state.beasts!.lairs, lairId);
   const def = BEAST_DEFINITIONS[lair.beastId];
   const recipientId = civId ?? lair.slainBy ?? state.currentPlayer;
   const baseGold = getBeastHoardGold(def, resolveCivilizationEra(state.civilizations[recipientId]?.techState.completed ?? []));
   return {
     gold: baseGold * 2,
     lore: Math.round(baseGold * 1.5),
-    trophyGoldPerTurn: TROPHY_GOLD_PER_TURN[def.tier],
+    trophyGoldPerTurn: getBeastTrophyGoldPerTurn(def.tier),
     beastName: def.name,
   };
 }
@@ -435,7 +435,7 @@ export function getClaimedTrophyGoldPerTurn(state: GameState, civId: string): nu
   let total = 0;
   for (const lair of Object.values(state.beasts.lairs)) {
     if (lair.status === 'claimed' && lair.claimedBy === civId) {
-      total += TROPHY_GOLD_PER_TURN[BEAST_DEFINITIONS[lair.beastId].tier];
+      total += getBeastTrophyGoldPerTurn(BEAST_DEFINITIONS[lair.beastId].tier);
     }
   }
   return total;
@@ -453,7 +453,7 @@ export function applyHoardChoice(
   if (!beasts || !pending) return state;
 
   const preview = getHoardChoicePreview(state, lairId, civId);
-  const lair = beasts.lairs[lairId];
+  const lair = requireIndex(beasts.lairs, lairId);
   const civ = state.civilizations[civId];
   if (!civ) return state;
 

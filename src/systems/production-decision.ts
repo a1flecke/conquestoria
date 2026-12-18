@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // src/systems/production-decision.ts
 // Production-decision arc: ONE pure, read-only answer to "what happens if I leave this city's production as it is, buy
 // the item, or change the queue?" It exists so the city panel can explain consequences from the same numbers the
@@ -157,7 +158,7 @@ export function getProductionDecision(
 ): ProductionDecision | null {
   const projection = projectActiveProduction(state, civId, cityId, options.productionPerTurn);
   if (!projection) return null;
-  const city = state.cities[cityId]!;
+  const city = requireIndex(state.cities, cityId);
   const { cost, progress, productionPerTurn, locked, itemId } = projection;
   const remaining = Math.max(0, cost - progress);
   const materialsProjection = getCityMaterialProjection(state, cityId);

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { WonderCodexFactSource, WonderCodexImageSource } from '@/systems/wonder-codex/types';
 
 export const WONDER_CODEX_FACT_SOURCES = [
@@ -314,7 +315,7 @@ function image(
     id,
     title,
     sourceUrl,
-    creator: attribution.split('/')[0].trim(),
+    creator: requireIndex(attribution.split('/'), 0).trim(),
     license: attribution.split('/')[1]?.trim() ?? 'See source',
     attribution,
     localPath,

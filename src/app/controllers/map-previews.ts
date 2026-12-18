@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * Tap previews (#1243), split out of `map-interaction-controller.ts`: enemy unit
  * info, the unit-vs-unit forecast card (#1219 attack contract), the city
@@ -132,7 +133,7 @@ export function showCombatPreview(deps: MapInteractionControllerDeps, intent: { 
     if (!unit || !defender) return;
     const amphibiousAssault = Boolean(unit.transportId);
     const previewAttacker = amphibiousAssault
-      ? { ...unit, position: { ...session.getState().units[unit.transportId!].position }, transportId: undefined }
+      ? { ...unit, position: { ...requireIndex(session.getState().units, unit.transportId!).position }, transportId: undefined }
       : unit;
     const defDef = UNIT_DEFINITIONS[defender.type];
 
@@ -195,7 +196,7 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
       ? getAmphibiousAssaultMultiplier(session.getState(), attackerUnit, targetCity.position)
       : undefined;
     const effectiveAttacker = intent.embarkedAssault && attackerUnit.transportId
-      ? { ...attackerUnit, position: { ...session.getState().units[attackerUnit.transportId].position }, transportId: undefined }
+      ? { ...attackerUnit, position: { ...requireIndex(session.getState().units, attackerUnit.transportId).position }, transportId: undefined }
       : attackerUnit;
 
     // #966: the preview's numbers, labels and denial copy all come from the single

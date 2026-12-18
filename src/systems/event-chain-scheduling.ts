@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // #990: event-chain onset eligibility and scheduling — mirrors
 // crisis-scheduling.ts's role for crises (per-civ era/cooldown/cap gating,
 // then a chain-specific eligibility predicate). AI civs resolve their onset
@@ -48,7 +49,7 @@ function maybeStartEventChain(state: GameState, civId: string, bus: EventBus): G
   if (!definition.isEligible(state, civId)) return state;
 
   const capitalCityId = getCapitalCityId(state, civId);
-  const onsetStage = definition.stages[0];
+  const onsetStage = requireIndex(definition.stages, 0);
   const chainId = `eventchain-${state.turn}-${civId}`;
   const chain: ActiveEventChain = {
     id: chainId,

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState } from '@/core/types';
 import { CONQUEST_UNREST_DURATION } from './faction-unrest-model';
 import { FEDERALISM_TECH_ID } from './faction-federalism';
@@ -108,7 +109,7 @@ export function getSetCityLevyDenial(
 export function setCityLevy(state: GameState, command: SetCityLevyCommand): SetCityLevyResult {
   const denial = getSetCityLevyDenial(state, command);
   if (denial) return { ok: false, state, reason: denial };
-  const city = state.cities[command.cityId];
+  const city = requireIndex(state.cities, command.cityId);
   return {
     ok: true,
     state: {

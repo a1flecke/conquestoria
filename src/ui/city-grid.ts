@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CityFocus, GameMap, GameState, HexCoord, ResourceYield } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { getImprovementYieldBonus } from '@/systems/improvement-system';
@@ -114,7 +115,7 @@ function renderWorkedLandSection(root: HTMLElement, city: City, options: CityMan
   focusWrap.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;';
   const focusModes: Array<Exclude<CityFocus, 'custom'>> = ['balanced', 'food', 'production', 'gold', 'science'];
   for (const focus of focusModes) {
-    const button = createGameButton(`${focus[0].toUpperCase()}${focus.slice(1)}`, 'secondary');
+    const button = createGameButton(`${requireIndex(focus, 0).toUpperCase()}${focus.slice(1)}`, 'secondary');
     button.dataset.cityFocus = focus;
     button.addEventListener('click', () => options.onSetCityFocus?.(city.id, focus));
     focusWrap.appendChild(button);

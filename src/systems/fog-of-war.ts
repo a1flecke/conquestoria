@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { VisibilityMap, VisibilityState, HexCoord, Unit, GameMap, GameState } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from './hex-utils';
 // #1025 MR4: import from the catalog leaf, not the unit-system barrel — the barrel
@@ -11,8 +12,8 @@ export function createVisibilityMap(): VisibilityMap {
   return { tiles: {}, lastSeen: {} };
 }
 
-export function getVisibility(vis: VisibilityMap, coord: HexCoord): VisibilityState {
-  return vis.tiles[hexKey(coord)] ?? 'unexplored';
+export function getVisibility(vis: VisibilityMap | undefined, coord: HexCoord): VisibilityState {
+  return vis?.tiles[hexKey(coord)] ?? 'unexplored';
 }
 
 export function isVisible(vis: VisibilityMap, coord: HexCoord): boolean {
@@ -91,7 +92,7 @@ export function updateVisibility(
   // Downgrade all 'visible' to 'fog' into a fresh tiles object.
   const tiles: VisibilityMap['tiles'] = {};
   for (const key of Object.keys(vis.tiles)) {
-    tiles[key] = vis.tiles[key] === 'visible' ? 'fog' : vis.tiles[key];
+    tiles[key] = vis.tiles[key] === 'visible' ? 'fog' : requireIndex(vis.tiles, key);
   }
   const nextVis: VisibilityMap = { ...vis, tiles };
 

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { Unit, UnitType, City, GameState, ResourceType, TrainableUnitEntry } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
 import type { ReserveLedger } from '@/core/types/commerce';
@@ -344,21 +345,22 @@ export function applyUnitUpgradeToState(
     next.materialReservesByCiv = { ...(next.materialReservesByCiv ?? {}), [unit.owner]: spent.ledger };
   }
   next.civilizations[unit.owner] = {
-    ...next.civilizations[unit.owner],
-    gold: next.civilizations[unit.owner].gold - evaluation.cost,
+    ...requireIndex(next.civilizations, unit.owner),
+    gold: requireIndex(next.civilizations, unit.owner).gold - evaluation.cost,
   };
-  next.units[unitId] = applyUpgrade(next, next.units[unitId], targetType);
+  const upgraded = applyUpgrade(next, requireIndex(next.units, unitId), targetType);
+  next.units = { ...next.units, [unitId]: upgraded };
   if (UNIT_DEFINITIONS[targetType].airOperation) {
     // A land unit re-equipped as an aircraft while riding a docked ship leaves the hold: the aircraft is based at this
     // city (same tile), and a ship carries only land cargo. `next` is our own clone, so the manifest is edited in place.
-    const shipId = next.units[unitId].transportId;
+    const shipId = upgraded.transportId;
     if (shipId) {
       const ship = next.units[shipId];
       if (ship) next.units[shipId] = { ...ship, cargoUnitIds: (ship.cargoUnitIds ?? []).filter(id => id !== unitId) };
-      const { transportId: _leftShip, ...ashore } = next.units[unitId];
+      const { transportId: _leftShip, ...ashore } = upgraded;
       next.units[unitId] = ashore;
     }
-    const based = baseNewAirUnit(next, city.id, next.units[unitId]);
+    const based = baseNewAirUnit(next, city.id, requireIndex(next.units, unitId));
     if (!based.ok) return { state, upgraded: false, reason: based.reason };
     Object.assign(next, based.state);
   }

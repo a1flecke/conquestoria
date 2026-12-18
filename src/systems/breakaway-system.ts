@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { handOverCity } from './city-handover';
 import { EventBus } from '@/core/event-bus';
@@ -188,7 +189,7 @@ export function createBreakawayFromCity(
 
   // The new civilization meets only the living: an eliminated civ is never re-seeded a relationship
   // (#1001), and every living civ gets an entry for the newcomer (Diplomacy Lifecycle).
-  const livingCivIds = Object.keys(state.civilizations).filter(id => !state.civilizations[id]!.isEliminated);
+  const livingCivIds = Object.keys(state.civilizations).filter(id => !requireIndex(state.civilizations, id).isEliminated);
   const newCivIds = [...livingCivIds, breakawayId];
   const breakawayCiv: Civilization = {
     id: breakawayId,
@@ -214,7 +215,7 @@ export function createBreakawayFromCity(
 
   const updatedCivilizations = { ...state.civilizations };
   for (const civId of livingCivIds) {
-    const civ = updatedCivilizations[civId]!;
+    const civ = requireIndex(updatedCivilizations, civId);
     if (civId === previousOwner.id || civ.diplomacy.relationships[breakawayId] !== undefined) continue;
     updatedCivilizations[civId] = {
       ...civ,
@@ -239,7 +240,7 @@ export function createBreakawayFromCity(
   const withBreakaway: GameState = { ...state, civilizations: updatedCivilizations };
   const updatedUnits = { ...state.units };
   for (const unitId of transferredUnitIds) {
-    updatedUnits[unitId] = withNewOwner(withBreakaway, updatedUnits[unitId]!, breakawayId);
+    updatedUnits[unitId] = withNewOwner(withBreakaway, requireIndex(updatedUnits, unitId), breakawayId);
   }
 
   const nextState: GameState = {
@@ -307,7 +308,7 @@ export function processBreakawayTurn(state: GameState, bus: EventBus): GameState
       continue;
     }
 
-    next = withBreakaway(next, civId, { ...next.civilizations[civId]!.breakaway!, status: 'established' });
+    next = withBreakaway(next, civId, { ...requireIndex(next.civilizations, civId).breakaway!, status: 'established' });
     bus.emit('faction:breakaway-established', {
       civId,
       originOwnerId: meta.originOwnerId,
@@ -317,7 +318,7 @@ export function processBreakawayTurn(state: GameState, bus: EventBus): GameState
 }
 
 function withBreakaway(state: GameState, civId: string, breakaway: BreakawayMetadata): GameState {
-  return { ...state, civilizations: { ...state.civilizations, [civId]: { ...state.civilizations[civId]!, breakaway } } };
+  return { ...state, civilizations: { ...state.civilizations, [civId]: { ...requireIndex(state.civilizations, civId), breakaway } } };
 }
 
 /** Bring a breakaway home on an offer (`getReabsorbQuote` decides whether, and for how much). */
@@ -340,8 +341,8 @@ function reunifyBreakaway(
   cost: number,
   bus?: EventBus,
 ): GameState {
-  const owner = stateBefore.civilizations[ownerId]!;
-  const breakaway = stateBefore.civilizations[breakawayId]!;
+  const owner = requireIndex(stateBefore.civilizations, ownerId);
+  const breakaway = requireIndex(stateBefore.civilizations, breakawayId);
   // #1506 MR09: each city leaves the breakaway's control, so its material commitment is released against
   // the breakaway's ledger first; the origin owner funds the inherited work from its own ledger below.
   let state = stateBefore;
@@ -367,7 +368,7 @@ function reunifyBreakaway(
 
   const updatedUnits = { ...state.units };
   for (const unitId of transferredUnitIds) {
-    updatedUnits[unitId] = withNewOwner(state, updatedUnits[unitId]!, ownerId);
+    updatedUnits[unitId] = withNewOwner(state, requireIndex(updatedUnits, unitId), ownerId);
   }
 
   const updatedMapTiles = { ...state.map.tiles };

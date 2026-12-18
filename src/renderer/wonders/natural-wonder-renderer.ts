@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import { markTimeVaryingPaint, withAmbientBounds } from '../paint-clock';
 import type { TilePresentationKind } from '@/app/view-models/tile-presentation';
 import { drawNaturalWonderSpectacleEffects } from '@/renderer/wonders/natural-wonder-effects-renderer';
@@ -129,7 +130,7 @@ function drawNaturalWonderLandmarkUnbounded(options: NaturalWonderRenderOptions)
     // Re-trace the hex boundary so clip is fresh
     const HEX_ANGLES = [-30, 30, 90, 150, 210, 270];
     for (let i = 0; i < 6; i++) {
-      const rad = (Math.PI / 180) * HEX_ANGLES[i];
+      const rad = (Math.PI / 180) * requireIndex(HEX_ANGLES, i);
       const px = cx + Math.cos(rad) * size;
       const py = cy + Math.sin(rad) * size;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);

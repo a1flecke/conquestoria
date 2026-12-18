@@ -7,3 +7,16 @@
 export function entryOf<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
   return Object.hasOwn(record, key) ? record[key] : undefined;
 }
+
+/** For total lookups only (e.g. a bounded array loop or the keys of this same record).
+ * Sparse lookups use entryOf and handle absence at the caller. */
+export function requireIndex<T extends object | string, K extends keyof T>(source: T, key: K): Exclude<T[K], undefined> {
+  if (typeof source !== 'string' && !Object.hasOwn(source, key)) throw new RangeError(`Missing required entry at ${String(key)}`);
+  const value = source[key];
+  if (!isDefined(value)) throw new RangeError(`Undefined required entry at ${String(key)}`);
+  return value;
+}
+
+function isDefined<T>(value: T): value is Exclude<T, undefined> {
+  return value !== undefined;
+}

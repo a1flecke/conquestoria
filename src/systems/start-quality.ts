@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/core/types/hex';
 import { TERRAIN_YIELDS } from '@/systems/terrain-yields';
 import { createStartViabilityIndex, type StartViabilityMap } from '@/systems/start-viability';
@@ -144,7 +145,7 @@ export function createStartQualityIndex(
       nq = ((nq % width) + width) % width;
     }
     const i = nr * width + nq;
-    return flags[i] & PRESENT ? i : -1;
+    return requireIndex(flags, i) & PRESENT ? i : -1;
   };
 
   const cache = new Map<number, StartSiteAssessment>();
@@ -158,30 +159,30 @@ export function createStartQualityIndex(
     const cached = inside ? cache.get(key) : undefined;
     if (cached) return cached;
 
-    const centre = inside ? flags[key] : 0;
+    const centre = inside ? requireIndex(flags, key) : 0;
     let freshWater = (centre & RIVER) !== 0;
     let coastal = false;
     for (const [dq, dr] of RADIUS_1) {
       const i = at(q, r, dq, dr);
       if (i < 0) continue;
-      if (flags[i] & WATER) coastal = true;
-      else if (flags[i] & RIVER) freshWater = true;
+      if (requireIndex(flags, i) & WATER) coastal = true;
+      else if (requireIndex(flags, i) & RIVER) freshWater = true;
     }
 
     let landCount = 0;
     let frozenCount = 0;
     for (const [dq, dr] of RADIUS_2) {
       const i = at(q, r, dq, dr);
-      if (i < 0 || flags[i] & WATER) continue;
-      foods[landCount] = food[i];
-      productions[landCount] = production[i];
+      if (i < 0 || requireIndex(flags, i) & WATER) continue;
+      foods[landCount] = requireIndex(food, i);
+      productions[landCount] = requireIndex(production, i);
       landCount++;
-      if (flags[i] & FROZEN) frozenCount++;
+      if (requireIndex(flags, i) & FROZEN) frozenCount++;
     }
     const bestSix = (values: Int8Array): number => {
       const taken = values.subarray(0, landCount).slice().sort(); // ascending
       let sum = 0;
-      for (let k = taken.length - 1; k >= Math.max(0, taken.length - 6); k--) sum += taken[k];
+      for (let k = taken.length - 1; k >= Math.max(0, taken.length - 6); k--) sum += requireIndex(taken, k);
       return sum;
     };
     const landFood6 = bestSix(foods);
@@ -192,7 +193,7 @@ export function createStartQualityIndex(
     let resourceCount = (centre & RESOURCE) !== 0 ? 1 : 0;
     for (const [dq, dr] of RADIUS_3) {
       const i = at(q, r, dq, dr);
-      if (i >= 0 && flags[i] & RESOURCE) resourceCount++;
+      if (i >= 0 && requireIndex(flags, i) & RESOURCE) resourceCount++;
     }
 
     const landmassTiles = viability.assess(coord).landmassTiles;

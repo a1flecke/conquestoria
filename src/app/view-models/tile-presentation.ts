@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, GameState, HexCoord, HexTile, LastSeenTilePresentation, TerrainType, VisibilityMap } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapNeighborEdges, wrapHexCoord } from '@/systems/hex-utils';
@@ -58,8 +59,8 @@ export function getFreightCourseForViewer(state: GameState, viewer: string): Fre
   const path = getRoutePathBetween(chart, runner, home.position, supplier.id);
   if (!path?.length) return empty;
   // Naval traders use the water beside the ports. Leave the city pins and names clear.
-  const start = hexKey(path[0]!) === hexKey(home.position) ? 1 : 0;
-  const end = hexKey(path[path.length - 1]!) === hexKey(supplier.position) ? -1 : path.length;
+  const start = hexKey(requireIndex(path, 0)) === hexKey(home.position) ? 1 : 0;
+  const end = hexKey(requireIndex(path, path.length - 1)) === hexKey(supplier.position) ? -1 : path.length;
   return { routeId: route.id, points: path.slice(start, end) };
 }
 

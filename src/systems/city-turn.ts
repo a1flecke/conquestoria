@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, CivBonusEffect, DroppedProductionItem, GameMap, ProductionDropReason, UnitType } from '@/core/types';
 import { BUILDINGS } from './city-building-catalog';
 import { TRAINABLE_UNITS } from './city-unit-catalog';
@@ -242,7 +243,7 @@ export function processCity(
     const filtered = newQueue.filter(item => {
       if (item.startsWith('legendary:')) return true;
       if (BUILDING_IDS.has(item)) {
-        const building = BUILDINGS[item];
+        const building = requireIndex(BUILDINGS, item);
         if (isBuildingObsolete(building, completedTechs)) {
           droppedProductionItems.push({ itemId: item, itemKind: 'building', reason: 'obsoleted' });
           return false;
@@ -329,7 +330,7 @@ export function processCity(
   // A building with coastalRequired cannot be built in an inland city; if this city
   // lost coastal access (e.g. map-script edge case), remove the item silently.
   if (newQueue.length > 0) {
-    const headBuilding = BUILDINGS[newQueue[0]];
+    const headBuilding = BUILDINGS[requireIndex(newQueue, 0)];
     if (headBuilding?.coastalRequired && !isCityCoastal(city, map)) {
       const dropped = newQueue.shift()!;
       droppedProductionItems.push({ itemId: dropped, itemKind: 'building', reason: 'coastal-access-lost' });
@@ -368,7 +369,7 @@ export function processCity(
   } else if (newQueue.length > 0) {
     newProgress += productionYield;
     appliedToBuild = productionYield;
-    const currentItem = newQueue[0];
+    const currentItem = requireIndex(newQueue, 0);
 
     const unitDef = TRAINABLE_UNITS.find(u => u.type === currentItem);
     const currentItemCost = getProductionCostForItem(currentItem, { ...productionCost, city });

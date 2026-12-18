@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 /**
  * #1704 (A2): stationing the home guard.
  *
@@ -92,7 +93,7 @@ export function planHomeGuardStations(
   for (const city of cities) {
     const key = hexKey(city.position);
     const standing = guards.find(unitId =>
-      !stationedUnitIds.includes(unitId) && hexKey(state.units[unitId]!.position) === key);
+      !stationedUnitIds.includes(unitId) && hexKey(requireIndex(state.units, unitId).position) === key);
     // The roamer comes first: with no unit to spare, one standing in a city is free to go exploring, unless an enemy
     // can strike that city this turn (#2133).
     if (standing && (stationedUnitIds.length < guards.length - HOME_GUARD_ROAMERS || isStruck(city.position))) {
@@ -110,7 +111,7 @@ export function planHomeGuardStations(
     if (isHeld(city.position)) continue;
     // A unit already walking to this city keeps the job; otherwise the nearest free one takes it.
     const enRoute = free.find(unitId => {
-      const automation = state.units[unitId]!.automation;
+      const automation = requireIndex(state.units, unitId).automation;
       return automation?.mode === 'journey' && automation.destination !== undefined
         && hexKey(automation.destination) === hexKey(city.position);
     });
@@ -118,7 +119,7 @@ export function planHomeGuardStations(
     // and a civ whose only soldier stood guard stopped expanding.
     if (!enRoute && free.length <= HOME_GUARD_ROAMERS && !isStruck(city.position)) continue;
     const chosen = enRoute ?? takeFeasible([...free].sort((left, right) =>
-      mapDistance(state.map, state.units[left]!.position, city.position) - mapDistance(state.map, state.units[right]!.position, city.position)
+      mapDistance(state.map, requireIndex(state.units, left).position, city.position) - mapDistance(state.map, requireIndex(state.units, right).position, city.position)
       || left.localeCompare(right)), {
       want: 1, maxChecks: HOME_GUARD_REACH_CHECKS, isFeasible: unitId => canReach(unitId, city.position),
     })[0];

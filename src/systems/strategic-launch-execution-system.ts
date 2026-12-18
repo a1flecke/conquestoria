@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import { resolveStrategicStrike, type StrategicStrikeResult } from '@/systems/strategic-strike-system';
 import { isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
@@ -70,7 +71,7 @@ export function executeStrategicLaunch(
   const result = resolveStrategicStrike(state, actorCivId, targetCityId);
   if (!result.ok) return result;
 
-  const targetCity = result.state.cities[targetCityId]!;
+  const targetCity = requireIndex(result.state.cities, targetCityId);
   const targetCivId = targetCity.owner;
   const deltas = isStrategicStrikeRetaliation(result.state, actorCivId, targetCivId)
     ? STRIKE_REPUTATION_DELTAS.retaliation

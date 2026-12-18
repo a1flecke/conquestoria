@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState } from '@/core/types';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
@@ -122,7 +123,7 @@ export function createStrategicLaunchFlow(
     const devastatedCount = presentation.tiles.length;
     const isRetaliation = isStrategicStrikeRetaliation(state, actorCivId, city.owner);
     const deltas = isRetaliation ? REPUTATION_DELTAS_BY_KIND.retaliation : REPUTATION_DELTAS_BY_KIND.unprovoked;
-    const arsenalAfter = Math.max(0, getStrategicArsenal(state.civilizations[actorCivId]!) - 1);
+    const arsenalAfter = Math.max(0, getStrategicArsenal(requireIndex(state.civilizations, actorCivId)) - 1);
     const effect = getStrategicStrikePreviewEffect(state, city.id);
 
     const lines = [

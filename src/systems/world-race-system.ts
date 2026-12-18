@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 // #992: the authoritative world-race engine. Deliberately NOT a parallel
 // project-tracking subsystem — "component" and "launch" stages are ordinary
 // national projects (city-system.ts's `space_program_initiative` and
@@ -134,11 +135,11 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
   if (!race.winnerCivId) {
     const winnerCivId = livingCivIdsSorted(state).find(civId => hasBuiltProject(state, civId, definition.launchBuildingId));
     if (winnerCivId) {
-      const record = state.builtNationalProjects![`${winnerCivId}:${definition.launchBuildingId}`]!;
+      const record = requireIndex(state.builtNationalProjects!, `${winnerCivId}:${definition.launchBuildingId}`);
       race = { ...race, winnerCivId, completedTurn: state.turn };
       changed = true;
 
-      const winnerCiv = nextState.civilizations[winnerCivId]!;
+      const winnerCiv = requireIndex(nextState.civilizations, winnerCivId);
       nextState = {
         ...nextState,
         civilizations: {
@@ -160,7 +161,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
         ...nextState,
         civilizations: {
           ...nextState.civilizations,
-          [civId]: { ...nextState.civilizations[civId]!, gold: nextState.civilizations[civId]!.gold + amount },
+          [civId]: { ...requireIndex(nextState.civilizations, civId), gold: requireIndex(nextState.civilizations, civId).gold + amount },
         },
       };
     }

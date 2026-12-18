@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import { classifyOwner } from '@/core/owner-kind';
 import { BUILDINGS } from '@/systems/city-system';
@@ -48,7 +49,7 @@ export function assertVassalageReciprocity(state: GameState): void {
       problems.push(`"${civId}" claims overlord "${overlord}" which is an unknown civ "${overlord}"`);
       continue;
     }
-    const overlordVassals = state.civilizations[overlord].diplomacy?.vassalage?.vassals ?? [];
+    const overlordVassals = requireIndex(state.civilizations, overlord).diplomacy?.vassalage?.vassals ?? [];
     if (!overlordVassals.includes(civId)) {
       problems.push(`"${civId}" claims overlord "${overlord}" but "${overlord}" does not list "${civId}" as a vassal`);
     }
@@ -68,7 +69,7 @@ export function assertVassalageReciprocity(state: GameState): void {
         problems.push(`"${civId}" lists vassal "${vassalId}" which is an unknown civ "${vassalId}"`);
         continue;
       }
-      const vassalOverlord = state.civilizations[vassalId].diplomacy?.vassalage?.overlord;
+      const vassalOverlord = requireIndex(state.civilizations, vassalId).diplomacy?.vassalage?.overlord;
       if (vassalOverlord !== civId) {
         problems.push(`"${civId}" lists "${vassalId}" as a vassal but "${vassalId}" does not have "${civId}" as its overlord`);
         continue;
@@ -79,7 +80,7 @@ export function assertVassalageReciprocity(state: GameState): void {
       if (overlordOfOverlord != null) {
         problems.push(`"${civId}" is an overlord of "${vassalId}" but itself has an overlord ("${overlordOfOverlord}")`);
       }
-      const vassalsOfVassal = state.civilizations[vassalId].diplomacy?.vassalage?.vassals ?? [];
+      const vassalsOfVassal = requireIndex(state.civilizations, vassalId).diplomacy?.vassalage?.vassals ?? [];
       if (vassalsOfVassal.length > 0) {
         problems.push(`"${vassalId}" is a vassal of "${civId}" but itself has vassals: ${vassalsOfVassal.join(', ')}`);
       }
@@ -135,7 +136,7 @@ export function assertTreatyReciprocity(state: GameState): void {
       }
       seen.add(pairKey);
 
-      const otherTreaties = state.civilizations[treaty.civB].diplomacy?.treaties ?? [];
+      const otherTreaties = requireIndex(state.civilizations, treaty.civB).diplomacy?.treaties ?? [];
       const hasMirror = otherTreaties.some(t => t.civA === treaty.civB && t.civB === civId && t.type === treaty.type);
       if (!hasMirror) {
         problems.push(`"${treaty.civB}" has no matching ${treaty.type} treaty back to "${civId}"`);
@@ -337,9 +338,9 @@ export function assertNoIllegalBlockingOccupancy(state: GameState): void {
   for (const unitIds of Object.values(occupancy.unitIdsByHex)) {
     const owners = new Set(unitIds.map(id => occupancy.ownersByUnitId[id]));
     if (owners.size > 1) {
-      const position = state.units[unitIds[0]].position;
+      const position = requireIndex(state.units, requireIndex(unitIds, 0)).position;
       problems.push(
-        `tile (${position.q},${position.r}) holds units from ${owners.size} different owners: ${unitIds.map(id => `"${id}" (${occupancy.ownersByUnitId[id]} ${state.units[id].type})`).join(', ')}`,
+        `tile (${position.q},${position.r}) holds units from ${owners.size} different owners: ${unitIds.map(id => `"${id}" (${occupancy.ownersByUnitId[id]} ${requireIndex(state.units, id).type})`).join(', ')}`,
       );
     }
   }

@@ -1,3 +1,4 @@
+import { requireIndex } from '@/systems/record-entry';
 import type { UnitType } from '@/core/types';
 import type { AIStrategicPlan, AIStrategicRole, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -164,7 +165,7 @@ export function assignUnitsToPortfolio(
     // ship's travel time. Counted as absent, a boarded settler left its expand plan short: the plan dissolved and
     // production trained a second settler. Aboard any other ship it stays out: that ship is going elsewhere.
     const planShipCarrying = (unit: AIUnitAssignmentCandidate) =>
-      unit.embarked && unit.transportId !== undefined && assignmentsByPlanId[plan.id].includes(unit.transportId)
+      unit.embarked && unit.transportId !== undefined && requireIndex(assignmentsByPlanId, plan.id).includes(unit.transportId)
         ? candidatesById.get(unit.transportId)
         : undefined;
     const aboardPlanShip = (unit: AIUnitAssignmentCandidate) => planShipCarrying(unit) !== undefined;
@@ -191,7 +192,7 @@ export function assignUnitsToPortfolio(
         for (let slot = 0; slot < desired; slot++) {
           if (
             role === 'siege'
-            && !assignedSlotsByPlanId[plan.id].some(assigned =>
+            && !requireIndex(assignedSlotsByPlanId, plan.id).some(assigned =>
               assigned === 'frontline' || assigned === 'capture')
           ) {
             continue;
@@ -248,8 +249,8 @@ export function assignUnitsToPortfolio(
           if (!selected) continue;
 
           usedUnitIds.add(selected.id);
-          assignmentsByPlanId[plan.id].push(selected.id);
-          assignedSlotsByPlanId[plan.id].push(role);
+          requireIndex(assignmentsByPlanId, plan.id).push(selected.id);
+          requireIndex(assignedSlotsByPlanId, plan.id).push(role);
           const definition = UNIT_DEFINITIONS[selected.type];
           if (role === 'transport') {
             transportCapacity += definition.cargoCapacity ?? 0;
@@ -270,7 +271,7 @@ export function assignUnitsToPortfolio(
     // The primary cap is physical units, not role entries: a unit may satisfy both
     // frontline and capture capability, leaving room for a support unit.
     let remainingSupportSlots = plan.id === primaryId
-      ? Math.max(0, Math.floor(context.profile.maxPrimaryForce) - assignmentsByPlanId[plan.id].length)
+      ? Math.max(0, Math.floor(context.profile.maxPrimaryForce) - requireIndex(assignmentsByPlanId, plan.id).length)
       : Number.POSITIVE_INFINITY;
     const supportEntries = (Object.entries(plan.supportRoles ?? {}) as Array<[AIStrategicRole, number]>)
       .sort((left, right) => ROLE_ORDER.indexOf(left[0]) - ROLE_ORDER.indexOf(right[0]))
@@ -280,7 +281,7 @@ export function assignUnitsToPortfolio(
         return [role, effectiveDesired] as const;
       });
     for (const [role, desired] of supportEntries) {
-      desiredSlotsByPlanId[plan.id][role] = (desiredSlotsByPlanId[plan.id][role] ?? 0) + desired;
+      requireIndex(desiredSlotsByPlanId, plan.id)[role] = (requireIndex(desiredSlotsByPlanId, plan.id)[role] ?? 0) + desired;
     }
     assignEntries(supportEntries);
 
@@ -290,18 +291,18 @@ export function assignUnitsToPortfolio(
     // `forceDemands` (we never force cities to build extra units beyond required+support, we only stop stranding
     // already-fielded combat units).
     if (plan.id === primaryId && plan.objective === 'capture') {
-      const assignedUnits = assignmentsByPlanId[plan.id]
+      const assignedUnits = requireIndex(assignmentsByPlanId, plan.id)
         .map(id => context.units.find(unit => unit.id === id))
         .filter((unit): unit is AIUnitAssignmentCandidate => Boolean(unit));
       const satisfiedCounts = countAIStrategicRoleCapabilities(assignedUnits, plan.requiredRoles);
       const requiredRolesMet = Object.entries(plan.requiredRoles).every(
         ([role, desired]) => (satisfiedCounts[role as AIStrategicRole] ?? 0) >= Math.max(0, Math.floor(desired ?? 0)),
       );
-      const hasFrontlineOrCapture = assignedSlotsByPlanId[plan.id].some(
+      const hasFrontlineOrCapture = requireIndex(assignedSlotsByPlanId, plan.id).some(
         assigned => assigned === 'frontline' || assigned === 'capture',
       );
       const reinforcementSlots = requiredRolesMet && hasFrontlineOrCapture
-        ? Math.max(0, Math.floor(context.profile.maxPrimaryForce) - assignmentsByPlanId[plan.id].length)
+        ? Math.max(0, Math.floor(context.profile.maxPrimaryForce) - requireIndex(assignmentsByPlanId, plan.id).length)
         : 0;
       if (reinforcementSlots > 0) {
         const reinforcementRoles: readonly AIStrategicRole[] = ['frontline', 'ranged', 'siege'];
@@ -344,8 +345,8 @@ export function assignUnitsToPortfolio(
           }
           if (!bestCandidate) break;
           usedUnitIds.add(bestCandidate.unit.id);
-          assignmentsByPlanId[plan.id].push(bestCandidate.unit.id);
-          assignedSlotsByPlanId[plan.id].push(bestCandidate.role);
+          requireIndex(assignmentsByPlanId, plan.id).push(bestCandidate.unit.id);
+          requireIndex(assignedSlotsByPlanId, plan.id).push(bestCandidate.role);
           const definition = UNIT_DEFINITIONS[bestCandidate.unit.type];
           if (
             context.requiresEmbarkationByPlanId[plan.id]
