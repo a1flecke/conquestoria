@@ -1,12 +1,8 @@
-export interface ForeignCityEntryPanelConfig {
-  cityName: string;
-  defenderName: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
+import type { ForeignCityEntryPanelConfig } from '@/app/panel-views-port';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
+
+export type { ForeignCityEntryPanelConfig };
 
 export function createForeignCityEntryPanel(
   container: HTMLElement,

@@ -1,12 +1,7 @@
+import type { CityCapturePanelOptions } from '@/app/panel-views-port';
 import { markModal } from '@/ui/modal-contract';
 
-export interface CityCapturePanelOptions {
-  cityName: string;
-  occupiedPopulation: number;
-  razeGold: number;
-  onOccupy: () => void;
-  onRaze: () => void;
-}
+export type { CityCapturePanelOptions };
 
 export function createCityCapturePanel(
   container: HTMLElement,

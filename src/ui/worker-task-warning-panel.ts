@@ -1,21 +1,8 @@
-export interface WorkerTaskWarningPanelConfig {
-  improvementName: string;
-  turnsLeft: number;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
+import type { WorkerTaskWarningPanelConfig, WorkerReplacementConfirmPanelConfig } from '@/app/panel-views-port';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 
-export interface WorkerReplacementConfirmPanelConfig {
-  existingName: string;
-  newName: string;
-  existingYield?: string;
-  newYield?: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
+export type { WorkerTaskWarningPanelConfig, WorkerReplacementConfirmPanelConfig };
 
 export function createWorkerReplacementConfirmPanel(
   container: HTMLElement,

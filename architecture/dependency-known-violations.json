@@ -496,74 +496,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/map-engagements.ts",
-    "to": "src/ui/city-capture-panel.ts",
-    "unresolvedTo": "@/ui/city-capture-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-engagements.ts",
-    "to": "src/ui/foreign-city-entry-panel.ts",
-    "unresolvedTo": "@/ui/foreign-city-entry-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-engagements.ts",
-    "to": "src/ui/worker-task-warning-panel.ts",
-    "unresolvedTo": "@/ui/worker-task-warning-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/map-long-press.ts",
-    "to": "src/ui/territory-inspection-panel.ts",
-    "unresolvedTo": "@/ui/territory-inspection-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/map-pending-intent.ts",
     "to": "src/ui/battle-forecast-card.ts",
     "unresolvedTo": "@/ui/battle-forecast-card",
@@ -649,23 +581,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/player-combat-actions.ts",
-    "to": "src/ui/city-capture-panel.ts",
-    "unresolvedTo": "@/ui/city-capture-panel",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/selection-automation.ts",
     "to": "src/ui/context-menu.ts",
     "unresolvedTo": "@/ui/context-menu",
@@ -703,23 +618,6 @@
     "from": "src/app/controllers/selection-commands-general.ts",
     "to": "src/ui/strategic-launch-flow.ts",
     "unresolvedTo": "@/ui/strategic-launch-flow",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-commands-unit-actions.ts",
-    "to": "src/ui/worker-task-warning-panel.ts",
-    "unresolvedTo": "@/ui/worker-task-warning-panel",
     "dependencyTypes": [
       "aliased",
       "aliased-tsconfig",

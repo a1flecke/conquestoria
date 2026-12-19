@@ -30,6 +30,7 @@ import * as airOperations from '@/systems/air-operations-system';
 import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
+import { panelViews } from '@/ui/panel-views';
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
 
@@ -123,6 +124,7 @@ function makeRealSelectionController(session: GameSession, selection: ReturnType
     renderLoop: fakeSelectionRenderer(),
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
+    panelViews,
     host: createPanelHost(document.createElement('div')),
     ceremonies: fakeCeremonies(),
     getInfoPanel: () => document.getElementById('info-panel'),
@@ -180,6 +182,7 @@ function baseDeps(state: GameState, overrides: Partial<MapInteractionControllerD
     audio: fakeAudio(),
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
+    panelViews,
     getElementById: id => document.getElementById(id),
     showNotification: vi.fn(),
     updateHUD: vi.fn(),

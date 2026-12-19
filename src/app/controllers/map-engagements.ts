@@ -5,13 +5,10 @@
  */
 import type { HexCoord, ImprovementType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
-import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
-import { createCityCapturePanel } from '@/ui/city-capture-panel';
 import { beginConfirmedForeignCityEntry } from '@/app/map-intents/foreign-city-entry-flow';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
 import { getImprovementDisplayName } from '@/systems/improvement-system';
 import { confirmBusyWorkerMove } from '@/app/map-intents/worker-movement-flow';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
@@ -21,7 +18,7 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
     const selectedId = intent.attackerId;
     const city = session.getState().cities[intent.cityId];
     const defender = session.getState().civilizations[intent.defenderId];
-    createForeignCityEntryPanel(uiLayer, {
+    deps.panelViews.mapEngagements.foreignCityEntry(uiLayer, {
       cityName: city?.name ?? 'this city',
       defenderName: defender?.name ?? intent.defenderId,
       onConfirm: () => {
@@ -39,7 +36,7 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
         selection.setPendingIntent({ kind: 'city-capture', choice: begun.pending });
         const captureCity = session.getState().cities[intent.cityId];
         if (captureCity) {
-          createCityCapturePanel(uiLayer, {
+          deps.panelViews.mapEngagements.cityCapture(uiLayer, {
             cityName: captureCity.name,
             occupiedPopulation: begun.pending.occupiedPopulation,
             razeGold: begun.pending.razeGold,
@@ -60,7 +57,7 @@ export function confirmWarOnMinorCiv(deps: MapInteractionControllerDeps, intent:
     const city = session.getState().cities[intent.cityId];
     const minor = session.getState().minorCivs[intent.minorCivId];
     const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === minor?.definitionId);
-    createForeignCityEntryPanel(uiLayer, {
+    deps.panelViews.mapEngagements.foreignCityEntry(uiLayer, {
       cityName: city?.name ?? 'this city-state',
       defenderName: definition?.name ?? 'the city-state',
       onConfirm: () => {
@@ -97,7 +94,7 @@ export function confirmBusyWorkerTap(deps: MapInteractionControllerDeps, intent:
     const task = session.getState().units[selectedId]?.workerTask;
     const taskTile = task ? session.getState().map.tiles[hexKey(task.coord)] : undefined;
     const isRoadTask = task?.action === 'build_road';
-    createWorkerTaskWarningPanel(uiLayer, {
+    deps.panelViews.mapEngagements.workerTaskWarning(uiLayer, {
       improvementName: task
         ? (isRoadTask ? 'Road' : getImprovementDisplayName(task.action as ImprovementType))
         : 'Improvement',

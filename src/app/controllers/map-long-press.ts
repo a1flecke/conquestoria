@@ -7,7 +7,6 @@ import type { HexCoord } from '@/core/types/hex';
 import { hexKey } from '@/systems/hex-utils';
 import { wrapHexCoord } from '@/systems/hex-utils';
 import { resolveNaturalWonderAudioFocus } from '@/app/map-intents/natural-wonder-audio-focus';
-import { createTerritoryInspectionPanel } from '@/ui/territory-inspection-panel';
 import { getVisibility } from '@/systems/fog-of-war';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 
@@ -18,7 +17,7 @@ export function createMapLongPress(deps: MapInteractionControllerDeps): { handle
     deps.getElementById('territory-inspection-panel')?.remove();
     const audioFocus = resolveNaturalWonderAudioFocus(session.getState(), session.getState().currentPlayer, coord);
     if (audioFocus) void audio.startNaturalWonderMapFocusAmbient(audioFocus.wonderId);
-    const panel = createTerritoryInspectionPanel(session.getState(), coord, session.getState().currentPlayer, () => {
+    const panel = deps.panelViews.mapEngagements.territoryInspection(session.getState(), coord, session.getState().currentPlayer, () => {
       audio.stopNaturalWonderAmbient('panel-closed');
       deps.getElementById('territory-inspection-panel')?.remove();
     });

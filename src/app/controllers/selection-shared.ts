@@ -16,6 +16,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { HexCoord, UnitType, WorkerActionType, Civilization } from '@/core/types';
 import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore } from '@/app/ports';
+import type { PanelViews } from '@/app/panel-views-port';
 import type { PanelHost } from '@/app/panel-host';
 import type { AdvisorSystem } from '@/app/advisor-system';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -59,6 +60,8 @@ export interface SelectionCommonDeps {
    */
   readonly bus: EventBus;
   readonly uiLayer: HTMLElement;
+  /** #2056 B4: the worker replacement confirmation. */
+  readonly panelViews: Pick<PanelViews, 'mapEngagements'>;
   readonly host: PanelHost;
   readonly ceremonies: CeremonyCoordinator;
   /** Substitutes for `document.getElementById('info-panel')` — see file docblock. */
