@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import { captureAIUsage, emptyUsage, inventory, usageFailures } from './ai-action-usage';
 import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
-import { hexKey } from '@/systems/hex-utils';
+import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
+import { findPath } from '@/systems/unit-pathfinding';
+import { declareWarGoal } from '@/systems/war-goal-system';
+import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexRing } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-lifecycle';
@@ -234,6 +237,98 @@ describe('purposeful AI playability simulation', () => {
     matrix.record(seed, usage);
     expect(usage.intercept.successes).toBeGreaterThan(0);
     expect(result.finalState.units[fighterId]?.airMission).toBe('intercept');
+  });
+
+  // #1934: a trade route needs an idle trader, which an AI trains only while a city waits on a material a partner could
+  // sell. The long matrix met that once, in one campaign, and an unrelated change moved it away. This round seeds an idle
+  // caravan and a second city to send it to; the route itself comes from the real AI turn.
+  it('sends an idle caravan on a trade route through a real AI round', () => {
+    const seed = 'trade-route-opportunity-1934';
+    let caravanId = '';
+    const { result, usage } = captureAIUsage(() => runAICampaign({
+      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
+      personalitySet: ['trader', 'diplomatic'],
+      prepareState(state) {
+        const civ = state.civilizations['ai-1']!;
+        const capital = Object.values(state.cities)
+          .filter(city => city.owner === civ.id)
+          .sort((left, right) => left.id.localeCompare(right.id))
+          .at(0)!;
+        expect(capital).toBeDefined();
+        const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+        const site = hexRing(capital.position, 5).find(coord => {
+          const terrain = state.map.tiles[hexKey(coord)]?.terrain;
+          return (terrain === 'grassland' || terrain === 'plains') && !occupied.has(hexKey(coord))
+            && findPath(capital.position, coord, state.map) !== null;
+        });
+        expect(site).toBeDefined();
+        const second = foundCity(civ.id, site!, state.map, state.idCounters);
+        state.cities[second.id] = second;
+        civ.cities.push(second.id);
+        for (const coord of mapHexesInRange(state.map, capital.position, 8)) {
+          civ.visibility.tiles[hexKey(coord)] ??= 'fog';
+        }
+        const caravan = createUnit('caravan', civ.id, capital.position, state.idCounters);
+        state.units[caravan.id] = caravan;
+        civ.units.push(caravan.id);
+        caravanId = caravan.id;
+        return state;
+      },
+    }));
+    matrix.record(seed, usage);
+    expect(usage.route.successes).toBeGreaterThan(0);
+    expect(result.finalState.units[caravanId]?.committedToRouteId).toBeDefined();
+  });
+
+  // #1934: a vassalage settlement needs a war fought for vassalage and a two-to-one lead over the rival, which the long
+  // matrix met once, in one campaign. This round seeds that war and that lead; the offer comes from the real AI turn.
+  it('offers a vassalage settlement from a decisive lead through a real AI round', () => {
+    const seed = 'vassalage-settlement-opportunity-1934';
+    const { usage } = captureAIUsage(() => runAICampaign({
+      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
+      personalitySet: ['aggressive', 'diplomatic'],
+      prepareState(initial) {
+        let state = declareMajorWar(initial, 'ai-1', 'ai-2');
+        state = declareWarGoal(state, 'ai-1', 'ai-2', 'force_vassalage', undefined, state.turn);
+        expect(state.civilizations['ai-1']!.diplomacy.warGoals?.['ai-2']?.kind).toBe('force_vassalage');
+        const civ = state.civilizations['ai-1']!;
+        const rival = state.civilizations['ai-2']!;
+        const capital = Object.values(state.cities)
+          .filter(city => city.owner === civ.id)
+          .sort((left, right) => left.id.localeCompare(right.id))
+          .at(0)!;
+        expect(capital).toBeDefined();
+        for (const coord of hexRing(capital.position, 1)) {
+          const tank = createUnit('tank', civ.id, coord, state.idCounters);
+          state.units[tank.id] = tank;
+          civ.units.push(tank.id);
+        }
+        // A tank stands beside the rival's warrior, so the lead is measured against a rival the AI actually sees.
+        const warrior = rival.units.map(unitId => state.units[unitId]).find(unit => unit?.type === 'warrior');
+        expect(warrior).toBeDefined();
+        const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+        const beside = hexRing(warrior!.position, 1).find(coord => {
+          const terrain = state.map.tiles[hexKey(coord)]?.terrain;
+          return (terrain === 'grassland' || terrain === 'plains') && !occupied.has(hexKey(coord));
+        });
+        expect(beside).toBeDefined();
+        const scout = createUnit('tank', civ.id, beside!, state.idCounters);
+        state.units[scout.id] = scout;
+        civ.units.push(scout.id);
+        // Vassalage is open to a rival that has met this civ, reached era 2 and lost more than half its peak army:
+        // the beaten-down rival a real war leaves behind.
+        civ.knownCivilizations = [...new Set([...(civ.knownCivilizations ?? []), rival.id])];
+        rival.knownCivilizations = [...new Set([...(rival.knownCivilizations ?? []), civ.id])];
+        rival.techState.completed = [...new Set([
+          ...rival.techState.completed,
+          ...TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id),
+        ])];
+        rival.diplomacy.vassalage = { ...rival.diplomacy.vassalage, peakCities: 2, peakMilitary: 4 };
+        return state;
+      },
+    }));
+    matrix.record(seed, usage);
+    expect(usage.settlement.successes).toBeGreaterThan(0);
   });
 
   it('covers every inventory row with an AI executor', () => {
