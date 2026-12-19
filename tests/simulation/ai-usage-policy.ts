@@ -10,13 +10,16 @@ const common: Family[] = [
   'tribute', 'war', 'outpost', 'policy', 'mission', 'found', 'worker', 'intercept',
 ];
 const later: Family[] = ['assault', 'pillage', 'upgrade', 'peace'];
+// Dedicated one-round campaigns in the playability runs guarantee these opportunities: a wounded army for Rally, an idle
+// caravan for a trade route, and a decisive vassalage war for a settlement (#1934). A long campaign meets the last two
+// only by chance, and one unrelated change moved the matrix's single route and single settlement away.
+const seeded: Family[] = ['rally', 'route', 'settlement'];
 const required: Record<Matrix, Family[]> = {
-  // The dedicated wounded-army campaign guarantees a Rally opportunity in both playability runs.
-  short: [...common, 'rally'],
-  extended: [...common, ...later, 'rally'],
+  short: [...common, ...seeded],
+  extended: [...common, ...later, ...seeded],
   long: [
     ...common, ...later, 'paradrop', 'strike', 'rebase', 'governor', 'relocate',
-    'load', 'unload', 'bombard', 'lastStand', 'seize', 'settlement', 'route',
+    'load', 'unload', 'bombard', 'lastStand', 'seize',
   ],
 };
 
