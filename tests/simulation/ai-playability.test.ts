@@ -6,6 +6,8 @@ import type { GameState, OpponentChallenge } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
 import { hexRing } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { foundCity } from '@/systems/city-lifecycle';
+import { declareMajorWar } from '@/systems/diplomacy-war';
 import { createSpyFromUnit } from '@/systems/espionage-system';
 import {
   runAICampaign,
@@ -185,6 +187,53 @@ describe('purposeful AI playability simulation', () => {
     expect(usage.rest).toEqual({ attempts: 1, successes: 1, denials: 0 });
     // A rest heals HEAL_RESTING; walking on outside its own territory would have healed nothing.
     expect(result.finalState.units[woundedId]!.health).toBe(55);
+  });
+
+  // #1934: an intercept needs a fighter at war beside an enemy it can see, which a short campaign reaches only by luck.
+  // A change to where expansion starts moved the Era 9 campaign's only sighting away, so the usage floor lost its one
+  // intercept. This round seeds that opportunity and nothing else; the stance itself comes from the real AI turn.
+  it('stands a fighter on intercept against an enemy bomber it can see through a real AI round', () => {
+    const seed = 'intercept-opportunity-1934';
+    let fighterId = '';
+    const { result, usage } = captureAIUsage(() => runAICampaign({
+      seed, challenge: 'veteran', turns: 1, mapSize: 'small', humanCount: 1, aiCount: 2,
+      personalitySet: ['aggressive', 'trader'],
+      prepareState(initial) {
+        let state = declareMajorWar(initial, 'ai-1', 'player');
+        const civ = state.civilizations['ai-1']!;
+        const base = Object.values(state.cities)
+          .filter(city => city.owner === civ.id)
+          .sort((left, right) => left.id.localeCompare(right.id))
+          .at(0)!;
+        expect(base).toBeDefined();
+        base.buildings = [...base.buildings, 'airfield'];
+        const fighter = createUnit('jet_fighter', civ.id, base.position, state.idCounters);
+        fighter.airBase = { kind: 'city', cityId: base.id };
+        state.units[fighter.id] = fighter;
+        civ.units.push(fighter.id);
+        fighterId = fighter.id;
+
+        const enemy = state.civilizations.player!;
+        const enemyAt = hexRing(base.position, 5).find(coord => {
+          const terrain = state.map.tiles[hexKey(coord)]?.terrain;
+          return terrain === 'grassland' || terrain === 'plains';
+        });
+        expect(enemyAt).toBeDefined();
+        const enemyBase = foundCity(enemy.id, enemyAt!, state.map, state.idCounters);
+        enemyBase.buildings = [...enemyBase.buildings, 'airfield'];
+        state.cities[enemyBase.id] = enemyBase;
+        enemy.cities.push(enemyBase.id);
+        const bomber = createUnit('bomber', enemy.id, enemyBase.position, state.idCounters);
+        bomber.airBase = { kind: 'city', cityId: enemyBase.id };
+        state.units[bomber.id] = bomber;
+        enemy.units.push(bomber.id);
+        civ.visibility.tiles[hexKey(enemyBase.position)] = 'visible';
+        return state;
+      },
+    }));
+    matrix.record(seed, usage);
+    expect(usage.intercept.successes).toBeGreaterThan(0);
+    expect(result.finalState.units[fighterId]?.airMission).toBe('intercept');
   });
 
   it('covers every inventory row with an AI executor', () => {

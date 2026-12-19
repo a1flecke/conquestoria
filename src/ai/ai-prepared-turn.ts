@@ -244,6 +244,10 @@ function objectiveCandidates(
     && !exposed(currentExpandTargetRaw.anchor)
     ? currentExpandTargetRaw
     : undefined;
+  const nearestPosition = (positions: readonly HexCoord[], target: { q: number; r: number }) =>
+    [...positions].sort((left, right) =>
+      mapDistance(state.map, left, target) - mapDistance(state.map, right, target)
+      || hexKey(left).localeCompare(hexKey(right))).at(0);
   const nearestAnchor = (target: { q: number; r: number }) =>
     [...operationalAnchors].sort((left, right) =>
       mapDistance(state.map, left, target) - mapDistance(state.map, right, target)
@@ -446,7 +450,15 @@ function objectiveCandidates(
         isUnsafe: exposed,
       },
     )) {
-      const anchor = nearestAnchor(site.anchor);
+      // #1934: the way to a site starts where a settler stands, one on the site's own landmass first. Measured from the
+      // nearest city, a settler on another landmass was sent to a site it could only walk to from that city, and stood
+      // idle for 300 rounds.
+      const siteRegionKey = entryOf(knownMap.tiles, hexKey(site.anchor))?.regionKey;
+      const anchor = nearestPosition(
+        settlerPositions.filter(position =>
+          siteRegionKey !== undefined && entryOf(knownMap.tiles, hexKey(position))?.regionKey === siteRegionKey),
+        site.anchor,
+      ) ?? nearestPosition(settlerPositions, site.anchor) ?? nearestAnchor(site.anchor);
       const travelTurns = Math.ceil(mapDistance(state.map, anchor, site.anchor) / 2);
       const candidate: AIObjectiveCandidate = {
         objective: 'expand',
@@ -523,11 +535,6 @@ function objectiveCandidates(
   // Candidates sharing an anchor reuse its charted departures. Only build the
   // route table when a land path fails and the target is on another landmass.
   // See docs/superpowers/specs/2026-09-13-issue-1066-amphibious-objective-routing-design.md.
-  const originRegionKeys = new Set(
-    operationalAnchors
-      .map(anchor => knownMap.tiles[hexKey(anchor)]?.regionKey)
-      .filter((key): key is string => key !== undefined),
-  );
   const crossingsByAnchor = new Map<string, Map<string, RegionCrossing[]>>();
   const canStaffCrossing = crossingStaffing(state, perception, knownMap);
   // #1693: a capture that would START a war (a major civ this civ is at peace with and that has not just attacked it)
@@ -544,10 +551,14 @@ function objectiveCandidates(
       && !candidate.explicitDistantReasons.includes('retaliate-recent-attack');
   };
   const resolved = resolveObjectiveTravelCandidates(knownMap, travelInputs, (candidate, regionKey) => {
-    if (originRegionKeys.has(regionKey)) return [];
+    // #1934: a crossing leaves from the landmass the candidate starts on and may land on any other, one holding a city
+    // of this civ included. Skipping every region with an own city left a settler on its home island no way to a site
+    // beside a colony across the water.
+    const startRegionKey = entryOf(knownMap.tiles, hexKey(candidate.start))?.regionKey;
+    if (startRegionKey === undefined || regionKey === startRegionKey) return [];
     const anchor = hexKey(candidate.start);
     if (!crossingsByAnchor.has(anchor)) {
-      crossingsByAnchor.set(anchor, findRegionCrossings(knownMap, originRegionKeys, {
+      crossingsByAnchor.set(anchor, findRegionCrossings(knownMap, new Set([startRegionKey]), {
         start: candidate.start,
         landMovementPoints: candidate.movementPoints,
         navalMovementPoints,
