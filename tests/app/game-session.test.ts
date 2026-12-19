@@ -1,5 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createGameSession } from '@/app/game-session';
+import {
+  afterWrite,
+  createGameSession,
+  enterBatch,
+  exitBatch,
+  IMMEDIATE_PUBLICATION,
+  type SessionPublication,
+} from '@/app/game-session';
 import type { GameState } from '@/core/types';
 import { deepFreeze, freezePublishedState } from '@/systems/published-state-freeze';
 import {
@@ -409,5 +416,43 @@ describe('#1992 — GameSession writes and batches, model-checked', () => {
       return null;
     });
     expect(counterexample && formatCounterexample(counterexample, op => op)).toBeNull();
+  });
+
+  /** The union's view of the model: no batch open is `immediate`, and only an open batch carries `dirty`. */
+  const asPublication = (model: SessionModel): SessionPublication => (model.depth === 0
+    ? IMMEDIATE_PUBLICATION
+    : { kind: 'batching', depth: model.depth, dirty: model.dirty });
+
+  it(`every step of the publication union agrees with the model across all ${scripts.length} sequences`, () => {
+    for (const { result: { ops } } of scripts) {
+      const model: SessionModel = { turn: 1, depth: 0, dirty: false, published: [] };
+      let publication = IMMEDIATE_PUBLICATION;
+      const closing: Op[] = [...ops];
+      for (let d = 0; d < MAX_DEPTH + STEPS; d++) closing.push('end');
+      for (const op of closing) {
+        if ((op === 'end' || op === 'raise') && model.depth === 0) break;
+        const publishedBefore = model.published.length;
+        apply(model, op);
+        let publishNow = false;
+        if (op === 'commit' || op === 'update') ({ next: publication, publishNow } = afterWrite(publication));
+        else if (op === 'begin') publication = enterBatch(publication);
+        else if (op === 'end' || op === 'raise') ({ next: publication, publishNow } = exitBatch(publication));
+        expect({ op, publication, publishNow }).toEqual({
+          op,
+          publication: asPublication(model),
+          publishNow: model.published.length > publishedBefore,
+        });
+      }
+    }
+  });
+
+  it('refuses to leave a batch that was never entered', () => {
+    expect(() => exitBatch(IMMEDIATE_PUBLICATION)).toThrow(/never been entered|without being entered/);
+  });
+
+  it('cannot read a batch field outside a batch (compile-time)', () => {
+    const outside: SessionPublication = IMMEDIATE_PUBLICATION;
+    // @ts-expect-error -- `dirty` exists only while a batch is open
+    expect(outside.dirty).toBeUndefined();
   });
 });
