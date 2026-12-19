@@ -14,6 +14,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, City, CivBonusEffect, CombatResult } from '@/core/types';
 import type { GameAudio, GameSession, MapRenderer, SelectionStore } from '@/app/ports';
+import type { PanelViews } from '@/app/panel-views-port';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import { classifyOwner } from '@/core/owner-kind';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
@@ -35,6 +36,8 @@ export interface MapInteractionControllerDeps {
   /** The concrete class -- see file docblock; two downstream calls require it. */
   readonly bus: EventBus;
   readonly uiLayer: HTMLElement;
+  /** #2056 B4: the decision panels a map tap or long press opens. */
+  readonly panelViews: Pick<PanelViews, 'mapEngagements'>;
   /** Substitutes for eight distinct `document.getElementById(...)` calls -- see file docblock. */
   readonly getElementById: (id: string) => HTMLElement | null;
   readonly showNotification: (message: string, type?: 'info' | 'success' | 'warning') => void;

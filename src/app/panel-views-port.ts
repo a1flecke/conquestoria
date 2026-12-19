@@ -420,6 +420,48 @@ export interface UnitTurnPanelViews {
   unitDeleteConfirmation(container: HTMLElement, config: UnitDeleteConfirmationConfig): HTMLElement;
 }
 
+export interface ForeignCityEntryPanelConfig {
+  cityName: string;
+  defenderName: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+export interface CityCapturePanelOptions {
+  cityName: string;
+  occupiedPopulation: number;
+  razeGold: number;
+  onOccupy: () => void;
+  onRaze: () => void;
+}
+
+export interface WorkerTaskWarningPanelConfig {
+  improvementName: string;
+  turnsLeft: number;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+export interface WorkerReplacementConfirmPanelConfig {
+  existingName: string;
+  newName: string;
+  existingYield?: string;
+  newYield?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+/** The decisions a map tap or long press opens (`map-engagements`, `map-long-press`, `player-combat-actions`,
+ * `selection-commands-unit-actions`): entering a neutral city, a city capture, the busy-worker and
+ * replacement confirmations, and the territory inspection card. */
+export interface MapEngagementPanelViews {
+  foreignCityEntry(container: HTMLElement, config: ForeignCityEntryPanelConfig): HTMLElement;
+  cityCapture(container: HTMLElement, options: CityCapturePanelOptions): HTMLElement;
+  workerTaskWarning(container: HTMLElement, config: WorkerTaskWarningPanelConfig): HTMLElement;
+  workerReplacementConfirm(container: HTMLElement, config: WorkerReplacementConfirmPanelConfig): HTMLElement;
+  territoryInspection(state: GameState, coord: HexCoord, viewerId: string, onClose?: () => void): HTMLElement;
+}
+
 export interface EventChainConclusionCeremonyCallbacks {
   onResolve: () => void;
 }
@@ -527,5 +569,6 @@ export interface PanelViews {
   readonly worldThreat: WorldThreatPanelViews;
   readonly city: CityPanelViews;
   readonly unitTurn: UnitTurnPanelViews;
+  readonly mapEngagements: MapEngagementPanelViews;
   readonly ceremonies: CeremonyPanelViews;
 }

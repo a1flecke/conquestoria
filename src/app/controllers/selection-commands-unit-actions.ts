@@ -5,7 +5,6 @@
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
-import { createWorkerReplacementConfirmPanel } from '@/ui/worker-task-warning-panel';
 import { handleFriendlyUnitStackTap } from '@/app/map-intents/unit-stack-selection';
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
@@ -131,7 +130,7 @@ export function createUnitActionCommands(
       const existingYield = formatImprovementYieldLabel(currentTile.improvement) || undefined;
       const newYield = formatImprovementYieldLabel(action) || undefined;
       const uid = selectedUnitId;
-      createWorkerReplacementConfirmPanel(deps.uiLayer, {
+      deps.panelViews.mapEngagements.workerReplacementConfirm(deps.uiLayer, {
         existingName,
         newName,
         existingYield,

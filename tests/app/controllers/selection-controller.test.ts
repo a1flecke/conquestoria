@@ -25,6 +25,7 @@ import {
 } from '@/app/controllers/selection-controller';
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
+import { panelViews } from '@/ui/panel-views';
 
 function makeFixture(): GameState {
   const state = createNewGame(undefined, 'selection-controller', 'small');
@@ -150,6 +151,7 @@ function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> 
     // that field) since two downstream calls require it, not just `.emit`.
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
+    panelViews,
     host: createPanelHost(document.createElement('div')),
     ceremonies: fakeCeremonies(),
     getInfoPanel: () => document.getElementById('info-panel'),

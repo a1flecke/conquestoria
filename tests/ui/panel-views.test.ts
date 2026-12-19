@@ -36,6 +36,10 @@ import { createWorldRaceConclusionCeremony } from '@/ui/world-race-conclusion-ce
 import { showGeneralRetirementCeremony } from '@/ui/general-retirement-ceremony';
 import { createGrandContestMedalCeremony } from '@/ui/grand-contest-medal-ceremony';
 import { showVictoryPanel } from '@/ui/victory-panel';
+import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
+import { createCityCapturePanel } from '@/ui/city-capture-panel';
+import { createWorkerReplacementConfirmPanel, createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
+import { createTerritoryInspectionPanel } from '@/ui/territory-inspection-panel';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -70,6 +74,10 @@ vi.mock('@/ui/world-race-conclusion-ceremony', () => ({ createWorldRaceConclusio
 vi.mock('@/ui/general-retirement-ceremony', () => ({ showGeneralRetirementCeremony: vi.fn() }));
 vi.mock('@/ui/grand-contest-medal-ceremony', () => ({ createGrandContestMedalCeremony: vi.fn() }));
 vi.mock('@/ui/victory-panel', () => ({ showVictoryPanel: vi.fn() }));
+vi.mock('@/ui/foreign-city-entry-panel', () => ({ createForeignCityEntryPanel: vi.fn() }));
+vi.mock('@/ui/city-capture-panel', () => ({ createCityCapturePanel: vi.fn() }));
+vi.mock('@/ui/worker-task-warning-panel', () => ({ createWorkerTaskWarningPanel: vi.fn(), createWorkerReplacementConfirmPanel: vi.fn() }));
+vi.mock('@/ui/territory-inspection-panel', () => ({ createTerritoryInspectionPanel: vi.fn() }));
 
 // Each port opener must hand its arguments to the panel unchanged and return the panel it built.
 describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
@@ -107,6 +115,11 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['city', 'wonder', createWonderPanel, [container, state, 'c1', callbacks]],
     ['unitTurn', 'endTurnWarning', createEndTurnWarningPanel, [container, { unmovedUnits: [] }]],
     ['unitTurn', 'unitDeleteConfirmation', createUnitDeleteConfirmationPanel, [container, { unitName: 'Warrior' }]],
+    ['mapEngagements', 'foreignCityEntry', createForeignCityEntryPanel, [container, { cityName: 'Ur' }]],
+    ['mapEngagements', 'cityCapture', createCityCapturePanel, [container, { cityName: 'Ur', razeGold: 5 }]],
+    ['mapEngagements', 'workerTaskWarning', createWorkerTaskWarningPanel, [container, { improvementName: 'Farm' }]],
+    ['mapEngagements', 'workerReplacementConfirm', createWorkerReplacementConfirmPanel, [container, { newName: 'Mine' }]],
+    ['mapEngagements', 'territoryInspection', createTerritoryInspectionPanel, [state, { q: 1, r: 2 }, 'rome', noop]],
     ['ceremonies', 'wonderDiscovery', createWonderDiscoveryCeremony, [container, { wonderId: 'w1' }, callbacks, { reducedMotion: true }]],
     ['ceremonies', 'legendaryWonderCompletion', createLegendaryWonderCompletionCeremony, [container, { wonderId: 'w2' }, callbacks, { reducedMotion: true }]],
     ['ceremonies', 'eventChainConclusion', createEventChainConclusionCeremony, [container, { chainId: 'c1' }, callbacks]],
@@ -129,6 +142,8 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     expect(vi.mocked(createCityPanelView).mock.lastCall).toHaveLength(4);
     panelViews.knowledge.hallOfFame(container, [], callbacks);
     expect(vi.mocked(createHallOfFamePanel).mock.lastCall).toHaveLength(3);
+    panelViews.mapEngagements.territoryInspection(state, { q: 1, r: 2 }, 'rome');
+    expect(vi.mocked(createTerritoryInspectionPanel).mock.lastCall).toHaveLength(3);
   });
 
   it('covers every opener in every group', () => {

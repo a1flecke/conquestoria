@@ -47,7 +47,7 @@ export interface PlayerActionControllerDeps {
   readonly audio: Pick<GameAudio, 'playCue'>;
   readonly uiLayer: HTMLDivElement;
   /** #2056 B4: the unit-turn decision modals, the UI adapter's, from `main.ts`. */
-  readonly panelViews: Pick<PanelViews, 'unitTurn'>;
+  readonly panelViews: Pick<PanelViews, 'unitTurn' | 'mapEngagements'>;
   readonly selection: Pick<SelectionStore, 'getSelectedUnitId' | 'setPendingIntent'>;
   readonly selectionController: Pick<
     SelectionController,

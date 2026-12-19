@@ -39,6 +39,10 @@ import { createWorldRaceConclusionCeremony } from '@/ui/world-race-conclusion-ce
 import { showGeneralRetirementCeremony } from '@/ui/general-retirement-ceremony';
 import { createGrandContestMedalCeremony } from '@/ui/grand-contest-medal-ceremony';
 import { showVictoryPanel } from '@/ui/victory-panel';
+import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
+import { createCityCapturePanel } from '@/ui/city-capture-panel';
+import { createWorkerReplacementConfirmPanel, createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
+import { createTerritoryInspectionPanel } from '@/ui/territory-inspection-panel';
 
 export const panelViews: PanelViews = {
   knowledge: {
@@ -81,6 +85,13 @@ export const panelViews: PanelViews = {
   unitTurn: {
     endTurnWarning: (container, config) => createEndTurnWarningPanel(container, config),
     unitDeleteConfirmation: (container, config) => createUnitDeleteConfirmationPanel(container, config),
+  },
+  mapEngagements: {
+    foreignCityEntry: (container, config) => createForeignCityEntryPanel(container, config),
+    cityCapture: (container, options) => createCityCapturePanel(container, options),
+    workerTaskWarning: (container, config) => createWorkerTaskWarningPanel(container, config),
+    workerReplacementConfirm: (container, config) => createWorkerReplacementConfirmPanel(container, config),
+    territoryInspection: (...args) => createTerritoryInspectionPanel(...args),
   },
   ceremonies: {
     wonderDiscovery: (...args) => createWonderDiscoveryCeremony(...args),

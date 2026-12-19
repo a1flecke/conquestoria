@@ -24,6 +24,7 @@ import * as resourceAcquisition from '@/systems/resource-acquisition-system';
 import * as saveManager from '@/storage/save-manager';
 import * as selectedUnitInfo from '@/ui/selected-unit-info';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
+import { panelViews } from '@/ui/panel-views';
 
 vi.mock('@/ui/selected-unit-info', () => ({
   renderSelectedUnitInfo: vi.fn(),
@@ -104,6 +105,7 @@ function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> 
     renderLoop: fakeRenderer(),
     bus: new EventBus(),
     uiLayer: document.createElement('div'),
+    panelViews,
     host: createPanelHost(document.createElement('div')),
     ceremonies: fakeCeremonies(),
     getInfoPanel: () => document.getElementById('info-panel'),
