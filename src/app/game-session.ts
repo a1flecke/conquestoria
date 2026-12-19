@@ -10,13 +10,57 @@ import { freezePublishedState } from '@/systems/published-state-freeze';
  */
 export type GameSessionHandle = GameSession & { readonly unpublished: UnpublishedStateWriter };
 
+/**
+ * When a write is published (#1992). Outside a batch every write publishes at once; inside one the depth and
+ * whether anything was written travel together, so a pending publication cannot outlive its batch.
+ */
+export type SessionPublication =
+  | { readonly kind: 'immediate' }
+  | { readonly kind: 'batching'; readonly depth: number; readonly dirty: boolean };
+
+/** Local exhaustiveness check: importing `assertNever` would add an app -> systems edge to the audit baseline. */
+function unknownPublication(publication: never): never {
+  throw new Error(`Unknown GameSession publication state: ${JSON.stringify(publication)}`);
+}
+
+export const IMMEDIATE_PUBLICATION: SessionPublication = { kind: 'immediate' };
+
+/** Entering a batch: the outermost one starts clean, a nested one only deepens. */
+export function enterBatch(publication: SessionPublication): SessionPublication {
+  switch (publication.kind) {
+    case 'immediate': return { kind: 'batching', depth: 1, dirty: false };
+    case 'batching': return { ...publication, depth: publication.depth + 1 };
+    default: return unknownPublication(publication);
+  }
+}
+
+/** A publishing write: publish now outside a batch, else mark the batch dirty. */
+export function afterWrite(publication: SessionPublication): { readonly next: SessionPublication; readonly publishNow: boolean } {
+  switch (publication.kind) {
+    case 'immediate': return { next: publication, publishNow: true };
+    case 'batching': return { next: { ...publication, dirty: true }, publishNow: false };
+    default: return unknownPublication(publication);
+  }
+}
+
+/** Leaving a batch: only the outermost exit publishes, and only if something was written inside it. */
+export function exitBatch(publication: SessionPublication): { readonly next: SessionPublication; readonly publishNow: boolean } {
+  switch (publication.kind) {
+    case 'immediate': throw new Error('GameSession batch exited without being entered');
+    case 'batching':
+      return publication.depth > 1
+        ? { next: { ...publication, depth: publication.depth - 1 }, publishNow: false }
+        : { next: IMMEDIATE_PUBLICATION, publishNow: publication.dirty };
+    default: return unknownPublication(publication);
+  }
+}
+
 export function createGameSession(initial?: GameState): GameSessionHandle {
   // #1996: every state the session holds is deep-frozen in development, tests and e2e, so a write
   // that bypasses `commit`/`update` throws at the offending line instead of skipping subscribers.
   let state = initial === undefined ? undefined : freezePublishedState(initial);
   const listeners = new Set<(next: GameState) => void>();
-  let batchDepth = 0;
-  let batchDirty = false;
+  let publication: SessionPublication = IMMEDIATE_PUBLICATION;
 
   const getState = (): GameState => {
     if (!state) throw new Error('No campaign is active');
@@ -36,8 +80,9 @@ export function createGameSession(initial?: GameState): GameSessionHandle {
 
   // Every publishing write funnels through here so `batch` can defer it.
   const requestPublish = (): void => {
-    if (batchDepth > 0) { batchDirty = true; return; }
-    publish();
+    const step = afterWrite(publication);
+    publication = step.next;
+    if (step.publishNow) publish();
   };
 
   return {
@@ -46,17 +91,15 @@ export function createGameSession(initial?: GameState): GameSessionHandle {
     commit(next) { state = freezePublishedState(next); requestPublish(); },
     update(fn) { state = freezePublishedState(fn(getState())); requestPublish(); },
     batch<T>(fn: () => T): T {
-      batchDepth++;
+      publication = enterBatch(publication);
       try {
         return fn();
       } finally {
-        batchDepth--;
         // Publish the FINAL state once, even if `fn` threw after a write: the
         // state did change and a stale view is worse than a late one.
-        if (batchDepth === 0 && batchDirty) {
-          batchDirty = false;
-          publish();
-        }
+        const step = exitBatch(publication);
+        publication = step.next;
+        if (step.publishNow) publish();
       }
     },
     unpublished: {

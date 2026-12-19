@@ -242,7 +242,9 @@ export async function createSavePanel(
     void runStartAction(invoker, () => callbacks.onContinue(invoker));
   });
 
-  let deletePending = false;
+  // At most one storage write at a time (#1992): saving and deleting are one state, never two flags that could both
+  // be set. The guarded save action still owns its own busy UI; this owns which write may start.
+  let mutation: SavePanelMutation = { kind: 'idle' };
 
   // Guarded save (#1451): the panel stays up until the write fulfils, a
   // rejection keeps it (with the name, target and an alert) for retry/cancel,
@@ -266,9 +268,15 @@ export async function createSavePanel(
   let newSlotTarget: { id: string; fallbackName: string } | null = null;
 
   const runSave = async (invoker: HTMLButtonElement, slotId: string, name: string): Promise<void> => {
-    if (!saveAction || saveAction.isPending() || deletePending) return;
+    if (!saveAction || mutation.kind !== 'idle') return;
     lastSaveInvoker = invoker;
-    const saved = await saveAction.run(() => callbacks.onSaveToSlot?.(slotId, name));
+    mutation = { kind: 'saving' };
+    let saved = false;
+    try {
+      saved = await saveAction.run(() => callbacks.onSaveToSlot?.(slotId, name));
+    } finally {
+      mutation = { kind: 'idle' };
+    }
     if (saved && panel.isConnected) panel.remove();
   };
 
@@ -281,7 +289,7 @@ export async function createSavePanel(
   });
 
   panel.querySelector<HTMLButtonElement>('[data-role="cancel-save"]')?.addEventListener('click', () => {
-    if (saveAction?.isPending()) return;
+    if (mutation.kind === 'saving') return;
     panel.remove();
   });
 
@@ -328,11 +336,11 @@ export async function createSavePanel(
     confirmButton: HTMLButtonElement,
     deletion: { id: string; kind: 'manual' | 'autosave' },
   ): Promise<void> => {
-    if (deletePending || saveAction?.isPending()) return;
+    if (mutation.kind !== 'idle') return;
     const region = confirmButton.closest<HTMLElement>('[data-role="delete-confirm"]');
     if (!region) return;
 
-    deletePending = true;
+    mutation = { kind: 'deleting' };
     const cancelButton = region.querySelector<HTMLButtonElement>('[data-role="cancel-delete-slot"]');
     const progress = region.querySelector<HTMLElement>('[data-role="delete-progress"]');
     const error = region.querySelector<HTMLElement>('[data-role="delete-error"]');
@@ -361,11 +369,11 @@ export async function createSavePanel(
         if (progress) progress.hidden = true;
         region.setAttribute('aria-busy', 'false');
       }
-      deletePending = false;
+      mutation = { kind: 'idle' };
       return;
     }
 
-    deletePending = false;
+    mutation = { kind: 'idle' };
 
     if (mode === 'start') {
       const refreshedEpics = await storage.listSaveEpics();
@@ -579,6 +587,9 @@ function createSlotCard(save: SaveSlotMeta, mode: 'start' | 'save'): HTMLElement
   card.appendChild(row);
   return card;
 }
+
+/** The panel's one storage write in flight, if any (#1992). */
+type SavePanelMutation = { readonly kind: 'idle' } | { readonly kind: 'saving' } | { readonly kind: 'deleting' };
 
 interface PendingDeletion {
   id: string;

@@ -1163,15 +1163,20 @@ describe('save-panel', () => {
    * An exploration ends when the dialog closes.
    */
   describe('#1992 — write / retry / close, model-checked', () => {
-    type Op = 'save' | 'overwrite' | 'cancel' | 'succeed' | 'fail';
+    type Op = 'save' | 'overwrite' | 'cancel' | 'succeed' | 'fail' | 'delete' | 'delete-fail';
     type Target = 'new' | 'slot-1';
     const STEPS = 5;
 
     interface Observation { open: boolean; writes: string[]; alert: boolean; locked: boolean }
-    interface PanelModel extends Observation { pending: boolean }
+    /** The one storage write in flight, if any: a save and a delete never overlap. */
+    interface PanelModel extends Observation { inFlight: 'none' | 'save' | 'delete' }
 
-    const enabledOps = (model: PanelModel): Op[] =>
-      model.pending ? ['save', 'overwrite', 'cancel', 'succeed', 'fail'] : ['save', 'overwrite', 'cancel'];
+    function enabledOps(model: PanelModel): Op[] {
+      const ops: Op[] = ['save', 'overwrite', 'cancel', 'delete'];
+      if (model.inFlight === 'save') ops.push('succeed', 'fail');
+      if (model.inFlight === 'delete') ops.push('delete-fail');
+      return ops;
+    }
 
     /** A closed dialog shows nothing: no alert, no locked buttons. */
     function close(model: PanelModel): void {
@@ -1182,33 +1187,41 @@ describe('save-panel', () => {
 
     function apply(model: PanelModel, op: Op): void {
       if (op === 'save' || op === 'overwrite') {
-        if (model.pending) return; // locked: the click does nothing
+        if (model.inFlight !== 'none') return; // locked by a save, refused during a delete
         const target: Target = op === 'save' ? 'new' : 'slot-1';
         model.writes.push(target);
-        model.pending = true;
+        model.inFlight = 'save';
         model.locked = true;
         model.alert = false;
       } else if (op === 'cancel') {
-        if (!model.pending) close(model);
+        if (model.inFlight !== 'save') close(model);
       } else if (op === 'succeed') {
-        model.pending = false;
+        model.inFlight = 'none';
         close(model);
-      } else {
-        model.pending = false;
+      } else if (op === 'fail') {
+        model.inFlight = 'none';
         model.locked = false;
         model.alert = true;
+      } else if (op === 'delete') {
+        // During a save every button is disabled; during a delete the confirmation can be reopened, but its
+        // confirm starts nothing.
+        if (model.inFlight !== 'none') return;
+        model.writes.push('delete slot-1');
+        model.inFlight = 'delete';
+      } else {
+        model.inFlight = 'none';
       }
     }
 
     function runModel(decide: Decide<Op>): { ops: Op[]; expected: Observation[] } {
-      const model: PanelModel = { open: true, writes: [], alert: false, locked: false, pending: false };
+      const model: PanelModel = { open: true, writes: [], alert: false, locked: false, inFlight: 'none' };
       const ops: Op[] = [];
       const expected: Observation[] = [];
       for (let i = 0; i < STEPS && model.open; i++) {
         const op = decide(enabledOps(model));
         ops.push(op);
         apply(model, op);
-        const { pending: _pending, ...observation } = structuredClone(model);
+        const { inFlight: _inFlight, ...observation } = structuredClone(model);
         expected.push(observation);
       }
       return { ops, expected };
@@ -1218,36 +1231,54 @@ describe('save-panel', () => {
       document.body.innerHTML = '';
       let clock = 1_000;
       const now = vi.spyOn(Date, 'now').mockImplementation(() => ++clock);
-      const writes: Array<{ slotId: string; write: ReturnType<typeof deferred<void>> }> = [];
+      const log: Array<{ slotId: string } | { deleted: string }> = [];
+      const saveWrites: Array<ReturnType<typeof deferred<void>>> = [];
+      const deleteWrites: Array<ReturnType<typeof deferred<void>>> = [];
+      mocks.deleteSaveEntry.mockReset();
+      mocks.deleteSaveEntry.mockImplementation((id: string) => {
+        const write = deferred();
+        log.push({ deleted: id });
+        deleteWrites.push(write);
+        return write.promise;
+      });
       const ui = await mountSaveMode(slotId => {
         const write = deferred();
-        writes.push({ slotId, write });
+        log.push({ slotId });
+        saveWrites.push(write);
         return write.promise;
       });
       const newSlotIds: string[] = [];
-      const label = (slotId: string): string => {
+      const label = (entry: { slotId: string } | { deleted: string }): string => {
+        if ('deleted' in entry) return entry.deleted === manualSave.id ? 'delete slot-1' : `delete ${entry.deleted}`;
+        const { slotId } = entry;
         if (slotId === manualSave.id) return 'slot-1';
         if (!newSlotIds.includes(slotId)) newSlotIds.push(slotId);
         return newSlotIds.indexOf(slotId) === 0 ? 'new' : `new-${newSlotIds.indexOf(slotId) + 1}`;
       };
       const observations: Observation[] = [];
-      let settled = 0;
+      let savesSettled = 0;
+      let deletesSettled = 0;
       try {
         for (const op of ops) {
           if (op === 'save') ui.saveButton().click();
           else if (op === 'overwrite') ui.overwriteButton().click();
           else if (op === 'cancel') ui.cancelButton().click();
-          else {
-            const pending = writes[settled++];
-            if (op === 'succeed') pending?.write.resolve();
-            else pending?.write.reject(new Error('QuotaExceededError'));
+          else if (op === 'delete') {
+            document.querySelector<HTMLButtonElement>(`[data-role="delete-slot"][data-slot-id="${manualSave.id}"]`)?.click();
+            document.querySelector<HTMLButtonElement>('[data-role="confirm-delete-slot"]')?.click();
+          } else if (op === 'delete-fail') {
+            deleteWrites[deletesSettled++]?.reject(new Error('QuotaExceededError'));
+          } else {
+            const pending = saveWrites[savesSettled++];
+            if (op === 'succeed') pending?.resolve();
+            else pending?.reject(new Error('QuotaExceededError'));
           }
           // The handlers settle on microtasks; a macrotask flush per step made this test four times slower.
           for (let tick = 0; tick < 20; tick++) await Promise.resolve();
           const panel = ui.panel();
           observations.push({
             open: panel !== null,
-            writes: writes.map(({ slotId }) => label(slotId)),
+            writes: log.map(label),
             alert: panel !== null && !ui.error().hidden,
             locked: panel !== null && ui.saveButton().disabled && ui.cancelButton().disabled,
           });
@@ -1258,11 +1289,13 @@ describe('save-panel', () => {
       return observations;
     }
 
-    // Bounded: every Save / Overwrite / Cancel / settlement sequence of up to STEPS operations.
-    const scripts = exploreScripts<Op, ReturnType<typeof runModel>>(runModel, { maxScripts: 5_000 });
+    // Bounded: every Save / Overwrite / Cancel / Delete / settlement sequence of up to STEPS operations.
+    const scripts = exploreScripts<Op, ReturnType<typeof runModel>>(runModel, { maxScripts: 10_000 });
 
-    it(`the real panel agrees with the model for all ${scripts.length} sequences of up to ${STEPS} operations`, async () => {
-      expect(scripts.length).toBeGreaterThan(100);
+    // 1,558 sequences of up to STEPS operations at this bound; the count stays out of the name so the budget ledger's key
+    // survives a change of bound.
+    it('the real panel agrees with the model for every sequence of up to 5 operations, deletes included', async () => {
+      expect(scripts.length).toBeGreaterThan(1_000);
       const counterexample = await minimalCounterexample(scripts, async ({ result: { ops, expected } }) => {
         const actual = await runReal(ops);
         for (const [index, want] of expected.entries()) {
