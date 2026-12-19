@@ -17,7 +17,13 @@ run_phase_owned() {
     if [ "$1" = bash ] && [ "${2:-}" = tests/hooks/run.sh ]; then
       set -- "$@" --local-shards
     fi
-    python3 -B "$script_dir/verification-supervisor.py" heavy "$@"
+    if [ -n "${admission_marker:-}" ]; then
+      : > "$admission_marker"
+      VERIFICATION_ADMISSION_REFUSED_FILE="$admission_marker" \
+        python3 -B "$script_dir/verification-supervisor.py" heavy "$@"
+    else
+      python3 -B "$script_dir/verification-supervisor.py" heavy "$@"
+    fi
   else
     "$@"
   fi
@@ -26,6 +32,19 @@ run_phase_owned() {
 record_failure_kind() {
   [ -n "${DURABLE_FAILURE_KIND_FILE:-}" ] || return 0
   printf '%s\n' "$1" > "$DURABLE_FAILURE_KIND_FILE"
+}
+
+# #2085: the supervisor exits 75 when it cannot admit a phase in time, and
+# marks admission_marker. Both are required: a test or hook suite can exit 75
+# on its own, and only the supervisor writes the marker.
+phase_never_admitted() {
+  [ "$1" -eq 75 ] && [ -n "${admission_marker:-}" ] && [ -s "$admission_marker" ]
+}
+
+fail_never_admitted() {
+  record_failure_kind admission-timeout
+  echo "No test failed: the $1 phase was never admitted because the host stayed busy (verification supervisor exit 75). Retry when ./scripts/dev.sh verify-status shows the host free." >&2
+  exit 75
 }
 
 # Distinguish a real product-test failure (Vitest collected and reported
@@ -97,9 +116,10 @@ case "$mode" in
     # the durable/push-verification and AI-long-horizon classes already had
     # their own (separate, single-slot) mutexes.
     hvl_acquire_budget_slot full
-    trap 'hvl_release_budget_slot; rm -f "${vitest_log:-}" "${vitest_exit_file:-}"' EXIT
+    trap 'hvl_release_budget_slot; rm -f "${vitest_log:-}" "${vitest_exit_file:-}" "${admission_marker:-}"' EXIT
     vitest_log="$(mktemp)"
     vitest_exit_file="$(mktemp)"
+    admission_marker="$(mktemp)"
     # `set -e` must be off across this pipeline: it runs in a subshell as a
     # non-last pipeline stage, and with errexit on, `yarn vitest run`
     # failing would abort that subshell before it ever reaches the `echo
@@ -118,10 +138,16 @@ case "$mode" in
         ;;
     esac
     if [ "$vitest_status" -ne 0 ]; then
+      phase_never_admitted "$vitest_status" && fail_never_admitted Vitest
       record_failure_kind "$(classify_vitest_log "$vitest_log")"
       exit 1
     fi
-    if ! run_phase_owned bash tests/hooks/run.sh; then
+    set +e
+    run_phase_owned bash tests/hooks/run.sh
+    hook_status=$?
+    set -e
+    if [ "$hook_status" -ne 0 ]; then
+      phase_never_admitted "$hook_status" && fail_never_admitted hook
       record_failure_kind hook-test
       exit 1
     fi

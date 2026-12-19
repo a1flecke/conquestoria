@@ -15,6 +15,8 @@ from verification_budget import (COST, admit, connect, enqueue, finish, local_co
 from verification_processes import Unobservable, drain, identity, refresh, signal_owned
 
 cancelled = 0
+# A file the caller created; an expired admission writes a marker into it (#2085).
+REFUSED_FILE_ENV = 'VERIFICATION_ADMISSION_REFUSED_FILE'
 
 
 def marker_fds():
@@ -44,6 +46,8 @@ def watch_signals():
 
 def environment(db, kind, ticket, command):
     env = dict(os.environ, VERIFICATION_PARENT_TICKET=str(ticket))
+    # Only this admission may mark the caller's file, never a nested job.
+    env.pop(REFUSED_FILE_ENV, None)
     limit = worker_limit(db, ticket, kind, command, env.get('VITEST_MAX_WORKERS', ''))
     env['VITEST_MAX_WORKERS'] = str(limit)
     if limit > COST[kind][3]:
@@ -76,6 +80,11 @@ def supervise(client, kind, command, snapshot=None):
                 return cancelled or 143
             if time.monotonic() - started > 180:
                 print('Host busy. Admission expired before starting verification.', file=sys.stderr)
+                # Tells the caller "never admitted" apart from a job that itself exited 75.
+                refused = os.environ.get(REFUSED_FILE_ENV)
+                if refused:
+                    with open(refused, 'w') as marker:
+                        marker.write('admission-expired\n')
                 return 75
             time.sleep(0.35)
         if cancelled or os.getppid() != client:

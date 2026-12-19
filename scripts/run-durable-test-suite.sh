@@ -148,7 +148,7 @@ write_status() {
   if [ "$exit_code" -ne 0 ]; then
     failure_kind="$(sed -n '1p' "$failure_kind_file" 2>/dev/null || true)"
     case "$failure_kind" in
-      product-test|hook-test|build|timeout|runner-infrastructure|cancelled) ;;
+      product-test|hook-test|build|timeout|runner-infrastructure|admission-timeout|cancelled) ;;
       *) failure_kind='command-failed' ;;
     esac
   fi

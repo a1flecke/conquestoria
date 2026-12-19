@@ -100,6 +100,37 @@ set -e
   exit 1
 }
 
+# #2085: a phase the verification supervisor never admitted is recorded as
+# admission-timeout, and the reader says that no test failed and how to retry.
+set +e
+(
+  cd "$repo"
+  sh scripts/run-durable-test-suite.sh full -- sh -c 'printf "admission-timeout\\n" > "$DURABLE_FAILURE_KIND_FILE"; exit 75'
+) >/dev/null 2>&1
+admission_status=$?
+set -e
+[ "$admission_status" -eq 75 ] || {
+  echo "durable runner did not preserve the admission-timeout exit: $admission_status" >&2
+  exit 1
+}
+grep -Fxq 'failure_kind=admission-timeout' "$repo/.verification/full-suite.status" || {
+  echo "durable runner did not record an admission timeout" >&2
+  exit 1
+}
+set +e
+admission_report="$(cd "$repo" && sh scripts/read-durable-test-result.sh full 2>&1)"
+admission_reader_status=$?
+set -e
+[ "$admission_reader_status" -eq 1 ] && [ "$(printf '%s\n' "$admission_report" | sed -n '1p')" = 'STATUS: failed' ] || {
+  echo "durable reader must still refuse an admission timeout as STATUS: failed: $admission_report" >&2
+  exit 1
+}
+printf '%s\n' "$admission_report" | grep -Fq 'no test failed' &&
+  printf '%s\n' "$admission_report" | grep -Fq './scripts/dev.sh verify-status' || {
+  echo "durable reader did not explain an admission timeout: $admission_report" >&2
+  exit 1
+}
+
 printf 'pid=%s\nworktree=%s\n' "$$" "$repo" > "$repo/.verification/full-suite.running"
 set +e
 (
