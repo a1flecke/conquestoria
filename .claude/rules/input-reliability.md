@@ -39,7 +39,8 @@ paths:
   bound (`exploreScripts` throws past `maxScripts`), replays each against the real code (`scriptedDecider`) and
   reports the shortest failing trace (`minimalCounterexample`). Machines checked: solo End Turn, the hot-seat
   handoff, `GameSession` writes and batches, the guarded async action, the save panel's write/retry/close, the
-  peace-request lifecycle with elimination, and the ceremony coordinator across seats.
+  peace-request lifecycle with elimination, the ceremony coordinator across seats, and city-state graduation
+  across save and reload (`minor-civ-graduation-save.test.ts`).
 - Changing one of these machines changes its model in the same PR. A new async flow with interleavings or
   injected failures gets a model too, and removing its critical guard must produce a failing trace.
 
