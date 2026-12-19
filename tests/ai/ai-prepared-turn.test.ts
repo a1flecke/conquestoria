@@ -2204,6 +2204,20 @@ describe('#1064 bounded force demands', () => {
   });
 });
 
+// createNewGame stands a civ's first settler wherever its start was. A fixture that rebuilds the map around a city of its
+// own puts that settler beside the city (a settler the city trained) or removes it, so it is not stranded on the rest of
+// the generated map, where expansion now measures from it (#1934).
+function standStartSettlers(state: GameState, civId: string, at: HexCoord | null): void {
+  const civ = state.civilizations[civId]!;
+  for (const unitId of [...civ.units]) {
+    const unit = state.units[unitId];
+    if (unit?.type !== 'settler') continue;
+    if (at) unit.position = { ...at };
+    else delete state.units[unitId];
+  }
+  civ.units = civ.units.filter(unitId => state.units[unitId]);
+}
+
 describe('#1064 expand objective candidates', () => {
   it('never targets a site within MIN_CITY_CENTER_DISTANCE of the civilization\'s OWN city', () => {
     // Regression: perception.knownCities is built ONLY from OTHER civs' cities the
@@ -2454,6 +2468,7 @@ describe('#1064 expand objective candidates', () => {
     const home = foundCity(civ.id, { q: 15, r: 15 }, state.map, state.idCounters);
     state.cities[home.id] = home;
     civ.cities.push(home.id);
+    standStartSettlers(state, civ.id, home.position);
 
     // Give the city's own tile a regionKey that exists NOWHERE else on the
     // real generated map. Without this, `findRegionCrossings` -- correctly,
@@ -2522,6 +2537,65 @@ describe('#1064 expand objective candidates', () => {
     expect(eligibleExpandCandidate?.eligible).toBe(true);
   });
 
+  it('routes an expansion from where the settler stands, not from the nearest city (#1934)', () => {
+    // lh-standard-medium: the player held a city on a second landmass, so a site there counted as reachable over land
+    // from that city, with no crossing. Its only settler stood on the first landmass; ordered to walk there, it found no
+    // route, every round for 130 rounds.
+    function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
+      const key = hexKey(coord);
+      const existing = state.map.tiles[key];
+      state.map.tiles[key] = {
+        coord, terrain, elevation: existing?.elevation ?? 'lowland', resource: existing?.resource ?? null,
+        improvement: existing?.improvement ?? null, owner: existing?.owner ?? null,
+        improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0, hasRiver: existing?.hasRiver ?? false,
+        wonder: existing?.wonder ?? null, regionKey,
+      };
+    }
+    const build = (settlerOnTarget: boolean) => {
+      const state = createNewGame(undefined, 'expand-from-settler', 'small');
+      const civ = state.civilizations['ai-1']!;
+      const home = foundCity(civ.id, { q: 15, r: 15 }, state.map, state.idCounters);
+      state.cities[home.id] = home;
+      civ.cities.push(home.id);
+      // A sealed home island (the same construction as the #1066 test above) and a second landmass east of it.
+      setTerrain(state, home.position, state.map.tiles[hexKey(home.position)]?.terrain ?? 'grassland', 'test-origin-region');
+      for (const coord of mapHexesInRange(state.map, home.position, 3)) {
+        if (hexKey(coord) !== hexKey(home.position)) setTerrain(state, coord, 'coast', undefined);
+      }
+      const targetCenter = { q: home.position.q + 8, r: home.position.r };
+      for (const coord of mapHexesInRange(state.map, targetCenter, 4)) setTerrain(state, coord, 'grassland', 'test-target-region');
+      const colony = foundCity(civ.id, { q: home.position.q + 11, r: home.position.r }, state.map, state.idCounters);
+      state.cities[colony.id] = colony;
+      civ.cities.push(colony.id);
+      const settler = createUnit('settler', civ.id, settlerOnTarget ? { q: home.position.q + 6, r: home.position.r + 1 } : home.position, state.idCounters);
+      const transport = createUnit('transport', civ.id, home.position, state.idCounters);
+      for (const unit of [settler, transport]) {
+        state.units[unit.id] = unit;
+        civ.units.push(unit.id);
+      }
+      civ.visibility.tiles = {};
+      for (const city of [home, colony]) {
+        for (const coord of mapHexesInRange(state.map, city.position, EXPANSION_SEARCH_RADIUS)) civ.visibility.tiles[hexKey(coord)] = 'visible';
+      }
+      return { state, civId: civ.id };
+    };
+
+    const fromIsland = build(false);
+    const prepared = prepareMajorCivStrategicPlan(fromIsland.state, fromIsland.civId);
+    const primary = prepared.assignments.portfolio.primaryPlan;
+    expect(primary?.objective).toBe('expand');
+    const site = primary?.target.kind === 'region' ? primary.target.anchor : undefined;
+    expect(site && fromIsland.state.map.tiles[hexKey(site)]?.regionKey).toBe('test-target-region');
+    expect(prepared.primaryCrossing).toBeDefined();
+    expect(fromIsland.state.map.tiles[hexKey(prepared.primaryCrossing!.embarkTile)]?.regionKey).toBe('test-origin-region');
+
+    // Control: the same settler already on the second landmass walks there; it needs no crossing.
+    const onTarget = build(true);
+    const walking = prepareMajorCivStrategicPlan(onTarget.state, onTarget.civId);
+    expect(walking.assignments.portfolio.primaryPlan?.objective).toBe('expand');
+    expect(walking.primaryCrossing).toBeUndefined();
+  });
+
   it('drops a sea crossing no port of the civ could launch a hull for (#1866)', () => {
     // Persia in lh-late-era-medium: a resource across the sea from a shore it knew, but no port on water it knew
     // reached that shore. The plan held the primary slot for 100+ rounds and its demand trained hulls that could
@@ -2548,6 +2622,7 @@ describe('#1064 expand objective candidates', () => {
     const home = foundCity(civ.id, { q: 15, r: 15 }, state.map, state.idCounters);
     state.cities[home.id] = home;
     civ.cities.push(home.id);
+    standStartSettlers(state, civ.id, home.position);
     for (const coord of mapHexesInRange(state.map, home.position, 3)) {
       setTerrain(coord, 'coast', undefined);
     }
@@ -2780,6 +2855,7 @@ describe('#1064 expand objective candidates', () => {
       const state = createNewGame(undefined, 'coastal-recovery-minor-civ-legality', 'small');
       const civ = state.civilizations['ai-1']!;
       const { home, inlandAnchor, coastalAnchor } = buildGeometry(state, civ.id);
+      standStartSettlers(state, civ.id, home.position);
       setTerrain(state, home.position, 'grassland');
       for (const neighbor of getWrappedHexNeighbors(home.position, state.map.width)) {
         setTerrain(state, neighbor, 'grassland');
@@ -3101,6 +3177,7 @@ describe('#1064 expand objective candidates', () => {
       const home = foundCity(civ.id, { q: 15, r: 15 }, state.map, state.idCounters);
       state.cities[home.id] = home;
       civ.cities.push(home.id);
+      standStartSettlers(state, civ.id, null);
 
       for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS + 2)) {
         setTerrain(state, coord, 'desert');
