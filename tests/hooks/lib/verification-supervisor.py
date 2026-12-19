@@ -216,4 +216,35 @@ if sys.argv[2] == 'kill':
     finally:
         sibling.terminate()
         sibling.wait()
+
+# An expired admission exits 75 and marks the caller's refusal file (#2085), so
+# run-test-suite.sh can tell "never admitted" from a test that exited 75.
+import importlib.util
+from types import SimpleNamespace
+spec = importlib.util.spec_from_file_location('supervisor_under_test', scripts / 'verification-supervisor.py')
+supervisor = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(supervisor)
+with tempfile.TemporaryDirectory() as tmp:
+    refused = Path(tmp) / 'refused'
+    refused.write_text('')
+    clock = iter([0.0, 181.0])
+    fake_time = SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _s: None, time=time.time)
+    saved = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+    try:
+        with patch.object(supervisor, 'connect', lambda: connect(Path(tmp))), \
+                patch.object(supervisor, 'admit', lambda *_a: False), \
+                patch.object(supervisor, 'pressure', lambda: 'normal'), \
+                patch.object(supervisor, 'time', fake_time), \
+                patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused)}):
+            assert supervisor.supervise(os.getppid(), 'heavy', ['true']) == 75
+        assert refused.read_text() == 'admission-expired\n'
+        with connect(Path(tmp)) as queue:
+            assert queue.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0
+    finally:
+        for sig, handler in saved.items():
+            signal.signal(sig, handler)
+    # The admitted job never sees the marker path: a nested supervisor must not write it.
+    with patch.object(supervisor, 'worker_limit', lambda *_a: 1), \
+            patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused)}):
+        assert 'VERIFICATION_ADMISSION_REFUSED_FILE' not in supervisor.environment(None, 'heavy', 1, ['true'])
 print('ok verification supervisor')

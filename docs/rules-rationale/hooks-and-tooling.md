@@ -897,6 +897,29 @@ instead of assuming every non-zero exit is a product-test failure:
   fallback to reach for: an unrecognized failure must never be classified
   away as infrastructure.
 
+A phase that never started is a fourth case (#2085). Local phases run through
+`scripts/verification-supervisor.py`, which exits 75 ("Host busy. Admission
+expired before starting verification.") when it cannot admit them within three
+minutes. Before this, that refusal was classified like any other non-zero exit:
+`product-test` when the Vitest phase was refused, `hook-test` when Vitest passed
+and the hook phase was refused. On 2026-12-19 a durable run that passed 18,900
+Vitest tests was recorded as `failure_kind=hook-test` because another worktree's
+`ai-long` held the heavy class, and the reader had no way to say no test ran.
+
+- The runner hands the supervisor a fresh file in
+  `VERIFICATION_ADMISSION_REFUSED_FILE`; only an expired admission writes a
+  marker into it, and the supervisor removes the variable from the admitted
+  job's environment so a nested run can never write it.
+- Exit 75 **and** the marker -> `admission-timeout`; the runner prints that no
+  test failed and exits 75. Exit 75 alone stays a test failure: a hook suite or
+  test can exit 75 itself, and its output can contain the supervisor's message
+  (a nested refusal, a test of the supervisor). The same reasoning as above: a
+  bare exit status never classifies a failure away.
+- The kind stays a failure. `read-durable-test-result.sh` still prints
+  `STATUS: failed` (scripts read that word and must never treat "not run" as a
+  pass); its message says no test failed and to retry when
+  `./scripts/dev.sh verify-status` shows the host free.
+
 `read-durable-test-result.sh` includes the recorded `failure_kind` in its
 failure message when one was recorded. See
 `tests/hooks/run-test-suite-classification.test.sh` for the fixture-driven

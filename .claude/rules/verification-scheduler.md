@@ -103,9 +103,10 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
 - `hvl_run_registering_job` restores errexit.
 
 ## Durable failure classification (#892)
-- A failed full run with Vitest's `Failed Tests <N>` banner is `product-test`; otherwise a pool-runner, worker-exit or
-  Node `FATAL ERROR` line is `runner-infrastructure`; anything else is `product-test`. Never classify a bare non-zero
-  exit as infrastructure (`run-test-suite-classification.test.sh`).
+- Vitest's `Failed Tests <N>` banner is `product-test`; else a pool-runner, worker-exit or Node `FATAL ERROR` line is
+  `runner-infrastructure`; else `product-test`. Never classify a bare non-zero exit away
+  (`run-test-suite-classification.test.sh`).
+- `admission-timeout` (#2085): exit 75 plus the supervisor's marker, never one alone; still `failed`.
 
 ## Stall watchdog in `run-with-timeout.mjs`
 - Exit **125** (`STALL:`) means no CPU progress for `STALL_GRACE_SECONDS` after the boot grace; **124** is the absolute

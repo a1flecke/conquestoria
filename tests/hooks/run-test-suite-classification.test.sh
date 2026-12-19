@@ -213,6 +213,89 @@ kind="$(run_with_stderr_fixture "$tmpdir/pool-timeout-stderr.log" 1)"
   exit 1
 }
 
+# --- admission timeouts (#2085): a phase the supervisor never admitted ---
+#
+# verification-supervisor.py exits 75 when it cannot admit a phase within its
+# window and, when VERIFICATION_ADMISSION_REFUSED_FILE names a file, writes a
+# marker there. That pair -- never a bare exit 75 or the message alone -- is
+# `admission-timeout`: no test ran, so nothing failed. A fake python3 stands
+# in for the supervisor (the real one would wait three minutes), refusing the
+# phase named by FAKE_REFUSED_PHASE and running every other phase itself.
+admission_bin="$tmpdir/admission-bin"
+mkdir -p "$admission_bin"
+cat > "$admission_bin/python3" <<'EOF'
+#!/bin/sh
+[ "$1" = -B ] || { echo "fake python3: unexpected call: $*" >&2; exit 97; }
+case "$2" in */verification-supervisor.py) ;; *) echo "fake python3: unexpected script $2" >&2; exit 97 ;; esac
+[ "$3" = heavy ] || { echo "fake python3: unexpected class $3" >&2; exit 97; }
+shift 3
+case "$1" in yarn) phase=vitest ;; bash) phase=hooks ;; *) phase=other ;; esac
+if [ "$phase" = "${FAKE_REFUSED_PHASE:-}" ]; then
+  if [ "${FAKE_REFUSAL_MARKER:-1}" = 1 ] && [ -n "${VERIFICATION_ADMISSION_REFUSED_FILE:-}" ]; then
+    printf 'admission-expired\n' > "$VERIFICATION_ADMISSION_REFUSED_FILE"
+  fi
+  echo 'Host busy. Admission expired before starting verification.' >&2
+  exit 75
+fi
+exec "$@"
+EOF
+chmod +x "$admission_bin/python3"
+cat > "$admission_bin/yarn" <<EOF
+#!/bin/sh
+cat "$tmpdir/passing.log"
+exit 0
+EOF
+chmod +x "$admission_bin/yarn"
+cat > "$admission_bin/bash" <<'EOF'
+#!/bin/sh
+exit "${FAKE_HOOK_EXIT:-0}"
+EOF
+chmod +x "$admission_bin/bash"
+
+run_supervised() {
+  # run_supervised <refused-phase> <marker 1|0> <hook-exit>; prints "<kind> <exit> <said-no-test-failed>"
+  kind_file="$tmpdir/kind-admission"
+  output_file="$tmpdir/admission-output"
+  rm -f "$kind_file"
+  set +e
+  (
+    cd "$ROOT"
+    env -u VERIFICATION_PARENT_TICKET PATH="$admission_bin:$PATH" DURABLE_FAILURE_KIND_FILE="$kind_file" \
+      FAKE_REFUSED_PHASE="$1" FAKE_REFUSAL_MARKER="$2" FAKE_HOOK_EXIT="$3" sh "$RUNNER" full
+  ) > "$output_file" 2>&1
+  supervised_status=$?
+  set -e
+  said=no
+  grep -Fq 'No test failed' "$output_file" && said=yes
+  printf '%s %s %s\n' "$([ -s "$kind_file" ] && cat "$kind_file" || echo none)" "$supervised_status" "$said"
+}
+
+expect_supervised() {
+  # expect_supervised <label> <expected "<kind> <exit> <said>"> <run_supervised args...>
+  label="$1"
+  expected="$2"
+  shift 2
+  actual="$(run_supervised "$@")"
+  [ "$actual" = "$expected" ] || {
+    echo "$label: expected '$expected', got '$actual'" >&2
+    cat "$tmpdir/admission-output" >&2
+    exit 1
+  }
+}
+
+# I. the Vitest phase was never admitted -> admission-timeout, not product-test.
+expect_supervised 'Vitest phase refused' 'admission-timeout 75 yes' vitest 1 0
+# J. Vitest passed, then the hook phase was refused -> admission-timeout, not hook-test.
+expect_supervised 'hook phase refused after Vitest passed' 'admission-timeout 75 yes' hooks 1 0
+# K. a real hook failure is still hook-test.
+expect_supervised 'real hook failure' 'hook-test 1 no' none 1 1
+# L. a hook suite that itself exits 75, with no supervisor marker, is a hook failure.
+expect_supervised 'bare hook exit 75' 'hook-test 1 no' none 1 75
+# M. exit 75 plus the supervisor's message but no marker is not trusted either.
+expect_supervised 'Vitest refusal message without marker' 'product-test 1 no' vitest 0 0
+# N. the supervised path still passes when every phase is admitted.
+expect_supervised 'both phases admitted' 'none 0 no' none 1 0
+
 # --- real Vitest run: keep the fixture text honest against the actually
 #     installed Vitest version, not just a hand-written guess. -----------
 #
