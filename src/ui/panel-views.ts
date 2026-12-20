@@ -43,6 +43,10 @@ import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
 import { createCityCapturePanel } from '@/ui/city-capture-panel';
 import { createWorkerReplacementConfirmPanel, createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
 import { createTerritoryInspectionPanel } from '@/ui/territory-inspection-panel';
+import { renderBattleForecastCard } from '@/ui/battle-forecast-card';
+import { renderCityActionPreview } from '@/ui/city-action-preview';
+import { renderEnemyUnitInfo } from '@/ui/enemy-unit-info-panel';
+import { createBreachPanel, createLastStandPanel, createRallyPanel, createSeizeThePanelMoment } from '@/ui/general-command-panel';
 
 export const panelViews: PanelViews = {
   knowledge: {
@@ -92,6 +96,17 @@ export const panelViews: PanelViews = {
     workerTaskWarning: (container, config) => createWorkerTaskWarningPanel(container, config),
     workerReplacementConfirm: (container, config) => createWorkerReplacementConfirmPanel(container, config),
     territoryInspection: (...args) => createTerritoryInspectionPanel(...args),
+  },
+  mapPreviews: {
+    battleForecast: (panel, input, callbacks) => renderBattleForecastCard(panel, input, callbacks),
+    cityAction: (panel, input, callbacks) => renderCityActionPreview(panel, input, callbacks),
+    enemyUnitInfo: (panel, view, callbacks) => renderEnemyUnitInfo(panel, view, callbacks),
+  },
+  generalCommands: {
+    rally: (...args) => createRallyPanel(...args),
+    seizeTheMoment: (...args) => createSeizeThePanelMoment(...args),
+    breach: (...args) => createBreachPanel(...args),
+    lastStand: (...args) => createLastStandPanel(...args),
   },
   ceremonies: {
     wonderDiscovery: (...args) => createWonderDiscoveryCeremony(...args),

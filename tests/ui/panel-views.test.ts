@@ -40,6 +40,10 @@ import { createForeignCityEntryPanel } from '@/ui/foreign-city-entry-panel';
 import { createCityCapturePanel } from '@/ui/city-capture-panel';
 import { createWorkerReplacementConfirmPanel, createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
 import { createTerritoryInspectionPanel } from '@/ui/territory-inspection-panel';
+import { renderBattleForecastCard } from '@/ui/battle-forecast-card';
+import { renderCityActionPreview } from '@/ui/city-action-preview';
+import { renderEnemyUnitInfo } from '@/ui/enemy-unit-info-panel';
+import { createBreachPanel, createLastStandPanel, createRallyPanel, createSeizeThePanelMoment } from '@/ui/general-command-panel';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -78,6 +82,12 @@ vi.mock('@/ui/foreign-city-entry-panel', () => ({ createForeignCityEntryPanel: v
 vi.mock('@/ui/city-capture-panel', () => ({ createCityCapturePanel: vi.fn() }));
 vi.mock('@/ui/worker-task-warning-panel', () => ({ createWorkerTaskWarningPanel: vi.fn(), createWorkerReplacementConfirmPanel: vi.fn() }));
 vi.mock('@/ui/territory-inspection-panel', () => ({ createTerritoryInspectionPanel: vi.fn() }));
+vi.mock('@/ui/battle-forecast-card', () => ({ renderBattleForecastCard: vi.fn() }));
+vi.mock('@/ui/city-action-preview', () => ({ renderCityActionPreview: vi.fn() }));
+vi.mock('@/ui/enemy-unit-info-panel', () => ({ renderEnemyUnitInfo: vi.fn() }));
+vi.mock('@/ui/general-command-panel', () => ({
+  createRallyPanel: vi.fn(), createSeizeThePanelMoment: vi.fn(), createBreachPanel: vi.fn(), createLastStandPanel: vi.fn(),
+}));
 
 // Each port opener must hand its arguments to the panel unchanged and return the panel it built.
 describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
@@ -120,6 +130,13 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['mapEngagements', 'workerTaskWarning', createWorkerTaskWarningPanel, [container, { improvementName: 'Farm' }]],
     ['mapEngagements', 'workerReplacementConfirm', createWorkerReplacementConfirmPanel, [container, { newName: 'Mine' }]],
     ['mapEngagements', 'territoryInspection', createTerritoryInspectionPanel, [state, { q: 1, r: 2 }, 'rome', noop]],
+    ['mapPreviews', 'battleForecast', renderBattleForecastCard, [container, { notes: [] }, callbacks]],
+    ['mapPreviews', 'cityAction', renderCityActionPreview, [container, { cityName: 'Ur' }, callbacks]],
+    ['mapPreviews', 'enemyUnitInfo', renderEnemyUnitInfo, [container, { unitName: 'Warrior' }, callbacks]],
+    ['generalCommands', 'rally', createRallyPanel, [container, { targets: [] }, noop, noop, { name: 'Ada' }]],
+    ['generalCommands', 'seizeTheMoment', createSeizeThePanelMoment, [container, 'g1', [], 2, noop, noop, { name: 'Ada' }]],
+    ['generalCommands', 'breach', createBreachPanel, [container, [], noop, noop, { name: 'Ada' }]],
+    ['generalCommands', 'lastStand', createLastStandPanel, [container, { durationTurns: 1 }, noop, noop, { name: 'Ada' }]],
     ['ceremonies', 'wonderDiscovery', createWonderDiscoveryCeremony, [container, { wonderId: 'w1' }, callbacks, { reducedMotion: true }]],
     ['ceremonies', 'legendaryWonderCompletion', createLegendaryWonderCompletionCeremony, [container, { wonderId: 'w2' }, callbacks, { reducedMotion: true }]],
     ['ceremonies', 'eventChainConclusion', createEventChainConclusionCeremony, [container, { chainId: 'c1' }, callbacks]],
@@ -144,6 +161,8 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     expect(vi.mocked(createHallOfFamePanel).mock.lastCall).toHaveLength(3);
     panelViews.mapEngagements.territoryInspection(state, { q: 1, r: 2 }, 'rome');
     expect(vi.mocked(createTerritoryInspectionPanel).mock.lastCall).toHaveLength(3);
+    panelViews.generalCommands.rally(container, { targets: [] } as never, noop, noop);
+    expect(vi.mocked(createRallyPanel).mock.lastCall).toHaveLength(4);
   });
 
   it('covers every opener in every group', () => {

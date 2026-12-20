@@ -12,10 +12,8 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { AIR_MISSION_FAILURE_MESSAGES, resolveAirStrike, resolveAirStrikeTarget, resolveReconMission, resolvePatrolMission } from '@/systems/air-operations-system';
 import { executeParadrop, PARADROP_FAILURE_MESSAGES, executeAirAssault, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
 import { unloadUnitFromTransport } from '@/systems/transport-system';
-import { renderBattleForecastCard } from '@/ui/battle-forecast-card';
 import { airForecastSignature, buildAirStrikeForecastView } from '@/app/view-models/air-strike-forecast-projection';
 import { getLastStandPreview, issueLastStand } from '@/systems/great-general-abilities';
-import { createLastStandPanel } from '@/ui/general-command-panel';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
@@ -43,7 +41,7 @@ export function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId
   panel.style.display = 'block';
   const signature = airForecastSignature(forecast.view);
   let spent = false;
-  renderBattleForecastCard(panel, {
+  deps.panelViews.mapPreviews.battleForecast(panel, {
     view: forecast.view,
     notes: notice ? [{ text: notice, emphasis: 'warning' }] : [],
     action: { label: 'Strike', title: 'Air Strike Preview' },
@@ -235,7 +233,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
         const generalUnitId = pending0.unitId;
         const preview = getLastStandPreview(session.getState(), generalUnitId, coord);
         selection.setPendingIntent({ kind: 'none' });
-        createLastStandPanel(
+        deps.panelViews.generalCommands.lastStand(
           uiLayer,
           preview,
           () => {

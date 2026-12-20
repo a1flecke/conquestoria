@@ -37,7 +37,7 @@ export interface MapInteractionControllerDeps {
   readonly bus: EventBus;
   readonly uiLayer: HTMLElement;
   /** #2056 B4: the decision panels a map tap or long press opens. */
-  readonly panelViews: Pick<PanelViews, 'mapEngagements'>;
+  readonly panelViews: Pick<PanelViews, 'mapEngagements' | 'mapPreviews' | 'generalCommands'>;
   /** Substitutes for eight distinct `document.getElementById(...)` calls -- see file docblock. */
   readonly getElementById: (id: string) => HTMLElement | null;
   readonly showNotification: (message: string, type?: 'info' | 'success' | 'warning') => void;

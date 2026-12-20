@@ -61,7 +61,7 @@ export interface SelectionCommonDeps {
   readonly bus: EventBus;
   readonly uiLayer: HTMLElement;
   /** #2056 B4: the worker replacement confirmation. */
-  readonly panelViews: Pick<PanelViews, 'mapEngagements'>;
+  readonly panelViews: Pick<PanelViews, 'mapEngagements' | 'generalCommands' | 'city'>;
   readonly host: PanelHost;
   readonly ceremonies: CeremonyCoordinator;
   /** Substitutes for `document.getElementById('info-panel')` — see file docblock. */
