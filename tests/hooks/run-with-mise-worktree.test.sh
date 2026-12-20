@@ -4,6 +4,8 @@
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$ROOT/tests/hooks/lib/hermetic-env.sh"
+hook_test_fixture_scheduler
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 

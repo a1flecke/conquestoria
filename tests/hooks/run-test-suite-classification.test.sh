@@ -7,6 +7,8 @@
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$ROOT/tests/hooks/lib/hermetic-env.sh"
+hook_test_fixture_scheduler
 RUNNER="$ROOT/scripts/run-test-suite.sh"
 
 [ -x "$RUNNER" ] || {
@@ -230,6 +232,10 @@ case "$2" in */verification-supervisor.py) ;; *) echo "fake python3: unexpected 
 [ "$3" = heavy ] || { echo "fake python3: unexpected class $3" >&2; exit 97; }
 shift 3
 case "$1" in yarn) phase=vitest ;; bash) phase=hooks ;; *) phase=other ;; esac
+if [ "$phase" = hooks ] && [ "$*" != 'bash tests/hooks/run.sh --local-shards' ]; then
+  echo "unexpected supervised hook command: $*" >&2
+  exit 97
+fi
 [ -z "${FAKE_SUITE_OWNER_LOG:-}" ] || printf '%s %s\n' "$phase" "${VERIFICATION_SUITE_OWNER:-unset}" >> "$FAKE_SUITE_OWNER_LOG"
 if [ "$phase" = "${FAKE_REFUSED_PHASE:-}" ]; then
   if [ "${FAKE_REFUSAL_MARKER:-1}" = 1 ] && [ -n "${VERIFICATION_ADMISSION_REFUSED_FILE:-}" ]; then

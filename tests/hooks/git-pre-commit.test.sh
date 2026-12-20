@@ -85,4 +85,20 @@ printf '%s\n' '#!/bin/sh' 'exit 0' > "$tmpdir/wt/scripts/pre-commit-guardrails.s
 chmod +x "$tmpdir/wt/scripts/pre-commit-guardrails.sh"
 (cd "$tmpdir/wt" && bash "$HOOK") || { echo "pre-commit refused a commit in a linked worktree"; exit 1; }
 
+# The staged scheduler fixture must win even when the working copy would pass.
+wt="$tmpdir/wt"
+cp "$ROOT/scripts/pre-commit-guardrails.sh" "$wt/scripts/"
+mkdir -p "$wt/tests/hooks/lib"
+for file in tests/hooks/run.sh tests/hooks/lib/{hermetic-env,hook-test-shards,leftover-processes}.sh \
+    scripts/host-verification-lease.sh scripts/run-playwright.sh package.json tests/hooks/run-playwright.test.sh; do
+  cp "$ROOT/$file" "$wt/$file"
+done
+probe="$wt/tests/hooks/hook-test-hermetic-env.test.sh"
+printf 'exit 29\n' > "$probe"
+git -C "$wt" add scripts tests package.json
+printf 'exit 0\n' > "$probe"
+status=0
+(cd "$wt" && bash "$HOOK") || status=$?
+[ "$status" = 29 ] || { echo "pre-commit missed the staged fixture regression (exit $status)"; exit 1; }
+
 echo "ok git-pre-commit"
