@@ -72,6 +72,7 @@ describe('exhaustive balance invariant proofs (#1993)', () => {
         .map(s => s.id);
       expect(liveSprawlIds).toEqual([...SPRAWL_RUNG_IDS]);
 
+      let checked = 0;
       for (let mask = 0; mask < 64; mask++) {
         const hasCourthouse = (mask & 1) !== 0;
         const hasRoadPost = (mask & 2) !== 0;
@@ -146,22 +147,30 @@ describe('exhaustive balance invariant proofs (#1993)', () => {
             let totalRelief = 0;
 
             for (const row of reliefRows) {
-              expect(row.amount, `mask=${mask} D=${d} O=${o} row=${row.label}`).toBeLessThan(0);
+              if (!(row.amount < 0)) {
+                expect(row.amount, `mask=${mask} D=${d} O=${o} row=${row.label}`).toBeLessThan(0);
+              }
               totalRelief += -row.amount;
             }
 
-            expect(totalRelief, `mask=${mask} D=${d} O=${o}: relief exceeded raw sprawl`).toBeLessThanOrEqual(rawSprawl);
+            if (totalRelief > rawSprawl) {
+              expect(totalRelief, `mask=${mask} D=${d} O=${o}: relief exceeded raw sprawl`).toBeLessThanOrEqual(rawSprawl);
+            }
             if (rawSprawl >= COURTHOUSE_SPRAWL_FLOOR) {
-              expect(
-                rawSprawl - totalRelief,
-                `mask=${mask} D=${d} O=${o}: breached residual floor ${COURTHOUSE_SPRAWL_FLOOR}`,
-              ).toBeGreaterThanOrEqual(COURTHOUSE_SPRAWL_FLOOR);
-            } else {
+              if (rawSprawl - totalRelief < COURTHOUSE_SPRAWL_FLOOR) {
+                expect(
+                  rawSprawl - totalRelief,
+                  `mask=${mask} D=${d} O=${o}: breached residual floor ${COURTHOUSE_SPRAWL_FLOOR}`,
+                ).toBeGreaterThanOrEqual(COURTHOUSE_SPRAWL_FLOOR);
+              }
+            } else if (totalRelief !== 0) {
               expect(totalRelief, `mask=${mask} D=${d} O=${o}: relieved below floor`).toBe(0);
             }
+            checked += 1;
           }
         }
       }
+      expect(checked).toBe(64 * distanceValues.length * overextensionValues.length);
     });
   });
 
