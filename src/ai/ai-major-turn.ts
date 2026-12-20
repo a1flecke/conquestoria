@@ -19,6 +19,7 @@ import { foundCityInState } from '@/systems/city-founding-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { mapDistance, hexKey } from '@/systems/hex-utils';
+import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
@@ -460,7 +461,7 @@ export function plannedSeizeAttack(state: GameState, prepared: PreparedMajorCivP
     (prepared.assignments.assignmentsByPlanId[candidate.id] ?? candidate.assignedUnitIds).includes(unitId));
   if (!plan) return undefined;
   return chooseAttackActionForUnit({
-    state, actorId: prepared.civId, plan: executionPlan(state, plan),
+    state, actorId: prepared.civId, plan: executionPlan(state, plan, prepared.assignments.assignmentsByPlanId[plan.id] ?? plan.assignedUnitIds),
     assignedUnitIds: prepared.assignments.assignmentsByPlanId[plan.id] ?? plan.assignedUnitIds,
     allowOffensiveActions: !(isOffensivePlan(plan) && (plan.phase === 'scouting' || plan.phase === 'mobilizing')),
     routing: createOperationalRouting(),
@@ -704,6 +705,10 @@ export function nextPlanPhase(
     const deadlineReached = after.turn - plan.createdTurn
       > profile.mobilizationRounds;
     const migrationGrace = after.opponentAI?.migrationGraceRoundsRemaining ?? 0;
+    // #1934: a scattered or short capture force advances from its staging city: only gathered units count, and past
+    // the deadline it goes with what it has only once nobody is still on the way.
+    const stage = captureRallyPoint(after, plan, assignedUnitIds);
+    const ready = stage ? stagedUnitIds(after, stage, assignedUnitIds) : assignedUnitIds;
     if (
       migrationGrace === 0
       // #1064: capture/frontline is an OFFENSIVE readiness requirement. A settle plan
@@ -712,8 +717,8 @@ export function nextPlanPhase(
       // Scoped to `expand` specifically, not "every non-offensive objective" -- the
       // other five objectives (defend/recover/secure-resource/repel/support-ally)
       // always assign combat-capable units and must keep the real readiness gate.
-      && (plan.objective === 'expand' || hasCaptureOrFrontline(after, assignedUnitIds))
-      && (hasRequiredRoles(after, plan, assignedUnitIds) || deadlineReached)
+      && (plan.objective === 'expand' || hasCaptureOrFrontline(after, ready))
+      && (hasRequiredRoles(after, plan, ready) || (deadlineReached && ready.length === assignedUnitIds.length))
     ) {
       return 'advancing';
     }
@@ -825,18 +830,17 @@ function actionAdvancesPlan(
 function executionPlan(
   state: GameState,
   plan: AIStrategicPlan,
+  unitIds: readonly string[],
 ): AIStrategicPlan {
-  if (
-    (plan.phase === 'scouting' || plan.phase === 'mobilizing')
-    && plan.rallyPoint
-  ) {
+  const rallyPoint = plan.rallyPoint ?? captureRallyPoint(state, plan, unitIds);
+  if ((plan.phase === 'scouting' || plan.phase === 'mobilizing') && rallyPoint) {
     return {
       ...plan,
       objective: 'expand',
       target: {
         kind: 'region',
         id: `rally:${plan.id}`,
-        anchor: { ...plan.rallyPoint },
+        anchor: { ...rallyPoint },
       },
     };
   }
@@ -1005,7 +1009,7 @@ export function processMajorCivStrategicTurnInPlace(
     }
     if (assignedUnitIds.length === 0) continue;
     const planActionStart = appliedActions.length;
-    const tacticalPlan = executionPlan(working, originalPlan);
+    const tacticalPlan = executionPlan(working, originalPlan, formationUnitIds);
     const preparingOffense = isOffensivePlan(originalPlan)
       && (
         originalPlan.phase === 'scouting'

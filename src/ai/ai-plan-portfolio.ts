@@ -194,9 +194,13 @@ function currentPlanIsValid(
   if (!exempt && (!candidate?.targetValid || !candidate.reasonValid)) return false;
   if (candidate && candidate.expectedLossRatio > 1.5) return false;
   if (turn > plan.expiresAfterTurn) return false;
+  // #1934: stalled means no progress for a whole reconsideration window, not none before the reconsideration turn.
+  // Preparation runs before the round's moves, so progress is at most last round's: the old test dropped every plan
+  // at `reconsiderAfterTurn`, and a capture force was sent back to mobilizing every three rounds mid-march.
+  const window = plan.reconsiderAfterTurn - plan.createdTurn;
   const stalledPastReconsideration = turn >= plan.reconsiderAfterTurn
     && !(candidate?.progress ?? exempt)
-    && plan.lastProgressTurn < plan.reconsiderAfterTurn;
+    && plan.lastProgressTurn <= turn - window;
   return !stalledPastReconsideration;
 }
 

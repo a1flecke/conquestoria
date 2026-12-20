@@ -2,6 +2,7 @@ import type { EventBus } from '@/core/event-bus';
 import type { GameMap, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
 import { chooseWarGarrisons, HOME_GUARD_ROAMERS } from '@/ai/ai-home-guard';
 import { crossingExpansionOutranked } from '@/ai/ai-crossing-expansion';
+import { captureForceRoles } from '@/ai/ai-capture-force';
 import { classifyOwner, majorCivWarOpponentIds } from '@/core/owner-kind';
 import type {
   AIStrategicPlan,
@@ -313,8 +314,9 @@ function objectiveCandidates(
     if (!activeWar && (minorTarget
       ? expectedLossRatio > 1
       : !recentAttack && (!(peacefulDominationTarget || personalityWarTarget) || expectedLossRatio > 1))) continue;
-    const observedGarrison = intelligence.units.some(unit => unit.owner === city.owner && unit.position
+    const garrison = intelligence.units.find(unit => unit.owner === city.owner && unit.position
       && hexKey(unit.position) === hexKey(city.position!));
+    const observedGarrison = garrison !== undefined;
     const hardened = city.defense === 'fortified' && observedGarrison && city.hpBand === 'healthy';
     const supportRole = hardened
       ? trainableTypes.some(type => getAIStrategicRoles(type).includes('siege')) ? 'siege'
@@ -353,10 +355,7 @@ function objectiveCandidates(
               ? ['personality-war']
               : [],
       reasonCodes: peacefulDominationTarget ? doctrine.reasonCodes : [],
-      requiredRoles: (
-        city.defense !== 'open'
-        || observedGarrison
-      ) ? { frontline: 2, capture: 1 } : { capture: 1 },
+      requiredRoles: captureForceRoles({ state, civId, city: { ...city, position: city.position }, garrison, trainableTypes }),
       ...(supportRole ? { supportRoles: { [supportRole]: 1 } } : {}),
     };
     candidates.push(candidate);

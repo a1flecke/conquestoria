@@ -10,6 +10,9 @@ import { buildKnownPathMap, lastStepInSight, visibleForeignUnitKeys } from './ai
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
+import { getRestAvailability } from '@/systems/supply-combat';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { mapDistance } from '@/systems/hex-utils';
 
 type GameState = Parameters<typeof advanceJourney>[0];
 type GameMap = ReturnType<typeof buildKnownPathMap>;
@@ -126,6 +129,44 @@ export function startPathfinderJourneys(
     if (scout.movementPointsLeft > 0 && !scout.hasActed) {
       next = advanceJourney(next, unitId, destination, civId, requireIndex(next.civilizations, civId).techState.completed, bus);
     }
+    journeyingUnitIds.add(unitId);
+  }
+  return { state: next, journeyingUnitIds };
+}
+
+/**
+ * #1934: a recovering unit (below the retreat line, so no plan takes it) that cannot heal where it stands walks home.
+ * Healing needs full supply (`getRestAvailability`), and only the tactical planner withdrew a unit, for the units a plan
+ * holds. lh-hotseat-medium: a warrior at 37 health in severe supply stood beside the city ai-2 was besieging, healing
+ * nothing and moving never, on the only approach, for 150 rounds. The land twin of `chooseIdleDepletedShipReturn`.
+ * Its own nearest city with a known way, the leg in sight; a journey under way is kept. Returns the units sent.
+ */
+export function startRecoveryJourneys(
+  state: GameState,
+  civId: string,
+  recoveryUnitIds: ReadonlySet<string>,
+): { state: GameState; journeyingUnitIds: Set<string> } {
+  const cities = Object.values(state.cities).filter(city => city.owner === civId);
+  const heldHexKeys = visibleForeignUnitKeys(state, civId);
+  let knownMap: GameMap | undefined;
+  let next = state;
+  const journeyingUnitIds = new Set<string>();
+  for (const unitId of [...recoveryUnitIds].sort()) {
+    const unit = entryOf(state.units, unitId);
+    if (!unit || unit.owner !== civId || unit.hasActed || unit.transportId || unit.airBase
+      || unit.automation?.mode === 'journey' || getRestAvailability(unit.landSupply).canRest
+      || (UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land' || UNIT_DEFINITIONS[unit.type].strength <= 0) continue;
+    const nearestFirst = cities
+      .map(city => ({ city, distance: mapDistance(state.map, unit.position, city.position) }))
+      .sort((left, right) => left.distance - right.distance || left.city.id.localeCompare(right.city.id));
+    let home: HexCoord[] | null = null;
+    for (const { city } of nearestFirst) {
+      home = knownRoute(state, civId, unitId, city.position, knownMap ??= buildKnownPathMap(state, civId));
+      if (home) break;
+    }
+    const leg = legInSight(state, civId, home, heldHexKeys);
+    if (!leg) continue;
+    next = withJourney(next, unitId, leg);
     journeyingUnitIds.add(unitId);
   }
   return { state: next, journeyingUnitIds };

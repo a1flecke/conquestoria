@@ -84,6 +84,26 @@ describe('major-civilization plan portfolios', () => {
     expect(result.portfolio.primaryPlan?.lastProgressTurn).toBe(10);
   });
 
+  it('keeps a plan that progressed last round past its reconsideration turn (#1934)', () => {
+    // lh-hotseat-medium: preparation for round T runs before round T's moves, so a plan's last progress is at most
+    // T - 1. Every capture plan was thrown away and recreated in mobilizing at createdTurn + 3, mid-march.
+    const marching = plan('capture-close', { createdTurn: 7, reconsiderAfterTurn: 10, lastProgressTurn: 9 });
+    const result = refreshMajorCivPortfolio(context({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: marching },
+    }));
+
+    expect(result.portfolio.primaryPlan).toMatchObject({ id: 'capture-close', phase: 'advancing' });
+  });
+
+  it('reconsiders a plan with no progress since it was made, at its reconsideration turn', () => {
+    const idle = plan('capture-idle', { createdTurn: 7, reconsiderAfterTurn: 10, lastProgressTurn: 7 });
+    const result = refreshMajorCivPortfolio(context({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: idle },
+    }));
+
+    expect(result.portfolio.primaryPlan?.id).not.toBe('capture-idle');
+  });
+
   it('refreshes optional support from the matching candidate, including clearing obsolete support', () => {
     const result = refreshMajorCivPortfolio(context({
       portfolio: {

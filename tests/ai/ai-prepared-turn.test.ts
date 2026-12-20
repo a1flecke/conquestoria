@@ -1787,8 +1787,10 @@ describe('prepared major-civilization planning', () => {
     expect(prepared.portfolio.primaryPlan).toMatchObject({
       objective: 'capture',
       target: { kind: 'city', id: targetCity.id },
-      requiredRoles: { frontline: 2, capture: 1 },
+      requiredRoles: { capture: 1 },
     });
+    // #1934: the frontline count is priced against the seen garrison (`captureForceRoles`), never below two.
+    expect(prepared.portfolio.primaryPlan!.requiredRoles.frontline).toBeGreaterThanOrEqual(2);
     const capturePlanId = prepared.portfolio.primaryPlan!.id;
     const frontlineDemand = prepared.forceDemands.find(demand => demand.role === 'frontline');
     const captureDemand = prepared.forceDemands.find(demand => demand.role === 'capture');
@@ -1803,23 +1805,18 @@ describe('prepared major-civilization planning', () => {
     expect(prepared.portfolio.primaryPlan?.supportRoles).toBeUndefined();
   });
 
-  it.each(['explorer', 'standard', 'veteran'] as const)(
-    'keeps observed capture-force requirements equally competent on %s',
-    challenge => {
-      const { state, civ, targetCity } = setupVisibleDefendedCapture(
-        `prepared-defended-capture-${challenge}`,
-      );
+  it('keeps observed capture-force requirements equally competent on every challenge', () => {
+    const asked = (['explorer', 'standard', 'veteran'] as const).map(challenge => {
+      const { state, civ, targetCity } = setupVisibleDefendedCapture('prepared-defended-capture-challenges');
       state.opponentChallenge = challenge;
+      const plan = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).portfolio.primaryPlan;
+      expect(plan).toMatchObject({ objective: 'capture', target: { kind: 'city', id: targetCity.id } });
+      return plan!.requiredRoles;
+    });
 
-      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
-
-      expect(prepared.portfolio.primaryPlan).toMatchObject({
-        objective: 'capture',
-        target: { kind: 'city', id: targetCity.id },
-        requiredRoles: { frontline: 2, capture: 1 },
-      });
-    },
-  );
+    expect(asked[1]).toEqual(asked[0]);
+    expect(asked[2]).toEqual(asked[0]);
+  });
 
   it('requests optional ranged support only when a hardened capture target is visibly observed and legal to train', () => {
     const { state, civ } = setupVisibleDefendedCapture('prepared-defended-capture-support', {
