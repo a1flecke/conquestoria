@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -98,14 +99,14 @@ describe('pirate state', () => {
     const normalized = normalizeLoadedStateForTest(state);
     const faction = normalized.pirates.factions['pirate-2'];
 
-    expect(faction.spawnedRound).toBe(12);
-    expect(faction.tributeByCiv.player).toBeUndefined();
-    expect(faction.contract).toBeNull();
-    expect(faction.transitionGuards.emittedEventKeys).toEqual(['seen']);
-    expect(faction.transitionGuards.lastDemandReminderRoundByCiv).toEqual({ player: 17 });
-    expect(faction.transitionGuards.lastBehaviorTransitionRound).toBe(16);
-    expect(faction.transitionGuards.lastStageReinforcementRound).toBe(15);
-    expect(faction.transitionGuards.lastFlagshipAttackedRound).toBe(18);
+    expect(fixtureValue(faction).spawnedRound).toBe(12);
+    expect(fixtureValue(faction).tributeByCiv.player).toBeUndefined();
+    expect(fixtureValue(faction).contract).toBeNull();
+    expect(fixtureValue(faction).transitionGuards.emittedEventKeys).toEqual(['seen']);
+    expect(fixtureValue(faction).transitionGuards.lastDemandReminderRoundByCiv).toEqual({ player: 17 });
+    expect(fixtureValue(faction).transitionGuards.lastBehaviorTransitionRound).toBe(16);
+    expect(fixtureValue(faction).transitionGuards.lastStageReinforcementRound).toBe(15);
+    expect(fixtureValue(faction).transitionGuards.lastFlagshipAttackedRound).toBe(18);
     expect(normalized.pirates.activationWarningDeliveredByCiv).toEqual({ player: true });
     // 'pirate-404' has no matching faction and is dropped. 'pirate-2' is otherwise
     // well-formed -- a 'tracked' intel entry with observedUnitIds and no
@@ -159,8 +160,8 @@ describe('pirate state', () => {
     const faction = normalized.pirates.factions['pirate-9'];
 
     // No faction is stuck in an invalid behavior -- 'blockading' remains a valid value.
-    expect(faction.behavior).toBe('blockading');
-    expect(faction.blockadeStreakByCity).toBeUndefined();
+    expect(fixtureValue(faction).behavior).toBe('blockading');
+    expect(fixtureValue(faction).blockadeStreakByCity).toBeUndefined();
 
     // The faction can be processed through a full round without throwing, and starts
     // accruing a fresh streak from 0 rather than crashing on the missing field.
@@ -225,7 +226,7 @@ describe('pirate state', () => {
           contract: null,
           intent: null,
           transitionGuards: { emittedEventKeys: [] },
-          blockadeStreakByCity: { [realCityId]: 2, 'demolished-city': 5 },
+          blockadeStreakByCity: { [fixtureValue(realCityId)]: 2, 'demolished-city': 5 },
         },
       },
       history: [],
@@ -240,7 +241,7 @@ describe('pirate state', () => {
     const faction = normalized.pirates.factions['pirate-4']!;
 
     // The streak for a city that still exists survives the round-trip...
-    expect(faction.blockadeStreakByCity?.[realCityId]).toBe(2);
+    expect(faction.blockadeStreakByCity?.[fixtureValue(realCityId)]).toBe(2);
     // ...but a dangling reference to a city that no longer exists is dropped, matching
     // the same dangling-reference safety pattern lastDemandReminderRoundByCiv already uses.
     expect(faction.blockadeStreakByCity?.['demolished-city']).toBeUndefined();
@@ -298,10 +299,10 @@ describe('pirate state', () => {
     };
 
     const normalized = normalizeLoadedStateForTest(state);
-    expect(normalized.pirates.factions['pirate-1'].headquarters).toMatchObject({
+    expect(fixtureValue(normalized.pirates.factions['pirate-1']).headquarters).toMatchObject({
       kind: 'deep-sea-flotilla', relocation: { planned: null },
     });
-    expect(normalized.pirates.intelByCiv.player['pirate-1'].plannedRelocationDirection).toBe('south-east');
+    expect(fixtureValue(fixtureValue(normalized.pirates.intelByCiv.player)['pirate-1']).plannedRelocationDirection).toBe('south-east');
   });
 
   it('preserves player-visible pirate intel details across save normalization', () => {
@@ -330,7 +331,7 @@ describe('pirate state', () => {
     };
 
     const normalized = normalizeLoadedStateForTest(state);
-    expect(normalized.pirates.intelByCiv.player['pirate-1']).toMatchObject({
+    expect(fixtureValue(normalized.pirates.intelByCiv.player)['pirate-1']).toMatchObject({
       knownBehavior: 'blockading',
       knownMaritimeStage: 4,
       observedUnitIds: ['ship-1'],

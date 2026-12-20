@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { registerEspionagePresentation } from '@/presentation/register-espionage-presentation';
@@ -64,7 +65,7 @@ const surface: ViewerSurface<World, Shown> = {
 
 const edit = (label: string, apply: (world: World) => void): WorldMutation<World> => ({ label, apply });
 const patchEvent = (index: number, patch: Record<string, unknown>) => (world: World): void => {
-  Object.assign(world.events[index], patch);
+  Object.assign(fixtureValue(world.events[index]), patch);
 };
 
 const base = (events: Event[]): World => ({ events, spyName: 'Agent X', cityName: 'Thebes' });

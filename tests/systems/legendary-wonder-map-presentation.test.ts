@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { getLegendaryWonderMapEntries } from '@/systems/legendary-wonder-map-presentation';
 import { hexKey } from '@/systems/hex-utils';
@@ -10,7 +11,7 @@ describe('legendary-wonder-map-presentation', () => {
     state.completedLegendaryWonders = {
       'oracle-of-delphi': { ownerId: 'player', cityId: 'city-river', turnCompleted: 20 },
     };
-    state.civilizations.player.visibility.tiles[hexKey(state.cities['city-river'].position)] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
 
     const entries = getLegendaryWonderMapEntries(state, 'player');
 
@@ -18,7 +19,7 @@ describe('legendary-wonder-map-presentation', () => {
       expect.objectContaining({
         wonderId: 'oracle-of-delphi',
         cityId: 'city-river',
-        coord: state.cities['city-river'].position,
+        coord: fixtureValue(state.cities['city-river']).position,
         turnCompleted: 20,
       }),
     ]);
@@ -36,9 +37,9 @@ describe('legendary-wonder-map-presentation', () => {
   it('adds owned active construction ghosts only at final-works progress on visible owned cities', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     state.currentPlayer = 'player';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 72;
-    state.civilizations.player.visibility.tiles[hexKey(state.cities['city-river'].position)] = 'visible';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 72;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {
         wonderId: 'oracle-of-delphi',
@@ -63,9 +64,9 @@ describe('legendary-wonder-map-presentation', () => {
 
   it('does not add map ghosts below final-works progress', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 71;
-    state.civilizations.player.visibility.tiles[hexKey(state.cities['city-river'].position)] = 'visible';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 71;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {
         wonderId: 'oracle-of-delphi',
@@ -84,9 +85,9 @@ describe('legendary-wonder-map-presentation', () => {
 
   it('does not turn a lost Terracotta Army race into a map landmark from stale queue progress', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    state.cities['city-river'].productionQueue = ['legendary:terracotta-army'];
-    state.cities['city-river'].productionProgress = 100;
-    state.civilizations.player.visibility.tiles[hexKey(state.cities['city-river'].position)] = 'visible';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:terracotta-army'];
+    fixtureValue(state.cities['city-river']).productionProgress = 100;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'terracotta-army:player:city-river': {
         wonderId: 'terracotta-army',
@@ -105,9 +106,9 @@ describe('legendary-wonder-map-presentation', () => {
 
   it('uses live active city production for construction ghost progress when project investment lags', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 72;
-    state.civilizations.player.visibility.tiles[hexKey(state.cities['city-river'].position)] = 'visible';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 72;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
     state.legendaryWonderProjects = {
       'oracle-of-delphi:player:city-river': {
         wonderId: 'oracle-of-delphi',
@@ -143,15 +144,15 @@ describe('legendary-wonder-map-presentation', () => {
         learnedTurn: 20,
       }],
     };
-    state.civilizations.player.visibility.tiles[hexKey(state.cities['city-rival'].position)] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities['city-rival']).position)] = 'visible';
 
     expect(getLegendaryWonderMapEntries(state, 'player')).toEqual([]);
   });
 
   it('returns known-rival map entries from paired completed and host-location intel at visible or fog coordinates', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    const coord = state.cities['city-rival'].position;
-    state.civilizations.player.visibility.tiles[hexKey(coord)] = 'visible';
+    const coord = fixtureValue(state.cities['city-rival']).position;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(coord)] = 'visible';
     state.legendaryWonderIntel = {
       player: [
         {
@@ -187,7 +188,7 @@ describe('legendary-wonder-map-presentation', () => {
       progressRatio: undefined,
     }));
 
-    state.civilizations.player.visibility.tiles[hexKey(coord)] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(coord)] = 'fog';
     expect(getLegendaryWonderMapEntries(state, 'player')).toContainEqual(expect.objectContaining({
       wonderId: 'oracle-of-delphi',
       relationship: 'known-rival',
@@ -197,8 +198,8 @@ describe('legendary-wonder-map-presentation', () => {
 
   it('does not return known-rival map entries for unexplored, host-location-only, or completed-only intel', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    const coord = state.cities['city-rival'].position;
-    state.civilizations.player.visibility.tiles[hexKey(coord)] = 'visible';
+    const coord = fixtureValue(state.cities['city-rival']).position;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(coord)] = 'visible';
     state.legendaryWonderIntel = {
       player: [
         {
@@ -238,7 +239,7 @@ describe('legendary-wonder-map-presentation', () => {
 
     expect(getLegendaryWonderMapEntries(state, 'player').some(entry => entry.relationship === 'known-rival')).toBe(false);
 
-    state.legendaryWonderIntel.player.push({
+    fixtureValue(state.legendaryWonderIntel.player).push({
       kind: 'completed',
       eventId: 'completed:oracle-of-delphi:rival:70',
       wonderId: 'oracle-of-delphi',
@@ -247,7 +248,7 @@ describe('legendary-wonder-map-presentation', () => {
       completionTurn: 70,
       learnedTurn: 70,
     });
-    state.civilizations.player.visibility.tiles[hexKey(coord)] = 'unexplored';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(coord)] = 'unexplored';
     expect(getLegendaryWonderMapEntries(state, 'player').some(entry => entry.relationship === 'known-rival')).toBe(false);
   });
 });

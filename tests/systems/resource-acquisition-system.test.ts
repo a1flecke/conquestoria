@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   getCivAvailableResources,
@@ -404,7 +405,7 @@ describe('getActiveResourceSourceCount', () => {
       ownedTiles: [cityBPosition, cityBIronPosition],
     } as never;
     delete state.cities['city-1'];
-    state.civilizations.player.cities = ['city-a', 'city-b'];
+    fixtureValue(state.civilizations.player).cities = ['city-a', 'city-b'];
     state.map.tiles['6,3'] = {
       ...state.map.tiles['3,3'], coord: cityBPosition,
     } as never;
@@ -695,11 +696,11 @@ describe('performEstablishOutpost', () => {
     });
     const newState = performEstablishOutpost(state, unitId);
     const tile = newState.map.tiles[hexKey({ q: 5, r: 5 })];
-    expect(tile.improvement).toBe('resource_outpost');
-    expect(tile.improvementTurnsLeft).toBe(2);
-    expect(tile.owner).toBe('player');
+    expect(fixtureValue(tile).improvement).toBe('resource_outpost');
+    expect(fixtureValue(tile).improvementTurnsLeft).toBe(2);
+    expect(fixtureValue(tile).owner).toBe('player');
     expect(newState.units[unitId]).toBeUndefined();
-    expect(newState.civilizations.player.units).not.toContain(unitId);
+    expect(fixtureValue(newState.civilizations.player).units).not.toContain(unitId);
   });
 
   it('is unavailable when tile is already in civ city territory (canEstablishOutpost = false)', () => {
@@ -756,8 +757,8 @@ describe('performEstablishOutpost', () => {
     } as GameState;
     expect(canEstablishOutpost(rivalState, unitId)).toBe(false);
     const after = performEstablishOutpost(rivalState, unitId);
-    expect(after.map.tiles[key].owner).toBe('ai-1');
-    expect(after.map.tiles[key].improvement).toBe('none');
+    expect(fixtureValue(after.map.tiles[key]).owner).toBe('ai-1');
+    expect(fixtureValue(after.map.tiles[key]).improvement).toBe('none');
     expect(after.units[unitId]).toBeDefined();
   });
 
@@ -805,7 +806,7 @@ describe('performEstablishOutpost', () => {
     });
     const newState = performEstablishOutpost(state, unitId);
     const tile = newState.map.tiles[hexKey({ q: 5, r: 5 })];
-    expect(tile.improvementOwner).toBe('player');
+    expect(fixtureValue(tile).improvementOwner).toBe('player');
   });
 });
 

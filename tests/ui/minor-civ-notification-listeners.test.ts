@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
@@ -12,8 +13,8 @@ function getFirstMinorCivId(state: GameState): string {
 }
 
 function discoverMinorCiv(state: GameState, viewerCivId: string, minorCivId: string): void {
-  const city = state.cities[state.minorCivs[minorCivId].cityId];
-  state.civilizations[viewerCivId].visibility.tiles[hexKey(city.position)] = 'fog';
+  const city = state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId];
+  fixtureValue(state.civilizations[viewerCivId]).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
 }
 
 function hotSeatState(seed: string): GameState {
@@ -173,11 +174,11 @@ describe('minor-civ notification listeners', () => {
     state.currentPlayer = 'player-2';
     const minorCivId = getFirstMinorCivId(state);
     const minorCiv = state.minorCivs[minorCivId];
-    const city = state.cities[minorCiv.cityId];
+    const city = state.cities[fixtureValue(minorCiv).cityId];
     discoverMinorCiv(state, 'player-1', minorCivId);
     const { bus, delivered } = wire(() => state);
 
-    bus.emit('minor-civ:production-completed', { minorCivId: minorCiv.id, cityId: city.id, itemId: 'warrior', itemClass: 'unit' });
+    bus.emit('minor-civ:production-completed', { minorCivId: fixtureValue(minorCiv).id, cityId: fixtureValue(city).id, itemId: 'warrior', itemClass: 'unit' });
 
     expect(delivered.map(([civId]) => civId)).toEqual(['player-1']);
     expect(state.pendingEvents?.['player-1']).toHaveLength(1);

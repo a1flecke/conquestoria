@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import {
   processAIUpgrades,
@@ -29,10 +30,10 @@ function setup(challenge: 'explorer' | 'standard' | 'veteran' = 'veteran') {
   const civ = state.civilizations[AI];
   state.units = {};
   state.cities = {};
-  civ.units = [];
-  civ.cities = [];
-  civ.gold = 500;
-  civ.techState.completed = ['espionage-scouting', 'espionage-informants'];
+  fixtureValue(civ).units = [];
+  fixtureValue(civ).cities = [];
+  fixtureValue(civ).gold = 500;
+  fixtureValue(civ).techState.completed = ['espionage-scouting', 'espionage-informants'];
   for (const tile of Object.values(state.map.tiles)) {
     tile.terrain = 'grassland';
     tile.owner = null;
@@ -46,8 +47,8 @@ function addCity(state: GameState, id: string, position: HexCoord) {
   const city = foundCity(AI, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
-  state.civilizations[AI].cities.push(id);
-  state.map.tiles[hexKey(position)].owner = AI;
+  fixtureValue(state.civilizations[AI]).cities.push(id);
+  fixtureValue(state.map.tiles[hexKey(position)]).owner = AI;
   return city;
 }
 
@@ -64,13 +65,13 @@ function addObsolete(
     ...overrides,
   };
   state.units[id] = unit;
-  state.civilizations[AI].units.push(id);
+  fixtureValue(state.civilizations[AI]).units.push(id);
   return unit;
 }
 
 function prepared(state: GameState) {
   const value = prepareMajorCivStrategicPlan(state, AI);
-  value.portfolio = state.opponentAI!.majorCivs[AI];
+  value.portfolio = fixtureValue(state.opponentAI!.majorCivs[AI]);
   value.assignments.portfolio = value.portfolio;
   return value;
 }
@@ -91,14 +92,14 @@ describe('AI modernization', () => {
       health: 100,
       hasActed: true,
     });
-    expect(result.state.civilizations[AI].gold).toBe(475);
+    expect(fixtureValue(result.state.civilizations[AI]).gold).toBe(475);
   });
 
   it('preserves a recovery-reserved unit and its existing upgrade route', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
     addObsolete(state, 'veteran', city.position);
-    state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.veteran = {
+    fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.veteran = {
       cityId: city.id,
       createdTurn: state.turn - 1,
     };
@@ -109,8 +110,8 @@ describe('AI modernization', () => {
 
     expect(result.upgradedUnitIds).toEqual([]);
     expect(result.routedUnitIds).toEqual([]);
-    expect(result.state.units.veteran.type).toBe('spy_scout');
-    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.veteran)
+    expect(fixtureValue(result.state.units.veteran).type).toBe('spy_scout');
+    expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.veteran)
       .toEqual({ cityId: city.id, createdTurn: state.turn - 1 });
   });
 
@@ -118,19 +119,19 @@ describe('AI modernization', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
     addObsolete(state, 'veteran', city.position);
-    state.civilizations[AI].gold = 25;
+    fixtureValue(state.civilizations[AI]).gold = 25;
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
     expect(result.upgradedUnitIds).toEqual([]);
-    expect(result.state.civilizations[AI].gold).toBe(25);
+    expect(fixtureValue(result.state.civilizations[AI]).gold).toBe(25);
   });
 
   it.each([false, true])('does not send an exhausted unit to the move executor (persisted=%s)', persisted => {
     const state = setup();
     addCity(state, 'home', { q: 2, r: 0 });
     addObsolete(state, 'traveler', { q: 0, r: 0 }, { movementPointsLeft: 0, hasMoved: true });
-    const routes = state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId;
+    const routes = fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId;
     if (persisted) routes.traveler = { cityId: 'home', createdTurn: 18 };
     const plan = prepared(state);
     const executor = vi.spyOn(movement, 'executeUnitMove');
@@ -138,9 +139,9 @@ describe('AI modernization', () => {
       const result = processAIUpgrades(state, AI, plan, new EventBus());
       expect(result.routedUnitIds).toEqual([]);
       expect(executor).not.toHaveBeenCalled();
-      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual(routes);
-      result.state.units.traveler.movementPointsLeft = 2;
-      result.state.units.traveler.hasMoved = false;
+      expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId).toEqual(routes);
+      fixtureValue(result.state.units.traveler).movementPointsLeft = 2;
+      fixtureValue(result.state.units.traveler).hasMoved = false;
       const refreshed = processAIUpgrades(result.state, AI, plan, new EventBus());
       expect(refreshed.routedUnitIds).toEqual(['traveler']);
     } finally {
@@ -153,11 +154,11 @@ describe('AI modernization', () => {
     addCity(state, 'home', { q: 2, r: 0 });
     addObsolete(state, 'traveler', { q: 0, r: 0 });
     const position = { q: 1, r: 0 };
-    state.civilizations[AI].visibility.tiles[hexKey(position)] = 'visible';
+    fixtureValue(state.civilizations[AI]).visibility.tiles[hexKey(position)] = 'visible';
     state.barbarianCamps.camp = { id: 'camp', position, strength: 4, spawnCooldown: 3 };
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
     expect(result.routedUnitIds).toEqual(['traveler']);
-    expect(result.state.units.traveler.position).not.toEqual(position);
+    expect(fixtureValue(result.state.units.traveler).position).not.toEqual(position);
   });
 
   it('routes to the nearest safe reachable city with stable ID tie-breaking', () => {
@@ -168,10 +169,10 @@ describe('AI modernization', () => {
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler.cityId)
+    expect(fixtureValue(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler).cityId)
       .toBe('city-a');
-    expect(result.state.units.traveler.position).not.toEqual({ q: 0, r: 0 });
-    expect(result.state.units.traveler.position).not.toEqual({ q: 0, r: 2 });
+    expect(fixtureValue(result.state.units.traveler).position).not.toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(result.state.units.traveler).position).not.toEqual({ q: 0, r: 2 });
   });
 
   it('retains a valid persisted route without oscillating destinations', () => {
@@ -179,14 +180,14 @@ describe('AI modernization', () => {
     addCity(state, 'city-a', { q: 0, r: 2 });
     addCity(state, 'city-b', { q: 2, r: 0 });
     addObsolete(state, 'traveler', { q: 0, r: 0 });
-    state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = {
+    fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
       cityId: 'city-b',
       createdTurn: 18,
     };
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+    expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler)
       .toEqual({ cityId: 'city-b', createdTurn: 18 });
   });
 
@@ -198,14 +199,14 @@ describe('AI modernization', () => {
       addCity(state, 'far-city', { q: 0, r: 20 });
       addCity(state, 'near-city', { q: 2, r: 0 });
       addObsolete(state, 'traveler', { q: 0, r: 0 });
-      state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = {
+      fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
         cityId: 'far-city',
         createdTurn: 5,
       };
 
       const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+      expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler)
         .toEqual({ cityId: 'near-city', createdTurn: 20 });
       expect(result.routedUnitIds).toEqual(['traveler']);
     });
@@ -214,15 +215,15 @@ describe('AI modernization', () => {
       const state = setup();
       addCity(state, 'far-city', { q: 0, r: 20 });
       addObsolete(state, 'traveler', { q: 0, r: 0 });
-      state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = {
+      fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
         cityId: 'far-city',
         createdTurn: 5,
       };
 
       const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual({});
-      expect(result.state.units.traveler.position).toEqual({ q: 0, r: 0 });
+      expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId).toEqual({});
+      expect(fixtureValue(result.state.units.traveler).position).toEqual({ q: 0, r: 0 });
     });
 
     it('keeps following a trip longer than the 6-turn acceptance rule but within 9 turns', () => {
@@ -230,14 +231,14 @@ describe('AI modernization', () => {
       addCity(state, 'far-city', { q: 0, r: 16 });
       addCity(state, 'near-city', { q: 2, r: 0 });
       addObsolete(state, 'traveler', { q: 0, r: 0 });
-      state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = {
+      fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
         cityId: 'far-city',
         createdTurn: 5,
       };
 
       const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+      expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler)
         .toEqual({ cityId: 'far-city', createdTurn: 5 });
       expect(result.routedUnitIds).toEqual(['traveler']);
     });
@@ -252,7 +253,7 @@ describe('AI modernization', () => {
 
     const result = processAIUpgrades(state, AI, plan, new EventBus());
 
-    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId)
+    expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId)
       .toEqual({});
   });
 
@@ -268,31 +269,31 @@ describe('AI modernization', () => {
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId)
+    expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId)
       .toEqual({});
   });
 
   it('does not upgrade bomber to stealth_bomber in a city without stealth_airbase', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
-    state.civilizations[AI].techState.completed.push('nuclear-weapons', 'stealth-technology');
+    fixtureValue(state.civilizations[AI]).techState.completed.push('nuclear-weapons', 'stealth-technology');
     addObsolete(state, 'flyer', city.position, { type: 'bomber' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
     expect(result.upgradedUnitIds).toEqual([]);
-    expect(result.state.units.flyer.type).toBe('bomber');
+    expect(fixtureValue(result.state.units.flyer).type).toBe('bomber');
   });
 
   it('does not route a bomber toward a safe city that lacks stealth_airbase', () => {
     const state = setup();
     addCity(state, 'no-airbase-city', { q: 2, r: 0 });
-    state.civilizations[AI].techState.completed.push('nuclear-weapons', 'stealth-technology');
+    fixtureValue(state.civilizations[AI]).techState.completed.push('nuclear-weapons', 'stealth-technology');
     addObsolete(state, 'flyer', { q: 0, r: 0 }, { type: 'bomber' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual({});
+    expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId).toEqual({});
     expect(result.routedUnitIds).toEqual([]);
   });
 
@@ -300,12 +301,12 @@ describe('AI modernization', () => {
     const state = setup();
     const city = addCity(state, 'airbase-city', { q: 2, r: 0 });
     city.buildings = [...city.buildings, 'stealth_airbase'];
-    state.civilizations[AI].techState.completed.push('nuclear-weapons', 'stealth-technology');
+    fixtureValue(state.civilizations[AI]).techState.completed.push('nuclear-weapons', 'stealth-technology');
     addObsolete(state, 'flyer', { q: 0, r: 0 }, { type: 'bomber' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.flyer?.cityId)
+    expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.flyer?.cityId)
       .toBe('airbase-city');
   });
 
@@ -313,32 +314,32 @@ describe('AI modernization', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
     city.buildings = [...city.buildings, 'stealth_airbase'];
-    state.civilizations[AI].techState.completed.push('nuclear-weapons', 'stealth-technology');
+    fixtureValue(state.civilizations[AI]).techState.completed.push('nuclear-weapons', 'stealth-technology');
     addObsolete(state, 'flyer', city.position, { type: 'bomber' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
     expect(result.upgradedUnitIds).toEqual(['flyer']);
-    expect(result.state.units.flyer.type).toBe('stealth_bomber');
+    expect(fixtureValue(result.state.units.flyer).type).toBe('stealth_bomber');
   });
 
   it('does not gold-upgrade an archer into a crossbowman when the civ has no Copper', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
-    state.civilizations[AI].techState.completed.push('archery', 'tactics');
+    fixtureValue(state.civilizations[AI]).techState.completed.push('archery', 'tactics');
     addObsolete(state, 'archer-1', city.position, { type: 'archer' as UnitType });
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
     expect(result.upgradedUnitIds).toEqual([]);
-    expect(result.state.units['archer-1'].type).toBe('archer');
+    expect(fixtureValue(result.state.units['archer-1']).type).toBe('archer');
   });
 
   it('clears a route after arrival and successful upgrade', () => {
     const state = setup();
     const city = addCity(state, 'safe-city', { q: 0, r: 0 });
     addObsolete(state, 'traveler', city.position);
-    state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = {
+    fixtureValue(state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = {
       cityId: city.id,
       createdTurn: 18,
     };
@@ -346,7 +347,7 @@ describe('AI modernization', () => {
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
     expect(result.upgradedUnitIds).toContain('traveler');
-    expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+    expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler)
       .toBeUndefined();
   });
 
@@ -396,7 +397,7 @@ describe('AI modernization', () => {
 
       const result = processAIUpgrades(state, AI, plan, new EventBus());
 
-      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler?.cityId)
+      expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler?.cityId)
         .toBe('near-city');
       const calledTargets = findPathSpy.mock.calls.map(call => call[1]);
       expect(calledTargets).not.toContainEqual({ q: 15, r: 0 });
@@ -417,7 +418,7 @@ describe('AI modernization', () => {
 
       const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual({});
+      expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId).toEqual({});
       expect(result.routedUnitIds).toEqual([]);
     });
 
@@ -429,7 +430,7 @@ describe('AI modernization', () => {
 
       const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler?.cityId)
+      expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler?.cityId)
         .toBe('hill-city');
     });
 
@@ -439,14 +440,14 @@ describe('AI modernization', () => {
       // 3 turns); the plain city is 4 steps away (4 points, 2 turns). By steps both were 2 turns
       // and the shorter path, the hill city, won.
       hillsEverywhere(state);
-      for (let q = 1; q <= 4; q++) state.map.tiles[hexKey({ q, r: 0 })].terrain = 'grassland';
+      for (let q = 1; q <= 4; q++) fixtureValue(state.map.tiles[hexKey({ q, r: 0 })]).terrain = 'grassland';
       addCity(state, 'hill-city', { q: 0, r: 3 });
       addCity(state, 'plain-city', { q: 4, r: 0 });
       addObsolete(state, 'traveler', { q: 0, r: 0 });
 
       const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 
-      expect(result.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler?.cityId)
+      expect(fixtureValue(result.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler?.cityId)
         .toBe('plain-city');
     });
 
@@ -455,19 +456,19 @@ describe('AI modernization', () => {
       hillsEverywhere(far);
       addCity(far, 'hill-city', { q: 0, r: 10 });
       addObsolete(far, 'traveler', { q: 0, r: 0 });
-      far.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
+      fixtureValue(far.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
 
       const dropped = processAIUpgrades(far, AI, prepared(far), new EventBus());
-      expect(dropped.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId).toEqual({});
+      expect(fixtureValue(dropped.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId).toEqual({});
 
       const near = setup();
       hillsEverywhere(near);
       addCity(near, 'hill-city', { q: 0, r: 8 });
       addObsolete(near, 'traveler', { q: 0, r: 0 });
-      near.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
+      fixtureValue(near.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler = { cityId: 'hill-city', createdTurn: 5 };
 
       const kept = processAIUpgrades(near, AI, prepared(near), new EventBus());
-      expect(kept.state.opponentAI!.majorCivs[AI].upgradeRoutesByUnitId.traveler)
+      expect(fixtureValue(kept.state.opponentAI!.majorCivs[AI]).upgradeRoutesByUnitId.traveler)
         .toEqual({ cityId: 'hill-city', createdTurn: 5 });
       expect(kept.routedUnitIds).toEqual(['traveler']);
     });

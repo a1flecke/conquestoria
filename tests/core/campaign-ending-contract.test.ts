@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -315,7 +316,7 @@ describe('campaign ending: the all-humans-eliminated path and solo elimination (
       const founder = Object.values(created.units).find(unit => unit.owner === civId)!;
       const city = foundCity(civId, founder.position, created.map, created.idCounters);
       created.cities[city.id] = city;
-      created.civilizations[civId].cities.push(city.id);
+      fixtureValue(created.civilizations[civId]).cities.push(city.id);
     }
     const state = withoutOwnedAssets(created, 'player');
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
@@ -27,12 +28,12 @@ const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1
 /** A real state with one city whose owner has every technology: enqueue validates against live eligibility. */
 function fixture() {
   const state = makeLegendaryWonderFixture({ completedTechs: TECH_TREE.map(tech => tech.id) });
-  const unit = getQueueableProductionForCity(state, 'city-river')!.units[0].type;
+  const unit = fixtureValue(getQueueableProductionForCity(state, 'city-river')!.units[0]).type;
   return { state, unit };
 }
 
 function withQueue(state: GameState, queue: string[]): GameState {
-  return { ...state, cities: { ...state.cities, 'city-river': { ...state.cities['city-river'], productionQueue: queue } } };
+  return { ...state, cities: { ...state.cities, 'city-river': { ...fixtureValue(state.cities['city-river']), productionQueue: queue } } };
 }
 
 describe('planning-system city queues', () => {
@@ -41,13 +42,13 @@ describe('planning-system city queues', () => {
     const withActive = withQueue(state, [unit]);
     const queued = enqueueCityProduction(withActive, 'city-river', 'library');
     expect(queued.ok).toBe(true);
-    expect(queued.ok && queued.state.cities['city-river'].productionQueue).toEqual([unit, 'library']);
+    expect(queued.ok && fixtureValue(queued.state.cities['city-river']).productionQueue).toEqual([unit, 'library']);
   });
 
   it('allows three follow-up city queue items beyond the active build', () => {
     const { state, unit } = fixture();
     const queued = enqueueCityProduction(withQueue(state, [unit, 'library', unit]), 'city-river', 'shrine');
-    expect(queued.ok && queued.state.cities['city-river'].productionQueue).toEqual([unit, 'library', unit, 'shrine']);
+    expect(queued.ok && fixtureValue(queued.state.cities['city-river']).productionQueue).toEqual([unit, 'library', unit, 'shrine']);
   });
 
   it('reorders queue items without dropping them', () => {
@@ -165,7 +166,7 @@ describe('planning-system city queues', () => {
   it('allows the same unit type to appear multiple times in the queue', () => {
     const { state, unit } = fixture();
     const queued = enqueueCityProduction(withQueue(state, [unit]), 'city-river', unit);
-    expect(queued.ok && queued.state.cities['city-river'].productionQueue).toEqual([unit, unit]);
+    expect(queued.ok && fixtureValue(queued.state.cities['city-river']).productionQueue).toEqual([unit, unit]);
   });
 
   it('prevents queuing a building that is already in the queue (typed, state untouched)', () => {
@@ -193,12 +194,12 @@ describe('planning-system city queues', () => {
   it('recommends a truly fast opening option instead of the first registered building', () => {
     const state = createNewGame(undefined, 'idle-choice-seed', 'small');
     const playerId = state.currentPlayer;
-    const settlerId = state.civilizations[playerId].units.find(unitId => state.units[unitId]?.type === 'settler');
+    const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler');
     expect(settlerId).toBeDefined();
 
-    const city = foundCity(playerId, state.units[settlerId!].position, state.map, state.idCounters);
+    const city = foundCity(playerId, fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations[playerId].cities.push(city.id);
+    fixtureValue(state.civilizations[playerId]).cities.push(city.id);
 
     const choice = getRecommendedIdleCityChoice(state, playerId, city.id);
 
@@ -209,16 +210,16 @@ describe('planning-system city queues', () => {
   it('recommends something the civilization does not already have (#1692)', () => {
     const state = createNewGame(undefined, 'idle-choice-variety', 'small');
     const playerId = state.currentPlayer;
-    const settlerId = state.civilizations[playerId].units.find(unitId => state.units[unitId]?.type === 'settler')!;
-    const city = foundCity(playerId, state.units[settlerId].position, state.map, state.idCounters);
+    const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler')!;
+    const city = foundCity(playerId, fixtureValue(state.units[settlerId]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations[playerId].cities.push(city.id);
+    fixtureValue(state.civilizations[playerId]).cities.push(city.id);
 
     const first = getRecommendedIdleCityChoice(state, playerId, city.id)!;
     // Hand the civilization one of whatever was recommended; the next recommendation must differ.
-    const template = state.units[settlerId];
+    const template = fixtureValue(state.units[settlerId]);
     state.units['owned-copy'] = { ...template, id: 'owned-copy', type: first.itemId as typeof template.type };
-    state.civilizations[playerId].units.push('owned-copy');
+    fixtureValue(state.civilizations[playerId]).units.push('owned-copy');
 
     const second = getRecommendedIdleCityChoice(state, playerId, city.id)!;
     expect(second.itemId).not.toBe(first.itemId);
@@ -227,10 +228,10 @@ describe('planning-system city queues', () => {
   it('estimates the recommended build with carried progress and dormant idle conversion', () => {
     const state = createNewGame(undefined, 'idle-choice-carry', 'small');
     const playerId = state.currentPlayer;
-    const settlerId = state.civilizations[playerId].units.find(unitId => state.units[unitId]?.type === 'settler')!;
-    const city = foundCity(playerId, state.units[settlerId].position, state.map, state.idCounters);
+    const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler')!;
+    const city = foundCity(playerId, fixtureValue(state.units[settlerId]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations[playerId].cities.push(city.id);
+    fixtureValue(state.civilizations[playerId]).cities.push(city.id);
     city.idleProduction = 'science';
     city.productionProgress = 15;
 
@@ -240,13 +241,13 @@ describe('planning-system city queues', () => {
   it('asks for research only once the civilization has a city (#1692)', () => {
     const state = createNewGame(undefined, 'research-needs-city', 'small');
     const playerId = state.currentPlayer;
-    expect(state.civilizations[playerId].cities).toHaveLength(0);
+    expect(fixtureValue(state.civilizations[playerId]).cities).toHaveLength(0);
     expect(needsResearchChoice(state, playerId)).toBe(false);
 
-    const settlerId = state.civilizations[playerId].units.find(unitId => state.units[unitId]?.type === 'settler')!;
-    const city = foundCity(playerId, state.units[settlerId].position, state.map, state.idCounters);
+    const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler')!;
+    const city = foundCity(playerId, fixtureValue(state.units[settlerId]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations[playerId].cities.push(city.id);
+    fixtureValue(state.civilizations[playerId]).cities.push(city.id);
     expect(needsResearchChoice(state, playerId)).toBe(true);
   });
 
@@ -254,18 +255,18 @@ describe('planning-system city queues', () => {
     const state = createNewGame(undefined, 'idle-settler-era-seed', 'small');
     const playerId = state.currentPlayer;
     state.era = 4;
-    state.civilizations[playerId].techState.completed = TECH_TREE
+    fixtureValue(state.civilizations[playerId]).techState.completed = TECH_TREE
       .filter(tech => tech.era <= 4 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
-    const settlerId = state.civilizations[playerId].units.find(unitId => state.units[unitId]?.type === 'settler');
+    const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler');
     expect(settlerId).toBeDefined();
 
     const city = {
-      ...foundCity(playerId, state.units[settlerId!].position, state.map, state.idCounters),
+      ...foundCity(playerId, fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters),
       buildings: Object.keys(BUILDINGS),
     };
     state.cities[city.id] = city;
-    state.civilizations[playerId].cities.push(city.id);
+    fixtureValue(state.civilizations[playerId]).cities.push(city.id);
 
     const originalUnits = [...TRAINABLE_UNITS];
     const settlerEntry = TRAINABLE_UNITS.find(unit => unit.type === 'settler');
@@ -308,7 +309,7 @@ describe('getIdleCityIds idle-production exclusion', () => {
     const tile = Object.values(map.tiles).find(t => t.terrain === 'grassland')!;
     const city = { ...foundCity(playerId, tile.coord, map, mkC()), productionQueue: [], idleProduction: 'gold' as const };
     state.cities = { [city.id]: city };
-    state.civilizations[playerId].cities = [city.id];
+    fixtureValue(state.civilizations[playerId]).cities = [city.id];
 
     const ids = getIdleCityIds(state, playerId);
     expect(ids).not.toContain(city.id);
@@ -321,7 +322,7 @@ describe('getIdleCityIds idle-production exclusion', () => {
     const tile = Object.values(map.tiles).find(t => t.terrain === 'grassland')!;
     const city = { ...foundCity(playerId, tile.coord, map, mkC()), productionQueue: [], idleProduction: null };
     state.cities = { [city.id]: city };
-    state.civilizations[playerId].cities = [city.id];
+    fixtureValue(state.civilizations[playerId]).cities = [city.id];
 
     const ids = getIdleCityIds(state, playerId);
     expect(ids).toContain(city.id);

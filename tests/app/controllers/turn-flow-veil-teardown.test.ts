@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -30,7 +31,7 @@ function registryFromBootstrap(): Array<{ id: string; domId: string; group: 'mai
   expect(end, 'registry `satisfies PanelRegistry` not found').toBeGreaterThan(start);
   const body = source.slice(start, end);
   const entries = [...body.matchAll(/(?:'([a-z-]+)'|([a-z]+)):\s*\{\s*domId:\s*'([^']+)',\s*group:\s*'(main|transient)'/g)];
-  return entries.map(match => ({ id: match[1] ?? match[2], domId: match[3], group: match[4] as 'main' | 'transient' }));
+  return entries.map(match => ({ id: fixtureValue(match[1] ?? match[2]), domId: fixtureValue(match[3]), group: match[4] as 'main' | 'transient' }));
 }
 
 /** Decision modals mounted outside the registry; the controller removes these by id. */
@@ -39,7 +40,7 @@ function handoffRemovedIds(): string[] {
   const start = source.indexOf('function closePanelsForHandoff');
   const end = source.indexOf('\n  }\n', start);
   const body = source.slice(start, end);
-  return [...body.matchAll(/(?:querySelector\('#|getElementById\(')([a-z-]+)/g)].map(match => match[1]);
+  return [...body.matchAll(/(?:querySelector\('#|getElementById\(')([a-z-]+)/g)].map(match => fixtureValue(match[1]));
 }
 
 function uiModuleIds(): Map<string, string> {
@@ -47,7 +48,7 @@ function uiModuleIds(): Map<string, string> {
   const dir = resolve(__dirname, '../../../src/ui');
   for (const file of readdirSync(dir).filter(name => name.endsWith('.ts'))) {
     const source = readFileSync(resolve(dir, file), 'utf8');
-    for (const match of source.matchAll(/\.id = '([a-z0-9-]+)'/g)) ids.set(match[1], `src/ui/${file}`);
+    for (const match of source.matchAll(/\.id = '([a-z0-9-]+)'/g)) ids.set(fixtureValue(match[1]), `src/ui/${file}`);
   }
   return ids;
 }
@@ -55,11 +56,11 @@ function uiModuleIds(): Map<string, string> {
 function makeHotSeatState(): { state: GameState; nextSeat: string } {
   const state = makeFixture();
   const other = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  state.civilizations['player'].isHuman = true;
-  state.civilizations[other].isHuman = true;
+  fixtureValue(state.civilizations['player']).isHuman = true;
+  fixtureValue(state.civilizations[other]).isHuman = true;
   const players: HotSeatPlayer[] = [
-    { name: 'Alice', slotId: 'player', civType: state.civilizations['player'].civType, isHuman: true },
-    { name: 'Bob', slotId: other, civType: state.civilizations[other].civType, isHuman: true },
+    { name: 'Alice', slotId: 'player', civType: fixtureValue(state.civilizations['player']).civType, isHuman: true },
+    { name: 'Bob', slotId: other, civType: fixtureValue(state.civilizations[other]).civType, isHuman: true },
   ];
   state.hotSeat = { playerCount: 2, mapSize: 'small', players };
   clearRequiredChoices(state, other);

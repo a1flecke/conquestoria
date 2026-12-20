@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
@@ -13,7 +14,7 @@ function candidateState() {
     makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
   ).state;
   return withoutOwnedAssets(
-    acceptDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0].id, bus).state,
+    acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state,
     'third',
   );
 }

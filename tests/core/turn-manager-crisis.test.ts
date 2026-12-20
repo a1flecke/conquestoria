@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
 import { createNewGame } from '@/core/game-state';
@@ -26,7 +27,7 @@ function stateWithActiveCrisis(): { state: GameState; civId: string; cityId: str
   city.id = 'capital';
   city.population = 4;
   state.cities = { capital: city };
-  state.civilizations[civId].cities = ['capital'];
+  fixtureValue(state.civilizations[civId]).cities = ['capital'];
   const crisis: ActiveCrisis = {
     id: 'crisis-1', flavorId: 'plague', archetype: 'outbreak', targetCivId: civId,
     cityIds: ['capital'], tileKeys: [], startedTurn: state.turn - 1, stage: 'active', turnsInStage: 1,
@@ -62,14 +63,14 @@ describe('turn-manager crisis wiring', () => {
         const candidate = createNewGame('rome', `rogue-host-turn-event-${attempt}`, 'small');
         const city = foundCity('player', findLandCoord(candidate), candidate.map, candidate.idCounters);
         candidate.cities[city.id] = city;
-        candidate.civilizations.player.cities = [city.id];
-        candidate.civilizations.player.techState.completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+        fixtureValue(candidate.civilizations.player).cities = [city.id];
+        fixtureValue(candidate.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
         for (const tile of Object.values(candidate.map.tiles)) tile.terrain = 'plains';
         const probeBus = new EventBus();
         const probeEvents: GameEvents['rogue-elephant-host:lifecycle'][] = [];
         probeBus.on('rogue-elephant-host:lifecycle', event => probeEvents.push(event));
         processTurn(candidate, probeBus);
-        if (probeEvents.length === 1 && probeEvents[0].kind === 'warning' && probeEvents[0].targetCivId === 'player') {
+        if (probeEvents.length === 1 && fixtureValue(probeEvents[0]).kind === 'warning' && fixtureValue(probeEvents[0]).targetCivId === 'player') {
           state = candidate;
         }
       }
@@ -92,7 +93,7 @@ describe('turn-manager crisis wiring', () => {
     const state = createNewGame('rome', 'stampede-turn-event', 'small');
     const city = foundCity('player', findLandCoord(state), state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const bus = new EventBus();
@@ -108,7 +109,7 @@ describe('turn-manager crisis wiring', () => {
     const { state, cityId } = stateWithActiveCrisis();
     const cityBefore = state.cities[cityId];
     const next = processTurn(state, new EventBus());
-    expect(next.activeCrises?.['crisis-1'].turnsInStage).toBe(2);
+    expect(fixtureValue(next.activeCrises?.['crisis-1']).turnsInStage).toBe(2);
     // Yield reduction is hard to observe directly (production/food are consumed into
     // growth/queues), but the crisis must still be present and ticking.
     expect(next.cities[cityId]).toBeDefined();
@@ -122,8 +123,8 @@ describe('turn-manager crisis wiring', () => {
     city.id = 'capital';
     city.population = 5;
     state.cities = { capital: city };
-    state.civilizations[civId].cities = ['capital'];
-    state.civilizations[civId].units = [];
+    fixtureValue(state.civilizations[civId]).cities = ['capital'];
+    fixtureValue(state.civilizations[civId]).units = [];
     state.units = {};
     state.map.tiles = tagLandmassRegions(state.map);
     const landmassId = state.map.tiles[hexKey(city.position)]?.regionKey;
@@ -175,7 +176,7 @@ describe('turn-manager crisis wiring', () => {
     const withQuarantine: GameState = {
       ...state,
       activeCrises: {
-        'crisis-1': { ...state.activeCrises!['crisis-1'], quarantinedCityIds: ['irrelevant'], turnsInStage: 3 },
+        'crisis-1': { ...fixtureValue(state.activeCrises!['crisis-1']), quarantinedCityIds: ['irrelevant'], turnsInStage: 3 },
       },
     };
     const normalized = normalizeLoadedStateForTest(withQuarantine);
@@ -197,7 +198,7 @@ describe('turn-manager crisis wiring', () => {
     delete (state as GameState).activeCrises; // isolate the resilience bonus from the outbreak's own yield multiplier
     const withBonus: GameState = {
       ...state,
-      cities: { ...state.cities, [cityId]: { ...state.cities[cityId], resilienceBonusUntilTurn: state.turn + 1 } },
+      cities: { ...state.cities, [cityId]: { ...fixtureValue(state.cities[cityId]), resilienceBonusUntilTurn: state.turn + 1 } },
     };
 
     const boostedProjection = calculateProjectedCityYields(withBonus, cityId);
@@ -208,7 +209,7 @@ describe('turn-manager crisis wiring', () => {
     // Already-expired bonus (resilienceBonusUntilTurn === state.turn, not > state.turn) has no effect.
     const expiredBonus: GameState = {
       ...state,
-      cities: { ...state.cities, [cityId]: { ...state.cities[cityId], resilienceBonusUntilTurn: state.turn } },
+      cities: { ...state.cities, [cityId]: { ...fixtureValue(state.cities[cityId]), resilienceBonusUntilTurn: state.turn } },
     };
     expect(calculateProjectedCityYields(expiredBonus, cityId)).toEqual(baseProjection);
   });

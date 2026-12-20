@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
 import { UNIT_SPRITE_CATALOG, BUILDING_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
@@ -18,7 +19,7 @@ describe('spriteArt', () => {
 
   it('draws a catalogued building exactly as the catalog does', () => {
     const id = getUnpaintedBuildingId();
-    expect(spriteArt.buildingSvg(id, red)).toBe(BUILDING_SPRITE_CATALOG[id]({ palette: red, svgOnly: true }));
+    expect(spriteArt.buildingSvg(id, red)).toBe(fixtureValue(BUILDING_SPRITE_CATALOG[id])({ palette: red, svgOnly: true }));
   });
 
   it('passes the unit icon and the painted building art straight through', () => {

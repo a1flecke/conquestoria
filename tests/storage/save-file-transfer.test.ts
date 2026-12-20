@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SaveFileAdapter } from '@/platform/save-file-adapter';
 import {
@@ -222,8 +223,8 @@ describe('save-file-transfer', () => {
     const parsed = parseSaveFile(JSON.stringify(state));
     expect(parsed.status).toBe('success');
     if (parsed.status === 'success') {
-      expect(parsed.state.civilizations.player.color).toBe('#888888');
-      expect(parsed.state.civilizations.rival.color).toBe('#2d6a4f');
+      expect(fixtureValue(parsed.state.civilizations.player).color).toBe('#888888');
+      expect(fixtureValue(parsed.state.civilizations.rival).color).toBe('#2d6a4f');
       expect(parsed.state.settings?.customCivilizations?.[0]?.color).toBe('#888888');
       expect(parsed.state.settings?.customCivilizations?.[1]?.color).toBe('#abc');
     }

@@ -211,8 +211,8 @@ test('a 320px phone can resume a campaign and take a turn through the shared she
   await navigation.getByRole('button', { name: /^Next Unit/ }).tap();
   await expect(selection).toContainText(/Warrior.*Moves: 2\/2/);
   await expect(map).toHaveAttribute('aria-expanded', 'false');
-  const bothHexesTappable = () => page.evaluate(([from, to]) =>
-    [from, to].every(hex => window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.(hex).some(point =>
+  const bothHexesTappable = () => page.evaluate(hexes =>
+    hexes.every(hex => window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__?.(hex).some(point =>
       document.elementFromPoint(point.x, point.y)?.id === 'game-canvas',
     )), [source, destination]);
   await expect.poll(bothHexesTappable).toBe(true);

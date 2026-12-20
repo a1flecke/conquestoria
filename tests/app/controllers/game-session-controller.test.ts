@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -241,7 +242,7 @@ describe('GameSessionController', () => {
       void gameSession.startGame().catch(() => {});
 
       expect(audio.routeSoundEffects).toHaveBeenCalledTimes(1);
-      expect(vi.mocked(audio.start).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(audio.routeSoundEffects).mock.invocationCallOrder[0]);
+      expect(vi.mocked(audio.start).mock.invocationCallOrder[0]).toBeLessThan(fixtureValue(vi.mocked(audio.routeSoundEffects).mock.invocationCallOrder[0]));
     });
 
     it('#2056 B4: warms the map art through the injected port with the campaign state, and returns its sprite promise', () => {
@@ -448,7 +449,7 @@ describe('GameSessionController', () => {
       await gameSession.init();
 
       expect(deps.setNotifier).toHaveBeenCalledTimes(1);
-      const publishedNotifier = vi.mocked(deps.setNotifier).mock.calls[0][0];
+      const publishedNotifier = fixtureValue(vi.mocked(deps.setNotifier).mock.calls[0])[0];
       expect(typeof publishedNotifier.toast).toBe('function');
       expect(deps.campaignEntry.showStartSavePanel).toHaveBeenCalledTimes(1);
     });

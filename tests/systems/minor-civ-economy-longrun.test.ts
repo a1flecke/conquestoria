@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
@@ -96,16 +97,16 @@ describe('#949 — long-run scenario fixtures stay bounded', () => {
     const { state, minorCivId } = fixtureEarlyGameNearYoungPlayer('mc-949-early-safety');
     const bus = new EventBus();
     const before = {
-      population: state.cities[state.minorCivs[minorCivId].cityId].population,
-      unitCount: state.minorCivs[minorCivId].units.length,
+      population: fixtureValue(state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId]).population,
+      unitCount: fixtureValue(state.minorCivs[minorCivId]).units.length,
     };
 
     const trace = runMinorCivLongRun(state, minorCivId, 20, bus);
 
     expect(trace.levyCount).toBe(0);
     const last = trace.samples[trace.samples.length - 1];
-    expect(last.population).toBeGreaterThanOrEqual(before.population);
-    expect(last.liveUnitCount).toBeLessThanOrEqual(before.unitCount + 1); // at most one production-backed defender
+    expect(fixtureValue(last).population).toBeGreaterThanOrEqual(before.population);
+    expect(fixtureValue(last).liveUnitCount).toBeLessThanOrEqual(before.unitCount + 1); // at most one production-backed defender
   }, LONGRUN_TIMEOUT_MS);
 
   it('blocked spawn: pending-spawn attempts never exceed the tuned max and the civ never errors', () => {
@@ -126,7 +127,7 @@ describe('#949 — city-state conquered mid-run', () => {
 
     const trace = runMinorCivLongRun(state, minorCivId, 40, bus, (turnState, turn) => {
       if (turn !== 20) return turnState;
-      const atWar = { ...turnState, civilizations: { ...turnState.civilizations, player: { ...turnState.civilizations.player, diplomacy: { ...turnState.civilizations.player.diplomacy, atWarWith: [minorCivId] } } } };
+      const atWar = { ...turnState, civilizations: { ...turnState.civilizations, player: { ...fixtureValue(turnState.civilizations.player), diplomacy: { ...fixtureValue(turnState.civilizations.player).diplomacy, atWarWith: [minorCivId] } } } };
       return conquestMinorCiv(atWar, minorCivId, 'player').state;
     });
 
@@ -138,8 +139,8 @@ describe('#949 — city-state conquered mid-run', () => {
     const postConquest = trace.samples.filter(sample => sample.turn >= 20);
     expect(preConquest.every(sample => !sample.destroyed)).toBe(true);
     expect(postConquest.every(sample => sample.destroyed)).toBe(true);
-    expect(trace.finalState.minorCivs[minorCivId].isDestroyed).toBe(true);
-    expect(trace.finalState.cities[trace.finalState.minorCivs[minorCivId].cityId].owner).toBe('player');
+    expect(fixtureValue(trace.finalState.minorCivs[minorCivId]).isDestroyed).toBe(true);
+    expect(fixtureValue(trace.finalState.cities[fixtureValue(trace.finalState.minorCivs[minorCivId]).cityId]).owner).toBe('player');
   }, LONGRUN_TIMEOUT_MS);
 });
 
@@ -213,9 +214,9 @@ describe('#949 — determinism', () => {
     const reloaded = normalizeLoadedStateForTest(structuredClone(midState));
     const afterReload = processTurn(reloaded, bus);
 
-    expect(afterReload.cities[afterReload.minorCivs[minorCivId].cityId].population)
-      .toBe(uninterrupted.cities[uninterrupted.minorCivs[minorCivId].cityId].population);
-    expect(afterReload.minorCivs[minorCivId].units.length).toBe(uninterrupted.minorCivs[minorCivId].units.length);
-    expect(afterReload.minorCivs[minorCivId].economy).toEqual(uninterrupted.minorCivs[minorCivId].economy);
+    expect(fixtureValue(afterReload.cities[fixtureValue(afterReload.minorCivs[minorCivId]).cityId]).population)
+      .toBe(fixtureValue(uninterrupted.cities[fixtureValue(uninterrupted.minorCivs[minorCivId]).cityId]).population);
+    expect(fixtureValue(afterReload.minorCivs[minorCivId]).units.length).toBe(fixtureValue(uninterrupted.minorCivs[minorCivId]).units.length);
+    expect(fixtureValue(afterReload.minorCivs[minorCivId]).economy).toEqual(fixtureValue(uninterrupted.minorCivs[minorCivId]).economy);
   }, LONGRUN_TIMEOUT_MS);
 });

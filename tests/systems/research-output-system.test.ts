@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -60,7 +61,7 @@ describe('calculateCivResearchOutput', () => {
 
   it('adds civilization bonuses after city coordination and applies misinformation last', () => {
     const state = createNewGame('rome', 'issue-917-empire-bonus-order', 'small');
-    const player = state.civilizations.player;
+    const player = fixtureValue(state.civilizations.player);
     player.civType = 'narnia';
     player.techState.completed = []; // #1305: structuralism's +2 empire science became building-conditioned, so the bonus is civ + wonder + ally only
     player.diplomacy.treaties.push({ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 });
@@ -94,14 +95,14 @@ describe('calculateCivResearchOutput', () => {
   it('matches the live turn for city-scoped modifiers and idle-science conversion', () => {
     const state = createNewGame('rome', 'issue-917-live-projection-parity', 'small');
     const player = state.civilizations.player;
-    const city = foundCity('player', state.units[player.units[0]!]!.position, state.map, state.idCounters);
+    const city = foundCity('player', state.units[fixtureValue(player).units[0]!]!.position, state.map, state.idCounters);
     city.buildings = ['library'];
     city.productionQueue = [];
     city.idleProduction = 'science';
     state.cities[city.id] = city;
-    player.cities = [city.id];
-    player.techState.completed = ['rationalism'];
-    player.techState.currentResearch = 'cyber-warfare';
+    fixtureValue(player).cities = [city.id];
+    fixtureValue(player).techState.completed = ['rationalism'];
+    fixtureValue(player).techState.currentResearch = 'cyber-warfare';
     state.completedLegendaryWonders = {
       'starvault-observatory': { ownerId: 'player', cityId: city.id, turnCompleted: state.turn },
     };
@@ -109,6 +110,6 @@ describe('calculateCivResearchOutput', () => {
     const projected = calculateCivResearchOutput(state, 'player');
     const next = processTurn(state, new EventBus());
 
-    expect(next.civilizations.player.techState.researchProgress).toBe(projected.finalScience);
+    expect(fixtureValue(next.civilizations.player).techState.researchProgress).toBe(projected.finalScience);
   });
 });

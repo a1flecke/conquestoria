@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeWonders, processWonderDiscovery, processWonderEffects, getWonderVisionBonus, getWonderCombatBonus } from '@/systems/wonder-system';
 import { generateMap, findStartPositions } from '@/systems/map-generator';
@@ -52,7 +53,7 @@ describe('placeWonders', () => {
     const wonderTiles = Object.values(map.tiles).filter(t => t.wonder !== null);
     for (let i = 0; i < wonderTiles.length; i++) {
       for (let j = i + 1; j < wonderTiles.length; j++) {
-        expect(wrappedHexDistance(wonderTiles[i].coord, wonderTiles[j].coord, map.width)).toBeGreaterThanOrEqual(8);
+        expect(wrappedHexDistance(fixtureValue(wonderTiles[i]).coord, fixtureValue(wonderTiles[j]).coord, map.width)).toBeGreaterThanOrEqual(8);
       }
     }
   });
@@ -117,14 +118,14 @@ describe('placeWonders across the horizontal wrap seam', () => {
     // distance min(9, 12 - 9) = 3 from the start at q=1.
     const map = makeSeamMap({ q: 10, r: 3 });
     placeWonders(map, [START], 'small', 'wonder-seam-start');
-    expect(map.tiles['10,3'].wonder).toBeNull();
+    expect(fixtureValue(map.tiles['10,3']).wonder).toBeNull();
   });
 
   it('still places a wonder on a hills tile exactly 6 seam tiles from the start', () => {
     // Hills at q=7: wrapped distance 6 from the start at q=1 — the boundary case stays legal.
     const map = makeSeamMap({ q: 7, r: 3 });
     placeWonders(map, [START], 'small', 'wonder-seam-compliant');
-    expect(map.tiles['7,3'].wonder).not.toBeNull();
+    expect(fixtureValue(map.tiles['7,3']).wonder).not.toBeNull();
   });
 
   it('keeps every placed wonder at least 6 seam tiles from every start position', () => {
@@ -144,19 +145,19 @@ describe('processWonderDiscovery', () => {
     expect(state.discoveredWonders['crystal_caverns']).toBe('player');
     expect(state.wonderDiscoverers['crystal_caverns']).toContain('player');
     // Crystal Caverns gives +50 gold
-    expect(state.civilizations.player.gold).toBe(50);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(50);
   });
 
   it('does not grant bonus to second discoverer', () => {
     const state = makeGameState();
     processWonderDiscovery(state, 'player', 'crystal_caverns');
-    const goldAfterFirst = state.civilizations.player.gold;
+    const goldAfterFirst = fixtureValue(state.civilizations.player).gold;
 
     processWonderDiscovery(state, 'ai-1', 'crystal_caverns');
     expect(state.discoveredWonders['crystal_caverns']).toBe('player');
     expect(state.wonderDiscoverers['crystal_caverns']).toContain('ai-1');
-    expect(state.civilizations['ai-1'].gold).toBe(0);
-    expect(state.civilizations.player.gold).toBe(goldAfterFirst);
+    expect(fixtureValue(state.civilizations['ai-1']).gold).toBe(0);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(goldAfterFirst);
   });
 
   it('records discoverer in wonderDiscoverers', () => {
@@ -182,16 +183,16 @@ describe('processWonderDiscovery', () => {
 
   it('science bonus falls back to gold when no active research', () => {
     const state = makeGameState();
-    state.civilizations.player.techState.currentResearch = null;
+    fixtureValue(state.civilizations.player).techState.currentResearch = null;
     processWonderDiscovery(state, 'player', 'aurora_fields'); // +40 science -> gold fallback
-    expect(state.civilizations.player.gold).toBe(40);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(40);
   });
 
   it('spain receives increased wonder discovery rewards', () => {
     const state = makeGameState();
-    state.civilizations.player.civType = 'spain';
+    fixtureValue(state.civilizations.player).civType = 'spain';
     processWonderDiscovery(state, 'player', 'crystal_caverns');
-    expect(state.civilizations.player.gold).toBe(63);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(63);
   });
 });
 
@@ -203,7 +204,7 @@ describe('Wonder yields in calculateCityYields', () => {
     state.cities[city.id] = city;
 
     // Place a wonder on one of the city's owned tiles
-    const ownedTile = state.map.tiles[hexKey(city.ownedTiles[0])];
+    const ownedTile = fixtureValue(state.map.tiles[hexKey(fixtureValue(city.ownedTiles[0]))]);
     ownedTile.wonder = 'crystal_caverns'; // +0F/+1P/+3G/+0S
     city.workedTiles = [ownedTile.coord];
 
@@ -260,8 +261,8 @@ describe('Wonder Effects', () => {
     const eruptions = processWonderEffects(state, () => 0.01); // Always erupts (< 0.05)
 
     expect(eruptions.length).toBeGreaterThan(0);
-    expect(eruptions[0].wonderId).toBe('great_volcano');
-    expect(eruptions[0].tilesAffected.length).toBeGreaterThan(0);
+    expect(fixtureValue(eruptions[0]).wonderId).toBe('great_volcano');
+    expect(fixtureValue(eruptions[0]).tilesAffected.length).toBeGreaterThan(0);
   });
 
   it('vision bonus returns correct value for wonder tile', () => {

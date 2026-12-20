@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { City, Civilization, GameState, HexCoord, HexTile } from '@/core/types';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
@@ -76,15 +77,15 @@ describe('executeStrategicLaunch (#545 MR4 §11)', () => {
     const state = makeExecutionState();
     const result = executeStrategicLaunch(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(result.state.civilizations.attacker.diplomacy.relationships.defender).toBe(-60);
-    expect(result.state.civilizations.defender.diplomacy.relationships.attacker).toBe(-60);
+    expect(fixtureValue(result.state.civilizations.attacker).diplomacy.relationships.defender).toBe(-60);
+    expect(fixtureValue(result.state.civilizations.defender).diplomacy.relationships.attacker).toBe(-60);
   });
 
   it('records the strike so the target civ can classify a future counter-strike as retaliation', () => {
     const state = makeExecutionState();
     const result = executeStrategicLaunch(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(result.state.civilizations.defender.diplomacy.strategicStrikesReceivedFrom).toEqual(['attacker']);
+    expect(fixtureValue(result.state.civilizations.defender).diplomacy.strategicStrikesReceivedFrom).toEqual(['attacker']);
   });
 
   it('does not duplicate the actor id if struck again before any retaliation resets it', () => {
@@ -99,7 +100,7 @@ describe('executeStrategicLaunch (#545 MR4 §11)', () => {
     });
     const result = executeStrategicLaunch(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(result.state.civilizations.defender.diplomacy.strategicStrikesReceivedFrom).toEqual(['attacker']);
+    expect(fixtureValue(result.state.civilizations.defender).diplomacy.strategicStrikesReceivedFrom).toEqual(['attacker']);
   });
 
   it('applies retaliation deltas (-20 target) when the actor was struck by the target civ first', () => {
@@ -115,8 +116,8 @@ describe('executeStrategicLaunch (#545 MR4 §11)', () => {
     });
     const result = executeStrategicLaunch(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(result.state.civilizations.attacker.diplomacy.relationships.defender).toBe(-20);
-    expect(result.state.civilizations.defender.diplomacy.relationships.attacker).toBe(-20);
+    expect(fixtureValue(result.state.civilizations.attacker).diplomacy.relationships.defender).toBe(-20);
+    expect(fixtureValue(result.state.civilizations.defender).diplomacy.relationships.attacker).toBe(-20);
   });
 
   it('applies witness deltas to a civ that has met both actor and target', () => {
@@ -139,8 +140,8 @@ describe('executeStrategicLaunch (#545 MR4 §11)', () => {
     });
     const result = executeStrategicLaunch(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(result.state.civilizations.attacker.diplomacy.relationships.witness).toBe(-25);
-    expect(result.state.civilizations.witness.diplomacy.relationships.attacker).toBe(-25);
+    expect(fixtureValue(result.state.civilizations.attacker).diplomacy.relationships.witness).toBe(-25);
+    expect(fixtureValue(result.state.civilizations.witness).diplomacy.relationships.attacker).toBe(-25);
   });
 
   it('never touches a civ that has not met both actor and target', () => {
@@ -157,7 +158,7 @@ describe('executeStrategicLaunch (#545 MR4 §11)', () => {
     });
     const result = executeStrategicLaunch(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(getRelationship(result.state.civilizations.attacker.diplomacy, 'stranger')).toBe(0);
+    expect(getRelationship(fixtureValue(result.state.civilizations.attacker).diplomacy, 'stranger')).toBe(0);
   });
 
   it('passes through legality failures unchanged (never applies reputation on a failed launch)', () => {

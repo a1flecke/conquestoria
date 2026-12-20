@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
@@ -80,7 +81,7 @@ describe('sprite-animations-v2.css ambient classes are not silently inert', () =
         if (!entry.endsWith('.tsx') && !entry.endsWith('.ts')) continue;
         const content = readFileSync(join(dir, entry), 'utf-8');
         for (const match of content.matchAll(classNamePattern)) {
-          usedClassNames.add(match[1].split(' ')[0].split('--')[0]);
+          usedClassNames.add(fixtureValue(fixtureValue(fixtureValue(match[1]).split(' ')[0]).split('--')[0]));
         }
       }
     }

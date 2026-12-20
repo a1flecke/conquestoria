@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createAIDecisionTrace } from '@/ai/ai-decision-trace';
 
@@ -17,7 +18,7 @@ describe('AI decision traces', () => {
     });
 
     expect(trace.candidates).toHaveLength(12);
-    expect(trace.candidates[0].id).toBe('candidate-14');
+    expect(fixtureValue(trace.candidates[0]).id).toBe('candidate-14');
     expect(trace.candidates.at(-1)?.id).toBe('candidate-3');
   });
 
@@ -35,8 +36,8 @@ describe('AI decision traces', () => {
       selectedId: 'candidate',
       candidates,
     });
-    candidates[0].reasonCodes.push('mutated');
+    fixtureValue(candidates[0]).reasonCodes.push('mutated');
 
-    expect(trace.candidates[0].reasonCodes).toEqual(['nearby']);
+    expect(fixtureValue(trace.candidates[0]).reasonCodes).toEqual(['nearby']);
   });
 });

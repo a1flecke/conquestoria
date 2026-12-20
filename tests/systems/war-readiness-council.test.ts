@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
@@ -18,34 +19,34 @@ import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 function world(): GameState {
   const state = twoCityWorld(false);
   const sites = pickSites(state, 4);
-  addCity(state, AI_A, sites[2], 'city-ai-a', 'grassland');
-  addCity(state, AI_B, sites[3], 'city-ai-b', 'grassland');
-  const first = state.cities['city-a-first'].position;
-  state.cities['city-b-second'] = { ...state.cities['city-b-second'], position: { q: first.q + 1, r: first.r } };
-  state.civilizations[HUMAN_B].techState.currentResearch = 'pottery';
-  state.civilizations[HUMAN_A].governancePolicies = { 'conscription-levy': true, 'free-trade-charter': true, 'local-autonomy-writ': true };
+  addCity(state, AI_A, fixtureValue(sites[2]), 'city-ai-a', 'grassland');
+  addCity(state, AI_B, fixtureValue(sites[3]), 'city-ai-b', 'grassland');
+  const first = fixtureValue(state.cities['city-a-first']).position;
+  state.cities['city-b-second'] = { ...fixtureValue(state.cities['city-b-second']), position: { q: first.q + 1, r: first.r } };
+  fixtureValue(state.civilizations[HUMAN_B]).techState.currentResearch = 'pottery';
+  fixtureValue(state.civilizations[HUMAN_A]).governancePolicies = { 'conscription-levy': true, 'free-trade-charter': true, 'local-autonomy-writ': true };
   state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) => unit.owner !== HUMAN_A));
-  state.civilizations[HUMAN_A] = { ...state.civilizations[HUMAN_A], units: [] };
+  state.civilizations[HUMAN_A] = { ...fixtureValue(state.civilizations[HUMAN_A]), units: [] };
   for (let i = 0; i < 6; i += 1) addArmyUnit(state, HUMAN_A, i);
   return state;
 }
 
 function addArmyUnit(state: GameState, owner: string, offset: number, patch: Partial<Unit> = {}): Unit {
-  const home = state.cities[state.civilizations[owner].cities[0]].position;
+  const home = fixtureValue(state.cities[fixtureValue(fixtureValue(state.civilizations[owner]).cities[0])]).position;
   const unit = { ...createUnit('warrior', owner, { q: home.q + 1, r: home.r + offset }, state.idCounters), ...patch };
   state.units[unit.id] = unit;
-  state.civilizations[owner].units.push(unit.id);
+  fixtureValue(state.civilizations[owner]).units.push(unit.id);
   return unit;
 }
 
 function atWarWithGoal(state: GameState): GameState {
   const war = declareMajorWar(state, HUMAN_A, AI_A, new EventBus());
-  return declareWarGoal(war, HUMAN_A, AI_A, 'conquer_city', war.civilizations[AI_A].cities[0], war.turn);
+  return declareWarGoal(war, HUMAN_A, AI_A, 'conquer_city', fixtureValue(war.civilizations[AI_A]).cities[0], war.turn);
 }
 
 const ownUnitIds = (state: GameState, owner = HUMAN_A) => Object.values(state.units).filter(unit => unit.owner === owner).map(unit => unit.id);
 function wound(state: GameState, count: number, health = 20): void {
-  for (const id of ownUnitIds(state).slice(0, count)) state.units[id] = { ...state.units[id], health };
+  for (const id of ownUnitIds(state).slice(0, count)) state.units[id] = { ...fixtureValue(state.units[id]), health };
 }
 const warCard = (state: GameState, civ = HUMAN_A) => buildCouncilAgenda(state, civ).soon.find(card => card.id === `war-objective-${AI_A}`);
 
@@ -53,7 +54,7 @@ describe('war readiness in the Council (#1400)', () => {
   it('before/after: the same war aim reads as a plain reminder with a healthy army and as a recover-or-press-on choice with a worn one', () => {
     const healthy = atWarWithGoal(world());
     const before = warCard(healthy)!;
-    expect(before.summary).toBe(`Your declared aim against ${healthy.civilizations[AI_A].name} is still in progress.`);
+    expect(before.summary).toBe(`Your declared aim against ${fixtureValue(healthy.civilizations[AI_A]).name} is still in progress.`);
 
     const worn = atWarWithGoal(world());
     wound(worn, 3);
@@ -92,7 +93,7 @@ describe('war readiness in the Council (#1400)', () => {
   it('leaves land-supply strain to the existing supply constraint: exactly one supply card, none duplicated on the war card', () => {
     const state = atWarWithGoal(world());
     const supply = { state: 'severe', hostileUnsupportedTurns: 9, suppliedTurnsSinceRecovery: 0 } as const;
-    for (const id of ownUnitIds(state)) state.units[id] = { ...state.units[id], landSupply: supply };
+    for (const id of ownUnitIds(state)) state.units[id] = { ...fixtureValue(state.units[id]), landSupply: supply };
     const assessment = buildStrategicAssessment(state, HUMAN_A);
     expect(assessment.constraints.filter(constraint => constraint.kind === 'supply')).toHaveLength(1);
     expect(warCard(state)!.summary).not.toContain('armed forces');
@@ -128,13 +129,13 @@ describe('war readiness in the Council (#1400)', () => {
         viewerId: HUMAN_A,
         hidden: [
           { label: 'hidden enemy units appear', apply: state => { addArmyUnit(state, AI_A, 3); addArmyUnit(state, AI_A, 4); } },
-          { label: 'hidden enemy army is wounded', apply: state => { for (const id of ownUnitIds(state, AI_A)) state.units[id].health = 5; addArmyUnit(state, AI_A, 5, { health: 5 }); } },
+          { label: 'hidden enemy army is wounded', apply: state => { for (const id of ownUnitIds(state, AI_A)) fixtureValue(state.units[id]).health = 5; addArmyUnit(state, AI_A, 5, { health: 5 }); } },
           { label: 'enemy private national intent changes', apply: state => setNationalIntent(state, AI_A, 'dominate') },
           { label: 'an unrelated rival is wounded', apply: state => { addArmyUnit(state, AI_B, 0, { health: 5 }); } },
         ],
         earned: [
-          { label: 'own army recovers', apply: state => { for (const id of ownUnitIds(state)) state.units[id].health = 100; } },
-          { label: 'one more own unit is badly wounded', apply: state => { state.units[ownUnitIds(state)[4]].health = 10; } },
+          { label: 'own army recovers', apply: state => { for (const id of ownUnitIds(state)) fixtureValue(state.units[id]).health = 100; } },
+          { label: 'one more own unit is badly wounded', apply: state => { fixtureValue(state.units[fixtureValue(ownUnitIds(state)[4])]).health = 10; } },
         ],
       },
     );
@@ -152,7 +153,7 @@ describe('war readiness in the Council (#1400)', () => {
           label: 'wounds on seat A troops outside seat B visibility',
           apply: world => {
             const { perturbed } = perturbHiddenStateForViewer(world, HUMAN_B);
-            for (const id of ownUnitIds(world, HUMAN_A)) world.units[id].health = perturbed.units[id].health;
+            for (const id of ownUnitIds(world, HUMAN_A)) fixtureValue(world.units[id]).health = fixtureValue(perturbed.units[id]).health;
           },
         },
       },
@@ -178,7 +179,7 @@ describe('war readiness in the Council (#1400)', () => {
     expect(panel.textContent).toContain('Across your whole armed forces (not just this front), 3 of 6 units are limited');
     const buttons = [...panel.querySelectorAll('button')].filter(button => button.textContent === 'Open Diplomacy');
     expect(buttons.length).toBeGreaterThan(0);
-    buttons[0].click();
+    fixtureValue(buttons[0]).click();
     expect(onCardAction).toHaveBeenCalledWith(`war-objective-${AI_A}`, { kind: 'open-diplomacy' });
   });
 });

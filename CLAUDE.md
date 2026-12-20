@@ -107,7 +107,7 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
 - `.claude/rules/ai-simulation.md` — AI behaviour rules (fog-safe tactics, expansion, home guard, demand seeding) and what the long-horizon suite is and when to run it (#1005, #1064). Split out of it:
   - `.claude/rules/ai-long-horizon-suite.md` — reading campaign artifacts, the known-gap ratchet, adding a scenario, determinism, and the scorecard/arena diagnostics (#1934)
 - `.claude/rules/immutable-state.md` — game state is an immutable value (#1976): domain types `readonly` all the way down, writes only on an owned `Draft` (`draftOf`, constructors), the shrink-only writable-member ratchet, no cast to `Draft`, and the session's reader/writer ports
-- `.claude/rules/strict-index.md` — the `noUncheckedIndexedAccess` ratchet (#1975): per-file shrink-only counts of errors and `!`/`as` suppressions; `getMajorCiv`/`requireMajorCiv`/`updateMajorCiv`
+- `.claude/rules/strict-index.md` — the `noUncheckedIndexedAccess` check (#1975) for all source and tests, plus zero `!`/`as` indexed assertions in production; `getMajorCiv`/`requireMajorCiv`/`updateMajorCiv`
 - `.claude/rules/bounded-search.md` — rank what can be done before a cost-bounded cut; never `slice(0, n)` then filter (#1922); `takeFeasible`; the AST guard and its reviewed `shortlist-cut:` markers
 - `.claude/rules/invariants.md` — cross-system `GameState` invariants: the three enforcement mechanisms and what a new relationship or field needs (#1003)
 - `.claude/rules/performance-budgets.md` — turn/pathfinding/fog/storage performance budgets and their baselines

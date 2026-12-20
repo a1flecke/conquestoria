@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { CombatResult, GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -77,7 +78,7 @@ describe('#1501 golden fixture — the route advances and is paid once', () => {
     const advanced = advanceRouteRunners(makeRouteState(), bus);
 
     // The trader walked its whole leg this round and recorded validated progress.
-    expect(advanced.units['trader-1'].position).toEqual({ q: 4, r: 0 });
+    expect(fixtureValue(advanced.units['trader-1']).position).toEqual({ q: 4, r: 0 });
     expect(advanced.marketplace!.tradeRoutes[0]!.lastProgressTurn).toBe(advanced.turn);
 
     const settled = settleTradeRouteForCiv(advanced, 'alpha');
@@ -201,8 +202,8 @@ describe('#1504 MR07 — a route delivers its mode’s yield to the one named re
     expect(settlement.deliveries).toEqual([
       { routeId: 'route-1', recipient: 'destination-city-food', cityId: 'alpha-port', amount: 2 },
     ]);
-    expect(applied.cities['alpha-port'].food).toBe(2);
-    expect(applied.cities['alpha-city'].food).toBe(0);   // only the destination benefits
+    expect(fixtureValue(applied.cities['alpha-port']).food).toBe(2);
+    expect(fixtureValue(applied.cities['alpha-city']).food).toBe(0);   // only the destination benefits
   });
 
   it('delivers production into the destination city’s current build', () => {
@@ -215,8 +216,8 @@ describe('#1504 MR07 — a route delivers its mode’s yield to the one named re
     const { settlement, state: applied } = settleAndApply(state);
 
     expect(settlement.paid).toBe(0);
-    expect(applied.cities['alpha-port'].productionProgress).toBe(2);
-    expect(applied.cities['alpha-city'].productionProgress).toBe(0);
+    expect(fixtureValue(applied.cities['alpha-port']).productionProgress).toBe(2);
+    expect(fixtureValue(applied.cities['alpha-city']).productionProgress).toBe(0);
   });
 
   it('delivers research to the owner, not to the destination', () => {
@@ -226,8 +227,8 @@ describe('#1504 MR07 — a route delivers its mode’s yield to the one named re
       civilizations: {
         ...base.civilizations,
         alpha: {
-          ...base.civilizations.alpha,
-          techState: { ...base.civilizations.alpha.techState, currentResearch: 'trade-routes' },
+          ...fixtureValue(base.civilizations.alpha),
+          techState: { ...fixtureValue(base.civilizations.alpha).techState, currentResearch: 'trade-routes' },
         },
       },
     };
@@ -238,19 +239,19 @@ describe('#1504 MR07 — a route delivers its mode’s yield to the one named re
     expect(settlement.deliveries).toEqual([
       { routeId: 'route-1', recipient: 'owner-research', civId: 'alpha', amount: 2 },
     ]);
-    expect(applied.civilizations.alpha.techState.researchProgress).toBe(2);
+    expect(fixtureValue(applied.civilizations.alpha).techState.researchProgress).toBe(2);
   });
 
   it('delivers exactly once per completed round', () => {
     const state = makeRouteState({ route: { mode: 'domestic-food', lastProgressTurn: 7 } });
 
     const first = settleAndApply(state);
-    expect(first.state.cities['alpha-port'].food).toBe(2);
+    expect(fixtureValue(first.state.cities['alpha-port']).food).toBe(2);
 
     // Replaying the same round (a reload, or a second settlement pass) must not deliver again.
     const replay = settleAndApply(first.state);
     expect(replay.settlement.deliveries).toEqual([]);
-    expect(replay.state.cities['alpha-port'].food).toBe(2);
+    expect(fixtureValue(replay.state.cities['alpha-port']).food).toBe(2);
   });
 
   it('delivers nothing for a round the trader did not serve', () => {
@@ -262,7 +263,7 @@ describe('#1504 MR07 — a route delivers its mode’s yield to the one named re
     expect(settlement.paid).toBe(0);
     expect(settlement.deliveries).toEqual([]);
     expect(settlement.reasons).toContain('blocked');
-    expect(applied.cities['alpha-port'].food).toBe(0);
+    expect(fixtureValue(applied.cities['alpha-port']).food).toBe(0);
   });
 
   it('still pays gold for a commerce route (the default mode)', () => {

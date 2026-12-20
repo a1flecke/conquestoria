@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, it, expect } from 'vitest';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync as spawnProcess } from 'node:child_process';
@@ -406,7 +407,7 @@ describe('#990 — event-chain engine boundaries', () => {
 
   function localImportsOf(file: string): string[] {
     const src = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    return [...src.matchAll(/from\s+'\.\/([^']+)'/g)].map(m => m[1]);
+    return [...src.matchAll(/from\s+'\.\/([^']+)'/g)].map(m => fixtureValue(m[1]));
   }
 
   function namedImportsFrom(file: string, specifier: string): string[] {
@@ -415,7 +416,7 @@ describe('#990 — event-chain engine boundaries', () => {
     const names: string[] = [];
     const re = new RegExp(`import\\s+(?:type\\s+)?\\{([^}]*)\\}\\s+from\\s+'${escaped}'`, 'g');
     let m: RegExpExecArray | null;
-    while ((m = re.exec(src))) names.push(...m[1].split(',').map(s => s.trim()).filter(Boolean));
+    while ((m = re.exec(src))) names.push(...fixtureValue(m[1]).split(',').map(s => s.trim()).filter(Boolean));
     return names;
   }
 
@@ -1013,12 +1014,12 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
 
   /** Every diplomacy-* module a file imports (either `@/systems/x` or `./x`). */
   function diplomacyImportsOf(name: string): string[] {
-    return [...readSys(name).matchAll(/from\s+'(?:@\/systems\/|\.\/)(diplomacy-[a-z-]+)'/g)].map(m => m[1]);
+    return [...readSys(name).matchAll(/from\s+'(?:@\/systems\/|\.\/)(diplomacy-[a-z-]+)'/g)].map(m => fixtureValue(m[1]));
   }
 
   it('each domain module only imports diplomacy modules that sit below it', () => {
     for (const mod of DOMAIN_MODULES) {
-      const bad = diplomacyImportsOf(mod).filter(dep => !ALLOWED[mod].includes(dep));
+      const bad = diplomacyImportsOf(mod).filter(dep => !fixtureValue(ALLOWED[mod]).includes(dep));
       expect(bad, `${mod} imports ${bad.join(', ')}`).toEqual([]);
     }
   });
@@ -1052,7 +1053,7 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
 
   it('the read-only query seam is a types-only leaf (movement/supply/AI consume it without the integration graph)', () => {
     const src = readSys('diplomacy-queries');
-    const runtimeImports = [...src.matchAll(/^import\s+(?!type\b)[^;]*from\s+'([^']+)'/gm)].map(m => m[1]);
+    const runtimeImports = [...src.matchAll(/^import\s+(?!type\b)[^;]*from\s+'([^']+)'/gm)].map(m => fixtureValue(m[1]));
     expect(runtimeImports).toEqual([]);
     expect(diplomacyImportsOf('diplomacy-queries')).toEqual([]);
     // No state-writing function belongs in the query seam.
@@ -1092,7 +1093,7 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
       if (rel.startsWith('systems/diplomacy-')) continue;
       const source = strip(readFileSync(file, 'utf8'));
       for (const m of source.matchAll(re)) {
-        for (const raw of m[1].split(',')) {
+        for (const raw of fixtureValue(m[1]).split(',')) {
           const name = raw.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0];
           if (!name) continue;
           byName.set(name, [...(byName.get(name) ?? []), rel]);
@@ -1140,12 +1141,12 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
   });
 
   it('territorial-access.ts is a leaf: no movement-subsystem, integration-layer or UI import', () => {
-    const imports = [...readSrc('systems/territorial-access.ts').matchAll(/from\s+'([^']+)'/g)].map(m => m[1]);
+    const imports = [...readSrc('systems/territorial-access.ts').matchAll(/from\s+'([^']+)'/g)].map(m => fixtureValue(m[1]));
     const allowed = new Set([
       '@/core/types', '@/core/event-bus', '@/core/owner-kind', '@/systems/hex-utils',
       '@/systems/diplomacy-queries', '@/systems/unit-definitions', '@/systems/unit-modifier-definitions',
     ]);
-    expect(imports.filter(spec => !allowed.has(spec)), 'unexpected import in territorial-access.ts').toEqual([]);
+    expect(imports.filter(spec => !allowed.has(fixtureValue(spec))), 'unexpected import in territorial-access.ts').toEqual([]);
   });
 
   it('every consumer of "may this land here?" asks it: resolver, range, unload, airborne, auto-explore, tap intent', () => {
@@ -1240,7 +1241,7 @@ describe('#1015 — GameSession publication boundary', () => {
       expect(start, `${name} is declared in src/app/ports.ts`).toBeGreaterThanOrEqual(0);
       const body = ports.slice(start);
       const iface = body.slice(0, body.indexOf('\n}\n'));
-      return [...iface.matchAll(/^  (\w+)[<(]/gm)].map(m => m[1]).sort();
+      return [...iface.matchAll(/^  (\w+)[<(]/gm)].map(m => fixtureValue(m[1])).sort();
     };
     // #1976: the session is a reader (state reads) plus a writer (publishing), and nothing else.
     expect(membersOf('GameStateReader')).toEqual(['getState', 'getStateIfPresent', 'subscribe']);
@@ -1251,7 +1252,7 @@ describe('#1015 — GameSession publication boundary', () => {
   it('the set of reasons a transition may be silent is closed and reviewed here', () => {
     const ports = stripComments(readFileSync(resolve(root, 'src/app/ports.ts'), 'utf8'));
     const union = ports.slice(ports.indexOf('export type UnpublishedReason ='), ports.indexOf('export interface UnpublishedStateWriter'));
-    expect([...union.matchAll(/'([a-z-]+)'/g)].map(m => m[1]).sort()).toEqual([
+    expect([...union.matchAll(/'([a-z-]+)'/g)].map(m => fixtureValue(m[1])).sort()).toEqual([
       'derived-bookkeeping', 'pre-world-entry', 'presentation-bookkeeping', 'presentation-deferred', 'viewer-not-yet-revealed',
     ]);
   });
@@ -1261,7 +1262,7 @@ describe('#1015 — GameSession publication boundary', () => {
     for (const file of srcFiles) {
       if (file.endsWith('src/app/game-session.ts')) continue; // defines adopt()
       const code = stripComments(readFileSync(file, 'utf8'));
-      const reasons = [...code.matchAll(/unpublished\.adopt\([\s\S]*?,\s*'([a-z-]+)'\)/g)].map(m => m[1]);
+      const reasons = [...code.matchAll(/unpublished\.adopt\([\s\S]*?,\s*'([a-z-]+)'\)/g)].map(m => fixtureValue(m[1]));
       if (reasons.length > 0) found[rel(file)] = reasons.sort();
     }
     // Adding a row is a design decision: name the reason, and say in the PR why publishing is wrong.

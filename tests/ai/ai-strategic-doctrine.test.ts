@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Civilization, Unit, City, HexCoord } from '@/core/types';
 import { canAuthorizeVeteranFirstUse, evaluateStrategicLaunchDecision } from '@/ai/ai-strategic-doctrine';
@@ -84,7 +85,7 @@ describe('canAuthorizeVeteranFirstUse (#545 MR5 §10)', () => {
   it('does not authorize when capital HP is above the threshold', () => {
     const state = makeExistentialThreatState();
     state.cities['ai-1-silo'] = { ...state.cities['ai-1-silo'], buildings: ['missile_silo'] } as City;
-    state.cities['ai-1-capital'] = { ...state.cities['ai-1-capital'], hp: 80 };
+    state.cities['ai-1-capital'] = { ...fixtureValue(state.cities['ai-1-capital']), hp: 80 };
     expect(canAuthorizeVeteranFirstUse(state, 'ai-1')).toBeNull();
   });
 
@@ -272,10 +273,10 @@ describe('evaluateStrategicLaunchDecision (#545 MR5 §10)', () => {
     // is actually being checked per-opponent, not just "first legal
     // target wins."
     const state = makeRetaliationEligibleState(); // ai-1 struck by ai-2 before -> ai-2 is retaliation-eligible
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['ai-3', 'ai-2']; // ai-3 iterated first
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['ai-3', 'ai-2']; // ai-3 iterated first
     state.civilizations['ai-3'] = makeCiv('ai-3', { cities: ['ai-3-capital'] }); // never struck ai-1
     state.cities['ai-3-capital'] = makeCity('ai-3-capital', 'ai-3', { q: 6, r: 6 }, 100);
-    (state.civilizations['ai-1'].visibility as { tiles: Record<string, string> }).tiles['6,6'] = 'visible';
+    (fixtureValue(state.civilizations['ai-1']).visibility as { tiles: Record<string, string> }).tiles['6,6'] = 'visible';
     const rng = () => 0; // always "wins" if reached -- proves ai-3 is skipped on eligibility, not luck
     const result = evaluateStrategicLaunchDecision(state, 'ai-1', 'standard', rng);
     expect(result).toBe('ai-2-capital');

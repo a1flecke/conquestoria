@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -61,7 +62,7 @@ describe('getCurrentCiv', () => {
 describe('getCurrentCivDef', () => {
   it('returns undefined for a civType with no matching definition', () => {
     const state = makeFixture();
-    state.civilizations.player.civType = 'generic';
+    fixtureValue(state.civilizations.player).civType = 'generic';
     const session = createGameSession(state);
 
     expect(getCurrentCivDef(session)).toBeUndefined();
@@ -69,7 +70,7 @@ describe('getCurrentCivDef', () => {
 
   it('resolves a real civ definition (with bonusEffect) for a known civType', () => {
     const state = makeFixture();
-    state.civilizations.player.civType = 'egypt';
+    fixtureValue(state.civilizations.player).civType = 'egypt';
     const session = createGameSession(state);
 
     const def = getCurrentCivDef(session);
@@ -141,7 +142,7 @@ describe('scanBeastSightings', () => {
 
   it('records a real new sighting and emits beast:sighted when the beast tile is visible', () => {
     const state = stateWithLair();
-    state.civilizations.player.visibility = { tiles: { [hexKey({ q: 10, r: 10 })]: 'visible' } };
+    fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey({ q: 10, r: 10 })]: 'visible' } };
     const session = createGameSession(state);
     const bus = new EventBus();
     const emit = vi.spyOn(bus, 'emit');
@@ -154,7 +155,7 @@ describe('scanBeastSightings', () => {
 
   it('does not re-emit for a beast already recorded as sighted (steady-state scan)', () => {
     const state = stateWithLair();
-    state.civilizations.player.visibility = { tiles: { [hexKey({ q: 10, r: 10 })]: 'visible' } };
+    fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey({ q: 10, r: 10 })]: 'visible' } };
     state.beasts!.sightingsByCiv.player = ['giant_boar'];
     const session = createGameSession(state);
     const bus = new EventBus();
@@ -176,10 +177,10 @@ describe('scanSubmarineSightings', () => {
     state.currentPlayer = 'player';
     const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const sub = { ...createUnit('submarine', aiCivId, { q: 0, r: 0 }, state.idCounters), id: 'sub-1' };
-    state.map.tiles[hexKey({ q: 0, r: 0 })].terrain = 'ocean';
-    state.map.tiles[hexKey({ q: 1, r: 0 })].terrain = 'ocean';
+    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).terrain = 'ocean';
     state.units = { [sub.id]: sub };
-    state.civilizations[aiCivId].units = [sub.id];
+    fixtureValue(state.civilizations[aiCivId]).units = [sub.id];
     return state;
   }
 
@@ -187,7 +188,7 @@ describe('scanSubmarineSightings', () => {
     const state = stateWithSubmarine('scan-1');
     const galley = { ...createUnit('galley', 'player', { q: 1, r: 0 }, state.idCounters), id: 'galley' };
     state.units.galley = galley;
-    state.civilizations.player.units.push('galley');
+    fixtureValue(state.civilizations.player).units.push('galley');
     const session = createGameSession(state);
     const bus = new EventBus();
     const emit = vi.spyOn(bus, 'emit');
@@ -201,7 +202,7 @@ describe('scanSubmarineSightings', () => {
     const state = stateWithSubmarine('scan-2');
     const galley = { ...createUnit('galley', 'player', { q: 1, r: 0 }, state.idCounters), id: 'galley' };
     state.units.galley = galley;
-    state.civilizations.player.units.push('galley');
+    fixtureValue(state.civilizations.player).units.push('galley');
     const session = createGameSession(state);
     const bus = new EventBus();
 
@@ -225,7 +226,7 @@ describe('scanSubmarineSightings', () => {
 
   it('does not emit for a reveal-on-fire submarine (combat notification already covers it)', () => {
     const state = stateWithSubmarine('scan-4');
-    state.units['sub-1'].revealedThisTurn = true;
+    fixtureValue(state.units['sub-1']).revealedThisTurn = true;
     const session = createGameSession(state);
     const bus = new EventBus();
     const emit = vi.spyOn(bus, 'emit');
@@ -239,18 +240,18 @@ describe('scanSubmarineSightings', () => {
     const state = stateWithSubmarine('scan-5');
     const galley = { ...createUnit('galley', 'player', { q: 1, r: 0 }, state.idCounters), id: 'galley' };
     state.units.galley = galley;
-    state.civilizations.player.units.push('galley');
+    fixtureValue(state.civilizations.player).units.push('galley');
     const session = createGameSession(state);
     const bus = new EventBus();
 
     scanSubmarineSightings(session, bus); // detected, notifies
 
     // detector leaves -- submarine conceals again
-    editSessionState(session, draft => { draft.units.galley.position = { q: 5, r: 5 }; });
+    editSessionState(session, draft => { fixtureValue(draft.units.galley).position = { q: 5, r: 5 }; });
     scanSubmarineSightings(session, bus); // concealed: clears the "already notified" entry
 
     // detector returns
-    editSessionState(session, draft => { draft.units.galley.position = { q: 1, r: 0 }; });
+    editSessionState(session, draft => { fixtureValue(draft.units.galley).position = { q: 1, r: 0 }; });
     const emit = vi.spyOn(bus, 'emit');
     scanSubmarineSightings(session, bus);
 
@@ -274,7 +275,7 @@ describe('focusNotificationTarget', () => {
   it('centers the camera and reports a currently-visible target as focused', () => {
     const state = makeFixture();
     const coord = { q: 3, r: 4 };
-    state.civilizations.player.visibility = { tiles: { [hexKey(coord)]: 'visible' } };
+    fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey(coord)]: 'visible' } };
     const session = createGameSession(state);
     const renderLoop = { camera: { centerOn: vi.fn() } };
     const notifier = { toast: vi.fn() };
@@ -290,7 +291,7 @@ describe('focusNotificationTarget', () => {
     const state = makeFixture();
     const coord = { q: 3, r: 4 };
     // Stated, not inherited from wherever this seed happens to start the player: the tile was seen and is not now.
-    state.civilizations.player.visibility = { tiles: { [hexKey(coord)]: 'fog' } };
+    fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey(coord)]: 'fog' } };
     const session = createGameSession(state);
     const renderLoop = { camera: { centerOn: vi.fn() } };
     const notifier = { toast: vi.fn() };

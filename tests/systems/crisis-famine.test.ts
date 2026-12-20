@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { ActiveCrisis, GameState, HexTile } from '@/core/types';
@@ -28,8 +29,8 @@ function withFamineCrisis(overrides: Partial<ActiveCrisis> = {}, cityOverrides: 
     cities: {
       ...state.cities,
       c1: {
-        ...state.cities.c1,
-        ownedTiles: [...state.cities.c1.ownedTiles, extraCoord],
+        ...fixtureValue(state.cities.c1),
+        ownedTiles: [...fixtureValue(state.cities.c1).ownedTiles, extraCoord],
         ...(cityOverrides.population !== undefined ? { population: cityOverrides.population } : {}),
       },
     },
@@ -42,7 +43,7 @@ describe('#590 MR3 — famine resolver', () => {
   it('ticks turnsInStage each turn', () => {
     const { state } = withFamineCrisis();
     const next = processCrisisTurn(state, new EventBus());
-    expect(next.activeCrises!['crisis-1'].turnsInStage).toBe(3);
+    expect(fixtureValue(next.activeCrises!['crisis-1']).turnsInStage).toBe(3);
   });
 
   it('halves the effective pop-loss interval when the target civ has epidemic-control', () => {
@@ -52,15 +53,15 @@ describe('#590 MR3 — famine resolver', () => {
     const { state, civId } = withFamineCrisis({ turnsInStage: 0 }, { population: 50 });
     const veteranState: GameState = {
       ...state,
-      civilizations: { ...state.civilizations, [civId]: { ...state.civilizations[civId], challenge: 'veteran' } },
+      civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(state.civilizations[civId]), challenge: 'veteran' } },
     };
     const withTech: GameState = {
       ...veteranState,
       civilizations: {
         ...veteranState.civilizations,
         [civId]: {
-          ...veteranState.civilizations[civId],
-          techState: { ...veteranState.civilizations[civId].techState, completed: ['epidemic-control'] },
+          ...fixtureValue(veteranState.civilizations[civId]),
+          techState: { ...fixtureValue(veteranState.civilizations[civId]).techState, completed: ['epidemic-control'] },
         },
       },
     };
@@ -73,8 +74,8 @@ describe('#590 MR3 — famine resolver', () => {
     }
     // Without the tech: interval 3 -> loses pop on turnsInStage 3 and 6 (2 losses over 6 ticks).
     // With the tech: interval 6 -> loses pop only on turnsInStage 6 (1 loss over 6 ticks).
-    expect(withoutTechState.cities.c1.population).toBe(48);
-    expect(withTechState.cities.c1.population).toBe(49);
+    expect(fixtureValue(withoutTechState.cities.c1).population).toBe(48);
+    expect(fixtureValue(withTechState.cities.c1).population).toBe(49);
   });
 
   it('auto-contains a city after N consecutive turns of positive food surplus, independent of remedy', () => {
@@ -99,7 +100,7 @@ describe('#590 MR3 — famine resolver', () => {
     for (let i = 0; i < FAMINE_CONTAINMENT_SURPLUS_TURNS; i++) {
       working = processCrisisTurn(working, new EventBus());
       const nextPop = working.cities.c1?.population === 1 ? 50 : 1;
-      working = { ...working, cities: { ...working.cities, c1: { ...working.cities.c1, population: nextPop } } };
+      working = { ...working, cities: { ...working.cities, c1: { ...fixtureValue(working.cities.c1), population: nextPop } } };
     }
     expect(working.activeCrises?.['crisis-1']).toBeDefined();
   });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { Spy } from '@/core/types';
 import {
@@ -62,9 +63,9 @@ describe('spy promotions', () => {
 
   it('annuvin spies complete missions one turn faster', () => {
     const { state, spy } = createSpyFromUnit(createEspionageCivState(), 'spy-1', 'player', 'spy_scout', 'seed-1');
-    state.spies[spy.id].status = 'stationed';
-    state.spies[spy.id].targetCivId = 'ai-1';
-    state.spies[spy.id].targetCityId = 'city-1';
+    fixtureValue(state.spies[spy.id]).status = 'stationed';
+    fixtureValue(state.spies[spy.id]).targetCivId = 'ai-1';
+    fixtureValue(state.spies[spy.id]).targetCityId = 'city-1';
 
     const started = startMissionState(
       state,
@@ -72,13 +73,13 @@ describe('spy promotions', () => {
       'gather_intel',
       { type: 'espionage_growth', experienceBonus: 0.2 },
     );
-    expect(started.spies[spy.id].currentMission?.turnsTotal).toBe(2);
+    expect(fixtureValue(started.spies[spy.id]).currentMission?.turnsTotal).toBe(2);
   });
 
   it('annuvin spies gain bonus XP from successful missions', () => {
     const { state, spy } = createSpyFromUnit(createEspionageCivState(), 'spy-1', 'player', 'spy_scout', 'seed-1');
-    state.spies[spy.id].status = 'on_mission';
-    state.spies[spy.id].currentMission = {
+    fixtureValue(state.spies[spy.id]).status = 'on_mission';
+    fixtureValue(state.spies[spy.id]).currentMission = {
       type: 'gather_intel',
       turnsRemaining: 1,
       turnsTotal: 1,
@@ -87,6 +88,6 @@ describe('spy promotions', () => {
     };
 
     const result = processSpyTurn(state, 'seed-2', 1.2);
-    expect(result.state.spies[spy.id].experience).toBe(12);
+    expect(fixtureValue(result.state.spies[spy.id]).experience).toBe(12);
   });
 });

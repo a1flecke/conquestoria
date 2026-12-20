@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { afterEach, vi } from 'vitest';
 import { createNewGame, createHotSeatGame, createDefaultSettings } from '@/core/game-state';
 import { EARTH_START_POSITIONS } from '@/systems/earth-start-positions';
@@ -35,7 +36,7 @@ function expectMajorStartsToRespectSpacing(state: GameState): void {
 
   for (let i = 0; i < starts.length; i++) {
     for (let j = i + 1; j < starts.length; j++) {
-      expect(getStartPositionDistance(state.map, starts[i], starts[j])).toBeGreaterThanOrEqual(minimumDistance);
+      expect(getStartPositionDistance(state.map, fixtureValue(starts[i]), fixtureValue(starts[j]))).toBeGreaterThanOrEqual(minimumDistance);
     }
   }
 }
@@ -157,17 +158,17 @@ describe('createNewGame', () => {
     const maxUnitId = Math.max(
       0,
       ...Object.keys(state.units)
-        .map(id => { const m = /^unit-(\d+)$/.exec(id); return m ? +m[1] : 0; }),
+        .map(id => { const m = /^unit-(\d+)$/.exec(id); return m ? +fixtureValue(m[1]) : 0; }),
     );
     const maxCityId = Math.max(
       0,
       ...Object.keys(state.cities)
-        .map(id => { const m = /^city-(\d+)$/.exec(id); return m ? +m[1] : 0; }),
+        .map(id => { const m = /^city-(\d+)$/.exec(id); return m ? +fixtureValue(m[1]) : 0; }),
     );
     const maxCampId = Math.max(
       0,
       ...Object.keys(state.barbarianCamps)
-        .map(id => { const m = /^camp-(\d+)$/.exec(id); return m ? +m[1] : 0; }),
+        .map(id => { const m = /^camp-(\d+)$/.exec(id); return m ? +fixtureValue(m[1]) : 0; }),
     );
     expect(state.idCounters.nextUnitId).toBeGreaterThan(maxUnitId);
     expect(state.idCounters.nextCityId).toBeGreaterThan(maxCityId);
@@ -182,21 +183,21 @@ describe('createNewGame', () => {
 
   it('creates civilizations with civType and diplomacy', () => {
     const state = createNewGame('egypt', 'test-seed');
-    expect(state.civilizations.player.civType).toBe('egypt');
-    expect(state.civilizations.player.diplomacy).toBeDefined();
-    expect(state.civilizations.player.diplomacy.relationships).toHaveProperty('ai-1');
-    expect(state.civilizations['ai-1'].civType).not.toBe('egypt');
-    expect(state.civilizations['ai-1'].diplomacy).toBeDefined();
+    expect(fixtureValue(state.civilizations.player).civType).toBe('egypt');
+    expect(fixtureValue(state.civilizations.player).diplomacy).toBeDefined();
+    expect(fixtureValue(state.civilizations.player).diplomacy.relationships).toHaveProperty('ai-1');
+    expect(fixtureValue(state.civilizations['ai-1']).civType).not.toBe('egypt');
+    expect(fixtureValue(state.civilizations['ai-1']).diplomacy).toBeDefined();
   });
 
   it('applies Greece diplomacy start bonus', () => {
     const state = createNewGame('greece', 'test-seed');
-    expect(state.civilizations.player.diplomacy.relationships['ai-1']).toBe(20);
+    expect(fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1']).toBe(20);
   });
 
   it('defaults to generic civType when no civType provided', () => {
     const state = createNewGame(undefined, 'test-seed');
-    expect(state.civilizations.player.civType).toBe('generic');
+    expect(fixtureValue(state.civilizations.player).civType).toBe('generic');
   });
 
   it('createNewGame accepts mapSize parameter', () => {
@@ -302,8 +303,8 @@ describe('createNewGame', () => {
       customCivilizations: [customCiv],
     });
 
-    expect(state.civilizations.player.civType).toBe('custom-sunfolk');
-    expect(state.civilizations.player.name).toBe('Sunfolk');
+    expect(fixtureValue(state.civilizations.player).civType).toBe('custom-sunfolk');
+    expect(fixtureValue(state.civilizations.player).name).toBe('Sunfolk');
   });
 
   it('AI opponents can be assigned Wakanda or Avalon from the playable civ pool', () => {
@@ -355,7 +356,7 @@ describe('minor civ integration', () => {
     expect(Object.keys(state.minorCivs).length).toBeGreaterThanOrEqual(4);
     for (const mc of Object.values(state.minorCivs)) {
       expect(state.cities[mc.cityId]).toBeDefined();
-      expect(state.cities[mc.cityId].owner).toMatch(/^mc-/);
+      expect(fixtureValue(state.cities[mc.cityId]).owner).toMatch(/^mc-/);
     }
   });
 
@@ -421,8 +422,8 @@ describe('createHotSeatGame', () => {
     expect(state.hotSeat).toBeDefined();
     expect(state.hotSeat!.playerCount).toBe(3);
     expect(state.currentPlayer).toBe('player-1');
-    expect(state.civilizations['player-1'].civType).toBe('egypt');
-    expect(state.civilizations['ai-1'].isHuman).toBe(false);
+    expect(fixtureValue(state.civilizations['player-1']).civType).toBe('egypt');
+    expect(fixtureValue(state.civilizations['ai-1']).isHuman).toBe(false);
     expect(state.map.width).toBe(50);
   });
 
@@ -444,12 +445,12 @@ describe('createHotSeatGame', () => {
     const maxUnitId = Math.max(
       0,
       ...Object.keys(state.units)
-        .map(id => { const m = /^unit-(\d+)$/.exec(id); return m ? +m[1] : 0; }),
+        .map(id => { const m = /^unit-(\d+)$/.exec(id); return m ? +fixtureValue(m[1]) : 0; }),
     );
     const maxCityId = Math.max(
       0,
       ...Object.keys(state.cities)
-        .map(id => { const m = /^city-(\d+)$/.exec(id); return m ? +m[1] : 0; }),
+        .map(id => { const m = /^city-(\d+)$/.exec(id); return m ? +fixtureValue(m[1]) : 0; }),
     );
     expect(state.idCounters.nextUnitId).toBeGreaterThan(maxUnitId);
     expect(state.idCounters.nextCityId).toBeGreaterThan(maxCityId);
@@ -624,7 +625,7 @@ describe('createHotSeatGame — mapScript', () => {
     const starts = ['player-1', 'player-2', 'ai-1'].map(owner => getStartingSettlerByOwner(state, owner)!);
     for (let i = 0; i < starts.length; i++) {
       for (let j = i + 1; j < starts.length; j++) {
-        expect(getStartPositionDistance(state.map, starts[i], starts[j])).toBeGreaterThanOrEqual(4);
+        expect(getStartPositionDistance(state.map, fixtureValue(starts[i]), fixtureValue(starts[j]))).toBeGreaterThanOrEqual(4);
       }
     }
   });

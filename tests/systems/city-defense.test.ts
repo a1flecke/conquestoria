@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   calculateCombatStrengths,
@@ -335,7 +336,7 @@ describe('city defense balance guardrail', () => {
       let exchanges = 0;
       while (defenderHealth > 0 && exchanges < 20) {
         const attackerType = attackers[exchanges % attackers.length];
-        const attacker = createUnit(attackerType, 'p1', { q: 5, r: 5 }, mkC());
+        const attacker = createUnit(fixtureValue(attackerType), 'p1', { q: 5, r: 5 }, mkC());
         const defender = { ...createUnit('rifleman', 'p2', { q: 6, r: 5 }, mkC()), health: defenderHealth };
         const result = resolveCombat(
           attacker,

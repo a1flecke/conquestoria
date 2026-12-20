@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -27,7 +28,7 @@ interface Fixture { state: GameState; cityId: string; mine: { q: number; r: numb
 
 function fixture(seed: string, options: { stock?: number; progress?: number; mine?: 'eligible' | 'unfinished' | 'occupied' | 'none' } = {}): Fixture {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
-  const civ = state.civilizations.player;
+  const civ = fixtureValue(state.civilizations.player);
   civ.techState.completed = [...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech'])];
 
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
@@ -42,7 +43,7 @@ function fixture(seed: string, options: { stock?: number; progress?: number; min
 
   // Strip natural iron, then place a controlled mine on a tile the city owns.
   for (const cityId of civ.cities) {
-    for (const coord of state.cities[cityId].ownedTiles) {
+    for (const coord of fixtureValue(state.cities[cityId]).ownedTiles) {
       const tile = state.map.tiles[hexKey(coord)];
       if (tile?.resource === 'iron') delete (tile as { resource?: string }).resource;
     }
@@ -71,13 +72,13 @@ function fixture(seed: string, options: { stock?: number; progress?: number; min
   };
 
   if (options.mine === 'occupied') {
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     state.units['unit-raider'] = {
       id: 'unit-raider', type: 'warrior', owner: 'ai-1', position: { ...mine },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     } as GameState['units'][string];
-    state.civilizations['ai-1'].units.push('unit-raider');
+    fixtureValue(state.civilizations['ai-1']).units.push('unit-raider');
   }
 
   return { state, cityId: city.id, mine };
@@ -88,7 +89,7 @@ function runPhase(state: GameState): GameState {
 }
 
 function ironBalance(state: GameState) {
-  return getReserveBalance(state.materialReservesByCiv!.player, iron);
+  return getReserveBalance(fixtureValue(state.materialReservesByCiv!.player), iron);
 }
 
 describe('#1506 MR09 — commerce-resources round phase', () => {
@@ -97,13 +98,13 @@ describe('#1506 MR09 — commerce-resources round phase', () => {
     const afterPhase = runPhase(state);
 
     expect(ironBalance(afterPhase)).toEqual({ native: 10, imported: 0 });
-    expect(getCommittedQuantity(afterPhase.materialReservesByCiv!.player, iron)).toBe(10);
-    expect(afterPhase.materialReservesByCiv!.player.lastAccruedTurn).toBe(state.turn);
+    expect(getCommittedQuantity(fixtureValue(afterPhase.materialReservesByCiv!.player), iron)).toBe(10);
+    expect(fixtureValue(afterPhase.materialReservesByCiv!.player).lastAccruedTurn).toBe(state.turn);
     expect(getCityMaterialProjection(afterPhase, cityId).funded).toBe(true);
 
     const city = afterPhase.cities[cityId];
     const result = processCity(
-      city, afterPhase.map, 0, 2, buildProductionCostContext(afterPhase, 'player', cityId), 'generic', undefined, undefined, true,
+      fixtureValue(city), afterPhase.map, 0, 2, buildProductionCostContext(afterPhase, 'player', cityId), 'generic', undefined, undefined, true,
     );
     expect(result.production.withheldByMaterials).toBe(false);
     expect(result.production.appliedToBuild).toBe(2);
@@ -116,11 +117,11 @@ describe('#1506 MR09 — commerce-resources round phase', () => {
       const { state, cityId } = fixture(`commerce-${mine}`, { stock: 8, mine });
       const afterPhase = runPhase(state);
       expect(ironBalance(afterPhase), mine).toEqual({ native: 8, imported: 0 });
-      expect(getCommittedQuantity(afterPhase.materialReservesByCiv!.player, iron)).toBe(0);
+      expect(getCommittedQuantity(fixtureValue(afterPhase.materialReservesByCiv!.player), iron)).toBe(0);
       expect(getCityMaterialProjection(afterPhase, cityId).funded).toBe(false);
 
       const result = processCity(
-        afterPhase.cities[cityId], afterPhase.map, 0, 2,
+        fixtureValue(afterPhase.cities[cityId]), afterPhase.map, 0, 2,
         buildProductionCostContext(afterPhase, 'player', cityId), 'generic', undefined, undefined, false,
       );
       expect(result.city.productionProgress, mine).toBe(23);
@@ -145,7 +146,7 @@ describe('#1506 MR09 — commerce-resources round phase', () => {
 
     const nextRound = runPhase({ ...first, turn: first.turn + 1 });
     expect(ironBalance(nextRound).native).toBe(12);
-    expect(nextRound.materialReservesByCiv!.player.lastAccruedTurn).toBe(first.turn + 1);
+    expect(fixtureValue(nextRound.materialReservesByCiv!.player).lastAccruedTurn).toBe(first.turn + 1);
   });
 
   it('caps by headroom including incoming claims and retains owned overflow', () => {
@@ -176,20 +177,20 @@ describe('#1506 MR09 — commerce-resources round phase', () => {
     if (!freeTile) throw new Error('no free tile');
     const second = foundCity('player', freeTile.coord, state.map, {
       nextUnitId: 9100, nextCityId: 9100, nextCampId: 9100, nextQuestId: 9100,
-    }, { civType: civ.civType });
+    }, { civType: fixtureValue(civ).civType });
     state.cities[second.id] = second;
-    civ.cities.push(second.id);
+    fixtureValue(civ).cities.push(second.id);
     second.ownedTiles = [...second.ownedTiles, mine];
 
     const accrued = runPhase(state);
     // One source × 2 = 2, not 4.
     expect(ironBalance(accrued)).toEqual({ native: 10, imported: 0 });
-    expect(accrued.cities[cityId].productionMaterials).toBeDefined();
+    expect(fixtureValue(accrued.cities[cityId]).productionMaterials).toBeDefined();
   });
 
   it('does not accrue for an eliminated civ and ignores the current viewer', () => {
     const { state } = fixture('commerce-eliminated');
-    state.civilizations.player.isEliminated = true;
+    fixtureValue(state.civilizations.player).isEliminated = true;
     state.currentPlayer = 'ai-1';
     const after = runPhase(state);
     expect(after.materialReservesByCiv?.player?.lastAccruedTurn ?? -1).toBe(-1);
@@ -197,12 +198,12 @@ describe('#1506 MR09 — commerce-resources round phase', () => {
 
   it('spends the held recipe exactly once on natural completion', () => {
     const { state, cityId } = fixture('commerce-consume', { stock: 10 });
-    const funded = runPhase({ ...state, materialReservesByCiv: { player: { ...state.materialReservesByCiv!.player, lastAccruedTurn: state.turn } } });
-    expect(getCommittedQuantity(funded.materialReservesByCiv!.player, iron)).toBe(10);
+    const funded = runPhase({ ...state, materialReservesByCiv: { player: { ...fixtureValue(state.materialReservesByCiv!.player), lastAccruedTurn: state.turn } } });
+    expect(getCommittedQuantity(fixtureValue(funded.materialReservesByCiv!.player), iron)).toBe(10);
 
     const spent = consumeCityMaterialCommitment(funded, cityId);
     expect(ironBalance(spent)).toEqual({ native: 0, imported: 0 });
-    expect(spent.materialReservesByCiv!.player.reservations).toEqual([]);
+    expect(fixtureValue(spent.materialReservesByCiv!.player).reservations).toEqual([]);
 
     // A second call is a no-op: completion cannot debit twice.
     const again = consumeCityMaterialCommitment(spent, cityId);

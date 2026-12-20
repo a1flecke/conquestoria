@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, GameState, HexTile } from '@/core/types';
 import { migrateLandmassSeamTags } from '@/storage/migrations/steps/landmass-seam-tags';
@@ -38,23 +39,23 @@ function splitSeamState(wrapsHorizontally = true): GameState {
 describe('schema 41 — landmass seam tags', () => {
   it('gives a seam-crossing landmass one tag and folds its records, keeping the later turn', () => {
     const migrated = migrateLandmassSeamTags(splitSeamState());
-    const tag = migrated.map.tiles['0,1'].regionKey!;
+    const tag = fixtureValue(migrated.map.tiles['0,1']).regionKey!;
 
-    expect(migrated.map.tiles['9,1'].regionKey).toBe(tag);
-    expect(migrated.map.tiles['4,1'].regionKey).toBeUndefined();
-    expect(migrated.civilizations.p1.lastCombatTurnByLandmass).toEqual({ [tag]: 9 });
-    expect(migrated.civilizations.p2.lastCombatTurnByLandmass).toEqual({ [tag]: 2 });
+    expect(fixtureValue(migrated.map.tiles['9,1']).regionKey).toBe(tag);
+    expect(fixtureValue(migrated.map.tiles['4,1']).regionKey).toBeUndefined();
+    expect(fixtureValue(migrated.civilizations.p1).lastCombatTurnByLandmass).toEqual({ [tag]: 9 });
+    expect(fixtureValue(migrated.civilizations.p2).lastCombatTurnByLandmass).toEqual({ [tag]: 2 });
     expect(migrated.pirateFleetCooldownByCivLandmass).toEqual({ [`p1:${tag}`]: 30 });
     expect(migrated.resurgentCampCooldownByCivLandmass).toEqual({ [`p2:${tag}`]: 40 });
     const council = (migrated as unknown as { councilMemory: { entries: Array<{ subjects: { regionKey: string } }> } }).councilMemory;
-    expect(council.entries[0].subjects.regionKey).toBe(tag);
+    expect(fixtureValue(council.entries[0]).subjects.regionKey).toBe(tag);
   });
 
   it('leaves a hex-keyed pirate suppression record alone', () => {
     const migrated = migrateLandmassSeamTags(splitSeamState()) as unknown as {
       pirates: { pressure: { suppression: Array<{ regionKey: string }> } };
     };
-    expect(migrated.pirates.pressure.suppression[0].regionKey).toBe('3,1');
+    expect(fixtureValue(migrated.pirates.pressure.suppression[0]).regionKey).toBe('3,1');
   });
 
   it('returns a flat map unchanged', () => {

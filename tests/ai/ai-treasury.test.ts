@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { applyAIGoldSpending } from '@/ai/ai-treasury';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
@@ -389,7 +390,7 @@ describe('applyAIGoldSpending economy-projection reuse (#1125)', () => {
     // Graft an AI civ onto the hot-seat state using the exact same city/gold shape
     // as the solo case, so the only difference between the two runs is hotSeat
     // config + an extra human civ existing alongside -- not a different economy.
-    hotSeat.civilizations['ai-1'] = solo.civilizations['ai-1'];
+    hotSeat.civilizations['ai-1'] = fixtureValue(solo.civilizations['ai-1']);
     for (const cityId of FOUR_CITIES) hotSeat.cities[cityId] = solo.cities[cityId]!;
     // #1724: those grafted cities stand at the solo map's coordinates, and a unit purchase
     // now needs legal terrain there. Use the same map so the comparison isolates the

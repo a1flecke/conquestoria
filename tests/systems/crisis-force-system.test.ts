@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
@@ -31,7 +32,7 @@ describe('crisis-force-system', () => {
 
   it('registers a force with the target personal challenge snapshot', () => {
     const state = createNewGame('rome', 'crisis-force-register', 'small');
-    state.civilizations.player.challenge = 'explorer';
+    fixtureValue(state.civilizations.player).challenge = 'explorer';
     state.units['crisis-1'] = makeCrisisUnit('crisis-1');
 
     const next = registerCrisisForce(state, {
@@ -49,12 +50,12 @@ describe('crisis-force-system', () => {
       createdTurn: state.turn,
       unitIds: ['crisis-1'],
     });
-    expect(next.civilizations.player.units).not.toContain('crisis-1');
+    expect(fixtureValue(next.civilizations.player).units).not.toContain('crisis-1');
   });
 
   it('uses standard severity for an AI target', () => {
     const state = createNewGame('rome', 'crisis-force-ai-severity', 'small');
-    const ai = { ...state.civilizations.player, id: 'ai-1', isHuman: false, challenge: 'veteran' as const };
+    const ai = { ...fixtureValue(state.civilizations.player), id: 'ai-1', isHuman: false, challenge: 'veteran' as const };
     state.civilizations['ai-1'] = ai;
 
     expect(resolveCrisisForceSeverity(state, 'ai-1')).toBe('standard');
@@ -62,14 +63,14 @@ describe('crisis-force-system', () => {
 
   it('keeps a hot-seat target severity after another player changes difficulty', () => {
     const state = createNewGame('rome', 'crisis-force-hot-seat', 'small');
-    state.civilizations.player.challenge = 'explorer';
-    state.civilizations['player-2'] = { ...state.civilizations.player, isHuman: true, challenge: 'veteran' };
+    fixtureValue(state.civilizations.player).challenge = 'explorer';
+    state.civilizations['player-2'] = { ...fixtureValue(state.civilizations.player), isHuman: true, challenge: 'veteran' };
     state.units['crisis-1'] = makeCrisisUnit('crisis-1');
     const registered = registerCrisisForce(state, {
       id: 'stampede-1', targetCivId: 'player', severity: resolveCrisisForceSeverity(state, 'player'),
       createdTurn: state.turn, unitIds: ['crisis-1'],
     });
-    registered.civilizations['player-2'].challenge = 'standard';
+    fixtureValue(registered.civilizations['player-2']).challenge = 'standard';
 
     expect(registered.crisisForces?.['stampede-1']?.severity).toBe('explorer');
     expect(resolveCrisisForceSeverity(registered, 'player-2')).toBe('standard');

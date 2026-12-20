@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import type { Civilization, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createTechState } from '@/systems/tech-system';
@@ -188,11 +189,11 @@ export function makeAutoExploreFixture(options: AutoExploreFixtureOptions = {}):
   }
 
   if (options.foreignBorderNorth) {
-    map.tiles[`${north.q},${north.r}`].owner = 'traders';
+    fixtureValue(map.tiles[`${north.q},${north.r}`]).owner = 'traders';
   }
 
   if (options.wonderNorth) {
-    map.tiles[`${north.q},${north.r}`].wonder = options.wonderNorth;
+    fixtureValue(map.tiles[`${north.q},${north.r}`]).wonder = options.wonderNorth;
   }
 
   let villageId: string | undefined;

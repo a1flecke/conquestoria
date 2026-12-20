@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import type { DiplomaticAction, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
@@ -351,7 +352,7 @@ export function generateFuzzAction(state: GameState, step: number): FuzzAction {
 
   // Diplomacy action with another living major civ
   const otherMajors = Object.keys(state.civilizations).filter(
-    id => id !== civId && !state.civilizations[id].isEliminated,
+    id => id !== civId && !fixtureValue(state.civilizations[id]).isEliminated,
   );
   const targetCivId = pick(otherMajors, rng);
   if (targetCivId) {
@@ -378,8 +379,8 @@ export function replayActionSequence(
   let state = structuredClone(initialState);
   for (let i = 0; i < actions.length; i += 1) {
     try {
-      state = applyFuzzAction(state, actions[i], bus);
-      checkInvariants(state, `replay step ${i} (${actions[i].kind})`);
+      state = applyFuzzAction(state, fixtureValue(actions[i]), bus);
+      checkInvariants(state, `replay step ${i} (${fixtureValue(actions[i]).kind})`);
     } catch (err) {
       return {
         error: err instanceof Error ? err : new Error(String(err)),

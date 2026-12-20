@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
@@ -61,7 +62,7 @@ describe('wonder-discovery-queue', () => {
     queue.notifyActionSettled();
 
     expect(document.body.dataset.activeWonder).toBe('great_volcano');
-    resolvers[0]('continue');
+    fixtureValue(resolvers[0])('continue');
     // #993: the queue now sits on the shared `BigMomentQueue` engine, one
     // async layer deeper than the old bespoke loop -- an extra microtask
     // tick is needed for that layer's own `await` to settle before the

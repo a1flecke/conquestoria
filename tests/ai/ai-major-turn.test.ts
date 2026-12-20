@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { nextPlanPhase, processMajorCivStrategicTurn } from '@/ai/ai-major-turn';
@@ -94,11 +95,11 @@ function makeState(): GameState {
   ] as const) {
     const settler = { ...createUnit('settler', owner, position, state.idCounters), id, movementPointsLeft: 0, hasActed: true };
     state.units[id] = settler;
-    state.civilizations[owner].units.push(id);
+    fixtureValue(state.civilizations[owner]).units.push(id);
   }
-  state.civilizations[AI].diplomacy.atWarWith = [HUMAN];
-  state.civilizations[HUMAN].diplomacy.atWarWith = [AI];
-  state.civilizations[AI].visibility.tiles = Object.fromEntries(
+  fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
+  fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [AI];
+  fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );
   return state;
@@ -132,7 +133,7 @@ function addCity(
   city.id = id;
   state.cities[id] = city;
   state.civilizations[owner]?.cities.push(id);
-  state.map.tiles[hexKey(position)].owner = owner;
+  fixtureValue(state.map.tiles[hexKey(position)]).owner = owner;
   return city;
 }
 
@@ -316,9 +317,9 @@ describe('processMajorCivStrategicTurn', () => {
     const front = addUnit(state, 'front', 'swordsman', AI, { q: 2, r: 3 }, { hasActed: true, movementPointsLeft: 0 });
     if (condition !== 'safe') {
       addUnit(state, 'regroup-threat', 'archer', HUMAN, condition === 'concealed-threat' ? { q: 2, r: 1 } : { q: 1, r: 3 });
-      if (condition === 'hidden-threat') state.civilizations[AI].visibility.tiles['1,3'] = 'fog';
+      if (condition === 'hidden-threat') fixtureValue(state.civilizations[AI]).visibility.tiles['1,3'] = 'fog';
       if (condition === 'concealed-threat') {
-        state.civilizations[HUMAN].civType = 'lothlorien';
+        fixtureValue(state.civilizations[HUMAN]).civType = 'lothlorien';
         state.map.tiles['2,1']!.terrain = 'forest';
       }
     }
@@ -435,8 +436,8 @@ describe('processMajorCivStrategicTurn', () => {
 
   it.each([1, 8])('makes a bounded mixed-force siege against population %s through canonical history', population => {
     let state = makeState();
-    state.civilizations[AI].diplomacy.atWarWith = [];
-    state.civilizations[HUMAN].diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
     addCity(state, 'siege-base', AI, { q: 0, r: 4 });
     const target = addCity(state, 'walled-target', HUMAN, { q: 5, r: 0 });
     target.buildings = ['walls'];
@@ -482,7 +483,7 @@ describe('processMajorCivStrategicTurn', () => {
     const city = addCity(state, 'known-target', HUMAN, { q: 6, r: 0 });
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['known-captor'], { phase: 'advancing' });
     state = refreshLastSeenPresentationsForCiv(state, AI);
-    state.civilizations[AI].visibility.tiles['2,0'] = 'fog';
+    fixtureValue(state.civilizations[AI]).visibility.tiles['2,0'] = 'fog';
     const hidden = structuredClone(state);
     hidden.map.tiles['2,0']!.terrain = 'ocean';
     addUnit(hidden, 'unobserved', 'tank', HUMAN, { q: 2, r: 0 });
@@ -549,7 +550,7 @@ describe('processMajorCivStrategicTurn', () => {
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
     for (const key of ['1,1', '5,1', '0,4', '0,5']) state.map.tiles[key]!.terrain = 'grassland';
     state.map.tiles['0,4']!.owner = AI;
-    state.civilizations[AI].techState.completed = ['agriculture'];
+    fixtureValue(state.civilizations[AI]).techState.completed = ['agriculture'];
     addCity(state, 'home', AI, { q: 0, r: 5 });
     addUnit(state, 'stuck-captor', 'swordsman', AI, { q: 1, r: 1 });
     addUnit(state, 'unrelated-worker', 'worker', AI, { q: 0, r: 4 });
@@ -678,7 +679,7 @@ describe('processMajorCivStrategicTurn', () => {
 
     const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
 
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase).toBe('advancing');
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase).toBe('advancing');
   });
 
   it('#1330: does not mutate the input state (the public entry point clones)', () => {
@@ -767,11 +768,11 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'obsolete', 'spy_scout', AI, home.position, {
       experience: 30,
     });
-    state.civilizations[AI].techState.completed = [
+    fixtureValue(state.civilizations[AI]).techState.completed = [
       'espionage-scouting',
       'espionage-informants',
     ];
-    state.civilizations[AI].gold = 200;
+    fixtureValue(state.civilizations[AI]).gold = 200;
     const target = addCity(state, 'target-city', HUMAN, { q: 5, r: 0 });
     const plan = makePlan(
       { kind: 'city', id: target.id, lastKnownPosition: target.position },
@@ -784,8 +785,8 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.units.obsolete.type).toBe('spy_informant');
-    expect(result.state.units.obsolete.hasActed).toBe(true);
+    expect(fixtureValue(result.state.units.obsolete).type).toBe('spy_informant');
+    expect(fixtureValue(result.state.units.obsolete).hasActed).toBe(true);
     expect(result.actions.some(action => action.unitId === 'obsolete')).toBe(false);
   });
 
@@ -830,9 +831,9 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.cities[target.id].owner).toBe(HUMAN);
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(HUMAN);
     expect(result.actions.some(action => action.kind === 'move')).toBe(true);
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .toMatch(/mobilizing|advancing/);
   });
 
@@ -865,7 +866,7 @@ describe('processMajorCivStrategicTurn', () => {
       kind: 'move',
       unitId: 'captor',
     }));
-    expect(result.state.units.captor.position).not.toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(result.state.units.captor).position).not.toEqual({ q: 0, r: 0 });
   });
 
   it('does not capture during mobilization when no rally point is available', () => {
@@ -888,7 +889,7 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.cities[target.id].owner).toBe(HUMAN);
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(HUMAN);
     expect(result.actions.some(action => action.kind === 'capture-city'))
       .toBe(false);
   });
@@ -917,7 +918,7 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .toBe('scouting');
   });
 
@@ -947,7 +948,7 @@ describe('processMajorCivStrategicTurn', () => {
     );
 
     expect(result.actions.some(action => action.kind === 'attack')).toBe(true);
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .toBe('advancing');
   });
 
@@ -955,7 +956,7 @@ describe('processMajorCivStrategicTurn', () => {
     const state = makeState();
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, 'target-city', HUMAN, { q: 1, r: 0 });
-    state.map.tiles[hexKey(target.position)].improvement = 'farm';
+    fixtureValue(state.map.tiles[hexKey(target.position)]).improvement = 'farm';
     const plan = makePlan(
       { kind: 'city', id: target.id, lastKnownPosition: target.position },
       ['captor'],
@@ -977,8 +978,8 @@ describe('processMajorCivStrategicTurn', () => {
     );
 
     expect(state).toEqual(before);
-    expect(result.state.cities[target.id].owner).toBe(AI);
-    expect(result.state.units.captor.position).toEqual(target.position);
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(AI);
+    expect(fixtureValue(result.state.units.captor).position).toEqual(target.position);
     expect(captured).toHaveBeenCalledOnce();
     expect(flipped).toHaveBeenCalled();
     expect(moved).toHaveBeenCalledOnce();
@@ -990,7 +991,7 @@ describe('processMajorCivStrategicTurn', () => {
       seizeGrantedBy: { generalDefinitionId: 'gen_ramesses', turn: state.turn },
     });
     const target = addCity(state, 'target-city', HUMAN, { q: 1, r: 0 });
-    state.civilizations[AI].generalHistory = [
+    fixtureValue(state.civilizations[AI]).generalHistory = [
       { unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 3, careerEvents: [] },
     ];
     const plan = makePlan(
@@ -1001,8 +1002,8 @@ describe('processMajorCivStrategicTurn', () => {
 
     const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
 
-    expect(result.state.cities[target.id].owner).toBe(AI);
-    expect(result.state.civilizations[AI].generalHistory?.[0].careerEvents).toContainEqual({
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(AI);
+    expect(fixtureValue(fixtureValue(result.state.civilizations[AI]).generalHistory?.[0]).careerEvents).toContainEqual({
       type: 'city-captured', turn: state.turn, cityId: 'target-city', cityName: target.name,
     });
   });
@@ -1042,7 +1043,7 @@ describe('processMajorCivStrategicTurn', () => {
       .toContainEqual(expect.objectContaining({ civId: AI, campId: 'camp' }));
     expect(combat).toHaveBeenCalledOnce();
     expect(destroyed).toHaveBeenCalledOnce();
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .not.toBe('abandoned');
   });
 
@@ -1070,7 +1071,7 @@ describe('processMajorCivStrategicTurn', () => {
     const bus = new EventBus();
     const destroyed = vi.fn();
     bus.on('barbarian:camp-destroyed', destroyed);
-    const goldBefore = state.civilizations[AI].gold;
+    const goldBefore = fixtureValue(state.civilizations[AI]).gold;
 
     const result = processMajorCivStrategicTurn(
       state,
@@ -1079,7 +1080,7 @@ describe('processMajorCivStrategicTurn', () => {
     );
 
     expect(result.state.barbarianCamps.camp).toBeUndefined();
-    expect(result.state.civilizations[AI].gold).toBe(goldBefore + (15 + 1 * 2));
+    expect(fixtureValue(result.state.civilizations[AI]).gold).toBe(goldBefore + (15 + 1 * 2));
     expect(result.state.legendaryWonderHistory?.destroyedStrongholds)
       .toContainEqual(expect.objectContaining({ civId: AI, campId: 'camp' }));
     expect(destroyed).toHaveBeenCalledOnce();
@@ -1116,8 +1117,8 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('does not attack or capture a peaceful major civilization', () => {
     const state = makeState();
-    state.civilizations[AI].diplomacy.atWarWith = [];
-    state.civilizations[HUMAN].diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, 'target-city', HUMAN, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1132,7 +1133,7 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.cities[target.id].owner).toBe(HUMAN);
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(HUMAN);
     expect(result.actions.some(action =>
       action.kind === 'attack' || action.kind === 'capture-city'))
       .toBe(false);
@@ -1158,8 +1159,8 @@ describe('processMajorCivStrategicTurn', () => {
     );
 
     expect(result.state.units['last-defender']).toBeUndefined();
-    expect(result.state.cities[target.id].owner).toBe(AI);
-    expect(result.state.units.captor.position).toEqual(target.position);
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(AI);
+    expect(fixtureValue(result.state.units.captor).position).toEqual(target.position);
     expect(result.actions.map(action => action.kind))
       .toEqual(['attack', 'capture-city']);
   });
@@ -1190,7 +1191,7 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.cities[target.id].owner).toBe(HUMAN); // repelled, not captured
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(HUMAN); // repelled, not captured
     const captorAfter = result.state.units.captor;
     if (captorAfter) {
       // Survived the counter-fire: must be marked as having acted, not silently reverted.
@@ -1200,7 +1201,7 @@ describe('processMajorCivStrategicTurn', () => {
     } else {
       // Counter-fire killed it -- must actually be gone, not resurrected by a stale
       // pre-assault state, and pruned from the owner's roster.
-      expect(result.state.civilizations[AI].units).not.toContain('captor');
+      expect(fixtureValue(result.state.civilizations[AI]).units).not.toContain('captor');
     }
   });
 
@@ -1208,7 +1209,7 @@ describe('processMajorCivStrategicTurn', () => {
     const state = makeState();
     addCity(state, 'home', AI, { q: 1, r: 2 });
     addUnit(state, 'worker', 'worker', AI, { q: 2, r: 2 });
-    state.map.tiles['2,2'].owner = AI;
+    fixtureValue(state.map.tiles['2,2']).owner = AI;
     const plan = makePlan(
       { kind: 'region', id: 'home-region', anchor: { q: 2, r: 2 } },
       ['worker'],
@@ -1227,15 +1228,15 @@ describe('processMajorCivStrategicTurn', () => {
       bus,
     );
 
-    expect(result.state.map.tiles['2,2'].improvement).not.toBe('none');
-    expect(result.state.units.worker.hasActed).toBe(true);
+    expect(fixtureValue(result.state.map.tiles['2,2']).improvement).not.toBe('none');
+    expect(fixtureValue(result.state.units.worker).hasActed).toBe(true);
     expect(started).toHaveBeenCalledOnce();
   });
 
   it('establishes a legal resource outpost and consumes the expedition', () => {
     const state = makeState();
-    state.civilizations[AI].techState.completed.push('bronze-working');
-    state.map.tiles['2,2'].resource = 'iron';
+    fixtureValue(state.civilizations[AI]).techState.completed.push('bronze-working');
+    fixtureValue(state.map.tiles['2,2']).resource = 'iron';
     addUnit(state, 'expedition', 'expedition', AI, { q: 2, r: 2 });
     const plan = makePlan(
       { kind: 'resource', resource: 'iron', position: { q: 2, r: 2 } },
@@ -1252,15 +1253,15 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.map.tiles['2,2'].improvement)
+    expect(fixtureValue(result.state.map.tiles['2,2']).improvement)
       .toBe('resource_outpost');
     expect(result.state.units.expedition).toBeUndefined();
-    expect(result.state.civilizations[AI].units).not.toContain('expedition');
+    expect(fixtureValue(result.state.civilizations[AI]).units).not.toContain('expedition');
   });
 
   it('loads a land unit through the canonical transport helper', () => {
     const state = makeState();
-    state.map.tiles['4,0'].terrain = 'ocean';
+    fixtureValue(state.map.tiles['4,0']).terrain = 'ocean';
     addUnit(state, 'passenger', 'swordsman', AI, { q: 0, r: 0 });
     addUnit(state, 'transport', 'transport', AI, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1278,8 +1279,8 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.units.passenger.transportId).toBe('transport');
-    expect(result.state.units.transport.cargoUnitIds).toContain('passenger');
+    expect(fixtureValue(result.state.units.passenger).transportId).toBe('transport');
+    expect(fixtureValue(result.state.units.transport).cargoUnitIds).toContain('passenger');
   });
 
   it('unloads endangered cargo through the canonical transport helper', () => {
@@ -1311,8 +1312,8 @@ describe('processMajorCivStrategicTurn', () => {
     );
 
     expect(result.actions[0]?.kind).toBe('unload');
-    expect(result.state.units.cargo.transportId).toBeUndefined();
-    expect(result.state.units.transport.cargoUnitIds).not.toContain('cargo');
+    expect(fixtureValue(result.state.units.cargo).transportId).toBeUndefined();
+    expect(fixtureValue(result.state.units.transport).cargoUnitIds).not.toContain('cargo');
   });
 
   it('uses wrapped adjacency when capturing across the horizontal seam', () => {
@@ -1333,8 +1334,8 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.cities[target.id].owner).toBe(AI);
-    expect(result.state.units.captor.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(AI);
+    expect(fixtureValue(result.state.units.captor).position).toEqual({ q: 0, r: 0 });
   });
 
   it('transitions a badly damaged attacking force into withdrawal', () => {
@@ -1356,7 +1357,7 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .toBe('withdrawing');
     expect(result.actions[0]?.kind).toMatch(/withdraw|rest/);
   });
@@ -1421,7 +1422,7 @@ describe('processMajorCivStrategicTurn', () => {
     minor.isDestroyed = false;
     minor.units = [];
     minor.diplomacy.atWarWith = [AI];
-    state.civilizations[AI].diplomacy.atWarWith.push(minor.id);
+    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith.push(minor.id);
     addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 });
     const target = addCity(state, minor.cityId, minor.id, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1439,8 +1440,8 @@ describe('processMajorCivStrategicTurn', () => {
       bus,
     );
 
-    expect(result.state.minorCivs[minor.id].isDestroyed).toBe(true);
-    expect(result.state.cities[target.id].owner).toBe(AI);
+    expect(fixtureValue(result.state.minorCivs[minor.id]).isDestroyed).toBe(true);
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(AI);
     expect(destroyed).toHaveBeenCalledOnce();
   });
 
@@ -1465,8 +1466,8 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.minorCivs[minor.id].isDestroyed).toBe(false);
-    expect(result.state.cities[target.id].owner).toBe(minor.id);
+    expect(fixtureValue(result.state.minorCivs[minor.id]).isDestroyed).toBe(false);
+    expect(fixtureValue(result.state.cities[target.id]).owner).toBe(minor.id);
     expect(result.actions.some(action =>
       action.kind === 'attack' || action.kind === 'capture-city'))
       .toBe(false);
@@ -1494,8 +1495,8 @@ describe('processMajorCivStrategicTurn', () => {
     );
 
     expect(result.actions).toEqual([]);
-    expect(result.state.units.attacker.position).toEqual(attacker.position);
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.units.attacker).position).toEqual(attacker.position);
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .toBe('abandoned');
   });
 
@@ -1545,7 +1546,7 @@ describe('processMajorCivStrategicTurn', () => {
 
   it('does not withdraw from a stronger nearby civilization while at peace', () => {
     const state = makeState();
-    state.civilizations[AI].diplomacy.atWarWith = [HUMAN];
+    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
     addUnit(state, 'attacker', 'warrior', AI, { q: 0, r: 0 });
     addUnit(state, 'peaceful-army', 'tank', 'ai-2', { q: 2, r: 0 });
     const target = addCity(state, 'target-city', HUMAN, { q: 5, r: 0 });
@@ -1561,7 +1562,7 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .not.toBe('withdrawing');
   });
 
@@ -1602,7 +1603,7 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .not.toBe('withdrawing');
   });
 
@@ -1634,7 +1635,7 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .toBe('consolidating');
   });
 
@@ -1665,9 +1666,9 @@ describe('processMajorCivStrategicTurn', () => {
       new EventBus(),
     );
 
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.phase)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.phase)
       .toBe('consolidating');
-    expect(result.state.opponentAI?.majorCivs[AI].primaryPlan?.lastProgressTurn)
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[AI]).primaryPlan?.lastProgressTurn)
       .toBe(state.turn - 1);
   });
 });
@@ -1675,7 +1676,7 @@ describe('processMajorCivStrategicTurn', () => {
 describe('#1064 non-offensive plan phase', () => {
   it('advances an expand plan to advancing without a capture or frontline unit', () => {
     const state = createNewGame(undefined, 'phase-expand-advances', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const startingPosition = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     addCity(state, 'home', civ.id, startingPosition);
     const home = state.cities[civ.cities[0]!]!;
@@ -1709,7 +1710,7 @@ describe('#1064 non-offensive plan phase', () => {
 
   it('still requires a capture or frontline unit for an offensive plan', () => {
     const state = createNewGame(undefined, 'phase-capture-gated', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const startingPosition = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     addCity(state, 'home', civ.id, startingPosition);
     const home = state.cities[civ.cities[0]!]!;
@@ -1747,7 +1748,7 @@ describe('#1064 non-offensive plan phase', () => {
     // capture role) must stay gated exactly like an offensive plan would, or the fix's
     // blast radius silently widens to five objective types it was never meant to touch.
     const state = createNewGame(undefined, 'phase-repel-still-gated', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const startingPosition = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     addCity(state, 'home', civ.id, startingPosition);
     const home = state.cities[civ.cities[0]!]!;

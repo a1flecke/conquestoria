@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { generateBalancedMap } from '@/systems/balanced-map-generator';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
@@ -30,7 +31,7 @@ describe('generateBalancedMap', () => {
     for (const pos of startPositions) {
       const tile = map.tiles[hexKey(pos)];
       expect(tile).toBeDefined();
-      expect(['ocean', 'coast', 'mountain']).not.toContain(tile.terrain);
+      expect(['ocean', 'coast', 'mountain']).not.toContain(fixtureValue(tile).terrain);
     }
   });
 
@@ -55,16 +56,16 @@ describe('generateBalancedMap', () => {
       let nearestZone = 0;
       let nearestDist = Infinity;
       for (let i = 0; i < startPositions.length; i++) {
-        const d = Math.abs(tile.coord.q - startPositions[i].q) + Math.abs(tile.coord.r - startPositions[i].r);
+        const d = Math.abs(tile.coord.q - fixtureValue(startPositions[i]).q) + Math.abs(tile.coord.r - fixtureValue(startPositions[i]).r);
         if (d < nearestDist) { nearestDist = d; nearestZone = i; }
       }
       if (!['ocean', 'coast', 'mountain', 'snow', 'tundra'].includes(tile.terrain)) {
-        zoneLandCounts[nearestZone]++;
-        if (tile.resource) zoneResourceCounts[nearestZone]++;
+        zoneLandCounts[nearestZone] = fixtureValue(zoneLandCounts[nearestZone]) + 1;
+        if (tile.resource) zoneResourceCounts[nearestZone] = fixtureValue(zoneResourceCounts[nearestZone]) + 1;
       }
     }
     const densities = startPositions.map((_, i) =>
-      zoneLandCounts[i] > 0 ? zoneResourceCounts[i] / zoneLandCounts[i] : 0,
+      fixtureValue(zoneLandCounts[i]) > 0 ? fixtureValue(zoneResourceCounts[i]) / fixtureValue(zoneLandCounts[i]) : 0,
     );
     const meanDensity = densities.reduce((s, d) => s + d, 0) / densities.length;
     for (const density of densities) {
@@ -77,7 +78,7 @@ describe('generateBalancedMap', () => {
     const { map: map2, startPositions: pos2 } = generateBalancedMap(30, 30, 'det-seed', 3);
     expect(JSON.stringify(pos1)).toBe(JSON.stringify(pos2));
     const key = hexKey({ q: 10, r: 10 });
-    expect(map1.tiles[key].terrain).toBe(map2.tiles[key].terrain);
+    expect(fixtureValue(map1.tiles[key]).terrain).toBe(fixtureValue(map2.tiles[key]).terrain);
   });
 
   it('places only terrain-compatible luxury resources and never drops a hotspot luxury onto a start tile (#1900)', () => {

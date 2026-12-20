@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -9,7 +10,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
 
 function getSettlerId(state: GameState, civId: string): string {
-  const settlerId = state.civilizations[civId].units
+  const settlerId = fixtureValue(state.civilizations[civId]).units
     .find(unitId => state.units[unitId]?.type === 'settler');
   if (!settlerId) throw new Error(`missing settler for ${civId}`);
   return settlerId;
@@ -45,7 +46,7 @@ describe('foundCityInState', () => {
     civId => {
       const state = createNewGame(undefined, `founding-parity-${civId}`, 'small');
       const settlerId = getSettlerId(state, civId);
-      const settlerPosition = { ...state.units[settlerId].position };
+      const settlerPosition = { ...fixtureValue(state.units[settlerId]).position };
       const before = structuredClone(state);
       const bus = new EventBus();
       const founded = vi.fn();
@@ -56,11 +57,11 @@ describe('foundCityInState', () => {
 
       expect(state).toEqual(before);
       expect(city).toBeDefined();
-      expect(city.owner).toBe(civId);
+      expect(fixtureValue(city).owner).toBe(civId);
       expect(result.state.units[settlerId]).toBeUndefined();
-      expect(result.state.civilizations[civId].units).not.toContain(settlerId);
-      expect(result.state.civilizations[civId].cities).toContain(result.cityId);
-      expect(result.state.map.tiles[hexKey(settlerPosition)].owner).toBe(civId);
+      expect(fixtureValue(result.state.civilizations[civId]).units).not.toContain(settlerId);
+      expect(fixtureValue(result.state.civilizations[civId]).cities).toContain(result.cityId);
+      expect(fixtureValue(result.state.map.tiles[hexKey(settlerPosition)]).owner).toBe(civId);
       expect(Object.values(result.state.legendaryWonderProjects ?? {})
         .some(project => project.cityId === result.cityId && project.ownerId === civId))
         .toBe(true);
@@ -78,7 +79,7 @@ describe('foundCityInState', () => {
     const settlerId = getSettlerId(state, civId);
     const existingPosition = findDistantLand(
       state,
-      state.units[settlerId].position,
+      fixtureValue(state.units[settlerId]).position,
     );
     const existing = foundCity(
       civId,
@@ -87,16 +88,16 @@ describe('foundCityInState', () => {
       state.idCounters,
     );
     state.cities[existing.id] = existing;
-    state.civilizations[civId].cities = [existing.id];
-    state.civilizations[civId].nearDefeat = true;
+    fixtureValue(state.civilizations[civId]).cities = [existing.id];
+    fixtureValue(state.civilizations[civId]).nearDefeat = true;
     const bus = new EventBus();
     const recovered = vi.fn();
     bus.on('civ:recovered-from-near-defeat', recovered);
 
     const result = foundCityInState(state, settlerId, bus);
 
-    expect(result.state.civilizations[civId].cities).toHaveLength(2);
-    expect(result.state.civilizations[civId].nearDefeat).toBe(false);
+    expect(fixtureValue(result.state.civilizations[civId]).cities).toHaveLength(2);
+    expect(fixtureValue(result.state.civilizations[civId]).nearDefeat).toBe(false);
     expect(recovered).toHaveBeenCalledOnce();
     expect(recovered).toHaveBeenCalledWith({ civId });
   });
@@ -105,16 +106,16 @@ describe('foundCityInState', () => {
     const state = createNewGame(undefined, 'founding-stale-roster', 'small');
     const civId = 'ai-1';
     const settlerId = getSettlerId(state, civId);
-    state.civilizations[civId].cities = ['missing-city'];
-    state.civilizations[civId].nearDefeat = true;
+    fixtureValue(state.civilizations[civId]).cities = ['missing-city'];
+    fixtureValue(state.civilizations[civId]).nearDefeat = true;
     const bus = new EventBus();
     const recovered = vi.fn();
     bus.on('civ:recovered-from-near-defeat', recovered);
 
     const result = foundCityInState(state, settlerId, bus);
 
-    expect(result.state.civilizations[civId].nearDefeat).toBe(true);
-    expect(result.state.civilizations[civId].cities).toEqual([result.cityId]);
+    expect(fixtureValue(result.state.civilizations[civId]).nearDefeat).toBe(true);
+    expect(fixtureValue(result.state.civilizations[civId]).cities).toEqual([result.cityId]);
     expect(recovered).not.toHaveBeenCalled();
   });
 
@@ -124,12 +125,12 @@ describe('foundCityInState', () => {
     const settlerId = getSettlerId(state, civId);
     const nearby = foundCity(
       civId,
-      { ...state.units[settlerId].position },
+      { ...fixtureValue(state.units[settlerId]).position },
       state.map,
       state.idCounters,
     );
     state.cities[nearby.id] = nearby;
-    state.civilizations[civId].cities = [nearby.id];
+    fixtureValue(state.civilizations[civId]).cities = [nearby.id];
     const before = structuredClone(state);
 
     expect(() => foundCityInState(state, settlerId, new EventBus()))
@@ -140,7 +141,7 @@ describe('foundCityInState', () => {
   it('rejects an exhausted settler without mutating the input', () => {
     const state = createNewGame(undefined, 'founding-exhausted', 'small');
     const settlerId = getSettlerId(state, 'player');
-    state.units[settlerId].hasActed = true;
+    fixtureValue(state.units[settlerId]).hasActed = true;
     const before = structuredClone(state);
 
     expect(() => foundCityInState(state, settlerId, new EventBus()))
@@ -151,7 +152,7 @@ describe('foundCityInState', () => {
   it('rejects a settler aboard a transport without mutating the input', () => {
     const state = createNewGame(undefined, 'founding-cargo-settler', 'small');
     const settlerId = getSettlerId(state, 'player');
-    state.units[settlerId].transportId = 'missing-transport';
+    fixtureValue(state.units[settlerId]).transportId = 'missing-transport';
     const before = structuredClone(state);
 
     expect(() => foundCityInState(state, settlerId, new EventBus()))
@@ -162,7 +163,7 @@ describe('foundCityInState', () => {
   it('rejects a terminally eliminated owner without mutating the input', () => {
     const state = createNewGame(undefined, 'founding-eliminated-owner', 'small');
     const settlerId = getSettlerId(state, 'player');
-    state.civilizations.player.isEliminated = true;
+    fixtureValue(state.civilizations.player).isEliminated = true;
     const before = structuredClone(state);
 
     expect(() => foundCityInState(state, settlerId, new EventBus()))
@@ -180,7 +181,7 @@ describe('foundCityInState', () => {
 
     const result = foundCityInState(state, settlerId, bus);
 
-    expect(result.state.cities[result.cityId].owner).toBe(civId);
+    expect(fixtureValue(result.state.cities[result.cityId]).owner).toBe(civId);
     expect(resettled).toHaveBeenCalledOnce();
     expect(resettled).toHaveBeenCalledWith({ civId });
   });
@@ -191,36 +192,36 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     const state = createNewGame(undefined, seed, 'small');
     const civId = 'player';
     const settlerId = getSettlerId(state, civId);
-    const settlerPosition = state.units[settlerId].position;
-    state.map.tiles[hexKey(settlerPosition)].regionKey = 'continent-new';
+    const settlerPosition = fixtureValue(state.units[settlerId]).position;
+    fixtureValue(state.map.tiles[hexKey(settlerPosition)]).regionKey = 'continent-new';
 
     const existingPosition = findDistantLand(state, settlerPosition);
     const existing = foundCity(civId, existingPosition, state.map, state.idCounters);
-    state.map.tiles[hexKey(existing.position)].regionKey = 'continent-home';
+    fixtureValue(state.map.tiles[hexKey(existing.position)]).regionKey = 'continent-home';
     state.cities[existing.id] = existing;
-    state.civilizations[civId].cities = [existing.id];
+    fixtureValue(state.civilizations[civId]).cities = [existing.id];
 
     return { state, civId, settlerId };
   }
 
   it('grants +5 production founding on a foreign landmass with colonial-charter', () => {
     const { state, settlerId } = setUpTwoLandmassCiv('founding-colonial-foreign');
-    state.civilizations.player.techState.completed.push('colonial-charter');
+    fixtureValue(state.civilizations.player).techState.completed.push('colonial-charter');
 
     const result = foundCityInState(state, settlerId, new EventBus());
 
-    expect(result.state.cities[result.cityId].productionProgress).toBe(5);
+    expect(fixtureValue(result.state.cities[result.cityId]).productionProgress).toBe(5);
   });
 
   it('does not grant the bonus founding on the home landmass', () => {
     const { state, settlerId } = setUpTwoLandmassCiv('founding-colonial-home');
-    state.civilizations.player.techState.completed.push('colonial-charter');
-    const settlerPosition = state.units[settlerId].position;
-    state.map.tiles[hexKey(settlerPosition)].regionKey = 'continent-home';
+    fixtureValue(state.civilizations.player).techState.completed.push('colonial-charter');
+    const settlerPosition = fixtureValue(state.units[settlerId]).position;
+    fixtureValue(state.map.tiles[hexKey(settlerPosition)]).regionKey = 'continent-home';
 
     const result = foundCityInState(state, settlerId, new EventBus());
 
-    expect(result.state.cities[result.cityId].productionProgress).toBe(0);
+    expect(fixtureValue(result.state.cities[result.cityId]).productionProgress).toBe(0);
   });
 
   it('does not grant the bonus without colonial-charter researched', () => {
@@ -228,15 +229,15 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
 
     const result = foundCityInState(state, settlerId, new EventBus());
 
-    expect(result.state.cities[result.cityId].productionProgress).toBe(0);
+    expect(fixtureValue(result.state.cities[result.cityId]).productionProgress).toBe(0);
   });
 
   it('does not grant the bonus for a second city on an already-owned foreign landmass', () => {
     const { state, civId, settlerId } = setUpTwoLandmassCiv('founding-colonial-second');
-    state.civilizations.player.techState.completed.push('colonial-charter');
+    fixtureValue(state.civilizations.player).techState.completed.push('colonial-charter');
 
     const firstResult = foundCityInState(state, settlerId, new EventBus());
-    expect(firstResult.state.cities[firstResult.cityId].productionProgress).toBe(5);
+    expect(fixtureValue(firstResult.state.cities[firstResult.cityId]).productionProgress).toBe(5);
 
     const secondPosition = findFoundableLand(firstResult.state);
     firstResult.state.units['second-settler'] = {
@@ -244,11 +245,11 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
       position: secondPosition, movementPointsLeft: 2,
       health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
-    firstResult.state.civilizations[civId].units.push('second-settler');
-    firstResult.state.map.tiles[hexKey(secondPosition)].regionKey = 'continent-new';
+    fixtureValue(firstResult.state.civilizations[civId]).units.push('second-settler');
+    fixtureValue(firstResult.state.map.tiles[hexKey(secondPosition)]).regionKey = 'continent-new';
 
     const secondResult = foundCityInState(firstResult.state, 'second-settler', new EventBus());
-    expect(secondResult.state.cities[secondResult.cityId].productionProgress).toBe(0);
+    expect(fixtureValue(secondResult.state.cities[secondResult.cityId]).productionProgress).toBe(0);
   });
 
   // One continent crossing the horizontal seam: an ocean channel down the middle of the map leaves only the seam
@@ -267,11 +268,11 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     state.map.tiles = tagLandmassRegions(state.map);
 
     const settlerId = getSettlerId(state, civId);
-    state.units[settlerId].position = { q: width - 3, r: 5 };
+    fixtureValue(state.units[settlerId]).position = { q: width - 3, r: 5 };
     const existing = foundCity(civId, { q: 2, r: 5 }, state.map, state.idCounters);
     state.cities[existing.id] = existing;
-    state.civilizations[civId].cities = [existing.id];
-    state.civilizations[civId].techState.completed.push('colonial-charter');
+    fixtureValue(state.civilizations[civId]).cities = [existing.id];
+    fixtureValue(state.civilizations[civId]).techState.completed.push('colonial-charter');
     return { state, settlerId };
   }
 
@@ -280,7 +281,7 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
 
     const result = foundCityInState(state, settlerId, new EventBus());
 
-    expect(result.state.cities[result.cityId].productionProgress).toBe(0);
+    expect(fixtureValue(result.state.cities[result.cityId]).productionProgress).toBe(0);
   });
 
   it('control: without the wrap the far edge is a different landmass and earns the bonus', () => {
@@ -288,14 +289,14 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
 
     const result = foundCityInState(state, settlerId, new EventBus());
 
-    expect(result.state.cities[result.cityId].productionProgress).toBe(5);
+    expect(fixtureValue(result.state.cities[result.cityId]).productionProgress).toBe(5);
   });
 
   it('leaves the input state and idCounters completely unmutated without whole-state cloning (#1956)', () => {
     const { state, settlerId } = setUpSeamContinent('founding-immutability-no-clone', false);
     const beforeNextCityId = state.idCounters.nextCityId;
     const beforeCityCount = Object.keys(state.cities).length;
-    const beforeCivCities = [...state.civilizations.player.cities];
+    const beforeCivCities = [...fixtureValue(state.civilizations.player).cities];
 
     const result = foundCityInState(state, settlerId, new EventBus());
 
@@ -305,7 +306,7 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     expect(state.cities[result.cityId]).toBeUndefined();
     expect(state.units[settlerId]).toBeDefined();
     expect(result.state.units[settlerId]).toBeUndefined();
-    expect(state.civilizations.player.cities).toEqual(beforeCivCities);
-    expect(result.state.civilizations.player.cities).toContain(result.cityId);
+    expect(fixtureValue(state.civilizations.player).cities).toEqual(beforeCivCities);
+    expect(fixtureValue(result.state.civilizations.player).cities).toContain(result.cityId);
   });
 });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import {
   TECH_TREE,
   createTechState,
@@ -111,9 +112,9 @@ describe('getAvailableTechs', () => {
     const state = createTechState();
     const available = getAvailableTechs(state);
     const firstTech = available[0];
-    state.completed.push(firstTech.id);
+    state.completed.push(fixtureValue(firstTech).id);
     const newAvailable = getAvailableTechs(state);
-    expect(newAvailable.find(t => t.id === firstTech.id)).toBeUndefined();
+    expect(newAvailable.find(t => t.id === fixtureValue(firstTech).id)).toBeUndefined();
   });
 
   it('unlocks techs when prerequisites are met', () => {
@@ -141,7 +142,7 @@ describe('processResearch', () => {
   it('adds science points to current research', () => {
     const state = createTechState();
     const available = getAvailableTechs(state);
-    const updated = startResearch({ ...state }, available[0].id);
+    const updated = startResearch({ ...state }, fixtureValue(available[0]).id);
     const result = processResearch(updated, 1);
     expect(result.state.researchProgress).toBe(1);
     expect(result.completedTech).toBeNull();
@@ -151,12 +152,12 @@ describe('processResearch', () => {
     const state = createTechState();
     const available = getAvailableTechs(state);
     const tech = available[0];
-    let updated = startResearch({ ...state }, tech.id);
-    updated.researchProgress = tech.cost - 1;
+    let updated = startResearch({ ...state }, fixtureValue(tech).id);
+    updated.researchProgress = fixtureValue(tech).cost - 1;
 
     const result = processResearch(updated, 10);
-    expect(result.completedTech).toBe(tech.id);
-    expect(result.state.completed).toContain(tech.id);
+    expect(result.completedTech).toBe(fixtureValue(tech).id);
+    expect(result.state.completed).toContain(fixtureValue(tech).id);
     expect(result.state.currentResearch).toBeNull();
     // #1942: unqueued overflow science (10 - 1 = 9) is banked for the next chosen tech.
     expect(result.state.researchProgress).toBe(9);
@@ -408,7 +409,7 @@ describe('getTechById', () => {
 
   it('sees a tech added to the tree in place, rather than answering from a stale index', () => {
     expect(getTechById('synthetic-late-tech')).toBeUndefined(); // builds the index first
-    const synthetic = { ...TECH_TREE[0], id: 'synthetic-late-tech' };
+    const synthetic = { ...fixtureValue(TECH_TREE[0]), id: 'synthetic-late-tech' };
     TECH_TREE.push(synthetic);
     try {
       expect(getTechById('synthetic-late-tech')).toBe(synthetic);

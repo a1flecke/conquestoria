@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import {
@@ -134,22 +135,22 @@ describe('#593 MR6 — routeLoyaltyWarning', () => {
     const { sink, calls } = makeSink();
     routeLoyaltyWarning(state, { cityId: 'c1', pressuringCivId: 'p2', stage: 'start', turnsRemaining: 18 }, sink as never);
     expect(calls).toHaveLength(1);
-    expect(calls[0].civId).toBe('p2');
-    expect(calls[0].message).toMatch(/Thebes/);
+    expect(fixtureValue(calls[0]).civId).toBe('p2');
+    expect(fixtureValue(calls[0]).message).toMatch(/Thebes/);
   });
 
   it('final stage message differs from start/midpoint phrasing', () => {
     const state = makeState();
     const { sink, calls } = makeSink();
     routeLoyaltyWarning(state, { cityId: 'c1', pressuringCivId: 'p2', stage: 'final', turnsRemaining: 1 }, sink as never);
-    expect(calls[0].type).toBe('warning');
+    expect(fixtureValue(calls[0]).type).toBe('warning');
   });
 
   it('#594 MR7: tags the toast with the loyalty-warning sfx cue', () => {
     const state = makeState();
     const { sink, calls } = makeSink();
     routeLoyaltyWarning(state, { cityId: 'c1', pressuringCivId: 'p2', stage: 'midpoint', turnsRemaining: 9 }, sink as never);
-    expect(calls[0].sfxCue).toBe('loyalty-warning');
+    expect(fixtureValue(calls[0]).sfxCue).toBe('loyalty-warning');
   });
 });
 
@@ -167,7 +168,7 @@ describe('#593 MR6 — routeCityDefected', () => {
     const { sink, calls } = makeSink();
     routeCityDefected(state, { cityId: 'c1', fromCivId: 'mc-1', toCivId: 'p1' }, sink as never);
     expect(calls).toHaveLength(1);
-    expect(calls[0].civId).toBe('p1');
+    expect(fixtureValue(calls[0]).civId).toBe('p1');
   });
 
   it('#594 MR7: tags every toast with the city-defected sfx cue', () => {

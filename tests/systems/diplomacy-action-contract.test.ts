@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #1221 — the diplomatic executor re-checks exactly what the offer surface checks, and says why it refused.
  *
@@ -33,39 +34,39 @@ const ALL_ACTIONS: readonly DiplomaticAction[] = [
 
 function baseGame(): GameState {
   const state = createNewGame(undefined, 'diplomacy-action-contract', 'small');
-  state.civilizations.player.diplomacy.relationships['ai-1'] = 40;
-  state.civilizations['ai-1'].diplomacy.relationships.player = 40;
+  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 40;
+  fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 40;
   return state;
 }
 
 function meet(state: GameState): GameState {
-  state.civilizations.player.knownCivilizations = ['ai-1'];
-  state.civilizations['ai-1'].knownCivilizations = ['player'];
+  fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
   return state;
 }
 
 function unlock(state: GameState, era: number): GameState {
-  state.civilizations.player.techState.completed = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
+  fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
   return state;
 }
 
 function atWar(state: GameState): GameState {
-  state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-  state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
   return state;
 }
 
 function actorIsVassal(state: GameState): GameState {
-  state.civilizations.player.diplomacy.vassalage.overlord = 'ai-1';
+  fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
   return state;
 }
 
 function targetIsActorsVassal(state: GameState): GameState {
   const treaty = { type: 'vassalage' as const, civA: 'player', civB: 'ai-1', turnsRemaining: -1 };
-  state.civilizations.player.diplomacy.vassalage.vassals = ['ai-1'];
-  state.civilizations['ai-1'].diplomacy.vassalage.overlord = 'player';
-  state.civilizations.player.diplomacy.treaties = [{ ...treaty }];
-  state.civilizations['ai-1'].diplomacy.treaties = [{ ...treaty }];
+  fixtureValue(state.civilizations.player).diplomacy.vassalage.vassals = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.overlord = 'player';
+  fixtureValue(state.civilizations.player).diplomacy.treaties = [{ ...treaty }];
+  fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [{ ...treaty }];
   return state;
 }
 
@@ -75,7 +76,7 @@ const SCENARIOS: Array<[string, () => GameState]> = [
   ['met, no techs', () => meet(baseGame())],
   ['met, only the non-aggression tech', () => {
     const state = meet(baseGame());
-    state.civilizations.player.techState.completed = [...NAP_TECHS];
+    fixtureValue(state.civilizations.player).techState.completed = [...NAP_TECHS];
     return state;
   }],
   ['met, era 4 techs', () => unlock(meet(baseGame()), 4)],
@@ -145,7 +146,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
     const state = meet(baseGame());
     const outcome = applyDiplomaticAction(state, 'player', 'ai-1', 'non_aggression_pact', new EventBus());
     expect(outcome.ok).toBe(false);
-    expect(outcome.state.civilizations.player.diplomacy.treaties).toHaveLength(0);
+    expect(fixtureValue(outcome.state.civilizations.player).diplomacy.treaties).toHaveLength(0);
     expect(outcome.state.pendingDiplomacyRequests ?? []).toHaveLength(0);
   });
 
@@ -176,7 +177,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
     it('an unmet civ is refused as "not met" whether or not it is secretly a vassal, and the copy names nobody', () => {
       const plain = unlock(baseGame(), 4);
       const secretVassal = unlock(baseGame(), 4);
-      secretVassal.civilizations['ai-1'].diplomacy.vassalage.overlord = 'ai-2';
+      fixtureValue(secretVassal.civilizations['ai-1']).diplomacy.vassalage.overlord = 'ai-2';
       for (const action of ['declare_war', 'alliance', 'trade_agreement'] as const) {
         const a = resolveDiplomaticAction(plain, 'player', 'ai-1', action);
         const b = resolveDiplomaticAction(secretVassal, 'player', 'ai-1', action);
@@ -205,12 +206,12 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
         viewerId: 'player',
         hidden: [
           edit('there is no such civilization', state => { delete state.civilizations['ai-1']; }),
-          edit('the unmet civ is a vassal', state => { state.civilizations['ai-1'].diplomacy.vassalage.overlord = 'ai-2'; }),
-          edit('the unmet civ holds a vassal', state => { state.civilizations['ai-1'].diplomacy.vassalage.vassals = ['ai-2']; }),
+          edit('the unmet civ is a vassal', state => { fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.overlord = 'ai-2'; }),
+          edit('the unmet civ holds a vassal', state => { fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['ai-2']; }),
           edit('the unmet civ broke away from someone else', state => {
-            state.civilizations['ai-1'].breakaway = { originOwnerId: 'ai-2' } as never;
+            fixtureValue(state.civilizations['ai-1']).breakaway = { originOwnerId: 'ai-2' } as never;
           }),
-          edit('the unmet civ is at war with someone else', state => { state.civilizations['ai-1'].diplomacy.atWarWith = ['ai-2']; }),
+          edit('the unmet civ is at war with someone else', state => { fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['ai-2']; }),
         ],
         earned: [edit('the actor meets the civ', meet)],
       });

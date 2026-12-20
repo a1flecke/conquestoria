@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -649,7 +650,7 @@ describe('map type selection', () => {
     clickButtonWithText('Start Campaign');
 
     expect(onStartSolo).toHaveBeenCalled();
-    const config = onStartSolo.mock.calls[0][0];
+    const config = fixtureValue(onStartSolo.mock.calls[0])[0];
     expect(config.mapScript).toBe('single-continent');
     expect(config.startPlacementMode).toBe('balanced');
     expect(config.seed).toMatch(/^solo-setup-/);

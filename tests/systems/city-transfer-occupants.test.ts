@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Unit } from '@/core/types';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
@@ -29,19 +30,19 @@ function cededCityWithOccupants(seed: string) {
     && Object.values(state.cities).every(other => mapDistance(state.map, other.position, tile.coord) >= 6))!;
   const second = foundCity('ai-1', elsewhere.coord, state.map, counters);
   state.cities[second.id] = second;
-  state.civilizations['ai-1'].cities.push(second.id);
+  fixtureValue(state.civilizations['ai-1']).cities.push(second.id);
   const add = (unit: Unit) => {
     state.units[unit.id] = unit;
-    state.civilizations[unit.owner].units.push(unit.id);
+    fixtureValue(state.civilizations[unit.owner]).units.push(unit.id);
     return unit;
   };
   // The ceding civ's own garrison stands in the city.
-  const garrison = Object.values(state.units).find(unit => unit.owner === 'ai-1' && hexKey(unit.position) === hexKey(city.position))
-    ?? add(createUnit('warrior', 'ai-1', city.position, counters));
+  const garrison = Object.values(state.units).find(unit => unit.owner === 'ai-1' && hexKey(unit.position) === hexKey(fixtureValue(city).position))
+    ?? add(createUnit('warrior', 'ai-1', fixtureValue(city).position, counters));
   // An aircraft based at the city's airfield.
-  state.cities[cityId] = { ...city, buildings: [...city.buildings, 'airfield'] };
-  const plane = add({ ...createUnit('biplane', 'ai-1', city.position, counters), airBase: { kind: 'city', cityId } });
-  return { state, cityId, garrisonId: garrison.id, planeId: plane.id, cityPosition: city.position };
+  state.cities[cityId] = { ...fixtureValue(city), buildings: [...fixtureValue(city).buildings, 'airfield'] };
+  const plane = add({ ...createUnit('biplane', 'ai-1', fixtureValue(city).position, counters), airBase: { kind: 'city', cityId } });
+  return { state, cityId, garrisonId: garrison.id, planeId: plane.id, cityPosition: fixtureValue(city).position };
 }
 
 describe('a city that changes hands without a battle leaves no foreign units inside it', () => {
@@ -51,7 +52,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
 
     const after = transferCapturedCityOwnership(state, cityId, 'player', state.turn);
 
-    expect(after.cities[cityId].owner).toBe('player');
+    expect(fixtureValue(after.cities[cityId]).owner).toBe('player');
     assertSaveStateInvariants(after, 'after the transfer');
     // The garrison is not deleted: it stands next to the city it left, still its owner's.
     const garrison = after.units[garrisonId];
@@ -68,7 +69,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
       { kind: 'transfer_city', cityId, fromCivId: 'ai-1', toCivId: 'player' },
     ], state.turn, new EventBus());
 
-    expect(next.cities[cityId].owner).toBe('player');
+    expect(fixtureValue(next.cities[cityId]).owner).toBe('player');
     expect(next.units[garrisonId]?.owner).toBe('ai-1');
     assertSaveStateInvariants(next, 'after the settlement');
   });
@@ -86,7 +87,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     ship.cargoUnitIds = [rider.id];
     for (const unit of [ship, rider]) {
       state.units[unit.id] = unit;
-      state.civilizations['ai-1'].units.push(unit.id);
+      fixtureValue(state.civilizations['ai-1']).units.push(unit.id);
     }
     assertSaveStateInvariants(state, 'before the transfer');
 
@@ -101,7 +102,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     const { state, cityId, garrisonId, planeId } = cededCityWithOccupants('razed-airfield');
     // A raze, like any capture, needs the city's ground defenders gone first.
     delete state.units[garrisonId];
-    state.civilizations['ai-1'].units = state.civilizations['ai-1'].units.filter(id => id !== garrisonId);
+    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
     assertSaveStateInvariants(state, 'before the raze');
 
     const result = resolveMajorCityCapture(state, cityId, 'player', 'raze', state.turn);
@@ -116,7 +117,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
   it('a city destroyed by a siege leaves no aircraft based at it and no ship beached on its land', () => {
     const { state, cityId, garrisonId, planeId, cityPosition } = cededCityWithOccupants('siege-destroyed-city');
     delete state.units[garrisonId];
-    state.civilizations['ai-1'].units = state.civilizations['ai-1'].units.filter(id => id !== garrisonId);
+    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
     // A ship in port: the city tile is land, so once the city is gone the ship must be on water.
     const water = hexNeighbors(cityPosition)[0]!;
     state.map.tiles[hexKey(water)] = { ...state.map.tiles[hexKey(water)]!, terrain: 'coast' };
@@ -125,7 +126,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     }
     const ship = createUnit('galley', 'ai-1', cityPosition, state.idCounters);
     state.units[ship.id] = ship;
-    state.civilizations['ai-1'].units.push(ship.id);
+    fixtureValue(state.civilizations['ai-1']).units.push(ship.id);
     assertSaveStateInvariants(state, 'before the siege');
 
     const after = applyCitySiegeOutcome(state, cityId, { hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0 });
@@ -140,8 +141,8 @@ describe('a city that changes hands without a battle leaves no foreign units ins
   it('a city destroyed by a siege takes its national project, faith and wonder project with it, as a razed one does', () => {
     const { state, cityId, garrisonId } = cededCityWithOccupants('siege-destroyed-records');
     delete state.units[garrisonId];
-    state.civilizations['ai-1'].units = state.civilizations['ai-1'].units.filter(id => id !== garrisonId);
-    state.cities[cityId] = { ...state.cities[cityId], buildings: [...state.cities[cityId].buildings, 'communal_stores'] };
+    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== garrisonId);
+    state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), buildings: [...fixtureValue(state.cities[cityId]).buildings, 'communal_stores'] };
     state.builtNationalProjects = { 'ai-1:communal_stores': { civId: 'ai-1', cityId, eraBuilt: 1 } };
     state.cityFaith = { ...(state.cityFaith ?? {}), [cityId]: { followers: {} } as never };
     state.legendaryWonderProjects = {

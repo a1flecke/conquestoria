@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -76,8 +77,8 @@ describe('createTerritoryInspectionPanel', () => {
   function makeInspectionState(): GameState {
     const state = createNewGame(undefined, 'territory-inspection-panel', 'small');
     state.cities = {};
-    state.civilizations.player.cities = [];
-    state.civilizations['ai-1'].cities = [];
+    fixtureValue(state.civilizations.player).cities = [];
+    fixtureValue(state.civilizations['ai-1']).cities = [];
 
     const holder = foundCity('player', { q: 5, r: 5 }, state.map, mkC());
     holder.id = 'holder-city';
@@ -87,12 +88,12 @@ describe('createTerritoryInspectionPanel', () => {
     challenger.name = 'Athens';
     state.cities[holder.id] = holder;
     state.cities[challenger.id] = challenger;
-    state.civilizations.player.cities = [holder.id];
-    state.civilizations['ai-1'].cities = [challenger.id];
+    fixtureValue(state.civilizations.player).cities = [holder.id];
+    fixtureValue(state.civilizations['ai-1']).cities = [challenger.id];
 
     const coord = { q: 6, r: 5 };
     state.map.tiles[hexKey(coord)] = {
-      ...state.map.tiles[hexKey(coord)],
+      ...fixtureValue(state.map.tiles[hexKey(coord)]),
       coord,
       terrain: 'grassland',
       elevation: 'lowland',
@@ -101,7 +102,7 @@ describe('createTerritoryInspectionPanel', () => {
       improvementTurnsLeft: 0,
       resource: 'wheat',
     };
-    state.civilizations.player.visibility.tiles[hexKey(coord)] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(coord)] = 'visible';
     state.territoryFrontiers = {
       [hexKey(coord)]: {
         coord,
@@ -133,7 +134,7 @@ describe('createTerritoryInspectionPanel', () => {
 
   it('redacts frontier details for fog-known tiles', () => {
     const state = makeInspectionState();
-    state.civilizations.player.visibility.tiles['6,5'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['6,5'] = 'fog';
 
     const panel = createTerritoryInspectionPanel(state, { q: 6, r: 5 }, 'player');
 
@@ -147,9 +148,9 @@ describe('createTerritoryInspectionPanel', () => {
   it('shows resource name and type when viewer has the enabling tech', () => {
     const state = makeInspectionState();
     // Replace resource with a valid ResourceType
-    state.map.tiles['6,5'] = { ...state.map.tiles['6,5'], resource: 'gems' };
+    state.map.tiles['6,5'] = { ...fixtureValue(state.map.tiles['6,5']), resource: 'gems' };
     // Grant the enabling tech (gems → mining-tech)
-    state.civilizations.player.techState.completed = ['mining-tech'];
+    fixtureValue(state.civilizations.player).techState.completed = ['mining-tech'];
 
     const panel = createTerritoryInspectionPanel(state, { q: 6, r: 5 }, 'player');
 
@@ -158,7 +159,7 @@ describe('createTerritoryInspectionPanel', () => {
 
   it('hides resource row when viewer lacks the enabling tech', () => {
     const state = makeInspectionState();
-    state.map.tiles['6,5'] = { ...state.map.tiles['6,5'], resource: 'gems' };
+    state.map.tiles['6,5'] = { ...fixtureValue(state.map.tiles['6,5']), resource: 'gems' };
     // techState.completed defaults to [] from createNewGame — no tech granted
 
     const panel = createTerritoryInspectionPanel(state, { q: 6, r: 5 }, 'player');
@@ -186,8 +187,8 @@ describe('createTerritoryInspectionPanel', () => {
     state.completedLegendaryWonders = {
       'oracle-of-delphi': { ownerId: 'player', cityId: 'city-river', turnCompleted: 20 },
     };
-    state.civilizations.player.visibility.tiles[hexKey(state.cities['city-river'].position)] = 'visible';
-    const panel = createTerritoryInspectionPanel(state, state.cities['city-river'].position, 'player', () => {});
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
+    const panel = createTerritoryInspectionPanel(state, fixtureValue(state.cities['city-river']).position, 'player', () => {});
 
     expect(panel.textContent).toContain('Completed legendary wonders');
     expect(panel.textContent).toContain('Oracle of Delphi');
@@ -196,18 +197,18 @@ describe('createTerritoryInspectionPanel', () => {
   it('lists every completed owned legendary wonder in an overflow city', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     const city = state.cities['city-river'];
-    state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
     state.completedLegendaryWonders = {
-      'oracle-of-delphi': { ownerId: 'player', cityId: city.id, turnCompleted: 1 },
-      'grand-canal': { ownerId: 'player', cityId: city.id, turnCompleted: 2 },
-      'sun-spire': { ownerId: 'player', cityId: city.id, turnCompleted: 3 },
-      'world-archive': { ownerId: 'player', cityId: city.id, turnCompleted: 4 },
-      'moonwell-gardens': { ownerId: 'player', cityId: city.id, turnCompleted: 5 },
-      'ironroot-foundry': { ownerId: 'player', cityId: city.id, turnCompleted: 6 },
-      'tidecaller-bastion': { ownerId: 'player', cityId: city.id, turnCompleted: 7 },
+      'oracle-of-delphi': { ownerId: 'player', cityId: fixtureValue(city).id, turnCompleted: 1 },
+      'grand-canal': { ownerId: 'player', cityId: fixtureValue(city).id, turnCompleted: 2 },
+      'sun-spire': { ownerId: 'player', cityId: fixtureValue(city).id, turnCompleted: 3 },
+      'world-archive': { ownerId: 'player', cityId: fixtureValue(city).id, turnCompleted: 4 },
+      'moonwell-gardens': { ownerId: 'player', cityId: fixtureValue(city).id, turnCompleted: 5 },
+      'ironroot-foundry': { ownerId: 'player', cityId: fixtureValue(city).id, turnCompleted: 6 },
+      'tidecaller-bastion': { ownerId: 'player', cityId: fixtureValue(city).id, turnCompleted: 7 },
     };
 
-    const panel = createTerritoryInspectionPanel(state, city.position, 'player');
+    const panel = createTerritoryInspectionPanel(state, fixtureValue(city).position, 'player');
 
     expect(panel.textContent).toContain('Oracle of Delphi');
     expect(panel.textContent).toContain('Grand Canal');
@@ -216,8 +217,8 @@ describe('createTerritoryInspectionPanel', () => {
 
   it('mentions known-rival legendary landmarks only on the matching completed known coordinate', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    const rivalCoord = state.cities['city-rival'].position;
-    state.civilizations.player.visibility.tiles[hexKey(rivalCoord)] = 'visible';
+    const rivalCoord = fixtureValue(state.cities['city-rival']).position;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(rivalCoord)] = 'visible';
     state.legendaryWonderIntel = {
       player: [
         {
@@ -255,8 +256,8 @@ describe('createTerritoryInspectionPanel', () => {
 
   it('mentions remembered known-rival legendary landmarks on fogged matching coordinates', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    const rivalCoord = state.cities['city-rival'].position;
-    state.civilizations.player.visibility.tiles[hexKey(rivalCoord)] = 'fog';
+    const rivalCoord = fixtureValue(state.cities['city-rival']).position;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(rivalCoord)] = 'fog';
     state.legendaryWonderIntel = {
       player: [
         {
@@ -293,8 +294,8 @@ describe('createTerritoryInspectionPanel', () => {
 
   it('does not mention known-rival landmarks from started, completed, or host-location intel alone', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    const rivalCoord = state.cities['city-rival'].position;
-    state.civilizations.player.visibility.tiles[hexKey(rivalCoord)] = 'visible';
+    const rivalCoord = fixtureValue(state.cities['city-rival']).position;
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(rivalCoord)] = 'visible';
     state.legendaryWonderIntel = {
       player: [
         {

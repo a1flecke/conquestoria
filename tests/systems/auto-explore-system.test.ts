@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { chooseAutoExploreMove, applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { foundCity } from '@/systems/city-system';
@@ -24,14 +25,14 @@ describe('auto-explore-system', () => {
     unit.movementPointsLeft = 1;
     state.map.tiles['1,1']!.terrain = 'coast';
     state.map.tiles['2,1']!.terrain = 'ocean';
-    state.civilizations.player.visibility.tiles['2,1'] = 'unexplored';
+    fixtureValue(state.civilizations.player).visibility.tiles['2,1'] = 'unexplored';
 
     const result = applyAutoExploreOrder(state, unitId);
 
     expect(result?.ok).toBe(true);
     if (!result?.ok) return;
     expect(result.state.units[unitId]?.position).toEqual({ q: 2, r: 1 });
-    expect(result.state.civilizations.player.visibility.tiles['2,1']).toBe('visible');
+    expect(fixtureValue(result.state.civilizations.player).visibility.tiles['2,1']).toBe('visible');
   });
 
   it('moves toward the charted frontier regardless of the unseen tile terrain', () => {
@@ -39,11 +40,11 @@ describe('auto-explore-system', () => {
     const unit = state.units[unitId]!;
     unit.type = 'galleon';
     unit.automation = undefined;
-    state.civilizations.player.isHuman = false;
+    fixtureValue(state.civilizations.player).isHuman = false;
     state.map.tiles['1,1']!.terrain = 'coast';
     state.map.tiles['2,1']!.terrain = 'coast';
-    state.civilizations.player.visibility.tiles['2,1'] = 'fog';
-    state.civilizations.player.visibility.tiles['3,1'] = 'unexplored';
+    fixtureValue(state.civilizations.player).visibility.tiles['2,1'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['3,1'] = 'unexplored';
     const leash = { anchor: unit.position, maxDistance: 4, frontierOnly: true };
     const unseenHex = state.map.tiles['3,1']!;
 
@@ -66,7 +67,7 @@ describe('auto-explore-system', () => {
     const city = foundCity('raiders', cityCoord, state.map, state.idCounters);
     city.id = 'undefended-raider-city';
     state.cities[city.id] = city;
-    state.civilizations.raiders.cities.push(city.id);
+    fixtureValue(state.civilizations.raiders).cities.push(city.id);
 
     const order = chooseAutoExploreMove(state, unitId);
 
@@ -106,11 +107,11 @@ describe('auto-explore-system', () => {
     const sea = Object.values(state.map.tiles)
       .filter(tile => tile.terrain === 'ocean')
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]!;
-    const ship = createUnit('destroyer', civ.id, sea.coord, state.idCounters);
+    const ship = createUnit('destroyer', fixtureValue(civ).id, sea.coord, state.idCounters);
     ship.automation = { mode: 'auto-explore', startedTurn: state.turn, lastTargets: [] };
     state.units[ship.id] = ship;
-    civ.units.push(ship.id);
-    civ.visibility.tiles = { [hexKey(sea.coord)]: 'visible' };
+    fixtureValue(civ).units.push(ship.id);
+    fixtureValue(civ).visibility.tiles = { [hexKey(sea.coord)]: 'visible' };
 
     const order = chooseAutoExploreMove(state, ship.id);
 
@@ -152,14 +153,14 @@ describe('auto-explore-system', () => {
       }
     }
     const start: HexCoord = { q: width - 2, r: 2 };
-    for (let q = 0; q < width; q++) state.map.tiles[`${q},0`].terrain = 'ocean';
-    for (let r = 0; r < height; r++) state.map.tiles[`${width - 1},${r}`].terrain = 'ocean';
+    for (let q = 0; q < width; q++) fixtureValue(state.map.tiles[`${q},0`]).terrain = 'ocean';
+    for (let r = 0; r < height; r++) fixtureValue(state.map.tiles[`${width - 1},${r}`]).terrain = 'ocean';
 
-    state.units[unitId].position = start;
-    state.units[unitId].movementPointsLeft = 1;
-    state.units[unitId].automation = { mode: 'auto-explore', lastTargets: [], startedTurn: 1 };
+    fixtureValue(state.units[unitId]).position = start;
+    fixtureValue(state.units[unitId]).movementPointsLeft = 1;
+    fixtureValue(state.units[unitId]).automation = { mode: 'auto-explore', lastTargets: [], startedTurn: 1 };
 
-    const player = state.civilizations.player;
+    const player = fixtureValue(state.civilizations.player);
     player.visibility.tiles = {};
     for (let q = 0; q < width; q++) {
       for (let r = 0; r < height; r++) {
@@ -175,14 +176,14 @@ describe('auto-explore-system', () => {
   // resetting movement each round the same way turn-processing does, and returns the
   // full position trajectory.
   function driveAutoExplore(state: GameState, unitId: string, turns: number): string[] {
-    const trajectory: string[] = [hexKey(state.units[unitId].position)];
+    const trajectory: string[] = [hexKey(fixtureValue(state.units[unitId]).position)];
     for (let turn = 0; turn < turns; turn++) {
-      state.units[unitId].movementPointsLeft = 1;
+      fixtureValue(state.units[unitId]).movementPointsLeft = 1;
       if (!chooseAutoExploreMove(state, unitId)) break;
       // #1199: applyAutoExploreOrder is a pure transition; adopt its returned state.
       const explored = applyAutoExploreOrder(state, unitId);
       if (explored?.ok) state = explored.state;
-      trajectory.push(hexKey(state.units[unitId].position));
+      trajectory.push(hexKey(fixtureValue(state.units[unitId]).position));
     }
     return trajectory;
   }

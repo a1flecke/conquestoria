@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
   getWarTravelTurnLimit,
@@ -116,12 +117,12 @@ describe('personality war reach (#1866)', () => {
       for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
       const captor = { ...createUnit('swordsman', AI, { q: 0, r: 0 }, state.idCounters), id: 'captor' };
       state.units.captor = captor;
-      state.civilizations[AI].units.push('captor');
+      fixtureValue(state.civilizations[AI]).units.push('captor');
       const city = foundCity(RIVAL, { q: DISTANCE, r: 0 }, state.map, state.idCounters);
       city.id = 'rival-city';
       state.cities[city.id] = city;
-      state.civilizations[RIVAL].cities.push(city.id);
-      state.map.tiles[hexKey(city.position)].owner = RIVAL;
+      fixtureValue(state.civilizations[RIVAL]).cities.push(city.id);
+      fixtureValue(state.map.tiles[hexKey(city.position)]).owner = RIVAL;
       const plan: AIStrategicPlan = {
         id: 'plan', actorId: AI, objective: 'capture',
         target: { kind: 'city', id: city.id, lastKnownPosition: city.position },

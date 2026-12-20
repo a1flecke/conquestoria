@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, UnitType } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
@@ -16,7 +17,7 @@ export function addUnit(state: GameState, owner: string, type: UnitType, positio
   const unit = createUnit(type, owner, position, state.idCounters);
   unit.id = id;
   state.units[id] = unit;
-  state.civilizations[owner].units.push(id);
+  fixtureValue(state.civilizations[owner]).units.push(id);
   return unit;
 }
 
@@ -26,23 +27,23 @@ export function makeTributeState(): GameState {
   state.turn = 20;
   const demander = state.civilizations[DEMANDER];
   const target = state.civilizations[TARGET];
-  demander.techState.completed = techsThroughEra(3);
-  demander.knownCivilizations = [TARGET];
-  target.knownCivilizations = [DEMANDER];
-  demander.diplomacy.relationships[TARGET] = 0;
-  target.diplomacy.relationships[DEMANDER] = 0;
-  demander.gold = 100;
-  target.gold = 100;
+  fixtureValue(demander).techState.completed = techsThroughEra(3);
+  fixtureValue(demander).knownCivilizations = [TARGET];
+  fixtureValue(target).knownCivilizations = [DEMANDER];
+  fixtureValue(demander).diplomacy.relationships[TARGET] = 0;
+  fixtureValue(target).diplomacy.relationships[DEMANDER] = 0;
+  fixtureValue(demander).gold = 100;
+  fixtureValue(target).gold = 100;
   for (let i = 0; i < 6; i++) addUnit(state, DEMANDER, 'swordsman', { q: 1 + i, r: 1 }, `tribute-own-${i}`);
   const seen = addUnit(state, TARGET, 'warrior', TARGET_SPOT, 'tribute-target-seen');
-  demander.visibility.tiles[hexKey(seen.position)] = 'visible';
+  fixtureValue(demander).visibility.tiles[hexKey(seen.position)] = 'visible';
   return state;
 }
 
 
 /** The target can see the demander's units (so its own perception of the demander is usable). */
 export function letTargetSeeDemander(state: GameState): void {
-  for (const id of state.civilizations[DEMANDER].units) {
-    state.civilizations[TARGET].visibility.tiles[hexKey(state.units[id].position)] = 'visible';
+  for (const id of fixtureValue(state.civilizations[DEMANDER]).units) {
+    fixtureValue(state.civilizations[TARGET]).visibility.tiles[hexKey(fixtureValue(state.units[id]).position)] = 'visible';
   }
 }

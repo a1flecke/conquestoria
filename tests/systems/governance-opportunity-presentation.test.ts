@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { Civilization, GameState } from '@/core/types';
 import { getGovernanceOpportunity, GOVERNANCE_OPPORTUNITY_PRIORITY, isGovernanceUnlocked } from '@/systems/governance-opportunity-presentation';
@@ -58,7 +59,7 @@ describe('governance opportunity (#1373)', () => {
       ...state,
       civilizations: {
         ...state.civilizations,
-        player: { ...state.civilizations.player, techState: { ...state.civilizations.player.techState, completed: [] } },
+        player: { ...fixtureValue(state.civilizations.player), techState: { ...fixtureValue(state.civilizations.player).techState, completed: [] } },
       },
     };
     expect(isGovernanceUnlocked(eraOne, 'player')).toBe(false);

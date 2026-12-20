@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   EVENT_CHAIN_DEFINITIONS,
@@ -56,7 +57,7 @@ describe('event-chain-definitions (#990)', () => {
       ...base,
       civilizations: {
         ...base.civilizations,
-        [civId]: { ...base.civilizations[civId], diplomacy: { ...base.civilizations[civId].diplomacy, atWarWith: ['p2'] } },
+        [civId]: { ...fixtureValue(base.civilizations[civId]), diplomacy: { ...fixtureValue(base.civilizations[civId]).diplomacy, atWarWith: ['p2'] } },
       },
     };
     const warChoice = chooseAiFinancialPanicOption(atWar, civId);

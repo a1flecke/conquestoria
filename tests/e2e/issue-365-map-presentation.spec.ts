@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -123,12 +124,12 @@ test('moving a member out of the crowded stack preserves its rendered size', asy
   const stack = await getOnScreenCopy(page, '#unit-sprites > [data-member-ids*="issue-365-lead"]');
   const before = stack.box;
 
-  await clickVisibleHex(page, FIXTURE.units['issue-365-lead'].position);
+  await clickVisibleHex(page, fixtureValue(FIXTURE.units['issue-365-lead']).position);
   const leadButton = page.locator('[data-unit-stack-item="true"][data-unit-id="issue-365-lead"]');
   await expect(leadButton).toBeVisible();
   await leadButton.click();
 
-  const origin = FIXTURE.units['issue-365-lead'].position;
+  const origin = fixtureValue(FIXTURE.units['issue-365-lead']).position;
   const target = findMoveTarget(origin);
   await clickVisibleHex(page, target);
 

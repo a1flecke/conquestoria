@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import {
   generateMap,
   findStartPositions,
@@ -65,8 +66,8 @@ describe('generateMap', () => {
   it('generates polar ice at top and bottom rows', () => {
     const topTile = map.tiles[hexKey({ q: 15, r: 0 })];
     const bottomTile = map.tiles[hexKey({ q: 15, r: 29 })];
-    expect(['snow', 'tundra']).toContain(topTile.terrain);
-    expect(['snow', 'tundra']).toContain(bottomTile.terrain);
+    expect(['snow', 'tundra']).toContain(fixtureValue(topTile).terrain);
+    expect(['snow', 'tundra']).toContain(fixtureValue(bottomTile).terrain);
   });
 
   it('places ocean tiles', () => {
@@ -83,14 +84,14 @@ describe('generateMap', () => {
     const map2 = generateMap(30, 30, 'test-seed-123');
     expect(Object.keys(map.tiles).length).toBe(Object.keys(map2.tiles).length);
     const sampleKey = hexKey({ q: 10, r: 10 });
-    expect(map.tiles[sampleKey].terrain).toBe(map2.tiles[sampleKey].terrain);
+    expect(fixtureValue(map.tiles[sampleKey]).terrain).toBe(fixtureValue(map2.tiles[sampleKey]).terrain);
   });
 
   it('produces different maps with different seeds', () => {
     const map2 = generateMap(30, 30, 'different-seed');
     let differences = 0;
     for (const key of Object.keys(map.tiles)) {
-      if (map.tiles[key].terrain !== map2.tiles[key]?.terrain) differences++;
+      if (fixtureValue(map.tiles[key]).terrain !== map2.tiles[key]?.terrain) differences++;
     }
     expect(differences).toBeGreaterThan(0);
   });
@@ -191,7 +192,7 @@ describe('placeResources', () => {
 
   it('keeps late strategic resources out of the early terrain-probability pass', () => {
     const tiles = generateBaseTerrain(1, 1, 'early-resource-catalog');
-    const tile = Object.values(tiles)[0];
+    const tile = fixtureValue(Object.values(tiles)[0]);
     tile.terrain = 'hills';
 
     const rolls = [0, 0.999];
@@ -235,7 +236,7 @@ describe('findStartPositions', () => {
       expect(positions).toHaveLength(setup.count);
       for (let i = 0; i < positions.length; i++) {
         for (let j = i + 1; j < positions.length; j++) {
-          expect(getStartPositionDistance(map, positions[i], positions[j])).toBeGreaterThanOrEqual(minimumDistance);
+          expect(getStartPositionDistance(map, fixtureValue(positions[i]), fixtureValue(positions[j]))).toBeGreaterThanOrEqual(minimumDistance);
         }
       }
     }
@@ -249,16 +250,16 @@ describe('findStartPositions', () => {
     for (const pos of positions) {
       const tile = map.tiles[hexKey(pos)];
       expect(tile).toBeDefined();
-      expect(tile.terrain).not.toBe('ocean');
-      expect(tile.terrain).not.toBe('coast');
-      expect(tile.terrain).not.toBe('mountain');
+      expect(fixtureValue(tile).terrain).not.toBe('ocean');
+      expect(fixtureValue(tile).terrain).not.toBe('coast');
+      expect(fixtureValue(tile).terrain).not.toBe('mountain');
     }
   });
 
   it('places start positions far apart', () => {
     const map = generateMap(30, 30, 'start-pos-seed');
     const positions = findStartPositions(map, ['civ-0', 'civ-1'], 'procedural', 'small', { seed: 'test' });
-    const dist = getStartPositionDistance(map, positions[0], positions[1]);
+    const dist = getStartPositionDistance(map, fixtureValue(positions[0]), fixtureValue(positions[1]));
     expect(dist).toBeGreaterThan(8);
   });
 
@@ -282,8 +283,8 @@ describe('findStartPositions', () => {
         for (let i = 0; i < positions.length; i++) {
           for (let j = i + 1; j < positions.length; j++) {
             expect(
-              getStartPositionDistance(map, positions[i], positions[j]),
-              `${setup.width}x${setup.height} ${seed} ${hexKey(positions[i])} -> ${hexKey(positions[j])}`,
+              getStartPositionDistance(map, fixtureValue(positions[i]), fixtureValue(positions[j])),
+              `${setup.width}x${setup.height} ${seed} ${hexKey(fixtureValue(positions[i]))} -> ${hexKey(fixtureValue(positions[j]))}`,
             ).toBeGreaterThanOrEqual(minimumDistance);
           }
         }
@@ -339,7 +340,7 @@ describe('S2a resource catalog coverage in placeResources', () => {
 
     placeResources(tiles, () => rolls.shift() ?? 0);
 
-    expect(tiles['0,0'].resource).not.toBeNull();
+    expect(fixtureValue(tiles['0,0']).resource).not.toBeNull();
   });
 
   it('every early resource appears on its declared terrain after placeResources', () => {
@@ -421,8 +422,8 @@ describe('guaranteeStartResources', () => {
     const nearKey = hexKey({ q: 5, r: 6 });
     const nearTile = map.tiles[nearKey];
     expect(nearTile).toBeDefined();
-    nearTile.terrain = 'grassland';
-    nearTile.resource = 'silk';
+    fixtureValue(nearTile).terrain = 'grassland';
+    fixtureValue(nearTile).resource = 'silk';
 
     const resourcesBefore = Object.fromEntries(
       Object.entries(map.tiles).map(([key, tile]) => [key, tile.resource]),
@@ -432,7 +433,7 @@ describe('guaranteeStartResources', () => {
 
     for (const [key, originalResource] of Object.entries(resourcesBefore)) {
       if (originalResource !== null) {
-        expect(map.tiles[key].resource).toBe(originalResource);
+        expect(fixtureValue(map.tiles[key]).resource).toBe(originalResource);
       }
     }
   });
@@ -448,7 +449,7 @@ describe('guaranteeStartResources', () => {
     guaranteeStartResources(map2, starts, createRng('determinism-test'));
 
     for (const key of Object.keys(map1.tiles)) {
-      expect(map1.tiles[key].resource).toBe(map2.tiles[key].resource);
+      expect(fixtureValue(map1.tiles[key]).resource).toBe(fixtureValue(map2.tiles[key]).resource);
     }
   });
 
@@ -497,8 +498,8 @@ describe('guaranteeStartResources', () => {
     const farHills = map.tiles[hexKey({ q: 32, r: 20 })];
     expect(farMountain).toBeDefined();
     expect(farHills).toBeDefined();
-    farMountain.terrain = 'mountain';
-    farHills.terrain = 'hills';
+    fixtureValue(farMountain).terrain = 'mountain';
+    fixtureValue(farHills).terrain = 'hills';
 
     guaranteeStartResources(map, [start], createRng('radius-escalation-test'));
 

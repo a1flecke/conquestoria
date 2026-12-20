@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, MinorCivLeagueReadiness, OpponentChallenge } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -52,7 +53,7 @@ function eligibleFixture(challenge: OpponentChallenge = 'standard', options: Fix
   state.turn = 400;
   if (options.era !== undefined) {
     advancePlayerCivToEra(state, options.era);
-    state.civilizations['ai-1']!.techState.completed = [...state.civilizations.player.techState.completed];
+    state.civilizations['ai-1']!.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
   }
   addLivingMajors(state, options.extraMajors ?? 0);
   const tuning = MINOR_CIV_GRADUATION_TUNING[challenge];
@@ -490,12 +491,12 @@ describe('planMinorCivGraduations (#497)', () => {
       const { state } = plannerFixture();
       const { player } = state.civilizations;
       const vassal = state.civilizations['ai-2']!;
-      player.diplomacy.vassalage.vassals = ['ai-2'];
+      fixtureValue(player).diplomacy.vassalage.vassals = ['ai-2'];
       vassal.diplomacy.vassalage.overlord = 'player';
       const treaty = (selfId: string, otherId: string) => ({
         type: 'vassalage' as const, civA: selfId, civB: otherId, turnsRemaining: -1,
       });
-      player.diplomacy.treaties.push(treaty('player', 'ai-2') as never);
+      fixtureValue(player).diplomacy.treaties.push(treaty('player', 'ai-2') as never);
       vassal.diplomacy.treaties.push(treaty('ai-2', 'player') as never);
 
       expect(planMinorCivGraduations(state)).toEqual({ status: 'skipped', turn: 400, reason: 'domination-imminent' });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
@@ -13,8 +14,8 @@ describe('selected-unit-highlights', () => {
   it('highlights visible coastal targets for a selected unit aboard a transport', () => {
     const state = createNewGame(undefined, 'embarked-highlight', 'small');
     state.currentPlayer = 'player';
-    state.map.tiles['1,1'] = { ...state.map.tiles['1,1'], terrain: 'coast' };
-    state.map.tiles['2,1'] = { ...state.map.tiles['2,1'], terrain: 'plains' };
+    state.map.tiles['1,1'] = { ...fixtureValue(state.map.tiles['1,1']), terrain: 'coast' };
+    state.map.tiles['2,1'] = { ...fixtureValue(state.map.tiles['2,1']), terrain: 'plains' };
     state.units = {
       transport: {
         ...createUnit('troop_transport', 'player', { q: 1, r: 1 }, mkC()),
@@ -26,9 +27,9 @@ describe('selected-unit-highlights', () => {
       },
       enemy: { ...createUnit('warrior', 'ai-1', { q: 2, r: 1 }, mkC()), id: 'enemy' },
     };
-    state.civilizations.player.units = ['transport', 'cargo'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations.player.visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
+    fixtureValue(state.civilizations.player).units = ['transport', 'cargo'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
 
     expect(buildSelectedUnitHighlights(state, 'cargo').highlights).toContainEqual({
       coord: { q: 2, r: 1 }, type: 'attack',
@@ -46,13 +47,13 @@ describe('selected-unit-highlights', () => {
       catapult: { ...createUnit('catapult', 'player', { q: 1, r: 2 }, mkC()), id: 'catapult', movementPointsLeft: 2 },
       scout: { ...createUnit('scout', 'player', { q: 5, r: 5 }, mkC()), id: 'scout', movementPointsLeft: 2 },
     };
-    state.civilizations.player.units = ['ship', 'catapult', 'scout'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-    state.civilizations.player.visibility.tiles = { '1,1': 'visible', '1,2': 'visible', '2,1': 'visible', '5,5': 'visible' };
+    fixtureValue(state.civilizations.player).units = ['ship', 'catapult', 'scout'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '1,1': 'visible', '1,2': 'visible', '2,1': 'visible', '5,5': 'visible' };
     const city = foundCity('ai-1', { q: 2, r: 1 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities = [city.id];
+    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
 
     // In range and able to bombard.
     expect(buildSelectedUnitHighlights(state, 'ship').highlights).toContainEqual({ coord: { q: 2, r: 1 }, type: 'attack' });
@@ -70,18 +71,18 @@ describe('selected-unit-highlights', () => {
     const state = createNewGame(undefined, 'undefended-city-highlight', 'small');
     state.currentPlayer = 'player';
     for (const key of ['0,0', '1,0', '2,0', '3,0']) {
-      state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = {
       scout: { ...createUnit('scout', 'player', { q: 0, r: 0 }, mkC()), id: 'scout', movementPointsLeft: 3 },
     };
-    state.civilizations.player.units = ['scout'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible' };
+    fixtureValue(state.civilizations.player).units = ['scout'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible' };
     const city = foundCity('ai-1', { q: 2, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities = [city.id];
+    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
 
     const result = buildSelectedUnitHighlights(state, 'scout');
     const movementKeys = result.movementRange.map(hexKey);
@@ -101,13 +102,13 @@ describe('selected-unit-highlights', () => {
     const state = createNewGame(undefined, 'pirate-enclave-highlight', 'small');
     state.currentPlayer = 'player';
     for (const key of ['0,0', '1,0', '2,0']) {
-      state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = {
       scout: { ...createUnit('scout', 'player', { q: 1, r: 0 }, mkC()), id: 'scout', movementPointsLeft: 3 },
     };
-    state.civilizations.player.units = ['scout'];
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
+    fixtureValue(state.civilizations.player).units = ['scout'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
     state.pirates = {
       version: 1, factions: {
         'pirate-1': {
@@ -131,18 +132,18 @@ describe('selected-unit-highlights', () => {
     const state = createNewGame(undefined, 'undefended-city-adjacent-highlight', 'small');
     state.currentPlayer = 'player';
     for (const key of ['0,0', '1,0']) {
-      state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = {
       scout: { ...createUnit('scout', 'player', { q: 0, r: 0 }, mkC()), id: 'scout', movementPointsLeft: 3 },
     };
-    state.civilizations.player.units = ['scout'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible', '1,0': 'visible' };
+    fixtureValue(state.civilizations.player).units = ['scout'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible' };
     const city = foundCity('ai-1', { q: 1, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities = [city.id];
+    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
 
     const result = buildSelectedUnitHighlights(state, 'scout');
 
@@ -156,9 +157,9 @@ describe('selected-unit-highlights', () => {
       mover: { ...createUnit('warrior', 'player', { q: 4, r: 5 }, mkC()), id: 'mover', movementPointsLeft: 2 },
       enemy: { ...createUnit('warrior', 'ai-1', { q: 6, r: 4 }, mkC()), id: 'enemy' },
     };
-    state.civilizations.player.units = ['mover'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations.player.visibility.tiles = {
+    fixtureValue(state.civilizations.player).units = ['mover'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).visibility.tiles = {
       '4,5': 'visible', '5,5': 'visible', '6,4': 'visible',
     };
 
@@ -183,10 +184,10 @@ describe('selected-unit-highlights', () => {
       mover: { ...createUnit('warrior', 'ai-1', { q: 4, r: 5 }, mkC()), id: 'mover', movementPointsLeft: 2 },
       enemy: { ...createUnit('warrior', 'player', { q: 6, r: 4 }, mkC()), id: 'enemy' },
     };
-    state.civilizations.player.units = ['enemy'];
-    state.civilizations['ai-1'].units = ['mover'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-    state.civilizations['ai-1'].visibility.tiles = {
+    fixtureValue(state.civilizations.player).units = ['enemy'];
+    fixtureValue(state.civilizations['ai-1']).units = ['mover'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles = {
       '4,5': 'visible', '5,5': 'visible', '6,4': 'visible',
     };
 
@@ -207,15 +208,15 @@ describe('selected-unit-highlights', () => {
         movementPointsLeft: 2,
       },
     };
-    state.civilizations.player.units = ['warrior'];
-    state.civilizations.player.visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
+    fixtureValue(state.civilizations.player).units = ['warrior'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
     state.map.tiles['1,1'] = {
-      ...state.map.tiles['1,1'],
+      ...fixtureValue(state.map.tiles['1,1']),
       coord: { q: 1, r: 1 },
       terrain: 'coast',
     };
     state.map.tiles['2,1'] = {
-      ...state.map.tiles['2,1'],
+      ...fixtureValue(state.map.tiles['2,1']),
       coord: { q: 2, r: 1 },
       terrain: 'plains',
     };
@@ -248,16 +249,16 @@ describe('selected-unit-highlights', () => {
         movementPointsLeft: 2,
       },
     };
-    state.civilizations.player.units = [];
-    state.civilizations['ai-1'].units = ['warrior'];
-    state.civilizations['ai-1'].visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
+    fixtureValue(state.civilizations.player).units = [];
+    fixtureValue(state.civilizations['ai-1']).units = ['warrior'];
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
     state.map.tiles['1,1'] = {
-      ...state.map.tiles['1,1'],
+      ...fixtureValue(state.map.tiles['1,1']),
       coord: { q: 1, r: 1 },
       terrain: 'coast',
     };
     state.map.tiles['2,1'] = {
-      ...state.map.tiles['2,1'],
+      ...fixtureValue(state.map.tiles['2,1']),
       coord: { q: 2, r: 1 },
       terrain: 'plains',
     };
@@ -285,11 +286,11 @@ describe('selected-unit-highlights', () => {
         id: 'enemy',
       },
     };
-    state.civilizations.player.units = ['warrior'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations.player.visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
-    state.map.tiles['1,1'] = { ...state.map.tiles['1,1'], terrain: 'coast' };
-    state.map.tiles['2,1'] = { ...state.map.tiles['2,1'], terrain: 'plains' };
+    fixtureValue(state.civilizations.player).units = ['warrior'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
+    state.map.tiles['1,1'] = { ...fixtureValue(state.map.tiles['1,1']), terrain: 'coast' };
+    state.map.tiles['2,1'] = { ...fixtureValue(state.map.tiles['2,1']), terrain: 'plains' };
 
     const result = buildSelectedUnitHighlights(state, 'warrior');
 
@@ -314,15 +315,15 @@ describe('selected-unit-highlights', () => {
         committedToRouteId: 'route-1',
       },
     };
-    state.civilizations.player.units = ['caravan'];
-    state.civilizations.player.visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
+    fixtureValue(state.civilizations.player).units = ['caravan'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '1,1': 'visible', '2,1': 'visible' };
     state.map.tiles['1,1'] = {
-      ...state.map.tiles['1,1'],
+      ...fixtureValue(state.map.tiles['1,1']),
       coord: { q: 1, r: 1 },
       terrain: 'coast',
     };
     state.map.tiles['2,1'] = {
-      ...state.map.tiles['2,1'],
+      ...fixtureValue(state.map.tiles['2,1']),
       coord: { q: 2, r: 1 },
       terrain: 'plains',
     };
@@ -342,9 +343,9 @@ describe('selected-unit-highlights', () => {
       warrior: { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'warrior', movementPointsLeft: 2 },
       enemy: { ...createUnit('warrior', 'ai-1', { q: 2, r: 0 }, mkC()), id: 'enemy' },
     };
-    state.civilizations.player.units = ['warrior'];
-    state.civilizations.player.visibility.tiles = { '2,0': 'visible' };
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).units = ['warrior'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '2,0': 'visible' };
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
 
     const result = buildSelectedUnitHighlights(state, 'warrior');
 
@@ -359,9 +360,9 @@ describe('selected-unit-highlights', () => {
       archer: { ...createUnit('archer', 'player', { q: 0, r: 0 }, mkC()), id: 'archer', movementPointsLeft: 2 },
       enemy: { ...createUnit('warrior', 'ai-1', { q: 2, r: 0 }, mkC()), id: 'enemy' },
     };
-    state.civilizations.player.units = ['archer'];
-    state.civilizations.player.visibility.tiles = { '2,0': 'visible' };
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).units = ['archer'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '2,0': 'visible' };
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
 
     const result = buildSelectedUnitHighlights(state, 'archer');
 
@@ -377,9 +378,9 @@ describe('selected-unit-highlights', () => {
       archer: { ...createUnit('archer', 'player', { q: 0, r: 0 }, mkC()), id: 'archer', movementPointsLeft: 2 },
       enemy: { ...createUnit('warrior', 'ai-1', { q: 2, r: 0 }, mkC()), id: 'enemy' },
     };
-    state.civilizations.player.units = ['archer'];
-    state.civilizations.player.visibility.tiles = { '2,0': 'fog' };
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).units = ['archer'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '2,0': 'fog' };
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
 
     const result = buildSelectedUnitHighlights(state, 'archer');
 
@@ -397,10 +398,10 @@ describe('selected-unit-highlights', () => {
     state.units = {
       warrior: { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'warrior', movementPointsLeft: 2 },
     };
-    state.civilizations.player.units = ['warrior'];
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible', '1,0': 'visible' };
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).units = ['warrior'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible' };
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     state.cities.enemyCity = {
       ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
       id: 'enemyCity',
@@ -431,8 +432,8 @@ describe('selected-unit-highlights', () => {
     state.units = {
       worker: { ...createUnit('worker', 'player', { q: 0, r: 0 }, mkC()), id: 'worker', movementPointsLeft: 2 },
     };
-    state.civilizations.player.units = ['worker'];
-    state.civilizations.player.visibility.tiles = {
+    fixtureValue(state.civilizations.player).units = ['worker'];
+    fixtureValue(state.civilizations.player).visibility.tiles = {
       '0,0': 'visible',
       '1,0': 'visible',
       '29,0': 'visible',
@@ -457,8 +458,8 @@ describe('selected-unit-highlights', () => {
     state.units = {
       worker: { ...createUnit('worker', 'player', { q: 0, r: 0 }, mkC()), id: 'worker', movementPointsLeft: 2 },
     };
-    state.civilizations.player.units = ['worker'];
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible', '1,0': 'visible' };
+    fixtureValue(state.civilizations.player).units = ['worker'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible' };
     // snow has no valid worker improvement (see the "owned-blocked" test above), so any
     // worker-buildable highlight here is caused specifically by restore_land eligibility.
     state.map.tiles['1,0'] = {
@@ -485,9 +486,9 @@ describe('selected-unit-highlights', () => {
       warrior: { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'warrior', movementPointsLeft: 2 },
       neutral: { ...createUnit('warrior', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'neutral' },
     };
-    state.civilizations.player.units = ['warrior'];
-    state.civilizations.player.visibility.tiles = { '1,0': 'visible' };
-    state.civilizations.player.diplomacy.atWarWith = [];  // ai-1 is NOT at war — neutral
+    fixtureValue(state.civilizations.player).units = ['warrior'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '1,0': 'visible' };
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];  // ai-1 is NOT at war — neutral
 
     const result = buildSelectedUnitHighlights(state, 'warrior');
 
@@ -502,9 +503,9 @@ describe('selected-unit-highlights', () => {
       warrior: { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'warrior', movementPointsLeft: 2 },
       enemy: { ...createUnit('warrior', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'enemy' },
     };
-    state.civilizations.player.units = ['warrior'];
-    state.civilizations.player.visibility.tiles = { '1,0': 'visible' };
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).units = ['warrior'];
+    fixtureValue(state.civilizations.player).visibility.tiles = { '1,0': 'visible' };
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
 
     const result = buildSelectedUnitHighlights(state, 'warrior');
 
@@ -517,8 +518,8 @@ describe('selected-unit-highlights', () => {
     state.units = {
       scout: { ...createUnit('scout', 'player', { q: 0, r: 0 }, mkC()), id: 'scout', movementPointsLeft: 3 },
     };
-    state.civilizations.player.units = ['scout'];
-    state.civilizations.player.visibility.tiles = {
+    fixtureValue(state.civilizations.player).units = ['scout'];
+    fixtureValue(state.civilizations.player).visibility.tiles = {
       '0,0': 'visible',
       '1,0': 'unexplored',
       '2,0': 'unexplored',
@@ -539,8 +540,8 @@ describe('selected-unit-highlights', () => {
     state.units = {
       worker: { ...createUnit('worker', 'player', { q: 0, r: 0 }, mkC()), id: 'worker', movementPointsLeft: 2 },
     };
-    state.civilizations.player.units = ['worker'];
-    state.civilizations.player.visibility.tiles = {
+    fixtureValue(state.civilizations.player).units = ['worker'];
+    fixtureValue(state.civilizations.player).visibility.tiles = {
       '0,0': 'visible',
       '1,0': 'visible',
     };
@@ -567,7 +568,7 @@ describe('selected-unit-highlights', () => {
     state.units = {
       transport: { ...createUnit('transport', 'player', { q: 0, r: 0 }, mkC()), id: 'transport', movementPointsLeft: 3 },
     };
-    state.civilizations.player.units = ['transport'];
+    fixtureValue(state.civilizations.player).units = ['transport'];
     state.map.tiles['0,0'] = {
       coord: { q: 0, r: 0 },
       terrain: 'coast',
@@ -606,7 +607,7 @@ describe('selected-unit-highlights', () => {
     expect(buildSelectedUnitHighlights(state, 'transport').movementRange.map(hexKey)).toContain('1,0');
 
     // Ocean is never highlighted for a coastal-only hull, even with every relevant tech completed.
-    state.civilizations.player.techState.completed = ['galleys', 'celestial-navigation'];
+    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'celestial-navigation'];
     expect(buildSelectedUnitHighlights(state, 'transport').movementRange.map(hexKey)).not.toContain('2,0');
   });
 
@@ -617,7 +618,7 @@ describe('selected-unit-highlights', () => {
       state.units = {
         ship: { ...createUnit('transport', 'player', { q: 5, r: 5 }, mkC()), id: 'ship', movementPointsLeft: 3 },
       };
-      state.civilizations.player.units = ['ship'];
+      fixtureValue(state.civilizations.player).units = ['ship'];
 
       const result = buildSelectedUnitHighlights(state, 'ship');
       const projected = result.highlights.filter(h => h.type === 'supply-projected');
@@ -631,7 +632,7 @@ describe('selected-unit-highlights', () => {
       state.units = {
         soldier: { ...createUnit('warrior', 'player', { q: 5, r: 5 }, mkC()), id: 'soldier', movementPointsLeft: 2 },
       };
-      state.civilizations.player.units = ['soldier'];
+      fixtureValue(state.civilizations.player).units = ['soldier'];
 
       const result = buildSelectedUnitHighlights(state, 'soldier');
       expect(result.highlights.some(h => h.type === 'supply-projected')).toBe(false);
@@ -647,7 +648,7 @@ describe('selected-unit-highlights', () => {
       // fixture already does for the opposing civ.
       const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
       state.cities[city.id] = city;
-      state.civilizations.player.cities = [city.id];
+      fixtureValue(state.civilizations.player).cities = [city.id];
       state.map.tiles['5,5'] = {
         coord: { q: 5, r: 5 }, terrain: 'plains', elevation: 'lowland', resource: null,
         owner: 'player', improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -655,7 +656,7 @@ describe('selected-unit-highlights', () => {
       state.units = {
         worker: { ...createUnit('worker', 'player', { q: 5, r: 5 }, mkC()), id: 'worker', movementPointsLeft: 2 },
       };
-      state.civilizations.player.units = ['worker'];
+      fixtureValue(state.civilizations.player).units = ['worker'];
 
       const result = buildSelectedUnitHighlights(state, 'worker');
       const projected = result.highlights.filter(h => h.type === 'supply-projected');
@@ -672,7 +673,7 @@ describe('selected-unit-highlights', () => {
       state.units = {
         worker: { ...createUnit('worker', 'player', { q: 5, r: 5 }, mkC()), id: 'worker', movementPointsLeft: 2 },
       };
-      state.civilizations.player.units = ['worker'];
+      fixtureValue(state.civilizations.player).units = ['worker'];
 
       const result = buildSelectedUnitHighlights(state, 'worker');
       expect(result.highlights.some(h => h.type === 'supply-projected')).toBe(false);
@@ -683,7 +684,7 @@ describe('selected-unit-highlights', () => {
       state.currentPlayer = 'player';
       const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
       state.cities[city.id] = city;
-      state.civilizations.player.cities = [city.id];
+      fixtureValue(state.civilizations.player).cities = [city.id];
       state.map.tiles['3,0'] = {
         coord: { q: 3, r: 0 }, terrain: 'tundra', elevation: 'lowland', resource: null,
         owner: 'player', improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
@@ -696,7 +697,7 @@ describe('selected-unit-highlights', () => {
         worker: { ...createUnit('worker', 'player', { q: 3, r: 0 }, mkC()), id: 'worker', movementPointsLeft: 2 },
         ship: { ...createUnit('transport', 'player', { q: 0, r: 0 }, mkC()), id: 'ship', movementPointsLeft: 3 },
       };
-      state.civilizations.player.units = ['worker', 'ship'];
+      fixtureValue(state.civilizations.player).units = ['worker', 'ship'];
 
       const workerResult = buildSelectedUnitHighlights(state, 'worker');
       const workerProjected = workerResult.highlights.filter(h => h.type === 'supply-projected');
@@ -725,7 +726,7 @@ describe('selected-unit-highlights', () => {
         warrior: { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'warrior', movementPointsLeft: 2 },
         ship: { ...createUnit('transport', 'player', { q: 1, r: 0 }, mkC()), id: 'ship', movementPointsLeft: 3 },
       };
-      state.civilizations.player.units = ['warrior', 'ship'];
+      fixtureValue(state.civilizations.player).units = ['warrior', 'ship'];
 
       const result = buildSelectedUnitHighlights(state, 'warrior');
       expect(result.highlights).toContainEqual({ coord: { q: 1, r: 0 }, type: 'board-transport' });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -186,12 +187,12 @@ describe('save persistence (#38)', () => {
       position: { q: 1, r: 0 },
       occupation: { originalOwnerId: 'ai-1', turnsRemaining: 6 },
     };
-    state.civilizations.player.cities = ['athens'];
+    fixtureValue(state.civilizations.player).cities = ['athens'];
 
     await saveGame('slot-occupied-city', 'Occupied City', state);
     const loaded = await loadGame('slot-occupied-city');
 
-    expect(loaded?.cities.athens.occupation).toEqual(state.cities.athens.occupation);
+    expect(fixtureValue(loaded?.cities.athens).occupation).toEqual(state.cities.athens.occupation);
   });
 
   it('round-trips pending diplomacy requests through save and load', async () => {
@@ -214,16 +215,16 @@ describe('save persistence (#38)', () => {
       position: { q: 10, r: 10 },
     };
     state.cities = { [city.id]: city };
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     const coord = { q: city.position.q + 1, r: city.position.r };
     const key = hexKey(coord);
-    state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'grassland', owner: 'ai-1' };
+    state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'grassland', owner: 'ai-1' };
     state.cities[city.id] = { ...city, ownedTiles: [...city.ownedTiles, coord], workedTiles: [coord] };
 
     const normalized = normalizeLoadedStateForTest(state);
 
-    expect(normalized.map.tiles[key].owner).toBe('ai-1');
-    expect(normalized.cities[city.id].workedTiles).not.toContainEqual(coord);
+    expect(fixtureValue(normalized.map.tiles[key]).owner).toBe('ai-1');
+    expect(fixtureValue(normalized.cities[city.id]).workedTiles).not.toContainEqual(coord);
   });
 
   it('normalizes older saves without pending diplomacy requests', async () => {
@@ -265,18 +266,18 @@ describe('save persistence (#38)', () => {
 
   it('keeps an absent legacy minor-civ notification history empty', () => {
     const state = createNewGame(undefined, 'legacy-minor-chain-maps', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
     minorCiv.diplomacy.relationships.player = 35;
-    delete (minorCiv as Partial<typeof minorCiv>).chainStatusByCiv;
-    delete (minorCiv as Partial<typeof minorCiv>).questCooldownUntilByCiv;
-    delete (minorCiv as Partial<typeof minorCiv>).lastNotifiedStatusByCiv;
+    delete (fixtureValue(minorCiv as Partial<typeof minorCiv>)).chainStatusByCiv;
+    delete (fixtureValue(minorCiv as Partial<typeof minorCiv>)).questCooldownUntilByCiv;
+    delete (fixtureValue(minorCiv as Partial<typeof minorCiv>)).lastNotifiedStatusByCiv;
 
     const loaded = normalizeLoadedStateForTest(state);
     const normalized = loaded.minorCivs[minorCiv.id];
 
-    expect(normalized.chainStatusByCiv).toEqual({});
-    expect(normalized.questCooldownUntilByCiv).toEqual({});
-    expect(normalized.lastNotifiedStatusByCiv).toEqual({});
+    expect(fixtureValue(normalized).chainStatusByCiv).toEqual({});
+    expect(fixtureValue(normalized).questCooldownUntilByCiv).toEqual({});
+    expect(fixtureValue(normalized).lastNotifiedStatusByCiv).toEqual({});
   });
 
   it('grants the fuel startup allowance once on load and never refreshes it', () => {
@@ -441,7 +442,7 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].regionalGrievanceByCiv).toEqual({});
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).regionalGrievanceByCiv).toEqual({});
     expect(loaded.minorCivCoalitions).toEqual({});
     expect(loaded.minorCivRegionalCooldowns).toEqual({});
   });
@@ -466,7 +467,7 @@ describe('save persistence (#38)', () => {
       causes: [{
         type: 'minor-civ-conquest',
         turn: state.turn - 1,
-        minorCivId: minorCiv.id,
+        minorCivId: fixtureValue(minorCiv).id,
         distance: 4,
         pressure: 35,
       }],
@@ -489,7 +490,7 @@ describe('save persistence (#38)', () => {
     state.pendingEvents = {
       'player-1': [{
         type: 'minor-civ:coalition-status',
-        minorCivId: minorCiv.id,
+        minorCivId: fixtureValue(minorCiv).id,
         targetCivId: 'player-1',
         status: 'mobilizing',
       } as any],
@@ -497,12 +498,12 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].regionalGrievanceByCiv?.['player-1']).toEqual(grievance);
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).regionalGrievanceByCiv?.['player-1']).toEqual(grievance);
     expect(loaded.minorCivCoalitions).toEqual({});
     expect(loaded.minorCivRegionalCooldowns).toEqual({});
     expect(loaded.pendingEvents?.['player-1']?.[0]).toMatchObject({
       type: 'minor-civ:coalition-status',
-      minorCivId: minorCiv.id,
+      minorCivId: fixtureValue(minorCiv).id,
       targetCivId: 'player-1',
       status: 'mobilizing',
     });
@@ -512,7 +513,7 @@ describe('save persistence (#38)', () => {
     const state = createNewGame(undefined, 'minor-economy-legacy', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
     delete (minorCiv as any).economy;
-    minorCiv.regionalGrievanceByCiv = {
+    fixtureValue(minorCiv).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 55,
@@ -524,12 +525,12 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].economy).toMatchObject({
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).economy).toMatchObject({
       policy: 'balanced',
       posture: 'settled',
       lastProcessedTurn: Math.max(0, state.turn - 1),
     });
-    expect(loaded.minorCivs[minorCiv.id].regionalGrievanceByCiv?.player).toMatchObject({
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).regionalGrievanceByCiv?.player).toMatchObject({
       pressure: 55,
       status: 'mobilizing',
     });
@@ -553,7 +554,7 @@ describe('save persistence (#38)', () => {
     };
 
     const loaded = normalizeLoadedStateForTest(state);
-    const grievance = loaded.minorCivs[minorCiv.id].regionalGrievanceByCiv?.player;
+    const grievance = fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).regionalGrievanceByCiv?.player;
 
     expect(grievance).toMatchObject({ pressure: 55, status: 'mobilizing' });
     expect(grievance).not.toHaveProperty('mobilizationProgress');
@@ -564,7 +565,7 @@ describe('save persistence (#38)', () => {
 
   it('round-trips an in-progress levy cooldown and recovery window on the economy state (#951)', () => {
     const state = createNewGame(undefined, 'minor-economy-levy-roundtrip', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
     minorCiv.economy = {
       policy: 'recovery',
       posture: 'recovering',
@@ -575,7 +576,7 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].economy).toMatchObject({
+    expect(fixtureValue(loaded.minorCivs[minorCiv.id]).economy).toMatchObject({
       levyCooldownUntilTurn: state.turn + 8,
       localRecoveryUntilTurn: state.turn + 4,
     });
@@ -594,7 +595,7 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].economy?.pendingUnitSpawn).toBeUndefined();
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).economy?.pendingUnitSpawn).toBeUndefined();
     expect(Object.keys(loaded.units)).toHaveLength(unitCountBefore);
   });
 
@@ -610,15 +611,15 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].economy?.pendingUnitSpawn).toBeUndefined();
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).economy?.pendingUnitSpawn).toBeUndefined();
   });
 
   it('removes malformed chain metadata without changing treasury or relationship', () => {
     const state = createNewGame(undefined, 'invalid-minor-chain-save', 'small');
     const minorCiv = Object.values(state.minorCivs)[0];
-    const beforeGold = state.civilizations.player.gold;
-    const beforeRelationship = minorCiv.diplomacy.relationships.player;
-    minorCiv.activeQuests.player = {
+    const beforeGold = fixtureValue(state.civilizations.player).gold;
+    const beforeRelationship = fixtureValue(minorCiv).diplomacy.relationships.player;
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-91',
       type: 'gift_gold',
       description: 'Invalid partial chain quest',
@@ -634,15 +635,15 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].activeQuests.player).toBeUndefined();
-    expect(loaded.minorCivs[minorCiv.id].questCooldownUntilByCiv.player).toBe(state.turn + 3);
-    expect(loaded.civilizations.player.gold).toBe(beforeGold);
-    expect(loaded.minorCivs[minorCiv.id].diplomacy.relationships.player).toBe(beforeRelationship);
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).activeQuests.player).toBeUndefined();
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).questCooldownUntilByCiv.player).toBe(state.turn + 3);
+    expect(fixtureValue(loaded.civilizations.player).gold).toBe(beforeGold);
+    expect(fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).diplomacy.relationships.player).toBe(beforeRelationship);
   });
 
   it('rejects chain statuses with fields from a different lifecycle state', () => {
     const state = createNewGame(undefined, 'invalid-minor-chain-status-save', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
     minorCiv.chainStatusByCiv.player = {
       chainId: 'trade-partnership',
       status: 'pending',
@@ -654,22 +655,22 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].chainStatusByCiv.player).toBeUndefined();
+    expect(fixtureValue(loaded.minorCivs[minorCiv.id]).chainStatusByCiv.player).toBeUndefined();
   });
 
   it('rejects malformed non-object chain statuses', () => {
     const state = createNewGame(undefined, 'invalid-minor-chain-status-object', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
     minorCiv.chainStatusByCiv.player = null as any;
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].chainStatusByCiv.player).toBeUndefined();
+    expect(fixtureValue(loaded.minorCivs[minorCiv.id]).chainStatusByCiv.player).toBeUndefined();
   });
 
   it('rejects normal quests whose target discriminator disagrees with the quest type', () => {
     const state = createNewGame(undefined, 'invalid-normal-quest-target', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
     minorCiv.activeQuests.player = {
       id: 'quest-invalid-normal', type: 'gift_gold', description: 'Mismatched target',
       target: { type: 'trade_route', minorCivId: minorCiv.id }, reward: { relationshipBonus: 10 },
@@ -678,12 +679,12 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].activeQuests.player).toBeUndefined();
+    expect(fixtureValue(loaded.minorCivs[minorCiv.id]).activeQuests.player).toBeUndefined();
   });
 
   it('rejects chain state belonging to a different minor-civ archetype', () => {
     const state = createNewGame(undefined, 'invalid-cross-archetype-chain', 'small');
-    const minorCiv = Object.values(state.minorCivs)[0];
+    const minorCiv = fixtureValue(Object.values(state.minorCivs)[0]);
     minorCiv.definitionId = 'sparta';
     minorCiv.chainStatusByCiv.player = {
       chainId: 'trade-partnership', status: 'allied', statusTurn: state.turn, earnedTurn: state.turn,
@@ -691,7 +692,7 @@ describe('save persistence (#38)', () => {
 
     const loaded = normalizeLoadedStateForTest(state);
 
-    expect(loaded.minorCivs[minorCiv.id].chainStatusByCiv.player).toBeUndefined();
+    expect(fixtureValue(loaded.minorCivs[minorCiv.id]).chainStatusByCiv.player).toBeUndefined();
   });
 
   it('hydrates remembered camp positions in legacy active quests', () => {
@@ -699,14 +700,14 @@ describe('save persistence (#38)', () => {
     const minorCiv = Object.values(state.minorCivs)[0];
     const camp = Object.values(state.barbarianCamps)[0];
     if (!camp) throw new Error('Expected a generated barbarian camp');
-    minorCiv.activeQuests.player = {
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-legacy-camp', type: 'destroy_camp', description: 'Destroy the camp',
       target: { type: 'destroy_camp', campId: camp.id } as any, reward: { relationshipBonus: 10 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
     };
 
     const loaded = normalizeLoadedStateForTest(state);
-    const target = loaded.minorCivs[minorCiv.id].activeQuests.player?.target;
+    const target = fixtureValue(loaded.minorCivs[fixtureValue(minorCiv).id]).activeQuests.player?.target;
 
     expect(target).toMatchObject({ type: 'destroy_camp', campId: camp.id, position: camp.position });
   });
@@ -942,7 +943,7 @@ describe('save persistence (#38)', () => {
 
     await saveGame('slot-custom-civ', 'Saved Custom Civ', state);
     const roundTrip = await loadGame('slot-custom-civ') as GameState;
-    const resolved = resolveCivDefinition(roundTrip, roundTrip.civilizations.player.civType);
+    const resolved = resolveCivDefinition(roundTrip, fixtureValue(roundTrip.civilizations.player).civType);
 
     expect(roundTrip.settings.customCivilizations).toEqual([customCiv]);
     expect(resolved?.id).toBe('custom-sunfolk');
@@ -971,12 +972,12 @@ describe('save persistence (#38)', () => {
       unrestTurns: 0,
       spyUnrestBonus: 0,
     };
-    state.civilizations.player.cities = ['city-1'];
+    fixtureValue(state.civilizations.player).cities = ['city-1'];
 
     await saveGame('slot-legacy-queue', 'Legacy Queue Save', state);
     const loaded = await loadGame('slot-legacy-queue');
 
-    expect(loaded?.cities['city-1'].productionQueue).toEqual(['warrior', 'shrine', 'worker', 'library']);
+    expect(fixtureValue(loaded?.cities['city-1']).productionQueue).toEqual(['warrior', 'shrine', 'worker', 'library']);
   });
 
   it('round-trips legacy Beast Handler and current War Elephant unit/queue records without a schema change', async () => {
@@ -985,12 +986,12 @@ describe('save persistence (#38)', () => {
     const tile = Object.values(state.map.tiles).find(candidate => candidate.terrain === 'grassland')!;
     const city = foundCity('player', tile.coord, state.map, state.idCounters);
     state.cities = { [city.id]: city };
-    state.civilizations.player.cities = [city.id];
-    state.civilizations.player.techState.completed = ['horseback-riding', 'tactics'];
+    fixtureValue(state.civilizations.player).cities = [city.id];
+    fixtureValue(state.civilizations.player).techState.completed = ['horseback-riding', 'tactics'];
     const handler = { ...createUnit('beast_handler', 'player', city.position, state.idCounters), id: 'handler' };
     const elephant = { ...createUnit('war_elephant' as any, 'player', city.position, state.idCounters), id: 'elephant' };
     state.units = { handler, elephant };
-    state.civilizations.player.units = [handler.id, elephant.id];
+    fixtureValue(state.civilizations.player).units = [handler.id, elephant.id];
     state.cities[city.id] = { ...city, productionQueue: ['war_elephant', 'beast_handler'] };
 
     await saveGame('slot-war-elephant-round-trip', 'War Elephant Round Trip', state);
@@ -1004,12 +1005,12 @@ describe('save persistence (#38)', () => {
 
   it('adds an empty research queue when loading older saves', async () => {
     const state = createNewGame('rome', 'legacy-research-queue-seed');
-    delete (state.civilizations.player.techState as Partial<typeof state.civilizations.player.techState>).researchQueue;
+    delete (fixtureValue(state.civilizations.player).techState as Partial<(typeof state.civilizations)[string]['techState']>).researchQueue;
 
     await saveGame('slot-legacy-research-queue', 'Legacy Research Queue Save', state);
     const loaded = await loadGame('slot-legacy-research-queue');
 
-    expect(loaded?.civilizations.player.techState.researchQueue).toEqual([]);
+    expect(fixtureValue(loaded?.civilizations.player).techState.researchQueue).toEqual([]);
   });
 
   it('normalizes duplicate legacy city names on load', () => {
@@ -1047,7 +1048,7 @@ describe('save persistence (#38)', () => {
 
   it('preserves a unique captured city name that belongs to its former owner', () => {
     const state = createNewGame('rome', 'captured-city-name-load');
-    state.civilizations.player.civType = 'mongolia';
+    fixtureValue(state.civilizations.player).civType = 'mongolia';
     state.cities['city-1'] = {
       id: 'city-1',
       name: 'Rome',
@@ -1072,7 +1073,7 @@ describe('save persistence (#38)', () => {
 
     const loaded = migrateLegacyNamingState(JSON.parse(JSON.stringify(state)) as GameState);
 
-    expect(loaded.cities['city-1'].name).toBe('Rome');
+    expect(fixtureValue(loaded.cities['city-1']).name).toBe('Rome');
   });
 
   it('preserves the older city name when duplicate legacy ids reach double digits', () => {
@@ -1120,8 +1121,8 @@ describe('save persistence (#38)', () => {
 
     const loaded = migrateLegacyNamingState(JSON.parse(JSON.stringify(state)) as GameState);
 
-    expect(loaded.cities['city-2'].name).toBe('Rome');
-    expect(loaded.cities['city-10'].name).not.toBe('Rome');
+    expect(fixtureValue(loaded.cities['city-2']).name).toBe('Rome');
+    expect(fixtureValue(loaded.cities['city-10']).name).not.toBe('Rome');
   });
 });
 

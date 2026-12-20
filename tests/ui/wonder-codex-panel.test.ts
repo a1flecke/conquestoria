@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +16,7 @@ function click(element: Element | null | undefined): void {
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-codex-panel-test');
   for (const tile of Object.values(state.map.tiles)) tile.wonder = null;
-  state.map.tiles[hexKey({ q: 0, r: 0 })].wonder = 'great_volcano';
+  fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = { great_volcano: 'player' };
   state.wonderDiscoverers = { great_volcano: ['player'] };
   state.currentPlayer = 'player';
@@ -243,7 +244,7 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
     const state = makeLegendaryWonderFixture();
     state.currentPlayer = 'player';
     const firstTile = Object.values(state.map.tiles)[0];
-    firstTile.wonder = 'great_volcano';
+    fixtureValue(firstTile).wonder = 'great_volcano';
     state.discoveredWonders = { ...state.discoveredWonders, great_volcano: 'player' };
     state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };
 
@@ -269,20 +270,20 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
       Array.from(panel.querySelectorAll<HTMLElement>('[data-codex-entry-id]')).map(el => el.dataset.codexEntryId);
 
     // Default: both natural and legendary visible
-    expect(filterBtns[0].getAttribute('aria-pressed')).toBe('true');
+    expect(fixtureValue(filterBtns[0]).getAttribute('aria-pressed')).toBe('true');
     expect(entryIds()).toContain('great_volcano');
     expect(entryIds()).toContain('oracle-of-delphi');
 
     // Filter to Natural only
     click(filterBtns[1]);
-    expect(filterBtns[1].getAttribute('aria-pressed')).toBe('true');
-    expect(filterBtns[0].getAttribute('aria-pressed')).toBe('false');
+    expect(fixtureValue(filterBtns[1]).getAttribute('aria-pressed')).toBe('true');
+    expect(fixtureValue(filterBtns[0]).getAttribute('aria-pressed')).toBe('false');
     expect(entryIds()).toContain('great_volcano');
     expect(entryIds()).not.toContain('oracle-of-delphi');
 
     // Filter to Legendary only
     click(filterBtns[2]);
-    expect(filterBtns[2].getAttribute('aria-pressed')).toBe('true');
+    expect(fixtureValue(filterBtns[2]).getAttribute('aria-pressed')).toBe('true');
     expect(entryIds()).toContain('oracle-of-delphi');
     expect(entryIds()).not.toContain('great_volcano');
 
@@ -297,7 +298,7 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
 
     click(clearBtn);
     expect(search.value).toBe('');
-    expect(filterBtns[0].getAttribute('aria-pressed')).toBe('true');
+    expect(fixtureValue(filterBtns[0]).getAttribute('aria-pressed')).toBe('true');
     expect(entryIds()).toContain('great_volcano');
     expect(entryIds()).toContain('oracle-of-delphi');
   });

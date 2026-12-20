@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { canProposeEmbargo, proposeEmbargo, joinEmbargo, leaveEmbargo, enforceEmbargoes, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
 import { civilizationEraFromNumber } from '@/systems/era-types';
@@ -28,8 +29,8 @@ describe('embargoes', () => {
       const embargoes: Embargo[] = [];
       const result = proposeEmbargo(embargoes, 'proposer', 'target', 10);
       expect(result).toHaveLength(1);
-      expect(result[0].targetCivId).toBe('target');
-      expect(result[0].participants).toContain('proposer');
+      expect(fixtureValue(result[0]).targetCivId).toBe('target');
+      expect(fixtureValue(result[0]).participants).toContain('proposer');
     });
 
     it('merges into existing embargo for same target', () => {
@@ -38,8 +39,8 @@ describe('embargoes', () => {
       ];
       const result = proposeEmbargo(embargoes, 'civ-b', 'target', 10);
       expect(result).toHaveLength(1);
-      expect(result[0].participants).toContain('civ-a');
-      expect(result[0].participants).toContain('civ-b');
+      expect(fixtureValue(result[0]).participants).toContain('civ-a');
+      expect(fixtureValue(result[0]).participants).toContain('civ-b');
     });
   });
 
@@ -49,7 +50,7 @@ describe('embargoes', () => {
         { id: 'emb-1', targetCivId: 'target', participants: ['civ-a'], proposedTurn: 5 },
       ];
       const result = joinEmbargo(embargoes, 'emb-1', 'civ-b');
-      expect(result[0].participants).toContain('civ-b');
+      expect(fixtureValue(result[0]).participants).toContain('civ-b');
     });
   });
 
@@ -59,7 +60,7 @@ describe('embargoes', () => {
         { id: 'emb-1', targetCivId: 'target', participants: ['civ-a', 'civ-b'], proposedTurn: 5 },
       ];
       const result = leaveEmbargo(embargoes, 'emb-1', 'civ-a');
-      expect(result[0].participants).not.toContain('civ-a');
+      expect(fixtureValue(result[0]).participants).not.toContain('civ-a');
     });
   });
 
@@ -75,7 +76,7 @@ describe('embargoes', () => {
       const cityOwners = { 'city-1': 'civ-a', 'city-2': 'civ-a' };
       const result = enforceEmbargoes(embargoes, routes as any, cityOwners);
       expect(result).toHaveLength(1);
-      expect(result[0].foreignCivId).toBe('neutral');
+      expect(fixtureValue(result[0]).foreignCivId).toBe('neutral');
     });
 
     it('also blocks embargoed civ trading with participants', () => {
@@ -97,7 +98,7 @@ describe('embargoes', () => {
       ];
       const result = cleanupEmbargoes(embargoes);
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('emb-2');
+      expect(fixtureValue(result[0]).id).toBe('emb-2');
     });
   });
 });

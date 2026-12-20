@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -23,7 +24,7 @@ function fixture(): GameState {
       movementPointsLeft: 4, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     },
   };
-  state.civilizations.player.units = ['attacker'];
+  fixtureValue(state.civilizations.player).units = ['attacker'];
   state.pirates = createEmptyPirateState();
   state.pirates.factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
@@ -38,7 +39,7 @@ function fixture(): GameState {
 describe('pirate headquarters assault input flow', () => {
   it('offers an assault only from current viewer intel and an eligible adjacent unit', () => {
     const state = fixture();
-    state.civilizations.player.visibility.tiles['5,5'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
     state.pirates!.intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,
@@ -62,7 +63,7 @@ describe('pirate headquarters assault input flow', () => {
 
     const staleState = {
       ...state,
-      units: { ...state.units, attacker: { ...state.units.attacker, hasActed: true } },
+      units: { ...state.units, attacker: { ...fixtureValue(state.units.attacker), hasActed: true } },
     };
     const stale = confirmPirateHeadquartersAssault(staleState, pending);
     expect(stale.success).toBe(false);
@@ -79,7 +80,7 @@ describe('pirate headquarters assault input flow', () => {
     const second = confirmPirateHeadquartersAssault(first.state, pending);
     expect(second.success).toBe(false);
     expect(second.state).toBe(first.state);
-    const headquarters = first.state.pirates!.factions['pirate-1'].headquarters;
+    const headquarters = fixtureValue(first.state.pirates!.factions['pirate-1']).headquarters;
     expect(headquarters.kind).toBe('coastal-enclave');
     if (headquarters.kind === 'coastal-enclave') {
       expect(headquarters.integrity).toBe(100 - pending.preview.damageToHeadquarters);

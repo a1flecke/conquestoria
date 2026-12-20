@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, HexCoord, Unit } from '@/core/types';
@@ -31,13 +32,13 @@ function stateWithCities(): ReturnType<typeof createNewGame> {
   state.cities = { own, enemy };
   state.units = { propagandist: propagandist('player', 0) };
   state.civilizations.player = {
-    ...state.civilizations.player,
+    ...fixtureValue(state.civilizations.player),
     cities: ['own'], units: ['propagandist'],
-    diplomacy: { ...state.civilizations.player.diplomacy, atWarWith: ['ai-1'] },
+    diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] },
   };
   state.civilizations['ai-1'] = {
-    ...state.civilizations['ai-1'], cities: ['enemy'], units: [],
-    diplomacy: { ...state.civilizations['ai-1'].diplomacy, atWarWith: ['player'] },
+    ...fixtureValue(state.civilizations['ai-1']), cities: ['enemy'], units: [],
+    diplomacy: { ...fixtureValue(state.civilizations['ai-1']).diplomacy, atWarWith: ['player'] },
   };
   return state;
 }
@@ -45,27 +46,27 @@ function stateWithCities(): ReturnType<typeof createNewGame> {
 describe('Propagandist actions', () => {
   it('Rally removes a bounded amount of enemy unrest pressure from a nearby friendly city', () => {
     const state = stateWithCities();
-    state.cities.own.spyUnrestBonus = 14;
+    fixtureValue(state.cities.own).spyUnrestBonus = 14;
 
     const result = usePropagandistAction(state, 'propagandist', 'rally', 'own');
 
     expect(result.ok).toBe(true);
-    expect(result.state.cities.own.spyUnrestBonus).toBe(4);
-    expect(result.state.units.propagandist.hasActed).toBe(true);
+    expect(fixtureValue(result.state.cities.own).spyUnrestBonus).toBe(4);
+    expect(fixtureValue(result.state.units.propagandist).hasActed).toBe(true);
   });
 
   it('Digital Democracy makes Rally remove an additional five pressure without strengthening Undermine', () => {
     const state = stateWithCities();
-    state.cities.own.spyUnrestBonus = 20;
-    state.civilizations.player.techState.completed = ['digital-democracy'];
+    fixtureValue(state.cities.own).spyUnrestBonus = 20;
+    fixtureValue(state.civilizations.player).techState.completed = ['digital-democracy'];
 
     const rally = usePropagandistAction(state, 'propagandist', 'rally', 'own');
 
     expect(rally).toMatchObject({ ok: true });
-    expect(rally.state.cities.own.spyUnrestBonus).toBe(5);
+    expect(fixtureValue(rally.state.cities.own).spyUnrestBonus).toBe(5);
     const fresh = stateWithCities();
-    fresh.civilizations.player.techState.completed = ['digital-democracy'];
-    expect(usePropagandistAction(fresh, 'propagandist', 'undermine', 'enemy').state.cities.enemy.spyUnrestBonus).toBe(10);
+    fixtureValue(fresh.civilizations.player).techState.completed = ['digital-democracy'];
+    expect(fixtureValue(usePropagandistAction(fresh, 'propagandist', 'undermine', 'enemy').state.cities.enemy).spyUnrestBonus).toBe(10);
   });
 
   it('Undermine adds bounded unrest pressure only to an adjacent civilization at bilateral war', () => {
@@ -74,32 +75,32 @@ describe('Propagandist actions', () => {
     const result = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
 
     expect(result.ok).toBe(true);
-    expect(result.state.cities.enemy.spyUnrestBonus).toBe(10);
-    expect(result.state.units.propagandist.hasActed).toBe(true);
+    expect(fixtureValue(result.state.cities.enemy).spyUnrestBonus).toBe(10);
+    expect(fixtureValue(result.state.units.propagandist).hasActed).toBe(true);
 
-    state.civilizations.player.diplomacy.atWarWith = [];
-    state.civilizations['ai-1'].diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: false, reason: 'not-at-war' });
   });
 
   it('Contemplative Technology reduces incoming Undermine pressure without blocking a legal action', () => {
     const state = stateWithCities();
-    state.civilizations['ai-1'].techState.completed = ['contemplative-technology'];
+    fixtureValue(state.civilizations['ai-1']).techState.completed = ['contemplative-technology'];
 
     const result = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
 
     expect(result).toMatchObject({ ok: true });
-    expect(result.state.cities.enemy.spyUnrestBonus).toBe(5);
+    expect(fixtureValue(result.state.cities.enemy).spyUnrestBonus).toBe(5);
   });
 
   it('rejects a repeated, distant, or wrong-unit action without mutating state', () => {
     const state = stateWithCities();
-    state.units.propagandist.hasActed = true;
+    fixtureValue(state.units.propagandist).hasActed = true;
     const acted = usePropagandistAction(state, 'propagandist', 'rally', 'own');
     expect(acted).toMatchObject({ ok: false, reason: 'already-acted', state });
 
-    state.units.propagandist.hasActed = false;
-    state.cities.enemy = { ...state.cities.enemy, position: { q: 3, r: 0 } };
+    fixtureValue(state.units.propagandist).hasActed = false;
+    state.cities.enemy = { ...fixtureValue(state.cities.enemy), position: { q: 3, r: 0 } };
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: false, reason: 'out-of-range', state });
   });
 
@@ -107,8 +108,8 @@ describe('Propagandist actions', () => {
     const state = stateWithCities();
     state.map = { ...state.map, wrapsHorizontally: true };
     const last = state.map.width - 1;
-    state.cities.enemy = { ...state.cities.enemy, position: { q: last, r: 0 } };
-    state.cities.enemy.spyUnrestBonus = 0;
+    state.cities.enemy = { ...fixtureValue(state.cities.enemy), position: { q: last, r: 0 } };
+    fixtureValue(state.cities.enemy).spyUnrestBonus = 0;
 
     const result = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
 
@@ -140,8 +141,8 @@ describe('Propagandist action economy', () => {
   function stateOnRealTiles() {
     const state = stateWithCities();
     const pair = findEnterableAdjacentPair(state);
-    state.units.propagandist = { ...state.units.propagandist, position: pair.from };
-    state.cities.own = { ...state.cities.own, position: pair.to };
+    state.units.propagandist = { ...fixtureValue(state.units.propagandist), position: pair.from };
+    state.cities.own = { ...fixtureValue(state.cities.own), position: pair.to };
     return { state, pair };
   }
 
@@ -158,10 +159,10 @@ describe('Propagandist action economy', () => {
     const result = usePropagandistAction(state, 'propagandist', 'rally', 'own');
 
     expect(result.ok).toBe(true);
-    expect(result.state.units.propagandist.hasActed).toBe(true);
+    expect(fixtureValue(result.state.units.propagandist).hasActed).toBe(true);
     // The action consumed the unit's action economy like every other in-place action
     // (fortify, rest, worker action, spy disguise).
-    expect(result.state.units.propagandist.movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units.propagandist).movementPointsLeft).toBe(0);
     // The live movement layer (which never re-checks hasActed) offers the unit nothing afterward.
     expect(getMovementRangeDetails(result.state, 'propagandist').reachable).toHaveLength(0);
     const after = resolveUnitMoveIntent(result.state, 'propagandist', pair.to, { actor: 'player', civId: 'player' });
@@ -182,15 +183,15 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
   function seizedAfterUndermine() {
     const state = stateWithCities();
     state.units['gen-1'] = generalAt('player', { q: 0, r: 0 });
-    state.civilizations.player.units = ['gen-1', 'propagandist'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'propagandist'];
 
     const first = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
     expect(first.ok).toBe(true);
     const seized = issueSeizeTheMoment(first.state, 'gen-1', ['propagandist']);
     // #1807: a grant never clears hasActed, so it cannot refresh the generic action either.
     // The grant marker is the precondition that keeps the refusal below meaningful.
-    expect(seized.units.propagandist.hasActed).toBe(true);
-    expect(seized.units.propagandist.seizeGrantedBy).toBeDefined();
+    expect(fixtureValue(seized.units.propagandist).hasActed).toBe(true);
+    expect(fixtureValue(seized.units.propagandist).seizeGrantedBy).toBeDefined();
     return seized;
   }
 
@@ -202,7 +203,7 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
     expect(second).toMatchObject({ ok: false, state: seized });
     expect(['used-this-turn', 'already-acted']).toContain((second as { reason: string }).reason);
     // Exactly one use happened this turn, not two.
-    expect(seized.cities.enemy.spyUnrestBonus).toBe(10);
+    expect(fixtureValue(seized.cities.enemy).spyUnrestBonus).toBe(10);
   });
 
   it('records the marker on the successful action', () => {
@@ -211,12 +212,12 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
     const result = usePropagandistAction(state, 'propagandist', 'undermine', 'enemy');
 
     expect(result.ok).toBe(true);
-    expect(result.state.units.propagandist.specialActionUsedTurn).toBe(state.turn);
+    expect(fixtureValue(result.state.units.propagandist).specialActionUsedTurn).toBe(state.turn);
   });
 
   it('still refuses the generic-action repeat with the generic reason (the two gates are separate)', () => {
     const state = stateWithCities();
-    state.units.propagandist.hasActed = true;
+    fixtureValue(state.units.propagandist).hasActed = true;
 
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy'))
       .toMatchObject({ ok: false, reason: 'already-acted' });
@@ -225,7 +226,7 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
   it('clears the marker with the rest of the per-turn state, so the action returns next round', () => {
     const seized = seizedAfterUndermine();
 
-    const reset = resetUnitTurn(seized.units.propagandist);
+    const reset = resetUnitTurn(fixtureValue(seized.units.propagandist));
     expect(reset.specialActionUsedTurn).toBeUndefined();
 
     const nextRound: ReturnType<typeof createNewGame> = {

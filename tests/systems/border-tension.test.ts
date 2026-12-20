@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit, UnitType } from '@/core/types';
 import { BORDER_TENSION_RADIUS, hasBorderTension } from '@/systems/border-tension';
@@ -33,8 +34,8 @@ function world(opts: { unitAt: { q: number; r: number }; unitType?: UnitType; wr
 
 function sign(state: GameState, type: 'alliance' | 'open_borders'): void {
   const treaty = { type, civA: 'host', civB: 'rival', turnsRemaining: -1 };
-  state.civilizations.host.diplomacy.treaties.push(treaty as never);
-  state.civilizations.rival.diplomacy.treaties.push(treaty as never);
+  fixtureValue(state.civilizations.host).diplomacy.treaties.push(treaty as never);
+  fixtureValue(state.civilizations.rival).diplomacy.treaties.push(treaty as never);
 }
 
 describe('border tension', () => {
@@ -76,13 +77,13 @@ describe('relationship drift from border tension', () => {
     const state = world({ unitAt: { q: 1, r: 2 } });
     driftCivDiplomacy(state, turn(state, 'host'), {});
     driftCivDiplomacy(state, turn(state, 'rival'), {});
-    expect(state.civilizations.host.diplomacy.relationships.rival).toBe(-2);
-    expect(state.civilizations.rival.diplomacy.relationships.host).toBe(1);
+    expect(fixtureValue(state.civilizations.host).diplomacy.relationships.rival).toBe(-2);
+    expect(fixtureValue(state.civilizations.rival).diplomacy.relationships.host).toBe(1);
   });
 
   it('troops far away let opinion recover on both sides', () => {
     const state = world({ unitAt: { q: 10, r: 2 } });
     driftCivDiplomacy(state, turn(state, 'host'), {});
-    expect(state.civilizations.host.diplomacy.relationships.rival).toBe(1);
+    expect(fixtureValue(state.civilizations.host).diplomacy.relationships.rival).toBe(1);
   });
 });

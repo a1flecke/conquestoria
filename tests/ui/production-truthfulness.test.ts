@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
@@ -27,7 +28,7 @@ const noop = { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {}
 
 function game(seed: string): { state: GameState; city: City } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: seed, seed });
-  const civ = state.civilizations.player;
+  const civ = fixtureValue(state.civilizations.player);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -120,7 +121,7 @@ describe('the panel only promises what the real turn delivers', () => {
   it('insufficient gold disables the purchase in the panel and the command refuses it', () => {
     const { state, city } = game('pt-poor');
     city.productionQueue = [slowItem(state)];
-    state.civilizations.player.gold = 0;
+    fixtureValue(state.civilizations.player).gold = 0;
     const panel = render(state);
 
     expect(panel.querySelector<HTMLButtonElement>('[data-rush-buy]')!.disabled).toBe(true);
@@ -136,7 +137,7 @@ describe('the panel only promises what the real turn delivers', () => {
     expect(bought.success).toBe(true);
     if (!bought.success) return;
     expect(bought.state.cities[CITY]!.productionQueue).toEqual(['warrior']);
-    expect(bought.state.civilizations.player.gold).toBeLessThan(5000);
+    expect(fixtureValue(bought.state.civilizations.player).gold).toBeLessThan(5000);
   });
 
   it('reordering: the warning names the exact loss the real command inflicts, and a reorder behind the head claims none', () => {
@@ -182,22 +183,22 @@ describe('overflow and conversion: what the panel says matches the emitted produ
 
   it('stored progress above one turn: the note names the exact loss and the 3D Printing gold the turn pays', () => {
     const { state, city } = game('pt-forfeit');
-    state.civilizations.player.techState.completed.push('3d-printing');
+    fixtureValue(state.civilizations.player).techState.completed.push('3d-printing');
     city.productionQueue = ['warrior', 'workshop'];
     city.productionProgress = cost(state, 'warrior') + 40; // 40 stored beyond the item: forfeited whatever the yield
     const note = render(state).querySelector('[data-overflow-note]')!.textContent!;
     expect(note).toContain('about 40 stored production will be lost');
     expect(note).toContain('3D Printing turns it into about 10 gold');
 
-    const goldBefore = state.civilizations.player.gold;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
     const { next, events } = runTurnCollecting(state);
     expect(events[0]!).toMatchObject({ forfeitedStored: 40, forfeitedGold: 10, discarded: 0 });
     // The gold is really credited (it is folded into the turn's income, so compare against a run without the tech).
     const control = structuredClone(state);
-    control.civilizations.player.techState.completed = control.civilizations.player.techState.completed.filter(t => t !== '3d-printing');
+    fixtureValue(control.civilizations.player).techState.completed = fixtureValue(control.civilizations.player).techState.completed.filter(t => t !== '3d-printing');
     const controlNext = runTurnCollecting(control).next;
-    expect(next.civilizations.player.gold - controlNext.civilizations.player.gold).toBe(10);
-    expect(goldBefore).toBe(state.civilizations.player.gold);
+    expect(fixtureValue(next.civilizations.player).gold - fixtureValue(controlNext.civilizations.player).gold).toBe(10);
+    expect(goldBefore).toBe(fixtureValue(state.civilizations.player).gold);
   });
 
   it('idle conversion: paused wording while queued matches no conversion; empty queue converts', () => {

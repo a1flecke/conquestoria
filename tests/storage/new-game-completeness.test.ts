@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
@@ -46,7 +47,7 @@ const HOT_SEAT = (): GameState => createHotSeatGame(HOT_SEAT_CONFIG, undefined, 
 
 describe('freshly created games need no legacy fixups', () => {
   it('keeps an older freight receipt without a recorded city build through reload and a round', () => {
-    const state = buildScenario(SCENARIOS['freight-strait-a']);
+    const state = buildScenario(fixtureValue(SCENARIOS['freight-strait-a']));
     const project = {
       ...state.freightProject!,
       firstDelivery: { round: 8, quantity: 5, supplierCityId: 'strait-supplier' },
@@ -93,15 +94,15 @@ describe('freshly created games need no legacy fixups', () => {
       expect(Object.keys(normalized.minorCivs).sort()).toEqual(Object.keys(state.minorCivs).sort());
       for (const minor of Object.values(state.minorCivs)) {
         expect(minor.economy).toBeDefined();
-        expect(normalized.minorCivs[minor.id].economy).toEqual(minor.economy);
+        expect(fixtureValue(normalized.minorCivs[minor.id]).economy).toEqual(minor.economy);
       }
 
       for (const [civId, civ] of Object.entries(normalized.civilizations)) {
         const original = state.civilizations[civId];
-        expect(civ.civType, civId).toBe(original.civType);
-        expect(civ.diplomacy, civId).toEqual(original.diplomacy);
-        expect(civ.techState.trackPriorities, civId).toEqual(original.techState.trackPriorities);
-        expect(civ.knownCivilizations, civId).toEqual(original.knownCivilizations);
+        expect(civ.civType, civId).toBe(fixtureValue(original).civType);
+        expect(civ.diplomacy, civId).toEqual(fixtureValue(original).diplomacy);
+        expect(civ.techState.trackPriorities, civId).toEqual(fixtureValue(original).techState.trackPriorities);
+        expect(civ.knownCivilizations, civId).toEqual(fixtureValue(original).knownCivilizations);
       }
     });
 
@@ -206,7 +207,7 @@ describe('freshly created games need no legacy fixups', () => {
         const retagged = normalizeLoadedState(stripped);
 
         for (const [key, tile] of Object.entries(state.map.tiles)) {
-          expect(retagged.map.tiles[key].regionKey, key).toBe(tile.regionKey);
+          expect(fixtureValue(retagged.map.tiles[key]).regionKey, key).toBe(tile.regionKey);
         }
       });
 

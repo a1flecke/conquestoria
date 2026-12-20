@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { EventBus } from '@/core/event-bus';
@@ -115,12 +116,12 @@ describe('pillage-system', () => {
       expect(result.ok).toBe(true);
       expect(result.goldAwarded).toBe(4 * GOLD_PER_PILLAGE_BUILD_TURN);
       expect(result.improvementPillaged).toBe('farm');
-      expect(result.state.map.tiles['1,0'].improvement).toBe('none');
-      expect(result.state.map.tiles['1,0'].improvementTurnsLeft).toBe(0);
-      expect(result.state.civilizations.player.gold).toBe(10 + 4 * GOLD_PER_PILLAGE_BUILD_TURN);
-      expect(result.state.units.raider.health).toBe(100);
-      expect(result.state.units.raider.hasActed).toBe(true);
-      expect(result.state.units.raider.movementPointsLeft).toBe(0);
+      expect(fixtureValue(result.state.map.tiles['1,0']).improvement).toBe('none');
+      expect(fixtureValue(result.state.map.tiles['1,0']).improvementTurnsLeft).toBe(0);
+      expect(fixtureValue(result.state.civilizations.player).gold).toBe(10 + 4 * GOLD_PER_PILLAGE_BUILD_TURN);
+      expect(fixtureValue(result.state.units.raider).health).toBe(100);
+      expect(fixtureValue(result.state.units.raider).hasActed).toBe(true);
+      expect(fixtureValue(result.state.units.raider).movementPointsLeft).toBe(0);
     });
 
     it('also clears a road present on the same tile, in the same action', () => {
@@ -128,14 +129,14 @@ describe('pillage-system', () => {
       const result = applyPillageToState(state, 'raider');
 
       expect(result.roadPillaged).toBe(true);
-      expect(result.state.map.tiles['1,0'].hasRoad).toBe(false);
+      expect(fixtureValue(result.state.map.tiles['1,0']).hasRoad).toBe(false);
     });
 
     it('caps healing at 100', () => {
       const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
-      state.units.raider = { ...state.units.raider, health: 90 };
+      state.units.raider = { ...fixtureValue(state.units.raider), health: 90 };
       const result = applyPillageToState(state, 'raider');
-      expect(result.state.units.raider.health).toBe(100);
+      expect(fixtureValue(result.state.units.raider).health).toBe(100);
     });
 
     it('refuses to pillage a self-owned tile', () => {
@@ -163,7 +164,7 @@ describe('pillage-system', () => {
 
     it('refuses to act twice — hasActed blocks a second pillage', () => {
       const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
-      state.units.raider = { ...state.units.raider, hasActed: true };
+      state.units.raider = { ...fixtureValue(state.units.raider), hasActed: true };
       const result = applyPillageToState(state, 'raider');
       expect(result.ok).toBe(false);
       expect(result.reason).toBe('already-acted');
@@ -184,7 +185,7 @@ describe('pillage-system', () => {
       expect(result.ok).toBe(true);
       expect(result.goldAwarded).toBe(0);
       expect(result.improvementPillaged).toBeNull();
-      expect(result.state.map.tiles['1,0'].hasRoad).toBe(false);
+      expect(fixtureValue(result.state.map.tiles['1,0']).hasRoad).toBe(false);
     });
   });
 
@@ -239,7 +240,7 @@ describe('pillage-system', () => {
 
     it('emits nothing when a unit has already acted', () => {
       const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
-      state.units.raider = { ...state.units.raider, hasActed: true };
+      state.units.raider = { ...fixtureValue(state.units.raider), hasActed: true };
       const { bus, events } = collect();
 
       applyPillageToState(state, 'raider', bus);
@@ -257,8 +258,8 @@ describe('pillage-system', () => {
   describe('pillaging needs a war with the owner of the land (#1755)', () => {
     function atPeace(tileOwner: string | null): GameState {
       const state = makePillageState({ owner: tileOwner });
-      state.civilizations.player.diplomacy.atWarWith = [];
-      state.civilizations['ai-1'].diplomacy.atWarWith = [];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
+      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
       return state;
     }
 
@@ -268,7 +269,7 @@ describe('pillage-system', () => {
       expect(result.ok).toBe(false);
       expect(result.reason).toBe('not-at-war');
       expect(result.state).toBe(state);
-      expect(state.map.tiles['1,0'].improvement).toBe('farm');
+      expect(fixtureValue(state.map.tiles['1,0']).improvement).toBe('farm');
       expect(PILLAGE_BLOCKER_MESSAGES['not-at-war']).toMatch(/at war/);
     });
 
@@ -280,7 +281,7 @@ describe('pillage-system', () => {
       const peaceful = atPeace('mc-sparta');
       expect(applyPillageToState(peaceful, 'raider').reason).toBe('not-at-war');
       const atWar = atPeace('mc-sparta');
-      atWar.civilizations.player.diplomacy.atWarWith = ['mc-sparta'];
+      fixtureValue(atWar.civilizations.player).diplomacy.atWarWith = ['mc-sparta'];
       expect(applyPillageToState(atWar, 'raider').ok).toBe(true);
     });
 
@@ -292,14 +293,14 @@ describe('pillage-system', () => {
 
     it('lets a world actor without a civilization pillage anyone\'s land', () => {
       const state = atPeace('ai-1');
-      state.units.raider = { ...state.units.raider, owner: 'barbarian' };
+      state.units.raider = { ...fixtureValue(state.units.raider), owner: 'barbarian' };
       expect(isPillageWarSatisfied(state, 'barbarian', 'ai-1')).toBe(true);
       expect(applyPillageToState(state, 'raider').ok).toBe(true);
     });
 
     it('a vassal\'s war state is the same read: no war, no pillage', () => {
       const state = atPeace('ai-1');
-      state.civilizations.player.diplomacy.vassalage.overlord = 'ai-1';
+      fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
       expect(applyPillageToState(state, 'raider').reason).toBe('not-at-war');
     });
   });

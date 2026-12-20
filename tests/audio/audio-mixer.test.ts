@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, expectTypeOf, vi } from 'vitest';
 import { MockAudioContext } from '../helpers/mock-audio-context';
 import { AudioMixer, type SnapshotId } from '../../src/audio/audio-mixer';
@@ -229,7 +230,7 @@ describe('AudioMixer.setMasterVolume()', () => {
 
     const ramps = ctx.opsOf('linearRampToValueAtTime').filter(e => e.args[0] === 0);
     expect(ramps.length).toBeGreaterThan(0);
-    expect(ramps[0].args[1] as number).toBeCloseTo(1.5, 1);
+    expect(fixtureValue(ramps[0]).args[1] as number).toBeCloseTo(1.5, 1);
   });
 });
 

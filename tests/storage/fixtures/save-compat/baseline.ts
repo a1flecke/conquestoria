@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../../helpers/fixture-value';
 import type { GameState, HotSeatConfig } from '@/core/types';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
@@ -45,12 +46,12 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
   const foundFor = (civId: string): string => {
     const settler = Object.values(state.units).find(u => u.owner === civId && u.type === 'settler');
     if (!settler) throw new Error(`baseline: no settler for ${civId}`);
-    const city = foundCity(civId, settler.position, state.map, ids, { civType: state.civilizations[civId].civType });
+    const city = foundCity(civId, settler.position, state.map, ids, { civType: fixtureValue(state.civilizations[civId]).civType });
     state.cities[city.id] = city;
-    state.civilizations[civId].cities.push(city.id);
+    fixtureValue(state.civilizations[civId]).cities.push(city.id);
     // The settler is consumed by founding; drop it from state + roster.
     delete state.units[settler.id];
-    state.civilizations[civId].units = state.civilizations[civId].units.filter(id => id !== settler.id);
+    fixtureValue(state.civilizations[civId]).units = fixtureValue(state.civilizations[civId]).units.filter(id => id !== settler.id);
     return city.id;
   };
 
@@ -58,10 +59,10 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
   const aiCityId = foundFor('ai-1');
 
   // Live bilateral war: player <-> ai-1.
-  state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-  state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-  state.civilizations.player.diplomacy.relationships['ai-1'] = -80;
-  state.civilizations['ai-1'].diplomacy.relationships.player = -80;
+  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = -80;
+  fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = -80;
 
   // A trade route between the two founded cities (ai-1 is foreign to player).
   state.marketplace!.tradeRoutes = [{
@@ -79,9 +80,9 @@ export function buildBaselineSave(seed = 'save-compat-baseline'): BaselineSave {
   // diplomacy — and the `no-eliminated-civ-entities` invariant holds on it (#1001).
   const eliminatedCivId = 'ai-2';
   const before = state;
-  for (const unitId of [...state.civilizations[eliminatedCivId].units]) delete state.units[unitId];
-  state.civilizations[eliminatedCivId].units = [];
-  state.civilizations[eliminatedCivId].cities = [];
+  for (const unitId of [...fixtureValue(state.civilizations[eliminatedCivId]).units]) delete state.units[unitId];
+  fixtureValue(state.civilizations[eliminatedCivId]).units = [];
+  fixtureValue(state.civilizations[eliminatedCivId]).cities = [];
   const eliminated = reconcileCivilizationLiveness(before, state).state;
 
   return { state: eliminated, playerCityId, aiCityId, eliminatedCivId };
@@ -107,27 +108,27 @@ export function buildHotSeatBaselineSave(seed = 'save-compat-hotseat'): Baseline
   restoreLegacyMinorCivs(state);
   const ids = freshIds();
 
-  const civIds = Object.keys(state.civilizations).filter(id => state.civilizations[id].isHuman);
+  const civIds = Object.keys(state.civilizations).filter(id => fixtureValue(state.civilizations[id]).isHuman);
   const foundFor = (civId: string): string => {
     const settler = Object.values(state.units).find(u => u.owner === civId && u.type === 'settler');
     if (!settler) throw new Error(`hot-seat baseline: no settler for ${civId}`);
-    const city = foundCity(civId, settler.position, state.map, ids, { civType: state.civilizations[civId].civType });
+    const city = foundCity(civId, settler.position, state.map, ids, { civType: fixtureValue(state.civilizations[civId]).civType });
     state.cities[city.id] = city;
-    state.civilizations[civId].cities.push(city.id);
+    fixtureValue(state.civilizations[civId]).cities.push(city.id);
     delete state.units[settler.id];
-    state.civilizations[civId].units = state.civilizations[civId].units.filter(id => id !== settler.id);
+    fixtureValue(state.civilizations[civId]).units = fixtureValue(state.civilizations[civId]).units.filter(id => id !== settler.id);
     return city.id;
   };
 
-  const playerCityId = foundFor(civIds[0]);
-  const aiCityId = foundFor(civIds[1]);
+  const playerCityId = foundFor(fixtureValue(civIds[0]));
+  const aiCityId = foundFor(fixtureValue(civIds[1]));
 
-  state.civilizations[civIds[0]].diplomacy.atWarWith = [civIds[1]];
-  state.civilizations[civIds[1]].diplomacy.atWarWith = [civIds[0]];
+  fixtureValue(state.civilizations[fixtureValue(civIds[0])]).diplomacy.atWarWith = [fixtureValue(civIds[1])];
+  fixtureValue(state.civilizations[fixtureValue(civIds[1])]).diplomacy.atWarWith = [fixtureValue(civIds[0])];
 
   // A pending event queued for the non-active viewer — hot-seat-only state.
   state.pendingEvents = {
-    [civIds[1]]: [{ type: 'council:interrupt', message: 'Your advisors have concerns.', turn: state.turn }],
+    [fixtureValue(civIds[1])]: [{ type: 'council:interrupt', message: 'Your advisors have concerns.', turn: state.turn }],
   };
 
   return { state, playerCityId, aiCityId, eliminatedCivId: 'none' };

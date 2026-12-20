@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createMarketplacePanel } from '@/ui/marketplace-panel';
@@ -677,7 +678,7 @@ describe('createMarketplacePanel', () => {
       state.turn = 13;
       const route = state.marketplace!.tradeRoutes[0]!;
       route.serviceRoundsRemaining = 0;
-      state.units.caravan1.routeDirection = 'inbound';
+      fixtureValue(state.units.caravan1).routeDirection = 'inbound';
       createMarketplacePanel(container, state, { onClose: vi.fn() });
 
       const routes = container.querySelector('[data-section="trade-supply-routes"]');

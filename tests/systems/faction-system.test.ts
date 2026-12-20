@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/systems/faction-relief';
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -256,7 +257,7 @@ function addBuilding(state: GameState, cityId: string, buildingId: string): Game
     ...state,
     cities: {
       ...state.cities,
-      [cityId]: { ...city, buildings: [...city.buildings, buildingId] },
+      [cityId]: { ...fixtureValue(city), buildings: [...fixtureValue(city).buildings, buildingId] },
     },
   };
 }
@@ -293,8 +294,8 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(1);
-    expect(result.cities['city-1'].unrestTurns).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(1);
+    expect(fixtureValue(result.cities['city-1']).unrestTurns).toBe(0);
     expect(events).toEqual([{ type: 'unrest-started', cityId: 'city-1' }]);
   });
 
@@ -314,8 +315,8 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(0);
-    expect(result.cities['city-1'].unrestTurns).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestTurns).toBe(0);
     expect(events).toEqual([]);
   });
 
@@ -409,7 +410,7 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     expect(resolvedEvents).toEqual(['city-1']);
     expect(criticalEvents).toEqual([]);
   });
@@ -429,7 +430,7 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(2);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(2);
     expect(events).toEqual([
       { cityId: 'city-1', owner: 'player', status: 'revolt' },
     ]);
@@ -472,8 +473,8 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(2);
-    expect(result.cities['city-1'].unrestTurns).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(2);
+    expect(fixtureValue(result.cities['city-1']).unrestTurns).toBe(0);
     expect(events).toEqual(['city-1']);
     const rebelUnits = Object.values(result.units).filter(unit => unit.owner === 'rebels');
     expect(rebelUnits.length).toBeGreaterThan(0);
@@ -512,7 +513,7 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(2);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(2);
     const rebels = Object.values(result.units).filter(unit => unit.owner === 'rebels');
     expect(rebels.map(unit => unit.position)).toEqual([{ q: 4, r: 6 }]);
   });
@@ -533,7 +534,7 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     expect(events).toEqual(['city-1']);
     expect(criticalEvents).toEqual([]);
   });
@@ -551,7 +552,7 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
   });
 
   it('does not resolve revolt from a garrison while rebels remain nearby (#1940)', () => {
@@ -585,7 +586,7 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].unrestLevel).toBe(2);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(2);
   });
 
   it('hands an unresolved revolt to breakaway creation instead of leaving it permanent', () => {
@@ -599,7 +600,7 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].owner).not.toBe('player');
+    expect(fixtureValue(result.cities['city-1']).owner).not.toBe('player');
   });
 
   it('clears conquestTurn after the unrest window expires', () => {
@@ -610,7 +611,7 @@ describe('faction-system', () => {
 
     const result = processFactionTurn(state, bus);
 
-    expect(result.cities['city-1'].conquestTurn).toBeUndefined();
+    expect(fixtureValue(result.cities['city-1']).conquestTurn).toBeUndefined();
   });
 
   describe('#524 MR2 — constitutional-law reduces recent-conquest unrest', () => {
@@ -621,8 +622,8 @@ describe('faction-system', () => {
         civilizations: {
           ...state.civilizations,
           player: {
-            ...state.civilizations['player'],
-            techState: { ...state.civilizations['player'].techState, completed: ['constitutional-law'] },
+            ...fixtureValue(state.civilizations['player']),
+            techState: { ...fixtureValue(state.civilizations['player']).techState, completed: ['constitutional-law'] },
           },
         },
       };
@@ -641,8 +642,8 @@ describe('faction-system', () => {
         civilizations: {
           ...state.civilizations,
           'ai-1': {
-            ...state.civilizations['ai-1'],
-            techState: { ...state.civilizations['ai-1'].techState, completed: ['constitutional-law'] },
+            ...fixtureValue(state.civilizations['ai-1']),
+            techState: { ...fixtureValue(state.civilizations['ai-1']).techState, completed: ['constitutional-law'] },
           },
         },
       };
@@ -657,20 +658,20 @@ describe('faction-system', () => {
       // halves to 13, so 13 + 24 + 5 = 42 stays under the trigger.
       const stateWithoutTech = makeState({ conquestTurn: 0, atWarCount: 3, spyUnrestBonus: 5 });
       const resultWithoutTech = processFactionTurn(stateWithoutTech, bus);
-      expect(resultWithoutTech.cities['city-1'].unrestLevel).toBe(1);
+      expect(fixtureValue(resultWithoutTech.cities['city-1']).unrestLevel).toBe(1);
 
       const stateWithTech: GameState = {
         ...stateWithoutTech,
         civilizations: {
           ...stateWithoutTech.civilizations,
           player: {
-            ...stateWithoutTech.civilizations['player'],
-            techState: { ...stateWithoutTech.civilizations['player'].techState, completed: ['constitutional-law'] },
+            ...fixtureValue(stateWithoutTech.civilizations['player']),
+            techState: { ...fixtureValue(stateWithoutTech.civilizations['player']).techState, completed: ['constitutional-law'] },
           },
         },
       };
       const resultWithTech = processFactionTurn(stateWithTech, bus);
-      expect(resultWithTech.cities['city-1'].unrestLevel).toBe(0);
+      expect(fixtureValue(resultWithTech.cities['city-1']).unrestLevel).toBe(0);
     });
   });
 
@@ -720,7 +721,7 @@ describe('#927 Regional Capital unrest relief', () => {
   it('keeps the capital distance row while adding bounded nearest-seat relief', () => {
     const state = makeState({ cityPosition: { q: 10, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 4 });
     state.cities.seat = makeCity('seat', 'player', { q: 9, r: 0 }, { buildings: ['regional_capital'] });
-    state.civilizations.player.cities.push('seat');
+    fixtureValue(state.civilizations.player).cities.push('seat');
     state.builtNationalProjects = {
       'player:regional_capital': { civId: 'player', cityId: 'seat', eraBuilt: 4 },
     };
@@ -738,8 +739,8 @@ describe('#927 Bureaucracy unrest relief', () => {
       civilizations: {
         ...state.civilizations,
         player: {
-          ...state.civilizations.player,
-          techState: { ...state.civilizations.player.techState, completed: techIds },
+          ...fixtureValue(state.civilizations.player),
+          techState: { ...fixtureValue(state.civilizations.player).techState, completed: techIds },
         },
       },
     };
@@ -766,7 +767,7 @@ describe('#927 Bureaucracy unrest relief', () => {
     // OVEREXTENSION_FREE_CITIES + 3 = 9, so hypothetical overextension = 0 and raw
     // relief = 9, capped by the shared 2-point sprawl floor: min(9, 9, 9-2) = 7.
     const state = withCompleted(makeState({ cityCount: 8, cityPosition: { q: 0, r: 0 }, era: 6 }), [BUREAUCRACY_TECH_ID]);
-    expect(state.civilizations.player.cities.length).toBe(OVEREXTENSION_FREE_CITIES + 3);
+    expect(fixtureValue(state.civilizations.player).cities.length).toBe(OVEREXTENSION_FREE_CITIES + 3);
     const rows = getUnrestPressureBreakdown('city-1', state);
     expect(rows).toContainEqual({ label: 'Empire overextension', amount: 9 });
     expect(rows).toContainEqual({ label: 'Bureaucratic administration', amount: -7 });
@@ -792,7 +793,7 @@ describe('#927 Bureaucracy unrest relief', () => {
       ...base,
       civilizations: {
         ...base.civilizations,
-        player: { ...base.civilizations.player, cities: [...base.civilizations.player.cities, 'ghost-city'] },
+        player: { ...fixtureValue(base.civilizations.player), cities: [...fixtureValue(base.civilizations.player).cities, 'ghost-city'] },
       },
     };
     expect(state.cities['ghost-city']).toBeUndefined();
@@ -832,7 +833,7 @@ describe('#927 Bureaucracy unrest relief', () => {
 
   it('stacks with Courthouse without erasing all overextension pressure (shared residual floor)', () => {
     let state = withCompleted(makeState({ cityCount: 8, cityPosition: { q: 0, r: 0 }, era: 6 }), [BUREAUCRACY_TECH_ID]);
-    state = { ...state, cities: { ...state.cities, 'city-1': { ...state.cities['city-1'], buildings: ['courthouse'] } } };
+    state = { ...state, cities: { ...state.cities, 'city-1': { ...fixtureValue(state.cities['city-1']), buildings: ['courthouse'] } } };
     const rows = getUnrestPressureBreakdown('city-1', state);
     const overextension = rows.find(r => r.label === 'Empire overextension')!.amount;
     const totalRelief = rows.filter(r => r.amount < 0).reduce((sum, r) => sum + r.amount, 0);
@@ -851,7 +852,7 @@ describe('#927 Bureaucracy unrest relief', () => {
       cities: { ...state.cities, ...aiCities },
       civilizations: {
         ...state.civilizations,
-        'ai-1': { ...state.civilizations['ai-1'], cities: Object.keys(aiCities) },
+        'ai-1': { ...fixtureValue(state.civilizations['ai-1']), cities: Object.keys(aiCities) },
       },
     };
 
@@ -870,17 +871,17 @@ describe('appeaseFaction', () => {
     const result = appeaseFaction(state, 'city-1', 'player');
     expect(result.success).toBe(true);
     const city = result.state.cities['city-1'];
-    expect(city.unrestLevel).toBe(1);
-    expect(city.unrestTurns).toBe(0);
-    expect(city.spyUnrestBonus).toBe(0);
-    expect(result.state.civilizations['player'].gold).toBe(100 - getCityAppeaseCost(city));
+    expect(fixtureValue(city).unrestLevel).toBe(1);
+    expect(fixtureValue(city).unrestTurns).toBe(0);
+    expect(fixtureValue(city).spyUnrestBonus).toBe(0);
+    expect(fixtureValue(result.state.civilizations['player']).gold).toBe(100 - getCityAppeaseCost(fixtureValue(city)));
   });
 
   it('does not downgrade unrestLevel below 1 (matches existing AI behavior: 2→1 only, never →0)', () => {
     const state = makeState({ unrestLevel: 1, unrestTurns: 3 });
     const result = appeaseFaction(state, 'city-1', 'player');
     expect(result.success).toBe(true);
-    expect(result.state.cities['city-1'].unrestLevel).toBe(1);
+    expect(fixtureValue(result.state.cities['city-1']).unrestLevel).toBe(1);
   });
 
   it('fails and returns unchanged state when city has no unrest', () => {
@@ -892,7 +893,7 @@ describe('appeaseFaction', () => {
 
   it('fails and returns unchanged state when civ cannot afford the cost', () => {
     const state = makeState({ unrestLevel: 1, unrestTurns: 2 });
-    state.civilizations['player'].gold = 10; // cost is 60 at default population 4
+    fixtureValue(state.civilizations['player']).gold = 10; // cost is 60 at default population 4
     const result = appeaseFaction(state, 'city-1', 'player');
     expect(result.success).toBe(false);
     expect(result.state).toBe(state);
@@ -910,7 +911,7 @@ describe('appeaseFaction', () => {
   it('sets appeasedOnTurn to the current turn on success', () => {
     const state = makeState({ unrestLevel: 1, unrestTurns: 2 });
     const result = appeaseFaction(state, 'city-1', 'player');
-    expect(result.state.cities['city-1'].appeasedOnTurn).toBe(state.turn);
+    expect(fixtureValue(result.state.cities['city-1']).appeasedOnTurn).toBe(state.turn);
   });
 
   it('allows appeasing again on a later turn', () => {
@@ -924,11 +925,11 @@ describe('appeaseFaction', () => {
       turn: first.state.turn + 1,
       civilizations: {
         ...first.state.civilizations,
-        player: { ...first.state.civilizations['player'], gold: 1000 },
+        player: { ...fixtureValue(first.state.civilizations['player']), gold: 1000 },
       },
       cities: {
         ...first.state.cities,
-        'city-1': { ...first.state.cities['city-1'], unrestLevel: 1 as const },
+        'city-1': { ...fixtureValue(first.state.cities['city-1']), unrestLevel: 1 as const },
       },
     };
     const second = appeaseFaction(laterState, 'city-1', 'player');
@@ -993,7 +994,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       cities: { ...state.cities, [neighbor.id]: neighbor },
       civilizations: {
         ...state.civilizations,
-        player: { ...state.civilizations['player'], cities: [...state.civilizations['player'].cities, neighbor.id] },
+        player: { ...fixtureValue(state.civilizations['player']), cities: [...fixtureValue(state.civilizations['player']).cities, neighbor.id] },
       },
     };
   }
@@ -1023,7 +1024,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
         ...state,
         cities: {
           ...state.cities,
-          'city-1': { ...state.cities['city-1'], concessionImmunityUntilTurn: state.turn + 5 },
+          'city-1': { ...fixtureValue(state.cities['city-1']), concessionImmunityUntilTurn: state.turn + 5 },
         },
       };
       const spread = getContagionSpread('city-1', state);
@@ -1037,7 +1038,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
         ...state,
         civilizations: {
           ...state.civilizations,
-          player: { ...state.civilizations['player'], challenge: 'explorer' },
+          player: { ...fixtureValue(state.civilizations['player']), challenge: 'explorer' },
         },
       };
       const spread = getContagionSpread('city-1', state);
@@ -1051,7 +1052,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
         ...state,
         cities: {
           ...state.cities,
-          'city-1': { ...state.cities['city-1'], owner: 'ai-1' },
+          'city-1': { ...fixtureValue(state.cities['city-1']), owner: 'ai-1' },
         },
         opponentChallenge: 'veteran',
       };
@@ -1080,13 +1081,13 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
         makeState({ era: 2, conquestTurn: 0, spyUnrestBonus: 26 }),
       );
       const afterFirstTurn = processFactionTurn(state, bus);
-      expect(afterFirstTurn.cities['city-1'].unrestLevel).toBe(1);
+      expect(fixtureValue(afterFirstTurn.cities['city-1']).unrestLevel).toBe(1);
       expect(events).toEqual([{ fromCityId: 'city-2', toCityId: 'city-1', owner: 'player' }]);
 
       // Second turn: city-1 is already at unrestLevel 1 (not crossing from 0), so no
       // second contagion-spread event should fire even though the neighbor still radiates.
       const afterSecondTurn = processFactionTurn(afterFirstTurn, bus);
-      expect(afterSecondTurn.cities['city-1'].unrestLevel).not.toBe(0);
+      expect(fixtureValue(afterSecondTurn.cities['city-1']).unrestLevel).not.toBe(0);
       expect(events).toEqual([{ fromCityId: 'city-2', toCityId: 'city-1', owner: 'player' }]);
     });
 
@@ -1097,11 +1098,11 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
         ...state,
         cities: {
           ...state.cities,
-          'city-1': { ...state.cities['city-1'], concessionImmunityUntilTurn: state.turn + 5 },
+          'city-1': { ...fixtureValue(state.cities['city-1']), concessionImmunityUntilTurn: state.turn + 5 },
         },
       };
       const result = processFactionTurn(state, bus);
-      expect(result.cities['city-1'].unrestLevel).toBe(0);
+      expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     });
   });
 
@@ -1110,7 +1111,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       const state = makeState({ era: 1, unrestLevel: 2 });
       const city = state.cities['city-1'];
       expect(CONCESSION_COST_MULTIPLIER).toBe(2);
-      expect(getConcessionCost(state, city)).toBe(getCityAppeaseCost(city) * CONCESSION_COST_MULTIPLIER);
+      expect(getConcessionCost(state, fixtureValue(city))).toBe(getCityAppeaseCost(fixtureValue(city)) * CONCESSION_COST_MULTIPLIER);
     });
 
     it('discounts toward — but never to parity with — Appease when the owner has a current-era civics tech (#918)', () => {
@@ -1120,21 +1121,21 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
         civilizations: {
           ...state.civilizations,
           player: {
-            ...state.civilizations['player'],
-            techState: { ...state.civilizations['player'].techState, completed: [...completedTechsForEra(3), 'civil-service'] },
+            ...fixtureValue(state.civilizations['player']),
+            techState: { ...fixtureValue(state.civilizations['player']).techState, completed: [...completedTechsForEra(3), 'civil-service'] },
           },
         },
       };
       const city = state.cities['city-1'];
-      const appease = getCityAppeaseCost(city);
+      const appease = getCityAppeaseCost(fixtureValue(city));
       // 1.5x appease: civics investment is rewarded (25% off the 2x base) but
       // Concede must still cost strictly more than Appease so the two stay a
       // real choice — see #918.
       expect(CONCESSION_COST_MULTIPLIER_CIVICS).toBeGreaterThan(1);
       expect(CONCESSION_COST_MULTIPLIER_CIVICS).toBeLessThan(CONCESSION_COST_MULTIPLIER);
-      expect(getConcessionCost(state, city)).toBe(Math.round(appease * CONCESSION_COST_MULTIPLIER_CIVICS));
-      expect(getConcessionCost(state, city)).toBeGreaterThan(appease);
-      expect(getConcessionCost(state, city)).toBeLessThan(appease * CONCESSION_COST_MULTIPLIER);
+      expect(getConcessionCost(state, fixtureValue(city))).toBe(Math.round(appease * CONCESSION_COST_MULTIPLIER_CIVICS));
+      expect(getConcessionCost(state, fixtureValue(city))).toBeGreaterThan(appease);
+      expect(getConcessionCost(state, fixtureValue(city))).toBeLessThan(appease * CONCESSION_COST_MULTIPLIER);
     });
 
     it('does not discount for a civics tech from a different era', () => {
@@ -1145,13 +1146,13 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
           ...state.civilizations,
           // civil-service is era 3, but the civ is currently era 2
           player: {
-            ...state.civilizations['player'],
-            techState: { ...state.civilizations['player'].techState, completed: ['civil-service'] },
+            ...fixtureValue(state.civilizations['player']),
+            techState: { ...fixtureValue(state.civilizations['player']).techState, completed: ['civil-service'] },
           },
         },
       };
       const city = state.cities['city-1'];
-      expect(getConcessionCost(state, city)).toBe(getCityAppeaseCost(city) * 2);
+      expect(getConcessionCost(state, fixtureValue(city))).toBe(getCityAppeaseCost(fixtureValue(city)) * 2);
     });
 
     it('never costs the same as or less than Appease for any city size, discounted or not (#918)', () => {
@@ -1160,9 +1161,9 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       // Undiscounted (no current-era civics tech): 2x appease.
       for (const population of populations) {
         let state = makeState({ era: 1, unrestLevel: 2 });
-        state = { ...state, cities: { ...state.cities, 'city-1': { ...state.cities['city-1'], population } } };
+        state = { ...state, cities: { ...state.cities, 'city-1': { ...fixtureValue(state.cities['city-1']), population } } };
         const city = state.cities['city-1'];
-        expect(getConcessionCost(state, city)).toBeGreaterThan(getCityAppeaseCost(city));
+        expect(getConcessionCost(state, fixtureValue(city))).toBeGreaterThan(getCityAppeaseCost(fixtureValue(city)));
       }
 
       // Discounted (current-era civics tech): 1.5x appease — still strictly above parity.
@@ -1173,31 +1174,31 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
           civilizations: {
             ...state.civilizations,
             player: {
-              ...state.civilizations['player'],
+              ...fixtureValue(state.civilizations['player']),
               techState: {
-                ...state.civilizations['player'].techState,
+                ...fixtureValue(state.civilizations['player']).techState,
                 completed: [...completedTechsForEra(3), 'civil-service'],
               },
             },
           },
-          cities: { ...state.cities, 'city-1': { ...state.cities['city-1'], population } },
+          cities: { ...state.cities, 'city-1': { ...fixtureValue(state.cities['city-1']), population } },
         };
         const city = state.cities['city-1'];
-        expect(getConcessionCost(state, city)).toBeGreaterThan(getCityAppeaseCost(city));
+        expect(getConcessionCost(state, fixtureValue(city))).toBeGreaterThan(getCityAppeaseCost(fixtureValue(city)));
       }
     });
 
     it('fully clears unrest and sets immunity on success', () => {
       let state = makeState({ unrestLevel: 2, unrestTurns: 8, spyUnrestBonus: 12 });
       // Concession costs 2x appeasement (120 for a pop-4 city) — the default 100 gold isn't enough.
-      state = { ...state, civilizations: { ...state.civilizations, player: { ...state.civilizations['player'], gold: 1000 } } };
+      state = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: 1000 } } };
       const result = concedeToMovement(state, 'city-1', 'player');
       expect(result.success).toBe(true);
       const city = result.state.cities['city-1'];
-      expect(city.unrestLevel).toBe(0);
-      expect(city.unrestTurns).toBe(0);
-      expect(city.spyUnrestBonus).toBe(0);
-      expect(city.concessionImmunityUntilTurn).toBe(state.turn + CONCESSION_IMMUNITY_TURNS);
+      expect(fixtureValue(city).unrestLevel).toBe(0);
+      expect(fixtureValue(city).unrestTurns).toBe(0);
+      expect(fixtureValue(city).spyUnrestBonus).toBe(0);
+      expect(fixtureValue(city).concessionImmunityUntilTurn).toBe(state.turn + CONCESSION_IMMUNITY_TURNS);
     });
 
     it('fails with no unrest to concede', () => {
@@ -1213,35 +1214,35 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
         civilizations: {
           ...state.civilizations,
           player: {
-            ...state.civilizations['player'],
+            ...fixtureValue(state.civilizations['player']),
             gold: 1000,
-            techState: { ...state.civilizations['player'].techState, completed: [...completedTechsForEra(3), 'civil-service'] },
+            techState: { ...fixtureValue(state.civilizations['player']).techState, completed: [...completedTechsForEra(3), 'civil-service'] },
           },
         },
       };
-      const discounted = getConcessionCost(state, state.cities['city-1']);
+      const discounted = getConcessionCost(state, fixtureValue(state.cities['city-1']));
       // Sanity: this really is the discounted path, strictly above the Appease cost.
-      expect(discounted).toBe(Math.round(getCityAppeaseCost(state.cities['city-1']) * CONCESSION_COST_MULTIPLIER_CIVICS));
-      expect(discounted).toBeGreaterThan(getCityAppeaseCost(state.cities['city-1']));
+      expect(discounted).toBe(Math.round(getCityAppeaseCost(fixtureValue(state.cities['city-1'])) * CONCESSION_COST_MULTIPLIER_CIVICS));
+      expect(discounted).toBeGreaterThan(getCityAppeaseCost(fixtureValue(state.cities['city-1'])));
 
       // Exactly affordable → succeeds and deducts exactly the discounted amount.
-      const exact = { ...state, civilizations: { ...state.civilizations, player: { ...state.civilizations['player'], gold: discounted } } };
+      const exact = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: discounted } } };
       const ok = concedeToMovement(exact, 'city-1', 'player');
       expect(ok.success).toBe(true);
-      expect(ok.state.civilizations['player'].gold).toBe(0);
+      expect(fixtureValue(ok.state.civilizations['player']).gold).toBe(0);
 
       // One gold short → fails, no charge.
-      const short = { ...state, civilizations: { ...state.civilizations, player: { ...state.civilizations['player'], gold: discounted - 1 } } };
+      const short = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: discounted - 1 } } };
       const fail = concedeToMovement(short, 'city-1', 'player');
       expect(fail.success).toBe(false);
-      expect(fail.state.civilizations['player'].gold).toBe(discounted - 1);
+      expect(fixtureValue(fail.state.civilizations['player']).gold).toBe(discounted - 1);
     });
 
     it('fails when the civ cannot afford the cost', () => {
       let state = makeState({ unrestLevel: 2 });
       state = {
         ...state,
-        civilizations: { ...state.civilizations, player: { ...state.civilizations['player'], gold: 0 } },
+        civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: 0 } },
       };
       const result = concedeToMovement(state, 'city-1', 'player');
       expect(result.success).toBe(false);
@@ -1250,11 +1251,11 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
     it('prevents new unrest from starting again while immunity is active (integration)', () => {
       const bus = new EventBus();
       let state = makeState({ unrestLevel: 2, unrestTurns: 8, cityCount: 21, atWarCount: 3 });
-      state = { ...state, civilizations: { ...state.civilizations, player: { ...state.civilizations['player'], gold: 1000 } } };
+      state = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: 1000 } } };
       const conceded = concedeToMovement(state, 'city-1', 'player');
       expect(conceded.success).toBe(true);
       const result = processFactionTurn(conceded.state, bus);
-      expect(result.cities['city-1'].unrestLevel).toBe(0);
+      expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     });
 
     it('leaves appeasement available and unchanged (still suppresses, not permanent)', () => {
@@ -1262,8 +1263,8 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       const result = appeaseFaction(state, 'city-1', 'player');
       expect(result.success).toBe(true);
       // Appease only downgrades revolt to unrest — it does not fully clear it or set immunity.
-      expect(result.state.cities['city-1'].unrestLevel).toBe(1);
-      expect(result.state.cities['city-1'].concessionImmunityUntilTurn).toBeUndefined();
+      expect(fixtureValue(result.state.cities['city-1']).unrestLevel).toBe(1);
+      expect(fixtureValue(result.state.cities['city-1']).concessionImmunityUntilTurn).toBeUndefined();
     });
   });
 });
@@ -1292,19 +1293,19 @@ describe('building happiness (#552)', () => {
 
   it('all four designated culture buildings grant +1 happiness', () => {
     for (const id of ['temple', 'amphitheater', 'monastery', 'concert_hall']) {
-      expect(BUILDINGS[id].happiness).toBe(1);
+      expect(fixtureValue(BUILDINGS[id]).happiness).toBe(1);
     }
   });
 
   it('sacred_grove (a national project) does not have a per-city happiness field', () => {
-    expect(BUILDINGS['sacred_grove'].happiness).toBeUndefined();
+    expect(fixtureValue(BUILDINGS['sacred_grove']).happiness).toBeUndefined();
   });
 
   it('getCityHappinessFromBuildings sums multiple happiness buildings', () => {
     const state = makeState({ cityCount: 1 });
     let next = addBuilding(state, 'city-1', 'temple');
     next = addBuilding(next, 'city-1', 'amphitheater');
-    expect(getCityHappinessFromBuildings(next.cities['city-1'])).toBe(2);
+    expect(getCityHappinessFromBuildings(fixtureValue(next.cities['city-1']))).toBe(2);
   });
 
   it('a pre-MR-4 saved city with temple in buildings gets happiness on load with no migration', () => {
@@ -1312,7 +1313,7 @@ describe('building happiness (#552)', () => {
     // 'temple' already in city.buildings picks up the new effect automatically.
     const state = makeState({ cityCount: 6 });
     const legacyCity = addBuilding(state, 'city-1', 'temple').cities['city-1'];
-    expect(getCityHappinessFromBuildings(legacyCity)).toBe(1);
+    expect(getCityHappinessFromBuildings(fixtureValue(legacyCity))).toBe(1);
   });
 });
 
@@ -1332,7 +1333,7 @@ describe('unrest pressure breakdown (#552)', () => {
     // the withRevoltingNeighbor idiom used elsewhere in this file.
     const state = makeState({ era: 2 });
     const neighbor: City = {
-      ...state.cities['city-1'],
+      ...fixtureValue(state.cities['city-1']),
       id: 'city-2',
       name: 'city-2',
       position: { q: 2, r: 0 },
@@ -1344,7 +1345,7 @@ describe('unrest pressure breakdown (#552)', () => {
       cities: { ...state.cities, [neighbor.id]: neighbor },
       civilizations: {
         ...state.civilizations,
-        player: { ...state.civilizations['player'], cities: [...state.civilizations['player'].cities, neighbor.id] },
+        player: { ...fixtureValue(state.civilizations['player']), cities: [...fixtureValue(state.civilizations['player']).cities, neighbor.id] },
       },
     };
     const rows = getUnrestPressureBreakdown('city-1', revolting, 0);
@@ -1407,7 +1408,7 @@ describe('unrest pressure breakdown (#552)', () => {
 
   describe('#593 MR6 — Foreign faith pressure unrest row (human immunity)', () => {
     function withBorderingRival(state: GameState): GameState {
-      const city = { ...state.cities['city-1'], position: { q: 0, r: 0 }, ownedTiles: [{ q: 0, r: 0 }, { q: 1, r: 0 }] };
+      const city = { ...fixtureValue(state.cities['city-1']), position: { q: 0, r: 0 }, ownedTiles: [{ q: 0, r: 0 }, { q: 1, r: 0 }] };
       const rivalTile: HexCoord = { q: 2, r: 0 };
       return {
         ...state,
@@ -1416,7 +1417,7 @@ describe('unrest pressure breakdown (#552)', () => {
           ...state.map,
           tiles: {
             ...state.map.tiles,
-            '0,0': { ...state.map.tiles[hexKey(city.position)], coord: { q: 0, r: 0 }, owner: 'player' },
+            '0,0': { ...fixtureValue(state.map.tiles[hexKey(city.position)]), coord: { q: 0, r: 0 }, owner: 'player' },
             '1,0': { coord: { q: 1, r: 0 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null },
             '2,0': { coord: rivalTile, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', owner: 'ai-1', improvementTurnsLeft: 0, hasRiver: false, wonder: null },
           },
@@ -1584,8 +1585,8 @@ describe('#926 — Military Administration unrest relief row', () => {
       civilizations: {
         ...state.civilizations,
         player: {
-          ...state.civilizations.player,
-          techState: { ...state.civilizations.player.techState, completed: ['constitutional-law'] },
+          ...fixtureValue(state.civilizations.player),
+          techState: { ...fixtureValue(state.civilizations.player).techState, completed: ['constitutional-law'] },
         },
       },
     };
@@ -1607,8 +1608,8 @@ describe('#926 — Military Administration unrest relief row', () => {
     const base = makeState({ conquestTurn: 0, atWarCount: 3, spyUnrestBonus: 5 });
     const relieved = addBuilding(base, 'city-1', 'military-administration');
     const bus = new EventBus();
-    expect(processFactionTurn(base, bus).cities['city-1'].unrestLevel).toBe(1);
-    expect(processFactionTurn(relieved, bus).cities['city-1'].unrestLevel).toBe(0);
+    expect(fixtureValue(processFactionTurn(base, bus).cities['city-1']).unrestLevel).toBe(1);
+    expect(fixtureValue(processFactionTurn(relieved, bus).cities['city-1']).unrestLevel).toBe(0);
   });
 });
 
@@ -1694,12 +1695,12 @@ describe('#927 — Road & Post Network unrest relief row', () => {
       cities,
       civilizations: {
         ...base.civilizations,
-        player: { ...base.civilizations.player, cities: [] },
+        player: { ...fixtureValue(base.civilizations.player), cities: [] },
         [owner]: {
-          ...base.civilizations[owner],
+          ...fixtureValue(base.civilizations[owner]),
           isHuman: true,
-          cities: base.civilizations.player.cities,
-          techState: { ...base.civilizations.player.techState, completed: ['military-logistics'] },
+          cities: fixtureValue(base.civilizations.player).cities,
+          techState: { ...fixtureValue(base.civilizations.player).techState, completed: ['military-logistics'] },
         },
       },
     };
@@ -1810,12 +1811,12 @@ describe('#927 Rung 5 — Railway Administration unrest relief', () => {
       cities,
       civilizations: {
         ...base.civilizations,
-        player: { ...base.civilizations.player, cities: [] },
+        player: { ...fixtureValue(base.civilizations.player), cities: [] },
         [owner]: {
-          ...base.civilizations[owner],
+          ...fixtureValue(base.civilizations[owner]),
           isHuman: true,
-          cities: base.civilizations.player.cities,
-          techState: { ...base.civilizations.player.techState, completed: ['military-logistics', 'railway-expansion'] },
+          cities: fixtureValue(base.civilizations.player).cities,
+          techState: { ...fixtureValue(base.civilizations.player).techState, completed: ['military-logistics', 'railway-expansion'] },
         },
       },
     };
@@ -1833,12 +1834,12 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
   function withCivFields(state: GameState, fields: Partial<GameState['civilizations']['player']>): GameState {
     return {
       ...state,
-      civilizations: { ...state.civilizations, player: { ...state.civilizations.player, ...fields } },
+      civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), ...fields } },
     };
   }
 
   function withCompleted(state: GameState, techIds: string[]): GameState {
-    return withCivFields(state, { techState: { ...state.civilizations.player.techState, completed: techIds } });
+    return withCivFields(state, { techState: { ...fixtureValue(state.civilizations.player).techState, completed: techIds } });
   }
 
   describe('relief math', () => {
@@ -1938,7 +1939,7 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
         { federalismEnabled: true },
       );
       addOwnedRoadChain(state, 21);
-      state = { ...state, cities: { ...state.cities, 'city-1': { ...state.cities['city-1'], buildings: ['courthouse'] } } };
+      state = { ...state, cities: { ...state.cities, 'city-1': { ...fixtureValue(state.cities['city-1']), buildings: ['courthouse'] } } };
 
       const rows = getUnrestPressureBreakdown('city-1', state);
       expect(rows).toContainEqual({ label: 'Distance from capital', amount: 20 });
@@ -1956,19 +1957,19 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
     it('does not credit negative regional relief against one point of distance (#1986)', () => {
       const state = makeState({ cityPosition: { q: 21, r: 0 }, capitalPosition: { q: 0, r: 0 } });
       const seat = makeCity('seat', 'player', { q: 15, r: 0 }, { buildings: ['regional_capital'] });
-      expect(getRegionalCapitalReliefAmount(state.cities['city-1'], state,
+      expect(getRegionalCapitalReliefAmount(fixtureValue(state.cities['city-1']), state,
         [{ label: 'Distance from capital', amount: 1 }], seat)).toBe(0);
     });
 
     it('does not let negative Bureaucracy relief fund Federal Autonomy (#1986)', () => {
       const state = withCivFields(withCompleted(makeState({ cityCount: 10 }),
         [BUREAUCRACY_TECH_ID, FEDERALISM_TECH_ID]), { federalismEnabled: true });
-      expect(getUnrestReliefRows(state.cities['city-1'], state, [{ label: 'Empire overextension', amount: 1 }])).toEqual([]);
+      expect(getUnrestReliefRows(fixtureValue(state.cities['city-1']), state, [{ label: 'Empire overextension', amount: 1 }])).toEqual([]);
     });
 
     it('keeps the concession premium even at population one without civics (#1986)', () => {
       const state = withCompleted(makeState(), []);
-      const city = { ...state.cities['city-1'], population: 1 };
+      const city = { ...fixtureValue(state.cities['city-1']), population: 1 };
       expect(getConcessionCost(state, city)).toBeGreaterThan(getCityAppeaseCost(city));
     });
 
@@ -1984,7 +1985,7 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
           city.buildings = courthouse ? ['courthouse'] : [];
           if (regional) {
             state.cities.seat = makeCity('seat', 'player', { q: 15, r: 0 }, { buildings: ['regional_capital'] });
-            state.civilizations.player.cities.push('seat');
+            fixtureValue(state.civilizations.player).cities.push('seat');
             state.builtNationalProjects = { 'player:regional_capital': { civId: 'player', cityId: 'seat', eraBuilt: 4 } };
           }
           const rows = [{ label: 'Distance from capital', amount: distance }, { label: 'Empire overextension', amount: overextension }];
@@ -2009,10 +2010,10 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
         ...state,
         cities: {
           ...state.cities,
-          'city-1': { ...state.cities['city-1'], buildings: ['courthouse'] },
+          'city-1': { ...fixtureValue(state.cities['city-1']), buildings: ['courthouse'] },
           seat: makeCity('seat', 'player', { q: 15, r: 0 }, { buildings: ['regional_capital'] }),
         },
-        civilizations: { ...state.civilizations, player: { ...state.civilizations.player, cities: [...state.civilizations.player.cities, 'seat'] } },
+        civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), cities: [...fixtureValue(state.civilizations.player).cities, 'seat'] } },
         builtNationalProjects: { 'player:regional_capital': { civId: 'player', cityId: 'seat', eraBuilt: 4 } },
       };
 
@@ -2071,8 +2072,8 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
       const state = withCompleted(makeState({ /* turn defaults to 10 */ }), [FEDERALISM_TECH_ID]);
       const result = setFederalismStance(state, 'player', true);
       expect(result.success).toBe(true);
-      expect(result.state.civilizations.player.federalismEnabled).toBe(true);
-      expect(result.state.civilizations.player.federalismChangedTurn).toBe(state.turn);
+      expect(fixtureValue(result.state.civilizations.player).federalismEnabled).toBe(true);
+      expect(fixtureValue(result.state.civilizations.player).federalismChangedTurn).toBe(state.turn);
     });
 
     it('locks further toggles for FEDERALISM_LOCK_TURNS after enabling', () => {
@@ -2086,7 +2087,7 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
       const unlocked = { ...enabled.state, turn: state.turn + FEDERALISM_LOCK_TURNS };
       const disabled = setFederalismStance(unlocked, 'player', false);
       expect(disabled.success).toBe(true);
-      expect(disabled.state.civilizations.player.federalismEnabled).toBe(false);
+      expect(fixtureValue(disabled.state.civilizations.player).federalismEnabled).toBe(false);
     });
   });
 
@@ -2103,7 +2104,7 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
       state = {
         ...state,
         cities: { ...state.cities, ...aiCities },
-        civilizations: { ...state.civilizations, 'ai-1': { ...state.civilizations['ai-1'], cities: Object.keys(aiCities) } },
+        civilizations: { ...state.civilizations, 'ai-1': { ...fixtureValue(state.civilizations['ai-1']), cities: Object.keys(aiCities) } },
       };
 
       expect(getUnrestPressureBreakdown('city-1', state).find(r => r.label === 'Federal Autonomy')).toBeDefined();
@@ -2126,7 +2127,7 @@ describe('#919 MR2 — save compatibility and hot-seat', () => {
       cityPosition: { q: 0, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 2,
     });
     const result = processFactionTurn(state, bus);
-    expect(result.cities['city-1'].unrestLevel).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
   });
 
   it("'courthouse' is a plain new city.buildings value — no migration, processFactionTurn recomputes and de-escalates further", () => {
@@ -2155,12 +2156,12 @@ describe('#919 MR2 — save compatibility and hot-seat', () => {
       cities,
       civilizations: {
         ...base.civilizations,
-        player: { ...base.civilizations['player'], cities: [] },
+        player: { ...fixtureValue(base.civilizations['player']), cities: [] },
         [p2]: {
-          ...base.civilizations[p2],
+          ...fixtureValue(base.civilizations[p2]),
           isHuman: true,
-          cities: base.civilizations['player'].cities,
-          techState: base.civilizations['player'].techState,
+          cities: fixtureValue(base.civilizations['player']).cities,
+          techState: fixtureValue(base.civilizations['player']).techState,
         },
       },
     };
@@ -2187,12 +2188,12 @@ describe('#919 MR2 — save compatibility and hot-seat', () => {
       cities,
       civilizations: {
         ...base.civilizations,
-        player: { ...base.civilizations.player, cities: [] },
+        player: { ...fixtureValue(base.civilizations.player), cities: [] },
         [p2]: {
-          ...base.civilizations[p2],
+          ...fixtureValue(base.civilizations[p2]),
           isHuman: true,
-          cities: base.civilizations.player.cities,
-          diplomacy: { ...base.civilizations[p2].diplomacy, atWarWith: ['player', 'ai-2'] },
+          cities: fixtureValue(base.civilizations.player).cities,
+          diplomacy: { ...fixtureValue(base.civilizations[p2]).diplomacy, atWarWith: ['player', 'ai-2'] },
         },
       },
     };
@@ -2219,7 +2220,7 @@ describe('Imperial Levy (#1338)', () => {
     conquered.turn = 2;
     const allowed = setCityLevy(conquered, { cityId: 'city-1', actorId: 'player', enabled: true });
     expect(allowed.ok).toBe(true);
-    if (allowed.ok) expect(allowed.state.cities['city-1'].levy).toBe('light');
+    if (allowed.ok) expect(fixtureValue(allowed.state.cities['city-1']).levy).toBe('light');
   });
 
   it('is denied for a non-owner and for a redundant set', () => {
@@ -2249,13 +2250,13 @@ describe('Imperial Levy (#1338)', () => {
     const later = { ...on.state, turn: on.state.turn + CITY_LEVY_LOCK_TURNS };
     const off = setCityLevy(later, { cityId: 'city-1', actorId: 'player', enabled: false });
     expect(off.ok).toBe(true);
-    if (off.ok) expect(off.state.cities['city-1'].levy).toBeUndefined();
+    if (off.ok) expect(fixtureValue(off.state.cities['city-1']).levy).toBeUndefined();
   });
 
   it('adds its own unrest row, composes with Local Autonomy and decolonization, and keeps a residual floor', () => {
     const base = makeState({ conquestTurn: 1 });
     base.turn = 2;
-    base.cities['city-1'] = { ...base.cities['city-1'], levy: 'light' };
+    base.cities['city-1'] = { ...fixtureValue(base.cities['city-1']), levy: 'light' };
     expect(getUnrestPressureBreakdown('city-1', base).find(r => r.label === 'Imperial Levy')?.amount)
       .toBe(CITY_LEVY_UNREST);
 
@@ -2263,7 +2264,7 @@ describe('Imperial Levy (#1338)', () => {
       ...base,
       civilizations: {
         ...base.civilizations,
-        player: { ...base.civilizations.player, governancePolicies: { 'local-autonomy-writ': true } },
+        player: { ...fixtureValue(base.civilizations.player), governancePolicies: { 'local-autonomy-writ': true } },
       },
     };
     expect(getUnrestPressureBreakdown('city-1', local).find(r => r.label === 'Imperial Levy')?.amount)
@@ -2274,10 +2275,10 @@ describe('Imperial Levy (#1338)', () => {
       civilizations: {
         ...base.civilizations,
         player: {
-          ...base.civilizations.player,
+          ...fixtureValue(base.civilizations.player),
           techState: {
-            ...base.civilizations.player.techState,
-            completed: [...base.civilizations.player.techState.completed, 'decolonization'],
+            ...fixtureValue(base.civilizations.player).techState,
+            completed: [...fixtureValue(base.civilizations.player).techState.completed, 'decolonization'],
           },
         },
       },
@@ -2299,10 +2300,10 @@ describe('Imperial Levy (#1338)', () => {
   it('auto-clears a levy once the city is no longer held by recent conquest', () => {
     const state = makeState({ conquestTurn: 1 });
     state.turn = 2;
-    state.cities['city-1'] = { ...state.cities['city-1'], levy: 'light', levyChangedTurn: 2 };
+    state.cities['city-1'] = { ...fixtureValue(state.cities['city-1']), levy: 'light', levyChangedTurn: 2 };
     const expired = { ...state, turn: 1 + CONQUEST_UNREST_DURATION };
-    expect(normalizeCityLevies(expired).cities['city-1'].levy).toBeUndefined();
-    expect(normalizeCityLevies(state).cities['city-1'].levy).toBe('light');
+    expect(fixtureValue(normalizeCityLevies(expired).cities['city-1']).levy).toBeUndefined();
+    expect(fixtureValue(normalizeCityLevies(state).cities['city-1']).levy).toBe('light');
   });
 
   it('pins the lock duration to the governance-policy precedent', () => {

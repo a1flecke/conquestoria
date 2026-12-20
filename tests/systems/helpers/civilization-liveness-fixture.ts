@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
@@ -19,7 +20,7 @@ export function withoutOwnedAssets(state: GameState, civId: string): GameState {
   next.units = Object.fromEntries(
     Object.entries(next.units).filter(([, unit]) => unit.owner !== civId),
   );
-  next.civilizations[civId].cities = [];
-  next.civilizations[civId].units = [];
+  fixtureValue(next.civilizations[civId]).cities = [];
+  fixtureValue(next.civilizations[civId]).units = [];
   return next;
 }

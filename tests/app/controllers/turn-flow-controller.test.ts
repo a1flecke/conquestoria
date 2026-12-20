@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -58,18 +59,18 @@ vi.mock('@/core/hotseat-outcome', async () => {
 function placeUnit(state: GameState, owner: string, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', owner, { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner, position: { q: 0, r: 0 }, ...overrides };
-  if (!state.civilizations[owner].units.includes(id)) state.civilizations[owner].units.push(id);
+  if (!fixtureValue(state.civilizations[owner]).units.includes(id)) fixtureValue(state.civilizations[owner]).units.push(id);
   return state.units[id];
 }
 
 function makeHotSeatFixture(): GameState {
   const state = makeFixture();
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  state.civilizations['player'].isHuman = true;
-  state.civilizations[aiCivId].isHuman = true;
+  fixtureValue(state.civilizations['player']).isHuman = true;
+  fixtureValue(state.civilizations[aiCivId]).isHuman = true;
   const players: HotSeatPlayer[] = [
-    { name: 'Alice', slotId: 'player', civType: state.civilizations['player'].civType, isHuman: true },
-    { name: 'Bob', slotId: aiCivId, civType: state.civilizations[aiCivId].civType, isHuman: true },
+    { name: 'Alice', slotId: 'player', civType: fixtureValue(state.civilizations['player']).civType, isHuman: true },
+    { name: 'Bob', slotId: aiCivId, civType: fixtureValue(state.civilizations[aiCivId]).civType, isHuman: true },
   ];
   state.hotSeat = { playerCount: 2, mapSize: 'small', players };
   return state;
@@ -220,7 +221,7 @@ describe('createTurnFlowController', () => {
       const digests = deps.session.getState().assessmentDigestByCiv;
       expect(Object.keys(digests ?? {})).toEqual(['player']);
       // Recorded as the player left (turn N), not after the round advanced the world to N+1.
-      expect(digests?.player.turn).toBe(state.turn);
+      expect(fixtureValue(digests?.player).turn).toBe(state.turn);
       expect(deps.session.getState().turn).toBeGreaterThan(state.turn);
     });
 
@@ -648,9 +649,9 @@ describe('createTurnFlowController', () => {
     it('applies a pending challenge to the correct civ exactly once at handoff, and a personal challenge only affects its own civ', async () => {
       const state = makeHotSeatFixture();
       const aiCivId = state.hotSeat!.players.find(p => p.slotId !== 'player')!.slotId;
-      state.civilizations[aiCivId].challenge = 'standard';
-      state.civilizations[aiCivId].pendingChallenge = 'veteran';
-      state.civilizations['player'].challenge = 'standard';
+      fixtureValue(state.civilizations[aiCivId]).challenge = 'standard';
+      fixtureValue(state.civilizations[aiCivId]).pendingChallenge = 'veteran';
+      fixtureValue(state.civilizations['player']).challenge = 'standard';
       // No pendingChallenge on 'player' -- must remain untouched.
 
       const deps = baseDeps(state);
@@ -665,10 +666,10 @@ describe('createTurnFlowController', () => {
       await endTurnPromise;
 
       const finalState = session_getState(deps);
-      expect(finalState.civilizations[aiCivId].challenge).toBe('veteran');
-      expect(finalState.civilizations[aiCivId].pendingChallenge).toBeUndefined();
-      expect(finalState.civilizations['player'].challenge).toBe('standard');
-      expect(finalState.civilizations['player'].pendingChallenge).toBeUndefined();
+      expect(fixtureValue(finalState.civilizations[aiCivId]).challenge).toBe('veteran');
+      expect(fixtureValue(finalState.civilizations[aiCivId]).pendingChallenge).toBeUndefined();
+      expect(fixtureValue(finalState.civilizations['player']).challenge).toBe('standard');
+      expect(fixtureValue(finalState.civilizations['player']).pendingChallenge).toBeUndefined();
     });
   });
 
@@ -1224,7 +1225,7 @@ describe('createTurnFlowController', () => {
         occupiedPopulation: 1,
         razeGold: 10,
       } });
-      const goldBefore = deps.session.getState().civilizations.player.gold;
+      const goldBefore = fixtureValue(deps.session.getState().civilizations.player).gold;
 
       turnFlow.finalizePendingCityCaptureChoice('occupy', { type: 'naval_raiding' } as never);
 
@@ -1233,7 +1234,7 @@ describe('createTurnFlowController', () => {
       const resultAtEmit = emitter.mock.calls[0]![1] as { state: GameState };
       const civAtEmit = resultAtEmit.state.civilizations.player;
 
-      expect(deps.session.getState().civilizations.player.gold).toBe(goldBefore + 30);
+      expect(fixtureValue(deps.session.getState().civilizations.player).gold).toBe(goldBefore + 30);
       // The spoils must be a new civilizations/civ object, not a mutation of the one
       // the assault already committed.
       expect(deps.session.getState().civilizations.player).not.toBe(civAtEmit);
@@ -1340,7 +1341,7 @@ describe('createTurnFlowController', () => {
 
     it('waits while a required choice (research) is on screen, so the two never fight for the screen', () => {
       const state = makeFixture();
-      state.civilizations.player.techState.currentResearch = null;
+      fixtureValue(state.civilizations.player).techState.currentResearch = null;
       const deps = baseDeps(state);
       expect(createTurnFlowController(deps).showRequiredChoicesIfNeeded()).toBe(true);
       expect(deps.maybeShowHomelandChoice).not.toHaveBeenCalled();
@@ -1380,7 +1381,7 @@ describe('createTurnFlowController', () => {
       const rivalId = Object.keys(state.civilizations).find(id => id !== state.currentPlayer)!;
       state.gameOver = true;
       state.winner = rivalId;
-      state.civilizations[rivalId].name = 'Hidden Rival Name';
+      fixtureValue(state.civilizations[rivalId]).name = 'Hidden Rival Name';
       const deps = baseDeps(state);
 
       createTurnFlowController(deps).handleVictoryIfNeeded();
@@ -1394,8 +1395,8 @@ describe('createTurnFlowController', () => {
       const rivalId = state.hotSeat!.players.find(player => player.slotId !== state.currentPlayer)!.slotId;
       state.gameOver = true;
       state.winner = rivalId;
-      state.civilizations[state.currentPlayer].name = 'Outgoing Secret';
-      state.civilizations[rivalId].name = 'Winning Secret';
+      fixtureValue(state.civilizations[state.currentPlayer]).name = 'Outgoing Secret';
+      fixtureValue(state.civilizations[rivalId]).name = 'Winning Secret';
       const deps = baseDeps(state);
 
       createTurnFlowController(deps).handleVictoryIfNeeded();

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import type { UnitDefinition, UnitType } from '../../../src/core/types';
 import type { SfxClass } from '../../../src/audio/sfx-catalog';
 import { PIRATE_MOVEMENT_SFX } from '../../../src/audio/sfx-catalog';
@@ -47,7 +48,7 @@ export function getUnitSfxRequirement(
   type: UnitType,
   definitions: Record<string, PolicyDefinition> = UNIT_DEFINITIONS,
 ): UnitSfxRequirement {
-  const definition = definitions[type];
+  const definition = fixtureValue(definitions[type]);
   // Mirrors `getUnitAttackProfile` (attack-targeting.ts): no profile = default melee, adjacent, unit+city.
   const profile = definition.attackProfile ?? { kind: 'melee' as const, range: 1, targets: ['unit', 'city'] as const };
   const offensive = definition.strength > 0 && profile.targets.length > 0 && !isSelfDefenceOnly(type);

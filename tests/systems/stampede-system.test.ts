@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
@@ -62,7 +63,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-warning', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
 
     const blocked = {
@@ -88,14 +89,14 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-camps', 'small');
     const city = foundCity('player', { q: 3, r: 3 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     state.units = {};
     for (const civ of Object.values(state.civilizations)) civ.units = [];
     const [campA, campB, anchor] = mapNeighbors(state.map, city.position).sort((a, b) => hexKey(a).localeCompare(hexKey(b)));
     state.barbarianCamps = {
-      'camp-a': { id: 'camp-a', position: campA, strength: 1, spawnCooldown: 5 },
-      'camp-b': { id: 'camp-b', position: campB, strength: 1, spawnCooldown: 5 },
+      'camp-a': { id: 'camp-a', position: fixtureValue(campA), strength: 1, spawnCooldown: 5 },
+      'camp-b': { id: 'camp-b', position: fixtureValue(campB), strength: 1, spawnCooldown: 5 },
     };
     state.pirates = {
       ...state.pirates,
@@ -106,7 +107,7 @@ describe('Stampede state', () => {
 
     const herd = Object.values(next.units).filter(unit => unit.owner === 'crisis-force');
     expect(herd).toHaveLength(3);
-    const structures = new Set([campA, campB, anchor].map(hexKey));
+    const structures = new Set([campA, campB, anchor].map(coord => hexKey(fixtureValue(coord))));
     expect(herd.filter(unit => structures.has(hexKey(unit.position)))).toEqual([]);
   });
 
@@ -115,7 +116,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-wrap', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     state.map.wrapsHorizontally = true;
     const wrappedQ = state.map.width - 1;
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
@@ -140,7 +141,7 @@ describe('Stampede state', () => {
     const second = foundCity('player', { q: 5, r: 0 }, state.map, state.idCounters);
     state.cities[first.id] = first;
     state.cities[second.id] = second;
-    state.civilizations.player.cities = [first.id, second.id];
+    fixtureValue(state.civilizations.player).cities = [first.id, second.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     for (const position of mapNeighbors(state.map, first.position)) {
       const unit = { ...Object.values(state.units)[0]!, id: `block-${position.q}-${position.r}`, owner: 'player', position };
@@ -158,7 +159,7 @@ describe('Stampede state', () => {
     const second = foundCity('player', { q: 1, r: 0 }, state.map, state.idCounters);
     state.cities[first.id] = first;
     state.cities[second.id] = second;
-    state.civilizations.player.cities = [first.id, second.id];
+    fixtureValue(state.civilizations.player).cities = [first.id, second.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'ocean';
     for (const position of [first.position, second.position, { q: -1, r: 0 }]) {
       state.map.tiles[`${position.q},${position.r}`] = { ...state.map.tiles[`${position.q},${position.r}`]!, terrain: 'plains' };
@@ -171,7 +172,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-activation', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const positions = Object.values(warning.units).filter(unit => unit.owner === 'crisis-force').map(unit => unit.position);
@@ -186,7 +187,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-expiry', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     let next = processStampedeTurn(startStampedeWarning(state, 'player', 'explorer'), 'player');
     const before = Object.values(next.units).filter(unit => unit.owner === 'crisis-force').map(unit => ({ ...unit.position }));
@@ -202,7 +203,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-defeated', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const active = processStampedeTurn(warning, 'player');
@@ -217,9 +218,9 @@ describe('Stampede state', () => {
     state.stampedes = { player: { targetCivId: 'player', eligibleTurns: 0, activeTurns: 1, cityDamage: 0, civilianDeaths: 0, pillagedTileKeys: [] } };
     const next = resolveStampedeOutcome(state, 'player', 'defeated');
 
-    expect(next.civilizations.player.gold).toBe(state.civilizations.player.gold + 10);
+    expect(fixtureValue(next.civilizations.player).gold).toBe(fixtureValue(state.civilizations.player).gold + 10);
     expect(next.stampedes?.player).toMatchObject({ phase: 'resolved', outcome: 'defeated', rewardGranted: true, herdingInsight: { expiresTurn: state.turn + 10 } });
-    expect(resolveStampedeOutcome(next, 'player', 'defeated').civilizations.player.gold).toBe(next.civilizations.player.gold);
+    expect(fixtureValue(resolveStampedeOutcome(next, 'player', 'defeated').civilizations.player).gold).toBe(fixtureValue(next.civilizations.player).gold);
   });
 
   it('keeps a resolved survived outcome terminal when a lifecycle caller retries', () => {
@@ -238,15 +239,15 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-pillage', 'small');
     state.stampedes = { player: { targetCivId: 'player', eligibleTurns: 0, activeTurns: 1, cityDamage: 0, civilianDeaths: 0, pillagedTileKeys: [] } };
     const [first, second, third] = Object.values(state.map.tiles).filter(tile => tile.terrain !== 'ocean').slice(0, 3);
-    for (const tile of [first, second, third]) state.map.tiles[`${tile.coord.q},${tile.coord.r}`] = { ...tile, owner: 'player', improvement: 'farm', improvementTurnsLeft: 0 };
-    state.units.herd = { ...Object.values(state.units)[0]!, id: 'herd', owner: 'crisis-force', position: first.coord };
+    for (const tile of [first, second, third]) state.map.tiles[`${fixtureValue(tile).coord.q},${fixtureValue(tile).coord.r}`] = { ...fixtureValue(tile), owner: 'player', improvement: 'farm', improvementTurnsLeft: 0 };
+    state.units.herd = { ...Object.values(state.units)[0]!, id: 'herd', owner: 'crisis-force', position: fixtureValue(first).coord };
     const firstPillage = applyStampedePillage(state, 'player', 'herd');
-    const secondPillage = applyStampedePillage({ ...firstPillage, units: { ...firstPillage.units, herd: { ...firstPillage.units.herd!, position: second.coord } } }, 'player', 'herd');
-    const capped = applyStampedePillage({ ...secondPillage, units: { ...secondPillage.units, herd: { ...secondPillage.units.herd!, position: third.coord } } }, 'player', 'herd');
+    const secondPillage = applyStampedePillage({ ...firstPillage, units: { ...firstPillage.units, herd: { ...firstPillage.units.herd!, position: fixtureValue(second).coord } } }, 'player', 'herd');
+    const capped = applyStampedePillage({ ...secondPillage, units: { ...secondPillage.units, herd: { ...secondPillage.units.herd!, position: fixtureValue(third).coord } } }, 'player', 'herd');
 
     expect(capped.stampedes?.player?.pillagedTileKeys).toHaveLength(2);
-    expect(capped.map.tiles[`${third.coord.q},${third.coord.r}`]?.improvement).toBe('farm');
-    expect(capped.civilizations.player.gold).toBe(state.civilizations.player.gold);
+    expect(capped.map.tiles[`${fixtureValue(third).coord.q},${fixtureValue(third).coord.r}`]?.improvement).toBe('farm');
+    expect(fixtureValue(capped.civilizations.player).gold).toBe(fixtureValue(state.civilizations.player).gold);
   });
 
   it('uses the target civilization era for its reward and exposes an unspent charge only before expiry', () => {
@@ -255,7 +256,7 @@ describe('Stampede state', () => {
     state.stampedes = { player: { targetCivId: 'player', eligibleTurns: 0, activeTurns: 1, cityDamage: 0, civilianDeaths: 0, pillagedTileKeys: [] } };
     const rewarded = resolveStampedeOutcome(state, 'player', 'defeated');
 
-    expect(rewarded.civilizations.player.gold).toBe(state.civilizations.player.gold + 10);
+    expect(fixtureValue(rewarded.civilizations.player).gold).toBe(fixtureValue(state.civilizations.player).gold + 10);
     expect(hasActiveHerdingInsight(rewarded, 'player')).toBe(true);
     expect(hasActiveHerdingInsight({ ...rewarded, turn: rewarded.turn + 10 }, 'player')).toBe(false);
   });
@@ -268,14 +269,14 @@ describe('Stampede state', () => {
     }, 'player', 'defeated');
 
     expect(consumeHerdingInsight(rewarded, 'player', 'warrior')).toEqual(rewarded);
-    expect(consumeHerdingInsight(rewarded, 'player', 'beast_handler').stampedes?.player.herdingInsight?.consumed).toBe(true);
+    expect(fixtureValue(consumeHerdingInsight(rewarded, 'player', 'beast_handler').stampedes?.player).herdingInsight?.consumed).toBe(true);
   });
 
   it('limits pillage to two improvements per active Stampede pass without making that a whole-event cap', () => {
     const state = createNewGame('rome', 'stampede-pillage-pass-cap', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const herd = Object.values(warning.units).find(unit => unit.owner === 'crisis-force')!;
@@ -293,7 +294,7 @@ describe('Stampede state', () => {
     const state = createNewGame('rome', 'stampede-no-free-pillage', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     const warning = startStampedeWarning(state, 'player', 'explorer');
     const herd = Object.values(warning.units).find(unit => unit.owner === 'crisis-force')!;
@@ -317,8 +318,8 @@ describe('Stampede state', () => {
     const expired = { ...rewarded, turn: rewarded.turn + 10 };
 
     const converted = processHerdingInsight(expired, 'player');
-    expect(converted.civilizations.player.gold).toBe(expired.civilizations.player.gold + 20);
-    expect(processHerdingInsight(converted, 'player').civilizations.player.gold).toBe(converted.civilizations.player.gold);
+    expect(fixtureValue(converted.civilizations.player).gold).toBe(fixtureValue(expired.civilizations.player).gold + 20);
+    expect(fixtureValue(processHerdingInsight(converted, 'player').civilizations.player).gold).toBe(fixtureValue(converted.civilizations.player).gold);
   });
 });
 
@@ -327,7 +328,7 @@ describe('Stampede recurrence', () => {
     const state = createNewGame('rome', 'stampede-pressure', 'small');
     const city = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
+    fixtureValue(state.civilizations.player).cities = [city.id];
     state.era = 3;
 
     const eligible = advanceStampedePressure(state, 'player');
@@ -348,7 +349,7 @@ describe('Stampede recurrence', () => {
       const techs = getEraAdvancementTechs(era);
       return techs.slice(0, Math.ceil(techs.length * 0.6)).map(tech => tech.id);
     });
-    state.civilizations.player.techState.completed = completed;
+    fixtureValue(state.civilizations.player).techState.completed = completed;
 
     expect(processStampedeScheduling(state).stampedes?.player).toBeUndefined();
   });

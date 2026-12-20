@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, MinorCivPolicy, MinorCivPosture } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -36,7 +37,7 @@ import {
 // era from 2 through N, because resolveNeutralPressureEra reads the nearby major civ's own
 // resolved era rather than a raw tech count.
 export function advancePlayerCivToEra(state: GameState, era: number): void {
-  state.civilizations.player.techState.completed = Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
+  fixtureValue(state.civilizations.player).techState.completed = Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)
     .flatMap(candidate => getEraAdvancementTechs(candidate)
       .slice(0, Math.ceil(getEraAdvancementTechs(candidate).length * (candidate <= 3 ? 0.5 : candidate <= 8 ? 0.6 : 0.55)))
       .map(tech => tech.id));
@@ -74,19 +75,19 @@ export function fixturePeacefulIsolated(seed: string): MinorCivFixture {
 
 export function fixtureProsperousMercantile(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  fixture.state.minorCivs[fixture.minorCivId].definitionId = 'carthage'; // mercantile archetype
+  fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).definitionId = 'carthage'; // mercantile archetype
   return fixture;
 }
 
 export function fixtureMilitaristic(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  fixture.state.minorCivs[fixture.minorCivId].definitionId = 'sparta'; // militaristic archetype
+  fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).definitionId = 'sparta'; // militaristic archetype
   return fixture;
 }
 
 export function fixturePoorStruggling(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  const city = fixture.state.cities[fixture.state.minorCivs[fixture.minorCivId].cityId];
+  const city = fixtureValue(fixture.state.cities[fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).cityId]);
   city.population = 1;
   city.food = 0;
   return fixture;
@@ -94,11 +95,11 @@ export function fixturePoorStruggling(seed: string): MinorCivFixture {
 
 export function fixtureThreatenedNoWar(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  const city = fixture.state.cities[fixture.state.minorCivs[fixture.minorCivId].cityId];
+  const city = fixture.state.cities[fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).cityId];
   // A barbarian counts as an immediate threat regardless of formal war state
   // (hasImmediateCityThreat), which is exactly "hostile nearby, no war declared".
   // On a neighbouring tile a warrior can actually stand on (never water).
-  const post = hexNeighbors(city.position).find(coord => {
+  const post = hexNeighbors(fixtureValue(city).position).find(coord => {
     const tile = fixture.state.map.tiles[hexKey(coord)];
     return tile !== undefined && tile.terrain !== 'ocean' && tile.terrain !== 'coast'
       && !Object.values(fixture.state.units).some(unit => hexKey(unit.position) === hexKey(coord));
@@ -113,8 +114,8 @@ export function fixtureThreatenedNoWar(seed: string): MinorCivFixture {
 export function fixtureAtWarWithMajor(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
   const minorCiv = fixture.state.minorCivs[fixture.minorCivId];
-  minorCiv.diplomacy.atWarWith = ['player'];
-  fixture.state.civilizations.player.diplomacy.atWarWith = [fixture.minorCivId];
+  fixtureValue(minorCiv).diplomacy.atWarWith = ['player'];
+  fixtureValue(fixture.state.civilizations.player).diplomacy.atWarWith = [fixture.minorCivId];
   advancePlayerCivToEra(fixture.state, 4);
   fixture.state.era = 4;
   return fixture;
@@ -129,8 +130,8 @@ export function fixtureCoalitionMember(seed: string): MinorCivFixture {
     throw new Error('coalition fixture requires at least two minor civs on a medium map');
   }
   for (const id of [aId, bId]) {
-    state.cities[state.minorCivs[id].cityId].population = 4;
-    state.minorCivs[id].regionalGrievanceByCiv = {
+    fixtureValue(state.cities[fixtureValue(state.minorCivs[id]).cityId]).population = 4;
+    fixtureValue(state.minorCivs[id]).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player', pressure: 75, status: 'coalition-talks', lastUpdatedTurn: state.turn, causes: [],
       },
@@ -143,7 +144,7 @@ export function fixtureCoalitionMember(seed: string): MinorCivFixture {
 
 export function fixtureAlliedWithMajor(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  const minorCiv = fixture.state.minorCivs[fixture.minorCivId];
+  const minorCiv = fixtureValue(fixture.state.minorCivs[fixture.minorCivId]);
   minorCiv.definitionId = 'carthage';
   minorCiv.diplomacy.relationships.player = 65;
   minorCiv.chainStatusByCiv.player = {
@@ -157,7 +158,7 @@ export function fixtureRecentlyAttacked(seed: string): MinorCivFixture {
   const minorCiv = fixture.state.minorCivs[fixture.minorCivId];
   advancePlayerCivToEra(fixture.state, 3);
   fixture.state.era = 3;
-  minorCiv.regionalGrievanceByCiv = {
+  fixtureValue(minorCiv).regionalGrievanceByCiv = {
     player: {
       targetCivId: 'player',
       pressure: 60,
@@ -191,26 +192,26 @@ export function fixtureLateEra(seed: string): MinorCivFixture {
 
 export function fixtureCoastal(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  const city = fixture.state.cities[fixture.state.minorCivs[fixture.minorCivId].cityId];
-  const neighbor = hexNeighbors(city.position).find(coord => fixture.state.map.tiles[hexKey(coord)]);
+  const city = fixture.state.cities[fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).cityId];
+  const neighbor = hexNeighbors(fixtureValue(city).position).find(coord => fixture.state.map.tiles[hexKey(coord)]);
   if (!neighbor) {
     throw new Error('coastal fixture requires at least one in-bounds neighbor tile');
   }
   const key = hexKey(neighbor);
-  fixture.state.map.tiles[key] = { ...fixture.state.map.tiles[key], terrain: 'coast' };
+  fixture.state.map.tiles[key] = { ...fixtureValue(fixture.state.map.tiles[key]), terrain: 'coast' };
   return fixture;
 }
 
 export function fixtureBlockedSpawn(seed: string): MinorCivFixture {
   const fixture = firstMinorCiv(createNewGame(undefined, seed, 'small'));
-  const city = fixture.state.cities[fixture.state.minorCivs[fixture.minorCivId].cityId];
+  const city = fixture.state.cities[fixtureValue(fixture.state.minorCivs[fixture.minorCivId]).cityId];
   // city.position itself is already occupied by the minor civ's own garrison unit
   // (minor-civ-system.ts spawns it there) — placing a second unit on the same tile would violate
   // this codebase's "never stack units on a tile" invariant (.claude/rules/game-systems.md,
   // "Spawn Occupancy") and produce a game state that can never occur in real play. Blocking every
   // neighbor is sufficient to make the city itself unspawnable-around.
   // Water neighbours already refuse a (land-only) city-state spawn, and a warrior cannot stand on them.
-  for (const [index, coord] of hexNeighbors(city.position).entries()) {
+  for (const [index, coord] of hexNeighbors(fixtureValue(city).position).entries()) {
     const tile = fixture.state.map.tiles[hexKey(coord)];
     if (!tile || tile.terrain === 'ocean' || tile.terrain === 'coast') continue;
     const blocker = createUnit('warrior', 'barbarian', coord, fixture.state.idCounters);
@@ -253,14 +254,14 @@ export interface MinorCivScenarioTrace {
 
 function sampleEnvelope(state: GameState, minorCivId: string): MinorCivEnvelopeSample {
   const minorCiv = state.minorCivs[minorCivId];
-  const city = state.cities[minorCiv.cityId];
-  const economy = minorCiv.economy;
+  const city = state.cities[fixtureValue(minorCiv).cityId];
+  const economy = fixtureValue(minorCiv).economy;
   const posture = economy?.posture ?? 'settled';
   return {
     turn: state.turn,
-    destroyed: minorCiv.isDestroyed,
+    destroyed: fixtureValue(minorCiv).isDestroyed,
     population: city?.population ?? 0,
-    liveUnitCount: minorCiv.units.filter(unitId => Boolean(state.units[unitId])).length,
+    liveUnitCount: fixtureValue(minorCiv).units.filter(unitId => Boolean(state.units[unitId])).length,
     buildingCount: city?.buildings.length ?? 0,
     productionProgress: city?.productionProgress ?? 0,
     posture,

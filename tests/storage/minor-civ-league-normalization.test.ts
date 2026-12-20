@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, MinorCivLeagueState } from '@/core/types';
@@ -9,7 +10,7 @@ function makeFixture() {
   const minorCivIds = Object.keys(state.minorCivs).sort();
   if (minorCivIds.length < 4) throw new Error('normalization fixture requires four city-states');
   for (const [index, minorCivId] of minorCivIds.entries()) {
-    const city = state.cities[state.minorCivs[minorCivId].cityId];
+    const city = fixtureValue(state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId]);
     city.position = { q: 4 + index * 3, r: 4 };
     city.population = 3;
     if (city.buildings.length === 0) city.buildings.push('monument');
@@ -78,7 +79,7 @@ describe('#496 minor-civ league save normalization', () => {
       nextId: 2,
       nextCheckTurn: 39,
       lastProcessedTurn: 41,
-      eligibleAfterTurnByMinorCiv: { [a]: 5, [b]: 99, [c]: -1, [d]: 50, missing: 2 },
+      eligibleAfterTurnByMinorCiv: { [fixtureValue(a)]: 5, [fixtureValue(b)]: 99, [fixtureValue(c)]: -1, [fixtureValue(d)]: 50, missing: 2 },
       ignored: 'discard me',
     } as unknown as MinorCivLeagueState;
     const input = { ...state, minorCivLeagues: raw };
@@ -110,13 +111,13 @@ describe('#496 minor-civ league save normalization', () => {
 
   it('dissolves invalid geography with grace and reserves MAX_SAFE_INTEGER as an exhausted counter', () => {
     const { state, minorCivIds: [a, b] } = makeFixture();
-    state.cities[state.minorCivs[a].cityId].position = { q: 0, r: 0 };
-    state.cities[state.minorCivs[b].cityId].position = { q: 15, r: 0 };
+    fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(a)]).cityId]).position = { q: 0, r: 0 };
+    fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(b)]).cityId]).position = { q: 15, r: 0 };
     state.minorCivLeagues = {
       leagues: {
         [`minor-compact-${Number.MAX_SAFE_INTEGER}`]: {
           id: `minor-compact-${Number.MAX_SAFE_INTEGER}`,
-          nameKey: 'amber', charter: 'commerce', memberIds: [a, b],
+          nameKey: 'amber', charter: 'commerce', memberIds: [fixtureValue(a), fixtureValue(b)],
           formedTurn: 20, readiness: { kind: 'quiet' },
         },
       },
@@ -132,8 +133,8 @@ describe('#496 minor-civ league save normalization', () => {
     expect(normalized.minorCivLeagues?.nextId).toBe(Number.MAX_SAFE_INTEGER);
     expect(normalized.minorCivLeagues?.nextCheckTurn).toBe(44);
     expect(normalized.minorCivLeagues?.lastProcessedTurn).toBe(-1);
-    expect(normalized.minorCivLeagues?.eligibleAfterTurnByMinorCiv[a]).toBe(50);
-    expect(normalized.minorCivLeagues?.eligibleAfterTurnByMinorCiv[b]).toBe(50);
+    expect(normalized.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(a)]).toBe(50);
+    expect(normalized.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(b)]).toBe(50);
     expect(normalizeMinorCivLeagueState(normalized)).toEqual(normalized);
   });
 });

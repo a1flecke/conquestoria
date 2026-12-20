@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { makeState, make } from './helpers/notification-state';
 import { clearStaleSoloPendingEvents } from '@/core/hotseat-events';
@@ -11,8 +12,8 @@ describe('#551 regressions', () => {
       delivery.deliver('p1', 'The Aztecs declared war on you!', 'warning');
     });
     expect(toast).not.toHaveBeenCalled();
-    expect(state.pendingEvents!['p1'][0]).toMatchObject({ message: expect.stringContaining('declared war'), turn: 9 });
-    expect(state.notificationLog!['p1'][0].turn).toBe(9);
+    expect(fixtureValue(state.pendingEvents!['p1'])[0]).toMatchObject({ message: expect.stringContaining('declared war'), turn: 9 });
+    expect(fixtureValue(fixtureValue(state.notificationLog!['p1'])[0]).turn).toBe(9);
   });
 
   it('solo never accumulates pendingEvents', () => {

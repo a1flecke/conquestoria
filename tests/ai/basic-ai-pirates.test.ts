@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import * as movement from '@/systems/unit-movement-system';
 import { applyPirateAiResponse } from '@/ai/basic-ai';
@@ -73,12 +74,12 @@ describe('AI pirate response', () => {
     faction.shipIds = [pirate.id];
     const ship = addUnit(state, 'escort', 'trireme', 'ai-1', { q: 0, r: 0 });
     ship.health = 10;
-    state.civilizations['ai-1'].visibility.tiles[hexKey(pirate.position)] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(pirate.position)] = 'visible';
     revealFaction(state, { observedUnitIds: [pirate.id] });
     const moves = vi.spyOn(movement, 'executeUnitMove');
     try {
       const after = applyPirateAiResponse(state, 'ai-1', new EventBus());
-      expect(after.units[ship.id].position).toEqual(ship.position);
+      expect(fixtureValue(after.units[ship.id]).position).toEqual(ship.position);
       expect(moves).not.toHaveBeenCalled();
     } finally {
       moves.mockRestore();
@@ -100,7 +101,7 @@ describe('AI pirate response', () => {
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
 
-    expect(hexDistance(result.units[escort.id].position, transport.position)).toBeLessThan(3);
+    expect(hexDistance(fixtureValue(result.units[escort.id]).position, transport.position)).toBeLessThan(3);
   });
 
   it('hunts only an earned headquarters location and never a hidden live coordinate', () => {
@@ -111,18 +112,18 @@ describe('AI pirate response', () => {
     const ship = addUnit(hidden, 'hunter', 'trireme', 'ai-1', { q: 0, r: 0 });
 
     const hiddenResult = applyPirateAiResponse(hidden, 'ai-1', new EventBus());
-    expect(hiddenResult.units[ship.id].position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(hiddenResult.units[ship.id]).position).toEqual({ q: 0, r: 0 });
 
     const known = fixture();
     addFaction(known);
     const knownShip = addUnit(known, 'hunter', 'trireme', 'ai-1', { q: 0, r: 0 });
-    known.civilizations['ai-1'].visibility.tiles['6,1'] = 'visible';
+    fixtureValue(known.civilizations['ai-1']).visibility.tiles['6,1'] = 'visible';
     revealFaction(known, {
       lastKnownHeadquarters: { kind: 'coastal-enclave', position: { q: 6, r: 1 }, observedRound: 20, integrityBand: 'healthy' },
     });
 
     const knownResult = applyPirateAiResponse(known, 'ai-1', new EventBus());
-    expect(hexDistance(knownResult.units[knownShip.id].position, { q: 6, r: 1 })).toBeLessThan(6);
+    expect(hexDistance(fixtureValue(knownResult.units[knownShip.id]).position, { q: 6, r: 1 })).toBeLessThan(6);
   });
 
   it('dispatches a warship toward an observed besieging faction\'s ship, same as a blockading one (#522)', () => {
@@ -131,7 +132,7 @@ describe('AI pirate response', () => {
     const pirateShip = addUnit(state, 'pirate-a', 'pirate_frigate', faction.id, { q: 3, r: 0 });
     faction.shipIds = [pirateShip.id];
     const warship = addUnit(state, 'ai-warship', 'trireme', 'ai-1', { q: 0, r: 0 });
-    state.civilizations['ai-1'].visibility.tiles[hexKey(pirateShip.position)] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(pirateShip.position)] = 'visible';
     // No lastKnownHeadquarters -> the higher-priority headquarters-assault goal doesn't
     // apply, isolating the blockading/besieging-ship targeting tier this fix touches.
     revealFaction(state, { knownBehavior: 'besieging', observedUnitIds: [pirateShip.id] });
@@ -142,7 +143,7 @@ describe('AI pirate response', () => {
 
     const result = applyPirateAiResponse(state, 'ai-1', bus);
 
-    expect(hexDistance(result.units[warship.id].position, pirateShip.position)).toBeLessThan(
+    expect(hexDistance(fixtureValue(result.units[warship.id]).position, pirateShip.position)).toBeLessThan(
       hexDistance(warship.position, pirateShip.position),
     );
     // The warship move must go through the canonical executor WITH the bus, so its
@@ -162,45 +163,45 @@ describe('AI pirate response', () => {
       ownedTiles: [{ q: 3, r: 1 }], workedTiles: [], focus: 'balanced', maturity: 'town',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    state.civilizations['ai-1'].cities = [cityId];
+    fixtureValue(state.civilizations['ai-1']).cities = [cityId];
     const first = addUnit(state, 'pirate-a', 'pirate_ironclad', faction.id, { q: 3, r: 0 });
     const second = addUnit(state, 'pirate-b', 'pirate_frigate', faction.id, { q: 2, r: 0 });
     addUnit(state, 'ai-warship', 'trireme', 'ai-1', { q: 4, r: 0 });
     faction.shipIds = [first.id, second.id];
-    state.civilizations['ai-1'].visibility.tiles[hexKey(first.position)] = 'visible';
-    state.civilizations['ai-1'].visibility.tiles[hexKey(second.position)] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(first.position)] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles[hexKey(second.position)] = 'visible';
     revealFaction(state, { observedUnitIds: [first.id, second.id] });
 
     const paid = applyPirateAiResponse(state, 'ai-1', new EventBus());
-    expect(paid.pirates!.factions[faction.id].tributeByCiv['ai-1']).toBeDefined();
-    expect(paid.civilizations['ai-1'].gold).toBeLessThan(200);
-    expect(paid.units[first.id].health).toBe(100);
+    expect(fixtureValue(paid.pirates!.factions[faction.id]).tributeByCiv['ai-1']).toBeDefined();
+    expect(fixtureValue(paid.civilizations['ai-1']).gold).toBeLessThan(200);
+    expect(fixtureValue(paid.units[first.id]).health).toBe(100);
 
-    state.civilizations['ai-1'].gold = 1;
+    fixtureValue(state.civilizations['ai-1']).gold = 1;
     const refused = applyPirateAiResponse(state, 'ai-1', new EventBus());
-    expect(refused.pirates!.factions[faction.id].tributeByCiv['ai-1']).toBeUndefined();
-    expect(refused.civilizations['ai-1'].gold).toBe(1);
+    expect(fixtureValue(refused.pirates!.factions[faction.id]).tributeByCiv['ai-1']).toBeUndefined();
+    expect(fixtureValue(refused.civilizations['ai-1']).gold).toBe(1);
   });
 
   it('hires only a known eligible final-era flotilla against a strategic rival', () => {
     const state = fixture();
-    state.civilizations['ai-1'].gold = 500;
+    fixtureValue(state.civilizations['ai-1']).gold = 500;
     const flagship = addUnit(state, 'flagship', 'pirate_mothership', 'pirate-1', { q: 5, r: 0 });
     const faction = addFaction(state, {
       maritimeStage: 5, shipIds: [flagship.id],
       headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null } },
     });
-    state.civilizations['ai-1'].diplomacy.relationships.player = -50;
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations.player.cities = ['player-port'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = -50;
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).cities = ['player-port'];
     state.cities['player-port'] = {
       id: 'player-port', name: 'Player Port', owner: 'player', position: { q: 4, r: 1 }, population: 3,
       food: 0, foodNeeded: 15, buildings: [], productionQueue: [], productionProgress: 0,
       ownedTiles: [{ q: 4, r: 1 }], workedTiles: [], focus: 'balanced', maturity: 'town',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    state.civilizations['ai-1'].visibility.tiles['4,1'] = 'fog';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['4,1'] = 'fog';
     revealFaction(state, {
       knownMaritimeStage: 5,
       lastKnownHeadquarters: { kind: 'deep-sea-flotilla', position: { q: 5, r: 0 }, observedRound: 20 },
@@ -209,7 +210,7 @@ describe('AI pirate response', () => {
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
 
-    expect(result.pirates!.factions[faction.id].contract).toMatchObject({ employerId: 'ai-1', targetId: 'player' });
+    expect(fixtureValue(result.pirates!.factions[faction.id]).contract).toMatchObject({ employerId: 'ai-1', targetId: 'player' });
   });
 
   it('uses favorable combat and canonical destruction for a known flagship', () => {
@@ -220,7 +221,7 @@ describe('AI pirate response', () => {
       ownedTiles: [{ q: 1, r: 1 }], workedTiles: [], focus: 'balanced', maturity: 'town',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    state.civilizations['ai-1'].cities = ['ai-harbor'];
+    fixtureValue(state.civilizations['ai-1']).cities = ['ai-harbor'];
     const hunter = addUnit(state, 'hunter', 'trireme', 'ai-1', { q: 1, r: 0 });
     const flagship = addUnit(state, 'flagship', 'pirate_galley', 'pirate-1', { q: 2, r: 0 });
     flagship.health = 1;
@@ -228,7 +229,7 @@ describe('AI pirate response', () => {
       maritimeStage: 2, shipIds: [flagship.id],
       headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null } },
     });
-    state.civilizations['ai-1'].visibility.tiles['2,0'] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,0'] = 'visible';
     revealFaction(state, { observedUnitIds: [flagship.id] });
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
@@ -246,13 +247,13 @@ describe('AI pirate response', () => {
     const weak = addUnit(state, 'a-galley', 'pirate_galley', 'pirate-1', { q: 2, r: 0 });
     const strong = addUnit(state, 'b-corsair', 'pirate_corsair', 'pirate-1', { q: 2, r: 0 });
     addFaction(state, { shipIds: [weak.id, strong.id], maritimeStage: 2 });
-    state.civilizations['ai-1'].visibility.tiles['2,0'] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,0'] = 'visible';
     revealFaction(state, { observedUnitIds: [weak.id, strong.id] });
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
 
-    expect(result.units[weak.id].health).toBe(100);
-    expect(result.units[strong.id].health).toBeLessThan(100);
+    expect(fixtureValue(result.units[weak.id]).health).toBe(100);
+    expect(fixtureValue(result.units[strong.id]).health).toBeLessThan(100);
   });
 
   it('#1219 declines a favourable adjacent pirate the canonical legality refuses (nothing is mutated)', () => {
@@ -261,13 +262,13 @@ describe('AI pirate response', () => {
     const galley = addUnit(state, 'galley', 'pirate_galley', 'pirate-1', { q: 2, r: 0 });
     addFaction(state, { shipIds: [galley.id], maritimeStage: 2 });
     // The target tile is not visible to the actor: the player could not order this attack either.
-    state.civilizations['ai-1'].visibility.tiles['2,0'] = 'fog';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,0'] = 'fog';
     revealFaction(state, { observedUnitIds: [galley.id] });
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
 
-    expect(result.units[galley.id].health).toBe(100);
-    expect(result.units[hunter.id].health).toBe(100);
+    expect(fixtureValue(result.units[galley.id]).health).toBe(100);
+    expect(fixtureValue(result.units[hunter.id]).health).toBe(100);
   });
 
   it('declines a materially unfavorable known pirate fight', () => {
@@ -279,13 +280,13 @@ describe('AI pirate response', () => {
       maritimeStage: 5, shipIds: [flagship.id],
       headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null } },
     });
-    state.civilizations['ai-1'].visibility.tiles['2,0'] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,0'] = 'visible';
     revealFaction(state, { knownMaritimeStage: 5, observedUnitIds: [flagship.id] });
 
     const result = applyPirateAiResponse(state, 'ai-1', new EventBus());
 
     expect(result.pirates!.factions[faction.id]).toBeDefined();
-    expect(result.units[flagship.id].health).toBe(100);
+    expect(fixtureValue(result.units[flagship.id]).health).toBe(100);
   });
 
   it('destroys an exposed enclave through the canonical assault path', () => {
@@ -295,7 +296,7 @@ describe('AI pirate response', () => {
       shipIds: [],
       headquarters: { kind: 'coastal-enclave', position: { q: 6, r: 1 }, integrity: 1, maxIntegrity: 100 },
     });
-    state.civilizations['ai-1'].visibility.tiles['6,1'] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['6,1'] = 'visible';
     revealFaction(state, {
       lastKnownHeadquarters: { kind: 'coastal-enclave', position: { q: 6, r: 1 }, observedRound: 20, integrityBand: 'critical' },
     });

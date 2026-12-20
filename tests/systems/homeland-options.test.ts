@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
 import { generateMap, findStartPositions, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/map-generator';
@@ -24,7 +25,7 @@ function buildMap(
 }
 
 const MIX: TerrainType[] = ['grassland', 'forest', 'hills', 'plains'];
-const mixed = (q: number, r: number): TerrainType => MIX[(q * 7 + r * 13) % MIX.length];
+const mixed = (q: number, r: number): TerrainType => fixtureValue(MIX[(q * 7 + r * 13) % MIX.length]);
 
 function world(seed: string, civs = 4) {
   const map = generateMap(80, 80, seed);
@@ -43,7 +44,7 @@ describe('selectHomelandOptions (design 2026-11-25, Phase C)', () => {
     const options = selectHomelandOptions({ map, starts, humanIndices: [0], seed: 'homeland-1' }).get(0)!;
     expect(options.length).toBeGreaterThanOrEqual(2);
     expect(options.length).toBeLessThanOrEqual(3);
-    expect(options[0].coord).toEqual(starts[0]);
+    expect(fixtureValue(options[0]).coord).toEqual(starts[0]);
     const quality = createStartQualityIndex(map);
     for (const option of options.slice(1)) expect(quality.floorFailures(option.coord, 'major')).toEqual([]);
   });
@@ -54,9 +55,9 @@ describe('selectHomelandOptions (design 2026-11-25, Phase C)', () => {
       const options = selectHomelandOptions({ map, starts, humanIndices: [0], seed }).get(0)!;
       for (const option of options.slice(1)) {
         for (let other = 1; other < starts.length; other++) {
-          expect(dist(map, option.coord, starts[other]), `${seed} option vs civ ${other}`).toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
+          expect(dist(map, option.coord, fixtureValue(starts[other])), `${seed} option vs civ ${other}`).toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
         }
-        const fromOwn = dist(map, option.coord, starts[0]);
+        const fromOwn = dist(map, option.coord, fixtureValue(starts[0]));
         expect(fromOwn).toBeGreaterThanOrEqual(6);
         expect(fromOwn).toBeLessThanOrEqual(16);
       }
@@ -72,7 +73,7 @@ describe('selectHomelandOptions (design 2026-11-25, Phase C)', () => {
       for (const y of b) expect(dist(map, x.coord, y.coord)).toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
     }
     for (const option of [...a.slice(1), ...b.slice(1)]) {
-      for (const ai of [2, 3]) expect(dist(map, option.coord, starts[ai])).toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
+      for (const ai of [2, 3]) expect(dist(map, option.coord, fixtureValue(starts[ai]))).toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
     }
   });
 
@@ -117,7 +118,7 @@ describe('assignHomelandRoom: a human boxed in gets a start with room to choose'
     const result = assignHomelandRoom({ map: islandAndContinent, starts: [ISLAND, CONTINENT], humanIndices: [0], seed: 'room', canTradeStarts: true });
     expect(result.starts).toEqual([CONTINENT, ISLAND]);
     expect(result.options.get(0)!.length).toBe(3);
-    expect(result.options.get(0)![0].coord).toEqual(CONTINENT);
+    expect(fixtureValue(result.options.get(0)![0]).coord).toEqual(CONTINENT);
     // Exactly what selectHomelandOptions gives for the traded starts: one definition of the options.
     expect(result.options).toEqual(selectHomelandOptions({ map: islandAndContinent, starts: result.starts, humanIndices: [0], seed: 'room' }));
   });
@@ -151,7 +152,7 @@ describe('describeHomelandSite', () => {
 
   it('names a river valley, hill country, forest land and open plains from the land around the start', () => {
     const river = buildMap(20, 20, 'grassland', (q, r) => ((q + r) % 5 === 0 ? 'plains' : undefined));
-    river.tiles['10,10'].hasRiver = true;
+    fixtureValue(river.tiles['10,10']).hasRiver = true;
     expect(describeAt(river).character).toBe('River valley');
     expect(describeAt(buildMap(20, 20, 'hills', (q, r) => ((q + r) % 4 === 0 ? 'grassland' : undefined))).character).toBe('Hill country');
     expect(describeAt(buildMap(20, 20, 'forest', (q, r) => ((q + r) % 4 === 0 ? 'grassland' : undefined))).character).toBe('Forest land');

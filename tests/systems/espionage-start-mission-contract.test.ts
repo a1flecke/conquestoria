@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { EspionageCivState, GameState, Spy, SpyMissionType } from '@/core/types';
 import { getRemoteMissionTargetDenial } from '@/systems/espionage-remote-targets';
@@ -39,8 +40,8 @@ describe('startMission typed contract (#1222)', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const spy = result.state.spies['spy-1'];
-    expect(spy.status).toBe('on_mission');
-    expect(spy.currentMission).toMatchObject({
+    expect(fixtureValue(spy).status).toBe('on_mission');
+    expect(fixtureValue(spy).currentMission).toMatchObject({
       type: 'gather_intel', turnsRemaining: 3, turnsTotal: 3,
       targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1',
     });
@@ -98,7 +99,7 @@ describe('startMission typed contract (#1222)', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.spies['spy-1'].currentMission?.targetCityId).toBe('city-egypt-1');
+    expect(fixtureValue(result.state.spies['spy-1']).currentMission?.targetCityId).toBe('city-egypt-1');
   });
 
   it('gives every failure reason non-empty player copy', () => {

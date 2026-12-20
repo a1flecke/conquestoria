@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
   RESOURCE_BACKED_GOODS,
@@ -119,6 +120,6 @@ describe('#1505 MR08 — the trade-good catalog', () => {
   it('builds the same goods from an explicit catalog (composition is data, not a module side effect)', () => {
     const onlyIron = buildResourceBackedGoods(RESOURCE_DEFINITIONS.filter(definition => definition.id === 'iron'));
     expect(onlyIron).toHaveLength(1);
-    expect(onlyIron[0].nativeSource).toEqual({ kind: 'resource', resource: 'iron' });
+    expect(fixtureValue(onlyIron[0]).nativeSource).toEqual({ kind: 'resource', resource: 'iron' });
   });
 });

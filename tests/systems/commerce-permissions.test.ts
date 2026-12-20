@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -246,8 +247,8 @@ describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
     // beta is the human recipient; the AI only queues a request. Only beta's own commit signs it.
     const proposed = enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1);
 
-    expect(proposed.civilizations.alpha.diplomacy.treaties).toEqual([]);
-    expect(proposed.civilizations.beta.diplomacy.treaties).toEqual([]);
+    expect(fixtureValue(proposed.civilizations.alpha).diplomacy.treaties).toEqual([]);
+    expect(fixtureValue(proposed.civilizations.beta).diplomacy.treaties).toEqual([]);
     expect(getCommercialPassagePermission(proposed, 'alpha', 'beta').allowed).toBe(false);
   });
 
@@ -285,12 +286,12 @@ describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
       civilizations: {
         ...signed.civilizations,
         alpha: {
-          ...signed.civilizations.alpha,
-          diplomacy: breakTreaty(signed.civilizations.alpha.diplomacy, 'beta', 'trade_agreement', signed.turn),
+          ...fixtureValue(signed.civilizations.alpha),
+          diplomacy: breakTreaty(fixtureValue(signed.civilizations.alpha).diplomacy, 'beta', 'trade_agreement', signed.turn),
         },
         beta: {
-          ...signed.civilizations.beta,
-          diplomacy: breakTreaty(signed.civilizations.beta.diplomacy, 'alpha', 'trade_agreement', signed.turn),
+          ...fixtureValue(signed.civilizations.beta),
+          diplomacy: breakTreaty(fixtureValue(signed.civilizations.beta).diplomacy, 'alpha', 'trade_agreement', signed.turn),
         },
       },
     };

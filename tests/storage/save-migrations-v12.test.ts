@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/storage/save-migrations';
 import { createNewGame } from '@/core/game-state';
@@ -53,7 +54,7 @@ describe('save migration 12 — absorbed main.ts legacy fixups', () => {
     const migrated = migrateSaveToCurrent(raw);
 
     for (const civId of civIds) {
-      const relationships = migrated.civilizations[civId].diplomacy.relationships;
+      const relationships = fixtureValue(migrated.civilizations[civId]).diplomacy.relationships;
       expect(Object.keys(relationships).sort()).toEqual(civIds.filter(id => id !== civId).sort());
       expect(Object.values(relationships).every(value => value === 0)).toBe(true);
     }
@@ -90,7 +91,7 @@ describe('save migration 12 — absorbed main.ts legacy fixups', () => {
     const raw = asV11();
     const civs = raw.civilizations as Record<string, Record<string, Record<string, unknown>>>;
     for (const civ of Object.values(civs)) {
-      civ.techState.trackPriorities = { military: 'high' };
+      fixtureValue(civ.techState).trackPriorities = { military: 'high' };
     }
 
     const migrated = migrateSaveToCurrent(raw);
@@ -118,14 +119,14 @@ describe('save migration 12 — absorbed main.ts legacy fixups', () => {
     const migrated = migrateSaveToCurrent(raw);
     const [first, second] = migrated.marketplace!.tradeRoutes;
 
-    expect(first.id).toBe('route-legacy-1');
-    expect(first.goldPerTrip).toBe(12);
-    expect(first.turnsPerTrip).toBe(3);
-    expect('goldPerTurn' in first).toBe(false);
+    expect(fixtureValue(first).id).toBe('route-legacy-1');
+    expect(fixtureValue(first).goldPerTrip).toBe(12);
+    expect(fixtureValue(first).turnsPerTrip).toBe(3);
+    expect('goldPerTurn' in fixtureValue(first)).toBe(false);
 
-    expect(second.id).toBe('route-legacy-2');
-    expect(second.goldPerTrip).toBe(15);
-    expect(second.turnsPerTrip).toBe(5);
+    expect(fixtureValue(second).id).toBe('route-legacy-2');
+    expect(fixtureValue(second).goldPerTrip).toBe(15);
+    expect(fixtureValue(second).turnsPerTrip).toBe(5);
   });
 
   it('flags legacy saves with no beasts block so lairs place on the first tick', () => {
@@ -168,7 +169,7 @@ describe('save migration 12 — absorbed main.ts legacy fixups', () => {
     const raw = asV11();
     const tiles = (raw.map as { tiles: Record<string, { coord: { q: number; r: number }; wonder?: string | null }> }).tiles;
     const [firstKey] = Object.keys(tiles);
-    tiles[firstKey].wonder = 'mount-olympus';
+    fixtureValue(tiles[fixtureValue(firstKey)]).wonder = 'mount-olympus';
     raw.wonderDiscoverers = { 'mount-olympus': ['player'] };
     // The rebuild fires only for a history object that LACKS discoveredSites --
     // see the sibling test below for the wholly-absent case.
@@ -178,10 +179,10 @@ describe('save migration 12 — absorbed main.ts legacy fixups', () => {
     const sites = migrated.legendaryWonderHistory!.discoveredSites;
 
     expect(sites).toHaveLength(1);
-    expect(sites[0].civId).toBe('player');
-    expect(sites[0].siteId).toBe('mount-olympus');
-    expect(sites[0].siteType).toBe('natural-wonder');
-    expect(sites[0].position).toEqual(tiles[firstKey].coord);
+    expect(fixtureValue(sites[0]).civId).toBe('player');
+    expect(fixtureValue(sites[0]).siteId).toBe('mount-olympus');
+    expect(fixtureValue(sites[0]).siteType).toBe('natural-wonder');
+    expect(fixtureValue(sites[0]).position).toEqual(fixtureValue(tiles[fixtureValue(firstKey)]).coord);
   });
 
   it('does NOT rebuild discovered sites when legendaryWonderHistory is absent entirely', () => {
@@ -191,7 +192,7 @@ describe('save migration 12 — absorbed main.ts legacy fixups', () => {
     // saves show in the wonder codex, which is out of scope for #787.
     const raw = asV11();
     const tiles = (raw.map as { tiles: Record<string, { wonder?: string | null }> }).tiles;
-    tiles[Object.keys(tiles)[0]].wonder = 'mount-olympus';
+    fixtureValue(tiles[fixtureValue(Object.keys(tiles)[0])]).wonder = 'mount-olympus';
     raw.wonderDiscoverers = { 'mount-olympus': ['player'] };
     delete raw.legendaryWonderHistory;
 

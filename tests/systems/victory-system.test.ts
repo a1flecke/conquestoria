@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { checkDominationVictory } from '@/systems/victory-system';
 import { processTurn } from '@/core/turn-manager';
@@ -23,7 +24,7 @@ describe('checkDominationVictory', () => {
 
   it('does not let a ghost city roster block domination', () => {
     const state = withoutOwnedAssets(makeLivenessGame(), 'ai-1');
-    state.civilizations['ai-1'].cities = ['city-ghost'];
+    fixtureValue(state.civilizations['ai-1']).cities = ['city-ghost'];
 
     expect(checkDominationVictory(state)).toBe('player');
   });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -148,9 +149,9 @@ describe('unit-turn-flow', () => {
 
     flow.skipUnitAction('unit-scout');
 
-    expect(getState().units['unit-scout'].skippedTurn).toBe(true);
-    expect(getState().units['unit-scout'].hasMoved).toBe(false);
-    expect(getState().units['unit-scout'].hasActed).toBe(false);
+    expect(fixtureValue(getState().units['unit-scout']).skippedTurn).toBe(true);
+    expect(fixtureValue(getState().units['unit-scout']).hasMoved).toBe(false);
+    expect(fixtureValue(getState().units['unit-scout']).hasActed).toBe(false);
     expect(calls.setRenderState).toHaveBeenCalledWith(getState());
     expect(calls.updateHUD).toHaveBeenCalledTimes(1);
     expect(calls.selectNextUnit).toHaveBeenCalledTimes(1);
@@ -175,11 +176,11 @@ describe('unit-turn-flow', () => {
   it('the delete confirmation names every other unit the removal takes with it (#1014)', () => {
     const state = makeState();
     const anchor = state.units['unit-warrior'];
-    const transport = { ...createUnit('transport', 'player', anchor.position, mkC()), id: 'unit-transport', cargoUnitIds: ['unit-cargo'] };
-    const cargo = { ...createUnit('archer', 'player', anchor.position, mkC()), id: 'unit-cargo', transportId: transport.id };
+    const transport = { ...createUnit('transport', 'player', fixtureValue(anchor).position, mkC()), id: 'unit-transport', cargoUnitIds: ['unit-cargo'] };
+    const cargo = { ...createUnit('archer', 'player', fixtureValue(anchor).position, mkC()), id: 'unit-cargo', transportId: transport.id };
     state.units[transport.id] = transport;
     state.units[cargo.id] = cargo;
-    state.civilizations.player.units.push(transport.id, cargo.id);
+    fixtureValue(state.civilizations.player).units.push(transport.id, cargo.id);
     const { flow } = makeFlow(state);
 
     flow.showDeleteUnitConfirmation('unit-transport');
@@ -203,7 +204,7 @@ describe('unit-turn-flow', () => {
     clickButtonWithText(document.body, 'Delete Unit');
 
     expect(getState().units['unit-scout']).toBeUndefined();
-    expect(getState().civilizations.player.units).not.toContain('unit-scout');
+    expect(fixtureValue(getState().civilizations.player).units).not.toContain('unit-scout');
     expect(calls.refreshVisibility).toHaveBeenCalledTimes(1);
     expect(calls.setRenderState).toHaveBeenCalledWith(getState());
     expect(calls.updateHUD).toHaveBeenCalledTimes(1);
@@ -215,8 +216,8 @@ describe('unit-turn-flow', () => {
   it('warns before deleting the final viable settler and emits its defeat once on confirmation', () => {
     const state = makeState();
     const settler = createUnit('settler', 'player', { q: 2, r: 3 }, mkC());
-    state.units = { [settler.id]: settler, 'unit-ai-settler': state.units['unit-ai-settler'] };
-    state.civilizations.player.units = [settler.id];
+    state.units = { [settler.id]: settler, 'unit-ai-settler': fixtureValue(state.units['unit-ai-settler']) };
+    fixtureValue(state.civilizations.player).units = [settler.id];
     const bus = new EventBus();
     const eliminated = vi.fn();
     bus.on('civ:eliminated', eliminated);
@@ -307,10 +308,10 @@ describe('unit-turn-flow', () => {
 
   it('does not show an end-turn warning when all current-player units are moved, acted, or skipped', () => {
     const state = makeState();
-    state.units['unit-scout'] = { ...state.units['unit-scout'], skippedTurn: true, movementPointsLeft: 0 };
-    state.units['unit-warrior'] = { ...state.units['unit-warrior'], hasMoved: true, movementPointsLeft: 0 };
+    state.units['unit-scout'] = { ...fixtureValue(state.units['unit-scout']), skippedTurn: true, movementPointsLeft: 0 };
+    state.units['unit-warrior'] = { ...fixtureValue(state.units['unit-warrior']), hasMoved: true, movementPointsLeft: 0 };
     state.units['unit-player-settler'] = {
-      ...state.units['unit-player-settler'],
+      ...fixtureValue(state.units['unit-player-settler']),
       hasMoved: true,
       movementPointsLeft: 0,
     };

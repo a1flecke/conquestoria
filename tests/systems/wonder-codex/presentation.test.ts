@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
@@ -9,7 +10,7 @@ import { makeLegendaryWonderFixture } from '../helpers/legendary-wonder-fixture'
 function makeState(): GameState {
   const state = createNewGame(undefined, 'wonder-codex-presentation-test');
   for (const tile of Object.values(state.map.tiles)) tile.wonder = null;
-  state.map.tiles[hexKey({ q: 0, r: 0 })].wonder = 'great_volcano';
+  fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = {};
   state.wonderDiscoverers = {};
   return state;
@@ -62,7 +63,7 @@ describe('wonder-codex presentation', () => {
 
   it('does not invent video previews for visible unsupported Codex pages', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 1, r: 0 })].wonder = 'crystal_caverns';
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'crystal_caverns';
     state.discoveredWonders.crystal_caverns = 'player';
     state.wonderDiscoverers.crystal_caverns = ['player'];
 
@@ -74,7 +75,7 @@ describe('wonder-codex presentation', () => {
 
   it('shows Stage 3B natural videos on discovered Codex pages', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 1, r: 0 })].wonder = 'coral_reef';
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'coral_reef';
     state.discoveredWonders.coral_reef = 'player';
     state.wonderDiscoverers.coral_reef = ['player'];
 
@@ -92,7 +93,7 @@ describe('wonder-codex presentation', () => {
 
   it('shows Stage 3C natural videos on discovered Codex pages', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 1, r: 0 })].wonder = 'bioluminescent_bay';
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'bioluminescent_bay';
     state.discoveredWonders.bioluminescent_bay = 'player';
     state.wonderDiscoverers.bioluminescent_bay = ['player'];
 
@@ -110,8 +111,8 @@ describe('wonder-codex presentation', () => {
 
   it('shows Stage 3B legendary videos on safe owned completed Codex pages', () => {
     const state = makeState();
-    const baseCity = state.cities[Object.keys(state.cities)[0]];
-    state.cities['safe-city'] = { ...baseCity, id: 'safe-city', owner: 'player' };
+    const baseCity = state.cities[fixtureValue(Object.keys(state.cities)[0])];
+    state.cities['safe-city'] = { ...fixtureValue(baseCity), id: 'safe-city', owner: 'player' };
     state.completedLegendaryWonders = {
       'grand-canal': { ownerId: 'player', cityId: 'safe-city', turnCompleted: 58 },
     };
@@ -130,8 +131,8 @@ describe('wonder-codex presentation', () => {
 
   it('shows Stage 3C legendary videos on safe owned completed Codex pages', () => {
     const state = makeState();
-    const baseCity = state.cities[Object.keys(state.cities)[0]];
-    state.cities['safe-city'] = { ...baseCity, id: 'safe-city', owner: 'player' };
+    const baseCity = state.cities[fixtureValue(Object.keys(state.cities)[0])];
+    state.cities['safe-city'] = { ...fixtureValue(baseCity), id: 'safe-city', owner: 'player' };
     state.completedLegendaryWonders = {
       'world-archive': { ownerId: 'player', cityId: 'safe-city', turnCompleted: 68 },
     };
@@ -359,7 +360,7 @@ describe('wonder-codex presentation', () => {
   it('keeps host-location intel scoped to the current hot-seat viewer', () => {
     const state = makeState();
     state.civilizations['player-2'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'player-2',
       name: 'Second Player',
       isHuman: true,
@@ -425,7 +426,7 @@ describe('wonder-codex presentation', () => {
 
   it('does not label blocked ready-to-build legendary projects as available', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
 
     const model = getWonderCodexViewModel(state, 'player', { initialWonderId: 'oracle-of-delphi' });
 
@@ -435,8 +436,8 @@ describe('wonder-codex presentation', () => {
 
   it('surfaces owned host city action only for safe owned city state', () => {
     const state = makeState();
-    const baseCity = state.cities[Object.keys(state.cities)[0]];
-    state.cities['safe-city'] = { ...baseCity, id: 'safe-city', owner: 'player' };
+    const baseCity = state.cities[fixtureValue(Object.keys(state.cities)[0])];
+    state.cities['safe-city'] = { ...fixtureValue(baseCity), id: 'safe-city', owner: 'player' };
     state.legendaryWonderProjects = {
       own: {
         wonderId: 'oracle-of-delphi',
@@ -457,8 +458,8 @@ describe('wonder-codex presentation', () => {
 
   it('adds owned legendary landmark preview to owned completed and active pages only', () => {
     const state = makeState();
-    const baseCity = state.cities[Object.keys(state.cities)[0]];
-    state.cities['safe-city'] = { ...baseCity, id: 'safe-city', owner: 'player' };
+    const baseCity = state.cities[fixtureValue(Object.keys(state.cities)[0])];
+    state.cities['safe-city'] = { ...fixtureValue(baseCity), id: 'safe-city', owner: 'player' };
     state.completedLegendaryWonders = {
       'oracle-of-delphi': { ownerId: 'player', cityId: 'safe-city', turnCompleted: 58 },
     };
@@ -466,7 +467,7 @@ describe('wonder-codex presentation', () => {
     const owned = getWonderCodexViewModel(state, 'player', { initialWonderId: 'oracle-of-delphi' });
     expect(owned.selectedPage?.landmarkPreview).toMatchObject({
       cityId: 'safe-city',
-      cityName: state.cities['safe-city'].name,
+      cityName: fixtureValue(state.cities['safe-city']).name,
     });
     expect(owned.selectedPage?.landmarkPreview?.items[0]).toMatchObject({
       wonderId: 'oracle-of-delphi',
@@ -620,7 +621,7 @@ describe('legendary page view-model fields', () => {
       resources: ['stone'],
       hasRiver: true,
     });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
     const model = getWonderCodexViewModel(state, 'player', { initialWonderId: 'oracle-of-delphi' });
     expect(model.selectedPage?.canStartBuild).toBe(true);
   });

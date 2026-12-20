@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import {
@@ -38,7 +39,7 @@ describe('#544 MR3 — difficulty invariance', () => {
 
   it('threshold-crossing detection produces identical results regardless of opponentChallenge', () => {
     const state = makeState('gen-invariance-2');
-    state.civilizations.player = { ...state.civilizations.player, generalProgress: { points: 999, generalsEarned: 0 } };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), generalProgress: { points: 999, generalsEarned: 0 } };
     const explorer = checkAndQueueGeneralCandidateChoice({ ...state, opponentChallenge: 'explorer' }, 'player', 'x', 5);
     const veteran = checkAndQueueGeneralCandidateChoice({ ...state, opponentChallenge: 'veteran' }, 'player', 'x', 5);
     expect(explorer.pendingGeneralCandidateChoices).toEqual(veteran.pendingGeneralCandidateChoices);
@@ -48,7 +49,7 @@ describe('#544 MR3 — difficulty invariance', () => {
 describe('#544 MR3 — hot-seat privacy', () => {
   it('a pending candidate choice for one civ is never surfaced or resolvable for another civ', () => {
     const state = makeState('gen-privacy-1');
-    state.civilizations.player = { ...state.civilizations.player, generalProgress: { points: 999, generalsEarned: 0 } };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), generalProgress: { points: 999, generalsEarned: 0 } };
     const withPending = checkAndQueueGeneralCandidateChoice(state, 'player', 'test', 1);
     const aiId = Object.keys(withPending.civilizations).find(id => id !== 'player')!;
 
@@ -60,21 +61,21 @@ describe('#544 MR3 — hot-seat privacy', () => {
     const state = makeState('gen-privacy-2');
     const capital = { id: 'capital-1', owner: 'player', position: { q: 0, r: 0 } } as any;
     state.cities = { 'capital-1': capital };
-    state.civilizations.player = { ...state.civilizations.player, cities: ['capital-1'] };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), cities: ['capital-1'] };
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     state.pendingGeneralCandidateChoices = [
       { civId: 'player', candidateDefinitionIds: ['gen_caesar'], triggerEventLabel: 'a' },
       { civId: aiId, candidateDefinitionIds: ['gen_ramesses'], triggerEventLabel: 'b' },
     ];
-    state.civilizations[aiId] = { ...state.civilizations[aiId], generalProgress: { points: 42, generalsEarned: 0 } };
+    state.civilizations[aiId] = { ...fixtureValue(state.civilizations[aiId]), generalProgress: { points: 42, generalsEarned: 0 } };
 
     const result = spawnGeneralForCiv(state, 'player', 'gen_caesar');
 
     expect(result.pendingGeneralCandidateChoices).toEqual([
       { civId: aiId, candidateDefinitionIds: ['gen_ramesses'], triggerEventLabel: 'b' },
     ]);
-    expect(result.civilizations[aiId].generalProgress).toEqual({ points: 42, generalsEarned: 0 });
-    expect(result.civilizations[aiId].generalHistory ?? []).toEqual([]);
+    expect(fixtureValue(result.civilizations[aiId]).generalProgress).toEqual({ points: 42, generalsEarned: 0 });
+    expect(fixtureValue(result.civilizations[aiId]).generalHistory ?? []).toEqual([]);
   });
 });
 
@@ -90,7 +91,7 @@ describe('#888 — generated-fallback path preserves the MR3 invariants', () => 
 
   it('queueing after exhaustion persists the generated identities and stays scoped to the earning civ', () => {
     const state = exhaustAuthored(makeState('gen888-inv-privacy'));
-    state.civilizations.player = { ...state.civilizations.player, generalProgress: { points: 99999, generalsEarned: 20 } };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), generalProgress: { points: 99999, generalsEarned: 20 } };
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
 
     const result = checkAndQueueGeneralCandidateChoice(state, 'player', 'round-end', 5);
@@ -102,15 +103,15 @@ describe('#888 — generated-fallback path preserves the MR3 invariants', () => 
     expect(ids).toHaveLength(3);
     expect(ids.every(id => result.generatedGenerals?.[id]?.origin === 'generated')).toBe(true);
     // the AI civ's own registry view is untouched (no leakage of player identities into ai history/progress)
-    expect(result.civilizations[aiId].generalHistory ?? []).toEqual([]);
-    expect(result.civilizations[aiId].generalProgress).toBeUndefined();
+    expect(fixtureValue(result.civilizations[aiId]).generalHistory ?? []).toEqual([]);
+    expect(fixtureValue(result.civilizations[aiId]).generalProgress).toBeUndefined();
   });
 
   it('a generated General can be spawned and recorded in history like an authored one', () => {
     const state = exhaustAuthored(makeState('gen888-inv-spawn'));
     const capital = { id: 'cap', owner: 'player', position: { q: 0, r: 0 } } as any;
     state.cities = { cap: capital };
-    state.civilizations.player = { ...state.civilizations.player, cities: ['cap'], generalProgress: { points: 99999, generalsEarned: 20 } };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), cities: ['cap'], generalProgress: { points: 99999, generalsEarned: 20 } };
 
     const queued = checkAndQueueGeneralCandidateChoice(state, 'player', 'round-end', 5);
     const chosenId = queued.pendingGeneralCandidateChoices![0]!.candidateDefinitionIds[0]!;
@@ -118,7 +119,7 @@ describe('#888 — generated-fallback path preserves the MR3 invariants', () => 
 
     const unit = Object.values(spawned.units).find(u => u.type === 'great_general');
     expect(unit?.generalDefinitionId).toBe(chosenId);
-    expect(spawned.civilizations.player.generalHistory!.some(e => e.generalDefinitionId === chosenId)).toBe(true);
+    expect(fixtureValue(spawned.civilizations.player).generalHistory!.some(e => e.generalDefinitionId === chosenId)).toBe(true);
     // and its identity is still resolvable afterwards (registry carried through)
     expect(spawned.generatedGenerals?.[chosenId]?.name).toBeTruthy();
   });

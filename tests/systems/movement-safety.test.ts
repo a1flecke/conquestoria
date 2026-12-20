@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { isThreatenedByVisibleHostiles } from '@/systems/movement-safety';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 
@@ -36,7 +37,7 @@ describe('movement-safety', () => {
       hasActed: false,
       isResting: false,
     };
-    state.civilizations.player.visibility.tiles['3,1'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['3,1'] = 'visible';
 
     expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(true);
   });
@@ -55,7 +56,7 @@ describe('movement-safety', () => {
       hasActed: false,
       isResting: false,
     };
-    state.civilizations.player.visibility.tiles['3,1'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['3,1'] = 'visible';
 
     expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(true);
   });

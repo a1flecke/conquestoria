@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -286,9 +287,9 @@ describe('notification routing', () => {
     routeTreatyDeclined(state, { proposerCivId: 'p1', targetCivId: 'p2', treaty: 'alliance' }, sink);
 
     expect(calls).toHaveLength(1);
-    expect(calls[0].civId).toBe('p1');
-    expect(calls[0].type).toBe('warning');
-    expect(calls[0].message).toMatch(/declined your/i);
+    expect(fixtureValue(calls[0]).civId).toBe('p1');
+    expect(fixtureValue(calls[0]).type).toBe('warning');
+    expect(fixtureValue(calls[0]).message).toMatch(/declined your/i);
   });
 
   it('#1090: treaty decline with no reason keeps the exact pre-#1090 message (proves the change is additive)', () => {
@@ -297,7 +298,7 @@ describe('notification routing', () => {
 
     routeTreatyDeclined(state, { proposerCivId: 'p1', targetCivId: 'p2', treaty: 'alliance' }, sink);
 
-    expect(calls[0].message).toBe('Bob declined your Alliance.');
+    expect(fixtureValue(calls[0]).message).toBe('Bob declined your Alliance.');
   });
 
   it('#1090: treaty decline with a reason appends reason-specific text, differing per reason', () => {
@@ -308,9 +309,9 @@ describe('notification routing', () => {
     const caution = makeSink();
     routeTreatyDeclined(state, { proposerCivId: 'p1', targetCivId: 'p2', treaty: 'alliance', reason: 'strategic-caution' }, caution.sink);
 
-    expect(strained.calls[0].message).toBe('Bob declined your Alliance. Relations are too strained for them to agree.');
-    expect(caution.calls[0].message).toBe('Bob declined your Alliance. They remain cautious about deeper commitments right now.');
-    expect(strained.calls[0].message).not.toBe(caution.calls[0].message);
+    expect(fixtureValue(strained.calls[0]).message).toBe('Bob declined your Alliance. Relations are too strained for them to agree.');
+    expect(fixtureValue(caution.calls[0]).message).toBe('Bob declined your Alliance. They remain cautious about deeper commitments right now.');
+    expect(fixtureValue(strained.calls[0]).message).not.toBe(fixtureValue(caution.calls[0]).message);
   });
 
   it('#1090: peace decline notifies only the proposer, with reason text when present', () => {
@@ -320,9 +321,9 @@ describe('notification routing', () => {
     routePeaceDeclined(state, { proposerCivId: 'p1', targetCivId: 'p2', reason: 'peace-not-acceptable' }, sink);
 
     expect(calls).toHaveLength(1);
-    expect(calls[0].civId).toBe('p1');
-    expect(calls[0].type).toBe('warning');
-    expect(calls[0].message).toBe('Bob refused your peace offer. They believe they can still prevail and refuse peace.');
+    expect(fixtureValue(calls[0]).civId).toBe('p1');
+    expect(fixtureValue(calls[0]).type).toBe('warning');
+    expect(fixtureValue(calls[0]).message).toBe('Bob refused your peace offer. They believe they can still prevail and refuse peace.');
   });
 
   it('#1090: peace decline with no reason omits the reason sentence', () => {
@@ -331,7 +332,7 @@ describe('notification routing', () => {
 
     routePeaceDeclined(state, { proposerCivId: 'p1', targetCivId: 'p2' }, sink);
 
-    expect(calls[0].message).toBe('Bob refused your peace offer.');
+    expect(fixtureValue(calls[0]).message).toBe('Bob refused your peace offer.');
   });
 
   it('routes treasury strain to the affected civilization with the rush-buy consequence', () => {
@@ -849,7 +850,7 @@ describe('bus listener routing contract', () => {
     const state = makeState({
       cities: { c1: { id: 'c1', name: 'Thebes', owner: 'p1', population: 3, position: { q: 0, r: 0 } } } as any,
     });
-    state.civilizations.p1.techState = { completed: ['tribal-council'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
+    fixtureValue(state.civilizations.p1).techState = { completed: ['tribal-council'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
     const { sink, calls } = makeSink();
     routeFactionTransition(state, { type: 'faction:unrest-started', cityId: 'c1', owner: 'p1' }, sink);
     expect(calls[0]!.message).not.toMatch(/happiness improvement/i);
@@ -862,7 +863,7 @@ describe('bus listener routing contract', () => {
     const state = makeState({
       cities: { c1: { id: 'c1', name: 'Thebes', owner: 'p1', population: 3, position: { q: 0, r: 0 } } } as any,
     });
-    state.civilizations.p1.techState = { completed: ['tribal-council', 'code-of-laws', 'magistracy', 'philosophy'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
+    fixtureValue(state.civilizations.p1).techState = { completed: ['tribal-council', 'code-of-laws', 'magistracy', 'philosophy'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
     const { sink, calls } = makeSink();
     routeFactionTransition(state, { type: 'faction:unrest-started', cityId: 'c1', owner: 'p1' }, sink);
     expect(calls[0]!.message).toMatch(/courthouse/i);
@@ -888,7 +889,7 @@ describe('crisis notification routing', () => {
 
   it('uses the affected civilization personal era rather than World Age for crisis naming', () => {
     const state = makeState({ era: 4 });
-    state.civilizations.p1.techState = { completed: [], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
+    fixtureValue(state.civilizations.p1).techState = { completed: [], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as any;
     const { sink, calls } = makeSink();
 
     routeCrisisStarted(state, { crisisId: 'crisis-1', flavorId: 'plague', civId: 'p1', cityIds: ['c1'] }, sink);
@@ -1146,8 +1147,8 @@ describe('world-pressure crisis notifications (#526 MR5 Task 5.2)', () => {
 
   it('crisis:started does not fan out for a human-targeted crisis (existing per-owner routing covers it)', () => {
     const state = worldPressureState();
-    state.civilizations.p1.isHuman = true;
-    state.civilizations.p2.knownCivilizations = ['p1'];
+    fixtureValue(state.civilizations.p1).isHuman = true;
+    fixtureValue(state.civilizations.p2).knownCivilizations = ['p1'];
     const { sink, calls } = makeSink();
     routeWorldPressureCrisisStarted(state, { crisisId: 'crisis-1', flavorId: 'plague', civId: 'p1', cityIds: ['c1'] }, sink);
     expect(calls).toHaveLength(0);
@@ -1574,9 +1575,9 @@ describe('espionage:intel-report-acquired routing (post-#442 audit fix)', () => 
       sink,
     );
     expect(calls).toHaveLength(1);
-    expect(calls[0].civId).toBe('rome');
-    expect(calls[0].message).toContain('Carthage');
-    expect(calls[0].type).toBe('success');
+    expect(fixtureValue(calls[0]).civId).toBe('rome');
+    expect(fixtureValue(calls[0]).message).toContain('Carthage');
+    expect(fixtureValue(calls[0]).type).toBe('success');
   });
 
   it('describes each mission type with its own plain-language label', () => {
@@ -1584,7 +1585,7 @@ describe('espionage:intel-report-acquired routing (post-#442 audit fix)', () => 
     const labels = missionTypes.map((missionType) => {
       const { sink, calls } = makeSink();
       routeIntelReportAcquired(intelState(), { civId: 'rome', spyId: 'spy-1', missionType, targetCivId: 'carthage' }, sink);
-      return calls[0].message;
+      return fixtureValue(calls[0]).message;
     });
     expect(new Set(labels).size).toBe(missionTypes.length);
   });
@@ -1596,7 +1597,7 @@ describe('espionage:intel-report-acquired routing (post-#442 audit fix)', () => 
       { civId: 'rome', spyId: 'spy-1', missionType: 'gather_intel', targetCivId: 'unknown-civ' },
       sink,
     );
-    expect(calls[0].message.length).toBeGreaterThan(0);
+    expect(fixtureValue(calls[0]).message.length).toBeGreaterThan(0);
   });
 });
 

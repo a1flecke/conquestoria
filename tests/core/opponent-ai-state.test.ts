@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -40,10 +41,10 @@ function makeState(): GameState {
     gameTitle: 'Normalization',
     seed: 'opponent-ai-normalization',
   });
-  const aiUnitIds = state.civilizations['ai-1'].units;
+  const aiUnitIds = fixtureValue(state.civilizations['ai-1']).units;
   state.opponentAI = createEmptyOpponentAIState();
   state.opponentAI.majorCivs['ai-1'] = {
-    primaryPlan: makePlan({ assignedUnitIds: [aiUnitIds[0]!, 'missing', state.civilizations.player.units[0]!] }),
+    primaryPlan: makePlan({ assignedUnitIds: [aiUnitIds[0]!, 'missing', fixtureValue(state.civilizations.player).units[0]!] }),
     defensePlansByCityId: {},
     upgradeRoutesByUnitId: {
       [aiUnitIds[1]!]: { cityId: 'missing-city', createdTurn: 1 },
@@ -95,9 +96,9 @@ describe('opponent AI state normalization', () => {
 
     const normalized = normalizeOpponentAIState(legacy);
 
-    expect(normalized.opponentAI!.majorCivs['ai-1'].primaryPlan!.assignedUnitIds)
-      .toEqual([legacy.civilizations['ai-1'].units[0]]);
-    expect(normalized.opponentAI!.majorCivs['ai-1'].upgradeRoutesByUnitId).toEqual({});
+    expect(fixtureValue(normalized.opponentAI!.majorCivs['ai-1']).primaryPlan!.assignedUnitIds)
+      .toEqual([fixtureValue(legacy.civilizations['ai-1']).units[0]]);
+    expect(fixtureValue(normalized.opponentAI!.majorCivs['ai-1']).upgradeRoutesByUnitId).toEqual({});
     expect(legacy).toEqual(snapshot);
     expect(normalizeOpponentAIState(normalized)).toEqual(normalized);
   });
@@ -107,18 +108,18 @@ describe('opponent AI state normalization', () => {
 
     const normalized = normalizeOpponentAIState(state);
 
-    expect(normalized.opponentAI!.majorCivs['ai-1'].primaryPlan?.target)
+    expect(fixtureValue(normalized.opponentAI!.majorCivs['ai-1']).primaryPlan?.target)
       .toEqual(expect.objectContaining({ kind: 'city', id: 'foreign-city' }));
   });
 
   it('removes stale barbarian home mappings and eliminated actor portfolios', () => {
     const state = makeState();
-    const aiUnitId = state.civilizations['ai-1'].units[0]!;
+    const aiUnitId = fixtureValue(state.civilizations['ai-1']).units[0]!;
     state.opponentAI!.barbarianHomeCampByUnitId = {
       missing: 'missing-camp',
       [aiUnitId]: 'missing-camp',
     };
-    state.civilizations['ai-1'].isEliminated = true;
+    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
 
     const normalized = normalizeOpponentAIState(state);
 
@@ -128,11 +129,11 @@ describe('opponent AI state normalization', () => {
 
   it('preserves live barbarian assignments owned through a camp mapping', () => {
     const state = makeState();
-    const unitId = state.civilizations.player.units[0]!;
-    state.units[unitId].owner = 'barbarian';
+    const unitId = fixtureValue(state.civilizations.player).units[0]!;
+    fixtureValue(state.units[unitId]).owner = 'barbarian';
     state.barbarianCamps['camp-purposeful'] = {
       id: 'camp-purposeful',
-      position: state.units[unitId].position,
+      position: fixtureValue(state.units[unitId]).position,
       strength: 5,
       spawnCooldown: 3,
     };
@@ -151,7 +152,7 @@ describe('opponent AI state normalization', () => {
 
     const normalized = normalizeOpponentAIState(state);
 
-    expect(normalized.opponentAI!.barbarianCamps['camp-purposeful'].assignedUnitIds)
+    expect(fixtureValue(normalized.opponentAI!.barbarianCamps['camp-purposeful']).assignedUnitIds)
       .toEqual([unitId]);
   });
 
@@ -179,29 +180,29 @@ describe('opponent AI state normalization', () => {
 
   it('rejects malformed plan enums and unsafe upgrade-route records', () => {
     const state = makeState();
-    state.opponentAI!.majorCivs['ai-1'].primaryPlan = makePlan({
+    fixtureValue(state.opponentAI!.majorCivs['ai-1']).primaryPlan = makePlan({
       objective: 'teleport' as AIStrategicPlan['objective'],
     });
-    (state.opponentAI!.majorCivs['ai-1'].upgradeRoutesByUnitId as Record<string, unknown>)
+    (fixtureValue(state.opponentAI!.majorCivs['ai-1']).upgradeRoutesByUnitId as Record<string, unknown>)
       .broken = null;
     state.opponentAI!.migrationGraceRoundsRemaining = 999;
 
     expect(() => normalizeOpponentAIState(state)).not.toThrow();
     const normalized = normalizeOpponentAIState(state);
-    expect(normalized.opponentAI!.majorCivs['ai-1'].primaryPlan).toBeNull();
-    expect(normalized.opponentAI!.majorCivs['ai-1'].upgradeRoutesByUnitId).toEqual({});
+    expect(fixtureValue(normalized.opponentAI!.majorCivs['ai-1']).primaryPlan).toBeNull();
+    expect(fixtureValue(normalized.opponentAI!.majorCivs['ai-1']).upgradeRoutesByUnitId).toEqual({});
     expect(normalized.opponentAI!.migrationGraceRoundsRemaining).toBe(2);
   });
 
   it('normalizes persisted portfolio turn markers while preserving the never-run sentinel', () => {
     const state = makeState();
-    state.opponentAI!.majorCivs['ai-1'].lastPlannedTurn = -4.8;
-    state.opponentAI!.majorCivs['ai-1'].lastExecutedTurn = 7.9;
+    fixtureValue(state.opponentAI!.majorCivs['ai-1']).lastPlannedTurn = -4.8;
+    fixtureValue(state.opponentAI!.majorCivs['ai-1']).lastExecutedTurn = 7.9;
 
     const portfolio = normalizeOpponentAIState(state).opponentAI!.majorCivs['ai-1'];
 
-    expect(portfolio.lastPlannedTurn).toBe(-1);
-    expect(portfolio.lastExecutedTurn).toBe(7);
+    expect(fixtureValue(portfolio).lastPlannedTurn).toBe(-1);
+    expect(fixtureValue(portfolio).lastExecutedTurn).toBe(7);
   });
 
   it('defaults missing saved turn markers to the never-run sentinel', () => {
@@ -212,49 +213,49 @@ describe('opponent AI state normalization', () => {
 
     const portfolio = normalizeOpponentAIState(state).opponentAI!.majorCivs['ai-1'];
 
-    expect(portfolio.lastPlannedTurn).toBe(-1);
-    expect(portfolio.lastExecutedTurn).toBe(-1);
+    expect(fixtureValue(portfolio).lastPlannedTurn).toBe(-1);
+    expect(fixtureValue(portfolio).lastExecutedTurn).toBe(-1);
   });
 
   it('bounds saved role demand and rejects mislabeled defense plans', () => {
     const state = makeState();
-    const aiUnitId = state.civilizations['ai-1'].units[0]!;
+    const aiUnitId = fixtureValue(state.civilizations['ai-1']).units[0]!;
     const ownCity = structuredClone(Object.values(state.cities)[0]);
-    ownCity.id = 'ai-owned-city';
-    ownCity.owner = 'ai-1';
-    state.cities[ownCity.id] = ownCity;
-    state.civilizations['ai-1'].cities.push(ownCity.id);
-    state.opponentAI!.majorCivs['ai-1'].primaryPlan = makePlan({
+    fixtureValue(ownCity).id = 'ai-owned-city';
+    fixtureValue(ownCity).owner = 'ai-1';
+    state.cities[fixtureValue(ownCity).id] = fixtureValue(ownCity);
+    fixtureValue(state.civilizations['ai-1']).cities.push(fixtureValue(ownCity).id);
+    fixtureValue(state.opponentAI!.majorCivs['ai-1']).primaryPlan = makePlan({
       requiredRoles: { frontline: Number.MAX_SAFE_INTEGER },
       assignedUnitIds: [aiUnitId, 7 as unknown as string],
     });
-    state.opponentAI!.majorCivs['ai-1'].defensePlansByCityId[ownCity.id] = makePlan({
+    fixtureValue(state.opponentAI!.majorCivs['ai-1']).defensePlansByCityId[fixtureValue(ownCity).id] = makePlan({
       objective: 'capture',
       target: {
         kind: 'city',
-        id: ownCity.id,
-        lastKnownPosition: ownCity.position,
+        id: fixtureValue(ownCity).id,
+        lastKnownPosition: fixtureValue(ownCity).position,
       },
     });
 
     const portfolio = normalizeOpponentAIState(state).opponentAI!.majorCivs['ai-1'];
 
-    expect(portfolio.primaryPlan?.requiredRoles.frontline).toBeLessThanOrEqual(32);
-    expect(portfolio.primaryPlan?.assignedUnitIds).toEqual([aiUnitId]);
-    expect(portfolio.defensePlansByCityId).toEqual({});
+    expect(fixtureValue(portfolio).primaryPlan?.requiredRoles.frontline).toBeLessThanOrEqual(32);
+    expect(fixtureValue(portfolio).primaryPlan?.assignedUnitIds).toEqual([aiUnitId]);
+    expect(fixtureValue(portfolio).defensePlansByCityId).toEqual({});
   });
 
   it('preserves valid optional support demand but treats legacy or malformed support data as empty', () => {
     const valid = makeState();
-    valid.opponentAI!.majorCivs['ai-1'].primaryPlan = makePlan({
+    fixtureValue(valid.opponentAI!.majorCivs['ai-1']).primaryPlan = makePlan({
       supportRoles: { siege: 1 },
     });
-    expect(normalizeOpponentAIState(valid).opponentAI!.majorCivs['ai-1'].primaryPlan?.supportRoles)
+    expect(fixtureValue(normalizeOpponentAIState(valid).opponentAI!.majorCivs['ai-1']).primaryPlan?.supportRoles)
       .toEqual({ siege: 1 });
 
     const legacy = makeState();
     const malformed = makeState();
-    malformed.opponentAI!.majorCivs['ai-1'].primaryPlan = makePlan({
+    fixtureValue(malformed.opponentAI!.majorCivs['ai-1']).primaryPlan = makePlan({
       supportRoles: {
         siege: -1,
         capture: Number.POSITIVE_INFINITY,
@@ -262,20 +263,20 @@ describe('opponent AI state normalization', () => {
       } as unknown as AIStrategicPlan['supportRoles'],
     });
 
-    expect(normalizeOpponentAIState(legacy).opponentAI!.majorCivs['ai-1'].primaryPlan?.supportRoles)
+    expect(fixtureValue(normalizeOpponentAIState(legacy).opponentAI!.majorCivs['ai-1']).primaryPlan?.supportRoles)
       .toBeUndefined();
-    expect(normalizeOpponentAIState(malformed).opponentAI!.majorCivs['ai-1'].primaryPlan?.supportRoles)
+    expect(fixtureValue(normalizeOpponentAIState(malformed).opponentAI!.majorCivs['ai-1']).primaryPlan?.supportRoles)
       .toBeUndefined();
   });
 
   it('strips transient and unknown fields from normalized saved plans', () => {
     const state = makeState();
-    const savedPlan = state.opponentAI!.majorCivs['ai-1'].primaryPlan as
+    const savedPlan = fixtureValue(state.opponentAI!.majorCivs['ai-1']).primaryPlan as
       AIStrategicPlan & { traces?: unknown; cachedPath?: unknown };
     savedPlan.traces = [{ selectedId: 'private-debug-data' }];
     savedPlan.cachedPath = [{ q: 1, r: 1 }];
 
-    const plan = normalizeOpponentAIState(state).opponentAI!.majorCivs['ai-1'].primaryPlan as
+    const plan = fixtureValue(normalizeOpponentAIState(state).opponentAI!.majorCivs['ai-1']).primaryPlan as
       AIStrategicPlan & { traces?: unknown; cachedPath?: unknown };
 
     expect(plan.traces).toBeUndefined();
@@ -286,7 +287,7 @@ describe('opponent AI state normalization', () => {
     const state = makeState();
     const player = state.civilizations.player;
     state.civilizations['player-2'] = {
-      ...structuredClone(player),
+      ...structuredClone(fixtureValue(player)),
       id: 'player-2',
       name: 'Second Player',
       cities: [],
@@ -294,9 +295,9 @@ describe('opponent AI state normalization', () => {
     };
     const player2Settler = createUnit('settler', 'player-2', { q: 1, r: 1 }, state.idCounters);
     state.units[player2Settler.id] = player2Settler;
-    state.civilizations['player-2'].units = [player2Settler.id];
+    fixtureValue(state.civilizations['player-2']).units = [player2Settler.id];
     state.civilizations['dead-human'] = {
-      ...structuredClone(player),
+      ...structuredClone(fixtureValue(player)),
       id: 'dead-human',
       name: 'Dead Player',
       cities: [],
@@ -349,7 +350,7 @@ describe('opponent AI state normalization', () => {
       lastWarningTurnByKey: { valid: 3 },
       lastStrategicAudioTurn: null,
     });
-    expect(normalized.opponentAI!.pressureByCiv['player-2'].activeIndependentThreatIds)
+    expect(fixtureValue(normalized.opponentAI!.pressureByCiv['player-2']).activeIndependentThreatIds)
       .toEqual([]);
     expect(state).toEqual(snapshot);
   });
@@ -375,7 +376,7 @@ describe('opponent AI state normalization', () => {
       units: { settler: { id: 'settler', type: 'settler', owner: 'h1', health: 100 } },
     } as unknown as GameState;
     const normalized = normalizeOpponentAIState(state);
-    expect(normalized.opponentAI!.pressureByCiv.h1.activeIndependentThreatIds).toEqual(['barbarian:t1']);
+    expect(fixtureValue(normalized.opponentAI!.pressureByCiv.h1).activeIndependentThreatIds).toEqual(['barbarian:t1']);
   });
 
   it('keeps valid legacy pressure fields and discards array indices as warning keys', () => {
@@ -389,7 +390,7 @@ describe('opponent AI state normalization', () => {
     };
     const opponentAI = Object.assign(state.opponentAI!, { pressureByHuman: { player: ledger } });
     expect(opponentAI.pressureByCiv).toEqual({});
-    expect(state.civilizations.player.units.length).toBeGreaterThan(0);
+    expect(fixtureValue(state.civilizations.player).units.length).toBeGreaterThan(0);
 
     const normalized = normalizeOpponentAIState(state);
 

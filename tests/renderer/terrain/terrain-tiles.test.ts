@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -19,7 +20,7 @@ describe('TERRAIN_TILES coverage', () => {
       expect(variants.length, `${terrain} must have exactly 4 variants`).toBe(4);
       for (let i = 0; i < 4; i++) {
         expect(typeof variants[i], `${terrain} variant ${i} must be a string`).toBe('string');
-        expect(variants[i].length, `${terrain} variant ${i} must be non-empty`).toBeGreaterThan(0);
+        expect(fixtureValue(variants[i]).length, `${terrain} variant ${i} must be non-empty`).toBeGreaterThan(0);
       }
     }
   });

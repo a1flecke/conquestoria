@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, GameState } from '@/core/types';
@@ -45,7 +46,7 @@ function laggardWorldState(seed: string): GameState {
 }
 
 function laggardCity(state: GameState): City {
-  const civ = state.civilizations[LAGGARD];
+  const civ = fixtureValue(state.civilizations[LAGGARD]);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
   state.cities[city.id] = city;
@@ -58,13 +59,13 @@ describe('#984 — World Age must never price production', () => {
     const state = laggardWorldState('era-split');
     expect(Object.keys(state.civilizations).length).toBeGreaterThanOrEqual(3);
     expect(state.era).toBe(5);
-    expect(resolveCivilizationEra(state.civilizations[LAGGARD].techState.completed)).toBe(1);
+    expect(resolveCivilizationEra(fixtureValue(state.civilizations[LAGGARD]).techState.completed)).toBe(1);
   });
 
   it('a settler costs the laggard civ its own era price, not the World Age price', () => {
     const state = laggardWorldState('settler-era');
     const city = laggardCity(state);
-    const completedTechs = state.civilizations[LAGGARD].techState.completed;
+    const completedTechs = fixtureValue(state.civilizations[LAGGARD]).techState.completed;
 
     const civEraCost = getProductionCostForItem('settler', {
       city,
@@ -89,14 +90,14 @@ describe('#984 — national-project discounts reach every production consumer', 
     city.productionProgress = 0;
     // `stone-weapons` unlocks the axeman and reveals copper, and is few enough
     // era-1 techs to leave the civ in era 1 while World Age sits at 5.
-    state.civilizations[LAGGARD].techState.completed = ['stone-weapons'];
+    fixtureValue(state.civilizations[LAGGARD]).techState.completed = ['stone-weapons'];
     // Tribal Muster Ground: era-1/2 melee units train 10% cheaper empire-wide.
     state.builtNationalProjects = {
       ...(state.builtNationalProjects ?? {}),
       [`${LAGGARD}:tribal_muster_ground`]: { civId: LAGGARD, eraBuilt: 1, turn: 1 } as never,
     };
     // A resource on the city centre is granted by tech alone, no improvement.
-    state.map.tiles[hexKey(city.position)].resource = ownsCopper ? 'copper' : null;
+    fixtureValue(state.map.tiles[hexKey(city.position)]).resource = ownsCopper ? 'copper' : null;
     return { state, city };
   }
 
@@ -112,23 +113,23 @@ describe('#984 — national-project discounts reach every production consumer', 
       0,
       discounted,
       buildProductionCostContext(state, LAGGARD, city.id),
-      state.civilizations[LAGGARD].civType,
+      fixtureValue(state.civilizations[LAGGARD]).civType,
     );
 
     expect(result.completedUnit).toBe('axeman');
   });
 
   function withCopperSeller(state: GameState, _city: City): string {
-    const seller = state.civilizations['ai-1'];
+    const seller = fixtureValue(state.civilizations['ai-1']);
     const sellerSettler = seller.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const sellerCity = foundCity(seller.id, sellerSettler.position, state.map, state.idCounters);
     state.cities[sellerCity.id] = sellerCity;
     seller.cities = [sellerCity.id];
-    const sellerTile = state.map.tiles[hexKey(sellerCity.position)];
+    const sellerTile = fixtureValue(state.map.tiles[hexKey(sellerCity.position)]);
     sellerTile.resource = 'copper';
     sellerTile.improvement = 'none';
     sellerTile.improvementTurnsLeft = 0;
-    const laggard = state.civilizations[LAGGARD];
+    const laggard = fixtureValue(state.civilizations[LAGGARD]);
     laggard.gold = 500;
     laggard.diplomacy.relationships[seller.id] = 10;
     return seller.id;
@@ -143,7 +144,7 @@ describe('#984 — national-project discounts reach every production consumer', 
 
     const result = processAIResourceMarketplace(state, LAGGARD);
     expect(result.marketplace?.purchasedResources ?? []).toEqual([]);
-    expect(result.civilizations[LAGGARD].gold).toBe(state.civilizations[LAGGARD].gold);
+    expect(fixtureValue(result.civilizations[LAGGARD]).gold).toBe(fixtureValue(state.civilizations[LAGGARD]).gold);
   });
 
   it('withholds the purchase when the cost cannot fit the window either', () => {
@@ -154,7 +155,7 @@ describe('#984 — national-project discounts reach every production consumer', 
 
     const result = processAIResourceMarketplace(state, LAGGARD);
     expect(result.marketplace?.purchasedResources ?? []).toEqual([]);
-    expect(result.civilizations[LAGGARD].gold).toBe(state.civilizations[LAGGARD].gold);
+    expect(fixtureValue(result.civilizations[LAGGARD]).gold).toBe(fixtureValue(state.civilizations[LAGGARD]).gold);
   });
 });
 
@@ -162,7 +163,7 @@ describe('#984 — unit upgrades use the owning civilization production context'
   it('a ballista → cannon upgrade honours the cannon-casting tech discount', () => {
     const state = laggardWorldState('upgrade-tech-discount');
     const city = laggardCity(state);
-    const civ = state.civilizations[LAGGARD];
+    const civ = fixtureValue(state.civilizations[LAGGARD]);
     civ.techState.completed = [...techsThroughEra(5)];
     civ.gold = 5000;
 
@@ -181,7 +182,7 @@ describe('#984 — unit upgrades use the owning civilization production context'
   it('the city panel quotes exactly what the upgrade executor charges', () => {
     const state = laggardWorldState('upgrade-evaluator-parity');
     const city = laggardCity(state);
-    const civ = state.civilizations[LAGGARD];
+    const civ = fixtureValue(state.civilizations[LAGGARD]);
     civ.techState.completed = [...techsThroughEra(5)];
     civ.gold = 5000;
     const ballista = createUnit('ballista', LAGGARD, city.position, state.idCounters);
@@ -210,7 +211,7 @@ describe('#984 — rush buy prices what the city actually has to produce', () =>
   it('quotes the Herding Insight discount processCity already completes at', () => {
     const state = laggardWorldState('rush-buy-parity');
     const city = laggardCity(state);
-    const civ = state.civilizations[LAGGARD];
+    const civ = fixtureValue(state.civilizations[LAGGARD]);
     civ.techState.completed = ['stone-weapons', 'horseback-riding'];
     civ.gold = 5000;
     city.productionQueue = ['beast_handler'];

@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import type { GameState } from '@/core/types';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { planMinorCivGraduations } from '@/systems/minor-civ-graduation';
@@ -19,7 +20,7 @@ export function ripeGraduationState(gameId: string): { state: GameState; minorCi
   state.opponentChallenge = 'standard';
   state.turn = GRADUATION_TURN;
   advancePlayerCivToEra(state, TUNING.minWorldAge);
-  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...state.civilizations.player.techState.completed];
+  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
   const minorCiv = state.minorCivs[minorCivId]!;
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
   minorCiv.diplomacy.atWarWith = [];

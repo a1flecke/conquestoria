@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import type { GameState, TerrainType } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
@@ -67,7 +68,7 @@ export function perturbHiddenStateForViewer(
   for (const unit of Object.values(perturbed.units)) {
     if (unit.owner === viewerId) continue;
     if (getVisibility(viewer.visibility, unit.position) === 'visible'
-      && !isUnitConcealedFrom(source, source.units[unit.id], viewerId)) continue;
+      && !isUnitConcealedFrom(source, fixtureValue(source.units[unit.id]), viewerId)) continue;
     // Health-only mutations cannot expose a leak based solely on unit class (#543).
     if (options.varyHiddenArmor && unit.type === 'tank') unit.type = 'infantry';
     unit.health = Math.max(1, unit.health > 50 ? 37 : Math.min(100, unit.health + 15));

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { panelViews } from '@/ui/panel-views';
@@ -32,7 +33,7 @@ function placeCity(state: GameState, id: string, owner: string, position: HexCoo
     ...overrides,
   };
   state.cities[id] = city;
-  if (!state.civilizations[owner].cities.includes(id)) state.civilizations[owner].cities.push(id);
+  if (!fixtureValue(state.civilizations[owner]).cities.includes(id)) fixtureValue(state.civilizations[owner]).cities.push(id);
   return city;
 }
 
@@ -47,13 +48,13 @@ function makeFixture(seed = 'diplomacy-actions-controller'): { state: GameState;
   state.currentPlayer = 'player';
   state.pendingDiplomacyRequests = [];
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  const mcId = Object.keys(state.minorCivs)[0];
+  const mcId = fixtureValue(Object.keys(state.minorCivs)[0]);
   return { state, aiCivId, mcId };
 }
 
 /** #1221: the executor enforces the same unlock gate the panel does, so an alliance test must have earned it. */
 function grantAllianceUnlock(state: GameState): void {
-  state.civilizations.player.techState.completed.push(...ALLIANCE_TECHS);
+  fixtureValue(state.civilizations.player).techState.completed.push(...ALLIANCE_TECHS);
 }
 
 function makeDeps(state: GameState, overrides: Partial<DiplomacyActionsControllerDeps> = {}) {
@@ -91,16 +92,16 @@ describe('DiplomacyActionsController', () => {
   describe('handleDiplomaticAction', () => {
     it('request_peace to an AI that consents ends the war and tells the player peace was made', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-peace');
-      state.civilizations.player.knownCivilizations = [aiCivId];
-      state.civilizations[aiCivId].knownCivilizations = ['player'];
-      state.civilizations.player.diplomacy.atWarWith = [aiCivId];
-      state.civilizations[aiCivId].diplomacy.atWarWith = ['player'];
+      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'request_peace');
 
       expect(deps.session.getState().pendingDiplomacyRequests).toEqual([]);
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).not.toContain(aiCivId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).not.toContain(aiCivId);
       expect(deps.renderLoop.setGameState).toHaveBeenCalledWith(deps.session.getState());
       expect(deps.hud.update).toHaveBeenCalledTimes(1);
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
@@ -112,27 +113,27 @@ describe('DiplomacyActionsController', () => {
     it('declare_war applies the opportunistic-war-penalty check and shows the generic action message', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-war');
       // #435 guard: declare_war requires the two civs to have already met.
-      state.civilizations.player.knownCivilizations = [aiCivId];
+      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'declare_war');
 
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).toContain(aiCivId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toContain(aiCivId);
       expect(deps.showNotification).toHaveBeenCalledWith('Diplomatic action: declare war', 'info');
     });
 
     it('request_peace tells the player when the AI target refuses consent', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-peace-refused');
-      state.civilizations.player.knownCivilizations = [aiCivId];
-      state.civilizations[aiCivId].knownCivilizations = ['player'];
-      state.civilizations.player.diplomacy.atWarWith = [aiCivId];
-      state.civilizations[aiCivId].diplomacy.atWarWith = ['player'];
-      state.civilizations[aiCivId].diplomacy.relationships.player = -50;
+      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
+      fixtureValue(state.civilizations[aiCivId]).diplomacy.relationships.player = -50;
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'request_peace');
 
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).toContain(aiCivId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toContain(aiCivId);
       expect(deps.showNotification).toHaveBeenCalledWith(
         expect.stringContaining('unwilling to make peace'),
         'warning',
@@ -141,16 +142,16 @@ describe('DiplomacyActionsController', () => {
 
     it('surfaces an AI refusal of a bilateral treaty instead of a false affirmative', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-treaty-declined');
-      state.civilizations.player.knownCivilizations = [aiCivId];
-      state.civilizations[aiCivId].knownCivilizations = ['player'];
-      state.civilizations.player.diplomacy.relationships[aiCivId] = 0;
-      state.civilizations[aiCivId].diplomacy.relationships.player = 0;
+      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
+      fixtureValue(state.civilizations.player).diplomacy.relationships[aiCivId] = 0;
+      fixtureValue(state.civilizations[aiCivId]).diplomacy.relationships.player = 0;
       grantAllianceUnlock(state);
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'alliance');
 
-      expect(deps.session.getState().civilizations.player.diplomacy.treaties).toHaveLength(0);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.treaties).toHaveLength(0);
       expect(deps.showNotification).toHaveBeenCalledWith(
         expect.stringContaining('declined'),
         'warning',
@@ -159,29 +160,29 @@ describe('DiplomacyActionsController', () => {
 
     it('#1221: a treaty the civilization has not unlocked is refused with its own copy and changes nothing', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-locked-treaty');
-      state.civilizations.player.knownCivilizations = [aiCivId];
-      state.civilizations[aiCivId].knownCivilizations = ['player'];
+      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'alliance');
 
       expect(deps.showNotification).toHaveBeenCalledWith(DIPLOMATIC_ACTION_DENIAL_MESSAGES['not-yet-unlocked'], 'warning');
-      expect(deps.session.getState().civilizations.player.diplomacy.treaties).toHaveLength(0);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.treaties).toHaveLength(0);
       expect(deps.session.getState().pendingDiplomacyRequests).toHaveLength(0);
     });
 
     it('#901 review: a bilateral treaty to a HUMAN co-player reports it as proposed, not signed', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-treaty-human-target');
-      state.civilizations[aiCivId].isHuman = true; // hot-seat co-player
-      state.civilizations.player.knownCivilizations = [aiCivId];
-      state.civilizations[aiCivId].knownCivilizations = ['player'];
+      fixtureValue(state.civilizations[aiCivId]).isHuman = true; // hot-seat co-player
+      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
       grantAllianceUnlock(state);
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction(aiCivId, 'alliance');
 
       // nothing signed -- a recipient-owned proposal is queued
-      expect(deps.session.getState().civilizations.player.diplomacy.treaties).toHaveLength(0);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.treaties).toHaveLength(0);
       expect(deps.session.getState().pendingDiplomacyRequests).toContainEqual(
         expect.objectContaining({ type: 'treaty', treatyType: 'alliance', fromCivId: 'player', toCivId: aiCivId }),
       );
@@ -193,19 +194,19 @@ describe('DiplomacyActionsController', () => {
       const { state } = makeFixture('diplomatic-action-treaty-accepted');
       // egypt has personality.diplomacyFocus 0.7 > 0.5, so an alliance at rel > 40 is accepted
       state.civilizations['ai-egypt'] = {
-        ...state.civilizations[Object.keys(state.civilizations).find(id => id !== 'player')!],
+        ...fixtureValue(state.civilizations[Object.keys(state.civilizations).find(id => id !== 'player')!]),
         id: 'ai-egypt', civType: 'egypt', isHuman: false,
         knownCivilizations: ['player'],
-        diplomacy: { ...state.civilizations.player.diplomacy, relationships: { player: 50 }, atWarWith: [], treaties: [], events: [] },
+        diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 50 }, atWarWith: [], treaties: [], events: [] },
       };
-      state.civilizations.player.knownCivilizations = ['ai-egypt'];
-      state.civilizations.player.diplomacy.relationships['ai-egypt'] = 50;
+      fixtureValue(state.civilizations.player).knownCivilizations = ['ai-egypt'];
+      fixtureValue(state.civilizations.player).diplomacy.relationships['ai-egypt'] = 50;
       grantAllianceUnlock(state);
       const { deps, controller } = build(state);
 
       controller.handleDiplomaticAction('ai-egypt', 'alliance');
 
-      expect(deps.session.getState().civilizations.player.diplomacy.treaties).toContainEqual(
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.treaties).toContainEqual(
         expect.objectContaining({ type: 'alliance' }),
       );
       expect(deps.showNotification).not.toHaveBeenCalled();
@@ -213,9 +214,9 @@ describe('DiplomacyActionsController', () => {
 
     it('#901 review: proposing a treaty a reciprocal pending proposal already covers points the player at the panel, not a false decline', () => {
       const { state, aiCivId } = makeFixture('diplomatic-action-treaty-reciprocal');
-      state.civilizations[aiCivId].isHuman = true;
-      state.civilizations.player.knownCivilizations = [aiCivId];
-      state.civilizations[aiCivId].knownCivilizations = ['player'];
+      fixtureValue(state.civilizations[aiCivId]).isHuman = true;
+      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
       // the co-player already proposed an alliance to us
       grantAllianceUnlock(state);
       const seeded = enqueueTreatyProposal(state, aiCivId, 'player', 'alliance', -1);
@@ -235,10 +236,10 @@ describe('DiplomacyActionsController', () => {
   describe('handleAcceptPeaceRequest / handleRejectPeaceRequest', () => {
     function warFixture(seed: string) {
       const { state, aiCivId } = makeFixture(seed);
-      state.civilizations.player.diplomacy.atWarWith = [aiCivId];
-      state.civilizations[aiCivId].diplomacy.atWarWith = ['player'];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
       const withRequest = enqueuePeaceRequest(state, aiCivId, 'player');
-      const requestId = withRequest.pendingDiplomacyRequests![0].id;
+      const requestId = fixtureValue(withRequest.pendingDiplomacyRequests![0]).id;
       return { state: withRequest, aiCivId, requestId };
     }
 
@@ -249,7 +250,7 @@ describe('DiplomacyActionsController', () => {
       controller.handleAcceptPeaceRequest(requestId);
 
       expect(deps.session.getState().pendingDiplomacyRequests).toEqual([]);
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).not.toContain(aiCivId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).not.toContain(aiCivId);
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
       expect(deps.showNotification).toHaveBeenCalledWith('Peace accepted.', 'success');
     });
@@ -261,7 +262,7 @@ describe('DiplomacyActionsController', () => {
       controller.handleRejectPeaceRequest(requestId);
 
       expect(deps.session.getState().pendingDiplomacyRequests).toEqual([]);
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).toContain(aiCivId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toContain(aiCivId);
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
       expect(deps.showNotification).toHaveBeenCalledWith('Peace request rejected.', 'info');
     });
@@ -270,10 +271,10 @@ describe('DiplomacyActionsController', () => {
   describe('handleAcceptTreatyProposal / handleDeclineTreatyProposal', () => {
     function proposalFixture(seed: string) {
       const { state, aiCivId } = makeFixture(seed);
-      state.civilizations.player.knownCivilizations = [aiCivId];
-      state.civilizations[aiCivId].knownCivilizations = ['player'];
+      fixtureValue(state.civilizations.player).knownCivilizations = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).knownCivilizations = ['player'];
       const withProposal = enqueueTreatyProposal(state, aiCivId, 'player', 'trade_agreement', 10);
-      const requestId = withProposal.pendingDiplomacyRequests![0].id;
+      const requestId = fixtureValue(withProposal.pendingDiplomacyRequests![0]).id;
       return { state: withProposal, aiCivId, requestId };
     }
 
@@ -285,8 +286,8 @@ describe('DiplomacyActionsController', () => {
 
       const next = deps.session.getState();
       expect(next.pendingDiplomacyRequests).toEqual([]);
-      expect(next.civilizations.player.diplomacy.treaties.some(t => t.type === 'trade_agreement' && t.civB === aiCivId)).toBe(true);
-      expect(next.civilizations[aiCivId].diplomacy.treaties.some(t => t.type === 'trade_agreement' && t.civB === 'player')).toBe(true);
+      expect(fixtureValue(next.civilizations.player).diplomacy.treaties.some(t => t.type === 'trade_agreement' && t.civB === aiCivId)).toBe(true);
+      expect(fixtureValue(next.civilizations[aiCivId]).diplomacy.treaties.some(t => t.type === 'trade_agreement' && t.civB === 'player')).toBe(true);
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
       expect(deps.showNotification).toHaveBeenCalledWith('Treaty signed.', 'success');
     });
@@ -301,7 +302,7 @@ describe('DiplomacyActionsController', () => {
 
       const next = deps.session.getState();
       expect(next.pendingDiplomacyRequests).toEqual([]);
-      expect(next.civilizations.player.diplomacy.treaties.some(t => t.civB === aiCivId)).toBe(false);
+      expect(fixtureValue(next.civilizations.player).diplomacy.treaties.some(t => t.civB === aiCivId)).toBe(false);
       expect(deps.showNotification).toHaveBeenCalledWith('Proposal declined.', 'info');
       expect(declined).toEqual([{ proposerCivId: aiCivId, targetCivId: 'player', treaty: 'trade_agreement' }]);
     });
@@ -310,15 +311,15 @@ describe('DiplomacyActionsController', () => {
   describe('handleBreakTreaty', () => {
     it('breaks the treaty on both sides and names it in the notification', () => {
       const { state, aiCivId } = makeFixture('break-treaty');
-      state.civilizations.player.diplomacy = signTreaty(state.civilizations.player.diplomacy, 'player', aiCivId, 'trade_agreement', 10, state.turn);
-      state.civilizations[aiCivId].diplomacy = signTreaty(state.civilizations[aiCivId].diplomacy, aiCivId, 'player', 'trade_agreement', 10, state.turn);
+      fixtureValue(state.civilizations.player).diplomacy = signTreaty(fixtureValue(state.civilizations.player).diplomacy, 'player', aiCivId, 'trade_agreement', 10, state.turn);
+      fixtureValue(state.civilizations[aiCivId]).diplomacy = signTreaty(fixtureValue(state.civilizations[aiCivId]).diplomacy, aiCivId, 'player', 'trade_agreement', 10, state.turn);
       const { deps, controller } = build(state);
 
       controller.handleBreakTreaty(aiCivId, 'trade_agreement');
 
       const next = deps.session.getState();
-      expect(next.civilizations.player.diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(false);
-      expect(next.civilizations[aiCivId].diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(false);
+      expect(fixtureValue(next.civilizations.player).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(false);
+      expect(fixtureValue(next.civilizations[aiCivId]).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(false);
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('broken with'), 'warning');
     });
@@ -337,12 +338,12 @@ describe('DiplomacyActionsController', () => {
   describe('handleGiftGold', () => {
     it('deducts gold, completes the quest transition, refreshes, and confirms', () => {
       const { state, mcId } = makeFixture('gift-gold');
-      state.civilizations.player.gold = 200;
+      fixtureValue(state.civilizations.player).gold = 200;
       const { deps, controller } = build(state);
 
       controller.handleGiftGold(mcId);
 
-      expect(deps.session.getState().civilizations.player.gold).toBeLessThan(200);
+      expect(fixtureValue(deps.session.getState().civilizations.player).gold).toBeLessThan(200);
       expect(deps.renderLoop.setGameState).toHaveBeenCalled();
       expect(deps.hud.update).toHaveBeenCalled();
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
@@ -351,12 +352,12 @@ describe('DiplomacyActionsController', () => {
 
     it('shows a warning and does not refresh when gold is insufficient', () => {
       const { state, mcId } = makeFixture('gift-gold-poor');
-      state.civilizations.player.gold = 0;
+      fixtureValue(state.civilizations.player).gold = 0;
       const { deps, controller } = build(state);
 
       controller.handleGiftGold(mcId);
 
-      expect(deps.session.getState().civilizations.player.gold).toBe(0);
+      expect(fixtureValue(deps.session.getState().civilizations.player).gold).toBe(0);
       expect(deps.openDiplomacyPanel).not.toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('gold'), 'warning');
     });
@@ -365,10 +366,10 @@ describe('DiplomacyActionsController', () => {
   describe('handleSponsorFestival', () => {
     it('deducts gold, completes the quest transition, refreshes, and confirms', () => {
       const { state, mcId } = makeFixture('sponsor-festival-ok');
-      state.civilizations.player.techState.completed.push('pottery');
+      fixtureValue(state.civilizations.player).techState.completed.push('pottery');
       grantTestResourceAccess(state, 'player', ['wine']);
-      state.civilizations.player.gold = 99999;
-      state.minorCivs[mcId].activeQuests.player = {
+      fixtureValue(state.civilizations.player).gold = 99999;
+      fixtureValue(state.minorCivs[mcId]).activeQuests.player = {
         id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
         target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 20 },
         progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
@@ -377,7 +378,7 @@ describe('DiplomacyActionsController', () => {
 
       controller.handleSponsorFestival(mcId);
 
-      expect(deps.session.getState().civilizations.player.gold).toBeLessThan(99999);
+      expect(fixtureValue(deps.session.getState().civilizations.player).gold).toBeLessThan(99999);
       expect(deps.renderLoop.setGameState).toHaveBeenCalled();
       expect(deps.hud.update).toHaveBeenCalled();
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
@@ -398,15 +399,15 @@ describe('DiplomacyActionsController', () => {
   describe('handleMinorCivReparations', () => {
     it('pays reparations, reduces grievance pressure, refreshes, and confirms', () => {
       const { state, mcId } = makeFixture('reparations-ok');
-      state.civilizations.player.gold = 99999;
-      state.minorCivs[mcId].regionalGrievanceByCiv = {
+      fixtureValue(state.civilizations.player).gold = 99999;
+      fixtureValue(state.minorCivs[mcId]).regionalGrievanceByCiv = {
         player: { targetCivId: 'player', pressure: 40, status: 'wary', lastUpdatedTurn: state.turn, causes: [] },
       };
       const { deps, controller } = build(state);
 
       controller.handleMinorCivReparations(mcId);
 
-      expect(deps.session.getState().minorCivs[mcId].regionalGrievanceByCiv!.player.pressure).toBeLessThan(40);
+      expect(fixtureValue(fixtureValue(deps.session.getState().minorCivs[mcId]).regionalGrievanceByCiv!.player).pressure).toBeLessThan(40);
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
       expect(deps.showNotification).toHaveBeenCalledWith('Reparations paid.', 'success');
     });
@@ -427,8 +428,8 @@ describe('DiplomacyActionsController', () => {
       const { state, aiCivId } = makeFixture(seed);
       const targetCityId = 'crisis-city';
       placeCity(state, targetCityId, aiCivId, { q: 3, r: 3 });
-      state.civilizations.player.gold = overrides.actorGold ?? 99999;
-      state.civilizations.player.techState.completed = overrides.actorTechs ?? ['medicine'];
+      fixtureValue(state.civilizations.player).gold = overrides.actorGold ?? 99999;
+      fixtureValue(state.civilizations.player).techState.completed = overrides.actorTechs ?? ['medicine'];
       state.activeCrises = {
         'crisis-1': {
           id: 'crisis-1',
@@ -447,12 +448,12 @@ describe('DiplomacyActionsController', () => {
 
     it('pays gold, sends aid, refreshes, and confirms', () => {
       const { state, crisisId } = crisisFixture('send-aid-ok');
-      const goldBefore = state.civilizations.player.gold;
+      const goldBefore = fixtureValue(state.civilizations.player).gold;
       const { deps, controller } = build(state);
 
       controller.handleSendAid(crisisId);
 
-      expect(deps.session.getState().civilizations.player.gold).toBeLessThan(goldBefore);
+      expect(fixtureValue(deps.session.getState().civilizations.player).gold).toBeLessThan(goldBefore);
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
       expect(deps.showNotification).toHaveBeenCalledWith('Aid sent.', 'success');
     });
@@ -475,19 +476,19 @@ describe('DiplomacyActionsController', () => {
 
       controller.handleMinorCivWarPeace(mcId, false);
 
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).toContain(mcId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toContain(mcId);
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
       expect(deps.showNotification).toHaveBeenCalledWith('War declared on city-state!', 'warning');
     });
 
     it('makes peace with a city-state when currently at war', () => {
       const { state, mcId } = makeFixture('mc-peace');
-      state.civilizations.player.diplomacy.atWarWith = [mcId];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [mcId];
       const { deps, controller } = build(state);
 
       controller.handleMinorCivWarPeace(mcId, true);
 
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).not.toContain(mcId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).not.toContain(mcId);
       expect(deps.showNotification).toHaveBeenCalledWith('Peace with city-state', 'success');
     });
 
@@ -507,7 +508,7 @@ describe('DiplomacyActionsController', () => {
       const { state } = makeFixture('appease-ok');
       const cityId = 'player-city';
       placeCity(state, cityId, 'player', { q: 1, r: 1 }, { unrestLevel: 1 });
-      state.civilizations.player.gold = 99999;
+      fixtureValue(state.civilizations.player).gold = 99999;
       const { deps, controller } = build(state);
 
       const result = controller.handleAppeaseFaction(cityId);
@@ -546,7 +547,7 @@ describe('DiplomacyActionsController', () => {
       const { state } = makeFixture('concede-ok');
       const cityId = 'player-city';
       placeCity(state, cityId, 'player', { q: 1, r: 1 }, { unrestLevel: 1 });
-      state.civilizations.player.gold = 99999;
+      fixtureValue(state.civilizations.player).gold = 99999;
       const bus = new EventBus();
       const emitSpy = vi.spyOn(bus, 'emit');
       const { deps, controller } = build(state, { bus });
@@ -585,7 +586,7 @@ describe('DiplomacyActionsController', () => {
       const origin = placeCity(state, 'player-city', 'player', start);
       const trader = createUnit('caravan', 'player', start, state.idCounters);
       state.units[trader.id] = trader;
-      for (const key of Object.keys(state.map.tiles)) state.civilizations.player.visibility.tiles[key] = 'visible';
+      for (const key of Object.keys(state.map.tiles)) fixtureValue(state.civilizations.player).visibility.tiles[key] = 'visible';
       const policy = { maxUnitPrice: 15, treasuryFloor: 27, roundBudget: 48, spentThisTurn: 35 };
       const { deps, controller } = build(setMarketProcurementPolicy(refreshMarketOffers(state), 'player', policy));
 
@@ -593,7 +594,7 @@ describe('DiplomacyActionsController', () => {
       const onEstablish = vi.mocked(openEstablishRoutePanel).mock.calls[0]![3];
       deps.session.commit(setMarketProcurementPolicy(deps.session.getState(), 'player', { ...policy, spentThisTurn: 39 }));
       const orders = [{ goodId: 'resource:iron' as const, targetQuantity: 6, maxUnitPrice: 9 }];
-      onEstablish(destination, origin.id, 'commerce', { procurement: { orders }, detourRounds: 2, ...edits });
+      onEstablish(fixtureValue(destination), origin.id, 'commerce', { procurement: { orders }, detourRounds: 2, ...edits });
 
       const result = deps.session.getState();
       expect(result.marketplace?.tradeRoutes.find(route => route.toCityId === destination)?.procurement?.orders).toEqual(orders);
@@ -630,7 +631,7 @@ describe('DiplomacyActionsController', () => {
 
       // #1500 MR03: an assignment now needs a discovered destination and an explored corridor.
       for (const key of Object.keys(state.map.tiles)) {
-        state.civilizations.player.visibility.tiles[key] = 'visible';
+        fixtureValue(state.civilizations.player).visibility.tiles[key] = 'visible';
       }
 
       const { deps, controller } = build(state);
@@ -638,13 +639,13 @@ describe('DiplomacyActionsController', () => {
       controller.handleEstablishRoute(caravanId);
 
       expect(openEstablishRoutePanel).toHaveBeenCalledTimes(1);
-      const onEstablish = (openEstablishRoutePanel as ReturnType<typeof vi.fn>).mock.calls[0][3] as (toCityId: string) => void;
+      const onEstablish = fixtureValue((openEstablishRoutePanel as ReturnType<typeof vi.fn>).mock.calls[0])[3] as (toCityId: string) => void;
 
       let finishSave!: () => void;
       const saved = new Promise<void>(resolve => { finishSave = resolve; });
       const autoSave = vi.spyOn(saveManager, 'autoSave').mockReturnValue(saved);
       try {
-        onEstablish(toCityId);
+        onEstablish(fixtureValue(toCityId));
 
         expect(deps.session.getState().marketplace?.tradeRoutes.some(route => route.toCityId === toCityId)).toBe(true);
         expect(deps.renderLoop.setGameState).toHaveBeenCalled();
@@ -674,8 +675,8 @@ describe('#910 response truth', () => {
   });
   it('does not allow generic Break to bypass bilateral vassalage cleanup', () => {
     const { state, aiCivId } = makeFixture();
-    state.civilizations.player.diplomacy.treaties = [{type: 'vassalage', civA: 'player', civB: aiCivId, turnsRemaining: -1}];
-    state.civilizations.player.diplomacy.vassalage.overlord = aiCivId;
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [{type: 'vassalage', civA: 'player', civB: aiCivId, turnsRemaining: -1}];
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = aiCivId;
     const { deps, controller } = build(state);
     controller.handleBreakTreaty(aiCivId, 'vassalage');
     expect(deps.session.getState()).toBe(state);

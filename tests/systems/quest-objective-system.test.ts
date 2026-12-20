@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { QUEST_TYPES } from '@/core/types';
@@ -17,10 +18,10 @@ import {
 
 function objectiveState(seed: string) {
   const state = createNewGame(undefined, seed, 'small');
-  const minorCivId = Object.keys(state.minorCivs)[0];
-  const minorCiv = state.minorCivs[minorCivId];
-  const city = state.cities[minorCiv.cityId];
-  state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'visible';
+  const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
+  const minorCiv = state.minorCivs[fixtureValue(minorCivId)];
+  const city = state.cities[fixtureValue(minorCiv).cityId];
+  fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
   return { state, minorCivId, city };
 }
 
@@ -30,9 +31,9 @@ describe('quest objective feasibility', () => {
   });
   it('bounds a military request to one currently visible hostile', () => {
     const { state, minorCivId, city } = objectiveState('quest-visible-hostile');
-    const hostile = createUnit('warrior', 'barbarian', { q: city.position.q + 1, r: city.position.r }, emptyIdCounters());
+    const hostile = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, emptyIdCounters());
     state.units[hostile.id] = hostile;
-    state.civilizations.player.visibility.tiles[hexKey(hostile.position)] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(hostile.position)] = 'visible';
 
     const target = createQuestTarget({ state, minorCivId, majorCivId: 'player', currentTurn: state.turn }, {
       type: 'defeat_units',
@@ -45,9 +46,9 @@ describe('quest objective feasibility', () => {
 
   it('does not count a hostile unit hidden by fog', () => {
     const { state, minorCivId, city } = objectiveState('quest-fogged-hostile');
-    const hostile = createUnit('warrior', 'barbarian', { q: city.position.q + 1, r: city.position.r }, emptyIdCounters());
+    const hostile = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r }, emptyIdCounters());
     state.units[hostile.id] = hostile;
-    state.civilizations.player.visibility.tiles[hexKey(hostile.position)] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(hostile.position)] = 'fog';
 
     const target = createQuestTarget({ state, minorCivId, majorCivId: 'player', currentTurn: state.turn }, {
       type: 'defeat_units',
@@ -60,7 +61,7 @@ describe('quest objective feasibility', () => {
 
   it('rejects a gold target outside the twenty-turn economy projection', () => {
     const { state } = objectiveState('quest-gold-projection');
-    state.civilizations.player.gold = 0;
+    fixtureValue(state.civilizations.player).gold = 0;
     expect(canReachGoldRequirement(state, 'player', 10_000, 20)).toBe(false);
   });
 
@@ -68,7 +69,7 @@ describe('quest objective feasibility', () => {
     const { state } = objectiveState('quest-festival-luxury');
     expect(hasAccessibleLuxury(state, 'player')).toBe(false);
 
-    state.civilizations.player.techState.completed.push('pottery');
+    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
     expect(hasAccessibleLuxury(state, 'player')).toBe(true);
     // Feasibility reads the real source and never consumes it.
@@ -77,26 +78,26 @@ describe('quest objective feasibility', () => {
 
   it('includes queued work when estimating whether a caravan can meet the deadline', () => {
     const { state, city } = objectiveState('quest-caravan-eta');
-    const cityId = city.id;
-    city.owner = 'player';
-    state.civilizations.player.cities = [cityId];
-    city.productionQueue = ['observatory'];
-    city.productionProgress = 0;
-    state.civilizations.player.techState.completed.push('trade-routes', 'astronomy');
+    const cityId = fixtureValue(city).id;
+    fixtureValue(city).owner = 'player';
+    fixtureValue(state.civilizations.player).cities = [cityId];
+    fixtureValue(city).productionQueue = ['observatory'];
+    fixtureValue(city).productionProgress = 0;
+    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes', 'astronomy');
 
     expect(estimateCaravanReadyTurns(state, 'player', cityId)).toBeGreaterThan(20);
   });
 
   it('counts stored progress toward the first caravan in a converting city', () => {
     const { state, city } = objectiveState('quest-caravan-carry');
-    city.owner = 'player';
-    state.civilizations.player.cities = [city.id];
-    state.civilizations.player.techState.completed.push('trade-routes');
-    city.productionQueue = [];
-    city.idleProduction = 'gold';
-    city.productionProgress = 100;
+    fixtureValue(city).owner = 'player';
+    fixtureValue(state.civilizations.player).cities = [fixtureValue(city).id];
+    fixtureValue(state.civilizations.player).techState.completed.push('trade-routes');
+    fixtureValue(city).productionQueue = [];
+    fixtureValue(city).idleProduction = 'gold';
+    fixtureValue(city).productionProgress = 100;
 
-    expect(estimateCaravanReadyTurns(state, 'player', city.id)).toBe(1);
+    expect(estimateCaravanReadyTurns(state, 'player', fixtureValue(city).id)).toBe(1);
   });
 
   it('takes a separate turn for each completion even when the caravan needs very little new production', () => {
@@ -106,8 +107,8 @@ describe('quest objective feasibility', () => {
     const city = { ...reference.city, owner: 'player' };
     state.cities = { [city.id]: city };
     for (const tile of Object.values(state.map.tiles)) tile.owner = 'player';
-    state.civilizations.player.cities = [city.id];
-    state.civilizations.player.techState.completed = reference.completedTechs;
+    fixtureValue(state.civilizations.player).cities = [city.id];
+    fixtureValue(state.civilizations.player).techState.completed = reference.completedTechs;
     city.buildings.push('workshop', 'factory');
     city.productionQueue = ['warrior', 'caravan'];
     city.productionProgress = 1000;

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
@@ -130,7 +131,7 @@ describe('generateGeneralCandidates', () => {
     const state = makeGeneralsTestState('gen-candidates-3');
     const romeCandidate = GENERAL_DEFINITIONS.find(g => g.civTypeEligibility.includes('rome'))!;
     state.civilizations.player = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       generalHistory: [{ unitId: 'gen1', generalDefinitionId: romeCandidate.id, spawnedTurn: 1, diedTurn: 3 }],
     };
     for (let seed = 1; seed <= 20; seed++) {
@@ -143,7 +144,7 @@ describe('generateGeneralCandidates', () => {
     const state = makeGeneralsTestState('gen-candidates-4');
     const allRomeIds = GENERAL_DEFINITIONS.filter(g => g.civTypeEligibility.includes('rome')).map(g => g.id);
     state.civilizations.player = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       generalHistory: allRomeIds.map((id, i) => ({ unitId: `used${i}`, generalDefinitionId: id, spawnedTurn: 1, diedTurn: 2 })),
     };
     const candidates = generateGeneralCandidates(state, 'player', 7);
@@ -203,7 +204,7 @@ describe('#888 — authored candidate-pool exhaustion falls back to generated of
   it('checkAndQueueGeneralCandidateChoice still queues a pending choice after authored exhaustion', () => {
     const state = exhaustAuthoredPool(makeGeneralsTestState('888-exhaust-2'), 'player');
     state.civilizations.player = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       generalProgress: { points: 99999, generalsEarned: 20 },
     };
     const result = checkAndQueueGeneralCandidateChoice(state, 'player', 'round-end', 5);
@@ -215,7 +216,7 @@ describe('#888 — authored candidate-pool exhaustion falls back to generated of
     const state = makeGeneralsTestState('888-partial-1');
     // Leave exactly ONE eligible authored general (gen_caesar) unused; burn the rest.
     state.civilizations.player = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       generalHistory: GENERAL_DEFINITIONS
         .filter(g => g.id !== 'gen_caesar')
         .map((g, i) => ({ unitId: `u${i}`, generalDefinitionId: g.id, spawnedTurn: 1, diedTurn: 2, outcome: 'died' as const })),
@@ -241,9 +242,9 @@ describe('#888 — authored candidate-pool exhaustion falls back to generated of
     const firstRound = generateGeneralCandidates(state, 'player', 31);
     // Mark the first generated candidate as used, then draw again with the same seed.
     state.civilizations.player = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       generalHistory: [
-        ...(state.civilizations.player.generalHistory ?? []),
+        ...(fixtureValue(state.civilizations.player).generalHistory ?? []),
         { unitId: 'picked', generalDefinitionId: firstRound[0]!.id, spawnedTurn: 3, diedTurn: 4, outcome: 'died' as const },
       ],
     };
@@ -257,7 +258,7 @@ describe('#888 — authored candidate-pool exhaustion falls back to generated of
 describe('checkAndQueueGeneralCandidateChoice', () => {
   it('queues a pending choice once points cross the next threshold', () => {
     const state = makeGeneralsTestState('gen-queue-1');
-    state.civilizations.player = { ...state.civilizations.player, generalProgress: { points: 999, generalsEarned: 0 } };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), generalProgress: { points: 999, generalsEarned: 0 } };
 
     const result = checkAndQueueGeneralCandidateChoice(state, 'player', 'combat:xp', 1);
 
@@ -269,7 +270,7 @@ describe('checkAndQueueGeneralCandidateChoice', () => {
 
   it('does not queue below the threshold', () => {
     const state = makeGeneralsTestState('gen-queue-2');
-    state.civilizations.player = { ...state.civilizations.player, generalProgress: { points: 5, generalsEarned: 0 } };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), generalProgress: { points: 5, generalsEarned: 0 } };
 
     const result = checkAndQueueGeneralCandidateChoice(state, 'player', 'combat:xp', 1);
 
@@ -278,7 +279,7 @@ describe('checkAndQueueGeneralCandidateChoice', () => {
 
   it('does not queue a second pending choice for a civ that already has one queued', () => {
     const state = makeGeneralsTestState('gen-queue-3');
-    state.civilizations.player = { ...state.civilizations.player, generalProgress: { points: 999, generalsEarned: 0 } };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), generalProgress: { points: 999, generalsEarned: 0 } };
     state.pendingGeneralCandidateChoices = [{ civId: 'player', candidateDefinitionIds: ['x', 'y'], triggerEventLabel: 'earlier' }];
 
     const result = checkAndQueueGeneralCandidateChoice(state, 'player', 'combat:xp', 1);
@@ -300,7 +301,7 @@ function makeStateWithCapital(seed: string) {
   const state = makeGeneralsTestState(seed);
   const capital = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
   state.cities = { [capital.id]: capital };
-  state.civilizations.player = { ...state.civilizations.player, cities: [capital.id] };
+  state.civilizations.player = { ...fixtureValue(state.civilizations.player), cities: [capital.id] };
   return { state, capital };
 }
 
@@ -316,7 +317,7 @@ describe('spawnGeneralForCiv', () => {
     expect(spawned!.generalDefinitionId).toBe(romeGeneral.id);
     expect(spawned!.generalNoCommandThisTurn).toBe(true);
     expect(spawned!.position).toEqual(capital.position);
-    expect(result.civilizations.player.units).toContain(spawned!.id);
+    expect(fixtureValue(result.civilizations.player).units).toContain(spawned!.id);
   });
 
   it('removes the resolved choice from pendingGeneralCandidateChoices', () => {
@@ -344,21 +345,21 @@ describe('spawnGeneralForCiv', () => {
 
   it('records the spawn in generalHistory and increments generalsEarned', () => {
     const { state } = makeStateWithCapital('gen-spawn-4');
-    state.civilizations.player = { ...state.civilizations.player, generalProgress: { points: 50, generalsEarned: 0 } };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), generalProgress: { points: 50, generalsEarned: 0 } };
 
     const result = spawnGeneralForCiv(state, 'player', 'gen_caesar');
 
-    expect(result.civilizations.player.generalHistory).toHaveLength(1);
-    expect(result.civilizations.player.generalHistory![0]!.generalDefinitionId).toBe('gen_caesar');
-    expect(result.civilizations.player.generalHistory![0]!.spawnedTurn).toBe(state.turn);
-    expect(result.civilizations.player.generalProgress!.generalsEarned).toBe(1);
-    expect(result.civilizations.player.generalProgress!.points).toBe(50); // points carry over unchanged
+    expect(fixtureValue(result.civilizations.player).generalHistory).toHaveLength(1);
+    expect(fixtureValue(result.civilizations.player).generalHistory![0]!.generalDefinitionId).toBe('gen_caesar');
+    expect(fixtureValue(result.civilizations.player).generalHistory![0]!.spawnedTurn).toBe(state.turn);
+    expect(fixtureValue(result.civilizations.player).generalProgress!.generalsEarned).toBe(1);
+    expect(fixtureValue(result.civilizations.player).generalProgress!.points).toBe(50); // points carry over unchanged
   });
 
   it('#887 — the new generalHistory entry opens with a spawned career event', () => {
     const { state } = makeStateWithCapital('gen-spawn-887');
     const result = spawnGeneralForCiv(state, 'player', 'gen_caesar');
-    expect(result.civilizations.player.generalHistory![0]!.careerEvents)
+    expect(fixtureValue(result.civilizations.player).generalHistory![0]!.careerEvents)
       .toEqual([{ type: 'spawned', turn: state.turn }]);
   });
 
@@ -389,7 +390,7 @@ describe('spawnGeneralForCiv', () => {
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const foreign = { ...createUnit('warrior', foreignCivId, capital.position, state.idCounters), id: 'capital-blocker' };
     state.units[foreign.id] = foreign;
-    state.civilizations[foreignCivId].units.push(foreign.id);
+    fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
     const exit = mapNeighbors(state.map, capital.position).find(coord =>
       Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
@@ -401,7 +402,7 @@ describe('spawnGeneralForCiv', () => {
 
     const spawned = Object.values(result.units).find(unit => unit.type === 'great_general' && unit.owner === 'player');
     expect(spawned?.position).toEqual(exit);
-    expect(result.civilizations.player.generalHistory).toHaveLength(1);
+    expect(fixtureValue(result.civilizations.player).generalHistory).toHaveLength(1);
     expect(result.pendingGeneralCandidateChoices ?? []).toHaveLength(0);
   });
 
@@ -410,13 +411,13 @@ describe('spawnGeneralForCiv', () => {
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const foreign = { ...createUnit('warrior', foreignCivId, capital.position, state.idCounters), id: 'capital-blocker' };
     state.units[foreign.id] = foreign;
-    state.civilizations[foreignCivId].units.push(foreign.id);
+    fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
     for (const coord of mapNeighbors(state.map, capital.position)) {
       const key = hexKey(coord);
       if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean', elevation: 'lowland' };
     }
     state.civilizations.player = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       generalProgress: { points: 50, generalsEarned: 0 },
       generalHistory: [],
     };
@@ -425,14 +426,14 @@ describe('spawnGeneralForCiv', () => {
     const result = spawnGeneralForCiv(state, 'player', 'gen_caesar');
 
     expect(Object.values(result.units).some(unit => unit.type === 'great_general')).toBe(false);
-    expect(result.civilizations.player.generalProgress).toEqual({ points: 50, generalsEarned: 0 });
-    expect(result.civilizations.player.generalHistory).toEqual([]);
+    expect(fixtureValue(result.civilizations.player).generalProgress).toEqual({ points: 50, generalsEarned: 0 });
+    expect(fixtureValue(result.civilizations.player).generalHistory).toEqual([]);
     expect(result.pendingGeneralCandidateChoices ?? []).toHaveLength(0);
   });
 
   it('spawns no unit but still clears the pending choice when the civ has no capital (prevents an unresolvable soft-lock panel)', () => {
     const state = makeGeneralsTestState('gen-spawn-6');
-    state.civilizations.player = { ...state.civilizations.player, cities: [] };
+    state.civilizations.player = { ...fixtureValue(state.civilizations.player), cities: [] };
     state.pendingGeneralCandidateChoices = [{ civId: 'player', candidateDefinitionIds: ['gen_caesar'], triggerEventLabel: 'x' }];
 
     const result = spawnGeneralForCiv(state, 'player', 'gen_caesar');
@@ -498,7 +499,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player.units = ['gen-1', 'unit-1'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
 
     const targets = getPassiveStabilizationTargets(state, 'player');
     expect(targets.has('unit-1')).toBe(true);
@@ -516,7 +517,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player.units = ['gen-1', 'unit-1'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
 
     expect(getPassiveStabilizationTargets(state, 'player').has('unit-1')).toBe(false);
   });
@@ -533,7 +534,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'full', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player.units = ['gen-1', 'unit-1'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
 
     expect(getPassiveStabilizationTargets(state, 'player').has('unit-1')).toBe(false);
   });
@@ -553,7 +554,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
         landSupply: degraded,
       } as Unit;
     }
-    state.civilizations.player.units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1', 'unit-2', 'unit-3', 'unit-4'];
 
     const targets = getPassiveStabilizationTargets(state, 'player');
     expect(targets.size).toBe(3); // capacity-capped
@@ -571,7 +572,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player.units = ['gen-1', 'unit-1'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
 
     expect(getPassiveStabilizationTargets(state, 'player').size).toBe(0);
   });
@@ -602,7 +603,7 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player.units = ['gen-1', 'near', 'far'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'near', 'far'];
 
     const targets = getPassiveStabilizationTargets(state, 'player');
     expect(targets.has('near')).toBe(true);   // within registry-sourced commandRange 2
@@ -613,25 +614,25 @@ describe('#544 MR4 — getPassiveStabilizationTargets', () => {
 describe('describeGeneralCareerEnd', () => {
   it('returns a non-empty line naming the General for each outcome', () => {
     const def = GENERAL_DEFINITIONS[0];
-    expect(describeGeneralCareerEnd(def, 'died')).toContain(def.name);
-    expect(describeGeneralCareerEnd(def, 'retired')).toContain(def.name);
-    expect(describeGeneralCareerEnd(def, 'died')).not.toBe(describeGeneralCareerEnd(def, 'retired'));
+    expect(describeGeneralCareerEnd(fixtureValue(def), 'died')).toContain(fixtureValue(def).name);
+    expect(describeGeneralCareerEnd(fixtureValue(def), 'retired')).toContain(fixtureValue(def).name);
+    expect(describeGeneralCareerEnd(fixtureValue(def), 'died')).not.toBe(describeGeneralCareerEnd(fixtureValue(def), 'retired'));
   });
 
   it('#887 MR1: a spawn-only career summary leaves the line byte-identical to the no-summary form', () => {
     const def = GENERAL_DEFINITIONS[0];
     const summary = summarizeGeneralCareer({
-      unitId: 'g', generalDefinitionId: def.id, spawnedTurn: 1,
+      unitId: 'g', generalDefinitionId: fixtureValue(def).id, spawnedTurn: 1,
       careerEvents: [{ type: 'spawned', turn: 1 }],
     });
-    expect(describeGeneralCareerEnd(def, 'retired', summary)).toBe(describeGeneralCareerEnd(def, 'retired'));
-    expect(describeGeneralCareerEnd(def, 'died', summary)).toBe(describeGeneralCareerEnd(def, 'died'));
+    expect(describeGeneralCareerEnd(fixtureValue(def), 'retired', summary)).toBe(describeGeneralCareerEnd(fixtureValue(def), 'retired'));
+    expect(describeGeneralCareerEnd(fixtureValue(def), 'died', summary)).toBe(describeGeneralCareerEnd(fixtureValue(def), 'died'));
   });
 
   it('#887 MR1: a career with real deeds appends a terse factual clause', () => {
     const def = GENERAL_DEFINITIONS[0];
     const entry: GeneralHistoryEntry = {
-      unitId: 'g', generalDefinitionId: def.id, spawnedTurn: 1,
+      unitId: 'g', generalDefinitionId: fixtureValue(def).id, spawnedTurn: 1,
       careerEvents: [
         { type: 'spawned', turn: 1 },
         { type: 'city-captured', turn: 5, cityId: 'c1', cityName: 'Athens' },
@@ -639,8 +640,8 @@ describe('describeGeneralCareerEnd', () => {
         { type: 'battle-influenced', turn: 6, combatId: 'a:b:6', reasons: ['last-stand'], location: { q: 0, r: 0 } },
       ],
     };
-    const line = describeGeneralCareerEnd(def, 'died', summarizeGeneralCareer(entry));
-    expect(line).toBe(`${def.name} fell in battle. — 1 city captured, 1 unit saved, 1 battle influenced.`);
+    const line = describeGeneralCareerEnd(fixtureValue(def), 'died', summarizeGeneralCareer(entry));
+    expect(line).toBe(`${fixtureValue(def).name} fell in battle. — 1 city captured, 1 unit saved, 1 battle influenced.`);
   });
 });
 
@@ -652,15 +653,15 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
       movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       generalDefinitionId: 'gen_caesar', generalCommandChargesUsed: chargesUsed,
     } as Unit;
-    state.civilizations.player.units = ['gen-1'];
-    state.civilizations.player.generalHistory = [{ unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1 }];
+    fixtureValue(state.civilizations.player).units = ['gen-1'];
+    fixtureValue(state.civilizations.player).generalHistory = [{ unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1 }];
     return state;
   }
 
   it('removes the General once all charges are used', () => {
     const result = retireGeneralsAtTurnEnd(setup(3), 'player');
     expect(result.units['gen-1']).toBeUndefined();
-    expect(result.civilizations.player.units).not.toContain('gen-1');
+    expect(fixtureValue(result.civilizations.player).units).not.toContain('gen-1');
   });
 
   it('leaves a General with charges remaining untouched', () => {
@@ -671,7 +672,7 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
   it('writes outcome, retiredTurn, endOfCareerLine, and heroicCommandsUsed to generalHistory', () => {
     const state = { ...setup(3), turn: 7 };
     const result = retireGeneralsAtTurnEnd(state, 'player');
-    const entry = result.civilizations.player.generalHistory!.find(e => e.unitId === 'gen-1')!;
+    const entry = fixtureValue(result.civilizations.player).generalHistory!.find(e => e.unitId === 'gen-1')!;
     expect(entry.outcome).toBe('retired');
     expect(entry.retiredTurn).toBe(7);
     expect(entry.endOfCareerLine).toBeTruthy();
@@ -685,13 +686,13 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
 
   it('#887 MR1: appends a terminal `retired` career event (charges-expended) exactly once', () => {
     const state = { ...setup(3), turn: 9 };
-    state.civilizations.player.generalHistory = [
+    fixtureValue(state.civilizations.player).generalHistory = [
       { unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1, careerEvents: [{ type: 'spawned', turn: 1 }] },
     ];
 
     const result = retireGeneralsAtTurnEnd(state, 'player');
 
-    const entry = result.civilizations.player.generalHistory!.find(e => e.unitId === 'gen-1')!;
+    const entry = fixtureValue(result.civilizations.player).generalHistory!.find(e => e.unitId === 'gen-1')!;
     expect(entry.careerEvents).toEqual([
       { type: 'spawned', turn: 1 },
       { type: 'retired', reason: 'charges-expended', turn: 9 },
@@ -715,7 +716,7 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
     const retired = emit.mock.calls.filter(([name]) => name === 'general:retired');
     expect(retired).toHaveLength(1);
     const payload = retired[0]![1] as { generalDefinitionId?: string; generalName: string };
-    const history = after.civilizations.player.generalHistory!.find(entry => entry.outcome === 'retired')!;
+    const history = fixtureValue(after.civilizations.player).generalHistory!.find(entry => entry.outcome === 'retired')!;
     expect(payload.generalDefinitionId).toBe(history.generalDefinitionId);
     // Nothing left to retire: a second end-of-turn pass must not announce it again.
     retireGeneralsAtTurnEnd(after, 'player', { emit } as unknown as EventBus);
@@ -744,13 +745,13 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
       movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       generalDefinitionId: genId, generalCommandChargesUsed: 3,
     } as Unit;
-    state.civilizations.player.units = ['gen-1'];
-    state.civilizations.player.generalHistory = [{ unitId: 'gen-1', generalDefinitionId: genId, spawnedTurn: 4 }];
+    fixtureValue(state.civilizations.player).units = ['gen-1'];
+    fixtureValue(state.civilizations.player).generalHistory = [{ unitId: 'gen-1', generalDefinitionId: genId, spawnedTurn: 4 }];
 
     const result = retireGeneralsAtTurnEnd(state, 'player');
 
     expect(result.units['gen-1']).toBeUndefined();
-    const entry = result.civilizations.player.generalHistory!.find(e => e.unitId === 'gen-1')!;
+    const entry = fixtureValue(result.civilizations.player).generalHistory!.find(e => e.unitId === 'gen-1')!;
     expect(entry.outcome).toBe('retired');
     expect(entry.endOfCareerLine).toContain('Servius Longinus');
     expect(result.generatedGenerals?.[genId]?.name).toBe('Servius Longinus'); // registry retained for #887
@@ -900,8 +901,8 @@ describe('#885 specialty-resolved effective command stats + retirement', () => {
     } as unknown as Unit;
     state.units['g'] = g;
     state.units['g2'] = { ...g, id: 'g2', generalCommandChargesUsed: 4 } as Unit;
-    state.civilizations.player.units = ['g', 'g2'];
-    state.civilizations.player.generalHistory = [
+    fixtureValue(state.civilizations.player).units = ['g', 'g2'];
+    fixtureValue(state.civilizations.player).generalHistory = [
       { unitId: 'g', generalDefinitionId: 'gen_shaka', spawnedTurn: 1 },
       { unitId: 'g2', generalDefinitionId: 'gen_shaka', spawnedTurn: 1 },
     ];

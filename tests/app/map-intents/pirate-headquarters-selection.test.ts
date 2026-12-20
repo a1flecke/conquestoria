@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
@@ -19,7 +20,7 @@ function fixture() {
 describe('pirate headquarters selection', () => {
   it('opens a faction dossier only at an earned exact headquarters coordinate', () => {
     const state = fixture();
-    state.civilizations.player.visibility.tiles['5,5'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
     state.pirates!.intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,

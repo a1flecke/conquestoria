@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -29,17 +30,17 @@ describe('basic-ai treaty execution contact guard', () => {
       seed: 'rogue-decision-guard',
     });
     state.era = 3;
-    state.civilizations['ai-1'].knownCivilizations = [];
-    state.civilizations.player.knownCivilizations = [];
-    state.civilizations['ai-1'].diplomacy.relationships.player = 30;
-    state.civilizations.player.diplomacy.relationships['ai-1'] = 30;
+    fixtureValue(state.civilizations['ai-1']).knownCivilizations = [];
+    fixtureValue(state.civilizations.player).knownCivilizations = [];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 30;
+    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 30;
 
     const result = processAITurn(state, 'ai-1', new EventBus());
 
-    expect(result.civilizations['ai-1'].diplomacy.treaties).toEqual([]);
-    expect(result.civilizations.player.diplomacy.treaties).toEqual([]);
-    expect(result.civilizations['ai-1'].diplomacy.atWarWith).toEqual([]);
-    expect(result.civilizations.player.diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties).toEqual([]);
+    expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toEqual([]);
+    expect(fixtureValue(result.civilizations['ai-1']).diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).toEqual([]);
   });
 });
 
@@ -55,18 +56,18 @@ describe('basic-ai treaty consent (#554)', () => {
       seed: 'treaty-consent-human',
     });
     state.era = 3;
-    state.civilizations['ai-1'].knownCivilizations = ['player'];
-    state.civilizations.player.knownCivilizations = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.relationships.player = 60;
-    state.civilizations.player.diplomacy.relationships['ai-1'] = 60;
+    fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
+    fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 60;
+    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 60;
     state.pendingDiplomacyRequests = [];
     // #1221: the mocked decision bypasses the AI's own tech gating, so grant the unlock the real one would have needed.
-    state.civilizations['ai-1'].techState.completed = [...TRADE_TECHS];
+    fixtureValue(state.civilizations['ai-1']).techState.completed = [...TRADE_TECHS];
 
     const result = processAITurn(state, 'ai-1', new EventBus());
 
-    expect(result.civilizations.player.diplomacy.treaties).toHaveLength(0);
-    expect(result.civilizations['ai-1'].diplomacy.treaties).toHaveLength(0);
+    expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toHaveLength(0);
+    expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties).toHaveLength(0);
     expect(result.pendingDiplomacyRequests?.some(r =>
       r.type === 'treaty' && r.fromCivId === 'ai-1' && r.toCivId === 'player')).toBe(true);
   });
@@ -82,12 +83,12 @@ describe('basic-ai treaty consent (#554)', () => {
     state.era = 3;
     const civIds = Object.keys(state.civilizations);
     const secondAiId = civIds.find(id => id !== 'ai-1' && id !== 'player')!;
-    state.civilizations['ai-1'].knownCivilizations = [secondAiId];
-    state.civilizations[secondAiId].knownCivilizations = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.relationships[secondAiId] = 60;
-    state.civilizations[secondAiId].diplomacy.relationships['ai-1'] = 60;
+    fixtureValue(state.civilizations['ai-1']).knownCivilizations = [secondAiId];
+    fixtureValue(state.civilizations[secondAiId]).knownCivilizations = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships[secondAiId] = 60;
+    fixtureValue(state.civilizations[secondAiId]).diplomacy.relationships['ai-1'] = 60;
     state.pendingDiplomacyRequests = [];
-    state.civilizations['ai-1'].techState.completed = [...TRADE_TECHS]; // #1221: see above
+    fixtureValue(state.civilizations['ai-1']).techState.completed = [...TRADE_TECHS]; // #1221: see above
 
     // Override this file's module-level mock (hardcoded to targetCiv: 'player')
     // for this one call, so the decision targets the other AI instead.
@@ -97,8 +98,8 @@ describe('basic-ai treaty consent (#554)', () => {
 
     const result = processAITurn(state, 'ai-1', new EventBus());
 
-    expect(result.civilizations['ai-1'].diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
-    expect(result.civilizations[secondAiId].diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
+    expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
+    expect(fixtureValue(result.civilizations[secondAiId]).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
     expect(result.pendingDiplomacyRequests ?? []).toHaveLength(0);
   });
 });

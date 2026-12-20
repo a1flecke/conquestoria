@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const dbState = new Map<string, unknown>();
@@ -27,8 +28,8 @@ import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
 
 function starveSecondCity(state: GameState): void {
-  state.cities['city-b-second'].population = 6;
-  for (const coord of state.cities['city-b-second'].ownedTiles) state.map.tiles[hexKey(coord)].terrain = 'desert';
+  fixtureValue(state.cities['city-b-second']).population = 6;
+  for (const coord of fixtureValue(state.cities['city-b-second']).ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'desert';
 }
 
 describe('assessment digest persistence and timing (#1238)', () => {
@@ -50,7 +51,7 @@ describe('assessment digest persistence and timing (#1238)', () => {
 
     const changes = getAssessmentChangesForViewer(recorded, HUMAN_A);
     expect(changes.map(change => change.kind)).toEqual(['new']);
-    expect(changes[0].title).toContain('SECOND');
+    expect(fixtureValue(changes[0]).title).toContain('SECOND');
   });
 
   it('opening the Council (reading) never advances the baseline, so changes survive repeated looks', () => {
@@ -140,7 +141,7 @@ describe('assessment digest persistence and timing (#1238)', () => {
 
   it('records nothing for an eliminated civ', () => {
     const state = twoCityWorld(true);
-    state.civilizations[HUMAN_A].isEliminated = true;
+    fixtureValue(state.civilizations[HUMAN_A]).isEliminated = true;
 
     expect(recordAssessmentDigest(state, HUMAN_A)).toBe(state);
   });

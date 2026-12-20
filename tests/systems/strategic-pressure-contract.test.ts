@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -74,7 +75,7 @@ describe('one strategic surface per pressure mechanic (#1357)', () => {
     // Blockade of the second city.
     blockadeByMajorCiv(state, 'city-b-second');
     // The first city is restless after a conquest, with a light Imperial Levy.
-    const city = state.cities['city-a-first'];
+    const city = fixtureValue(state.cities['city-a-first']);
     city.unrestLevel = 1;
     city.unrestTurns = 3;
     city.conquestTurn = state.turn - 2;
@@ -85,7 +86,7 @@ describe('one strategic surface per pressure mechanic (#1357)', () => {
       tribute: { demanderId: AI_A, payerId: HUMAN_A, goldPerRound: 9, rounds: 10 },
     }];
     for (const [holder, other] of [[HUMAN_A, HUMAN_B], [HUMAN_B, HUMAN_A]] as const) {
-      state.civilizations[holder].diplomacy.treaties.push({
+      fixtureValue(state.civilizations[holder]).diplomacy.treaties.push({
         type: 'tribute', civA: holder, civB: other, turnsRemaining: 6,
         tribute: { demanderId: HUMAN_B, payerId: HUMAN_A, goldPerRound: 7 },
       });
@@ -143,7 +144,7 @@ describe('since your last turn, from the current assessment (#1357)', () => {
     const world = (levy: boolean) => {
       const state = twoCityWorld(false);
       state.turn = 20;
-      const city = state.cities['city-a-first'];
+      const city = fixtureValue(state.cities['city-a-first']);
       city.unrestLevel = 1;
       city.unrestTurns = 3;
       city.conquestTurn = state.turn - 2;

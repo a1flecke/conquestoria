@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -70,7 +71,7 @@ function unit(id: string, type: UnitType, owner: string, position: HexCoord): Un
 
 function addUnit(state: GameState, value: Unit): void {
   state.units[value.id] = value;
-  if (state.civilizations[value.owner]) state.civilizations[value.owner].units.push(value.id);
+  if (state.civilizations[value.owner]) fixtureValue(state.civilizations[value.owner]).units.push(value.id);
 }
 
 function city(state: GameState, id: string, owner: string, position: HexCoord): City {
@@ -81,7 +82,7 @@ function city(state: GameState, id: string, owner: string, position: HexCoord): 
     unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
   };
   state.cities[id] = value;
-  state.civilizations[owner].cities.push(id);
+  fixtureValue(state.civilizations[owner]).cities.push(id);
   return value;
 }
 
@@ -238,7 +239,7 @@ describe('pirate escort and targeting', () => {
 
     addUnit(state, unit('escort', 'galley', 'player', { q: 5, r: 6 }));
     expect(isTransportEscorted(state, transport)).toBe(true);
-    state.units.escort.position = { ...transport.position };
+    fixtureValue(state.units.escort).position = { ...transport.position };
     expect(isTransportEscorted(state, transport)).toBe(true);
   });
 
@@ -275,7 +276,7 @@ describe('pirate escort and targeting', () => {
     addUnit(state, unit('enemy-warship', 'galley', 'ai-1', { q: 2, r: 1 }));
     addUnit(state, unit('independent-warship', 'galley', 'player', { q: 3, r: 2 }));
     city(state, 'port', 'ai-1', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...state.map.tiles['5,5'], terrain: 'plains' };
+    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100,
     }, ['pirate']);
@@ -336,9 +337,9 @@ describe('pirate escort and targeting', () => {
 describe('pirate raids and blockades', () => {
   it('derives at most one raid per faction and caps total plunder by stage and available treasury', () => {
     const state = stateWithMap(oceanGrid());
-    state.civilizations.player.gold = 7;
+    fixtureValue(state.civilizations.player).gold = 7;
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...state.map.tiles['5,5'], terrain: 'plains' };
+    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     addUnit(state, unit('p1', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('p2', 'pirate_corsair', 'pirate-2', { q: 6, r: 5 }));
     state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
@@ -359,9 +360,9 @@ describe('pirate raids and blockades', () => {
 
   it('does not report a successful economic raid when no gold can be plundered', () => {
     const state = stateWithMap(oceanGrid());
-    state.civilizations.player.gold = 0;
+    fixtureValue(state.civilizations.player).gold = 0;
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...state.map.tiles['5,5'], terrain: 'plains' };
+    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     addUnit(state, unit('pirate', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
     state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
@@ -375,14 +376,14 @@ describe('pirate raids and blockades', () => {
     const expectedCaps = [5, 8, 12, 16, 20];
     for (const [index, expected] of expectedCaps.entries()) {
       const state = stateWithMap(oceanGrid());
-      state.civilizations.player.gold = 100;
+      fixtureValue(state.civilizations.player).gold = 100;
       city(state, 'port', 'player', { q: 5, r: 5 });
-      state.map.tiles['5,5'] = { ...state.map.tiles['5,5'], terrain: 'plains' };
+      state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
       addUnit(state, unit('pirate', 'pirate_galley', 'pirate-1', { q: 5, r: 4 }));
       state.pirates!.factions['pirate-1'] = faction('pirate-1', 'raiding', {
         kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
       }, ['pirate'], (index + 1) as PirateFactionState['maritimeStage']);
-      expect(derivePirateRaids(state, { movements: [], attacks: [], transportKills: [] })[0].amount).toBe(expected);
+      expect(fixtureValue(derivePirateRaids(state, { movements: [], attacks: [], transportKills: [] })[0]).amount).toBe(expected);
       state.pirates!.factions['pirate-1'].tributeByCiv.player = { paidRound: 1, protectedUntilRound: 20 };
       expect(derivePirateRaids(state, { movements: [], attacks: [], transportKills: [] })).toEqual([]);
     }
@@ -391,7 +392,7 @@ describe('pirate raids and blockades', () => {
   it('requires every blockade condition and removes protection or contract-invalid targets immediately', () => {
     const state = stateWithMap(oceanGrid());
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...state.map.tiles['5,5'], terrain: 'plains' };
+    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     addUnit(state, unit('adjacent', 'pirate_corsair', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('nearby', 'pirate_corsair', 'pirate-1', { q: 7, r: 4 }));
     state.pirates!.factions['pirate-1'] = faction('pirate-1', 'blockading', {
@@ -399,9 +400,9 @@ describe('pirate raids and blockades', () => {
     }, ['adjacent', 'nearby']);
 
     expect(derivePirateBlockades(state)).toEqual([{ factionId: 'pirate-1', cityId: 'port', victimCivId: 'player' }]);
-    state.units.nearby.position = { q: 10, r: 10 };
+    fixtureValue(state.units.nearby).position = { q: 10, r: 10 };
     expect(derivePirateBlockades(state)).toEqual([]);
-    state.units.nearby.position = { q: 6, r: 4 };
+    fixtureValue(state.units.nearby).position = { q: 6, r: 4 };
     state.pirates!.factions['pirate-1'].tributeByCiv.player = { paidRound: 1, protectedUntilRound: 20 };
     expect(derivePirateBlockades(state)).toEqual([]);
     delete state.pirates!.factions['pirate-1'].tributeByCiv.player;
@@ -419,7 +420,7 @@ describe('pirate raids and blockades', () => {
   it('a besieging faction keeps producing the blockade its siege depends on', () => {
     const state = stateWithMap(oceanGrid());
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...state.map.tiles['5,5'], terrain: 'plains' };
+    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
     addUnit(state, unit('adjacent', 'pirate_frigate', 'pirate-1', { q: 5, r: 4 }));
     addUnit(state, unit('nearby', 'pirate_frigate', 'pirate-1', { q: 7, r: 4 }));
     state.pirates!.factions['pirate-1'] = faction('pirate-1', 'besieging', {
@@ -433,12 +434,12 @@ describe('pirate raids and blockades', () => {
 describe('major-civ naval blockade (#1333)', () => {
   function coastalPort(state: GameState): void {
     city(state, 'port', 'player', { q: 5, r: 5 });
-    state.map.tiles['5,5'] = { ...state.map.tiles['5,5'], terrain: 'plains' };
+    state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'plains' };
   }
 
   function atWar(state: GameState, a: string, b: string): void {
-    state.civilizations[a].diplomacy.atWarWith = [b];
-    state.civilizations[b].diplomacy.atWarWith = [a];
+    fixtureValue(state.civilizations[a]).diplomacy.atWarWith = [b];
+    fixtureValue(state.civilizations[b]).diplomacy.atWarWith = [a];
   }
 
   it('requires >=2 hostile warships within radius 2 and at least one adjacent', () => {
@@ -454,8 +455,8 @@ describe('major-civ naval blockade (#1333)', () => {
     ]);
 
     // Two within radius but none adjacent: no blockade.
-    state.units.s1.position = { q: 4, r: 4 };
-    state.units.s2.position = { q: 6, r: 6 };
+    fixtureValue(state.units.s1).position = { q: 4, r: 4 };
+    fixtureValue(state.units.s2).position = { q: 6, r: 6 };
     expect(deriveMajorCivBlockades(state)).toEqual([]);
   });
 
@@ -476,7 +477,7 @@ describe('major-civ naval blockade (#1333)', () => {
     addUnit(state, unit('d1', 'frigate', 'player', { q: 5, r: 4 }));
     expect(deriveMajorCivBlockades(state)).toEqual([]);
 
-    state.units.d1.position = { q: 12, r: 12 };
+    fixtureValue(state.units.d1).position = { q: 12, r: 12 };
     expect(deriveMajorCivBlockades(state)).toEqual([
       { blockaderCivId: 'ai-1', cityId: 'port', victimCivId: 'player' },
     ]);
@@ -498,12 +499,12 @@ describe('major-civ naval blockade (#1333)', () => {
     coastalPort(state);
     const second = 'ai-2';
     state.civilizations[second] = {
-      ...state.civilizations['ai-1'],
+      ...fixtureValue(state.civilizations['ai-1']),
       id: second,
       name: second,
       cities: [],
       units: [],
-      diplomacy: { ...state.civilizations['ai-1'].diplomacy, atWarWith: [] },
+      diplomacy: { ...fixtureValue(state.civilizations['ai-1']).diplomacy, atWarWith: [] },
     };
     atWar(state, 'player', 'ai-1');
     atWar(state, 'player', second);
@@ -632,7 +633,7 @@ describe('derivePirateSieges (#522)', () => {
 
     expect(sieges).toHaveLength(1);
     expect(sieges[0]).toMatchObject({ factionId: 'pirate-1', cityId: 'port', victimCivId: 'player' });
-    expect(sieges[0].rawDamage).toBe(PIRATE_SIEGE_DAMAGE[PIRATE_SIEGE_MIN_STAGE]);
+    expect(fixtureValue(sieges[0]).rawDamage).toBe(PIRATE_SIEGE_DAMAGE[PIRATE_SIEGE_MIN_STAGE]);
   });
 
   it('produces no siege below the streak threshold (blockade-first warning window)', () => {
@@ -695,16 +696,16 @@ describe('flotilla relocation', () => {
       relocation: { planned: plan, lastRelocatedRound: null },
     };
     const beforeOffset = {
-      q: state.units.escort.position.q - state.units.flagship.position.q,
-      r: state.units.escort.position.r - state.units.flagship.position.r,
+      q: fixtureValue(state.units.escort).position.q - fixtureValue(state.units.flagship).position.q,
+      r: fixtureValue(state.units.escort).position.r - fixtureValue(state.units.flagship).position.r,
     };
     const result = applyPlannedRelocation({ ...state, turn: 5 }, 'pirate-1');
 
     expect(result.facts.relocation).toMatchObject({ status: 'moved', factionId: 'pirate-1' });
-    expect(result.state.units.flagship.position).toEqual(plan!.path.at(-1));
+    expect(fixtureValue(result.state.units.flagship).position).toEqual(plan!.path.at(-1));
     expect({
-      q: result.state.units.escort.position.q - result.state.units.flagship.position.q,
-      r: result.state.units.escort.position.r - result.state.units.flagship.position.r,
+      q: fixtureValue(result.state.units.escort).position.q - fixtureValue(result.state.units.flagship).position.q,
+      r: fixtureValue(result.state.units.escort).position.r - fixtureValue(result.state.units.flagship).position.r,
     }).toEqual(beforeOffset);
     expect(result.state.units.flagship).toMatchObject({ movementPointsLeft: 0, hasMoved: true, hasActed: true });
     expect(result.state.units.escort).toMatchObject({ movementPointsLeft: 0, hasMoved: true, hasActed: true });
@@ -726,7 +727,7 @@ describe('flotilla relocation', () => {
     };
 
     const attacked = makeDue();
-    attacked.pirates!.factions['pirate-1'].transitionGuards.lastFlagshipAttackedRound = 4;
+    fixtureValue(attacked.pirates!.factions['pirate-1']).transitionGuards.lastFlagshipAttackedRound = 4;
     expect(applyPlannedRelocation(attacked, 'pirate-1').facts.relocation.status).toBe('cancelled');
 
     const threatened = makeDue();

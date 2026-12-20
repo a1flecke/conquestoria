@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { TECH_TREE, hasReachedEraThreshold, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { BUILDINGS } from '@/systems/city-system';
@@ -39,8 +40,8 @@ describe('representative research timeline', () => {
     const entries = buildRepresentativeResearchTimeline(10).entries;
 
     for (let index = 1; index < entries.length; index++) {
-      expect(entries[index].eta).toBeGreaterThan(0);
-      expect(entries[index].completionTurn).toBeGreaterThan(entries[index - 1].completionTurn);
+      expect(fixtureValue(entries[index]).eta).toBeGreaterThan(0);
+      expect(fixtureValue(entries[index]).completionTurn).toBeGreaterThan(fixtureValue(entries[index - 1]).completionTurn);
     }
   });
 });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { describe, expect, it } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -190,7 +191,7 @@ describe('air bases', () => {
       },
     } as unknown as GameState;
 
-    expect(startIntercept({ ...missionState, units: { ...missionState.units, fighterA: { ...missionState.units.fighterA, airMission: undefined } } }, 'fighterA')).toMatchObject({
+    expect(startIntercept({ ...missionState, units: { ...missionState.units, fighterA: { ...fixtureValue(missionState.units.fighterA), airMission: undefined } } }, 'fighterA')).toMatchObject({
       ok: true,
       state: { units: { fighterA: { airMission: 'intercept', hasActed: true } } },
     });
@@ -227,8 +228,8 @@ describe('air bases', () => {
     } as unknown as GameState;
 
     expect(getInterceptCoverage(missionState, 'fighter')).toContainEqual({ q: 7, r: 2 });
-    expect(getInterceptCoverage({ ...missionState, units: { fighter: { ...missionState.units.fighter, hasActed: true, airMission: 'intercept' } } }, 'fighter')).toContainEqual({ q: 7, r: 2 });
-    expect(getInterceptCoverage({ ...missionState, units: { fighter: { ...missionState.units.fighter, hasActed: true } } }, 'fighter')).toEqual([]);
+    expect(getInterceptCoverage({ ...missionState, units: { fighter: { ...fixtureValue(missionState.units.fighter), hasActed: true, airMission: 'intercept' } } }, 'fighter')).toContainEqual({ q: 7, r: 2 });
+    expect(getInterceptCoverage({ ...missionState, units: { fighter: { ...fixtureValue(missionState.units.fighter), hasActed: true } } }, 'fighter')).toEqual([]);
   });
 
   it('clips intercept coverage to on-map bounds near the map edge', () => {
@@ -366,7 +367,7 @@ describe('air bases', () => {
     ]);
     expect(result.state.units.alpha).toBeUndefined();
     expect(result.state.civilizations.player!.units).toEqual(['carrier']);
-    expect(result.state.notificationLog?.player.map(entry => entry.message)).toEqual([
+    expect(fixtureValue(result.state.notificationLog?.player).map(entry => entry.message)).toEqual([
       'Biplane was destroyed when its air base was lost.',
       'Biplane was destroyed when its air base was lost.',
     ]);
@@ -545,7 +546,7 @@ describe('air bases', () => {
     } as unknown as GameState;
 
     expect(getLegalAirMissionTargets(missionState, 'striker', 'strike')).toEqual([{ q: 5, r: 2 }]);
-    expect(selectInterceptor(missionState, missionState.units.striker, { q: 5, r: 2 })).toBeUndefined();
+    expect(selectInterceptor(missionState, fixtureValue(missionState.units.striker), { q: 5, r: 2 })).toBeUndefined();
   });
 
   it('#1830: strikes a hostile city-state (minor civ) city and keeps prediction/execution parity', () => {

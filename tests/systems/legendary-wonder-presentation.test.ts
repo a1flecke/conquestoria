@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import {
@@ -58,9 +59,9 @@ describe('legendary-wonder-presentation', () => {
       resources: ['stone'],
       oracleStepsCompleted: 2,
     });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
-    state.legendaryWonderProjects!['grand-canal'].phase = 'lost_race';
-    state.legendaryWonderProjects!['grand-canal'].transferableProduction = 24;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['grand-canal']).phase = 'lost_race';
+    fixtureValue(state.legendaryWonderProjects!['grand-canal']).transferableProduction = 24;
     state.legendaryWonderProjects!['sun-spire:player:city-river'] = {
       wonderId: 'sun-spire',
       ownerId: 'player',
@@ -73,8 +74,8 @@ describe('legendary-wonder-presentation', () => {
         { id: 'defeat-nearby-stronghold', description: 'Clear a nearby barbarian stronghold.', completed: true },
       ],
     };
-    state.cities['city-river'].productionQueue = ['legendary:sun-spire'];
-    state.cities['city-river'].productionProgress = 70;
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:sun-spire'];
+    fixtureValue(state.cities['city-river']).productionProgress = 70;
 
     const entries = getLegendaryWonderPresentationForCity(state, 'player', 'city-river', 10);
 
@@ -102,7 +103,7 @@ describe('legendary-wonder-presentation', () => {
       resources: [],
       oracleStepsCompleted: 2,
     });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
 
     const oracle = getLegendaryWonderPresentationForCity(state, 'player', 'city-river')
       .find(entry => entry.wonderId === 'oracle-of-delphi');
@@ -164,13 +165,13 @@ describe('legendary-wonder-presentation', () => {
       resources: ['stone'],
     });
     activeState.cities['city-second'] = {
-      ...activeState.cities['city-river'],
+      ...fixtureValue(activeState.cities['city-river']),
       id: 'city-second',
       name: 'Second City',
       position: { q: 3, r: 2 },
     };
     activeState.legendaryWonderProjects!['oracle-second'] = {
-      ...activeState.legendaryWonderProjects!['oracle-of-delphi'],
+      ...fixtureValue(activeState.legendaryWonderProjects!['oracle-of-delphi']),
       cityId: 'city-second',
       phase: 'building',
     };
@@ -241,10 +242,10 @@ describe('legendary-wonder-presentation', () => {
       completedTechs: ['philosophy', 'sacred-sites'],
       resources: ['stone'],
     });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi', 'library'];
-    state.cities['city-river'].productionProgress = 72;
-    state.cities['city-river'].focus = 'production';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi', 'library'];
+    fixtureValue(state.cities['city-river']).productionProgress = 72;
+    fixtureValue(state.cities['city-river']).focus = 'production';
     const before = structuredClone(state.legendaryWonderProjects);
 
     const oracle = getLegendaryWonderPresentationForCity(state, 'player', 'city-river')
@@ -263,8 +264,8 @@ describe('legendary-wonder-presentation', () => {
 
   it('derives recovery and completed production-resumed copy', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    state.legendaryWonderProjects!['grand-canal'].phase = 'lost_race';
-    state.legendaryWonderProjects!['grand-canal'].transferableProduction = 24;
+    fixtureValue(state.legendaryWonderProjects!['grand-canal']).phase = 'lost_race';
+    fixtureValue(state.legendaryWonderProjects!['grand-canal']).transferableProduction = 24;
     state.completedLegendaryWonders = {
       'oracle-of-delphi': { ownerId: 'player', cityId: 'city-river', turnCompleted: 50 },
     };
@@ -286,9 +287,9 @@ describe('legendary-wonder-presentation', () => {
       completedTechs: ['architecture-arts', 'theology-tech'],
       resources: ['stone'],
     });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 10;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 10;
 
     const oracle = getLegendaryWonderPresentationForCity(state, 'player', 'city-river')
       .find(entry => entry.wonderId === 'oracle-of-delphi');

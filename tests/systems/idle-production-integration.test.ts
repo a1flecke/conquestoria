@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
@@ -41,19 +42,19 @@ describe('idle production — turn-manager wiring', () => {
   it('increases civ gold when idle city has idleProduction gold', () => {
     const withIdle = processTurn(makeIdleProductionState('gold'), new EventBus());
     const withoutIdle = processTurn(makeIdleProductionState(null), new EventBus());
-    expect(withIdle.civilizations['player'].gold).toBeGreaterThan(withoutIdle.civilizations['player'].gold);
+    expect(fixtureValue(withIdle.civilizations['player']).gold).toBeGreaterThan(fixtureValue(withoutIdle.civilizations['player']).gold);
   });
 
   it('increases research progress when idle city has idleProduction science', () => {
     const scienceState = makeIdleProductionState('science');
-    scienceState.civilizations['player'].techState.currentResearch = 'fire';
+    fixtureValue(scienceState.civilizations['player']).techState.currentResearch = 'fire';
     const withIdle = processTurn(scienceState, new EventBus());
 
     const noneState = makeIdleProductionState(null);
-    noneState.civilizations['player'].techState.currentResearch = 'fire';
+    fixtureValue(noneState.civilizations['player']).techState.currentResearch = 'fire';
     const withoutIdle = processTurn(noneState, new EventBus());
 
-    expect(withIdle.civilizations['player'].techState.researchProgress)
-      .toBeGreaterThan(withoutIdle.civilizations['player'].techState.researchProgress);
+    expect(fixtureValue(withIdle.civilizations['player']).techState.researchProgress)
+      .toBeGreaterThan(fixtureValue(withoutIdle.civilizations['player']).techState.researchProgress);
   });
 });

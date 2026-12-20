@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeVillages, visitVillage, rollVillageOutcome } from '@/systems/village-system';
 import { generateMap, findStartPositions } from '@/systems/map-generator';
@@ -60,7 +61,7 @@ describe('placeVillages', () => {
     const map = generateMap(30, 12, 'village-wrap-placement');
     map.wrapsHorizontally = true;
     for (const tile of Object.values(map.tiles)) tile.terrain = 'ocean';
-    map.tiles['29,5'].terrain = 'grassland';
+    fixtureValue(map.tiles['29,5']).terrain = 'grassland';
     const startPositions = [{ q: 0, r: 5 }];
 
     const villages = placeVillages(map, startPositions, 'small', 'village-wrap-seed');
@@ -86,7 +87,7 @@ describe('placeVillages', () => {
     const positions = Object.values(villages).map(v => v.position);
     for (let i = 0; i < positions.length; i++) {
       for (let j = i + 1; j < positions.length; j++) {
-        expect(hexDistance(positions[i], positions[j])).toBeGreaterThanOrEqual(3);
+        expect(hexDistance(fixtureValue(positions[i]), fixtureValue(positions[j]))).toBeGreaterThanOrEqual(3);
       }
     }
   });
@@ -100,7 +101,7 @@ describe('placeVillages', () => {
     const villages = placeVillages(map, starts, 'medium', 'village-wonder-test');
     for (const v of Object.values(villages)) {
       const tile = map.tiles[hexKey(v.position)];
-      expect(tile.wonder).toBeNull();
+      expect(fixtureValue(tile).wonder).toBeNull();
     }
   });
 });
@@ -202,24 +203,24 @@ describe('visitVillage', () => {
     };
     const unit = Object.values(state.units).find(u => u.owner === 'player')!;
     unit.position = { q: 5, r: 5 };
-    const goldBefore = state.civilizations.player.gold;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
 
     visitVillage(state, 'v1', unit, () => 0.1); // 0.1 < 0.25 = gold
-    expect(state.civilizations.player.gold).toBeGreaterThan(goldBefore);
+    expect(fixtureValue(state.civilizations.player).gold).toBeGreaterThan(goldBefore);
   });
 
   it('spain receives increased village gold rewards', () => {
     const state = makeGameState();
-    state.civilizations.player.civType = 'spain';
+    fixtureValue(state.civilizations.player).civType = 'spain';
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
     const unit = Object.values(state.units).find(u => u.owner === 'player')!;
     unit.position = { q: 5, r: 5 };
-    const goldBefore = state.civilizations.player.gold;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
 
     visitVillage(state, 'v1', unit, () => 0.1);
-    expect(state.civilizations.player.gold - goldBefore).toBeGreaterThan(25);
+    expect(fixtureValue(state.civilizations.player).gold - goldBefore).toBeGreaterThan(25);
   });
 
   it('illness outcome reduces unit HP (min 1)', () => {
@@ -251,7 +252,7 @@ describe('visitVillage', () => {
 
   it('a Viking village recruit carries the raiders\' +1 movement, as a trained one does', () => {
     const state = makeGameState();
-    state.civilizations.player.civType = 'viking';
+    fixtureValue(state.civilizations.player).civType = 'viking';
     state.tribalVillages = { 'v1': { id: 'v1', position: { q: 5, r: 5 } } };
     const unit = Object.values(state.units).find(u => u.owner === 'player')!;
     unit.position = { q: 5, r: 5 };
@@ -265,8 +266,8 @@ describe('visitVillage', () => {
 
   it('science outcome teaches partial progress instead of completing a fresh starter tech', () => {
     const state = makeGameState();
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchProgress = 0;
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchProgress = 0;
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
@@ -278,11 +279,11 @@ describe('visitVillage', () => {
     const result = visitVillage(state, 'v1', unit, () => rolls.shift() ?? 0);
 
     expect(result.outcome).toBe('science');
-    expect(state.civilizations.player.techState.completed).not.toContain('fire');
+    expect(fixtureValue(state.civilizations.player).techState.completed).not.toContain('fire');
     // The deterministic reward roll is 8.  Under the former 9-cost Fire
     // table the completion cap bound it to cost - 1; the MR3 cost is higher,
     // so the same reward remains a partial grant without completing research.
-    expect(state.civilizations.player.techState.researchProgress).toBe(Math.min(8, fire.cost - 1));
+    expect(fixtureValue(state.civilizations.player).techState.researchProgress).toBe(Math.min(8, fire.cost - 1));
     expect(result.message).toContain('getting closer to understanding Fire');
   });
 
@@ -291,18 +292,18 @@ describe('visitVillage', () => {
     const otherStarterTechs = TECH_TREE
       .filter(tech => tech.prerequisites.length === 0 && tech.id !== 'fire')
       .map(tech => tech.id);
-    state.civilizations.player.techState.completed = otherStarterTechs;
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing'];
-    state.civilizations.player.techState.researchProgress = 3;
+    fixtureValue(state.civilizations.player).techState.completed = otherStarterTechs;
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing'];
+    fixtureValue(state.civilizations.player).techState.researchProgress = 3;
     state.tribalVillages = {
       'v1': { id: 'v1', position: { q: 5, r: 5 } },
     };
     const unit = Object.values(state.units).find(u => u.owner === 'player')!;
     unit.position = { q: 5, r: 5 };
     const availableTechs = TECH_TREE.filter(tech =>
-      !state.civilizations.player.techState.completed.includes(tech.id)
-      && tech.prerequisites.every(prerequisite => state.civilizations.player.techState.completed.includes(prerequisite)),
+      !fixtureValue(state.civilizations.player).techState.completed.includes(tech.id)
+      && tech.prerequisites.every(prerequisite => fixtureValue(state.civilizations.player).techState.completed.includes(prerequisite)),
     );
     const fireIndex = availableTechs.findIndex(tech => tech.id === 'fire');
     const rolls = [0.84, (fireIndex + 0.1) / availableTechs.length];
@@ -310,10 +311,10 @@ describe('visitVillage', () => {
     const result = visitVillage(state, 'v1', unit, () => rolls.shift() ?? 0);
 
     expect(result.outcome).toBe('free_tech');
-    expect(state.civilizations.player.techState.completed).toContain('fire');
-    expect(state.civilizations.player.techState.currentResearch).toBe('writing');
-    expect(state.civilizations.player.techState.researchQueue).toEqual([]);
-    expect(state.civilizations.player.techState.researchProgress).toBe(0);
+    expect(fixtureValue(state.civilizations.player).techState.completed).toContain('fire');
+    expect(fixtureValue(state.civilizations.player).techState.currentResearch).toBe('writing');
+    expect(fixtureValue(state.civilizations.player).techState.researchQueue).toEqual([]);
+    expect(fixtureValue(state.civilizations.player).techState.researchProgress).toBe(0);
   });
 });
 

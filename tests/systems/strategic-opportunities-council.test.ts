@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -21,17 +22,17 @@ const ALL_POLICIES = { 'conscription-levy': true, 'free-trade-charter': true, 'l
 function world(options: { full?: boolean } = {}): GameState {
   const state = twoCityWorld(false);
   const sites = pickSites(state, 4);
-  addCity(state, AI_A, sites[2], 'city-ai-a', 'grassland');
-  addCity(state, AI_B, sites[3], 'city-ai-b', 'grassland');
+  addCity(state, AI_A, fixtureValue(sites[2]), 'city-ai-a', 'grassland');
+  addCity(state, AI_B, fixtureValue(sites[3]), 'city-ai-b', 'grassland');
   // Governance load is distance-from-capital sprawl, so keep the second city close enough to leave capacity free.
-  const first = state.cities['city-a-first'].position;
-  state.cities['city-b-second'] = { ...state.cities['city-b-second'], position: { q: first.q + 1, r: first.r } };
+  const first = fixtureValue(state.cities['city-a-first']).position;
+  state.cities['city-b-second'] = { ...fixtureValue(state.cities['city-b-second']), position: { q: first.q + 1, r: first.r } };
   // Both viewers are researching, so no science constraint muddies the agenda.
-  state.civilizations[HUMAN_B].techState.currentResearch = 'pottery';
-  if (options.full) state.civilizations[HUMAN_A].governancePolicies = { ...ALL_POLICIES };
+  fixtureValue(state.civilizations[HUMAN_B]).techState.currentResearch = 'pottery';
+  if (options.full) fixtureValue(state.civilizations[HUMAN_A]).governancePolicies = { ...ALL_POLICIES };
   // Governance is only offered from Era 2 (#1692 G2), so both viewers have reached it.
   for (const civId of [HUMAN_A, HUMAN_B]) {
-    const techState = state.civilizations[civId].techState;
+    const techState = fixtureValue(state.civilizations[civId]).techState;
     techState.completed = [...new Set([...techState.completed, ...getEraAdvancementTechs(2).map(tech => tech.id)])];
   }
   return state;
@@ -71,21 +72,21 @@ describe('StrategicOpportunity synthesis (#1374)', () => {
 
   it('a satisfied goal outranks the governance choice', () => {
     let state = atWar(world(), AI_A);
-    const target = state.civilizations[AI_A].cities[0];
+    const target = fixtureValue(state.civilizations[AI_A]).cities[0];
     state = declareWarGoal(state, HUMAN_A, AI_A, 'conquer_city', target, state.turn);
     state = {
       ...state,
-      cities: { ...state.cities, [target]: { ...state.cities[target], owner: HUMAN_A } },
+      cities: { ...state.cities, [fixtureValue(target)]: { ...fixtureValue(state.cities[fixtureValue(target)]), owner: HUMAN_A } },
       civilizations: {
         ...state.civilizations,
-        [AI_A]: { ...state.civilizations[AI_A], cities: [] },
-        [HUMAN_A]: { ...state.civilizations[HUMAN_A], cities: [...state.civilizations[HUMAN_A].cities, target] },
+        [AI_A]: { ...fixtureValue(state.civilizations[AI_A]), cities: [] },
+        [HUMAN_A]: { ...fixtureValue(state.civilizations[HUMAN_A]), cities: [...fixtureValue(state.civilizations[HUMAN_A]).cities, fixtureValue(target)] },
       },
     };
     const opportunities = buildStrategicOpportunities(state, HUMAN_A);
     expect(opportunities.map(o => o.id)).toEqual([`war-objective-${AI_A}`, 'governance-capacity']);
-    expect(opportunities[0].why).toContain('worth considering');
-    expect(opportunities[0].priority).toBeGreaterThan(opportunities[1].priority);
+    expect(fixtureValue(opportunities[0]).why).toContain('worth considering');
+    expect(fixtureValue(opportunities[0]).priority).toBeGreaterThan(fixtureValue(opportunities[1]).priority);
   });
 
   it('caps the assessment at three and the Council at two, and is deterministic', () => {
@@ -145,16 +146,16 @@ describe('StrategicOpportunity synthesis (#1374)', () => {
               const template = Object.values(s.units)[0];
               for (let i = 0; i < 5; i++) {
                 const id = `hidden-${i}`;
-                s.units[id] = { ...template, id, owner: AI_A };
-                civ.units.push(id);
+                s.units[id] = { ...fixtureValue(template), id, owner: AI_A };
+                fixtureValue(civ).units.push(id);
               }
             },
           }],
           earned: [{
             label: 'viewer ends the war',
             apply: s => {
-              s.civilizations[HUMAN_A].diplomacy.atWarWith = [];
-              s.civilizations[AI_A].diplomacy.atWarWith = [];
+              fixtureValue(s.civilizations[HUMAN_A]).diplomacy.atWarWith = [];
+              fixtureValue(s.civilizations[AI_A]).diplomacy.atWarWith = [];
             },
           }],
         },

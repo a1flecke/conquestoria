@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /** @vitest-environment jsdom */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -689,7 +690,7 @@ describe('hotseat-setup', () => {
     chooseCiv('rome');
 
     expect(onComplete).toHaveBeenCalledTimes(1);
-    const config = onComplete.mock.calls[0][0];
+    const config = fixtureValue(onComplete.mock.calls[0])[0];
     const humanPlayers = config.players.filter((player: { isHuman: boolean }) => player.isHuman);
     expect(humanPlayers).toEqual([
       expect.objectContaining({ name: 'Alice', slotId: 'player-1', civType: 'egypt', isHuman: true }),

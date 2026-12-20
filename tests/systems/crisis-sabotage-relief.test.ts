@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { ActiveCrisis, GameState } from '@/core/types';
@@ -75,7 +76,7 @@ describe('resolveMissionResult sabotage_relief eligibility', () => {
 
   it('is a no-op when the crisis is a catastrophe (no remedy timer to pause) (negative)', () => {
     const state = makeCrisisGameState();
-    state.activeCrises!['crisis-1'] = { ...state.activeCrises!['crisis-1'], archetype: 'catastrophe' };
+    state.activeCrises!['crisis-1'] = { ...fixtureValue(state.activeCrises!['crisis-1']), archetype: 'catastrophe' };
     const result = resolveMissionResult('sabotage_relief', 'rival', 'city-rival-1', state, 'player', 'spy-1');
     expect(result.sabotageCrisisId).toBeUndefined();
   });
@@ -87,7 +88,7 @@ describe('resolveMissionResult sabotage_relief eligibility', () => {
     // the mission's "has a remedy timer" check. If a future MR intentionally extends
     // sabotage_relief to famine, this test should be updated, not deleted silently.
     const state = makeCrisisGameState();
-    state.activeCrises!['crisis-1'] = { ...state.activeCrises!['crisis-1'], archetype: 'famine', flavorId: 'crop-blight' };
+    state.activeCrises!['crisis-1'] = { ...fixtureValue(state.activeCrises!['crisis-1']), archetype: 'famine', flavorId: 'crop-blight' };
     const result = resolveMissionResult('sabotage_relief', 'rival', 'city-rival-1', state, 'player', 'spy-1');
     expect(result.sabotageCrisisId).toBeUndefined();
   });
@@ -95,7 +96,7 @@ describe('resolveMissionResult sabotage_relief eligibility', () => {
   it('is a no-op when the crisis already has an active sabotage -- one active sabotage per crisis, across all actors (negative)', () => {
     const state = makeCrisisGameState();
     state.activeCrises!['crisis-1'] = {
-      ...state.activeCrises!['crisis-1'],
+      ...fixtureValue(state.activeCrises!['crisis-1']),
       sabotage: { byCivId: 'some-other-civ', untilTurn: 20, discovered: false },
     };
     const result = resolveMissionResult('sabotage_relief', 'rival', 'city-rival-1', state, 'player', 'spy-1');
@@ -144,7 +145,7 @@ function findSabotageOutcomeTurn(wantDiscovered: boolean): { turn: number; next:
     const events: unknown[] = [];
     bus.on('espionage:sabotage-relief-discovered', e => events.push(e));
     const next = processEspionageTurn(state, bus);
-    const sabotage = next.activeCrises!['crisis-1'].sabotage;
+    const sabotage = fixtureValue(next.activeCrises!['crisis-1']).sabotage;
     if (sabotage && sabotage.discovered === wantDiscovered) {
       return { turn, next, events };
     }
@@ -156,20 +157,20 @@ describe('processEspionageTurn sabotage_relief integration', () => {
   it('discovered: places the sabotage, applies bilateral reputation, and emits the discovery event', () => {
     const { turn, next, events } = findSabotageOutcomeTurn(true);
 
-    expect(next.activeCrises!['crisis-1'].sabotage).toEqual({ byCivId: 'player', untilTurn: turn + 4, discovered: true });
-    expect(next.civilizations.player.diplomacy.relationships.rival).toBe(-25);
-    expect(next.civilizations.rival.diplomacy.relationships.player).toBe(-25);
+    expect(fixtureValue(next.activeCrises!['crisis-1']).sabotage).toEqual({ byCivId: 'player', untilTurn: turn + 4, discovered: true });
+    expect(fixtureValue(next.civilizations.player).diplomacy.relationships.rival).toBe(-25);
+    expect(fixtureValue(next.civilizations.rival).diplomacy.relationships.player).toBe(-25);
     expect(events).toEqual([{ crisisId: 'crisis-1', actorCivId: 'player', targetCivId: 'rival' }]);
   });
 
   it('undiscovered: places the sabotage but applies zero reputation change and emits nothing', () => {
     const { next, events } = findSabotageOutcomeTurn(false);
 
-    const sabotage = next.activeCrises!['crisis-1'].sabotage;
+    const sabotage = fixtureValue(next.activeCrises!['crisis-1']).sabotage;
     expect(sabotage?.byCivId).toBe('player');
     expect(sabotage?.discovered).toBe(false);
-    expect(next.civilizations.player.diplomacy.relationships.rival ?? 0).toBe(0);
-    expect(next.civilizations.rival.diplomacy.relationships.player ?? 0).toBe(0);
+    expect(fixtureValue(next.civilizations.player).diplomacy.relationships.rival ?? 0).toBe(0);
+    expect(fixtureValue(next.civilizations.rival).diplomacy.relationships.player ?? 0).toBe(0);
     expect(events).toHaveLength(0);
   });
 });

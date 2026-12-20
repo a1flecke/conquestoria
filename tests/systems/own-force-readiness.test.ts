@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, Unit, UnitType } from '@/core/types';
@@ -18,18 +19,18 @@ function base(): GameState {
 }
 
 function addUnit(state: GameState, type: UnitType, owner: string, patch: Partial<Unit> = {}): Unit {
-  const home = state.cities[state.civilizations[owner].cities[0]];
-  const unit = { ...createUnit(type, owner, { q: home.position.q + 1, r: home.position.r }, state.idCounters), ...patch };
+  const home = state.cities[fixtureValue(fixtureValue(state.civilizations[owner]).cities[0])];
+  const unit = { ...createUnit(type, owner, { q: fixtureValue(home).position.q + 1, r: fixtureValue(home).position.r }, state.idCounters), ...patch };
   state.units[unit.id] = unit;
-  state.civilizations[owner].units.push(unit.id);
+  fixtureValue(state.civilizations[owner]).units.push(unit.id);
   return unit;
 }
 
 function addAircraft(state: GameState, owner: string, patch: Partial<Unit> = {}): Unit {
-  const cityId = state.civilizations[owner].cities[0];
-  const city = state.cities[cityId];
+  const cityId = fixtureValue(state.civilizations[owner]).cities[0];
+  const city = fixtureValue(state.cities[fixtureValue(cityId)]);
   city.buildings = [...city.buildings, 'airfield'];
-  return addUnit(state, 'bomber', owner, { position: { ...city.position }, airBase: { kind: 'city', cityId }, ...patch });
+  return addUnit(state, 'bomber', owner, { position: { ...city.position }, airBase: { kind: 'city', cityId: fixtureValue(cityId) }, ...patch });
 }
 
 describe('own-force readiness (#1397)', () => {
@@ -159,7 +160,7 @@ describe('own-force readiness (#1397)', () => {
   it('quotes penalties from the owning domains\' constants rather than restating numbers', () => {
     const state = base();
     addUnit(state, 'galley', VIEWER, { navalOps: { awayTurns: NAVAL_DEPLETED_AT } });
-    expect(getOwnForceReadiness(state, VIEWER).limitations[0].effect).toBe('Depleted ships fight 20% weaker and move 1 less.');
+    expect(fixtureValue(getOwnForceReadiness(state, VIEWER).limitations[0]).effect).toBe('Depleted ships fight 20% weaker and move 1 less.');
   });
 
   it('is independent of unit-roster ordering, deterministic, and never mutates the state', () => {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { canOfferVassalage, acceptVassalage, endVassalage, processVassalageTribute, processProtectionTimers, checkIndependenceThreshold, petitionIndependence, onVassalAttacked, isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
 import { civilizationEraFromNumber } from '@/systems/era-types';
@@ -92,7 +93,7 @@ describe('vassalage', () => {
       });
       const result = processProtectionTimers(state);
       expect(result.vassalage.protectionScore).toBe(100);
-      expect(result.vassalage.protectionTimers[0].turnsRemaining).toBe(1);
+      expect(fixtureValue(result.vassalage.protectionTimers[0]).turnsRemaining).toBe(1);
     });
   });
 
@@ -142,8 +143,8 @@ describe('vassalage', () => {
       const overlord = makeDipState({ vassalage: { overlord: null, vassals: ['vassal-id'], protectionScore: 100, protectionTimers: [], peakCities: 3, peakMilitary: 5 } });
       const result = onVassalAttacked(overlord, 'attacker-id');
       expect(result.vassalage.protectionTimers).toHaveLength(1);
-      expect(result.vassalage.protectionTimers[0].attackerCivId).toBe('attacker-id');
-      expect(result.vassalage.protectionTimers[0].turnsRemaining).toBe(3);
+      expect(fixtureValue(result.vassalage.protectionTimers[0]).attackerCivId).toBe('attacker-id');
+      expect(fixtureValue(result.vassalage.protectionTimers[0]).turnsRemaining).toBe(3);
       // Does NOT auto-declare war — overlord decides on their turn
       expect(result.atWarWith).not.toContain('attacker-id');
     });

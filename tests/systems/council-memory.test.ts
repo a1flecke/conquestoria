@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
@@ -19,7 +20,7 @@ import { deepFreeze } from '@/systems/published-state-freeze';
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
 function ensurePlayerCity(state: GameState): string {
-  const existing = state.civilizations.player.cities[0];
+  const existing = fixtureValue(state.civilizations.player).cities[0];
   if (existing) {
     return existing;
   }
@@ -29,7 +30,7 @@ function ensurePlayerCity(state: GameState): string {
   }
   const city = foundCity('player', settler.position, state.map, mkC());
   state.cities[city.id] = city;
-  state.civilizations.player.cities.push(city.id);
+  fixtureValue(state.civilizations.player).cities.push(city.id);
   return city.id;
 }
 
@@ -48,19 +49,19 @@ describe('council-memory', () => {
       },
     });
 
-    expect(next.player.entries[0]).toMatchObject({
+    expect(fixtureValue(next.player).entries[0]).toMatchObject({
       key: 'expand-west',
       advisor: 'chancellor',
       kind: 'frontier-expansion',
       subjects: { cityId: 'city-west', regionKey: 'frontier-west' },
     });
-    expect('summary' in next.player.entries[0]).toBe(false);
+    expect('summary' in fixtureValue(fixtureValue(next.player).entries[0])).toBe(false);
   });
 
   it('formats recalled council memory from current viewer knowledge instead of persisted prose', () => {
     const { state } = makeCouncilFixture({ metForeignCiv: true, discoveredForeignCity: false });
     state.cities['city-rival'] = {
-      ...state.cities['city-rome'],
+      ...fixtureValue(state.cities['city-rome']),
       id: 'city-rival',
       name: 'Atlantis Harbor',
       owner: 'ai-1',
@@ -78,7 +79,7 @@ describe('council-memory', () => {
       },
     });
 
-    const formatted = formatCouncilMemoryEntry(memory.player.entries[0], state, 'player');
+    const formatted = formatCouncilMemoryEntry(fixtureValue(fixtureValue(memory.player).entries[0]), state, 'player');
     expect(formatted).not.toContain('city-rival');
     expect(formatted).toContain('an undiscovered foreign city');
   });
@@ -97,7 +98,7 @@ describe('council-memory', () => {
         turn: 12,
         subjects: regionKey ? { regionKey } : {},
       });
-      return formatCouncilMemoryEntry(memory.player.entries[0], state, 'player');
+      return formatCouncilMemoryEntry(fixtureValue(fixtureValue(memory.player).entries[0]), state, 'player');
     }
 
     it('names a continent in words, never as a zero-indexed internal key', () => {
@@ -141,7 +142,7 @@ describe('council-memory', () => {
     });
 
     const roundTrip = JSON.parse(JSON.stringify(remembered)) as GameState['councilMemory'];
-    expect(roundTrip?.player.entries[0].subjects.wonderId).toBe('world-archive');
+    expect(fixtureValue(fixtureValue(roundTrip?.player).entries[0]).subjects.wonderId).toBe('world-archive');
   });
 
   it('caps callback frequency: at most one callback per entry per 10 turns', () => {
@@ -154,7 +155,7 @@ describe('council-memory', () => {
       subjects: { regionKey: 'frontier-east' },
     });
     state.councilMemory = remembered;
-    state.councilMemory!.player.entries[0].lastCallbackTurn = 25;
+    fixtureValue(fixtureValue(state.councilMemory!.player).entries[0]).lastCallbackTurn = 25;
     state.turn = 30;
 
     expect(shouldEmitCouncilCallback(state, 'player')).toBe(false);
@@ -173,8 +174,8 @@ describe('council-memory', () => {
       subjects: { cityId: 'city-center' },
     });
     state.councilMemory = remembered;
-    state.councilMemory!.player.entries[0].lastCallbackTurn = 15;
-    state.councilMemory!.player.eraCallbackCount = 2;
+    fixtureValue(fixtureValue(state.councilMemory!.player).entries[0]).lastCallbackTurn = 15;
+    fixtureValue(state.councilMemory!.player).eraCallbackCount = 2;
     state.turn = 40;
 
     expect(shouldEmitCouncilCallback(state, 'player')).toBe(false);
@@ -191,10 +192,10 @@ describe('council-memory', () => {
       subjects: { cityId },
     });
     state.councilMemory = remembered;
-    state.cities[cityId].owner = 'ai-1';
+    fixtureValue(state.cities[cityId]).owner = 'ai-1';
 
     const evicted = evictObsoleteCouncilMemory(state, 'player');
-    expect(evicted.player.entries.find(e => e.key === 'fortify-rome')?.outcome).toBe('obsolete');
+    expect(fixtureValue(evicted.player).entries.find(e => e.key === 'fortify-rome')?.outcome).toBe('obsolete');
     expect(shouldEmitCouncilCallback(state, 'player')).toBe(false);
   });
 
@@ -209,9 +210,9 @@ describe('council-memory', () => {
       subjects: { cityId },
     });
     state.councilMemory = remembered;
-    state.cities[cityId].name = 'New Harbor';
+    fixtureValue(state.cities[cityId]).name = 'New Harbor';
 
-    const formatted = formatCouncilMemoryEntry(remembered.player.entries[0], state, 'player');
+    const formatted = formatCouncilMemoryEntry(fixtureValue(fixtureValue(remembered.player).entries[0]), state, 'player');
     expect(formatted).toContain('New Harbor');
     expect(formatted).not.toContain(cityId);
   });
@@ -229,8 +230,8 @@ describe('council-memory', () => {
       subjects: { regionKey: 'frontier-south' },
     });
 
-    expect(next.player.entries).toHaveLength(1);
-    expect(next.player.entries[0].key).toBe('first-memory');
+    expect(fixtureValue(next.player).entries).toHaveLength(1);
+    expect(fixtureValue(fixtureValue(next.player).entries[0]).key).toBe('first-memory');
   });
 
   it('transitions a memory entry from pending to followed when the player acts on the recommendation', () => {
@@ -245,7 +246,7 @@ describe('council-memory', () => {
     state.councilMemory = remembered;
 
     const updated = recordCouncilOutcome(state, 'player', 'build-archive', 'followed');
-    expect(updated.player.entries.find(e => e.key === 'build-archive')?.outcome).toBe('followed');
+    expect(fixtureValue(updated.player).entries.find(e => e.key === 'build-archive')?.outcome).toBe('followed');
   });
 
   it('transitions a memory entry to ignored after 15 turns with no matching player action', () => {
@@ -261,7 +262,7 @@ describe('council-memory', () => {
     state.turn = 26;
 
     const aged = ageCouncilMemoryOutcomes(state, 'player');
-    expect(aged.player.entries.find(e => e.key === 'expand-west')?.outcome).toBe('ignored');
+    expect(fixtureValue(aged.player).entries.find(e => e.key === 'expand-west')?.outcome).toBe('ignored');
   });
 
   it('produces an "I told you so" callback when a followed recommendation succeeds', () => {
@@ -274,7 +275,7 @@ describe('council-memory', () => {
       subjects: { wonderId: 'world-archive', cityId: 'city-river' },
     });
     state.councilMemory = remembered;
-    state.councilMemory!.player.entries[0].outcome = 'followed';
+    fixtureValue(fixtureValue(state.councilMemory!.player).entries[0]).outcome = 'followed';
 
     recordCouncilOutcome(state, 'player', 'build-archive', 'succeeded');
     const callback = getNextCouncilCallback(state, 'player');
@@ -293,7 +294,7 @@ describe('council-memory', () => {
       subjects: { regionKey: 'frontier-east' },
     });
     state.councilMemory = remembered;
-    state.councilMemory!.player.entries[0].outcome = 'ignored';
+    fixtureValue(fixtureValue(state.councilMemory!.player).entries[0]).outcome = 'ignored';
 
     recordCouncilOutcome(state, 'player', 'fortify-border', 'failed');
     const callback = getNextCouncilCallback(state, 'player');
@@ -315,7 +316,7 @@ describe('council-memory', () => {
       againstAction: 'Open a trade route instead',
     });
 
-    const entry = next.player.entries.find(e => e.key === 'war-vs-trade-rival');
+    const entry = fixtureValue(next.player).entries.find(e => e.key === 'war-vs-trade-rival');
     expect(entry?.kind).toBe('advisor-disagreement');
     expect(entry?.subjects.advisorFor).toBe('warchief');
     expect(entry?.subjects.advisorAgainst).toBe('treasurer');
@@ -337,9 +338,9 @@ describe('council-memory', () => {
     const callback = getNextCouncilCallback(published, 'player');
     expect(callback?.key).toBe('build-archive');
     // The query ages the entry only in its projection; the delivery persists it.
-    expect(published.councilMemory!.player.entries[0].outcome).toBe('pending');
+    expect(fixtureValue(fixtureValue(published.councilMemory!.player).entries[0]).outcome).toBe('pending');
     const delivered = markCouncilCallbackDelivered(published, 'player', 'build-archive');
-    expect(delivered.councilMemory!.player.entries[0]).toMatchObject({ outcome: 'ignored', lastCallbackTurn: published.turn });
-    expect(delivered.councilMemory!.player.eraCallbackCount).toBe(1);
+    expect(fixtureValue(delivered.councilMemory!.player).entries[0]).toMatchObject({ outcome: 'ignored', lastCallbackTurn: published.turn });
+    expect(fixtureValue(delivered.councilMemory!.player).eraCallbackCount).toBe(1);
   });
 });

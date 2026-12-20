@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -21,7 +22,7 @@ function addCity(state: GameState, owner: string, position: HexCoord) {
   state.cities[city.id] = city;
   state.civilizations[owner]?.cities.push(city.id);
   for (const coord of city.ownedTiles) {
-    state.map.tiles[hexKey(coord)].owner = owner;
+    fixtureValue(state.map.tiles[hexKey(coord)]).owner = owner;
   }
   return city;
 }
@@ -38,7 +39,7 @@ describe('city worked tile eligibility', () => {
     const state = createNewGame(undefined, 'city-work-water');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const coast = Object.values(state.map.tiles).find(tile => tile.terrain === 'coast')!;
-    state.map.tiles[hexKey(coast.coord)].owner = 'player';
+    fixtureValue(state.map.tiles[hexKey(coast.coord)]).owner = 'player';
     state.cities[city.id] = { ...city, ownedTiles: [...city.ownedTiles, coast.coord] };
     const workable = getWorkableTilesForCity(state, city.id);
     expect(workable).toContainEqual(expect.objectContaining({ coord: coast.coord, isWater: true }));
@@ -48,7 +49,7 @@ describe('city worked tile eligibility', () => {
     const state = createNewGame(undefined, 'city-work-ocean');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean')!;
-    state.map.tiles[hexKey(ocean.coord)].owner = 'player';
+    fixtureValue(state.map.tiles[hexKey(ocean.coord)]).owner = 'player';
     state.cities[city.id] = { ...city, ownedTiles: [...city.ownedTiles, ocean.coord] };
     const workable = getWorkableTilesForCity(state, city.id);
     expect(workable.map(entry => entry.coord)).not.toContainEqual(ocean.coord);
@@ -62,7 +63,7 @@ describe('city worked tile eligibility', () => {
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean')!;
     state.map.tiles[hexKey(ocean.coord)] = {
-      ...state.map.tiles[hexKey(ocean.coord)],
+      ...fixtureValue(state.map.tiles[hexKey(ocean.coord)]),
       owner: 'player',
       wonder: 'eternal_storm',
     };
@@ -97,7 +98,7 @@ describe('city worked tile eligibility', () => {
     const first = addCity(state, 'player', { q: 10, r: 10 });
     const second = addCity(state, 'player', { q: 15, r: 10 });
     const shared = first.ownedTiles.find(coord => !(coord.q === first.position.q && coord.r === first.position.r))!;
-    state.map.tiles[hexKey(shared)].owner = 'player';
+    fixtureValue(state.map.tiles[hexKey(shared)]).owner = 'player';
     state.cities[first.id] = { ...first, workedTiles: [shared] };
     state.cities[second.id] = { ...second, ownedTiles: [...second.ownedTiles, shared] };
 
@@ -138,7 +139,7 @@ describe('city focus assignment', () => {
     const yields = calculateProjectedCityYields(state, city.id);
 
     expect(yields.production).toBe(3);
-    expect(state.cities[city.id].workedTiles).toEqual([]);
+    expect(fixtureValue(state.cities[city.id]).workedTiles).toEqual([]);
   });
 
   it('calculates lumber camp worked-tile yield', () => {
@@ -216,9 +217,9 @@ describe('city focus assignment', () => {
     const result = assignCityFocus(state, city.id, 'food');
     const focused = result.state.cities[city.id];
 
-    expect(focused.focus).toBe('food');
-    expect(focused.workedTiles).toHaveLength(2);
-    expect(focused.workedTiles).not.toContainEqual(city.position);
+    expect(fixtureValue(focused).focus).toBe('food');
+    expect(fixtureValue(focused).workedTiles).toHaveLength(2);
+    expect(fixtureValue(focused).workedTiles).not.toContainEqual(city.position);
   });
 
   it('uses natural wonder yields when scoring focused tiles', () => {
@@ -260,7 +261,7 @@ describe('city focus assignment', () => {
 
     const result = assignCityFocus(state, city.id, 'gold');
 
-    expect(result.state.cities[city.id].workedTiles).toEqual([wonder]);
+    expect(fixtureValue(result.state.cities[city.id]).workedTiles).toEqual([wonder]);
   });
 
   it('balanced focus gives a coastal city production as it grows, not only water (#1692)', () => {
@@ -271,14 +272,14 @@ describe('city focus assignment', () => {
     // Three coast tiles (2 food, 1 gold) and three hills (2 production): the old flat score took all coast.
     ring.forEach((coord, index) => {
       const tile = state.map.tiles[hexKey(coord)];
-      state.map.tiles[hexKey(coord)] = {
+      state.map.tiles[hexKey(coord)] = fixtureValue({
         ...tile, owner: 'player', terrain: index < 3 ? 'coast' : 'hills', resource: null, improvement: 'none', wonder: null, river: false,
-      } as typeof tile;
+      } as typeof tile);
     });
     state.cities[city.id] = { ...city, population: 4, ownedTiles: [city.position, ...ring] };
 
     const result = assignCityFocus(state, city.id, 'balanced');
-    const terrains = result.state.cities[city.id].workedTiles.map(coord => state.map.tiles[hexKey(coord)].terrain);
+    const terrains = fixtureValue(result.state.cities[city.id]).workedTiles.map(coord => fixtureValue(state.map.tiles[hexKey(coord)]).terrain);
 
     expect(terrains.filter(terrain => terrain === 'hills')).toHaveLength(2);
     expect(terrains.filter(terrain => terrain === 'coast')).toHaveLength(2);
@@ -289,25 +290,25 @@ describe('city focus assignment', () => {
   it('a production focus keeps a food surplus to grow on where its tiles allow (#1693)', () => {
     const setRing = (state: GameState, cityId: string, terrains: string[]) => {
       const city = state.cities[cityId];
-      const ring = hexNeighbors(city.position);
+      const ring = hexNeighbors(fixtureValue(city).position);
       ring.forEach((coord, index) => {
         const tile = state.map.tiles[hexKey(coord)];
-        state.map.tiles[hexKey(coord)] = {
+        state.map.tiles[hexKey(coord)] = fixtureValue({
           ...tile, owner: 'player', terrain: terrains[index], resource: null, improvement: 'none', wonder: null, hasRiver: false,
-        } as typeof tile;
+        } as typeof tile);
       });
-      state.cities[cityId] = { ...city, population: 2, ownedTiles: [city.position, ...ring], buildings: [] };
+      state.cities[cityId] = { ...fixtureValue(city), population: 2, ownedTiles: [fixtureValue(city).position, ...ring], buildings: [] };
     };
     const foodSurplus = (state: GameState, cityId: string) => {
       const yields = calculateProjectedCityYields(state, cityId);
-      return yields.food - state.cities[cityId].population;
+      return yields.food - fixtureValue(state.cities[cityId]).population;
     };
 
     const mixed = createNewGame(undefined, 'city-work-production-floor');
     const mixedCity = addCity(mixed, 'player', { q: 15, r: 15 });
     setRing(mixed, mixedCity.id, ['hills', 'hills', 'hills', 'grassland', 'grassland', 'grassland']);
     const focused = assignCityFocus(mixed, mixedCity.id, 'production').state;
-    const terrains = focused.cities[mixedCity.id].workedTiles.map(coord => focused.map.tiles[hexKey(coord)].terrain);
+    const terrains = fixtureValue(focused.cities[mixedCity.id]).workedTiles.map(coord => fixtureValue(focused.map.tiles[hexKey(coord)]).terrain);
     expect(foodSurplus(focused, mixedCity.id)).toBeGreaterThanOrEqual(1);
     // It still works the best production tile it can afford.
     expect(terrains).toContain('hills');
@@ -316,7 +317,7 @@ describe('city focus assignment', () => {
     const barrenCity = addCity(barren, 'player', { q: 15, r: 15 });
     setRing(barren, barrenCity.id, ['hills', 'hills', 'hills', 'hills', 'hills', 'hills']);
     const hillsOnly = assignCityFocus(barren, barrenCity.id, 'production').state;
-    expect(hillsOnly.cities[barrenCity.id].workedTiles).toHaveLength(2);
+    expect(fixtureValue(hillsOnly.cities[barrenCity.id]).workedTiles).toHaveLength(2);
   });
 
   it('leaves surplus population unassigned when no valid unclaimed tiles exist', () => {
@@ -325,7 +326,7 @@ describe('city focus assignment', () => {
     state.cities[city.id] = { ...city, population: 9, ownedTiles: [city.position] };
 
     const result = assignCityFocus(state, city.id, 'balanced');
-    expect(result.state.cities[city.id].workedTiles).toEqual([]);
+    expect(fixtureValue(result.state.cities[city.id]).workedTiles).toEqual([]);
     expect(result.unassignedCitizens).toBe(9);
   });
 });
@@ -337,8 +338,8 @@ describe('manual worked tile assignment', () => {
     const target = city.ownedTiles.find(coord => !(coord.q === city.position.q && coord.r === city.position.r))!;
 
     const result = setCityWorkedTile(state, city.id, target, true);
-    expect(result.state.cities[city.id].focus).toBe('custom');
-    expect(result.state.cities[city.id].workedTiles).toContainEqual(target);
+    expect(fixtureValue(result.state.cities[city.id]).focus).toBe('custom');
+    expect(fixtureValue(result.state.cities[city.id]).workedTiles).toContainEqual(target);
   });
 
   it('refuses a tile claimed by another city', () => {
@@ -346,14 +347,14 @@ describe('manual worked tile assignment', () => {
     const first = addCity(state, 'player', { q: 10, r: 10 });
     const second = addCity(state, 'player', { q: 15, r: 10 });
     const shared = first.ownedTiles.find(coord => !(coord.q === first.position.q && coord.r === first.position.r))!;
-    state.map.tiles[hexKey(shared)].owner = 'player';
+    fixtureValue(state.map.tiles[hexKey(shared)]).owner = 'player';
     state.cities[first.id] = { ...first, workedTiles: [shared] };
     state.cities[second.id] = { ...second, ownedTiles: [...second.ownedTiles, shared] };
 
     const result = setCityWorkedTile(state, second.id, shared, true);
     expect(result.changed).toBe(false);
     expect(result.reason).toBe('claimed');
-    expect(result.state.cities[second.id].workedTiles).not.toContainEqual(shared);
+    expect(fixtureValue(result.state.cities[second.id]).workedTiles).not.toContainEqual(shared);
   });
 });
 
@@ -386,19 +387,19 @@ describe('worked tile normalization', () => {
 
     const result = assignCityFocus(state, city.id, 'production');
 
-    expect(result.state.cities[city.id].workedTiles).toEqual([target]);
-    expect(result.state.cities[foreign.id].workedTiles).toEqual([]);
+    expect(fixtureValue(result.state.cities[city.id]).workedTiles).toEqual([target]);
+    expect(fixtureValue(result.state.cities[foreign.id]).workedTiles).toEqual([]);
   });
 
   it('removes city center and foreign-owned tiles', () => {
     const state = createNewGame(undefined, 'city-work-normalize');
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const tile = city.ownedTiles.find(coord => !(coord.q === city.position.q && coord.r === city.position.r))!;
-    state.map.tiles[hexKey(tile)].owner = 'ai-1';
+    fixtureValue(state.map.tiles[hexKey(tile)]).owner = 'ai-1';
     state.cities[city.id] = { ...city, workedTiles: [city.position, tile] };
 
     const result = normalizeWorkedTilesForCity(state, city.id);
-    expect(result.state.cities[city.id].workedTiles).toEqual([]);
+    expect(fixtureValue(result.state.cities[city.id]).workedTiles).toEqual([]);
   });
 
   it('reassigns a focused city when a worked tile changes ownership', () => {
@@ -440,9 +441,9 @@ describe('worked tile normalization', () => {
 
     const result = normalizeCityWorkAfterTerritoryChange(state, city.id);
     const updated = result.state.cities[city.id];
-    expect(updated.focus).toBe('food');
-    expect(updated.workedTiles).toContainEqual(replacement);
-    expect(updated.workedTiles).not.toContainEqual(lostTile);
+    expect(fixtureValue(updated).focus).toBe('food');
+    expect(fixtureValue(updated).workedTiles).toContainEqual(replacement);
+    expect(fixtureValue(updated).workedTiles).not.toContainEqual(lostTile);
   });
 
   it('removes invalid custom worked tiles without auto-refilling them', () => {
@@ -450,8 +451,8 @@ describe('worked tile normalization', () => {
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const lostTile = { q: 16, r: 15 };
     const replacement = { q: 15, r: 16 };
-    state.map.tiles[hexKey(lostTile)] = { ...state.map.tiles[hexKey(lostTile)], coord: lostTile, terrain: 'grassland', owner: 'ai-1' };
-    state.map.tiles[hexKey(replacement)] = { ...state.map.tiles[hexKey(replacement)], coord: replacement, terrain: 'grassland', owner: 'player' };
+    state.map.tiles[hexKey(lostTile)] = { ...fixtureValue(state.map.tiles[hexKey(lostTile)]), coord: lostTile, terrain: 'grassland', owner: 'ai-1' };
+    state.map.tiles[hexKey(replacement)] = { ...fixtureValue(state.map.tiles[hexKey(replacement)]), coord: replacement, terrain: 'grassland', owner: 'player' };
     state.cities[city.id] = {
       ...city,
       population: 1,
@@ -461,7 +462,7 @@ describe('worked tile normalization', () => {
     };
 
     const result = normalizeCityWorkAfterTerritoryChange(state, city.id);
-    expect(result.state.cities[city.id].workedTiles).toEqual([]);
+    expect(fixtureValue(result.state.cities[city.id]).workedTiles).toEqual([]);
     expect(result.unassignedCitizens).toBe(1);
   });
 
@@ -470,7 +471,7 @@ describe('worked tile normalization', () => {
     const city = addCity(state, 'player', { q: 15, r: 15 });
     const tile = city.ownedTiles.find(coord => !(coord.q === city.position.q && coord.r === city.position.r))!;
     state.map.tiles[hexKey(tile)] = {
-      ...state.map.tiles[hexKey(tile)],
+      ...fixtureValue(state.map.tiles[hexKey(tile)]),
       terrain: 'grassland',
       improvement: 'farm',
       improvementTurnsLeft: 0,
@@ -613,7 +614,7 @@ describe('river production bonus', () => {
       hasRiver: true,
       wonder: null,
     };
-    state.civilizations['player'].techState.completed = completedTechs;
+    fixtureValue(state.civilizations['player']).techState.completed = completedTechs;
     return { state, coord };
   }
 

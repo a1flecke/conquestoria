@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import type { City, GameState } from '@/core/types';
@@ -60,7 +61,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
   }
 
   if (options.metForeignCiv) {
-    state.civilizations.player.knownCivilizations = ['ai-1'];
+    fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
     if (rival) {
       rival.knownCivilizations = ['player'];
     }
@@ -73,7 +74,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
 
     if (options.discoveredForeignCity) {
       const key = `${foreignCity.position.q},${foreignCity.position.r}`;
-      state.civilizations.player.visibility.tiles[key] = 'visible';
+      fixtureValue(state.civilizations.player).visibility.tiles[key] = 'visible';
     }
   }
 
@@ -91,7 +92,7 @@ export function makeCouncilFixture(options: CouncilFixtureOptions = {}): { state
       if (settler) {
         playerCity = foundCity(state.currentPlayer, settler.position, state.map, mkC());
         state.cities[playerCity.id] = playerCity;
-        state.civilizations[state.currentPlayer].cities.push(playerCity.id);
+        fixtureValue(state.civilizations[state.currentPlayer]).cities.push(playerCity.id);
       }
     }
     if (playerCity) {

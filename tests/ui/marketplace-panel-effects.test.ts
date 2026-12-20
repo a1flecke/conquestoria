@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -56,7 +57,7 @@ describe('marketplace panel effect badges', () => {
     const container = document.getElementById('mp-root')!;
     const state = makeMarketState();
     // Inject mining-tech so gems row appears
-    (state.civilizations['player'].techState.completed as string[]).push('mining-tech');
+    (fixtureValue(state.civilizations['player']).techState.completed as string[]).push('mining-tech');
     (state.marketplace!.prices as Record<string, number>)['gems'] = 12;
     (state.marketplace!.priceHistory as Record<string, number[]>)['gems'] = [12];
     createMarketplacePanel(container, state, { onClose: () => {} });
@@ -66,7 +67,7 @@ describe('marketplace panel effect badges', () => {
   it('cattle row contains "+1 food/turn" badge when domestication known', () => {
     const container = document.getElementById('mp-root')!;
     const state = makeMarketState();
-    (state.civilizations['player'].techState.completed as string[]).push('domestication');
+    (fixtureValue(state.civilizations['player']).techState.completed as string[]).push('domestication');
     (state.marketplace!.prices as Record<string, number>)['cattle'] = 5;
     (state.marketplace!.priceHistory as Record<string, number[]>)['cattle'] = [5];
     createMarketplacePanel(container, state, { onClose: () => {} });
@@ -76,7 +77,7 @@ describe('marketplace panel effect badges', () => {
   it('Uranium row contains a science badge when Nuclear Physics is known', () => {
     const container = document.getElementById('mp-root')!;
     const state = makeMarketState();
-    (state.civilizations.player.techState.completed as string[]).push('nuclear-physics');
+    (fixtureValue(state.civilizations.player).techState.completed as string[]).push('nuclear-physics');
     createMarketplacePanel(container, state, { onClose: () => {} });
     expect(container.textContent).toContain('+1 science/turn');
   });

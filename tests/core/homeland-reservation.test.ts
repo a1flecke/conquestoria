@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * Homeland choice reservation at game creation (design 2026-11-25, Phase C, C2): every start-relative creation step
  * must see every option a human may choose, so any choice leaves a legal, fair world. With the picker off nothing
@@ -24,7 +25,7 @@ function soloOn(seed: string, size: 'small' | 'medium' | 'large' = 'large'): Gam
 }
 
 function options(state: GameState, civId: string): HexCoord[] {
-  return state.civilizations[civId].homelandChoice?.options.map(option => option.coord) ?? [];
+  return fixtureValue(state.civilizations[civId]).homelandChoice?.options.map(option => option.coord) ?? [];
 }
 
 /** The options a check loops over, required to exist so a check can never pass because nothing was reserved. */
@@ -37,11 +38,11 @@ function reserved(state: GameState, civId: string, atLeast = 2): HexCoord[] {
 describe('homeland reservation (solo)', () => {
   it('records the placed start as option 0 for the human only, selected, when the picker is on', () => {
     const state = soloOn('reserve-1');
-    const choice = state.civilizations.player.homelandChoice!;
+    const choice = fixtureValue(state.civilizations.player).homelandChoice!;
     expect(choice).toBeDefined();
     expect(choice.selected).toBe(0);
-    const settler = state.civilizations.player.units.map(id => state.units[id]).find(unit => unit.type === 'settler')!;
-    expect(choice.options[0].coord).toEqual(settler.position);
+    const settler = fixtureValue(state.civilizations.player).units.map(id => state.units[id]).find(unit => fixtureValue(unit).type === 'settler')!;
+    expect(fixtureValue(choice.options[0]).coord).toEqual(settler.position);
     expect(choice.options.length).toBeGreaterThanOrEqual(2);
     for (const [civId, civ] of Object.entries(state.civilizations)) {
       if (civId !== 'player') expect(civ.homelandChoice, `${civId} never chooses`).toBeUndefined();
@@ -76,7 +77,7 @@ describe('homeland reservation (solo)', () => {
         for (const village of Object.values(state.tribalVillages)) expect(mapDistance(state.map, coord, village.position), `${seed} village`).toBeGreaterThanOrEqual(4);
         for (const lair of Object.values(state.beasts?.lairs ?? {})) expect(mapDistance(state.map, coord, lair.position), `${seed} lair`).toBeGreaterThanOrEqual(6);
         for (const minor of Object.values(state.minorCivs)) {
-          expect(mapDistance(state.map, coord, state.cities[minor.cityId].position), `${seed} city-state`).toBeGreaterThanOrEqual(8);
+          expect(mapDistance(state.map, coord, fixtureValue(state.cities[minor.cityId]).position), `${seed} city-state`).toBeGreaterThanOrEqual(8);
         }
       }
     }
@@ -104,7 +105,7 @@ describe('homeland reservation: a human boxed in on New World trades starts for 
     });
   }
   const settlerAt = (state: GameState, civId: string): string => hexKey(
-    state.civilizations[civId].units.map(id => state.units[id]).find(unit => unit.type === 'settler')!.position,
+    fixtureValue(state.civilizations[civId]).units.map(id => state.units[id]).find(unit => fixtureValue(unit).type === 'settler')!.position,
   );
   const startSet = (state: GameState): string[] => Object.keys(state.civilizations).map(civId => settlerAt(state, civId)).sort();
 
@@ -158,7 +159,7 @@ describe('homeland reservation (hot seat)', () => {
     for (const coord of [...reserved(state, 'player-1'), ...reserved(state, 'player-2')]) {
       for (const camp of Object.values(state.barbarianCamps)) expect(mapDistance(state.map, coord, camp.position)).toBeGreaterThanOrEqual(6);
       for (const minor of Object.values(state.minorCivs)) {
-        expect(mapDistance(state.map, coord, state.cities[minor.cityId].position)).toBeGreaterThanOrEqual(8);
+        expect(mapDistance(state.map, coord, fixtureValue(state.cities[minor.cityId]).position)).toBeGreaterThanOrEqual(8);
       }
     }
   });

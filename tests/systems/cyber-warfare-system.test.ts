@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   processCyberDrain,
@@ -78,7 +79,7 @@ describe('processCyberDrain', () => {
 
     expect(result.remainingGold).toBe(0);
     expect(result.creditsByOwner.p2).toBe(1);
-    expect(result.events[0].goldLost).toBe(1);
+    expect(fixtureValue(result.events[0]).goldLost).toBe(1);
   });
 
   it('does not drain when the civs are not at war', () => {
@@ -114,7 +115,7 @@ describe('processCyberDrain', () => {
       cities: [makeCity({ id: 'city-p1', owner: 'p1', position: { q: 1, r: 0 } })],
       units: [makeCyberUnit({ id: 'cu1', owner: 'p2', position: { q: 2, r: 0 } })],
     });
-    state.civilizations.p1.techState = { completed: ['quantum-computing'] } as any;
+    fixtureValue(state.civilizations.p1).techState = { completed: ['quantum-computing'] } as any;
 
     expect(processCyberDrain(state, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
   });
@@ -173,7 +174,7 @@ describe('processCyberDrain', () => {
       'p1',
       10,
     );
-    expect(withoutHub.events[0].blocked).toBe(false);
+    expect(fixtureValue(withoutHub.events[0]).blocked).toBe(false);
 
     const withHub = processCyberDrain(
       makeState({
@@ -184,7 +185,7 @@ describe('processCyberDrain', () => {
       'p1',
       10,
     );
-    expect(withHub.events[0].blocked).toBe(true);
+    expect(fixtureValue(withHub.events[0]).blocked).toBe(true);
   });
 
   it('is deterministic — the same state produces identical results across repeated calls', () => {

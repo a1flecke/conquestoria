@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
@@ -48,24 +49,24 @@ describe('live vassalage diplomacy controls', () => {
   });
   it.each([true, false])('renders a human petition and its immediate resolution: grant=%s', grant => {
     const h = harness(); h.render(); h.click('Offer Vassalage'); h.viewer('overlord'); h.click('Accept Vassalage');
-    h.state.civilizations.overlord.units = [];
+    fixtureValue(h.state.civilizations.overlord).units = [];
     h.viewer('vassal'); h.click('Petition Independence');
     expect(h.container.textContent).toContain('Awaiting');
     h.viewer('third'); expect(h.container.textContent).not.toContain('Grant Independence');
     h.viewer('overlord'); h.click(grant ? 'Grant Independence' : 'Refuse — War');
     expect(h.container.textContent).not.toContain('Your vassal');
-    expect(h.state.civilizations.vassal.diplomacy.atWarWith.includes('overlord')).toBe(!grant);
+    expect(fixtureValue(h.state.civilizations.vassal).diplomacy.atWarWith.includes('overlord')).toBe(!grant);
   });
   it('requires a second release click and displays the reputation cost', () => {
     const h = harness(); h.render(); h.click('Offer Vassalage'); h.viewer('overlord'); h.click('Accept Vassalage');
     expect(h.container.textContent).toContain('40');
     h.click('Release Vassal');
-    expect(h.state.civilizations.vassal.diplomacy.vassalage.overlord).toBe('overlord');
+    expect(fixtureValue(h.state.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');
     h.click('Confirm Release');
     expect(h.container.textContent).not.toContain('Your vassal');
   });
   it('hides offers outside canonical eligibility and private incoming decisions from other viewers', () => {
-    const h = harness(); h.state.civilizations.vassal.diplomacy.vassalage.peakCities = 1; h.render();
+    const h = harness(); fixtureValue(h.state.civilizations.vassal).diplomacy.vassalage.peakCities = 1; h.render();
     expect(h.container.textContent).not.toContain('Offer Vassalage');
   });
 });

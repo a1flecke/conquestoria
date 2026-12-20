@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { buildUnitEntities, CIVTYPE_TO_FACTION, civTypeToFaction } from '@/renderer/render-loop';
 import { PirateSpriteStateController } from '@/renderer/pirate-sprite-state';
@@ -35,35 +36,35 @@ describe('buildUnitEntities', () => {
   it('includes units in visible hexes', () => {
     const u = makeUnit({ position: { q: 2, r: 3 } });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'visible'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     expect(entities.map(e => e.id)).toContain('u1');
   });
 
   it('excludes units in fog hexes', () => {
     const u = makeUnit({ position: { q: 2, r: 3 } });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'fog'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     expect(entities.map(e => e.id)).not.toContain('u1');
   });
 
   it('excludes units in unexplored hexes', () => {
     const u = makeUnit({ position: { q: 2, r: 3 } });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'unexplored'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     expect(entities.map(e => e.id)).not.toContain('u1');
   });
 
   it('excludes moving units (movement animation gate)', () => {
     const u = makeUnit({ position: { q: 2, r: 3 } });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'visible'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(['u1']), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(['u1']), null, new PirateSpriteStateController(), 0);
     expect(entities.map(e => e.id)).not.toContain('u1');
   });
 
   it('maps civType to faction', () => {
     const u = makeUnit({ position: { q: 2, r: 3 }, owner: 'player1' });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'visible'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     expect(entities[0]?.faction).toBe('imperials');
   });
 
@@ -71,7 +72,7 @@ describe('buildUnitEntities', () => {
     // player2 is visible to player1, owns the unit
     const u = makeUnit({ position: { q: 2, r: 3 }, owner: 'player2' });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'visible'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     // player2 civType = 'england' → maps to 'vikings' via CIVTYPE_TO_FACTION
     const entity = entities.find(e => e.id === 'u1');
     expect(entity?.faction).toBe('vikings');
@@ -80,7 +81,7 @@ describe('buildUnitEntities', () => {
   it('falls back to imperials for unknown civType', () => {
     const u = makeUnit({ position: { q: 2, r: 3 }, owner: 'player3' });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'visible'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     const entity = entities.find(e => e.id === 'u1');
     expect(entity?.faction).toBe('imperials');
   });
@@ -88,7 +89,7 @@ describe('buildUnitEntities', () => {
   it('returns kind=unit and correct subtype', () => {
     const u = makeUnit({ position: { q: 2, r: 3 }, type: 'archer' });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'visible'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     expect(entities[0]?.kind).toBe('unit');
     expect(entities[0]?.subtype).toBe('archer');
   });
@@ -96,7 +97,7 @@ describe('buildUnitEntities', () => {
   it('sets civId from the unit owner (#760)', () => {
     const u = makeUnit({ position: { q: 2, r: 3 }, owner: 'player2' });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'visible'));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     const entity = entities.find(e => e.id === 'u1');
     expect(entity?.civId).toBe('player2');
   });
@@ -112,7 +113,7 @@ describe('#711 siege and capital-ship visibility', () => {
   ] as const)))('%s is %s only through the expected renderer visibility path', (type, visibility) => {
     const unit = makeUnit({ type });
     const state = makeState([unit], makeVisMap([{ q: 2, r: 3 }], visibility));
-    const entities = buildUnitEntities(state, 'player1', state.civilizations.player1.visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations.player1).visibility, new Set(), null, new PirateSpriteStateController(), 0);
     expect(entities.some(entity => entity.id === unit.id)).toBe(visibility === 'visible');
   });
 });
@@ -145,7 +146,7 @@ describe('buildUnitEntities — pirate visual state (#760)', () => {
       pirates: { factions: { 'pirate-1': { behavior: 'raiding', maritimeStage: 2 } } },
     } as unknown as GameState;
 
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
 
     const entity = entities.find(e => e.id === 'u1');
     expect(entity?.mode).toBe('raid');
@@ -163,7 +164,7 @@ describe('buildUnitEntities — combat-transient state (#760)', () => {
     const pirateSpriteState = new PirateSpriteStateController();
     pirateSpriteState.apply({ type: 'attack', entityId: 'u1' }, 0);
 
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, pirateSpriteState, 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, pirateSpriteState, 0);
 
     const entity = entities.find(e => e.id === 'u1');
     expect(entity?.state).toBe('attack');
@@ -173,7 +174,7 @@ describe('buildUnitEntities — combat-transient state (#760)', () => {
     const u = makeUnit({ position: { q: 2, r: 3 }, owner: 'player1' });
     const state = makeState([u], makeVisMap([{ q: 2, r: 3 }], 'visible'));
 
-    const entities = buildUnitEntities(state, 'player1', state.civilizations['player1'].visibility, new Set(), null, new PirateSpriteStateController(), 0);
+    const entities = buildUnitEntities(state, 'player1', fixtureValue(state.civilizations['player1']).visibility, new Set(), null, new PirateSpriteStateController(), 0);
 
     const entity = entities.find(e => e.id === 'u1');
     expect(entity?.state).toBe('idle');

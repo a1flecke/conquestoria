@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -42,13 +43,13 @@ function parseResourceZonesFromScript(): Array<{ resource: string; lonMin: numbe
 
   const entryRegex = /\{\s*resource:\s*'([^']+)',\s*terrain:\s*'[^']+',\s*lonMin:\s*(-?[\d.]+),\s*lonMax:\s*(-?[\d.]+),\s*latMin:\s*(-?[\d.]+),\s*latMax:\s*(-?[\d.]+)/g;
   let match;
-  while ((match = entryRegex.exec(zonesText)) !== null) {
+  while ((match = entryRegex.exec(fixtureValue(zonesText))) !== null) {
     entries.push({
-      resource: match[1],
-      lonMin: parseFloat(match[2]),
-      lonMax: parseFloat(match[3]),
-      latMin: parseFloat(match[4]),
-      latMax: parseFloat(match[5]),
+      resource: fixtureValue(match[1]),
+      lonMin: parseFloat(fixtureValue(match[2])),
+      lonMax: parseFloat(fixtureValue(match[3])),
+      latMin: parseFloat(fixtureValue(match[4])),
+      latMax: parseFloat(fixtureValue(match[5])),
     });
   }
 

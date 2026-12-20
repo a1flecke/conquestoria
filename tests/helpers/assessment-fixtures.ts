@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import type { City, GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/systems/hex-utils';
@@ -17,8 +18,8 @@ export function pickSites(state: GameState, count: number, minGap = 7): Array<{ 
   const sites: Array<{ q: number; r: number }> = [];
   for (const key of Object.keys(state.map.tiles).sort()) {
     const tile = state.map.tiles[key];
-    if (tile.terrain !== 'grassland') continue;
-    if (sites.every(site => hexDistance(site, tile.coord) >= minGap)) sites.push(tile.coord);
+    if (fixtureValue(tile).terrain !== 'grassland') continue;
+    if (sites.every(site => hexDistance(site, fixtureValue(tile).coord) >= minGap)) sites.push(fixtureValue(tile).coord);
     if (sites.length === count) return sites;
   }
   throw new Error('fixture: map has too few grassland sites');
@@ -42,7 +43,7 @@ export function addCity(
     tile.resource = null as never;
   }
   state.cities[placed.id] = placed;
-  state.civilizations[owner].cities.push(placed.id);
+  fixtureValue(state.civilizations[owner]).cities.push(placed.id);
   return placed;
 }
 
@@ -60,9 +61,9 @@ export function twoCityWorld(secondStarves: boolean): GameState {
   const [first, second] = pickSites(state, 2);
   // A healthy baseline is researching: with no research chosen, science is discarded and the
   // assessment (correctly) reports it.
-  state.civilizations[HUMAN_A].techState.currentResearch = 'pottery';
+  fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = 'pottery';
   // Ids are chosen so the HEALTHY city is first in every roster.
-  addCity(state, HUMAN_A, first, 'city-a-first', 'grassland');
-  addCity(state, HUMAN_A, second, 'city-b-second', secondStarves ? 'desert' : 'grassland');
+  addCity(state, HUMAN_A, fixtureValue(first), 'city-a-first', 'grassland');
+  addCity(state, HUMAN_A, fixtureValue(second), 'city-b-second', secondStarves ? 'desert' : 'grassland');
   return state;
 }

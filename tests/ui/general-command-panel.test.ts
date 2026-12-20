@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
@@ -79,8 +80,8 @@ describe('createSeizeThePanelMoment', () => {
     const onConfirm = vi.fn();
     createSeizeThePanelMoment(container, 'gen-1', [{ unitId: 'unit-1', label: 'warrior', spendable: true }, { unitId: 'unit-2', label: 'archer', spendable: true }], 3, onConfirm, () => {});
     const checkboxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
-    checkboxes[0].checked = true;
-    checkboxes[0].dispatchEvent(new Event('change'));
+    fixtureValue(checkboxes[0]).checked = true;
+    fixtureValue(checkboxes[0]).dispatchEvent(new Event('change'));
     const confirmButton = Array.from(container.querySelectorAll('button')).find(b => /confirm/i.test(b.textContent ?? ''))!;
     confirmButton.click();
     expect(onConfirm).toHaveBeenCalledWith(['unit-1']);

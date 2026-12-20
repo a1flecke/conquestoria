@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -55,10 +56,10 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
     const { state: next, removed } = removeUnits(state, [unit.id], { reason: 'destroyed' });
 
     expect(next.units[unit.id]).toBeUndefined();
-    expect(next.civilizations[civId].units).not.toContain(unit.id);
+    expect(fixtureValue(next.civilizations[civId]).units).not.toContain(unit.id);
     expect(removed.map(entry => entry.id)).toEqual([unit.id]);
     expect(state.units[unit.id]).toBeDefined();
-    expect(state.civilizations[civId].units).toContain(unit.id);
+    expect(fixtureValue(state.civilizations[civId]).units).toContain(unit.id);
     expectAllInvariants(next);
   });
 
@@ -72,12 +73,12 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
   it('scrubs a MINOR civ garrison roster (#996)', () => {
     const { state, at } = fixture('removal-minor');
     const mc = Object.values(state.minorCivs)[0];
-    const unit = add(state, { ...createUnit('warrior', mc.id, at, counters(510)), id: 'u-minor' });
-    expect(mc.units).toContain(unit.id);
+    const unit = add(state, { ...createUnit('warrior', fixtureValue(mc).id, at, counters(510)), id: 'u-minor' });
+    expect(fixtureValue(mc).units).toContain(unit.id);
 
     const { state: next } = removeUnits(state, [unit.id], { reason: 'destroyed' });
 
-    expect(next.minorCivs[mc.id].units).not.toContain(unit.id);
+    expect(fixtureValue(next.minorCivs[fixtureValue(mc).id]).units).not.toContain(unit.id);
     expectAllInvariants(next);
   });
 
@@ -118,7 +119,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
     expect(removed.map(entry => entry.id)).toEqual(['linked', 'listed', 't-2']);
     for (const id of ['t-2', 'listed', 'linked']) {
       expect(next.units[id]).toBeUndefined();
-      expect(next.civilizations[civId].units).not.toContain(id);
+      expect(fixtureValue(next.civilizations[civId]).units).not.toContain(id);
     }
   });
 
@@ -138,7 +139,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
 
     expect(next.units['jet-ship']).toBeUndefined();
     expect(next.units['jet-city']).toBeDefined();
-    expect(next.civilizations[civId].units).not.toContain('jet-ship');
+    expect(fixtureValue(next.civilizations[civId]).units).not.toContain('jet-ship');
     expectAllInvariants(next);
   });
 
@@ -186,7 +187,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       const { state, civId, spyUnit } = withSpy('removal-spy-consumed');
       const { state: next } = removeUnits(state, [spyUnit.id], { reason: 'consumed' });
       expect(next.units[spyUnit.id]).toBeUndefined();
-      expect(next.civilizations[civId].units).not.toContain(spyUnit.id);
+      expect(fixtureValue(next.civilizations[civId]).units).not.toContain(spyUnit.id);
       expect(next.espionage?.[civId]?.spies[spyUnit.id]).toBeDefined();
     });
   });
@@ -225,7 +226,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       ['eliminated', 'unit-died'],
     ] as const)('closes the route with the right reason for %s', (reason, expected) => {
       const { state, caravan } = withCaravan(`removal-caravan-${reason}`);
-      expect(removeUnits(state, [caravan.id], { reason }).endedRoutes[0].reason).toBe(expected);
+      expect(fixtureValue(removeUnits(state, [caravan.id], { reason }).endedRoutes[0]).reason).toBe(expected);
     });
 
     it('is silent without a bus (lookahead) but still ends the route in state', () => {
@@ -271,7 +272,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       const { slice: next } = removeUnitsFromSlice(slice, [unit.id], 'destroyed');
 
       expect(next.units).toEqual({});
-      expect(next.civilizations.player.units).toEqual([]);
+      expect(fixtureValue(next.civilizations.player).units).toEqual([]);
       expect('minorCivs' in next).toBe(true);
       expect(next.minorCivs).toBeUndefined();
       expect('espionage' in next).toBe(false);
@@ -295,10 +296,10 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       const release = releaseCapturedUnitCommitments(state, [worker.id]);
 
       const releasedUnit = release.slice.units[worker.id];
-      expect(releasedUnit.committedToRouteId).toBeUndefined();
-      expect(releasedUnit.routeDirection).toBeUndefined();
-      expect(releasedUnit.workerTask).toBeUndefined();
-      expect(releasedUnit.automation).toBeUndefined();
+      expect(fixtureValue(releasedUnit).committedToRouteId).toBeUndefined();
+      expect(fixtureValue(releasedUnit).routeDirection).toBeUndefined();
+      expect(fixtureValue(releasedUnit).workerTask).toBeUndefined();
+      expect(fixtureValue(releasedUnit).automation).toBeUndefined();
       // The captured unit itself survives, on its (new) owner's terms — this release never removes.
       expect(release.slice.units[worker.id]).toBeDefined();
       expect(release.removed).toEqual([]);

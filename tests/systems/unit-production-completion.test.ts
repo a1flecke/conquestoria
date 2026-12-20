@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { foundCityInState } from '@/systems/city-founding-system';
@@ -56,19 +57,19 @@ interface Fixture { state: GameState; civId: string; cityId: string }
 function fixtureFor(type: UnitType, seed = 'unit-lifecycle'): Fixture {
   const start = createNewGame(undefined, `${seed}-${type}`, 'small');
   const civId = start.currentPlayer;
-  const settlerId = start.civilizations[civId].units.find(id => start.units[id]?.type === 'settler')!;
+  const settlerId = fixtureValue(start.civilizations[civId]).units.find(id => start.units[id]?.type === 'settler')!;
   const founded = foundCityInState(start, settlerId, new EventBus());
   const state = founded.state;
   const cityId = founded.cityId;
-  state.cities[cityId] = { ...state.cities[cityId], buildings: [...state.cities[cityId].buildings] };
+  state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), buildings: [...fixtureValue(state.cities[cityId]).buildings] };
   const definition = UNIT_DEFINITIONS[type];
   if (definition.airOperation) {
-    state.cities[cityId].buildings.push(definition.airOperation.baseKinds[0]);
+    fixtureValue(state.cities[cityId]).buildings.push(fixtureValue(definition.airOperation.baseKinds[0]));
   }
   if (definition.domain === 'naval') {
     // #1725: a hull needs a genuinely coastal port; make this fixture city one.
     const city = state.cities[cityId];
-    const neighbour = mapNeighbors(state.map, city.position).find(coord => state.map.tiles[hexKey(coord)]);
+    const neighbour = mapNeighbors(state.map, fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)]);
     if (neighbour) {
       state.map.tiles[hexKey(neighbour)] = { ...state.map.tiles[hexKey(neighbour)]!, terrain: 'coast' };
     }
@@ -80,16 +81,16 @@ function fixtureFor(type: UnitType, seed = 'unit-lifecycle'): Fixture {
 /** What must hold right after production, per category. Throws when it does not. */
 function assertCompanionCreated(category: Category, state: GameState, unit: Unit, civId: string, cityId: string): void {
   expect(state.units[unit.id], 'the unit exists').toBeDefined();
-  expect(state.civilizations[civId].units, 'it is on its owner roster').toContain(unit.id);
+  expect(fixtureValue(state.civilizations[civId]).units, 'it is on its owner roster').toContain(unit.id);
   switch (category) {
     case 'spy':
       expect(state.espionage?.[civId]?.spies[unit.id], 'a spy has its espionage record').toBeDefined();
       break;
     case 'air-based':
-      expect(state.units[unit.id].airBase, 'an aircraft is based').toEqual({ kind: 'city', cityId });
+      expect(fixtureValue(state.units[unit.id]).airBase, 'an aircraft is based').toEqual({ kind: 'city', cityId });
       break;
     case 'missionary':
-      expect(state.units[unit.id].chargesRemaining ?? 0, 'a missionary has charges').toBeGreaterThan(0);
+      expect(fixtureValue(state.units[unit.id]).chargesRemaining ?? 0, 'a missionary has charges').toBeGreaterThan(0);
       break;
     default:
       break;
@@ -113,11 +114,11 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
     const { state, civId, cityId } = fixtureFor('warrior', 'spawn-blocked-city');
     const city = state.cities[cityId];
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== civId)!;
-    const foreign = { ...createUnit('warrior', foreignCivId, city.position, state.idCounters), id: 'foreign-blocker' };
+    const foreign = { ...createUnit('warrior', foreignCivId, fixtureValue(city).position, state.idCounters), id: 'foreign-blocker' };
     state.units[foreign.id] = foreign;
-    state.civilizations[foreignCivId].units.push(foreign.id);
+    fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
-    const exit = mapNeighbors(state.map, city.position).find(coord =>
+    const exit = mapNeighbors(state.map, fixtureValue(city).position).find(coord =>
       Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
     expect(exit, 'fixture needs a free neighbour').toBeDefined();
     state.map.tiles[hexKey(exit!)] = { ...state.map.tiles[hexKey(exit!)]!, terrain: 'grassland', elevation: 'lowland' };
@@ -126,17 +127,17 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
 
     if (!completion.ok) throw new Error(`warrior did not complete: ${completion.reason}`);
     expect(completion.unit.position).toEqual(exit);
-    expect(completion.unit.position).not.toEqual(city.position);
+    expect(completion.unit.position).not.toEqual(fixtureValue(city).position);
   });
 
   it('reports no legal city spawn without creating a unit or consuming an id', () => {
     const { state, civId, cityId } = fixtureFor('warrior', 'spawn-no-tile');
     const city = state.cities[cityId];
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== civId)!;
-    const foreign = { ...createUnit('warrior', foreignCivId, city.position, state.idCounters), id: 'foreign-blocker' };
+    const foreign = { ...createUnit('warrior', foreignCivId, fixtureValue(city).position, state.idCounters), id: 'foreign-blocker' };
     state.units[foreign.id] = foreign;
-    state.civilizations[foreignCivId].units.push(foreign.id);
-    for (const coord of mapNeighbors(state.map, city.position)) {
+    fixtureValue(state.civilizations[foreignCivId]).units.push(foreign.id);
+    for (const coord of mapNeighbors(state.map, fixtureValue(city).position)) {
       const key = hexKey(coord);
       if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean', elevation: 'lowland' };
     }
@@ -196,7 +197,7 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
   it('refuses an aircraft with nowhere to land instead of producing a homeless one', () => {
     const type = TRAINABLE_UNITS.find(entry => categoryOf(entry.type) === 'air-based')!.type;
     const { state, civId, cityId } = fixtureFor(type);
-    state.cities[cityId] = { ...state.cities[cityId], buildings: state.cities[cityId].buildings.filter(id => !['airfield', 'helicopter_base', 'stealth_airbase'].includes(id)) };
+    state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), buildings: fixtureValue(state.cities[cityId]).buildings.filter(id => !['airfield', 'helicopter_base', 'stealth_airbase'].includes(id)) };
 
     const completion = completeUnitProduction(state, { civId, cityId, unitType: type });
 
@@ -215,7 +216,7 @@ describe('removing a produced unit (#1202 × #1198) — one representative per l
   }
   const expectClean = (state: GameState, unitId: string, civId: string): void => {
     expect(state.units[unitId]).toBeUndefined();
-    expect(state.civilizations[civId].units).not.toContain(unitId);
+    expect(fixtureValue(state.civilizations[civId]).units).not.toContain(unitId);
     expect(() => assertUnitRosters(state)).not.toThrow();
     expect(() => assertCargoReciprocity(state)).not.toThrow();
     expect(() => assertAirBaseIntegrity(state)).not.toThrow();
@@ -260,8 +261,8 @@ describe('removing a produced unit (#1202 × #1198) — one representative per l
       ...cargoCompletion.state,
       units: {
         ...cargoCompletion.state.units,
-        [hull.id]: { ...cargoCompletion.state.units[hull.id], cargoUnitIds: [cargo.id], position: { ...cargo.position } },
-        [cargo.id]: { ...cargoCompletion.state.units[cargo.id], transportId: hull.id },
+        [hull.id]: { ...fixtureValue(cargoCompletion.state.units[hull.id]), cargoUnitIds: [cargo.id], position: { ...cargo.position } },
+        [cargo.id]: { ...fixtureValue(cargoCompletion.state.units[cargo.id]), transportId: hull.id },
       },
     };
     const hullGone = removeUnits(loaded, [hull.id], { reason: 'destroyed' }).state;
@@ -269,7 +270,7 @@ describe('removing a produced unit (#1202 × #1198) — one representative per l
     expect(hullGone.units[cargo.id]).toBeUndefined();
     const cargoGone = removeUnits(loaded, [cargo.id], { reason: 'destroyed' }).state;
     expectClean(cargoGone, cargo.id, civId);
-    expect(cargoGone.units[hull.id].cargoUnitIds ?? []).not.toContain(cargo.id);
+    expect(fixtureValue(cargoGone.units[hull.id]).cargoUnitIds ?? []).not.toContain(cargo.id);
   });
 
   it('carrier: removing the carrier takes its air wing', () => {
@@ -278,7 +279,7 @@ describe('removing a produced unit (#1202 × #1198) — one representative per l
     // Produced on the carrier's own state: separate fixtures reuse unit ids.
     const hosted: GameState = {
       ...state,
-      cities: { ...state.cities, [cityId]: { ...state.cities[cityId], buildings: [...state.cities[cityId].buildings, 'airfield'] } },
+      cities: { ...state.cities, [cityId]: { ...fixtureValue(state.cities[cityId]), buildings: [...fixtureValue(state.cities[cityId]).buildings, 'airfield'] } },
     };
     const air = completeUnitProduction(hosted, { civId, cityId, unitType: airType });
     if (!air.ok) throw new Error(air.reason);
@@ -303,10 +304,10 @@ describe('the guard is not vacuous (#1202)', () => {
     const { state, civId, cityId } = fixtureFor(type);
     const completion = completeUnitProduction(state, { civId, cityId, unitType: type });
     if (!completion.ok) throw new Error(completion.reason);
-    const { [completion.unit.id]: _dropped, ...spies } = completion.state.espionage![civId].spies;
+    const { [completion.unit.id]: _dropped, ...spies } = fixtureValue(completion.state.espionage![civId]).spies;
     const sabotaged: GameState = {
       ...completion.state,
-      espionage: { ...completion.state.espionage, [civId]: { ...completion.state.espionage![civId], spies } },
+      espionage: { ...fixtureValue(completion.state.espionage), [civId]: { ...fixtureValue(completion.state.espionage![civId]), spies } },
     };
     expect(() => assertCompanionCreated('spy', sabotaged, completion.unit, civId, cityId)).toThrow();
   });
@@ -348,8 +349,8 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
 
   function fixtureWithGeneTherapy(type: UnitType, seed: string): Fixture {
     const fixture = fixtureFor(type, seed);
-    fixture.state.civilizations[fixture.civId].techState.completed.push('gene-therapy');
-    fixture.state.cities[fixture.cityId].buildings.push('gene_therapy_clinic');
+    fixtureValue(fixture.state.civilizations[fixture.civId]).techState.completed.push('gene-therapy');
+    fixtureValue(fixture.state.cities[fixture.cityId]).buildings.push('gene_therapy_clinic');
     return fixture;
   }
 
@@ -371,17 +372,17 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
   it('a combat unit produced post-tech WITHOUT the clinic starts uncharged but eligible — the idle-city recharge loop re-arms it', () => {
     const type = combatTrainable[0]!;
     const { state, civId, cityId } = fixtureFor(type, 'gene-therapy-no-clinic');
-    state.civilizations[civId].techState.completed.push('gene-therapy');
+    fixtureValue(state.civilizations[civId]).techState.completed.push('gene-therapy');
 
     const completion = completeUnitProduction(state, { civId, cityId, unitType: type });
     if (!completion.ok) throw new Error(completion.reason);
     expect(completion.unit.geneTherapyReady, 'uncharged, but the modification is present').toBe(false);
 
     // Prerequisite: the produced unit stands on its own city tile, so the recharge path is live.
-    expect(completion.unit.position).toEqual(state.cities[cityId].position);
-    expect(state.map.tiles[hexKey(state.cities[cityId].position)]?.owner).toBe(civId);
+    expect(completion.unit.position).toEqual(fixtureValue(state.cities[cityId]).position);
+    expect(state.map.tiles[hexKey(fixtureValue(state.cities[cityId]).position)]?.owner).toBe(civId);
     const recharged = applyGeneTherapyRecharge(completion.state, civId, [completion.unit.id]);
-    expect(recharged.units[completion.unit.id].geneTherapyReady, 'an eligible unit re-arms after an idle city round').toBe(true);
+    expect(fixtureValue(recharged.units[completion.unit.id]).geneTherapyReady, 'an eligible unit re-arms after an idle city round').toBe(true);
   });
 
   it.each(strengthZeroTrainable.map(type => [type] as const))(
@@ -400,12 +401,12 @@ describe('completeUnitProduction — gene therapy charges only the units it appl
     if (!completion.ok) throw new Error(completion.reason);
 
     // Prerequisite: a parked settler idles on its own city tile — exactly where the recharge loop looks.
-    expect(completion.unit.position).toEqual(state.cities[cityId].position);
+    expect(completion.unit.position).toEqual(fixtureValue(state.cities[cityId]).position);
     expect(completion.unit.hasMoved).toBe(false);
     expect(completion.unit.hasActed).toBe(false);
 
     const recharged = applyGeneTherapyRecharge(completion.state, civId, [completion.unit.id]);
-    expect(recharged.units[completion.unit.id].geneTherapyReady, 'a civilian never re-arms').toBeUndefined();
+    expect(fixtureValue(recharged.units[completion.unit.id]).geneTherapyReady, 'a civilian never re-arms').toBeUndefined();
   });
 });
 

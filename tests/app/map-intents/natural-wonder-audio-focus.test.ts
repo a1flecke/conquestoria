@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../../../src/core/game-state';
 import type { GameState, VisibilityMap } from '../../../src/core/types';
@@ -8,10 +9,10 @@ function stateWithWonder(): GameState {
   const state = createNewGame(undefined, 'natural-wonder-audio-focus-test');
   for (const tile of Object.values(state.map.tiles)) tile.wonder = null;
   const coord = { q: 0, r: 0 };
-  state.map.tiles[hexKey(coord)].wonder = 'great_volcano';
+  fixtureValue(state.map.tiles[hexKey(coord)]).wonder = 'great_volcano';
   state.discoveredWonders.great_volcano = 'player';
   state.wonderDiscoverers.great_volcano = ['player'];
-  state.civilizations.player.visibility = {
+  fixtureValue(state.civilizations.player).visibility = {
     tiles: { [hexKey(coord)]: 'visible' },
   } as VisibilityMap;
   return state;
@@ -28,7 +29,7 @@ describe('resolveNaturalWonderAudioFocus', () => {
 
   it('denies audio for discovered last-seen wonders that are not currently visible', () => {
     const state = stateWithWonder();
-    state.civilizations.player.visibility = {
+    fixtureValue(state.civilizations.player).visibility = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {

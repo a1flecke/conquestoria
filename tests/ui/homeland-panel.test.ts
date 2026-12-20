@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 /**
  * Turn-1 homeland panel (#1837, phase C, PR B): one real button per offered homeland, the current one marked, nothing
@@ -85,7 +86,7 @@ describe('createHomelandPanel', () => {
       selected: 0,
       options: [
         { coord: { q: 0, r: 0 }, character: '<img src=x onerror=alert(1)>', summary: '<b>bold</b>', food: 'fair', production: 'fair' },
-        choice.options[1],
+        fixtureValue(choice.options[1]),
       ],
     };
     const { panel } = mount({}, hostile);

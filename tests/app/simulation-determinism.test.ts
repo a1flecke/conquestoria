@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
@@ -309,7 +310,7 @@ describe('#1004 Contract 2 — whole-state save/reload continuity', () => {
     );
     expect(resourcesOf(reloaded)).toEqual(resourcesOf(fresh));
     for (const [civId, civ] of Object.entries(reloaded.civilizations)) {
-      expect(civ.techState, civId).toEqual(fresh.civilizations[civId].techState);
+      expect(civ.techState, civId).toEqual(fixtureValue(fresh.civilizations[civId]).techState);
     }
   }, CONTRACT_TIMEOUT_MS);
 });

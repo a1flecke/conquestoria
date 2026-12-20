@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createHotSeatGame } from '@/core/game-state';
 import {
@@ -15,23 +16,23 @@ function stateWithDefeatedActor() {
       { name: 'Defeated', slotId: 'player-2', civType: 'germany', isHuman: true },
     ],
   }, 'elimination-fixture');
-  const settlerId = state.civilizations['player-2'].units.find(unitId =>
+  const settlerId = fixtureValue(state.civilizations['player-2']).units.find(unitId =>
     state.units[unitId]?.type === 'settler');
   if (!settlerId) throw new Error('Fixture requires a defeated-player settler');
   delete state.units[settlerId];
-  state.civilizations['player-2'].units = state.civilizations['player-2'].units
+  fixtureValue(state.civilizations['player-2']).units = fixtureValue(state.civilizations['player-2']).units
     .filter(unitId => unitId !== settlerId);
-  state.civilizations['player-1'].diplomacy.relationships['player-2'] = -80;
-  state.civilizations['player-1'].diplomacy.atWarWith = ['player-2'];
+  fixtureValue(state.civilizations['player-1']).diplomacy.relationships['player-2'] = -80;
+  fixtureValue(state.civilizations['player-1']).diplomacy.atWarWith = ['player-2'];
   // #988: both the winner's goal against the defeated civ, and the defeated
   // civ's own goal against the winner, must not survive elimination.
-  state.civilizations['player-1'].diplomacy.warGoals = {
+  fixtureValue(state.civilizations['player-1']).diplomacy.warGoals = {
     'player-2': { kind: 'force_vassalage', opponentCivId: 'player-2', declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
   };
-  state.civilizations['player-2'].diplomacy.warGoals = {
+  fixtureValue(state.civilizations['player-2']).diplomacy.warGoals = {
     'player-1': { kind: 'force_vassalage', opponentCivId: 'player-1', declaredTurn: 1, citiesCapturedFromOpponent: 0, overreachPenaltyApplied: false },
   };
-  state.civilizations['player-1'].diplomacy.treaties = [{
+  fixtureValue(state.civilizations['player-1']).diplomacy.treaties = [{
     type: 'open_borders',
     civA: 'player-1',
     civB: 'player-2',
@@ -108,7 +109,7 @@ describe('civilization elimination', () => {
 
   it('atomically removes owned pieces and live cross-system references', () => {
     const state = stateWithDefeatedActor();
-    const defeatedUnitIds = [...state.civilizations['player-2'].units];
+    const defeatedUnitIds = [...fixtureValue(state.civilizations['player-2']).units];
     const before = structuredClone(state);
 
     const result = eliminateCivilization(state, 'player-2', 'player-1');
@@ -116,16 +117,16 @@ describe('civilization elimination', () => {
     expect(result.eliminated).toBe(true);
     if (!result.eliminated) return;
     expect(result.removedUnitIds.sort()).toEqual(defeatedUnitIds.sort());
-    expect(result.state.civilizations['player-2'].isEliminated).toBe(true);
-    expect(result.state.civilizations['player-2'].units).toEqual([]);
+    expect(fixtureValue(result.state.civilizations['player-2']).isEliminated).toBe(true);
+    expect(fixtureValue(result.state.civilizations['player-2']).units).toEqual([]);
     expect(defeatedUnitIds.every(id => result.state.units[id] === undefined)).toBe(true);
-    expect(result.state.civilizations['player-1'].diplomacy.relationships['player-2'])
+    expect(fixtureValue(result.state.civilizations['player-1']).diplomacy.relationships['player-2'])
       .toBeUndefined();
-    expect(result.state.civilizations['player-1'].diplomacy.atWarWith)
+    expect(fixtureValue(result.state.civilizations['player-1']).diplomacy.atWarWith)
       .not.toContain('player-2');
-    expect(result.state.civilizations['player-1'].diplomacy.treaties).toEqual([]);
-    expect(result.state.civilizations['player-1'].diplomacy.warGoals?.['player-2']).toBeUndefined();
-    expect(result.state.civilizations['player-2'].diplomacy.warGoals).toEqual({});
+    expect(fixtureValue(result.state.civilizations['player-1']).diplomacy.treaties).toEqual([]);
+    expect(fixtureValue(result.state.civilizations['player-1']).diplomacy.warGoals?.['player-2']).toBeUndefined();
+    expect(fixtureValue(result.state.civilizations['player-2']).diplomacy.warGoals).toEqual({});
     expect(result.state.embargoes).toEqual([]);
     expect(result.state.defensiveLeagues).toEqual([]);
     expect(result.state.pendingDiplomacyRequests).toEqual([]);
@@ -138,7 +139,7 @@ describe('civilization elimination', () => {
     const city = Object.values(state.cities).find(candidate => candidate.owner === 'player');
     if (!city) throw new Error('Fixture requires a player city');
     state.cities[city.id] = { ...city, owner: 'ai-1' };
-    state.civilizations['ai-1'].cities = [];
+    fixtureValue(state.civilizations['ai-1']).cities = [];
 
     const result = eliminateCivilization(state, 'ai-1', 'player');
 

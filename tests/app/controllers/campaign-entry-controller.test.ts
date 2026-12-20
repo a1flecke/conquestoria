@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeAll, beforeEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -84,11 +85,11 @@ function makeFixture(): GameState {
 function makeHotSeatFixture(): GameState {
   const state = makeFixture();
   const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  state.civilizations['player'].isHuman = true;
-  state.civilizations[aiCivId].isHuman = true;
+  fixtureValue(state.civilizations['player']).isHuman = true;
+  fixtureValue(state.civilizations[aiCivId]).isHuman = true;
   const players: HotSeatPlayer[] = [
-    { name: 'Alice', slotId: 'player', civType: state.civilizations['player'].civType, isHuman: true },
-    { name: 'Bob', slotId: aiCivId, civType: state.civilizations[aiCivId].civType, isHuman: true },
+    { name: 'Alice', slotId: 'player', civType: fixtureValue(state.civilizations['player']).civType, isHuman: true },
+    { name: 'Bob', slotId: aiCivId, civType: fixtureValue(state.civilizations[aiCivId]).civType, isHuman: true },
   ];
   state.hotSeat = { playerCount: 2, mapSize: 'small', players };
   return state;
@@ -251,7 +252,7 @@ describe('CampaignEntryController', () => {
 
       expect(legacyPrompt.showLegacyOpponentChallengePrompt).toHaveBeenCalledTimes(1);
       const call = vi.mocked(legacyPrompt.showLegacyOpponentChallengePrompt).mock.calls[0];
-      expect(call[1].hotSeat).toBe(false);
+      expect(fixtureValue(call)[1].hotSeat).toBe(false);
     });
 
     it('routes onLoadEntry and onImportSave through the same legacy challenge prompt', async () => {
@@ -324,7 +325,7 @@ describe('CampaignEntryController', () => {
 
       const beforeState = deps.session.getState();
       const soloConfig: SoloSetupConfig = {
-        civType: beforeState.civilizations['player'].civType,
+        civType: fixtureValue(beforeState.civilizations['player']).civType,
         mapSize: 'small',
         opponentCount: 1,
         gameTitle: 'My Solo Campaign',
@@ -361,7 +362,7 @@ describe('CampaignEntryController', () => {
 
       const beforeState = deps.session.getState();
       const soloConfig: SoloSetupConfig = {
-        civType: beforeState.civilizations['player'].civType,
+        civType: fixtureValue(beforeState.civilizations['player']).civType,
         mapSize: 'small',
         opponentCount: 1,
         gameTitle: 'Talkative Council Game',
@@ -387,7 +388,7 @@ describe('CampaignEntryController', () => {
 
       const beforeState = deps.session.getState();
       const players: HotSeatPlayer[] = [
-        { name: 'Alice', slotId: 'player', civType: beforeState.civilizations['player'].civType, isHuman: true },
+        { name: 'Alice', slotId: 'player', civType: fixtureValue(beforeState.civilizations['player']).civType, isHuman: true },
       ];
       const hotSeatConfig: HotSeatConfig = { playerCount: 2, mapSize: 'small', players };
 
@@ -425,7 +426,7 @@ describe('CampaignEntryController', () => {
 
       const beforeState = deps.session.getState();
       const players: HotSeatPlayer[] = [
-        { name: 'Alice', slotId: 'player', civType: beforeState.civilizations['player'].civType, isHuman: true },
+        { name: 'Alice', slotId: 'player', civType: fixtureValue(beforeState.civilizations['player']).civType, isHuman: true },
       ];
       const hotSeatConfig: HotSeatConfig = { playerCount: 2, mapSize: 'small', players };
 

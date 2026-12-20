@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { getEmpireFlatTechYields } from '@/systems/tech-yield-system';
 import {
@@ -92,7 +93,7 @@ describe('pacing reference economy (Part C exact-value pin)', () => {
     for (const profile of ['bounded', 'maximal'] as const) {
     const outputs = Array.from({ length: 13 }, (_, i) => getReferenceEconomyOutput(i + 1, profile).science);
       for (let i = 1; i < outputs.length; i++) {
-        expect(outputs[i], `${profile} era ${i + 2} drops below era ${i + 1}`).toBeGreaterThanOrEqual(outputs[i - 1]);
+        expect(outputs[i], `${profile} era ${i + 2} drops below era ${i + 1}`).toBeGreaterThanOrEqual(fixtureValue(outputs[i - 1]));
       }
     }
   });

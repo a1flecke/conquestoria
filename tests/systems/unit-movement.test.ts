@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
@@ -233,10 +234,10 @@ describe('trade-winds tech naval movement bonus', () => {
       ? {
           ...base.civilizations,
           p1: {
-            ...base.civilizations['p1'],
+            ...fixtureValue(base.civilizations['p1']),
             techState: {
-              ...base.civilizations['p1'].techState,
-              completed: [...base.civilizations['p1'].techState.completed, 'trade-winds'],
+              ...fixtureValue(base.civilizations['p1']).techState,
+              completed: [...fixtureValue(base.civilizations['p1']).techState.completed, 'trade-winds'],
             },
           },
         }

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import type { Building, BuildingCategory, City, CityMaturity, GameMap, HexCoord, HexTile, Tech } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { resolveCityMaturity } from '@/systems/city-maturity-system';
@@ -220,8 +221,8 @@ export function selectRepresentativeBuilding(input: RepresentativeBuildingInput)
       try {
         const closureIds = getMissingRepresentativeBuildingClosure(terminal, input);
         const closure = closureIds.map(id => BUILDINGS[id]);
-        const value = closure.reduce((sum, building) => sum + buildingValue(building), 0);
-        const cost = closure.reduce((sum, building) => sum + building.productionCost, 0);
+        const value = closure.reduce((sum, building) => sum + buildingValue(fixtureValue(building)), 0);
+        const cost = closure.reduce((sum, building) => sum + fixtureValue(building).productionCost, 0);
         if (value <= 0 || cost <= 0) return [];
         return [{ terminal, closure, value, cost }];
       } catch (error) {
@@ -247,7 +248,7 @@ export function selectRepresentativeBuilding(input: RepresentativeBuildingInput)
 
   const selected = candidates[0];
   if (!selected) return null;
-  return selected.closure.find(building => !completedBuildings.has(building.id)) ?? null;
+  return selected.closure.find(building => !completedBuildings.has(fixtureValue(building).id)) ?? null;
 }
 
 export interface RepresentativeCityYieldOutput {
@@ -373,8 +374,8 @@ export function simulateRepresentativeCity(input: SimulateRepresentativeCityInpu
     const completedTechs = input.timeline.entries
       .filter(entry => entry.completionTurn <= turn)
       .map(entry => entry.techId);
-    if (activeBuilding?.id && BUILDINGS[activeBuilding.id].obsoletedByTech
-      && completedTechs.includes(BUILDINGS[activeBuilding.id].obsoletedByTech!)) {
+    if (activeBuilding?.id && fixtureValue(BUILDINGS[activeBuilding.id]).obsoletedByTech
+      && completedTechs.includes(fixtureValue(BUILDINGS[activeBuilding.id]).obsoletedByTech!)) {
       discardedObsoleteProgress += activeBuilding.progress;
       activeBuilding = null;
     }
@@ -401,7 +402,7 @@ export function simulateRepresentativeCity(input: SimulateRepresentativeCityInpu
         }
         activeBuilding = { id: selected.id, progress: 0 };
       }
-      const building = BUILDINGS[activeBuilding.id];
+      const building = fixtureValue(BUILDINGS[activeBuilding.id]);
       const needed = building.productionCost - activeBuilding.progress;
       const invested = Math.min(remaining, needed);
       activeBuilding.progress += invested;

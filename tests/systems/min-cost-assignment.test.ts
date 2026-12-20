@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
 import { createRng } from '@/systems/map-generator';
@@ -11,7 +12,7 @@ function bruteForceMinimum(cost: number[][]): number {
     for (let column = 0; column < n; column++) {
       if (used[column]) continue;
       used[column] = true;
-      visit(row + 1, total + cost[row][column]);
+      visit(row + 1, total + fixtureValue(fixtureValue(cost[row])[column]));
       used[column] = false;
     }
   };
@@ -27,7 +28,7 @@ describe('solveMinCostAssignment', () => {
       const cost = Array.from({ length: n }, () => Array.from({ length: n }, () => Math.round((rng() * 20 - 5) * 100) / 100));
       const columnOf = solveMinCostAssignment(cost);
       expect(new Set(columnOf).size).toBe(n);
-      const total = columnOf.reduce((sum, column, row) => sum + cost[row][column], 0);
+      const total = columnOf.reduce((sum, column, row) => sum + fixtureValue(fixtureValue(cost[row])[column]), 0);
       expect(total).toBeCloseTo(bruteForceMinimum(cost), 9);
     }
   });

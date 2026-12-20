@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import type { GameState } from '@/core/types';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
 
@@ -90,24 +91,24 @@ export function makeDiplomacyFixture({
 
   if (currentPlayer === 'player-2') {
     state.civilizations['player-2'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'player-2',
       name: 'Player Two',
       cities: [],
       units: [],
       diplomacy: {
-        ...state.civilizations.player.diplomacy,
-        relationships: { ...state.civilizations.player.diplomacy.relationships },
+        ...fixtureValue(state.civilizations.player).diplomacy,
+        relationships: { ...fixtureValue(state.civilizations.player).diplomacy.relationships },
       },
     };
   }
 
-  state.civilizations[currentPlayer].gold = gold;
+  fixtureValue(state.civilizations[currentPlayer]).gold = gold;
 
   const breakaway = Object.values(state.civilizations).find(civ => civ.breakaway);
   if (breakaway?.breakaway) {
     breakaway.breakaway.originOwnerId = currentPlayer;
-    state.civilizations[currentPlayer].diplomacy.relationships[breakaway.id] = relationship;
+    fixtureValue(state.civilizations[currentPlayer]).diplomacy.relationships[breakaway.id] = relationship;
     breakaway.diplomacy.relationships[currentPlayer] = relationship;
   }
 

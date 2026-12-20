@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #982 — determinism-matrix regression for the converted simulation RNG call sites.
  *
@@ -174,10 +175,10 @@ describe('#982 — determinism matrix for converted call sites', () => {
 
     it('resolveMissionResult (steal_tech) diverges across campaigns with identical tech lists', () => {
       const base = makeState('esp-steal-base', 10);
-      base.civilizations['ai-1'].techState.completed = [
+      fixtureValue(base.civilizations['ai-1']).techState.completed = [
         'writing', 'archery', 'currency', 'engineering', 'philosophy', 'astronomy',
       ];
-      base.civilizations.player.techState.completed = [];
+      fixtureValue(base.civilizations.player).techState.completed = [];
 
       const distinctTechs = new Set<string>();
       for (let i = 0; i < 20; i++) {
@@ -190,12 +191,12 @@ describe('#982 — determinism matrix for converted call sites', () => {
 
     it('completeUnitProduction gives spies campaign-keyed names rather than identical names per turn', () => {
       const base = makeState('spy-name-base', 6);
-      const pos = base.units[base.civilizations.player.units[0]!]!.position;
+      const pos = base.units[fixtureValue(base.civilizations.player).units[0]!]!.position;
       base.units = {};
-      base.civilizations.player.units = [];
+      fixtureValue(base.civilizations.player).units = [];
       const cap = foundCity('player', pos, base.map, base.idCounters);
       base.cities[cap.id] = cap;
-      base.civilizations.player.cities = [cap.id];
+      fixtureValue(base.civilizations.player).cities = [cap.id];
 
       const names = new Set<string>();
       for (let i = 0; i < 20; i++) {
@@ -245,7 +246,7 @@ describe('#982 — determinism matrix for converted call sites', () => {
       base.espionage = {
         ...base.espionage,
         player: {
-          ...base.espionage!.player,
+          ...fixtureValue(base.espionage!.player),
           spies: {
             'spy-1': {
               id: 'spy-1',
@@ -265,7 +266,7 @@ describe('#982 — determinism matrix for converted call sites', () => {
           },
         },
         'ai-1': {
-          ...base.espionage!['ai-1'],
+          ...fixtureValue(base.espionage!['ai-1']),
           recentDetections: [],
         },
       };
@@ -274,7 +275,7 @@ describe('#982 — determinism matrix for converted call sites', () => {
       for (let i = 0; i < 30; i++) {
         const variant = { ...base, gameId: `campaign-detect-${i}` };
         const next = processDetection(variant, new EventBus());
-        outcomes.add(next.espionage!['ai-1'].recentDetections?.length ?? 0);
+        outcomes.add(fixtureValue(next.espionage!['ai-1']).recentDetections?.length ?? 0);
       }
       expect(outcomes.size).toBe(2);
     });

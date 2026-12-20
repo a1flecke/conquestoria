@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -115,7 +116,7 @@ describe('turn handoff', () => {
 
     const updated = structuredClone(state);
     updated.turn = 9;
-    updated.civilizations['player-2'].gold = 321;
+    fixtureValue(updated.civilizations['player-2']).gold = 321;
     controller.setReady(updated);
     confirm.click();
     expect(document.body.textContent).toContain('Turn 9');
@@ -134,8 +135,8 @@ describe('turn handoff', () => {
       onReady: vi.fn(),
     });
     const completed = structuredClone(state);
-    completed.civilizations['player-1'].name = 'Egypt';
-    completed.civilizations['player-1'].isEliminated = true;
+    fixtureValue(completed.civilizations['player-1']).name = 'Egypt';
+    fixtureValue(completed.civilizations['player-1']).isEliminated = true;
 
     controller.setReady(completed);
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord } from '@/core/types';
 import {
@@ -37,7 +38,7 @@ function referenceNormalize(state: GameState): { state: GameState; changedCityId
   }
   const allowedByCity = new Map<string, Set<string>>();
   for (const [key, candidates] of claimsByTile.entries()) {
-    const canonical = candidates[0].coord;
+    const canonical = fixtureValue(candidates[0]).coord;
     const tileOwner = state.map.tiles[key]?.owner ?? null;
     const eligible = candidates.filter(candidate => candidate.city.owner === tileOwner);
     if (eligible.length === 0) {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -12,17 +13,17 @@ import { getRelationship } from '@/systems/diplomacy-queries';
 function sweepFixture(seed: string, sweeperExperience = 100): { state: GameState; cityId: string } {
   const state = createNewGame(undefined, seed, 'small');
   const cityId = 'city-swept';
-  let ownerEsp = { ...state.espionage!.player, maxSpies: 1 };
+  let ownerEsp = { ...fixtureValue(state.espionage!.player), maxSpies: 1 };
   ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-own', 'player', 'spy_scout', 'seed'));
-  ownerEsp = { ...ownerEsp, spies: { 'spy-own': { ...ownerEsp.spies['spy-own'], experience: sweeperExperience } } };
+  ownerEsp = { ...ownerEsp, spies: { 'spy-own': { ...fixtureValue(ownerEsp.spies['spy-own']), experience: sweeperExperience } } };
   ownerEsp = embedSpy(ownerEsp, 'spy-own', cityId, { q: 0, r: 0 });
-  let enemyEsp = { ...state.espionage!['ai-1'], maxSpies: 1 };
+  let enemyEsp = { ...fixtureValue(state.espionage!['ai-1']), maxSpies: 1 };
   ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-enemy', 'ai-1', 'spy_scout', 'seed2'));
   enemyEsp = {
     ...enemyEsp,
     spies: {
       'spy-enemy': {
-        ...enemyEsp.spies['spy-enemy'], status: 'stationed', infiltrationCityId: cityId,
+        ...fixtureValue(fixtureValue(enemyEsp.spies)['spy-enemy']), status: 'stationed', infiltrationCityId: cityId,
         targetCivId: 'player', targetCityId: cityId, position: { q: 0, r: 0 },
       },
     },
@@ -50,10 +51,10 @@ describe('runCounterIntelSweep', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.expelledSpyIds).toEqual(['spy-enemy']);
-    expect(result.state.espionage!['ai-1'].spies['spy-enemy']).toMatchObject({
+    expect(fixtureValue(result.state.espionage!['ai-1']).spies['spy-enemy']).toMatchObject({
       status: 'cooldown', cooldownTurns: 5, infiltrationCityId: null, targetCivId: null, targetCityId: null,
     });
-    expect(result.state.espionage!.player.spies['spy-own'].lastSweepTurn).toBe(state.turn);
+    expect(fixtureValue(fixtureValue(result.state.espionage!.player).spies['spy-own']).lastSweepTurn).toBe(state.turn);
   });
 
   it('worsens relations both ways, like an expulsion after a failed mission', () => {
@@ -61,10 +62,10 @@ describe('runCounterIntelSweep', () => {
     const result = runCounterIntelSweep(state, 'player', 'spy-own');
     if (!result.ok) throw new Error('sweep refused');
 
-    expect(getRelationship(result.state.civilizations.player.diplomacy, 'ai-1'))
-      .toBeLessThan(getRelationship(state.civilizations.player.diplomacy, 'ai-1'));
-    expect(getRelationship(result.state.civilizations['ai-1'].diplomacy, 'player'))
-      .toBeLessThan(getRelationship(state.civilizations['ai-1'].diplomacy, 'player'));
+    expect(getRelationship(fixtureValue(result.state.civilizations.player).diplomacy, 'ai-1'))
+      .toBeLessThan(getRelationship(fixtureValue(state.civilizations.player).diplomacy, 'ai-1'));
+    expect(getRelationship(fixtureValue(result.state.civilizations['ai-1']).diplomacy, 'player'))
+      .toBeLessThan(getRelationship(fixtureValue(state.civilizations['ai-1']).diplomacy, 'player'));
   });
 
   it('tells the expelled spy\'s owner', () => {

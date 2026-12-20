@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { applyReconReveals, createVisibilityMap, updateVisibility, isVisible, isFog, isUnexplored, getTerrainVisionBonus, revealMinorCivCities, applySharedVision, applySatelliteSurveillance, applyMassSurveillanceReveal, isForestConcealedUnit, getVisibility } from '@/systems/fog-of-war';
 import type { VisibilityMap, GameMap, Unit, GameState, HexCoord } from '@/core/types';
 import { generateMap } from '@/systems/map-generator';
@@ -429,8 +430,8 @@ describe('satellite surveillance', () => {
   it('satellite surveillance grants territory vision without permanently mutating base visibility rules', () => {
     const state = makeSatelliteVisionFixture();
     const result = applySatelliteSurveillance(state, 'player', 'ai-1');
-    expect(result.civilizations.player.visibility.tiles['5,5']).toBe('visible');
-    expect(result.civilizations.player.visibility.tiles['5,6']).toBe('visible');
+    expect(fixtureValue(result.civilizations.player).visibility.tiles['5,5']).toBe('visible');
+    expect(fixtureValue(result.civilizations.player).visibility.tiles['5,6']).toBe('visible');
 
     const freshVisibility = createVisibilityMap();
     expect(freshVisibility.tiles['5,5']).toBeUndefined();
@@ -522,25 +523,25 @@ describe('MR6: mass-surveillance reveal', () => {
   it('reveals the tile of an at-war civ unit', () => {
     const state = makeMassSurveillanceFixture();
     const result = applyMassSurveillanceReveal(state, 'player');
-    expect(result.civilizations.player.visibility.tiles['5,5']).toBe('visible');
+    expect(fixtureValue(result.civilizations.player).visibility.tiles['5,5']).toBe('visible');
   });
 
   it('does not reveal a neutral (not-at-war) civ unit', () => {
     const state = makeMassSurveillanceFixture();
     const result = applyMassSurveillanceReveal(state, 'player');
-    expect(result.civilizations.player.visibility.tiles['6,6']).toBeUndefined();
+    expect(fixtureValue(result.civilizations.player).visibility.tiles['6,6']).toBeUndefined();
   });
 
   it('does not reveal the viewer\'s own units', () => {
     const state = makeMassSurveillanceFixture();
     const result = applyMassSurveillanceReveal(state, 'player');
-    expect(result.civilizations.player.visibility.tiles['7,7']).toBeUndefined();
+    expect(fixtureValue(result.civilizations.player).visibility.tiles['7,7']).toBeUndefined();
   });
 
   it('is per-viewer: revealing for the player does not affect another civ\'s visibility', () => {
     const state = makeMassSurveillanceFixture();
     const result = applyMassSurveillanceReveal(state, 'player');
-    expect(result.civilizations['ai-neutral'].visibility.tiles['5,5']).toBeUndefined();
+    expect(fixtureValue(result.civilizations['ai-neutral']).visibility.tiles['5,5']).toBeUndefined();
   });
 });
 
@@ -584,10 +585,10 @@ describe('forest concealment', () => {
       idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     } as GameState;
 
-    expect(isForestConcealedUnit(state, 'player', state.units.hidden)).toBe(true);
+    expect(isForestConcealedUnit(state, 'player', fixtureValue(state.units.hidden))).toBe(true);
 
-    state.units.scout.position = { q: 4, r: 5 };
-    expect(isForestConcealedUnit(state, 'player', state.units.hidden)).toBe(false);
+    fixtureValue(state.units.scout).position = { q: 4, r: 5 };
+    expect(isForestConcealedUnit(state, 'player', fixtureValue(state.units.hidden))).toBe(false);
   });
 
   it('treats wrapped-edge adjacent contact as enough to reveal concealed forest units', () => {
@@ -618,9 +619,9 @@ describe('forest concealment', () => {
       defensiveLeagues: [],
       idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     } as GameState;
-    state.map.tiles['4,1'] = { ...state.map.tiles['4,1'], terrain: 'forest' };
+    state.map.tiles['4,1'] = { ...fixtureValue(state.map.tiles['4,1']), terrain: 'forest' };
 
-    expect(isForestConcealedUnit(state, 'player', state.units.hidden)).toBe(false);
+    expect(isForestConcealedUnit(state, 'player', fixtureValue(state.units.hidden))).toBe(false);
   });
 
   it('treats wrapped-edge adjacent cities as enough to reveal concealed forest units', () => {
@@ -652,9 +653,9 @@ describe('forest concealment', () => {
       defensiveLeagues: [],
       idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
     } as GameState;
-    state.map.tiles['4,1'] = { ...state.map.tiles['4,1'], terrain: 'forest' };
+    state.map.tiles['4,1'] = { ...fixtureValue(state.map.tiles['4,1']), terrain: 'forest' };
 
-    expect(isForestConcealedUnit(state, 'player', state.units.hidden)).toBe(false);
+    expect(isForestConcealedUnit(state, 'player', fixtureValue(state.units.hidden))).toBe(false);
   });
 
   it('#1830: surveillance reveals avoid full-state structuredClone while keeping input state immutable', () => {
@@ -705,10 +706,10 @@ describe('forest concealment', () => {
       const sat = applySatelliteSurveillance(state, 'player', 'ai-1');
       const mass = applyMassSurveillanceReveal(state, 'player');
       expect(cloneCalls).toBe(0);
-      expect(sat.civilizations.player.visibility.tiles['3,3']).toBe('visible');
-      expect(mass.civilizations.player.visibility.tiles['4,4']).toBe('visible');
-      expect(state.civilizations.player.visibility.tiles['3,3']).toBeUndefined();
-      expect(state.civilizations.player.visibility.tiles['4,4']).toBeUndefined();
+      expect(fixtureValue(sat.civilizations.player).visibility.tiles['3,3']).toBe('visible');
+      expect(fixtureValue(mass.civilizations.player).visibility.tiles['4,4']).toBe('visible');
+      expect(fixtureValue(state.civilizations.player).visibility.tiles['3,3']).toBeUndefined();
+      expect(fixtureValue(state.civilizations.player).visibility.tiles['4,4']).toBeUndefined();
     } finally {
       globalThis.structuredClone = originalClone;
     }

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * Turn-1 homeland choice executor (design 2026-11-25, Phase C, C3): the choice is live only while the civ has no city,
  * it is still turn 1 and its settler and warrior stand on the selected option. Confirming moves both, recomputes what the
@@ -20,8 +21,8 @@ function solo(seed = 'choice-1'): GameState {
 }
 
 function startersOf(state: GameState, civId: string) {
-  const units = state.civilizations[civId].units.map(id => state.units[id]);
-  return { settler: units.find(u => u.type === 'settler')!, warrior: units.find(u => u.type === 'warrior')! };
+  const units = fixtureValue(state.civilizations[civId]).units.map(id => state.units[id]);
+  return { settler: units.find(u => fixtureValue(u).type === 'settler')!, warrior: units.find(u => fixtureValue(u).type === 'warrior')! };
 }
 
 describe('getActiveHomelandChoice', () => {
@@ -47,19 +48,19 @@ describe('getActiveHomelandChoice', () => {
 describe('confirmHomeland', () => {
   it('moves settler and warrior to the chosen option, records it, and leaves a valid world', () => {
     const state = solo();
-    const choice = state.civilizations.player.homelandChoice!;
+    const choice = fixtureValue(state.civilizations.player).homelandChoice!;
     const result = confirmHomeland(state, 'player', 1);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const { settler, warrior } = startersOf(result.state, 'player');
-    expect(settler.position).toEqual(choice.options[1].coord);
-    expect(warrior.position).toEqual(choice.options[1].coord);
-    expect(result.state.civilizations.player.homelandChoice?.selected).toBe(1);
-    expect(result.state.civilizations.player.visibility.tiles[hexKey(choice.options[1].coord)]).toBe('visible');
+    expect(settler.position).toEqual(fixtureValue(choice.options[1]).coord);
+    expect(warrior.position).toEqual(fixtureValue(choice.options[1]).coord);
+    expect(fixtureValue(result.state.civilizations.player).homelandChoice?.selected).toBe(1);
+    expect(fixtureValue(result.state.civilizations.player).visibility.tiles[hexKey(fixtureValue(choice.options[1]).coord)]).toBe('visible');
     assertSaveStateInvariants(result.state, 'after confirming a homeland');
     // the input is never modified
-    expect(startersOf(state, 'player').settler.position).toEqual(choice.options[0].coord);
-    expect(state.civilizations.player.homelandChoice?.selected).toBe(0);
+    expect(startersOf(state, 'player').settler.position).toEqual(fixtureValue(choice.options[0]).coord);
+    expect(fixtureValue(state.civilizations.player).homelandChoice?.selected).toBe(0);
   });
 
   it('can change its mind back, and the choice survives a save and reload', () => {
@@ -85,9 +86,9 @@ describe('confirmHomeland', () => {
 
   it('refuses an option another civilization\'s unit stands on', () => {
     const state = solo();
-    const choice = state.civilizations.player.homelandChoice!;
+    const choice = fixtureValue(state.civilizations.player).homelandChoice!;
     const rival = Object.values(state.units).find(u => u.owner === 'ai-1')!;
-    const blocked = { ...state, units: { ...state.units, [rival.id]: { ...rival, position: choice.options[1].coord } } };
+    const blocked = { ...state, units: { ...state.units, [rival.id]: { ...rival, position: fixtureValue(choice.options[1]).coord } } };
     expect(confirmHomeland(blocked, 'player', 1)).toMatchObject({ ok: false, reason: 'occupied' });
   });
 
@@ -106,15 +107,15 @@ describe('confirmHomeland', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(startersOf(result.state, 'player-1').settler.position).toEqual(before);
-    expect(result.state.civilizations['player-1'].homelandChoice?.selected).toBe(0);
+    expect(fixtureValue(result.state.civilizations['player-1']).homelandChoice?.selected).toBe(0);
     assertSaveStateInvariants(result.state, 'hot seat after seat 2 confirm');
   });
 
   it('clears abandoned Turn-1 contacts and syncs newly visible contacts at the chosen homeland (#1900)', () => {
     const base = solo();
-    const choice = base.civilizations.player.homelandChoice!;
-    const opt0 = choice.options[0].coord;
-    const opt1 = choice.options[1].coord;
+    const choice = fixtureValue(base.civilizations.player).homelandChoice!;
+    const opt0 = fixtureValue(choice.options[0]).coord;
+    const opt1 = fixtureValue(choice.options[1]).coord;
     const ai1Settler = startersOf(base, 'ai-1').settler;
     const ai2Settler = startersOf(base, 'ai-2').settler;
     const nearOpt0 = { q: (opt0.q + 1) % base.map.width, r: opt0.r };
@@ -128,21 +129,21 @@ describe('confirmHomeland', () => {
       },
       civilizations: {
         ...base.civilizations,
-        player: { ...base.civilizations.player, knownCivilizations: ['ai-1'] },
-        'ai-1': { ...base.civilizations['ai-1'], knownCivilizations: ['player'] },
-        'ai-2': { ...base.civilizations['ai-2'], knownCivilizations: [] },
+        player: { ...fixtureValue(base.civilizations.player), knownCivilizations: ['ai-1'] },
+        'ai-1': { ...fixtureValue(base.civilizations['ai-1']), knownCivilizations: ['player'] },
+        'ai-2': { ...fixtureValue(base.civilizations['ai-2']), knownCivilizations: [] },
       },
     };
 
     const result = confirmHomeland(state, 'player', 1);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.civilizations.player.knownCivilizations).not.toContain('ai-1');
-    expect(result.state.civilizations['ai-1'].knownCivilizations).not.toContain('player');
-    expect(result.state.civilizations.player.knownCivilizations).toContain('ai-2');
-    expect(result.state.civilizations['ai-2'].knownCivilizations).toContain('player');
+    expect(fixtureValue(result.state.civilizations.player).knownCivilizations).not.toContain('ai-1');
+    expect(fixtureValue(result.state.civilizations['ai-1']).knownCivilizations).not.toContain('player');
+    expect(fixtureValue(result.state.civilizations.player).knownCivilizations).toContain('ai-2');
+    expect(fixtureValue(result.state.civilizations['ai-2']).knownCivilizations).toContain('player');
     // Input state remains unmutated.
-    expect(state.civilizations.player.knownCivilizations).toEqual(['ai-1']);
-    expect(state.civilizations['ai-2'].knownCivilizations).toEqual([]);
+    expect(fixtureValue(state.civilizations.player).knownCivilizations).toEqual(['ai-1']);
+    expect(fixtureValue(state.civilizations['ai-2']).knownCivilizations).toEqual([]);
   });
 });

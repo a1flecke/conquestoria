@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -13,12 +14,12 @@ function citylessAiState() {
   for (const city of Object.values(state.cities)) {
     if (city.owner === civId) delete state.cities[city.id];
   }
-  state.civilizations[civId].cities = [];
+  fixtureValue(state.civilizations[civId]).cities = [];
   const settlers = Object.values(state.units).filter(unit => unit.owner === civId && unit.type === 'settler');
   const settler = settlers[0];
   if (!settler) throw new Error('fixture requires an AI settler');
   state.units = { [settler.id]: settler };
-  state.civilizations[civId].units = [];
+  fixtureValue(state.civilizations[civId]).units = [];
   return { state, civId, settlerId: settler.id };
 }
 
@@ -38,7 +39,7 @@ describe('processAIResettlement', () => {
     const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
     if (!settler) throw new Error('fixture requires a player settler');
     state.units = { [settler.id]: settler };
-    state.civilizations.player.units = [settler.id];
+    fixtureValue(state.civilizations.player).units = [settler.id];
 
     const result = processAIResettlement(state, 'player', new EventBus());
 
@@ -55,39 +56,39 @@ describe('processAIResettlement', () => {
     }
     const enemyCity = foundCity('player', { q: 10, r: 10 }, state.map, state.idCounters);
     state.cities = { [enemyCity.id]: enemyCity };
-    state.civilizations.player.cities = [enemyCity.id];
-    state.units[settlerId].position = { q: 11, r: 10 };
+    fixtureValue(state.civilizations.player).cities = [enemyCity.id];
+    fixtureValue(state.units[settlerId]).position = { q: 11, r: 10 };
     // Reveal local ring around settler (within 3 hexes of enemyCity, so all visible tiles are < 4 away initially).
-    state.civilizations[civId].visibility.tiles = {};
+    fixtureValue(state.civilizations[civId]).visibility.tiles = {};
     for (const tile of Object.values(state.map.tiles)) {
-      if (mapDistance(state.map, tile.coord, state.units[settlerId].position) <= 2) {
-        state.civilizations[civId].visibility.tiles[`${tile.coord.q},${tile.coord.r}`] = 'visible';
+      if (mapDistance(state.map, tile.coord, fixtureValue(state.units[settlerId]).position) <= 2) {
+        fixtureValue(state.civilizations[civId]).visibility.tiles[`${tile.coord.q},${tile.coord.r}`] = 'visible';
       }
     }
 
     let current = state;
-    const initialDist = mapDistance(current.map, current.units[settlerId].position, enemyCity.position);
+    const initialDist = mapDistance(current.map, fixtureValue(current.units[settlerId]).position, enemyCity.position);
     current = processAIResettlement(current, civId, new EventBus());
-    const afterStep1 = mapDistance(current.map, current.units[settlerId].position, enemyCity.position);
+    const afterStep1 = mapDistance(current.map, fixtureValue(current.units[settlerId]).position, enemyCity.position);
     expect(afterStep1).toBeGreaterThan(initialDist);
 
     // Second turn continues moving strictly farther away rather than stepping back.
-    current.units[settlerId] = resetUnitTurn(current.units[settlerId]);
+    current.units[settlerId] = resetUnitTurn(fixtureValue(current.units[settlerId]));
     for (const tile of Object.values(current.map.tiles)) {
       if (mapDistance(current.map, tile.coord, current.units[settlerId].position) <= 2) {
-        current.civilizations[civId].visibility.tiles[`${tile.coord.q},${tile.coord.r}`] = 'visible';
+        fixtureValue(current.civilizations[civId]).visibility.tiles[`${tile.coord.q},${tile.coord.r}`] = 'visible';
       }
     }
     current = processAIResettlement(current, civId, new EventBus());
-    const afterStep2 = mapDistance(current.map, current.units[settlerId].position, enemyCity.position);
+    const afterStep2 = mapDistance(current.map, fixtureValue(current.units[settlerId]).position, enemyCity.position);
     expect(afterStep2).toBeGreaterThan(afterStep1);
   });
 
   it('acts with a second ready settler when settlers[0] has already acted (#1902)', () => {
     const { state, civId, settlerId } = citylessAiState();
-    state.units[settlerId].hasActed = true;
-    state.units[settlerId].movementPointsLeft = 0;
-    const second = createUnit('settler', civId, { ...state.units[settlerId].position }, state.idCounters);
+    fixtureValue(state.units[settlerId]).hasActed = true;
+    fixtureValue(state.units[settlerId]).movementPointsLeft = 0;
+    const second = createUnit('settler', civId, { ...fixtureValue(state.units[settlerId]).position }, state.idCounters);
     second.id = 'zz-settler-2';
     state.units[second.id] = second;
 

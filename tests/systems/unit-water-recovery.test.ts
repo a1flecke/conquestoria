@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
@@ -29,7 +30,7 @@ function recoveryState(type: UnitType = 'warrior'): GameState {
   const unit = { ...createUnit(type, 'player', { q: 1, r: 1 }, mkC()), id: 'subject' };
   state.currentPlayer = 'player';
   state.units = { subject: unit };
-  state.civilizations.player.units = ['subject'];
+  fixtureValue(state.civilizations.player).units = ['subject'];
   state.map.tiles = {
     '1,1': tile({ q: 1, r: 1 }, 'coast'),
     '2,1': tile({ q: 2, r: 1 }, 'plains'),
@@ -89,7 +90,7 @@ describe('land-unit water recovery', () => {
 
   it('returns none for transported cargo synchronized onto water', () => {
     const state = recoveryState();
-    state.units.subject.transportId = 'transport-1';
+    fixtureValue(state.units.subject).transportId = 'transport-1';
 
     expect(getLandUnitWaterRecovery(state, 'subject', [{ q: 2, r: 1 }]))
       .toEqual({ kind: 'none', destinations: [] });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -39,11 +40,11 @@ function gameWithTwoCities(seed: string): { state: GameState; a: string; b: stri
   if (!settler) throw new Error('no settler');
   const a = foundCity('player', settler.position, state.map, {
     nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000, nextQuestId: 9000,
-  }, { civType: state.civilizations.player.civType });
+  }, { civType: fixtureValue(state.civilizations.player).civType });
   state.cities[a.id] = a;
-  state.civilizations.player.cities.push(a.id);
+  fixtureValue(state.civilizations.player).cities.push(a.id);
   delete state.units[settler.id];
-  state.civilizations.player.units = state.civilizations.player.units.filter(id => id !== settler.id);
+  fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
 
   // A second city for the same owner, on a free land tile.
   const freeTile = Object.values(state.map.tiles).find(tile =>
@@ -51,29 +52,29 @@ function gameWithTwoCities(seed: string): { state: GameState; a: string; b: stri
   if (!freeTile) throw new Error('no free tile');
   const b = foundCity('player', freeTile.coord, state.map, {
     nextUnitId: 9100, nextCityId: 9100, nextCampId: 9100, nextQuestId: 9100,
-  }, { civType: state.civilizations.player.civType });
+  }, { civType: fixtureValue(state.civilizations.player).civType });
   state.cities[b.id] = b;
-  state.civilizations.player.cities.push(b.id);
+  fixtureValue(state.civilizations.player).cities.push(b.id);
 
   return { state, a: a.id, b: b.id };
 }
 
 function prepare(state: GameState, sources: { iron?: number; copper?: number } = {}): GameState {
-  const civ = state.civilizations.player;
+  const civ = fixtureValue(state.civilizations.player);
   civ.techState.completed = [
     ...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech', 'stone-weapons', 'archery', 'tactics']),
   ];
   // Strip every natural source so the fixture's ledger is the only stock.
   for (const cityId of civ.cities) {
-    for (const coord of state.cities[cityId].ownedTiles) {
+    for (const coord of fixtureValue(state.cities[cityId]).ownedTiles) {
       const tile = state.map.tiles[hexKey(coord)];
       if (tile?.resource === 'iron' || tile?.resource === 'copper') delete (tile as { resource?: string }).resource;
     }
   }
   // Access for eligibility comes from the first city's center.
-  const firstCity = state.cities[civ.cities[0]];
-  if (sources.iron !== undefined) state.map.tiles[hexKey(firstCity.position)].resource = 'iron';
-  if (sources.copper !== undefined) state.map.tiles[hexKey(firstCity.position)].resource = 'copper';
+  const firstCity = state.cities[fixtureValue(civ.cities[0])];
+  if (sources.iron !== undefined) fixtureValue(state.map.tiles[hexKey(fixtureValue(firstCity).position)]).resource = 'iron';
+  if (sources.copper !== undefined) fixtureValue(state.map.tiles[hexKey(fixtureValue(firstCity).position)]).resource = 'copper';
 
   return {
     ...state,
@@ -93,11 +94,11 @@ function prepare(state: GameState, sources: { iron?: number; copper?: number } =
 }
 
 function committed(state: GameState, goodId = iron): number {
-  return getCommittedQuantity(state.materialReservesByCiv!.player, goodId);
+  return getCommittedQuantity(fixtureValue(state.materialReservesByCiv!.player), goodId);
 }
 
 function revisionOf(state: GameState, cityId: string): number {
-  return state.cities[cityId].productionMaterials?.queueRevision ?? 0;
+  return fixtureValue(state.cities[cityId]).productionMaterials?.queueRevision ?? 0;
 }
 
 describe('#1506 MR09 — active material commitments', () => {
@@ -110,9 +111,9 @@ describe('#1506 MR09 — active material commitments', () => {
     expect(enqueueA.ok).toBe(true);
     state = enqueueA.state;
     expect(committed(state)).toBe(10);
-    expect(getReserveBalance(state.materialReservesByCiv!.player, iron)).toEqual({ native: 10, imported: 0 });
+    expect(getReserveBalance(fixtureValue(state.materialReservesByCiv!.player), iron)).toEqual({ native: 10, imported: 0 });
     expect(getCityMaterialProjection(state, base.a).funded).toBe(true);
-    expect(state.cities[base.a].productionMaterials!.commitment!.ref).toMatchObject({
+    expect(fixtureValue(state.cities[base.a]).productionMaterials!.commitment!.ref).toMatchObject({
       ownerCivId: 'player', cityId: base.a, itemId: 'swordsman', occurrence: 1,
     });
 
@@ -120,22 +121,22 @@ describe('#1506 MR09 — active material commitments', () => {
     expect(enqueueB.ok).toBe(true);
     state = enqueueB.state;
     // B is legally queued and explicitly waiting; the nation still commits exactly one recipe.
-    expect(state.cities[base.b].productionQueue).toEqual(['swordsman']);
-    expect(state.cities[base.b].productionMaterials?.commitment ?? null).toBeNull();
+    expect(fixtureValue(state.cities[base.b]).productionQueue).toEqual(['swordsman']);
+    expect(fixtureValue(state.cities[base.b]).productionMaterials?.commitment ?? null).toBeNull();
     expect(committed(state)).toBe(10);
     const waiting = getCityMaterialProjection(state, base.b);
     expect(waiting.funded).toBe(false);
     expect(waiting.missing).toEqual([{ goodId: iron, required: 10, committed: 0, available: 0, missing: 10 }]);
 
-    const aCommitment = state.cities[base.a].productionMaterials!.commitment!;
+    const aCommitment = fixtureValue(state.cities[base.a]).productionMaterials!.commitment!;
     const followUp = enqueueCityProduction(state, base.a, 'worker');
     expect(followUp.ok).toBe(true);
     state = followUp.state;
-    expect(state.cities[base.a].productionMaterials!.commitment).toEqual(aCommitment);
+    expect(fixtureValue(state.cities[base.a]).productionMaterials!.commitment).toEqual(aCommitment);
     expect(committed(state)).toBe(10);
 
-    expect(before.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(validateReserveLedger(state.materialReservesByCiv!.player)).toEqual([]);
+    expect(fixtureValue(before.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(validateReserveLedger(fixtureValue(state.materialReservesByCiv!.player))).toEqual([]);
   });
 
   it('releases on head removal and lets the shared owner fund the waiting city', () => {
@@ -148,13 +149,13 @@ describe('#1506 MR09 — active material commitments', () => {
     const removed = removeCityProductionCommand(state, base.a, 0, revisionOf(state, base.a));
     expect(removed.ok).toBe(true);
     state = removed.state;
-    expect(state.cities[base.a].productionQueue).toEqual([]);
+    expect(fixtureValue(state.cities[base.a]).productionQueue).toEqual([]);
     expect(committed(state)).toBe(0);
-    expect(getReserveBalance(state.materialReservesByCiv!.player, iron)).toEqual({ native: 10, imported: 0 });
+    expect(getReserveBalance(fixtureValue(state.materialReservesByCiv!.player), iron)).toEqual({ native: 10, imported: 0 });
 
     state = syncCityMaterialCommitment(state, base.b);
     expect(committed(state)).toBe(10);
-    expect(state.cities[base.b].productionMaterials!.commitment?.ref.itemId).toBe('swordsman');
+    expect(fixtureValue(state.cities[base.b]).productionMaterials!.commitment?.ref.itemId).toBe('swordsman');
     expect(getCityMaterialProjection(state, base.a).commitment).toBeNull();
   });
 
@@ -176,7 +177,7 @@ describe('#1506 MR09 — active material commitments', () => {
     if (invalid.ok) return;
     expect(invalid.reason).toBe('invalid-index');
     expect(invalid.state).toBe(state);
-    expect(state.cities[base.a].productionMaterials!.queueRevision).toBe(revision);
+    expect(fixtureValue(state.cities[base.a]).productionMaterials!.queueRevision).toBe(revision);
     expect(JSON.stringify(state)).toBe(JSON.stringify(snapshot));
   });
 
@@ -188,19 +189,19 @@ describe('#1506 MR09 — active material commitments', () => {
     state = enqueueCityProduction(state, base.a, 'scout').state;
     state = {
       ...state,
-      cities: { ...state.cities, [base.a]: { ...state.cities[base.a], productionProgress: 7 } },
+      cities: { ...state.cities, [base.a]: { ...fixtureValue(state.cities[base.a]), productionProgress: 7 } },
     };
-    const head = state.cities[base.a].productionMaterials!.commitment!;
-    const occurrence = state.cities[base.a].productionMaterials!.activeOccurrence;
+    const head = fixtureValue(state.cities[base.a]).productionMaterials!.commitment!;
+    const occurrence = fixtureValue(state.cities[base.a]).productionMaterials!.activeOccurrence;
     const revision = revisionOf(state, base.a);
 
     const moved = reorderCityProductionCommand(state, base.a, 1, 2, revision);
     expect(moved.ok).toBe(true);
     if (!moved.ok) return;
-    expect(moved.state.cities[base.a].productionQueue).toEqual(['swordsman', 'scout', 'worker']);
-    expect(moved.state.cities[base.a].productionProgress).toBe(7);
-    expect(moved.state.cities[base.a].productionMaterials!.commitment).toEqual(head);
-    expect(moved.state.cities[base.a].productionMaterials!.activeOccurrence).toBe(occurrence);
+    expect(fixtureValue(moved.state.cities[base.a]).productionQueue).toEqual(['swordsman', 'scout', 'worker']);
+    expect(fixtureValue(moved.state.cities[base.a]).productionProgress).toBe(7);
+    expect(fixtureValue(moved.state.cities[base.a]).productionMaterials!.commitment).toEqual(head);
+    expect(fixtureValue(moved.state.cities[base.a]).productionMaterials!.activeOccurrence).toBe(occurrence);
     expect(revisionOf(moved.state, base.a)).toBe(revision + 1);
   });
 
@@ -209,25 +210,25 @@ describe('#1506 MR09 — active material commitments', () => {
     let state = prepare(base.state, { iron: 10 });
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     state = enqueueCityProduction(state, base.a, 'worker').state;
-    state = { ...state, cities: { ...state.cities, [base.a]: { ...state.cities[base.a], productionProgress: 7 } } };
-    const old = state.cities[base.a].productionMaterials!;
+    state = { ...state, cities: { ...state.cities, [base.a]: { ...fixtureValue(state.cities[base.a]), productionProgress: 7 } } };
+    const old = fixtureValue(state.cities[base.a]).productionMaterials!;
     const revision = revisionOf(state, base.a);
 
     const moved = reorderCityProductionCommand(state, base.a, 1, 0, revision);
     expect(moved.ok).toBe(true);
     if (!moved.ok) return;
     const next = moved.state.cities[base.a];
-    expect(next.productionQueue).toEqual(['worker', 'swordsman']);
-    expect(next.productionProgress).toBe(0);
-    expect(next.productionMaterials!.activeOccurrence).toBe(old.activeOccurrence + 1);
-    expect(next.productionMaterials!.commitment).toBeNull(); // worker is resource-free
+    expect(fixtureValue(next).productionQueue).toEqual(['worker', 'swordsman']);
+    expect(fixtureValue(next).productionProgress).toBe(0);
+    expect(fixtureValue(next).productionMaterials!.activeOccurrence).toBe(old.activeOccurrence + 1);
+    expect(fixtureValue(next).productionMaterials!.commitment).toBeNull(); // worker is resource-free
     expect(committed(moved.state)).toBe(0);
 
     // Moving the swordsman back into the head funds it under the newest occurrence again.
     const back = reorderCityProductionCommand(moved.state, base.a, 1, 0, revisionOf(moved.state, base.a));
     expect(back.ok).toBe(true);
     if (!back.ok) return;
-    expect(back.state.cities[base.a].productionMaterials!.commitment?.ref.occurrence)
+    expect(fixtureValue(back.state.cities[base.a]).productionMaterials!.commitment?.ref.occurrence)
       .toBe(old.activeOccurrence + 2);
     expect(committed(back.state)).toBe(10);
   });
@@ -237,26 +238,26 @@ describe('#1506 MR09 — active material commitments', () => {
     let state = prepare(base.state, { iron: 10 });
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
-    state = { ...state, cities: { ...state.cities, [base.a]: { ...state.cities[base.a], productionProgress: 23 } } };
-    const first = state.cities[base.a].productionMaterials!.commitment!;
-    const occurrence = state.cities[base.a].productionMaterials!.activeOccurrence;
+    state = { ...state, cities: { ...state.cities, [base.a]: { ...fixtureValue(state.cities[base.a]), productionProgress: 23 } } };
+    const first = fixtureValue(state.cities[base.a]).productionMaterials!.commitment!;
+    const occurrence = fixtureValue(state.cities[base.a]).productionMaterials!.activeOccurrence;
     const revision = revisionOf(state, base.a);
 
     const removed = removeCityProductionCommand(state, base.a, 0, revision);
     expect(removed.ok).toBe(true);
     if (!removed.ok) return;
     const next = removed.state.cities[base.a];
-    expect(next.productionQueue).toEqual(['swordsman']);
-    expect(next.productionProgress).toBe(0);
-    expect(next.productionMaterials!.activeOccurrence).toBe(occurrence + 1);
-    expect(next.productionMaterials!.commitment!.ref.occurrence).toBe(occurrence + 1);
-    expect(next.productionMaterials!.commitment!.reservationIds).not.toEqual(first.reservationIds);
+    expect(fixtureValue(next).productionQueue).toEqual(['swordsman']);
+    expect(fixtureValue(next).productionProgress).toBe(0);
+    expect(fixtureValue(next).productionMaterials!.activeOccurrence).toBe(occurrence + 1);
+    expect(fixtureValue(next).productionMaterials!.commitment!.ref.occurrence).toBe(occurrence + 1);
+    expect(fixtureValue(next).productionMaterials!.commitment!.reservationIds).not.toEqual(first.reservationIds);
 
     // A command built for the old revision cannot touch the new occurrence.
     const stale = removeCityProductionCommand(removed.state, base.a, 0, revision);
     expect(stale.ok).toBe(false);
-    expect(removed.state.cities[base.a].productionMaterials!.commitment!.reservationIds)
-      .toEqual(next.productionMaterials!.commitment!.reservationIds);
+    expect(fixtureValue(removed.state.cities[base.a]).productionMaterials!.commitment!.reservationIds)
+      .toEqual(fixtureValue(next).productionMaterials!.commitment!.reservationIds);
   });
 
   it('advances the occurrence on completion and funds the promoted head', () => {
@@ -264,21 +265,21 @@ describe('#1506 MR09 — active material commitments', () => {
     let state = prepare(base.state, { iron: 10 });
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     state = enqueueCityProduction(state, base.a, 'worker').state;
-    const occurrence = state.cities[base.a].productionMaterials!.activeOccurrence;
+    const occurrence = fixtureValue(state.cities[base.a]).productionMaterials!.activeOccurrence;
 
     // Simulate the round-phase completion hook: the swordsman is gone, the worker is promoted.
     state = {
       ...state,
       cities: {
         ...state.cities,
-        [base.a]: { ...state.cities[base.a], productionQueue: ['worker'], productionProgress: 0 },
+        [base.a]: { ...fixtureValue(state.cities[base.a]), productionQueue: ['worker'], productionProgress: 0 },
       },
     };
     state = beginCityMaterialOccurrence(state, base.a);
-    expect(state.cities[base.a].productionMaterials!.activeOccurrence).toBe(occurrence + 1);
-    expect(state.cities[base.a].productionMaterials!.commitment).toBeNull();
+    expect(fixtureValue(state.cities[base.a]).productionMaterials!.activeOccurrence).toBe(occurrence + 1);
+    expect(fixtureValue(state.cities[base.a]).productionMaterials!.commitment).toBeNull();
     expect(committed(state)).toBe(0);
-    expect(getReserveBalance(state.materialReservesByCiv!.player, iron)).toEqual({ native: 10, imported: 0 });
+    expect(getReserveBalance(fixtureValue(state.materialReservesByCiv!.player), iron)).toEqual({ native: 10, imported: 0 });
   });
 
   it('retires an available predecessor only when its successor can actually be funded', () => {
@@ -317,11 +318,11 @@ describe('#1506 MR09 — release on capture and removal', () => {
     };
 
     const captured = transferCapturedCityOwnership(state, base.a, 'ai-1', state.turn);
-    expect(captured.cities[base.a].owner).toBe('ai-1');
-    expect(captured.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(getReserveBalance(captured.materialReservesByCiv!.player, iron)).toEqual({ native: 10, imported: 0 });
-    expect(getCommittedQuantity(captured.materialReservesByCiv!['ai-1'], iron)).toBe(10);
-    expect(captured.cities[base.a].productionMaterials!.commitment?.ref.ownerCivId).toBe('ai-1');
+    expect(fixtureValue(captured.cities[base.a]).owner).toBe('ai-1');
+    expect(fixtureValue(captured.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(getReserveBalance(fixtureValue(captured.materialReservesByCiv!.player), iron)).toEqual({ native: 10, imported: 0 });
+    expect(getCommittedQuantity(fixtureValue(captured.materialReservesByCiv!['ai-1']), iron)).toBe(10);
+    expect(fixtureValue(captured.cities[base.a]).productionMaterials!.commitment?.ref.ownerCivId).toBe('ai-1');
   });
 
   it('a military capture that occupies the city releases the old owner commitment too', () => {
@@ -338,13 +339,13 @@ describe('#1506 MR09 — release on capture and removal', () => {
     };
 
     const captured = resolveMajorCityCapture(state, base.a, 'ai-1', 'occupy', state.turn).state;
-    expect(captured.cities[base.a].owner).toBe('ai-1');
+    expect(fixtureValue(captured.cities[base.a]).owner).toBe('ai-1');
     // The old owner's iron is free again, not locked to a city it no longer holds.
-    expect(captured.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(getReserveBalance(captured.materialReservesByCiv!.player, iron)).toEqual({ native: 10, imported: 0 });
+    expect(fixtureValue(captured.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(getReserveBalance(fixtureValue(captured.materialReservesByCiv!.player), iron)).toEqual({ native: 10, imported: 0 });
     // The conqueror funds the inherited swordsman from its own stock, like any other capture.
-    expect(getCommittedQuantity(captured.materialReservesByCiv!['ai-1'], iron)).toBe(10);
-    expect(captured.cities[base.a].productionMaterials!.commitment?.ref.ownerCivId).toBe('ai-1');
+    expect(getCommittedQuantity(fixtureValue(captured.materialReservesByCiv!['ai-1']), iron)).toBe(10);
+    expect(fixtureValue(captured.cities[base.a]).productionMaterials!.commitment?.ref.ownerCivId).toBe('ai-1');
     const materialReserves = SAVE_STATE_INVARIANTS.find(invariant => invariant.name === 'material-reserves')!;
     expect(() => materialReserves.check(captured)).not.toThrow();
   });
@@ -354,7 +355,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
     let state = prepare(base.state, { iron: 10 });
     state = enqueueCityProduction(state, base.a, 'swordsman').state;
     // Here 'player' is the breakaway and 'ai-1' the origin owner taking its city back.
-    state.civilizations.player.breakaway = {
+    fixtureValue(state.civilizations.player).breakaway = {
       originOwnerId: 'ai-1', originCityId: base.a, startedTurn: 1, establishesOnTurn: 30, status: 'secession',
     };
     state = {
@@ -366,9 +367,9 @@ describe('#1506 MR09 — release on capture and removal', () => {
     };
 
     const captured = resolveMajorCityCapture(state, base.a, 'ai-1', 'occupy', state.turn).state;
-    expect(captured.cities[base.a].owner).toBe('ai-1');
-    expect(captured.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(getCommittedQuantity(captured.materialReservesByCiv!['ai-1'], iron)).toBe(10);
+    expect(fixtureValue(captured.cities[base.a]).owner).toBe('ai-1');
+    expect(fixtureValue(captured.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(getCommittedQuantity(fixtureValue(captured.materialReservesByCiv!['ai-1']), iron)).toBe(10);
     const materialReserves = SAVE_STATE_INVARIANTS.find(invariant => invariant.name === 'material-reserves')!;
     expect(() => materialReserves.check(captured)).not.toThrow();
   });
@@ -381,12 +382,12 @@ describe('#1506 MR09 — release on capture and removal', () => {
     const materialReserves = SAVE_STATE_INVARIANTS.find(invariant => invariant.name === 'material-reserves')!;
 
     const seceded = createBreakawayFromCity(state, base.a, new EventBus());
-    const breakawayId = seceded.cities[base.a].owner;
+    const breakawayId = fixtureValue(seceded.cities[base.a]).owner;
     expect(breakawayId).not.toBe('player');
     // The origin owner's iron is free again; the breakaway has no stock, so its swordsman waits.
-    expect(seceded.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(getReserveBalance(seceded.materialReservesByCiv!.player, iron)).toEqual({ native: 10, imported: 0 });
-    expect(seceded.cities[base.a].productionMaterials!.commitment).toBeNull();
+    expect(fixtureValue(seceded.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(getReserveBalance(fixtureValue(seceded.materialReservesByCiv!.player), iron)).toEqual({ native: 10, imported: 0 });
+    expect(fixtureValue(seceded.cities[base.a]).productionMaterials!.commitment).toBeNull();
     expect(() => materialReserves.check(seceded)).not.toThrow();
 
     const ready: GameState = {
@@ -394,20 +395,20 @@ describe('#1506 MR09 — release on capture and removal', () => {
       civilizations: {
         ...seceded.civilizations,
         player: {
-          ...seceded.civilizations.player,
+          ...fixtureValue(seceded.civilizations.player),
           gold: 1000,
           diplomacy: {
-            ...seceded.civilizations.player.diplomacy,
-            relationships: { ...seceded.civilizations.player.diplomacy.relationships, [breakawayId]: 100 },
+            ...fixtureValue(seceded.civilizations.player).diplomacy,
+            relationships: { ...fixtureValue(seceded.civilizations.player).diplomacy.relationships, [breakawayId]: 100 },
           },
         },
       },
     };
-    ready.civilizations[breakawayId] = { ...ready.civilizations[breakawayId], breakaway: { ...ready.civilizations[breakawayId].breakaway!, reunification: 60 } };
+    ready.civilizations[breakawayId] = { ...fixtureValue(ready.civilizations[breakawayId]), breakaway: { ...fixtureValue(ready.civilizations[breakawayId]).breakaway!, reunification: 60 } };
     const reabsorbed = tryReabsorbBreakaway(ready, 'player', breakawayId);
-    expect(reabsorbed.cities[base.a].owner).toBe('player');
-    expect(getCommittedQuantity(reabsorbed.materialReservesByCiv!.player, iron)).toBe(10);
-    expect(reabsorbed.cities[base.a].productionMaterials!.commitment?.ref.ownerCivId).toBe('player');
+    expect(fixtureValue(reabsorbed.cities[base.a]).owner).toBe('player');
+    expect(getCommittedQuantity(fixtureValue(reabsorbed.materialReservesByCiv!.player), iron)).toBe(10);
+    expect(fixtureValue(reabsorbed.cities[base.a]).productionMaterials!.commitment?.ref.ownerCivId).toBe('player');
     expect(() => materialReserves.check(reabsorbed)).not.toThrow();
   });
 
@@ -424,10 +425,10 @@ describe('#1506 MR09 — release on capture and removal', () => {
     };
 
     const captured = transferCapturedCityOwnership(state, base.a, 'ai-1', state.turn);
-    expect(captured.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(getReserveBalance(captured.materialReservesByCiv!.player, iron)).toEqual({ native: 10, imported: 0 });
-    expect(captured.cities[base.a].productionMaterials!.commitment).toBeNull();
-    expect(getCommittedQuantity(captured.materialReservesByCiv!['ai-1'], iron)).toBe(0);
+    expect(fixtureValue(captured.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(getReserveBalance(fixtureValue(captured.materialReservesByCiv!.player), iron)).toEqual({ native: 10, imported: 0 });
+    expect(fixtureValue(captured.cities[base.a]).productionMaterials!.commitment).toBeNull();
+    expect(getCommittedQuantity(fixtureValue(captured.materialReservesByCiv!['ai-1']), iron)).toBe(0);
     expect(getCityMaterialProjection(captured, base.a).funded).toBe(false);
   });
 
@@ -450,7 +451,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
       cities: {
         ...state.cities,
         [cityId]: {
-          ...state.cities[cityId],
+          ...fixtureValue(state.cities[cityId]),
           productionQueue: ['swordsman'],
           productionMaterials: {
             queueRevision: 0,
@@ -462,9 +463,9 @@ describe('#1506 MR09 — release on capture and removal', () => {
     };
 
     const released = releaseCityMaterialCommitment(withCommitment, cityId);
-    expect(released.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(getReserveBalance(released.materialReservesByCiv!.player, iron)).toEqual({ native: 0, imported: 0 });
-    expect(released.cities[cityId].productionMaterials!.commitment).toBeNull();
+    expect(fixtureValue(released.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(getReserveBalance(fixtureValue(released.materialReservesByCiv!.player), iron)).toEqual({ native: 0, imported: 0 });
+    expect(fixtureValue(released.cities[cityId]).productionMaterials!.commitment).toBeNull();
     // Repeating the release changes nothing (no negative stock, no second expiry).
     expect(releaseCityMaterialCommitment(released, cityId)).toBe(released);
   });

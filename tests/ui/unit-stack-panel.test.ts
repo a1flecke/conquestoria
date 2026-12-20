@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
@@ -146,7 +147,7 @@ describe('unit stack panel', () => {
 
   it('shows XP and veterancy for each stacked unit', () => {
     const state = stateWithStack();
-    state.units.warrior = { ...state.units.warrior, experience: 25 };
+    state.units.warrior = { ...fixtureValue(state.units.warrior), experience: 25 };
     const container = document.createElement('div');
 
     renderUnitStackPanel(container, state, { q: 2, r: 1 }, ['warrior'], {

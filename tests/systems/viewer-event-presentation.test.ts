@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { buildMovePresentationByViewer, buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';
@@ -18,13 +19,13 @@ const HOT_SEAT_CONFIG = {
 };
 
 function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'plains'): void {
-  state.map.tiles[hexKey(position)].terrain = terrain;
+  fixtureValue(state.map.tiles[hexKey(position)]).terrain = terrain;
 }
 
 function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Unit {
   const unit = createUnit(type, civId, position, state.idCounters);
   state.units[unit.id] = unit;
-  state.civilizations[civId].units.push(unit.id);
+  fixtureValue(state.civilizations[civId]).units.push(unit.id);
   return unit;
 }
 
@@ -61,7 +62,7 @@ describe('viewer event presentation', () => {
       { q: 3, r: 0 },
       { q: 4, r: 0 },
     ];
-    state.civilizations.player.visibility.tiles = {
+    fixtureValue(state.civilizations.player).visibility.tiles = {
       '0,0': 'visible',
       '1,0': 'visible',
       '2,0': 'fog',
@@ -71,7 +72,7 @@ describe('viewer event presentation', () => {
 
     const presentation = buildMovePresentationByViewer(state, unit, path);
 
-    expect(presentation.player.visibleSegments).toEqual([
+    expect(fixtureValue(presentation.player).visibleSegments).toEqual([
       [{ q: 0, r: 0 }, { q: 1, r: 0 }],
       [{ q: 3, r: 0 }, { q: 4, r: 0 }],
     ]);
@@ -81,10 +82,10 @@ describe('viewer event presentation', () => {
     const state = createNewGame(undefined, 'viewer-hidden', 'small');
     const unit = Object.values(state.units).find(candidate => candidate.owner !== 'player')!;
     const path = [{ q: 0, r: 0 }, { q: 1, r: 0 }];
-    state.civilizations.player.visibility.tiles = { '0,0': 'fog', '1,0': 'fog' };
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'fog', '1,0': 'fog' };
     const presentation = buildMovePresentationByViewer(state, unit, path);
-    state.civilizations.player.visibility.tiles['0,0'] = 'visible';
-    state.civilizations.player.visibility.tiles['1,0'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['0,0'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
 
     expect(presentation.player).toBeUndefined();
   });
@@ -97,7 +98,7 @@ describe('hot-seat submarine visibility isolation (#542)', () => {
     // configs only ever create the explicitly listed human players, so this is added
     // directly, mirroring the pattern used elsewhere for a synthetic extra civ in tests.
     state.civilizations['ai-1'] = {
-      ...structuredClone(state.civilizations.p1),
+      ...structuredClone(fixtureValue(state.civilizations.p1)),
       id: 'ai-1',
       isHuman: false,
       units: [],
@@ -135,7 +136,7 @@ describe('hot-seat submarine visibility isolation (#542)', () => {
     // p2 has no detector unit at all, but does have ordinary fog visibility of the tile
     // (e.g. from a scout that has since moved away) -- the reveal is a GameState fact,
     // not scoped to whichever civ "caused" it.
-    state.civilizations.p2.visibility.tiles[hexKey(sub.position)] = 'visible';
+    fixtureValue(state.civilizations.p2).visibility.tiles[hexKey(sub.position)] = 'visible';
 
     expect(isUnitConcealedFrom(state, sub, 'p2')).toBe(false);
   });
@@ -144,8 +145,8 @@ describe('hot-seat submarine visibility isolation (#542)', () => {
     const { state, sub } = hotSeatStateWithThirdCivSubmarine();
     sub.revealedThisTurn = true;
     const defender = placeUnit(state, 'p1', 'galley', { q: 1, r: 0 });
-    state.civilizations.p1.visibility.tiles[hexKey(sub.position)] = 'visible';
-    state.civilizations.p2.visibility.tiles[hexKey(sub.position)] = 'visible';
+    fixtureValue(state.civilizations.p1).visibility.tiles[hexKey(sub.position)] = 'visible';
+    fixtureValue(state.civilizations.p2).visibility.tiles[hexKey(sub.position)] = 'visible';
 
     const presentation = buildCombatPresentation(
       state,

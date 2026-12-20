@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -23,12 +24,12 @@ function siegeState(overrides: { cityBuildings?: string[]; attackerPos?: { q: nu
       automation: { mode: 'hold-siege', cityId: 'target', startedTurn: 20 },
     },
   };
-  state.civilizations.player.units = ['gun'];
-  state.civilizations.player.visibility.tiles = {
+  fixtureValue(state.civilizations.player).units = ['gun'];
+  fixtureValue(state.civilizations.player).visibility.tiles = {
     '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible', '4,0': 'visible', '5,0': 'visible',
   };
-  state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-  state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
 
   state.cities = {};
   const city = {
@@ -37,7 +38,7 @@ function siegeState(overrides: { cityBuildings?: string[]; attackerPos?: { q: nu
     buildings: overrides.cityBuildings ?? [],
   };
   state.cities = { target: city };
-  state.civilizations['ai-1'].cities = ['target'];
+  fixtureValue(state.civilizations['ai-1']).cities = ['target'];
   return state;
 }
 
@@ -50,9 +51,9 @@ describe('#974 Hold Siege', () => {
 
     const result = applyHoldSiegeOrder(state, 'gun', 'target', bus);
 
-    expect(result.cities.target.hp).toBeLessThan(90);
+    expect(fixtureValue(result.cities.target).hp).toBeLessThan(90);
     expect(bombarded).toHaveBeenCalledTimes(1);
-    expect(result.units.gun.automation).toEqual({ mode: 'hold-siege', cityId: 'target', startedTurn: 20 });
+    expect(fixtureValue(result.units.gun).automation).toEqual({ mode: 'hold-siege', cityId: 'target', startedTurn: 20 });
   });
 
   it('re-checks legality through the same resolver a manual tap uses', () => {
@@ -65,20 +66,20 @@ describe('#974 Hold Siege', () => {
 
     const result = applyHoldSiegeOrder(state, 'gun', 'target', bus);
 
-    expect(result.units.gun.automation).toBeUndefined();
+    expect(fixtureValue(result.units.gun).automation).toBeUndefined();
     expect(ended).toHaveBeenCalledWith(expect.objectContaining({ unitId: 'gun', reason: 'Move closer to attack this city.' }));
   });
 
   it('stops, with a reason, when the city becomes yours', () => {
     const state = siegeState();
-    state.cities.target = { ...state.cities.target, owner: 'player' };
+    state.cities.target = { ...fixtureValue(state.cities.target), owner: 'player' };
     const bus = new EventBus();
     const ended = vi.fn();
     bus.on('unit:hold-siege-ended', ended);
 
     const result = applyHoldSiegeOrder(state, 'gun', 'target', bus);
 
-    expect(result.units.gun.automation).toBeUndefined();
+    expect(fixtureValue(result.units.gun).automation).toBeUndefined();
     expect(ended).toHaveBeenCalledWith(expect.objectContaining({ reason: expect.stringContaining('yours') }));
   });
 
@@ -91,20 +92,20 @@ describe('#974 Hold Siege', () => {
 
     const result = applyHoldSiegeOrder(state, 'gun', 'target', bus);
 
-    expect(result.units.gun.automation).toBeUndefined();
+    expect(fixtureValue(result.units.gun).automation).toBeUndefined();
     expect(ended).toHaveBeenCalledWith(expect.objectContaining({ reason: 'The city is gone.' }));
   });
 
   it('stops when the per-turn cap is already spent, naming the cause', () => {
     const state = siegeState();
-    state.cities.target = { ...state.cities.target, bombardment: { turn: 20, hpLostThisTurn: 999 } };
+    state.cities.target = { ...fixtureValue(state.cities.target), bombardment: { turn: 20, hpLostThisTurn: 999 } };
     const bus = new EventBus();
     const ended = vi.fn();
     bus.on('unit:hold-siege-ended', ended);
 
     const result = applyHoldSiegeOrder(state, 'gun', 'target', bus);
 
-    expect(result.units.gun.automation).toBeUndefined();
+    expect(fixtureValue(result.units.gun).automation).toBeUndefined();
     expect(ended).toHaveBeenCalledWith(expect.objectContaining({
       reason: 'This city has taken all the bombardment it can this turn.',
     }));

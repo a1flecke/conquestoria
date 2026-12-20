@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { CRISIS_FORCE_OWNER } from '@/core/owner-kind';
@@ -10,10 +11,10 @@ function routeState() {
   const state = createNewGame('rome', 'stampede-route', 'small');
   const target = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
   state.cities[target.id] = target;
-  state.civilizations.player.cities = [target.id];
+  fixtureValue(state.civilizations.player).cities = [target.id];
   for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
   for (const coord of [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 0, r: 1 }]) {
-    state.map.tiles[`${coord.q},${coord.r}`] = { ...state.map.tiles[`${coord.q},${coord.r}`], coord, terrain: 'plains' };
+    state.map.tiles[`${coord.q},${coord.r}`] = { ...fixtureValue(state.map.tiles[`${coord.q},${coord.r}`]), coord, terrain: 'plains' };
   }
   state.units['herd-1'] = {
     ...Object.values(state.units)[0]!, id: 'herd-1', owner: CRISIS_FORCE_OWNER,
@@ -84,11 +85,11 @@ describe('stampede route system', () => {
 
   it('exposes committed routes only to the visible target viewer', () => {
     const state = routeState();
-    state.civilizations.player.visibility.tiles['1,0'] = 'visible';
-    state.civilizations['player-2'] = { ...state.civilizations.player, id: 'player-2', visibility: { tiles: {} } };
+    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
+    state.civilizations['player-2'] = { ...fixtureValue(state.civilizations.player), id: 'player-2', visibility: { tiles: {} } };
     const committed = commitHerdRouteForTurn(state, 'stampede-1', 'herd-1');
     for (const step of committed.crisisForces!['stampede-1']!.herdRoutes!['herd-1']!.steps) {
-      state.civilizations.player.visibility.tiles[`${step.q},${step.r}`] = 'visible';
+      fixtureValue(state.civilizations.player).visibility.tiles[`${step.q},${step.r}`] = 'visible';
     }
 
     expect(getHerdRoutePresentationForViewer(committed, 'player').routes).toHaveLength(1);
@@ -97,7 +98,7 @@ describe('stampede route system', () => {
 
   it('does not reveal a committed route tile the target has not earned vision of', () => {
     const state = routeState();
-    state.civilizations.player.visibility.tiles['1,0'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
     const committed = commitHerdRouteForTurn(state, 'stampede-1', 'herd-1');
 
     expect(getHerdRoutePresentationForViewer(committed, 'player').routes).toEqual([]);

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { appendNotification, createNotificationLog, getNotificationsForPlayer } from '@/core/notification-log';
 
@@ -27,8 +28,8 @@ describe('notification log', () => {
 
     const p1 = getNotificationsForPlayer(state.notificationLog, 'player');
     expect(p1.length).toBe(50);
-    expect(p1[0].message).toBe('m10');
-    expect(p1[49].message).toBe('m59');
+    expect(fixtureValue(p1[0]).message).toBe('m10');
+    expect(fixtureValue(p1[49]).message).toBe('m59');
     expect(getNotificationsForPlayer(state.notificationLog, 'ai-1').length).toBe(1);
   });
 

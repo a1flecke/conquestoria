@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
@@ -36,7 +37,7 @@ describe('pirate notifications', () => {
     const replay = applyPirateNotifications(first, events);
 
     expect(first.notificationLog!.player).toHaveLength(1);
-    expect(first.notificationLog!.player[0].message).toMatch(/3 pirate updates/i);
+    expect(fixtureValue(fixtureValue(first.notificationLog!.player)[0]).message).toMatch(/3 pirate updates/i);
     expect(replay.notificationLog!.player).toHaveLength(1);
   });
 
@@ -52,7 +53,7 @@ describe('pirate notifications', () => {
     const next = applyPirateNotifications(state, events);
 
     expect(next.notificationLog!.player).toHaveLength(4);
-    expect(next.notificationLog!.player.map(entry => entry.review)).toEqual([
+    expect(fixtureValue(next.notificationLog!.player).map(entry => entry.review)).toEqual([
       { kind: 'pirate-faction', factionId: 'pirate-1' },
       { kind: 'pirate-faction', factionId: 'pirate-1' },
       { kind: 'pirate-faction', factionId: 'pirate-1' },
@@ -76,7 +77,7 @@ describe('pirate notifications', () => {
     ]);
 
     expect(next.notificationLog!.player).toHaveLength(1);
-    const entry = next.notificationLog!.player[0]!;
+    const entry = fixtureValue(next.notificationLog!.player)[0]!;
     expect(entry.message).toMatch(/besieg/i);
     expect(entry.type).toBe('warning');
     expect(entry.review).toEqual({ kind: 'pirate-faction', factionId: 'pirate-1' });
@@ -89,7 +90,7 @@ describe('pirate notifications', () => {
     ]);
 
     expect(next.notificationLog!.player).toHaveLength(1);
-    const entry = next.notificationLog!.player[0]!;
+    const entry = fixtureValue(next.notificationLog!.player)[0]!;
     expect(entry.message).toMatch(/razed/i);
     expect(entry.message).not.toMatch(/faction/i);
     expect(entry.type).toBe('warning');

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -63,7 +64,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
     unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
   };
   state.cities[id] = value;
-  state.civilizations[owner].cities.push(id);
+  fixtureValue(state.civilizations[owner]).cities.push(id);
   return value;
 }
 
@@ -106,11 +107,11 @@ function addFaction(state: GameState, value = faction()): PirateFactionState {
 }
 
 function revealKnownCoastalTarget(state: GameState): void {
-  state.civilizations.player.diplomacy.relationships['ai-1'] = 0;
+  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
   addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
-  state.map.tiles['8,8'] = { ...state.map.tiles['8,8'], terrain: 'plains' };
-  state.map.tiles['8,7'] = { ...state.map.tiles['8,7'], terrain: 'coast' };
-  state.civilizations.player.visibility.tiles['8,8'] = 'fog';
+  state.map.tiles['8,8'] = { ...fixtureValue(state.map.tiles['8,8']), terrain: 'plains' };
+  state.map.tiles['8,7'] = { ...fixtureValue(state.map.tiles['8,7']), terrain: 'coast' };
+  fixtureValue(state.civilizations.player).visibility.tiles['8,8'] = 'fog';
 }
 
 describe('pirate tribute', () => {
@@ -128,7 +129,7 @@ describe('pirate tribute', () => {
     const state = stateFixture();
     const current = addFaction(state);
     current.demandByCiv.player = { demandedRound: state.turn, lastReminderRound: state.turn, quotedCost: 40 };
-    state.civilizations.player.gold = 39;
+    fixtureValue(state.civilizations.player).gold = 39;
     const result = payPirateTribute(state, current.id, 'player');
     expect(result.success).toBe(false);
     expect(result.reason).toMatch(/gold/i);
@@ -144,13 +145,13 @@ describe('pirate tribute', () => {
     const result = payPirateTribute(state, current.id, 'player');
 
     expect(result.success).toBe(true);
-    expect(result.state.civilizations.player.gold).toBe(500 - getPirateTributeCost('raiding', 3));
-    expect(result.state.pirates!.factions[current.id].tributeByCiv.player).toEqual({
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(500 - getPirateTributeCost('raiding', 3));
+    expect(fixtureValue(result.state.pirates!.factions[current.id]).tributeByCiv.player).toEqual({
       paidRound: 20,
       protectedUntilRound: 35,
     });
-    expect(result.state.pirates!.factions[current.id].intent).toBeNull();
-    expect(result.state.pirates!.factions[current.id].demandByCiv.player).toBeUndefined();
+    expect(fixtureValue(result.state.pirates!.factions[current.id]).intent).toBeNull();
+    expect(fixtureValue(result.state.pirates!.factions[current.id]).demandByCiv.player).toBeUndefined();
   });
 
   it('ends only the attacked faction protection when the payer attacks', () => {
@@ -163,8 +164,8 @@ describe('pirate tribute', () => {
 
     const next = breakPirateTributeOnAttack(state, current.id, 'player');
 
-    expect(next.pirates!.factions[current.id].tributeByCiv.player).toBeUndefined();
-    expect(next.pirates!.factions[other.id].tributeByCiv.player).toBeDefined();
+    expect(fixtureValue(next.pirates!.factions[current.id]).tributeByCiv.player).toBeUndefined();
+    expect(fixtureValue(next.pirates!.factions[other.id]).tributeByCiv.player).toBeDefined();
   });
 
   it('creates one demand only for positive projected income and reminds no more often than every eight rounds', () => {
@@ -184,7 +185,7 @@ describe('pirate tribute', () => {
     expect(reminder.reminderDue).toBe(true);
 
     const noIncome = stateFixture();
-    noIncome.civilizations.player.gold = 0;
+    fixtureValue(noIncome.civilizations.player).gold = 0;
     const noIncomeFaction = addFaction(noIncome);
     expect(refreshPirateTributeDemand(noIncome, noIncomeFaction.id, 'player').state).toBe(noIncome);
   });
@@ -215,18 +216,18 @@ describe('pirate contracts', () => {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: { planned: null, lastRelocatedRound: null },
     }, 5));
     addUnit(state, 'flagship', 'pirate_mothership', current.id, { q: 4, r: 4 });
-    state.civilizations.player.diplomacy.relationships['ai-1'] = 0;
+    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
     addCity(state, 'target-port', 'ai-1', { q: 8, r: 8 });
-    state.map.tiles['8,8'] = { ...state.map.tiles['8,8'], terrain: 'plains' };
-    state.map.tiles['8,7'] = { ...state.map.tiles['8,7'], terrain: 'coast' };
+    state.map.tiles['8,8'] = { ...fixtureValue(state.map.tiles['8,8']), terrain: 'plains' };
+    state.map.tiles['8,7'] = { ...fixtureValue(state.map.tiles['8,7']), terrain: 'coast' };
 
     // Unexplored (absent key) is NOT knowledge — the query must answer through
     // `getVisibility`, where "absent" means `unexplored`, not a false positive.
-    expect(state.civilizations.player.visibility.tiles['8,8']).toBeUndefined();
+    expect(fixtureValue(state.civilizations.player).visibility.tiles['8,8']).toBeUndefined();
     expect(getPirateContractQuote(state, current.id, 'player', 'ai-1').available).toBe(false);
 
     // Seen-then-fogged is earned knowledge and must still count.
-    state.civilizations.player.visibility.tiles['8,8'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['8,8'] = 'fog';
     expect(getPirateContractQuote(state, current.id, 'player', 'ai-1').available).toBe(true);
   });
 
@@ -243,7 +244,7 @@ describe('pirate contracts', () => {
     expect(quote.durationRounds).toBe(8);
     const hired = hirePirateFlotilla(state, current.id, 'player', 'ai-1');
     expect(hired.success).toBe(true);
-    expect(hired.state.pirates!.factions[current.id].contract).toMatchObject({
+    expect(fixtureValue(hired.state.pirates!.factions[current.id]).contract).toMatchObject({
       employerId: 'player', targetId: 'ai-1', startedRound: 20, expiresAfterRound: 28,
     });
     expect(getPirateTributeQuote(hired.state, current.id, 'player').available).toBe(false);
@@ -267,7 +268,7 @@ describe('pirate contracts', () => {
       employerId: 'player', targetId: 'ai-1', startedRound: 12, expiresAfterRound: 28,
       successfulRaidCount: 0, exposed: false, exposureResolvedRaidKeys: [],
     };
-    state.civilizations['ai-1'].diplomacy.relationships.player = 10;
+    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 10;
 
     let exposedResult: ReturnType<typeof recordPirateContractRaid> | undefined;
     for (let index = 0; index < 100 && !exposedResult?.exposed; index++) {
@@ -276,19 +277,19 @@ describe('pirate contracts', () => {
       if (result.exposed) exposedResult = result;
     }
     expect(exposedResult?.exposed).toBe(true);
-    expect(state.civilizations['ai-1'].diplomacy.relationships.player).toBe(-20);
-    expect(state.civilizations['ai-1'].diplomacy.atWarWith).not.toContain('player');
-    expect(state.civilizations.player.diplomacy.atWarWith).not.toContain('ai-1');
-    expect(state.civilizations['ai-1'].diplomacy.events.at(-1)).toMatchObject({
+    expect(fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player).toBe(-20);
+    expect(fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith).not.toContain('player');
+    expect(fixtureValue(state.civilizations.player).diplomacy.atWarWith).not.toContain('ai-1');
+    expect(fixtureValue(state.civilizations['ai-1']).diplomacy.events.at(-1)).toMatchObject({
       type: 'pirate_contract_exposed', otherCiv: 'player', weight: -30,
     });
-    expect(state.notificationLog!['ai-1'].at(-1)?.message).toMatch(/employer/i);
-    expect(state.notificationLog!.player.at(-1)?.message).toMatch(/exposed/i);
+    expect(fixtureValue(state.notificationLog!['ai-1']).at(-1)?.message).toMatch(/employer/i);
+    expect(fixtureValue(state.notificationLog!.player).at(-1)?.message).toMatch(/exposed/i);
 
-    const raidsBefore = state.pirates!.factions[current.id].contract!.successfulRaidCount;
-    const duplicate = recordPirateContractRaid(state, current.id, state.pirates!.factions[current.id].contract!.exposureResolvedRaidKeys[0]);
+    const raidsBefore = fixtureValue(state.pirates!.factions[current.id]).contract!.successfulRaidCount;
+    const duplicate = recordPirateContractRaid(state, current.id, fixtureValue(fixtureValue(state.pirates!.factions[current.id]).contract!.exposureResolvedRaidKeys[0]));
     expect(duplicate.state).toBe(state);
-    expect(duplicate.state.pirates!.factions[current.id].contract!.successfulRaidCount).toBe(raidsBefore);
+    expect(fixtureValue(duplicate.state.pirates!.factions[current.id]).contract!.successfulRaidCount).toBe(raidsBefore);
   });
 });
 
@@ -304,10 +305,10 @@ describe('enclave assault and canonical destruction', () => {
     delete state.units.guard;
     current.shipIds = [];
     expect(getEnclaveAssaultPreview(state, current.id, 'attacker').available).toBe(true);
-    state.units.attacker.hasActed = true;
+    fixtureValue(state.units.attacker).hasActed = true;
     expect(getEnclaveAssaultPreview(state, current.id, 'attacker').available).toBe(false);
-    state.units.attacker.hasActed = false;
-    state.units.attacker.type = 'transport';
+    fixtureValue(state.units.attacker).hasActed = false;
+    fixtureValue(state.units.attacker).type = 'transport';
     expect(getEnclaveAssaultPreview(state, current.id, 'attacker').available).toBe(false);
   });
 
@@ -321,10 +322,10 @@ describe('enclave assault and canonical destruction', () => {
       expect(result.success).toBe(true);
       expect(result.damageToHeadquarters).toBe(preview.damageToHeadquarters);
       expect(result.counterfireDamage).toBe(preview.counterfireDamage);
-      expect(result.state.pirates!.factions[current.id].headquarters).toMatchObject({
+      expect(fixtureValue(result.state.pirates!.factions[current.id]).headquarters).toMatchObject({
         integrity: 100 - preview.damageToHeadquarters,
       });
-      expect(result.state.units.attacker.health).toBe(100 - preview.counterfireDamage);
+      expect(fixtureValue(result.state.units.attacker).health).toBe(100 - preview.counterfireDamage);
       expect(result.state.units.attacker).toMatchObject({ hasActed: true, movementPointsLeft: 0 });
       expect(preview.counterfireDamage === 0).toBe(behavior === 'patrolling');
     }
@@ -334,7 +335,7 @@ describe('enclave assault and canonical destruction', () => {
     const state = stateFixture();
     const current = addFaction(state, faction('blockading'));
     addUnit(state, 'attacker', 'trireme', 'player', { q: 5, r: 4 });
-    state.units.attacker = { ...state.units.attacker, health: 1, geneTherapyReady: true };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), health: 1, geneTherapyReady: true };
 
     const preview = getEnclaveAssaultPreview(state, current.id, 'attacker');
     const result = assaultPirateEnclave(state, current.id, 'attacker');
@@ -358,7 +359,7 @@ describe('enclave assault and canonical destruction', () => {
     const bounty = getPirateBounty('blockading', 3);
     expect(result.destroyed).toBe(true);
     expect(result.state.pirates!.factions[current.id]).toBeUndefined();
-    expect(result.state.civilizations.player.gold).toBe(500 + bounty);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(500 + bounty);
     expect(result.state.pirates!.history.filter(entry => entry.kind === 'destroyed')).toHaveLength(1);
     expect(result.state.pirates!.pressure.suppression).toHaveLength(1);
     expect(result.events.filter(event => event.type === 'faction-destroyed')).toHaveLength(1);
@@ -369,7 +370,7 @@ describe('enclave assault and canonical destruction', () => {
     expect(repeated.destroyed).toBe(false);
     expect(repeated.state).toBe(result.state);
     expect(repeated.events).toEqual([]);
-    expect(repeated.state.civilizations.player.gold).toBe(500 + bounty);
+    expect(fixtureValue(repeated.state.civilizations.player).gold).toBe(500 + bounty);
     expect(repeated.state.pirates!.history.filter(entry => entry.kind === 'destroyed')).toHaveLength(1);
     expect(repeated.state.pirates!.pressure.suppression).toHaveLength(1);
   });

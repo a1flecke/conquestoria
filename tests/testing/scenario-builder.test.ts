@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildScenario } from '@/testing/scenario-builder';
 import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/testing/scenario-types';
@@ -40,14 +41,14 @@ describe('buildScenario', () => {
     const site = getCoastStudySite(coast satisfies FreightCoast);
     const definition = SCENARIOS[name];
     expect(definition, 'the named coast is playable through the scenario loader').toBeDefined();
-    const state = buildScenario(definition);
+    const state = buildScenario(fixtureValue(definition));
     const viewer = state.currentPlayer;
     const project = state.freightProject!;
     const trader = Object.values(state.units).find(unit => unit.owner === viewer && unit.type === 'naval_trader')!;
     const home = state.cities[project.homeCityId]!;
     expect(home.productionQueue).toEqual([]);
     expect(trader.committedToRouteId).toBeUndefined();
-    expect(state.civilizations[viewer].cities.length).toBeGreaterThan(1);
+    expect(fixtureValue(state.civilizations[viewer]).cities.length).toBeGreaterThan(1);
     const options = { originCityId: home.id };
     const destinations = () => getEntitledTradeDestinations(state, viewer, trader.id, options);
     const comparison = getCapitalComparison(state, viewer, site);
@@ -56,15 +57,15 @@ describe('buildScenario', () => {
     const supplier = Object.values(state.cities).find(city => city.name === comparison?.coalSupplierName)!;
     expect(destinations().find(row => row.cityId === supplier.id)?.eligible).toBe(currentRounds !== undefined);
     const fog = structuredClone(state);
-    delete fog.civilizations[viewer].visibility.tiles[gate];
+    delete fixtureValue(fog.civilizations[viewer]).visibility.tiles[gate];
     expect(getCapitalComparison(fog, viewer, site)?.passage).toBeUndefined();
     const offer = comparison!.passage!;
     const bus = new EventBus();
     const opened = applyCapitalOffer(state, viewer, offer, bus, site);
     if (!opened.ok) throw new Error(opened.message);
-    expect(opened.state.map.tiles[gate].freightPassage?.open).toBe(true);
-    expect(opened.state.civilizations[viewer].gold).toBe(state.civilizations[viewer].gold - offer.cost);
-    expect(opened.state.cities[home.id].productionQueue).toEqual(home.productionQueue);
+    expect(fixtureValue(opened.state.map.tiles[gate]).freightPassage?.open).toBe(true);
+    expect(fixtureValue(opened.state.civilizations[viewer]).gold).toBe(fixtureValue(state.civilizations[viewer]).gold - offer.cost);
+    expect(fixtureValue(opened.state.cities[home.id]).productionQueue).toEqual(home.productionQueue);
     expect(applyCapitalOffer(opened.state, viewer, offer, bus, site).ok).toBe(false);
     expect(getEntitledTradeDestinations(opened.state, viewer, trader.id, options)
       .find(row => row.cityId === supplier.id)?.eligible).toBe(true);
@@ -92,12 +93,12 @@ describe('buildScenario', () => {
     const site = getCoastStudySite('01');
     const viewer = state.currentPlayer;
     expect(getCapitalComparison(state, viewer, site)?.passage).toBeDefined();
-    state.units[site.trader].hasActed = true;
+    fixtureValue(state.units[site.trader]).hasActed = true;
     const comparison = getCapitalComparison(state, viewer, site);
     expect(comparison?.freeGold).toBeGreaterThan(site.passageCost);
     expect(comparison?.passage).toBeUndefined();
     expect(comparison?.passageBlocker).toBe('unit-unavailable');
-    expect(comparison?.traderPosition).toEqual(state.units[site.trader].position);
+    expect(comparison?.traderPosition).toEqual(fixtureValue(state.units[site.trader]).position);
   });
 
   it('charts the coast detour for a naval route with no coal order', () => {
@@ -155,7 +156,7 @@ describe('buildScenario', () => {
     };
     const state = buildScenario(definition);
     expect(Object.keys(state.civilizations)).toEqual(['player', 'ai-1']);
-    expect(state.civilizations.player.units.length).toBeGreaterThan(0);
+    expect(fixtureValue(state.civilizations.player).units.length).toBeGreaterThan(0);
     expect(state.map.tiles).toBeDefined();
   });
 });
@@ -177,7 +178,7 @@ describe('unit step', () => {
     expect(scout).toBeDefined();
     expect(scout!.movementPointsLeft).toBe(3); // UNIT_DEFINITIONS.scout.movementPoints -- proves createUnit ran
     expect(scout!.health).toBe(40); // proves the override layered on top
-    expect(state.civilizations.player.units).toContain(scout!.id);
+    expect(fixtureValue(state.civilizations.player).units).toContain(scout!.id);
   });
 
   it('works identically for an AI-owned civId', () => {
@@ -194,7 +195,7 @@ describe('unit step', () => {
     const state = buildScenario(definition);
     const warrior = Object.values(state.units).find(u => u.type === 'warrior' && u.owner === 'ai-1');
     expect(warrior).toBeDefined();
-    expect(state.civilizations['ai-1'].units).toContain(warrior!.id);
+    expect(fixtureValue(state.civilizations['ai-1']).units).toContain(warrior!.id);
   });
 
   it('throws ScenarioError on an invalid coordinate', () => {
@@ -267,10 +268,10 @@ describe('city step', () => {
     expect(city).toBeDefined();
     expect(city!.owner).toBe('ai-1');
     expect(city!.name.length).toBeGreaterThan(0); // proves foundCity's naming ran, not a hand literal
-    expect(state.civilizations['ai-1'].cities).toContain(city!.id);
+    expect(fixtureValue(state.civilizations['ai-1']).cities).toContain(city!.id);
     // city has no garrison unit
     expect(Object.values(state.units).some(u => hexKey(u.position) === hexKey(city!.position))).toBe(false);
-    expect(state.map.tiles[hexKey({ q: 1, r: 0 })].owner).toBe('ai-1'); // territory recalculated
+    expect(fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).owner).toBe('ai-1'); // territory recalculated
   });
 
   it('rejects founding on an already-occupied tile unless unsafe: true', () => {
@@ -381,7 +382,7 @@ describe('tech step', () => {
       steps: [{ kind: 'tech', civId: 'player', techIds: ['pottery', 'bronze-working'] }],
     };
     const state = buildScenario(definition);
-    expect(state.civilizations.player.techState.completed).toEqual(
+    expect(fixtureValue(state.civilizations.player).techState.completed).toEqual(
       expect.arrayContaining(['pottery', 'bronze-working']),
     );
   });
@@ -408,8 +409,8 @@ describe('diplomacy step', () => {
       steps: [{ kind: 'diplomacy', civA: 'player', civB: 'ai-1', status: 'war' }],
     };
     const state = buildScenario(definition);
-    expect(state.civilizations.player.diplomacy.atWarWith).toContain('ai-1');
-    expect(state.civilizations['ai-1'].diplomacy.atWarWith).toContain('player');
+    expect(fixtureValue(state.civilizations.player).diplomacy.atWarWith).toContain('ai-1');
+    expect(fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith).toContain('player');
   });
 
   it('makes peace bilaterally after a war step', () => {
@@ -424,8 +425,8 @@ describe('diplomacy step', () => {
       ],
     };
     const state = buildScenario(definition);
-    expect(state.civilizations.player.diplomacy.atWarWith).not.toContain('ai-1');
-    expect(state.civilizations['ai-1'].diplomacy.atWarWith).not.toContain('player');
+    expect(fixtureValue(state.civilizations.player).diplomacy.atWarWith).not.toContain('ai-1');
+    expect(fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith).not.toContain('player');
   });
 
   it('signs an alliance treaty bilaterally', () => {
@@ -437,10 +438,10 @@ describe('diplomacy step', () => {
       steps: [{ kind: 'diplomacy', civA: 'player', civB: 'ai-1', status: 'alliance' }],
     };
     const state = buildScenario(definition);
-    const playerTreaty = state.civilizations.player.diplomacy.treaties.find(
+    const playerTreaty = fixtureValue(state.civilizations.player).diplomacy.treaties.find(
       t => t.type === 'alliance' && t.civA === 'player' && t.civB === 'ai-1',
     );
-    const aiTreaty = state.civilizations['ai-1'].diplomacy.treaties.find(
+    const aiTreaty = fixtureValue(state.civilizations['ai-1']).diplomacy.treaties.find(
       t => t.type === 'alliance' && t.civA === 'ai-1' && t.civB === 'player',
     );
     expect(playerTreaty).toBeDefined();
@@ -469,7 +470,7 @@ describe('gold step', () => {
       steps: [{ kind: 'gold', civId: 'player', amount: 250 }],
     };
     const state = buildScenario(definition);
-    expect(state.civilizations.player.gold).toBe(250);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(250);
   });
 
   it('throws ScenarioError on an unknown civId', () => {
@@ -510,6 +511,6 @@ describe('hot-seat base', () => {
     expect(state.hotSeat).toBeDefined();
     const scout = Object.values(state.units).find(u => u.type === 'scout' && u.owner === 'player-1');
     expect(scout).toBeDefined();
-    expect(state.civilizations['player-1'].visibility.tiles[hexKey({ q: 0, r: 0 })]).toBe('visible');
+    expect(fixtureValue(state.civilizations['player-1']).visibility.tiles[hexKey({ q: 0, r: 0 })]).toBe('visible');
   });
 });

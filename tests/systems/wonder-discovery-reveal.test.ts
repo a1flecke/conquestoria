@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameEvents, GameState } from '@/core/types';
@@ -10,7 +11,7 @@ function makeState(): GameState {
     tile.wonder = null;
     tile.owner = null;
   }
-  state.map.tiles[hexKey({ q: 2, r: 3 })].wonder = 'great_volcano';
+  fixtureValue(state.map.tiles[hexKey({ q: 2, r: 3 })]).wonder = 'great_volcano';
   state.discoveredWonders = { great_volcano: 'ai-1' };
   state.wonderDiscoverers = { great_volcano: ['ai-1', 'player'] };
   return state;
@@ -68,7 +69,7 @@ describe('wonder-discovery-reveal', () => {
 
   it('does not invent video previews for unsupported natural reveal wonders', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 1, r: 0 })].wonder = 'crystal_caverns';
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'crystal_caverns';
     state.wonderDiscoverers.crystal_caverns = ['player'];
 
     const item = buildWonderDiscoveryRevealItem(
@@ -83,7 +84,7 @@ describe('wonder-discovery-reveal', () => {
 
   it('includes a Stage 3B silent natural reveal video preview', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 1, r: 0 })].wonder = 'coral_reef';
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'coral_reef';
     state.wonderDiscoverers.coral_reef = ['player'];
 
     const item = buildWonderDiscoveryRevealItem(
@@ -102,7 +103,7 @@ describe('wonder-discovery-reveal', () => {
 
   it('includes a Stage 3C silent natural reveal video preview', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 1, r: 0 })].wonder = 'singing_sands';
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).wonder = 'singing_sands';
     state.wonderDiscoverers.singing_sands = ['player'];
 
     const item = buildWonderDiscoveryRevealItem(
@@ -121,9 +122,9 @@ describe('wonder-discovery-reveal', () => {
 
   it('allows separate human civs to receive their own reveal on their own turn', () => {
     const state = makeState();
-    state.civilizations['player-2'] = { ...state.civilizations.player, id: 'player-2', name: 'Second Human', isHuman: true };
+    state.civilizations['player-2'] = { ...fixtureValue(state.civilizations.player), id: 'player-2', name: 'Second Human', isHuman: true };
     state.currentPlayer = 'player-2';
-    state.wonderDiscoverers.great_volcano.push('player-2');
+    fixtureValue(state.wonderDiscoverers.great_volcano).push('player-2');
 
     const item = buildWonderDiscoveryRevealItem(state, 'player-2', event({ civId: 'player-2' }));
 
@@ -132,8 +133,8 @@ describe('wonder-discovery-reveal', () => {
 
   it('does not expose hidden live tile details', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 2, r: 3 })].terrain = 'volcanic';
-    state.map.tiles[hexKey({ q: 2, r: 3 })].owner = 'ai-1';
+    fixtureValue(state.map.tiles[hexKey({ q: 2, r: 3 })]).terrain = 'volcanic';
+    fixtureValue(state.map.tiles[hexKey({ q: 2, r: 3 })]).owner = 'ai-1';
 
     const item = buildWonderDiscoveryRevealItem(state, 'player', event());
 

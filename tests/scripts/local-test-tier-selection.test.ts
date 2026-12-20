@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
@@ -39,7 +40,7 @@ function declaredIntensiveSimulationFiles(): string[] {
   const contents = readFileSync(TIER_SCRIPT, 'utf8');
   const match = contents.match(/SLOW_TEST_FILES="([\s\S]*?)"/);
   expect(match, 'SLOW_TEST_FILES must remain a quoted manifest').not.toBeNull();
-  return match![1].split('\n').filter(Boolean).sort();
+  return fixtureValue(match![1]).split('\n').filter(Boolean).sort();
 }
 
 describe('#1075 real Vitest local-tier selection', () => {

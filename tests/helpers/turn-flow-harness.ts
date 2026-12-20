@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import { vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -25,7 +26,7 @@ import { createModuleBackedSaveRepository } from './module-backed-save-repositor
  * instead of the behavior under test.
  */
 export function clearRequiredChoices(state: GameState, civId: string): void {
-  const civ = state.civilizations[civId];
+  const civ = fixtureValue(state.civilizations[civId]);
   civ.techState.currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
   for (const city of Object.values(state.cities)) {
     if (city.owner === civId && city.productionQueue.length === 0) {
@@ -39,7 +40,7 @@ export function makeFixture(): GameState {
   state.currentPlayer = 'player';
   state.units = {};
   Object.keys(state.civilizations).forEach((civId, index) => {
-    const civilization = state.civilizations[civId];
+    const civilization = fixtureValue(state.civilizations[civId]);
     civilization.units = [];
     const city = foundCity(civId, { q: index, r: 1 }, state.map, idCounters);
     city.id = `${civId}-survival-city`;
@@ -112,7 +113,7 @@ export function baseDeps(state: GameState, overrides: Partial<TurnFlowController
     showNotification: vi.fn(),
     updateHUD: vi.fn(),
     setBlockingOverlay,
-    currentCiv: () => session.getState().civilizations[session.getState().currentPlayer],
+    currentCiv: () => fixtureValue(session.getState().civilizations[session.getState().currentPlayer]),
     getUnitTurnFlow: () => ({ showEndTurnUnitWarningIfNeeded: () => false }),
     deselectUnit: vi.fn(),
     selectNextUnit: vi.fn(),

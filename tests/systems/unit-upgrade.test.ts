@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   applyUnitUpgradeToState,
@@ -263,7 +264,7 @@ describe('trainedFromBuilding upgrade gate (Stealth Airbase)', () => {
 
   it('applyUnitUpgradeToState rejects the upgrade when the host city lacks the required building', () => {
     const state = createNewGame(undefined, 'building-gate-upgrade', 'small');
-    const civ = state.civilizations.player;
+    const civ = fixtureValue(state.civilizations.player);
     const source = civ.units.map(id => state.units[id]).find(Boolean)!;
     const city = foundCity(civ.id, source.position, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -282,7 +283,7 @@ describe('trainedFromBuilding upgrade gate (Stealth Airbase)', () => {
 
   it('applyUnitUpgradeToState allows the upgrade once stealth_airbase is present in the host city', () => {
     const state = createNewGame(undefined, 'building-gate-upgrade-ok', 'small');
-    const civ = state.civilizations.player;
+    const civ = fixtureValue(state.civilizations.player);
     const source = civ.units.map(id => state.units[id]).find(Boolean)!;
     const city = foundCity(civ.id, source.position, state.map, state.idCounters);
     city.buildings = [...city.buildings, 'stealth_airbase'];
@@ -298,7 +299,7 @@ describe('trainedFromBuilding upgrade gate (Stealth Airbase)', () => {
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'stealth_bomber');
 
     expect(result.upgraded).toBe(true);
-    expect(result.state.units['upgrade-unit'].type).toBe('stealth_bomber');
+    expect(fixtureValue(result.state.units['upgrade-unit']).type).toBe('stealth_bomber');
   });
 });
 
@@ -316,7 +317,7 @@ describe('getUpgradeCost', () => {
 describe('applyUnitUpgradeToState', () => {
   function setup() {
     const state = createNewGame(undefined, 'whole-state-upgrade', 'small');
-    const civ = state.civilizations.player;
+    const civ = fixtureValue(state.civilizations.player);
     const source = civ.units.map(id => state.units[id]).find(Boolean)!;
     const city = foundCity(civ.id, source.position, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -335,27 +336,27 @@ describe('applyUnitUpgradeToState', () => {
     // The unpaid primitive (`applyUpgrade`, "caller is responsible for deducting civ.gold") is no
     // longer exported: the only way to upgrade a unit is the command that takes the gold with it.
     const { state, source } = setup();
-    state.units['upgrade-unit'].experience = 3;
-    const goldBefore = state.civilizations.player.gold;
+    fixtureValue(state.units['upgrade-unit']).experience = 3;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
 
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'spy_informant');
 
     expect(result.upgraded).toBe(true);
     const upgraded = result.state.units['upgrade-unit'];
-    expect(upgraded.type).toBe('spy_informant');
-    expect(upgraded.health).toBe(41);
-    expect(upgraded.experience).toBe(3);
-    expect(upgraded.hasActed).toBe(true);
-    expect(upgraded.movementPointsLeft).toBe(0);
-    expect(upgraded.id).toBe(source.id);
-    expect(upgraded.owner).toBe(source.owner);
-    expect(upgraded.position).toEqual(source.position);
-    expect(result.state.civilizations.player.gold).toBe(goldBefore - 25);
+    expect(fixtureValue(upgraded).type).toBe('spy_informant');
+    expect(fixtureValue(upgraded).health).toBe(41);
+    expect(fixtureValue(upgraded).experience).toBe(3);
+    expect(fixtureValue(upgraded).hasActed).toBe(true);
+    expect(fixtureValue(upgraded).movementPointsLeft).toBe(0);
+    expect(fixtureValue(upgraded).id).toBe(source.id);
+    expect(fixtureValue(upgraded).owner).toBe(source.owner);
+    expect(fixtureValue(upgraded).position).toEqual(source.position);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(goldBefore - 25);
   });
 
   it('a refused upgrade takes no gold and changes nothing', () => {
     const { state } = setup();
-    state.civilizations.player.gold = 1;
+    fixtureValue(state.civilizations.player).gold = 1;
 
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'spy_informant');
 
@@ -370,7 +371,7 @@ describe('applyUnitUpgradeToState', () => {
 
   it('evaluates a legal upgrade with its cost and preserved-state preview', () => {
     const { state } = setup();
-    state.units['upgrade-unit'].experience = 3;
+    fixtureValue(state.units['upgrade-unit']).experience = 3;
 
     expect(evaluateUnitUpgrade(state, 'upgrade-unit', 'spy_informant')).toMatchObject({
       canUpgrade: true,
@@ -398,9 +399,9 @@ describe('applyUnitUpgradeToState', () => {
   it.each(['explorer', 'standard', 'veteran'] as const)('keeps Knight -> Cuirassier legality identical on %s', challenge => {
     const { state } = setup();
     state.opponentChallenge = challenge;
-    state.units['upgrade-unit'].type = 'knight';
-    state.civilizations.player.gold = 1000;
-    state.civilizations.player.techState.completed = [
+    fixtureValue(state.units['upgrade-unit']).type = 'knight';
+    fixtureValue(state.civilizations.player).gold = 1000;
+    fixtureValue(state.civilizations.player).techState.completed = [
       'animal-husbandry', 'bronze-working', 'iron-forging', 'rifle-tactics', 'professional-army',
     ];
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
@@ -423,9 +424,9 @@ describe('applyUnitUpgradeToState', () => {
 
   it('reports exact missing materials instead of a generic tech failure', () => {
     const { state } = setup();
-    state.units['upgrade-unit'].type = 'knight';
-    state.civilizations.player.gold = 1000;
-    state.civilizations.player.techState.completed = [
+    fixtureValue(state.units['upgrade-unit']).type = 'knight';
+    fixtureValue(state.civilizations.player).gold = 1000;
+    fixtureValue(state.civilizations.player).techState.completed = [
       'animal-husbandry', 'bronze-working', 'iron-forging', 'rifle-tactics', 'professional-army',
     ];
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
@@ -456,9 +457,9 @@ describe('applyUnitUpgradeToState', () => {
 
   it('pays a finite coal soft term on upgrade and leaves normal cost without coal', () => {
     const { state } = setup();
-    state.units['upgrade-unit'].type = 'frigate';
-    state.civilizations.player.gold = 1000;
-    state.civilizations.player.techState.completed = [
+    fixtureValue(state.units['upgrade-unit']).type = 'frigate';
+    fixtureValue(state.civilizations.player).gold = 1000;
+    fixtureValue(state.civilizations.player).techState.completed = [
       'steam-power', 'ironclad-warships',
     ];
     grantTestResourceAccess(state, 'player', ['coal']);
@@ -475,22 +476,22 @@ describe('applyUnitUpgradeToState', () => {
     expect(withCoal.canUpgrade).toBe(true);
     const upgraded = applyUnitUpgradeToState(state, 'upgrade-unit', 'ironclad');
     expect(upgraded.upgraded).toBe(true);
-    expect(upgraded.state.materialReservesByCiv!.player.balances['resource:coal'])
+    expect(fixtureValue(upgraded.state.materialReservesByCiv!.player).balances['resource:coal'])
       .toEqual({ native: 0, imported: 0 });
 
     const noCoal = setup();
-    noCoal.state.units['upgrade-unit'].type = 'frigate';
-    noCoal.state.civilizations.player.gold = 1000;
-    noCoal.state.civilizations.player.techState.completed = ['steam-power', 'ironclad-warships'];
+    fixtureValue(noCoal.state.units['upgrade-unit']).type = 'frigate';
+    fixtureValue(noCoal.state.civilizations.player).gold = 1000;
+    fixtureValue(noCoal.state.civilizations.player).techState.completed = ['steam-power', 'ironclad-warships'];
     const withoutCoal = evaluateUnitUpgrade(noCoal.state, 'upgrade-unit', 'ironclad');
     expect(withoutCoal.cost).toBeGreaterThan(withCoal.cost);
   });
 
   it('spends the full target recipe and half-cost gold exactly once', () => {
     const { state } = setup();
-    state.units['upgrade-unit'].type = 'knight';
-    state.civilizations.player.gold = 1000;
-    state.civilizations.player.techState.completed = [
+    fixtureValue(state.units['upgrade-unit']).type = 'knight';
+    fixtureValue(state.civilizations.player).gold = 1000;
+    fixtureValue(state.civilizations.player).techState.completed = [
       'animal-husbandry', 'bronze-working', 'iron-forging', 'rifle-tactics', 'professional-army',
     ];
     grantTestResourceAccess(state, 'player', ['horses', 'iron']);
@@ -508,15 +509,15 @@ describe('applyUnitUpgradeToState', () => {
 
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'cuirassier');
     expect(result.upgraded).toBe(true);
-    expect(result.state.units['upgrade-unit'].type).toBe('cuirassier');
-    expect(result.state.civilizations.player.gold).toBe(925);
-    expect(result.state.materialReservesByCiv!.player.balances).toEqual({
+    expect(fixtureValue(result.state.units['upgrade-unit']).type).toBe('cuirassier');
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(925);
+    expect(fixtureValue(result.state.materialReservesByCiv!.player).balances).toEqual({
       'resource:horses': { native: 0, imported: 0 },
       'resource:iron': { native: 0, imported: 0 },
     });
     // The source state is untouched.
-    expect(state.units['upgrade-unit'].type).toBe('knight');
-    expect(state.civilizations.player.gold).toBe(1000);
+    expect(fixtureValue(state.units['upgrade-unit']).type).toBe('knight');
+    expect(fixtureValue(state.civilizations.player).gold).toBe(1000);
   });
 
   it('reports every missing conjunctive target technology', () => {
@@ -534,8 +535,8 @@ describe('applyUnitUpgradeToState', () => {
 
   it('reports an overlapping source and target technology requirement only once', () => {
     const { state, city } = setup();
-    state.units['upgrade-unit'].type = 'archer';
-    state.civilizations.player.techState.completed = [];
+    fixtureValue(state.units['upgrade-unit']).type = 'archer';
+    fixtureValue(state.civilizations.player).techState.completed = [];
     city.buildings = [];
 
     const missing = evaluateUnitUpgrade(state, 'upgrade-unit', 'crossbowman').missing;
@@ -550,16 +551,16 @@ describe('applyUnitUpgradeToState', () => {
     const definitions = TRAINABLE_UNITS.map(entry => entry.type === 'tank'
       ? { ...entry, obsoletedByTech: 'armored-tactics', upgradesTo: 'attack_helicopter' as const }
       : entry);
-    state.units['upgrade-unit'].type = 'tank';
-    state.civilizations.player.gold = 1000;
-    state.civilizations.player.techState.completed = ['tank-warfare', 'armored-tactics', 'helicopter-warfare'];
+    fixtureValue(state.units['upgrade-unit']).type = 'tank';
+    fixtureValue(state.civilizations.player).gold = 1000;
+    fixtureValue(state.civilizations.player).techState.completed = ['tank-warfare', 'armored-tactics', 'helicopter-warfare'];
     city.buildings = ['helicopter_base'];
     for (const id of ['helicopter-1', 'helicopter-2']) {
       state.units[id] = {
-        ...state.units['upgrade-unit'], id, type: 'attack_helicopter',
+        ...fixtureValue(state.units['upgrade-unit']), id, type: 'attack_helicopter',
         airBase: { kind: 'city', cityId: city.id },
       };
-      state.civilizations.player.units.push(id);
+      fixtureValue(state.civilizations.player).units.push(id);
     }
 
     expect(evaluateUnitUpgrade(state, 'upgrade-unit', 'attack_helicopter', definitions).missing)
@@ -568,13 +569,13 @@ describe('applyUnitUpgradeToState', () => {
 
   it('blocks the real Armored Car transition when the host Helicopter Base is full', () => {
     const { state, city } = setup();
-    state.units['upgrade-unit'].type = 'armored_car' as any;
-    state.civilizations.player.gold = 1000;
-    state.civilizations.player.techState.completed = ['motorized-transport', 'helicopter-warfare'];
+    fixtureValue(state.units['upgrade-unit']).type = 'armored_car' as any;
+    fixtureValue(state.civilizations.player).gold = 1000;
+    fixtureValue(state.civilizations.player).techState.completed = ['motorized-transport', 'helicopter-warfare'];
     city.buildings = ['helicopter_base'];
     for (const id of ['helicopter-1', 'helicopter-2']) {
-      state.units[id] = { ...state.units['upgrade-unit'], id, type: 'attack_helicopter', airBase: { kind: 'city', cityId: city.id } };
-      state.civilizations.player.units.push(id);
+      state.units[id] = { ...fixtureValue(state.units['upgrade-unit']), id, type: 'attack_helicopter', airBase: { kind: 'city', cityId: city.id } };
+      fixtureValue(state.civilizations.player).units.push(id);
     }
     expect(evaluateUnitUpgrade(state, 'upgrade-unit', 'attack_helicopter').missing)
       .toContainEqual({ kind: 'air-base', reason: 'base-full' });
@@ -582,9 +583,9 @@ describe('applyUnitUpgradeToState', () => {
 
   it('bases the real Armored Car successor at its host Helicopter Base', () => {
     const { state, city } = setup();
-    state.units['upgrade-unit'].type = 'armored_car' as any;
-    state.civilizations.player.gold = 1000;
-    state.civilizations.player.techState.completed = ['motorized-transport', 'helicopter-warfare'];
+    fixtureValue(state.units['upgrade-unit']).type = 'armored_car' as any;
+    fixtureValue(state.civilizations.player).gold = 1000;
+    fixtureValue(state.civilizations.player).techState.completed = ['motorized-transport', 'helicopter-warfare'];
     city.buildings = ['helicopter_base'];
     expect(applyUnitUpgradeToState(state, 'upgrade-unit', 'attack_helicopter').state.units['upgrade-unit'])
       .toMatchObject({ type: 'attack_helicopter', airBase: { kind: 'city', cityId: city.id } });
@@ -592,16 +593,16 @@ describe('applyUnitUpgradeToState', () => {
 
   it('does not turn a land unit riding a docked transport into an aircraft still aboard it', () => {
     const { state, city } = setup();
-    state.units['upgrade-unit'].type = 'armored_car' as any;
-    state.civilizations.player.gold = 1000;
-    state.civilizations.player.techState.completed = ['motorized-transport', 'helicopter-warfare'];
+    fixtureValue(state.units['upgrade-unit']).type = 'armored_car' as any;
+    fixtureValue(state.civilizations.player).gold = 1000;
+    fixtureValue(state.civilizations.player).techState.completed = ['motorized-transport', 'helicopter-warfare'];
     city.buildings = ['helicopter_base'];
-    state.units['upgrade-unit'].transportId = 'ship-1';
+    fixtureValue(state.units['upgrade-unit']).transportId = 'ship-1';
     state.units['ship-1'] = {
-      ...state.units['upgrade-unit'], id: 'ship-1', type: 'transport', transportId: undefined,
+      ...fixtureValue(state.units['upgrade-unit']), id: 'ship-1', type: 'transport', transportId: undefined,
       cargoUnitIds: ['upgrade-unit'],
     };
-    state.civilizations.player.units.push('ship-1');
+    fixtureValue(state.civilizations.player).units.push('ship-1');
     assertCargoReciprocity(state);
 
     const evaluation = evaluateUnitUpgrade(state, 'upgrade-unit', 'attack_helicopter');
@@ -610,9 +611,9 @@ describe('applyUnitUpgradeToState', () => {
     // The aircraft is based at the city it was re-equipped in and leaves the ship's hold.
     expect(evaluation.canUpgrade).toBe(true);
     expect(result.upgraded).toBe(true);
-    expect(result.state.units['upgrade-unit'].transportId).toBeUndefined();
-    expect(result.state.units['upgrade-unit'].airBase).toEqual({ kind: 'city', cityId: city.id });
-    expect(result.state.units['ship-1'].cargoUnitIds).toEqual([]);
+    expect(fixtureValue(result.state.units['upgrade-unit']).transportId).toBeUndefined();
+    expect(fixtureValue(result.state.units['upgrade-unit']).airBase).toEqual({ kind: 'city', cityId: city.id });
+    expect(fixtureValue(result.state.units['ship-1']).cargoUnitIds).toEqual([]);
     assertCargoReciprocity(result.state);
     assertAirBaseIntegrity(result.state);
   });
@@ -623,7 +624,7 @@ describe('applyUnitUpgradeToState', () => {
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'spy_informant');
 
     expect(result.upgraded).toBe(true);
-    expect(result.state.civilizations.player.gold).toBe(75);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(75);
     expect(result.state.units['upgrade-unit']).toMatchObject({
       type: 'spy_informant',
       health: 41,
@@ -639,7 +640,7 @@ describe('applyUnitUpgradeToState', () => {
       upgraded: false,
       reason: 'invalid-target',
     });
-    state.civilizations.player.gold = 24;
+    fixtureValue(state.civilizations.player).gold = 24;
     expect(applyUnitUpgradeToState(state, 'upgrade-unit', 'spy_informant')).toEqual({
       state,
       upgraded: false,
@@ -649,7 +650,7 @@ describe('applyUnitUpgradeToState', () => {
 
   it('synchronizes a matching spy record and does not mutate its input', () => {
     const { state } = setup();
-    state.espionage!.player.spies['upgrade-unit'] = makeTestSpy({
+    fixtureValue(state.espionage!.player).spies['upgrade-unit'] = makeTestSpy({
       id: 'upgrade-unit',
       unitType: 'spy_scout',
     });
@@ -658,7 +659,7 @@ describe('applyUnitUpgradeToState', () => {
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'spy_informant');
 
     expect(state).toEqual(before);
-    expect(result.state.espionage!.player.spies['upgrade-unit'].unitType)
+    expect(fixtureValue(fixtureValue(result.state.espionage!.player).spies['upgrade-unit']).unitType)
       .toBe('spy_informant');
   });
 });
@@ -769,7 +770,7 @@ describe('an upgrade carries only the bonuses its new type would be trained with
   /** A player city on the starting tile holding one unit of `type`; every tech known, gold to spare. */
   function upgradeWorld(seed: string, type: Unit['type'], civType = 'mongolia') {
     const state = createNewGame(undefined, seed, 'small');
-    const civ = state.civilizations.player;
+    const civ = fixtureValue(state.civilizations.player);
     civ.civType = civType;
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!;
     const city = foundCity(civ.id, anchor.position, state.map, state.idCounters);
@@ -815,7 +816,7 @@ describe('an upgrade carries only the bonuses its new type would be trained with
     const base = { kind: 'city' as const, cityId: city.id };
     for (const id of ['upgrade-unit', 'wing-2', 'wing-3']) {
       state.units[id] = { ...state.units['upgrade-unit']!, id, airBase: base };
-      if (!state.civilizations.player.units.includes(id)) state.civilizations.player.units.push(id);
+      if (!fixtureValue(state.civilizations.player).units.includes(id)) fixtureValue(state.civilizations.player).units.push(id);
     }
 
     const result = applyUnitUpgradeToState(state, 'upgrade-unit', 'wwii_fighter');

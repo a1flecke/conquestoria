@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -31,14 +32,14 @@ function spy(id: string, overrides: Partial<Spy> = {}): Spy {
 function fixture(spyOverrides: Partial<Spy> = {}) {
   let state = createNewGame(undefined, 'double-agent-reports', 'small');
   const targetCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  const startPos = state.units[state.civilizations[targetCivId].units[0]].position;
+  const startPos = fixtureValue(state.units[fixtureValue(fixtureValue(state.civilizations[targetCivId]).units[0])]).position;
   const city = foundCity(targetCivId, startPos, state.map, state.idCounters);
   state = {
     ...state,
     cities: { ...state.cities, [city.id]: { ...city, ownedTiles: [startPos] } },
     civilizations: {
       ...state.civilizations,
-      [targetCivId]: { ...state.civilizations[targetCivId], cities: [city.id], gold: 250 },
+      [targetCivId]: { ...fixtureValue(state.civilizations[targetCivId]), cities: [city.id], gold: 250 },
     },
     espionage: {
       player: {
@@ -54,8 +55,8 @@ function fixture(spyOverrides: Partial<Spy> = {}) {
 /** Run one mission to a success (the first turn whose draw succeeds), returning the resulting state. */
 function succeed(base: GameState, missionType: SpyMissionType): GameState {
   for (let turn = 1; turn <= 200; turn++) {
-    const started = startMissionState(base.espionage!.player, 'spy-1', missionType);
-    started.spies['spy-1'].currentMission!.turnsRemaining = 1;
+    const started = startMissionState(fixtureValue(base.espionage!.player), 'spy-1', missionType);
+    fixtureValue(started.spies['spy-1']).currentMission!.turnsRemaining = 1;
     const state: GameState = { ...base, turn, espionage: { ...base.espionage!, player: started } };
     const bus = new EventBus();
     let acquired = false;
@@ -70,19 +71,19 @@ describe('a double agent sends home false reports', () => {
   it('a loyal spy reports the true treasury and tech count, and records no false report', () => {
     const { state, targetCivId } = fixture();
     const result = succeed(state, 'gather_intel');
-    const report = result.espionage!.player.intelReports![targetCivId];
-    expect(report.treasury).toBe(250);
-    expect(report.completedTechCount).toBe(result.civilizations[targetCivId].techState.completed.length);
-    expect(result.espionage!.player.spies['spy-1'].falseReports).toBeUndefined();
+    const report = fixtureValue(result.espionage!.player).intelReports![targetCivId];
+    expect(fixtureValue(report).treasury).toBe(250);
+    expect(fixtureValue(report).completedTechCount).toBe(fixtureValue(result.civilizations[targetCivId]).techState.completed.length);
+    expect(fixtureValue(fixtureValue(result.espionage!.player).spies['spy-1']).falseReports).toBeUndefined();
   });
 
   it('a turned spy skews the treasury and remembers the report it falsified', () => {
     const { state, targetCivId } = fixture({ turnedBy: 'someone', feedsFalseIntel: true, turnedOnTurn: 0 });
     const result = succeed(state, 'gather_intel');
-    const report = result.espionage!.player.intelReports![targetCivId];
-    expect([125, 500]).toContain(report.treasury);
-    expect(result.espionage!.player.spies['spy-1'].falseReports).toEqual([
-      { kind: 'intel', key: targetCivId, turn: report.turn },
+    const report = fixtureValue(result.espionage!.player).intelReports![targetCivId];
+    expect([125, 500]).toContain(fixtureValue(report).treasury);
+    expect(fixtureValue(fixtureValue(result.espionage!.player).spies['spy-1']).falseReports).toEqual([
+      { kind: 'intel', key: targetCivId, turn: fixtureValue(report).turn },
     ]);
   });
 
@@ -90,8 +91,8 @@ describe('a double agent sends home false reports', () => {
     const honest = succeed(fixture().state, 'monitor_troops');
     const { state, cityId } = fixture({ turnedBy: 'someone', feedsFalseIntel: true, turnedOnTurn: 0 });
     const lying = succeed(state, 'monitor_troops');
-    const truth = honest.espionage!.player.troopObservations![cityId].units.length;
-    const told = lying.espionage!.player.troopObservations![cityId].units.length;
+    const truth = fixtureValue(fixtureValue(honest.espionage!.player).troopObservations![cityId]).units.length;
+    const told = fixtureValue(fixtureValue(lying.espionage!.player).troopObservations![cityId]).units.length;
     expect(told).not.toBe(truth);
     expect(told === truth * 2 || told < truth).toBe(true);
   });
@@ -100,41 +101,41 @@ describe('a double agent sends home false reports', () => {
 describe('debriefing a stationed spy', () => {
   it('takes the spy off missions until it ends', () => {
     const { state } = fixture();
-    const started = startDebrief(state.espionage!.player, 'spy-1', 10);
+    const started = startDebrief(fixtureValue(state.espionage!.player), 'spy-1', 10);
     expect(started.ok).toBe(true);
-    expect(started.state.spies['spy-1'].debriefUntilTurn).toBe(10 + DEBRIEF_TURNS);
+    expect(fixtureValue(started.state.spies['spy-1']).debriefUntilTurn).toBe(10 + DEBRIEF_TURNS);
     expect(getMissionStartDenial(started.state, 'spy-1', 'gather_intel')).toBe('spy-debriefing');
   });
 
   it('is refused, with a reason, for a spy that is not stationed abroad', () => {
     const { state } = fixture({ status: 'embedded' });
-    const refused = startDebrief(state.espionage!.player, 'spy-1', 10);
+    const refused = startDebrief(fixtureValue(state.espionage!.player), 'spy-1', 10);
     expect(refused).toMatchObject({ ok: false, reason: 'not-stationed' });
   });
 
   it('never exposes a loyal spy, whatever the draw', () => {
     const { state } = fixture({ debriefUntilTurn: 5 });
     for (const roll of [0, 0.5, 0.99]) {
-      const outcome = finishDebrief(state.espionage!.player, 'spy-1', 5, roll);
+      const outcome = finishDebrief(fixtureValue(state.espionage!.player), 'spy-1', 5, roll);
       expect(outcome.exposed).toBeUndefined();
-      expect(outcome.state.spies['spy-1'].debriefUntilTurn).toBeUndefined();
-      expect(outcome.state.spies['spy-1'].lastDebriefTurn).toBe(5);
+      expect(fixtureValue(outcome.state.spies['spy-1']).debriefUntilTurn).toBeUndefined();
+      expect(fixtureValue(outcome.state.spies['spy-1']).lastDebriefTurn).toBe(5);
     }
   });
 
   it('can miss a double agent: a draw above the chance leaves it turned', () => {
     const { state } = fixture({ turnedBy: 'rival', feedsFalseIntel: true, debriefUntilTurn: 5 });
-    const outcome = finishDebrief(state.espionage!.player, 'spy-1', 5, 0.99);
+    const outcome = finishDebrief(fixtureValue(state.espionage!.player), 'spy-1', 5, 0.99);
     expect(outcome.exposed).toBeUndefined();
-    expect(outcome.state.spies['spy-1'].turnedBy).toBe('rival');
+    expect(fixtureValue(outcome.state.spies['spy-1']).turnedBy).toBe('rival');
   });
 
   it('exposing a double agent strikes the reports it falsified, but not one written since by someone else', () => {
     const { state, targetCivId, cityId } = fixture({ turnedBy: 'rival', feedsFalseIntel: true, turnedOnTurn: 2, debriefUntilTurn: 8 });
     const falseReports = [{ kind: 'intel' as const, key: 'civ-x', turn: 4 }, { kind: 'troops' as const, key: cityId, turn: 5 }];
     const civEsp = {
-      ...state.espionage!.player,
-      spies: { 'spy-1': { ...state.espionage!.player.spies['spy-1'], falseReports } },
+      ...fixtureValue(state.espionage!.player),
+      spies: { 'spy-1': { ...fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']), falseReports } },
       intelReports: { 'civ-x': { turn: 4, completedTechCount: 9, currentResearch: null, researchProgress: 0, treasury: 999, treaties: [] } },
       // Replaced on turn 7 by an honest report: must survive.
       troopObservations: { [cityId]: { turn: 7, targetCivId, units: [] } },
@@ -144,9 +145,9 @@ describe('debriefing a stationed spy', () => {
     expect(outcome.state.intelReports).toEqual({});
     expect(outcome.state.troopObservations?.[cityId]?.turn).toBe(7);
     const after = outcome.state.spies['spy-1'];
-    expect(after.turnedBy).toBeUndefined();
-    expect(after.feedsFalseIntel).toBe(false);
-    expect(after.falseReports).toBeUndefined();
+    expect(fixtureValue(after).turnedBy).toBeUndefined();
+    expect(fixtureValue(after).feedsFalseIntel).toBe(false);
+    expect(fixtureValue(after).falseReports).toBeUndefined();
   });
 
   it('the espionage turn finishes a due debrief and tells the owner (and the captor) exactly once', () => {
@@ -158,7 +159,7 @@ describe('debriefing a stationed spy', () => {
       const due: GameState = {
         ...state,
         turn,
-        espionage: { ...state.espionage!, player: startDebrief(state.espionage!.player, 'spy-1', turn - DEBRIEF_TURNS).state },
+        espionage: { ...state.espionage!, player: startDebrief(fixtureValue(state.espionage!.player), 'spy-1', turn - DEBRIEF_TURNS).state },
       };
       const bus = new EventBus();
       const exposed: GameEvents['espionage:double-agent-exposed'][] = [];
@@ -167,7 +168,7 @@ describe('debriefing a stationed spy', () => {
       bus.on('espionage:debrief-clean', () => { clean += 1; });
       const result = processEspionageTurn(due, bus);
       expect(exposed.length + clean).toBe(1);
-      expect(result.espionage!.player.spies['spy-1'].debriefUntilTurn).toBeUndefined();
+      expect(fixtureValue(fixtureValue(result.espionage!.player).spies['spy-1']).debriefUntilTurn).toBeUndefined();
       if (exposed.length) {
         expect(exposed[0]).toMatchObject({ ownerCivId: 'player', captorCivId: 'rival', spyId: 'spy-1' });
         exposedTurns.push(turn);
@@ -181,7 +182,7 @@ describe('debriefing a stationed spy', () => {
   it('recalling a spy abandons its debrief', async () => {
     const { recallSpy } = await import('@/systems/espionage-system');
     const { state } = fixture({ debriefUntilTurn: 9 });
-    expect(recallSpy(state.espionage!.player, 'spy-1').spies['spy-1'].debriefUntilTurn).toBeUndefined();
+    expect(fixtureValue(recallSpy(fixtureValue(state.espionage!.player), 'spy-1').spies['spy-1']).debriefUntilTurn).toBeUndefined();
   });
 });
 
@@ -193,12 +194,12 @@ describe('capture and turning', () => {
       ...state,
       civilizations: {
         ...state.civilizations,
-        [targetCivId]: { ...captor, techState: { ...captor.techState, completed: [...captor.techState.completed, 'counter-intelligence'] } },
+        [targetCivId]: { ...fixtureValue(captor), techState: { ...fixtureValue(captor).techState, completed: [...fixtureValue(captor).techState.completed, 'counter-intelligence'] } },
       },
     };
     for (let turn = 1; turn <= 300; turn++) {
-      const started = startMissionState(base.espionage!.player, 'spy-1', 'gather_intel');
-      started.spies['spy-1'].currentMission!.turnsRemaining = 1;
+      const started = startMissionState(fixtureValue(base.espionage!.player), 'spy-1', 'gather_intel');
+      fixtureValue(started.spies['spy-1']).currentMission!.turnsRemaining = 1;
       const bus = new EventBus();
       let captured = false;
       let turnedNotices = 0;
@@ -207,17 +208,17 @@ describe('capture and turning', () => {
       const after = processEspionageTurn({ ...base, turn, espionage: { ...base.espionage!, player: started } }, bus);
       if (!captured) continue;
 
-      const caught = after.espionage!.player.spies['spy-1'];
-      expect(caught.status).toBe('captured');
-      expect(caught.capturedOnTurn).toBe(turn);
-      expect(caught.turnedBy).toBeUndefined();
+      const caught = fixtureValue(after.espionage!.player).spies['spy-1'];
+      expect(fixtureValue(caught).status).toBe('captured');
+      expect(fixtureValue(caught).capturedOnTurn).toBe(turn);
+      expect(fixtureValue(caught).turnedBy).toBeUndefined();
       expect(turnedNotices).toBe(0);
 
       const nextBus = new EventBus();
       let nextNotices = 0;
       nextBus.on('espionage:spy-detected', () => { nextNotices += 1; });
       const next = processEspionageTurn({ ...after, turn: turn + 1 }, nextBus);
-      expect(next.espionage!.player.spies['spy-1']).toMatchObject({ status: 'stationed', turnedBy: targetCivId, turnedOnTurn: turn + 1 });
+      expect(fixtureValue(next.espionage!.player).spies['spy-1']).toMatchObject({ status: 'stationed', turnedBy: targetCivId, turnedOnTurn: turn + 1 });
       expect(nextNotices).toBe(1);
       return;
     }

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
@@ -16,10 +17,10 @@ describe('Domination earned intelligence', () => {
       makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
     ).state;
     const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', pending.pendingDiplomacyRequests![0].id, bus,
+      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
     ).state;
-    accepted.civilizations.third.knownCivilizations = ['overlord'];
-    accepted.civilizations.vassal.knownCivilizations = ['overlord'];
+    fixtureValue(accepted.civilizations.third).knownCivilizations = ['overlord'];
+    fixtureValue(accepted.civilizations.vassal).knownCivilizations = ['overlord'];
 
     const recorded = recordDominationPoliticalReport(accepted, 'third', 'overlord');
 
@@ -47,7 +48,7 @@ describe('Domination earned intelligence', () => {
 
     expect(recorded.dominationIntel?.player?.defeatsByCivId['ai-1']).toEqual({
       civId: 'ai-1',
-      civName: before.civilizations['ai-1'].name,
+      civName: fixtureValue(before.civilizations['ai-1']).name,
       observedTurn: before.turn,
       defeatedById: 'player',
       source: 'participant',
@@ -60,8 +61,8 @@ describe('Domination earned intelligence', () => {
 
   it('credits a known third-party witness only when it saw the decisive lost city', () => {
     const before = makeVassalageFixture();
-    const city = before.cities[before.civilizations.vassal.cities[0]];
-    before.civilizations.third.visibility.tiles[hexKey(city.position)] = 'visible';
+    const city = before.cities[fixtureValue(fixtureValue(before.civilizations.vassal).cities[0])];
+    fixtureValue(before.civilizations.third).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
     const assetless = withoutOwnedAssets(before, 'vassal');
 
     const witnessed = recordDominationDefeat(before, assetless, {
@@ -91,15 +92,15 @@ describe('Domination earned intelligence', () => {
   it('credits a contact who saw the last surviving settler', () => {
     const before = makeVassalageFixture();
     const vassal = before.civilizations.vassal;
-    const formerUnit = before.units[vassal.units[0]]!;
-    const cityId = vassal.cities[0]!;
+    const formerUnit = before.units[fixtureValue(fixtureValue(vassal).units[0])]!;
+    const cityId = fixtureValue(vassal).cities[0]!;
     delete before.cities[cityId];
-    for (const unitId of vassal.units) delete before.units[unitId];
+    for (const unitId of fixtureValue(vassal).units) delete before.units[unitId];
     const settler = createUnit('settler', 'vassal', formerUnit.position, before.idCounters);
     before.units[settler.id] = settler;
-    vassal.cities = [];
-    vassal.units = [settler.id];
-    before.civilizations.third.visibility.tiles[hexKey(settler.position)] = 'visible';
+    fixtureValue(vassal).cities = [];
+    fixtureValue(vassal).units = [settler.id];
+    fixtureValue(before.civilizations.third).visibility.tiles[hexKey(settler.position)] = 'visible';
     const assetless = withoutOwnedAssets(before, 'vassal');
 
     const recorded = recordDominationDefeat(before, assetless, {

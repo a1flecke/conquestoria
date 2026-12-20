@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -117,7 +118,7 @@ describe('getCitiesConnectedToCapital', () => {
         outpost: city({ id: 'outpost', position: { q: 5, r: 0 } }),
       },
       civilizations: {
-        player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] },
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] },
       },
     });
     const connected = getCitiesConnectedToCapital(s, 'player');
@@ -134,7 +135,7 @@ describe('getCitiesConnectedToCapital', () => {
         outpost: city({ id: 'outpost', position: { q: 5, r: 0 } }),
       },
       civilizations: {
-        player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] },
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] },
       },
     });
     expect(getCitiesConnectedToCapital(s, 'player').has('outpost')).toBe(false);
@@ -150,7 +151,7 @@ describe('getCitiesConnectedToCapital', () => {
         outpost: city({ id: 'outpost', position: { q: 9, r: 0 } }),
       },
       civilizations: {
-        player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] },
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] },
       },
     });
     expect(getCitiesConnectedToCapital(s, 'player').has('outpost')).toBe(true);
@@ -164,7 +165,7 @@ describe('getCitiesConnectedToCapital', () => {
         island: city({ id: 'island', position: { q: 8, r: 0 } }),
       },
       civilizations: {
-        player: { ...baseState().civilizations.player, cities: ['capital', 'island'] },
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'island'] },
       },
     });
     expect(getCitiesConnectedToCapital(s, 'player').size).toBe(0);
@@ -177,7 +178,7 @@ describe('getCitiesConnectedToCapital', () => {
         capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
         outpost: city({ id: 'outpost', position: { q: 3, r: 0 } }),
       },
-      civilizations: { player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] } },
+      civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
     s.map.tiles['1,0'] = { ...s.map.tiles['1,0']!, owner: 'rival' };
     s.map.tiles['2,0'] = { ...s.map.tiles['2,0']!, owner: null };
@@ -192,7 +193,7 @@ describe('getCitiesConnectedToCapital', () => {
         capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
         outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
       },
-      civilizations: { player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] } },
+      civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
     s.map.tiles['1,0'] = { ...s.map.tiles['1,0']!, terrain: 'coast' };
 
@@ -206,7 +207,7 @@ describe('getCitiesConnectedToCapital', () => {
         capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
         outpost: city({ id: 'outpost', position: { q: 9, r: 0 } }),
       },
-      civilizations: { player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] } },
+      civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
 
     expect(getCitiesConnectedToCapital(s, 'player', 'owned-road').has('outpost')).toBe(true);
@@ -221,7 +222,7 @@ describe('canConnectCityToCapitalByOwnedRoad', () => {
         capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
         outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
       },
-      civilizations: { player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] } },
+      civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
 
     expect(canConnectCityToCapitalByOwnedRoad(s, 'player', 'outpost')).toBe(true);
@@ -234,7 +235,7 @@ describe('canConnectCityToCapitalByOwnedRoad', () => {
         capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
         outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
       },
-      civilizations: { player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] } },
+      civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
     for (let r = 0; r < 3; r++) {
       s.map.tiles[`1,${r}`] = { ...s.map.tiles[`1,${r}`]!, owner: 'rival' };
@@ -254,7 +255,7 @@ describe('canConnectCityToCapitalByOwnedRoad', () => {
         capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
         outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
       },
-      civilizations: { player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] } },
+      civilizations: { player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] } },
     });
     for (let r = 1; r < 3; r++) {
       s.map.tiles[`1,${r}`] = { ...s.map.tiles[`1,${r}`]!, owner: 'rival' };
@@ -268,7 +269,7 @@ describe('canConnectCityToCapitalByOwnedRoad', () => {
 describe('getOwnedRoadTileCount', () => {
   it('counts only road tiles owned by the given civ', () => {
     const map = makeMap(3, false, new Set(['0,0', '1,0']));
-    map.tiles['2,0'] = { ...map.tiles['2,0'], hasRoad: true, owner: 'rival' };
+    map.tiles['2,0'] = { ...fixtureValue(map.tiles['2,0']), hasRoad: true, owner: 'rival' };
     const s = baseState({ map });
     expect(getOwnedRoadTileCount(s, 'player')).toBe(2);
   });
@@ -284,7 +285,7 @@ describe('getRoadBuildTarget', () => {
         outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
       },
       civilizations: {
-        player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] },
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] },
       },
     });
     expect(getRoadBuildTarget(s, 'player')).toBeNull();
@@ -298,7 +299,7 @@ describe('getRoadBuildTarget', () => {
         outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
       },
       civilizations: {
-        player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'] },
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'] },
       },
     });
     const target = getRoadBuildTarget(s, 'player');
@@ -314,10 +315,10 @@ describe('getRoadBuildTarget', () => {
       },
       civilizations: {
         player: {
-          ...baseState().civilizations.player,
+          ...fixtureValue(baseState().civilizations.player),
           cities: ['capital', 'outpost'],
           techState: {
-            ...baseState().civilizations.player.techState,
+            ...fixtureValue(baseState().civilizations.player).techState,
             completed: ['road-building', 'military-logistics'],
           },
         },
@@ -337,10 +338,10 @@ describe('getRoadBuildTarget', () => {
       },
       civilizations: {
         player: {
-          ...baseState().civilizations.player,
+          ...fixtureValue(baseState().civilizations.player),
           cities: ['capital', 'outpost'],
           techState: {
-            ...baseState().civilizations.player.techState,
+            ...fixtureValue(baseState().civilizations.player).techState,
             completed: ['road-building', 'military-logistics'],
           },
         },
@@ -360,7 +361,7 @@ describe('getRoadBuildTarget', () => {
         outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
       },
       civilizations: {
-        player: { ...baseState().civilizations.player, cities: ['capital', 'outpost'], techState: { completed: [], currentResearch: null, researchQueue: [], researchProgress: 0, trackPriorities: {} as any } },
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'], techState: { completed: [], currentResearch: null, researchQueue: [], researchProgress: 0, trackPriorities: {} as any } },
       },
     });
     expect(getRoadBuildTarget(s, 'player')).toBeNull();

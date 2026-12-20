@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import { expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -50,12 +51,12 @@ export function tributeEraVariant(snapshot: GameState): GameState {
   let state = structuredClone(snapshot);
   for (const id of Object.keys(state.civilizations)) {
     const civ = state.civilizations[id];
-    if (civ.isEliminated) continue;
-    const before = civ.techState.completed;
-    while (resolveCivilizationEra(civ.techState.completed) < TRIBUTE_MIN_ERA) {
-      const grant = grantFreeTech(civ.techState);
+    if (fixtureValue(civ).isEliminated) continue;
+    const before = fixtureValue(civ).techState.completed;
+    while (resolveCivilizationEra(fixtureValue(civ).techState.completed) < TRIBUTE_MIN_ERA) {
+      const grant = grantFreeTech(fixtureValue(civ).techState);
       if (!grant.grantedTech) throw new Error(`Cannot advance ${id} to the tribute era`);
-      civ.techState = grant.state;
+      fixtureValue(civ).techState = grant.state;
     }
     state = settleTechsCompletedSince(before, state, id);
   }

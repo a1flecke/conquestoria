@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -243,7 +244,7 @@ describe('deterministic, local, evidence-only output (#1363)', () => {
 
   it('writes the same text to --out as it prints', () => {
     const paths = sample();
-    const out = join(dirs[0], 'report.md');
+    const out = join(fixtureValue(dirs[0]), 'report.md');
     expect(run(paths, '--out', out).status).toBe(0);
     expect(readFileSync(out, 'utf8')).toBe(run(paths).stdout);
   });

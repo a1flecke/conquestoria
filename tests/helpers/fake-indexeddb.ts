@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 /**
  * Minimal IndexedDB double that models the TRANSACTION lifecycle, which a Map
  * mock cannot: a request's `onsuccess` fires first, the transaction commits
@@ -97,12 +98,12 @@ export function createFakeIndexedDb(): FakeIdbHandle {
         }
         const op = ops[index];
         const requestIndex = index++;
-        if (op.kind === 'put') staged.set(op.key as string, structuredClone(op.value));
-        else if (op.kind === 'delete') staged.delete(op.key as string);
-        else if (op.kind === 'get') op.request.result = structuredClone(staged.get(op.key as string));
-        else op.request.result = [...staged.keys()];
-        op.request.onsuccess?.();
-        const abortWith = faults.abortAfterRequest?.(txIndex, requestIndex, op.key ?? '');
+        if (fixtureValue(op).kind === 'put') staged.set(fixtureValue(op).key as string, structuredClone(fixtureValue(op).value));
+        else if (fixtureValue(op).kind === 'delete') staged.delete(fixtureValue(op).key as string);
+        else if (fixtureValue(op).kind === 'get') fixtureValue(op).request.result = structuredClone(staged.get(fixtureValue(op).key as string));
+        else fixtureValue(op).request.result = [...staged.keys()];
+        fixtureValue(op).request.onsuccess?.();
+        const abortWith = faults.abortAfterRequest?.(txIndex, requestIndex, fixtureValue(op).key ?? '');
         if (abortWith) {
           finish(abortWith);
           return;

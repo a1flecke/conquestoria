@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
@@ -24,7 +25,7 @@ describe('blockade as a strategic constraint (#1355)', () => {
     expect(getBlockadedCityIds(state)).toEqual([SECOND]);
     const constraint = blockadeOf(state)!;
     expect(constraint).toBeDefined();
-    expect(constraint.title).toBe(`${state.cities[SECOND].name} is blockaded`);
+    expect(constraint.title).toBe(`${fixtureValue(state.cities[SECOND]).name} is blockaded`);
     expect(constraint.focusCityId).toBe(SECOND);
     expect(constraint.destination).toEqual({ kind: 'open-city', cityId: SECOND });
     expect(constraint.severity).toBeGreaterThanOrEqual(60);
@@ -37,7 +38,7 @@ describe('blockade as a strategic constraint (#1355)', () => {
     expect(why).toContain('25% of its gold');
     expect(why).toContain('sea trade is suspended');
     expect(why).not.toMatch(/production|food|unit/i);
-    expect(why.split('.')[0].split(/\s+/).length).toBeLessThanOrEqual(18);
+    expect(fixtureValue(why.split('.')[0]).split(/\s+/).length).toBeLessThanOrEqual(18);
   });
 
   it('never reveals who or what is blockading', () => {
@@ -45,7 +46,7 @@ describe('blockade as a strategic constraint (#1355)', () => {
     blockadeByMajorCiv(state, SECOND);
     const text = JSON.stringify(blockadeOf(state));
     expect(text).not.toContain(AI_A);
-    expect(text).not.toContain(state.civilizations[AI_A].name);
+    expect(text).not.toContain(fixtureValue(state.civilizations[AI_A]).name);
     expect(text).not.toMatch(/frigate|ship|fleet|warship/i);
     expect(text).not.toContain('ship-1');
   });
@@ -54,9 +55,9 @@ describe('blockade as a strategic constraint (#1355)', () => {
     const state = twoCityWorld(false);
     state.pirates = createEmptyPirateState();
     const city = state.cities[SECOND];
-    const { adjacent, outer } = ring(state, city.position);
+    const { adjacent, outer } = ring(state, fixtureValue(city).position);
     for (const [id, at] of [['p1', adjacent[0]], ['p2', outer[0]]] as const) {
-      addShip(state, 'pirate-1', 'pirate_corsair', at, id);
+      addShip(state, 'pirate-1', 'pirate_corsair', fixtureValue(at), id);
     }
     state.pirates.factions['pirate-1'] = {
       id: 'pirate-1', name: 'pirate-1', spawnedRound: 1, behavior: 'blockading', maritimeStage: 3, notoriety: 5,
@@ -94,14 +95,14 @@ describe('blockade as a strategic constraint (#1355)', () => {
     ] } as GameState['marketplace'];
     const forward = buildStrategicAssessment(state, HUMAN_A).constraints.filter(c => c.kind === 'blockade');
     expect(forward).toHaveLength(1);
-    expect(forward[0].focusCityId).toBe(SECOND);
-    state.civilizations[HUMAN_A].cities.reverse();
+    expect(fixtureValue(forward[0]).focusCityId).toBe(SECOND);
+    fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
     expect(blockadeOf(state)?.focusCityId).toBe(SECOND);
     state.marketplace = { ...state.marketplace!, tradeRoutes: [] };
     // With equal impact the tie breaks by city id.
     const tied = blockadeOf(state)!;
     expect([FIRST, SECOND]).toContain(tied.focusCityId);
-    state.civilizations[HUMAN_A].cities.reverse();
+    fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
     expect(blockadeOf(state)?.focusCityId).toBe(tied.focusCityId);
   });
 
@@ -134,7 +135,7 @@ describe('blockade in the since-your-last-turn history (#1355)', () => {
     const blockaded = twoCityWorld(false);
     blockadeByMajorCiv(blockaded, SECOND);
     const news = diffAssessment(before, buildStrategicAssessment(blockaded, HUMAN_A));
-    expect(news).toEqual([expect.objectContaining({ kind: 'new', title: `${blockaded.cities[SECOND].name} is blockaded` })]);
+    expect(news).toEqual([expect.objectContaining({ kind: 'new', title: `${fixtureValue(blockaded.cities[SECOND]).name} is blockaded` })]);
 
     const during = buildAssessmentDigest(buildStrategicAssessment(blockaded, HUMAN_A));
     const resolved = diffAssessment(during, buildStrategicAssessment(twoCityWorld(false), HUMAN_A));

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { healUnit } from '@/systems/unit-healing';
@@ -203,8 +204,8 @@ function zocRangeState(): GameState {
   const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
   const enemy = { ...createUnit('warrior', 'ai-1', { q: 2, r: -1 }, mkC()), id: 'enemy' };
   state.units = { mover, enemy };
-  state.civilizations.player.units = ['mover'];
-  state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+  fixtureValue(state.civilizations.player).units = ['mover'];
+  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
   for (const key of ['0,0', '1,0', '2,0', '2,-1']) {
     state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
   }
@@ -247,16 +248,16 @@ function undefendedCityRangeState(
   const state = createNewGame(undefined, 'undefended-city-range', 'small');
   const mover = { ...createUnit('scout', 'player', moverPosition, mkC()), id: 'mover', movementPointsLeft };
   state.units = { mover };
-  state.civilizations.player.units = ['mover'];
-  state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-  state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+  fixtureValue(state.civilizations.player).units = ['mover'];
+  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
   for (const key of ['0,0', '1,0', '2,0', '3,0']) {
     state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
   }
   const city = foundCity('ai-1', { q: 2, r: 0 }, state.map, state.idCounters);
   city.id = 'undefended-city';
   state.cities = { [city.id]: city };
-  state.civilizations['ai-1'].cities = [city.id];
+  fixtureValue(state.civilizations['ai-1']).cities = [city.id];
   return state;
 }
 
@@ -294,7 +295,7 @@ describe('#843 getMovementRangeDetails vs undefended foreign city', () => {
 
   it('leaves an allied foreign city fully passable, matching validateUnitMove', () => {
     const state = undefendedCityRangeState({ q: 0, r: 0 });
-    state.civilizations.player.diplomacy.treaties.push({
+    fixtureValue(state.civilizations.player).diplomacy.treaties.push({
       type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
     });
     const range = getMovementRangeDetails(state, 'mover');
@@ -313,7 +314,7 @@ describe('#843 getMovementRange vs undefended foreign city (blockingKeys param)'
     const state = undefendedCityRangeState({ q: 0, r: 0 });
     const unit = state.units.mover;
     const occupancy = { unitIdsByHex: {}, ownersByUnitId: {} };
-    const range = getMovementRange(unit, state.map, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, {});
+    const range = getMovementRange(fixtureValue(unit), state.map, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, {});
     expect(range.map(hexKey)).toContain('3,0');
   });
 
@@ -321,10 +322,10 @@ describe('#843 getMovementRange vs undefended foreign city (blockingKeys param)'
     const state = undefendedCityRangeState({ q: 1, r: 0 }, 1);
     const unit = state.units.mover;
     const occupancy = { unitIdsByHex: {}, ownersByUnitId: {} };
-    const blockingKeys = getBlockingMapEntityKeys(state, unit);
+    const blockingKeys = getBlockingMapEntityKeys(state, fixtureValue(unit));
     expect(blockingKeys.has('2,0')).toBe(true);
 
-    const range = getMovementRange(unit, state.map, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, {}, blockingKeys);
+    const range = getMovementRange(fixtureValue(unit), state.map, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, {}, blockingKeys);
     const keys = range.map(hexKey);
     expect(keys).toContain('2,0');
     expect(keys).not.toContain('3,0');
@@ -334,9 +335,9 @@ describe('#843 getMovementRange vs undefended foreign city (blockingKeys param)'
     const state = undefendedCityRangeState({ q: 0, r: 0 });
     const unit = state.units.mover;
     const occupancy = { unitIdsByHex: {}, ownersByUnitId: {} };
-    const blockingKeys = getBlockingMapEntityKeys(state, unit);
+    const blockingKeys = getBlockingMapEntityKeys(state, fixtureValue(unit));
 
-    const range = getMovementRange(unit, state.map, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, {}, blockingKeys);
+    const range = getMovementRange(fixtureValue(unit), state.map, occupancy.unitIdsByHex, occupancy.ownersByUnitId, undefined, {}, blockingKeys);
     const keys = range.map(hexKey);
     expect(keys).not.toContain('2,0');
     expect(keys).not.toContain('3,0');
@@ -351,7 +352,7 @@ describe('#843 getBlockingMapEntityAt', () => {
     // where the mover currently stands.
     const state = undefendedCityRangeState({ q: 0, r: 0 });
     const unit = state.units.mover;
-    expect(getBlockingMapEntityAt(state, unit, { q: 2, r: 0 })).toEqual({
+    expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 2, r: 0 })).toEqual({
       reason: 'foreign-city', entityId: 'undefended-city',
     });
   });
@@ -359,23 +360,23 @@ describe('#843 getBlockingMapEntityAt', () => {
   it('returns null for a coordinate with no city', () => {
     const state = undefendedCityRangeState();
     const unit = state.units.mover;
-    expect(getBlockingMapEntityAt(state, unit, { q: 1, r: 0 })).toBeNull();
+    expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 1, r: 0 })).toBeNull();
   });
 
   it('returns null for an allied foreign city', () => {
     const state = undefendedCityRangeState();
-    state.civilizations.player.diplomacy.treaties.push({
+    fixtureValue(state.civilizations.player).diplomacy.treaties.push({
       type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: 5,
     });
     const unit = state.units.mover;
-    expect(getBlockingMapEntityAt(state, unit, { q: 2, r: 0 })).toBeNull();
+    expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 2, r: 0 })).toBeNull();
   });
 
   it('returns null for the unit\'s own city', () => {
     const state = undefendedCityRangeState();
     state.cities['undefended-city']!.owner = 'player';
     const unit = state.units.mover;
-    expect(getBlockingMapEntityAt(state, unit, { q: 2, r: 0 })).toBeNull();
+    expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 2, r: 0 })).toBeNull();
   });
 
   // #843 root-cause review: the bug applies identically to minor-civ (city-state) cities, not
@@ -387,7 +388,7 @@ describe('#843 getBlockingMapEntityAt', () => {
     state.cities['undefended-city']!.owner = 'mc-warriors';
     const unit = state.units.mover;
 
-    expect(getBlockingMapEntityAt(state, unit, { q: 2, r: 0 })).toEqual({
+    expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 2, r: 0 })).toEqual({
       reason: 'foreign-city', entityId: 'undefended-city',
     });
     expect(getMovementRangeDetails(state, 'mover').reachable.map(hexKey)).not.toContain('2,0');
@@ -417,19 +418,19 @@ function hotSeatCityBlockState(activePlayer: 'civ-a' | 'civ-b'): GameState {
   const mover = { ...createUnit('scout', 'civ-a', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 1 };
   state.units = { mover };
   state.civilizations['civ-a'] = {
-    ...state.civilizations.player, id: 'civ-a', name: 'Civ A', isHuman: true, units: ['mover'], cities: [],
+    ...fixtureValue(state.civilizations.player), id: 'civ-a', name: 'Civ A', isHuman: true, units: ['mover'], cities: [],
   };
   state.civilizations['civ-b'] = {
-    ...state.civilizations['ai-1'], id: 'civ-b', name: 'Civ B', isHuman: true, units: [], cities: [],
+    ...fixtureValue(state.civilizations['ai-1']), id: 'civ-b', name: 'Civ B', isHuman: true, units: [], cities: [],
   };
   delete state.civilizations.player;
   delete state.civilizations['ai-1'];
-  state.civilizations['civ-a'].diplomacy.atWarWith = ['civ-b'];
-  state.civilizations['civ-b'].diplomacy.atWarWith = ['civ-a'];
+  fixtureValue(state.civilizations['civ-a']).diplomacy.atWarWith = ['civ-b'];
+  fixtureValue(state.civilizations['civ-b']).diplomacy.atWarWith = ['civ-a'];
   const city = foundCity('civ-b', { q: 1, r: 0 }, state.map, state.idCounters);
   city.id = 'civ-b-city';
   state.cities = { [city.id]: city };
-  state.civilizations['civ-b'].cities = [city.id];
+  fixtureValue(state.civilizations['civ-b']).cities = [city.id];
   return state;
 }
 
@@ -437,7 +438,7 @@ describe('#843 hot-seat: blocking follows the acting unit\'s owner, not state.cu
   it('blocks civ A\'s unit from civ B\'s undefended city while civ A\'s seat is active', () => {
     const state = hotSeatCityBlockState('civ-a');
     const unit = state.units.mover;
-    expect(getBlockingMapEntityAt(state, unit, { q: 1, r: 0 })).toEqual({
+    expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 1, r: 0 })).toEqual({
       reason: 'foreign-city', entityId: 'civ-b-city',
     });
     expect(getMovementRangeDetails(state, 'mover').reachable.map(hexKey)).toContain('1,0');
@@ -452,8 +453,8 @@ describe('#843 hot-seat: blocking follows the acting unit\'s owner, not state.cu
     const unitDuringA = stillCivAsTurn.units.mover;
     const unitDuringB = nowCivBsTurn.units.mover;
 
-    expect(getBlockingMapEntityAt(nowCivBsTurn, unitDuringB, { q: 1, r: 0 }))
-      .toEqual(getBlockingMapEntityAt(stillCivAsTurn, unitDuringA, { q: 1, r: 0 }));
+    expect(getBlockingMapEntityAt(nowCivBsTurn, fixtureValue(unitDuringB), { q: 1, r: 0 }))
+      .toEqual(getBlockingMapEntityAt(stillCivAsTurn, fixtureValue(unitDuringA), { q: 1, r: 0 }));
     expect(getMovementRangeDetails(nowCivBsTurn, 'mover').reachable.map(hexKey))
       .toEqual(getMovementRangeDetails(stillCivAsTurn, 'mover').reachable.map(hexKey));
   });
@@ -479,10 +480,10 @@ function hotSeatCampBlockState(activePlayer: 'civ-a' | 'civ-b'): GameState {
   const mover = { ...createUnit('scout', 'civ-a', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 1 };
   state.units = { mover };
   state.civilizations['civ-a'] = {
-    ...state.civilizations.player, id: 'civ-a', name: 'Civ A', isHuman: true, units: ['mover'], cities: [],
+    ...fixtureValue(state.civilizations.player), id: 'civ-a', name: 'Civ A', isHuman: true, units: ['mover'], cities: [],
   };
   state.civilizations['civ-b'] = {
-    ...state.civilizations['ai-1'], id: 'civ-b', name: 'Civ B', isHuman: true, units: [], cities: [],
+    ...fixtureValue(state.civilizations['ai-1']), id: 'civ-b', name: 'Civ B', isHuman: true, units: [], cities: [],
   };
   delete state.civilizations.player;
   delete state.civilizations['ai-1'];
@@ -499,7 +500,7 @@ describe('#845 hot-seat: camp blocking follows the acting unit\'s owner, not sta
   it('blocks civ A\'s unit from an undefended camp while civ A\'s seat is active', () => {
     const state = hotSeatCampBlockState('civ-a');
     const unit = state.units.mover;
-    expect(getBlockingMapEntityAt(state, unit, { q: 1, r: 0 })).toEqual({
+    expect(getBlockingMapEntityAt(state, fixtureValue(unit), { q: 1, r: 0 })).toEqual({
       reason: 'barbarian-camp', entityId: 'camp-1',
     });
   });
@@ -510,8 +511,8 @@ describe('#845 hot-seat: camp blocking follows the acting unit\'s owner, not sta
     const unitDuringA = stillCivAsTurn.units.mover;
     const unitDuringB = nowCivBsTurn.units.mover;
 
-    expect(getBlockingMapEntityAt(nowCivBsTurn, unitDuringB, { q: 1, r: 0 }))
-      .toEqual(getBlockingMapEntityAt(stillCivAsTurn, unitDuringA, { q: 1, r: 0 }));
+    expect(getBlockingMapEntityAt(nowCivBsTurn, fixtureValue(unitDuringB), { q: 1, r: 0 }))
+      .toEqual(getBlockingMapEntityAt(stillCivAsTurn, fixtureValue(unitDuringA), { q: 1, r: 0 }));
     expect(getMovementRangeDetails(nowCivBsTurn, 'mover').reachable.map(hexKey))
       .toEqual(getMovementRangeDetails(stillCivAsTurn, 'mover').reachable.map(hexKey));
   });
@@ -535,7 +536,7 @@ function enclaveBlockState(
   const state = createNewGame(undefined, 'pirate-enclave-block', 'small');
   const mover = { ...createUnit('scout', 'player', moverPosition, mkC()), id: 'mover', movementPointsLeft };
   state.units = { mover };
-  state.civilizations.player.units = ['mover'];
+  fixtureValue(state.civilizations.player).units = ['mover'];
   state.cities = {};
   for (const key of ['0,0', '1,0', '2,0', '3,0']) {
     state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'plains' };
@@ -554,21 +555,21 @@ function enclaveBlockState(
 describe('#965 pirate coastal-enclave anchor blocks land units', () => {
   it('getBlockingMapEntityAt reports the enclave at its land anchor for a non-pirate land unit', () => {
     const state = enclaveBlockState();
-    expect(getBlockingMapEntityAt(state, state.units.mover, { q: 2, r: 0 })).toEqual({
+    expect(getBlockingMapEntityAt(state, fixtureValue(state.units.mover), { q: 2, r: 0 })).toEqual({
       reason: 'pirate-enclave', entityId: 'pirate-1',
     });
   });
 
   it('does not block that faction\'s own unit from its own enclave anchor', () => {
     const state = enclaveBlockState();
-    const pirateUnit = { ...state.units.mover, id: 'reaver', owner: 'pirate-1' };
+    const pirateUnit = { ...fixtureValue(state.units.mover), id: 'reaver', owner: 'pirate-1' };
     state.units.reaver = pirateUnit;
     expect(getBlockingMapEntityAt(state, pirateUnit, { q: 2, r: 0 })).toBeNull();
   });
 
   it('getBlockingMapEntityKeys includes the enclave anchor for a land unit', () => {
     const state = enclaveBlockState();
-    expect(getBlockingMapEntityKeys(state, state.units.mover).has('2,0')).toBe(true);
+    expect(getBlockingMapEntityKeys(state, fixtureValue(state.units.mover)).has('2,0')).toBe(true);
   });
 
   it('getMovementRangeDetails never marks the enclave anchor reachable, even from direct adjacency', () => {
@@ -587,7 +588,7 @@ describe('#965 pirate coastal-enclave anchor blocks land units', () => {
     // rather than the caller passing it in.
     const state = enclaveBlockState({ q: 1, r: 0 });
     // #1002: the explanation is scoped to the owner's knowledge — the enclave must be explored.
-    for (const key of ['0,0', '1,0', '2,0', '3,0']) state.civilizations.player.visibility.tiles[key] = 'visible';
+    for (const key of ['0,0', '1,0', '2,0', '3,0']) fixtureValue(state.civilizations.player).visibility.tiles[key] = 'visible';
     const reason = getMovementBlockerReason(state, 'mover', { q: 2, r: 0 });
     expect(reason?.code).toBe('pirate-enclave');
     expect(reason?.message.toLowerCase()).toMatch(/sea|warship|ship/);
@@ -595,9 +596,9 @@ describe('#965 pirate coastal-enclave anchor blocks land units', () => {
 
   it('keys the block off the acting unit\'s owner, not state.currentPlayer (hot-seat safe)', () => {
     const state = enclaveBlockState({ q: 1, r: 0 });
-    const asPlayerTurn = getBlockingMapEntityAt(state, state.units.mover, { q: 2, r: 0 });
+    const asPlayerTurn = getBlockingMapEntityAt(state, fixtureValue(state.units.mover), { q: 2, r: 0 });
     state.currentPlayer = 'ai-1'; // a different seat becomes active; the acting unit is unchanged
-    const asOtherTurn = getBlockingMapEntityAt(state, state.units.mover, { q: 2, r: 0 });
+    const asOtherTurn = getBlockingMapEntityAt(state, fixtureValue(state.units.mover), { q: 2, r: 0 });
     expect(asOtherTurn).toEqual(asPlayerTurn);
     expect(asOtherTurn).toEqual({ reason: 'pirate-enclave', entityId: 'pirate-1' });
   });
@@ -966,7 +967,7 @@ describe('getMovementBlockerReason (#1025 MR4: derives from resolveUnitMoveInten
 
   it('scout can enter an adjacent mountain tile via forced march (mountains now passable)', () => {
     const map = createWrappedGrasslandMap(5, 5);
-    map.tiles['2,2'] = { ...map.tiles['2,2'], terrain: 'mountain' };
+    map.tiles['2,2'] = { ...fixtureValue(map.tiles['2,2']), terrain: 'mountain' };
     const scout = createUnit('scout', 'player', { q: 2, r: 1 }, mkC());
     // Mountain cost is 4 but scout is adjacent with ≥1 movement — forced march allows it.
     expect(getMovementBlockerReason(explainerState(scout, map), scout.id, { q: 2, r: 2 })).toBeNull();
@@ -974,7 +975,7 @@ describe('getMovementBlockerReason (#1025 MR4: derives from resolveUnitMoveInten
 
   it('uses a distinct reason for land units tapping water', () => {
     const map = createWrappedGrasslandMap(5, 5);
-    map.tiles['2,2'] = { ...map.tiles['2,2'], terrain: 'coast' };
+    map.tiles['2,2'] = { ...fixtureValue(map.tiles['2,2']), terrain: 'coast' };
     const scout = createUnit('scout', 'player', { q: 2, r: 1 }, mkC());
     expect(getMovementBlockerReason(explainerState(scout, map), scout.id, { q: 2, r: 2 })?.code).toBe('impassable-water');
   });
@@ -998,7 +999,7 @@ describe('getMovementBlockerReason (#1025 MR4: derives from resolveUnitMoveInten
     // #1025 MR4: redaction now applies to a REJECTION, not to a legal move. A land unit
     // tapping an unexplored water tile is rejected (impassable-water) and then redacted.
     const map = createWrappedGrasslandMap(5, 5);
-    map.tiles['2,2'] = { ...map.tiles['2,2'], terrain: 'coast' };
+    map.tiles['2,2'] = { ...fixtureValue(map.tiles['2,2']), terrain: 'coast' };
     const scout = createUnit('scout', 'player', { q: 2, r: 1 }, mkC());
     // #1002: the explainer reads the owner's own visibility map rather than a caller option.
     const state = explainerState(scout, map);
@@ -1011,9 +1012,9 @@ describe('getMovementBlockerReason (#1025 MR4: derives from resolveUnitMoveInten
 
   it('blocks a coastal-only Transport from ocean regardless of completed techs', () => {
     const map = createWrappedGrasslandMap(5, 5);
-    map.tiles['0,0'] = { ...map.tiles['0,0'], terrain: 'coast' };
-    map.tiles['1,0'] = { ...map.tiles['1,0'], terrain: 'coast' };
-    map.tiles['2,0'] = { ...map.tiles['2,0'], terrain: 'ocean' };
+    map.tiles['0,0'] = { ...fixtureValue(map.tiles['0,0']), terrain: 'coast' };
+    map.tiles['1,0'] = { ...fixtureValue(map.tiles['1,0']), terrain: 'coast' };
+    map.tiles['2,0'] = { ...fixtureValue(map.tiles['2,0']), terrain: 'ocean' };
     const transport = createUnit('transport', 'player', { q: 0, r: 0 }, mkC());
     expect(getMovementBlockerReason(explainerState(transport, map), transport.id, { q: 1, r: 0 })).toBeNull();
     expect(
@@ -1063,11 +1064,11 @@ describe('findPath', () => {
     );
     if (landTiles.length < 2) return;
 
-    const path = findPath(landTiles[0].coord, landTiles[1].coord, map);
+    const path = findPath(fixtureValue(landTiles[0]).coord, fixtureValue(landTiles[1]).coord, map);
     if (path) {
       expect(path.length).toBeGreaterThanOrEqual(2);
-      expect(path[0]).toEqual(landTiles[0].coord);
-      expect(path[path.length - 1]).toEqual(landTiles[1].coord);
+      expect(path[0]).toEqual(fixtureValue(landTiles[0]).coord);
+      expect(path[path.length - 1]).toEqual(fixtureValue(landTiles[1]).coord);
     }
   });
 

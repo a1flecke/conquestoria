@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -70,7 +71,7 @@ import { recordCivilizationContact } from '@/systems/discovery-system';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
 function mockedCallArg<T = unknown>(mockFn: unknown, callIndex: number, argIndex: number): T {
-  return (mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex][argIndex] as T;
+  return fixtureValue((mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex])[argIndex] as T;
 }
 
 function makeFixture(seed = 'panel-actions-controller'): { state: GameState; aiCivId: string } {
@@ -84,7 +85,7 @@ function makeFixture(seed = 'panel-actions-controller'): { state: GameState; aiC
 function placeUnit(state: GameState, type: Parameters<typeof createUnit>[0], unitId: string, position: HexCoord): void {
   const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[unitId] = { ...createUnit(type, 'player', position, idCounters), id: unitId };
-  state.civilizations.player.units.push(unitId);
+  fixtureValue(state.civilizations.player).units.push(unitId);
 }
 
 function makeCity(id: string, overrides: Partial<NonNullable<GameState['cities'][string]>> = {}): NonNullable<GameState['cities'][string]> {
@@ -123,7 +124,7 @@ function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: 
   };
   const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[unitId] = { ...createUnit('trireme', 'player', unitPosition, idCounters), id: unitId };
-  state.civilizations.player.units.push(unitId);
+  fixtureValue(state.civilizations.player).units.push(unitId);
   state.pirates = createEmptyPirateState();
   state.pirates.factions['pirate-1'] = {
     id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
@@ -132,7 +133,7 @@ function addPirateFixture(state: GameState, hqPosition: HexCoord, unitPosition: 
     tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
     transitionGuards: { emittedEventKeys: [] },
   } satisfies PirateFactionState;
-  state.civilizations.player.visibility.tiles[`${hqPosition.q},${hqPosition.r}`] = 'visible';
+  fixtureValue(state.civilizations.player).visibility.tiles[`${hqPosition.q},${hqPosition.r}`] = 'visible';
   state.pirates.intelByCiv.player = {
     'pirate-1': {
       factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,
@@ -175,7 +176,7 @@ function makeDeps(state: GameState, overrides: Partial<PanelActionsControllerDep
     focusNotificationTarget: vi.fn(),
     focusPirateTarget: vi.fn(),
     applyPirateActionResult: vi.fn(),
-    currentCiv: vi.fn(() => session.getState().civilizations[session.getState().currentPlayer]),
+    currentCiv: vi.fn(() => fixtureValue(session.getState().civilizations[session.getState().currentPlayer])),
     currentCivDef: vi.fn(() => undefined),
     diplomacyActions: {
       handleDiplomaticAction: vi.fn(),
@@ -238,7 +239,7 @@ describe('PanelActionsController', () => {
       controller.openBestiary();
 
       const options = mockedCallArg<{ slayerNameFor: (id: string) => string }>(createBestiaryPanel, 0, 2);
-      expect(options.slayerNameFor(aiCivId)).toBe(state.civilizations[aiCivId].name);
+      expect(options.slayerNameFor(aiCivId)).toBe(fixtureValue(state.civilizations[aiCivId]).name);
       expect(options.slayerNameFor('no-such-civ')).toBe('no-such-civ');
     });
   });
@@ -283,7 +284,7 @@ describe('PanelActionsController', () => {
   describe('openHallOfFame', () => {
     it('builds the Hall of Fame for the current player and renders it', () => {
       const { state } = makeFixture('hall-of-fame');
-      state.civilizations.player.generalHistory = [
+      fixtureValue(state.civilizations.player).generalHistory = [
         { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 3,
           careerEvents: [{ type: 'spawned', turn: 3 }, { type: 'city-captured', turn: 6, cityId: 'c', cityName: 'Thebes' }] },
       ];
@@ -295,7 +296,7 @@ describe('PanelActionsController', () => {
       expect(mockedCallArg(createHallOfFamePanel, 0, 0)).toBe(deps.uiLayer);
       const entries = mockedCallArg<Array<{ moments: Array<{ text: string }> }>>(createHallOfFamePanel, 0, 1);
       expect(entries).toHaveLength(1);
-      expect(entries[0].moments.map(m => m.text)).toEqual(['captured Thebes']);
+      expect(fixtureValue(entries[0]).moments.map(m => m.text)).toEqual(['captured Thebes']);
       const options = mockedCallArg<{ onClose: unknown }>(createHallOfFamePanel, 0, 2);
       expect(typeof options.onClose).toBe('function');
     });
@@ -363,7 +364,7 @@ describe('PanelActionsController', () => {
     it('renders with real presentation data and wires tribute/flotilla/focus callbacks', () => {
       const { state } = makeFixture('pirate-waters-available');
       addPirateFixture(state, { q: 5, r: 5 }, { q: 5, r: 4 }, 'attacker');
-      state.civilizations.player.gold = 99999;
+      fixtureValue(state.civilizations.player).gold = 99999;
       const { deps, controller } = build(state);
 
       controller.openPirateWaters();
@@ -460,7 +461,7 @@ describe('PanelActionsController', () => {
       expect(deps.focusNotificationTarget).toHaveBeenCalledTimes(1);
 
       options.onMarkRead('notification-1');
-      expect(deps.session.getState().notificationLog?.player?.[0].read).toBe(true);
+      expect(fixtureValue(deps.session.getState().notificationLog?.player?.[0]).read).toBe(true);
     });
 
     it('shows a warning instead of opening a wonder panel for an unbuildable city', () => {
@@ -507,7 +508,7 @@ describe('PanelActionsController', () => {
       options.onSelectUnit('attacker');
 
       expect(deps.selectionController.selectUnit).toHaveBeenCalledWith('attacker');
-      expect(deps.renderLoop.camera.centerOn).toHaveBeenCalledWith(state.units.attacker.position);
+      expect(deps.renderLoop.camera.centerOn).toHaveBeenCalledWith(fixtureValue(state.units.attacker).position);
     });
 
     it('wires no purchase action and shows no purchase feedback (#1516)', () => {
@@ -646,7 +647,7 @@ describe('PanelActionsController', () => {
 
       it('scout: starts auto-explore on the first idle, non-settler/worker unit and closes the panel', () => {
         const { state } = makeFixture('council-scout');
-        const eligibleUnitId = state.civilizations.player.units.find(unitId => {
+        const eligibleUnitId = fixtureValue(state.civilizations.player).units.find(unitId => {
           const unit = state.units[unitId];
           return Boolean(unit && !unit.hasActed && unit.movementPointsLeft > 0 && unit.type !== 'settler');
         });
@@ -674,7 +675,7 @@ describe('PanelActionsController', () => {
       it('open-city: opens the real city panel for the referenced city', () => {
         const { state } = makeFixture('council-open-city');
         state.cities['test-city'] = makeCity('test-city');
-        state.civilizations.player.cities.push('test-city');
+        fixtureValue(state.civilizations.player).cities.push('test-city');
         const { onCardAction } = openCouncilCardActionCallback(state);
 
         onCardAction('food-warning', { kind: 'open-city', cityId: 'test-city' });
@@ -766,7 +767,7 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onQueueResearch: (techId: string) => void }>(createTechPanel, 0, 2);
       options.onQueueResearch('fire');
 
-      expect(deps.session.getState().civilizations.player.techState.currentResearch).toBe('fire');
+      expect(fixtureValue(deps.session.getState().civilizations.player).techState.currentResearch).toBe('fire');
       expect(deps.renderLoop.setGameState).toHaveBeenCalled();
       expect(deps.hud.update).toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('Fire'), 'info');
@@ -774,7 +775,7 @@ describe('PanelActionsController', () => {
 
     it('onQueueResearch publishes the queued tech through session subscribers', () => {
       const { state } = makeFixture('tech-panel-queue-publish');
-      state.civilizations.player.techState.currentResearch = 'fire';
+      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
       const { deps, controller } = build(state);
       const listener = vi.fn();
       deps.session.subscribe(listener);
@@ -783,14 +784,14 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onQueueResearch: (techId: string) => void }>(createTechPanel, 0, 2);
       options.onQueueResearch('writing');
 
-      expect(deps.session.getState().civilizations.player.techState.researchQueue).toContain('writing');
+      expect(fixtureValue(deps.session.getState().civilizations.player).techState.researchQueue).toContain('writing');
       expect(listener).toHaveBeenCalled();
     });
 
     it('reorders and removes queued research via the real planning-system helpers', () => {
       const { state } = makeFixture('tech-panel-reorder');
-      state.civilizations.player.techState.currentResearch = 'fire';
-      state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+      fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -800,16 +801,16 @@ describe('PanelActionsController', () => {
       }>(createTechPanel, 0, 2);
 
       options.onMoveQueuedResearch(0, 1);
-      expect(deps.session.getState().civilizations.player.techState.researchQueue).toEqual(['wheel', 'writing']);
+      expect(fixtureValue(deps.session.getState().civilizations.player).techState.researchQueue).toEqual(['wheel', 'writing']);
 
       options.onRemoveQueuedResearch(0);
-      expect(deps.session.getState().civilizations.player.techState.researchQueue).toEqual(['writing']);
+      expect(fixtureValue(deps.session.getState().civilizations.player).techState.researchQueue).toEqual(['writing']);
     });
 
     it('#1755: cascades dependent tech removal and blocks prerequisite-violating reorders in the controller', () => {
       const { state } = makeFixture('tech-panel-prereq-cascade');
-      state.civilizations.player.techState.currentResearch = 'fire';
-      state.civilizations.player.techState.researchQueue = ['writing', 'mathematics', 'wheel'];
+      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+      fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'mathematics', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -820,17 +821,17 @@ describe('PanelActionsController', () => {
 
       // Moving mathematics ahead of writing violates prerequisites and must be a no-op.
       options.onMoveQueuedResearch(1, 0);
-      expect(deps.session.getState().civilizations.player.techState.researchQueue).toEqual(['writing', 'mathematics', 'wheel']);
+      expect(fixtureValue(deps.session.getState().civilizations.player).techState.researchQueue).toEqual(['writing', 'mathematics', 'wheel']);
 
       // Removing writing must also prune mathematics while preserving wheel.
       options.onRemoveQueuedResearch(0);
-      expect(deps.session.getState().civilizations.player.techState.researchQueue).toEqual(['wheel']);
+      expect(fixtureValue(deps.session.getState().civilizations.player).techState.researchQueue).toEqual(['wheel']);
     });
 
     it('#915: queue handlers return the freshly committed state for the panel to re-render', () => {
       const { state } = makeFixture('tech-panel-fresh-state');
-      state.civilizations.player.techState.currentResearch = 'fire';
-      state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+      fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
       const { deps, controller } = build(state);
 
       controller.openTechPanel();
@@ -895,7 +896,7 @@ describe('PanelActionsController', () => {
 
     it('opens the Network panel directly for a drone controller source once autonomy is activated', () => {
       const { state } = makeFixture('network-intent-drone');
-      state.civilizations.player.techState.completed = ['quantum-computing'];
+      fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
       placeUnit(state, 'drone_controller', 'drone-1', { q: 5, r: 4 });
       const { controller } = build(state);
 
@@ -907,7 +908,7 @@ describe('PanelActionsController', () => {
 
     it('opens the intent panel for a real cyber unit source once autonomy is activated', () => {
       const { state } = makeFixture('network-intent-cyber');
-      state.civilizations.player.techState.completed = ['quantum-computing'];
+      fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
       placeUnit(state, 'cyber_unit', 'cyber-1', { q: 5, r: 4 });
       const { deps, controller } = build(state);
 
@@ -930,7 +931,7 @@ describe('PanelActionsController', () => {
 
     it('builds the panel from real network state once autonomy is activated and commits posture changes', () => {
       const { state } = makeFixture('network-panel-active');
-      state.civilizations.player.techState.completed = ['quantum-computing'];
+      fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
       state.autonomyByCiv = { player: createEmptyAutonomyCivState() };
       const { deps, controller } = build(state);
 
@@ -996,10 +997,10 @@ describe('PanelActionsController', () => {
       const targetPos = { q: 1, r: 1 };
       state.cities['silo'] = makeCity('silo', { buildings: ['missile_silo'] });
       state.cities['target'] = makeCity('target', { owner: aiCivId, position: targetPos });
-      state.civilizations[aiCivId].cities = ['target'];
-      state.civilizations.player.strategicArsenal = 1;
-      state.civilizations.player.diplomacy.atWarWith = [aiCivId];
-      state.civilizations.player.visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
+      fixtureValue(state.civilizations[aiCivId]).cities = ['target'];
+      fixtureValue(state.civilizations.player).strategicArsenal = 1;
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
       const { deps, controller } = build(state);
       const emitted: unknown[] = [];
       deps.bus.on('city:strategic-strike', payload => emitted.push(payload));
@@ -1013,9 +1014,9 @@ describe('PanelActionsController', () => {
 
       flowOptions.onConfirmLaunch('target');
 
-      expect(deps.session.getState().cities.target.hp).toBe(1);
-      expect(deps.session.getState().civilizations.player.strategicArsenal).toBe(0);
-      expect(deps.session.getState().civilizations.player.diplomacy.relationships[aiCivId]).toBe(-60);
+      expect(fixtureValue(deps.session.getState().cities.target).hp).toBe(1);
+      expect(fixtureValue(deps.session.getState().civilizations.player).strategicArsenal).toBe(0);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.relationships[aiCivId]).toBe(-60);
       expect(deps.showNotification).toHaveBeenCalledWith('Strategic strike launched.', 'warning');
       // #545 MR5: SFX now fires from the registrar, never directly from the controller.
       expect(deps.audio.playCue).not.toHaveBeenCalledWith('strategicStrike');
@@ -1033,7 +1034,7 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onBuild: (cityId: string, itemId: string) => GameState | void }>(createCityPanelView, 0, 3);
       const returned = options.onBuild('test-city', 'warrior');
 
-      expect(deps.session.getState().cities['test-city'].productionQueue).toContain('warrior');
+      expect(fixtureValue(deps.session.getState().cities['test-city']).productionQueue).toContain('warrior');
       expect(returned).toBe(deps.session.getState());
       expect(deps.renderLoop.setGameState).toHaveBeenCalled();
       expect(listener).toHaveBeenCalled();
@@ -1050,7 +1051,7 @@ describe('PanelActionsController', () => {
       const returned = options.onBuild('test-city', 'definitely-not-a-thing');
 
       expect(returned).toBeUndefined();
-      expect(deps.session.getState().cities['test-city'].productionQueue).not.toContain('definitely-not-a-thing');
+      expect(fixtureValue(deps.session.getState().cities['test-city']).productionQueue).not.toContain('definitely-not-a-thing');
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining(ENQUEUE_DENIAL_MESSAGES['unknown-item']), 'warning');
     });
 
@@ -1058,7 +1059,7 @@ describe('PanelActionsController', () => {
       const { state } = makeFixture('city-panel-cycle');
       state.cities['city-a'] = makeCity('city-a');
       state.cities['city-b'] = makeCity('city-b');
-      state.civilizations.player.cities = ['city-a', 'city-b'];
+      fixtureValue(state.civilizations.player).cities = ['city-a', 'city-b'];
       const { controller } = build(state);
 
       controller.openCityPanelForCity(state.cities['city-a']);
@@ -1122,7 +1123,7 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onSetCityFocus: (cityId: string, focus: string) => unknown }>(createCityPanelView, 0, 3);
       options.onSetCityFocus('test-city', 'production');
 
-      expect(deps.session.getState().cities['test-city'].focus).toBe('production');
+      expect(fixtureValue(deps.session.getState().cities['test-city']).focus).toBe('production');
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('production'), 'info');
     });
 
@@ -1187,7 +1188,7 @@ describe('PanelActionsController', () => {
     it('onAssignDefensive embeds the spy, removes the unit, and publishes through session subscribers', () => {
       const { state } = makeFixture('espionage-assign-defensive');
       state.cities['home-city'] = makeCity('home-city', { owner: 'player' });
-      state.civilizations.player.cities = ['home-city'];
+      fixtureValue(state.civilizations.player).cities = ['home-city'];
       placeUnit(state, 'spy_scout', 'spy-1', { q: 0, r: 0 });
       placeSpy(state, 'spy-1');
       const { deps, controller } = build(state);
@@ -1201,7 +1202,7 @@ describe('PanelActionsController', () => {
 
       const updated = deps.session.getState();
       expect(updated.units['spy-1']).toBeUndefined();
-      expect(updated.espionage!.player.spies['spy-1'].status).toBe('embedded');
+      expect(fixtureValue(fixtureValue(updated.espionage!.player).spies['spy-1']).status).toBe('embedded');
       expect(deps.hud.update).toHaveBeenCalled();
       expect(listener).toHaveBeenCalled();
     });
@@ -1215,7 +1216,7 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onRecall: (spyId: string) => void }>(createEspionagePanel, 0, 1);
       options.onRecall('spy-1');
 
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].status).not.toBe('stationed');
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).status).not.toBe('stationed');
       expect(deps.renderLoop.setGameState).toHaveBeenCalled();
       expect(deps.router.open).toHaveBeenCalledWith('espionage');
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('recalled'), 'info');
@@ -1223,7 +1224,7 @@ describe('PanelActionsController', () => {
 
     it('onStartMission commits the started mission and publishes through session subscribers', () => {
       const { state } = makeFixture('espionage-start-mission-publish');
-      state.civilizations.player.techState.completed = ['espionage-scouting'];
+      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
       const listener = vi.fn();
@@ -1234,7 +1235,7 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onStartMission: (spyId: string) => void }>(createEspionagePanel, 0, 1);
       options.onStartMission('spy-1');
 
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].status).not.toBe('stationed');
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).status).not.toBe('stationed');
       expect(listener).toHaveBeenCalled();
     });
 
@@ -1263,10 +1264,10 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onDebriefAgent: (spyId: string) => void }>(createEspionagePanel, 0, 1);
       options.onDebriefAgent('spy-1');
 
-      const spy = deps.session.getState().espionage!.player.spies['spy-1'];
-      expect(spy.debriefUntilTurn).toBe(state.turn + DEBRIEF_TURNS);
+      const spy = fixtureValue(deps.session.getState().espionage!.player).spies['spy-1'];
+      expect(fixtureValue(spy).debriefUntilTurn).toBe(state.turn + DEBRIEF_TURNS);
       // A debrief takes time: nothing about the spy is revealed or cleared when it starts.
-      expect(spy.turnedBy).toBe('ai-1');
+      expect(fixtureValue(spy).turnedBy).toBe('ai-1');
       expect(listener).toHaveBeenCalled();
       expect(deps.router.open).toHaveBeenCalledWith('espionage');
     });
@@ -1356,7 +1357,7 @@ describe('PanelActionsController', () => {
         controller.openEspionagePanel();
         const options = mockedCallArg<{ onSweep: (spyId: string) => void }>(createEspionagePanel, 0, 1);
         options.onSweep('spy-1');
-        if (deps.session.getState().espionage![rivalId].spies['spy-in'].status !== 'cooldown') continue;
+        if (fixtureValue(fixtureValue(deps.session.getState().espionage![rivalId]).spies['spy-in']).status !== 'cooldown') continue;
         expect(deps.showNotification).toHaveBeenCalledWith(
           'Sweep caught 1 enemy spy and expelled them from the city.', 'warning');
         return;
@@ -1373,7 +1374,7 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onToggleCooldownMode: (spyId: string) => void }>(createEspionagePanel, 0, 1);
       options.onToggleCooldownMode('spy-1');
 
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].cooldownMode).toBe('passive_observe');
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).cooldownMode).toBe('passive_observe');
       expect(deps.router.open).toHaveBeenCalledWith('espionage');
     });
 
@@ -1386,13 +1387,13 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onToggleCooldownMode: (spyId: string) => void }>(createEspionagePanel, 0, 1);
       options.onToggleCooldownMode('spy-1');
 
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].status).toBe('idle');
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).status).toBe('idle');
       expect(deps.router.open).not.toHaveBeenCalled();
     });
 
     it('starts a real placed-spy mission chosen via window.prompt without prompting for a target', () => {
       const { state } = makeFixture('espionage-start-mission');
-      state.civilizations.player.techState.completed = ['espionage-scouting'];
+      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('scout_area');
       const { deps, controller } = build(state);
@@ -1404,7 +1405,7 @@ describe('PanelActionsController', () => {
       // `scout_area` requires a placed spy, so the mission-choice prompt fires once
       // but the foreign-city-target prompt never does -- the spy's existing target is reused.
       expect(promptSpy).toHaveBeenCalledTimes(1);
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].currentMission?.type).toBe('scout_area');
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).currentMission?.type).toBe('scout_area');
       expect(deps.router.open).toHaveBeenCalledWith('espionage');
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('scout_area'), 'info');
       promptSpy.mockRestore();
@@ -1415,7 +1416,7 @@ describe('PanelActionsController', () => {
     // again once the spy is already on a mission. That used to throw out of the click handler.
     it('warns instead of throwing when a stale Start Mission click reaches a spy that is no longer stationed (#1222)', () => {
       const { state } = makeFixture('espionage-stale-start-mission');
-      state.civilizations.player.techState.completed = ['espionage-scouting'];
+      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockImplementation((_msg, defaultValue) => defaultValue ?? null);
       const { deps, controller } = build(state);
@@ -1424,7 +1425,7 @@ describe('PanelActionsController', () => {
       controller.openEspionagePanel();
       const options = mockedCallArg<{ onStartMission: (spyId: string) => void }>(createEspionagePanel, 0, 1);
       options.onStartMission('spy-1'); // the first click legitimately starts the mission
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].status).toBe('on_mission');
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).status).toBe('on_mission');
 
       deps.session.subscribe(listener);
       const before = deps.session.getState();
@@ -1442,7 +1443,7 @@ describe('PanelActionsController', () => {
 
     it('warns instead of throwing when the spy is recalled while the mission prompt is open (#1222)', () => {
       const { state } = makeFixture('espionage-recalled-mid-prompt');
-      state.civilizations.player.techState.completed = ['espionage-scouting'];
+      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
       const listener = vi.fn();
@@ -1453,7 +1454,7 @@ describe('PanelActionsController', () => {
           ...current,
           espionage: {
             ...current.espionage,
-            player: { ...esp, spies: { ...esp.spies, 'spy-1': { ...esp.spies['spy-1'], status: 'idle' } } },
+            player: { ...fixtureValue(esp), spies: { ...fixtureValue(esp).spies, 'spy-1': { ...fixtureValue(fixtureValue(esp).spies['spy-1']), status: 'idle' } } },
           },
         });
         // Watch publications only from here: the recall above is the test's own write.
@@ -1469,8 +1470,8 @@ describe('PanelActionsController', () => {
 
       expect(deps.showNotification).toHaveBeenCalledWith(START_MISSION_FAILURE_MESSAGES['spy-not-stationed'], 'warning');
       expect(deps.showNotification).not.toHaveBeenCalledWith(expect.stringContaining('started'), expect.anything());
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].status).toBe('idle');
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].currentMission).toBeNull();
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).status).toBe('idle');
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).currentMission).toBeNull();
       expect(listener).not.toHaveBeenCalled();
       promptSpy.mockRestore();
     });
@@ -1484,10 +1485,10 @@ describe('PanelActionsController', () => {
       state.civilizations[otherAiId] = {
         ...structuredClone(state.civilizations[aiCivId]!), id: otherAiId, name: 'Strangers', cities: [], units: [],
       };
-      state.civilizations.player.techState.completed = ['satellite-surveillance', 'cyber-intelligence'];
+      fixtureValue(state.civilizations.player).techState.completed = ['satellite-surveillance', 'cyber-intelligence'];
       for (const civ of Object.values(state.civilizations)) civ.knownCivilizations = [];
-      for (const key of Object.keys(state.civilizations.player.visibility.tiles)) {
-        state.civilizations.player.visibility.tiles[key] = 'unexplored';
+      for (const key of Object.keys(fixtureValue(state.civilizations.player).visibility.tiles)) {
+        fixtureValue(state.civilizations.player).visibility.tiles[key] = 'unexplored';
       }
       const known = makeCity('known-city', { owner: aiCivId, name: 'Knownville', position: { q: 2, r: 2 } });
       const unfound = makeCity('unfound-city', { owner: aiCivId, name: 'Hiddenburg', position: { q: 5, r: 5 } });
@@ -1496,8 +1497,8 @@ describe('PanelActionsController', () => {
         state.cities[city.id] = city;
         state.civilizations[city.owner]!.cities = [city.id, ...state.civilizations[city.owner]!.cities];
       }
-      state.civilizations.player.visibility.tiles[hexKey(known.position)] = 'fog';
-      state.civilizations.player.visibility.tiles[hexKey(stranger.position)] = 'fog';
+      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(known.position)] = 'fog';
+      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(stranger.position)] = 'fog';
       recordCivilizationContact(state, 'player', aiCivId);
       placeSpy(state, 'spy-1', { status: 'idle' });
       return { state, aiCivId, otherAiId };
@@ -1522,7 +1523,7 @@ describe('PanelActionsController', () => {
 
       choices[0]!.click();
       expect(deps.uiLayer.querySelector('#espionage-target-picker')).toBeNull();
-      expect(deps.session.getState().espionage!.player.spies['spy-1']!.currentMission)
+      expect(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']!.currentMission)
         .toMatchObject({ type: 'satellite_surveillance', targetCivId: aiCivId, targetCityId: 'known-city' });
       promptSpy.mockRestore();
     });
@@ -1578,13 +1579,13 @@ describe('PanelActionsController', () => {
       choice.click();
 
       expect(deps.showNotification).toHaveBeenCalledWith(START_MISSION_FAILURE_MESSAGES['target-unknown'], 'warning');
-      expect(deps.session.getState().espionage!.player.spies['spy-1']!.currentMission).toBeNull();
+      expect(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']!.currentMission).toBeNull();
       promptSpy.mockRestore();
     });
 
     it('warns when the spy behind a stale Start Mission click no longer exists (#1222)', () => {
       const { state } = makeFixture('espionage-stale-missing-spy');
-      state.civilizations.player.techState.completed = ['espionage-scouting'];
+      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
       const { deps, controller } = build(state);
 
       controller.openEspionagePanel();
@@ -1599,7 +1600,7 @@ describe('PanelActionsController', () => {
 
     it('does not offer a placed-spy mission to an idle spy it could not start (#1222)', () => {
       const { state } = makeFixture('espionage-idle-spy-offer');
-      state.civilizations.player.techState.completed = ['espionage-scouting'];
+      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting'];
       placeSpy(state, 'spy-1', { status: 'idle', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const promptSpy = vi.spyOn(window, 'prompt').mockImplementation((_msg, defaultValue) => defaultValue ?? null);
       const { deps, controller } = build(state);
@@ -1610,14 +1611,14 @@ describe('PanelActionsController', () => {
 
       expect(promptSpy).not.toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(START_MISSION_FAILURE_MESSAGES['spy-not-stationed'], 'warning');
-      expect(deps.session.getState().espionage!.player.spies['spy-1'].status).toBe('idle');
+      expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).status).toBe('idle');
       promptSpy.mockRestore();
     });
 
     it('exfiltrates a stationed spy to a real capital with a free tile', () => {
       const { state } = makeFixture('espionage-exfiltrate');
       state.cities['capital-city'] = makeCity('capital-city');
-      state.civilizations.player.cities = ['capital-city'];
+      fixtureValue(state.civilizations.player).cities = ['capital-city'];
       placeSpy(state, 'spy-1', { status: 'stationed', unitType: 'spy_scout', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
 
@@ -1625,11 +1626,11 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<{ onExfiltrate: (spyId: string) => void }>(createEspionagePanel, 0, 1);
       options.onExfiltrate('spy-1');
 
-      const spies = deps.session.getState().espionage!.player.spies;
+      const spies = fixtureValue(deps.session.getState().espionage!.player).spies;
       expect(spies['spy-1']).toBeUndefined();
       const exfiltrated = Object.values(spies).find(spy => spy.status === 'cooldown');
       expect(exfiltrated).toMatchObject({ cooldownTurns: 8, targetCivId: null });
-      expect(deps.session.getState().units[exfiltrated!.id].position).toEqual(state.cities['capital-city'].position);
+      expect(fixtureValue(deps.session.getState().units[exfiltrated!.id]).position).toEqual(state.cities['capital-city'].position);
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('exfiltrated'), 'info');
     });
 
@@ -1648,7 +1649,7 @@ describe('PanelActionsController', () => {
         if (hexDistance(unit.position, capitalPos) <= 1) throw new Error('fixture tile is not clear');
       }
       state.cities['capital'] = makeCity('capital', { owner: 'player', position: capitalPos });
-      state.civilizations.player.cities = ['capital'];
+      fixtureValue(state.civilizations.player).cities = ['capital'];
       placeUnit(state, 'warrior', 'garrison-1', capitalPos);
       placeSpy(state, 'spy-1', { status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city' });
       const { deps, controller } = build(state);
@@ -1663,9 +1664,9 @@ describe('PanelActionsController', () => {
 
     it('onExfiltrate spawns a fresh unit at the capital, updates espionage state, and publishes', () => {
       const { state } = makeFixture('espionage-exfiltrate-publish');
-      state.map.tiles['5,5'] = { ...state.map.tiles['5,5'], terrain: 'grassland' };
+      state.map.tiles['5,5'] = { ...fixtureValue(state.map.tiles['5,5']), terrain: 'grassland' };
       state.cities['capital'] = makeCity('capital', { owner: 'player', position: { q: 5, r: 5 } });
-      state.civilizations.player.cities = ['capital'];
+      fixtureValue(state.civilizations.player).cities = ['capital'];
       placeSpy(state, 'spy-1', { status: 'stationed' });
       const { deps, controller } = build(state);
       const listener = vi.fn();
@@ -1677,7 +1678,7 @@ describe('PanelActionsController', () => {
 
       const updated = deps.session.getState();
       expect(Object.values(updated.units).some(u => u.type === 'spy_scout')).toBe(true);
-      expect(updated.espionage!.player.spies['spy-1']).toBeUndefined();
+      expect(fixtureValue(updated.espionage!.player).spies['spy-1']).toBeUndefined();
       expect(listener).toHaveBeenCalled();
     });
 
@@ -1728,7 +1729,7 @@ describe('PanelActionsController', () => {
       quick(deps, 0).click();
 
       const after = deps.session.getState();
-      expect(after.civilizations.player.gold).toBe(900);
+      expect(fixtureValue(after.civilizations.player).gold).toBe(900);
       expect(Object.values(after.grandContests!.active)[0]!.entrants.player!.donated).toBe(100);
       expect(deps.renderLoop.setGameState).toHaveBeenCalledWith(after);
       expect(deps.hud.update).toHaveBeenCalled();
@@ -1760,7 +1761,7 @@ describe('PanelActionsController', () => {
       quick(deps, 0).click();
       const after = deps.session.getState();
       expect(after.civilizations[other]!.gold).toBe(1800);
-      expect(after.civilizations.player.gold).toBe(1000);
+      expect(fixtureValue(after.civilizations.player).gold).toBe(1000);
     });
   });
 });

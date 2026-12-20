@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
@@ -21,7 +22,7 @@ function click(element: Element | null | undefined): void {
 
 function fixture() {
   const { container, city, state } = makeWonderPanelFixture();
-  state.civilizations[state.currentPlayer].gold = 5000;
+  fixtureValue(state.civilizations[state.currentPlayer]).gold = 5000;
   city.productionQueue = [];
   city.productionProgress = 0;
   const production = calculateProjectedCityYields(state, city.id).production;
@@ -73,7 +74,7 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
     const { container, city, state, production } = fixture();
     city.productionQueue = ['warrior'];
     city.productionProgress = 7;
-    state.civilizations[state.currentPlayer].gold = 0;
+    fixtureValue(state.civilizations[state.currentPlayer]).gold = 0;
     void production;
 
     const panel = createCityPanel(container, city, state, { ...cb(), onRushBuyActiveProduction: () => state });
@@ -99,7 +100,7 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
     click(panel.querySelector('[data-rush-buy]'));
 
     expect(current.cities[city.id]!.productionQueue).toEqual([]);
-    expect(current.civilizations[current.currentPlayer].gold).toBeLessThan(5000);
+    expect(fixtureValue(current.civilizations[current.currentPlayer]).gold).toBeLessThan(5000);
   });
 });
 
@@ -236,7 +237,7 @@ describe('city panel: overflow, estimates and conversion honesty', () => {
     expect(forfeit).toContain('Build something bigger');
 
     // ... and with it, names the gold.
-    state.civilizations[state.currentPlayer].techState.completed.push('3d-printing');
+    fixtureValue(state.civilizations[state.currentPlayer]).techState.completed.push('3d-printing');
     city.productionProgress = getProductionCostForCivItem(state, state.currentPlayer, city.id, 'warrior') + 25;
     const withTech = createCityPanel(container, city, state, cb());
     expect(withTech.querySelector('[data-overflow-note]')!.textContent).toContain('3D Printing turns it into about 6 gold');
@@ -287,7 +288,7 @@ describe('hot seat: the panel reads only its owner', () => {
   it('shows the active player\'s own city numbers regardless of who else is in the game', () => {
     const { container, city, state, production } = fixture();
     city.productionQueue = [slowItem(state, city.id, production)];
-    state.civilizations.rival ??= { ...state.civilizations[state.currentPlayer], id: 'rival' };
+    state.civilizations.rival ??= { ...fixtureValue(state.civilizations[state.currentPlayer]), id: 'rival' };
     const before = collectText(createCityPanel(container, city, state, cb()));
     state.civilizations.rival!.gold = 99999; // a rival's treasury must not move this panel
     const after = collectText(createCityPanel(container, city, state, cb()));

@@ -56,16 +56,17 @@ describe('barbarian camp pressure', () => {
 
   it('records a sensed based aircraft only when its base is within six hexes', () => {
     const state = pressureState();
-    state.cities['airfield'] = {
+    const airfield = {
       id: 'airfield', owner: 'player', position: { q: 7, r: 5 }, buildings: ['airfield'],
-    } as never;
+    };
+    state.cities.airfield = airfield as never;
     const aircraft = createUnit('biplane', 'player', { q: 7, r: 5 }, state.idCounters);
     aircraft.airBase = { kind: 'city', cityId: 'airfield' };
     state.units = { [aircraft.id]: aircraft };
 
     expect(getActiveCampPressure(observeCampPressureFromSensedUnits(state, 'camp-a', campSensedUnits([aircraft])), 'camp-a', state.turn))
       .toEqual(['air']);
-    state.cities.airfield.position = { q: 20, r: 5 };
+    airfield.position = { q: 20, r: 5 };
     expect(getActiveCampPressure(observeCampPressureFromSensedUnits(state, 'camp-a', campSensedUnits([aircraft])), 'camp-a', state.turn))
       .toEqual([]);
   });

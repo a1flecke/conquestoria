@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, UnitType } from '@/core/types';
@@ -34,18 +35,18 @@ function siegeState(options: {
     aiUnits.push('footman');
   }
 
-  state.civilizations['ai-1'].units = aiUnits;
-  state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-  state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-  state.civilizations['ai-1'].visibility = { tiles: Object.fromEntries(
+  fixtureValue(state.civilizations['ai-1']).units = aiUnits;
+  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).visibility = { tiles: Object.fromEntries(
     Array.from({ length: 11 }, (_, q) => [`${q},0`, 'visible' as const]),
   ) };
 
   state.cities = {};
   const city = { ...foundCity('player', { q: 4, r: 0 }, state.map, state.idCounters), id: 'target', owner: 'player', hp: 100, population: 6 };
   state.cities = { target: city };
-  state.civilizations.player.cities = ['target'];
-  state.civilizations.player.units = [];
+  fixtureValue(state.civilizations.player).cities = ['target'];
+  fixtureValue(state.civilizations.player).units = [];
   return state;
 }
 
@@ -90,7 +91,7 @@ describe('#974 AI bombardment parity', () => {
 
     expect(alone).toBeDefined();
     expect(withFollowUp).toBeDefined();
-    expect(alone.score).toBeLessThan(withFollowUp.score);
+    expect(fixtureValue(alone).score).toBeLessThan(fixtureValue(withFollowUp).score);
   });
 
   it('ranks a follow-up beyond the radius the same as having none at all', () => {
@@ -99,7 +100,7 @@ describe('#974 AI bombardment parity', () => {
     }))[0];
     const alone = bombardActions(siegeState({ followUp: null }))[0];
 
-    expect(farAway.score).toBe(alone.score);
+    expect(fixtureValue(farAway).score).toBe(fixtureValue(alone).score);
   });
 
   it('scores a bombardment higher when it buys a bigger swing in assault odds', () => {
@@ -107,9 +108,9 @@ describe('#974 AI bombardment parity', () => {
     // population is the only variable -- otherwise this measures the damage difference
     // rather than the odds swing, which is the thing being scored.
     const nearCertain = siegeState();
-    nearCertain.cities.target = { ...nearCertain.cities.target, population: 1, buildings: [] };
+    nearCertain.cities.target = { ...fixtureValue(nearCertain.cities.target), population: 1, buildings: [] };
     const contested = siegeState();
-    contested.cities.target = { ...contested.cities.target, population: 20, buildings: [] };
+    contested.cities.target = { ...fixtureValue(contested.cities.target), population: 20, buildings: [] };
 
     const easy = bombardActions(nearCertain)[0];
     const hard = bombardActions(contested)[0];
@@ -118,12 +119,12 @@ describe('#974 AI bombardment parity', () => {
     expect(hard).toBeDefined();
     // Softening a city the follow-up already beats easily buys little; softening a
     // contested one moves the odds far more, so it must outrank.
-    expect(hard.score).toBeGreaterThan(easy.score);
+    expect(fixtureValue(hard).score).toBeGreaterThan(fixtureValue(easy).score);
   });
 
   it('uses the same legality the player does -- no AI-only city exception', () => {
     const state = siegeState();
-    const fromResolver = resolveCityInteraction(state, state.units.siege, state.cities.target)
+    const fromResolver = resolveCityInteraction(state, fixtureValue(state.units.siege), fixtureValue(state.cities.target))
       .available.some(action => action.kind === 'bombard');
 
     expect(bombardActions(state).length > 0).toBe(fromResolver);
@@ -131,7 +132,7 @@ describe('#974 AI bombardment parity', () => {
 
   it('never bombards a city it cannot see', () => {
     const state = siegeState();
-    state.civilizations['ai-1'].visibility = { tiles: {} };
+    fixtureValue(state.civilizations['ai-1']).visibility = { tiles: {} };
     expect(bombardActions(state)).toHaveLength(0);
   });
 });

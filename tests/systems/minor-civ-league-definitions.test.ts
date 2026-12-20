@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { BUILDINGS } from '@/systems/city-system';
 import {
@@ -18,14 +19,14 @@ describe('minor-civ league definitions', () => {
   it('awards the peaceful score bonus once when an explicit ID and yield category both match', () => {
     expect(getMinorCivLeagueScoreBonus(
       { kind: 'commerce', reason: 'charter' },
-      { kind: 'building', building: BUILDINGS.marketplace },
+      { kind: 'building', building: fixtureValue(BUILDINGS.marketplace) },
     )).toBe(MINOR_CIV_LEAGUE_RULES.peacefulScoreBonus);
   });
 
   it('awards the defense bonus only to local defense buildings and non-scout units', () => {
     expect(getMinorCivLeagueScoreBonus(
       { kind: 'defense', reason: 'preparation' },
-      { kind: 'building', building: BUILDINGS.walls },
+      { kind: 'building', building: fixtureValue(BUILDINGS.walls) },
     )).toBe(MINOR_CIV_LEAGUE_RULES.defenseScoreBonus);
     expect(getMinorCivLeagueScoreBonus(
       { kind: 'defense', reason: 'preparation' },

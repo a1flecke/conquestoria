@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -57,7 +58,7 @@ describe('Unit Movement Regression', () => {
     };
 
     const unitBefore = state.units!['unit-1'];
-    const initialMovementPoints = unitBefore.movementPointsLeft;
+    const initialMovementPoints = fixtureValue(unitBefore).movementPointsLeft;
     expect(initialMovementPoints).toBe(2);
 
     const moveResult = executeUnitMove(state as GameState, 'unit-1', destPos, { actor: 'player', civId: 'player' });
@@ -67,9 +68,9 @@ describe('Unit Movement Regression', () => {
     const unitAfter = moveResult.state.units!['unit-1'];
     const expectedPathCost = 2 * tileCost;
 
-    expect(unitAfter.movementPointsLeft).toBe(initialMovementPoints - expectedPathCost);
-    expect(unitAfter.position).toEqual(destPos);
-    expect(unitAfter.hasMoved).toBe(true);
+    expect(fixtureValue(unitAfter).movementPointsLeft).toBe(initialMovementPoints - expectedPathCost);
+    expect(fixtureValue(unitAfter).position).toEqual(destPos);
+    expect(fixtureValue(unitAfter).hasMoved).toBe(true);
   });
 
   it('should correctly subtract path cost for a single-tile move', () => {
@@ -118,7 +119,7 @@ describe('Unit Movement Regression', () => {
     };
 
     const unitBefore = state.units!['unit-2'];
-    const initialMovementPoints = unitBefore.movementPointsLeft;
+    const initialMovementPoints = fixtureValue(unitBefore).movementPointsLeft;
     expect(initialMovementPoints).toBe(2);
 
     const moveResult = executeUnitMove(state as GameState, 'unit-2', destPos, { actor: 'player', civId: 'player' });
@@ -128,8 +129,8 @@ describe('Unit Movement Regression', () => {
     const unitAfter = moveResult.state.units!['unit-2'];
     const expectedPathCost = 1 * tileCost;
 
-    expect(unitAfter.movementPointsLeft).toBe(initialMovementPoints - expectedPathCost);
-    expect(unitAfter.position).toEqual(destPos);
-    expect(unitAfter.hasMoved).toBe(true);
+    expect(fixtureValue(unitAfter).movementPointsLeft).toBe(initialMovementPoints - expectedPathCost);
+    expect(fixtureValue(unitAfter).position).toEqual(destPos);
+    expect(fixtureValue(unitAfter).hasMoved).toBe(true);
   });
 });

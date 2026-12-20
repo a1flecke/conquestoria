@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { expect, test, type Page } from '@playwright/test';
 import type { GameState } from '@/core/types';
 import { normalizeLoadedState } from '@/storage/save-manager';
@@ -13,7 +14,7 @@ const HANDOFF_CLOSE_TIMEOUT_MS = 20_000;
 
 function hotSeatFixture(): GameState {
   const state = normalizeLoadedState(makeVassalageFixture(true, true));
-  state.civilizations.third.isHuman = true;
+  fixtureValue(state.civilizations.third).isHuman = true;
   state.tutorial.active = false;
   state.settings.tutorialEnabled = false;
   for (const key of Object.keys(state.settings.advisorsEnabled) as Array<keyof typeof state.settings.advisorsEnabled>) {
@@ -21,7 +22,7 @@ function hotSeatFixture(): GameState {
   }
   for (const civ of Object.values(state.civilizations)) {
     civ.techState.currentResearch = getAvailableTechs(civ.techState)[0]?.id ?? null;
-    for (const id of civ.cities) state.cities[id].productionQueue = ['warrior'];
+    for (const id of civ.cities) fixtureValue(state.cities[id]).productionQueue = ['warrior'];
   }
   for (const unit of Object.values(state.units)) { unit.hasActed = true; unit.hasMoved = true; }
   return state;

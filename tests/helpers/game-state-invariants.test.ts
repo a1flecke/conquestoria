@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
@@ -47,14 +48,14 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
 
   it('catches NaN corruption via assertJsonSerializableAndFinite', () => {
     const state = createNewGame(undefined, 'oracle-nan-seed', 'small');
-    state.civilizations.player.gold = Number.NaN;
+    fixtureValue(state.civilizations.player).gold = Number.NaN;
     expect(() => assertJsonSerializableAndFinite(state)).toThrow(GameStateInvariantError);
   });
 
   it('catches research-queue prerequisite violations (#1755)', () => {
     const state = createNewGame(undefined, 'oracle-tech-seed', 'small');
     // Queue an advanced tech whose prerequisites are not satisfied
-    state.civilizations.player.techState.researchQueue = ['iron_working'];
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['iron_working'];
     expect(() => assertResearchQueueLegality(state)).toThrow(GameStateInvariantError);
   });
 
@@ -62,15 +63,15 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
     const state = createNewGame(undefined, 'oracle-prod-seed', 'small');
     const city = Object.values(state.cities)[0];
     expect(city).toBeDefined();
-    city.buildings.push('granary');
-    city.productionQueue.push('granary');
+    fixtureValue(city).buildings.push('granary');
+    fixtureValue(city).productionQueue.push('granary');
     expect(() => assertProductionQueueLegality(state)).toThrow(GameStateInvariantError);
   });
 
   it('catches negative unrestTurns and out-of-bounds unit health', () => {
     const state = createNewGame(undefined, 'oracle-bounds-seed', 'small');
     const city = Object.values(state.cities)[0];
-    city.unrestTurns = -1;
+    fixtureValue(city).unrestTurns = -1;
     expect(() => assertEntityIdsAndNumericBounds(state)).toThrow(GameStateInvariantError);
   });
 

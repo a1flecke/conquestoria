@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createHotSeatGame } from '@/core/game-state';
 import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
@@ -18,7 +19,7 @@ function state() {
 describe('post-simulation hot-seat outcome', () => {
   it('chooses the next human from authoritative post-simulation state', () => {
     const game = state();
-    game.civilizations['player-2'].isEliminated = true;
+    fixtureValue(game.civilizations['player-2']).isEliminated = true;
 
     const result = resolveHotSeatPostSimulation(game, 'player-1');
 
@@ -28,8 +29,8 @@ describe('post-simulation hot-seat outcome', () => {
 
   it('persists defeat when no active humans remain', () => {
     const game = state();
-    game.civilizations['player-1'].isEliminated = true;
-    game.civilizations['player-2'].isEliminated = true;
+    fixtureValue(game.civilizations['player-1']).isEliminated = true;
+    fixtureValue(game.civilizations['player-2']).isEliminated = true;
 
     const result = resolveHotSeatPostSimulation(game, 'player-2');
 
@@ -51,8 +52,8 @@ describe('post-simulation hot-seat outcome', () => {
 
   it('preserves an already resolved domination winner before all-human defeat', () => {
     const game = state();
-    game.civilizations['player-1'].isEliminated = true;
-    game.civilizations['player-2'].isEliminated = true;
+    fixtureValue(game.civilizations['player-1']).isEliminated = true;
+    fixtureValue(game.civilizations['player-2']).isEliminated = true;
     game.gameOver = true;
     game.winner = 'ai-1';
     game.gameOverReason = 'domination';
@@ -66,15 +67,15 @@ describe('post-simulation hot-seat outcome', () => {
 
   it("applies the incoming human's own pendingChallenge, leaving the outgoing human untouched", () => {
     const game = state();
-    game.civilizations['player-2'].pendingChallenge = 'veteran';
-    game.civilizations['player-2'].challenge = 'standard';
-    game.civilizations['player-1'].challenge = 'explorer';
+    fixtureValue(game.civilizations['player-2']).pendingChallenge = 'veteran';
+    fixtureValue(game.civilizations['player-2']).challenge = 'standard';
+    fixtureValue(game.civilizations['player-1']).challenge = 'explorer';
 
     const result = resolveHotSeatPostSimulation(game, 'player-1');
 
     expect(result.nextHumanId).toBe('player-2');
-    expect(result.state.civilizations['player-2'].challenge).toBe('veteran');
-    expect(result.state.civilizations['player-2'].pendingChallenge).toBeUndefined();
-    expect(result.state.civilizations['player-1'].challenge).toBe('explorer');
+    expect(fixtureValue(result.state.civilizations['player-2']).challenge).toBe('veteran');
+    expect(fixtureValue(result.state.civilizations['player-2']).pendingChallenge).toBeUndefined();
+    expect(fixtureValue(result.state.civilizations['player-1']).challenge).toBe('explorer');
   });
 });

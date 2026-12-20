@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { classifyOwner } from '@/core/owner-kind';
@@ -27,7 +28,7 @@ function ripeFixture() {
   state.opponentChallenge = 'standard';
   state.turn = 400;
   advancePlayerCivToEra(state, TUNING.minWorldAge);
-  state.civilizations['ai-1']!.techState.completed = [...state.civilizations.player.techState.completed];
+  state.civilizations['ai-1']!.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
   const minorCiv = state.minorCivs[minorCivId]!;
   minorCiv.foundedTurn = state.turn - TUNING.minAgeTurns;
   const city = state.cities[minorCiv.cityId]!;

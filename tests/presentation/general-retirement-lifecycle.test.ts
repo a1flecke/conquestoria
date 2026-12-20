@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
@@ -30,8 +31,8 @@ describe('#889 General retirement lifecycle', () => {
       movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       generalDefinitionId: 'gen_caesar', generalCommandChargesUsed: 99,
     } as Unit;
-    state.civilizations.player.units = ['gen-1'];
-    state.civilizations.player.generalHistory = [{ unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1 }];
+    fixtureValue(state.civilizations.player).units = ['gen-1'];
+    fixtureValue(state.civilizations.player).generalHistory = [{ unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1 }];
 
     const bus = new EventBus();
     const ctx = makePresentationContext({ state });

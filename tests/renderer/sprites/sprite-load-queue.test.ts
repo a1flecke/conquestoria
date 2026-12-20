@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPngUnitManifest } from '@/renderer/sprites/png/png-sprite-catalog';
@@ -205,7 +206,7 @@ describe('sprite load scheduling (#1439 phase 4)', () => {
     const failedSprite = pending.findIndex(isSprite);
     expect(failedSprite).toBeGreaterThanOrEqual(0);
     const [broken] = pending.splice(failedSprite, 1);
-    broken.onerror?.(new Event('error'));
+    fixtureValue(broken).onerror?.(new Event('error'));
     await flush();
     expect(await outcome).toBe('rejected');
     await settleAll();

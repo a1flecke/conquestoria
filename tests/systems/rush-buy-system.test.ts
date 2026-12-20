@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -32,7 +33,7 @@ function fixture(
   options: { stock?: number; imported?: number; gold?: number; progress?: number; queue?: string[] } = {},
 ): Fixture {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed, gameTitle: seed });
-  const civ = state.civilizations.player;
+  const civ = fixtureValue(state.civilizations.player);
   civ.techState.completed = [...new Set([...civ.techState.completed, 'bronze-working', 'mining-tech'])];
 
   const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
@@ -49,7 +50,7 @@ function fixture(
     const tile = state.map.tiles[hexKey(coord)];
     if (tile?.resource === 'iron') delete (tile as { resource?: string }).resource;
   }
-  state.map.tiles[hexKey(city.position)].resource = 'iron';
+  fixtureValue(state.map.tiles[hexKey(city.position)]).resource = 'iron';
 
   city.productionQueue = options.queue ?? ['swordsman'];
   city.productionProgress = options.progress ?? 40;
@@ -69,14 +70,14 @@ function fixture(
 }
 
 function ironBalance(state: GameState) {
-  return getReserveBalance(state.materialReservesByCiv!.player, iron);
+  return getReserveBalance(fixtureValue(state.materialReservesByCiv!.player), iron);
 }
 
 describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
   it('succeeds with gold and materials, spending both exactly once', () => {
     const { state, cityId } = fixture('rush-success');
-    const goldBefore = state.civilizations.player.gold;
-    const occurrence = state.cities[cityId].productionMaterials!.activeOccurrence;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
+    const occurrence = fixtureValue(state.cities[cityId]).productionMaterials!.activeOccurrence;
     const quote = getRushBuyQuote(state, 'player', cityId);
     expect(quote.available).toBe(true);
     expect(quote.cost).toBe(25);
@@ -84,14 +85,14 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: occurrence });
     expect(result.success).toBe(true);
     if (!result.success) return;
-    expect(result.state.civilizations.player.gold).toBe(goldBefore - quote.cost);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(goldBefore - quote.cost);
     expect(ironBalance(result.state)).toEqual({ native: 0, imported: 0 });
-    expect(result.state.cities[cityId].productionQueue).toEqual([]);
+    expect(fixtureValue(result.state.cities[cityId]).productionQueue).toEqual([]);
     expect(Object.values(result.state.units).some(unit => unit.owner === 'player' && unit.type === 'swordsman')).toBe(true);
-    expect(result.state.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(validateReserveLedger(result.state.materialReservesByCiv!.player)).toEqual([]);
+    expect(fixtureValue(result.state.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(validateReserveLedger(fixtureValue(result.state.materialReservesByCiv!.player))).toEqual([]);
     // The input ledger/state is never mutated.
-    expect(state.civilizations.player.gold).toBe(goldBefore);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(goldBefore);
     expect(ironBalance(state)).toEqual({ native: 10, imported: 0 });
   });
 
@@ -101,16 +102,16 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     const { state, cityId } = fixture('rush-no-spawn-tile');
     const city = state.cities[cityId];
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-    const blocker = { ...createUnit('warrior', foreignCivId, city.position, state.idCounters), id: 'rush-blocker' };
+    const blocker = { ...createUnit('warrior', foreignCivId, fixtureValue(city).position, state.idCounters), id: 'rush-blocker' };
     state.units[blocker.id] = blocker;
-    state.civilizations[foreignCivId].units.push(blocker.id);
-    for (const coord of mapNeighbors(state.map, city.position)) {
+    fixtureValue(state.civilizations[foreignCivId]).units.push(blocker.id);
+    for (const coord of mapNeighbors(state.map, fixtureValue(city).position)) {
       const key = hexKey(coord);
       if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean', elevation: 'lowland' };
     }
-    const occurrence = state.cities[cityId].productionMaterials!.activeOccurrence;
-    const goldBefore = state.civilizations.player.gold;
-    const queueBefore = [...state.cities[cityId].productionQueue];
+    const occurrence = fixtureValue(state.cities[cityId]).productionMaterials!.activeOccurrence;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
+    const queueBefore = [...fixtureValue(state.cities[cityId]).productionQueue];
     const ironBefore = ironBalance(state);
 
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: occurrence });
@@ -119,8 +120,8 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     if (result.success) return;
     expect(result.reason).toBe('invalid-active-item');
     expect(result.state).toBe(state);
-    expect(state.civilizations.player.gold).toBe(goldBefore);
-    expect(state.cities[cityId].productionQueue).toEqual(queueBefore);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(goldBefore);
+    expect(fixtureValue(state.cities[cityId]).productionQueue).toEqual(queueBefore);
     expect(ironBalance(state)).toEqual(ironBefore);
   });
 
@@ -149,12 +150,12 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(result.reason).toBe('not-enough-materials');
-    expect(result.state.civilizations.player.gold).toBe(1000);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(1000);
   });
 
   it('spends imported provenance first and never exports it', () => {
     const { state, cityId } = fixture('rush-provenance', { stock: 4, imported: 6 });
-    const allocation = state.materialReservesByCiv!.player.reservations[0]!.allocation;
+    const allocation = fixtureValue(state.materialReservesByCiv!.player).reservations[0]!.allocation;
     expect(allocation).toEqual({ imported: 6, native: 4 });
 
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: 1 });
@@ -170,13 +171,13 @@ describe('#1506 MR09 — rush-buy pays the hard recipe atomically', () => {
     if (stale.success) return;
     expect(stale.reason).toBe('stale-occurrence');
     expect(stale.state).toBe(state);
-    expect(state.cities[cityId].productionQueue).toEqual(['swordsman', 'swordsman']);
+    expect(fixtureValue(state.cities[cityId]).productionQueue).toEqual(['swordsman', 'swordsman']);
     expect(ironBalance(state)).toEqual({ native: 20, imported: 0 });
 
     const first = rushBuyActiveProduction(state, 'player', cityId, new EventBus(), { expectedOccurrence: 1 });
     expect(first.success).toBe(true);
     if (!first.success) return;
-    expect(first.state.cities[cityId].productionQueue).toEqual(['swordsman']);
+    expect(fixtureValue(first.state.cities[cityId]).productionQueue).toEqual(['swordsman']);
 
     // The same callback replayed cannot buy the second item.
     const replay = rushBuyActiveProduction(first.state, 'player', cityId, new EventBus(), { expectedOccurrence: 1 });
@@ -200,7 +201,7 @@ describe('rush-buy refuses a national project its owner may not build', () => {
   // already built one elsewhere; it held two. The turn path dropped such an item, the rush-buy quote did not.
   const inEraThree = (queue: string[]) => {
     const built = fixture('rush-national-project', { queue, progress: 10, gold: 5000 });
-    built.state.civilizations.player.techState.completed = TECH_TREE.filter(tech => tech.era <= 3).map(tech => tech.id);
+    fixtureValue(built.state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era <= 3).map(tech => tech.id);
     // The Sacred Council requires a temple in the city.
     built.state.cities[built.cityId]!.buildings.push('temple');
     return built;
@@ -221,7 +222,7 @@ describe('rush-buy refuses a national project its owner may not build', () => {
   it('refuses a national project past its build window', () => {
     const { state, cityId } = inEraThree(['sacred_grove']);
     expect(getRushBuyQuote(state, 'player', cityId)).toMatchObject({ available: false, reason: 'build-window-expired' });
-    state.civilizations.player.techState.completed = TECH_TREE.filter(tech => tech.era <= 1).map(tech => tech.id);
+    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(tech => tech.era <= 1).map(tech => tech.id);
     expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
   });
 });
@@ -230,7 +231,7 @@ describe('rush-buy refuses an item its owner could not queue itself', () => {
   // A captured city keeps its captor's queue. The turn path drops what the new owner cannot build; rush-buy bought it.
   it('refuses a unit its owner cannot train', () => {
     const { state, cityId } = fixture('rush-unit-tech', { queue: ['archer'], progress: 10 });
-    const civ = state.civilizations.player;
+    const civ = fixtureValue(state.civilizations.player);
     civ.techState.completed = civ.techState.completed.filter(tech => tech !== 'archery');
     expect(getRushBuyQuote(state, 'player', cityId)).toMatchObject({ available: false, reason: 'no-longer-available' });
     civ.techState.completed = [...civ.techState.completed, 'archery'];
@@ -248,7 +249,7 @@ describe('rush-buy buys only what the turn would let complete (#1934)', () => {
 
   it.each([3, 8])('agrees with the turn on every building and unit at era %i', era => {
     const { state, cityId } = fixture(`rush-turn-parity-${era}`, { gold: 1_000_000 });
-    const civ = state.civilizations.player;
+    const civ = fixtureValue(state.civilizations.player);
     civ.techState.completed = TECH_TREE.filter(tech => tech.era <= era).map(tech => tech.id);
     state.builtNationalProjects = { 'player:sacred_council': { civId: 'player', cityId: 'city-elsewhere', eraBuilt: 3 } };
     const builtKeys = new Set(Object.keys(state.builtNationalProjects));

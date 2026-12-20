@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -330,8 +331,8 @@ describe('sync() wrapper sizing', () => {
     expect(pill).not.toBeNull();
     const spans = pill!.querySelectorAll('span');
     expect(spans.length).toBe(2);
-    expect(spans[0].textContent).toBe('🪖️');
-    expect(spans[1].textContent).toBe('×2');
+    expect(fixtureValue(spans[0]).textContent).toBe('🪖️');
+    expect(fixtureValue(spans[1]).textContent).toBe('×2');
     expect(mount.querySelector('.cq-unit-selected')).not.toBeNull();
     expect(mount.querySelector('.cq-unit-health-fill')).not.toBeNull();
     expect((mount.querySelector('.cq-unit-health-fill') as HTMLElement).style.width).toBe('55%');

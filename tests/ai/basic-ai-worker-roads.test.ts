@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { simTimeout } from '../helpers/sim-timeout';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -96,10 +97,10 @@ function buildRoadBuilderScenario(): { state: GameState; civId: string; targetKe
     civilizations: {
       ...base.civilizations,
       [civId]: {
-        ...base.civilizations[civId],
+        ...fixtureValue(base.civilizations[civId]),
         cities: [capital.id, outpost.id],
         units: [worker.id],
-        techState: { ...base.civilizations[civId].techState, completed: ['road-building'] },
+        techState: { ...fixtureValue(base.civilizations[civId]).techState, completed: ['road-building'] },
       },
     },
   };

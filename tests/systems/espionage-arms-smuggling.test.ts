@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, HexCoord, TerrainType as Terrain } from '@/core/types';
@@ -24,7 +25,7 @@ function makeState(turn: number, neighbours: Record<string, Terrain>): GameState
   const tiles: Record<string, ReturnType<typeof tile>> = { '5,5': tile(5, 5, 'plains'), '0,0': tile(0, 0, 'plains') };
   for (const [key, terrain] of Object.entries(neighbours)) {
     const [q, r] = key.split(',').map(Number);
-    tiles[key] = tile(q, r, terrain);
+    tiles[key] = tile(fixtureValue(q), fixtureValue(r), terrain);
   }
   const idCounters = { nextUnitId: 100, nextCityId: 10, nextCampId: 10, nextQuestId: 1 } as GameState['idCounters'];
   const guard = createUnit('warrior', 'rival', { q: 6, r: 5 }, idCounters);

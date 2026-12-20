@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it } from 'vitest';
 import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
@@ -150,11 +151,11 @@ describe('ceremony hand-over is viewer-safe (differential)', () => {
       world: { moments: aMoments.map(m => ({ ...m, fields: { ...m.fields } })) },
       viewerId: 'B',
       hidden: [
-        edit("A's wonder discovery names a different wonder", w => { Object.assign(w.moments[0].fields, { name: 'Secret Volcano', wonderId: 'crystal_caverns' }); }),
-        edit("A's legendary completion changes", w => { Object.assign(w.moments[1].fields, { name: 'Hidden Wonder', rewardSummary: '+999 research' }); }),
-        edit("A's chain conclusion changes", w => { Object.assign(w.moments[2].fields, { optionLabel: 'Secret Option' }); }),
-        edit("A's retirement names a different General", w => { Object.assign(w.moments[3].fields, { name: 'Secret General', careerLine: 'A private career.' }); }),
-        edit("A's contest medal changes", w => { Object.assign(w.moments[4].fields, { headline: 'You won the Grand Exhibition!', champion: true }); }),
+        edit("A's wonder discovery names a different wonder", w => { Object.assign(fixtureValue(w.moments[0]).fields, { name: 'Secret Volcano', wonderId: 'crystal_caverns' }); }),
+        edit("A's legendary completion changes", w => { Object.assign(fixtureValue(w.moments[1]).fields, { name: 'Hidden Wonder', rewardSummary: '+999 research' }); }),
+        edit("A's chain conclusion changes", w => { Object.assign(fixtureValue(w.moments[2]).fields, { optionLabel: 'Secret Option' }); }),
+        edit("A's retirement names a different General", w => { Object.assign(fixtureValue(w.moments[3]).fields, { name: 'Secret General', careerLine: 'A private career.' }); }),
+        edit("A's contest medal changes", w => { Object.assign(fixtureValue(w.moments[4]).fields, { headline: 'You won the Grand Exhibition!', champion: true }); }),
         edit("A queues another moment", addMoment({ seat: 'A', kind: 'chain', fields: { chainId: 'chain-A2', title: 'Another Crisis' } })),
       ],
       earned: [
@@ -170,7 +171,7 @@ describe('ceremony hand-over is viewer-safe (differential)', () => {
       world: { moments: [...aMoments, { seat: 'B', kind: 'legendary', fields: {} }] },
       viewers: ['A', 'B'],
       knownOnlyTo: 'B',
-      mutation: edit("B's own completion changes", w => { Object.assign(w.moments[5].fields, { rewardSummary: '+1 research' }); }),
+      mutation: edit("B's own completion changes", w => { Object.assign(fixtureValue(w.moments[5]).fields, { rewardSummary: '+1 research' }); }),
     });
   });
 });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { CampaignCivSample, CampaignRoundSample } from './campaign-sample';
 import {
@@ -38,48 +39,48 @@ function run(count: number, build: (round: number) => RowSpec): CampaignRoundSam
 describe('AI production continuity evidence (synthetic controls)', () => {
   it('healthy temporary idleness: short empty-queue blips, always re-queued', () => {
     const [e] = summarizeProductionContinuity(run(30, r => (r % 5 === 0 ? { empty: ['c1'] } : {})));
-    expect(e.wastedCityRounds).toBe(0);
-    expect(e.classification).toBe('no-fallback');
+    expect(fixtureValue(e).wastedCityRounds).toBe(0);
+    expect(fixtureValue(e).classification).toBe('no-fallback');
   });
 
   it('a short fallback stretch that resumes building is healthy, and the resume is counted', () => {
     const [e] = summarizeProductionContinuity(run(30, r =>
       (r >= 5 && r < 8 ? { empty: ['c1'], converting: ['c1'] } : {})));
-    expect(e.convertingCityRounds).toBe(3);
-    expect(e.resumeEvents).toBe(1);
-    expect(e.longestFallbackOnlyStreak).toBe(3);
-    expect(e.classification).toBe('healthy-temporary');
+    expect(fixtureValue(e).convertingCityRounds).toBe(3);
+    expect(fixtureValue(e).resumeEvents).toBe(1);
+    expect(fixtureValue(e).longestFallbackOnlyStreak).toBe(3);
+    expect(fixtureValue(e).classification).toBe('healthy-temporary');
   });
 
   it('terminal conversion: long fallback-only stretch with no research left is not flagged as a stall', () => {
     const [e] = summarizeProductionContinuity(run(40, r =>
       ({ empty: ['c1'], converting: ['c1'], research: false, techs: 80, era: 12 + 0 * r })));
-    expect(e.longestFallbackOnlyStreak).toBeGreaterThanOrEqual(FALLBACK_ONLY_STALL_MIN_ROUNDS);
-    expect(e.classification).toBe('terminal-conversion');
+    expect(fixtureValue(e).longestFallbackOnlyStreak).toBeGreaterThanOrEqual(FALLBACK_ONLY_STALL_MIN_ROUNDS);
+    expect(fixtureValue(e).classification).toBe('terminal-conversion');
   });
 
   it('prolonged fallback-only WITH progress (techs keep landing) is reported but not a stall', () => {
     const [e] = summarizeProductionContinuity(run(40, r =>
       ({ empty: ['c1'], converting: ['c1'], techs: r })));
-    expect(e.classification).toBe('prolonged-with-progress');
+    expect(fixtureValue(e).classification).toBe('prolonged-with-progress');
   });
 
   it('prolonged fallback-only with research available and NO progress is flagged as a stall', () => {
     const [e] = summarizeProductionContinuity(run(40, () =>
       ({ empty: ['c1'], converting: ['c1'], techs: 7, era: 3 })));
-    expect(e.classification).toBe('stalled-fallback-only');
+    expect(fixtureValue(e).classification).toBe('stalled-fallback-only');
   });
 
   it('counts an empty, unconverted city across two consecutive round ends as wasted output', () => {
     const [e] = summarizeProductionContinuity(run(6, r => (r >= 1 && r <= 3 ? { empty: ['c1'] } : {})));
-    expect(e.wastedCityRounds).toBe(2);
+    expect(fixtureValue(e).wastedCityRounds).toBe(2);
   });
 
   it('a mixed civ (one city building) is not fallback-only', () => {
     const [e] = summarizeProductionContinuity(run(40, () =>
       ({ cities: 2, empty: ['c1'], converting: ['c1'], techs: 7 })));
-    expect(e.fallbackOnlyRounds).toBe(0);
-    expect(e.classification).toBe('healthy-temporary');
+    expect(fixtureValue(e).fallbackOnlyRounds).toBe(0);
+    expect(fixtureValue(e).classification).toBe('healthy-temporary');
   });
 });
 
@@ -106,30 +107,30 @@ describe('shared continuity semantics (#1407 phase 2)', () => {
   it('fallback-only means EVERY city converts; a mixed empty/converting civ is counted separately', () => {
     const [e] = summarizeProductionContinuity(run(30, () =>
       ({ cities: 2, empty: ['a', 'b'], converting: ['a'], techs: 7 })));
-    expect(e.fallbackOnlyRounds).toBe(0);
-    expect(e.mixedRounds).toBe(30);
-    expect(e.allUnconvertedRounds).toBe(0);
+    expect(fixtureValue(e).fallbackOnlyRounds).toBe(0);
+    expect(fixtureValue(e).mixedRounds).toBe(30);
+    expect(fixtureValue(e).allUnconvertedRounds).toBe(0);
   });
 
   it('counts all-unconverted rounds and treats missing telemetry as unknown', () => {
     const [u] = summarizeProductionContinuity(run(5, () => ({ cities: 2, empty: ['a', 'b'] })));
-    expect(u.allUnconvertedRounds).toBe(5);
+    expect(fixtureValue(u).allUnconvertedRounds).toBe(5);
     const legacy = run(5, () => ({ cities: 2 })).map(s => {
       const civ = { ...s.civs[0]! } as Record<string, unknown>;
       delete civ.emptyQueueCityIds; delete civ.convertingCityIds;
       return { ...s, civs: [civ] } as unknown as CampaignRoundSample;
     });
     const [k] = summarizeProductionContinuity(legacy);
-    expect(k.unknownRounds).toBe(5);
-    expect(k.wastedCityRounds).toBe(0);
-    expect(k.fallbackOnlyRounds).toBe(0);
+    expect(fixtureValue(k).unknownRounds).toBe(5);
+    expect(fixtureValue(k).wastedCityRounds).toBe(0);
+    expect(fixtureValue(k).fallbackOnlyRounds).toBe(0);
   });
 
   it('one tech inside a 200-round all-converting streak is a stall, not progress', () => {
     const [e] = summarizeProductionContinuity(run(200, r => ({ ...both, techs: r >= 100 ? 8 : 7 })));
-    expect(e.streakTechsGained).toBe(1);
-    expect(e.classification).toBe('stalled-fallback-only');
-    expect(e.streakTechRatePer100).toBe(0.5);
+    expect(fixtureValue(e).streakTechsGained).toBe(1);
+    expect(fixtureValue(e).classification).toBe('stalled-fallback-only');
+    expect(fixtureValue(e).streakTechRatePer100).toBe(0.5);
   });
 
   it('progress exactly at the per-tech threshold is progress', () => {
@@ -144,14 +145,14 @@ describe('shared continuity semantics (#1407 phase 2)', () => {
   it('a gap in the round sequence resets the streak instead of bridging it', () => {
     const samples = [...run(8, () => both), ...run(8, () => both).map(s => ({ ...s, round: s.round + 20 }))];
     const [e] = summarizeProductionContinuity(samples);
-    expect(e.longestFallbackOnlyStreak).toBe(8);
-    expect(e.classification).toBe('healthy-temporary');
+    expect(fixtureValue(e).longestFallbackOnlyStreak).toBe(8);
+    expect(fixtureValue(e).classification).toBe('healthy-temporary');
   });
 
   it('a duplicated sample round is ignored', () => {
     const base = run(12, () => both);
     const [e] = summarizeProductionContinuity([...base.slice(0, 6), base[5]!, ...base.slice(6)]);
-    expect(e.longestFallbackOnlyStreak).toBe(12);
+    expect(fixtureValue(e).longestFallbackOnlyStreak).toBe(12);
   });
 
   it('a captured converting city is not counted as a resume', () => {
@@ -169,7 +170,7 @@ describe('shared continuity semantics (#1407 phase 2)', () => {
 
   it('terminal conversion is still distinguished from a stall', () => {
     const [e] = summarizeProductionContinuity(run(60, () => ({ ...both, research: false })));
-    expect(e.classification).toBe('terminal-conversion');
+    expect(fixtureValue(e).classification).toBe('terminal-conversion');
   });
 
   it('the long-horizon classifier is the same function', () => {

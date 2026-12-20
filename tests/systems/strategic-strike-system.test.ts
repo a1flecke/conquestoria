@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { City, Civilization, GameState, HexCoord, HexTile } from '@/core/types';
 import {
@@ -89,12 +90,12 @@ describe('resolveStrategicStrike (#545 MR3 §7)', () => {
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
     expect(result.cityResult.outcome).toBe('damaged');
     expect(result.cityResult.newHp).toBe(1);
-    expect(result.state.cities.target.hp).toBe(1);
+    expect(fixtureValue(result.state.cities.target).hp).toBe(1);
     // gold loss is applied by this resolver, not by cityResult.goldLost (see plan header).
     expect(result.cityResult.goldLost).toBe(0);
     expect(result.goldLost).toBe(150); // 1000 * 0.15
-    expect(result.state.civilizations.defender.gold).toBe(850);
-    expect(result.state.civilizations.attacker.strategicArsenal).toBe(0);
+    expect(fixtureValue(result.state.civilizations.defender).gold).toBe(850);
+    expect(fixtureValue(result.state.civilizations.attacker).strategicArsenal).toBe(0);
   });
 
   it('a garrisoned defender fully blocks HP damage and gold loss (unchanged hasGarrison gate)', () => {
@@ -104,12 +105,12 @@ describe('resolveStrategicStrike (#545 MR3 §7)', () => {
     const result = resolveStrategicStrike(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
     expect(result.cityResult.outcome).toBe('blocked');
-    expect(result.state.cities.target.hp).toBeUndefined(); // untouched -- applyCitySiegeOutcome is a no-op on 'blocked'
+    expect(fixtureValue(result.state.cities.target).hp).toBeUndefined(); // untouched -- applyCitySiegeOutcome is a no-op on 'blocked'
     expect(result.goldLost).toBe(0);
-    expect(result.state.civilizations.defender.gold).toBe(1000);
+    expect(fixtureValue(result.state.civilizations.defender).gold).toBe(1000);
     // Arsenal is still spent -- the launch happened; a garrison blocking damage
     // doesn't un-launch the warhead.
-    expect(result.state.civilizations.attacker.strategicArsenal).toBe(0);
+    expect(fixtureValue(result.state.civilizations.attacker).strategicArsenal).toBe(0);
   });
 
   it('never destroys the city, even at an era past the normal destruction threshold', () => {
@@ -122,7 +123,7 @@ describe('resolveStrategicStrike (#545 MR3 §7)', () => {
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
     expect(result.cityResult.outcome).not.toBe('destroyed');
     expect(result.state.cities.target).toBeDefined();
-    expect(result.state.cities.target.hp).toBe(1);
+    expect(fixtureValue(result.state.cities.target).hp).toBe(1);
   });
 
   it('rejects an illegal strike (no-arsenal) without touching state, reusing the MR2 legality resolver', () => {
@@ -178,9 +179,9 @@ describe('resolveStrategicStrike (#545 MR3 §7)', () => {
   it('does not mutate the input state on a successful strike', () => {
     const state = makeStrikeState();
     resolveStrategicStrike(state, 'attacker', 'target');
-    expect(state.cities.target.hp).toBeUndefined();
-    expect(state.civilizations.defender.gold).toBe(1000);
-    expect(state.civilizations.attacker.strategicArsenal).toBe(1);
+    expect(fixtureValue(state.cities.target).hp).toBeUndefined();
+    expect(fixtureValue(state.civilizations.defender).gold).toBe(1000);
+    expect(fixtureValue(state.civilizations.attacker).strategicArsenal).toBe(1);
   });
 
   it('is deterministic -- identical input produces an identical result', () => {
@@ -200,7 +201,7 @@ describe('resolveStrategicStrike fallout (#545 MR3 §8)', () => {
     const withinRadius3 = hexesInRange(TARGET_POS, 3).map(hexKey);
     expect(result.devastatedTileKeys.sort()).toEqual(withinRadius3.sort());
     for (const key of withinRadius3) {
-      expect(result.state.map.tiles[key].devastatedUntilTurn).toBe(state.turn + 14);
+      expect(fixtureValue(result.state.map.tiles[key]).devastatedUntilTurn).toBe(state.turn + 14);
     }
   });
 
@@ -214,7 +215,7 @@ describe('resolveStrategicStrike fallout (#545 MR3 §8)', () => {
       .filter(key => !hexesInRange(TARGET_POS, 3).map(hexKey).includes(key));
     expect(beyondRadius3.length).toBeGreaterThan(0);
     for (const key of beyondRadius3) {
-      expect(result.state.map.tiles[key].devastatedUntilTurn).toBeUndefined();
+      expect(fixtureValue(result.state.map.tiles[key]).devastatedUntilTurn).toBeUndefined();
     }
   });
 
@@ -233,7 +234,7 @@ describe('resolveStrategicStrike fallout (#545 MR3 §8)', () => {
     const result = resolveStrategicStrike(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
     expect(result.devastatedTileKeys).not.toContain(hexKey(enemyTilePos));
-    expect(result.state.map.tiles[hexKey(enemyTilePos)].devastatedUntilTurn).toBeUndefined();
+    expect(fixtureValue(result.state.map.tiles[hexKey(enemyTilePos)]).devastatedUntilTurn).toBeUndefined();
   });
 
   it('applies fallout unconditionally on a legal strike, even when a garrison blocks HP/gold effects', () => {
@@ -244,7 +245,7 @@ describe('resolveStrategicStrike fallout (#545 MR3 §8)', () => {
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
     expect(result.cityResult.outcome).toBe('blocked');
     expect(result.devastatedTileKeys.length).toBeGreaterThan(0);
-    expect(result.state.map.tiles[hexKey(TARGET_POS)].devastatedUntilTurn).toBe(state.turn + 14);
+    expect(fixtureValue(result.state.map.tiles[hexKey(TARGET_POS)]).devastatedUntilTurn).toBe(state.turn + 14);
   });
 
   it('resolves devastation turns from the defending civ\'s own challenge, not the attacker\'s', () => {
@@ -256,7 +257,7 @@ describe('resolveStrategicStrike fallout (#545 MR3 §8)', () => {
     });
     const result = resolveStrategicStrike(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
-    expect(result.state.map.tiles[hexKey(TARGET_POS)].devastatedUntilTurn).toBe(state.turn + 18); // veteran
+    expect(fixtureValue(result.state.map.tiles[hexKey(TARGET_POS)]).devastatedUntilTurn).toBe(state.turn + 18); // veteran
   });
 
   it('devastates nothing when the defending civ owns no tile in blast radius (mirrors crisis-system.ts\'s identical epicenter-ownership edge case)', () => {
@@ -268,13 +269,13 @@ describe('resolveStrategicStrike fallout (#545 MR3 §8)', () => {
     const result = resolveStrategicStrike(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
     expect(result.devastatedTileKeys).toEqual([]);
-    expect(result.state.map.tiles[hexKey(TARGET_POS)].devastatedUntilTurn).toBeUndefined();
+    expect(fixtureValue(result.state.map.tiles[hexKey(TARGET_POS)]).devastatedUntilTurn).toBeUndefined();
   });
 
   it('does not mutate the input state\'s map tiles on a successful strike', () => {
     const state = makeStrikeState();
     resolveStrategicStrike(state, 'attacker', 'target');
-    expect(state.map.tiles[hexKey(TARGET_POS)].devastatedUntilTurn).toBeUndefined();
+    expect(fixtureValue(state.map.tiles[hexKey(TARGET_POS)]).devastatedUntilTurn).toBeUndefined();
   });
 });
 

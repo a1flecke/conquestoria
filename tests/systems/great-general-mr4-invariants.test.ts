@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import {
@@ -28,7 +29,7 @@ describe('#544 MR4 — difficulty invariance', () => {
       movementPointsLeft: 1, health: 60, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player.units = ['gen-1', 'unit-1'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
 
     const explorer = getPassiveStabilizationTargets({ ...state, opponentChallenge: 'explorer' }, 'player');
     const veteran = getPassiveStabilizationTargets({ ...state, opponentChallenge: 'veteran' }, 'player');
@@ -43,12 +44,12 @@ describe('#544 MR4 — difficulty invariance', () => {
       movementPointsLeft: 1, health: 40, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player.units = ['gen-1', 'unit-1'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
 
     const explorerResult = issueRally({ ...state, opponentChallenge: 'explorer' }, 'gen-1');
     const veteranResult = issueRally({ ...state, opponentChallenge: 'veteran' }, 'gen-1');
-    expect(explorerResult.units['unit-1'].health).toBe(veteranResult.units['unit-1'].health);
-    expect(explorerResult.units['unit-1'].landSupply).toEqual(veteranResult.units['unit-1'].landSupply);
+    expect(fixtureValue(explorerResult.units['unit-1']).health).toBe(fixtureValue(veteranResult.units['unit-1']).health);
+    expect(fixtureValue(explorerResult.units['unit-1']).landSupply).toEqual(fixtureValue(veteranResult.units['unit-1']).landSupply);
   });
 
   it('no function exported from great-general-abilities.ts or great-general-system.ts reads GameState.opponentChallenge or Civilization.challenge', async () => {
@@ -84,21 +85,21 @@ describe('#544 MR4 — hot-seat privacy', () => {
       movementPointsLeft: 0, health: 40, experience: 0, hasMoved: true, hasActed: true, isResting: false,
       landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
     } as Unit;
-    state.civilizations.player.units = ['gen-1', 'unit-1'];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
     const aiCivBefore = state.civilizations[aiId];
 
     const rallied = issueRally(state, 'gen-1');
-    expect(rallied.units['unit-1'].health).toBeGreaterThan(40); // sanity: Rally actually did something
+    expect(fixtureValue(rallied.units['unit-1']).health).toBeGreaterThan(40); // sanity: Rally actually did something
     expect(rallied.civilizations[aiId]).toBe(aiCivBefore);
 
     // #1807: the grant is the typed marker write — hasActed stays set. The marker
     // appearing is the "Seize actually did something" fact the isolation claim needs.
     const seized = issueSeizeTheMoment(state, 'gen-1', ['unit-1']);
-    expect(seized.units['unit-1'].seizeGrantedBy).toMatchObject({ turn: seized.turn });
+    expect(fixtureValue(seized.units['unit-1']).seizeGrantedBy).toMatchObject({ turn: seized.turn });
     expect(seized.civilizations[aiId]).toBe(aiCivBefore);
 
     const lastStood = issueLastStand(state, 'gen-1', { q: 1, r: 0 });
-    expect(lastStood.units['unit-1'].lastStandHold).toBeDefined(); // sanity: Last Stand actually did something
+    expect(fixtureValue(lastStood.units['unit-1']).lastStandHold).toBeDefined(); // sanity: Last Stand actually did something
     expect(lastStood.civilizations[aiId]).toBe(aiCivBefore);
   });
 });
@@ -118,15 +119,15 @@ describe('#544 MR4 — movement bonus stacking policy (balance-movement.md)', ()
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
     state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
-    state.civilizations.player.diplomacy.atWarWith = [aiId];
-    state.civilizations.player.units = ['gen-1', 'unit-1'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiId];
+    fixtureValue(state.civilizations.player).units = ['gen-1', 'unit-1'];
     state.civilizations[aiId]!.units = ['enemy-1'];
 
     const result = issueSeizeTheMoment(state, 'gen-1', ['unit-1']);
     // §19's "no full movement refresh" now means exactly this: the bounded budget is
     // SEIZE_GRANT_MOVEMENT_POINTS, and never the unit's full allowance back.
-    expect(result.units['unit-1'].movementPointsLeft).toBe(1);
-    expect(result.units['unit-1'].movementPointsLeft).toBeLessThan(UNIT_DEFINITIONS.warrior.movementPoints);
+    expect(fixtureValue(result.units['unit-1']).movementPointsLeft).toBe(1);
+    expect(fixtureValue(result.units['unit-1']).movementPointsLeft).toBeLessThan(UNIT_DEFINITIONS.warrior.movementPoints);
   });
 
   it('no ability in great-general-abilities.ts writes to Unit.movementBonus or grants/refreshes movement beyond the one sanctioned grant (source grep)', async () => {

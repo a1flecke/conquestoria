@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { RESOURCE_DEFINITIONS, RESOURCE_ICONS, RESOURCE_TECH } from '@/systems/resource-definitions';
@@ -310,12 +311,12 @@ describe('trade-system', () => {
 
     it('includes an active Logistics Routing plan when authoritative state is supplied', () => {
       const state = createNewGame('rome', 'logistics-income', 'small');
-      const city = foundCity('player', state.units[state.civilizations.player.units[0]].position, state.map, state.idCounters);
+      const city = foundCity('player', fixtureValue(state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])]).position, state.map, state.idCounters);
       state.cities[city.id] = city;
-      state.civilizations.player.cities.push(city.id);
+      fixtureValue(state.civilizations.player).cities.push(city.id);
       const cityId = city.id;
-      state.cities[cityId].buildings = ['automated_port'];
-      state.autonomyByCiv!.player.plans['network-plan-1'] = {
+      fixtureValue(state.cities[cityId]).buildings = ['automated_port'];
+      fixtureValue(state.autonomyByCiv!.player).plans['network-plan-1'] = {
         id: 'network-plan-1', ownerCivId: 'player', definitionId: 'logistics-routing',
         source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
         status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
@@ -364,44 +365,44 @@ describe('trade-system', () => {
       const state = makeMinimalState();
       expect(getRouteCapacity(state, 'city1')).toBe(1); // has marketplace implicit
       // Add caravanserai building
-      state.cities['city1'].buildings = ['caravanserai'];
+      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
       expect(getRouteCapacity(state, 'city1')).toBe(2);
     });
 
     it("getRouteThroughputBonus: +2 from caravanserai at FROM; +2 from caravanserai at TO; Silk Road always 0", () => {
       const state = makeMinimalState();
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player')).toBe(0); // no buildings
-      state.cities['city1'].buildings = ['caravanserai'];
+      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player')).toBe(2);
-      state.cities['city2'].buildings = ['caravanserai'];
+      fixtureValue(state.cities['city2']).buildings = ['caravanserai'];
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player')).toBe(4);
     });
 
     it("canEstablishRoute domestic: ok when capacity available", () => {
       const state = makeMinimalState();
       const caravan = state.units['caravan1'];
-      const result = canEstablishRoute(state, caravan, 'city2');
+      const result = canEstablishRoute(state, fixtureValue(caravan), 'city2');
       expect(result.ok).toBe(true);
     });
 
     it("canEstablishRoute domestic: blocked when FROM city at capacity", () => {
       const state = makeMinimalState({ tradeRoutes: [{ id: 'r1', fromCityId: 'city1', toCityId: 'city2', goldPerTrip: 9, turnsPerTrip: 3 }] });
       const caravan = state.units['caravan1'];
-      const result = canEstablishRoute(state, caravan, 'city2');
+      const result = canEstablishRoute(state, fixtureValue(caravan), 'city2');
       expect(result.ok).toBe(false);
     });
 
     it("canEstablishRoute foreign: ok with a commercial agreement and non-hostile relations (#1499)", () => {
       const state = makeMinimalState({ relationship: 0, atWarWith: [], tradeAgreement: true });
       const caravan = state.units['caravan1'];
-      const result = canEstablishRoute(state, caravan, 'city3');
+      const result = canEstablishRoute(state, fixtureValue(caravan), 'city3');
       expect(result.ok).toBe(true);
     });
 
     it("canEstablishRoute foreign: blocked without any commercial agreement (#1499)", () => {
       const state = makeMinimalState({ relationship: 0, atWarWith: [], tradeAgreement: false });
       const caravan = state.units['caravan1'];
-      const result = canEstablishRoute(state, caravan, 'city3');
+      const result = canEstablishRoute(state, fixtureValue(caravan), 'city3');
       expect(result.ok).toBe(false);
       expect(result.reason).toBe('Requires a trade agreement with that civilization.');
     });
@@ -409,7 +410,7 @@ describe('trade-system', () => {
     it("canEstablishRoute foreign: military open borders alone is not commercial permission (#1499)", () => {
       const state = makeMinimalState({ relationship: 0, atWarWith: [], tradeAgreement: false, openBorders: true });
       const caravan = state.units['caravan1'];
-      const result = canEstablishRoute(state, caravan, 'city3');
+      const result = canEstablishRoute(state, fixtureValue(caravan), 'city3');
       expect(result.ok).toBe(false);
       expect(result.reason).toBe('Requires a trade agreement with that civilization.');
     });
@@ -417,27 +418,27 @@ describe('trade-system', () => {
     it("canEstablishRoute foreign: blocked at war", () => {
       const state = makeMinimalState({ atWarWith: ['enemy'], tradeAgreement: true });
       const caravan = state.units['caravan1'];
-      const result = canEstablishRoute(state, caravan, 'city3');
+      const result = canEstablishRoute(state, fixtureValue(caravan), 'city3');
       expect(result.ok).toBe(false);
     });
 
     it("canEstablishRoute foreign: blocked at relationship < 0 even with an agreement", () => {
       const state = makeMinimalState({ relationship: -20, tradeAgreement: true });
       const caravan = state.units['caravan1'];
-      const result = canEstablishRoute(state, caravan, 'city3');
+      const result = canEstablishRoute(state, fixtureValue(caravan), 'city3');
       expect(result.ok).toBe(false);
     });
 
     it("canEstablishRoute: blocked when caravan already has committedToRouteId", () => {
       const state = makeMinimalState();
       state.units['caravan1'] = { ...state.units['caravan1'], committedToRouteId: 'route-existing' } as any;
-      const result = canEstablishRoute(state, state.units['caravan1'], 'city2');
+      const result = canEstablishRoute(state, fixtureValue(state.units['caravan1']), 'city2');
       expect(result.ok).toBe(false);
     });
 
     it("canEstablishRoute: blocked when FROM city === TO city (self-route)", () => {
       const state = makeMinimalState();
-      const result = canEstablishRoute(state, state.units['caravan1'], 'city1');
+      const result = canEstablishRoute(state, fixtureValue(state.units['caravan1']), 'city1');
       expect(result.ok).toBe(false);
     });
 
@@ -446,10 +447,10 @@ describe('trade-system', () => {
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
       const unit = newState.units['caravan1'];
-      expect(unit.committedToRouteId).toBeTruthy();
+      expect(fixtureValue(unit).committedToRouteId).toBeTruthy();
       // #1502 MR05: a route no longer carries a finite trip count — the trader repeats until the
       // owner cancels it or it is destroyed — so the committed leg direction is what is asserted.
-      expect(['positioning', 'outbound']).toContain(unit.routeDirection);
+      expect(['positioning', 'outbound']).toContain(fixtureValue(unit).routeDirection);
     });
 
     it("establishRoute: pushes route to marketplace.tradeRoutes", () => {
@@ -457,8 +458,8 @@ describe('trade-system', () => {
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
       expect(newState.marketplace!.tradeRoutes).toHaveLength(1);
-      expect(newState.marketplace!.tradeRoutes[0].fromCityId).toBe('city1');
-      expect(newState.marketplace!.tradeRoutes[0].toCityId).toBe('city2');
+      expect(fixtureValue(newState.marketplace!.tradeRoutes[0]).fromCityId).toBe('city1');
+      expect(fixtureValue(newState.marketplace!.tradeRoutes[0]).toCityId).toBe('city2');
     });
 
     it("establishRoute: emits trade:route-created exactly once", () => {
@@ -475,15 +476,15 @@ describe('trade-system', () => {
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city3', bus, 0);
       const route = newState.marketplace!.tradeRoutes[0];
-      expect(route.foreignCivId).toBe('enemy');
+      expect(fixtureValue(route).foreignCivId).toBe('enemy');
     });
 
     it('establishRoute advances the exact issuer route quest', () => {
       const state = makeMinimalState();
-      state.cities.city3.owner = 'mc-carthage';
+      fixtureValue(state.cities.city3).owner = 'mc-carthage';
       state.minorCivs['mc-carthage'] = {
         id: 'mc-carthage', definitionId: 'carthage', cityId: 'city3', units: [],
-        diplomacy: { ...state.civilizations.player.diplomacy, relationships: { player: 0 } },
+        diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 0 } },
         activeQuests: {
           player: {
             id: 'quest-route', type: 'trade_route', description: 'Open a route',
@@ -499,25 +500,25 @@ describe('trade-system', () => {
       expect(routeResult.ok).toBe(true);
       const nextState = routeResult.state;
 
-      expect(nextState.minorCivs['mc-carthage'].activeQuests.player).toBeUndefined();
+      expect(fixtureValue(nextState.minorCivs['mc-carthage']).activeQuests.player).toBeUndefined();
     });
 
     it('uses canonical city-state diplomacy when validating a route', () => {
       const state = makeMinimalState();
-      state.cities.city3.owner = 'mc-carthage';
+      fixtureValue(state.cities.city3).owner = 'mc-carthage';
       state.minorCivs['mc-carthage'] = {
         id: 'mc-carthage', definitionId: 'carthage', cityId: 'city3', units: [],
-        diplomacy: { ...state.civilizations.player.diplomacy, relationships: { player: -1 } },
+        diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: -1 } },
         activeQuests: {}, chainStatusByCiv: {}, questCooldownUntilByCiv: {}, lastNotifiedStatusByCiv: {},
         isDestroyed: false, garrisonCooldown: 0, lastEraUpgrade: 1,
       };
-      state.civilizations.player.diplomacy.relationships['mc-carthage'] = 100;
+      fixtureValue(state.civilizations.player).diplomacy.relationships['mc-carthage'] = 100;
 
-      expect(canEstablishRoute(state, state.units.caravan1, 'city3').ok).toBe(false);
+      expect(canEstablishRoute(state, fixtureValue(state.units.caravan1), 'city3').ok).toBe(false);
 
       state.minorCivs['mc-carthage'].diplomacy.relationships.player = 0;
-      state.civilizations.player.diplomacy.relationships['mc-carthage'] = -100;
-      expect(canEstablishRoute(state, state.units.caravan1, 'city3').ok).toBe(true);
+      fixtureValue(state.civilizations.player).diplomacy.relationships['mc-carthage'] = -100;
+      expect(canEstablishRoute(state, fixtureValue(state.units.caravan1), 'city3').ok).toBe(true);
     });
 
     it("establishRoute: does NOT set foreignCivId for domestic route", () => {
@@ -525,12 +526,12 @@ describe('trade-system', () => {
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
       const route = newState.marketplace!.tradeRoutes[0];
-      expect(route.foreignCivId).toBeUndefined();
+      expect(fixtureValue(route).foreignCivId).toBeUndefined();
     });
 
     it("resolveFromCity: returns city1 for caravan at q=0,r=0", () => {
       const state = makeMinimalState();
-      const city = resolveFromCity(state, state.units['caravan1']);
+      const city = resolveFromCity(state, fixtureValue(state.units['caravan1']));
       expect(city?.id).toBe('city1');
     });
 
@@ -542,7 +543,7 @@ describe('trade-system', () => {
           { id: 'r2', fromCityId: 'city2', toCityId: 'city1', goldPerTrip: 9, turnsPerTrip: 3 },
         ],
       });
-      const city = resolveFromCity(state, state.units['caravan1']);
+      const city = resolveFromCity(state, fixtureValue(state.units['caravan1']));
       expect(city).toBeNull();
     });
 
@@ -569,7 +570,7 @@ describe('trade-system', () => {
       const state = makeMinimalState();
       const bus = new EventBus();
       let newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      const routeId = newState.units['caravan1'].committedToRouteId!;
+      const routeId = fixtureValue(newState.units['caravan1']).committedToRouteId!;
       const events: string[] = [];
       bus.on('trade:route-ended', (e) => events.push(e.reason));
 
@@ -591,26 +592,26 @@ describe('trade-system', () => {
       for (let r = 0; r < 5; r++) {
         state.map.tiles[`1,${r}`] = { coord: { q: 1, r }, terrain: 'ocean', elevation: 'lowland', improvement: 'none', improvementTurnsLeft: 0, owner: null, resource: null, hasRiver: false, wonder: null };
       }
-      state.units['caravan1'] = { ...state.units['caravan1'], type: unitType };
+      state.units['caravan1'] = { ...fixtureValue(state.units['caravan1']), type: unitType };
       return state;
     }
 
     it('naval-domain trade unit can establish a route across water when a valid sea path exists', () => {
       const state = makeNavalState('naval_trader');
-      const result = canEstablishRoute(state, state.units['caravan1'], 'city2');
+      const result = canEstablishRoute(state, fixtureValue(state.units['caravan1']), 'city2');
       expect(result.ok).toBe(true);
     });
 
     it('land-domain caravan still fails with the water-crossing reason when no land path exists', () => {
       const state = makeNavalState('caravan');
-      const result = canEstablishRoute(state, state.units['caravan1'], 'city2');
+      const result = canEstablishRoute(state, fixtureValue(state.units['caravan1']), 'city2');
       expect(result.ok).toBe(false);
       expect(result.reason).toBe('Requires a Naval Trader to cross water');
     });
 
     it('resolveFromCity uses the naval trade unit\'s own domain, not hardcoded land', () => {
       const state = makeNavalState('naval_trader');
-      const city = resolveFromCity(state, state.units['caravan1']);
+      const city = resolveFromCity(state, fixtureValue(state.units['caravan1']));
       expect(city?.id).toBe('city1');
     });
 
@@ -618,7 +619,7 @@ describe('trade-system', () => {
       const state = makeNavalState('naval_trader');
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      expect(newState.units['caravan1'].committedToRouteId).toBeTruthy();
+      expect(fixtureValue(newState.units['caravan1']).committedToRouteId).toBeTruthy();
       expect(newState.marketplace!.tradeRoutes).toHaveLength(1);
     });
 
@@ -633,14 +634,14 @@ describe('trade-system', () => {
     it('getRouteThroughputBonus: caravan (no tier bonus) matches pre-rename getCaravanTripBonus values', () => {
       const state = makeMinimalState();
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player', 'caravan')).toBe(0);
-      state.cities['city1'].buildings = ['caravanserai'];
+      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player', 'caravan')).toBe(2);
     });
 
     it('getRouteThroughputBonus: tier bonus stacks with caravanserai/Silk Road but total still respects the +3 tier cap', () => {
       const state = makeMinimalState();
-      state.cities['city1'].buildings = ['caravanserai'];
-      state.cities['city2'].buildings = ['caravanserai'];
+      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
+      fixtureValue(state.cities['city2']).buildings = ['caravanserai'];
       // +2 (from) + +2 (to) + +3 (container_ship tier, already capped at 3) = 7
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player', 'container_ship')).toBe(7);
     });
@@ -700,8 +701,8 @@ describe('trade-system', () => {
 
     it('getRouteThroughputBonus: land tier bonus stacks with caravanserai but total still respects the +3 tier cap', () => {
       const state = makeMinimalState();
-      state.cities['city1'].buildings = ['caravanserai'];
-      state.cities['city2'].buildings = ['caravanserai'];
+      fixtureValue(state.cities['city1']).buildings = ['caravanserai'];
+      fixtureValue(state.cities['city2']).buildings = ['caravanserai'];
       // +2 (from) + +2 (to) + +2 (freight_convoy tier) = 6
       expect(getRouteThroughputBonus(state, 'city1', 'city2', 'player', 'freight_convoy')).toBe(6);
     });
@@ -731,7 +732,7 @@ describe('trade-system', () => {
       const state = makeMinimalState();
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      expect(newState.units['caravan1'].committedToRouteId).toBeTruthy();
+      expect(fixtureValue(newState.units['caravan1']).committedToRouteId).toBeTruthy();
       expect(newState.marketplace!.tradeRoutes).toHaveLength(1);
     });
 
@@ -775,13 +776,13 @@ describe('trade-system', () => {
       for (let r = 0; r < 5; r++) {
         state.map.tiles[`1,${r}`] = { coord: { q: 1, r }, terrain: 'ocean', elevation: 'lowland', improvement: 'none', improvementTurnsLeft: 0, owner: null, resource: null, hasRiver: false, wonder: null };
       }
-      state.units['caravan1'] = { ...state.units['caravan1'], type: unitType };
+      state.units['caravan1'] = { ...fixtureValue(state.units['caravan1']), type: unitType };
       return state;
     }
 
     it('air-domain trade unit can establish a route across terrain a land unit could not cross (no land bridge)', () => {
       const state = makeAirState('air_freighter');
-      const result = canEstablishRoute(state, state.units['caravan1'], 'city2');
+      const result = canEstablishRoute(state, fixtureValue(state.units['caravan1']), 'city2');
       expect(result.ok).toBe(true);
     });
 
@@ -789,7 +790,7 @@ describe('trade-system', () => {
       const state = makeAirState('air_freighter');
       const bus = new EventBus();
       const newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      expect(newState.units['caravan1'].committedToRouteId).toBeTruthy();
+      expect(fixtureValue(newState.units['caravan1']).committedToRouteId).toBeTruthy();
       expect(newState.marketplace!.tradeRoutes).toHaveLength(1);
     });
 
@@ -855,7 +856,7 @@ describe('trade-system', () => {
       const state = makeMinimalState();
       const bus = new EventBus();
       let s = establishRoute(state, 'caravan1', 'city3', bus, 0); // foreign route to 'enemy'
-      const routeId = s.marketplace!.tradeRoutes[0].id;
+      const routeId = fixtureValue(s.marketplace!.tradeRoutes[0]).id;
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
@@ -864,7 +865,7 @@ describe('trade-system', () => {
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(s.units['caravan1']?.committedToRouteId).toBeUndefined();
       expect(events).toHaveLength(1);
-      expect(events[0].reason).toBe('war-declared');
+      expect(fixtureValue(events[0]).reason).toBe('war-declared');
     });
 
     it('removeRouteById: no-op when route does not exist', () => {
@@ -887,7 +888,7 @@ describe('trade-system', () => {
         ...s,
         civilizations: {
           ...s.civilizations,
-          player: { ...s.civilizations['player'], diplomacy: { ...s.civilizations['player'].diplomacy, atWarWith: ['enemy'] } },
+          player: { ...fixtureValue(s.civilizations['player']), diplomacy: { ...fixtureValue(s.civilizations['player']).diplomacy, atWarWith: ['enemy'] } },
         },
       };
       expect(s.marketplace!.tradeRoutes).toHaveLength(1);
@@ -899,7 +900,7 @@ describe('trade-system', () => {
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(events).toHaveLength(1);
-      expect(events[0].reason).toBe('war-declared');
+      expect(fixtureValue(events[0]).reason).toBe('war-declared');
     });
 
     it('scrubStaleForeignRoutes: relations >= 0 + no war → keeps route', () => {
@@ -921,8 +922,8 @@ describe('trade-system', () => {
         civilizations: {
           ...s.civilizations,
           player: {
-            ...s.civilizations['player'],
-            diplomacy: { ...s.civilizations['player'].diplomacy, relationships: { enemy: -26 } },
+            ...fixtureValue(s.civilizations['player']),
+            diplomacy: { ...fixtureValue(s.civilizations['player']).diplomacy, relationships: { enemy: -26 } },
           },
         },
       };
@@ -933,7 +934,7 @@ describe('trade-system', () => {
       s = scrubStaleForeignRoutes(s, bus);
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
-      expect(events[0].reason).toBe('hostile-relations');
+      expect(fixtureValue(events[0]).reason).toBe('hostile-relations');
     });
 
     it('scrubStaleForeignRoutes: relations at exactly −25 → keeps route', () => {
@@ -946,8 +947,8 @@ describe('trade-system', () => {
         civilizations: {
           ...s.civilizations,
           player: {
-            ...s.civilizations['player'],
-            diplomacy: { ...s.civilizations['player'].diplomacy, relationships: { enemy: -25 } },
+            ...fixtureValue(s.civilizations['player']),
+            diplomacy: { ...fixtureValue(s.civilizations['player']).diplomacy, relationships: { enemy: -25 } },
           },
         },
       };
@@ -1019,7 +1020,7 @@ describe('trade-system', () => {
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(events).toHaveLength(1);
-      expect(events[0].reason).toBe('permission-expired');
+      expect(fixtureValue(events[0]).reason).toBe('permission-expired');
     });
 
     it('scrubUnpermittedRoutes: a legacy route runs under its own allowance, then ends at the boundary (#1499)', () => {
@@ -1071,7 +1072,7 @@ describe('trade-system', () => {
       s = scrubEmbargoedRoutes(s, bus);
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
-      expect(events[0].reason).toBe('embargo');
+      expect(fixtureValue(events[0]).reason).toBe('embargo');
     });
 
     it('scrubEmbargoedRoutes: embargoed civ route to participant → also terminated', () => {
@@ -1091,7 +1092,7 @@ describe('trade-system', () => {
       s = scrubEmbargoedRoutes(s, bus);
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
-      expect(events[0].reason).toBe('embargo');
+      expect(fixtureValue(events[0]).reason).toBe('embargo');
     });
 
     it('scrubEmbargoedRoutes: domestic route unaffected by embargo', () => {
@@ -1117,12 +1118,12 @@ describe('trade-system', () => {
         civilizations: {
           ...s.civilizations,
           player: {
-            ...s.civilizations['player'],
-            diplomacy: { ...s.civilizations['player'].diplomacy, atWarWith: ['enemy'] },
+            ...fixtureValue(s.civilizations['player']),
+            diplomacy: { ...fixtureValue(s.civilizations['player']).diplomacy, atWarWith: ['enemy'] },
           },
           enemy: {
-            ...s.civilizations['enemy'],
-            diplomacy: { ...s.civilizations['enemy'].diplomacy, atWarWith: ['player'] },
+            ...fixtureValue(s.civilizations['enemy']),
+            diplomacy: { ...fixtureValue(s.civilizations['enemy']).diplomacy, atWarWith: ['player'] },
           },
         },
       };
@@ -1133,14 +1134,14 @@ describe('trade-system', () => {
       s = scrubStaleForeignRoutes(s, bus); // same function called each turn in processTurn
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
-      expect(events[0].reason).toBe('war-declared');
+      expect(fixtureValue(events[0]).reason).toBe('war-declared');
     });
 
     it('unit-loss: removeRouteForUnit unit-died terminates route + caravan cleared', () => {
       const state = makeMinimalState();
       const bus = new EventBus();
       let s = establishRoute(state, 'caravan1', 'city3', bus, 0);
-      const routeId = s.units['caravan1'].committedToRouteId!;
+      const routeId = fixtureValue(s.units['caravan1']).committedToRouteId!;
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
@@ -1148,7 +1149,7 @@ describe('trade-system', () => {
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(s.units['caravan1']?.committedToRouteId).toBeUndefined();
-      expect(events[0].reason).toBe('unit-died');
+      expect(fixtureValue(events[0]).reason).toBe('unit-died');
     });
   });
 

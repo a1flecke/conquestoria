@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /** @vitest-environment jsdom */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCustomCivPanel } from '@/ui/custom-civ-panel';
@@ -58,7 +59,7 @@ describe('custom-civ-panel', () => {
     (panel.querySelector('[data-action="save-custom-civ"]') as HTMLButtonElement).click();
 
     expect(onSave).toHaveBeenCalledTimes(1);
-    const saved = onSave.mock.calls[0][0];
+    const saved = fixtureValue(onSave.mock.calls[0])[0];
     expect(saved.id).toMatch(/^custom-/);
     expect(saved.name).toBeTruthy();
     expect(saved.cityNames.length).toBeGreaterThanOrEqual(6);
@@ -116,7 +117,7 @@ describe('custom-civ-panel', () => {
     (panel.querySelector('[data-action="save-custom-civ"]') as HTMLButtonElement).click();
 
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect(onSave.mock.calls[0][0].id).toBe('custom-sunfolk-2');
+    expect(fixtureValue(onSave.mock.calls[0])[0].id).toBe('custom-sunfolk-2');
   });
 });
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, GameState, Unit } from '@/core/types';
@@ -27,15 +28,15 @@ function makeExploitState(targetBuildings: string[] = []): GameState {
   state.cities = { [target.id]: target };
   state.units = { [source.id]: source };
   state.civilizations.player = {
-    ...state.civilizations.player,
+    ...fixtureValue(state.civilizations.player),
     units: [source.id],
-    techState: { ...state.civilizations.player.techState, completed: ['quantum-computing'] },
-    diplomacy: { ...state.civilizations.player.diplomacy, atWarWith: ['ai-1'] },
+    techState: { ...fixtureValue(state.civilizations.player).techState, completed: ['quantum-computing'] },
+    diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] },
   };
   state.civilizations['ai-1'] = {
-    ...state.civilizations['ai-1'],
+    ...fixtureValue(state.civilizations['ai-1']),
     cities: [target.id],
-    diplomacy: { ...state.civilizations['ai-1'].diplomacy, atWarWith: ['player'] },
+    diplomacy: { ...fixtureValue(state.civilizations['ai-1']).diplomacy, atWarWith: ['player'] },
   };
   const assigned = assignNetworkPlan(state, {
     ownerCivId: 'player', sourceUnitId: source.id, definitionId: 'exploit', target: { kind: 'city', cityId: target.id },
@@ -75,9 +76,9 @@ describe('network effect resolver', () => {
     const hardener = makeCyberUnit('unit-hardener', 'ai-1', 1);
     state.units[hardener.id] = hardener;
     state.civilizations['ai-1'] = {
-      ...state.civilizations['ai-1'],
+      ...fixtureValue(state.civilizations['ai-1']),
       units: [hardener.id],
-      techState: { ...state.civilizations['ai-1'].techState, completed: ['quantum-computing'] },
+      techState: { ...fixtureValue(state.civilizations['ai-1']).techState, completed: ['quantum-computing'] },
     };
     const hardened = assignNetworkPlan(state, {
       ownerCivId: 'ai-1', sourceUnitId: hardener.id, definitionId: 'harden', target: { kind: 'city', cityId: 'city-ai' },
@@ -86,6 +87,6 @@ describe('network effect resolver', () => {
     const result = resolveNetworkPlanAtTargetEnd(hardened.state, 'network-plan-1', { baseCityGold: 20 });
 
     expect(result.events).toEqual([expect.objectContaining({ kind: 'exploit-resolved', goldTransferred: 1 })]);
-    expect(result.state.autonomyByCiv!['ai-1'].plans['network-plan-2'].effectState?.hardenCharges).toBe(0);
+    expect(fixtureValue(fixtureValue(result.state.autonomyByCiv!['ai-1']).plans['network-plan-2']).effectState?.hardenCharges).toBe(0);
   });
 });

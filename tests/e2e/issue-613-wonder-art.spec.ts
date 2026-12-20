@@ -53,7 +53,7 @@ async function drawAll(page: Page, background: string, state: 'completed' | 'und
         return true;
       };
       let hash = 2166136261;
-      for (let i = 0; i < after.length; i++) hash = Math.imul(hash ^ after[i], 16777619) >>> 0;
+      for (const byte of after) hash = Math.imul(hash ^ byte, 16777619) >>> 0;
       glyphs.push({
         id, hash: String(hash), naturalWidth: art?.naturalWidth ?? null, changedPixels: changed,
         cornersUntouched: corner(0, 0) && corner(size - 6, 0) && corner(0, size - 6) && corner(size - 6, size - 6),

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { executeAIUnitAttack } from '@/ai/ai-unit-attack-execution';
 import * as cityCapture from '@/systems/city-capture-system';
@@ -38,9 +39,9 @@ function makeState(): GameState {
     civ.units = [];
     civ.cities = [];
   }
-  state.civilizations[AI].diplomacy.atWarWith = [HUMAN];
-  state.civilizations[HUMAN].diplomacy.atWarWith = [AI];
-  state.civilizations[AI].visibility.tiles = Object.fromEntries(
+  fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
+  fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [AI];
+  fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );
   return state;
@@ -70,11 +71,11 @@ describe('executeAIUnitAttack leaves its input as it was (#1934)', () => {
       addUnit(state, 'home', 'settler', HUMAN, { q: 9, r: 9 });
       const capital = foundCity(HUMAN, { q: 9, r: 9 }, state.map, state.idCounters);
       state.cities[capital.id] = capital;
-      state.civilizations[HUMAN].cities.push(capital.id);
+      fixtureValue(state.civilizations[HUMAN]).cities.push(capital.id);
       const city = foundCity(HUMAN, { q: 4, r: 3 }, state.map, state.idCounters);
       city.id = 'target-city';
       state.cities[city.id] = city;
-      state.civilizations[HUMAN].cities.push(city.id);
+      fixtureValue(state.civilizations[HUMAN]).cities.push(city.id);
     }
     return state;
   }

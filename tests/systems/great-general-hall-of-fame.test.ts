@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, GeneralCareerEvent, GeneralHistoryEntry } from '@/core/types';
 import {
@@ -133,12 +134,12 @@ describe('getHallOfFameForViewer', () => {
     const entries = getHallOfFameForViewer(civState(history), 'player');
     expect(entries.map(e => e.generalDefinitionId)).toEqual(['gen_hannibal', 'gen_boudica', 'gen_caesar']);
     expect(entries.map(e => e.status)).toEqual(['active', 'retired', 'fallen']);
-    expect(entries[0].bookendEnd).toBeUndefined();
-    expect(entries[1].bookendEnd).toBe('Turn 40 — retired from service');
-    expect(entries[2].bookendEnd).toBe('Turn 20 — fell in battle');
-    expect(entries[2].bookendStart).toBe('Turn 4 — took command');
-    expect(entries[2].moments.map(m => m.text)).toEqual(['captured Thebes']);
-    expect(entries[2].statLine).toBe('1 city captured.');
+    expect(fixtureValue(entries[0]).bookendEnd).toBeUndefined();
+    expect(fixtureValue(entries[1]).bookendEnd).toBe('Turn 40 — retired from service');
+    expect(fixtureValue(entries[2]).bookendEnd).toBe('Turn 20 — fell in battle');
+    expect(fixtureValue(entries[2]).bookendStart).toBe('Turn 4 — took command');
+    expect(fixtureValue(entries[2]).moments.map(m => m.text)).toEqual(['captured Thebes']);
+    expect(fixtureValue(entries[2]).statLine).toBe('1 city captured.');
   });
 
   it('returns [] when the civ has no general history', () => {
@@ -167,10 +168,10 @@ describe('getHallOfFameForViewer', () => {
       ] } as never },
     } as unknown as GameState;
     const [e] = getHallOfFameForViewer(state, 'player');
-    expect(e.name).toBe('Servius Longinus');
-    expect(e.presentation?.source).toBe('generated');
-    expect(e.profile).toBeUndefined();
-    expect(e.specialtyLine).toBeUndefined();
+    expect(fixtureValue(e).name).toBe('Servius Longinus');
+    expect(fixtureValue(e).presentation?.source).toBe('generated');
+    expect(fixtureValue(e).profile).toBeUndefined();
+    expect(fixtureValue(e).specialtyLine).toBeUndefined();
   });
 
   it('renders a "forgotten commander" fallback card for an unresolvable definition id', () => {
@@ -178,33 +179,33 @@ describe('getHallOfFameForViewer', () => {
       { unitId: 'u1', generalDefinitionId: 'gen_deleted_in_a_later_release', spawnedTurn: 4, outcome: 'died', diedTurn: 9,
         careerEvents: [{ type: 'spawned', turn: 4 }, { type: 'city-captured', turn: 6, cityId: 'c', cityName: 'Ur' }, { type: 'killed', turn: 9 }] },
     ]), 'player');
-    expect(e.name).toBe('A forgotten commander');
-    expect(e.presentation).toBeUndefined();
-    expect(e.portraitIcon).toBe('');
-    expect(e.era).toBeNull();
-    expect(e.descriptor).toBe('');
-    expect(e.profile).toBeUndefined();
-    expect(e.moments.map(m => m.text)).toEqual(['captured Ur']);
-    expect(e.bookendEnd).toBe('Turn 9 — fell in battle');
+    expect(fixtureValue(e).name).toBe('A forgotten commander');
+    expect(fixtureValue(e).presentation).toBeUndefined();
+    expect(fixtureValue(e).portraitIcon).toBe('');
+    expect(fixtureValue(e).era).toBeNull();
+    expect(fixtureValue(e).descriptor).toBe('');
+    expect(fixtureValue(e).profile).toBeUndefined();
+    expect(fixtureValue(e).moments.map(m => m.text)).toEqual(['captured Ur']);
+    expect(fixtureValue(e).bookendEnd).toBe('Turn 9 — fell in battle');
   });
 
   it('carries an authored profile and specialty line for an authored General', () => {
     const [e] = getHallOfFameForViewer(civState([
       { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 4, careerEvents: [{ type: 'spawned', turn: 4 }] },
     ]), 'player');
-    expect(e.presentation?.source).toBe('authored');
-    expect(e.presentation?.generalId).toBe('gen_caesar');
-    expect(e.profile?.kind).toBe('historical');
-    expect(typeof e.profile?.summary).toBe('string');
-    expect(e.specialtyLine && e.specialtyLine.includes(' — ')).toBe(true);
+    expect(fixtureValue(e).presentation?.source).toBe('authored');
+    expect(fixtureValue(e).presentation?.generalId).toBe('gen_caesar');
+    expect(fixtureValue(e).profile?.kind).toBe('historical');
+    expect(typeof fixtureValue(e).profile?.summary).toBe('string');
+    expect(fixtureValue(e).specialtyLine && fixtureValue(fixtureValue(e).specialtyLine).includes(' — ')).toBe(true);
   });
 
   it('gives an all-zeros active General an empty statLine and empty moments', () => {
     const [e] = getHallOfFameForViewer(civState([
       { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 4, careerEvents: [{ type: 'spawned', turn: 4 }] },
     ]), 'player');
-    expect(e.statLine).toBe('');
-    expect(e.moments).toEqual([]);
-    expect(e.status).toBe('active');
+    expect(fixtureValue(e).statLine).toBe('');
+    expect(fixtureValue(e).moments).toEqual([]);
+    expect(fixtureValue(e).status).toBe('active');
   });
 });

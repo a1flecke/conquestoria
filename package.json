@@ -46,7 +46,6 @@
     "immutable-state": "node scripts/immutable-state-ratchet.mjs check",
     "immutable-state:refresh": "node scripts/immutable-state-ratchet.mjs refresh",
     "immutable-state:init": "node scripts/immutable-state-ratchet.mjs init",
-    "strict-index:refresh": "node scripts/strict-index-ratchet.mjs refresh",
     "lint:src": "node scripts/lint/run-source-lint.mjs",
     "lint:src:refresh-baseline": "node scripts/lint/run-source-lint.mjs --refresh-baseline",
     "test:lint-src": "node --test tests/hooks/source-lint-rules.mjs",

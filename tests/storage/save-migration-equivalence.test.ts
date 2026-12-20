@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
@@ -69,9 +70,9 @@ describe('#1023 save-migration behaviour equivalence', () => {
       expect(expectedDigest, `no golden digest recorded for "${label}"`).toBeDefined();
 
       const actualDigest = actual[label];
-      if (actualDigest.__whole === expectedDigest.__whole) return;
+      if (fixtureValue(actualDigest).__whole === fixtureValue(expectedDigest).__whole) return;
 
-      const drift = describeDigestDrift(expectedDigest, actualDigest);
+      const drift = describeDigestDrift(fixtureValue(expectedDigest), fixtureValue(actualDigest));
       throw new Error(
         `migrateSaveToCurrent changed for "${label}".\n`
           + `This test exists to catch exactly that during a behaviour-preserving refactor.\n`

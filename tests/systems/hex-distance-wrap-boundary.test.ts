@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -47,7 +48,7 @@ function walk(dir: string): string[] {
 function unguardedCallCount(source: string, call: RegExp): number {
   return source.split('\n').reduce((count, line) => {
     if (/^\s*(?:import\b|\*)/.test(line)) return count;
-    return count + (line.split('//')[0].match(call)?.length ?? 0);
+    return count + (fixtureValue(line.split('//')[0]).match(call)?.length ?? 0);
   }, 0);
 }
 

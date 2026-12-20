@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // tests/ui/advisor-spymaster.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { AdvisorSystem } from '@/app/advisor-system';
@@ -140,7 +141,7 @@ describe('spymaster advisor', () => {
 
   it('does not trigger before espionage tech is researched', () => {
     const state = makeSpymasterTestState();
-    state.civilizations['player'].techState.completed = []; // No espionage tech
+    fixtureValue(state.civilizations['player']).techState.completed = []; // No espionage tech
     state.espionage = {
       player: createEspionageCivState(),
       'ai-egypt': createEspionageCivState(),
@@ -160,7 +161,7 @@ describe('spymaster advisor', () => {
       player: createEspionageCivState(),
       'ai-egypt': createEspionageCivState(),
     };
-    state.civilizations.player.advisorDisabledUntil = { spymaster: 12 };
+    fixtureValue(state.civilizations.player).advisorDisabledUntil = { spymaster: 12 };
 
     const messages: any[] = [];
     bus.on('advisor:message', (data) => messages.push(data));
@@ -186,7 +187,7 @@ describe('spymaster advisor', () => {
       spymaster: false,
       artisan: false,
     };
-    state.cities['city-player-1'].unrestLevel = 1;
+    fixtureValue(state.cities['city-player-1']).unrestLevel = 1;
 
     const messages: any[] = [];
     bus.on('advisor:message', (data) => messages.push(data));
@@ -209,7 +210,7 @@ describe('spymaster advisor', () => {
       spymaster: false,
       artisan: false,
     };
-    state.cities['city-player-1'].unrestLevel = 2;
+    fixtureValue(state.cities['city-player-1']).unrestLevel = 2;
 
     const messages: any[] = [];
     bus.on('advisor:message', (data) => messages.push(data));

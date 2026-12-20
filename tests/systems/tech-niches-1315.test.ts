@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, HexCoord, TerrainType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
@@ -26,7 +27,7 @@ const yieldsFor = (c: City, techs: string[], context = {}) => getCityTechYields(
 
 function forceTile(coord: HexCoord, terrain: TerrainType, overrides: Partial<GameMap['tiles'][string]> = {}): void {
   map.tiles[hexKey(coord)] = {
-    ...map.tiles[hexKey(coord)], coord, terrain, owner: 'player', improvement: 'none', improvementTurnsLeft: 0,
+    ...fixtureValue(map.tiles[hexKey(coord)]), coord, terrain, owner: 'player', improvement: 'none', improvementTurnsLeft: 0,
     hasRiver: false, wonder: null, resource: null, ...overrides,
   };
 }

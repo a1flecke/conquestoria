@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -20,13 +21,13 @@ function makeForeignCityEntryState(): GameState {
     movementPointsLeft: 2,
     hasMoved: false,
   };
-  state.civilizations.player.units = ['unit-1'];
+  fixtureValue(state.civilizations.player).units = ['unit-1'];
   const survivalSettler = createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters);
   survivalSettler.id = 'player-survival-settler';
   survivalSettler.hasActed = true;
   survivalSettler.movementPointsLeft = 0;
   state.units[survivalSettler.id] = survivalSettler;
-  state.civilizations.player.units.push(survivalSettler.id);
+  fixtureValue(state.civilizations.player).units.push(survivalSettler.id);
   state.cities.athens = {
     ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
     id: 'athens',
@@ -36,9 +37,9 @@ function makeForeignCityEntryState(): GameState {
     population: 1,
     ownedTiles: [{ q: 1, r: 0 }],
   };
-  state.civilizations['ai-1'].cities = ['athens'];
-  state.civilizations.player.diplomacy.atWarWith = [];
-  state.civilizations['ai-1'].diplomacy.atWarWith = [];
+  fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
+  fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
+  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
   return state;
 }
 
@@ -55,9 +56,9 @@ describe('foreign-city-entry-flow', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.civilizations.player.diplomacy.atWarWith).toContain('ai-1');
-    expect(result.state.civilizations['ai-1'].diplomacy.atWarWith).toContain('player');
-    expect(result.state.units['unit-1'].position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.civilizations.player).diplomacy.atWarWith).toContain('ai-1');
+    expect(fixtureValue(result.state.civilizations['ai-1']).diplomacy.atWarWith).toContain('player');
+    expect(fixtureValue(result.state.units['unit-1']).position).toEqual({ q: 1, r: 0 });
     expect(result.pending.cityId).toBe('athens');
     expect(warDeclared).toHaveBeenCalledWith({ attackerId: 'player', defenderId: 'ai-1', opponentKind: 'major' });
     expect(moved).toHaveBeenCalledOnce();
@@ -65,16 +66,16 @@ describe('foreign-city-entry-flow', () => {
 
   it('does not duplicate war declarations when already at war', () => {
     const state = makeForeignCityEntryState();
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     const bus = new EventBus();
     const warDeclared = vi.fn();
     bus.on('diplomacy:war-declared', warDeclared);
 
     const result = beginConfirmedForeignCityEntry(state, 'unit-1', 'athens', bus);
 
-    expect(result.state.civilizations.player.diplomacy.atWarWith).toEqual(['ai-1']);
-    expect(result.state.civilizations['ai-1'].diplomacy.atWarWith).toEqual(['player']);
+    expect(fixtureValue(result.state.civilizations.player).diplomacy.atWarWith).toEqual(['ai-1']);
+    expect(fixtureValue(result.state.civilizations['ai-1']).diplomacy.atWarWith).toEqual(['player']);
     expect(warDeclared).not.toHaveBeenCalled();
   });
 });
@@ -82,7 +83,7 @@ describe('foreign-city-entry-flow', () => {
 
 it('rejects a vassal independent declaration through the confirmed map-entry flow (#910)', () => {
   const state = makeForeignCityEntryState();
-  state.civilizations.player.diplomacy.vassalage.overlord = 'ai-1';
+  fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
   const bus = new EventBus(); const war = vi.fn(); bus.on('diplomacy:war-declared', war);
   const result = beginConfirmedForeignCityEntry(state, 'unit-1', 'athens', bus);
   expect(result.ok).toBe(false);

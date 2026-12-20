@@ -1,4 +1,5 @@
 import type { PacingBand } from '@/core/types';
+import { requireIndex } from '@/systems/record-entry';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import {
   getRecommendedTechTurnWindow,
@@ -38,7 +39,7 @@ const PACING_BANDS: readonly PacingBand[] = ['starter', 'core', 'specialist', 'i
 function percentile(values: readonly number[], fraction: number): number {
   const sorted = [...values].sort((left, right) => left - right);
   if (sorted.length === 0) return 0;
-  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * fraction) - 1))];
+  return requireIndex(sorted, Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * fraction) - 1)));
 }
 
 function eta(cost: number, science: number): number {
@@ -126,7 +127,9 @@ function validateTech(
 export function buildResearchPacingReport(options: ResearchPacingReportOptions = {}): ResearchPacingReport {
   const proposedCosts = getProposedResearchCostById();
   const currentCosts = new Map(TECH_TREE.map(tech => [tech.id, currentCostFor(tech.id)]));
-  const selectedCosts = Object.fromEntries(TECH_TREE.map(tech => [tech.id, options.proposedCosts ? proposedCosts[tech.id] : currentCosts.get(tech.id)!]));
+  const selectedCosts = Object.fromEntries(TECH_TREE.map(tech => [
+    tech.id, options.proposedCosts ? requireIndex(proposedCosts, tech.id) : currentCosts.get(tech.id)!,
+  ]));
   const costs = new Map(Object.entries(selectedCosts));
   const outputs = getResearchScenarioOutputs({ costById: selectedCosts });
   const failures = TECH_TREE.flatMap(tech => validateTech(tech.id, costs.get(tech.id)!, outputs));
@@ -203,7 +206,7 @@ export function renderResearchPacingMarkdown(report: ResearchPacingReport): stri
 }
 
 function isMainModule(): boolean {
-  return typeof process !== 'undefined' && process.argv[1]?.endsWith('report-research-pacing.ts');
+  return typeof process !== 'undefined' && process.argv[1]?.endsWith('report-research-pacing.ts') === true;
 }
 
 if (isMainModule()) {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #871 — territorial access is canonical movement legality.
  *
@@ -375,11 +376,11 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
   it('differential controls hide unseen owners and private orders while earned exploration changes the explanation', () => {
     const world = worldWithWarrior();
     const key = hexKey(INTO_RIVAL);
-    world.state.civilizations.player.knownCivilizations = [];
-    world.state.civilizations.rival.knownCivilizations = [];
-    world.state.civilizations.player.visibility = {
-      ...world.state.civilizations.player.visibility,
-      tiles: { ...world.state.civilizations.player.visibility.tiles, [key]: 'unexplored' },
+    fixtureValue(world.state.civilizations.player).knownCivilizations = [];
+    fixtureValue(world.state.civilizations.rival).knownCivilizations = [];
+    fixtureValue(world.state.civilizations.player).visibility = {
+      ...fixtureValue(world.state.civilizations.player).visibility,
+      tiles: { ...fixtureValue(world.state.civilizations.player).visibility.tiles, [key]: 'unexplored' },
     };
     const surface = {
       name: 'closed-border movement explanation',
@@ -388,27 +389,27 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
     expectViewerSafety(surface, {
       world: world.state, viewerId: 'player',
       hidden: [
-        { label: 'unobserved ownership change', apply: s => { s.map.tiles[key].owner = 'third'; } },
-        { label: 'unmet owner identity', apply: s => { s.civilizations.rival.name = 'Secret Empire'; } },
+        { label: 'unobserved ownership change', apply: s => { fixtureValue(s.map.tiles[key]).owner = 'third'; } },
+        { label: 'unmet owner identity', apply: s => { fixtureValue(s.civilizations.rival).name = 'Secret Empire'; } },
         { label: 'private enemy route', apply: s => {
-          s.civilizations.rival.units = ['unit-secret'];
-          s.units['unit-secret'] = { ...s.units['unit-walker'], id: 'unit-secret', owner: 'rival', position: { q: 5, r: 2 },
+          fixtureValue(s.civilizations.rival).units = ['unit-secret'];
+          s.units['unit-secret'] = { ...fixtureValue(s.units['unit-walker']), id: 'unit-secret', owner: 'rival', position: { q: 5, r: 2 },
             automation: { mode: 'journey', destination: { q: 7, r: 1 } } };
         } },
       ],
-      earned: [{ label: 'observe the blocked coast approach', apply: s => { s.civilizations.player.visibility.tiles[key] = 'visible'; } }],
+      earned: [{ label: 'observe the blocked coast approach', apply: s => { fixtureValue(s.civilizations.player).visibility.tiles[key] = 'visible'; } }],
     });
-    expect(world.state.civilizations.player.visibility.tiles[key]).toBe('unexplored');
+    expect(fixtureValue(world.state.civilizations.player).visibility.tiles[key]).toBe('unexplored');
   });
 
   it('hot-seat differential: an observed ownership change reaches only the seat that saw it', () => {
     const world = worldWithWarrior();
     addUnit(world, 'rivalWalker', 'warrior', 'rival', 6, 1);
-    world.state.civilizations.rival.isHuman = true;
+    fixtureValue(world.state.civilizations.rival).isHuman = true;
     const key = hexKey(INTO_RIVAL);
-    world.state.civilizations.player.visibility = {
-      ...world.state.civilizations.player.visibility,
-      tiles: { ...world.state.civilizations.player.visibility.tiles, [key]: 'unexplored' },
+    fixtureValue(world.state.civilizations.player).visibility = {
+      ...fixtureValue(world.state.civilizations.player).visibility,
+      tiles: { ...fixtureValue(world.state.civilizations.player).visibility.tiles, [key]: 'unexplored' },
     };
     expectHotSeatDifferential({
       name: 'independent border knowledge',
@@ -416,7 +417,7 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
         viewer === 'player' ? 'unit-walker' : 'unit-rivalWalker', INTO_RIVAL),
     }, {
       world: world.state, viewers: ['player', 'rival'], knownOnlyTo: 'rival',
-      mutation: { label: 'rival observes land change to a third sovereign', apply: s => { s.map.tiles[key].owner = 'third'; } },
+      mutation: { label: 'rival observes land change to a third sovereign', apply: s => { fixtureValue(s.map.tiles[key]).owner = 'third'; } },
     });
   });
 

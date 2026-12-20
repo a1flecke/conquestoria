@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -117,7 +118,7 @@ describe('#1232 verification impact map', () => {
     };
     expect(Object.keys(fixtures).sort()).toEqual(config.rules.map(rule => rule.id).sort());
     for (const rule of config.rules) {
-      const list = ids(impact('--changed', fixtures[rule.id]));
+      const list = ids(impact('--changed', fixtureValue(fixtures[rule.id])));
       for (const id of rule.require) expect(list, `${rule.id} should require ${id}`).toContain(id);
     }
     expect(ids(impact('--changed', 'M:.agents/hooks/pre-run-command.sh'))).toContain('hooks');
@@ -161,7 +162,7 @@ describe('#1232 verification impact map', () => {
     const ai = impact('--changed', 'M:src/ai/ai-diplomacy.ts');
     expect(ai.diagnostics.map(entry => entry.id)).toEqual(['ai-long-campaign']);
     expect(ids(ai)).not.toContain('ai-long-campaign');
-    expect(ai.diagnostics[0].when).toMatch(/NOT required/);
+    expect(fixtureValue(ai.diagnostics[0]).when).toMatch(/NOT required/);
     expect(impact('--changed', 'M:src/systems/economy-system.ts').diagnostics).toEqual([]);
     const text = run('--changed', 'M:src/ai/ai-diplomacy.ts').stdout;
     expect(text).toContain('Optional diagnostics');
@@ -221,18 +222,18 @@ describe('#1232 verification impact map', () => {
     });
 
     it('a durable runner without its :status readback cannot be proven or reused', () => {
-      const result = reject(config => { config.evidence[1].commands = ['./scripts/run-with-mise.sh yarn test:ai-playability']; });
+      const result = reject(config => { fixtureValue(config.evidence[1]).commands = ['./scripts/run-with-mise.sh yarn test:ai-playability']; });
       expect(result.status).toBe(2);
       expect(result.stderr).toContain('test:ai-playability:status');
     });
 
     it('a rule suggesting an unknown diagnostic, or a diagnostic reusing an evidence id, fails', () => {
-      expect(reject(config => { config.rules[0].suggest = ['nope']; }).stderr).toContain('unknown diagnostic');
+      expect(reject(config => { fixtureValue(config.rules[0]).suggest = ['nope']; }).stderr).toContain('unknown diagnostic');
       expect(reject(config => { config.diagnostics = [{ id: 'extra', commands: [], when: 'x', source: 'AGENTS.md' }]; }).stderr).toContain('both required evidence and a diagnostic');
     });
 
     it('a rule citing a deleted or renamed policy surface fails', () => {
-      const result = reject(config => { config.evidence[1].why = '.claude/rules/renamed-away.md → something'; });
+      const result = reject(config => { fixtureValue(config.evidence[1]).why = '.claude/rules/renamed-away.md → something'; });
       expect(result.status).toBe(2);
       expect(result.stderr).toContain('no longer exists');
     });
@@ -269,14 +270,14 @@ function workflowJob(workflow: string, id: string) {
   const start = lines.indexOf(`  ${id}:`);
   if (start < 0) return null;
   let end = start + 1;
-  while (end < lines.length && !/^  \S/.test(lines[end])) end += 1;
+  while (end < lines.length && !/^  \S/.test(fixtureValue(lines[end]))) end += 1;
   return lines.slice(start, end).join('\n');
 }
 
 function mergeGateNeeds(workflow: string) {
   const block = workflowJob(workflow, 'merge-gate') ?? '';
   const needs = /\n    needs:\n((?: {6}- \S+\n)+)/.exec(block);
-  return needs ? needs[1].split('\n').map(line => line.replace(/^ {6}- /, '').trim()).filter(Boolean) : [];
+  return needs ? fixtureValue(needs[1]).split('\n').map(line => line.replace(/^ {6}- /, '').trim()).filter(Boolean) : [];
 }
 
 // The `<mode>)` arm of a shell `case`, up to its `;;`.
@@ -303,12 +304,12 @@ function pushGateCode() {
     readRepo('scripts/edit-check.mjs'),
     readRepo('scripts/hook-tests-required.sh'),
     readRepo('scripts/run-verified-build.sh'),
-  ].map(codeLines).join('\n');
+  ].map(line => codeLines(fixtureValue(line))).join('\n');
 }
 
 function slowTestFiles() {
   const match = /^SLOW_TEST_FILES="([^"]*)"/m.exec(readRepo('scripts/run-tests-by-local-tier.sh'));
-  return match ? match[1].split(/\s+/).filter(Boolean) : [];
+  return match ? fixtureValue(match[1]).split(/\s+/).filter(Boolean) : [];
 }
 
 function ciOnlyProblems(
@@ -401,16 +402,16 @@ describe('#2126 CI-only jobs', () => {
   it('catches a CI-only job the push gate runs, a job merge-gate drops, a missing job and an unassigned slow file', () => {
     const inputs = realInputs();
     const [entry] = entries().filter(candidate => candidate.id === 'web-smoke');
-    expect(ciOnlyProblems([entry], { ...inputs, pushCode: `${inputs.pushCode}\nyarn test:web-smoke\n` }))
+    expect(ciOnlyProblems([fixtureValue(entry)], { ...inputs, pushCode: `${inputs.pushCode}\nyarn test:web-smoke\n` }))
       .toEqual(['web-smoke: the local push gate runs test:web-smoke']);
-    expect(ciOnlyProblems([entry], { ...inputs, workflow: inputs.workflow.replace(/^ {6}- web-smoke\n/m, '') }))
+    expect(ciOnlyProblems([fixtureValue(entry)], { ...inputs, workflow: inputs.workflow.replace(/^ {6}- web-smoke\n/m, '') }))
       .toEqual(['web-smoke: merge-gate does not need web-smoke']);
-    expect(ciOnlyProblems([{ ...entry, jobs: ['web-smoke-gone'] }], inputs)).toEqual([
+    expect(ciOnlyProblems([{ ...fixtureValue(entry), jobs: ['web-smoke-gone'] }], inputs)).toEqual([
       'web-smoke: CI job web-smoke-gone does not exist',
       'web-smoke: merge-gate does not need web-smoke-gone',
     ]);
     const [intensive] = entries().filter(candidate => candidate.id === 'intensive-simulations');
-    expect(ciOnlyProblems([intensive], { ...inputs, slow: [...inputs.slow, 'tests/simulation/not-assigned.test.ts'] }))
+    expect(ciOnlyProblems([fixtureValue(intensive)], { ...inputs, slow: [...inputs.slow, 'tests/simulation/not-assigned.test.ts'] }))
       .toEqual(['intensive-simulations: tests/simulation/not-assigned.test.ts is in 0 of its CI shards, not exactly 1']);
   });
 });

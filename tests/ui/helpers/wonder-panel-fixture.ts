@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import type { City, GameState } from '@/core/types';
 import type { LegendaryWonderPresentationEntry } from '@/systems/legendary-wonder-presentation';
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
@@ -51,7 +52,7 @@ class MockElement {
       if (existing) return existing;
       // Create a proxy element stored by id for later retrieval
       const el = new MockElement();
-      el.id = id;
+      el.id = fixtureValue(id);
       this.children.push(el);
       return el;
     }
@@ -117,7 +118,7 @@ export function makeWonderPanelFixture(): { container: HTMLElement; city: City; 
   }
 
   const state = makeLegendaryWonderFixture({ completedTechs: ['philosophy', 'sacred-sites'], resources: ['stone'] });
-  const city = state.cities['city-river'];
+  const city = fixtureValue(state.cities['city-river']);
 
   const container = typeof document !== 'undefined' && typeof document.createElement === 'function'
     ? document.createElement('div')

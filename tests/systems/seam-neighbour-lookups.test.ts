@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexTile } from '@/core/types';
 import { getForeignFaithPressure } from '@/systems/religion-loyalty-system';
@@ -24,7 +25,7 @@ function makeMap(wrapsHorizontally: boolean, terrainAt: (q: number, r: number) =
 describe('neighbour lookups follow the horizontal seam', () => {
   function faithState(wrapsHorizontally: boolean): GameState {
     const map = makeMap(wrapsHorizontally);
-    map.tiles['9,3'].owner = 'p1';
+    fixtureValue(map.tiles['9,3']).owner = 'p1';
     const city = { id: 'c2', owner: 'p2', position: { q: 0, r: 3 }, ownedTiles: [{ q: 0, r: 3 }] } as unknown as City;
     return {
       map,
@@ -53,11 +54,11 @@ describe('neighbour lookups follow the horizontal seam', () => {
   it('an eruption wrecks an improvement across the seam', () => {
     const eruptedAcrossSeam = (wraps: boolean) => {
       const map = makeMap(wraps);
-      map.tiles['0,3'].wonder = 'great_volcano';
-      map.tiles['9,3'].improvement = 'farm';
+      fixtureValue(map.tiles['0,3']).wonder = 'great_volcano';
+      fixtureValue(map.tiles['9,3']).improvement = 'farm';
       const state = { map, units: {} } as unknown as GameState;
       processWonderEffects(state, () => 0);
-      return state.map.tiles['9,3'].improvement;
+      return fixtureValue(state.map.tiles['9,3']).improvement;
     };
 
     expect(eruptedAcrossSeam(true)).toBe('none');

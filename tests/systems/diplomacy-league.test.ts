@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { canProposeLeague, proposeLeague, inviteToLeague, votePetition, leaveLeague, checkLeagueDissolution, getLeagueForCiv, triggerLeagueDefense } from '@/systems/diplomacy-leagues';
 import type { DefensiveLeague } from '@/core/types';
@@ -27,8 +28,8 @@ describe('defensive leagues', () => {
       const leagues: DefensiveLeague[] = [];
       const result = proposeLeague(leagues, 'civ-a', 'civ-b', 10);
       expect(result).toHaveLength(1);
-      expect(result[0].members).toContain('civ-a');
-      expect(result[0].members).toContain('civ-b');
+      expect(fixtureValue(result[0]).members).toContain('civ-a');
+      expect(fixtureValue(result[0]).members).toContain('civ-b');
     });
   });
 
@@ -38,7 +39,7 @@ describe('defensive leagues', () => {
         { id: 'l-1', members: ['civ-a', 'civ-b'], formedTurn: 5 },
       ];
       const result = inviteToLeague(leagues, 'l-1', 'civ-c');
-      expect(result[0].members).toContain('civ-c');
+      expect(fixtureValue(result[0]).members).toContain('civ-c');
     });
   });
 
@@ -58,7 +59,7 @@ describe('defensive leagues', () => {
         { id: 'l-1', members: ['civ-a', 'civ-b', 'civ-c'], formedTurn: 5 },
       ];
       const { leagues: result } = leaveLeague(leagues, 'l-1', 'civ-b');
-      expect(result[0].members).not.toContain('civ-b');
+      expect(fixtureValue(result[0]).members).not.toContain('civ-b');
     });
 
     it('dissolves league when < 2 members remain and reports dissolved ID', () => {

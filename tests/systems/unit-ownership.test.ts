@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { Civilization, GameState, MinorCivState, Unit } from '@/core/types';
 import {
@@ -122,7 +123,7 @@ describe('unit-ownership', () => {
       });
 
       // simulate unload: back-pointer cleared, owner untouched
-      state.units['unit-cargo'] = { ...state.units['unit-cargo'], transportId: undefined };
+      state.units['unit-cargo'] = { ...fixtureValue(state.units['unit-cargo']), transportId: undefined };
 
       expect(getOwnedUnitCount(state, 'civ-1')).toBe(2);
       expect(getFreeStandingOwnedUnits(state, 'civ-1').map(u => u.id).sort()).toEqual(['unit-cargo', 'unit-ship']);

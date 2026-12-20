@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
@@ -9,8 +10,8 @@ import { HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { twoCityWorld } from '../helpers/assessment-fixtures';
 
 function starveSecondCity(state: GameState): void {
-  state.cities['city-b-second'].population = 6;
-  for (const coord of state.cities['city-b-second'].ownedTiles) state.map.tiles[hexKey(coord)].terrain = 'desert';
+  fixtureValue(state.cities['city-b-second']).population = 6;
+  for (const coord of fixtureValue(state.cities['city-b-second']).ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'desert';
 }
 
 function open(state: GameState): HTMLElement {
@@ -54,9 +55,9 @@ describe('Council "Since your last turn" (#1238)', () => {
   it('shows at most three changes', () => {
     const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
     starveSecondCity(state);
-    state.cities['city-a-first'].unrestLevel = 2;
-    state.cities['city-a-first'].unrestTurns = 1;
-    state.civilizations[HUMAN_A].techState.currentResearch = null;
+    fixtureValue(state.cities['city-a-first']).unrestLevel = 2;
+    fixtureValue(state.cities['city-a-first']).unrestTurns = 1;
+    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = null;
     state.economyStatusByCiv = {
       ...state.economyStatusByCiv,
       [HUMAN_A]: {
@@ -85,7 +86,7 @@ describe('Council "Since your last turn" (#1238)', () => {
 
   it('renders game-supplied text as text, never as markup', () => {
     const state = recordAssessmentDigest(twoCityWorld(false), HUMAN_A);
-    state.cities['city-b-second'].name = '<img src=x onerror="alert(1)">';
+    fixtureValue(state.cities['city-b-second']).name = '<img src=x onerror="alert(1)">';
     starveSecondCity(state);
     state.currentPlayer = HUMAN_A;
 

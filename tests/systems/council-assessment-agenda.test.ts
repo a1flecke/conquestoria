@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { ActiveEventChain, CouncilAgenda, CouncilCard, GameState } from '@/core/types';
 import { buildCouncilAgenda } from '@/systems/council-system';
@@ -31,7 +32,7 @@ function pendingChain(targetCivId: string): ActiveEventChain {
 describe('Council agenda from the strategic assessment (#1237)', () => {
   it('the food card opens the starving SECOND city, not the first roster city', () => {
     const state = twoCityWorld(true);
-    expect(state.civilizations[HUMAN_A].cities[0]).toBe('city-a-first');
+    expect(fixtureValue(state.civilizations[HUMAN_A]).cities[0]).toBe('city-a-first');
 
     const card = buildCouncilAgenda(state, HUMAN_A).doNow.find(c => c.id === 'constraint-food');
 
@@ -55,8 +56,8 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('the top constraints feed doNow in severity order, at most three', () => {
     const state = twoCityWorld(true);
-    state.cities['city-a-first'].unrestLevel = 2;
-    state.cities['city-a-first'].unrestTurns = 4;
+    fixtureValue(state.cities['city-a-first']).unrestLevel = 2;
+    fixtureValue(state.cities['city-a-first']).unrestTurns = 4;
     state.economyStatusByCiv = {
       ...state.economyStatusByCiv,
       [HUMAN_A]: {
@@ -64,7 +65,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
         netGoldPerTurn: -7, unpaidMaintenance: 7, strainLevel: 'critical',
       },
     };
-    state.cities['city-b-second'].productionQueue = ['warrior', 'warrior', 'warrior', 'warrior'];
+    fixtureValue(state.cities['city-b-second']).productionQueue = ['warrior', 'warrior', 'warrior', 'warrior'];
 
     const assessment = buildStrategicAssessment(state, HUMAN_A);
     const constraintCards = buildCouncilAgenda(state, HUMAN_A).doNow.filter(c => c.id.startsWith('constraint-'));
@@ -79,8 +80,8 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
   it('soon comes from the assessment: a below-urgent constraint appears there and not in doNow', () => {
     const state = twoCityWorld(false);
     // One queued item on a city whose production is paused for a turn: severity 36, below the do-now floor.
-    state.cities['city-a-first'].productionQueue = ['warrior'];
-    state.cities['city-a-first'].productionDisabledTurns = 1;
+    fixtureValue(state.cities['city-a-first']).productionQueue = ['warrior'];
+    fixtureValue(state.cities['city-a-first']).productionDisabledTurns = 1;
     const assessment = buildStrategicAssessment(state, HUMAN_A);
     const production = assessment.constraints.find(c => c.kind === 'production');
     expect(production, 'fixture must pause production').toBeDefined();
@@ -94,7 +95,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('no research chosen: the science card opens the tech panel', () => {
     const state = twoCityWorld(false);
-    state.civilizations[HUMAN_A].techState.currentResearch = null;
+    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = null;
 
     const card = buildCouncilAgenda(state, HUMAN_A).doNow.find(c => c.id === 'constraint-science');
 
@@ -104,7 +105,7 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('a civ that is researching has no science card', () => {
     const state = twoCityWorld(false);
-    state.civilizations[HUMAN_A].techState.currentResearch = 'pottery';
+    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = 'pottery';
 
     expect(allCards(buildCouncilAgenda(state, HUMAN_A)).map(c => c.id)).not.toContain('constraint-science');
   });
@@ -128,8 +129,8 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('every card that has an actionLabel has a typed action (or is an event-chain decision)', () => {
     const state = twoCityWorld(true);
-    state.cities['city-a-first'].unrestLevel = 1;
-    state.cities['city-a-first'].unrestTurns = 2;
+    fixtureValue(state.cities['city-a-first']).unrestLevel = 1;
+    fixtureValue(state.cities['city-a-first']).unrestTurns = 2;
     state.activeEventChains = { 'chain-1': pendingChain(HUMAN_A) };
 
     for (const card of allCards(buildCouncilAgenda(state, HUMAN_A))) {
@@ -164,8 +165,8 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
   it('never dispatches the same card id twice across buckets', () => {
     const state = twoCityWorld(true);
-    state.cities['city-a-first'].unrestLevel = 1;
-    state.cities['city-a-first'].unrestTurns = 1;
+    fixtureValue(state.cities['city-a-first']).unrestLevel = 1;
+    fixtureValue(state.cities['city-a-first']).unrestTurns = 1;
     const ids = allCards(buildCouncilAgenda(state, HUMAN_A)).map(c => c.id);
 
     expect(new Set(ids).size).toBe(ids.length);
@@ -187,13 +188,13 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
         { label: 'unmet rival changes its national intent', apply: s => setNationalIntent(s, AI_B, 'dominate') },
         {
           label: 'unmet rival founds a city',
-          apply: s => addCity(s, AI_B, pickSites(s, 3)[2], 'city-hidden', 'grassland'),
+          apply: s => addCity(s, AI_B, fixtureValue(pickSites(s, 3)[2]), 'city-hidden', 'grassland'),
         },
         {
           label: 'unmet rivals go to war',
           apply: s => {
-            s.civilizations[AI_A].diplomacy.atWarWith.push(AI_B);
-            s.civilizations[AI_B].diplomacy.atWarWith.push(AI_A);
+            fixtureValue(s.civilizations[AI_A]).diplomacy.atWarWith.push(AI_B);
+            fixtureValue(s.civilizations[AI_B]).diplomacy.atWarWith.push(AI_A);
           },
         },
       ],
@@ -201,8 +202,8 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
         {
           label: 'the viewer\'s own second city starts starving',
           apply: s => {
-            s.cities['city-b-second'].population = 6;
-            for (const coord of s.cities['city-b-second'].ownedTiles) s.map.tiles[hexKey(coord)].terrain = 'desert';
+            fixtureValue(s.cities['city-b-second']).population = 6;
+            for (const coord of fixtureValue(s.cities['city-b-second']).ownedTiles) fixtureValue(s.map.tiles[hexKey(coord)]).terrain = 'desert';
           },
         },
       ],
@@ -224,8 +225,8 @@ describe('Council agenda viewer safety and hot seat (#1237)', () => {
       mutation: {
         label: 'Alice\'s second city starves',
         apply: s => {
-          s.cities['city-b-second'].population = 6;
-          for (const coord of s.cities['city-b-second'].ownedTiles) s.map.tiles[hexKey(coord)].terrain = 'desert';
+          fixtureValue(s.cities['city-b-second']).population = 6;
+          for (const coord of fixtureValue(s.cities['city-b-second']).ownedTiles) fixtureValue(s.map.tiles[hexKey(coord)]).terrain = 'desert';
         },
       },
     });

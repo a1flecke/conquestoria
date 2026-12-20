@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   UNIT_SPRITE_CATALOG,
@@ -191,7 +192,7 @@ describe('Era 10 and Era 12 national-project sprites are their own drawings (#61
   });
 
   it('renders markup that differs from every other building, with no raster, text or external reference', () => {
-    const own = new Map(OWN_DRAWING_IDS.map(id => [id, BUILDING_SPRITE_CATALOG[id]({ palette, svgOnly: true })]));
+    const own = new Map(OWN_DRAWING_IDS.map(id => [id, fixtureValue(BUILDING_SPRITE_CATALOG[id])({ palette, svgOnly: true })]));
     const others = new Set(Object.entries(BUILDING_SPRITE_CATALOG)
       .filter(([id]) => !OWN_DRAWING_IDS.includes(id) && id !== 'warhead')
       .map(([, fn]) => fn({ palette, svgOnly: true })));
@@ -207,7 +208,7 @@ describe('Era 10 and Era 12 national-project sprites are their own drawings (#61
   it('puts the owner colour on each drawing through the palette', () => {
     const blue = derivePalette('#2980b9');
     for (const id of OWN_DRAWING_IDS) {
-      expect(BUILDING_SPRITE_CATALOG[id]({ palette, svgOnly: true }), id).not.toBe(BUILDING_SPRITE_CATALOG[id]({ palette: blue, svgOnly: true }));
+      expect(fixtureValue(BUILDING_SPRITE_CATALOG[id])({ palette, svgOnly: true }), id).not.toBe(fixtureValue(BUILDING_SPRITE_CATALOG[id])({ palette: blue, svgOnly: true }));
     }
   });
 });
@@ -416,7 +417,7 @@ describe('#710 air-defense and orphaned sprites are not aliases of their former 
   });
 
   it('renders SAM Site as a protected launcher instead of the Radar Station tower', () => {
-    const samSite = BUILDING_SPRITE_CATALOG.sam_site({ palette, svgOnly: true });
+    const samSite = fixtureValue(BUILDING_SPRITE_CATALOG.sam_site)({ palette, svgOnly: true });
     const radarStation = RadarStationSprite({ palette, svgOnly: true });
     expect(samSite).not.toBe(radarStation);
     expect(samSite).toContain('cq-sam-launcher');
@@ -432,7 +433,7 @@ describe('#710 air-defense and orphaned sprites are not aliases of their former 
   });
 
   it('#927: renders Regional Capital as a distinct two-banner civic seat', () => {
-    const regionalCapital = BUILDING_SPRITE_CATALOG.regional_capital({ palette, svgOnly: true });
+    const regionalCapital = fixtureValue(BUILDING_SPRITE_CATALOG.regional_capital)({ palette, svgOnly: true });
     expect(BUILDING_SPRITE_CATALOG.regional_capital).toBe(RegionalCapitalSprite);
     expect(regionalCapital).not.toBe(CourthouseSprite({ palette, svgOnly: true }));
     expect(regionalCapital).toContain('M14,70 L96,28 L178,70 Z');
@@ -463,13 +464,13 @@ describe('#712 defensive-infrastructure sprites are bespoke, not placeholder ali
   const palette = derivePalette('#4a90d9');
 
   it('Bunker no longer aliases the Star Fort sprite', () => {
-    const bunker = BUILDING_SPRITE_CATALOG.bunker({ palette, svgOnly: true });
+    const bunker = fixtureValue(BUILDING_SPRITE_CATALOG.bunker)({ palette, svgOnly: true });
     expect(bunker).not.toBe(StarFortSprite({ palette, svgOnly: true }));
     expect(BUILDING_SPRITE_CATALOG.bunker).toBe(BunkerSprite);
   });
 
   it('Bunker reads as a modern hardened casemate, not a fort or castle', () => {
-    const bunker = BUILDING_SPRITE_CATALOG.bunker({ palette, svgOnly: true });
+    const bunker = fixtureValue(BUILDING_SPRITE_CATALOG.bunker)({ palette, svgOnly: true });
     for (const marker of ['cq-bunker-hull', 'cq-bunker-slit', 'cq-bunker-berm', 'cq-bunker-door', 'cq-bunker-standard']) {
       expect(bunker, `bunker missing ${marker}`).toContain(marker);
     }
@@ -479,7 +480,7 @@ describe('#712 defensive-infrastructure sprites are bespoke, not placeholder ali
   });
 
   it('Coastal Battery reads as fixed shore artillery, distinct from Walls / Star Fort', () => {
-    const battery = BUILDING_SPRITE_CATALOG.coastal_battery({ palette, svgOnly: true });
+    const battery = fixtureValue(BUILDING_SPRITE_CATALOG.coastal_battery)({ palette, svgOnly: true });
     expect(battery).not.toBe(StarFortSprite({ palette, svgOnly: true }));
     expect(battery).not.toBe(WallsSprite({ palette, svgOnly: true }));
     expect(BUILDING_SPRITE_CATALOG.coastal_battery).toBe(CoastalBatterySprite);
@@ -606,7 +607,7 @@ describe('every catalog sprite renders without throwing, across multiple faction
       for (const id of Object.keys(BUILDING_SPRITE_CATALOG)) {
         let svg: string;
         expect(() => {
-          svg = BUILDING_SPRITE_CATALOG[id]({ palette, svgOnly: true });
+          svg = fixtureValue(BUILDING_SPRITE_CATALOG[id])({ palette, svgOnly: true });
         }, `${id} threw for faction color ${civColor}`).not.toThrow();
         expect(svg!, `${id} produced no markup for faction color ${civColor}`).toContain('<svg');
         expect(svg!.length, `${id} produced suspiciously short markup for faction color ${civColor}`).toBeGreaterThan(100);

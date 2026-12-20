@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processEventChainTurn, resolveEventChain, handleCityLeftForEventChains } from '@/systems/event-chain-lifecycle';
@@ -24,7 +25,7 @@ describe('event-chain-lifecycle (#990)', () => {
     const { state: base, civId } = makeCrisisFixture({ turn: 54, era: 3 });
     const state = {
       ...base,
-      civilizations: { ...base.civilizations, [civId]: { ...base.civilizations[civId], gold: 1 } },
+      civilizations: { ...base.civilizations, [civId]: { ...fixtureValue(base.civilizations[civId]), gold: 1 } },
       activeEventChains: { 'chain-1': chainAt(base, civId) },
     };
     const bus = new EventBus();
@@ -80,7 +81,7 @@ describe('event-chain-lifecycle (#990)', () => {
 
     const next = handleCityLeftForEventChains(state, 'c2', bus);
 
-    expect(next.activeEventChains!['chain-1'].cityIds).toEqual(['c1']);
+    expect(fixtureValue(next.activeEventChains!['chain-1']).cityIds).toEqual(['c1']);
   });
 
   it('handleCityLeftForEventChains cancels the chain outright once its last participating city is lost (city-lost)', () => {

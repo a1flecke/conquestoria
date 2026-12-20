@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
@@ -13,11 +14,11 @@ it.each([false, true])('conquest across opposite edges respects wrapsHorizontall
   const [fallen, observer] = Object.values(state.minorCivs).filter(minor => !minor.isDestroyed);
   expect(state.map.width - 1).toBeGreaterThan(MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS);
   state.map.wrapsHorizontally = wrapsHorizontally;
-  state.cities[fallen.cityId].position = { q: 0, r: 2 };
-  state.cities[observer.cityId].position = { q: state.map.width - 1, r: 2 };
-  expect(observer.regionalGrievanceByCiv?.player).toBeUndefined();
-  const result = applyRegionalGrievanceForMinorCivConquest(state, fallen.id, 'player');
-  const grievance = result.minorCivs[observer.id].regionalGrievanceByCiv?.player;
+  fixtureValue(state.cities[fixtureValue(fallen).cityId]).position = { q: 0, r: 2 };
+  fixtureValue(state.cities[fixtureValue(observer).cityId]).position = { q: state.map.width - 1, r: 2 };
+  expect(fixtureValue(observer).regionalGrievanceByCiv?.player).toBeUndefined();
+  const result = applyRegionalGrievanceForMinorCivConquest(state, fixtureValue(fallen).id, 'player');
+  const grievance = fixtureValue(result.minorCivs[fixtureValue(observer).id]).regionalGrievanceByCiv?.player;
   if (wrapsHorizontally) expect(grievance?.causes[0]).toMatchObject({ type: 'minor-civ-conquest', distance: 1 });
   else expect(grievance).toBeUndefined();
 });
@@ -27,7 +28,7 @@ it.each([false, true])('conquest across opposite edges respects wrapsHorizontall
 // graduate, and no new coalition could form against the same civilization.
 function activeCoalition(seed: string): { state: GameState; members: string[] } {
   let state = createNewGame(undefined, seed, 'small');
-  const members = Object.keys(state.minorCivs).filter(id => !state.minorCivs[id].isDestroyed).slice(0, 2);
+  const members = Object.keys(state.minorCivs).filter(id => !fixtureValue(state.minorCivs[id]).isDestroyed).slice(0, 2);
   if (members.length < 2) throw new Error('need two city-states');
   state = {
     ...state,
@@ -39,18 +40,18 @@ function activeCoalition(seed: string): { state: GameState; members: string[] } 
     },
   };
   state = processMinorCivCoalitionsTurn(state);
-  expect(state.minorCivCoalitions?.['coalition-1'].status).toBe('active');
+  expect(fixtureValue(state.minorCivCoalitions?.['coalition-1']).status).toBe('active');
   return { state, members };
 }
 
 describe('a coalition whose war is over cools', () => {
   it('stays active while any member is still at war with its target', () => {
     let { state, members } = activeCoalition('coalition-still-at-war');
-    state = setMinorCivWarState(state, 'player', members[0], false).state;
+    state = setMinorCivWarState(state, 'player', fixtureValue(members[0]), false).state;
 
     state = processMinorCivCoalitionsTurn(state);
 
-    expect(state.minorCivCoalitions?.['coalition-1'].status).toBe('active');
+    expect(fixtureValue(state.minorCivCoalitions?.['coalition-1']).status).toBe('active');
   });
 
   it('cools once its target is at peace with every member', () => {
@@ -64,12 +65,12 @@ describe('a coalition whose war is over cools', () => {
 
   it('cools when the members still at war have been destroyed', () => {
     let { state, members } = activeCoalition('coalition-destroyed');
-    state = setMinorCivWarState(state, 'player', members[0], false).state;
-    state = { ...state, minorCivs: { ...state.minorCivs, [members[1]]: { ...state.minorCivs[members[1]], isDestroyed: true } } };
+    state = setMinorCivWarState(state, 'player', fixtureValue(members[0]), false).state;
+    state = { ...state, minorCivs: { ...state.minorCivs, [fixtureValue(members[1])]: { ...fixtureValue(state.minorCivs[fixtureValue(members[1])]), isDestroyed: true } } };
 
     state = processMinorCivCoalitionsTurn(state);
 
-    expect(state.minorCivCoalitions?.['coalition-1'].status).toBe('cooling');
+    expect(fixtureValue(state.minorCivCoalitions?.['coalition-1']).status).toBe('cooling');
   });
 
   it('no longer blocks a new coalition against the same civilization', () => {

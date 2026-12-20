@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1070,8 +1071,8 @@ describe('save-panel', () => {
     ui.saveButton().click();
     await vi.waitFor(() => expect(ui.panel()).toBeNull());
     expect(onSaveToSlot).toHaveBeenCalledTimes(2);
-    expect(onSaveToSlot.mock.calls[1][0]).toBe(onSaveToSlot.mock.calls[0][0]); // same slot, no second save
-    expect(onSaveToSlot.mock.calls[1][1]).toBe('Keep this name');
+    expect(fixtureValue(onSaveToSlot.mock.calls[1])[0]).toBe(fixtureValue(onSaveToSlot.mock.calls[0])[0]); // same slot, no second save
+    expect(fixtureValue(onSaveToSlot.mock.calls[1])[1]).toBe('Keep this name');
   });
 
   it('lets the player edit the name before a retry but not change the target slot', async () => {
@@ -1085,8 +1086,8 @@ describe('save-panel', () => {
     ui.nameInput().value = 'Second';
     ui.saveButton().click();
     await vi.waitFor(() => expect(ui.panel()).toBeNull());
-    expect(onSaveToSlot.mock.calls[1][0]).toBe(onSaveToSlot.mock.calls[0][0]);
-    expect(onSaveToSlot.mock.calls[1][1]).toBe('Second');
+    expect(fixtureValue(onSaveToSlot.mock.calls[1])[0]).toBe(fixtureValue(onSaveToSlot.mock.calls[0])[0]);
+    expect(fixtureValue(onSaveToSlot.mock.calls[1])[1]).toBe('Second');
   });
 
   it('allows cancelling after a failure', async () => {

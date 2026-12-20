@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { HexCoord } from '@/core/types';
 import { createRng } from '@/systems/map-generator';
@@ -31,7 +32,7 @@ describe('selectStartSites (design 2026-11-25, B2)', () => {
       const result = selectStartSites(input({ candidates, rng: createRng(`prefer-${n}`) }));
       expect(result.ok).toBe(true);
       if (!result.ok) continue;
-      expect(setKey(result.sites)).toBe(setKey([candidates[0], candidates[1]]));
+      expect(setKey(result.sites)).toBe(setKey([fixtureValue(candidates[0]), fixtureValue(candidates[1])]));
       expect(result.weakestScore).toBe(28);
     }
   });
@@ -44,9 +45,9 @@ describe('selectStartSites (design 2026-11-25, B2)', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     for (let i = 0; i < result.sites.length; i++) {
-      expect(hexDistance(result.sites[i].coord, fixed[0])).toBeGreaterThanOrEqual(4);
+      expect(hexDistance(fixtureValue(result.sites[i]).coord, fixtureValue(fixed[0]))).toBeGreaterThanOrEqual(4);
       for (let j = i + 1; j < result.sites.length; j++) {
-        expect(hexDistance(result.sites[i].coord, result.sites[j].coord)).toBeGreaterThanOrEqual(9);
+        expect(hexDistance(fixtureValue(result.sites[i]).coord, fixtureValue(result.sites[j]).coord)).toBeGreaterThanOrEqual(9);
       }
     }
   });

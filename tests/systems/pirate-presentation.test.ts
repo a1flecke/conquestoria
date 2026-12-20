@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
@@ -41,7 +42,7 @@ function fixture(): GameState {
 describe('pirate waters presentation privacy', () => {
   it('exposes only an approximate region for rumor-level intel', () => {
     const state = fixture();
-    const faction = state.pirates!.factions['pirate-1'];
+    const faction = fixtureValue(state.pirates!.factions['pirate-1']);
     faction.headquarters = {
       kind: 'deep-sea-flotilla',
       flagshipUnitId: 'visible-ship',
@@ -49,8 +50,8 @@ describe('pirate waters presentation privacy', () => {
     };
     faction.maritimeStage = 5;
     faction.demandByCiv.player = { demandedRound: 20, lastReminderRound: 20, quotedCost: 70 };
-    state.civilizations.player.gold = 500;
-    state.civilizations['ai-1'].cities = ['hidden-port'];
+    fixtureValue(state.civilizations.player).gold = 500;
+    fixtureValue(state.civilizations['ai-1']).cities = ['hidden-port'];
     state.cities['hidden-port'] = {
       id: 'hidden-port', name: 'Hidden Port', owner: 'ai-1', position: { q: 4, r: 4 }, population: 2,
       food: 0, foodNeeded: 15, buildings: [], productionQueue: [], productionProgress: 0,
@@ -70,17 +71,17 @@ describe('pirate waters presentation privacy', () => {
       factionId: 'pirate-1', name: 'Unknown pirate faction', level: 'rumor',
       approximateRegion: { center: { q: 2, r: 2 }, radius: 4 },
     });
-    expect(entry.headquarters).toBeUndefined();
-    expect(entry.behavior).toBeUndefined();
-    expect(entry.maritimeStage).toBeUndefined();
-    expect(entry.observedUnitIds).toEqual([]);
-    expect(entry.tributeQuote).toEqual({
+    expect(fixtureValue(entry).headquarters).toBeUndefined();
+    expect(fixtureValue(entry).behavior).toBeUndefined();
+    expect(fixtureValue(entry).maritimeStage).toBeUndefined();
+    expect(fixtureValue(entry).observedUnitIds).toEqual([]);
+    expect(fixtureValue(entry).tributeQuote).toEqual({
       available: false,
       reason: 'More intelligence is required before negotiating with this faction.',
       cost: 0,
     });
-    expect(entry.contractTargets).toEqual([]);
-    expect(entry.contractUnavailableReason)
+    expect(fixtureValue(entry).contractTargets).toEqual([]);
+    expect(fixtureValue(entry).contractUnavailableReason)
       .toBe('More intelligence is required before negotiating with this faction.');
     expect(JSON.stringify(entry)).not.toContain('secret-city');
     expect(JSON.stringify(entry)).not.toContain('The Red Wake');
@@ -102,17 +103,17 @@ describe('pirate waters presentation privacy', () => {
 
     const entry = getPirateWatersPresentation(state, 'player').factions[0];
 
-    expect(entry.name).toBe('The Red Wake');
-    expect(entry.headquarters).toMatchObject({ position: { q: 1, r: 1 }, observedRound: 12, current: false });
-    expect(entry.behavior).toBe('raiding');
-    expect(entry.maritimeStage).toBe(2);
-    expect(entry.observedUnitIds).toEqual(['old-ship']);
-    expect(entry.headquarters).not.toHaveProperty('integrity', 42);
+    expect(fixtureValue(entry).name).toBe('The Red Wake');
+    expect(fixtureValue(entry).headquarters).toMatchObject({ position: { q: 1, r: 1 }, observedRound: 12, current: false });
+    expect(fixtureValue(entry).behavior).toBe('raiding');
+    expect(fixtureValue(entry).maritimeStage).toBe(2);
+    expect(fixtureValue(entry).observedUnitIds).toEqual(['old-ship']);
+    expect(fixtureValue(entry).headquarters).not.toHaveProperty('integrity', 42);
   });
 
   it('does not call an obsolete observed headquarters current when only its old tile is visible', () => {
     const state = fixture();
-    state.civilizations.player.visibility.tiles['1,1'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['1,1'] = 'visible';
     state.pirates!.intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 12,
@@ -124,14 +125,14 @@ describe('pirate waters presentation privacy', () => {
 
     const entry = getPirateWatersPresentation(state, 'player').factions[0];
 
-    expect(entry.headquarters?.current).toBe(false);
-    expect(entry.focusTarget?.label).toBe('Last known pirate headquarters');
+    expect(fixtureValue(entry).headquarters?.current).toBe(false);
+    expect(fixtureValue(entry).focusTarget?.label).toBe('Last known pirate headquarters');
   });
 
   it('refreshes observed headquarters and only currently visible ships for that viewer', () => {
     const state = fixture();
-    state.civilizations.player.visibility.tiles['4,4'] = 'visible';
-    state.civilizations.player.visibility.tiles['4,3'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['4,4'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['4,3'] = 'visible';
 
     const refreshed = refreshPirateIntel(state, 'player');
     const entry = getPirateWatersPresentation(refreshed, 'player').factions[0];
@@ -140,13 +141,13 @@ describe('pirate waters presentation privacy', () => {
       name: 'The Red Wake', behavior: 'blockading', maritimeStage: 4,
       headquarters: { position: { q: 4, r: 4 }, current: true, integrityBand: 'damaged' },
     });
-    expect(entry.observedUnitIds).toEqual(['visible-ship']);
-    expect(entry.observedUnitIds).not.toContain('hidden-ship');
+    expect(fixtureValue(entry).observedUnitIds).toEqual(['visible-ship']);
+    expect(fixtureValue(entry).observedUnitIds).not.toContain('hidden-ship');
   });
 
   it('shows relocation direction only to tracked viewers while a plan remains active', () => {
     const state = fixture();
-    const faction = state.pirates!.factions['pirate-1'];
+    const faction = fixtureValue(state.pirates!.factions['pirate-1']);
     faction.headquarters = {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'visible-ship',
       relocation: {
@@ -160,11 +161,11 @@ describe('pirate waters presentation privacy', () => {
         plannedRelocationDirection: 'north-east',
       },
     };
-    expect(getPirateWatersPresentation(state, 'player').factions[0].plannedRelocationDirection).toBe('north-east');
+    expect(fixtureValue(getPirateWatersPresentation(state, 'player').factions[0]).plannedRelocationDirection).toBe('north-east');
 
     faction.headquarters.relocation.planned = null;
     const refreshed = refreshPirateIntel(state, 'player');
-    expect(getPirateWatersPresentation(refreshed, 'player').factions[0].plannedRelocationDirection).toBeUndefined();
+    expect(fixtureValue(getPirateWatersPresentation(refreshed, 'player').factions[0]).plannedRelocationDirection).toBeUndefined();
   });
 
   it('does not leak one hot-seat viewers exact intel to another viewer', () => {
@@ -185,30 +186,30 @@ describe('pirate waters presentation privacy', () => {
 
     const other = getPirateWatersPresentation(state, 'ai-1').factions[0];
 
-    expect(other.level).toBe('rumor');
-    expect(other.headquarters).toBeUndefined();
-    expect(other.behavior).toBeUndefined();
-    expect(other.observedUnitIds).toEqual([]);
+    expect(fixtureValue(other).level).toBe('rumor');
+    expect(fixtureValue(other).headquarters).toBeUndefined();
+    expect(fixtureValue(other).behavior).toBeUndefined();
+    expect(fixtureValue(other).observedUnitIds).toEqual([]);
   });
 
   it('projects authoritative action quotes, safe focus targets, and every eligible contract rival', () => {
     const state = fixture();
-    const faction = state.pirates!.factions['pirate-1'];
+    const faction = fixtureValue(state.pirates!.factions['pirate-1']);
     faction.headquarters = {
       kind: 'deep-sea-flotilla', flagshipUnitId: 'visible-ship', relocation: { planned: null, lastRelocatedRound: null },
     };
     faction.maritimeStage = 5;
     faction.demandByCiv.player = { demandedRound: 20, lastReminderRound: 20, quotedCost: 50 };
-    state.civilizations.player.gold = 500;
-    state.civilizations.player.diplomacy.relationships['ai-1'] = 0;
-    state.civilizations['ai-1'].cities = ['target-port'];
+    fixtureValue(state.civilizations.player).gold = 500;
+    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
+    fixtureValue(state.civilizations['ai-1']).cities = ['target-port'];
     state.cities['target-port'] = {
       id: 'target-port', name: 'Target Port', owner: 'ai-1', position: { q: 4, r: 4 }, population: 2,
       food: 0, foodNeeded: 15, buildings: [], productionQueue: [], productionProgress: 0,
       ownedTiles: [{ q: 4, r: 4 }], workedTiles: [], focus: 'balanced', maturity: 'town',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
-    state.civilizations.player.visibility.tiles['4,4'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['4,4'] = 'fog';
     state.pirates!.intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,

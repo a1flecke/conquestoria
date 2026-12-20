@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -69,7 +70,7 @@ function startSoloCampaignFromSetup(savedCustomCivilizations: CustomCivDefinitio
   startButton?.click();
 
   expect(onStartSolo).toHaveBeenCalledTimes(1);
-  return onStartSolo.mock.calls[0][0];
+  return fixtureValue(onStartSolo.mock.calls[0])[0];
 }
 
 describe('m4e acceptance', () => {
@@ -128,7 +129,7 @@ describe('m4e acceptance', () => {
       id: 'city-beta',
       position: { q: 8, r: 8 },
     };
-    game.civilizations.player.cities = ['city-alpha', 'city-beta'];
+    fixtureValue(game.civilizations.player).cities = ['city-alpha', 'city-beta'];
     game.councilMemory = {
       player: {
         entries: [
@@ -159,9 +160,9 @@ describe('m4e acceptance', () => {
 
     const state = createNewGame(setupConfig);
     const resolved = resolveCivDefinition(state, 'custom-sunfolk');
-    const playerSettler = state.units[state.civilizations.player.units[0]];
-    const foundedCity = foundCity('player', playerSettler.position, state.map, mkC(), {
-      civType: state.civilizations.player.civType,
+    const playerSettler = state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])];
+    const foundedCity = foundCity('player', fixtureValue(playerSettler).position, state.map, mkC(), {
+      civType: fixtureValue(state.civilizations.player).civType,
       namingPool: resolved?.cityNames,
       usedNames: collectUsedCityNames(state),
       civName: resolved?.name,

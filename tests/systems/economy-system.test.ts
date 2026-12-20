@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
 import type { City, GameState, UnitType } from '@/core/types';
@@ -46,22 +47,22 @@ function makeState(): GameState {
   city.productionProgress = 0;
 
   state.cities = { capital: city };
-  state.civilizations.player.cities = ['capital'];
-  state.civilizations.player.units = [];
-  state.civilizations.player.gold = 20;
+  fixtureValue(state.civilizations.player).cities = ['capital'];
+  fixtureValue(state.civilizations.player).units = [];
+  fixtureValue(state.civilizations.player).gold = 20;
   state.units = {};
   return state;
 }
 
 function city(state: GameState): City {
-  return state.cities.capital;
+  return fixtureValue(state.cities.capital);
 }
 
 function addUnitOfType(state: GameState, type: UnitType, id?: string): string {
   const unit = createUnit(type, 'player', city(state).position, state.idCounters);
   unit.id = id ?? unit.id;
   state.units[unit.id] = unit;
-  state.civilizations.player.units.push(unit.id);
+  fixtureValue(state.civilizations.player).units.push(unit.id);
   return unit.id;
 }
 
@@ -126,7 +127,7 @@ describe('economy maintenance', () => {
   it('exempts an obsolete building from upkeep with reason "obsolete" (#443)', () => {
     const state = makeState();
     city(state).buildings = ['cavalry-academy'];
-    state.civilizations.player.techState.completed.push('tank-warfare');
+    fixtureValue(state.civilizations.player).techState.completed.push('tank-warfare');
 
     const breakdown = calculateCityBuildingMaintenance(state, 'capital');
     const row = breakdown.rows.find(r => r.id === 'cavalry-academy');
@@ -255,8 +256,8 @@ describe('economy maintenance', () => {
     const status = calculateCivEconomy(state, 'player');
     const result = applyEconomyTurn(state, 'player', status.grossGoldIncome);
 
-    expect(state.civilizations.player.gold).toBe(20);
-    expect(result.civilizations.player.gold).toBe(status.endingGold);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(20);
+    expect(fixtureValue(result.civilizations.player).gold).toBe(status.endingGold);
     expect(result.economyStatusByCiv?.player).toEqual({
       turn: state.turn,
       grossGoldIncome: status.grossGoldIncome,
@@ -292,17 +293,17 @@ describe('economy maintenance', () => {
 
   it('uses low, high, and critical strain thresholds consistently', () => {
     const state = makeState();
-    state.civilizations.player.gold = 17;
+    fixtureValue(state.civilizations.player).gold = 17;
 
     const low = calculateCivEconomy(state, 'player', {
       grossGoldPerTurn: 0,
       maintenanceOverride: { buildingUpkeep: 0, unitUpkeep: 20 },
     });
-    const high = calculateCivEconomy({ ...state, civilizations: { ...state.civilizations, player: { ...state.civilizations.player, gold: 15 } } }, 'player', {
+    const high = calculateCivEconomy({ ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), gold: 15 } } }, 'player', {
       grossGoldPerTurn: 0,
       maintenanceOverride: { buildingUpkeep: 0, unitUpkeep: 20 },
     });
-    const critical = calculateCivEconomy({ ...state, civilizations: { ...state.civilizations, player: { ...state.civilizations.player, gold: 10 } } }, 'player', {
+    const critical = calculateCivEconomy({ ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), gold: 10 } } }, 'player', {
       grossGoldPerTurn: 0,
       maintenanceOverride: { buildingUpkeep: 0, unitUpkeep: 20 },
     });
@@ -314,7 +315,7 @@ describe('economy maintenance', () => {
 
   it('emits strain events once per changed level or amount', () => {
     const state = makeState();
-    state.civilizations.player.gold = 0;
+    fixtureValue(state.civilizations.player).gold = 0;
     addUnits(state, 40);
     const status = calculateCivEconomy(state, 'player', { grossGoldPerTurn: 0 });
     const bus = new EventBus();
@@ -339,7 +340,7 @@ describe('economy maintenance', () => {
 describe('rush buy', () => {
   it('blocks rush buy during high or critical treasury strain with a stable reason', () => {
     const state = makeState();
-    state.civilizations.player.gold = 0;
+    fixtureValue(state.civilizations.player).gold = 0;
     city(state).productionQueue = ['workshop'];
     city(state).productionProgress = 2;
     addUnits(state, 40);
@@ -353,7 +354,7 @@ describe('rush buy', () => {
 
   it('allows low strain rush buy when the player can afford it', () => {
     const state = makeState();
-    state.civilizations.player.gold = 30;
+    fixtureValue(state.civilizations.player).gold = 30;
     city(state).productionQueue = ['workshop'];
     city(state).productionProgress = 2;
     addUnits(state, 40);
@@ -368,7 +369,7 @@ describe('rush buy', () => {
 
   it('#926: quotes the production-derived rush-buy price for Military Administration', () => {
     const state = makeState();
-    state.civilizations.player.gold = 113;
+    fixtureValue(state.civilizations.player).gold = 113;
     city(state).productionQueue = ['military-administration'];
 
     const quote = getRushBuyQuote(state, 'player', 'capital');
@@ -380,7 +381,7 @@ describe('rush buy', () => {
 
   it('#926: reduces the Military Administration quote when the queue has real progress', () => {
     const state = makeState();
-    state.civilizations.player.gold = 100;
+    fixtureValue(state.civilizations.player).gold = 100;
     city(state).productionQueue = ['military-administration'];
     city(state).productionProgress = 5;
 
@@ -392,7 +393,7 @@ describe('rush buy', () => {
 
   it('#926: refuses an unaffordable Military Administration rush buy without changing its quote', () => {
     const state = makeState();
-    state.civilizations.player.gold = 112;
+    fixtureValue(state.civilizations.player).gold = 112;
     city(state).productionQueue = ['military-administration'];
 
     const quote = getRushBuyQuote(state, 'player', 'capital');
@@ -404,7 +405,7 @@ describe('rush buy', () => {
 
   it('blocks legendary wonder production regardless of treasury', () => {
     const state = makeState();
-    state.civilizations.player.gold = 999;
+    fixtureValue(state.civilizations.player).gold = 999;
     city(state).productionQueue = ['legendary:oracle-of-delphi'];
 
     const quote = getRushBuyQuote(state, 'player', 'capital');
@@ -415,7 +416,7 @@ describe('rush buy', () => {
 
   it('blocks rush buying production in cities owned by another civilization', () => {
     const state = makeState();
-    state.civilizations.player.gold = 999;
+    fixtureValue(state.civilizations.player).gold = 999;
     city(state).owner = 'ai-1';
     city(state).productionQueue = ['workshop'];
 
@@ -427,7 +428,7 @@ describe('rush buy', () => {
 
   it('records a bought national project exactly as a built one, so it cannot be queued twice (#1704)', () => {
     const state = makeState();
-    state.civilizations.player.gold = 9999;
+    fixtureValue(state.civilizations.player).gold = 9999;
     city(state).productionQueue = ['tribal_muster_ground'];
     const bus = new EventBus();
     const built = vi.fn();
@@ -437,7 +438,7 @@ describe('rush buy', () => {
 
     expect(result.success).toBe(true);
     if (!result.success) return;
-    expect(result.state.cities.capital.buildings).toContain('tribal_muster_ground');
+    expect(fixtureValue(result.state.cities.capital).buildings).toContain('tribal_muster_ground');
     expect(result.state.builtNationalProjects?.['player:tribal_muster_ground']).toMatchObject({ civId: 'player', cityId: 'capital' });
     expect(built).toHaveBeenCalledWith(expect.objectContaining({ civId: 'player', cityId: 'capital', buildingId: 'tribal_muster_ground' }));
     // The input state is untouched.
@@ -446,7 +447,7 @@ describe('rush buy', () => {
 
   it('executes rush buy through the shared economy system and refreshes economy status', () => {
     const state = makeState();
-    state.civilizations.player.gold = 100;
+    fixtureValue(state.civilizations.player).gold = 100;
     city(state).productionQueue = ['workshop'];
     city(state).productionProgress = 2;
     const originalCounter = state.idCounters.nextUnitId;
@@ -459,17 +460,17 @@ describe('rush buy', () => {
     expect(result.success).toBe(true);
     if (!result.success) return;
     expect(result.cost).toBe(25);
-    expect(result.state.civilizations.player.gold).toBe(75);
-    expect(result.state.cities.capital.buildings).toContain('workshop');
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(75);
+    expect(fixtureValue(result.state.cities.capital).buildings).toContain('workshop');
     expect(result.state.economyStatusByCiv?.player).toEqual(getEconomyStatusForCiv(result.state, 'player'));
-    expect(state.civilizations.player.gold).toBe(100);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(100);
     expect(state.idCounters.nextUnitId).toBe(originalCounter);
     expect(buildingListener).toHaveBeenCalledWith({ cityId: 'capital', buildingId: 'workshop' });
   });
 
   it('executes rush-bought unit training through the shared economy system', () => {
     const state = makeState();
-    state.civilizations.player.gold = 100;
+    fixtureValue(state.civilizations.player).gold = 100;
     city(state).productionQueue = ['warrior'];
     const bus = new EventBus();
     const unitListener = vi.fn();
@@ -479,10 +480,10 @@ describe('rush buy', () => {
 
     expect(result.success).toBe(true);
     if (!result.success) return;
-    const trainedUnitIds = result.state.civilizations.player.units;
+    const trainedUnitIds = fixtureValue(result.state.civilizations.player).units;
     expect(trainedUnitIds).toHaveLength(1);
-    expect(result.state.units[trainedUnitIds[0]].type).toBe('warrior');
-    expect(result.state.cities.capital.productionQueue).toEqual([]);
+    expect(fixtureValue(result.state.units[fixtureValue(trainedUnitIds[0])]).type).toBe('warrior');
+    expect(fixtureValue(result.state.cities.capital).productionQueue).toEqual([]);
     expect(unitListener).toHaveBeenCalledWith({ cityId: 'capital', unitType: 'warrior' });
   });
 
@@ -491,7 +492,7 @@ describe('rush buy', () => {
   // `completeUnitProduction`, so a bought unit is the same unit.
   it('a rush-bought missionary carries its charges, exactly like a trained one (#1202)', () => {
     const state = makeState();
-    state.civilizations.player.gold = 500;
+    fixtureValue(state.civilizations.player).gold = 500;
     city(state).productionQueue = ['missionary'];
     // A missionary trains from a temple; the turn drops one queued without it, so rush-buy refuses it too (#1934).
     city(state).buildings.push('temple');
@@ -500,14 +501,14 @@ describe('rush buy', () => {
 
     expect(result.success).toBe(true);
     if (!result.success) return;
-    const unit = result.state.units[result.state.civilizations.player.units[0]];
-    expect(unit.type).toBe('missionary');
-    expect(unit.chargesRemaining ?? 0).toBeGreaterThan(0);
+    const unit = result.state.units[fixtureValue(fixtureValue(result.state.civilizations.player).units[0])];
+    expect(fixtureValue(unit).type).toBe('missionary');
+    expect(fixtureValue(unit).chargesRemaining ?? 0).toBeGreaterThan(0);
   });
 
   it('a rush-bought land unit gets the barracks veteran bonus a trained one gets (#1202)', () => {
     const state = makeState();
-    state.civilizations.player.gold = 500;
+    fixtureValue(state.civilizations.player).gold = 500;
     city(state).buildings = [...city(state).buildings, 'barracks'];
     city(state).productionQueue = ['warrior'];
 
@@ -515,7 +516,7 @@ describe('rush buy', () => {
 
     expect(result.success).toBe(true);
     if (!result.success) return;
-    expect(result.state.units[result.state.civilizations.player.units[0]].experience).toBeGreaterThanOrEqual(10);
+    expect(fixtureValue(result.state.units[fixtureValue(fixtureValue(result.state.civilizations.player).units[0])]).experience).toBeGreaterThanOrEqual(10);
   });
 
   it('formats the HUD around net gold, not gross income', () => {
@@ -537,8 +538,8 @@ describe('#591 MR4 — Tithes gold', () => {
       religions: { 'religion-player': { id: 'religion-player', name: 'Order of Test', ownerCivId: 'player', boon: 'tithes', foundedTurn: 1 } },
       cities: {
         ...state.cities,
-        'foreign-1': { ...state.cities.capital, id: 'foreign-1', owner: 'rival' },
-        'foreign-2': { ...state.cities.capital, id: 'foreign-2', owner: 'rival' },
+        'foreign-1': { ...fixtureValue(state.cities.capital), id: 'foreign-1', owner: 'rival' },
+        'foreign-2': { ...fixtureValue(state.cities.capital), id: 'foreign-2', owner: 'rival' },
       },
       cityFaith: {
         'foreign-1': { religionId: 'religion-player' },
@@ -567,7 +568,7 @@ describe('#591 MR4 — Tithes gold', () => {
     const withSerenity: GameState = {
       ...state,
       religions: { 'religion-player': { id: 'religion-player', name: 'Order of Test', ownerCivId: 'player', boon: 'serenity', foundedTurn: 1 } },
-      cities: { ...state.cities, 'foreign-1': { ...state.cities.capital, id: 'foreign-1', owner: 'rival' } },
+      cities: { ...state.cities, 'foreign-1': { ...fixtureValue(state.cities.capital), id: 'foreign-1', owner: 'rival' } },
       cityFaith: { 'foreign-1': { religionId: 'religion-player' } },
     };
     const withoutReligion = { ...withSerenity, religions: {} };
@@ -579,7 +580,7 @@ describe('#591 MR4 — Tithes gold', () => {
     const foreignCities: GameState['cities'] = {};
     const cityFaith: GameState['cityFaith'] = {};
     for (let i = 0; i < 15; i++) {
-      foreignCities[`foreign-${i}`] = { ...state.cities.capital, id: `foreign-${i}`, owner: 'rival' };
+      foreignCities[`foreign-${i}`] = { ...fixtureValue(state.cities.capital), id: `foreign-${i}`, owner: 'rival' };
       cityFaith[`foreign-${i}`] = { religionId: 'religion-player' };
     }
     const withTithes: GameState = {
@@ -603,13 +604,13 @@ describe('the round credits the civ-wide gold the economy projection promises', 
    * each already counted by `projectCivGrossGold` and each never credited by `addGoldBonuses`.
    */
   function makeTurn(state: GameState, completedTechs: string[] = []): CivTurn {
-    state.civilizations.player.techState.completed = completedTechs;
-    const civ = state.civilizations.player;
+    fixtureValue(state.civilizations.player).techState.completed = completedTechs;
+    const civ = fixtureValue(state.civilizations.player);
     return {
       civId: 'player',
       civ,
-      currentCivState: civ,
-      civDef: resolveCivDefinition(state, civ.civType ?? ''),
+      currentCivState: fixtureValue(civ),
+      civDef: resolveCivDefinition(state, fixtureValue(civ).civType ?? ''),
       unitIdsAtTurnStart: [],
     };
   }
@@ -619,7 +620,7 @@ describe('the round credits the civ-wide gold the economy projection promises', 
       totalGold: 0,
       authoritativeCityScience: {},
       baseGoldByCityId: {},
-      empireFlatTechYields: getEmpireFlatTechYields(state.civilizations.player.techState.completed),
+      empireFlatTechYields: getEmpireFlatTechYields(fixtureValue(state.civilizations.player).techState.completed),
     };
   }
 
@@ -645,8 +646,8 @@ describe('the round credits the civ-wide gold the economy projection promises', 
       religions: { 'religion-player': { id: 'religion-player', name: 'Order of Test', ownerCivId: 'player', boon: 'tithes', foundedTurn: 1 } },
       cities: {
         ...state.cities,
-        'foreign-1': { ...state.cities.capital, id: 'foreign-1', owner: 'rival' },
-        'foreign-2': { ...state.cities.capital, id: 'foreign-2', owner: 'rival' },
+        'foreign-1': { ...fixtureValue(state.cities.capital), id: 'foreign-1', owner: 'rival' },
+        'foreign-2': { ...fixtureValue(state.cities.capital), id: 'foreign-2', owner: 'rival' },
       },
       cityFaith: {
         'foreign-1': { religionId: 'religion-player' },
@@ -677,7 +678,7 @@ describe('the round credits the civ-wide gold the economy projection promises', 
     const turn = makeTurn(state, ['postal-service']);
 
     // Prerequisite: the projection displays the promised income.
-    const withoutTech = { ...state, civilizations: { ...state.civilizations, player: { ...state.civilizations.player, techState: { ...state.civilizations.player.techState, completed: [] } } } };
+    const withoutTech = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), techState: { ...fixtureValue(state.civilizations.player).techState, completed: [] } } } };
     const promised = projectCivGrossGold(state, 'player') - projectCivGrossGold(withoutTech, 'player');
     expect(promised).toBe(3);
 
@@ -691,13 +692,13 @@ describe('the round credits the civ-wide gold the economy projection promises', 
     const second = foundCity('player', { q: 5, r: 2 }, state.map, state.idCounters);
     second.id = 'second';
     state.cities.second = second;
-    state.civilizations.player.cities.push('second');
+    fixtureValue(state.civilizations.player).cities.push('second');
     state.map.tiles['3,2']!.hasRoad = true;
     state.map.tiles['4,2']!.hasRoad = true;
     const turn = makeTurn(state, ['courier-network']);
 
     // Prerequisite: the projection displays the promised income (+1 per connected city).
-    const withoutTech = { ...state, civilizations: { ...state.civilizations, player: { ...state.civilizations.player, techState: { ...state.civilizations.player.techState, completed: [] } } } };
+    const withoutTech = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), techState: { ...fixtureValue(state.civilizations.player).techState, completed: [] } } } };
     const promised = projectCivGrossGold(state, 'player') - projectCivGrossGold(withoutTech, 'player');
     expect(promised).toBe(1);
 
@@ -709,13 +710,13 @@ describe('the round credits the civ-wide gold the economy projection promises', 
   it('credits the Imperial Levy gold into the round income (its unrest cost is already real)', () => {
     const state = makeState();
     city(state).buildings = ['marketplace'];
-    state.cities.capital = { ...state.cities.capital, levy: 'light' };
+    state.cities.capital = { ...fixtureValue(state.cities.capital), levy: 'light' };
     const turn = makeTurn(state);
 
     // Prerequisite: the projection displays the promised income, and the levy's
     // unrest row is real (faction-pressure.ts), so the flat gold must settle too —
     // otherwise placing the levy pays unrest for nothing.
-    const withoutLevy = { ...state, cities: { ...state.cities, capital: { ...state.cities.capital, levy: undefined } } };
+    const withoutLevy = { ...state, cities: { ...state.cities, capital: { ...fixtureValue(state.cities.capital), levy: undefined } } };
     const promised = projectCivGrossGold(state, 'player') - projectCivGrossGold(withoutLevy, 'player');
     expect(promised).toBe(CITY_LEVY_GOLD_BONUS);
 
@@ -732,7 +733,7 @@ describe('pirate economy modifiers', () => {
     const second = foundCity('player', { q: 7, r: 7 }, state.map, state.idCounters);
     second.id = 'second';
     state.cities.second = second;
-    state.civilizations.player.cities.push('second');
+    fixtureValue(state.civilizations.player).cities.push('second');
     state.marketplace!.tradeRoutes = [{
       id: 'route-1', fromCityId: 'second', toCityId: 'capital', goldPerTrip: 8, turnsPerTrip: 4,
     }];
@@ -758,8 +759,8 @@ describe('pirate economy modifiers', () => {
 
     expect(status.startingGold).toBe(13);
     expect(status.endingGold).toBe(13);
-    expect(settled.civilizations.player.gold).toBe(13);
-    expect(state.civilizations.player.gold).toBe(20);
+    expect(fixtureValue(settled.civilizations.player).gold).toBe(13);
+    expect(fixtureValue(state.civilizations.player).gold).toBe(20);
   });
 });
 
@@ -771,13 +772,13 @@ describe('major-civ naval blockade economy reuse (#1333)', () => {
       const key = hexKey(coord);
       if (state.map.tiles[key]) state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'ocean' };
     }
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     for (const [id, position] of [['e1', { q: 3, r: 2 }], ['e2', { q: 4, r: 2 }]] as const) {
       const ship = createUnit('frigate', 'ai-1', position, state.idCounters);
       ship.id = id;
       state.units[id] = ship;
-      state.civilizations['ai-1'].units.push(id);
+      fixtureValue(state.civilizations['ai-1']).units.push(id);
     }
 
     const derivedIds = getMajorCivBlockadeCityIds(state);
@@ -795,7 +796,7 @@ describe('Imperial Levy gold (#1338)', () => {
     const state = makeState();
     city(state).buildings = ['marketplace'];
     const base = projectCivGrossGold(state, 'player');
-    state.cities.capital = { ...state.cities.capital, levy: 'light' };
+    state.cities.capital = { ...fixtureValue(state.cities.capital), levy: 'light' };
     expect(projectCivGrossGold(state, 'player') - base).toBe(CITY_LEVY_GOLD_BONUS);
   });
 });

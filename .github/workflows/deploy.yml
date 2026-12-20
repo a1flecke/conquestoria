@@ -310,17 +310,9 @@ jobs:
         if: matrix.shard == 1
         run: yarn lint:src
 
-      - name: Check the noUncheckedIndexedAccess ratchet (#1975)
+      - name: Reject unchecked indexed reads and source assertions (#1975)
         if: matrix.shard == 1
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/data/strict-index-baseline.json" 2>/dev/null; then
-            git show "$BASE_SHA:scripts/data/strict-index-baseline.json" > "$RUNNER_TEMP/strict-index-base.json"
-            yarn strict-index --previous "$RUNNER_TEMP/strict-index-base.json"
-          else
-            yarn strict-index
-          fi
+        run: yarn strict-index
 
       - name: Check the immutable-state ratchet (#1976)
         if: matrix.shard == 1

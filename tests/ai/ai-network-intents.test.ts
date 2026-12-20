@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, Unit } from '@/core/types';
@@ -24,22 +25,22 @@ describe('AI network intents', () => {
     };
     state.cities = { target: city('target', 'player', 2) };
     state.civilizations['ai-1'] = {
-      ...state.civilizations['ai-1'], units: ['ai-cyber', 'ai-settler'], cities: [],
-      techState: { ...state.civilizations['ai-1'].techState, completed: ['quantum-computing'] },
-      diplomacy: { ...state.civilizations['ai-1'].diplomacy, atWarWith: ['player'] },
+      ...fixtureValue(state.civilizations['ai-1']), units: ['ai-cyber', 'ai-settler'], cities: [],
+      techState: { ...fixtureValue(state.civilizations['ai-1']).techState, completed: ['quantum-computing'] },
+      diplomacy: { ...fixtureValue(state.civilizations['ai-1']).diplomacy, atWarWith: ['player'] },
       knownCivilizations: ['player'],
     };
     state.civilizations.player = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       cities: ['target'],
-      diplomacy: { ...state.civilizations.player.diplomacy, atWarWith: ['ai-1'] },
+      diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] },
     };
 
     const unknown = assignNetworkIntentsForAI(state, 'ai-1', { knownCityIds: new Set() });
-    expect(unknown.autonomyByCiv!['ai-1'].plans).toEqual({});
+    expect(fixtureValue(unknown.autonomyByCiv!['ai-1']).plans).toEqual({});
 
     const known = assignNetworkIntentsForAI(state, 'ai-1', { knownCityIds: new Set(['target']) });
-    expect(Object.values(known.autonomyByCiv!['ai-1'].plans)).toEqual([
+    expect(Object.values(fixtureValue(known.autonomyByCiv!['ai-1']).plans)).toEqual([
       expect.objectContaining({ definitionId: 'exploit', target: { kind: 'city', cityId: 'target' } }),
     ]);
   });

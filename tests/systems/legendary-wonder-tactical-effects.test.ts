@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { LegendaryWonderDefinition } from '@/core/types';
@@ -115,7 +116,7 @@ describe('legendary wonder tactical effects', () => {
 
   it('returns Fort healing only for an owned completed land-combat occupant', () => {
     const state = createNewGame('rome', 'tactical-fort-healing', 'small');
-    const startPosition = state.units[state.civilizations.player.units[0]!].position;
+    const startPosition = fixtureValue(state.units[fixtureValue(state.civilizations.player).units[0]!]).position;
     const unit = createUnit('warrior', 'player', startPosition, state.idCounters);
     const tile = state.map.tiles[hexKey(unit.position)]!;
     tile.owner = 'player';
@@ -136,7 +137,7 @@ describe('legendary wonder tactical effects', () => {
 
   it('applies Crac des Chevaliers only to intact Fort occupants and non-siege Citadel neighbors', () => {
     const state = createNewGame('rome', 'crac-tactical-effects', 'small');
-    const defenderPosition = state.units[state.civilizations.player.units[0]!].position;
+    const defenderPosition = fixtureValue(state.units[fixtureValue(state.civilizations.player).units[0]!]).position;
     const defender = createUnit('warrior', 'player', defenderPosition, state.idCounters);
     const citadelPosition = mapNeighbors(state.map, defenderPosition)[0]!;
     const citadelOccupant = createUnit('warrior', 'player', citadelPosition, state.idCounters);
@@ -153,7 +154,7 @@ describe('legendary wonder tactical effects', () => {
     citadelTile.owner = 'player';
     citadelTile.improvement = 'fort';
     citadelTile.improvementTurnsLeft = 0;
-    state.civilizations.player.techState.completed.push('fortification-engineering');
+    fixtureValue(state.civilizations.player).techState.completed.push('fortification-engineering');
 
     expect(getTacticalFortOccupantHealingBonus(state, defender)).toBe(5);
     expect(getTacticalAdjacentCitadelDefense(state, defender)).toMatchObject({
@@ -174,7 +175,7 @@ describe('legendary wonder tactical effects', () => {
 
   it('returns one non-stacking Citadel defense bonus for an eligible adjacent defender', () => {
     const state = createNewGame('rome', 'tactical-citadel-defense', 'small');
-    const defenderPosition = state.units[state.civilizations.player.units[0]!].position;
+    const defenderPosition = fixtureValue(state.units[fixtureValue(state.civilizations.player).units[0]!]).position;
     const defender = createUnit('warrior', 'player', defenderPosition, state.idCounters);
     const sourcePosition = mapNeighbors(state.map, defenderPosition)[0]!;
     const source = createUnit('warrior', 'player', sourcePosition, state.idCounters);
@@ -183,7 +184,7 @@ describe('legendary wonder tactical effects', () => {
     sourceTile.owner = 'player';
     sourceTile.improvement = 'fort';
     sourceTile.improvementTurnsLeft = 0;
-    state.civilizations.player.techState.completed.push('fortification-engineering');
+    fixtureValue(state.civilizations.player).techState.completed.push('fortification-engineering');
     state.completedLegendaryWonders = {
       'test-wonder': { ownerId: 'player', cityId: Object.keys(state.cities)[0]!, turnCompleted: 1 },
     };
@@ -207,14 +208,14 @@ describe('legendary wonder tactical effects', () => {
 
   it('selects the strongest Citadel effect in each stacking group deterministically', () => {
     const state = createNewGame('rome', 'tactical-citadel-stacking', 'small');
-    const defenderPosition = state.units[state.civilizations.player.units[0]!].position;
+    const defenderPosition = fixtureValue(state.units[fixtureValue(state.civilizations.player).units[0]!]).position;
     const defender = createUnit('warrior', 'player', defenderPosition, state.idCounters);
     const sourcePosition = mapNeighbors(state.map, defenderPosition)[0]!;
     const source = createUnit('warrior', 'player', sourcePosition, state.idCounters);
     state.units[source.id] = source;
     const sourceTile = state.map.tiles[hexKey(sourcePosition)]!;
     sourceTile.owner = 'player'; sourceTile.improvement = 'fort'; sourceTile.improvementTurnsLeft = 0;
-    state.civilizations.player.techState.completed.push('fortification-engineering');
+    fixtureValue(state.civilizations.player).techState.completed.push('fortification-engineering');
     state.completedLegendaryWonders = { 'test-wonder': { ownerId: 'player', cityId: Object.keys(state.cities)[0]!, turnCompleted: 1 } };
     const definitionsWithGroups: LegendaryWonderDefinition[] = [{
       ...definitions[0]!, reward: { summary: 'Stacking test', tacticalEffects: [

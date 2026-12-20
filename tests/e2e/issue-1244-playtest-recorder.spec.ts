@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
@@ -139,14 +140,14 @@ test.describe('playtest recorder (#1244)', () => {
     expect(log.games).toHaveLength(1);
     const seats = Object.values(log.games[0].seats) as Array<{ turns: Array<Record<string, any>>; constraintLifetimes: unknown[] }>;
     expect(seats).toHaveLength(1);
-    const turns = seats[0].turns;
+    const turns = fixtureValue(seats[0]).turns;
 
     // Turns 42 and 43 were ended by the player; turn 44 is the turn in progress at export.
     expect(turns.map(row => row.turn)).toEqual([42, 43, 44]);
     expect(turns.map(row => row.closed)).toEqual([true, true, false]);
-    expect(turns[0].endRequested).toBe(true);
-    expect(turns[1].endRequested).toBe(true);
-    expect(turns[2].endRequested).toBe(false);
+    expect(fixtureValue(turns[0]).endRequested).toBe(true);
+    expect(fixtureValue(turns[1]).endRequested).toBe(true);
+    expect(fixtureValue(turns[2]).endRequested).toBe(false);
     for (const row of turns.slice(0, 2)) {
       expect(row.durationMs).toBeGreaterThanOrEqual(0);
       expect(typeof row.idleCitiesAtEnd).toBe('number');
@@ -154,19 +155,19 @@ test.describe('playtest recorder (#1244)', () => {
       expect(typeof row.goldAtEnd).toBe('number');
     }
     // The crowded save has unmoved units; the end-turn prompt and the recorder use the same predicate.
-    expect(turns[0].idleUnitsAtEnd).toBeGreaterThan(0);
+    expect(fixtureValue(turns[0]).idleUnitsAtEnd).toBeGreaterThan(0);
 
     // Turn 42: the Council was opened, its cards counted, and the card action recorded.
-    expect(turns[0].panelOpens.council).toBeGreaterThanOrEqual(1);
-    expect(turns[0].panelOpens.city).toBeGreaterThanOrEqual(1);
-    expect(turns[0].council.cardsShown).toBeGreaterThan(0);
-    expect(turns[0].council.constraintKindsShown).toContain('food');
-    expect(turns[0].council.actionsTaken).toEqual(['constraint-food']);
-    expect(turns[0].constraintsShown).toContain('food');
+    expect(fixtureValue(turns[0]).panelOpens.council).toBeGreaterThanOrEqual(1);
+    expect(fixtureValue(turns[0]).panelOpens.city).toBeGreaterThanOrEqual(1);
+    expect(fixtureValue(turns[0]).council.cardsShown).toBeGreaterThan(0);
+    expect(fixtureValue(turns[0]).council.constraintKindsShown).toContain('food');
+    expect(fixtureValue(turns[0]).council.actionsTaken).toEqual(['constraint-food']);
+    expect(fixtureValue(turns[0]).constraintsShown).toContain('food');
     // Turn 43 did not open the Council.
-    expect(turns[1].council.cardsShown).toBe(0);
+    expect(fixtureValue(turns[1]).council.cardsShown).toBe(0);
     // The starving city's problem was first seen on turn 42 and was still there at the last turn start.
-    expect(seats[0].constraintLifetimes).toEqual(expect.arrayContaining([
+    expect(fixtureValue(seats[0]).constraintLifetimes).toEqual(expect.arrayContaining([
       { kind: 'food', firstSeenTurn: 42, resolvedTurn: null, turnsToResolve: null },
     ]));
 

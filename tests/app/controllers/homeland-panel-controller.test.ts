@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 /**
  * The homeland panel end to end through a real session and the real executor (#1837, phase C, PR B): opening it,
@@ -50,7 +51,7 @@ describe('homeland panel controller', () => {
   it('choosing a homeland moves the settler through the session, recentres the camera and keeps the panel up to date', () => {
     const { controller, session, centerOn } = setup();
     controller.openHomelandChoiceIfActive();
-    const target = session.getState().civilizations.player.homelandChoice!.options[1].coord;
+    const target = fixtureValue(fixtureValue(session.getState().civilizations.player).homelandChoice!.options[1]).coord;
     document.querySelector<HTMLButtonElement>('[data-homeland-option="1"] button')!.click();
     expect(settler(session.getState()).position).toEqual(target);
     expect(centerOn).toHaveBeenCalledWith(target);
@@ -71,9 +72,9 @@ describe('homeland panel controller', () => {
   it('tells the player and changes nothing when the choice is refused', () => {
     const { controller, session, showNotification } = setup();
     controller.openHomelandChoiceIfActive();
-    const choice = session.getState().civilizations.player.homelandChoice!;
+    const choice = fixtureValue(session.getState().civilizations.player).homelandChoice!;
     const rival = Object.values(session.getState().units).find(u => u.owner === 'ai-1')!;
-    session.commit({ ...session.getState(), units: { ...session.getState().units, [rival.id]: { ...rival, position: choice.options[1].coord } } });
+    session.commit({ ...session.getState(), units: { ...session.getState().units, [rival.id]: { ...rival, position: fixtureValue(choice.options[1]).coord } } });
     const before = settler(session.getState()).position;
     document.querySelector<HTMLButtonElement>('[data-homeland-option="1"] button')!.click();
     expect(showNotification).toHaveBeenCalledWith(expect.stringContaining('Another civilization stands there'), 'warning');
@@ -122,8 +123,8 @@ describe('homeland panel controller', () => {
     it('shows each seat only its own homelands', () => {
       const { controller, session } = setup(hotSeatWorld());
       const state = session.getState();
-      const a = state.civilizations['player-1'].homelandChoice!.options;
-      const b = state.civilizations['player-2'].homelandChoice!.options;
+      const a = fixtureValue(state.civilizations['player-1']).homelandChoice!.options;
+      const b = fixtureValue(state.civilizations['player-2']).homelandChoice!.options;
 
       session.commit({ ...state, currentPlayer: 'player-1' });
       controller.openHomelandChoiceIfActive();
@@ -140,11 +141,11 @@ describe('homeland panel controller', () => {
 
     it('one seat settling leaves what the other seat knows exactly as it was', () => {
       const { controller, session } = setup(hotSeatWorld());
-      const before = structuredClone(session.getState().civilizations['player-2'].visibility);
+      const before = structuredClone(fixtureValue(session.getState().civilizations['player-2']).visibility);
       session.commit({ ...session.getState(), currentPlayer: 'player-1' });
       controller.openHomelandChoiceIfActive();
       document.querySelector<HTMLButtonElement>('[data-homeland-option="1"] button')!.click();
-      expect(session.getState().civilizations['player-2'].visibility).toEqual(before);
+      expect(fixtureValue(session.getState().civilizations['player-2']).visibility).toEqual(before);
     });
 
     it('never offers a seat that has no choice, such as an AI seat', () => {

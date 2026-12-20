@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 import {
@@ -53,7 +54,7 @@ describe('known operational routes', () => {
     state.map.rivers = [];
     const tiles = Object.values(state.map.tiles);
     const unit = addUnit(state, 'scale-router', 'warrior', AI, tiles[0]!.coord);
-    state.civilizations[AI].visibility.tiles = Object.fromEntries(tiles.map(tile => [hexKey(tile.coord), 'visible']));
+    fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(tiles.map(tile => [hexKey(tile.coord), 'visible']));
     const routing = createOperationalRouting();
     const spy = vi.spyOn(pathfinding, 'findPath');
     try {
@@ -91,8 +92,8 @@ describe('known operational routes', () => {
     let state = makeState('veteran');
     const unit = addUnit(state, 'router', 'warrior', AI, { q: 0, r: 0 });
     state = refreshLastSeenPresentationsForCiv(state, AI);
-    for (const key of Object.keys(state.map.tiles)) state.civilizations[AI].visibility.tiles[key] = 'fog';
-    state.civilizations[AI].visibility.tiles['0,0'] = 'visible';
+    for (const key of Object.keys(state.map.tiles)) fixtureValue(state.civilizations[AI]).visibility.tiles[key] = 'fog';
+    fixtureValue(state.civilizations[AI]).visibility.tiles['0,0'] = 'visible';
     const hidden = structuredClone(state);
     addUnit(hidden, 'hidden-tank', 'tank', HUMAN, { q: 3, r: 0 });
     hidden.map.tiles['3,0']!.terrain = 'ocean';
@@ -107,11 +108,11 @@ describe('known operational routes', () => {
   it('never searches unexplored terrain or routes through a known closed border', () => {
     const state = makeState('veteran');
     const unit = addUnit(state, 'router', 'warrior', AI, { q: 0, r: 0 });
-    state.civilizations[AI].visibility.tiles['4,0'] = 'unexplored';
+    fixtureValue(state.civilizations[AI]).visibility.tiles['4,0'] = 'unexplored';
     expect(getOperationalRoute(state, unit, { q: 4, r: 0 }, createOperationalRouting())).toBeNull();
-    state.civilizations[AI].visibility.tiles['4,0'] = 'visible';
-    state.civilizations[AI].diplomacy.atWarWith = [];
-    state.civilizations[HUMAN].diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[AI]).visibility.tiles['4,0'] = 'visible';
+    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
     state.map.tiles['4,0']!.owner = HUMAN;
     expect(getOperationalRoute(state, unit, { q: 4, r: 0 }, createOperationalRouting())).toBeNull();
   });
@@ -145,9 +146,9 @@ function makeState(challenge: OpponentChallenge = 'standard'): GameState {
     civ.units = [];
     civ.cities = [];
   }
-  state.civilizations[AI].diplomacy.atWarWith = [HUMAN];
-  state.civilizations[HUMAN].diplomacy.atWarWith = [AI];
-  state.civilizations[AI].visibility.tiles = Object.fromEntries(
+  fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [HUMAN];
+  fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [AI];
+  fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
   );
   return state;
@@ -175,7 +176,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
   const city = foundCity(owner, position, state.map, state.idCounters);
   city.id = id;
   state.cities[id] = city;
-  state.civilizations[owner].cities.push(id);
+  fixtureValue(state.civilizations[owner]).cities.push(id);
   return city;
 }
 
@@ -287,7 +288,7 @@ describe('#1087 tactical parity — personality must not affect tactical executi
   it('two civilizations with very different personalities (rome: aggressive/high warLikelihood vs egypt: diplomatic/low warLikelihood) produce byte-identical tactical sequences for the same battlefield, plan, and challenge', () => {
     const buildScenario = (civType: 'rome' | 'egypt') => {
       const state = makeState('veteran');
-      state.civilizations[AI].civType = civType;
+      fixtureValue(state.civilizations[AI]).civType = civType;
       const attacker = addUnit(state, 'attacker', 'archer', AI, { q: 0, r: 0 });
       const swordsman = addUnit(state, 'swordsman', 'swordsman', AI, { q: 1, r: 0 });
       const defender = addUnit(state, 'defender', 'warrior', HUMAN, { q: 2, r: 0 });
@@ -326,7 +327,7 @@ describe('AI tactical action ranking', () => {
   it('bases attack scoring and the predicted exchange on the information available to the actor', () => {
     const state = makeState();
     const eraTwo = getEraAdvancementTechs(2).map(tech => tech.id);
-    state.civilizations[AI].techState.completed = eraTwo;
+    fixtureValue(state.civilizations[AI]).techState.completed = eraTwo;
     const attacker = addUnit(state, 'attacker', 'warrior', AI, { q: 4, r: 4 });
     const defender = addUnit(state, 'defender', 'warrior', HUMAN, { q: 5, r: 4 });
     const plan = makePlan({ kind: 'unit', id: defender.id, lastKnownPosition: defender.position }, [attacker.id]);
@@ -337,7 +338,7 @@ describe('AI tactical action ranking', () => {
       return { score: attack!.score, hp: applyPredictedAction(state, tactical, attack!.action).units[defender.id]?.health };
     };
     const first = project();
-    state.civilizations[HUMAN].techState.completed = eraTwo;
+    fixtureValue(state.civilizations[HUMAN]).techState.completed = eraTwo;
     expect(project()).toEqual(first);
   });
   it('evaluates attacks from expected-value forecasts without peeking at deterministicCombatSeed (#1956)', () => {
@@ -562,8 +563,8 @@ describe('AI tactical action ranking', () => {
   // to ordinary AI-vs-player and AI-vs-AI naval combat, not just the pirate special case.
   it('offers a Galley an attack against an adjacent hostile naval unit (civ-vs-civ, not pirates)', () => {
     const state = makeState('veteran');
-    state.map.tiles['0,0'].terrain = 'ocean';
-    state.map.tiles['1,0'].terrain = 'ocean';
+    fixtureValue(state.map.tiles['0,0']).terrain = 'ocean';
+    fixtureValue(state.map.tiles['1,0']).terrain = 'ocean';
     const warship = addUnit(state, 'warship', 'galley', AI, { q: 0, r: 0 });
     const enemyShip = addUnit(state, 'enemy-ship', 'trireme', HUMAN, { q: 1, r: 0 });
     const plan = makePlan(
@@ -581,8 +582,8 @@ describe('AI tactical action ranking', () => {
 
   it('offers the same attack at a lower opponent-challenge (difficulty) setting too', () => {
     const state = makeState('standard');
-    state.map.tiles['0,0'].terrain = 'ocean';
-    state.map.tiles['1,0'].terrain = 'ocean';
+    fixtureValue(state.map.tiles['0,0']).terrain = 'ocean';
+    fixtureValue(state.map.tiles['1,0']).terrain = 'ocean';
     const warship = addUnit(state, 'warship', 'trireme', AI, { q: 0, r: 0 });
     const enemyShip = addUnit(state, 'enemy-ship', 'galley', HUMAN, { q: 1, r: 0 });
     const plan = makePlan(
@@ -600,9 +601,9 @@ describe('AI tactical action ranking', () => {
 
   it('does not attack a pirate faction while tribute protection is active', () => {
     const state = makeState('veteran');
-    state.map.tiles['0,0'].terrain = 'ocean';
-    state.map.tiles['1,0'].terrain = 'ocean';
-    state.map.tiles['3,0'].terrain = 'ocean';
+    fixtureValue(state.map.tiles['0,0']).terrain = 'ocean';
+    fixtureValue(state.map.tiles['1,0']).terrain = 'ocean';
+    fixtureValue(state.map.tiles['3,0']).terrain = 'ocean';
     addUnit(state, 'warship', 'galley', AI, { q: 0, r: 0 });
     addUnit(
       state,
@@ -807,8 +808,8 @@ describe('AI tactical action ranking', () => {
     const state = makeState('standard');
     addCity(state, 'home', AI, { q: 0, r: 0 });
     const foreign = addCity(state, 'foreign', HUMAN, { q: 1, r: 0 });
-    state.civilizations[AI].diplomacy.atWarWith = [];
-    state.civilizations[HUMAN].diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
     addUnit(state, 'damaged', 'warrior', AI, { q: 2, r: 0 }, {
       health: 35,
       movementPointsLeft: 1,
@@ -836,8 +837,8 @@ describe('AI tactical action ranking', () => {
 
   it('never attacks during peace or attacks an unseen target', () => {
     const peaceful = makeState('veteran');
-    peaceful.civilizations[AI].diplomacy.atWarWith = [];
-    peaceful.civilizations[HUMAN].diplomacy.atWarWith = [];
+    fixtureValue(peaceful.civilizations[AI]).diplomacy.atWarWith = [];
+    fixtureValue(peaceful.civilizations[HUMAN]).diplomacy.atWarWith = [];
     addUnit(peaceful, 'attacker', 'warrior', AI, { q: 0, r: 0 });
     addUnit(peaceful, 'target', 'warrior', HUMAN, { q: 1, r: 0 });
     const peacefulPlan = makePlan(
@@ -852,7 +853,7 @@ describe('AI tactical action ranking', () => {
     const hidden = makeState('veteran');
     addUnit(hidden, 'attacker', 'warrior', AI, { q: 0, r: 0 });
     addUnit(hidden, 'target', 'warrior', HUMAN, { q: 1, r: 0 });
-    hidden.civilizations[AI].visibility.tiles[hexKey({ q: 1, r: 0 })] = 'fog';
+    fixtureValue(hidden.civilizations[AI]).visibility.tiles[hexKey({ q: 1, r: 0 })] = 'fog';
     const hiddenPlan = makePlan(
       { kind: 'unit', id: 'target', lastKnownPosition: { q: 1, r: 0 } },
       ['attacker'],
@@ -938,8 +939,8 @@ describe('AI tactical action ranking', () => {
 
   it('lets cargo choose a legal amphibious attack instead of unloading first', () => {
     const state = makeState('veteran');
-    state.map.tiles['1,1'].terrain = 'coast';
-    state.map.tiles['2,1'].terrain = 'plains';
+    fixtureValue(state.map.tiles['1,1']).terrain = 'coast';
+    fixtureValue(state.map.tiles['2,1']).terrain = 'plains';
     const transport = addUnit(state, 'transport', 'troop_transport', AI, { q: 1, r: 1 }, {
       cargoUnitIds: ['cargo'],
     });
@@ -962,8 +963,8 @@ describe('AI tactical action ranking', () => {
 
   it('does not move into a peaceful foreign city outside capture legality', () => {
     const state = makeState('veteran');
-    state.civilizations[AI].diplomacy.atWarWith = [];
-    state.civilizations[HUMAN].diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[HUMAN]).diplomacy.atWarWith = [];
     addUnit(state, 'mover', 'horseman', AI, { q: 0, r: 0 });
     const city = addCity(state, 'peaceful-city', HUMAN, { q: 3, r: 0 });
     const plan = makePlan(
@@ -1252,19 +1253,19 @@ describe('AI tactical action ranking', () => {
     const destroyer = addUnit(state, 'destroyer-1', 'destroyer', AI, { q: 0, r: 0 });
     const transport = addUnit(state, 'transport-1', 'transport', AI, { q: 3, r: 0 });
     const observed = { q: 4, r: 0 };
-    state.civilizations[AI].visibility.tiles[hexKey(observed)] = 'fog';
+    fixtureValue(state.civilizations[AI]).visibility.tiles[hexKey(observed)] = 'fog';
     const tile = state.map.tiles[hexKey(observed)];
-    state.civilizations[AI].visibility.lastSeen = {
+    fixtureValue(state.civilizations[AI]).visibility.lastSeen = {
       [hexKey(observed)]: {
         coord: { ...observed },
-        terrain: tile.terrain,
-        elevation: tile.elevation,
-        resource: tile.resource,
-        improvement: tile.improvement,
-        improvementTurnsLeft: tile.improvementTurnsLeft,
-        owner: tile.owner,
-        hasRiver: tile.hasRiver,
-        wonder: tile.wonder,
+        terrain: fixtureValue(tile).terrain,
+        elevation: fixtureValue(tile).elevation,
+        resource: fixtureValue(tile).resource,
+        improvement: fixtureValue(tile).improvement,
+        improvementTurnsLeft: fixtureValue(tile).improvementTurnsLeft,
+        owner: fixtureValue(tile).owner,
+        hasRiver: fixtureValue(tile).hasRiver,
+        wonder: fixtureValue(tile).wonder,
         observedTurn: state.turn,
         source: 'observed',
         units: [{ id: 'rival-sub', type: 'submarine', owner: HUMAN, healthBand: 'healthy' }],
@@ -1367,7 +1368,7 @@ describe('AI tactical action ranking', () => {
     const mobileAa = addUnit(state, 'mobile-aa', 'mobile_aa', AI, { q: 0, r: 0 });
     const protectedUnit = addUnit(state, 'protected-tank', 'tank', AI, { q: 2, r: 0 });
     const hiddenAircraft = addUnit(state, 'hidden-striker', 'biplane', HUMAN, { q: 4, r: 0 });
-    state.civilizations[AI].visibility.tiles[hexKey(hiddenAircraft.position)] = 'fog';
+    fixtureValue(state.civilizations[AI]).visibility.tiles[hexKey(hiddenAircraft.position)] = 'fog';
     const plan = makePlan(
       { kind: 'region', id: 'front', anchor: protectedUnit.position },
       [mobileAa.id, protectedUnit.id],
@@ -1432,7 +1433,7 @@ describe('AI tactical action ranking', () => {
 describe('AI road-building', () => {
   it('offers the same legal Fort action to an AI worker through the canonical action list', () => {
     const state = makeState('veteran');
-    state.civilizations[AI].techState.completed = ['fortresses'];
+    fixtureValue(state.civilizations[AI]).techState.completed = ['fortresses'];
     addCity(state, 'capital', AI, { q: 0, r: 0 });
     state.map.tiles[hexKey({ q: 1, r: 0 })]!.owner = AI;
     const worker = addUnit(state, 'fort-worker', 'worker', AI, { q: 1, r: 0 });
@@ -1448,7 +1449,7 @@ describe('AI road-building', () => {
 
   it.each(['explorer', 'standard', 'veteran'] as const)('moves an AI worker to the same visible threatened Fort frontier on %s', difficulty => {
     const state = makeState(difficulty);
-    state.civilizations[AI].techState.completed = ['fortresses'];
+    fixtureValue(state.civilizations[AI]).techState.completed = ['fortresses'];
     addCity(state, 'capital', AI, { q: 0, r: 0 });
     state.map.tiles[hexKey({ q: 2, r: 0 })]!.owner = AI;
     const worker = addUnit(state, 'fort-worker', 'worker', AI, { q: 1, r: 0 });
@@ -1461,11 +1462,11 @@ describe('AI road-building', () => {
 
   it('queues build_road for an idle worker standing on the road-building target tile', () => {
     const state = makeState('veteran');
-    state.civilizations[AI].techState.completed = ['road-building'];
+    fixtureValue(state.civilizations[AI]).techState.completed = ['road-building'];
     const capital = addCity(state, 'capital', AI, { q: 0, r: 0 });
     const outpost = addCity(state, 'outpost', AI, { q: 2, r: 0 });
     for (const key of Object.keys(state.map.tiles)) {
-      state.map.tiles[key].owner = AI;
+      fixtureValue(state.map.tiles[key]).owner = AI;
     }
     const worker = addUnit(state, 'road-worker', 'worker', AI, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1481,7 +1482,7 @@ describe('AI road-building', () => {
 
   it('does not queue a worker action after the worker has spent all movement', () => {
     const state = makeState('veteran');
-    state.civilizations[AI].techState.completed = ['road-building'];
+    fixtureValue(state.civilizations[AI]).techState.completed = ['road-building'];
     const capital = addCity(state, 'capital', AI, { q: 0, r: 0 });
     addCity(state, 'outpost', AI, { q: 2, r: 0 });
     for (const tile of Object.values(state.map.tiles)) tile.owner = AI;
@@ -1501,11 +1502,11 @@ describe('AI road-building', () => {
 
   it('moves the worker toward the road target when not yet standing on it', () => {
     const state = makeState('veteran');
-    state.civilizations[AI].techState.completed = ['road-building'];
+    fixtureValue(state.civilizations[AI]).techState.completed = ['road-building'];
     addCity(state, 'capital', AI, { q: 0, r: 0 });
     addCity(state, 'outpost', AI, { q: 2, r: 0 });
     for (const key of Object.keys(state.map.tiles)) {
-      state.map.tiles[key].owner = AI;
+      fixtureValue(state.map.tiles[key]).owner = AI;
     }
     const worker = addUnit(state, 'road-worker', 'worker', AI, { q: 0, r: 1 });
     const plan = makePlan(
@@ -1523,7 +1524,7 @@ describe('AI road-building', () => {
     addCity(state, 'capital', AI, { q: 0, r: 0 });
     addCity(state, 'outpost', AI, { q: 2, r: 0 });
     for (const key of Object.keys(state.map.tiles)) {
-      state.map.tiles[key].owner = AI;
+      fixtureValue(state.map.tiles[key]).owner = AI;
     }
     const worker = addUnit(state, 'road-worker', 'worker', AI, { q: 1, r: 0 });
     const plan = makePlan(
@@ -1542,11 +1543,11 @@ describe('AI worker restore_land (MR2 catastrophe)', () => {
     const state = makeState('veteran');
     const capital = addCity(state, 'capital', AI, { q: 0, r: 0 });
     for (const key of Object.keys(state.map.tiles)) {
-      state.map.tiles[key].owner = AI;
-      state.map.tiles[key].terrain = 'snow'; // no valid improvement on snow (see other tests)
+      fixtureValue(state.map.tiles[key]).owner = AI;
+      fixtureValue(state.map.tiles[key]).terrain = 'snow'; // no valid improvement on snow (see other tests)
     }
     state.turn = 45;
-    state.map.tiles[hexKey({ q: 1, r: 0 })].devastatedUntilTurn = 45; // expired at the current turn
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).devastatedUntilTurn = 45; // expired at the current turn
     const worker = addUnit(state, 'restore-worker', 'worker', AI, { q: 1, r: 0 });
     const plan = makePlan(
       { kind: 'region', id: 'infra', anchor: capital.position },
@@ -1562,11 +1563,11 @@ describe('AI worker restore_land (MR2 catastrophe)', () => {
     const state = makeState('veteran');
     const capital = addCity(state, 'capital', AI, { q: 0, r: 0 });
     for (const key of Object.keys(state.map.tiles)) {
-      state.map.tiles[key].owner = AI;
-      state.map.tiles[key].terrain = 'snow';
+      fixtureValue(state.map.tiles[key]).owner = AI;
+      fixtureValue(state.map.tiles[key]).terrain = 'snow';
     }
     state.turn = 40;
-    state.map.tiles[hexKey({ q: 1, r: 0 })].devastatedUntilTurn = 45; // still active at turn 40
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).devastatedUntilTurn = 45; // still active at turn 40
     const worker = addUnit(state, 'restore-worker', 'worker', AI, { q: 1, r: 0 });
     const plan = makePlan(
       { kind: 'region', id: 'infra', anchor: capital.position },
@@ -1601,7 +1602,7 @@ describe('rankUnitTacticalActions — paradrop (#543)', () => {
     const { state, paratrooper } = makeParatrooperFixture();
     // makeState() marks every tile visible for the AI by default -- hide one in-range tile explicitly.
     const hiddenKey = hexKey({ q: 2, r: 0 });
-    state.civilizations[AI].visibility.tiles[hiddenKey] = 'unexplored';
+    fixtureValue(state.civilizations[AI]).visibility.tiles[hiddenKey] = 'unexplored';
     const plan = makePlan({ kind: 'region', id: 'front', anchor: { q: 3, r: 0 } }, [paratrooper.id], { objective: 'expand', requiredRoles: {} });
 
     const actions = rankUnitTacticalActions(context(state, plan), paratrooper.id)
@@ -1696,7 +1697,7 @@ describe('rankUnitTacticalActions — air assault (#543 Phase 2)', () => {
   it('produces air-assault candidates only for tiles the AI civ can actually see', () => {
     const { state, infantry } = makeAirAssaultAIFixture();
     const hiddenKey = hexKey({ q: 2, r: 0 });
-    state.civilizations[AI].visibility.tiles[hiddenKey] = 'unexplored';
+    fixtureValue(state.civilizations[AI]).visibility.tiles[hiddenKey] = 'unexplored';
     const plan = makePlan({ kind: 'region', id: 'front', anchor: { q: 3, r: 0 } }, [infantry.id], { objective: 'expand', requiredRoles: {} });
 
     const actions = rankUnitTacticalActions(context(state, plan), infantry.id)
@@ -1774,7 +1775,7 @@ describe('rankUnitTacticalActions — air assault (#543 Phase 2)', () => {
     // makeState() marks every tile visible by default -- explicitly hide
     // the tank's tile from the AI civ to prove the discount doesn't fire
     // on information the civ doesn't actually have.
-    withHiddenThreat.state.civilizations[AI].visibility.tiles[hexKey({ q: 1, r: 0 })] = 'unexplored';
+    fixtureValue(withHiddenThreat.state.civilizations[AI]).visibility.tiles[hexKey({ q: 1, r: 0 })] = 'unexplored';
 
     const planVisible = makePlan({ kind: 'region', id: 'front', anchor: { q: 3, r: 0 } }, [withVisibleThreat.infantry.id], { objective: 'expand', requiredRoles: {} });
     const planHidden = makePlan({ kind: 'region', id: 'front', anchor: { q: 3, r: 0 } }, [withHiddenThreat.infantry.id], { objective: 'expand', requiredRoles: {} });
@@ -1783,7 +1784,7 @@ describe('rankUnitTacticalActions — air assault (#543 Phase 2)', () => {
     const hiddenThreatScore = Math.max(0, ...rankUnitTacticalActions(context(withHiddenThreat.state, planHidden), withHiddenThreat.infantry.id).filter(a => a.action.kind === 'air-assault').map(a => a.score));
 
     const { perturbed } = perturbHiddenStateForViewer(withHiddenThreat.state, AI, { varyHiddenArmor: true });
-    expect(perturbed.units['tank-hostile-1'].type).toBe('infantry');
+    expect(fixtureValue(perturbed.units['tank-hostile-1']).type).toBe('infantry');
     const scores = (state: GameState) => rankUnitTacticalActions(context(state, planHidden), withHiddenThreat.infantry.id)
       .filter(action => action.action.kind === 'air-assault').map(action => action.score);
     expect(scores(withHiddenThreat.state).length).toBeGreaterThan(0);
@@ -1855,7 +1856,7 @@ describe('rankUnitTacticalActions — patrol (#582)', () => {
     // submarine's tile from the AI civ so buildMajorCivPerception genuinely
     // has no entry for it (same "no hidden information" pattern as the
     // air-assault armor-threat tests above).
-    state.civilizations[AI].visibility.tiles[hexKey(hiddenPosition)] = 'unexplored';
+    fixtureValue(state.civilizations[AI]).visibility.tiles[hexKey(hiddenPosition)] = 'unexplored';
 
     const plan = makePlan({ kind: 'region', id: 'front', anchor: { q: 3, r: 0 } }, [patrol.id], { objective: 'expand', requiredRoles: {} });
     const actions = rankUnitTacticalActions(context(state, plan), patrol.id).filter((a): a is typeof a & { action: { kind: 'patrol'; unitId: string; center: HexCoord } } => a.action.kind === 'patrol');
@@ -1879,14 +1880,14 @@ describe('#1064 settler movement', () => {
     const move = actions.find(entry => entry.action.kind === 'move');
     const path = findPath(settler.position, anchor, state.map, 'land', {
       unit: settler,
-      completedTechs: state.civilizations[AI].techState.completed,
+      completedTechs: fixtureValue(state.civilizations[AI]).techState.completed,
     });
 
     expect(path).not.toBeNull();
     expect(move).toBeDefined();
     expect(move!.action).toMatchObject({ kind: 'move', destination: path![1] });
     const position = path![1]!;
-    state.civilizations[AI].visibility.tiles[hexKey(position)] = 'visible';
+    fixtureValue(state.civilizations[AI]).visibility.tiles[hexKey(position)] = 'visible';
     state.barbarianCamps.camp = { id: 'camp', position, strength: 4, spawnCooldown: 3 };
     const blocked = rankUnitTacticalActions(context(state, plan), settler.id);
     expect(blocked.map(entry => entry.action)).not.toContainEqual(
@@ -1943,7 +1944,7 @@ describe('#1123 engagement order: capture vs self-bombardment', () => {
   function contestedCity(state: GameState) {
     const city = addCity(state, 'target-city', HUMAN, { q: 4, r: 0 });
     state.cities['target-city'] = { ...city, population: 20, buildings: [], hp: 100 };
-    state.civilizations[HUMAN].units = [];
+    fixtureValue(state.civilizations[HUMAN]).units = [];
     return state.cities['target-city']!;
   }
 
@@ -1984,7 +1985,7 @@ describe('#1123 engagement order: capture vs self-bombardment', () => {
     addUnit(state, 'captor', 'swordsman', AI, { q: 3, r: 0 }, { movementPointsLeft: 2 });
     const city = addCity(state, 'target-city', HUMAN, { q: 4, r: 0 });
     state.cities['target-city'] = { ...city, population: 1, buildings: [], hp: 100 };
-    state.civilizations[HUMAN].units = [];
+    fixtureValue(state.civilizations[HUMAN]).units = [];
     const plan = makePlan(
       { kind: 'city', id: city.id, lastKnownPosition: city.position },
       ['siege', 'captor'],
@@ -2055,7 +2056,7 @@ describe('#1123 engagement order: capture vs self-bombardment', () => {
     const planTarget = addCity(state, 'target-city', HUMAN, { q: 4, r: 0 });
     const otherCity = addCity(state, 'other-city', HUMAN, { q: 1, r: 0 });
     state.cities[otherCity.id] = { ...otherCity, population: 20, buildings: [] };
-    state.civilizations[HUMAN].units = [];
+    fixtureValue(state.civilizations[HUMAN]).units = [];
     const plan = makePlan(
       { kind: 'city', id: planTarget.id, lastKnownPosition: planTarget.position },
       ['captor'],
@@ -2295,7 +2296,7 @@ describe('#1219 lookahead prediction runs the same attack legality as the real e
     const state = makeState();
     addUnit(state, 'att', 'warrior', AI, { q: 3, r: 3 });
     addUnit(state, 'def', 'warrior', HUMAN, { q: 4, r: 3 });
-    state.civilizations[AI].diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations[AI]).diplomacy.atWarWith = [];
     const next = applyPredictedAction(state, context(state), { kind: 'attack', unitId: 'att', targetUnitId: 'def' });
     expect(next.units).toEqual(state.units);
   });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getReligionBadgePresentationForViewer } from '@/systems/religion-badge-presentation';
 import { makeLoyaltyFixture } from './helpers/religion-loyalty-fixture';
@@ -11,7 +12,7 @@ describe('#594 MR7 — getReligionBadgePresentationForViewer', () => {
       religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Order of Test', ownerCivId: p1, foundedTurn: 1 } },
     };
     const presentation = getReligionBadgePresentationForViewer(seeded, p1);
-    expect(presentation.cityBadges).toEqual([{ cityId: p1City, coord: state.cities[p1City].position, isOwnFaith: true }]);
+    expect(presentation.cityBadges).toEqual([{ cityId: p1City, coord: fixtureValue(state.cities[p1City]).position, isOwnFaith: true }]);
   });
 
   it('flags isOwnFaith false for a city following a religion owned by a different civ', () => {
@@ -22,7 +23,7 @@ describe('#594 MR7 — getReligionBadgePresentationForViewer', () => {
       religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Order of Test', ownerCivId: p1, foundedTurn: 1 } },
     };
     const presentation = getReligionBadgePresentationForViewer(seeded, p2);
-    expect(presentation.cityBadges).toEqual([{ cityId: p2City, coord: state.cities[p2City].position, isOwnFaith: false }]);
+    expect(presentation.cityBadges).toEqual([{ cityId: p2City, coord: fixtureValue(state.cities[p2City]).position, isOwnFaith: false }]);
   });
 
   it('omits a city with no cityFaith entry (no religion yet)', () => {

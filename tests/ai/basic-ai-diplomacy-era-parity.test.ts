@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -32,23 +33,23 @@ function laggardAiWorldState(seed: string): GameState {
     gameTitle: 'basic-ai-diplomacy-era-parity',
   });
   const advanced = techsThroughEra(4);
-  state.civilizations.player.techState.completed = [...advanced];
-  state.civilizations[TARGET].techState.completed = [...advanced];
-  state.civilizations['ai-3'].techState.completed = [...advanced];
-  state.civilizations[LAGGARD].techState.completed = [];
-  state.civilizations[LAGGARD].civType = 'greece'; // diplomacyFocus 0.9 -- clears the >0.4 NAP bar unambiguously
-  state.civilizations[TARGET].civType = 'egypt'; // diplomacyFocus 0.7 -- clears evaluateTreatyConsent's >0.3 NAP bar
+  fixtureValue(state.civilizations.player).techState.completed = [...advanced];
+  fixtureValue(state.civilizations[TARGET]).techState.completed = [...advanced];
+  fixtureValue(state.civilizations['ai-3']).techState.completed = [...advanced];
+  fixtureValue(state.civilizations[LAGGARD]).techState.completed = [];
+  fixtureValue(state.civilizations[LAGGARD]).civType = 'greece'; // diplomacyFocus 0.9 -- clears the >0.4 NAP bar unambiguously
+  fixtureValue(state.civilizations[TARGET]).civType = 'egypt'; // diplomacyFocus 0.7 -- clears evaluateTreatyConsent's >0.3 NAP bar
   state.era = resolveWorldAge(state);
 
   const laggard = state.civilizations[LAGGARD];
   const target = state.civilizations[TARGET];
-  laggard.knownCivilizations = [...(laggard.knownCivilizations ?? []), TARGET];
-  target.knownCivilizations = [...(target.knownCivilizations ?? []), LAGGARD];
+  fixtureValue(laggard).knownCivilizations = [...(fixtureValue(laggard).knownCivilizations ?? []), TARGET];
+  fixtureValue(target).knownCivilizations = [...(fixtureValue(target).knownCivilizations ?? []), LAGGARD];
   // >0 clears NAP's relationship bar without also clearing alliance's (>50)
   // or trade's (>10) -- `evaluateDiplomacy`'s if/else-if chain would otherwise
   // propose the higher-priority treaty instead of NAP, masking this exact bug.
-  laggard.diplomacy.relationships[TARGET] = 5;
-  target.diplomacy.relationships[LAGGARD] = 5;
+  fixtureValue(laggard).diplomacy.relationships[TARGET] = 5;
+  fixtureValue(target).diplomacy.relationships[LAGGARD] = 5;
   return state;
 }
 
@@ -57,14 +58,14 @@ describe('#1027 — a laggard AI civ cannot sign treaties a laggard human could 
     const state = laggardAiWorldState('basic-ai-fixture');
     expect(Object.keys(state.civilizations).length).toBeGreaterThanOrEqual(4);
     expect(state.era).toBe(4);
-    expect(resolveCivilizationEra(state.civilizations[LAGGARD].techState.completed)).toBe(1);
+    expect(resolveCivilizationEra(fixtureValue(state.civilizations[LAGGARD]).techState.completed)).toBe(1);
   });
 
   it('does not sign a Non-Aggression Pact for a civ era 1 laggard, even at World Age 4', () => {
     const state = laggardAiWorldState('basic-ai-nap-parity');
     const result = processAITurn(state, LAGGARD, new EventBus());
 
-    const signedNap = result.civilizations[LAGGARD].diplomacy.treaties
+    const signedNap = fixtureValue(result.civilizations[LAGGARD]).diplomacy.treaties
       .some(t => t.type === 'non_aggression_pact');
     const pendingNap = (result.pendingDiplomacyRequests ?? [])
       .some(r => r.type === 'treaty' && r.treatyType === 'non_aggression_pact' && r.fromCivId === LAGGARD);

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { expect, test, type ConsoleMessage, type Page, type TestInfo } from '@playwright/test';
 import { hexKey } from '@/systems/hex-utils';
 import { getAvailableTechs } from '@/systems/tech-system';
@@ -98,10 +99,10 @@ function fixture() {
   const compacted = addAuditCompact(state, firstId, secondId);
   compacted.tutorial.active = false;
   compacted.settings.tutorialEnabled = false;
-  compacted.civilizations.player.techState.currentResearch = getAvailableTechs(
-    compacted.civilizations.player.techState,
+  fixtureValue(compacted.civilizations.player).techState.currentResearch = getAvailableTechs(
+    fixtureValue(compacted.civilizations.player).techState,
   )[0]?.id ?? null;
-  compacted.civilizations.player.visibility.tiles[hexKey(compacted.cities[compacted.minorCivs[firstId]!.cityId]!.position)] = 'fog';
+  fixtureValue(compacted.civilizations.player).visibility.tiles[hexKey(compacted.cities[compacted.minorCivs[firstId]!.cityId]!.position)] = 'fog';
   return compacted;
 }
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import {
@@ -47,24 +48,24 @@ describe('the foe of a civ\'s own hunt crisis', () => {
 
   it('is hostile to the civ the hunt targets', () => {
     const state = huntState();
-    expect(isAIHostileUnit(state, 'player', state.units['beast-hunt'])).toBe(true);
+    expect(isAIHostileUnit(state, 'player', fixtureValue(state.units['beast-hunt']))).toBe(true);
     expect(getOwnHuntFoeUnitIds(state, 'player')).toEqual(new Set(['beast-hunt']));
   });
 
   it('leaves every other beast alone', () => {
     const state = huntState();
-    expect(isAIHostileUnit(state, 'player', state.units['beast-lair'])).toBe(false);
+    expect(isAIHostileUnit(state, 'player', fixtureValue(state.units['beast-lair']))).toBe(false);
   });
 
   it('is not hostile to a civ the hunt does not target', () => {
     const state = huntState();
-    state.activeCrises!.hunt.targetCivId = 'someone-else';
-    expect(isAIHostileUnit(state, 'player', state.units['beast-hunt'])).toBe(false);
+    fixtureValue(state.activeCrises!.hunt).targetCivId = 'someone-else';
+    expect(isAIHostileUnit(state, 'player', fixtureValue(state.units['beast-hunt']))).toBe(false);
   });
 
   it('names the pirate ship of a pirate hunt', () => {
     const state = huntState();
-    state.activeCrises!.hunt = { ...state.activeCrises!.hunt, flavorId: 'corsair-armada', huntEntityId: 'fleet-1' };
+    state.activeCrises!.hunt = { ...fixtureValue(state.activeCrises!.hunt), flavorId: 'corsair-armada', huntEntityId: 'fleet-1' };
     state.pirateFleets = { 'fleet-1': { unitId: 'ship-1' } } as unknown as GameState['pirateFleets'];
     expect(getOwnHuntFoeUnitIds(state, 'player')).toEqual(new Set(['ship-1']));
   });
@@ -142,7 +143,7 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
     expect(first).not.toBeNull();
     addUnit(state, 'other', 'transport', 'player', first);
     state.civilizations[AI]!.diplomacy.atWarWith = ['player'];
-    state.civilizations.player.diplomacy.atWarWith = [AI];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [AI];
     expect(chooseSaferAnchorage(state, AI, ship)).not.toEqual(first);
   });
 

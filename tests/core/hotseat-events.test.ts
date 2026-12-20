@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   withCollectedEvent,
@@ -109,7 +110,7 @@ describe('hotseat-events', () => {
 
     expect(first.playStrategicWarningAudio).toBe(true);
     expect(first.state.pendingEvents?.['player-2']).toEqual([]);
-    expect(first.state.opponentAI!.pressureByCiv['player-2'].lastStrategicAudioTurn)
+    expect(fixtureValue(first.state.opponentAI!.pressureByCiv['player-2']).lastStrategicAudioTurn)
       .toBe(summary.turn);
     expect(reloadedSummary.events).toEqual([]);
     expect(replay.playStrategicWarningAudio).toBe(false);

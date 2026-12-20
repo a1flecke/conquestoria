@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +21,7 @@ describe('docs/balance-knobs.md', () => {
     const rules = [...renderBalanceKnobsDoc().matchAll(/Rule: `\.claude\/rules\/([a-z-]+\.md)`/g)].map(match => match[1]);
     expect(rules.length).toBeGreaterThan(0);
     for (const rule of new Set(rules)) {
-      const path = join(RULES, rule);
+      const path = join(RULES, fixtureValue(rule));
       expect(existsSync(path), rule).toBe(true);
       expect(readFileSync(path, 'utf8'), rule).toContain('docs/balance-knobs.md');
     }

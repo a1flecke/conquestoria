@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { ActiveGrandContest, GrandContestEntrant } from '@/core/types';
 import {
@@ -68,8 +69,8 @@ describe('Grand Contest scoring (#1693)', () => {
     ));
     expect(ranked.map(r => r.civId)).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(ranked.map(r => r.champion)).toEqual([true, false, false, false, false]);
-    expect(ranked[4].medal).toBeNull();
-    expect(ranked[0].medal).toBe('silver');
+    expect(fixtureValue(ranked[4]).medal).toBeNull();
+    expect(fixtureValue(ranked[0]).medal).toBe('silver');
   });
 
   it('no champion when nobody reached bronze', () => {

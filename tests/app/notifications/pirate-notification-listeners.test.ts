@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
@@ -15,9 +16,9 @@ describe('pirate notification listeners', () => {
     };
     const next = markNotificationRead(state, 'player', 'notification-1');
     expect(next).not.toBe(state);
-    expect(next.notificationLog!.player[0].read).toBe(true);
-    expect(next.notificationLog!['ai-1'][0].read).toBe(false);
-    expect(state.notificationLog.player[0].read).toBe(false);
+    expect(fixtureValue(fixtureValue(next.notificationLog!.player)[0]).read).toBe(true);
+    expect(fixtureValue(fixtureValue(next.notificationLog!['ai-1'])[0]).read).toBe(false);
+    expect(fixtureValue(fixtureValue(state.notificationLog.player)[0]).read).toBe(false);
   });
 
   it('resolves active and historical review references only when reachable by that viewer', () => {

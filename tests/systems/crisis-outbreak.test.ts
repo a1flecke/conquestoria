@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { ActiveCrisis, GameState } from '@/core/types';
@@ -31,7 +32,7 @@ describe('outbreak resolver', () => {
   it('ticks turnsInStage each turn for every active crisis', () => {
     const { state } = withCrisis();
     const next = processCrisisTurn(state, new EventBus());
-    expect(next.activeCrises!['crisis-1'].turnsInStage).toBe(3);
+    expect(fixtureValue(next.activeCrises!['crisis-1']).turnsInStage).toBe(3);
   });
 
   it('applies yield multiplier to all four yields uniformly: afflicted, quarantined, unaffected', () => {
@@ -73,7 +74,7 @@ describe('outbreak resolver', () => {
       ...state,
       cities: {
         ...state.cities,
-        enemy: { ...state.cities.c2, id: 'enemy', owner: 'other-civ' },
+        enemy: { ...fixtureValue(state.cities.c2), id: 'enemy', owner: 'other-civ' },
       },
     };
     let s: GameState = enemyState;
@@ -99,8 +100,8 @@ describe('outbreak resolver', () => {
     });
     const next = processCrisisTurn({ ...state, turn: 41 }, new EventBus());
     expect(next.activeCrises?.['crisis-1']).toBeDefined();
-    expect(next.activeCrises!['crisis-1'].remedyCompletionByCity).toEqual({ c1: 41 });
-    expect(next.activeCrises!['crisis-1'].sabotage?.untilTurn).toBe(45);
+    expect(fixtureValue(next.activeCrises!['crisis-1']).remedyCompletionByCity).toEqual({ c1: 41 });
+    expect(fixtureValue(next.activeCrises!['crisis-1']).sabotage?.untilTurn).toBe(45);
   });
 
   it('sabotage clears once its window passes, and remedy resumes normally on the next tick', () => {
@@ -160,7 +161,7 @@ describe('outbreak resolver', () => {
   it('records curedUntilTurn when a remedy completes, widened by epidemic-control', () => {
     const { state } = withCrisis({ cityIds: ['c1', 'c2'], remedyCompletionByCity: { c1: 41 } });
     const base = processCrisisTurn({ ...state, turn: 41 }, new EventBus());
-    expect(base.activeCrises?.['crisis-1'].curedUntilTurn).toEqual({ c1: 51 }); // 41 + 10
+    expect(fixtureValue(base.activeCrises?.['crisis-1']).curedUntilTurn).toEqual({ c1: 51 }); // 41 + 10
 
     const civId = state.currentPlayer;
     const withEc: GameState = {
@@ -168,16 +169,16 @@ describe('outbreak resolver', () => {
       civilizations: {
         ...state.civilizations,
         [civId]: {
-          ...state.civilizations[civId],
+          ...fixtureValue(state.civilizations[civId]),
           techState: {
-            ...state.civilizations[civId].techState,
-            completed: [...state.civilizations[civId].techState.completed, 'epidemic-control'],
+            ...fixtureValue(state.civilizations[civId]).techState,
+            completed: [...fixtureValue(state.civilizations[civId]).techState.completed, 'epidemic-control'],
           },
         },
       },
     };
     const ec = processCrisisTurn({ ...withEc, turn: 41 }, new EventBus());
-    expect(ec.activeCrises?.['crisis-1'].curedUntilTurn).toEqual({ c1: 57 }); // 41 + 16
+    expect(fixtureValue(ec.activeCrises?.['crisis-1']).curedUntilTurn).toEqual({ c1: 57 }); // 41 + 16
   });
 
   it('does not re-infect a city while it is inside the post-cure immunity window', () => {
@@ -216,17 +217,17 @@ describe('outbreak resolver', () => {
       cityIds: ['c1'], tileKeys: [], startedTurn: 37, stage: 'active', turnsInStage: 2,
     };
     const withCrisisState = { ...state, activeCrises: { [crisis.id]: crisis } };
-    const popBefore = withCrisisState.cities.c1.population;
+    const popBefore = fixtureValue(withCrisisState.cities.c1).population;
     const next = processCrisisTurn(withCrisisState, new EventBus());
-    expect(next.cities.c1.population).toBe(popBefore - 1);
+    expect(fixtureValue(next.cities.c1).population).toBe(popBefore - 1);
   });
 
   it('applyQuarantine is free and idempotent', () => {
     const { state } = withCrisis();
     const result = applyQuarantine(state, 'crisis-1', 'c1');
     expect(result.success).toBe(true);
-    expect(result.state.activeCrises!['crisis-1'].quarantinedCityIds).toEqual(['c1']);
-    expect(result.state.civilizations.p1.gold).toBe(state.civilizations.p1.gold);
+    expect(fixtureValue(result.state.activeCrises!['crisis-1']).quarantinedCityIds).toEqual(['c1']);
+    expect(fixtureValue(result.state.civilizations.p1).gold).toBe(fixtureValue(state.civilizations.p1).gold);
 
     const second = applyQuarantine(result.state, 'crisis-1', 'c1');
     expect(second.success).toBe(false);
@@ -235,14 +236,14 @@ describe('outbreak resolver', () => {
 
   it('applyRemedy costs gold, fails when unaffordable, sets completion turn', () => {
     const { state } = withCrisis();
-    const poor = { ...state, civilizations: { ...state.civilizations, p1: { ...state.civilizations.p1, gold: 0 } } };
+    const poor = { ...state, civilizations: { ...state.civilizations, p1: { ...fixtureValue(state.civilizations.p1), gold: 0 } } };
     const failed = applyRemedy(poor, 'crisis-1', 'c1');
     expect(failed.success).toBe(false);
 
     const result = applyRemedy(state, 'crisis-1', 'c1');
     expect(result.success).toBe(true);
-    expect(result.state.activeCrises!['crisis-1'].remedyCompletionByCity?.c1).toBe(state.turn + 2);
-    expect(result.state.civilizations.p1.gold).toBeLessThan(state.civilizations.p1.gold);
+    expect(fixtureValue(result.state.activeCrises!['crisis-1']).remedyCompletionByCity?.c1).toBe(state.turn + 2);
+    expect(fixtureValue(result.state.civilizations.p1).gold).toBeLessThan(fixtureValue(state.civilizations.p1).gold);
   });
 
   it('handleCityLeftCiv removes the city and resolves abandoned if crisis empties', () => {
@@ -282,7 +283,7 @@ describe('applyEmpireContainment', () => {
           [civId]: {
             ...civ,
             gold: 10_000,
-            techState: { ...civ.techState, completed: [...civ.techState.completed, ...extraTech] },
+            techState: { ...fixtureValue(civ).techState, completed: [...fixtureValue(civ).techState.completed, ...extraTech] },
           },
         },
       } as GameState,
@@ -313,7 +314,7 @@ describe('applyEmpireContainment', () => {
     const { state, civId } = wideOutbreak();
     const broke = {
       ...state,
-      civilizations: { ...state.civilizations, [civId]: { ...state.civilizations[civId], gold: 1 } },
+      civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(state.civilizations[civId]), gold: 1 } },
     };
     const res = applyEmpireContainment(broke, 'crisis-1', new EventBus());
     expect(res.success).toBe(false);
@@ -325,14 +326,14 @@ describe('applyEmpireContainment', () => {
     const bus = new EventBus();
     const events: Array<{ cityCount: number; goldCost: number }> = [];
     bus.on('crisis:contained', e => events.push({ cityCount: e.cityCount, goldCost: e.goldCost }));
-    const before = state.civilizations[civId].gold;
+    const before = fixtureValue(state.civilizations[civId]).gold;
 
     const res = applyEmpireContainment(state, 'crisis-1', bus);
 
     expect(res.success).toBe(true);
     const crisis = res.state.activeCrises!['crisis-1'];
-    expect(crisis.remedyCompletionByCity).toEqual({ c1: 42, c2: 999, c3: 42 });
-    const spent = before - res.state.civilizations[civId].gold;
+    expect(fixtureValue(crisis).remedyCompletionByCity).toEqual({ c1: 42, c2: 999, c3: 42 });
+    const spent = before - fixtureValue(res.state.civilizations[civId]).gold;
     expect(spent).toBe(75 + 30); // c1 pop5*15 + c3 pop2*15
     expect(events).toEqual([{ cityCount: 2, goldCost: 105 }]);
   });
@@ -343,7 +344,7 @@ describe('applyEmpireContainment', () => {
     expect(res.success).toBe(true);
     // The function only schedules remedies; the shared tick path handles immunity
     // (covered by "records curedUntilTurn when a remedy completes, widened by epidemic-control").
-    expect(res.state.activeCrises!['crisis-1'].curedUntilTurn).toBeUndefined();
+    expect(fixtureValue(res.state.activeCrises!['crisis-1']).curedUntilTurn).toBeUndefined();
   });
 
   it('refuses a non-outbreak crisis', () => {
@@ -367,7 +368,7 @@ describe('#1940 — outbreak resolvability and bounded spread', () => {
   it('quarantining every afflicted city accelerates outbreak burnout by 2 turns per tick', () => {
     const { state } = withCrisis({ quarantinedCityIds: ['c1'], turnsInStage: 2 });
     const next = processCrisisTurn(state, new EventBus());
-    expect(next.activeCrises!['crisis-1'].turnsInStage).toBe(4);
+    expect(fixtureValue(next.activeCrises!['crisis-1']).turnsInStage).toBe(4);
   });
 
   it('does not spread an outbreak to a city beyond the maximum spread distance', () => {
@@ -376,7 +377,7 @@ describe('#1940 — outbreak resolvability and bounded spread', () => {
       ...state,
       cities: {
         ...state.cities,
-        c2: { ...state.cities.c2, position: { q: 15, r: 0 } },
+        c2: { ...fixtureValue(state.cities.c2), position: { q: 15, r: 0 } },
       },
     };
     let s: GameState = farState;

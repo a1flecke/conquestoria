@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { claimIncomingStock, createEmptyReserveLedger, deliverIncomingStock, getStoredQuantity } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
@@ -289,8 +290,8 @@ function makeRewardState(): GameState {
 describe('applyCombatOutcomeToState', () => {
   it('cleans up a defeated crisis force through the shared human or AI combat path', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, owner: CRISIS_FORCE_OWNER };
-    state.civilizations['ai-1'].units = [];
+    state.units.defender = { ...fixtureValue(state.units.defender), owner: CRISIS_FORCE_OWNER };
+    fixtureValue(state.civilizations['ai-1']).units = [];
     state.crisisForces = {
       'force-1': {
         id: 'force-1', targetCivId: 'player', severity: 'standard', createdTurn: 1,
@@ -312,10 +313,10 @@ describe('applyCombatOutcomeToState', () => {
 
   it('breaks a Rogue Host immediately when the shared combat path removes its Handler', () => {
     const state = makeRewardState();
-    const handler = { ...state.units.defender, id: 'handler', type: 'rogue_handler' as const, owner: CRISIS_FORCE_OWNER };
-    const elephant = { ...state.units.defender, id: 'elephant', type: 'rogue_elephant' as const, owner: CRISIS_FORCE_OWNER, position: { q: 2, r: 0 } };
-    state.units = { attacker: state.units.attacker, handler, elephant };
-    state.civilizations['ai-1'].units = [];
+    const handler = { ...fixtureValue(state.units.defender), id: 'handler', type: 'rogue_handler' as const, owner: CRISIS_FORCE_OWNER };
+    const elephant = { ...fixtureValue(state.units.defender), id: 'elephant', type: 'rogue_elephant' as const, owner: CRISIS_FORCE_OWNER, position: { q: 2, r: 0 } };
+    state.units = { attacker: fixtureValue(state.units.attacker), handler, elephant };
+    fixtureValue(state.civilizations['ai-1']).units = [];
     state.crisisForces = { host: { id: 'host', targetCivId: 'player', severity: 'standard', createdTurn: 1, unitIds: ['handler', 'elephant'] } };
     state.rogueElephantHosts = { player: { targetCivId: 'player', forceId: 'host', phase: 'active', createdTurn: 1 } };
     const result: CombatResult = {
@@ -335,10 +336,10 @@ describe('applyCombatOutcomeToState', () => {
 
   it('destroys aircraft based on a carrier that combat removes', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'warrior', owner: 'player' };
-    const carrier = { ...state.units.defender, id: 'carrier', type: 'carrier' as const, owner: 'ai-1' };
-    state.units = { attacker: state.units.attacker, carrier, based: { ...carrier, id: 'based', type: 'biplane', airBase: { kind: 'carrier', unitId: 'carrier' } } };
-    state.civilizations['ai-1'].units = ['carrier', 'based'];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'warrior', owner: 'player' };
+    const carrier = { ...fixtureValue(state.units.defender), id: 'carrier', type: 'carrier' as const, owner: 'ai-1' };
+    state.units = { attacker: fixtureValue(state.units.attacker), carrier, based: { ...carrier, id: 'based', type: 'biplane', airBase: { kind: 'carrier', unitId: 'carrier' } } };
+    fixtureValue(state.civilizations['ai-1']).units = ['carrier', 'based'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'carrier', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20, attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
@@ -347,21 +348,21 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.state.units.based).toBeUndefined();
-    expect(applied.state.civilizations['ai-1'].units).not.toContain('based');
+    expect(fixtureValue(applied.state.civilizations['ai-1']).units).not.toContain('based');
   });
 
   // #1198: the air wing used to be destroyed only when the carrier was the attacker/defender of the fight. A
   // carrier killed by SPLASH went through the same removal but kept its jets alive (air-base-integrity violated).
   it('a carrier killed by splash takes its based aircraft with it (#1198)', () => {
     const state = makeRewardState();
-    const carrier = { ...state.units.defender, id: 'carrier', type: 'carrier' as const, owner: 'ai-1', health: 10, position: { q: 2, r: 0 } };
+    const carrier = { ...fixtureValue(state.units.defender), id: 'carrier', type: 'carrier' as const, owner: 'ai-1', health: 10, position: { q: 2, r: 0 } };
     state.units = {
-      attacker: state.units.attacker,
-      defender: state.units.defender,
+      attacker: fixtureValue(state.units.attacker),
+      defender: fixtureValue(state.units.defender),
       carrier,
       based: { ...carrier, id: 'based', type: 'biplane', health: 100, airBase: { kind: 'carrier', unitId: 'carrier' } },
     };
-    state.civilizations['ai-1'].units = ['defender', 'carrier', 'based'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'carrier', 'based'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 10,
       attackerSurvived: true, defenderSurvived: true, attackerStrength: 20, defenderStrength: 20,
@@ -373,15 +374,15 @@ describe('applyCombatOutcomeToState', () => {
 
     expect(applied.state.units.carrier).toBeUndefined();
     expect(applied.state.units.based).toBeUndefined();
-    expect(applied.state.civilizations['ai-1'].units).toEqual(['defender']);
+    expect(fixtureValue(applied.state.civilizations['ai-1']).units).toEqual(['defender']);
   });
 
   // Gene Therapy promises "Units survive a lethal hit once per cooldown": a lethal splash hit is one.
   it('a gene-therapy-ready unit survives a lethal splash hit at 1 HP and spends the charge', () => {
     const state = makeRewardState();
-    const bystander = { ...state.units.defender, id: 'bystander', owner: 'ai-1', health: 10, position: { q: 2, r: 0 }, geneTherapyReady: true };
-    state.units = { attacker: state.units.attacker, defender: state.units.defender, bystander };
-    state.civilizations['ai-1'].units = ['defender', 'bystander'];
+    const bystander = { ...fixtureValue(state.units.defender), id: 'bystander', owner: 'ai-1', health: 10, position: { q: 2, r: 0 }, geneTherapyReady: true };
+    state.units = { attacker: fixtureValue(state.units.attacker), defender: fixtureValue(state.units.defender), bystander };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'bystander'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 10,
       attackerSurvived: true, defenderSurvived: true, attackerStrength: 20, defenderStrength: 20,
@@ -392,7 +393,7 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.state.units.bystander).toMatchObject({ health: 1, geneTherapyReady: false });
-    expect(applied.state.civilizations['ai-1'].units).toContain('bystander');
+    expect(fixtureValue(applied.state.civilizations['ai-1']).units).toContain('bystander');
   });
 
   // #1198: a caravan killed in combat ends the route it was running, whoever the executor is. The removal is
@@ -408,8 +409,8 @@ describe('applyCombatOutcomeToState', () => {
       // A barbarian cannot take prisoners (`canCaptureDefeatedUnits`), so the caravan is destroyed, not captured.
       // (A caravan captured by a major civ is released from its route instead: `releaseCapturedUnitCommitments`
       // ends the route with reason 'unit-captured' — pinned in the capture tests below.)
-      state.units.attacker = { ...state.units.attacker, owner: 'barbarian' };
-      state.units.defender = { ...state.units.defender, type: 'caravan', committedToRouteId: 'route-1' };
+      state.units.attacker = { ...fixtureValue(state.units.attacker), owner: 'barbarian' };
+      state.units.defender = { ...fixtureValue(state.units.defender), type: 'caravan', committedToRouteId: 'route-1' };
       const result: CombatResult = {
         attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
         attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 1,
@@ -420,7 +421,7 @@ describe('applyCombatOutcomeToState', () => {
 
     it('removes only the defeated hunt ship’s fleet in the combat result', () => {
       const { state, result } = withCaravan();
-      state.units.defender = { ...state.units.defender, type: 'trireme', owner: 'pirate', committedToRouteId: undefined };
+      state.units.defender = { ...fixtureValue(state.units.defender), type: 'trireme', owner: 'pirate', committedToRouteId: undefined };
       const hunt = { id: 'hunt', unitId: 'defender', targetCivId: 'player', targetCityId: 'port',
         landmassId: 'continent-1', era: 5, plunderCooldown: 0 } as const;
       const other = { ...hunt, id: 'other', unitId: 'other-ship' };
@@ -433,20 +434,20 @@ describe('applyCombatOutcomeToState', () => {
 
     it.each(['player', 'barbarian'])('destroys incoming claims when %s defeats the carrier', owner => {
       const { state, result } = withCaravan();
-      state.units.attacker = { ...state.units.attacker, owner };
+      state.units.attacker = { ...fixtureValue(state.units.attacker), owner };
       const goodId = resourceGoodId('iron');
       const claim = claimIncomingStock(createEmptyReserveLedger(), { id: 'cargo', ownerCivId: 'ai-1', goodId, amount: 4 });
       if (!claim.ok) throw new Error('fixture could not reserve shipment');
       state.materialReservesByCiv = { 'ai-1': claim.ledger };
-      Object.assign(state.marketplace!.tradeRoutes[0], {
+      Object.assign(fixtureValue(state.marketplace!.tradeRoutes[0]), {
         manifest: { ownerCivId: 'ai-1', items: [{ claimId: 'cargo', goodId, amount: 4 }] },
       });
       const applied = applyCombatOutcomeToState(state, result, 64);
       expect(Boolean(applied.defenderCaptured)).toBe(owner === 'player');
       expect(applied.state.marketplace!.tradeRoutes).toEqual([]);
       const ledger = applied.state.materialReservesByCiv!['ai-1'];
-      expect(getStoredQuantity(ledger, goodId)).toBe(0);
-      expect(deliverIncomingStock(ledger, 'cargo').ok).toBe(false);
+      expect(getStoredQuantity(fixtureValue(ledger), goodId)).toBe(0);
+      expect(deliverIncomingStock(fixtureValue(ledger), 'cargo').ok).toBe(false);
       expect(deliverIncomingStock(claim.ledger, 'cargo').ok).toBe(true);
     });
 
@@ -483,8 +484,8 @@ describe('applyCombatOutcomeToState', () => {
       return state;
     };
     const barbarianDefender = (state: GameState): GameState => {
-      state.units.defender = { ...state.units.defender, owner: 'barbarian' };
-      state.civilizations['ai-1'].units = [];
+      state.units.defender = { ...fixtureValue(state.units.defender), owner: 'barbarian' };
+      fixtureValue(state.civilizations['ai-1']).units = [];
       return state;
     };
 
@@ -494,7 +495,7 @@ describe('applyCombatOutcomeToState', () => {
 
       expect(applied.campDestroyed).toEqual({ campId: 'camp-1', reward: 25 });
       expect(applied.state.barbarianCamps).toEqual({});
-      expect(applied.state.civilizations.player.gold - control.state.civilizations.player.gold).toBe(25);
+      expect(fixtureValue(applied.state.civilizations.player).gold - fixtureValue(control.state.civilizations.player).gold).toBe(25);
     });
 
     it('announces the destroyed camp once, for a real execution only', () => {
@@ -514,8 +515,8 @@ describe('applyCombatOutcomeToState', () => {
         .toHaveProperty('camp-1');
 
       const pirateKill = withCamp(barbarianDefender(makeRewardState()));
-      pirateKill.units.attacker = { ...pirateKill.units.attacker, owner: 'pirate-1' };
-      pirateKill.civilizations.player.units = [];
+      pirateKill.units.attacker = { ...fixtureValue(pirateKill.units.attacker), owner: 'pirate-1' };
+      fixtureValue(pirateKill.civilizations.player).units = [];
       const applied = applyCombatOutcomeToState(pirateKill, killResult(), 64);
       expect(applied.campDestroyed).toBeUndefined();
       expect(applied.state.barbarianCamps).toHaveProperty('camp-1');
@@ -527,7 +528,7 @@ describe('applyCombatOutcomeToState', () => {
         prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0,
         tradeRoutes: [{ id: 'route-1', fromCityId: 'a', toCityId: 'b', goldPerTrip: 5, turnsPerTrip: 3 }],
       } as unknown as GameState['marketplace'];
-      state.units.defender = { ...state.units.defender, type: 'caravan', committedToRouteId: 'route-1', routeDirection: 'outbound' };
+      state.units.defender = { ...fixtureValue(state.units.defender), type: 'caravan', committedToRouteId: 'route-1', routeDirection: 'outbound' };
       const bus = new EventBus();
       const ended: unknown[] = [];
       bus.on('trade:route-ended', payload => ended.push(payload));
@@ -535,9 +536,9 @@ describe('applyCombatOutcomeToState', () => {
       const applied = applyCombatOutcomeToState(state, killResult(), 64, bus);
 
       expect(applied.defenderCaptured).toBe(true);
-      expect(applied.state.units.defender.owner).toBe('player');
-      expect(applied.state.units.defender.committedToRouteId).toBeUndefined();
-      expect(applied.state.units.defender.routeDirection).toBeUndefined();
+      expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
+      expect(fixtureValue(applied.state.units.defender).committedToRouteId).toBeUndefined();
+      expect(fixtureValue(applied.state.units.defender).routeDirection).toBeUndefined();
       expect(applied.state.marketplace!.tradeRoutes).toEqual([]);
       expect(ended).toEqual([{ routeId: 'route-1', fromCityId: 'a', toCityId: 'b', reason: 'unit-captured' }]);
     });
@@ -547,8 +548,8 @@ describe('applyCombatOutcomeToState', () => {
       state.map.tiles['1,0'] = { coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string];
       const applied = applyCombatOutcomeToState(state, { ...killResult(), defenderSurvived: true, defenderDamage: 10 }, 64);
 
-      expect(applied.state.civilizations.player.lastCombatTurnByLandmass).toEqual({ 'land-1': 3 });
-      expect(applied.state.civilizations['ai-1'].lastCombatTurnByLandmass).toEqual({ 'land-1': 3 });
+      expect(fixtureValue(applied.state.civilizations.player).lastCombatTurnByLandmass).toEqual({ 'land-1': 3 });
+      expect(fixtureValue(applied.state.civilizations['ai-1']).lastCombatTurnByLandmass).toEqual({ 'land-1': 3 });
     });
 
     // The actor-complete parity the issue asks for, at the one function every executor funnels through
@@ -559,18 +560,18 @@ describe('applyCombatOutcomeToState', () => {
       ['ai-1', 'player'],
     ])('applies identical consequences whether the killer is %s (human) or its mirror (%s)', (killer, bystander) => {
       const state = barbarianDefender(withCamp(makeRewardState()));
-      state.units.attacker = { ...state.units.attacker, owner: killer };
-      state.civilizations.player.units = killer === 'player' ? ['attacker'] : [];
-      state.civilizations['ai-1'].units = killer === 'ai-1' ? ['attacker'] : [];
+      state.units.attacker = { ...fixtureValue(state.units.attacker), owner: killer };
+      fixtureValue(state.civilizations.player).units = killer === 'player' ? ['attacker'] : [];
+      fixtureValue(state.civilizations['ai-1']).units = killer === 'ai-1' ? ['attacker'] : [];
       state.map.tiles['1,0'] = { coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string];
 
       const applied = applyCombatOutcomeToState(state, killResult(), 64);
 
       expect(applied.campDestroyed).toEqual({ campId: 'camp-1', reward: 25 });
       expect(applied.state.barbarianCamps).toEqual({});
-      expect(applied.state.civilizations[killer].lastCombatTurnByLandmass).toEqual({ 'land-1': 3 });
-      expect(applied.state.civilizations[killer].gold).toBeGreaterThanOrEqual(25);
-      expect(applied.state.civilizations[bystander].gold).toBe(0);
+      expect(fixtureValue(applied.state.civilizations[killer]).lastCombatTurnByLandmass).toEqual({ 'land-1': 3 });
+      expect(fixtureValue(applied.state.civilizations[killer]).gold).toBeGreaterThanOrEqual(25);
+      expect(fixtureValue(applied.state.civilizations[bystander]).gold).toBe(0);
     });
 
     it('does not invent a record for a rosterless owner', () => {
@@ -578,7 +579,7 @@ describe('applyCombatOutcomeToState', () => {
       state.map.tiles['1,0'] = { coord: { q: 1, r: 0 }, terrain: 'grassland', regionKey: 'land-1' } as unknown as GameState['map']['tiles'][string];
       const applied = applyCombatOutcomeToState(state, killResult(), 64);
       expect(Object.keys(applied.state.civilizations).sort()).toEqual(['ai-1', 'player']);
-      expect(applied.state.civilizations['ai-1'].lastCombatTurnByLandmass).toBeUndefined();
+      expect(fixtureValue(applied.state.civilizations['ai-1']).lastCombatTurnByLandmass).toBeUndefined();
     });
   });
 
@@ -587,10 +588,10 @@ describe('applyCombatOutcomeToState', () => {
     ['ai-1', 'player'],
   ])('records a %s attack in the defending major civilization history', (attackerOwner, defenderOwner) => {
     const state = makeRewardState();
-    state.units.attacker.owner = attackerOwner;
-    state.units.defender.owner = defenderOwner;
-    state.civilizations.player.units = attackerOwner === 'player' ? ['attacker'] : ['defender'];
-    state.civilizations['ai-1'].units = attackerOwner === 'ai-1' ? ['attacker'] : ['defender'];
+    fixtureValue(state.units.attacker).owner = attackerOwner;
+    fixtureValue(state.units.defender).owner = defenderOwner;
+    fixtureValue(state.civilizations.player).units = attackerOwner === 'player' ? ['attacker'] : ['defender'];
+    fixtureValue(state.civilizations['ai-1']).units = attackerOwner === 'ai-1' ? ['attacker'] : ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker',
       defenderId: 'defender',
@@ -606,7 +607,7 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.civilizations[defenderOwner].diplomacy.events).toContainEqual({
+    expect(fixtureValue(applied.state.civilizations[defenderOwner]).diplomacy.events).toContainEqual({
       type: 'military_attacked',
       turn: state.turn,
       otherCiv: attackerOwner,
@@ -616,8 +617,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('sets revealedThisTurn on a surviving submarine attacker', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'submarine', owner: 'ai-1' };
-    state.units.defender = { ...state.units.defender, type: 'galley', owner: 'player' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'submarine', owner: 'ai-1' };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'galley', owner: 'player' };
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 20,
       attackerSurvived: true, defenderSurvived: true, attackerStrength: 20, defenderStrength: 20,
@@ -631,8 +632,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('sets revealedThisTurn on a missile_submarine attacker too', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'missile_submarine', owner: 'ai-1' };
-    state.units.defender = { ...state.units.defender, type: 'galley', owner: 'player' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'missile_submarine', owner: 'ai-1' };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'galley', owner: 'player' };
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 20,
       attackerSurvived: true, defenderSurvived: true, attackerStrength: 20, defenderStrength: 20,
@@ -646,8 +647,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('does not set revealedThisTurn on a non-submarine attacker', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'destroyer', owner: 'ai-1' };
-    state.units.defender = { ...state.units.defender, type: 'galley', owner: 'player' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'destroyer', owner: 'ai-1' };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'galley', owner: 'player' };
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 20,
       attackerSurvived: true, defenderSurvived: true, attackerStrength: 20, defenderStrength: 20,
@@ -661,8 +662,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('does not create major-civilization attack history for world actors', () => {
     const state = makeRewardState();
-    state.units.attacker.owner = 'barbarian';
-    state.civilizations.player.units = [];
+    fixtureValue(state.units.attacker).owner = 'barbarian';
+    fixtureValue(state.civilizations.player).units = [];
     const result: CombatResult = {
       attackerId: 'attacker',
       defenderId: 'defender',
@@ -678,13 +679,13 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.civilizations['ai-1'].diplomacy.events)
+    expect(fixtureValue(applied.state.civilizations['ai-1']).diplomacy.events)
       .not.toContainEqual(expect.objectContaining({ type: 'military_attacked' }));
   });
 
   it('records the killer civ on a Hunt crisis (MR3) when its beast defender is defeated', () => {
     const state = makeRewardState();
-    state.units.defender.owner = 'beasts';
+    fixtureValue(state.units.defender).owner = 'beasts';
     state.activeCrises = {
       'crisis-1': {
         id: 'crisis-1', flavorId: 'beast-awakening', archetype: 'hunt', targetCivId: 'ai-1',
@@ -707,13 +708,13 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
     expect(applied.defenderDefeated).toBe(true);
-    expect(applied.state.activeCrises!['crisis-1'].lastHuntKillerCivId).toBe('player');
+    expect(fixtureValue(applied.state.activeCrises!['crisis-1']).lastHuntKillerCivId).toBe('player');
   });
 
   it('does not attribute a hunt kill to a non-major-civ killer (e.g. a barbarian), leaving lastHuntKillerCivId unset so the target-civ fallback still applies at resolution', () => {
     const state = makeRewardState();
-    state.units.attacker.owner = 'barbarian';
-    state.units.defender.owner = 'beasts';
+    fixtureValue(state.units.attacker).owner = 'barbarian';
+    fixtureValue(state.units.defender).owner = 'beasts';
     state.activeCrises = {
       'crisis-1': {
         id: 'crisis-1', flavorId: 'beast-awakening', archetype: 'hunt', targetCivId: 'ai-1',
@@ -736,7 +737,7 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
     expect(applied.defenderDefeated).toBe(true);
-    expect(applied.state.activeCrises!['crisis-1'].lastHuntKillerCivId).toBeUndefined();
+    expect(fixtureValue(applied.state.activeCrises!['crisis-1']).lastHuntKillerCivId).toBeUndefined();
   });
 
   it('does not record hunt-killer attribution for an ordinary (non-hunt) unit kill', () => {
@@ -762,13 +763,13 @@ describe('applyCombatOutcomeToState', () => {
     };
 
     const applied = applyCombatOutcomeToState(state, result, 64);
-    expect(applied.state.activeCrises!['crisis-1'].lastHuntKillerCivId).toBeUndefined();
+    expect(fixtureValue(applied.state.activeCrises!['crisis-1']).lastHuntKillerCivId).toBeUndefined();
   });
 
   it('records a recent aggressor in minor-civ diplomacy at the combat source', () => {
     const state = makeRewardState();
-    state.units.defender.owner = 'mc-test';
-    state.civilizations['ai-1'].units = [];
+    fixtureValue(state.units.defender).owner = 'mc-test';
+    fixtureValue(state.civilizations['ai-1']).units = [];
     state.minorCivs['mc-test'] = {
       id: 'mc-test',
       definitionId: 'sparta',
@@ -803,7 +804,7 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.minorCivs['mc-test'].diplomacy.events).toContainEqual({
+    expect(fixtureValue(applied.state.minorCivs['mc-test']).diplomacy.events).toContainEqual({
       type: 'military_attacked',
       turn: state.turn,
       otherCiv: 'player',
@@ -829,22 +830,22 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.state.units.defender).toBeUndefined();
-    expect(applied.state.civilizations['ai-1'].units).toEqual([]);
-    expect(applied.state.units.attacker.experience).toBeGreaterThan(0);
-    expect(applied.state.units.attacker.health).toBeGreaterThan(30);
-    expect(applied.state.units.attacker.movementPointsLeft).toBe(0);
-    expect(applied.state.units.attacker.hasMoved).toBe(true);
-    expect(applied.state.civilizations.player.gold).toBeGreaterThan(0);
+    expect(fixtureValue(applied.state.civilizations['ai-1']).units).toEqual([]);
+    expect(fixtureValue(applied.state.units.attacker).experience).toBeGreaterThan(0);
+    expect(fixtureValue(applied.state.units.attacker).health).toBeGreaterThan(30);
+    expect(fixtureValue(applied.state.units.attacker).movementPointsLeft).toBe(0);
+    expect(fixtureValue(applied.state.units.attacker).hasMoved).toBe(true);
+    expect(fixtureValue(applied.state.civilizations.player).gold).toBeGreaterThan(0);
     expect(applied.rewards[0]?.message).toMatch(/Combat reward/);
   });
 
   it('records an attributed hostile defeat at the combat mutation source', () => {
     const state = makeRewardState();
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     state.minorCivs['mc-sparta'] = {
       id: 'mc-sparta', definitionId: 'sparta', cityId: 'mc-city', units: [],
-      diplomacy: { ...state.civilizations.player.diplomacy, relationships: { player: 0 } },
+      diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 0 } },
       activeQuests: {
         player: {
           id: 'quest-defeat', type: 'defeat_units', description: 'Defeat one enemy',
@@ -866,7 +867,7 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.questTransitions.some(transition => transition.type === 'completed')).toBe(true);
-    expect(applied.state.minorCivs['mc-sparta'].activeQuests.player).toBeUndefined();
+    expect(fixtureValue(applied.state.minorCivs['mc-sparta']).activeQuests.player).toBeUndefined();
   });
 
   it.each(['barbarian', 'pirate-1', 'missing-major'])('destroys a civilian without creating a partial civilization for %s', owner => {
@@ -880,9 +881,9 @@ describe('applyCombatOutcomeToState', () => {
     // makes this the single most common combat outcome in the game — this must destroy, not
     // silently corrupt state.
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, owner };
-    state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1' };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), owner };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -900,9 +901,9 @@ describe('applyCombatOutcomeToState', () => {
 
   it('destroys (never captures) a civilian defeated by a minor civ — minor civs track units in state.minorCivs, not state.civilizations (#541 second-pass review)', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, owner: 'mc-sparta' };
-    state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1' };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), owner: 'mc-sparta' };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     state.minorCivs['mc-sparta'] = {
       id: 'mc-sparta', definitionId: 'sparta', cityId: 'mc-city', units: ['attacker'],
       diplomacy: { relationships: {}, treaties: [], events: [], atWarWith: [], treacheryScore: 0, vassalage: { overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 0, peakMilitary: 1 } },
@@ -930,13 +931,13 @@ describe('applyCombatOutcomeToState', () => {
     // false, so without this the quest silently stops progressing whenever the player
     // captures rather than kills — a real regression the capture generalization exposed.
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1' };
-    state.civilizations['ai-1'].units = ['defender'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     state.minorCivs['mc-sparta'] = {
       id: 'mc-sparta', definitionId: 'sparta', cityId: 'mc-city', units: [],
-      diplomacy: { ...state.civilizations.player.diplomacy, relationships: { player: 0 } },
+      diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, relationships: { player: 0 } },
       activeQuests: {
         player: {
           id: 'quest-defeat', type: 'defeat_units', description: 'Defeat one enemy',
@@ -959,12 +960,12 @@ describe('applyCombatOutcomeToState', () => {
 
     expect(applied.defenderCaptured).toBe(true);
     expect(applied.questTransitions.some(transition => transition.type === 'completed')).toBe(true);
-    expect(applied.state.minorCivs['mc-sparta'].activeQuests.player).toBeUndefined();
+    expect(fixtureValue(applied.state.minorCivs['mc-sparta']).activeQuests.player).toBeUndefined();
   });
 
   it('restores victory health from the survivor post-combat health', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, health: 100 };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), health: 100 };
     const result: CombatResult = {
       attackerId: 'attacker',
       defenderId: 'defender',
@@ -981,13 +982,13 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.rewards[0]?.healthRestored).toBe(8);
-    expect(applied.state.units.attacker.health).toBe(88);
+    expect(fixtureValue(applied.state.units.attacker).health).toBe(88);
   });
 
   it('does not award civilization gold to barbarian victors without a civ ledger', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, owner: 'barbarian' };
-    state.civilizations.player.units = [];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), owner: 'barbarian' };
+    fixtureValue(state.civilizations.player).units = [];
     const result: CombatResult = {
       attackerId: 'attacker',
       defenderId: 'defender',
@@ -1003,8 +1004,8 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.units.attacker.experience).toBeGreaterThan(0);
-    expect(applied.state.civilizations.player.gold).toBe(0);
+    expect(fixtureValue(applied.state.units.attacker).experience).toBeGreaterThan(0);
+    expect(fixtureValue(applied.state.civilizations.player).gold).toBe(0);
   });
 
   it('surviving attacker has hasActed set to true after combat', () => {
@@ -1081,11 +1082,11 @@ describe('applyCombatOutcomeToState', () => {
       transportId: 'transport',
     };
     state.units = {
-      attacker: state.units.attacker,
+      attacker: fixtureValue(state.units.attacker),
       transport,
       cargo,
     };
-    state.civilizations['ai-1'].units = ['transport', 'cargo'];
+    fixtureValue(state.civilizations['ai-1']).units = ['transport', 'cargo'];
     const result: CombatResult = {
       attackerId: 'attacker',
       defenderId: 'transport',
@@ -1103,13 +1104,13 @@ describe('applyCombatOutcomeToState', () => {
 
     expect(applied.state.units.transport).toBeUndefined();
     expect(applied.state.units.cargo).toBeUndefined();
-    expect(applied.state.civilizations['ai-1'].units).toEqual([]);
+    expect(fixtureValue(applied.state.civilizations['ai-1']).units).toEqual([]);
   });
 
   it('breaks tribute as soon as its payer attacks that pirate faction', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, owner: 'pirate-1' };
-    state.civilizations['ai-1'].units = [];
+    state.units.defender = { ...fixtureValue(state.units.defender), owner: 'pirate-1' };
+    fixtureValue(state.civilizations['ai-1']).units = [];
     state.pirates = createEmptyPirateState();
     state.pirates.factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
@@ -1127,13 +1128,13 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.pirates!.factions['pirate-1'].tributeByCiv.player).toBeUndefined();
+    expect(fixtureValue(applied.state.pirates!.factions['pirate-1']).tributeByCiv.player).toBeUndefined();
   });
 
   it('destroys a deep-sea faction once when its flagship sinks and awards the headquarters bounty', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, owner: 'pirate-1', type: 'pirate_frigate' };
-    state.civilizations['ai-1'].units = [];
+    state.units.defender = { ...fixtureValue(state.units.defender), owner: 'pirate-1', type: 'pirate_frigate' };
+    fixtureValue(state.civilizations['ai-1']).units = [];
     state.pirates = createEmptyPirateState();
     state.pirates.factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
@@ -1142,7 +1143,7 @@ describe('applyCombatOutcomeToState', () => {
       tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
       transitionGuards: { emittedEventKeys: [] },
     } satisfies PirateFactionState;
-    const beforeGold = state.civilizations.player.gold;
+    const beforeGold = fixtureValue(state.civilizations.player).gold;
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 5, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1155,13 +1156,13 @@ describe('applyCombatOutcomeToState', () => {
     expect(applied.state.pirates!.factions['pirate-1']).toBeUndefined();
     expect(applied.state.pirates!.history.filter(entry => entry.kind === 'destroyed')).toHaveLength(1);
     expect(applied.pirateEvents.filter(event => event.type === 'faction-destroyed')).toHaveLength(1);
-    expect(applied.state.civilizations.player.gold).toBeGreaterThan(beforeGold + 39);
+    expect(fixtureValue(applied.state.civilizations.player).gold).toBeGreaterThan(beforeGold + 39);
   });
 
   it('does not grant ordinary combat rewards to a pirate victor', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, owner: 'pirate-1', type: 'pirate_galley', health: 40 };
-    state.civilizations.player.units = [];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), owner: 'pirate-1', type: 'pirate_galley', health: 40 };
+    fixtureValue(state.civilizations.player).units = [];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 10, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1172,17 +1173,17 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.rewards).toEqual([]);
-    expect(applied.state.units.attacker.experience).toBe(0);
-    expect(applied.state.units.attacker.health).toBe(30);
+    expect(fixtureValue(applied.state.units.attacker).experience).toBe(0);
+    expect(fixtureValue(applied.state.units.attacker).health).toBe(30);
   });
 
   it('a defeated unescorted Great General dies; it is never captured into the enemy army', () => {
     const state = makeRewardState();
     state.units.defender = {
-      ...state.units.defender, type: 'great_general', owner: 'ai-1', generalDefinitionId: 'gen_universal_1',
+      ...fixtureValue(state.units.defender), type: 'great_general', owner: 'ai-1', generalDefinitionId: 'gen_universal_1',
     } as any;
-    state.civilizations['ai-1'].units = ['defender'];
-    state.civilizations['ai-1'].generalHistory = [
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [
       { unitId: 'defender', generalDefinitionId: 'gen_universal_1', recruitedTurn: 1, events: [] } as any,
     ];
     const result: CombatResult = {
@@ -1197,14 +1198,14 @@ describe('applyCombatOutcomeToState', () => {
     expect(applied.defenderCaptured).toBe(false);
     expect(applied.defenderDefeated).toBe(true);
     expect(applied.state.units.defender).toBeUndefined();
-    expect(applied.state.civilizations.player.units).not.toContain('defender');
-    expect(applied.state.civilizations['ai-1'].generalHistory?.[0]).toMatchObject({ diedTurn: state.turn });
+    expect(fixtureValue(applied.state.civilizations.player).units).not.toContain('defender');
+    expect(fixtureValue(applied.state.civilizations['ai-1']).generalHistory?.[0]).toMatchObject({ diedTurn: state.turn });
   });
 
   it('captures an unescorted worker instead of destroying it, transferring civ.units[] both ways', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1' };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1216,19 +1217,19 @@ describe('applyCombatOutcomeToState', () => {
 
     expect(applied.defenderDefeated).toBe(false);
     expect(applied.defenderCaptured).toBe(true);
-    expect(applied.state.units.defender.owner).toBe('player');
-    expect(applied.state.units.defender.type).toBe('worker');
-    expect(applied.state.civilizations.player.units).toContain('defender');
-    expect(applied.state.civilizations['ai-1'].units).not.toContain('defender');
+    expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
+    expect(fixtureValue(applied.state.units.defender).type).toBe('worker');
+    expect(fixtureValue(applied.state.civilizations.player).units).toContain('defender');
+    expect(fixtureValue(applied.state.civilizations['ai-1']).units).not.toContain('defender');
   });
 
   it('a civilian captured out of a stack never leaves two owners on one tile', () => {
     // A worker and a settler of ai-1 share a tile with no escort; the worker defends and is captured.
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1', health: 100 };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1', health: 100 };
     state.units['stack-mate'] = { ...createUnit('settler', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'stack-mate' };
-    state.civilizations['ai-1'].units = ['defender', 'stack-mate'];
-    expect(selectDefenderForAttack([state.units.defender, state.units['stack-mate']], state.map)?.id).toBe('defender');
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'stack-mate'];
+    expect(selectDefenderForAttack([fixtureValue(state.units.defender), state.units['stack-mate']], state.map)?.id).toBe('defender');
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1240,8 +1241,8 @@ describe('applyCombatOutcomeToState', () => {
 
     // With no fighter left, the whole civilian stack is taken (a settler becomes a worker).
     expect(applied.state.units['stack-mate']).toMatchObject({ owner: 'player', type: 'worker' });
-    expect(applied.state.civilizations.player.units).toContain('stack-mate');
-    expect(applied.state.civilizations['ai-1'].units).not.toContain('stack-mate');
+    expect(fixtureValue(applied.state.civilizations.player).units).toContain('stack-mate');
+    expect(fixtureValue(applied.state.civilizations['ai-1']).units).not.toContain('stack-mate');
     expect(() => assertNoIllegalBlockingOccupancy(applied.state)).not.toThrow();
   });
 
@@ -1249,16 +1250,16 @@ describe('applyCombatOutcomeToState', () => {
     // Found by the long-horizon matrix once AI wars actually formed: ai-1 took a worker standing in an ai-2 city and
     // the worker stayed on that foreign city tile (`no-illegal-blocking-occupancy`).
     const state = makeRewardState();
-    for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]]) {
+    for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]] as const) {
       state.map.tiles[`${q},${r}`] = {
         coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
     }
     state.cities['ai-city'] = { id: 'ai-city', name: 'Hold', owner: 'ai-1', position: { q: 1, r: 0 } } as City;
-    state.civilizations['ai-1'].cities = ['ai-city'];
-    state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1', health: 100 };
-    state.civilizations['ai-1'].units = ['defender'];
+    fixtureValue(state.civilizations['ai-1']).cities = ['ai-city'];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1', health: 100 };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1269,8 +1270,8 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.defenderCaptured).toBe(true);
-    expect(applied.state.units.defender.owner).toBe('player');
-    expect(applied.state.units.defender.position).not.toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
+    expect(fixtureValue(applied.state.units.defender).position).not.toEqual({ q: 1, r: 0 });
     expect(() => assertNoIllegalBlockingOccupancy(applied.state)).not.toThrow();
   });
 
@@ -1278,17 +1279,17 @@ describe('applyCombatOutcomeToState', () => {
     // Found by the long-horizon matrix: two ai-1 workers stood in an ai-1 city; the attacked one stepped out, its
     // captured stack-mate stayed on the foreign city tile.
     const state = makeRewardState();
-    for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]]) {
+    for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]] as const) {
       state.map.tiles[`${q},${r}`] = {
         coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
     }
     state.cities['ai-city'] = { id: 'ai-city', name: 'Hold', owner: 'ai-1', position: { q: 1, r: 0 } } as City;
-    state.civilizations['ai-1'].cities = ['ai-city'];
-    state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1', health: 100 };
+    fixtureValue(state.civilizations['ai-1']).cities = ['ai-city'];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1', health: 100 };
     state.units.mate = { ...createUnit('worker', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'mate' };
-    state.civilizations['ai-1'].units = ['defender', 'mate'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'mate'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1298,23 +1299,23 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.units.mate.owner).toBe('player');
-    expect(applied.state.units.mate.position).not.toEqual({ q: 1, r: 0 });
-    expect(applied.state.units.defender.position).not.toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(applied.state.units.mate).owner).toBe('player');
+    expect(fixtureValue(applied.state.units.mate).position).not.toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(applied.state.units.defender).position).not.toEqual({ q: 1, r: 0 });
     expect(() => assertNoIllegalBlockingOccupancy(applied.state)).not.toThrow();
   });
 
   it('a Great General beside a captured civilian withdraws instead of changing sides', () => {
     const state = makeRewardState();
-    for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]]) {
+    for (const [q, r] of [[0, 0], [1, 0], [2, 0], [1, 1], [0, 1], [2, -1], [1, -1]] as const) {
       state.map.tiles[`${q},${r}`] = {
         coord: { q, r }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
         owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
     }
-    state.units.defender = { ...state.units.defender, type: 'worker', owner: 'ai-1', health: 100 };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'worker', owner: 'ai-1', health: 100 };
     state.units.general = { ...createUnit('great_general', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'general', health: 50 };
-    state.civilizations['ai-1'].units = ['defender', 'general'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'general'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1324,9 +1325,9 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.units.defender.owner).toBe('player');
-    expect(applied.state.units.general.owner).toBe('ai-1');
-    expect(applied.state.units.general.position).not.toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
+    expect(fixtureValue(applied.state.units.general).owner).toBe('ai-1');
+    expect(fixtureValue(applied.state.units.general).position).not.toEqual({ q: 1, r: 0 });
     expect(() => assertNoIllegalBlockingOccupancy(applied.state)).not.toThrow();
   });
 
@@ -1337,7 +1338,7 @@ describe('applyCombatOutcomeToState', () => {
     state.units.wing = {
       ...createUnit('biplane', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'wing', airBase: { kind: 'carrier', unitId: 'defender' },
     };
-    state.civilizations['ai-1'].units = ['defender', 'wing'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'wing'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1358,7 +1359,7 @@ describe('applyCombatOutcomeToState', () => {
     const state = makeRewardState();
     state.units.attacker = { ...createUnit('frigate', 'player', { q: 0, r: 0 }, mkC()), id: 'attacker', health: 100 };
     state.units.defender = { ...createUnit('carrier', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'defender', health: 20 };
-    state.civilizations['ai-1'].units = ['defender'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1369,7 +1370,7 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.defenderCaptured).toBe(true);
-    expect(applied.state.units.defender.owner).toBe('player');
+    expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
   });
 
   it('a prize ship sails with its captor\'s naval bonus, not its former owner\'s', () => {
@@ -1377,8 +1378,8 @@ describe('applyCombatOutcomeToState', () => {
     state.units.attacker = { ...createUnit('frigate', 'player', { q: 0, r: 0 }, mkC()), id: 'attacker', health: 100 };
     // ai-1 had both naval bonuses when it built the frigate; the captor has only trade-winds.
     state.units.defender = { ...createUnit('frigate', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'defender', health: 20, movementBonus: 2 };
-    state.civilizations['ai-1'].units = ['defender'];
-    state.civilizations.player.techState.completed = [...state.civilizations.player.techState.completed, 'trade-winds'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
+    fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'trade-winds'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1389,13 +1390,13 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.defenderCaptured).toBe(true);
-    expect(applied.state.units.defender.movementBonus).toBe(1);
+    expect(fixtureValue(applied.state.units.defender).movementBonus).toBe(1);
   });
 
   it('downgrades a captured settler to worker, keeping health/hasActed unchanged from before combat', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, type: 'settler', owner: 'ai-1', health: 77, hasActed: false };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'settler', owner: 'ai-1', health: 77, hasActed: false };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1405,15 +1406,15 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.units.defender.type).toBe('worker');
-    expect(applied.state.units.defender.health).toBe(77);
-    expect(applied.state.units.defender.hasActed).toBe(false);
+    expect(fixtureValue(applied.state.units.defender).type).toBe('worker');
+    expect(fixtureValue(applied.state.units.defender).health).toBe(77);
+    expect(fixtureValue(applied.state.units.defender).hasActed).toBe(false);
   });
 
   it('keeps a captured caravan as a caravan (no type downgrade beyond settler)', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, type: 'caravan', owner: 'ai-1' };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'caravan', owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1423,14 +1424,14 @@ describe('applyCombatOutcomeToState', () => {
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.units.defender.type).toBe('caravan');
+    expect(fixtureValue(applied.state.units.defender).type).toBe('caravan');
     expect(applied.defenderCaptured).toBe(true);
   });
 
   it('captures a losing attacker civilian too (attacker-loses side), mirroring the defender side', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'worker', owner: 'player' };
-    state.civilizations.player.units = ['attacker'];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'worker', owner: 'player' };
+    fixtureValue(state.civilizations.player).units = ['attacker'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 100, defenderDamage: 0,
       attackerSurvived: false, defenderSurvived: true,
@@ -1442,18 +1443,18 @@ describe('applyCombatOutcomeToState', () => {
 
     expect(applied.attackerDefeated).toBe(false);
     expect(applied.attackerCaptured).toBe(true);
-    expect(applied.state.units.attacker.owner).toBe('ai-1');
+    expect(fixtureValue(applied.state.units.attacker).owner).toBe('ai-1');
   });
 
   it('releases a captured worker from the old owner\'s work commitment — the captor\'s prize is never pinned working for the enemy', () => {
     const state = makeRewardState();
     // The exact post-applyWorkerAction shape: ai-1's worker mid-farm on the tile it stands on.
     state.units.defender = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       type: 'worker', owner: 'ai-1',
       workerTask: { action: 'farm', coord: { q: 1, r: 0 } },
     };
-    state.civilizations['ai-1'].units = ['defender'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     state.map.tiles['1,0'] = {
       coord: { q: 1, r: 0 }, terrain: 'plains', elevation: 'lowland',
       resource: null, improvement: 'farm', improvementTurnsLeft: 3, improvementOwner: 'ai-1',
@@ -1471,7 +1472,7 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.defenderCaptured).toBe(true);
-    expect(applied.state.units.defender.workerTask, 'the commitment ends with the old owner').toBeUndefined();
+    expect(fixtureValue(applied.state.units.defender).workerTask, 'the commitment ends with the old owner').toBeUndefined();
     // The commissioned site keeps ticking for its owner: the worker's continued presence is not
     // required (a worker spending its final charge leaves the same way), and only the worker's
     // own owner can demolish it.
@@ -1481,11 +1482,11 @@ describe('applyCombatOutcomeToState', () => {
   it('releases a captured attacker\'s work commitment too (attacker-loses side)', () => {
     const state = makeRewardState();
     state.units.attacker = {
-      ...state.units.attacker,
+      ...fixtureValue(state.units.attacker),
       type: 'worker', owner: 'player',
       workerTask: { action: 'build_road', coord: { q: 0, r: 0 } },
     };
-    state.civilizations.player.units = ['attacker'];
+    fixtureValue(state.civilizations.player).units = ['attacker'];
     state.map.tiles['0,0'] = {
       coord: { q: 0, r: 0 }, terrain: 'plains', elevation: 'lowland',
       resource: null, improvement: 'none', improvementTurnsLeft: 0,
@@ -1502,18 +1503,18 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.attackerCaptured).toBe(true);
-    expect(applied.state.units.attacker.workerTask).toBeUndefined();
+    expect(fixtureValue(applied.state.units.attacker).workerTask).toBeUndefined();
     expect(applied.state.map.tiles['0,0']).toMatchObject({ roadTurnsLeft: 2, roadOwner: 'player' });
   });
 
   it('releases a captured civilian\'s standing automation order — the new owner never inherits the old owner\'s march', () => {
     const state = makeRewardState();
     state.units.defender = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       type: 'worker', owner: 'ai-1',
       automation: { mode: 'journey', destination: { q: 3, r: 3 } },
     };
-    state.civilizations['ai-1'].units = ['defender'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1524,13 +1525,13 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.defenderCaptured).toBe(true);
-    expect(applied.state.units.defender.automation).toBeUndefined();
+    expect(fixtureValue(applied.state.units.defender).automation).toBeUndefined();
   });
 
   it('captures an empty naval-civilian transport instead of sinking it', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, type: 'transport', owner: 'ai-1' };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'transport', owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1541,13 +1542,13 @@ describe('applyCombatOutcomeToState', () => {
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.defenderCaptured).toBe(true);
-    expect(applied.state.units.defender.owner).toBe('player');
+    expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
   });
 
   it('still destroys (never captures) a naval-civilian transport that is currently carrying cargo', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, type: 'transport', owner: 'ai-1', cargoUnitIds: ['cargo-1'] };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'transport', owner: 'ai-1', cargoUnitIds: ['cargo-1'] };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1580,9 +1581,9 @@ describe('applyCombatOutcomeToState', () => {
 
   it('captures a decisively-defeated naval military unit instead of sinking it', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'frigate', owner: 'player', health: 100 };
-    state.units.defender = { ...state.units.defender, type: 'galley', owner: 'ai-1' };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'frigate', owner: 'player', health: 100 };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'galley', owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1594,8 +1595,8 @@ describe('applyCombatOutcomeToState', () => {
 
     expect(applied.defenderDefeated).toBe(false);
     expect(applied.defenderCaptured).toBe(true);
-    expect(applied.state.units.defender.owner).toBe('player');
-    expect(applied.state.units.defender.type).toBe('galley');
+    expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
+    expect(fixtureValue(applied.state.units.defender).type).toBe('galley');
     expect(applied.state.legendaryWonderHistory?.militaryFacts).toContainEqual(expect.objectContaining({
       kind: 'surviving-combat-win', civId: 'player', unitId: 'attacker', role: 'escort',
     }));
@@ -1608,8 +1609,8 @@ describe('applyCombatOutcomeToState', () => {
     // via a different unit class — fighting pirate ships is a core, frequent interaction,
     // so this was readily reachable.
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'frigate', owner: 'player', health: 100 };
-    state.units.defender = { ...state.units.defender, type: 'pirate_frigate', owner: 'pirate-1' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'frigate', owner: 'player', health: 100 };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'pirate_frigate', owner: 'pirate-1' };
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1631,12 +1632,12 @@ describe('applyCombatOutcomeToState', () => {
     // guard, which would have captured the carrier while leaving its based aircraft
     // still owned by the old civ, stranded aboard a ship they no longer control.
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'frigate', owner: 'player', health: 100 };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'frigate', owner: 'player', health: 100 };
     state.units.defender = {
-      ...state.units.defender, type: 'carrier', owner: 'ai-1', cargoUnitIds: ['plane-1'],
+      ...fixtureValue(state.units.defender), type: 'carrier', owner: 'ai-1', cargoUnitIds: ['plane-1'],
     };
     state.units['plane-1'] = { ...createUnit('biplane', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'plane-1', transportId: 'defender' };
-    state.civilizations['ai-1'].units = ['defender', 'plane-1'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'plane-1'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1654,8 +1655,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('sinks a naval military unit when the win is not decisive enough', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'frigate', owner: 'player' };
-    state.units.defender = { ...state.units.defender, type: 'galley', owner: 'ai-1' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'frigate', owner: 'player' };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'galley', owner: 'ai-1' };
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1671,8 +1672,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('sinks a naval military unit when the winner drops below 50% health, even with a decisive strength margin', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'frigate', owner: 'player', health: 40 };
-    state.units.defender = { ...state.units.defender, type: 'galley', owner: 'ai-1' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'frigate', owner: 'player', health: 40 };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'galley', owner: 'ai-1' };
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 5, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1688,8 +1689,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('never captures a beast_sea_serpent — it is destroyed like any other beast', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'frigate', owner: 'player' };
-    state.units.defender = { ...state.units.defender, type: 'beast_sea_serpent', owner: 'beasts' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'frigate', owner: 'player' };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'beast_sea_serpent', owner: 'beasts' };
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false,
@@ -1705,8 +1706,8 @@ describe('applyCombatOutcomeToState', () => {
 
   it('never captures a deep-sea-flotilla pirate flagship, even in a decisive win — it is destroyed like today', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'frigate', owner: 'player', health: 100 };
-    state.units.defender = { ...state.units.defender, type: 'pirate_frigate', owner: 'pirate-1' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'frigate', owner: 'player', health: 100 };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'pirate_frigate', owner: 'pirate-1' };
     state.pirates = createEmptyPirateState();
     state.pirates.factions['pirate-1'] = {
       id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'raiding',
@@ -1731,9 +1732,9 @@ describe('applyCombatOutcomeToState', () => {
 
   it('captures a losing attacker naval military unit too (attacker-loses side), mirroring the defender side', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: 'galley', owner: 'player', health: 40 };
-    state.units.defender = { ...state.units.defender, type: 'frigate', owner: 'ai-1', health: 100 };
-    state.civilizations.player.units = ['attacker'];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: 'galley', owner: 'player', health: 40 };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'frigate', owner: 'ai-1', health: 100 };
+    fixtureValue(state.civilizations.player).units = ['attacker'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 100, defenderDamage: 0,
       attackerSurvived: false, defenderSurvived: true,
@@ -1745,7 +1746,7 @@ describe('applyCombatOutcomeToState', () => {
 
     expect(applied.attackerDefeated).toBe(false);
     expect(applied.attackerCaptured).toBe(true);
-    expect(applied.state.units.attacker.owner).toBe('ai-1');
+    expect(fixtureValue(applied.state.units.attacker).owner).toBe('ai-1');
   });
 });
 
@@ -1761,9 +1762,9 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     const reward = applied.rewards[0];
-    expect(reward.experienceAwarded).toBeGreaterThan(0);
-    expect(applied.state.civilizations.player.generalProgress).toEqual({
-      points: Math.round(reward.experienceAwarded * 0.5),
+    expect(fixtureValue(reward).experienceAwarded).toBeGreaterThan(0);
+    expect(fixtureValue(applied.state.civilizations.player).generalProgress).toEqual({
+      points: Math.round(fixtureValue(reward).experienceAwarded * 0.5),
       generalsEarned: 0,
     });
   });
@@ -1780,8 +1781,8 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     const reward = applied.rewards[0];
-    const baseProgress = Math.round(reward.experienceAwarded * 0.5);
-    expect(applied.state.civilizations.player.generalProgress!.points).toBe(baseProgress + 20);
+    const baseProgress = Math.round(fixtureValue(reward).experienceAwarded * 0.5);
+    expect(fixtureValue(applied.state.civilizations.player).generalProgress!.points).toBe(baseProgress + 20);
   });
 
   it('does NOT add the stronger-force-victory bonus when the margin is under the threshold', () => {
@@ -1796,13 +1797,13 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     const reward = applied.rewards[0];
-    const baseProgress = Math.round(reward.experienceAwarded * 0.5);
-    expect(applied.state.civilizations.player.generalProgress!.points).toBe(baseProgress);
+    const baseProgress = Math.round(fixtureValue(reward).experienceAwarded * 0.5);
+    expect(fixtureValue(applied.state.civilizations.player).generalProgress!.points).toBe(baseProgress);
   });
 
   it('does NOT add the stronger-force-victory bonus for a barbarian kill, even when materially stronger', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, owner: 'barbarian' };
+    state.units.defender = { ...fixtureValue(state.units.defender), owner: 'barbarian' };
     delete (state.civilizations as any)['ai-1']; // barbarians are not a keyed civ
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
@@ -1814,13 +1815,13 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     const reward = applied.rewards[0];
-    const baseProgress = Math.round(reward.experienceAwarded * 0.5);
-    expect(applied.state.civilizations.player.generalProgress!.points).toBe(baseProgress);
+    const baseProgress = Math.round(fixtureValue(reward).experienceAwarded * 0.5);
+    expect(fixtureValue(applied.state.civilizations.player).generalProgress!.points).toBe(baseProgress);
   });
 
   it('accumulates onto existing General progress rather than overwriting it', () => {
     const state = makeRewardState();
-    state.civilizations.player.generalProgress = { points: 50, generalsEarned: 1 };
+    fixtureValue(state.civilizations.player).generalProgress = { points: 50, generalsEarned: 1 };
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
@@ -1829,8 +1830,8 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.civilizations.player.generalProgress!.points).toBeGreaterThan(50);
-    expect(applied.state.civilizations.player.generalProgress!.generalsEarned).toBe(1);
+    expect(fixtureValue(applied.state.civilizations.player).generalProgress!.points).toBeGreaterThan(50);
+    expect(fixtureValue(applied.state.civilizations.player).generalProgress!.generalsEarned).toBe(1);
   });
 });
 
@@ -1839,8 +1840,8 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
     const state = makeRewardState();
     const general = { ...createUnit('great_general', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'general-1', generalDefinitionId: 'gen_ramesses' };
     state.units['general-1'] = general;
-    state.civilizations['ai-1'].units = ['defender', 'general-1'];
-    state.civilizations['ai-1'].generalHistory = [{ unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1 }];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'general-1'];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [{ unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1 }];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
@@ -1850,7 +1851,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.state.units['general-1']).toBeUndefined();
-    expect(applied.state.civilizations['ai-1'].units).not.toContain('general-1');
+    expect(fixtureValue(applied.state.civilizations['ai-1']).units).not.toContain('general-1');
   });
 
   it('records diedTurn in generalHistory when an escorted General is destroyed', () => {
@@ -1858,8 +1859,8 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
     state.turn = 7;
     const general = { ...createUnit('great_general', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'general-1', generalDefinitionId: 'gen_ramesses' };
     state.units['general-1'] = general;
-    state.civilizations['ai-1'].units = ['defender', 'general-1'];
-    state.civilizations['ai-1'].generalHistory = [{ unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1 }];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'general-1'];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [{ unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1 }];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
@@ -1871,7 +1872,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
     // #544 MR4: recordGeneralDeaths now also writes outcome/endOfCareerLine/
     // heroicCommandsUsed alongside diedTurn -- see the dedicated MR4 test
     // below for those fields; this test just confirms diedTurn still lands.
-    expect(applied.state.civilizations['ai-1'].generalHistory![0]).toMatchObject(
+    expect(fixtureValue(applied.state.civilizations['ai-1']).generalHistory![0]).toMatchObject(
       { unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1, diedTurn: 7 },
     );
   });
@@ -1884,8 +1885,8 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
       id: 'general-1', generalDefinitionId: 'gen_ramesses', generalCommandChargesUsed: 1,
     };
     state.units['general-1'] = general;
-    state.civilizations['ai-1'].units = ['defender', 'general-1'];
-    state.civilizations['ai-1'].generalHistory = [{ unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1 }];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'general-1'];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [{ unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1 }];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
@@ -1894,7 +1895,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    const entry = applied.state.civilizations['ai-1'].generalHistory!.find(e => e.unitId === 'general-1')!;
+    const entry = fixtureValue(applied.state.civilizations['ai-1']).generalHistory!.find(e => e.unitId === 'general-1')!;
     expect(entry.outcome).toBe('died');
     expect(entry.endOfCareerLine).toBeTruthy();
     expect(entry.heroicCommandsUsed).toBe(1);
@@ -1905,8 +1906,8 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
     state.turn = 11;
     const general = { ...createUnit('great_general', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'general-1', generalDefinitionId: 'gen_ramesses' };
     state.units['general-1'] = general;
-    state.civilizations['ai-1'].units = ['defender', 'general-1'];
-    state.civilizations['ai-1'].generalHistory = [
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'general-1'];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [
       { unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 2, careerEvents: [{ type: 'spawned', turn: 2 }] },
     ];
     const result: CombatResult = {
@@ -1917,7 +1918,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    const entry = applied.state.civilizations['ai-1'].generalHistory!.find(e => e.unitId === 'general-1')!;
+    const entry = fixtureValue(applied.state.civilizations['ai-1']).generalHistory!.find(e => e.unitId === 'general-1')!;
     expect(entry.outcome).toBe('died');
     expect(entry.careerEvents).toEqual([
       { type: 'spawned', turn: 2 },
@@ -1942,8 +1943,8 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
       id: 'general-1', generalDefinitionId: genId, generalCommandChargesUsed: 2,
     };
     state.units['general-1'] = general;
-    state.civilizations['ai-1'].units = ['defender', 'general-1'];
-    state.civilizations['ai-1'].generalHistory = [{ unitId: 'general-1', generalDefinitionId: genId, spawnedTurn: 3 }];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'general-1'];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [{ unitId: 'general-1', generalDefinitionId: genId, spawnedTurn: 3 }];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
@@ -1952,7 +1953,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    const entry = applied.state.civilizations['ai-1'].generalHistory!.find(e => e.unitId === 'general-1')!;
+    const entry = fixtureValue(applied.state.civilizations['ai-1']).generalHistory!.find(e => e.unitId === 'general-1')!;
     expect(entry.outcome).toBe('died');
     expect(entry.endOfCareerLine).toContain('Userhat of Waset');
     expect(entry.heroicCommandsUsed).toBe(2);
@@ -1964,7 +1965,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
     const state = makeRewardState();
     const general = { ...createUnit('great_general', 'ai-1', { q: 9, r: 9 }, mkC()), id: 'general-1', generalDefinitionId: 'gen_ramesses' };
     state.units['general-1'] = general;
-    state.civilizations['ai-1'].units = ['defender', 'general-1'];
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'general-1'];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
@@ -1997,9 +1998,9 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
     const state = makeRewardState();
     const general = { ...createUnit('great_general', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'general-1', generalDefinitionId: 'gen_ramesses', transportId: 'defender' };
     state.units['general-1'] = general;
-    state.units.defender = { ...state.units.defender, type: 'transport', cargoUnitIds: ['general-1'] };
-    state.civilizations['ai-1'].units = ['defender', 'general-1'];
-    state.civilizations['ai-1'].generalHistory = [{ unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1 }];
+    state.units.defender = { ...fixtureValue(state.units.defender), type: 'transport', cargoUnitIds: ['general-1'] };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender', 'general-1'];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [{ unitId: 'general-1', generalDefinitionId: 'gen_ramesses', spawnedTurn: 1 }];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 20, defenderStrength: 20,
@@ -2009,7 +2010,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.state.units['general-1']).toBeUndefined();
-    expect(applied.state.civilizations['ai-1'].generalHistory![0]!.diedTurn).toBe(state.turn);
+    expect(fixtureValue(applied.state.civilizations['ai-1']).generalHistory![0]!.diedTurn).toBe(state.turn);
   });
 });
 
@@ -2045,9 +2046,9 @@ describe('capture kind classification (#657)', () => {
 
   function makeCapturedState(defenderType: UnitType, attackerType: UnitType = 'warrior'): GameState {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, type: attackerType, owner: 'player', health: 100 };
-    state.units.defender = { ...state.units.defender, type: defenderType, owner: 'ai-1' };
-    state.civilizations['ai-1'].units = ['defender'];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), type: attackerType, owner: 'player', health: 100 };
+    state.units.defender = { ...fixtureValue(state.units.defender), type: defenderType, owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).units = ['defender'];
     return state;
   }
 
@@ -2101,7 +2102,7 @@ describe('capture kind classification (#657)', () => {
 
   it('applies the same classification for a non-human actor: a barbarian destroys a civilian, so no kind', () => {
     const state = makeCapturedState('worker');
-    state.units.attacker = { ...state.units.attacker, owner: 'barbarian' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), owner: 'barbarian' };
     const applied = applyCombatOutcomeToState(state, capturedDefeat(), 64);
     expect(applied.defenderCaptured).toBe(false);
     expect(applied.defenderCaptureKind).toBeUndefined();
@@ -2119,7 +2120,7 @@ describe('#889 — the Last Stand survival save is announced by the shared outco
   function heldDefender() {
     const state = makeRewardState();
     state.units.defender = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       lastStandHold: { formationId: 'formation-1', defenseBonusMultiplier: 1.15, expiresTurn: state.turn, generalDefinitionId: 'gen_hannibal' },
     };
     return state;
@@ -2131,7 +2132,7 @@ describe('#889 — the Last Stand survival save is announced by the shared outco
     bus.on('general:last-stand-held', event => { seen.push(event); });
     const state = heldDefender();
     applyCombatOutcomeToState(state, lethalHit(), 64, bus);
-    expect(seen).toEqual([{ civId: state.units.defender.owner, generalDefinitionId: 'gen_hannibal', unitId: 'defender', coord: { q: 1, r: 0 } }]);
+    expect(seen).toEqual([{ civId: fixtureValue(state.units.defender).owner, generalDefinitionId: 'gen_hannibal', unitId: 'defender', coord: { q: 1, r: 0 } }]);
   });
 
   it('is silent when no bus is given (an AI lookahead is a hypothetical fight)', () => {
@@ -2166,7 +2167,7 @@ describe('#544 MR7 — Last Stand lethal-save (contract §20, items 74-76)', () 
   it('item 74: an unexpired lastStandHold saves the defender from an otherwise-lethal hit, leaving it at 1 HP', () => {
     const state = makeRewardState();
     state.units.defender = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       lastStandHold: { formationId: 'formation-1', defenseBonusMultiplier: 1.15, expiresTurn: state.turn },
     };
     const result: CombatResult = {
@@ -2179,13 +2180,13 @@ describe('#544 MR7 — Last Stand lethal-save (contract §20, items 74-76)', () 
 
     expect(applied.defenderDefeated).toBe(false);
     expect(applied.state.units.defender).toBeDefined();
-    expect(applied.state.units.defender.health).toBe(1);
+    expect(fixtureValue(applied.state.units.defender).health).toBe(1);
   });
 
   it('item 75: the hold is consumed after one save -- a second lethal hit on the same unit is not saved again', () => {
     const state = makeRewardState();
     state.units.defender = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       lastStandHold: { formationId: 'formation-1', defenseBonusMultiplier: 1.15, expiresTurn: state.turn },
     };
     const result: CombatResult = {
@@ -2194,7 +2195,7 @@ describe('#544 MR7 — Last Stand lethal-save (contract §20, items 74-76)', () 
       attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
     };
     const firstHit = applyCombatOutcomeToState(state, result, 64);
-    expect(firstHit.state.units.defender.lastStandHold).toBeUndefined(); // consumed
+    expect(fixtureValue(firstHit.state.units.defender).lastStandHold).toBeUndefined(); // consumed
 
     const secondHit = applyCombatOutcomeToState(firstHit.state, result, 65);
 
@@ -2205,15 +2206,15 @@ describe('#544 MR7 — Last Stand lethal-save (contract §20, items 74-76)', () 
   it('item 75: the hold is consumed formation-wide -- a different unit sharing the same formationId is also no longer saved', () => {
     const state = makeRewardState();
     const held = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       lastStandHold: { formationId: 'formation-1', defenseBonusMultiplier: 1.15, expiresTurn: state.turn },
     };
     const formationMate = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       id: 'formation-mate',
       lastStandHold: { formationId: 'formation-1', defenseBonusMultiplier: 1.15, expiresTurn: state.turn },
     };
-    state.units = { attacker: state.units.attacker, defender: held, 'formation-mate': formationMate };
+    state.units = { attacker: fixtureValue(state.units.attacker), defender: held, 'formation-mate': formationMate };
     const firstResult: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
       attackerSurvived: true, defenderSurvived: false, attackerStrength: 30, defenderStrength: 20,
@@ -2246,9 +2247,9 @@ describe('#544 MR7 — Last Stand lethal-save (contract §20, items 74-76)', () 
     // force fixture stampede-system.test.ts would need to invoke
     // processStampedeTurn directly.
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, owner: 'beasts' };
+    state.units.attacker = { ...fixtureValue(state.units.attacker), owner: 'beasts' };
     state.units.defender = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       lastStandHold: { formationId: 'formation-1', defenseBonusMultiplier: 1.15, expiresTurn: state.turn },
     };
     const result: CombatResult = {
@@ -2260,7 +2261,7 @@ describe('#544 MR7 — Last Stand lethal-save (contract §20, items 74-76)', () 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.defenderDefeated).toBe(false);
-    expect(applied.state.units.defender.health).toBe(1);
+    expect(fixtureValue(applied.state.units.defender).health).toBe(1);
   });
 });
 
@@ -2299,7 +2300,7 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
     formationId: 'f1', defenseBonusMultiplier: 1.15, expiresTurn: 3, generalDefinitionId,
   });
   const eventsFor = (s: GameState, civId: string, defId: string): GeneralCareerEvent[] => {
-    const entry = s.civilizations[civId].generalHistory?.find(e => e.generalDefinitionId === defId);
+    const entry = fixtureValue(s.civilizations[civId]).generalHistory?.find(e => e.generalDefinitionId === defId);
     return entry?.careerEvents ?? [];
   };
   const historyEntry = (unitId: string, generalDefinitionId: string) => ({
@@ -2318,12 +2319,12 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('records exactly one unit-saved for the issuing General when a Last Stand hold clamps an otherwise-lethal hit', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, lastStandHold: activeHold('gen_ramesses') };
-    state.civilizations['ai-1'].generalHistory = [historyEntry('general-1', 'gen_ramesses')];
+    state.units.defender = { ...fixtureValue(state.units.defender), lastStandHold: activeHold('gen_ramesses') };
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [historyEntry('general-1', 'gen_ramesses')];
 
     const applied = applyCombatOutcomeToState(state, LETHAL, 64);
 
-    expect(applied.state.units.defender.health).toBe(1);
+    expect(fixtureValue(applied.state.units.defender).health).toBe(1);
     expect(eventsFor(applied.state, 'ai-1', 'gen_ramesses').filter(e => e.type === 'unit-saved')).toEqual([
       {
         type: 'unit-saved', turn: 3, via: 'last-stand', unitId: 'defender',
@@ -2334,8 +2335,8 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('records no unit-saved for a non-lethal protected hit, but still records the battle influence', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, lastStandHold: activeHold('gen_ramesses') };
-    state.civilizations['ai-1'].generalHistory = [historyEntry('general-1', 'gen_ramesses')];
+    state.units.defender = { ...fixtureValue(state.units.defender), lastStandHold: activeHold('gen_ramesses') };
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [historyEntry('general-1', 'gen_ramesses')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2346,8 +2347,8 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('records one battle-influenced with reasons ["last-stand"] when a participant carries an active issuer hold', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, lastStandHold: activeHold('gen_sun_tzu') };
-    state.civilizations['player'].generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), lastStandHold: activeHold('gen_sun_tzu') };
+    fixtureValue(state.civilizations['player']).generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2361,8 +2362,8 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('records reasons ["seize"] when a participant carries a same-turn Seize grant', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 3 } };
-    state.civilizations['player'].generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 3 } };
+    fixtureValue(state.civilizations['player']).generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2377,10 +2378,10 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
     // attacked. The `.spent` write ends the attack permission; the marker itself
     // survives so the General keeps the "influenced (seize)" credit for this fight.
     state.units.defender = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       seizeGrantedBy: { generalDefinitionId: 'gen_ramesses', turn: 3, spent: true },
     };
-    state.civilizations['ai-1'].generalHistory = [historyEntry('general-1', 'gen_ramesses')];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [historyEntry('general-1', 'gen_ramesses')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2392,11 +2393,11 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
   it('merges both reasons into one sorted battle-influenced when a participant carries an active hold and a Seize grant from the same General', () => {
     const state = makeRewardState();
     state.units.attacker = {
-      ...state.units.attacker,
+      ...fixtureValue(state.units.attacker),
       lastStandHold: activeHold('gen_sun_tzu'),
       seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 3 },
     };
-    state.civilizations['player'].generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
+    fixtureValue(state.civilizations['player']).generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2407,8 +2408,8 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('gives no battle-influenced credit for a Seize grant from a prior turn', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 2 } };
-    state.civilizations['player'].generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 2 } };
+    fixtureValue(state.civilizations['player']).generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2418,10 +2419,10 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
   it('gives no battle-influenced credit for an expired Last Stand hold', () => {
     const state = makeRewardState();
     state.units.attacker = {
-      ...state.units.attacker,
+      ...fixtureValue(state.units.attacker),
       lastStandHold: { formationId: 'f1', defenseBonusMultiplier: 1.15, expiresTurn: 2, generalDefinitionId: 'gen_sun_tzu' },
     };
-    state.civilizations['player'].generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
+    fixtureValue(state.civilizations['player']).generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2434,8 +2435,8 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
       ...createUnit('great_general', 'player', { q: 0, r: 0 }, mkC()),
       id: 'general-1', generalDefinitionId: 'gen_sun_tzu',
     };
-    state.civilizations['player'].units = ['attacker', 'general-1'];
-    state.civilizations['player'].generalHistory = [historyEntry('general-1', 'gen_sun_tzu')];
+    fixtureValue(state.civilizations['player']).units = ['attacker', 'general-1'];
+    fixtureValue(state.civilizations['player']).generalHistory = [historyEntry('general-1', 'gen_sun_tzu')];
 
     const applied = applyCombatOutcomeToState(state, LETHAL, 64);
 
@@ -2444,11 +2445,11 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('records city-defended for an influencing General when the defender holds an owned city tile, survives, and the attacker does not', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, lastStandHold: activeHold('gen_ramesses') };
+    state.units.defender = { ...fixtureValue(state.units.defender), lastStandHold: activeHold('gen_ramesses') };
     state.cities['c1'] = {
       id: 'c1', name: 'Thebes', owner: 'ai-1', position: { q: 1, r: 0 },
     } as unknown as GameState['cities'][string];
-    state.civilizations['ai-1'].generalHistory = [historyEntry('general-1', 'gen_ramesses')];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [historyEntry('general-1', 'gen_ramesses')];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 100, defenderDamage: 10,
       attackerSurvived: false, defenderSurvived: true, attackerStrength: 20, defenderStrength: 20,
@@ -2466,11 +2467,11 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('records no city-defended when the attacker also survives the assault on the city tile', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, lastStandHold: activeHold('gen_ramesses') };
+    state.units.defender = { ...fixtureValue(state.units.defender), lastStandHold: activeHold('gen_ramesses') };
     state.cities['c1'] = {
       id: 'c1', name: 'Thebes', owner: 'ai-1', position: { q: 1, r: 0 },
     } as unknown as GameState['cities'][string];
-    state.civilizations['ai-1'].generalHistory = [historyEntry('general-1', 'gen_ramesses')];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [historyEntry('general-1', 'gen_ramesses')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2481,11 +2482,11 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('records no city-defended when the tile is a city the defender does not own', () => {
     const state = makeRewardState();
-    state.units.defender = { ...state.units.defender, lastStandHold: activeHold('gen_ramesses') };
+    state.units.defender = { ...fixtureValue(state.units.defender), lastStandHold: activeHold('gen_ramesses') };
     state.cities['c1'] = {
       id: 'c1', name: 'Thebes', owner: 'player', position: { q: 1, r: 0 },
     } as unknown as GameState['cities'][string];
-    state.civilizations['ai-1'].generalHistory = [historyEntry('general-1', 'gen_ramesses')];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [historyEntry('general-1', 'gen_ramesses')];
     const result: CombatResult = {
       attackerId: 'attacker', defenderId: 'defender', attackerDamage: 100, defenderDamage: 10,
       attackerSurvived: false, defenderSurvived: true, attackerStrength: 20, defenderStrength: 20,
@@ -2499,10 +2500,10 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
 
   it('credits two different Generals on opposite sides, each on their own civ ledger', () => {
     const state = makeRewardState();
-    state.units.attacker = { ...state.units.attacker, seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 3 } };
-    state.units.defender = { ...state.units.defender, lastStandHold: activeHold('gen_ramesses') };
-    state.civilizations['player'].generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
-    state.civilizations['ai-1'].generalHistory = [historyEntry('gen-a', 'gen_ramesses')];
+    state.units.attacker = { ...fixtureValue(state.units.attacker), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 3 } };
+    state.units.defender = { ...fixtureValue(state.units.defender), lastStandHold: activeHold('gen_ramesses') };
+    fixtureValue(state.civilizations['player']).generalHistory = [historyEntry('gen-p', 'gen_sun_tzu')];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [historyEntry('gen-a', 'gen_ramesses')];
 
     const applied = applyCombatOutcomeToState(state, GLANCING, 64);
 
@@ -2517,14 +2518,14 @@ describe('#887 MR1 — combat career events (unit-saved, battle-influenced, city
   it('still performs the lethal-save but records no attribution for a pre-#887 hold that carries no generalDefinitionId', () => {
     const state = makeRewardState();
     state.units.defender = {
-      ...state.units.defender,
+      ...fixtureValue(state.units.defender),
       lastStandHold: { formationId: 'f1', defenseBonusMultiplier: 1.15, expiresTurn: 3 },
     };
-    state.civilizations['ai-1'].generalHistory = [historyEntry('general-1', 'gen_ramesses')];
+    fixtureValue(state.civilizations['ai-1']).generalHistory = [historyEntry('general-1', 'gen_ramesses')];
 
     const applied = applyCombatOutcomeToState(state, LETHAL, 64);
 
-    expect(applied.state.units.defender.health).toBe(1);
+    expect(fixtureValue(applied.state.units.defender).health).toBe(1);
     expect(eventsFor(applied.state, 'ai-1', 'gen_ramesses')).toEqual([]);
   });
 });
@@ -2542,7 +2543,7 @@ describe('beast slay is a consequence of the kill, not of the caller (#1014)', (
     const hero = { ...createUnit('warrior', slayerCivId, { q: 11, r: 10 }, mkC()), id: 'hero-1', health: 100 };
     const beast = { ...createUnit('warrior', BEAST_OWNER, { q: 10, r: 10 }, mkC()), id: 'beast-1', type: 'beast_boar' as const, health: 1 };
     state.units = { [hero.id]: hero, [beast.id]: beast };
-    state.civilizations[slayerCivId].units = [hero.id];
+    fixtureValue(state.civilizations[slayerCivId]).units = [hero.id];
     const lair: BeastLair = {
       id: 'lair-giant_boar', beastId: 'giant_boar', position: { q: 10, r: 10 },
       status: 'awake', strength: 0, unitIds: [beast.id],
@@ -2562,19 +2563,19 @@ describe('beast slay is a consequence of the kill, not of the caller (#1014)', (
 
   it('slays the lair when a NON-player executor kills the beast as the defender', () => {
     const { state, result, slayerCivId } = beastFight({ beastIsDefender: true });
-    const goldBefore = state.civilizations[slayerCivId].gold;
+    const goldBefore = fixtureValue(state.civilizations[slayerCivId]).gold;
 
     const applied = applyCombatOutcomeToState(state, result, 7);
 
     expect(applied.defenderDefeated).toBe(true);
     expect(applied.state.units['beast-1']).toBeUndefined();
     const lair = applied.state.beasts!.lairs['lair-giant_boar'];
-    expect(lair.status).toBe('slain');
-    expect(lair.unitIds).toEqual([]);
-    expect(lair.slainBy).toBe(slayerCivId);
+    expect(fixtureValue(lair).status).toBe('slain');
+    expect(fixtureValue(lair).unitIds).toEqual([]);
+    expect(fixtureValue(lair).slainBy).toBe(slayerCivId);
     expect(applied.beastsSlain).toHaveLength(1);
     expect(applied.beastsSlain[0]).toMatchObject({ lairId: 'lair-giant_boar', slayerCivId });
-    expect(applied.state.civilizations[slayerCivId].gold).toBeGreaterThan(goldBefore);
+    expect(fixtureValue(applied.state.civilizations[slayerCivId]).gold).toBeGreaterThan(goldBefore);
   });
 
   it('slays the lair when the beast dies on its own counterattack (it was the attacker)', () => {
@@ -2583,8 +2584,8 @@ describe('beast slay is a consequence of the kill, not of the caller (#1014)', (
     const applied = applyCombatOutcomeToState(state, result, 7);
 
     expect(applied.attackerDefeated).toBe(true);
-    expect(applied.state.beasts!.lairs['lair-giant_boar'].status).toBe('slain');
-    expect(applied.state.beasts!.lairs['lair-giant_boar'].slainBy).toBe(slayerCivId);
+    expect(fixtureValue(applied.state.beasts!.lairs['lair-giant_boar']).status).toBe('slain');
+    expect(fixtureValue(applied.state.beasts!.lairs['lair-giant_boar']).slainBy).toBe(slayerCivId);
     expect(applied.beastsSlain).toHaveLength(1);
   });
 
@@ -2592,7 +2593,7 @@ describe('beast slay is a consequence of the kill, not of the caller (#1014)', (
     const { state, result } = beastFight({ beastIsDefender: true });
     const survived = applyCombatOutcomeToState(state, { ...result, defenderSurvived: true, defenderDamage: 10 }, 7);
     expect(survived.beastsSlain).toEqual([]);
-    expect(survived.state.beasts!.lairs['lair-giant_boar'].status).toBe('awake');
+    expect(fixtureValue(survived.state.beasts!.lairs['lair-giant_boar']).status).toBe('awake');
 
     const noBeasts = { ...state, beasts: undefined };
     const plain = applyCombatOutcomeToState(noBeasts, result, 7);
@@ -2618,11 +2619,11 @@ describe('beast slay is a consequence of the kill, not of the caller (#1014)', (
     const { recordBeastSlain } = await import('@/systems/beast-system');
     const { state, result, slayerCivId } = beastFight({ beastIsDefender: true });
     const applied = applyCombatOutcomeToState(state, result, 7);
-    const goldAfterCombat = applied.state.civilizations[slayerCivId].gold;
+    const goldAfterCombat = fixtureValue(applied.state.civilizations[slayerCivId]).gold;
 
     const again = recordBeastSlain(applied.state, state.units['beast-1']!, state.units['hero-1']!);
 
     expect(again.slain).toBeUndefined();
-    expect(again.state.civilizations[slayerCivId].gold).toBe(goldAfterCombat);
+    expect(fixtureValue(again.state.civilizations[slayerCivId]).gold).toBe(goldAfterCombat);
   });
 });

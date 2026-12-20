@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -31,7 +32,7 @@ describe('#995 assertBilateralWar validator', () => {
   function twoCivStateAtWar(): GameState {
     const state = newGame('995-validator');
     const [a, b] = majorIds(state, 2);
-    return declareMajorWar(state, a, b, new EventBus());
+    return declareMajorWar(state, fixtureValue(a), fixtureValue(b), new EventBus());
   }
 
   it('passes on a well-formed bilateral war', () => {
@@ -41,28 +42,28 @@ describe('#995 assertBilateralWar validator', () => {
   it('catches a one-sided war', () => {
     const state = twoCivStateAtWar();
     const [, b] = majorIds(state, 2);
-    state.civilizations[b].diplomacy.atWarWith = []; // drop the reciprocal side
+    fixtureValue(state.civilizations[fixtureValue(b)]).diplomacy.atWarWith = []; // drop the reciprocal side
     expect(() => assertBilateralWar(state)).toThrow(/one-sided war: .*\b/);
   });
 
   it('catches a duplicate entry', () => {
     const state = twoCivStateAtWar();
     const [a, b] = majorIds(state, 2);
-    state.civilizations[a].diplomacy.atWarWith = [b, b];
+    fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.atWarWith = [fixtureValue(b), fixtureValue(b)];
     expect(() => assertBilateralWar(state)).toThrow(/duplicate entry/);
   });
 
   it('catches a self-directed war', () => {
     const state = newGame('995-self');
     const [a] = majorIds(state, 1);
-    state.civilizations[a].diplomacy.atWarWith = [a];
+    fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.atWarWith = [fixtureValue(a)];
     expect(() => assertBilateralWar(state)).toThrow(/at war with itself/);
   });
 
   it('catches a war with an unknown major civ id', () => {
     const state = newGame('995-unknown');
     const [a] = majorIds(state, 1);
-    state.civilizations[a].diplomacy.atWarWith = ['ai-ghost'];
+    fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.atWarWith = ['ai-ghost'];
     expect(() => assertBilateralWar(state)).toThrow(/unknown major civ/);
   });
 });
@@ -71,58 +72,58 @@ describe('#995 every war-state mutation path stays bilateral', () => {
   it('declareMajorWar writes both sides and dedupes a repeat declaration', () => {
     const state = newGame('995-declare');
     const [a, b] = majorIds(state, 2);
-    let next = declareMajorWar(state, a, b, new EventBus());
-    expect(isAtWar(next.civilizations[a].diplomacy, b)).toBe(true);
-    expect(isAtWar(next.civilizations[b].diplomacy, a)).toBe(true);
-    next = declareMajorWar(next, a, b, new EventBus()); // repeat
-    expect(next.civilizations[a].diplomacy.atWarWith.filter(id => id === b)).toHaveLength(1);
+    let next = declareMajorWar(state, fixtureValue(a), fixtureValue(b), new EventBus());
+    expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(a)]).diplomacy, fixtureValue(b))).toBe(true);
+    expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(b)]).diplomacy, fixtureValue(a))).toBe(true);
+    next = declareMajorWar(next, fixtureValue(a), fixtureValue(b), new EventBus()); // repeat
+    expect(fixtureValue(next.civilizations[fixtureValue(a)]).diplomacy.atWarWith.filter(id => id === b)).toHaveLength(1);
     expect(() => assertBilateralWar(next)).not.toThrow();
   });
 
   it('makeMajorPeace clears both sides; repeated peace is a safe no-op', () => {
     const state = newGame('995-peace');
     const [a, b] = majorIds(state, 2);
-    let next = declareMajorWar(state, a, b, new EventBus());
-    next = makeMajorPeace(next, a, b);
-    expect(isAtWar(next.civilizations[a].diplomacy, b)).toBe(false);
-    expect(isAtWar(next.civilizations[b].diplomacy, a)).toBe(false);
-    expect(makeMajorPeace(next, a, b)).toBe(next); // idempotent
+    let next = declareMajorWar(state, fixtureValue(a), fixtureValue(b), new EventBus());
+    next = makeMajorPeace(next, fixtureValue(a), fixtureValue(b));
+    expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(a)]).diplomacy, fixtureValue(b))).toBe(false);
+    expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(b)]).diplomacy, fixtureValue(a))).toBe(false);
+    expect(makeMajorPeace(next, fixtureValue(a), fixtureValue(b))).toBe(next); // idempotent
     expect(() => assertBilateralWar(next)).not.toThrow();
   });
 
   it('a scenario diplomacy step (war then peace) is bilateral', () => {
     const state = newGame('995-scenario');
     const [a, b] = majorIds(state, 2);
-    let next = applyDiplomacyStep(state, { kind: 'diplomacy', civA: a, civB: b, status: 'war' });
-    expect(isAtWar(next.civilizations[a].diplomacy, b)).toBe(true);
-    expect(isAtWar(next.civilizations[b].diplomacy, a)).toBe(true);
-    next = applyDiplomacyStep(next, { kind: 'diplomacy', civA: a, civB: b, status: 'peace' });
+    let next = applyDiplomacyStep(state, { kind: 'diplomacy', civA: fixtureValue(a), civB: fixtureValue(b), status: 'war' });
+    expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(a)]).diplomacy, fixtureValue(b))).toBe(true);
+    expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(b)]).diplomacy, fixtureValue(a))).toBe(true);
+    next = applyDiplomacyStep(next, { kind: 'diplomacy', civA: fixtureValue(a), civB: fixtureValue(b), status: 'peace' });
     expect(() => assertBilateralWar(next)).not.toThrow();
-    expect(next.civilizations[a].diplomacy.atWarWith).not.toContain(b);
+    expect(fixtureValue(next.civilizations[fixtureValue(a)]).diplomacy.atWarWith).not.toContain(b);
   });
 
   it('vassal auto-war onto an overlord\'s enemy stays bilateral on every pair', () => {
     const state = newGame('995-vassal');
     const [overlordId, vassalId, enemyId] = majorIds(state, 3);
     // overlord already at war with enemy
-    let next = declareMajorWar(state, overlordId, enemyId, new EventBus());
+    let next = declareMajorWar(state, fixtureValue(overlordId), fixtureValue(enemyId), new EventBus());
     // form vassalage overlord<-vassal, then propagate consequences
     const { vassalState, overlordState } = acceptVassalage(
-      next.civilizations[vassalId].diplomacy,
-      next.civilizations[overlordId].diplomacy,
-      vassalId, overlordId, next.turn,
+      fixtureValue(next.civilizations[fixtureValue(vassalId)]).diplomacy,
+      fixtureValue(next.civilizations[fixtureValue(overlordId)]).diplomacy,
+      fixtureValue(vassalId), fixtureValue(overlordId), next.turn,
     );
     next = {
       ...next,
       civilizations: {
         ...next.civilizations,
-        [vassalId]: { ...next.civilizations[vassalId], diplomacy: vassalState },
-        [overlordId]: { ...next.civilizations[overlordId], diplomacy: overlordState },
+        [fixtureValue(vassalId)]: { ...fixtureValue(next.civilizations[fixtureValue(vassalId)]), diplomacy: vassalState },
+        [fixtureValue(overlordId)]: { ...fixtureValue(next.civilizations[fixtureValue(overlordId)]), diplomacy: overlordState },
       },
     };
     // declareMajorWar runs applyVassalageWarConsequences; re-declare a no-op war to trigger it,
     // or call the exported consequence path via another declare on the overlord.
-    next = declareMajorWar(next, overlordId, enemyId, new EventBus());
+    next = declareMajorWar(next, fixtureValue(overlordId), fixtureValue(enemyId), new EventBus());
     expect(() => assertBilateralWar(next)).not.toThrow();
   });
 
@@ -131,14 +132,14 @@ describe('#995 every war-state mutation path stays bilateral', () => {
     const [a, b, c] = majorIds(state, 3);
     const bus = new EventBus();
     const steps: Array<(s: GameState) => GameState> = [
-      s => declareMajorWar(s, a, b, bus),
-      s => declareMajorWar(s, a, c, bus),
-      s => declareMajorWar(s, b, c, bus),
-      s => makeMajorPeace(s, a, b),
-      s => declareMajorWar(s, a, b, bus),
-      s => makeMajorPeace(s, b, c),
-      s => makeMajorPeace(s, a, c),
-      s => makeMajorPeace(s, a, b),
+      s => declareMajorWar(s, fixtureValue(a), fixtureValue(b), bus),
+      s => declareMajorWar(s, fixtureValue(a), fixtureValue(c), bus),
+      s => declareMajorWar(s, fixtureValue(b), fixtureValue(c), bus),
+      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(b)),
+      s => declareMajorWar(s, fixtureValue(a), fixtureValue(b), bus),
+      s => makeMajorPeace(s, fixtureValue(b), fixtureValue(c)),
+      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(c)),
+      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(b)),
     ];
     for (const [i, step] of steps.entries()) {
       state = step(state);
@@ -146,7 +147,7 @@ describe('#995 every war-state mutation path stays bilateral', () => {
     }
     // fully at peace again
     for (const id of [a, b, c]) {
-      expect(state.civilizations[id].diplomacy.atWarWith).toEqual([]);
+      expect(fixtureValue(state.civilizations[fixtureValue(id)]).diplomacy.atWarWith).toEqual([]);
     }
   });
 });
@@ -155,14 +156,14 @@ describe('#995 save normalisation cannot yield a one-sided major war', () => {
   it('normalizeBilateralWar drops orphan / dupe / self entries and passes the validator', () => {
     const state = newGame('995-repair');
     const [a, b, c] = majorIds(state, 3);
-    state.civilizations[a].diplomacy.atWarWith = [b, b, a, 'ai-ghost']; // dupe + self + dangling
-    state.civilizations[b].diplomacy.atWarWith = [];                    // orphaned a→b
-    state.civilizations[c].diplomacy.atWarWith = [a];                   // orphaned c→a
+    fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.atWarWith = [fixtureValue(b), fixtureValue(b), fixtureValue(a), 'ai-ghost']; // dupe + self + dangling
+    fixtureValue(state.civilizations[fixtureValue(b)]).diplomacy.atWarWith = [];                    // orphaned a→b
+    fixtureValue(state.civilizations[fixtureValue(c)]).diplomacy.atWarWith = [fixtureValue(a)];                   // orphaned c→a
 
     const repaired = normalizeBilateralWar(state);
 
-    expect(repaired.civilizations[a].diplomacy.atWarWith).toEqual([]);
-    expect(repaired.civilizations[c].diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(repaired.civilizations[fixtureValue(a)]).diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(repaired.civilizations[fixtureValue(c)]).diplomacy.atWarWith).toEqual([]);
     expect(() => assertBilateralWar(repaired)).not.toThrow();
   });
 
@@ -170,18 +171,18 @@ describe('#995 save normalisation cannot yield a one-sided major war', () => {
     const state = newGame('995-repair-mc');
     const [a] = majorIds(state, 1);
     const mcId = Object.keys(state.minorCivs)[0];
-    state.civilizations[a].diplomacy.atWarWith = [mcId, mcId]; // dupe of a legit minor-civ war
+    fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.atWarWith = [fixtureValue(mcId), fixtureValue(mcId)]; // dupe of a legit minor-civ war
     const repaired = normalizeBilateralWar(state);
-    expect(repaired.civilizations[a].diplomacy.atWarWith).toEqual([mcId]);
+    expect(fixtureValue(repaired.civilizations[fixtureValue(a)]).diplomacy.atWarWith).toEqual([mcId]);
   });
 
   it('a one-sided war in a persisted save is gone after normalizeLoadedState', () => {
     const state = newGame('995-save-load');
     const [a, b] = majorIds(state, 2);
-    state.civilizations[a].diplomacy.atWarWith = [b];
-    state.civilizations[b].diplomacy.atWarWith = []; // one-sided on disk
+    fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.atWarWith = [fixtureValue(b)];
+    fixtureValue(state.civilizations[fixtureValue(b)]).diplomacy.atWarWith = []; // one-sided on disk
     const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
     expect(() => assertBilateralWar(loaded)).not.toThrow();
-    expect(loaded.civilizations[a].diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(loaded.civilizations[fixtureValue(a)]).diplomacy.atWarWith).toEqual([]);
   });
 });

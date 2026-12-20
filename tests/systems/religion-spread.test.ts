@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
@@ -87,7 +88,7 @@ describe('#591 MR4 — getStrongestPressure', () => {
   it('applies the Fervor multiplier to accrual', () => {
     const { state, civId, templeCity } = makeReligionFixture();
     const founded = foundReligion(state, civId, templeCity, new EventBus());
-    const withFervor = { ...founded, religions: { ...founded.religions, [`religion-${civId}`]: { ...founded.religions![`religion-${civId}`], boon: 'fervor' as const } } };
+    const withFervor = { ...founded, religions: { ...fixtureValue(founded.religions), [`religion-${civId}`]: { ...fixtureValue(founded.religions![`religion-${civId}`]), boon: 'fervor' as const } } };
     const withNeighbor = addCity(withFervor, 'own-neighbor', civId, { q: 6, r: 0 });
     const pressure = getStrongestPressure(withNeighbor, 'own-neighbor');
     expect(pressure!.accrual).toBe(Math.round(15 * 1.25));
@@ -100,7 +101,7 @@ describe('#591 MR4 — processReligionTurn', () => {
     const founded = foundReligion(state, civId, templeCity, new EventBus());
     const withNeighbor = addCity(founded, 'own-neighbor', civId, { q: 6, r: 0 });
     const next = processReligionTurn(withNeighbor, new EventBus());
-    expect(next.cityFaith!['own-neighbor'].conversionProgress).toEqual({ [`religion-${civId}`]: 15 });
+    expect(fixtureValue(next.cityFaith!['own-neighbor']).conversionProgress).toEqual({ [`religion-${civId}`]: 15 });
   });
 
   it('converts a city at >= threshold points, fires religion:city-converted, starts anti-flip-flop cooldown', () => {
@@ -148,7 +149,7 @@ describe('#591 MR4 — processReligionTurn', () => {
     // deliberate investment toward one religion is never wiped by ambient pressure
     // pointing elsewhere in the same turn).
     const next = processReligionTurn(working, new EventBus());
-    expect(next.cityFaith!.contested.conversionProgress).toEqual({
+    expect(fixtureValue(next.cityFaith!.contested).conversionProgress).toEqual({
       [`religion-${civId}`]: 50,
       [`religion-${otherCivId}`]: 14,
     });
@@ -175,7 +176,7 @@ describe('#591 MR4 — processReligionTurn', () => {
       working = processReligionTurn(working, new EventBus());
     }
     // 3 turns * 15/turn = 45, not frozen at 15 after turn 1.
-    expect(working.cityFaith!['own-neighbor'].conversionProgress).toEqual({ [`religion-${civId}`]: 45 });
+    expect(fixtureValue(working.cityFaith!['own-neighbor']).conversionProgress).toEqual({ [`religion-${civId}`]: 45 });
   });
 
   it('does not re-touch a city that already fully converted (settled follower, no conversionProgress)', () => {

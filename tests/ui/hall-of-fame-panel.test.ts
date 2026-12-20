@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -69,8 +70,8 @@ describe('hall of fame panel', () => {
     const [active, ended] = [makeEntry({ generalDefinitionId: 'x', status: 'active', bookendEnd: undefined }), makeEntry({ generalDefinitionId: 'y', status: 'retired' })];
     createHallOfFamePanel(container, [active, ended], { onClose: () => {} });
     const cards = container.querySelectorAll<HTMLDetailsElement>('[data-hall-of-fame-entry]');
-    expect(cards[0].open).toBe(true);
-    expect(cards[1].open).toBe(false);
+    expect(fixtureValue(cards[0]).open).toBe(true);
+    expect(fixtureValue(cards[1]).open).toBe(false);
   });
 
   it('shows no dangling separator for a General with no recorded deeds (any status)', () => {

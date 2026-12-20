@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import {
@@ -88,7 +89,7 @@ describe('normalizeNationalProjects', () => {
 
     const normalized = normalizeNationalProjects(state);
     expect(normalized.builtNationalProjects).toEqual({});
-    expect(normalized.cities.seat.buildings).not.toContain('regional_capital');
+    expect(fixtureValue(normalized.cities.seat).buildings).not.toContain('regional_capital');
   });
 });
 
@@ -300,8 +301,8 @@ describe('expireNationalProjects', () => {
     expect(expired).toHaveLength(1);
     expect(expired[0]).toEqual({ civId: 'p1', cityId: 'city1', buildingId: 'royal_academy' });
     expect(next.builtNationalProjects?.['p1:royal_academy']).toBeUndefined();
-    expect(next.cities['city1'].buildings).not.toContain('royal_academy');
-    expect(next.cities['city1'].buildings).toContain('library');
+    expect(fixtureValue(next.cities['city1']).buildings).not.toContain('royal_academy');
+    expect(fixtureValue(next.cities['city1']).buildings).toContain('library');
   });
 
   it('#591 MR4: never expires a milestone NP (sacred_council), even far past the normal delta>=3 threshold', () => {
@@ -323,7 +324,7 @@ describe('expireNationalProjects', () => {
     const { state: next, expired } = expireNationalProjects(state, 20);
     expect(expired).toHaveLength(0);
     expect(next.builtNationalProjects?.['p1:sacred_council']).toBeDefined();
-    expect(next.cities['city1'].buildings).toContain('sacred_council');
+    expect(fixtureValue(next.cities['city1']).buildings).toContain('sacred_council');
   });
 });
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, VisibilityMap } from '@/core/types';
@@ -9,10 +10,10 @@ function makeState(): GameState {
   for (const tile of Object.values(state.map.tiles)) {
     tile.wonder = null;
   }
-  state.map.tiles[hexKey({ q: 0, r: 0 })].wonder = 'great_volcano';
+  fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = { great_volcano: 'player' };
   state.wonderDiscoverers = { great_volcano: ['player'] };
-  state.civilizations.player.visibility = {
+  fixtureValue(state.civilizations.player).visibility = {
     tiles: { '0,0': 'visible' },
   } as VisibilityMap;
   return state;
@@ -38,7 +39,7 @@ describe('wonder-atlas-intent', () => {
 
   it('does not open the Atlas for unexplored wonder tiles', () => {
     const state = makeState();
-    state.civilizations.player.visibility = {
+    fixtureValue(state.civilizations.player).visibility = {
       tiles: { '0,0': 'unexplored' },
     } as VisibilityMap;
 
@@ -47,8 +48,8 @@ describe('wonder-atlas-intent', () => {
 
   it('opens from last-seen fog when the viewer-safe snapshot contains the discovered wonder', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 0, r: 0 })].wonder = null;
-    state.civilizations.player.visibility = {
+    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
+    fixtureValue(state.civilizations.player).visibility = {
       tiles: { '0,0': 'fog' },
       lastSeen: {
         '0,0': {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
   getPreparedAssignmentProfile,
@@ -125,7 +126,7 @@ function setupVisibleDefendedCapture(
   options: { archery?: boolean; garrison?: boolean } = {},
 ) {
   const state = createNewGame(undefined, seed, 'small');
-  const civ = state.civilizations['ai-1'];
+  const civ = fixtureValue(state.civilizations['ai-1']);
   const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
   const targetTile = Object.values(state.map.tiles)
     .filter(tile =>
@@ -138,7 +139,7 @@ function setupVisibleDefendedCapture(
   state.cities[ownCity.id] = ownCity;
   state.cities[targetCity.id] = targetCity;
   civ.cities = [ownCity.id];
-  state.civilizations.player.cities = [targetCity.id];
+  fixtureValue(state.civilizations.player).cities = [targetCity.id];
   for (const unitId of [...civ.units]) {
     if (UNIT_DEFINITIONS[state.units[unitId]!.type].strength > 0) {
       delete state.units[unitId];
@@ -151,7 +152,7 @@ function setupVisibleDefendedCapture(
   if (options.garrison !== false) {
     const garrison = createUnit('warrior', 'player', targetCity.position, state.idCounters);
     state.units[garrison.id] = garrison;
-    state.civilizations.player.units.push(garrison.id);
+    fixtureValue(state.civilizations.player).units.push(garrison.id);
   }
   civ.knownCivilizations = ['player'];
   civ.diplomacy.atWarWith = ['player'];
@@ -170,7 +171,7 @@ describe('prepared major-civilization planning', () => {
         civType: 'rome', mapSize: 'small', opponentCount: 1,
         gameTitle: 'Spy procurement', seed: 'prepared-spy-procurement',
       });
-      const civ = state.civilizations['ai-1'];
+      const civ = fixtureValue(state.civilizations['ai-1']);
       civ.civType = 'egypt';
       civ.techState.completed = ['espionage-scouting', 'espionage-informants'];
       civ.gold = 0;
@@ -196,19 +197,19 @@ describe('prepared major-civilization planning', () => {
       const result = processNonHumanMajorRound(state, new EventBus());
 
       expect(result.planningErrors).toEqual([]);
-      expect(civ.cities.flatMap(id => result.state.cities[id].productionQueue)
+      expect(fixtureValue(civ).cities.flatMap(id => fixtureValue(result.state.cities[id]).productionQueue)
         .filter(itemId => isSpyUnitType(itemId as UnitType))).toEqual(['spy_informant']);
     });
 
     it('asks for a second operative so one can defend and one can operate (#1722)', () => {
       const { state, civ } = spyProcurementGame();
       const created = createSpyFromUnit(
-        state.espionage![civ.id], 'fielded-spy', civ.id, 'spy_informant', 'fielded',
+        fixtureValue(state.espionage![fixtureValue(civ).id]), 'fielded-spy', fixtureValue(civ).id, 'spy_informant', 'fielded',
       );
       created.spy.status = 'stationed';
-      state.espionage![civ.id] = created.state;
+      state.espionage![fixtureValue(civ).id] = created.state;
 
-      const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+      const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
         .find(entry => entry.role === 'espionage');
 
       expect(demand?.missing).toBe(1);
@@ -216,19 +217,19 @@ describe('prepared major-civilization planning', () => {
 
     it('stops asking once the two-operative roster is full (#1722)', () => {
       const { state, civ } = spyProcurementGame();
-      let aiEsp = state.espionage![civ.id];
-      ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'fielded-spy-1', civ.id, 'spy_informant', 'one'));
-      ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'fielded-spy-2', civ.id, 'spy_informant', 'two'));
-      state.espionage![civ.id] = {
+      let aiEsp = state.espionage![fixtureValue(civ).id];
+      ({ state: aiEsp } = createSpyFromUnit(fixtureValue(aiEsp), 'fielded-spy-1', fixtureValue(civ).id, 'spy_informant', 'one'));
+      ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'fielded-spy-2', fixtureValue(civ).id, 'spy_informant', 'two'));
+      state.espionage![fixtureValue(civ).id] = {
         ...aiEsp,
         spies: {
           ...aiEsp.spies,
-          'fielded-spy-1': { ...aiEsp.spies['fielded-spy-1'], status: 'stationed' },
-          'fielded-spy-2': { ...aiEsp.spies['fielded-spy-2'], status: 'stationed' },
+          'fielded-spy-1': { ...fixtureValue(aiEsp.spies['fielded-spy-1']), status: 'stationed' },
+          'fielded-spy-2': { ...fixtureValue(aiEsp.spies['fielded-spy-2']), status: 'stationed' },
         },
       };
 
-      const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+      const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
         .find(entry => entry.role === 'espionage');
 
       expect(demand?.missing ?? 0).toBe(0);
@@ -236,14 +237,14 @@ describe('prepared major-civilization planning', () => {
 
     it('never exceeds the tech-gated spy slot count', () => {
       const { state, civ } = spyProcurementGame();
-      state.espionage![civ.id].maxSpies = 1;
+      fixtureValue(state.espionage![fixtureValue(civ).id]).maxSpies = 1;
       const created = createSpyFromUnit(
-        state.espionage![civ.id], 'only-slot-spy', civ.id, 'spy_informant', 'only-slot',
+        fixtureValue(state.espionage![fixtureValue(civ).id]), 'only-slot-spy', fixtureValue(civ).id, 'spy_informant', 'only-slot',
       );
       created.spy.status = 'stationed';
-      state.espionage![civ.id] = created.state;
+      state.espionage![fixtureValue(civ).id] = created.state;
 
-      const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+      const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
         .find(entry => entry.role === 'espionage');
 
       expect(demand?.missing ?? 0).toBe(0);
@@ -251,12 +252,12 @@ describe('prepared major-civilization planning', () => {
 
     it('defers spy procurement during domination even before a capture plan exists', () => {
       const { state, civ } = spyProcurementGame();
-      civ.civType = 'rome';
-      addSpacedCities(state, civ.id, 5);
+      fixtureValue(civ).civType = 'rome';
+      addSpacedCities(state, fixtureValue(civ).id, 5);
 
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
-      expect(civ.diplomacy.atWarWith).toEqual([]);
+      expect(fixtureValue(civ).diplomacy.atWarWith).toEqual([]);
       expect(prepared.nationalIntent.current).toBe('dominate');
       expect(prepared.portfolio.primaryPlan?.objective).not.toBe('capture');
       expect(prepared.forceDemands.some(demand => demand.role === 'espionage')).toBe(false);
@@ -264,18 +265,18 @@ describe('prepared major-civilization planning', () => {
 
     it('releases a spy queue when war starts after peacetime planning', () => {
       const { state, civ } = spyProcurementGame();
-      const cityId = civ.cities[0];
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const cityId = fixtureValue(civ).cities[0];
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
       expect(prepared.forceDemands.some(demand => demand.role === 'espionage' && demand.missing === 1)).toBe(true);
-      const queued = enqueueCityProduction(state, cityId, 'spy_informant');
+      const queued = enqueueCityProduction(state, fixtureValue(cityId), 'spy_informant');
       expect(queued.ok).toBe(true);
-      queued.state.civilizations[civ.id].diplomacy.atWarWith = ['player'];
-      queued.state.civilizations.player.diplomacy.atWarWith = [civ.id];
+      fixtureValue(queued.state.civilizations[fixtureValue(civ).id]).diplomacy.atWarWith = ['player'];
+      fixtureValue(queued.state.civilizations.player).diplomacy.atWarWith = [fixtureValue(civ).id];
 
       const result = processPreparedAITurn(queued.state, prepared, new EventBus());
 
-      expect(result.state.cities[cityId].productionQueue[0]).toBeDefined();
-      expect(civ.cities.flatMap(id => result.state.cities[id].productionQueue)
+      expect(fixtureValue(result.state.cities[fixtureValue(cityId)]).productionQueue[0]).toBeDefined();
+      expect(fixtureValue(civ).cities.flatMap(id => fixtureValue(result.state.cities[id]).productionQueue)
         .some(itemId => isSpyUnitType(itemId as UnitType))).toBe(false);
     });
   });
@@ -299,8 +300,8 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, `prepared-anti-armor-${challenge}`, 'small');
     const civ = state.civilizations['ai-1'];
     state.opponentChallenge = challenge;
-    civ.knownCivilizations = ['player'];
-    civ.diplomacy.atWarWith = ['player'];
+    fixtureValue(civ).knownCivilizations = ['player'];
+    fixtureValue(civ).diplomacy.atWarWith = ['player'];
     const tiles = Object.values(state.map.tiles)
       .filter(tile => tile.terrain !== 'mountain')
       .slice(0, 3);
@@ -308,11 +309,11 @@ describe('prepared major-civilization planning', () => {
       const tank = createUnit('tank', 'player', tile.coord, state.idCounters);
       tank.id = `observed-tank-${index}`;
       state.units[tank.id] = tank;
-      state.civilizations.player.units.push(tank.id);
-      civ.visibility.tiles[hexKey(tile.coord)] = 'visible';
+      fixtureValue(state.civilizations.player).units.push(tank.id);
+      fixtureValue(civ).visibility.tiles[hexKey(tile.coord)] = 'visible';
     }
 
-    const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+    const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
       .find(entry => entry.role === 'anti-armor');
 
     expect(demand).toMatchObject({
@@ -326,7 +327,7 @@ describe('prepared major-civilization planning', () => {
 
   it('asks for a home guard at peace, one unit at a time, up to one per city plus a roamer (#1704)', () => {
     const state = createNewGame(undefined, 'prepared-home-guard', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -365,12 +366,12 @@ describe('prepared major-civilization planning', () => {
     const tank = createUnit('tank', 'player', tile.coord, state.idCounters);
     tank.id = 'peaceful-observed-tank';
     state.units[tank.id] = tank;
-    state.civilizations.player.units.push(tank.id);
-    civ.knownCivilizations = ['player'];
-    civ.diplomacy.atWarWith = [];
-    civ.visibility.tiles[hexKey(tile.coord)] = 'visible';
+    fixtureValue(state.civilizations.player).units.push(tank.id);
+    fixtureValue(civ).knownCivilizations = ['player'];
+    fixtureValue(civ).diplomacy.atWarWith = [];
+    fixtureValue(civ).visibility.tiles[hexKey(tile.coord)] = 'visible';
 
-    const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+    const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
       .find(entry => entry.role === 'anti-armor');
 
     expect(demand).toBeUndefined();
@@ -378,14 +379,14 @@ describe('prepared major-civilization planning', () => {
 
   it('creates Mobile AA demand only for observed hostile strike aircraft, not reconnaissance', () => {
     const state = createNewGame(undefined, 'prepared-air-defense', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     civ.knownCivilizations = ['player'];
     civ.diplomacy.atWarWith = ['player'];
     const [strikeTile, reconTile] = Object.values(state.map.tiles).filter(tile => tile.terrain !== 'mountain').slice(0, 2);
     const fighter = createUnit('biplane', 'player', strikeTile!.coord, state.idCounters);
     const balloon = createUnit('observation_balloon', 'player', reconTile!.coord, state.idCounters);
     state.units[fighter.id] = fighter; state.units[balloon.id] = balloon;
-    state.civilizations.player.units.push(fighter.id, balloon.id);
+    fixtureValue(state.civilizations.player).units.push(fighter.id, balloon.id);
     civ.visibility.tiles[hexKey(strikeTile!.coord)] = 'visible';
     civ.visibility.tiles[hexKey(reconTile!.coord)] = 'visible';
 
@@ -394,7 +395,7 @@ describe('prepared major-civilization planning', () => {
     }));
 
     delete state.units[fighter.id];
-    state.civilizations.player.units = state.civilizations.player.units.filter(id => id !== fighter.id);
+    fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== fighter.id);
     expect(prepareMajorCivStrategicPlan(state, civ.id).forceDemands.some(entry => entry.role === 'air-defense')).toBe(false);
   });
 
@@ -402,7 +403,7 @@ describe('prepared major-civilization planning', () => {
   // primary plan, because the AI chose the resource without the outpost rule's tech check.
   it('pursues a resource only once it could claim it', () => {
     const state = createNewGame(undefined, 'prepared-outpost-tech', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const resourceTile = Object.values(state.map.tiles)
       .filter(tile => hexDistance(anchor, tile.coord) === 1)
@@ -423,11 +424,11 @@ describe('prepared major-civilization planning', () => {
 
   it('preserves objective-readiness demand when no current unit can fill the role', () => {
     const state = createNewGame(undefined, 'prepared-objective-demand', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    const resourceTile = Object.values(state.map.tiles)
+    const resourceTile = fixtureValue(Object.values(state.map.tiles)
       .filter(tile => hexDistance(anchor, tile.coord) === 1)
-      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]);
     resourceTile.resource = 'iron';
     resourceTile.owner = null;
     civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
@@ -452,16 +453,16 @@ describe('prepared major-civilization planning', () => {
 
   it('does not draft conquest against a peaceful neighbor', () => {
     const state = createNewGame(undefined, 'prepared-peaceful-neighbor', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const cityTile = Object.values(state.map.tiles)
       .filter(tile =>
         hexDistance(anchor, tile.coord) === 1
         && findPath(anchor, tile.coord, state.map, 'land') !== null)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-    const city = foundCity('player', cityTile.coord, state.map, state.idCounters);
+    const city = foundCity('player', fixtureValue(cityTile).coord, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities.push(city.id);
+    fixtureValue(state.civilizations.player).cities.push(city.id);
     civ.knownCivilizations = ['player'];
     civ.visibility.tiles[hexKey(city.position)] = 'visible';
 
@@ -486,7 +487,7 @@ describe('prepared major-civilization planning', () => {
         })
         : createNewGame(undefined, seed, options.mapSize ?? 'small');
       state.turn = 20;
-      const civ = state.civilizations['ai-1'];
+      const civ = fixtureValue(state.civilizations['ai-1']);
       civ.civType = options.civType;
       const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
       const targetTile = Object.values(state.map.tiles)
@@ -503,7 +504,7 @@ describe('prepared major-civilization planning', () => {
       state.cities[ownCity.id] = ownCity;
       state.cities[targetCity.id] = targetCity;
       civ.cities = [ownCity.id];
-      state.civilizations.player.cities = [targetCity.id];
+      fixtureValue(state.civilizations.player).cities = [targetCity.id];
       for (const index of [0, 1]) {
         const tank = createUnit('tank', civ.id, anchor, state.idCounters);
         tank.id = `war-intent-tank-${index}`;
@@ -521,10 +522,10 @@ describe('prepared major-civilization planning', () => {
 
     it('a warlike civilization that dislikes a weak known neighbour plans to capture its city', () => {
       const { state, civ, targetCity } = warIntentState('war-intent-aggressive', { civType: 'mongolia', relationship: -50 });
-      expect(getPersonalityWarTargets(state, civ.id, buildMajorCivPerception(state, civ.id),
-        resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(true);
+      expect(getPersonalityWarTargets(state, fixtureValue(civ).id, buildMajorCivPerception(state, fixtureValue(civ).id),
+        resolveCivDefinition(state, fixtureValue(civ).civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(true);
 
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
       expect(prepared.portfolio.primaryPlan).toMatchObject({
         objective: 'capture',
@@ -540,9 +541,9 @@ describe('prepared major-civilization planning', () => {
         civType: 'mongolia', relationship: -50, mapSize: 'large',
         minDistance: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1), minPathSteps: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1),
       });
-      expect(getPersonalityWarTargets(state, civ.id, buildMajorCivPerception(state, civ.id),
-        resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(true);
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      expect(getPersonalityWarTargets(state, fixtureValue(civ).id, buildMajorCivPerception(state, fixtureValue(civ).id),
+        resolveCivDefinition(state, fixtureValue(civ).civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(true);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
       expect(prepared.portfolio.primaryPlan).not.toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
       expect(prepared.traces[0]!.candidates.some(candidate => candidate.id === `capture:city:${targetCity.id}`)).toBe(false);
     });
@@ -567,11 +568,11 @@ describe('prepared major-civilization planning', () => {
         minDistance: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1), minPathSteps: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1),
       });
       const captureId = `capture:city:${targetCity.id}`;
-      const unwarned = prepareMajorCivStrategicPlan(state, civ.id);
+      const unwarned = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
       expect(unwarned.traces[0]!.candidates.some(candidate => candidate.id === captureId)).toBe(false);
 
-      const warned = spurned(state, civ.id);
-      const prepared = prepareMajorCivStrategicPlan(warned, civ.id);
+      const warned = spurned(state, fixtureValue(civ).id);
+      const prepared = prepareMajorCivStrategicPlan(warned, fixtureValue(civ).id);
       const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === captureId);
       expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['refused-tribute'] });
       expect(candidate!.score).toBeGreaterThan(0);
@@ -584,8 +585,8 @@ describe('prepared major-civilization planning', () => {
         civType: 'mongolia', relationship: -50, mapSize: 'large', nearest: true,
         minDistance: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1), minPathSteps: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1),
       });
-      const atWar = declareMajorWar(spurned(state, civ.id), civ.id, 'player');
-      const prepared = prepareMajorCivStrategicPlan(atWar, civ.id);
+      const atWar = declareMajorWar(spurned(state, fixtureValue(civ).id), fixtureValue(civ).id, 'player');
+      const prepared = prepareMajorCivStrategicPlan(atWar, fixtureValue(civ).id);
       const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
       expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['refused-tribute'] });
       expect(candidate!.score).toBeGreaterThan(0);
@@ -593,15 +594,15 @@ describe('prepared major-civilization planning', () => {
 
     it('does not plan war on a rival that pays its tribute, or is still deciding whether to (#1934)', () => {
       const { state, civ } = warIntentState('war-intent-tribute', { civType: 'mongolia', relationship: -50, minDistance: 4, nearest: true });
-      const targets = (next: GameState) => getPersonalityWarTargets(next, civ.id, buildMajorCivPerception(next, civ.id),
-        resolveCivDefinition(next, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop);
+      const targets = (next: GameState) => getPersonalityWarTargets(next, fixtureValue(civ).id, buildMajorCivPerception(next, fixtureValue(civ).id),
+        resolveCivDefinition(next, fixtureValue(civ).civType)!.personality, NATIONAL_INTENT_POSTURE.develop);
       expect(targets(state).has('player')).toBe(true);
-      const demand = demandOfPlayer(state, civ.id);
+      const demand = demandOfPlayer(state, fixtureValue(civ).id);
       expect(targets(demand.state).has('player')).toBe(false);
       const accepted = acceptTributeDemand(demand.state, 'player', demand.request.id);
       if (!accepted.ok) throw new Error(`accept failed: ${accepted.reason}`);
       expect(targets(accepted.state).has('player')).toBe(false);
-      expect(targets(spurned(state, civ.id)).has('player')).toBe(true);
+      expect(targets(spurned(state, fixtureValue(civ).id)).has('player')).toBe(true);
     });
 
     describe('scouting a war target whose army it has never seen (#1934)', () => {
@@ -610,12 +611,12 @@ describe('prepared major-civilization planning', () => {
       function unseenArmyState(seed: string, relationship = -50, civType = 'mongolia') {
         const setup = warIntentState(seed, { civType, relationship, minDistance: 10, nearest: true });
         const { state, civ } = setup;
-        for (const unitId of state.civilizations.player.units) delete state.units[unitId];
-        state.civilizations.player.units = [];
-        const anchor = state.cities[civ.cities[0]!]!.position;
-        const scout = { ...createUnit('scout', civ.id, anchor, state.idCounters), id: 'war-scout' };
+        for (const unitId of fixtureValue(state.civilizations.player).units) delete state.units[unitId];
+        fixtureValue(state.civilizations.player).units = [];
+        const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
+        const scout = { ...createUnit('scout', fixtureValue(civ).id, anchor, state.idCounters), id: 'war-scout' };
         state.units[scout.id] = scout;
-        civ.units.push(scout.id);
+        fixtureValue(civ).units.push(scout.id);
         return { ...setup, scout };
       }
       const journeyTo = (prepared: ReturnType<typeof prepareMajorCivStrategicPlan>, unitId: string) =>
@@ -623,8 +624,8 @@ describe('prepared major-civilization planning', () => {
 
       it('sends its scout to look at the city of a rival it wants to fight', () => {
         const { state, civ, targetCity } = unseenArmyState('war-scout-sent');
-        expect(getTributeDemandEligibility(state, civ.id, 'player')).toMatchObject({ ok: false, reason: 'unknown-military' });
-        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+        expect(getTributeDemandEligibility(state, fixtureValue(civ).id, 'player')).toMatchObject({ ok: false, reason: 'unknown-military' });
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
         expect(destination).toBeDefined();
         expect(hexDistance(destination!, targetCity.position)).toBeLessThanOrEqual(2);
         expect(hexKey(destination!)).not.toBe(hexKey(targetCity.position));
@@ -633,15 +634,15 @@ describe('prepared major-civilization planning', () => {
       it('heads for the nearest land it knows when it knows none beside the city', () => {
         // lh-standard-large ai-2 had located the player's city without ever exploring the land around it.
         const { state, civ, targetCity } = unseenArmyState('war-scout-unexplored');
-        const anchor = state.cities[civ.cities[0]!]!.position;
-        civ.visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles)
+        const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
+        fixtureValue(civ).visibility.tiles = Object.fromEntries(Object.keys(state.map.tiles)
           .filter(key => {
             const [q, r] = key.split(',').map(Number);
             return hexDistance(anchor, { q: q!, r: r! }) <= 3;
           })
           .map(key => [key, 'visible' as const]));
-        civ.visibility.tiles[hexKey(targetCity.position)] = 'visible';
-        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+        fixtureValue(civ).visibility.tiles[hexKey(targetCity.position)] = 'visible';
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
         expect(destination).toBeDefined();
         expect(hexDistance(destination!, anchor)).toBeLessThanOrEqual(3);
         expect(hexDistance(destination!, targetCity.position)).toBeLessThan(hexDistance(anchor, targetCity.position));
@@ -659,7 +660,7 @@ describe('prepared major-civilization planning', () => {
           if (distance >= 1 && distance <= 2 && hexKey(tile.coord) !== hexKey(behind)) tile.terrain = 'ocean';
         }
         state.map.tiles[hexKey(behind)]!.terrain = 'grassland';
-        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
         expect(destination).toBeDefined();
         expect(hexKey(destination!)).not.toBe(hexKey(behind));
         expect(findPath(state.units['war-scout']!.position, destination!, state.map, 'land',
@@ -671,23 +672,23 @@ describe('prepared major-civilization planning', () => {
         // ai-1 last looked, so the journey was refused before the hound moved, it never saw why, and it was sent again
         // every round.
         const { state, civ, targetCity } = unseenArmyState('war-scout-in-sight');
-        const anchor = state.cities[civ.cities[0]!]!.position;
-        civ.visibility.lastSeen = {};
+        const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
+        fixtureValue(civ).visibility.lastSeen = {};
         for (const tile of Object.values(state.map.tiles)) {
           const key = hexKey(tile.coord);
           if (mapDistance(state.map, tile.coord, anchor) <= 3) {
-            civ.visibility.tiles[key] = 'visible';
+            fixtureValue(civ).visibility.tiles[key] = 'visible';
           } else {
-            civ.visibility.tiles[key] = 'fog';
-            civ.visibility.lastSeen[key] = createLastSeenTilePresentation(state, civ.id, tile);
+            fixtureValue(civ).visibility.tiles[key] = 'fog';
+            fixtureValue(fixtureValue(civ).visibility.lastSeen)[key] = createLastSeenTilePresentation(state, fixtureValue(civ).id, tile);
           }
         }
-        civ.visibility.tiles[hexKey(targetCity.position)] = 'visible';
+        fixtureValue(civ).visibility.tiles[hexKey(targetCity.position)] = 'visible';
 
-        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
 
         expect(destination).toBeDefined();
-        expect(civ.visibility.tiles[hexKey(destination!)]).toBe('visible');
+        expect(fixtureValue(civ).visibility.tiles[hexKey(destination!)]).toBe('visible');
         expect(hexKey(destination!)).not.toBe(hexKey(targetCity.position));
         expect(mapDistance(state.map, destination!, targetCity.position))
           .toBeLessThan(mapDistance(state.map, anchor, targetCity.position));
@@ -697,17 +698,17 @@ describe('prepared major-civilization planning', () => {
       // civ had glimpsed near the city, cut off from its own by fog, filled the cut and hid the land it could walk to.
       it('heads for land it can walk to when the land it knows nearer the city is cut off by fog', () => {
         const { state, civ, targetCity } = unseenArmyState('war-scout-patch');
-        const anchor = state.cities[civ.cities[0]!]!.position;
+        const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
         const landmass = state.map.tiles[hexKey(targetCity.position)]!.regionKey;
         expect(state.map.tiles[hexKey(anchor)]!.regionKey).toBe(landmass);
-        civ.visibility.tiles = Object.fromEntries(Object.values(state.map.tiles)
+        fixtureValue(civ).visibility.tiles = Object.fromEntries(Object.values(state.map.tiles)
           .filter(tile => mapDistance(state.map, tile.coord, anchor) <= 3
             || (tile.regionKey === landmass && [3, 4].includes(mapDistance(state.map, tile.coord, targetCity.position))))
           .map(tile => [hexKey(tile.coord), 'visible' as const]));
-        civ.visibility.tiles[hexKey(targetCity.position)] = 'visible';
-        civ.visibility.lastSeen = {};
+        fixtureValue(civ).visibility.tiles[hexKey(targetCity.position)] = 'visible';
+        fixtureValue(civ).visibility.lastSeen = {};
 
-        const destination = journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout');
+        const destination = journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout');
 
         expect(destination).toBeDefined();
         expect(mapDistance(state.map, destination!, anchor)).toBeLessThanOrEqual(3);
@@ -717,20 +718,20 @@ describe('prepared major-civilization planning', () => {
       // it, the rival was passed over though another of its cities stood on land the scout could walk to.
       it('looks at the rival\'s next city when it knows no reachable land near the nearest', () => {
         const { state, civ, targetCity } = unseenArmyState('war-scout-next-city');
-        const anchor = state.cities[civ.cities[0]!]!.position;
+        const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
         const phantom = Object.values(state.map.tiles).map(tile => tile.coord)
           .filter(coord => mapDistance(state.map, coord, anchor) === 6
             && mapDistance(state.map, coord, targetCity.position) > 6)
           .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
         for (const coord of mapHexesInRange(state.map, phantom, 3)) {
-          delete civ.visibility.tiles[hexKey(coord)];
-          delete civ.visibility.lastSeen?.[hexKey(coord)];
+          delete fixtureValue(civ).visibility.tiles[hexKey(coord)];
+          delete fixtureValue(civ).visibility.lastSeen?.[hexKey(coord)];
         }
-        const perception = buildMajorCivPerception(state, civ.id);
+        const perception = buildMajorCivPerception(state, fixtureValue(civ).id);
         const known = perception.knownCities.find(city => city.id === targetCity.id)!;
         const withNearerCity = { ...perception, knownCities: [...perception.knownCities, { ...known, id: 'nearer', position: phantom }] };
 
-        expect(chooseWarScoutTarget(state, civ.id, withNearerCity, buildKnownPathMap(state, civ.id), new Set(['player']),
+        expect(chooseWarScoutTarget(state, fixtureValue(civ).id, withNearerCity, buildKnownPathMap(state, fixtureValue(civ).id), new Set(['player']),
           [state.units['war-scout']!.position])).toMatchObject({ targetCivId: 'player', cityPosition: targetCity.position });
       });
 
@@ -738,7 +739,7 @@ describe('prepared major-civilization planning', () => {
         // lh-veteran-medium round 232: a war target whose only known city was its rumoured seat (no position) crashed
         // the planner.
         const { state, civ } = unseenArmyState('war-scout-rumour');
-        const perception = buildMajorCivPerception(state, civ.id);
+        const perception = buildMajorCivPerception(state, fixtureValue(civ).id);
         const rumoured = {
           ...perception,
           knownCities: [
@@ -746,7 +747,7 @@ describe('prepared major-civilization planning', () => {
             { id: 'rumor:player:seat', owner: 'player', position: null, confidence: 'rumored' as const, observedTurn: null },
           ],
         };
-        expect(chooseWarScoutTarget(state, civ.id, rumoured, buildKnownPathMap(state, civ.id), new Set(['player']),
+        expect(chooseWarScoutTarget(state, fixtureValue(civ).id, rumoured, buildKnownPathMap(state, fixtureValue(civ).id), new Set(['player']),
           [state.units['war-scout']!.position])).toBeNull();
       });
 
@@ -754,23 +755,23 @@ describe('prepared major-civilization planning', () => {
         const { state, civ, targetCity } = unseenArmyState('war-scout-seen');
         const guard = { ...createUnit('warrior', 'player', targetCity.position, state.idCounters), id: 'seen-guard' };
         state.units[guard.id] = guard;
-        state.civilizations.player.units.push(guard.id);
-        expect(getTributeDemandEligibility(state, civ.id, 'player').ok).toBe(true);
-        expect(journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout')).toBeUndefined();
+        fixtureValue(state.civilizations.player).units.push(guard.id);
+        expect(getTributeDemandEligibility(state, fixtureValue(civ).id, 'player').ok).toBe(true);
+        expect(journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout')).toBeUndefined();
       });
 
       it('does not scout a rival it has no wish to fight', () => {
         const { state, civ } = unseenArmyState('war-scout-friend', 60);
-        expect(getPersonalityWarTargets(state, civ.id, buildMajorCivPerception(state, civ.id),
-          resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(false);
-        expect(journeyTo(prepareMajorCivStrategicPlan(state, civ.id), 'war-scout')).toBeUndefined();
+        expect(getPersonalityWarTargets(state, fixtureValue(civ).id, buildMajorCivPerception(state, fixtureValue(civ).id),
+          resolveCivDefinition(state, fixtureValue(civ).civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(false);
+        expect(journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout')).toBeUndefined();
       });
 
       it('asks for a scout when it has none, though no unexplored land is left', () => {
         const { state, civ } = unseenArmyState('war-scout-wanted');
         delete state.units['war-scout'];
-        civ.units = civ.units.filter(id => id !== 'war-scout');
-        const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+        fixtureValue(civ).units = fixtureValue(civ).units.filter(id => id !== 'war-scout');
+        const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
         expect(prepared.forceDemands.some(demand => demand.role === 'recon' && demand.missing > 0)).toBe(true);
       });
     });
@@ -780,7 +781,7 @@ describe('prepared major-civilization planning', () => {
       // value, so before #1866 `startsWar` dropped it and a civ that wanted war and had located its rival planned
       // none. The personality-war reason lifts it exactly like a retaliation or an active war.
       const { state, civ, targetCity } = warIntentState('war-intent-trip', { civType: 'mongolia', relationship: -50, minDistance: 10, nearest: true });
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
       const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
       expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['personality-war'] });
       expect(candidate!.score).toBeGreaterThan(0);
@@ -793,9 +794,9 @@ describe('prepared major-civilization planning', () => {
       const { state, civ, targetCity } = warIntentState('war-intent-closed-border', { civType: 'mongolia', relationship: -50 });
       for (const coord of mapHexesInRange(state.map, targetCity.position, 1)) {
         const tile = state.map.tiles[hexKey(coord)];
-        if (tile && hexKey(coord) !== hexKey(civ.cities.map(id => state.cities[id]!.position)[0]!)) tile.owner = 'player';
+        if (tile && hexKey(coord) !== hexKey(fixtureValue(civ).cities.map(id => state.cities[id]!.position)[0]!)) tile.owner = 'player';
       }
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
       const plan = prepared.portfolio.primaryPlan;
       expect(plan).toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
       expect(prepared.assignments.assignmentsByPlanId[plan!.id]!.length).toBeGreaterThan(0);
@@ -810,20 +811,20 @@ describe('prepared major-civilization planning', () => {
           civType: 'mongolia', relationship: -50, minDistance: 10, nearest: true, opponentCount: 2,
         });
         const { state, civ } = setup;
-        const anchor = state.cities[civ.cities[0]!]!.position;
-        const wallOwner = Object.keys(state.civilizations).find(id => id !== civ.id && id !== 'player')!;
+        const anchor = state.cities[fixtureValue(civ).cities[0]!]!.position;
+        const wallOwner = Object.keys(state.civilizations).find(id => id !== fixtureValue(civ).id && id !== 'player')!;
         for (const tile of Object.values(state.map.tiles)) {
           const distance = hexDistance(anchor, tile.coord);
           if (distance >= 2 && distance <= 3) tile.owner = wallOwner;
         }
-        civ.knownCivilizations = ['player', wallOwner];
-        civ.diplomacy.relationships[wallOwner] = 0;
+        fixtureValue(civ).knownCivilizations = ['player', wallOwner];
+        fixtureValue(civ).diplomacy.relationships[wallOwner] = 0;
         return { ...setup, wallOwner };
       }
 
       it('is not planned, and orders no units, while the wall is closed', () => {
         const { state, civ, targetCity } = walledState('war-intent-walled');
-        const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+        const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
         const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
         expect(candidate?.eligible ?? false).toBe(false);
         expect(prepared.portfolio.primaryPlan).not.toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
@@ -834,9 +835,9 @@ describe('prepared major-civilization planning', () => {
       it('is an eligible objective once the wall grants passage', () => {
         // Same world, with Open Borders through the wall: only the closed border made the capture ineligible.
         const { state, civ, targetCity, wallOwner } = walledState('war-intent-walled');
-        civ.diplomacy.treaties.push({ type: 'open_borders', civA: civ.id, civB: wallOwner, turnsRemaining: 20 });
-        state.civilizations[wallOwner]!.diplomacy.treaties.push({ type: 'open_borders', civA: wallOwner, civB: civ.id, turnsRemaining: 20 });
-        const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+        fixtureValue(civ).diplomacy.treaties.push({ type: 'open_borders', civA: fixtureValue(civ).id, civB: wallOwner, turnsRemaining: 20 });
+        state.civilizations[wallOwner]!.diplomacy.treaties.push({ type: 'open_borders', civA: wallOwner, civB: fixtureValue(civ).id, turnsRemaining: 20 });
+        const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
         const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
         expect(candidate).toMatchObject({ eligible: true });
       });
@@ -848,23 +849,23 @@ describe('prepared major-civilization planning', () => {
         const tank = createUnit('tank', 'player', targetCity.position, state.idCounters);
         tank.id = `war-intent-defender-${index}`;
         state.units[tank.id] = tank;
-        state.civilizations.player.units.push(tank.id);
+        fixtureValue(state.civilizations.player).units.push(tank.id);
       }
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
       expect(prepared.portfolio.primaryPlan).not.toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
     });
 
     it('a warlike civilization on good terms (relationship above 30) does not', () => {
       const { state, civ, targetCity } = warIntentState('war-intent-friendly', { civType: 'mongolia', relationship: 40 });
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
       expect(prepared.portfolio.primaryPlan).not.toMatchObject({ objective: 'capture', target: { id: targetCity.id } });
     });
 
     it('does not reopen a war it made peace in within the stalemate window (#1693)', () => {
       const { state, civ } = warIntentState('war-intent-after-peace', { civType: 'mongolia', relationship: -50 });
-      const targets = () => getPersonalityWarTargets(state, civ.id, buildMajorCivPerception(state, civ.id),
-        resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop);
-      civ.diplomacy.events.push({ type: 'peace_made', turn: state.turn - 5, otherCiv: 'player', weight: 1 } as never);
+      const targets = () => getPersonalityWarTargets(state, fixtureValue(civ).id, buildMajorCivPerception(state, fixtureValue(civ).id),
+        resolveCivDefinition(state, fixtureValue(civ).civType)!.personality, NATIONAL_INTENT_POSTURE.develop);
+      fixtureValue(civ).diplomacy.events.push({ type: 'peace_made', turn: state.turn - 5, otherCiv: 'player', weight: 1 } as never);
       expect(targets().has('player')).toBe(false);
       state.turn += 40;
       expect(targets().has('player')).toBe(true);
@@ -872,25 +873,25 @@ describe('prepared major-civilization planning', () => {
 
     it('only plans retaliation for attacks newer than the last settlement with that rival', () => {
       const { state, civ, targetCity } = warIntentState('war-intent-aggressive', { civType: 'mongolia', relationship: -50 });
-      const initialWar = declareMajorWar(state, civ.id, 'player');
-      const attacked = initialWar.civilizations[civ.id]!;
+      const initialWar = declareMajorWar(state, fixtureValue(civ).id, 'player');
+      const attacked = initialWar.civilizations[fixtureValue(civ).id]!;
       attacked.diplomacy = recordMilitaryAttack(attacked.diplomacy, 'player', initialWar.turn);
-      const settled = makeMajorPeace({ ...initialWar, turn: initialWar.turn + 1 }, civ.id, 'player');
+      const settled = makeMajorPeace({ ...initialWar, turn: initialWar.turn + 1 }, fixtureValue(civ).id, 'player');
       settled.turn += 1;
-      expect(settled.civilizations[civ.id]!.diplomacy.atWarWith).not.toContain('player');
-      expect(settled.civilizations[civ.id]!.diplomacy.events).toEqual(expect.arrayContaining([
+      expect(settled.civilizations[fixtureValue(civ).id]!.diplomacy.atWarWith).not.toContain('player');
+      expect(settled.civilizations[fixtureValue(civ).id]!.diplomacy.events).toEqual(expect.arrayContaining([
         expect.objectContaining({ type: 'military_attacked', otherCiv: 'player', turn: initialWar.turn }),
         expect.objectContaining({ type: 'peace_made', otherCiv: 'player', turn: initialWar.turn + 1 }),
       ]));
 
-      const afterPeace = prepareMajorCivStrategicPlan(settled, civ.id);
+      const afterPeace = prepareMajorCivStrategicPlan(settled, fixtureValue(civ).id);
       expect(afterPeace.traces[0]!.candidates.map(candidate => candidate.id)).not.toContain(`capture:city:${targetCity.id}`);
 
-      const renewedWar = declareMajorWar(settled, 'player', civ.id);
-      const defender = renewedWar.civilizations[civ.id]!;
+      const renewedWar = declareMajorWar(settled, 'player', fixtureValue(civ).id);
+      const defender = renewedWar.civilizations[fixtureValue(civ).id]!;
       defender.diplomacy = recordMilitaryAttack(defender.diplomacy, 'player', renewedWar.turn);
       expect(defender.diplomacy.atWarWith).toContain('player');
-      expect(prepareMajorCivStrategicPlan(renewedWar, civ.id).portfolio.primaryPlan).toMatchObject({
+      expect(prepareMajorCivStrategicPlan(renewedWar, fixtureValue(civ).id).portfolio.primaryPlan).toMatchObject({
         objective: 'capture',
         target: { id: targetCity.id },
         reasonCodes: ['retaliate-recent-attack'],
@@ -899,26 +900,26 @@ describe('prepared major-civilization planning', () => {
 
     it('a vassal, whose overlord decides its wars, has no war target', () => {
       const { state, civ } = warIntentState('war-intent-vassal', { civType: 'mongolia', relationship: -50 });
-      civ.diplomacy.vassalage = { ...civ.diplomacy.vassalage, overlord: 'ai-2' };
-      expect(getAvailableActions(civ.diplomacy, 'player', {
-        completedTechs: civ.techState.completed,
-        civilizationEra: resolveCivilizationEra(civ.techState.completed),
+      fixtureValue(civ).diplomacy.vassalage = { ...fixtureValue(civ).diplomacy.vassalage, overlord: 'ai-2' };
+      expect(getAvailableActions(fixtureValue(civ).diplomacy, 'player', {
+        completedTechs: fixtureValue(civ).techState.completed,
+        civilizationEra: resolveCivilizationEra(fixtureValue(civ).techState.completed),
         hasArmsControlTreaty: false,
       })).not.toContain('declare_war');
-      expect(getPersonalityWarTargets(state, civ.id, buildMajorCivPerception(state, civ.id),
-        resolveCivDefinition(state, civ.civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(false);
+      expect(getPersonalityWarTargets(state, fixtureValue(civ).id, buildMajorCivPerception(state, fixtureValue(civ).id),
+        resolveCivDefinition(state, fixtureValue(civ).civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(false);
     });
   });
 
   it('does not target a peacefully owned resource for acquisition', () => {
     const state = createNewGame(undefined, 'prepared-owned-resource', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
-    const resourceTile = Object.values(state.map.tiles)
+    const resourceTile = fixtureValue(Object.values(state.map.tiles)
       .filter(tile =>
         hexDistance(anchor, tile.coord) === 1
         && findPath(anchor, tile.coord, state.map, 'land') !== null)
-      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]);
     resourceTile.resource = 'iron';
     resourceTile.owner = 'player';
     civ.knownCivilizations = ['player'];
@@ -939,7 +940,7 @@ describe('prepared major-civilization planning', () => {
 
   it('creates city defense against a visible always-hostile raider', () => {
     const state = createNewGame(undefined, 'prepared-world-threat', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const settler = civ.units
       .map(id => state.units[id])
       .find(unit => unit?.type === 'settler')!;
@@ -949,7 +950,7 @@ describe('prepared major-civilization planning', () => {
     const threatTile = Object.values(state.map.tiles)
       .filter(tile => hexDistance(city.position, tile.coord) === 1)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-    const raider = createUnit('warrior', 'barbarian', threatTile.coord, state.idCounters);
+    const raider = createUnit('warrior', 'barbarian', fixtureValue(threatTile).coord, state.idCounters);
     raider.id = 'visible-raider';
     state.units[raider.id] = raider;
     civ.visibility.tiles[hexKey(city.position)] = 'visible';
@@ -966,7 +967,7 @@ describe('prepared major-civilization planning', () => {
   it('does not defend against a camp guard on its camp, or a ship that cannot reach the city (#1693)', () => {
     const setup = () => {
       const state = createNewGame(undefined, 'prepared-world-threat', 'small');
-      const civ = state.civilizations['ai-1'];
+      const civ = fixtureValue(state.civilizations['ai-1']);
       const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
       const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
       state.cities[city.id] = city;
@@ -975,31 +976,31 @@ describe('prepared major-civilization planning', () => {
         .filter(tile => hexDistance(city.position, tile.coord) === 2)
         .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
       civ.visibility.tiles[hexKey(city.position)] = 'visible';
-      civ.visibility.tiles[hexKey(threatTile.coord)] = 'visible';
+      civ.visibility.tiles[hexKey(fixtureValue(threatTile).coord)] = 'visible';
       return { state, civ, city, threatTile };
     };
 
     const guarded = setup();
-    const guard = createUnit('warrior', 'barbarian', guarded.threatTile.coord, guarded.state.idCounters);
+    const guard = createUnit('warrior', 'barbarian', fixtureValue(guarded.threatTile).coord, guarded.state.idCounters);
     guarded.state.units[guard.id] = guard;
     guarded.state.barbarianCamps['guarded-camp'] = {
-      id: 'guarded-camp', position: guarded.threatTile.coord, strength: 3, spawnCooldown: 5,
+      id: 'guarded-camp', position: fixtureValue(guarded.threatTile).coord, strength: 3, spawnCooldown: 5,
     };
-    expect(prepareMajorCivStrategicPlan(guarded.state, guarded.civ.id).portfolio.defensePlansByCityId[guarded.city.id])
+    expect(prepareMajorCivStrategicPlan(guarded.state, fixtureValue(guarded.civ).id).portfolio.defensePlansByCityId[guarded.city.id])
       .toBeUndefined();
     // The same unit off its camp is a raider again.
     delete guarded.state.barbarianCamps['guarded-camp'];
-    expect(prepareMajorCivStrategicPlan(guarded.state, guarded.civ.id).portfolio.defensePlansByCityId[guarded.city.id])
+    expect(prepareMajorCivStrategicPlan(guarded.state, fixtureValue(guarded.civ).id).portfolio.defensePlansByCityId[guarded.city.id])
       .toBeDefined();
 
     const inland = setup();
     for (const tile of Object.values(inland.state.map.tiles)) {
       if (hexDistance(inland.city.position, tile.coord) <= 1) tile.terrain = 'grassland';
     }
-    inland.threatTile.terrain = 'coast';
-    const ship = createUnit('destroyer', 'barbarian', inland.threatTile.coord, inland.state.idCounters);
+    fixtureValue(inland.threatTile).terrain = 'coast';
+    const ship = createUnit('destroyer', 'barbarian', fixtureValue(inland.threatTile).coord, inland.state.idCounters);
     inland.state.units[ship.id] = ship;
-    expect(prepareMajorCivStrategicPlan(inland.state, inland.civ.id).portfolio.defensePlansByCityId[inland.city.id])
+    expect(prepareMajorCivStrategicPlan(inland.state, fixtureValue(inland.civ).id).portfolio.defensePlansByCityId[inland.city.id])
       .toBeUndefined();
   });
 
@@ -1032,7 +1033,7 @@ describe('prepared major-civilization planning', () => {
     }], [{ role: 'frontline', sourceId: 'defense-overflow:city-4', priority: 600 }]);
 
     expect(frontline).toMatchObject({ missing: 2 });
-    expect(frontline.landUnitExcludedCityIds).toBeUndefined();
+    expect(fixtureValue(frontline).landUnitExcludedCityIds).toBeUndefined();
   });
 
   it('counts a free combat unit against an overflow defense city (#1693)', () => {
@@ -1047,7 +1048,7 @@ describe('prepared major-civilization planning', () => {
   it('stops asking for overflow defenders once it holds free ones (#1693)', () => {
     const build = (spareWarriors: number) => {
       const state = createNewGame(undefined, 'prepared-overflow-reserve', 'small');
-      const civ = state.civilizations['ai-1'];
+      const civ = fixtureValue(state.civilizations['ai-1']);
       const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
       const land = Object.values(state.map.tiles)
         .filter(tile => ['grassland', 'plains'].includes(tile.terrain))
@@ -1066,13 +1067,13 @@ describe('prepared major-civilization planning', () => {
         const threatTile = Object.values(state.map.tiles)
           .filter(tile => hexDistance(site, tile.coord) === 1)
           .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-        const raider = createUnit('warrior', 'barbarian', threatTile.coord, state.idCounters);
+        const raider = createUnit('warrior', 'barbarian', fixtureValue(threatTile).coord, state.idCounters);
         raider.id = `overflow-raider-${index}`;
         state.units[raider.id] = raider;
-        civ.visibility.tiles[hexKey(threatTile.coord)] = 'visible';
+        civ.visibility.tiles[hexKey(fixtureValue(threatTile).coord)] = 'visible';
       });
       for (let index = 0; index < spareWarriors; index++) {
-        const warrior = createUnit('warrior', civ.id, sites[index % sites.length], state.idCounters);
+        const warrior = createUnit('warrior', civ.id, fixtureValue(sites[index % sites.length]), state.idCounters);
         state.units[warrior.id] = warrior;
         civ.units.push(warrior.id);
       }
@@ -1096,13 +1097,13 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-malformed-intel', 'small');
     const civ = state.civilizations['ai-1'];
     const key = Object.keys(state.map.tiles)[0];
-    civ.visibility.tiles[key] = 'fog';
-    civ.visibility.lastSeen ??= {};
-    civ.visibility.lastSeen[key] = {
+    fixtureValue(civ).visibility.tiles[fixtureValue(key)] = 'fog';
+    fixtureValue(civ).visibility.lastSeen ??= {};
+    fixtureValue(fixtureValue(civ).visibility.lastSeen)[fixtureValue(key)] = {
       source: 'observed',
       observedTurn: state.turn,
       coord: null,
-    } as unknown as NonNullable<typeof civ.visibility.lastSeen>[string];
+    } as unknown as NonNullable<NonNullable<typeof civ>['visibility']['lastSeen']>[string];
 
     expect(() => prepareMajorCivStrategicPlan(state, 'ai-1')).not.toThrow();
   });
@@ -1110,20 +1111,20 @@ describe('prepared major-civilization planning', () => {
   it('penalizes an offensive objective more when the perceived defender is stronger', () => {
     function captureScore(defenderType: 'warrior' | 'tank'): number {
       const state = createNewGame(undefined, `prepared-strength-${defenderType}`, 'small');
-      const civ = state.civilizations['ai-1'];
+      const civ = fixtureValue(state.civilizations['ai-1']);
       const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
       const cityTile = Object.values(state.map.tiles)
         .filter(tile =>
           hexDistance(anchor, tile.coord) === 1
           && findPath(anchor, tile.coord, state.map, 'land') !== null)
         .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-      const city = foundCity('player', cityTile.coord, state.map, state.idCounters);
+      const city = foundCity('player', fixtureValue(cityTile).coord, state.map, state.idCounters);
       state.cities[city.id] = city;
-      state.civilizations.player.cities.push(city.id);
+      fixtureValue(state.civilizations.player).cities.push(city.id);
       const defender = createUnit(defenderType, 'player', city.position, state.idCounters);
       defender.id = `visible-${defenderType}`;
       state.units[defender.id] = defender;
-      state.civilizations.player.units.push(defender.id);
+      fixtureValue(state.civilizations.player).units.push(defender.id);
       civ.knownCivilizations = ['player'];
       civ.diplomacy.atWarWith = ['player'];
       civ.visibility.tiles = {
@@ -1132,7 +1133,7 @@ describe('prepared major-civilization planning', () => {
       };
 
       const trace = prepareMajorCivStrategicPlan(state, 'ai-1').traces[0];
-      return trace.candidates.find(entry => entry.id.includes(city.id))!.score;
+      return fixtureValue(trace).candidates.find(entry => entry.id.includes(city.id))!.score;
     }
 
     expect(captureScore('tank')).toBeLessThan(captureScore('warrior'));
@@ -1142,16 +1143,16 @@ describe('prepared major-civilization planning', () => {
     function captureScore(globalEra: number): number {
       const state = createNewGame(undefined, 'prepared-actor-era', 'small');
       state.era = globalEra;
-      const civ = state.civilizations['ai-1'];
+      const civ = fixtureValue(state.civilizations['ai-1']);
       const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
       const cityTile = Object.values(state.map.tiles)
         .filter(tile =>
           hexDistance(anchor, tile.coord) === 1
           && findPath(anchor, tile.coord, state.map, 'land') !== null)
         .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-      const city = foundCity('player', cityTile.coord, state.map, state.idCounters);
+      const city = foundCity('player', fixtureValue(cityTile).coord, state.map, state.idCounters);
       state.cities[city.id] = city;
-      state.civilizations.player.cities.push(city.id);
+      fixtureValue(state.civilizations.player).cities.push(city.id);
       civ.knownCivilizations = ['player'];
       civ.diplomacy.atWarWith = ['player'];
       civ.visibility.tiles = {
@@ -1159,7 +1160,7 @@ describe('prepared major-civilization planning', () => {
         [hexKey(city.position)]: 'visible',
       };
 
-      return prepareMajorCivStrategicPlan(state, 'ai-1').traces[0]
+      return fixtureValue(prepareMajorCivStrategicPlan(state, 'ai-1').traces[0])
         .candidates.find(entry => entry.id.includes(city.id))!.score;
     }
 
@@ -1192,23 +1193,23 @@ describe('prepared major-civilization planning', () => {
           hexDistance(targetTile.coord, tile.coord) >= 7
           && findPath(tile.coord, targetTile.coord, state.map, 'land') !== null)
         .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-      const nearCity = foundCity(civ.id, nearTile.coord, state.map, state.idCounters);
-      const farCity = foundCity(civ.id, farTile.coord, state.map, state.idCounters);
+      const nearCity = foundCity(fixtureValue(civ).id, fixtureValue(nearTile).coord, state.map, state.idCounters);
+      const farCity = foundCity(fixtureValue(civ).id, fixtureValue(farTile).coord, state.map, state.idCounters);
       state.cities[nearCity.id] = nearCity;
       state.cities[farCity.id] = farCity;
-      civ.cities = nearFirst
+      fixtureValue(civ).cities = nearFirst
         ? [nearCity.id, farCity.id]
         : [farCity.id, nearCity.id];
       const targetCity = foundCity('player', targetTile.coord, state.map, state.idCounters);
       state.cities[targetCity.id] = targetCity;
-      state.civilizations.player.cities.push(targetCity.id);
-      civ.knownCivilizations = ['player'];
-      civ.diplomacy.atWarWith = ['player'];
-      civ.visibility.tiles = Object.fromEntries(
+      fixtureValue(state.civilizations.player).cities.push(targetCity.id);
+      fixtureValue(civ).knownCivilizations = ['player'];
+      fixtureValue(civ).diplomacy.atWarWith = ['player'];
+      fixtureValue(civ).visibility.tiles = Object.fromEntries(
         Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
       );
 
-      return prepareMajorCivStrategicPlan(state, civ.id).traces[0]
+      return fixtureValue(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).traces[0])
         .candidates.find(entry => entry.id.includes(targetCity.id))!.score;
     }
 
@@ -1219,9 +1220,9 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-unit-path', 'medium');
     const civ = state.civilizations['ai-1'];
     for (const tile of Object.values(state.map.tiles)) tile.resource = null;
-    for (const unitId of state.civilizations.player.units) delete state.units[unitId];
-    state.civilizations.player.units = [];
-    const warrior = civ.units
+    for (const unitId of fixtureValue(state.civilizations.player).units) delete state.units[unitId];
+    fixtureValue(state.civilizations.player).units = [];
+    const warrior = fixtureValue(civ).units
       .map(id => state.units[id])
       .find(unit => unit?.type === 'warrior')!;
     const candidateTiles = Object.values(state.map.tiles)
@@ -1237,23 +1238,23 @@ describe('prepared major-civilization planning', () => {
         hexDistance(tile.coord, targetTile.coord) === 1
         && findPath(tile.coord, targetTile.coord, state.map, 'land') !== null)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-    const homeCity = foundCity(civ.id, homeTile.coord, state.map, state.idCounters);
+    const homeCity = foundCity(fixtureValue(civ).id, fixtureValue(homeTile).coord, state.map, state.idCounters);
     state.cities[homeCity.id] = homeCity;
-    civ.cities = [homeCity.id];
+    fixtureValue(civ).cities = [homeCity.id];
     const targetCity = foundCity('player', targetTile.coord, state.map, state.idCounters);
     state.cities[targetCity.id] = targetCity;
-    state.civilizations.player.cities.push(targetCity.id);
+    fixtureValue(state.civilizations.player).cities.push(targetCity.id);
     for (const neighbor of getWrappedHexNeighbors(warrior.position, state.map.width)) {
       const tile = state.map.tiles[hexKey(neighbor)];
       if (tile) tile.terrain = 'ocean';
     }
-    civ.knownCivilizations = ['player'];
-    civ.diplomacy.atWarWith = ['player'];
-    civ.visibility.tiles = Object.fromEntries(
+    fixtureValue(civ).knownCivilizations = ['player'];
+    fixtureValue(civ).diplomacy.atWarWith = ['player'];
+    fixtureValue(civ).visibility.tiles = Object.fromEntries(
       Object.keys(state.map.tiles).map(key => [key, 'visible' as const]),
     );
 
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
     expect(prepared.portfolio.primaryPlan?.target).toMatchObject({
       kind: 'city',
@@ -1269,16 +1270,16 @@ describe('prepared major-civilization planning', () => {
     const civ = state.civilizations['ai-1'];
     const [warshipPosition, strait, shipPosition] = [2, 3, 4].map(q => ({ q, r: 2 }));
     for (const position of [warshipPosition, strait, shipPosition]) {
-      state.map.tiles[hexKey(position)]!.terrain = 'coast';
+      state.map.tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
     }
-    civ.visibility.tiles = {
-      [hexKey(warshipPosition)]: 'visible',
-      [hexKey(strait)]: 'visible',
-      [hexKey(shipPosition)]: 'visible',
+    fixtureValue(civ).visibility.tiles = {
+      [hexKey(fixtureValue(warshipPosition))]: 'visible',
+      [hexKey(fixtureValue(strait))]: 'visible',
+      [hexKey(fixtureValue(shipPosition))]: 'visible',
     };
-    const warship = state.units[giveWarship(state, civ.id, warshipPosition)]!;
+    const warship = state.units[giveWarship(state, fixtureValue(civ).id, fixtureValue(warshipPosition))]!;
     state.units['pirate-ship'] = {
-      id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
+      id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: fixtureValue(shipPosition),
       movementPointsLeft: 4, health: 100, experience: 0,
       hasMoved: false, hasActed: false, isResting: false,
     };
@@ -1288,17 +1289,17 @@ describe('prepared major-civilization planning', () => {
         'pirate-1': {
           id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading',
           maritimeStage: 3, notoriety: 5, shipIds: ['pirate-ship'],
-          headquarters: { kind: 'coastal-enclave', position: shipPosition, integrity: 100, maxIntegrity: 100 },
+          headquarters: { kind: 'coastal-enclave', position: fixtureValue(shipPosition), integrity: 100, maxIntegrity: 100 },
           tributeByCiv: {}, demandByCiv: {}, contract: null,
-          intent: { kind: 'blockade', targetCivId: 'ai-1', targetCityId: civ.cities[0], plannedRound: state.turn },
+          intent: { kind: 'blockade', targetCivId: 'ai-1', targetCityId: fixtureValue(civ).cities[0], plannedRound: state.turn },
           transitionGuards: { emittedEventKeys: [] },
         },
       },
     };
 
-    const route = () => findPath(warship.position, shipPosition, buildKnownPathMap(state, civ.id), 'naval', { unit: warship });
+    const route = () => findPath(warship.position, fixtureValue(shipPosition), buildKnownPathMap(state, fixtureValue(civ).id), 'naval', { unit: warship });
     expect(route()).toEqual([warshipPosition, strait, shipPosition]);
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
     expect(prepared.portfolio.primaryPlan).toMatchObject({
       objective: 'repel',
@@ -1306,9 +1307,9 @@ describe('prepared major-civilization planning', () => {
       assignedUnitIds: [warship.id],
     });
 
-    state.opponentAI!.majorCivs[civ.id] = prepared.portfolio;
+    state.opponentAI!.majorCivs[fixtureValue(civ).id] = prepared.portfolio;
     warship.health = getPreparedAssignmentProfile(state).retreatHealthPercent - 1;
-    const repairing = prepareMajorCivStrategicPlan(state, civ.id);
+    const repairing = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     expect(repairing.assignments.recoveryUnitIds).toContain(warship.id);
     expect(repairing.portfolio.primaryPlan?.objective).not.toBe('repel');
     expect(repairing.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
@@ -1317,20 +1318,20 @@ describe('prepared major-civilization planning', () => {
     // #1866: a depleted ship must sail home before it can fight, so it cannot answer the fleet either. Sending it held
     // the primary plan on a repel the ship could never fly, for 130 rounds of a late-era campaign.
     warship.navalOps = { awayTurns: 16 };
-    const depleted = prepareMajorCivStrategicPlan(state, civ.id);
+    const depleted = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     expect(depleted.portfolio.primaryPlan?.objective).not.toBe('repel');
     expect(depleted.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
     delete warship.navalOps;
 
-    civ.visibility.tiles[hexKey(strait)] = 'unexplored';
+    fixtureValue(civ).visibility.tiles[hexKey(fixtureValue(strait))] = 'unexplored';
     expect(route()).toBeNull();
-    expect(findPath(warship.position, shipPosition, state.map, 'naval', { unit: warship })).not.toBeNull();
-    const uncharted = prepareMajorCivStrategicPlan(state, civ.id);
+    expect(findPath(warship.position, fixtureValue(shipPosition), state.map, 'naval', { unit: warship })).not.toBeNull();
+    const uncharted = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     expect(uncharted.portfolio.primaryPlan?.objective).not.toBe('repel');
     expect(uncharted.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
 
-    civ.visibility.tiles[hexKey(strait)] = 'visible';
-    expect(prepareMajorCivStrategicPlan(state, civ.id).portfolio.primaryPlan?.assignedUnitIds).toEqual([warship.id]);
+    fixtureValue(civ).visibility.tiles[hexKey(fixtureValue(strait))] = 'visible';
+    expect(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).portfolio.primaryPlan?.assignedUnitIds).toEqual([warship.id]);
   });
 
   // A hunt crisis ends only when its foe dies; before this the AI never went after one, and a beast hunt
@@ -1347,11 +1348,11 @@ describe('prepared major-civilization planning', () => {
   it('drafts a repel plan against the beast of its own beast hunt, beast contests off', () => {
     const state = createNewGame(undefined, 'prepared-beast-hunt', 'small');
     state.settings = { ...state.settings, aiPressure: 'full', aiContestsBeasts: false };
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior')!.position;
-    const beastPosition = Object.values(state.map.tiles)
+    const beastPosition = fixtureValue(Object.values(state.map.tiles)
       .filter(tile => hexDistance(anchor, tile.coord) === 2 && findPath(anchor, tile.coord, state.map, 'land') !== null)
-      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0].coord;
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]).coord;
     state.units['hunt-beast'] = {
       id: 'hunt-beast', type: 'beast_wolf', owner: 'beasts', position: beastPosition,
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
@@ -1370,11 +1371,11 @@ describe('prepared major-civilization planning', () => {
   it('drafts a repel plan against the camp of its own bandit hunt', () => {
     const state = createNewGame(undefined, 'prepared-camp-hunt', 'small');
     state.settings = { ...state.settings, aiPressure: 'full' };
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior')!.position;
-    const campPosition = Object.values(state.map.tiles)
+    const campPosition = fixtureValue(Object.values(state.map.tiles)
       .filter(tile => hexDistance(anchor, tile.coord) === 3 && findPath(anchor, tile.coord, state.map, 'land') !== null)
-      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0].coord;
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]).coord;
     state.barbarianCamps['hunt-camp'] = { id: 'hunt-camp', position: campPosition, strength: 3, spawnCooldown: 5 };
     civ.visibility.tiles[hexKey(campPosition)] = 'visible';
     stageHunt(state, 'bandit-uprising', 'hunt-camp');
@@ -1390,7 +1391,7 @@ describe('prepared major-civilization planning', () => {
   it('drafts no hunt plan when world crises are not aimed at AI civs', () => {
     const state = createNewGame(undefined, 'prepared-beast-hunt-off', 'small');
     state.settings = { ...state.settings, aiPressure: 'off' };
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'warrior')!.position;
     state.units['hunt-beast'] = {
       id: 'hunt-beast', type: 'beast_wolf', owner: 'beasts', position: { q: anchor.q + 1, r: anchor.r },
@@ -1406,7 +1407,7 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch-compete-lose', 'small');
     state.opponentChallenge = 'explorer'; // crisisDispatchWeight 0.5 -> pirate score 50
     state.settings = { ...state.settings, aiPressure: 'pirates' };
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
 
     // Strong, nearby, at-war capture opportunity: strategicValue 75 + distantReasonBonus 35,
@@ -1416,9 +1417,9 @@ describe('prepared major-civilization planning', () => {
         hexDistance(anchor, tile.coord) === 1
         && findPath(anchor, tile.coord, state.map, 'land') !== null)
       .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
-    const city = foundCity('player', cityTile.coord, state.map, state.idCounters);
+    const city = foundCity('player', fixtureValue(cityTile).coord, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities.push(city.id);
+    fixtureValue(state.civilizations.player).cities.push(city.id);
     civ.knownCivilizations = ['player'];
     civ.diplomacy.atWarWith = ['player'];
     civ.visibility.tiles[hexKey(anchor)] = 'visible';
@@ -1427,23 +1428,23 @@ describe('prepared major-civilization planning', () => {
     // Visible pirate fleet also targeting this civ.
     const [warshipPosition, shipPosition] = [2, 3].map(q => ({ q, r: 2 }));
     for (const position of [warshipPosition, shipPosition]) {
-      state.map.tiles[hexKey(position)]!.terrain = 'coast';
-      civ.visibility.tiles[hexKey(position)] = 'visible';
+      state.map.tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
+      civ.visibility.tiles[hexKey(fixtureValue(position))] = 'visible';
     }
-    giveWarship(state, civ.id, warshipPosition);
+    giveWarship(state, civ.id, fixtureValue(warshipPosition));
     state.units['pirate-ship'] = {
-      id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
+      id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: fixtureValue(shipPosition),
       movementPointsLeft: 4, health: 100, experience: 0,
       hasMoved: false, hasActed: false, isResting: false,
     };
-    civ.visibility.tiles[hexKey(shipPosition)] = 'visible';
+    civ.visibility.tiles[hexKey(fixtureValue(shipPosition))] = 'visible';
     state.pirates = {
       ...state.pirates!,
       factions: {
         'pirate-1': {
           id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading',
           maritimeStage: 3, notoriety: 5, shipIds: ['pirate-ship'],
-          headquarters: { kind: 'coastal-enclave', position: shipPosition, integrity: 100, maxIntegrity: 100 },
+          headquarters: { kind: 'coastal-enclave', position: fixtureValue(shipPosition), integrity: 100, maxIntegrity: 100 },
           tributeByCiv: {}, demandByCiv: {}, contract: null,
           intent: { kind: 'blockade', targetCivId: 'ai-1', targetCityId: civ.cities[0], plannedRound: state.turn },
           transitionGuards: { emittedEventKeys: [] },
@@ -1463,14 +1464,14 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch-compete-win', 'small');
     state.opponentChallenge = 'veteran'; // crisisDispatchWeight 1.5 -> pirate score 150
     state.settings = { ...state.settings, aiPressure: 'pirates' };
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
 
     // Weak, distant resource opportunity: strategicValue capped at 55, no distant-reason
     // bonus, and a real distance penalty -- scores well under 150.
-    const resourceTile = Object.values(state.map.tiles)
+    const resourceTile = fixtureValue(Object.values(state.map.tiles)
       .filter(tile => hexDistance(anchor, tile.coord) === 5)
-      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0];
+      .sort((left, right) => hexKey(left.coord).localeCompare(hexKey(right.coord)))[0]);
     resourceTile.resource = 'iron';
     resourceTile.owner = null;
     civ.visibility.tiles[hexKey(resourceTile.coord)] = 'visible';
@@ -1478,22 +1479,22 @@ describe('prepared major-civilization planning', () => {
 
     const [warshipPosition, shipPosition] = [2, 3].map(q => ({ q, r: 2 }));
     for (const position of [warshipPosition, shipPosition]) {
-      state.map.tiles[hexKey(position)]!.terrain = 'coast';
-      civ.visibility.tiles[hexKey(position)] = 'visible';
+      state.map.tiles[hexKey(fixtureValue(position))]!.terrain = 'coast';
+      civ.visibility.tiles[hexKey(fixtureValue(position))] = 'visible';
     }
     state.units['pirate-ship'] = {
-      id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: shipPosition,
+      id: 'pirate-ship', type: 'pirate_frigate', owner: 'pirate-1', position: fixtureValue(shipPosition),
       movementPointsLeft: 4, health: 100, experience: 0,
       hasMoved: false, hasActed: false, isResting: false,
     };
-    civ.visibility.tiles[hexKey(shipPosition)] = 'visible';
+    civ.visibility.tiles[hexKey(fixtureValue(shipPosition))] = 'visible';
     state.pirates = {
       ...state.pirates!,
       factions: {
         'pirate-1': {
           id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading',
           maritimeStage: 3, notoriety: 5, shipIds: ['pirate-ship'],
-          headquarters: { kind: 'coastal-enclave', position: shipPosition, integrity: 100, maxIntegrity: 100 },
+          headquarters: { kind: 'coastal-enclave', position: fixtureValue(shipPosition), integrity: 100, maxIntegrity: 100 },
           tributeByCiv: {}, demandByCiv: {}, contract: null,
           intent: { kind: 'blockade', targetCivId: 'ai-1', targetCityId: civ.cities[0], plannedRound: state.turn },
           transitionGuards: { emittedEventKeys: [] },
@@ -1506,7 +1507,7 @@ describe('prepared major-civilization planning', () => {
     expect(unarmed.portfolio.primaryPlan?.objective).not.toBe('repel');
     expect(unarmed.forceDemands.some(demand => demand.role === 'naval-combat' && demand.missing > 0)).toBe(false);
 
-    const warshipId = giveWarship(state, 'ai-1', warshipPosition);
+    const warshipId = giveWarship(state, 'ai-1', fixtureValue(warshipPosition));
     const prepared = prepareMajorCivStrategicPlan(state, 'ai-1');
 
     expect(prepared.portfolio.primaryPlan).toMatchObject({
@@ -1519,19 +1520,19 @@ describe('prepared major-civilization planning', () => {
   it.each(['galley', 'trireme'] as const)('queues one reachable %s through the scheduler with a hull and a queue in another basin', type => {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
     state.settings = { ...state.settings, aiPressure: 'pirates' };
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     civ.techState.completed = type === 'galley' ? ['galleys'] : ['galleys', 'triremes'];
     civ.gold = 0;
     const [isolatedPortPosition, isolatedCoast, portPosition, connectedCoast, piratePosition] =
       [2, 3, 8, 9, 10].map(q => ({ q, r: 2 }));
     for (const position of [isolatedPortPosition, portPosition]) {
-      Object.assign(state.map.tiles[hexKey(position)]!, { terrain: 'plains', resource: null });
+      Object.assign(state.map.tiles[hexKey(fixtureValue(position))]!, { terrain: 'plains', resource: null });
     }
     for (const position of [isolatedCoast, connectedCoast, piratePosition]) {
-      Object.assign(state.map.tiles[hexKey(position)]!, { terrain: 'coast', resource: null });
+      Object.assign(state.map.tiles[hexKey(fixtureValue(position))]!, { terrain: 'coast', resource: null });
     }
-    const isolatedPort = foundCity(civ.id, isolatedPortPosition, state.map, state.idCounters);
-    const port = foundCity(civ.id, portPosition, state.map, state.idCounters);
+    const isolatedPort = foundCity(civ.id, fixtureValue(isolatedPortPosition), state.map, state.idCounters);
+    const port = foundCity(civ.id, fixtureValue(portPosition), state.map, state.idCounters);
     state.cities[isolatedPort.id] = isolatedPort;
     state.cities[port.id] = port;
     civ.cities = [isolatedPort.id, port.id];
@@ -1545,14 +1546,14 @@ describe('prepared major-civilization planning', () => {
     }
     civ.visibility.tiles = Object.fromEntries(
       [isolatedPortPosition, isolatedCoast, portPosition, connectedCoast, piratePosition]
-        .map(position => [hexKey(position), 'visible']),
+        .map(position => [hexKey(fixtureValue(position)), 'visible']),
     );
-    const deployed = state.units[giveWarship(state, civ.id, isolatedCoast)]!;
+    const deployed = state.units[giveWarship(state, civ.id, fixtureValue(isolatedCoast))]!;
     const queued = enqueueCityProduction(state, isolatedPort.id, type);
     expect(queued.ok).toBe(true);
     if (!queued.ok) throw new Error('Fixture requires an existing order at the isolated port');
     queued.state.units['pirate-ship'] = {
-      ...createUnit('pirate_frigate', 'pirate-1', piratePosition, queued.state.idCounters),
+      ...createUnit('pirate_frigate', 'pirate-1', fixtureValue(piratePosition), queued.state.idCounters),
       id: 'pirate-ship',
     };
     queued.state.pirates = {
@@ -1561,7 +1562,7 @@ describe('prepared major-civilization planning', () => {
         'pirate-1': {
           id: 'pirate-1', name: 'The Red Wake', spawnedRound: 1, behavior: 'blockading',
           maritimeStage: 3, notoriety: 5, shipIds: ['pirate-ship'],
-          headquarters: { kind: 'coastal-enclave', position: piratePosition, integrity: 100, maxIntegrity: 100 },
+          headquarters: { kind: 'coastal-enclave', position: fixtureValue(piratePosition), integrity: 100, maxIntegrity: 100 },
           tributeByCiv: {}, demandByCiv: {}, contract: null,
           intent: { kind: 'blockade', targetCivId: civ.id, targetCityId: port.id, plannedRound: state.turn },
           transitionGuards: { emittedEventKeys: [] },
@@ -1573,9 +1574,9 @@ describe('prepared major-civilization planning', () => {
     const trainable = getTrainableUnitsForCity(port, civ.techState.completed, map, civ.civType);
     expect(trainable.map(unit => unit.type).filter(unitType => getAIStrategicRoles(unitType).includes('naval-combat')))
       .toEqual([type]);
-    expect(findPath(deployed.position, piratePosition, map, 'naval', { unit: deployed })).toBeNull();
-    expect(findPath(port.position, piratePosition, map, 'naval', { unit: hull })).toHaveLength(3);
-    expect(findPath(isolatedPort.position, piratePosition, map, 'naval', { unit: hull })).toBeNull();
+    expect(findPath(deployed.position, fixtureValue(piratePosition), map, 'naval', { unit: deployed })).toBeNull();
+    expect(findPath(port.position, fixtureValue(piratePosition), map, 'naval', { unit: hull })).toHaveLength(3);
+    expect(findPath(isolatedPort.position, fixtureValue(piratePosition), map, 'naval', { unit: hull })).toBeNull();
 
     const prepared = prepareMajorCivStrategicPlan(queued.state, civ.id);
     expect(prepared.forceDemands.find(demand => demand.role === 'naval-combat')).toMatchObject({
@@ -1586,9 +1587,9 @@ describe('prepared major-civilization planning', () => {
     const result = processNonHumanMajorRound(queued.state, new EventBus());
 
     expect(result.planningErrors).toEqual([]);
-    expect(result.state.opponentAI?.majorCivs[civ.id].primaryPlan?.objective).not.toBe('repel');
-    expect(result.state.cities[port.id].productionQueue).toEqual([type]);
-    expect(result.state.cities[isolatedPort.id].productionQueue).toEqual([type]);
+    expect(fixtureValue(result.state.opponentAI?.majorCivs[civ.id]).primaryPlan?.objective).not.toBe('repel');
+    expect(fixtureValue(result.state.cities[port.id]).productionQueue).toEqual([type]);
+    expect(fixtureValue(result.state.cities[isolatedPort.id]).productionQueue).toEqual([type]);
   });
 
   // #1876: a pirate ship can neither capture nor bombard a city (its profile targets units; pirates never attack
@@ -1598,7 +1599,7 @@ describe('prepared major-civilization planning', () => {
   function undefendedPiratePort(options: { landRaider?: boolean } = {}) {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch-port', 'small');
     state.settings = { ...state.settings, aiPressure: 'pirates' };
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     civ.techState.completed = ['galleys'];
     civ.gold = 0;
     const [portPosition, connectedCoast, piratePosition, raiderPosition] =
@@ -1643,13 +1644,13 @@ describe('prepared major-civilization planning', () => {
   it('does not raise a land defense against a pirate ship alone; the galley competes normally (#1876)', () => {
     const { state, civ, port } = undefendedPiratePort();
     // Both responses are legal at this port, and the frigate can reach it; it simply cannot take or shell the city.
-    const map = buildKnownPathMap(state, civ.id);
-    expect(getTrainableUnitsForCity(port, civ.techState.completed, map, civ.civType).map(unit => unit.type))
+    const map = buildKnownPathMap(state, fixtureValue(civ).id);
+    expect(getTrainableUnitsForCity(port, fixtureValue(civ).techState.completed, map, fixtureValue(civ).civType).map(unit => unit.type))
       .toEqual(expect.arrayContaining(['warrior', 'galley']));
-    expect(findPath(port.position, state.units['pirate-ship']!.position, map, 'naval', { unit: { owner: civ.id, type: 'galley' } }))
+    expect(findPath(port.position, state.units['pirate-ship']!.position, map, 'naval', { unit: { owner: fixtureValue(civ).id, type: 'galley' } }))
       .not.toBeNull();
 
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     expect(prepared.portfolio.defensePlansByCityId[port.id]).toBeUndefined();
     expect(prepared.forceDemands.some(demand => demand.priority >= 500 && demand.missing > 0)).toBe(false);
     expect(prepared.forceDemands.find(demand => demand.role === 'naval-combat')).toMatchObject({
@@ -1663,28 +1664,28 @@ describe('prepared major-civilization planning', () => {
     const calm = undefendedPiratePort();
     delete calm.state.units['pirate-ship'];
     calm.state.pirates = { ...calm.state.pirates!, factions: {} };
-    const calmPrepared = prepareMajorCivStrategicPlan(calm.state, calm.civ.id);
+    const calmPrepared = prepareMajorCivStrategicPlan(calm.state, fixtureValue(calm.civ).id);
     const frontline = (demands: typeof prepared.forceDemands) => demands.find(demand => demand.role === 'frontline');
     expect(frontline(prepared.forceDemands)).toEqual(frontline(calmPrepared.forceDemands));
-    const personality = resolveCivDefinition(state, civ.civType)!.personality;
+    const personality = resolveCivDefinition(state, fixtureValue(civ).civType)!.personality;
     const score = (candidates: ReturnType<typeof generateAIProductionCandidates>, itemId: string) =>
       candidates.find(candidate => candidate.itemId === itemId)?.score;
-    expect(score(generateAIProductionCandidates(state, civ.id, port.id, prepared.forceDemands, personality), 'warrior'))
-      .toBe(score(generateAIProductionCandidates(calm.state, calm.civ.id, calm.port.id, calmPrepared.forceDemands, personality), 'warrior'));
+    expect(score(generateAIProductionCandidates(state, fixtureValue(civ).id, port.id, prepared.forceDemands, personality), 'warrior'))
+      .toBe(score(generateAIProductionCandidates(calm.state, fixtureValue(calm.civ).id, calm.port.id, calmPrepared.forceDemands, personality), 'warrior'));
 
     const result = processNonHumanMajorRound(state, new EventBus());
     const calmResult = processNonHumanMajorRound(calm.state, new EventBus());
     expect(result.planningErrors).toEqual([]);
-    expect(result.state.cities[port.id].productionQueue).toEqual(calmResult.state.cities[calm.port.id].productionQueue);
+    expect(fixtureValue(result.state.cities[port.id]).productionQueue).toEqual(fixtureValue(calmResult.state.cities[calm.port.id]).productionQueue);
 
     // Once that order is funded, the residual land need is met and the galley is the port's next choice.
-    const next = generateAIProductionCandidates(result.state, civ.id, port.id, prepared.forceDemands, personality);
+    const next = generateAIProductionCandidates(result.state, fixtureValue(civ).id, port.id, prepared.forceDemands, personality);
     expect(next[0]?.itemId).toBe('galley');
   });
 
   it('still raises the land defense when a raider that can take the port stands beside it (#1876)', () => {
     const { state, civ, port } = undefendedPiratePort({ landRaider: true });
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     expect(prepared.portfolio.defensePlansByCityId[port.id]).toBeDefined();
     expect(prepared.forceDemands.find(demand => demand.role === 'frontline')).toMatchObject({
       missing: expect.any(Number),
@@ -1696,7 +1697,7 @@ describe('prepared major-civilization planning', () => {
   it('does not draft a repel plan against pirates when aiPressure is explicitly off', () => {
     const state = createNewGame(undefined, 'prepared-pirate-dispatch-off', 'small');
     state.settings = { ...state.settings, aiPressure: 'off' };
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const shipPosition = { q: anchor.q + 2, r: anchor.r };
     state.units['pirate-ship'] = {
@@ -1730,7 +1731,7 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame(undefined, 'prepared-domination-pursuit', 'small');
     state.turn = 10;
     state.opponentChallenge = challenge;
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     civ.civType = 'rome';
     civ.techState.completed = ['espionage-scouting'];
     state.espionage = { ...state.espionage, [civ.id]: { ...createEspionageCivState(), maxSpies: 1 } };
@@ -1745,7 +1746,7 @@ describe('prepared major-civilization planning', () => {
     state.cities[ownCity.id] = ownCity;
     state.cities[targetCity.id] = targetCity;
     civ.cities = [ownCity.id];
-    state.civilizations.player.cities = [targetCity.id];
+    fixtureValue(state.civilizations.player).cities = [targetCity.id];
     const warrior = createUnit('warrior', civ.id, anchor, state.idCounters);
     warrior.id = 'domination-warrior';
     state.units[warrior.id] = warrior;
@@ -1781,7 +1782,7 @@ describe('prepared major-civilization planning', () => {
   it('assembles a counted critical force for a visibly fortified and garrisoned capture target', () => {
     const { state, civ, targetCity } = setupVisibleDefendedCapture('prepared-defended-capture-force');
 
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
     expect(prepared.portfolio.primaryPlan).toMatchObject({
       objective: 'capture',
@@ -1810,7 +1811,7 @@ describe('prepared major-civilization planning', () => {
       );
       state.opponentChallenge = challenge;
 
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
       expect(prepared.portfolio.primaryPlan).toMatchObject({
         objective: 'capture',
@@ -1825,7 +1826,7 @@ describe('prepared major-civilization planning', () => {
       archery: true,
     });
 
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
     expect(prepared.portfolio.primaryPlan?.supportRoles).toEqual({ ranged: 1 });
     const rangedDemand = prepared.forceDemands.find(demand => demand.role === 'ranged');
@@ -1840,7 +1841,7 @@ describe('prepared major-civilization planning', () => {
       'prepared-defended-capture-production',
       { garrison: false },
     );
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
     expect(prepared.portfolio.primaryPlan).toMatchObject({
       objective: 'capture',
@@ -1849,13 +1850,13 @@ describe('prepared major-civilization planning', () => {
     });
     // #1934: at war, the civ's only warrior stands in its only city and is held there as its garrison, so the plan
     // is short both frontline soldiers and production owes it two.
-    const garrison = civ.units.find(id => state.units[id]?.type === 'warrior')!;
+    const garrison = fixtureValue(civ).units.find(id => state.units[id]?.type === 'warrior')!;
     expect(prepared.assignments.rejectedByUnitId[garrison]).toEqual(['garrison']);
     expect(prepared.forceDemands.find(demand => demand.role === 'frontline')).toMatchObject({
       desired: 2, assigned: 0, missing: 2,
     });
 
-    const next = applyAIProduction(state, civ.id, prepared.forceDemands, {
+    const next = applyAIProduction(state, fixtureValue(civ).id, prepared.forceDemands, {
       traits: [], warLikelihood: 0.5, diplomacyFocus: 0.5, expansionDrive: 0.5,
     });
 
@@ -1870,9 +1871,9 @@ describe('prepared major-civilization planning', () => {
     // fortified target's second frontline slot and a cityless civ has no production
     // source for that shortage. Catalog trainability alone must not create a plan.
     delete state.cities[ownCity.id];
-    civ.cities = [];
+    fixtureValue(civ).cities = [];
 
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
     expect(prepared.portfolio.primaryPlan).not.toMatchObject({
       objective: 'capture',
@@ -1882,7 +1883,7 @@ describe('prepared major-civilization planning', () => {
 
   it('does not size a remembered capture force from a defender first placed while hidden', () => {
     let state = createNewGame(undefined, 'prepared-hidden-capture-defender', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const targetTile = Object.values(state.map.tiles)
       .filter(tile =>
@@ -1894,7 +1895,7 @@ describe('prepared major-civilization planning', () => {
     state.cities[ownCity.id] = ownCity;
     state.cities[targetCity.id] = targetCity;
     civ.cities = [ownCity.id];
-    state.civilizations.player.cities = [targetCity.id];
+    fixtureValue(state.civilizations.player).cities = [targetCity.id];
     civ.knownCivilizations = ['player'];
     civ.diplomacy.atWarWith = ['player'];
     civ.visibility.tiles = {
@@ -1905,7 +1906,7 @@ describe('prepared major-civilization planning', () => {
     state.civilizations[civ.id]!.visibility.tiles[hexKey(targetCity.position)] = 'fog';
     const hiddenGarrison = createUnit('warrior', 'player', targetCity.position, state.idCounters);
     state.units[hiddenGarrison.id] = hiddenGarrison;
-    state.civilizations.player.units.push(hiddenGarrison.id);
+    fixtureValue(state.civilizations.player).units.push(hiddenGarrison.id);
 
     const prepared = prepareMajorCivStrategicPlan(state, civ.id);
 
@@ -1921,7 +1922,7 @@ describe('prepared major-civilization planning', () => {
     const state = createNewGame({
       civType: 'rome', mapSize: 'small', opponentCount: 4, gameTitle: 'Counterplay', seed: 'prepared-domination-counterplay',
     });
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const ownCity = foundCity(civ.id, anchor, state.map, state.idCounters);
     state.cities[ownCity.id] = ownCity;
@@ -2003,15 +2004,15 @@ describe('#1064 bounded force demands', () => {
   it('demands one worker when a civilization owns none', () => {
     const state = createNewGame(undefined, 'demand-worker-none', 'small');
     const civ = state.civilizations['ai-1'];
-    addSpacedCities(state, civ.id, 0);   // found exactly one city; a cityless civ has no worker cap
-    for (const unitId of [...civ.units]) {
+    addSpacedCities(state, fixtureValue(civ).id, 0);   // found exactly one city; a cityless civ has no worker cap
+    for (const unitId of [...fixtureValue(civ).units]) {
       if (state.units[unitId]?.type === 'worker') {
         delete state.units[unitId];
-        civ.units = civ.units.filter(id => id !== unitId);
+        fixtureValue(civ).units = fixtureValue(civ).units.filter(id => id !== unitId);
       }
     }
 
-    const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+    const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
       .find(entry => entry.role === 'worker');
 
     expect(demand).toMatchObject({ missing: 1, priority: 40 });
@@ -2020,21 +2021,21 @@ describe('#1064 bounded force demands', () => {
   it('stops demanding workers once the city-count cap is met', () => {
     const state = createNewGame(undefined, 'demand-worker-capped', 'small');
     const civ = state.civilizations['ai-1'];
-    addSpacedCities(state, civ.id, 0);   // found exactly one city -> cap 1
-    const home = state.cities[civ.cities[0]!]!;
+    addSpacedCities(state, fixtureValue(civ).id, 0);   // found exactly one city -> cap 1
+    const home = state.cities[fixtureValue(civ).cities[0]!]!;
     // One city -> cap 1. Give it one worker.
-    const existing = civ.units.filter(id => state.units[id]?.type === 'worker');
+    const existing = fixtureValue(civ).units.filter(id => state.units[id]?.type === 'worker');
     for (const extra of existing.slice(1)) {
       delete state.units[extra];
-      civ.units = civ.units.filter(id => id !== extra);
+      fixtureValue(civ).units = fixtureValue(civ).units.filter(id => id !== extra);
     }
     if (existing.length === 0) {
-      const worker = createUnit('worker', civ.id, home.position, state.idCounters);
+      const worker = createUnit('worker', fixtureValue(civ).id, home.position, state.idCounters);
       state.units[worker.id] = worker;
-      civ.units.push(worker.id);
+      fixtureValue(civ).units.push(worker.id);
     }
 
-    const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+    const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
       .find(entry => entry.role === 'worker');
 
     expect(demand?.missing ?? 0).toBe(0);
@@ -2043,12 +2044,12 @@ describe('#1064 bounded force demands', () => {
   it('never demands more workers than WORKER_SOFT_CAP however many cities it holds', () => {
     const state = createNewGame(undefined, 'demand-worker-softcap', 'small');
     const civ = state.civilizations['ai-1'];
-    addSpacedCities(state, civ.id, WORKER_SOFT_CAP + 3);
+    addSpacedCities(state, fixtureValue(civ).id, WORKER_SOFT_CAP + 3);
 
-    const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+    const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
       .find(entry => entry.role === 'worker');
 
-    expect(civ.cities.length).toBeGreaterThan(WORKER_SOFT_CAP);
+    expect(fixtureValue(civ).cities.length).toBeGreaterThan(WORKER_SOFT_CAP);
     expect(demand?.desired ?? 0).toBeLessThanOrEqual(WORKER_SOFT_CAP);
   });
 
@@ -2064,31 +2065,31 @@ describe('#1064 bounded force demands', () => {
     ): GameState {
       const state = createNewGame(undefined, seed, 'small');
       const civ = state.civilizations['ai-1'];
-      addSpacedCities(state, civ.id, 0);       // exactly one AI city
+      addSpacedCities(state, fixtureValue(civ).id, 0);       // exactly one AI city
       addSpacedCities(state, 'player', 0);     // a partner that holds territory
-      if (!civ.techState.completed.includes('trade-routes')) {
-        civ.techState.completed = [...civ.techState.completed, 'trade-routes'];
+      if (!fixtureValue(civ).techState.completed.includes('trade-routes')) {
+        fixtureValue(civ).techState.completed = [...fixtureValue(civ).techState.completed, 'trade-routes'];
       }
       for (const tile of Object.values(state.map.tiles)) {
         if (tile.resource === 'iron') tile.resource = null;
       }
       const head = options.head === undefined ? 'steel_mill' : options.head;
-      if (head) state.cities[civ.cities[0]!]!.productionQueue = [head];
+      if (head) state.cities[fixtureValue(civ).cities[0]!]!.productionQueue = [head];
       const partners = options.partners ?? ['player'];
       for (const partner of partners) {
         const treaty = {
           type: 'trade_agreement' as const,
           civA: partner,
-          civB: civ.id,
+          civB: fixtureValue(civ).id,
           turnsRemaining: -1,
         };
         state.civilizations[partner]!.diplomacy.treaties.push(treaty);
-        civ.diplomacy.treaties.push({ ...treaty });
+        fixtureValue(civ).diplomacy.treaties.push({ ...treaty });
       }
       return state;
     }
 
-    const tradeDemand = (state: GameState) => prepareMajorCivStrategicPlan(state, state.civilizations['ai-1'].id)
+    const tradeDemand = (state: GameState) => prepareMajorCivStrategicPlan(state, fixtureValue(state.civilizations['ai-1']).id)
       .forceDemands.find(entry => entry.role === 'trade');
 
     it('asks for one trader when a production head is material-blocked and a partner is permitted', () => {
@@ -2118,10 +2119,10 @@ describe('#1064 bounded force demands', () => {
       const state = tradeNeedFixture('trade-demand-capped');
       const civ = state.civilizations['ai-1'];
       // One city -> cap is one trader.
-      const city = state.cities[civ.cities[0]!]!;
-      const trader = createUnit('merchant_wagon', civ.id, city.position, state.idCounters);
+      const city = state.cities[fixtureValue(civ).cities[0]!]!;
+      const trader = createUnit('merchant_wagon', fixtureValue(civ).id, city.position, state.idCounters);
       state.units[trader.id] = trader;
-      civ.units.push(trader.id);
+      fixtureValue(civ).units.push(trader.id);
 
       const demand = tradeDemand(state);
 
@@ -2132,19 +2133,19 @@ describe('#1064 bounded force demands', () => {
     it('never asks for more traders than the per-cities ceiling however many cities it holds', () => {
       const state = tradeNeedFixture('trade-demand-softcap');
       const civ = state.civilizations['ai-1'];
-      addSpacedCities(state, civ.id, TRADE_ROUTES_PER_CITIES * 2);
+      addSpacedCities(state, fixtureValue(civ).id, TRADE_ROUTES_PER_CITIES * 2);
 
       const demand = tradeDemand(state);
 
-      expect(civ.cities.length).toBeGreaterThan(TRADE_ROUTES_PER_CITIES);
+      expect(fixtureValue(civ).cities.length).toBeGreaterThan(TRADE_ROUTES_PER_CITIES);
       expect(demand?.desired ?? 0).toBeLessThanOrEqual(
-        Math.ceil(civ.cities.length / TRADE_ROUTES_PER_CITIES),
+        Math.ceil(fixtureValue(civ).cities.length / TRADE_ROUTES_PER_CITIES),
       );
     });
 
     it('turns the demand into a real trade-unit production candidate, and only with the demand', () => {
       const state = tradeNeedFixture('trade-demand-candidate');
-      const civ = state.civilizations['ai-1'];
+      const civ = fixtureValue(state.civilizations['ai-1']);
       const cityId = civ.cities[0]!;
       const personality = {
         traits: ['trader' as const], warLikelihood: 0.2, diplomacyFocus: 0.5, expansionDrive: 0.5,
@@ -2168,20 +2169,20 @@ describe('#1064 bounded force demands', () => {
     // while proving nothing.
     const state = createNewGame(undefined, 'demand-readiness-frontline', 'small');
     const civ = state.civilizations['ai-1'];
-    addSpacedCities(state, civ.id, 0);           // ai-1 needs a city to place the warrior in
+    addSpacedCities(state, fixtureValue(civ).id, 0);           // ai-1 needs a city to place the warrior in
     addSpacedCities(state, 'player', 0);         // player needs a city to be a capture target
-    civ.knownCivilizations = ['player'];
-    civ.diplomacy.atWarWith = ['player'];
+    fixtureValue(civ).knownCivilizations = ['player'];
+    fixtureValue(civ).diplomacy.atWarWith = ['player'];
     // Reveal the enemy capital so a capture candidate (frontline + capture) exists.
-    const enemyCity = state.cities[state.civilizations.player.cities[0]!]!;
+    const enemyCity = state.cities[fixtureValue(state.civilizations.player).cities[0]!]!;
     for (const coord of mapHexesInRange(state.map, enemyCity.position, 2)) {
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      fixtureValue(civ).visibility.tiles[hexKey(coord)] = 'visible';
     }
     // Strip every combat unit so `frontline` is genuinely unowned.
-    for (const unitId of [...civ.units]) {
+    for (const unitId of [...fixtureValue(civ).units]) {
       if (UNIT_DEFINITIONS[state.units[unitId]!.type].strength > 0) {
         delete state.units[unitId];
-        civ.units = civ.units.filter(id => id !== unitId);
+        fixtureValue(civ).units = fixtureValue(civ).units.filter(id => id !== unitId);
       }
     }
 
@@ -2189,17 +2190,17 @@ describe('#1064 bounded force demands', () => {
       demands.find(entry =>
         entry.role === 'capture' && entry.sourcePlanIds.includes('objective-readiness'));
 
-    const before = readiness(prepareMajorCivStrategicPlan(state, civ.id).forceDemands);
+    const before = readiness(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands);
     // Fails loudly rather than vacuously if the fixture produced no candidate.
     expect(before?.missing).toBe(1);
 
     const warrior = createUnit(
-      'warrior', civ.id, state.cities[civ.cities[0]!]!.position, state.idCounters,
+      'warrior', fixtureValue(civ).id, state.cities[fixtureValue(civ).cities[0]!]!.position, state.idCounters,
     );
     state.units[warrior.id] = warrior;
-    civ.units.push(warrior.id);
+    fixtureValue(civ).units.push(warrior.id);
 
-    const after = readiness(prepareMajorCivStrategicPlan(state, civ.id).forceDemands);
+    const after = readiness(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands);
     expect(after?.missing ?? 0).toBe(0);
   });
 });
@@ -2237,7 +2238,7 @@ describe('#1064 expand objective candidates', () => {
     // neighbourhood is the ONLY area visible, forcing the belief layer to consider (and,
     // pre-fix, wrongly accept) a site adjacent to its own capital.
     const state = createNewGame(undefined, 'expand-excludes-own-city', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     const startingPosition = civ.units.map(id => state.units[id]).find(Boolean)!.position;
     const home = foundCity(civ.id, startingPosition, state.map, state.idCounters);
     state.cities[home.id] = home;
@@ -2263,14 +2264,14 @@ describe('#1064 expand objective candidates', () => {
     // the real turn-1 state, not a contrived one. Anchors fall back to unit positions.
     const state = createNewGame(undefined, 'expand-demand-settler', 'small');
     const civ = state.civilizations['ai-1'];
-    for (const unitId of [...civ.units]) {
+    for (const unitId of [...fixtureValue(civ).units]) {
       if (state.units[unitId]?.type === 'settler') {
         delete state.units[unitId];
-        civ.units = civ.units.filter(id => id !== unitId);
+        fixtureValue(civ).units = fixtureValue(civ).units.filter(id => id !== unitId);
       }
     }
 
-    const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+    const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
       .find(entry => entry.role === 'settlement');
 
     expect(demand).toMatchObject({ missing: 1, priority: 90 });
@@ -2280,13 +2281,13 @@ describe('#1064 expand objective candidates', () => {
   it('stops demanding a settler once one is alive', () => {
     const state = createNewGame(undefined, 'expand-settler-alive', 'small');
     const civ = state.civilizations['ai-1'];
-    addSpacedCities(state, civ.id, 0);
-    const home = state.cities[civ.cities[0]!]!;
-    const settler = createUnit('settler', civ.id, home.position, state.idCounters);
+    addSpacedCities(state, fixtureValue(civ).id, 0);
+    const home = state.cities[fixtureValue(civ).cities[0]!]!;
+    const settler = createUnit('settler', fixtureValue(civ).id, home.position, state.idCounters);
     state.units[settler.id] = settler;
-    civ.units.push(settler.id);
+    fixtureValue(civ).units.push(settler.id);
 
-    const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+    const demand = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).forceDemands
       .find(entry => entry.role === 'settlement');
 
     expect(demand?.missing ?? 0).toBe(0);
@@ -2299,27 +2300,27 @@ describe('#1064 expand objective candidates', () => {
     // it pass vacuously -- which proves nothing.
     const state = createNewGame(undefined, 'expand-assigns-settler', 'small');
     const civ = state.civilizations['ai-1'];
-    addSpacedCities(state, civ.id, 0);
-    const home = state.cities[civ.cities[0]!]!;
+    addSpacedCities(state, fixtureValue(civ).id, 0);
+    const home = state.cities[fixtureValue(civ).cities[0]!]!;
     // createNewGame starts every civ WITH a settler already -- strip it so
     // "withoutSettler" is genuinely enforced rather than assumed.
-    for (const unitId of [...civ.units]) {
+    for (const unitId of [...fixtureValue(civ).units]) {
       if (state.units[unitId]?.type === 'settler') {
         delete state.units[unitId];
-        civ.units = civ.units.filter(id => id !== unitId);
+        fixtureValue(civ).units = fixtureValue(civ).units.filter(id => id !== unitId);
       }
     }
 
-    const withoutSettler = prepareMajorCivStrategicPlan(state, civ.id).traces
+    const withoutSettler = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).traces
       .find(entry => entry.decision === 'objective')
       ?.candidates.find(entry => entry.id.startsWith('expand:'));
     expect(withoutSettler?.eligible).toBe(false);
 
-    const settler = createUnit('settler', civ.id, home.position, state.idCounters);
+    const settler = createUnit('settler', fixtureValue(civ).id, home.position, state.idCounters);
     state.units[settler.id] = settler;
-    civ.units.push(settler.id);
+    fixtureValue(civ).units.push(settler.id);
 
-    const withSettler = prepareMajorCivStrategicPlan(state, civ.id).traces
+    const withSettler = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).traces
       .find(entry => entry.decision === 'objective')
       ?.candidates.find(entry => entry.id.startsWith('expand:'));
     expect(withSettler?.eligible).toBe(true);
@@ -2329,7 +2330,7 @@ describe('#1064 expand objective candidates', () => {
     const state = createNewGame(undefined, 'expand-single-candidate', 'small');
     const civ = state.civilizations['ai-1'];
 
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     const expandIds = (prepared.traces.find(entry => entry.decision === 'objective')
       ?.candidates ?? []).filter(candidate => candidate.id.startsWith('expand:'));
 
@@ -2369,14 +2370,14 @@ describe('#1064 expand objective candidates', () => {
     // Past any soft cap (the maximum is 6), on real, legally spaced tiles. Founded
     // FIRST so civ.cities[0] exists below -- `addSpacedCities` is the helper added to
     // this same file in Task 3 Step 1.
-    addSpacedCities(state, civ.id, 8);
+    addSpacedCities(state, fixtureValue(civ).id, 8);
     const settler = createUnit(
-      'settler', civ.id, state.cities[civ.cities[0]!]!.position, state.idCounters,
+      'settler', fixtureValue(civ).id, state.cities[fixtureValue(civ).cities[0]!]!.position, state.idCounters,
     );
     state.units[settler.id] = settler;
-    civ.units.push(settler.id);
+    fixtureValue(civ).units.push(settler.id);
 
-    const trace = prepareMajorCivStrategicPlan(state, civ.id).traces
+    const trace = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).traces
       .find(entry => entry.decision === 'objective');
 
     expect((trace?.candidates ?? []).some(c => c.id.startsWith('expand:'))).toBe(false);
@@ -2388,16 +2389,16 @@ describe('#1064 expand objective candidates', () => {
     // use of one already owned.
     const state = createNewGame(undefined, 'expand-soft-cap', 'small');
     const civ = state.civilizations['ai-1'];
-    addSpacedCities(state, civ.id, 6);
-    for (const id of civ.units.filter(id => state.units[id]?.type === 'settler')) delete state.units[id];
-    civ.units = civ.units.filter(id => state.units[id] !== undefined);
-    const withoutSettler = prepareMajorCivStrategicPlan(structuredClone(state), civ.id);
+    addSpacedCities(state, fixtureValue(civ).id, 6);
+    for (const id of fixtureValue(civ).units.filter(id => state.units[id]?.type === 'settler')) delete state.units[id];
+    fixtureValue(civ).units = fixtureValue(civ).units.filter(id => state.units[id] !== undefined);
+    const withoutSettler = prepareMajorCivStrategicPlan(structuredClone(state), fixtureValue(civ).id);
     expect(withoutSettler.settlementSite).toBeNull();
 
-    const settler = createUnit('settler', civ.id, state.cities[civ.cities[0]!]!.position, state.idCounters);
+    const settler = createUnit('settler', fixtureValue(civ).id, state.cities[fixtureValue(civ).cities[0]!]!.position, state.idCounters);
     state.units[settler.id] = settler;
-    civ.units.push(settler.id);
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    fixtureValue(civ).units.push(settler.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
     expect(prepared.settlementSite).not.toBeNull();
     const trace = prepared.traces.find(entry => entry.decision === 'objective');
@@ -2408,18 +2409,18 @@ describe('#1064 expand objective candidates', () => {
   it('names no expand site the civ can reach only through another civ\'s unit it can see (#1934)', () => {
     const state = createNewGame(undefined, 'expand-single-candidate', 'small');
     const civ = state.civilizations['ai-1'];
-    const expandId = (current: GameState) => prepareMajorCivStrategicPlan(current, civ.id).traces
+    const expandId = (current: GameState) => prepareMajorCivStrategicPlan(current, fixtureValue(civ).id).traces
       .find(entry => entry.decision === 'objective')?.candidates.find(entry => entry.id.startsWith('expand:'))?.id;
     const before = expandId(structuredClone(state));
     expect(before).toBeDefined();
     const [q, r] = before!.slice('expand:region:settle:'.length).split(',').map(Number);
     const site = { q: q!, r: r! };
     // A stranger's scout stands on the site itself; the civ sees it, so it is skipped while it stands there.
-    const otherId = Object.keys(state.civilizations).find(id => id !== civ.id)!;
+    const otherId = Object.keys(state.civilizations).find(id => id !== fixtureValue(civ).id)!;
     const scout = createUnit('scout', otherId, site, state.idCounters);
     state.units[scout.id] = scout;
     state.civilizations[otherId]!.units.push(scout.id);
-    civ.visibility.tiles[hexKey(site)] = 'visible';
+    fixtureValue(civ).visibility.tiles[hexKey(site)] = 'visible';
 
     const after = expandId(state);
     expect(after).toBeDefined();
@@ -2429,7 +2430,7 @@ describe('#1064 expand objective candidates', () => {
   it('names no expand site on a barbarian camp the civ has explored, even out of sight (#1934)', () => {
     const state = createNewGame(undefined, 'expand-single-candidate', 'small');
     const civ = state.civilizations['ai-1'];
-    const expandId = (current: GameState) => prepareMajorCivStrategicPlan(current, civ.id).traces
+    const expandId = (current: GameState) => prepareMajorCivStrategicPlan(current, fixtureValue(civ).id).traces
       .find(entry => entry.decision === 'objective')?.candidates.find(entry => entry.id.startsWith('expand:'))?.id;
     const before = expandId(structuredClone(state));
     expect(before).toBeDefined();
@@ -2438,7 +2439,7 @@ describe('#1064 expand objective candidates', () => {
     // A settler may never enter a camp's tile, so a site on one is refused at its last step every round
     // (lh-standard-small: an ai-2 settler, rounds 121-132). The civ remembers a camp it has seen, like a city.
     state.barbarianCamps['site-camp'] = { id: 'site-camp', position: site, strength: 3, spawnCooldown: 5 };
-    civ.visibility.tiles[hexKey(site)] = 'fog';
+    fixtureValue(civ).visibility.tiles[hexKey(site)] = 'fog';
 
     const after = expandId(state);
     expect(after).toBeDefined();
@@ -2454,7 +2455,7 @@ describe('#1064 expand objective candidates', () => {
         terrain,
         elevation: existing?.elevation ?? 'lowland',
         resource: existing?.resource ?? null,
-        improvement: existing?.improvement ?? null,
+        improvement: existing?.improvement ?? 'none',
         owner: existing?.owner ?? null,
         improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0,
         hasRiver: existing?.hasRiver ?? false,
@@ -2465,10 +2466,10 @@ describe('#1064 expand objective candidates', () => {
 
     const state = createNewGame(undefined, 'amphibious-expand-eligible', 'small');
     const civ = state.civilizations['ai-1'];
-    const home = foundCity(civ.id, { q: 15, r: 15 }, state.map, state.idCounters);
+    const home = foundCity(fixtureValue(civ).id, { q: 15, r: 15 }, state.map, state.idCounters);
     state.cities[home.id] = home;
-    civ.cities.push(home.id);
-    standStartSettlers(state, civ.id, home.position);
+    fixtureValue(civ).cities.push(home.id);
+    standStartSettlers(state, fixtureValue(civ).id, home.position);
 
     // Give the city's own tile a regionKey that exists NOWHERE else on the
     // real generated map. Without this, `findRegionCrossings` -- correctly,
@@ -2500,12 +2501,12 @@ describe('#1064 expand objective candidates', () => {
       setTerrain(coord, 'grassland', 'test-target-region');
     }
 
-    civ.visibility.tiles = {};
+    fixtureValue(civ).visibility.tiles = {};
     for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      fixtureValue(civ).visibility.tiles[hexKey(coord)] = 'visible';
     }
 
-    const withoutTransport = prepareMajorCivStrategicPlan(state, civ.id);
+    const withoutTransport = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     const expandCandidate = withoutTransport.traces
       .find(entry => entry.decision === 'objective')
       ?.candidates.find(entry => entry.id.startsWith('expand:'));
@@ -2526,11 +2527,11 @@ describe('#1064 expand objective candidates', () => {
     // eligible -- the whole loop (reachability -> demand -> eligibility)
     // closes, mirroring "makes the expand candidate eligible once a settler
     // exists" above.
-    const transport = createUnit('transport', civ.id, home.position, state.idCounters);
+    const transport = createUnit('transport', fixtureValue(civ).id, home.position, state.idCounters);
     state.units[transport.id] = transport;
-    civ.units.push(transport.id);
+    fixtureValue(civ).units.push(transport.id);
 
-    const withTransport = prepareMajorCivStrategicPlan(state, civ.id);
+    const withTransport = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     const eligibleExpandCandidate = withTransport.traces
       .find(entry => entry.decision === 'objective')
       ?.candidates.find(entry => entry.id.startsWith('expand:'));
@@ -2546,7 +2547,7 @@ describe('#1064 expand objective candidates', () => {
       const existing = state.map.tiles[key];
       state.map.tiles[key] = {
         coord, terrain, elevation: existing?.elevation ?? 'lowland', resource: existing?.resource ?? null,
-        improvement: existing?.improvement ?? null, owner: existing?.owner ?? null,
+        improvement: existing?.improvement ?? 'none', owner: existing?.owner ?? null,
         improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0, hasRiver: existing?.hasRiver ?? false,
         wonder: existing?.wonder ?? null, regionKey,
       };
@@ -2602,7 +2603,7 @@ describe('#1064 expand objective candidates', () => {
       const existing = state.map.tiles[key];
       state.map.tiles[key] = {
         coord, terrain, elevation: existing?.elevation ?? 'lowland', resource: existing?.resource ?? null,
-        improvement: existing?.improvement ?? null, owner: existing?.owner ?? null,
+        improvement: existing?.improvement ?? 'none', owner: existing?.owner ?? null,
         improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0, hasRiver: existing?.hasRiver ?? false,
         wonder: existing?.wonder ?? null, regionKey,
       };
@@ -2688,7 +2689,7 @@ describe('#1064 expand objective candidates', () => {
         terrain,
         elevation: existing?.elevation ?? 'lowland',
         resource: existing?.resource ?? null,
-        improvement: existing?.improvement ?? null,
+        improvement: existing?.improvement ?? 'none',
         owner: existing?.owner ?? null,
         improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0,
         hasRiver: existing?.hasRiver ?? false,
@@ -2699,10 +2700,10 @@ describe('#1064 expand objective candidates', () => {
 
     const state = createNewGame(undefined, 'amphibious-expand-eligible', 'small');
     const civ = state.civilizations['ai-1'];
-    const home = foundCity(civ.id, { q: 15, r: 15 }, state.map, state.idCounters);
+    const home = foundCity(fixtureValue(civ).id, { q: 15, r: 15 }, state.map, state.idCounters);
     state.cities[home.id] = home;
-    civ.cities.push(home.id);
-    standStartSettlers(state, civ.id, home.position);
+    fixtureValue(civ).cities.push(home.id);
+    standStartSettlers(state, fixtureValue(civ).id, home.position);
     for (const coord of mapHexesInRange(state.map, home.position, 3)) {
       setTerrain(coord, 'coast', undefined);
     }
@@ -2713,12 +2714,12 @@ describe('#1064 expand objective candidates', () => {
     for (const coord of mapHexesInRange(state.map, targetCenter, 2)) {
       setTerrain(coord, 'grassland', 'test-target-region');
     }
-    civ.visibility.tiles = {};
+    fixtureValue(civ).visibility.tiles = {};
     for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) {
-      civ.visibility.tiles[hexKey(coord)] = 'visible';
+      fixtureValue(civ).visibility.tiles[hexKey(coord)] = 'visible';
     }
 
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     const expandCandidate = prepared.traces
       .find(entry => entry.decision === 'objective')
       ?.candidates.find(entry => entry.id.startsWith('expand:'));
@@ -2735,7 +2736,7 @@ describe('#1064 expand objective candidates', () => {
         terrain,
         elevation: existing?.elevation ?? 'lowland',
         resource: existing?.resource ?? null,
-        improvement: existing?.improvement ?? null,
+        improvement: existing?.improvement ?? 'none',
         owner: existing?.owner ?? null,
         improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0,
         hasRiver: existing?.hasRiver ?? false,
@@ -2920,7 +2921,7 @@ describe('#1064 expand objective candidates', () => {
 
       expect(expandCandidate).toBeDefined();
       const [q, r] = expandCandidate!.id.replace('expand:region:settle:', '').split(',').map(Number);
-      expect(isPositionCoastalFn({ q, r }, state.map)).toBe(true);
+      expect(isPositionCoastalFn({ q: fixtureValue(q), r: fixtureValue(r) }, state.map)).toBe(true);
     }, 30000);
 
     it('excludes a site too close to a visible minor civ (city-state), not just visible major-civ cities', () => {
@@ -3335,7 +3336,7 @@ describe('#1064 difficulty invariance', () => {
       state.opponentChallenge = challenge;
       const civ = state.civilizations['ai-1'];
 
-      const trace = prepareMajorCivStrategicPlan(state, civ.id).traces
+      const trace = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id).traces
         .find(entry => entry.decision === 'objective');
       const expandIds = (trace?.candidates ?? [])
         .filter(candidate => candidate.id.startsWith('expand:'))
@@ -3346,7 +3347,7 @@ describe('#1064 difficulty invariance', () => {
       expect(expandIds).toEqual(
         (prepareMajorCivStrategicPlan(
           { ...state, opponentChallenge: 'standard' },
-          civ.id,
+          fixtureValue(civ).id,
         ).traces.find(entry => entry.decision === 'objective')?.candidates ?? [])
           .filter(candidate => candidate.id.startsWith('expand:'))
           .map(candidate => candidate.id),
@@ -3360,7 +3361,7 @@ describe('#1086 national intent integration', () => {
 
   it('a prepared plan carries a nationalIntent and an intent decision trace', () => {
     const { state, civ } = setupVisibleDefendedCapture('intent-trace');
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
 
     expect(ALL_INTENTS.has(prepared.nationalIntent.current)).toBe(true);
     const intentTrace = prepared.traces.find(entry => entry.decision === 'intent');
@@ -3386,7 +3387,7 @@ describe('#1086 national intent integration', () => {
         minorCivs: {},
         pressureByCiv: {},
         nationalIntentByCiv: {
-          [civ.id]: {
+          [fixtureValue(civ).id]: {
             current: intent, previous: null, selectedTurn: state.turn,
             reconsiderAfterTurn: state.turn + 999, shockActive: false, shockFreeStreak: 0,
             reasonCodes: [],
@@ -3394,7 +3395,7 @@ describe('#1086 national intent integration', () => {
         },
         lastPlannedRound: null, lastProcessedRound: null, lastFinalizedRound: null,
       };
-      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
       const captureCandidate = prepared.traces
         .find(entry => entry.decision === 'objective')
         ?.candidates.find(entry => entry.id.startsWith('capture:'));
@@ -3414,8 +3415,8 @@ describe('#1086 national intent integration', () => {
     // rather than requiring a value to already exist -- a fresh game with no AI round
     // processed yet must not crash city production scoring.
     const { state, civ } = setupVisibleDefendedCapture('intent-production-seam');
-    expect(state.opponentAI?.nationalIntentByCiv[civ.id]).toBeUndefined();
-    expect(() => applyAIProduction(state, civ.id, [], { traits: [], warLikelihood: 0.5, diplomacyFocus: 0.5, expansionDrive: 0.5 }))
+    expect(state.opponentAI?.nationalIntentByCiv[fixtureValue(civ).id]).toBeUndefined();
+    expect(() => applyAIProduction(state, fixtureValue(civ).id, [], { traits: [], warLikelihood: 0.5, diplomacyFocus: 0.5, expansionDrive: 0.5 }))
       .not.toThrow();
   });
 });
@@ -3438,23 +3439,23 @@ describe('a settler does not wait for the primary plan (#1693)', () => {
   function stateWithSpareSettler(seed: string) {
     const state = createNewGame(undefined, seed, 'small');
     const civ = state.civilizations['ai-1'];
-    addSpacedCities(state, civ.id, 0);
-    for (const unitId of [...civ.units]) {
+    addSpacedCities(state, fixtureValue(civ).id, 0);
+    for (const unitId of [...fixtureValue(civ).units]) {
       if (state.units[unitId]?.type === 'settler') {
         delete state.units[unitId];
-        civ.units = civ.units.filter(id => id !== unitId);
+        fixtureValue(civ).units = fixtureValue(civ).units.filter(id => id !== unitId);
       }
     }
-    const home = state.cities[civ.cities[0]!]!;
-    const settler = createUnit('settler', civ.id, home.position, state.idCounters);
+    const home = state.cities[fixtureValue(civ).cities[0]!]!;
+    const settler = createUnit('settler', fixtureValue(civ).id, home.position, state.idCounters);
     state.units[settler.id] = settler;
-    civ.units.push(settler.id);
+    fixtureValue(civ).units.push(settler.id);
     return { state, civ, settler };
   }
 
   it('names the best known site only while another plan holds the primary slot', () => {
     const { state, civ } = stateWithSpareSettler('expand-assigns-settler');
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     const expandTrace = prepared.traces
       .find(entry => entry.decision === 'objective')
       ?.candidates.find(entry => entry.id.startsWith('expand:'));
@@ -3509,7 +3510,7 @@ describe('a settler does not wait for the primary plan (#1693)', () => {
 
   it('sends the idle settler to that site with a journey order', () => {
     const { state, civ, settler } = stateWithSpareSettler('expand-assigns-settler');
-    const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+    const prepared = prepareMajorCivStrategicPlan(state, fixtureValue(civ).id);
     const target = prepared.portfolio.primaryPlan?.target;
     const anchor = target?.kind === 'region' ? target.anchor : prepared.settlementSite!.anchor;
     // Another plan holds the slot, as a `repel` against a stampede did for ai-3: the settler is assigned nowhere.

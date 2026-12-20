@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -28,7 +29,7 @@ function reachableFiles(entry: string): Set<string> {
     if (!/\.tsx?$/.test(file)) continue;
     const source = readFileSync(file, 'utf8');
     for (const match of source.matchAll(/^\s*(?:import|export)\b[^'"\n;]*?(?:from\s*)?['"]([^'"]+)['"]/gm)) {
-      const target = resolveSpecifier(file, match[1]);
+      const target = resolveSpecifier(file, fixtureValue(match[1]));
       if (target) queue.push(target);
     }
   }

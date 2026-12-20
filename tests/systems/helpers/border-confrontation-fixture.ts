@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import type { City, GameMap, GameState, HexTile, Unit, UnitType } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/systems/hex-utils';
@@ -120,11 +121,11 @@ export function makeBorderConfrontationState(options: BorderFixtureOptions = {})
   } as unknown as GameState;
 
   if (options.hostSeesUnit ?? true) {
-    state.civilizations[HOST].visibility.tiles[hexKey(unitAt)] = 'visible';
+    fixtureValue(state.civilizations[HOST]).visibility.tiles[hexKey(unitAt)] = 'visible';
   }
-  state.civilizations[HOST].visibility.tiles[hexKey(HOST_CITY_POSITION)] = 'visible';
+  fixtureValue(state.civilizations[HOST]).visibility.tiles[hexKey(HOST_CITY_POSITION)] = 'visible';
   if (options.intruderKnowsHostCity ?? true) {
-    state.civilizations[INTRUDER].visibility.tiles[hexKey(HOST_CITY_POSITION)] = 'fog';
+    fixtureValue(state.civilizations[INTRUDER]).visibility.tiles[hexKey(HOST_CITY_POSITION)] = 'fog';
   }
   return state;
 }
@@ -150,6 +151,6 @@ export function addBorderUnit(
     isResting: false,
   } as Unit;
   state.units[id] = unit;
-  state.civilizations[owner].units.push(id);
+  fixtureValue(state.civilizations[owner]).units.push(id);
   return unit;
 }

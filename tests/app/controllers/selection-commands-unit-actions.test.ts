@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -50,7 +51,7 @@ function makeMinorCivPillageFixture(seed = 'pillage-minor-ctrl'): {
     isResting: false,
   };
   state.units = { ...state.units, [unit.id]: unit };
-  state.civilizations.player.units = [...state.civilizations.player.units, unit.id];
+  fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, unit.id];
 
   return { state, minorCivId: minor.id, tileKey };
 }
@@ -88,7 +89,7 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
 
   it('declares war on a peaceful city-state via ensurePlayerWarState before pillaging its tile', () => {
     const { state, minorCivId, tileKey } = makeMinorCivPillageFixture('pillage-minor-declare');
-    const goldBefore = state.civilizations.player.gold;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
     const { session, bus, commands, showNotification, selectUnit } = setupPillageController(state);
 
     const pillageEvents: unknown[] = [];
@@ -102,12 +103,12 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     expect(confirmSpy.mock.calls[0]![0]).toContain('pillaging it declares war');
 
     const after = session.getState();
-    expect(after.civilizations.player.diplomacy.atWarWith).toContain(minorCivId);
+    expect(fixtureValue(after.civilizations.player).diplomacy.atWarWith).toContain(minorCivId);
     expect(after.minorCivs[minorCivId]!.diplomacy.atWarWith).toContain('player');
     expect(after.map.tiles[tileKey]!.improvement).toBe('none');
     expect(after.units['u-pillager']!.health).toBe(95);
     expect(after.units['u-pillager']!.hasActed).toBe(true);
-    expect(after.civilizations.player.gold).toBeGreaterThan(goldBefore);
+    expect(fixtureValue(after.civilizations.player).gold).toBeGreaterThan(goldBefore);
     expect(pillageEvents).toHaveLength(1);
     expect(selectUnit).toHaveBeenCalledWith('u-pillager');
     expect(showNotification).toHaveBeenCalledWith(expect.stringContaining('Pillaged'), 'success');
@@ -122,7 +123,7 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     commands.onPillage!('u-pillager');
 
     const after = session.getState();
-    expect(after.civilizations.player.diplomacy.atWarWith).not.toContain(minorCivId);
+    expect(fixtureValue(after.civilizations.player).diplomacy.atWarWith).not.toContain(minorCivId);
     expect(after.minorCivs[minorCivId]!.diplomacy.atWarWith).not.toContain('player');
     expect(after.map.tiles[tileKey]!.improvement).toBe('farm');
     expect(after.units['u-pillager']!.hasActed).toBe(false);
@@ -132,7 +133,7 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     const { state, minorCivId, tileKey } = makeMinorCivPillageFixture('pillage-vassal-refused');
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     // A vassal's overlord controls war and peace, so setMinorCivWarState refuses.
-    state.civilizations.player.diplomacy.vassalage.overlord = aiId;
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = aiId;
 
     const { session, commands, showNotification } = setupPillageController(state);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -140,7 +141,7 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     commands.onPillage!('u-pillager');
 
     const after = session.getState();
-    expect(after.civilizations.player.diplomacy.atWarWith).not.toContain(minorCivId);
+    expect(fixtureValue(after.civilizations.player).diplomacy.atWarWith).not.toContain(minorCivId);
     expect(after.map.tiles[tileKey]!.improvement).toBe('farm');
     expect(after.units['u-pillager']!.hasActed).toBe(false);
     expect(showNotification).toHaveBeenCalledWith(PILLAGE_BLOCKER_MESSAGES['not-at-war'], 'warning');

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -108,37 +109,37 @@ describe('era 11 national projects', () => {
   it('arms_control_treaty exists and has uniquePerEmpire', () => {
     const np = BUILDINGS.arms_control_treaty;
     expect(np, 'arms_control_treaty not found').toBeDefined();
-    expect(np.uniquePerEmpire).toBe(true);
-    expect(np.nationalProject?.homeEra).toBe(11);
+    expect(fixtureValue(np).uniquePerEmpire).toBe(true);
+    expect(fixtureValue(np).nationalProject?.homeEra).toBe(11);
   });
 
   it('arms_control_treaty total civYieldBonus <= 9', () => {
     const np = BUILDINGS.arms_control_treaty;
-    const total = Object.values(np.civYieldBonus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
+    const total = Object.values(fixtureValue(np).civYieldBonus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
     expect(total).toBeLessThanOrEqual(9);
   });
 
   it('green_revolution_program exists with homeEra 11', () => {
     const np = BUILDINGS.green_revolution_program;
     expect(np).toBeDefined();
-    expect(np.nationalProject?.homeEra).toBe(11);
+    expect(fixtureValue(np).nationalProject?.homeEra).toBe(11);
   });
 
   it('green_revolution_program total civYieldBonus <= 9', () => {
     const np = BUILDINGS.green_revolution_program;
-    const total = Object.values(np.civYieldBonus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
+    const total = Object.values(fixtureValue(np).civYieldBonus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
     expect(total).toBeLessThanOrEqual(9);
   });
 
   it('strategic_air_command exists with homeEra 11', () => {
     const np = BUILDINGS.strategic_air_command;
     expect(np).toBeDefined();
-    expect(np.nationalProject?.homeEra).toBe(11);
+    expect(fixtureValue(np).nationalProject?.homeEra).toBe(11);
   });
 
   it('strategic_air_command total civYieldBonus <= 9', () => {
     const np = BUILDINGS.strategic_air_command;
-    const total = Object.values(np.civYieldBonus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
+    const total = Object.values(fixtureValue(np).civYieldBonus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
     expect(total).toBeLessThanOrEqual(9);
   });
 });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -42,7 +43,7 @@ function addPlayerUnit(state: GameState, id: string, type: Unit['type'], positio
     movementPointsLeft: 6, hasMoved: false, hasActed: false, isResting: false, health: 100,
   };
   state.units[id] = u;
-  state.civilizations.player.units.push(id);
+  fixtureValue(state.civilizations.player).units.push(id);
   return u;
 }
 
@@ -55,10 +56,10 @@ describe('#1000 transport/cargo lifecycle keeps both representations reciprocal'
     const origin = { ...settler.position };
     const city = foundCity('player', origin, state.map, { nextUnitId: 5000, nextCityId: 5000, nextCampId: 5000, nextQuestId: 5000 });
     state.cities[city.id] = city;
-    state.civilizations.player.cities.push(city.id);
+    fixtureValue(state.civilizations.player).cities.push(city.id);
     state.map.tiles[hexKey(origin)]!.owner = 'player';
     delete state.units[settler.id];
-    state.civilizations.player.units = state.civilizations.player.units.filter(id => id !== settler.id);
+    fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
 
     const lane = carveCoastLane(state, origin, 3);
     // A guaranteed-empty land tile adjacent to lane[0] to disembark onto.
@@ -67,7 +68,7 @@ describe('#1000 transport/cargo lifecycle keeps both representations reciprocal'
       coord: unloadPad, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none',
       owner: 'player', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
     };
-    const transport = addPlayerUnit(state, 'unit-txp', 'transport', lane[0]);
+    const transport = addPlayerUnit(state, 'unit-txp', 'transport', fixtureValue(lane[0]));
     const rider1 = addPlayerUnit(state, 'unit-rider-1', 'warrior', origin);
     const rider2 = addPlayerUnit(state, 'unit-rider-2', 'warrior', origin);
 
@@ -78,63 +79,63 @@ describe('#1000 transport/cargo lifecycle keeps both representations reciprocal'
     expect(loaded1.ok).toBe(true);
     if (!loaded1.ok) return;
     state = loaded1.state;
-    expect(state.units[transport.id].cargoUnitIds).toEqual([rider1.id]);
-    expect(state.units[rider1.id].transportId).toBe(transport.id);
-    expect(state.units[rider1.id].position).toEqual(state.units[transport.id].position);
+    expect(fixtureValue(state.units[transport.id]).cargoUnitIds).toEqual([rider1.id]);
+    expect(fixtureValue(state.units[rider1.id]).transportId).toBe(transport.id);
+    expect(fixtureValue(state.units[rider1.id]).position).toEqual(fixtureValue(state.units[transport.id]).position);
     assertSaveStateInvariants(state, 'lifecycle: after load 1');
 
     // --- Step 2: sail the transport one coast tile; cargo tracks the hull ---
     // `executeUnitMove` is a pure transition: it returns a new state carrying the
     // move (and the cargo/aircraft sync) and never mutates the passed state (#1199).
-    state = { ...state, units: { ...state.units, [transport.id]: { ...state.units[transport.id], movementPointsLeft: 3, hasMoved: false, hasActed: false } } };
-    const sailed = executeUnitMove(state, transport.id, lane[1], { actor: 'player', civId: 'player' });
+    state = { ...state, units: { ...state.units, [transport.id]: { ...fixtureValue(state.units[transport.id]), movementPointsLeft: 3, hasMoved: false, hasActed: false } } };
+    const sailed = executeUnitMove(state, transport.id, fixtureValue(lane[1]), { actor: 'player', civId: 'player' });
     expect(sailed.ok).toBe(true);
     if (!sailed.ok) return;
     state = sailed.state;
-    expect(state.units[transport.id].position).toEqual(lane[1]);
-    expect(state.units[rider1.id].position).toEqual(lane[1]); // cargo followed
+    expect(fixtureValue(state.units[transport.id]).position).toEqual(lane[1]);
+    expect(fixtureValue(state.units[rider1.id]).position).toEqual(lane[1]); // cargo followed
     assertSaveStateInvariants(state, 'lifecycle: after sail');
 
     // --- Step 3: save + reload mid-voyage ---
     const parsed = parseSaveFile(serializeSaveFile(state));
     if (parsed.status !== 'success') throw new Error(`reload failed: ${parsed.message}`);
     state = parsed.state;
-    expect(state.units[transport.id].cargoUnitIds).toEqual([rider1.id]);
-    expect(state.units[rider1.id].transportId).toBe(transport.id);
-    expect(state.units[rider1.id].position).toEqual(state.units[transport.id].position);
+    expect(fixtureValue(state.units[transport.id]).cargoUnitIds).toEqual([rider1.id]);
+    expect(fixtureValue(state.units[rider1.id]).transportId).toBe(transport.id);
+    expect(fixtureValue(state.units[rider1.id]).position).toEqual(fixtureValue(state.units[transport.id]).position);
     assertSaveStateInvariants(state, 'lifecycle: after reload');
 
     // --- Step 4: sail back adjacent to shore, load rider2, unload rider1 onto land ---
-    state = { ...state, units: { ...state.units, [transport.id]: { ...state.units[transport.id], movementPointsLeft: 3, hasMoved: false, hasActed: false } } };
-    const backHome = executeUnitMove(state, transport.id, lane[0], { actor: 'player', civId: 'player' });
+    state = { ...state, units: { ...state.units, [transport.id]: { ...fixtureValue(state.units[transport.id]), movementPointsLeft: 3, hasMoved: false, hasActed: false } } };
+    const backHome = executeUnitMove(state, transport.id, fixtureValue(lane[0]), { actor: 'player', civId: 'player' });
     expect(backHome.ok).toBe(true);
     if (!backHome.ok) return;
     state = backHome.state;
 
-    state = { ...state, units: { ...state.units, [rider2.id]: { ...state.units[rider2.id], movementPointsLeft: 2, hasMoved: false, hasActed: false } } };
+    state = { ...state, units: { ...state.units, [rider2.id]: { ...fixtureValue(state.units[rider2.id]), movementPointsLeft: 2, hasMoved: false, hasActed: false } } };
     const loaded2 = loadUnitOntoTransport(state, rider2.id, transport.id);
     expect(loaded2.ok).toBe(true);
     if (!loaded2.ok) return;
     state = loaded2.state;
-    expect(new Set(state.units[transport.id].cargoUnitIds)).toEqual(new Set([rider1.id, rider2.id]));
+    expect(new Set(fixtureValue(state.units[transport.id]).cargoUnitIds)).toEqual(new Set([rider1.id, rider2.id]));
     assertSaveStateInvariants(state, 'lifecycle: after load 2');
 
-    state = { ...state, units: { ...state.units, [rider1.id]: { ...state.units[rider1.id], movementPointsLeft: 2, hasMoved: false, hasActed: false } } };
+    state = { ...state, units: { ...state.units, [rider1.id]: { ...fixtureValue(state.units[rider1.id]), movementPointsLeft: 2, hasMoved: false, hasActed: false } } };
     const unloaded = unloadUnitFromTransport(state, transport.id, rider1.id, unloadPad);
     expect(unloaded.ok).toBe(true);
     if (!unloaded.ok) return;
     state = unloaded.state;
-    expect(state.units[transport.id].cargoUnitIds).toEqual([rider2.id]);
-    expect(state.units[rider1.id].transportId).toBeUndefined();
-    expect(state.units[rider1.id].position).toEqual(unloadPad);
+    expect(fixtureValue(state.units[transport.id]).cargoUnitIds).toEqual([rider2.id]);
+    expect(fixtureValue(state.units[rider1.id]).transportId).toBeUndefined();
+    expect(fixtureValue(state.units[rider1.id]).position).toEqual(unloadPad);
     assertSaveStateInvariants(state, 'lifecycle: after unload 1');
 
     // --- Step 5: the transport is destroyed with rider2 still aboard ---
     state = removePlayerUnitFromState(state, 'player', transport.id, bus);
     expect(state.units[transport.id]).toBeUndefined();
     expect(state.units[rider2.id]).toBeUndefined(); // cascaded
-    expect(state.civilizations.player.units).not.toContain(transport.id);
-    expect(state.civilizations.player.units).not.toContain(rider2.id);
+    expect(fixtureValue(state.civilizations.player).units).not.toContain(transport.id);
+    expect(fixtureValue(state.civilizations.player).units).not.toContain(rider2.id);
     expect(state.units[rider1.id]).toBeDefined(); // the one that disembarked survives
     assertSaveStateInvariants(state, 'lifecycle: after transport destroyed with cargo aboard');
 

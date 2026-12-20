@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
@@ -21,9 +22,9 @@ function eligibleGame(seed: string): { state: GameState; civId: string } {
   const city = foundCity(civId, findLandCoord(state), state.map, state.idCounters);
   city.id = 'capital';
   state.cities = { capital: city };
-  state.civilizations[civId].cities = ['capital'];
-  state.civilizations[civId].techState.completed = getEraAdvancementTechs(2).map(t => t.id);
-  state.civilizations[civId].gold = 1;
+  fixtureValue(state.civilizations[civId]).cities = ['capital'];
+  fixtureValue(state.civilizations[civId]).techState.completed = getEraAdvancementTechs(2).map(t => t.id);
+  fixtureValue(state.civilizations[civId]).gold = 1;
   return { state, civId };
 }
 
@@ -41,7 +42,7 @@ describe('event-chain save/reload continuity (#990)', () => {
 
     const reloaded = roundTrip(state);
 
-    expect(reloaded.activeEventChains?.[chainId]).toEqual(state.activeEventChains![chainId]);
+    expect(reloaded.activeEventChains?.[fixtureValue(chainId)]).toEqual(state.activeEventChains![fixtureValue(chainId)]);
   });
 
   it('an old save with no activeEventChains key at all loads cleanly with no fabricated history', () => {
@@ -59,7 +60,7 @@ describe('event-chain save/reload continuity (#990)', () => {
       const chainId = Object.keys(s.activeEventChains ?? {})[0]!;
       const result = chooseEventChainOption(s, chainId, 'do-nothing', civId, bus);
       s = result.success ? result.state : s;
-      const consequenceTurn = s.activeEventChains![chainId].nextEvaluationTurn;
+      const consequenceTurn = fixtureValue(s.activeEventChains![chainId]).nextEvaluationTurn;
       while (s.turn <= consequenceTurn) s = processTurn(s, bus);
       return s;
     }

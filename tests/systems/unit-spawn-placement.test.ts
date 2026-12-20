@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, TerrainType } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -23,7 +24,7 @@ function makeState(terrain: Record<string, TerrainType>, wraps = false): GameSta
   const tiles: Record<string, ReturnType<typeof tile>> = {};
   for (const [key, kind] of Object.entries(terrain)) {
     const [q, r] = key.split(',').map(Number);
-    tiles[key] = tile({ q, r }, kind);
+    tiles[key] = tile({ q: fixtureValue(q), r: fixtureValue(r) }, kind);
   }
   return {
     map: { width: 10, height: 10, tiles, wrapsHorizontally: wraps, rivers: [] },
@@ -137,8 +138,8 @@ describe('unit spawn placement', () => {
     expect(findCityUnitSpawnTile(state, warrior, { q: 0, r: 0 })).toEqual({ q: 1, r: 0 });
 
     // No legal centre or neighbour: the caller must report no placement, not force a stack.
-    state.map.tiles['1,0'].terrain = 'ocean';
-    state.map.tiles['0,1'].terrain = 'ocean';
+    fixtureValue(state.map.tiles['1,0']).terrain = 'ocean';
+    fixtureValue(state.map.tiles['0,1']).terrain = 'ocean';
     expect(findCityUnitSpawnTile(state, warrior, { q: 0, r: 0 })).toBeNull();
     expect(findCityUnitSpawnTile(state, { ...warrior, unitType: 'galley' }, { q: 0, r: 0 })).toBeNull();
   });
@@ -188,7 +189,7 @@ describe('stranded units (#1698)', () => {
   it('a unit alone on an open tile is not stranded, and settling returns the same state', () => {
     const state = plains();
     const id = place(state, 'mc-a', { q: 0, r: 0 });
-    expect(isUnitStranded(state, state.units[id])).toBe(false);
+    expect(isUnitStranded(state, fixtureValue(state.units[id]))).toBe(false);
     expect(settleStrandedUnits(state, [id])).toBe(state);
   });
 
@@ -196,40 +197,40 @@ describe('stranded units (#1698)', () => {
     const state = plains();
     state.barbarianCamps = camp({ q: 0, r: 0 });
     const id = place(state, 'mc-a', { q: 0, r: 0 });
-    expect(isUnitStranded(state, state.units[id])).toBe(true);
+    expect(isUnitStranded(state, fixtureValue(state.units[id]))).toBe(true);
 
     const settled = settleStrandedUnits(state, [id]);
 
-    expect(key(settled.units[id].position)).not.toBe('0,0');
-    expect(isUnitStranded(settled, settled.units[id])).toBe(false);
+    expect(key(fixtureValue(settled.units[id]).position)).not.toBe('0,0');
+    expect(isUnitStranded(settled, fixtureValue(settled.units[id]))).toBe(false);
   });
 
   it('a barbarian on its own camp is not stranded', () => {
     const state = plains();
     state.barbarianCamps = camp({ q: 0, r: 0 });
     const id = place(state, 'barbarian', { q: 0, r: 0 });
-    expect(isUnitStranded(state, state.units[id])).toBe(false);
+    expect(isUnitStranded(state, fixtureValue(state.units[id]))).toBe(false);
   });
 
   it('two owners on one tile: the listed unit steps away, the other stays', () => {
     const state = plains();
     const mover = place(state, 'mc-a', { q: 1, r: 1 });
     const stayer = place(state, 'mc-b', { q: 1, r: 1 });
-    expect(isUnitStranded(state, state.units[mover])).toBe(true);
+    expect(isUnitStranded(state, fixtureValue(state.units[mover]))).toBe(true);
 
     const settled = settleStrandedUnits(state, [mover]);
 
-    expect(settled.units[stayer].position).toEqual({ q: 1, r: 1 });
-    expect(key(settled.units[mover].position)).not.toBe('1,1');
-    expect(isUnitStranded(settled, settled.units[mover])).toBe(false);
+    expect(fixtureValue(settled.units[stayer]).position).toEqual({ q: 1, r: 1 });
+    expect(key(fixtureValue(settled.units[mover]).position)).not.toBe('1,1');
+    expect(isUnitStranded(settled, fixtureValue(settled.units[mover]))).toBe(false);
   });
 
   it('cargo aboard a ship is never stranded', () => {
     const state = plains();
     const id = place(state, 'mc-a', { q: 0, r: 0 });
     place(state, 'mc-b', { q: 0, r: 0 });
-    state.units[id] = { ...state.units[id], transportId: 'ship-1' };
-    expect(isUnitStranded(state, state.units[id])).toBe(false);
+    state.units[id] = { ...fixtureValue(state.units[id]), transportId: 'ship-1' };
+    expect(isUnitStranded(state, fixtureValue(state.units[id]))).toBe(false);
   });
 
   it('is deterministic: the same input settles to the same tile', () => {
@@ -237,7 +238,7 @@ describe('stranded units (#1698)', () => {
       const state = plains();
       state.barbarianCamps = camp({ q: 0, r: 0 });
       const id = place(state, 'mc-a', { q: 0, r: 0 });
-      return settleStrandedUnits(state, [id]).units[id].position;
+      return fixtureValue(settleStrandedUnits(state, [id]).units[id]).position;
     };
     expect(settle()).toEqual(settle());
   });

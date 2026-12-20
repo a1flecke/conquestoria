@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
@@ -25,10 +26,10 @@ export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): 
   }
   state.minorCivs = {};
   for (const [id, civ] of Object.entries(state.civilizations)) {
-    const settler = state.units[civ.units[0]];
+    const settler = state.units[fixtureValue(civ.units[0])];
     // Every starting unit but the settler (used below for the city's position) is replaced by the warriors below.
     for (const unitId of civ.units.slice(1)) delete state.units[unitId];
-    const city = foundCity(id, settler.position, state.map, state.idCounters);
+    const city = foundCity(id, fixtureValue(settler).position, state.map, state.idCounters);
     city.buildings = ['marketplace'];
     state.cities[city.id] = city;
     civ.cities = [city.id];
@@ -38,11 +39,11 @@ export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): 
     civ.diplomacy.vassalage.peakMilitary = id === 'vassal' ? 6 : 4;
     civ.units = [];
     for (let i = 0; i < (id === 'vassal' ? 1 : 4); i++) {
-      const unit = createUnit('warrior', id, { q: settler.position.q + i, r: settler.position.r }, state.idCounters);
+      const unit = createUnit('warrior', id, { q: fixtureValue(settler).position.q + i, r: fixtureValue(settler).position.r }, state.idCounters);
       state.units[unit.id] = unit;
       civ.units.push(unit.id);
     }
-    delete state.units[settler.id];
+    delete state.units[fixtureValue(settler).id];
     for (const other of civ.knownCivilizations) civ.diplomacy.relationships[other] = 30;
   }
   state.defensiveLeagues = [{ id: 'league', members: ['vassal', 'third'], formedTurn: 1 }];

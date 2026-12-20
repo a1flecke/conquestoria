@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import * as researchOutput from '@/systems/research-output-system';
 import { getAvailableTechs, getEffectiveTechCost, processResearch } from '@/systems/tech-system';
@@ -501,15 +502,15 @@ describe('AI strategic research planning', () => {
   it('ignores a rival hidden completed-tech list when prepared intel is unchanged', () => {
     const first = createNewGame(undefined, 'research-hidden-first', 'small');
     const second = structuredClone(first);
-    second.civilizations.player.techState.completed = ['cyber-warfare', 'stealth-technology'];
+    fixtureValue(second.civilizations.player).techState.completed = ['cyber-warfare', 'stealth-technology'];
     const prepared = prepareMajorCivStrategicPlan(first, 'ai-1');
 
     const firstResult = applyAIResearch(first, 'ai-1', prepared, neutral);
     const secondResult = applyAIResearch(second, 'ai-1', prepared, neutral);
 
-    expect(secondResult.state.civilizations['ai-1'].techState.currentResearch)
-      .toBe(firstResult.state.civilizations['ai-1'].techState.currentResearch);
-    expect(firstResult.state.opponentAI?.majorCivs['ai-1'].researchTargetTechId)
+    expect(fixtureValue(secondResult.state.civilizations['ai-1']).techState.currentResearch)
+      .toBe(fixtureValue(firstResult.state.civilizations['ai-1']).techState.currentResearch);
+    expect(fixtureValue(firstResult.state.opponentAI?.majorCivs['ai-1']).researchTargetTechId)
       .not.toBeNull();
   });
 
@@ -523,7 +524,7 @@ describe('AI strategic research planning', () => {
         prepareMajorCivStrategicPlan(state, 'ai-1'),
         neutral,
       );
-      const civ = result.state.civilizations['ai-1'];
+      const civ = fixtureValue(result.state.civilizations['ai-1']);
       const science = calculateCivResearchOutput(result.state, civ.id).finalScience;
       return {
         currentResearch: civ.techState.currentResearch,
@@ -539,7 +540,7 @@ describe('AI strategic research planning', () => {
 
   it('preserves valid active research, progress, and queue', () => {
     const state = createNewGame(undefined, 'research-commitment', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     civ.techState.currentResearch = 'fire';
     civ.techState.researchProgress = 3;
     civ.techState.researchQueue = ['writing'];
@@ -548,7 +549,7 @@ describe('AI strategic research planning', () => {
 
     const result = applyAIResearch(state, civ.id, prepared, neutral);
 
-    expect(result.state.civilizations[civ.id].techState).toEqual(before);
+    expect(fixtureValue(result.state.civilizations[civ.id]).techState).toEqual(before);
   });
 });
 
@@ -574,7 +575,7 @@ describe('AI keeps a technology queued when the active one would finish with sci
   }
 
   function aiTech(state: GameState, civId = 'ai-1') {
-    return state.civilizations[civId].techState;
+    return fixtureValue(state.civilizations[civId]).techState;
   }
 
   it('queues exactly one more legal technology when the active one would overflow', () => {
@@ -654,7 +655,7 @@ describe('AI keeps a technology queued when the active one would finish with sci
         ...state,
         civilizations: {
           ...state.civilizations,
-          'ai-1': { ...state.civilizations['ai-1'], techState: processed.state },
+          'ai-1': { ...fixtureValue(state.civilizations['ai-1']), techState: processed.state },
         },
       };
       const ts = aiTech(state);
@@ -852,7 +853,7 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
   it('applyAIResearch derives the count from real state: a wide revolt-empire beelines magistracy; a calm one and a war-only one never do', () => {
     function buildEmpire(cityCount: number, seed: string, atWarCount = 0): GameState {
       const state = createNewGame(undefined, seed, 'small');
-      const civ = state.civilizations['ai-1'];
+      const civ = fixtureValue(state.civilizations['ai-1']);
       const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
       civ.cities = [];
       for (let i = 1; i <= cityCount; i++) {
@@ -877,12 +878,12 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
           ...state,
           civilizations: {
             ...state.civilizations,
-            'ai-1': { ...before, techState: { ...before.techState, currentResearch: null, researchProgress: 0 } },
+            'ai-1': { ...fixtureValue(before), techState: { ...fixtureValue(before).techState, currentResearch: null, researchProgress: 0 } },
           },
         };
         const result = applyAIResearch(state, 'ai-1', prepareMajorCivStrategicPlan(state, 'ai-1'), neutral);
         state = result.state;
-        const picked = state.civilizations['ai-1'].techState.currentResearch;
+        const picked = fixtureValue(state.civilizations['ai-1']).techState.currentResearch;
         if (picked === 'magistracy') return turn;
         if (picked) {
           const civ = state.civilizations['ai-1'];
@@ -891,10 +892,10 @@ describe('#919 MR2 — unrest pressure lifts magistracy in AI research planning'
             civilizations: {
               ...state.civilizations,
               'ai-1': {
-                ...civ,
+                ...fixtureValue(civ),
                 techState: {
-                  ...civ.techState,
-                  completed: [...civ.techState.completed, picked],
+                  ...fixtureValue(civ).techState,
+                  completed: [...fixtureValue(civ).techState.completed, picked],
                   currentResearch: null,
                   researchProgress: 0,
                   researchQueue: [],
