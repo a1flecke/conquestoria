@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi } from 'vitest';
 import { MockAudioContext } from '../helpers/mock-audio-context';
 import { AudioMixer, type SnapshotId } from '../../src/audio/audio-mixer';
 import { PreparedStreamedLoop, type StreamedLoopPlayer } from '../../src/audio/streamed-loop';
@@ -217,14 +217,15 @@ describe('AudioMixer mute (M-1, M-2)', () => {
   });
 });
 
-describe('AudioMixer.setMasterMusicVolume()', () => {
+describe('AudioMixer.setMasterVolume()', () => {
   it('schedules a linear ramp to the target volume over fadeMs (for game-end fade)', () => {
     const ctx = makeCtx();
     const mixer = makeMixer(ctx);
     ctx.clearTranscript();
     ctx.currentTime = 0;
 
-    mixer.setMasterMusicVolume(0, 1500);
+    expectTypeOf<AudioMixer>().not.toHaveProperty('setMasterMusicVolume');
+    mixer.setMasterVolume(0, 1500);
 
     const ramps = ctx.opsOf('linearRampToValueAtTime').filter(e => e.args[0] === 0);
     expect(ramps.length).toBeGreaterThan(0);

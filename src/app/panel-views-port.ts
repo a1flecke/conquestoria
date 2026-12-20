@@ -715,12 +715,6 @@ export interface TransportLoadOption {
   tooltip?: string;
 }
 
-export interface TransportUnloadOption {
-  cargoUnitId: string;
-  destination: HexCoord;
-  label: string;
-}
-
 /** One entry in the cargo manifest shown in Stage 1 of the unload UX. */
 export interface CargoBoardItem {
   cargoUnitId: string;
@@ -770,8 +764,6 @@ export interface SelectedUnitInfoCallbacks {
   onEstablishOutpost?: (unitId: string) => void;
   onReplaceImprovement?: (action: BuildableImprovementType) => void;
   getTransportOptions?: (unitId: string) => TransportLoadOption[];
-  /** @deprecated Use getCargoBoardInfo + onSelectCargoToUnload instead. */
-  getUnloadOptions?: (transportId: string) => TransportUnloadOption[];
   onLoadTransport?: (unitId: string, transportId: string) => void;
   onUnloadTransport?: (transportId: string, cargoUnitId: string, destination: HexCoord) => void;
   /** Returns the cargo manifest for a transport unit (Stage 1 unload UX). */

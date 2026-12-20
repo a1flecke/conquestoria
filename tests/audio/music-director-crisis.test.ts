@@ -1,38 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { MusicDirector } from '../../src/audio/music-director';
 import { worldAgeFromNumber } from '@/systems/era-types';
-import type { AudioMixer } from '../../src/audio/audio-mixer';
-import type { AudioLoader } from '../../src/audio/audio-loader';
-
-const fakeBuffer = {} as AudioBuffer;
-
-function makeMixer(): AudioMixer {
-  return {
-    setSnapshot: vi.fn(),
-    playOneShot: vi.fn().mockResolvedValue(undefined),
-    setBusSource: vi.fn(),
-    setMasterMusicVolume: vi.fn(),
-    setMusicVolume: vi.fn(),
-    setMusicEnabled: vi.fn(),
-    setSfxVolume: vi.fn(),
-    setSfxEnabled: vi.fn(),
-    getSfxRoutingNode: vi.fn(),
-    dispose: vi.fn(),
-  } as unknown as AudioMixer;
-}
-
-function makeLoader(): AudioLoader {
-  return {
-    get: vi.fn().mockResolvedValue(fakeBuffer),
-    getLoop: vi.fn().mockResolvedValue(fakeBuffer),
-    preload: vi.fn().mockResolvedValue(undefined),
-    isCached: vi.fn().mockReturnValue(false),
-  } as unknown as AudioLoader;
-}
+import { makeLoader, makeMixer } from './helpers/music-director-fixture';
 
 describe('MusicDirector crisis snapshot', () => {
-  let mixer: AudioMixer;
-  let loader: AudioLoader;
+  let mixer: ReturnType<typeof makeMixer>;
+  let loader: ReturnType<typeof makeLoader>;
   let director: MusicDirector;
 
   beforeEach(() => {

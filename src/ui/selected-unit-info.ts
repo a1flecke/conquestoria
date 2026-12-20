@@ -66,7 +66,6 @@ import {
   type SelectedUnitInfoCallbacks,
   type SelectedUnitInfoPresentation,
   type TransportLoadOption,
-  type TransportUnloadOption,
   COMPACT_UNIT_PANEL_MAX_WIDTH,
   applyCompactReference,
   chooseWorkerBlockerReason,
@@ -80,7 +79,6 @@ import {
 
 export {
   type TransportLoadOption,
-  type TransportUnloadOption,
   type CargoBoardItem,
   type SelectedUnitInfoCallbacks,
   type SelectedUnitInfoPresentation,

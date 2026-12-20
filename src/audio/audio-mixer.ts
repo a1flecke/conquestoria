@@ -292,11 +292,6 @@ export class AudioMixer {
     }
   }
 
-  /** @deprecated Use setMasterVolume instead */
-  setMasterMusicVolume(v: number, fadeMs = 0): void {
-    this.setMasterVolume(v, fadeMs);
-  }
-
   // --- Music layer (era + accent + adaptive only) ---
   setMusicVolume(v: number): void {
     this.currentMusicVolume = Math.max(0, Math.min(1, v));
