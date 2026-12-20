@@ -8,6 +8,7 @@ import { foundCity } from '@/systems/city-system';
 import { createGeneralCommands } from '@/app/controllers/selection-commands-general';
 import type { SelectionCommonDeps, SelectionCore } from '@/app/controllers/selection-shared';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import { panelViews } from '@/ui/panel-views';
 
 // #889: a player-issued command is announced on the bus once, after the state is committed, and only when it did something.
 
@@ -41,7 +42,7 @@ function setup(state: GameState) {
   document.body.appendChild(uiLayer);
   const selectUnit = vi.fn();
   const deps = {
-    session, bus, uiLayer,
+    session, bus, uiLayer, panelViews,
     selection: { setPendingIntent: vi.fn() },
     showNotification: vi.fn(),
     advisorSystem: { resetMessage: vi.fn(), check: vi.fn() },

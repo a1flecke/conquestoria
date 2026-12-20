@@ -4,10 +4,8 @@
  */
 import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
 import { getRallyPreview, issueRally, getSeizeTheMomentEligibleUnits, issueSeizeTheMoment, getBreachPreview, getBreachTargetCityIds, issueBreach } from '@/systems/great-general-abilities';
-import { createBreachPanel, createRallyPanel, createSeizeThePanelMoment } from '@/ui/general-command-panel';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
-import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
@@ -33,7 +31,7 @@ export function createGeneralCommands(
     onOpenHallOfFame: deps.openHallOfFame,
     onOpenRally: (generalUnitId: string) => {
       const preview = getRallyPreview(session.getState(), generalUnitId);
-      createRallyPanel(
+      deps.panelViews.generalCommands.rally(
         deps.uiLayer,
         preview,
         () => {
@@ -51,7 +49,7 @@ export function createGeneralCommands(
     onPrepareStrategicLaunch: (subUnitId: string) => {
       const unit = session.getState().units[subUnitId];
       if (!unit) return;
-      createStrategicLaunchFlow(deps.uiLayer, session.getState(), unit.owner, {
+      deps.panelViews.city.strategicLaunch(deps.uiLayer, session.getState(), unit.owner, {
         onSetPreview: preview => deps.renderLoop.setStrategicLaunchPreview(preview),
         onConfirmLaunch: targetCityId => {
           const targetCivId = session.getState().cities[targetCityId]?.owner;
@@ -67,7 +65,7 @@ export function createGeneralCommands(
     },
     onOpenSeize: (generalUnitId: string) => {
       const { eligible, capacity } = getSeizeTheMomentEligibleUnits(session.getState(), generalUnitId);
-      createSeizeThePanelMoment(
+      deps.panelViews.generalCommands.seizeTheMoment(
         deps.uiLayer,
         generalUnitId,
         eligible,
@@ -92,7 +90,7 @@ export function createGeneralCommands(
     onOpenBreach: (generalUnitId: string) => {
       const previews = getBreachTargetCityIds(session.getState(), generalUnitId)
         .map(cityId => getBreachPreview(session.getState(), generalUnitId, cityId));
-      createBreachPanel(
+      deps.panelViews.generalCommands.breach(
         deps.uiLayer,
         previews,
         (cityId) => {

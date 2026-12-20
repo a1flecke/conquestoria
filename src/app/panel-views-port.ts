@@ -34,6 +34,10 @@ import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
 import type { SpriteArt } from '@/app/ports';
+import type { BattleForecastView } from '@/app/view-models/battle-forecast-projection';
+import type { CityInteraction } from '@/systems/city-interaction';
+import type { BreachPreview, LastStandPreview, RallyPreview, SeizeEligibleUnit } from '@/systems/great-general-abilities';
+import type { GeneralIdentity } from '@/systems/great-general-presentation';
 
 export interface BestiaryPanelCallbacks {
   onClose: () => void;
@@ -462,6 +466,88 @@ export interface MapEngagementPanelViews {
   territoryInspection(state: GameState, coord: HexCoord, viewerId: string, onClose?: () => void): HTMLElement;
 }
 
+export interface BattleForecastCardInput {
+  view: BattleForecastView;
+  /** Extra always-visible notes (beast traits, stack info) the controller already knows. */
+  notes: Array<{ text: string; emphasis: 'warning' | 'info' }>;
+  /** Confirm button label and card title; defaults to the ordinary-attack wording. Air strikes (#1213) use "Strike". */
+  action?: { label: string; title: string };
+}
+
+export interface BattleForecastCardCallbacks {
+  onAttack: () => void;
+  onCancel: () => void;
+}
+
+export interface CityActionPreviewInput {
+  attackerName: string;
+  attackerStrength: number;
+  cityName: string;
+  /** Current city HP out of 100, shown so "−12 HP" means something to the player. */
+  cityHp: number;
+  interaction: CityInteraction;
+  /** Extra explanatory line, e.g. the amphibious-landing penalty note. */
+  infoText: string;
+}
+
+export interface CityActionPreviewCallbacks {
+  onCapture: () => void;
+  onBombard: () => void;
+  /** Bombard now AND keep bombarding each turn until something stops it (#974). */
+  onHoldSiege: () => void;
+  onAttackDefender: () => void;
+  onCancel: () => void;
+}
+
+/** What the viewer may know about a foreign unit they tapped; built by the map-preview controller. */
+export interface EnemyUnitInfoView {
+  ownerName: string;
+  ownerColor: string;
+  relationship: 'Hostile' | 'At War' | 'Neutral';
+  unitName: string;
+  health: number;
+  strength: number;
+  description: string;
+  /** Set for a pirate unit: the card offers "Open Pirate Waters" for this faction. */
+  pirateFactionId?: string;
+  /** Shown when the tapped unit defends a stack of several visible enemy units. */
+  stackNote?: string;
+}
+
+export interface EnemyUnitInfoCallbacks {
+  onClose: () => void;
+  onOpenPirateWaters: (factionId: string) => void;
+}
+
+/** The tap previews drawn into the info panel: unit and air-strike forecasts, the city action preview, enemy unit info. */
+export interface MapPreviewPanelViews {
+  battleForecast(panel: HTMLElement, input: BattleForecastCardInput, callbacks: BattleForecastCardCallbacks): void;
+  cityAction(panel: HTMLElement, input: CityActionPreviewInput, callbacks: CityActionPreviewCallbacks): void;
+  enemyUnitInfo(panel: HTMLElement, view: EnemyUnitInfoView, callbacks: EnemyUnitInfoCallbacks): void;
+}
+
+/** The Great General command panels (#885, #889). */
+export interface GeneralCommandPanelViews {
+  rally(container: HTMLElement, preview: RallyPreview, onConfirm: () => void, onCancel: () => void, identity?: GeneralIdentity): HTMLElement;
+  seizeTheMoment(
+    container: HTMLElement,
+    generalUnitId: string,
+    eligible: SeizeEligibleUnit[],
+    capacity: number,
+    onConfirm: (selectedUnitIds: string[]) => void,
+    onCancel: () => void,
+    identity?: GeneralIdentity,
+  ): HTMLElement;
+  breach(
+    container: HTMLElement,
+    previews: readonly BreachPreview[],
+    onConfirm: (cityId: string) => void,
+    onCancel: () => void,
+    identity?: GeneralIdentity,
+  ): HTMLElement;
+  lastStand(container: HTMLElement, preview: LastStandPreview, onConfirm: () => void, onCancel: () => void, identity?: GeneralIdentity): HTMLElement;
+}
+
 export interface EventChainConclusionCeremonyCallbacks {
   onResolve: () => void;
 }
@@ -570,5 +656,7 @@ export interface PanelViews {
   readonly city: CityPanelViews;
   readonly unitTurn: UnitTurnPanelViews;
   readonly mapEngagements: MapEngagementPanelViews;
+  readonly mapPreviews: MapPreviewPanelViews;
+  readonly generalCommands: GeneralCommandPanelViews;
   readonly ceremonies: CeremonyPanelViews;
 }

@@ -1,4 +1,4 @@
-import type { CityInteraction } from '@/systems/city-interaction';
+import type { CityActionPreviewCallbacks, CityActionPreviewInput } from '@/app/panel-views-port';
 
 /**
  * #966: the city assault/attack preview, extracted out of `map-interaction-controller.ts`.
@@ -10,25 +10,7 @@ import type { CityInteraction } from '@/systems/city-interaction';
  * All dynamic text goes through `textContent`, never `innerHTML` -- city and unit names are
  * game-generated strings.
  */
-export interface CityActionPreviewInput {
-  attackerName: string;
-  attackerStrength: number;
-  cityName: string;
-  /** Current city HP out of 100, shown so "−12 HP" means something to the player. */
-  cityHp: number;
-  interaction: CityInteraction;
-  /** Extra explanatory line, e.g. the amphibious-landing penalty note. */
-  infoText: string;
-}
-
-export interface CityActionPreviewCallbacks {
-  onCapture: () => void;
-  onBombard: () => void;
-  /** Bombard now AND keep bombarding each turn until something stops it (#974). */
-  onHoldSiege: () => void;
-  onAttackDefender: () => void;
-  onCancel: () => void;
-}
+export type { CityActionPreviewInput, CityActionPreviewCallbacks };
 
 function oddsLabel(winProbability: number): { text: string; color: string } {
   if (winProbability > 0.55) return { text: 'Favorable', color: '#6b9b4b' };

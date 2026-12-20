@@ -1,4 +1,5 @@
 import type { BattleForecastView } from '@/app/view-models/battle-forecast-projection';
+import type { BattleForecastCardCallbacks, BattleForecastCardInput } from '@/app/panel-views-port';
 
 /**
  * The unit-vs-unit battle preview card (#1135), extracted from `map-interaction-controller.ts`.
@@ -7,18 +8,7 @@ import type { BattleForecastView } from '@/app/view-models/battle-forecast-proje
  * (icon + words), and uses no animation. Layers: headline -> two damage lines -> one-line "why" ->
  * an expandable "More details" for the exact factors.
  */
-export interface BattleForecastCardInput {
-  view: BattleForecastView;
-  /** Extra always-visible notes (beast traits, stack info) the controller already knows. */
-  notes: Array<{ text: string; emphasis: 'warning' | 'info' }>;
-  /** Confirm button label and card title; defaults to the ordinary-attack wording. Air strikes (#1213) use "Strike". */
-  action?: { label: string; title: string };
-}
-
-export interface BattleForecastCardCallbacks {
-  onAttack: () => void;
-  onCancel: () => void;
-}
+export type { BattleForecastCardInput, BattleForecastCardCallbacks };
 
 const BAND_COLOR: Record<BattleForecastView['band'], string> = {
   'strong-advantage': '#6b9b4b',

@@ -14,14 +14,12 @@ import { visibleHostileUnitEntriesAtKey, visibleUnitEntriesAtKey } from '@/app/m
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { buildBattleForecastView } from '@/app/view-models/battle-forecast-projection';
-import { renderBattleForecastCard, type BattleForecastCardInput } from '@/ui/battle-forecast-card';
+import type { BattleForecastCardInput, EnemyUnitInfoView } from '@/app/panel-views-port';
 import { getBeastDefinitionByUnitType } from '@/systems/beast-definitions';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { getEmbarkedAssaultTarget } from '@/systems/transport-system';
 
 import { resolveCityInteraction } from '@/systems/city-interaction';
-import { renderCityActionPreview } from '@/ui/city-action-preview';
-import { createGameButton } from '@/ui/ui-kit';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 import { describeForeignOwner } from './map-interaction-shared';
 
@@ -60,68 +58,25 @@ export function showEnemyUnitInfo(deps: MapInteractionControllerDeps, intent: { 
 
     const alwaysHostile = isAlwaysHostilePair(session.getState().currentPlayer, enemyUnit.owner);
     const atWar = ownerKind === 'major' && (deps.currentCiv()?.diplomacy?.atWarWith.includes(enemyUnit.owner) ?? false);
-    const relationshipTag = alwaysHostile ? 'Hostile' : atWar ? 'At War' : 'Neutral';
-    const relColor = alwaysHostile || atWar ? '#d94a4a' : '#e8c170';
+    const relationship: EnemyUnitInfoView['relationship'] = alwaysHostile ? 'Hostile' : atWar ? 'At War' : 'Neutral';
 
     const panel = deps.getElementById('info-panel');
     if (panel) {
-      panel.style.display = 'block';
-      panel.innerHTML = '';
-      const wrapper = document.createElement('div');
-      wrapper.style.cssText = `background:rgba(40,20,20,0.92);border-radius:12px;padding:12px 16px;border-left:4px solid ${ownerColor};`;
-
-      const header = document.createElement('div');
-      header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
-
-      const info = document.createElement('div');
-      const ownerLine = document.createElement('div');
-      ownerLine.style.cssText = `font-size:10px;color:${ownerColor};`;
-      const ownerSpan = document.createTextNode(ownerName + ' ');
-      const relSpan = document.createElement('span');
-      relSpan.style.cssText = `color:${relColor};font-size:9px;`;
-      relSpan.textContent = `(${relationshipTag})`;
-      ownerLine.appendChild(ownerSpan);
-      ownerLine.appendChild(relSpan);
-
-      const unitLine = document.createElement('div');
-      const boldName = document.createElement('strong');
-      boldName.textContent = def.name;
-      unitLine.appendChild(boldName);
-      unitLine.appendChild(document.createTextNode(` · HP: ${enemyUnit.health}/100 · Str: ${def.strength}`));
-
-      info.appendChild(ownerLine);
-      info.appendChild(unitLine);
-
-      const closeBtn = createGameButton('X', 'close');
-      closeBtn.id = 'btn-deselect';
-      closeBtn.setAttribute('aria-label', 'Close unit details');
-
-      header.appendChild(info);
-      header.appendChild(closeBtn);
-      wrapper.appendChild(header);
-
-      const descDiv = document.createElement('div');
-      descDiv.style.cssText = 'font-size:10px;opacity:0.6;margin-top:4px;';
-      descDiv.textContent = desc;
-      wrapper.appendChild(descDiv);
-
-      if (ownerKind === 'pirate') {
-        const pirateWaters = createGameButton('Open Pirate Waters', 'secondary');
-        pirateWaters.dataset.action = 'open-pirate-waters';
-        pirateWaters.addEventListener('click', () => deps.openPirateWaters({ factionId: enemyUnit.owner }));
-        wrapper.appendChild(pirateWaters);
-      }
-
       const hostileStackSize = visibleHostileUnitEntriesAtKey(session.getState(), key).length;
-      if (hostileStackSize > 1) {
-        const stackDiv = document.createElement('div');
-        stackDiv.style.cssText = 'font-size:10px;opacity:0.72;margin-top:4px;';
-        stackDiv.textContent = `${def.name} defends this stack. ${hostileStackSize} enemy units present.`;
-        wrapper.appendChild(stackDiv);
-      }
-
-      panel.appendChild(wrapper);
-      closeBtn.addEventListener('click', selectionController.deselectUnit);
+      deps.panelViews.mapPreviews.enemyUnitInfo(panel, {
+        ownerName,
+        ownerColor,
+        relationship,
+        unitName: def.name,
+        health: enemyUnit.health,
+        strength: def.strength,
+        description: desc,
+        pirateFactionId: ownerKind === 'pirate' ? enemyUnit.owner : undefined,
+        stackNote: hostileStackSize > 1 ? `${def.name} defends this stack. ${hostileStackSize} enemy units present.` : undefined,
+      }, {
+        onClose: selectionController.deselectUnit,
+        onOpenPirateWaters: factionId => deps.openPirateWaters({ factionId }),
+      });
     }
     return;
 }
@@ -164,7 +119,7 @@ export function showCombatPreview(deps: MapInteractionControllerDeps, intent: { 
       if (hostileStackSize > 1) {
         notes.push({ text: `${defDef.name} defends this stack. ${hostileStackSize} enemy units present.`, emphasis: 'info' });
       }
-      renderBattleForecastCard(panel, { view, notes }, {
+      deps.panelViews.mapPreviews.battleForecast(panel, { view, notes }, {
         onCancel: selectionController.deselectUnit,
         onAttack: () => {
           // Read live: the player may have changed selection between the
@@ -218,7 +173,7 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
     const panel = deps.getElementById('info-panel');
     if (panel) {
       panel.style.display = 'block';
-      renderCityActionPreview(panel, {
+      deps.panelViews.mapPreviews.cityAction(panel, {
         attackerName: UNIT_DEFINITIONS[attackerUnit.type].name,
         attackerStrength: captureAction?.attackerStrength ?? 0,
         cityName: targetCity.name,
