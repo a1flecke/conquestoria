@@ -193,14 +193,18 @@ function currentPlanIsValid(
   const exempt = isConsolidatingAndStillOwned(context, plan);
   if (!exempt && (!candidate?.targetValid || !candidate.reasonValid)) return false;
   if (candidate && candidate.expectedLossRatio > 1.5) return false;
-  if (turn > plan.expiresAfterTurn) return false;
   // #1934: stalled means no progress for a whole reconsideration window, not none before the reconsideration turn.
   // Preparation runs before the round's moves, so progress is at most last round's: the old test dropped every plan
   // at `reconsiderAfterTurn`, and a capture force was sent back to mobilizing every three rounds mid-march.
   const window = plan.reconsiderAfterTurn - plan.createdTurn;
+  const progressedWithinWindow = plan.lastProgressTurn > turn - window;
+  // Expiry frees a plan that never finishes, not one still progressing toward its target: lh-hotseat-medium's siege of
+  // a last city expired the round its force killed the defender, and the fresh pick left the empty city standing. A
+  // consolidating plan has taken its target, so it expires on time.
+  if (turn > plan.expiresAfterTurn && (exempt || !progressedWithinWindow)) return false;
   const stalledPastReconsideration = turn >= plan.reconsiderAfterTurn
     && !(candidate?.progress ?? exempt)
-    && plan.lastProgressTurn <= turn - window;
+    && !progressedWithinWindow;
   return !stalledPastReconsideration;
 }
 
@@ -244,6 +248,11 @@ function selectPrimaryPlan(context: AIPortfolioContext): AIStrategicPlan | null 
           ? normalizedTheater(currentCandidate.theaterId, targetAnchor(currentCandidate.target))
           : current.theaterId,
         lastProgressTurn: currentCandidate?.progress ? context.turn : current.lastProgressTurn,
+        // #1934: kept past its expiry only because it is still progressing (`currentPlanIsValid`), so renewed for
+        // another span from now: reconsidered this round, it is not a plan that outlived its expiry.
+        expiresAfterTurn: context.turn > current.expiresAfterTurn
+          ? context.turn + (current.expiresAfterTurn - current.createdTurn)
+          : current.expiresAfterTurn,
         commitment: clamp(current.commitment, 0, 1),
         reasonCodes: currentCandidate ? [...currentCandidate.reasonCodes] : [...current.reasonCodes],
         requiredRoles: currentCandidate
