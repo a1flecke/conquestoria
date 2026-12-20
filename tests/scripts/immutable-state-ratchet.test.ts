@@ -1,0 +1,138 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import ts from 'typescript';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  countDraftCasts,
+  findDraftCasts,
+  measureWritable,
+  measureWritableDetailed,
+  ratchetProblems,
+  refreshBaseline,
+} from '../../scripts/immutable-state-ratchet.mjs';
+
+// #1976: the writable members still reachable from `GameState` are ratcheted per declaring type, and casts to `Draft`
+// are refused. The measurement runs on tiny temporary projects here; the last test runs it on the repository, which
+// takes about a second because it builds a program from `src/core/types.ts` alone.
+
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+const OPTIONS: ts.CompilerOptions = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, lib: ['lib.es2022.d.ts'], types: [] };
+
+function measure(text: string, rootType = 'State') {
+  const dir = mkdtempSync(join(tmpdir(), 'immutable-state-'));
+  dirs.push(dir);
+  mkdirSync(join(dir, 'src'));
+  const entry = join(dir, 'src', 'types.ts');
+  writeFileSync(entry, text);
+  return measureWritableDetailed(entry, rootType, dir, OPTIONS);
+}
+
+describe('#1976 immutable-state ratchet: measurement', () => {
+  it('counts writable fields, mutable arrays, tuples, maps, sets and index signatures, per declaring type', () => {
+    const { files, members } = measure([
+      'export interface Unit { hp: number; readonly id: string }',
+      'export interface State {',
+      '  turn: number;',
+      '  readonly log: string[];',
+      '  readonly pair: [number, number];',
+      '  readonly byId: Map<string, number>;',
+      '  readonly seen: Set<string>;',
+      '  readonly units: Record<string, Unit>;',
+      '}',
+      '',
+    ].join('\n'));
+    expect(members['src/types.ts#State']).toEqual([
+      'byId (mutable Map)',
+      'log (mutable array)',
+      'pair (mutable tuple)',
+      'seen (mutable Set)',
+      'turn',
+      'units[index] (writable index signature)',
+    ]);
+    expect(files['src/types.ts#Unit']).toEqual({ writable: 1 });
+  });
+
+  it('counts nothing for a type declared readonly all the way down', () => {
+    const { files } = measure([
+      'export interface Unit { readonly hp: number; readonly tags: readonly string[] }',
+      'export interface State {',
+      '  readonly turn: number;',
+      '  readonly log: readonly string[];',
+      '  readonly pair: readonly [number, number];',
+      '  readonly byId: ReadonlyMap<string, Unit>;',
+      '  readonly seen: ReadonlySet<string>;',
+      '  readonly units: Readonly<Record<string, Unit>>;',
+      '  readonly cities: { readonly [id: string]: Unit };',
+      '  readonly createdAt: Date;',
+      '  readonly onChange?: (next: State) => void;',
+      '}',
+      '',
+    ].join('\n'));
+    expect(files).toEqual({});
+  });
+
+  it('follows nested, optional and union members, and treats a mapped Readonly<> as readonly', () => {
+    const { files } = measure([
+      'interface Inner { value: number }',
+      'interface Frozen { value: number; list: number[] }',
+      'export interface State {',
+      '  readonly maybe?: Inner | null;',
+      '  readonly frozen: Readonly<Frozen>;',
+      '}',
+      '',
+    ].join('\n'));
+    // Readonly<> fixes the field but not the array inside it: only a deep conversion counts as done
+    expect(files).toEqual({ 'src/types.ts#Frozen': { writable: 1 }, 'src/types.ts#Inner': { writable: 1 } });
+  });
+});
+
+describe('#1976 immutable-state ratchet: casts to Draft', () => {
+  const casts = (text: string) => countDraftCasts(ts.createSourceFile('x.ts', text, ts.ScriptTarget.Latest, true));
+
+  it('counts `as Draft<…>` and `<Draft<…>>`, and nothing else', () => {
+    expect(casts('const a = state as Draft<GameState>;\nconst b = <Draft<Unit>>unit;\n')).toBe(2);
+    expect(casts('const a = draftOf(state);\nconst b: Draft<Unit> = createUnit();\nconst c = x as Readonly<Unit>;\n')).toBe(0);
+  });
+
+  it('finds none in the repository', () => {
+    expect(findDraftCasts()).toEqual({});
+  });
+});
+
+describe('#1976 immutable-state ratchet: the baseline', () => {
+  it('fails growth in any type, and names it', () => {
+    const problems = ratchetProblems({ 'a#Unit': { writable: 3 }, 'a#New': { writable: 1 } }, { 'a#Unit': { writable: 2 } });
+    expect(problems).toHaveLength(2);
+    expect(problems.join('\n')).toContain('a#New: 1 writable member, baseline 0');
+    expect(problems.join('\n')).toContain('a#Unit: 3 writable members, baseline 2');
+  });
+
+  it('fails a stale entry until it is lowered', () => {
+    expect(ratchetProblems({ 'a#Unit': { writable: 1 } }, { 'a#Unit': { writable: 2 } })[0]).toContain('immutable-state-refresh');
+    expect(ratchetProblems({}, { 'a#Unit': { writable: 2 } })[0]).toContain('the type has 0');
+  });
+
+  it('fails a baseline raised against the merge base', () => {
+    const problems = ratchetProblems({ 'a#Unit': { writable: 3 } }, { 'a#Unit': { writable: 3 } }, { 'a#Unit': { writable: 2 } });
+    expect(problems).toEqual(['a#Unit: the baseline raised writable members from 2 to 3 against the merge base; the baseline only shrinks']);
+  });
+
+  it('refresh lowers and drops entries but refuses growth', () => {
+    const { baseline, refused } = refreshBaseline(
+      { 'a#Unit': { writable: 1 }, 'a#City': { writable: 5 } },
+      { 'a#Unit': { writable: 2 }, 'a#City': { writable: 4 }, 'a#Gone': { writable: 9 } },
+    );
+    expect(baseline).toEqual({ 'a#Unit': { writable: 1 }, 'a#City': { writable: 4 } });
+    expect(refused).toEqual(['a#City: has 5 writable members, baseline 4']);
+  });
+
+  it('matches the repository', () => {
+    const baseline = JSON.parse(readFileSync('scripts/data/immutable-state-baseline.json', 'utf8')).files;
+    expect(ratchetProblems(measureWritable(), baseline)).toEqual([]);
+  });
+});

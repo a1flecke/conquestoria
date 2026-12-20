@@ -9,7 +9,7 @@ import type { EventBus } from '@/core/event-bus';
 import type { CombatResult } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import type { NotificationEntry } from '@/core/notification-log';
-import type { GameSession, Notifier, SelectionStore, SoundCue, SpriteArt } from '@/app/ports';
+import type { GameStateReader, Notifier, SelectionStore, SoundCue, SpriteArt } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import { registerDiplomacyPresentation } from '@/presentation/register-diplomacy-presentation';
@@ -35,7 +35,7 @@ import { registerSupplyPresentation } from '@/presentation/register-supply-prese
 import { registerCivilizationPresentation } from '@/presentation/register-civilization-presentation';
 
 export interface PresentationContext {
-  readonly session: GameSession;
+  readonly session: GameStateReader;
   readonly notifier: Notifier;
   readonly router: PanelRouter;
   readonly ceremonies: CeremonyCoordinator;

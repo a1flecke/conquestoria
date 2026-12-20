@@ -45,7 +45,7 @@ import { requireIndex } from '@/systems/record-entry';
  *   (the `bootstrap({...})` call) and was inlined directly there instead of
  *   moved here at all.
  */
-import type { GameSession, MapRenderer, Notifier, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
+import type { GameSession, GameStateReader, MapRenderer, Notifier, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { EventBus } from '@/core/event-bus';
 import type { Civilization, CivDefinition } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
@@ -58,11 +58,11 @@ import { isUnitConcealedFrom } from '@/systems/concealment';
 import { recordBeastSightings } from '@/systems/beast-presentation';
 import { hexKey, parseHexKey } from '@/systems/hex-utils';
 
-export function getCurrentCiv(session: GameSession): Civilization {
+export function getCurrentCiv(session: GameStateReader): Civilization {
   return requireIndex(session.getState().civilizations, session.getState().currentPlayer);
 }
 
-export function getCurrentCivDef(session: GameSession): CivDefinition | undefined {
+export function getCurrentCivDef(session: GameStateReader): CivDefinition | undefined {
   return resolveCivDefinition(session.getState(), getCurrentCiv(session).civType ?? '');
 }
 

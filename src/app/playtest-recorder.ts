@@ -32,7 +32,7 @@
 import type { GameState } from '@/core/types';
 import type { CouncilCard, StrategicConstraintKind, VictoryStage } from '@/core/types/council';
 import type { NotificationEntry } from '@/core/notification-log';
-import type { GameSession } from '@/app/ports';
+import type { GameStateReader } from '@/app/ports';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { getIdleCityIds } from '@/systems/planning-system';
 import { MAX_STRATEGIC_CONSTRAINTS, buildStrategicAssessment } from '@/systems/strategic-assessment';
@@ -111,7 +111,7 @@ export interface PlaytestRecorder {
 
 export interface PlaytestRecorderDeps {
   /** Read-only: the recorder can never publish or change game state. */
-  readonly session: Pick<GameSession, 'getState' | 'subscribe'>;
+  readonly session: Pick<GameStateReader, 'getState' | 'subscribe'>;
   readonly uiLayer: HTMLElement;
   /** DOM id -> panel id, from the panel registry. Read lazily, on the first mutation. */
   readonly panelDomIds: () => Readonly<Record<string, string>>;

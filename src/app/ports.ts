@@ -35,13 +35,22 @@ import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
  * sites converted to `commit`/`batch`, four named exceptions behind
  * `UnpublishedStateWriter`). See `.claude/rules/session-publication.md`.
  */
-export interface GameSession {
+export interface GameStateReader {
   /** Reads the active campaign or throws before one is installed. Never cache across an await. */
   getState(): GameState;
 
   /** Read state from callers that can run before campaign entry. */
   getStateIfPresent(): GameState | undefined;
 
+  /** Returns an unsubscribe function, matching EventBus.on's contract. */
+  subscribe(listener: (state: GameState) => void): () => void;
+}
+
+/**
+ * The write half of the session (#1976). A consumer that only shows state (presentation registrars, the recorder,
+ * read-only panels) depends on `GameStateReader` alone, so being able to publish is visible in its dependencies.
+ */
+export interface GameStateWriter {
   /**
    * Replace the state and refresh every subscriber (renderer, HUD, open panels).
    * This is the ONLY correct way to publish a state change to the player.
@@ -69,10 +78,10 @@ export interface GameSession {
    * a bare `return` inside the callback only leaves the callback.
    */
   batch<T>(fn: () => T): T;
-
-  /** Returns an unsubscribe function, matching EventBus.on's contract. */
-  subscribe(listener: (state: GameState) => void): () => void;
 }
+
+/** Reads and publishes the one game state: what an action controller needs. */
+export interface GameSession extends GameStateReader, GameStateWriter {}
 
 /**
  * Why a transition is allowed to change `GameSession` state WITHOUT publishing.

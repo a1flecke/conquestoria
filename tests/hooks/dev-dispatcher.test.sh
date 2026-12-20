@@ -95,6 +95,8 @@ file-size-check|node scripts/file-size-ratchet.mjs check
 file-size-refresh|node scripts/file-size-ratchet.mjs refresh
 strict-index|yarn strict-index
 strict-index-refresh|yarn strict-index:refresh
+immutable-state|yarn immutable-state
+immutable-state-refresh|yarn immutable-state:refresh
 architecture|yarn architecture
 architecture-prune|yarn architecture:prune
 src-rules|yarn lint:src

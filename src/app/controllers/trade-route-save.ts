@@ -1,15 +1,16 @@
-import type { GameSession, SaveRepository } from '@/app/ports';
+import type { GameState } from '@/core/types';
+import type { GameStateReader, SaveRepository } from '@/app/ports';
 
 type RouteFeedback = 'info' | 'success' | 'warning';
 
 /** Save a committed route change before telling the active player it is durable. */
 export function saveTradeRouteChange(
   deps: {
-    session: GameSession;
+    session: GameStateReader;
     saves: Pick<SaveRepository, 'autoSave'>;
     showNotification: (message: string, kind: RouteFeedback) => void;
   },
-  state: ReturnType<GameSession['getState']>,
+  state: GameState,
   message: string,
   kind: 'info' | 'success',
 ): void {
