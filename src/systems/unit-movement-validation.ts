@@ -305,7 +305,15 @@ export function validateUnitMove(
   }
 
   const distance = mapDistance(state.map, from, target);
-  // Geometric neighbors can still require a detour around to a passage approach.
+  // #1934: the range offers a neighbour as a forced march whatever entering it costs, but the cheapest path to it can
+  // be a detour (corpus-tiber: a road beside a mountain across a river), which is no single step. Take the step itself
+  // when the detour is over budget and the step is enterable. A neighbour reached only by a passage approach keeps it.
+  const directCost = distance === 1 && path.length > 2 && cost > budget && budget >= 1
+    ? getMovementStepCostFor(costParams, state.map, from, target) : Infinity;
+  if (directCost !== Infinity) {
+    path = [from, target];
+    cost = directCost;
+  }
   const forcedMarch = distance === 1 && path.length === 2
     && budget >= 1 && cost > budget;
   if (!forcedMarch && cost > budget) {

@@ -7,6 +7,7 @@ import { foundCity } from '@/systems/city-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/systems/hex-utils';
 import { abandonWorkerTask, executeUnitMove } from '@/systems/unit-movement-system';
+import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { SPY_FOREIGN_CITY_MESSAGE } from '@/systems/unit-movement-legality';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
@@ -899,6 +900,31 @@ describe('river crossing movement cost', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected forced march to allow 1-MP river crossing');
     expect(fixtureValue(result.state.units.mover).movementPointsLeft).toBe(0);
+  });
+
+  it('forced march takes the direct step when the cheapest path to a neighbour is a detour (#1934)', () => {
+    // corpus-tiber round 160: a musketeer with 2 movement beside a mountain across a river (5 to enter). The range
+    // offered the step as a forced march; the resolver's path went round by a road tile beside both (0.5 + 4), which
+    // is not a single step, so it was refused for insufficient movement.
+    const mover = createUnit('warrior', 'player', { q: 2, r: 2 }, mkC());
+    mover.id = 'mover';
+    mover.movementPointsLeft = 2;
+    const state = movementState(mover, [
+      tile({ q: 2, r: 2 }, 'grassland'),
+      tile({ q: 1, r: 2 }, 'mountain'),
+      { ...tile({ q: 2, r: 1 }, 'plains'), hasRoad: true },
+      tile({ q: 1, r: 3 }, 'plains'),
+    ], { completedTechs: ['military-logistics'] });
+    state.map.rivers = [{ from: { q: 2, r: 2 }, to: { q: 1, r: 2 } }];
+    const offered = getMovementRangeDetails(state, 'mover').reachable.some(coord => coord.q === 1 && coord.r === 2);
+
+    const result = executeUnitMove(state, 'mover', { q: 1, r: 2 }, { actor: 'ai', civId: 'player' });
+
+    expect(offered).toBe(true);
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.state.units.mover.position).toEqual({ q: 1, r: 2 });
+    expect(result.state.units.mover.movementPointsLeft).toBe(0);
   });
 
   it('naval units pay no river crossing penalty', () => {
