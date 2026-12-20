@@ -8,30 +8,29 @@ import subprocess
 import sys
 import time
 
+from verification_policy import (
+    COST,
+    DEFAULT_AGING_SECONDS,
+    DEFAULT_CPU as CPU,
+    DEFAULT_RAM as RAM,
+    INTERACTIVE,
+    effective_priority as _policy_effective_priority,
+    fits_with_budget,
+    hardware_budget,
+    pressure_state,
+    worker_limit_for,
+)
 from verification_processes import Unobservable, identity, refresh
 
 ROOT = Path('/tmp') / f'conquestoria-admission-{os.getuid()}'
-# CPU, memory (MiB), exclusive host resource, Vitest workers
-COST = {
-    'edit': (2, 2700, '', 2),
-    'focused': (1, 1600, '', 1),
-    'types': (1, 2560, '', 1),
-    'build': (2, 3072, 'build', 1),
-    'browser': (3, 4096, 'browser', 1),
-    'hooks': (2, 3072, 'heavy', 1),
-    'heavy': (4, 5120, 'heavy', 2),
-}
-INTERACTIVE = {'edit', 'focused', 'types'}
 # The shell running a multi-phase suite (run-test-suite.sh) exports its pid here (#2163).
 SUITE_ENV = 'VERIFICATION_SUITE_OWNER'
 PRIORITY_ENV = 'VERIFICATION_PRIORITY'
 CALLER_ENV = 'VERIFICATION_CALLER'
 AGING_ENV = 'VERIFICATION_AGING_SECONDS'
-DEFAULT_AGING_SECONDS = 600
+HEAVY_SLOTS_ENV = 'VERIFICATION_HEAVY_SLOTS'
 QUARANTINE_TTL_SECONDS = 120
 HISTORY_RETENTION = 2048
-CPU = 6
-RAM = 12288
 
 
 def aging_seconds():
@@ -66,13 +65,8 @@ def job_priority(kind, env=None, command=None):
 
 def effective_priority(base_priority, queued_at, now, window=None):
     """Promote waiting P2/P3 jobs by one tier per aging window (never above P1) to prevent starvation."""
-    prio = 2 if base_priority is None else int(base_priority)
     step = aging_seconds() if window is None else window
-    if prio <= 1 or step <= 0 or queued_at is None:
-        return prio
-    waited = max(0.0, now - float(queued_at))
-    promotions = int(waited // step)
-    return max(1, prio - promotions)
+    return _policy_effective_priority(base_priority, queued_at, now, step)
 
 
 def mac_value(name, value_type=ctypes.c_int):
@@ -90,11 +84,24 @@ def mac_capacity():
             mac_value(b'kern.memorystatus_vm_pressure_level'))
 
 
+def current_budget():
+    """Resolve active host budget from hardware capacity (with optional slot override)."""
+    cores, gib, _ = mac_capacity()
+    cpu_b, ram_b, heavy_slots, reserve = hardware_budget(cores, gib)
+    raw_slots = os.getenv(HEAVY_SLOTS_ENV, '')
+    if raw_slots.isdigit() and int(raw_slots) >= 1:
+        heavy_slots = int(raw_slots)
+    return cpu_b, ram_b, heavy_slots, reserve
+
+
 def quiet_mac(db, ticket):
     cores, gib, level = mac_capacity()
-    if cores < 8 or gib < 24 or level != 1 or os.getloadavg()[0] >= 0.75 * cores:
+    if cores < 8 or gib < 24 or level != 1 or os.getloadavg()[1] >= 1.2 * cores:
         return False
-    return db.execute('SELECT 1 FROM jobs WHERE ticket != ? LIMIT 1', (ticket,)).fetchone() is None
+    return db.execute(
+        "SELECT 1 FROM jobs WHERE ticket != ? AND kind IN ('heavy', 'hooks') LIMIT 1",
+        (ticket,),
+    ).fetchone() is None
 
 
 def local_command(db, ticket, kind, command):
@@ -105,46 +112,32 @@ def local_command(db, ticket, kind, command):
 
 
 def worker_limit(db, ticket, kind, command, requested):
-    limit = COST[kind][3]
-    if requested:
-        return min(limit, int(requested)) if requested.isdigit() and int(requested) else limit
-    # Only the unfiltered local full suite can spend more of its four reserved
-    # CPU units. Choose once at launch. Keep the existing cap under contention.
-    if kind != 'heavy' or command != ['yarn', 'vitest', 'run']:
-        return limit
-    return 3 if quiet_mac(db, ticket) else limit
+    cores, gib, level = mac_capacity()
+    _, _, heavy_slots, _ = current_budget()
+    other_heavy_active = db.execute(
+        "SELECT 1 FROM jobs WHERE ticket != ? AND started IS NOT NULL AND kind IN ('heavy', 'hooks') LIMIT 1",
+        (ticket,),
+    ).fetchone() is not None
+    other_heavy_waiting = db.execute(
+        "SELECT 1 FROM jobs WHERE ticket != ? AND started IS NULL AND kind IN ('heavy', 'hooks') LIMIT 1",
+        (ticket,),
+    ).fetchone() is not None
+    return worker_limit_for(
+        kind, command, requested,
+        cores=cores, gib=gib, mem_level=level, load5=os.getloadavg()[1],
+        other_heavy_active=other_heavy_active,
+        other_heavy_waiting=other_heavy_waiting,
+        heavy_slots=heavy_slots,
+    )
 
 
 def pressure():
     level = mac_value(b'kern.memorystatus_vm_pressure_level')
-    # Use 5-minute sustained load rather than noisy 1-minute spikes (#2166).
-    ratio = os.getloadavg()[1] / (os.cpu_count() or 1)
-    if level >= 4 or ratio >= 4.0:
-        return 'critical'
-    return 'busy' if level >= 2 or ratio >= 2.5 else 'normal'
+    return pressure_state(level, os.getloadavg()[1], os.cpu_count() or 1)
 
 
 def fits(kind, tree, active, state, *, interactive_waiting=True):
-    cpu, ram, lock, _ = COST[kind]
-    if state == 'critical' or (state == 'busy' and kind not in INTERACTIVE):
-        return False
-    background = 0 if kind in INTERACTIVE else cpu
-    for other, path in active:
-        units, memory, resource, _ = COST[other]
-        if (lock and resource == lock) or (kind == other == 'edit' and path == tree):
-            return False
-        cpu += units
-        ram += memory
-        if other not in INTERACTIVE:
-            background += units
-    if cpu > (2 if state == 'busy' else CPU) or ram > RAM:
-        return False
-    if background <= CPU - 2:
-        return True
-    # Only a build joining an existing heavy suite can borrow the reserve.
-    # Never start a long suite on borrowed capacity or jump an interactive waiter.
-    return (state == 'normal' and kind == 'build' and not interactive_waiting
-            and any(other == 'heavy' for other, _ in active))
+    return fits_with_budget(kind, tree, active, state, interactive_waiting=interactive_waiting)
 
 
 def connect(root=ROOT, readonly=False):
@@ -290,6 +283,7 @@ def _find_stale_snapshots(rows, now):
 
 def admit(db, ticket, state):
     now = time.time()
+    cpu_budget, ram_budget, heavy_slots, reserve = current_budget()
     snapshot = db.execute('SELECT * FROM jobs ORDER BY ticket').fetchall()
     stale = _find_stale_snapshots(snapshot, now)
     with db:
@@ -303,7 +297,7 @@ def admit(db, ticket, state):
             if _row_field(row, 'held', 0):
                 held[row['suite']] = row
             if row['started']:
-                active.append((row['kind'], row['tree']))
+                active.append((row['kind'], row['tree'], _row_field(row, 'priority', 2)))
             else:
                 waiting.append(row)
         mine = next((row for row in waiting if row['ticket'] == ticket), None)
@@ -322,8 +316,18 @@ def admit(db, ticket, state):
             r['ticket'],
         ))
         interactive_waiting = any(row['kind'] in INTERACTIVE for row in waiting)
+        p0_waiting = any(_row_field(row, 'priority', 2) == 0 for row in waiting)
         for row in waiting:
-            if fits(row['kind'], row['tree'], active, state, interactive_waiting=interactive_waiting):
+            if fits_with_budget(
+                row['kind'], row['tree'], active, state,
+                interactive_waiting=interactive_waiting,
+                cpu_budget=cpu_budget,
+                ram_budget=ram_budget,
+                heavy_slots=heavy_slots,
+                interactive_reserve=reserve,
+                priority=_row_field(row, 'priority', 2),
+                p0_waiting=p0_waiting,
+            ):
                 if row['ticket'] != ticket:
                     return False
                 db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))

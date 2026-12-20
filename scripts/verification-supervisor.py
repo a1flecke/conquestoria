@@ -13,13 +13,17 @@ import time
 from verification_budget import (CALLER_ENV, COST, PRIORITY_ENV, SUITE_ENV, abandon, admit,
                                  blocking_job, connect, enqueue, finish, job_priority, local_command,
                                  pressure, record, release, report, suite_key, worker_limit)
-from verification_processes import Unobservable, drain, identity, refresh, signal_owned
+from verification_processes import Unobservable, drain, identity, refresh, signal_owned, tree_cpu_seconds
 
 cancelled = 0
 # A file the caller created; an expired admission writes a marker into it (#2085).
 REFUSED_FILE_ENV = 'VERIFICATION_ADMISSION_REFUSED_FILE'
 DEADLINE_ENV = 'VERIFICATION_WAIT_DEADLINE_EPOCH'
 TIMEOUT_ENV = 'VERIFICATION_ADMISSION_TIMEOUT_SECONDS'
+RUNAWAY_ENV = 'VERIFICATION_RUNAWAY_SECONDS'
+STALL_GRACE_ENV = 'VERIFICATION_STALL_GRACE_SECONDS'
+STALL_BOOT_GRACE_ENV = 'VERIFICATION_STALL_BOOT_GRACE_SECONDS'
+STALL_CHECK_INTERVAL_SECONDS = 15.0
 # #2166: wait ceilings must exceed worst-case service time so waiters keep their
 # FIFO/priority ticket instead of expiring mid-queue and triggering retry storms.
 WAIT_TIMEOUT_BY_KIND = {
@@ -82,11 +86,14 @@ def environment(db, kind, ticket, command):
     env.pop(REFUSED_FILE_ENV, None)
     # Only the suite runner's own phases may hold its slot, never what they start (#2163).
     env.pop(SUITE_ENV, None)
-    # Priority, caller and deadline belong to this admission, not nested jobs (#2166).
+    # Priority, caller, deadline and watchdog ceilings belong to this admission, not nested jobs (#2166).
     env.pop(PRIORITY_ENV, None)
     env.pop(CALLER_ENV, None)
     env.pop(DEADLINE_ENV, None)
     env.pop(TIMEOUT_ENV, None)
+    env.pop(RUNAWAY_ENV, None)
+    env.pop(STALL_GRACE_ENV, None)
+    env.pop(STALL_BOOT_GRACE_ENV, None)
     limit = worker_limit(db, ticket, kind, command, env.get('VITEST_MAX_WORKERS', ''))
     env['VITEST_MAX_WORKERS'] = str(limit)
     if limit > COST[kind][3]:
@@ -97,6 +104,17 @@ def environment(db, kind, ticket, command):
             port.bind(('127.0.0.1', 0))
             env['CONQUESTORIA_E2E_PORT'] = str(port.getsockname()[1])
     return env
+
+
+def _optional_positive_float(name, default=0.0):
+    raw = os.getenv(name, '')
+    if not raw:
+        return default
+    try:
+        val = float(raw)
+        return val if val > 0 else default
+    except ValueError:
+        return default
 
 
 def supervise(client, kind, command, snapshot=None):
@@ -113,10 +131,15 @@ def supervise(client, kind, command, snapshot=None):
     live = {}
     started = time.monotonic()
     wait_limit = wait_limit_seconds(kind)
+    runaway_limit = _optional_positive_float(RUNAWAY_ENV, 0.0)
+    stall_grace = _optional_positive_float(STALL_GRACE_ENV, 0.0)
+    stall_boot_grace = _optional_positive_float(STALL_BOOT_GRACE_ENV, 20.0)
     wait_elapsed = 0.0
     last_pressure = None
     abandon_outcome = 'cancelled'
     abandon_code = 143
+    watchdog_outcome = None
+    watchdog_code = 0
     peak = 0
     try:
         while True:
@@ -167,6 +190,11 @@ def supervise(client, kind, command, snapshot=None):
                 if attempt == 9:
                     raise
                 time.sleep(0.01)
+        # #2166 INV-5: post-admission runaway ceiling & descendant-tree CPU stall watchdog.
+        cpu_by_pid = {}
+        last_cpu_total = None
+        last_progress_at = admitted
+        last_stall_sample_at = admitted
         while job.poll() is None:
             observed = refresh(live)
             if observed != live:
@@ -176,6 +204,42 @@ def supervise(client, kind, command, snapshot=None):
             if cancelled or os.getppid() != client:
                 signal_owned(live, signal.SIGTERM)
                 break
+            now_mono = time.monotonic()
+            run_elapsed = now_mono - admitted
+            if runaway_limit > 0 and run_elapsed >= runaway_limit:
+                print(
+                    f'ERROR: verification {kind} timed out after {round(run_elapsed)}s (runaway ceiling).',
+                    file=sys.stderr,
+                )
+                watchdog_outcome = 'runaway_timeout'
+                watchdog_code = 124
+                signal_owned(live, signal.SIGTERM)
+                break
+            if (stall_grace > 0 and run_elapsed >= stall_boot_grace
+                    and (now_mono - last_stall_sample_at) >= min(STALL_CHECK_INTERVAL_SECONDS, stall_grace / 2.0)):
+                last_stall_sample_at = now_mono
+                sample = tree_cpu_seconds(live)
+                if sample is not None:
+                    new_pids = 0
+                    for pid, sec in sample.items():
+                        prev = cpu_by_pid.get(pid)
+                        if prev is None:
+                            new_pids += 1
+                        cpu_by_pid[pid] = max(prev or 0.0, sec)
+                    total_cpu = sum(cpu_by_pid.values())
+                    if last_cpu_total is None or total_cpu > last_cpu_total + 0.01 or new_pids > 0:
+                        last_cpu_total = total_cpu
+                        last_progress_at = now_mono
+                    elif (now_mono - last_progress_at) >= stall_grace:
+                        print(
+                            f'STALL: verification {kind} produced zero CPU progress across tracked descendants '
+                            f'for {round(now_mono - last_progress_at)}s.',
+                            file=sys.stderr,
+                        )
+                        watchdog_outcome = 'stall_killed'
+                        watchdog_code = 125
+                        signal_owned(live, signal.SIGTERM)
+                        break
             time.sleep(0.15)
     finally:
         if job:
@@ -186,13 +250,13 @@ def supervise(client, kind, command, snapshot=None):
             job.wait(timeout=3)
             usage = resource.getrusage(resource.RUSAGE_CHILDREN)
             code = job.returncode if job.returncode >= 0 else 128 - job.returncode
-            code = cancelled or (143 if os.getppid() != client else code)
+            code = watchdog_code or cancelled or (143 if os.getppid() != client else code)
             if remaining:
                 record(db, ticket, remaining)
             finish(db, ticket, round((admitted-started)*1000), round((time.monotonic()-admitted)*1000),
                    round((usage.ru_utime+usage.ru_stime)*1000), peak, len(remaining),
                    2 if remaining or sys.exc_info()[0] else code,
-                   outcome=('cancelled' if cancelled or os.getppid() != client else None),
+                   outcome=(watchdog_outcome or ('cancelled' if cancelled or os.getppid() != client else None)),
                    pressure_state=last_pressure)
             if remaining:
                 raise RuntimeError(f'Quarantined verification {ticket}, surviving pids {list(remaining)}')
