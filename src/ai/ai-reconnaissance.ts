@@ -7,6 +7,7 @@ import { hexKey, mapDistance } from '@/systems/hex-utils';
 import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
 import { civHasCoastalCity } from '@/systems/city-system';
 import { getVisibility } from '@/systems/fog-of-war';
+import { getObservedUnitForViewer } from '@/systems/viewer-intel';
 import { findLandFrontier, findSeaFrontier, lastStepInSight } from './ai-path-knowledge';
 import { findPath } from '@/systems/unit-pathfinding';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
@@ -101,8 +102,12 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   // #1934: every land scout journey walks only the part of its believed route this civ can see (`lastStepInSight`):
   // lh-standard-small sent a frontier scout for 40 rounds, and a war scout bound for a rival's far city, along a way
   // that had closed out of sight.
-  const heldHexKeys = new Set([...perception.units, ...perception.cityStateIntel.units]
-    .flatMap(unit => unit.confidence === 'visible' && unit.position ? [hexKey(unit.position)] : []));
+  // Every unit this civ sees, whoever owns it: the perception keeps only the owners the AI plans about, and a scout sent
+  // onto a visible unit of a civ it has not met was refused there round after round (lh-standard-medium).
+  const heldHexKeys = new Set(Object.values(state.units).flatMap(candidate => {
+    const seen = candidate.owner === civId || candidate.transportId ? undefined : getObservedUnitForViewer(state, civId, candidate);
+    return seen ? [hexKey(seen.position)] : [];
+  }));
   const visibleLeg = (
     unit: (typeof perception.ownUnits)[number],
     destination: HexCoord,
