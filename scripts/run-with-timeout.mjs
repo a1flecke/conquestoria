@@ -3,7 +3,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 
 const [secondsText, label, separator, command, ...args] = process.argv.slice(2);
-const timeoutSeconds = Number(secondsText);
+let timeoutSeconds = Number(secondsText);
 
 if (
   !Number.isFinite(timeoutSeconds)
@@ -14,6 +14,18 @@ if (
 ) {
   console.error('Usage: run-with-timeout.mjs <seconds> <label> -- <command> [args...]');
   process.exit(2);
+}
+
+// Admission can consume a caller's wall-clock allowance, never a phase budget.
+const deadline = process.env.HVL_RUNAWAY_DEADLINE_EPOCH;
+delete process.env.HVL_RUNAWAY_DEADLINE_EPOCH;
+if (deadline) {
+  const remaining = Number(deadline) - Date.now() / 1000;
+  if (!Number.isFinite(remaining) || remaining <= 0) {
+    console.error(`ERROR: ${label} cannot start before the caller's deadline.`);
+    process.exit(124);
+  }
+  timeoutSeconds = Math.min(timeoutSeconds, remaining);
 }
 
 const detached = process.platform !== 'win32';

@@ -9,14 +9,19 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=./host-verification-lease.sh
 . "$script_dir/host-verification-lease.sh"
 
+needs_admission() {
+  [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ] && [ -f "$script_dir/verification-supervisor.py" ]
+}
+
 # Preserve mutex -> capacity ordering. The host budget covers each executing
 # phase, including shells that Yarn invokes directly inside verify:pr.
 run_phase_owned() {
-  if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ] && [ -f "$script_dir/verification-supervisor.py" ]; then
-    # Only the top-level local heavy reservation can run concurrent hook shards.
-    if [ "$1" = bash ] && [ "${2:-}" = tests/hooks/run.sh ]; then
-      set -- "$@" --local-shards
-    fi
+  # A local push reserves the entire suite before starting its timer.
+  if [ "$1" = bash ] && [ "${2:-}" = tests/hooks/run.sh ] &&
+      { needs_admission || [ "${CI:-}${HVL_RUNAWAY_TIMER:-}" = 'test suite' ]; }; then
+    set -- "$@" --local-shards
+  fi
+  if needs_admission; then
     if [ -n "${admission_marker:-}" ]; then
       : > "$admission_marker"
       VERIFICATION_ADMISSION_REFUSED_FILE="$admission_marker" \

@@ -318,6 +318,24 @@ from types import SimpleNamespace
 spec = importlib.util.spec_from_file_location('supervisor_under_test', scripts / 'verification-supervisor.py')
 supervisor = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(supervisor)
+with patch.dict(os.environ, {'HVL_RUNAWAY_TIMER': 'test suite'}), \
+        patch.object(supervisor, 'connect', side_effect=AssertionError('queued inside timer')):
+    assert supervisor.supervise(os.getppid(), 'heavy', ['true']) == 2
+with tempfile.TemporaryDirectory() as tmp:
+    waits = Path(tmp) / 'waits'
+    waits.write_text('13\n')
+    # Advance a synthetic clock during admission, then execute a real short child.
+    clock = iter([0.0, 0.0])
+    fake_time = SimpleNamespace(monotonic=lambda: next(clock, 953.4), sleep=time.sleep, time=time.time)
+    with patch.dict(os.environ, {'HVL_WAIT_LOG_FILE': str(waits)}), \
+            patch.object(supervisor, 'watch_signals', lambda: None), \
+            patch.object(supervisor, 'connect', lambda: connect(Path(tmp))), \
+            patch.object(supervisor, 'pressure', lambda: 'normal'), \
+            patch.object(supervisor, 'time', fake_time), \
+            patch.object(supervisor, 'worker_limit', lambda *_a: 1):
+        assert supervisor.supervise(os.getppid(), 'build', ['true']) == 0
+        assert waits.read_text() == '13\n953\n'
+        assert 'HVL_WAIT_LOG_FILE' not in supervisor.environment(None, 'heavy', 1, ['true'])
 with tempfile.TemporaryDirectory() as tmp:
     refused = Path(tmp) / 'refused'
     refused.write_text('')

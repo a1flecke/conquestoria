@@ -54,9 +54,21 @@ gate="$tmp/gate"
 mkdir -p "$gate/scripts" "$gate/bin"
 cp "$ROOT/scripts/verify-before-push.sh" "$LIB" "$gate/scripts/"
 printf 'export default {};\n' > "$gate/scripts/run-with-timeout.mjs"
+cat > "$gate/scripts/verification-supervisor.py" <<'EOF'
+import os, sys
+assert not os.getenv('HVL_RUNAWAY_TIMER')
+assert os.environ['VERIFICATION_PRIORITY'] == '0'
+assert os.environ['VERIFICATION_CALLER'] == 'pre-push'
+os.environ['VERIFICATION_PARENT_TICKET'] = sys.argv[1]
+os.execvp(sys.argv[2], sys.argv[2:])
+EOF
 cat > "$gate/bin/node" <<'EOF'
 #!/bin/sh
 label="$3"
+case "$label/$VERIFICATION_PARENT_TICKET" in
+  'test suite/heavy'|'production build/build') ;;
+  *) echo "timer started without matching admission: $label" >&2; exit 97 ;;
+esac
 depth="$(env | grep -c '^HVL_BUDGET_DEPTH_' || true)"
 released=no
 [ -e "$RELEASED_MARK" ] && released=yes
@@ -78,6 +90,7 @@ chmod +x "$gate/bin/node" "$gate/bin/yarn"
   start_holder background bg-holder "$tmp/bg-ready" "$tmp/release"
   ( sleep 2; : > "$tmp/release" ) &
   cd "$gate"
+  unset CI VERIFICATION_PARENT_TICKET
   PATH="$gate/bin:$PATH" TIMER_LOG="$tmp/timer.log" RELEASED_MARK="$tmp/fg-released" \
     sh scripts/verify-before-push.sh --no-mise
 ) > "$tmp/gate.out" 2>&1 || { cat "$tmp/gate.out" >&2; fail "1: the push gate failed"; }
