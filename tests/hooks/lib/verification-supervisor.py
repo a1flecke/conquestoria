@@ -182,6 +182,28 @@ with tempfile.TemporaryDirectory() as tmp:
         assert tuple(migrated.execute('SELECT suite, held FROM jobs').fetchone()) == (None, 0)
     connect(legacy).close()
 
+    # Every clone and worktree shares the queue, so a newer supervisor may already have added columns. A
+    # positional insert then fails and loses the job's completion record: on 2026-12-20, while #2166 was in
+    # progress, every push gate and durable run on the older code exited 2 although its tests passed. This
+    # schema has one column more than this code knows, in each table it writes.
+    newer = Path(tmp) / 'newer'
+    newer.mkdir(mode=0o700)
+    with sqlite3.connect(newer / 'jobs.db') as ahead:
+        ahead.execute('''CREATE TABLE history (ticket INTEGER PRIMARY KEY, kind TEXT, tree TEXT, finished REAL,
+            wait_ms INTEGER, run_ms INTEGER, cpu_ms INTEGER, peak INTEGER, survivors INTEGER,
+            exit_code INTEGER, head TEXT, suite TEXT, outcome TEXT DEFAULT 'completed', priority INTEGER DEFAULT 2,
+            caller TEXT, agent TEXT, pressure TEXT, queue_depth INTEGER DEFAULT 0, blocked_by TEXT,
+            future TEXT DEFAULT 'later')''')
+        ahead.execute('CREATE TABLE passes (tree TEXT, head TEXT, suite TEXT, finished REAL, caller TEXT)')
+    with connect(newer) as shared:
+        job = enqueue(shared, 'focused')
+        assert admit(shared, job, 'normal')
+        finish(shared, job, 1, 2, 3, 1, 0, 0)
+        row = shared.execute('SELECT kind, exit_code, future FROM history WHERE ticket=?', (job,)).fetchone()
+        assert tuple(row) == ('focused', 0, 'later'), 'a newer column keeps its default'
+        save_pass(shared, 'abc', 'regular')
+        assert tuple(shared.execute('SELECT head, suite, caller FROM passes').fetchone()) == ('abc', 'regular', None)
+
     # Use the real owner loop with an isolated queue and deterministic pressure.
     code = """
 import sys,runpy,pathlib

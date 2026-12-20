@@ -207,7 +207,10 @@ def connect(root=ROOT, readonly=False):
 
 def save_pass(db, head, suite):
     with db:
-        db.execute('INSERT INTO passes VALUES(?,?,?,?)', (os.getcwd(), head, suite, time.time()))
+        # Name every column: the queue is shared by every clone and worktree, so a newer supervisor may already
+        # have added one, and a positional insert would then fail (the #2166 history outage).
+        db.execute('INSERT INTO passes(tree, head, suite, finished) VALUES(?,?,?,?)',
+                   (os.getcwd(), head, suite, time.time()))
         db.execute('''DELETE FROM passes WHERE rowid IN
             (SELECT rowid FROM passes ORDER BY rowid DESC LIMIT -1 OFFSET 256)''')
 
