@@ -1443,6 +1443,45 @@ Local selection keeps push feedback practical; CI sharding keeps complete merge 
 
 **When adding, removing, or renaming a default-discovered Vitest test:** first place it by the table above and add an explicit headroom-sized timeout if it is expensive. Then run `yarn test:profile:default`, `yarn test:ci-shards:allocate` (which must pass all four explicit shard names), and `yarn vitest run tests/scripts/ci-test-shard-selection.test.ts`. Commit the regenerated `scripts/ci-test-shards.json`; the runner rejects an unassigned, duplicate, stale, or non-default entry. The profile data is a starting allocation only: use uploaded CI JSON reporter artifacts and the three-run measurement protocol before treating a rebalance as successful. When one measured shard alone is critical, retain every noncritical assignment byte-for-byte and use its successful retained reporter JSON plus `--fixed-shard-manifest` / `--fixed-shards` to divide only that shard with a new companion; do not split file counts, raise timeouts, or weaken tests. For the #1075 B/D topology, A/C are fixed and only B/D are allocatable.
 
+## CI-only jobs and the push gate's scope (#2126)
+
+#2085 left three questions open: which local jobs should run only on GitHub CI, and whether the push gate should
+run only what a change touches. They were answered from measurements on 2026-12-19, after the #2085 fixes had been
+in place for several days.
+
+**CI record.** Every job of every `deploy.yml` pull-request run from 2026-12-10 to 2026-12-19: 190 runs covering the
+last 100 merged PRs, 2,781 job results, each failure's log read.
+
+| Job | Failures | Cause |
+| --- | --- | --- |
+| test-suite shards a-d | 2 (shard c) | `start-viability`'s oracle test on Vitest's 5 s default; the test budget ledger (#2109) covers that class now |
+| hooks | 9 | Linux-only cost (#2122's `/proc` scan), CI-only steps (full source lint, the strict-index ratchet, lint-rule tests), and new tests that met CI's environment first |
+| web-smoke | 5 | 3 real regressions (an empty HUD, `import.meta` outside a module, an undefined `unitSvg`), 1 failed browser install |
+| web-build, tauri-frontend-build | 1 each | the same type error, which the local build catches |
+| security-analysis, pirate-audio-reproducibility, tauri-macos-build | 0 | |
+
+No Vitest shard failed for a real reason while the local regular selection passed.
+
+**Local cost** (the supervisor's history, 2026-12-17 to 19): the production build 15 s wall and 24 CPU-s
+(28 runs); the regular selection 278 s and 741 CPU-s (6 runs); the full suite 346 s and 824 CPU-s (32 runs). The
+26 intensive simulation files are 446 s of the suite's 726 s per-file time in the CI profile. A passing local
+`web-smoke` took 2.7-3.8 min of the exclusive browser slot.
+
+**Decisions.**
+- *CI-only:* the intensive simulations, `web-smoke`, `security-analysis`, `pirate-audio-reproducibility` and
+  `tauri-macos-build`. This was already true in practice; it is now recorded, with each job's cost, local cover and
+  record, and tested. `web-smoke` is the one with real escapes: three round trips of about 8 min in 190 runs, against
+  3-4 min of the browser slot on every push that touches the UI.
+- *The push gate does not shrink further.* The regular selection costs about 2% of the host's daily CPU at the
+  current push rate (about 21 PR pushes a day, 741 CPU-s each, on 10 cores), the overload #2085 measured came from leaked processes and runs that never waited for a slot (both
+  closed), and with it in place no real regression reached CI's shards. A narrower gate's escape rate is not
+  measured, so shrinking would trade a known zero for an unknown. #2148 already narrows a clean TypeScript-only
+  change to its mirrors and importers when every candidate is assigned to a required shard. Revisit when push latency,
+  not host load, is the complaint, and measure first how often the narrowed selection misses a failure the regular
+  selection catches.
+- *The production build stays in the gate:* 15 s, and it type-checks the class of error behind the one
+  web-build failure.
+
 ## Vitest cache config
 
 Vite and Vitest caches are writable state, so they stay in the active

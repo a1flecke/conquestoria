@@ -5,6 +5,7 @@ paths:
   - "scripts/allocate-ci-test-shards.mjs"
   - "scripts/run-ci-test-shard.mjs"
   - "scripts/verify-merge-gate.mjs"
+  - "scripts/data/verification-impact.json"
   - "scripts/test-budget.mjs"
   - "scripts/collect-test-budget-ledger.mjs"
   - "scripts/vitest-test-budget-reporter.mjs"
@@ -56,6 +57,18 @@ Local selection keeps push feedback practical; CI sharding keeps complete merge 
 - Rebalancing: use CI reporter artifacts and the three-run measurement protocol. When one shard alone is critical,
   keep every other assignment byte-for-byte and divide only that shard (`--fixed-shard-manifest` / `--fixed-shards`);
   never split by file count, raise timeouts or weaken tests. For the #1075 B/D topology, A/C are fixed.
+
+## CI-only jobs and the push gate's scope (#2126)
+- `ciOnly` in `scripts/data/verification-impact.json` lists the jobs the local push gate never runs: the
+  intensive simulations, `web-smoke`, `security-analysis`, `pirate-audio-reproducibility` and `tauri-macos-build`.
+  Each entry records its measured local cost, the local check that still covers it, and its CI failure record.
+  `merge-gate` requires every one, so a miss costs a CI round trip, never an unverified merge; `verify:impact`
+  still decides what a change needs locally.
+- `tests/scripts/verification-impact.test.ts` traces the push gate's route and fails a CI-only job that the route
+  runs, one that `merge-gate` does not need or reject on failure, and a slow file outside exactly one CI shard.
+  Moving a job to CI-only adds an entry; running one locally again removes it.
+- The push gate keeps the regular selection (narrowed by #2148 where it can) and the production build, and runs the
+  hook suite only when `verify:impact` requires it. Why, with the measurements: the rationale's same heading.
 
 ## Heavy tests need a measured, headroom-sized timeout (#608, #2085)
 - A test that does real work (simulates turns, cities, eras or seeds, builds games or maps, scans the source tree,
