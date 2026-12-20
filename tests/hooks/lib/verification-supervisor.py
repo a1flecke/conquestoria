@@ -411,6 +411,21 @@ with tempfile.TemporaryDirectory() as tmp:
         next_job = enqueue(pdb, 'heavy', priority=0)
         assert admit(pdb, next_job, 'normal'), 'expired quarantine row must be evicted'
         release(pdb, next_job)
+    # #2166: skip_tickets breaks cross-version head-of-line livelock after yield_grace.
+    with patch.object(budget, 'mac_capacity', return_value=(10, 32, 1)):
+        h1 = enqueue(pdb, 'heavy', priority=3)
+        assert admit(pdb, h1, 'normal')
+        h2_old = enqueue(pdb, 'heavy', priority=0)
+        b_new = enqueue(pdb, 'build', priority=0)
+        assert not admit(pdb, b_new, 'normal'), 'yields to earlier heavy during grace'
+        assert admit(pdb, b_new, 'normal', skip_tickets=[h2_old]), 'build admits after grace if earlier waiter did not claim'
+        release(pdb, b_new)
+        h2_new = enqueue(pdb, 'heavy', priority=0)
+        assert not admit(pdb, h2_new, 'normal'), 'yields to earlier heavy waiter during grace'
+        assert admit(pdb, h2_new, 'normal', skip_tickets=[h2_old]), 'admits after grace if earlier waiter did not claim'
+        release(pdb, h2_new)
+        release(pdb, h2_old)
+        release(pdb, h1)
     pdb.close()
 
     # INV-6: pressure() uses 5-min sustained load + OS memory pressure, ignoring 1-min spikes.

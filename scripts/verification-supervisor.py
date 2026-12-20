@@ -143,12 +143,35 @@ def supervise(client, kind, command, snapshot=None):
     watchdog_outcome = None
     watchdog_code = 0
     peak = 0
+    yield_seen = {}
+    yield_grace = 5.0
     try:
         while True:
             last_pressure = pressure()
-            if admit(db, ticket, last_pressure):
+            now_mono = time.monotonic()
+            skipped = [t for t, first_seen in yield_seen.items() if (now_mono - first_seen) >= yield_grace]
+            if skipped:
+                admitted_ok = admit(db, ticket, last_pressure, skip_tickets=skipped)
+            else:
+                admitted_ok = admit(db, ticket, last_pressure)
+            if admitted_ok:
                 break
-            wait_elapsed = time.monotonic() - started
+            # Track earlier waiting tickets so an older worktree with a stricter budget
+            # cannot cause cross-version head-of-line livelock for > yield_grace seconds.
+            try:
+                earlier = [
+                    r['ticket'] for r in db.execute(
+                        'SELECT ticket FROM jobs WHERE started IS NULL AND ticket < ?', (ticket,)
+                    ).fetchall()
+                ]
+                for t in earlier:
+                    yield_seen.setdefault(t, now_mono)
+                for t in list(yield_seen):
+                    if t not in earlier:
+                        yield_seen.pop(t, None)
+            except Exception:
+                pass
+            wait_elapsed = now_mono - started
             if cancelled or os.getppid() != client:
                 abandon_outcome = 'cancelled'
                 abandon_code = cancelled or 143
