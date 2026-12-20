@@ -20,7 +20,6 @@ export type {
   SelectedUnitInfoCallbacks,
   SelectedUnitInfoPresentation,
   TransportLoadOption,
-  TransportUnloadOption,
 } from '@/app/panel-views-port';
 
 export function makeButton(label: string, color: string, onClick?: () => void): HTMLButtonElement {

@@ -2,42 +2,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MusicDirector } from '../../src/audio/music-director';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { STINGER, resolveEra } from '../../src/audio/audio-catalog';
-import type { AudioMixer } from '../../src/audio/audio-mixer';
-import type { AudioLoader } from '../../src/audio/audio-loader';
+import { fakeBuffer, makeLoader, makeMixer } from './helpers/music-director-fixture';
 import { PreparedStreamedLoop } from '../../src/audio/streamed-loop';
-
-const fakeBuffer = {} as AudioBuffer;
-
-function makeMixer(): AudioMixer {
-  return {
-    setSnapshot: vi.fn(),
-    playOneShot: vi.fn().mockResolvedValue(undefined),
-    setBusSource: vi.fn(),
-    setMasterMusicVolume: vi.fn(),
-    setMusicVolume: vi.fn(),
-    setMusicEnabled: vi.fn(),
-    setSfxVolume: vi.fn(),
-    setSfxEnabled: vi.fn(),
-    getSfxRoutingNode: vi.fn(),
-    dispose: vi.fn(),
-  } as unknown as AudioMixer;
-}
-
-function makeLoader(): AudioLoader {
-  return {
-    get: vi.fn().mockResolvedValue(fakeBuffer),
-    getLoop: vi.fn().mockResolvedValue(fakeBuffer),
-    preload: vi.fn().mockResolvedValue(undefined),
-    isCached: vi.fn().mockReturnValue(false),
-  } as unknown as AudioLoader;
-}
 
 // Flush all pending microtasks + one macrotask turn
 const flushPromises = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
 describe('MusicDirector', () => {
-  let mixer: AudioMixer;
-  let loader: AudioLoader;
+  let mixer: ReturnType<typeof makeMixer>;
+  let loader: ReturnType<typeof makeLoader>;
   let director: MusicDirector;
 
   beforeEach(() => {

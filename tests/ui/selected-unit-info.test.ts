@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
+import { describe, it, expect, expectTypeOf, beforeEach, afterEach, vi } from 'vitest';
+import { renderSelectedUnitInfo, type SelectedUnitInfoCallbacks } from '@/ui/selected-unit-info';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -2871,6 +2871,7 @@ describe('renderSelectedUnitInfo - transport actions', () => {
   });
 
   it('renders Stage 1 cargo list and calls onSelectCargoToUnload when Unload clicked', () => {
+    expectTypeOf<SelectedUnitInfoCallbacks>().not.toHaveProperty('getUnloadOptions');
     const state = makeTransportState({ loaded: true });
     // Give warrior a move left so it can unload
     state.units['warrior-1'] = { ...state.units['warrior-1'], hasActed: false, movementPointsLeft: 2 };

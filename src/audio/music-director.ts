@@ -77,8 +77,8 @@ export class MusicDirector {
   public currentStingerPromise: Promise<void> = Promise.resolve();
 
   constructor(
-    private readonly mixer: AudioMixer,
-    private readonly loader: AudioLoader,
+    private readonly mixer: Pick<AudioMixer, 'setSnapshot' | 'playOneShot' | 'setBusSource'>,
+    private readonly loader: Pick<AudioLoader, 'get' | 'getLoop'>,
   ) {}
 
   /**
