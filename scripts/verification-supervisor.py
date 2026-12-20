@@ -10,13 +10,45 @@ import sys
 import tempfile
 import time
 
-from verification_budget import (COST, SUITE_ENV, admit, connect, enqueue, finish, local_command,
+from verification_budget import (CALLER_ENV, COST, PRIORITY_ENV, SUITE_ENV, abandon, admit,
+                                 blocking_job, connect, enqueue, finish, job_priority, local_command,
                                  pressure, record, release, report, suite_key, worker_limit)
 from verification_processes import Unobservable, drain, identity, refresh, signal_owned
 
 cancelled = 0
 # A file the caller created; an expired admission writes a marker into it (#2085).
 REFUSED_FILE_ENV = 'VERIFICATION_ADMISSION_REFUSED_FILE'
+DEADLINE_ENV = 'VERIFICATION_WAIT_DEADLINE_EPOCH'
+TIMEOUT_ENV = 'VERIFICATION_ADMISSION_TIMEOUT_SECONDS'
+# #2166: wait ceilings must exceed worst-case service time so waiters keep their
+# FIFO/priority ticket instead of expiring mid-queue and triggering retry storms.
+WAIT_TIMEOUT_BY_KIND = {
+    'heavy': 900,
+    'browser': 300,
+    'hooks': 300,
+    'build': 300,
+    'edit': 180,
+    'focused': 180,
+    'types': 180,
+}
+
+
+def wait_limit_seconds(kind, env=None):
+    source = os.environ if env is None else env
+    limit = float(WAIT_TIMEOUT_BY_KIND.get(kind, 180))
+    raw_timeout = source.get(TIMEOUT_ENV, '')
+    if raw_timeout:
+        try:
+            parsed = float(raw_timeout)
+            if parsed > 0:
+                limit = parsed
+        except ValueError:
+            pass
+    raw_deadline = source.get(DEADLINE_ENV) or source.get('VERIFY_DEADLINE_EPOCH') or ''
+    if raw_deadline.isdigit():
+        remaining = max(0.0, float(int(raw_deadline)) - time.time())
+        limit = min(limit, remaining)
+    return limit
 
 
 def marker_fds():
@@ -50,6 +82,11 @@ def environment(db, kind, ticket, command):
     env.pop(REFUSED_FILE_ENV, None)
     # Only the suite runner's own phases may hold its slot, never what they start (#2163).
     env.pop(SUITE_ENV, None)
+    # Priority, caller and deadline belong to this admission, not nested jobs (#2166).
+    env.pop(PRIORITY_ENV, None)
+    env.pop(CALLER_ENV, None)
+    env.pop(DEADLINE_ENV, None)
+    env.pop(TIMEOUT_ENV, None)
     limit = worker_limit(db, ticket, kind, command, env.get('VITEST_MAX_WORKERS', ''))
     env['VITEST_MAX_WORKERS'] = str(limit)
     if limit > COST[kind][3]:
@@ -65,7 +102,7 @@ def environment(db, kind, ticket, command):
 def supervise(client, kind, command, snapshot=None):
     watch_signals()
     db = connect()
-    ticket = enqueue(db, kind, suite_key())
+    ticket = enqueue(db, kind, suite_key(), priority=job_priority(kind, command=command))
     def publish(live):
         # Private unlinked file shared only with the client. Never use the public
         # status database as authority to signal another process.
@@ -75,22 +112,40 @@ def supervise(client, kind, command, snapshot=None):
     job = None
     live = {}
     started = time.monotonic()
+    wait_limit = wait_limit_seconds(kind)
+    wait_elapsed = 0.0
+    last_pressure = None
+    abandon_outcome = 'cancelled'
+    abandon_code = 143
     peak = 0
     try:
-        while not admit(db, ticket, pressure()):
+        while True:
+            last_pressure = pressure()
+            if admit(db, ticket, last_pressure):
+                break
+            wait_elapsed = time.monotonic() - started
             if cancelled or os.getppid() != client:
-                return cancelled or 143
-            if time.monotonic() - started > 180:
-                print('Host busy. Admission expired before starting verification.', file=sys.stderr)
+                abandon_outcome = 'cancelled'
+                abandon_code = cancelled or 143
+                return abandon_code
+            if wait_elapsed > wait_limit:
+                print(
+                    f'Host busy. Admission expired after {round(wait_elapsed)}s before starting verification.',
+                    file=sys.stderr,
+                )
                 # Tells the caller "never admitted" apart from a job that itself exited 75.
                 refused = os.environ.get(REFUSED_FILE_ENV)
                 if refused:
                     with open(refused, 'w') as marker:
                         marker.write('admission-expired\n')
+                abandon_outcome = 'admission_timeout'
+                abandon_code = 75
                 return 75
             time.sleep(0.35)
         if cancelled or os.getppid() != client:
-            return cancelled or 143
+            abandon_outcome = 'cancelled'
+            abandon_code = cancelled or 143
+            return abandon_code
         admitted = time.monotonic()
         env = environment(db, kind, ticket, command)
         if kind == 'edit':
@@ -136,11 +191,14 @@ def supervise(client, kind, command, snapshot=None):
                 record(db, ticket, remaining)
             finish(db, ticket, round((admitted-started)*1000), round((time.monotonic()-admitted)*1000),
                    round((usage.ru_utime+usage.ru_stime)*1000), peak, len(remaining),
-                   2 if remaining or sys.exc_info()[0] else code)
+                   2 if remaining or sys.exc_info()[0] else code,
+                   outcome=('cancelled' if cancelled or os.getppid() != client else None),
+                   pressure_state=last_pressure)
             if remaining:
                 raise RuntimeError(f'Quarantined verification {ticket}, surviving pids {list(remaining)}')
         else:
-            release(db, ticket)
+            abandon(db, ticket, round(wait_elapsed * 1000), abandon_outcome, abandon_code,
+                    pressure_state=last_pressure, blocked_by=blocking_job(db))
         db.close()
     return code
 
