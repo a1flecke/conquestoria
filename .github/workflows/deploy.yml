@@ -415,6 +415,18 @@ jobs:
         if: steps.pirate-audio-changes.outputs.pirate_audio_changed == 'true'
         run: yarn install --immutable
 
+      - name: Drop apt sources this job does not use
+        # This job installs only Ubuntu archive packages, but `apt-get update` fails when any configured source does:
+        # a 403 from the runner image's packages.microsoft.com source failed web-smoke before a test ran (#2180).
+        if: steps.pirate-audio-changes.outputs.pirate_audio_changed == 'true'
+        run: |
+          for source in /etc/apt/sources.list.d/*; do
+            if [ -f "$source" ] && grep -q 'packages.microsoft.com' "$source"; then
+              sudo rm -f -- "$source"
+              echo "Removed $source"
+            fi
+          done
+
       - name: Install audio test tooling
         if: steps.pirate-audio-changes.outputs.pirate_audio_changed == 'true'
         run: |
@@ -459,6 +471,17 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('yarn.lock') }}
+
+      - name: Drop apt sources this job does not use
+        # This job installs only Ubuntu archive packages, but `apt-get update` fails when any configured source does:
+        # a 403 from the runner image's packages.microsoft.com source failed web-smoke before a test ran (#2180).
+        run: |
+          for source in /etc/apt/sources.list.d/*; do
+            if [ -f "$source" ] && grep -q 'packages.microsoft.com' "$source"; then
+              sudo rm -f -- "$source"
+              echo "Removed $source"
+            fi
+          done
 
       - name: Install Playwright browser
         run: yarn playwright install --with-deps chromium
