@@ -104,6 +104,27 @@ describe('major-civilization plan portfolios', () => {
     expect(result.portfolio.primaryPlan?.id).not.toBe('capture-idle');
   });
 
+  it('keeps a plan past its expiry while it is still progressing (#1934)', () => {
+    // lh-hotseat-medium: ai-2's capture plan on player-2's last city expired twelve rounds after it was made, the round
+    // its force killed the last defender. The fresh pick, with no switching bonus, went to a city 24 tiles away and the
+    // empty city was never taken.
+    const besieging = plan('capture-close', { createdTurn: 0, reconsiderAfterTurn: 3, expiresAfterTurn: 9, lastProgressTurn: 9 });
+    const result = refreshMajorCivPortfolio(context({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: besieging },
+    }));
+
+    expect(result.portfolio.primaryPlan).toMatchObject({ id: 'capture-close', phase: 'advancing', expiresAfterTurn: 19 });
+  });
+
+  it('expires a plan with no progress for a whole reconsideration window', () => {
+    const idle = plan('capture-idle', { createdTurn: 0, reconsiderAfterTurn: 3, expiresAfterTurn: 9, lastProgressTurn: 7 });
+    const result = refreshMajorCivPortfolio(context({
+      portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: idle },
+    }));
+
+    expect(result.portfolio.primaryPlan?.id).not.toBe('capture-idle');
+  });
+
   it('refreshes optional support from the matching candidate, including clearing obsolete support', () => {
     const result = refreshMajorCivPortfolio(context({
       portfolio: {
