@@ -1016,7 +1016,9 @@
     "tests/renderer/sprites/png/png-sprite-playback.test.ts": 3.15966796875,
     "tests/renderer/sprites/png/png-sprite-strip-overlay.test.ts": 58.396240234375,
     "tests/renderer/sprites/v2/cannon-grenadier-native.test.ts": 1.48828125,
-    "tests/renderer/sprites/v2/index.test.ts": 17.3408203125
+    "tests/renderer/sprites/v2/index.test.ts": 17.3408203125,
+    "tests/scripts/immutable-state-ratchet.test.ts": 635.612060546875,
+    "tests/core/types/immutability.test.ts": 2.205078125
   },
   "shards": {
     "test-suite-shard-a": [
@@ -1321,6 +1323,7 @@
       "tests/core/round-phase-order.test.ts",
       "tests/core/round-phases-structure.test.ts",
       "tests/core/turn-manager-beasts.test.ts",
+      "tests/core/types/immutability.test.ts",
       "tests/input/keyboard-map-cursor.test.ts",
       "tests/integration/city-hex-tap.test.ts",
       "tests/integration/end-turn-gating.test.ts",
@@ -1624,6 +1627,7 @@
       "tests/scripts/e2e-canvas-touch-discipline.test.ts",
       "tests/scripts/generated-docs-manifest.test.ts",
       "tests/scripts/heavy-sim-timeouts.test.ts",
+      "tests/scripts/immutable-state-ratchet.test.ts",
       "tests/scripts/rng-legacy-baseline.test.ts",
       "tests/scripts/sprite-nano-banana-pipeline.test.ts",
       "tests/scripts/sprite-strips-export.test.ts",
