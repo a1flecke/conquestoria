@@ -412,13 +412,27 @@ with tempfile.TemporaryDirectory() as tmp:
         # Anti-starvation aging: P3 aged past window promotes to P2 and beats a freshly queued P2.
         assert budget.effective_priority(3, 0.0, 600.0, window=600) == 2
         assert budget.effective_priority(3, 0.0, 1200.0, window=600) == 1
-        assert budget.effective_priority(3, 0.0, 99999.0, window=600) == 1, 'aging never outranks P0'
+        assert budget.effective_priority(3, 0.0, 1799.0, window=600) == 1, 'aging alone stops at P1'
+        assert budget.effective_priority(3, 0.0, 1800.0, window=600) == 0, 'a starving waiter ranks with P0 (#2181)'
+        assert budget.effective_priority(1, 0.0, 1800.0, window=600) == 0
+        assert budget.effective_priority(0, 0.0, 0.0, window=600) == 0
         pdb.execute('UPDATE jobs SET queued=? WHERE ticket=?', (time.time() - 700, wait_bg))
         fresh_std = enqueue(pdb, 'heavy', priority=2, caller='durable')
         assert not admit(pdb, fresh_std, 'normal'), 'aged P3 (now P2, older ticket) beats fresh P2'
         assert admit(pdb, wait_bg, 'normal')
         release(pdb, wait_bg)
         release(pdb, fresh_std)
+
+        # #2181: a push queued after a starving long run no longer starts ahead of it.
+        starving_long = enqueue(pdb, 'heavy', priority=3, caller='ai-long')
+        pdb.execute('UPDATE jobs SET queued=? WHERE ticket=?',
+                    (time.time() - budget.DEFAULT_STARVATION_SECONDS - 5, starving_long))
+        later_push = enqueue(pdb, 'heavy', priority=0, caller='pre-push')
+        assert not admit(pdb, later_push, 'normal'), 'a later push yields to a starving long run'
+        assert admit(pdb, starving_long, 'normal')
+        release(pdb, starving_long)
+        assert admit(pdb, later_push, 'normal')
+        release(pdb, later_push)
 
         # Quarantine TTL eviction: a wedged survivor row cannot block forever after QUARANTINE_TTL_SECONDS.
         wedged = enqueue(pdb, 'heavy', priority=2)
@@ -542,6 +556,87 @@ for _ in range(10_000):
             assert all(k != 'browser' for k, _, _ in active)
         if kind == 'edit':
             assert all(not (k == 'edit' and t == tree) for k, t, _ in active)
+
+# #2181: status gives each waiter its place in the admission order and when it stops being overtaken.
+status_jobs = [
+    {'ticket': 1, 'status': 'running', 'priority': 0, 'queued': 0.0},
+    {'ticket': 2, 'status': 'waiting', 'priority': 3, 'queued': 0.0},
+    {'ticket': 3, 'status': 'waiting', 'priority': 0, 'queued': 1500.0},
+    {'ticket': 4, 'status': 'waiting', 'priority': 2, 'queued': 1900.0},
+]
+budget.describe_waiters(status_jobs, 2000.0)
+assert 'position' not in status_jobs[0]
+assert [(job['position'], job['effective_priority'], job['protected_in']) for job in status_jobs[1:]] == [
+    (1, 0, 0), (2, 0, 1300), (3, 2, 1700)], status_jobs
+
+# #2181: the owner's normal load is 5-10 agents with about 40% on long runs. Simulate 10
+# agents (4 alternating an ai-long run with a full suite, 6 publishing) against the
+# production admission rule, one-minute steps, and check that a long run is never starved:
+# once a heavy waiter has waited the starvation bound, no heavy job queued after it starts
+# ahead of it (unless it is the long-run kind and another long run holds the singleton).
+STARVATION = policy.DEFAULT_STARVATION_SECONDS
+
+
+def simulate_normal_load(seed, hours=14, arrivals_until=10):
+    rng = random.Random(seed)
+    cpu_b, ram_b, slots, reserve = policy.hardware_budget(10, 32)
+    minute = 60
+    agents = []
+    for index in range(10):
+        long_runner = index < 4
+        agents.append({'tree': f'/wt/{index}', 'long': long_runner, 'turn': index % 2,
+                       'next': rng.randint(0, 40) * minute, 'busy': False})
+    waiting, active, done, violations = [], [], [], []
+    ticket = 0
+    for t in range(0, hours * 3600, minute):
+        for job in [job for job in active if job['end'] <= t]:
+            active.remove(job)
+            done.append(job)
+            agent = job['agent']
+            agent['busy'] = False
+            agent['next'] = t + rng.randint(20, 60 if agent['long'] else 150) * minute
+        for agent in agents:
+            if agent['busy'] or agent['next'] > t or t >= arrivals_until * 3600:
+                continue
+            if agent['long']:
+                agent['turn'] ^= 1
+                prio, minutes = (3, 85) if agent['turn'] else (2, 35)
+            else:
+                prio, minutes = 0, 12
+            ticket += 1
+            waiting.append({'ticket': ticket, 'kind': 'heavy', 'tree': agent['tree'], 'priority': prio,
+                            'queued': t, 'minutes': minutes, 'agent': agent})
+            agent['busy'] = True
+        progressed = True
+        while progressed:
+            progressed = False
+            for mine in sorted(waiting, key=lambda row: row['ticket']):
+                running = [(job['kind'], job['tree'], job['priority']) for job in active]
+                if not policy.admits(mine, waiting, running, 'normal', t, cpu_budget=cpu_b, ram_budget=ram_b,
+                                     heavy_slots=slots, interactive_reserve=reserve):
+                    continue
+                long_running = any(job['priority'] >= 3 for job in active)
+                for other in waiting:
+                    starving = t - other['queued'] >= STARVATION
+                    singleton = other['priority'] >= 3 and long_running
+                    if other['ticket'] < mine['ticket'] and starving and not singleton:
+                        violations.append((t, mine['ticket'], mine['priority'], other['ticket'], other['priority']))
+                waiting.remove(mine)
+                active.append({**mine, 'started': t, 'end': t + mine['minutes'] * minute})
+                progressed = True
+                break
+    started = done + active
+    long_waits = [job['started'] - job['queued'] for job in started if job['priority'] == 3]
+    return violations, waiting, max(long_waits) / minute, len(long_waits)
+
+
+for seed in (2181, 2182, 2183):
+    overtakes, never_started, worst_long_wait, long_runs = simulate_normal_load(seed)
+    assert long_runs >= 6, (seed, long_runs)
+    assert not never_started, (seed, [(row['ticket'], row['priority']) for row in never_started])
+    assert not overtakes, (seed, len(overtakes), overtakes[:5])
+    # Long runs still queue behind each other (one at a time); that is capacity, not starvation.
+    assert worst_long_wait <= 240, (seed, worst_long_wait)
 
 # #2166 INV-5: integrated post-admission runaway ceiling & descendant-tree CPU stall watchdog.
 with tempfile.TemporaryDirectory() as tmp:

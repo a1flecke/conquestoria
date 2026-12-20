@@ -351,7 +351,13 @@ def status(as_json):
     else:
         print(f"Verification pressure: {data['pressure']} | load {data['load'][0]:.1f}")
         for job in data['jobs']:
-            print('{status} {kind} {age}s pid={pid} {worktree} tracked={tracked}'.format(**job))
+            line = '{status} {kind} {age}s pid={pid} {worktree} tracked={tracked}'.format(**job)
+            if 'position' in job:
+                guard = ('no later job can start ahead of it' if job['protected_in'] == 0
+                         else f"protected from overtaking in {job['protected_in'] // 60}m")
+                line += (f" | #{job['position']} in admission order, P{job['priority']}"
+                         f"->P{job['effective_priority']}, {guard}")
+            print(line)
         if data['suspected_orphans'] is None:
             print('Orphan scan unavailable')
         for row in data['suspected_orphans'] or []:
