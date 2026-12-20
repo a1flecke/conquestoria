@@ -10,7 +10,7 @@ Canonical project policy lives in **`CLAUDE.md`** and **`.claude/rules/*.md`**. 
 
 ## Agent & Subagent Policy
 
-- **Execute coding, research, and implementation tasks inline in the current session**, matching `CLAUDE.md` and `.opencode/opencode.jsonc`.
+- **Execute coding, research, and implementation tasks inline in the current session**, matching `CLAUDE.md`.
 - Do **not** spawn coding/research subagents (`self`, `research`, custom `define_subagent`), swarms (`swarm`), or multi-agent workflows (`run_workflow`).
 - Only Antigravity's specialized `browser` (interactive UI preview/testing) and `image-generator` (visual asset generation) subagents are permitted when the task specifically needs them. `.agents/hooks.json` enforces this policy automatically.
 
@@ -44,10 +44,10 @@ Always use **`./scripts/dev.sh <task>`** or **`./scripts/run-with-mise.sh yarn <
 
 ## Shared Host & Safety Guardrails
 
-Several agents (Claude, Codex, OpenCode, Antigravity) share this host concurrently across worktrees:
+Several agents (Claude, Codex, Antigravity) share this host concurrently across worktrees:
 - **Never kill processes by name or process group**: no `pkill`, `killall`, `kill $(pgrep ...)`, `... | xargs kill`, or `kill -- -PGID`. Stop only a specific numeric PID you started, or use `./scripts/run-with-mise.sh yarn verify:stop`.
 - **Never run destructive commands or remote approvals without explicit user authorization**: no `sudo`, `rm -rf`, `git reset --hard`, `git clean`, `git restore`, `git checkout --`, `git push --force` / `--delete` / `--tags` / `--mirror`, `gh repo delete`, `gh pr merge`, or `gh pr review --approve` / `-a`.
-- **Never read `~/.config/opencode/service.json`** and never edit `~/.config/opencode/**` unless the user explicitly asks in the current conversation (see `.claude/rules/opencode-config.md`).
+- **Never read `~/.config/opencode/service.json`** and never edit `~/.config/opencode/**` unless the user explicitly asks in the current conversation: `service.json` holds a credential.
 - Do not edit files in a worktree while a durable verification run for that worktree is active.
 
 ## Verification Contract
@@ -89,7 +89,7 @@ Antigravity derives terminal sandbox mounts from user/project **Permission Grant
   - `~/.local/state/mise` — `mise exec` updates `trusted-configs/` and `tracked-configs/` symlinks on invocation.
   - `~/Library/Caches/Yarn` — shared Yarn 4 cache for `./scripts/run-with-mise.sh yarn install --immutable` in new worktrees.
   - `/tmp/pr-bodies` (and `/private/tmp/pr-bodies`) — PR body files managed by `./scripts/pr-body.sh`.
-  - `../conquestoria-worktrees` *(optional)* — if placing linked worktrees in the sibling directory alongside `.opencode/opencode.jsonc`.
+  - `../conquestoria-worktrees` *(optional)* — if placing linked worktrees in the sibling directory.
 - Keep `.git/` read-only in the sandbox and keep networked git/GitHub commands (`git fetch`, `./scripts/push-branch.sh`, `gh pr ...`) outside the sandbox behind explicit approval.
 
 ## Core Architecture & Conventions

@@ -19,9 +19,8 @@ Split out of `hooks-and-tooling.md` (#2005): `scripts/dev.sh`, `scripts/sync-mai
 - `run-with-mise.sh` is deliberately **not** the trusted script: it ends in `mise exec -- "$@"`, so trusting it would
   trust any command. `dev.sh` contains no `eval`, no `sh -c`, no `"$@"` in command position and no git, gh, rm or kill.
   Never add a task for dependency changes, `node -e`, `npx`, git, gh, deletion, process signalling or release.
-- The OpenCode approver runs a trusted script unprompted only for `./scripts/dev.sh` plus plain path-like arguments
-  with no shell composition and no change under `scripts/` from `HEAD`. Hence hyphenated task names, no flags, and
-  output captured by the script itself.
+- A task is `./scripts/dev.sh` plus plain path-like arguments, with no shell composition, so every call keeps one
+  fixed, auditable form. Hence hyphenated task names, no flags, and output captured by the script itself.
 - `validate_test_path` is the one legality source for `test` paths (under `tests/`, exists, no `..`, no hidden
   component, no symlink, ends `.test.ts`/`.test.tsx`); a refusal exits 2.
 - Adding a task: a `case` arm in `is_task` and `execute`, a usage line, and a row in
@@ -34,4 +33,3 @@ Split out of `hooks-and-tooling.md` (#2005): `scripts/dev.sh`, `scripts/sync-mai
   uses `--force-with-lease` pinned to the remote tip this clone last saw, only after `git ls-remote` confirms it. Never
   widen it to an unpinned lease, never `--no-verify`. Raw `git push --force*` stays denied/asking. Pinned by
   `tests/hooks/push-branch.test.sh`.
-- The OpenCode side (adding the three scripts to `trustedScripts`) is the user's config, not this repo's.

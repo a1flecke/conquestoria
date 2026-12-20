@@ -2,7 +2,7 @@
 
 ## Purpose
 `AGENTS.md` is the mandatory repository instruction file for every coding
-agent working here, including Codex, Claude Code, OpenCode, and future
+agent working here, including Codex, Claude Code, Antigravity, and future
 automated contributors.
 
 Canonical project policy lives in:
@@ -16,23 +16,20 @@ Start new implementation work from a fresh branch or worktree based on the lates
 
 Before editing, read the rule files that match the files you will touch. While implementing, keep gameplay mutations in canonical systems/helpers, wire player-visible behavior all the way to the live UI/renderer path, and add the smallest regression that proves the exact behavior. Before reporting completion, run the required checks, inspect both committed and uncommitted diffs, and call out any checks you could not run.
 
-## OpenCode Workflow and Permission Hygiene
+## Worktree Workflow and Command Hygiene
 
 This repository's normal development work happens in a fresh linked worktree,
 never in the `main` checkout. Start every implementation task from the latest
 `origin/main`; do not edit, commit, rebase, merge, or switch branches in the
-base checkout. Prefer OpenCode's worktree flow; `.opencode/opencode.jsonc` sets
-`worktree.directory` to the sibling `../conquestoria-worktrees`, so new
-OpenCode worktrees land at `conquestoria-worktrees/<name>`. Reuse your current
-worktree for follow-up fixes on the same task instead of creating another. If
-Git worktree creation is needed directly, put it in the same sibling directory
+base checkout. Reuse your current worktree for follow-up fixes on the same task
+instead of creating another. When you create a worktree with Git directly, put
+it in the sibling directory
 (`git worktree add -b <branch> ../conquestoria-worktrees/<name> origin/main`
 from the canonical checkout) and use the requester's explicit branch name or
 the active agent's approved prefix (Codex uses
-`codex/<issue-or-task>-<short-name>`). OpenCode can create a worktree with a
-detached HEAD: check `git branch --show-current` and create a named branch
-with `git switch -c <branch>` before work, because the approval plugin only
-trusts a named non-default branch.
+`codex/<issue-or-task>-<short-name>`). Work on a named branch, never a
+detached HEAD: check `git branch --show-current` and create one with
+`git switch -c <branch>` before work.
 
 In every new worktree, complete this bootstrap before meaningful work:
 
@@ -45,12 +42,8 @@ In every new worktree, complete this bootstrap before meaningful work:
 
 Use one direct shell command per tool call. Do not wrap routine checks in
 `echo`, command substitution (`$(...)`), backticks, `&&`, `;`, loops, or shell
-variables. The one composition the OpenCode approval plugin accepts (v0.3.2+) is
-a closed set of read-only output filters after an already-allowed command:
-`[2>&1] | tail -N`, `head -N`, `grep <pattern>` or `wc -l` (at most three);
-`tee`, `> file`, `cd … &&`, `awk`/`sed`/`sort` and every other pipe still
-prompt. Compare outputs in reasoning instead. This keeps commands auditable and
-lets the approval system recognize the narrow safe forms below.
+variables; compare outputs in reasoning instead. This keeps commands auditable and
+lets an approval system recognize the narrow safe forms below.
 
 ### Common command recipes
 
@@ -70,8 +63,7 @@ lets the approval system recognize the narrow safe forms below.
 ### Task dispatcher: `./scripts/dev.sh` (#1256)
 
 For build, typecheck, tests and verification use `./scripts/dev.sh <task> [paths]` — it is
-the canonical form the local approver recognizes when the worktree is trusted and the entire
-tracked scripts directory matches `HEAD`:
+the canonical form for these tasks:
 
 - `./scripts/dev.sh build`, `typecheck`, `test-all`, `test-regular`, `hooks`, `install`,
   `setup-hooks`, `verify-pr`, `verify-pr-status`, `verify-status`, `durable`, `durable-status`,
@@ -93,26 +85,6 @@ tracked scripts directory matches `HEAD`:
 - It is deliberately narrow. Installing or removing a dependency, `node -e`, `npx`, an arbitrary
   `node <file>`, `git push` to `main`, `gh pr merge` and deletions are not tasks, and are expected to ask
   for human approval — do not look for a way around that through `run-with-mise.sh`.
-
-### The local approver plugin and `~/.config/opencode` (every agent)
-
-The OpenCode approver plugin (`a1flecke/opencode-auto-approval`) is a security control configured in the user's
-own `~/.config/opencode/opencode.jsonc`. Full rules: `.claude/rules/opencode-config.md`. In short:
-
-- Edit `~/.config/opencode/**` only when the user explicitly asks in this conversation; back it up to
-  `~/.config/opencode/backups/` first, change only the requested lines, and never copy anything from it (it holds a
-  credential) into a repo, issue, PR or log.
-- OpenCode **auto-loads every folder in `~/.config/opencode/plugins/`**, option-less, in addition to the config's
-  `plugins` entry. Plugin releases therefore live in `~/.config/opencode/plugin-releases/opencode-auto-approval@<version>`
-  and the config's `package` path points there. Never unpack a release, old version or dev checkout into `plugins/`.
-- Upgrade = verify the `.sha256` and `gh attestation verify`, unpack read-only, diff the config (only `package`
-  changes), restart **only when OpenCode is idle** by stopping the server by its exact pid (never `pkill`), then
-  confirm the configured plugin identity at each active location, no `failed to load plugin`, and recent hook
-  decisions. A server can initialize multiple locations, so a server-wide load count is not a readiness check.
-- `trustedScripts` may list only narrow scripts with fixed behaviour (`dev.sh` and the sync/push helpers). Never list
-  `run-with-mise.sh`, `run-under-host-lease.sh`, `run-durable-test-suite.sh` or anything that runs its arguments: the
-  approver judges argument shape, so it would auto-approve `gh pr merge` or `git push origin main`.
-- The plugin repo is public: issues there stay generic (no private names, paths or secrets).
 
 ### Rebase, publish, and pull-request workflow
 
@@ -165,7 +137,7 @@ that exact remote action.
 
 ### Shared host: launching, stopping, and PR bodies
 
-Claude, Codex and OpenCode agents run on this one machine at the same time, in different
+Claude, Codex and Antigravity agents run on this one machine at the same time, in different
 worktrees, running the same scripts. Two consequences (full detail in
 `.claude/rules/hooks-and-tooling.md`, "Launching and stopping runs on a shared host" and "PR
 bodies"):
@@ -175,8 +147,8 @@ bodies"):
   run, including another agent's multi-hour `ai-long` run in a different worktree (this has
   already happened). Stop only a specific numeric pid you started, or use
   `./scripts/run-with-mise.sh yarn verify:stop <scope>|--all [--dry-run]`, which acts only on
-  pids recorded in *this* worktree's `.verification/` files. `.opencode/opencode.jsonc` denies
-  `pkill *`/`killall *`; `.claude/hooks/block-pattern-kill.sh` blocks the same in Claude Code.
+  pids recorded in *this* worktree's `.verification/` files. `.claude/hooks/block-pattern-kill.sh`
+  blocks these forms in Claude Code.
 - **Launch long verification through the helper.**
   `./scripts/run-with-mise.sh yarn verify:launch <full|ai-long|ai-playability|perf> [--wait] [--force]`
   shows what else is running/queued on the host first, reuses a passing durable result for the
@@ -193,14 +165,13 @@ bodies"):
 
 ### Permission behavior
 
-Use the canonical commands above before requesting approval. The local
-approver automatically recognizes only a trusted GitHub worktree, the current
-feature branch, and the exact command forms: direct `git fetch origin`,
+Use the canonical commands above before requesting approval, in their exact
+forms, on the current feature branch: direct `git fetch origin`,
 `git rebase origin/main`, `git ls-remote origin refs/heads/<current-branch>` (or `main`/`refs/heads/main`),
 non-force feature-branch pushes, explicit safe staging, the repository's
-verification commands, and filled PR creation. It intentionally asks for
-ambiguous, composed, destructive, credentials-related, dependency-changing,
-or remote-history-changing operations.
+verification commands, and filled PR creation. Ambiguous, composed,
+destructive, credentials-related, dependency-changing or remote-history-changing
+operations are expected to ask.
 
 When an expected routine operation still prompts, do not request a broad
 "Allow always" rule and do not disguise it with shell composition. In particular

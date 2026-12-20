@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse hook -- blocks killing processes by NAME or by process GROUP.
 #
-# Several agents (Claude, Codex, OpenCode) run the same test/verification scripts on
+# Several agents (Claude, Codex, Antigravity) run the same test/verification scripts on
 # this host at the same time. `pkill -f run-some-suite.sh` (or killall, or
 # `kill $(pgrep ...)`) selects every process with that name -- including another
 # agent's multi-hour run in a different worktree. That happened; it is now blocked.

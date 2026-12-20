@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # scripts/sync-main.sh: bring the current feature branch up to date with origin/main (#1256).
 #
-# Work keeps landing on origin/main, so every agent (Claude Code, Codex, OpenCode) needs to rebase its
+# Work keeps landing on origin/main, so every agent (Claude Code, Codex, Antigravity) needs to rebase its
 # branch routinely, and that must not need a human approval. This is the one fixed, no-argument way to do
 # it: it can only run `git fetch origin main` and `git rebase origin/main`, so it is safe to allow by name.
 # It refuses main, a detached HEAD, a dirty tracked tree and a rebase already in progress, and it never

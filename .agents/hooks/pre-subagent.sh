@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Antigravity PreToolUse hook for subagent/swarm/workflow tools.
 #
-# Conquestoria policy (CLAUDE.md / GEMINI.md / .opencode/opencode.jsonc) runs coding
+# Conquestoria policy (CLAUDE.md / GEMINI.md) runs coding
 # and research tasks inline in the current session. Only the specialized 'browser' and
 # 'image-generator' subagents are allowed through invoke_subagent.
 

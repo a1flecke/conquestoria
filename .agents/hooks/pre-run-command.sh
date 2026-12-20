@@ -2,8 +2,7 @@
 # Antigravity PreToolUse hook for run_command.
 #
 # Mirrors both Claude Code's canonical .claude/hooks/*.sh guards (by delegating directly
-# to them — zero duplicated logic) and OpenCode's destructive/approval command guards
-# from .opencode/opencode.jsonc:
+# to them — zero duplicated logic) and adds destructive/approval command guards:
 #   1. Static denies: ~/.config/opencode/service.json, sudo, rm -rf, git reset --hard,
 #      git clean, git restore, git checkout --, git push force/delete/tags/mirror/+/:,
 #      gh repo delete, tailscale, networksetup, security, diskutil.
@@ -47,10 +46,10 @@ CMDPOS=$'(^|[;&|(`]|(env|nohup|time|exec|then|do|else)[[:space:]])[[:space:]]*'
 
 # --- 1. Credential file guard ----------------------------------------------------
 if printf '%s' "$COMMAND" | grep -qE '\.config/opencode/service\.json'; then
-  emit "deny" "Accessing ~/.config/opencode/service.json is forbidden — it holds a credential (see .claude/rules/opencode-config.md)."
+  emit "deny" "Accessing ~/.config/opencode/service.json is forbidden — it holds a credential."
 fi
 
-# --- 2. Destructive shell & git/gh commands (.opencode/opencode.jsonc parity) ----
+# --- 2. Destructive shell & git/gh commands ----
 if printf '%s' "$SCAN" | grep -qE "${CMDPOS}sudo([[:space:]]|\$)"; then
   emit "deny" "Running 'sudo' is blocked by Conquestoria policy."
 fi

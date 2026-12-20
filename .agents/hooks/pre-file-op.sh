@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Antigravity PreToolUse hook for file read/write/edit tools.
 #
-# Enforces .claude/settings.json and .claude/rules/opencode-config.md protections:
+# Enforces the .claude/settings.json protections of the local OpenCode config, which holds a credential:
 #   - deny any access to ~/.config/opencode/service.json (credential file)
 #   - force_ask on writes/edits to ~/.config/opencode/**
 #   - deny any access to ~/.gemini/.env and ~/.gemini/oauth_creds.json (Gemini credentials)
@@ -26,7 +26,7 @@ esac
 
 case "$NORMALIZED_PATH" in
   */.config/opencode/service.json|.config/opencode/service.json)
-    jq -n --arg reason "Accessing '$FILE_PATH' is forbidden: ~/.config/opencode/service.json holds a credential (see .claude/rules/opencode-config.md)." \
+    jq -n --arg reason "Accessing '$FILE_PATH' is forbidden: ~/.config/opencode/service.json holds a credential." \
       '{decision: "deny", reason: $reason}'
     exit 0
     ;;
@@ -62,7 +62,7 @@ case "$TOOL_NAME" in
     esac
     case "$NORMALIZED_PATH" in
       */.config/opencode/*|.config/opencode/*)
-        jq -n --arg reason "Modifying '$FILE_PATH' requires explicit human authorization in this conversation (see .claude/rules/opencode-config.md)." \
+        jq -n --arg reason "Modifying '$FILE_PATH' requires explicit human authorization in this conversation." \
           '{decision: "force_ask", reason: $reason}'
         exit 0
         ;;

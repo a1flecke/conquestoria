@@ -7,7 +7,6 @@
 # default -- so a single narrow permission rule covers all of them:
 #
 #   Claude Code   Write(/tmp/pr-bodies/**)  Edit(/tmp/pr-bodies/**)  Read(/tmp/pr-bodies/**)
-#   OpenCode      allow the external directory /tmp/pr-bodies
 #
 # (the project's .claude/settings.json already carries the Claude Code rules;
 # see .claude/rules/hooks-and-tooling.md "PR bodies" for the global snippets).

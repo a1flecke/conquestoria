@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/sync-main.sh: the one narrow, no-argument way for any agent (Claude Code, Codex, OpenCode) to bring
+# scripts/sync-main.sh: the one narrow, no-argument way for any agent (Claude Code, Codex, Antigravity) to bring
 # its branch up to date with origin/main without a human approval (#1256). It must rebase a feature branch,
 # and refuse everything that could lose work or touch main, and it must be structurally incapable of anything
 # beyond `git fetch origin main` + `git rebase origin/main`.
