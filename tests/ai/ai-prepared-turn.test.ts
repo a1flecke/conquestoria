@@ -2596,6 +2596,86 @@ describe('#1064 expand objective candidates', () => {
     expect(walking.primaryCrossing).toBeUndefined();
   });
 
+  describe('a settler only for a site it can reach (#1934)', () => {
+    function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType, regionKey: string | undefined) {
+      const key = hexKey(coord);
+      const existing = state.map.tiles[key];
+      state.map.tiles[key] = {
+        coord, terrain, elevation: existing?.elevation ?? 'lowland', resource: existing?.resource ?? null,
+        improvement: existing?.improvement ?? null, owner: existing?.owner ?? null,
+        improvementTurnsLeft: existing?.improvementTurnsLeft ?? 0, hasRiver: existing?.hasRiver ?? false,
+        wonder: existing?.wonder ?? null, regionKey,
+      };
+    }
+    /** A home island west of a coastal city, sea out to radius 4, and land across the water to the east. */
+    function islandCiv(seed: string) {
+      const state = createNewGame(undefined, seed, 'small');
+      const civ = state.civilizations['ai-1']!;
+      const home = foundCity(civ.id, { q: 15, r: 15 }, state.map, state.idCounters);
+      state.cities[home.id] = home;
+      civ.cities.push(home.id);
+      standStartSettlers(state, civ.id, null);
+      for (const coord of mapHexesInRange(state.map, home.position, 4)) {
+        const land = mapDistance(state.map, coord, home.position) <= 2 && coord.q <= home.position.q;
+        setTerrain(state, coord, land ? 'grassland' : 'coast', land ? 'test-origin-region' : undefined);
+      }
+      for (const coord of mapHexesInRange(state.map, { q: 22, r: 15 }, 2)) setTerrain(state, coord, 'grassland', 'test-target-region');
+      civ.visibility.tiles = {};
+      for (const coord of mapHexesInRange(state.map, home.position, EXPANSION_SEARCH_RADIUS)) civ.visibility.tiles[hexKey(coord)] = 'visible';
+      return { state, civ, home };
+    }
+    const settlerDemand = (prepared: ReturnType<typeof prepareMajorCivStrategicPlan>) =>
+      prepared.forceDemands.find(demand => demand.role === 'settlement');
+
+    it('orders no settler for a site across water while a plan the expansion cannot displace holds the slot', () => {
+      // lh-standard-medium: the player's seat trained a settler for a site across the sea while a capture held the one
+      // primary slot at three times the expansion's score, and the settler waited in its capital for 150 rounds.
+      const { state, civ, home } = islandCiv('crossing-settler-outranked');
+      const warrior = createUnit('warrior', civ.id, home.position, state.idCounters);
+      state.units[warrior.id] = warrior;
+      civ.units.push(warrior.id);
+      const campAt = { q: home.position.q - 2, r: home.position.r };
+      state.barbarianCamps = { 'home-camp': { id: 'home-camp', position: campAt, strength: 1, spawnCooldown: 5 } };
+
+      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      expect(prepared.assignments.portfolio.primaryPlan?.objective).toBe('repel');
+      const expand = prepared.traces.find(entry => entry.decision === 'objective')
+        ?.candidates.find(entry => entry.id.startsWith('expand:'));
+      expect(expand).toBeDefined();
+      expect(settlerDemand(prepared)?.missing ?? 0).toBe(0);
+    });
+
+    it('orders the settler when nothing holds the slot (control)', () => {
+      const { state, civ } = islandCiv('crossing-settler-free-slot');
+      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      expect(prepared.assignments.portfolio.primaryPlan).toBeNull();
+      expect(settlerDemand(prepared)).toMatchObject({ missing: 1 });
+    });
+
+    it('finds a site around a settler standing beyond the reach of its cities', () => {
+      // lh-standard-medium: a settler landed on its site and found a rival city three tiles away. Sites were sought only
+      // around the civ's cities, so it saw none on the island it stood on and waited there for 80 rounds.
+      const { state, civ } = islandCiv('stranded-settler');
+      const farCenter = { q: 27, r: 22 };
+      for (const coord of mapHexesInRange(state.map, farCenter, 4)) {
+        const land = mapDistance(state.map, coord, farCenter) <= 2;
+        setTerrain(state, coord, land ? 'grassland' : 'coast', land ? 'test-far-region' : undefined);
+        civ.visibility.tiles[hexKey(coord)] = 'visible';
+      }
+      const settler = createUnit('settler', civ.id, { q: farCenter.q - 1, r: farCenter.r }, state.idCounters);
+      state.units[settler.id] = settler;
+      civ.units.push(settler.id);
+      expect(mapDistance(state.map, farCenter, { q: 15, r: 15 })).toBeGreaterThan(EXPANSION_SEARCH_RADIUS + 2);
+
+      const prepared = prepareMajorCivStrategicPlan(state, civ.id);
+      const primary = prepared.assignments.portfolio.primaryPlan;
+      const site = primary?.objective === 'expand' && primary.target.kind === 'region'
+        ? primary.target.anchor
+        : prepared.settlementSite?.anchor;
+      expect(site && state.map.tiles[hexKey(site)]?.regionKey).toBe('test-far-region');
+    });
+  });
+
   it('drops a sea crossing no port of the civ could launch a hull for (#1866)', () => {
     // Persia in lh-late-era-medium: a resource across the sea from a shore it knew, but no port on water it knew
     // reached that shore. The plan held the primary slot for 100+ rounds and its demand trained hulls that could
