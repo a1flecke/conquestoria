@@ -271,7 +271,12 @@ def supervise(client, kind, command, snapshot=None):
             # A dead runner can have live children, including detached browsers.
             if job.poll() is None and not live:
                 job.terminate()
-            remaining = drain(live)
+            label = os.path.basename(command[0]) if command else kind
+            if cancelled or os.getppid() != client:
+                reason = f'verification-supervisor: {label} was cancelled and left processes running'
+            else:
+                reason = f'verification-supervisor: {label} left processes running after it finished'
+            remaining = drain(live, reason)
             job.wait(timeout=3)
             usage = resource.getrusage(resource.RUSAGE_CHILDREN)
             code = job.returncode if job.returncode >= 0 else 128 - job.returncode
@@ -314,7 +319,8 @@ def client(kind, command):
         if result.read() != b'complete':
             saved = snapshot.readline()
             if saved:
-                survivors = drain({int(p): b for p, b in json.loads(saved).items()})
+                survivors = drain({int(p): b for p, b in json.loads(saved).items()},
+                                  'verification-supervisor: the verification owner was interrupted and left processes running')
                 if survivors:
                     print(f'Unresolved verification pids {list(survivors)}', file=sys.stderr)
             print('Verification owner interrupted. No completion record.', file=sys.stderr)

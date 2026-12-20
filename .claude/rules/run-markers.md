@@ -25,6 +25,10 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Run markers: the same guar
 ## Leftovers are stopped at the end; orphans are reported, never stopped by status
 - When the job ends, `run_marker_end` stops exactly the pids still holding the run's marker and names them on
   stderr. A leftover is a bug in what the run started: fix it, do not widen the grace.
+- Locally the supervisor (`verification-supervisor.py`) may reach a leftover first: its `drain(live, reason)` names
+  each pid before signalling it, with the same words. `reason` is required, so no path stops processes silently; which
+  of the two wins is a race, so a test checks only that the leftover is stopped and named
+  (`tests/hooks/lib/verification-supervisor.py`).
 - A run whose supervisor was killed outright keeps its record. `yarn verify:local:status` lists its live holders as
   `ORPHAN` rows (`--json`: `orphans`) with their age and CPU time, and stays read-only. Stop one only by its pid.
 - A new entry point that starts Vitest workers, browsers or servers goes through one of the two runners above

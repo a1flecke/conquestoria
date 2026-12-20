@@ -157,10 +157,30 @@ def tree_cpu_seconds(live):
     return result
 
 
-def drain(live):
+def describe(pid):
+    try:
+        line = subprocess.run(['ps', '-o', 'pid=,command=', '-p', str(pid)], capture_output=True, text=True,
+                              timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        line = ''
+    return (line or str(pid))[:200]
+
+
+def drain(live, reason):
+    """Stop every observed process still alive after a short grace, naming each one on stderr first.
+
+    `reason` is required: whatever is stopped here is said, so no caller can drop processes silently. A leftover
+    stopped by the supervisor and one stopped by run_marker_end (scripts/host-verification-lease.sh) read the same,
+    whichever of the two reaches it first.
+    """
     for sig, duration in [(None, 0.5), (signal.SIGTERM, 2), (signal.SIGKILL, 2)]:
         until = time.monotonic() + duration
         sent = set()
+        if sig == signal.SIGTERM and live:
+            print(f'{reason}; stopping them:', file=sys.stderr)
+            for pid in sorted(live):
+                print(f'  {describe(pid)}', file=sys.stderr)
+            sys.stderr.flush()
         while live and time.monotonic() < until:
             live = refresh(live)
             if sig:
