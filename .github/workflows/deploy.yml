@@ -418,14 +418,19 @@ jobs:
       - name: Drop apt sources this job does not use
         # This job installs only Ubuntu archive packages, but `apt-get update` fails when any configured source does:
         # a 403 from the runner image's packages.microsoft.com source failed web-smoke before a test ran (#2180).
+        # Some runner images carry that source and some do not, so look in both places apt reads.
         if: steps.pirate-audio-changes.outputs.pirate_audio_changed == 'true'
         run: |
           for source in /etc/apt/sources.list.d/*; do
-            if [ -f "$source" ] && grep -q 'packages.microsoft.com' "$source"; then
+            if [ -f "$source" ] && grep -q 'packages\.microsoft\.com' "$source"; then
               sudo rm -f -- "$source"
               echo "Removed $source"
             fi
           done
+          if [ -f /etc/apt/sources.list ] && grep -q 'packages\.microsoft\.com' /etc/apt/sources.list; then
+            sudo sed -i '/packages\.microsoft\.com/d' /etc/apt/sources.list
+            echo "Removed packages.microsoft.com lines from /etc/apt/sources.list"
+          fi
 
       - name: Install audio test tooling
         if: steps.pirate-audio-changes.outputs.pirate_audio_changed == 'true'
@@ -475,13 +480,18 @@ jobs:
       - name: Drop apt sources this job does not use
         # This job installs only Ubuntu archive packages, but `apt-get update` fails when any configured source does:
         # a 403 from the runner image's packages.microsoft.com source failed web-smoke before a test ran (#2180).
+        # Some runner images carry that source and some do not, so look in both places apt reads.
         run: |
           for source in /etc/apt/sources.list.d/*; do
-            if [ -f "$source" ] && grep -q 'packages.microsoft.com' "$source"; then
+            if [ -f "$source" ] && grep -q 'packages\.microsoft\.com' "$source"; then
               sudo rm -f -- "$source"
               echo "Removed $source"
             fi
           done
+          if [ -f /etc/apt/sources.list ] && grep -q 'packages\.microsoft\.com' /etc/apt/sources.list; then
+            sudo sed -i '/packages\.microsoft\.com/d' /etc/apt/sources.list
+            echo "Removed packages.microsoft.com lines from /etc/apt/sources.list"
+          fi
 
       - name: Install Playwright browser
         run: yarn playwright install --with-deps chromium
