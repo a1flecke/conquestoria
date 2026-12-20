@@ -322,6 +322,18 @@ jobs:
             yarn strict-index
           fi
 
+      - name: Check the immutable-state ratchet (#1976)
+        if: matrix.shard == 1
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/data/immutable-state-baseline.json" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/data/immutable-state-baseline.json" > "$RUNNER_TEMP/immutable-state-base.json"
+            yarn immutable-state --previous "$RUNNER_TEMP/immutable-state-base.json"
+          else
+            yarn immutable-state
+          fi
+
       - name: Check source size ceilings
         if: matrix.shard == 1
         env:

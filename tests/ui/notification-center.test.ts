@@ -116,7 +116,7 @@ describe('notification center queue', () => {
       },
     });
     const notifier = createNotificationCenter({
-      layer, getState: ctx.session.getState, recordBookkeeping: next => ctx.session.commit(next), isSuppressed: () => false, playCue, onFocusTarget,
+      layer, getState: ctx.session.getState, recordBookkeeping: vi.fn(), isSuppressed: () => false, playCue, onFocusTarget,
     });
     const bus = new EventBus();
     registerFactionCrisisPresentation(bus, { ...ctx, notifier });

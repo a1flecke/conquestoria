@@ -1,0 +1,576 @@
+{
+  "issue": 1976,
+  "root": "src/core/types.ts#GameState",
+  "files": {
+    "src/core/autonomy-state.ts#AutonomyCivState": {
+      "writable": 11
+    },
+    "src/core/autonomy-state.ts#NetworkPlan": {
+      "writable": 18
+    },
+    "src/core/autonomy-state.ts#NetworkPlanSource": {
+      "writable": 3
+    },
+    "src/core/autonomy-state.ts#NetworkPlanTarget": {
+      "writable": 7
+    },
+    "src/core/autonomy-state.ts#NetworkViewerDetection": {
+      "writable": 4
+    },
+    "src/core/notification-log.ts#CombatNotificationDetails": {
+      "writable": 2
+    },
+    "src/core/notification-log.ts#CombatNotificationFact": {
+      "writable": 5
+    },
+    "src/core/notification-log.ts#NotificationCityAction": {
+      "writable": 3
+    },
+    "src/core/notification-log.ts#NotificationEntry": {
+      "writable": 11
+    },
+    "src/core/notification-log.ts#NotificationLogState": {
+      "writable": 4
+    },
+    "src/core/notification-log.ts#NotificationMapTarget": {
+      "writable": 3
+    },
+    "src/core/notification-log.ts#PirateNotificationReview": {
+      "writable": 3
+    },
+    "src/core/pirate-state.ts#PirateContractState": {
+      "writable": 7
+    },
+    "src/core/pirate-state.ts#PirateDemandRecord": {
+      "writable": 3
+    },
+    "src/core/pirate-state.ts#PirateFactionIntel": {
+      "writable": 10
+    },
+    "src/core/pirate-state.ts#PirateFactionState": {
+      "writable": 16
+    },
+    "src/core/pirate-state.ts#PirateHeadquarters": {
+      "writable": 6
+    },
+    "src/core/pirate-state.ts#PirateHeadquartersIntel": {
+      "writable": 4
+    },
+    "src/core/pirate-state.ts#PirateHistoryEntry": {
+      "writable": 15
+    },
+    "src/core/pirate-state.ts#PirateIntelRegion": {
+      "writable": 2
+    },
+    "src/core/pirate-state.ts#PirateIntentState": {
+      "writable": 9
+    },
+    "src/core/pirate-state.ts#PiratePressureState": {
+      "writable": 3
+    },
+    "src/core/pirate-state.ts#PirateRelocationPlan": {
+      "writable": 4
+    },
+    "src/core/pirate-state.ts#PirateRelocationState": {
+      "writable": 2
+    },
+    "src/core/pirate-state.ts#PirateState": {
+      "writable": 12
+    },
+    "src/core/pirate-state.ts#PirateSuppressionRecord": {
+      "writable": 3
+    },
+    "src/core/pirate-state.ts#PirateTransitionGuards": {
+      "writable": 5
+    },
+    "src/core/pirate-state.ts#PirateTributeRecord": {
+      "writable": 2
+    },
+    "src/core/types.ts#ActiveCrisis": {
+      "writable": 21
+    },
+    "src/core/types.ts#ActiveEventChain": {
+      "writable": 13
+    },
+    "src/core/types.ts#ActiveWorldRace": {
+      "writable": 5
+    },
+    "src/core/types.ts#AirBaseRef": {
+      "writable": 3
+    },
+    "src/core/types.ts#BarbarianCamp": {
+      "writable": 6
+    },
+    "src/core/types.ts#BarbarianCampPressure": {
+      "writable": 2
+    },
+    "src/core/types.ts#BeastLair": {
+      "writable": 10
+    },
+    "src/core/types.ts#BeastsState": {
+      "writable": 9
+    },
+    "src/core/types.ts#BreakawayMetadata": {
+      "writable": 6
+    },
+    "src/core/types.ts#BuiltNationalProjectRecord": {
+      "writable": 3
+    },
+    "src/core/types.ts#City": {
+      "writable": 40
+    },
+    "src/core/types.ts#CityFaith": {
+      "writable": 9
+    },
+    "src/core/types.ts#Civilization": {
+      "writable": 55
+    },
+    "src/core/types.ts#CompletedLegendaryWonder": {
+      "writable": 3
+    },
+    "src/core/types.ts#CrisisForce": {
+      "writable": 7
+    },
+    "src/core/types.ts#CustomCivDefinition": {
+      "writable": 8
+    },
+    "src/core/types.ts#DestroyedStrongholdRecord": {
+      "writable": 4
+    },
+    "src/core/types.ts#DetectedSpyThreat": {
+      "writable": 4
+    },
+    "src/core/types.ts#EconomyStatus": {
+      "writable": 7
+    },
+    "src/core/types.ts#EspionageCivState": {
+      "writable": 45
+    },
+    "src/core/types.ts#EventChainChoiceRecord": {
+      "writable": 4
+    },
+    "src/core/types.ts#GameEvent": {
+      "writable": 7
+    },
+    "src/core/types.ts#GameMap": {
+      "writable": 9
+    },
+    "src/core/types.ts#GameSettings": {
+      "writable": 31
+    },
+    "src/core/types.ts#GameState": {
+      "writable": 122
+    },
+    "src/core/types.ts#GeneralCareerEvent": {
+      "writable": 17
+    },
+    "src/core/types.ts#GeneralDefinition": {
+      "writable": 12
+    },
+    "src/core/types.ts#GeneralHistoryEntry": {
+      "writable": 10
+    },
+    "src/core/types.ts#GeneralProgressState": {
+      "writable": 2
+    },
+    "src/core/types.ts#GeneratedGeneralIdentity": {
+      "writable": 1
+    },
+    "src/core/types.ts#HerdRoute": {
+      "writable": 3
+    },
+    "src/core/types.ts#HexTile": {
+      "writable": 17
+    },
+    "src/core/types.ts#HotSeatConfig": {
+      "writable": 8
+    },
+    "src/core/types.ts#HotSeatPlayer": {
+      "writable": 5
+    },
+    "src/core/types.ts#InterrogationIntel": {
+      "writable": 3
+    },
+    "src/core/types.ts#InterrogationRecord": {
+      "writable": 6
+    },
+    "src/core/types.ts#LastSeenCityPresentation": {
+      "writable": 6
+    },
+    "src/core/types.ts#LastSeenTilePresentation": {
+      "writable": 16
+    },
+    "src/core/types.ts#LastSeenUnitPresentation": {
+      "writable": 4
+    },
+    "src/core/types.ts#LastStandHoldState": {
+      "writable": 4
+    },
+    "src/core/types.ts#LegacyLegendaryWonderStartedIntelEntry": {
+      "writable": 10
+    },
+    "src/core/types.ts#LegendaryWonderAvailabilityRecord": {
+      "writable": 1
+    },
+    "src/core/types.ts#LegendaryWonderCompletedIntelEntry": {
+      "writable": 7
+    },
+    "src/core/types.ts#LegendaryWonderDiscoveredSiteRecord": {
+      "writable": 5
+    },
+    "src/core/types.ts#LegendaryWonderHistory": {
+      "writable": 8
+    },
+    "src/core/types.ts#LegendaryWonderHostLocationIntelEntry": {
+      "writable": 10
+    },
+    "src/core/types.ts#LegendaryWonderMilitaryFact": {
+      "writable": 10
+    },
+    "src/core/types.ts#LegendaryWonderNetworkPlanResolutionRecord": {
+      "writable": 6
+    },
+    "src/core/types.ts#LegendaryWonderProject": {
+      "writable": 9
+    },
+    "src/core/types.ts#LegendaryWonderStartedIntelEntry": {
+      "writable": 10
+    },
+    "src/core/types.ts#LegendaryWonderStep": {
+      "writable": 3
+    },
+    "src/core/types.ts#LegendaryWonderTacticalEffectState": {
+      "writable": 6
+    },
+    "src/core/types.ts#MarketplaceState": {
+      "writable": 10
+    },
+    "src/core/types.ts#MinorCivChainStatus": {
+      "writable": 6
+    },
+    "src/core/types.ts#MinorCivCoalitionRecord": {
+      "writable": 7
+    },
+    "src/core/types.ts#MinorCivEconomyState": {
+      "writable": 15
+    },
+    "src/core/types.ts#MinorCivLeague": {
+      "writable": 6
+    },
+    "src/core/types.ts#MinorCivLeagueReadiness": {
+      "writable": 2
+    },
+    "src/core/types.ts#MinorCivLeagueState": {
+      "writable": 6
+    },
+    "src/core/types.ts#MinorCivRegionalCooldown": {
+      "writable": 3
+    },
+    "src/core/types.ts#MinorCivRegionalGrievance": {
+      "writable": 8
+    },
+    "src/core/types.ts#MinorCivRegionalGrievanceCause": {
+      "writable": 6
+    },
+    "src/core/types.ts#MinorCivState": {
+      "writable": 22
+    },
+    "src/core/types.ts#OccupiedCityState": {
+      "writable": 2
+    },
+    "src/core/types.ts#PatrolReveal": {
+      "writable": 4
+    },
+    "src/core/types.ts#PendingGeneralCandidateChoice": {
+      "writable": 3
+    },
+    "src/core/types.ts#PendingHoardChoice": {
+      "writable": 2
+    },
+    "src/core/types.ts#PirateFleet": {
+      "writable": 7
+    },
+    "src/core/types.ts#PurchasedResourceEntry": {
+      "writable": 3
+    },
+    "src/core/types.ts#Quest": {
+      "writable": 2
+    },
+    "src/core/types.ts#QuestBase": {
+      "writable": 10
+    },
+    "src/core/types.ts#QuestReward": {
+      "writable": 4
+    },
+    "src/core/types.ts#QuestTarget": {
+      "writable": 10
+    },
+    "src/core/types.ts#ReconReveal": {
+      "writable": 4
+    },
+    "src/core/types.ts#Religion": {
+      "writable": 5
+    },
+    "src/core/types.ts#RogueElephantHostState": {
+      "writable": 14
+    },
+    "src/core/types.ts#RogueHostTarget": {
+      "writable": 3
+    },
+    "src/core/types.ts#Spy": {
+      "writable": 28
+    },
+    "src/core/types.ts#SpyMission": {
+      "writable": 5
+    },
+    "src/core/types.ts#StampedeState": {
+      "writable": 18
+    },
+    "src/core/types.ts#TechState": {
+      "writable": 20
+    },
+    "src/core/types.ts#TerritoryFrontierState": {
+      "writable": 8
+    },
+    "src/core/types.ts#TradeRoute": {
+      "writable": 19
+    },
+    "src/core/types.ts#TribalVillage": {
+      "writable": 2
+    },
+    "src/core/types.ts#TutorialState": {
+      "writable": 4
+    },
+    "src/core/types.ts#Unit": {
+      "writable": 46
+    },
+    "src/core/types.ts#UnitLandSupplyStatus": {
+      "writable": 3
+    },
+    "src/core/types.ts#UnitNavalOperations": {
+      "writable": 1
+    },
+    "src/core/types.ts#VisibilityMap": {
+      "writable": 4
+    },
+    "src/core/types.ts#WorkerTask": {
+      "writable": 2
+    },
+    "src/core/types/ai.ts#AIStrategicPlan": {
+      "writable": 36
+    },
+    "src/core/types/ai.ts#AITarget": {
+      "writable": 6
+    },
+    "src/core/types/ai.ts#AiGameState": {
+      "writable": 6
+    },
+    "src/core/types/ai.ts#CivPressureLedger": {
+      "writable": 5
+    },
+    "src/core/types/ai.ts#MajorCivPlanPortfolio": {
+      "writable": 11
+    },
+    "src/core/types/ai.ts#NationalIntentState": {
+      "writable": 8
+    },
+    "src/core/types/ai.ts#OpponentAIState": {
+      "writable": 14
+    },
+    "src/core/types/city-breach.ts#CityBreachState": {
+      "writable": 3
+    },
+    "src/core/types/commerce.ts#ActiveMaterialCommitment": {
+      "writable": 4
+    },
+    "src/core/types/commerce.ts#ActiveSoftMaterialTerms": {
+      "writable": 5
+    },
+    "src/core/types/commerce.ts#CityProductionMaterials": {
+      "writable": 4
+    },
+    "src/core/types/commerce.ts#CommerceMarketOffer": {
+      "writable": 10
+    },
+    "src/core/types/commerce.ts#CommerceMarketState": {
+      "writable": 5
+    },
+    "src/core/types/commerce.ts#CommercePermissionsState": {
+      "writable": 6
+    },
+    "src/core/types/commerce.ts#CommerceResourceExportGrant": {
+      "writable": 3
+    },
+    "src/core/types/commerce.ts#CommerceResourcePolicy": {
+      "writable": 7
+    },
+    "src/core/types/commerce.ts#CommerceRouteAllowance": {
+      "writable": 4
+    },
+    "src/core/types/commerce.ts#FreightPassage": {
+      "writable": 6
+    },
+    "src/core/types/commerce.ts#FreightProject": {
+      "writable": 12
+    },
+    "src/core/types/commerce.ts#FreightVoyageCrossing": {
+      "writable": 5
+    },
+    "src/core/types/commerce.ts#FreightVoyageInTransit": {
+      "writable": 3
+    },
+    "src/core/types/commerce.ts#FreightVoyagePort": {
+      "writable": 3
+    },
+    "src/core/types/commerce.ts#FreightVoyageReceipt": {
+      "writable": 13
+    },
+    "src/core/types/commerce.ts#IncomingClaim": {
+      "writable": 5
+    },
+    "src/core/types/commerce.ts#LuxuryCoverage": {
+      "writable": 3
+    },
+    "src/core/types/commerce.ts#LuxuryServiceState": {
+      "writable": 1
+    },
+    "src/core/types/commerce.ts#MarketProcurementPolicy": {
+      "writable": 4
+    },
+    "src/core/types/commerce.ts#MaterialCostRow": {
+      "writable": 2
+    },
+    "src/core/types/commerce.ts#ProductionMaterialRef": {
+      "writable": 4
+    },
+    "src/core/types/commerce.ts#ReserveAllocation": {
+      "writable": 2
+    },
+    "src/core/types/commerce.ts#ReserveBalance": {
+      "writable": 2
+    },
+    "src/core/types/commerce.ts#ReserveLedger": {
+      "writable": 4
+    },
+    "src/core/types/commerce.ts#ReserveReservation": {
+      "writable": 8
+    },
+    "src/core/types/commerce.ts#ResourceManifest": {
+      "writable": 7
+    },
+    "src/core/types/commerce.ts#ResourceManifestItem": {
+      "writable": 7
+    },
+    "src/core/types/commerce.ts#ResourceProcurementOrder": {
+      "writable": 3
+    },
+    "src/core/types/commerce.ts#ResourceProcurementTerms": {
+      "writable": 2
+    },
+    "src/core/types/council.ts#AssessmentDigest": {
+      "writable": 10
+    },
+    "src/core/types/council.ts#CouncilGameState": {
+      "writable": 4
+    },
+    "src/core/types/council.ts#CouncilMemoryEntry": {
+      "writable": 8
+    },
+    "src/core/types/council.ts#CouncilMemoryLedger": {
+      "writable": 4
+    },
+    "src/core/types/council.ts#CouncilMemorySubjects": {
+      "writable": 8
+    },
+    "src/core/types/diplomacy.ts#BorderConfrontation": {
+      "writable": 7
+    },
+    "src/core/types/diplomacy.ts#DefensiveLeague": {
+      "writable": 3
+    },
+    "src/core/types/diplomacy.ts#DiplomacyState": {
+      "writable": 12
+    },
+    "src/core/types/diplomacy.ts#DiplomaticEvent": {
+      "writable": 4
+    },
+    "src/core/types/diplomacy.ts#Embargo": {
+      "writable": 4
+    },
+    "src/core/types/diplomacy.ts#PendingDiplomaticRequest": {
+      "writable": 11
+    },
+    "src/core/types/diplomacy.ts#SettlementTerm": {
+      "writable": 7
+    },
+    "src/core/types/diplomacy.ts#Treaty": {
+      "writable": 7
+    },
+    "src/core/types/diplomacy.ts#TributeTerms": {
+      "writable": 3
+    },
+    "src/core/types/diplomacy.ts#VassalageState": {
+      "writable": 9
+    },
+    "src/core/types/diplomacy.ts#WarGoal": {
+      "writable": 6
+    },
+    "src/core/types/diplomacy.ts#WarHistoryEvent": {
+      "writable": 16
+    },
+    "src/core/types/diplomacy.ts#WarParticipant": {
+      "writable": 5
+    },
+    "src/core/types/diplomacy.ts#WarRecord": {
+      "writable": 11
+    },
+    "src/core/types/espionage-double-agent.ts#FalseReportRef": {
+      "writable": 3
+    },
+    "src/core/types/espionage-incident.ts#OperationIncident": {
+      "writable": 8
+    },
+    "src/core/types/grand-contests.ts#ActiveGrandContest": {
+      "writable": 9
+    },
+    "src/core/types/grand-contests.ts#GrandContestAward": {
+      "writable": 8
+    },
+    "src/core/types/grand-contests.ts#GrandContestEntrant": {
+      "writable": 5
+    },
+    "src/core/types/grand-contests.ts#GrandContestStanding": {
+      "writable": 2
+    },
+    "src/core/types/grand-contests.ts#GrandContestState": {
+      "writable": 17
+    },
+    "src/core/types/hex.ts#HexCoord": {
+      "writable": 2
+    },
+    "src/core/types/homeland.ts#HomelandChoice": {
+      "writable": 3
+    },
+    "src/core/types/homeland.ts#HomelandOption": {
+      "writable": 5
+    },
+    "src/core/types/ids.ts#IdCounters": {
+      "writable": 9
+    },
+    "src/core/types/legacy-victory.ts#LegacyMilestoneRecord": {
+      "writable": 4
+    },
+    "src/core/types/legacy-victory.ts#LegacyVictoryState": {
+      "writable": 5
+    },
+    "src/systems/domination-types.ts#DominationDefeatFact": {
+      "writable": 5
+    },
+    "src/systems/domination-types.ts#DominationObserverIntel": {
+      "writable": 4
+    },
+    "src/systems/domination-types.ts#DominationPoliticalReport": {
+      "writable": 6
+    }
+  }
+}
