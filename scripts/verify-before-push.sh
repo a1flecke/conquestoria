@@ -85,6 +85,22 @@ deadline_reached() {
   exit 124
 }
 
+# Reserve the Python scheduler slot before arming either execution watchdog.
+# The ticket covers the whole attempt, including both Vitest and hook shards.
+run_admitted_attempt() {
+  set -- node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
+  if [ "$USE_MISE" -eq 1 ]; then
+    set -- "$RUN" "$@"
+  fi
+  if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
+    kind=heavy
+    [ "$capacity_label" != - ] || kind=build
+    set -- python3 -B "$REPO_ROOT/scripts/verification-supervisor.py" "$kind" "$@"
+  fi
+  VERIFICATION_PRIORITY=0 VERIFICATION_CALLER=pre-push VERIFICATION_WAIT_DEADLINE_EPOCH="$gate_deadline" \
+    HVL_RUNAWAY_DEADLINE_EPOCH="$gate_deadline" hvl_run_registering_job "$@"
+}
+
 # run_phase <ceiling-seconds> <label> <capacity-label|-> <command...>
 #
 # A capacity label makes the phase take its host capacity slot HERE, before each attempt, rather than inside the timed
@@ -139,13 +155,7 @@ run_phase() {
       *) run_phase_errexit_was_set=0 ;;
     esac
     set +e
-    if [ "$USE_MISE" -eq 1 ]; then
-      VERIFICATION_PRIORITY=0 VERIFICATION_CALLER="pre-push" VERIFICATION_WAIT_DEADLINE_EPOCH="$gate_deadline" \
-        hvl_run_registering_job "$RUN" node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
-    else
-      VERIFICATION_PRIORITY=0 VERIFICATION_CALLER="pre-push" VERIFICATION_WAIT_DEADLINE_EPOCH="$gate_deadline" \
-        hvl_run_registering_job node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
-    fi
+    run_admitted_attempt "$@"
     run_phase_status=$?
     [ "$run_phase_errexit_was_set" -eq 0 ] || set -e
     [ "$capacity_label" = - ] || hvl_release_budget_slot
@@ -163,6 +173,11 @@ run_phase() {
     fi
 
     echo "verify-before-push: '$label' stalled (attempt $attempt/$((VERIFY_STALL_MAX_RETRIES + 1))) -- host contention, not a code problem. Backing off ${VERIFY_STALL_RETRY_BACKOFF_SECONDS}s before retrying." >&2
+    if [ -n "$gate_deadline" ]; then
+      now_epoch="$(date +%s)"
+      remaining=$(( gate_deadline - ${now_epoch:-$gate_deadline} ))
+      [ "$remaining" -gt "$VERIFY_STALL_RETRY_BACKOFF_SECONDS" ] || deadline_reached "$label"
+    fi
     sleep "$VERIFY_STALL_RETRY_BACKOFF_SECONDS"
   done
 }

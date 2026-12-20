@@ -21,6 +21,12 @@ run_node() {
 
 run_node "$RUNNER" 2 success -- sh -c 'exit 0'
 
+# A caller deadline can expire in admission before the execution clock starts.
+status=0
+HVL_RUNAWAY_DEADLINE_EPOCH=1 run_node "$RUNNER" 2 expired -- sh -c 'exit 99' || status=$?
+[ "$status" -eq 124 ] || { echo "expired deadline started work ($status)"; exit 1; }
+HVL_RUNAWAY_DEADLINE_EPOCH=9999999999 run_node "$RUNNER" 2 future -- sh -c 'test -z "$HVL_RUNAWAY_DEADLINE_EPOCH"'
+
 set +e
 run_node "$RUNNER" 2 failure -- sh -c 'exit 7'
 failure_status=$?

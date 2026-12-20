@@ -82,8 +82,20 @@ def watch_signals():
         signal.signal(sig, cancel)
 
 
+def record_admission_wait(seconds):
+    # verify-pr subtracts both host lease and scheduler waits from elapsed time.
+    path = os.environ.get('HVL_WAIT_LOG_FILE')
+    if path:
+        try:
+            with os.fdopen(os.open(path, os.O_WRONLY | os.O_APPEND), 'w') as log:
+                print(int(seconds), file=log)
+        except OSError as error:
+            print(f'Could not record admission wait: {error}', file=sys.stderr)
+
+
 def environment(db, kind, ticket, command):
     env = dict(os.environ, VERIFICATION_PARENT_TICKET=str(ticket))
+    env.pop('HVL_WAIT_LOG_FILE', None)
     # Only this admission may mark the caller's file, never a nested job.
     env.pop(REFUSED_FILE_ENV, None)
     # Only the suite runner's own phases may hold its slot, never what they start (#2163).
@@ -120,6 +132,9 @@ def _optional_positive_float(name, default=0.0):
 
 
 def supervise(client, kind, command, snapshot=None):
+    if os.environ.get('HVL_RUNAWAY_TIMER'):
+        print(f'Cannot queue {kind} inside a runaway timer. Acquire admission first.', file=sys.stderr)
+        return 2
     watch_signals()
     db = connect()
     ticket = enqueue(db, kind, suite_key(), priority=job_priority(kind, command=command))
@@ -149,6 +164,24 @@ def supervise(client, kind, command, snapshot=None):
         while True:
             last_pressure = pressure()
             now_mono = time.monotonic()
+            wait_elapsed = now_mono - started
+            if cancelled or os.getppid() != client:
+                abandon_outcome = 'cancelled'
+                abandon_code = cancelled or 143
+                return abandon_code
+            if wait_limit is not None and wait_elapsed >= wait_limit:
+                print(
+                    f'Host busy. Admission expired after {round(wait_elapsed)}s before starting verification.',
+                    file=sys.stderr,
+                )
+                # Tells the caller "never admitted" apart from a job that itself exited 75.
+                refused = os.environ.get(REFUSED_FILE_ENV)
+                if refused:
+                    with open(refused, 'w') as marker:
+                        marker.write('admission-expired\n')
+                abandon_outcome = 'admission_timeout'
+                abandon_code = 75
+                return 75
             skipped = [t for t, first_seen in yield_seen.items() if (now_mono - first_seen) >= yield_grace]
             if skipped:
                 admitted_ok = admit(db, ticket, last_pressure, skip_tickets=skipped)
@@ -171,30 +204,13 @@ def supervise(client, kind, command, snapshot=None):
                         yield_seen.pop(t, None)
             except Exception:
                 pass
-            wait_elapsed = now_mono - started
-            if cancelled or os.getppid() != client:
-                abandon_outcome = 'cancelled'
-                abandon_code = cancelled or 143
-                return abandon_code
-            if wait_limit is not None and wait_elapsed > wait_limit:
-                print(
-                    f'Host busy. Admission expired after {round(wait_elapsed)}s before starting verification.',
-                    file=sys.stderr,
-                )
-                # Tells the caller "never admitted" apart from a job that itself exited 75.
-                refused = os.environ.get(REFUSED_FILE_ENV)
-                if refused:
-                    with open(refused, 'w') as marker:
-                        marker.write('admission-expired\n')
-                abandon_outcome = 'admission_timeout'
-                abandon_code = 75
-                return 75
             time.sleep(0.35)
         if cancelled or os.getppid() != client:
             abandon_outcome = 'cancelled'
             abandon_code = cancelled or 143
             return abandon_code
         admitted = time.monotonic()
+        record_admission_wait(admitted - started)
         env = environment(db, kind, ticket, command)
         if kind == 'edit':
             env['VERIFICATION_EDIT_REQUEST_MS'] = str(int((time.time() - time.monotonic() + started) * 1000))
