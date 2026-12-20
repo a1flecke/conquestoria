@@ -1235,13 +1235,25 @@ hvl_cancel_release_slot() {
 # when HOST_VERIFICATION_LEASE_DISABLE is set, this is a no-op: sets
 # HVL_SKIPPED=1 and returns immediately, so callers can unconditionally
 # pair every hvl_acquire with an hvl_release.
+# #2166 INV-1: when running on the real host (HOST_VERIFICATION_LEASE_ROOT unset)
+# and the Python SQLite supervisor is present, SQLite is the sole admission authority.
+# Bypassing Layer 1's shell slots/mutex eliminates stacked-scheduler hold-and-wait
+# while keeping isolated hook tests (which set HOST_VERIFICATION_LEASE_ROOT) intact.
+hvl_supervisor_owns_queue() {
+  [ -z "${HOST_VERIFICATION_LEASE_ROOT:-}" ] || return 1
+  [ -z "${HVL_FORCE_SHELL_LEASE:-}" ] || return 1
+  hvl_soq_dir="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
+  [ -n "$hvl_soq_dir" ] || return 1
+  [ -f "$hvl_soq_dir/verification-supervisor.py" ] || [ -f "$hvl_soq_dir/scripts/verification-supervisor.py" ]
+}
+
 hvl_acquire() {
   HVL_LABEL="$1"
   HVL_SKIPPED=0
   HVL_LEASE_NESTED=0
   HVL_WORKTREE="$(pwd)"
 
-  if [ -n "${CI:-}" ] || [ -n "${HOST_VERIFICATION_LEASE_DISABLE:-}" ]; then
+  if [ -n "${CI:-}" ] || [ -n "${HOST_VERIFICATION_LEASE_DISABLE:-}" ] || hvl_supervisor_owns_queue; then
     HVL_SKIPPED=1
     return 0
   fi
@@ -1435,7 +1447,7 @@ hvl_acquire_budget_slot() {
   HVL_BUDGET_SKIPPED=0
   HVL_BUDGET_NESTED=0
 
-  if [ -n "${CI:-}" ] || [ -n "${HOST_VERIFICATION_LEASE_DISABLE:-}" ]; then
+  if [ -n "${CI:-}" ] || [ -n "${HOST_VERIFICATION_LEASE_DISABLE:-}" ] || hvl_supervisor_owns_queue; then
     HVL_BUDGET_SKIPPED=1
     return 0
   fi
