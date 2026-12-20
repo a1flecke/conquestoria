@@ -3845,6 +3845,43 @@ describe('land reconnaissance demand (#1866)', () => {
     })).not.toBeNull();
   });
 
+  it('stops a scout short of a unit it sees there, whoever owns it (#1934)', () => {
+    // lh-standard-medium round 225: ai-2's scout was sent to the last tile in sight, where a unit of an owner the AI's
+    // perception leaves out stood in plain view. The move was refused there, and on the next tile the round after.
+    const { state, civ } = civWithFrontier();
+    state.map.wrapsHorizontally = false;
+    for (const key of Object.keys(state.map.tiles)) {
+      state.map.tiles[key] = { ...state.map.tiles[key]!, terrain: 'ocean', owner: null, wonder: null, regionKey: 'sea' };
+    }
+    const row = 5;
+    const corridor = Array.from({ length: 26 }, (_, q) => ({ q, r: row }));
+    for (const coord of corridor) {
+      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', regionKey: 'strip' };
+    }
+    for (const id of Object.keys(state.units)) delete state.units[id];
+    for (const id of Object.keys(state.cities)) delete state.cities[id];
+    for (const other of Object.values(state.civilizations)) { other.units = []; other.cities = []; }
+    civ.visibility.tiles = {};
+    civ.visibility.lastSeen = {};
+    for (const key of Object.keys(state.map.tiles)) civ.visibility.tiles[key] = 'fog';
+    for (const coord of corridor) civ.visibility.tiles[hexKey(coord)] = coord.q <= 3 ? 'visible' : 'fog';
+    delete civ.visibility.tiles[hexKey(corridor[25]!)];
+    for (const coord of corridor.slice(4, 25)) {
+      civ.visibility.lastSeen[hexKey(coord)] = createLastSeenTilePresentation(state, civ.id, state.map.tiles[hexKey(coord)]!);
+    }
+    const scout = { ...createUnit('scout', civ.id, { q: 0, r: row }, state.idCounters), id: 'far-scout' };
+    state.units[scout.id] = scout;
+    civ.units = [scout.id];
+    const stranger = { ...createUnit('warrior', 'player', { q: 3, r: row }, state.idCounters), id: 'stranger' };
+    state.units[stranger.id] = stranger;
+    state.civilizations['player']!.units = [stranger.id];
+
+    const destination = prepareMajorCivStrategicPlan(state, 'ai-1').pathfinderJourneys
+      ?.find(entry => entry.unitId === scout.id)?.destination;
+
+    expect(destination).toEqual({ q: 2, r: row });
+  });
+
   it('scout stays trainable in Era 9, so a late-era civ can still ask for one', () => {
     const { state, civ } = civWithFrontier();
     civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
