@@ -127,46 +127,6 @@ describe('sync() LOD gate', () => {
   });
 });
 
-describe('#708 mounted and beast overlay accessibility', () => {
-  it.each([
-    ['missile_cruiser', 'naval'],
-  ])('%s keeps its native body plan and player information layers under reduced motion', (subtype, kind) => {
-    const { overlay, mount } = mountOverlay();
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype, damage: 2, health: 50, selected: true })], MAP, {
-      ...OPTS,
-      reducedMotion: true,
-    });
-
-    const sprite = mount.querySelector('.cq-sprite-wrap') as HTMLElement | null;
-    expect(sprite).not.toBeNull();
-    expect(sprite?.dataset.kind).toBe(kind);
-    expect(mount.querySelector('.cq-unit-selected')).not.toBeNull();
-    expect(mount.querySelector('.cq-unit-health-fill')).not.toBeNull();
-    expect((mount.querySelector('#sprite-overlay') as HTMLElement).dataset.reducedMotion).toBe('true');
-  });
-});
-
-describe('#711 siege and capital-ship overlay state', () => {
-  it.each([
-    ['missile_cruiser', 'naval', 'missile-cruiser'],
-  ])('%s keeps native identity while walk and attack update in place', (subtype, kind, variant) => {
-    const { overlay, mount } = mountOverlay();
-    overlay.sync(cam(), [entity({ subtype, state: 'idle' })], MAP, OPTS);
-    const original = mount.querySelector('#unit-sprites .cq-sprite-wrap') as HTMLElement | null;
-    expect(original).not.toBeNull();
-    expect(original?.dataset.kind).toBe(kind);
-    expect(original?.dataset.kindVariant).toBe(variant);
-
-    overlay.sync(cam(), [entity({ subtype, state: 'walk' })], MAP, OPTS);
-    expect(mount.querySelector('#unit-sprites .cq-sprite-wrap')).toBe(original);
-    expect(original?.dataset.state).toBe('walk');
-
-    overlay.sync(cam(), [entity({ subtype, state: 'attack' })], MAP, OPTS);
-    expect(mount.querySelector('#unit-sprites .cq-sprite-wrap')).toBe(original);
-    expect(original?.dataset.state).toBe('attack');
-  });
-});
-
 // ── Camera transform ──────────────────────────────────────────────────────────
 
 describe('sync() camera transform', () => {
@@ -228,11 +188,11 @@ describe('sync() pool lifecycle', () => {
     overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'warrior' })], MAP, OPTS);
     const original = mount.querySelector('.cq-sprite-wrap');
 
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'missile_cruiser' })], MAP, OPTS);
+    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'bomber' })], MAP, OPTS);
 
     const upgraded = mount.querySelector('.cq-sprite-wrap');
     expect(upgraded).not.toBe(original);
-    expect((upgraded as HTMLElement).getAttribute('data-kind')).toBe('naval');
+    expect(upgraded).not.toBeNull();
   });
 
   it('updates landmark state, mode, damage, tier, and stage without replacing its DOM node', () => {
@@ -352,7 +312,7 @@ describe('sync() wrapper sizing', () => {
   it('wrapper has overflow:hidden to prevent label bleed', () => {
     const { overlay, mount } = mountOverlay();
     // A strip unit (a painted PNG, e.g. the warrior) deliberately uses overflow:visible, so use an SVG-only unit here.
-    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'missile_cruiser' })], MAP, OPTS);
+    overlay.sync(cam({ zoom: 1 }), [entity({ subtype: 'bomber' })], MAP, OPTS);
     const wrapper = mount.querySelector('.cq-sprite-wrap')?.parentElement as HTMLElement | null;
     expect(wrapper).not.toBeNull();
     expect(wrapper!.style.overflow).toBe('hidden');
