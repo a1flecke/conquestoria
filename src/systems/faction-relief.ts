@@ -104,6 +104,7 @@ export function getRegionalCapitalReliefAmount(
   state: GameState,
   rows: UnrestPressureRow[],
   regionalCapital: City | null = getRegionalCapitalCity(state, city.owner),
+  context?: UnrestEvaluationContext,
 ): number {
   const capital = getCapitalCity(state, city.owner);
   const distance = rows.find(row => row.label === 'Distance from capital')?.amount ?? 0;
@@ -115,8 +116,11 @@ export function getRegionalCapitalReliefAmount(
   // omits the row. A discounted input must never create negative relief.
   const rawSeatRelief = Math.max(0, distance - nearestPressure);
   const courthouse = city.buildings.includes('courthouse') ? getCourthouseReliefAmount(rows) : 0;
+  const roadConnected = context
+    ? getOwnedRoadConnectedCities(state, city.owner, context)
+    : getCitiesConnectedToCapital(state, city.owner, 'owned-road');
   const road = state.civilizations[city.owner]?.techState.completed.includes('military-logistics')
-    && getCitiesConnectedToCapital(state, city.owner, 'owned-road').has(city.id)
+    && roadConnected.has(city.id)
     ? getRoadPostNetworkReliefAmount(city, rows) : 0;
   return Math.min(rawSeatRelief, 10, Math.max(0, distance + overextension - 2 - courthouse - road));
 }
@@ -124,8 +128,8 @@ export function getRegionalCapitalReliefAmount(
 const REGIONAL_CAPITAL_RELIEF: UnrestReliefSource = {
   id: 'regional-capital', buildingId: 'regional_capital', researchUnlockTechId: 'political-philosophy', targetRowLabels: ['Distance from capital'],
   isActive: (city, state) => getRegionalCapitalCity(state, city.owner) !== null,
-  reliefRows: (city, state, rows) => {
-    const relief = getRegionalCapitalReliefAmount(city, state, rows);
+  reliefRows: (city, state, rows, context) => {
+    const relief = getRegionalCapitalReliefAmount(city, state, rows, getRegionalCapitalCity(state, city.owner), context);
     return relief > 0 ? [{ label: 'Regional Capital administration', amount: -relief }] : [];
   },
 };

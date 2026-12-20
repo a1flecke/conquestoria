@@ -240,6 +240,8 @@ function isEmergencyDemand(demand: AIForceDemand | undefined, cityId: string): b
 import {
   airDefenseThreatScore,
   carrierCompositionScore,
+  createReserveCheckContext,
+  createUnrestReliefBaseline,
   defensiveEspionageScore,
   economyValue,
   getVisibleAirDefenseThreatenedCityIds,
@@ -251,6 +253,8 @@ import {
   submarineThreatScore,
   unrestReliefScore,
   worldRaceScore,
+  type ReserveCheckContext,
+  type UnrestReliefBaseline,
 } from './ai-production-scoring';
 
 export { economyValue };
@@ -326,15 +330,35 @@ function pickCandidate(
 interface ResearchBaselineMemo {
   state?: GameState;
   baseline?: ResearchScoringBaseline;
+  reserveContext?: ReserveCheckContext;
+  unrestBaseline?: UnrestReliefBaseline;
+}
+
+function resetMemoIfStateChanged(state: GameState, memo: ResearchBaselineMemo): void {
+  if (memo.state !== state) {
+    memo.state = state;
+    memo.baseline = undefined;
+    memo.reserveContext = undefined;
+    memo.unrestBaseline = undefined;
+  }
 }
 
 function researchBaselineFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): ResearchScoringBaseline {
   if (!memo) return computeResearchScoringBaseline(state, civId);
-  if (memo.state !== state || !memo.baseline) {
-    memo.state = state;
-    memo.baseline = computeResearchScoringBaseline(state, civId);
-  }
-  return memo.baseline;
+  resetMemoIfStateChanged(state, memo);
+  return (memo.baseline ??= computeResearchScoringBaseline(state, civId));
+}
+
+function reserveContextFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): ReserveCheckContext {
+  if (!memo) return createReserveCheckContext(state, civId);
+  resetMemoIfStateChanged(state, memo);
+  return (memo.reserveContext ??= createReserveCheckContext(state, civId));
+}
+
+function unrestBaselineFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): UnrestReliefBaseline {
+  if (!memo) return createUnrestReliefBaseline(state, civId);
+  resetMemoIfStateChanged(state, memo);
+  return (memo.unrestBaseline ??= createUnrestReliefBaseline(state, civId));
 }
 
 function generateWithResidual(
@@ -372,6 +396,10 @@ function generateWithResidual(
   // instead of each candidate independently re-deriving the whole civ's projected research
   // output from scratch. See docs/superpowers/specs/2026-09-15-issue-1069-ai-round-perf-design.md §5.
   const researchBaseline = researchBaselineFor(state, civId, baselineMemo);
+  const reserveContext = reserveContextFor(state, civId, baselineMemo);
+  let cityUnrestBaseline: UnrestReliefBaseline | undefined;
+  const getUnrestBaseline = (): UnrestReliefBaseline =>
+    (cityUnrestBaseline ??= unrestBaselineFor(state, civId, baselineMemo));
   const productionCostContext = buildProductionCostContext(state, civId, cityId);
   // #1066: a transport can be justified two ways -- an existing combat-cargo
   // demand (the original "ferry my army overseas" case), or an explicit
@@ -444,7 +472,7 @@ function generateWithResidual(
       cityId,
       unit.type,
     );
-    if (!reserveAllows(state, civId, maintenanceImpact, emergency, 0)) continue;
+    if (!reserveAllows(state, civId, maintenanceImpact, emergency, 0, reserveContext)) continue;
     const cost = getContextualProductionCost(unit.type, productionCostContext);
     const canDefer = !emergency && fulfilled.missing === 1
       && (fulfilled.priority < PROTECTED_DEMAND_PRIORITY || fulfilled.role === 'resource-expedition');
@@ -517,7 +545,7 @@ function generateWithResidual(
     const missionaryRoom = missionarySupply(state, civId) < missionaryCapacity;
     if (missionaryTrainable && missionaryRoom) {
       const maintenanceImpact = projectedUnitMaintenanceImpact(state, civId, cityId, 'missionary');
-      if (reserveAllows(state, civId, maintenanceImpact, false, 1)) {
+      if (reserveAllows(state, civId, maintenanceImpact, false, 1, reserveContext)) {
         const cost = getContextualProductionCost('missionary', productionCostContext);
         recordForfeiture('missionary', cost, MAX_MISSIONARY_FORFEITURE_PENALTY);
         const productionTurns = turnsToBuild(cost);
@@ -566,7 +594,7 @@ function generateWithResidual(
       cityId,
       building.id,
     );
-    if (!reserveAllows(state, civId, maintenanceImpact, false, economyScore)) continue;
+    if (!reserveAllows(state, civId, maintenanceImpact, false, economyScore, reserveContext)) continue;
     const cost = getContextualProductionCost(building.id, productionCostContext);
     recordForfeiture(building.id, cost, MAX_BUILDING_FORFEITURE_PENALTY);
     const productionTurns = turnsToBuild(cost);
@@ -580,7 +608,7 @@ function generateWithResidual(
       building.id,
     );
     const buildingStrategicArsenalScore = strategicArsenalValueScore(state, civId, building.id);
-    const buildingUnrestReliefScore = unrestReliefScore(state, civId, cityId, building.id);
+    const buildingUnrestReliefScore = unrestReliefScore(state, civId, cityId, building.id, getUnrestBaseline);
     const buildingWorldRaceScore = worldRaceScore(state, civId, building.id);
     // #1512 MR15: do not endlessly expand fuel-dependent industry into a known shortage. A funded
     // runway keeps the normal score; a shortage applies a bounded penalty so unfueled alternatives

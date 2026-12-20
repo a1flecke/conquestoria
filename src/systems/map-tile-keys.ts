@@ -19,6 +19,7 @@ let roundCoordKeys: WeakMap<object, CoordKeySlots> | null = null;
 let roundOutpostKeys: WeakMap<object, readonly string[]> | null = null;
 let roundUnitBuckets: WeakMap<object, Map<string, readonly OccupiedUnitEntry[]>> | null = null;
 let roundCivResources: WeakMap<object, Map<string, readonly string[]>> | null = null;
+let roundRoadConnectivity: WeakMap<object, Map<string, readonly string[]>> | null = null;
 
 export interface OccupiedUnitEntry {
   readonly id: string;
@@ -42,6 +43,7 @@ export function withMapTileKeyCache<T>(run: () => T): T {
   roundOutpostKeys = new WeakMap();
   roundUnitBuckets = new WeakMap();
   roundCivResources = new WeakMap();
+  roundRoadConnectivity = new WeakMap();
   try {
     return run();
   } finally {
@@ -50,6 +52,7 @@ export function withMapTileKeyCache<T>(run: () => T): T {
     roundOutpostKeys = null;
     roundUnitBuckets = null;
     roundCivResources = null;
+    roundRoadConnectivity = null;
   }
 }
 
@@ -159,4 +162,19 @@ export function getRoundCivResourcesBucket(state: object): Map<string, readonly 
     roundCivResources.set(state, byCiv);
   }
   return byCiv;
+}
+
+/**
+ * #1956: round-scoped memo for `getCitiesConnectedToCapital(state, civId, policy)` keyed by
+ * `state.map.tiles` identity and `(civId, policy, capital, own-city positions)`. Returns null outside
+ * `withMapTileKeyCache`.
+ */
+export function getRoundRoadConnectivityBucket(tiles: object): Map<string, readonly string[]> | null {
+  if (!roundRoadConnectivity) return null;
+  let byKey = roundRoadConnectivity.get(tiles);
+  if (!byKey) {
+    byKey = new Map();
+    roundRoadConnectivity.set(tiles, byKey);
+  }
+  return byKey;
 }
