@@ -96,6 +96,22 @@ function planMatchesCandidate(
     && targetStableKey(plan.target) === targetStableKey(candidate.target);
 }
 
+/** This round's candidate for a plan the portfolio holds, if it still has one. */
+export function findPlanCandidate(
+  plan: AIStrategicPlan,
+  candidates: readonly AIPlanCandidate[],
+): AIPlanCandidate | undefined {
+  return candidates.find(candidate => planMatchesCandidate(plan, candidate));
+}
+
+/**
+ * How far a challenger must outscore the primary plan to displace it: a small gap (fog noise, a minor reveal) must not
+ * evict a committed plan, a large one must.
+ */
+export function primaryPlanSwitchingBonus(plan: Pick<AIStrategicPlan, 'commitment'>): number {
+  return 10 + 20 * clamp(plan.commitment, 0, 1);
+}
+
 function deterministicPlanId(
   actorId: string,
   objective: AIStrategicObjective,
@@ -196,11 +212,11 @@ function selectPrimaryPlan(context: AIPortfolioContext): AIStrategicPlan | null 
   const best = ranked[0];
   const current = context.portfolio.primaryPlan;
   const currentCandidate = current
-    ? context.candidates.find(candidate => planMatchesCandidate(current, candidate))
+    ? findPlanCandidate(current, context.candidates)
     : undefined;
 
   if (current && currentPlanIsValid(context, current, currentCandidate, context.turn)) {
-    const switchingBonus = 10 + 20 * clamp(current.commitment, 0, 1);
+    const switchingBonus = primaryPlanSwitchingBonus(current);
     // #1088: a consolidating plan has no opportunity score to compare against `best`
     // (it isn't chasing one) -- without this, the plain switching-bonus math below
     // always favored ANY scored candidate over a scoreless retained plan, silently

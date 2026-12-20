@@ -1,6 +1,7 @@
 import type { EventBus } from '@/core/event-bus';
 import type { GameMap, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
 import { chooseWarGarrisons, HOME_GUARD_ROAMERS } from '@/ai/ai-home-guard';
+import { crossingExpansionOutranked } from '@/ai/ai-crossing-expansion';
 import { classifyOwner, majorCivWarOpponentIds } from '@/core/owner-kind';
 import type {
   AIStrategicPlan,
@@ -204,6 +205,10 @@ function objectiveCandidates(
         .filter(unit => !unit.transportId)
         .map(unit => unit.position);
   if (!actor || operationalAnchors.length === 0) return { candidates: [], settlementOnly: [] };
+  // #1934: sites are sought around each settler too. One that landed by a rival city it could not see from the sea saw
+  // no site on the island it stood on, beyond the reach of its civ's cities, and waited there 80 rounds.
+  const siteSearchAnchors = [...operationalAnchors, ...perception.ownUnits
+    .filter(unit => unit.type === 'settler' && !unit.transportId).map(unit => unit.position)];
   // #1107 -- a settler committed to an in-progress expand site must not get
   // redirected to a different one just because fog revealed a few more terrain
   // tiles this round and shifted the raw score ordering. Computed once, reused
@@ -232,7 +237,7 @@ function objectiveCandidates(
   // lh-late-era-medium campaign the one suspicious-looking case turned out to
   // be within radius once horizontal map wrapping is accounted for.
   const currentExpandTargetInReach = currentExpandTargetRaw
-    ? operationalAnchors.some(anchor =>
+    ? siteSearchAnchors.some(anchor =>
         mapDistance(state.map, anchor, currentExpandTargetRaw.anchor) <= EXPANSION_SEARCH_RADIUS)
     : false;
   // #2133: at war, a site an enemy in sight can strike this turn is no site; the settler goes to a safer one.
@@ -439,7 +444,7 @@ function objectiveCandidates(
     for (const site of getKnownExpansionSites(
       knownMap,
       knownCityPositions,
-      operationalAnchors,
+      siteSearchAnchors,
       EXPANSION_SITE_SHORTLIST,
       !civHasCoastalCity(state, civId),
       currentExpandTarget?.anchor,
@@ -1236,13 +1241,19 @@ export function prepareMajorCivStrategicPlan(
     && !assignedOrRecovering.has(unit.id)
     && !unit.workerTask
     && !unit.committedToRouteId));
+  // #1934: an expansion across water the slot's holder would keep out orders neither its settler nor its hull.
+  const readinessDemands = crossingExpansionOutranked(candidates.find(candidate => candidate.objective === 'expand'),
+    portfolioResult.portfolio.primaryPlan, portfolioCandidates)
+    ? choosePrimaryObjective({ actorId: civId, turn: state.turn, availableRoles,
+      candidates: candidates.filter(candidate => candidate.objective !== 'expand') }).demands
+    : choice.demands;
   const demandSeeds: PreparedForceDemandSeed[] = [
       ...reconnaissance.demandSeeds,
       // #1064: a readiness demand means "I own ZERO units of role R, so I cannot even
       // consider this objective". Owning one satisfies it. Before this it re-seeded
       // desired:1/assigned:0 every turn, and residualDemands only discounts QUEUED
       // units -- so a persistent readiness role produced one unit per turn forever.
-      ...Object.entries(choice.demands).flatMap(([role, desired]) => {
+      ...Object.entries(readinessDemands).flatMap(([role, desired]) => {
         // An incomplete capture candidate is retained as a real mobilizing plan.
         // Its assignment shortage already owns production for its critical roles;
         // adding the generic pre-plan readiness seed here would count the same
