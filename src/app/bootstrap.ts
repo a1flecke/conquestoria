@@ -305,6 +305,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     saves,
     bus,
     uiLayer,
+    panelViews,
     showNotification,
     openDiplomacyPanel: () => panelActions.openDiplomacyPanel(),
     selectionController: { selectUnit: (unitId, opts) => selectionController.selectUnit(unitId, opts) },
@@ -412,7 +413,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   });
 
   /** The turn-1 homeland choice panel (#1837); `turnFlow` offers it and the panel registry can open it. */
-  const homelandPanel = createHomelandPanelController({ session, uiLayer, getElementById: id => document.getElementById(id), renderLoop, showNotification });
+  const homelandPanel = createHomelandPanelController({ session, uiLayer, panelViews, getElementById: id => document.getElementById(id), renderLoop, showNotification });
 
   /**
    * Owns turn advancement: `endTurn`, the hot-seat handoff lifecycle, AI-move

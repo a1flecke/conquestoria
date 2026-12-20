@@ -32,6 +32,8 @@ import { closePlanningPanels, createRequiredChoicePanel } from '@/ui/required-ch
 import { createReligionBoonModal } from '@/ui/religion-boon-modal';
 import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import { createContextMenu } from '@/ui/context-menu';
+import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
+import { createHomelandPanel } from '@/ui/homeland-panel';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { createWonderPanel } from '@/ui/wonder-panel';
@@ -66,6 +68,7 @@ export const panelViews: PanelViews = {
   diplomacyTrade: {
     diplomacy: (container, state, callbacks) => createDiplomacyPanel(container, state, callbacks),
     marketplace: (container, state, callbacks) => createMarketplacePanel(container, state, callbacks),
+    establishRoute: (container, state, caravanUnitId, onEstablish) => openEstablishRoutePanel(container, state, caravanUnitId, onEstablish),
   },
   espionage: {
     panel: (state, callbacks) => createEspionagePanel(state, callbacks),
@@ -129,6 +132,7 @@ export const panelViews: PanelViews = {
     requiredChoice: (container, config) => createRequiredChoicePanel(container, config),
     closePlanningPanels: root => closePlanningPanels(root),
     religionBoon: (container, config) => createReligionBoonModal(container, config),
+    homelandChoice: (container, choice, handlers) => createHomelandPanel(container, choice, handlers),
   },
   unitSelection: {
     selectedUnitInfo: (...args) => renderSelectedUnitInfo(...args),

@@ -49,6 +49,8 @@ import { closePlanningPanels, createRequiredChoicePanel } from '@/ui/required-ch
 import { createReligionBoonModal } from '@/ui/religion-boon-modal';
 import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import { createContextMenu } from '@/ui/context-menu';
+import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
+import { createHomelandPanel } from '@/ui/homeland-panel';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -76,6 +78,8 @@ vi.mock('@/ui/required-choice-panel', () => ({ createRequiredChoicePanel: vi.fn(
 vi.mock('@/ui/religion-boon-modal', () => ({ createReligionBoonModal: vi.fn() }));
 vi.mock('@/ui/selected-unit-info', () => ({ renderSelectedUnitInfo: vi.fn() }));
 vi.mock('@/ui/context-menu', () => ({ createContextMenu: vi.fn() }));
+vi.mock('@/ui/establish-route-panel', () => ({ openEstablishRoutePanel: vi.fn() }));
+vi.mock('@/ui/homeland-panel', () => ({ createHomelandPanel: vi.fn() }));
 vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
 vi.mock('@/ui/victory-progress-panel', () => ({ createVictoryProgressPanel: vi.fn() }));
 vi.mock('@/ui/wonder-panel', () => ({ createWonderPanel: vi.fn() }));
@@ -118,6 +122,7 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['knowledge', 'tech', createTechPanel, [container, state, callbacks]],
     ['diplomacyTrade', 'diplomacy', createDiplomacyPanel, [container, state, callbacks]],
     ['diplomacyTrade', 'marketplace', createMarketplacePanel, [container, state, callbacks]],
+    ['diplomacyTrade', 'establishRoute', openEstablishRoutePanel, [container, state, 'caravan-1', noop]],
     ['espionage', 'panel', createEspionagePanel, [state, callbacks]],
     ['espionage', 'targetPicker', createEspionageTargetPicker, [container, picker]],
     ['worldThreat', 'pirateWaters', createPirateWatersPanel, [container, { factions: [] }, callbacks]],
@@ -160,6 +165,7 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['turnFlow', 'requiredChoice', createRequiredChoicePanel, [container, { researchChoices: [] }]],
     ['turnFlow', 'closePlanningPanels', closePlanningPanels, [container]],
     ['turnFlow', 'religionBoon', createReligionBoonModal, [container, { religionName: 'Sunfire' }]],
+    ['turnFlow', 'homelandChoice', createHomelandPanel, [container, { options: [] }, callbacks]],
     ['unitSelection', 'selectedUnitInfo', renderSelectedUnitInfo, [container, state, 'u1', callbacks, { paradropPending: true }]],
     ['unitSelection', 'contextMenu', createContextMenu, [container, state, { unitId: 'u1' }, callbacks, { isInteractionBlocked: () => false }]],
   ];

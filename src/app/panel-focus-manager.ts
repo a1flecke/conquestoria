@@ -28,7 +28,7 @@ import { requireIndex } from '@/systems/record-entry';
  * to that overlay.
  */
 import type { PanelRegistry } from '@/app/panel-registry';
-import { MODAL_ATTR, MODAL_CANCEL_ATTR, MODAL_INITIAL_FOCUS_ATTR } from '@/ui/modal-contract';
+import { MODAL_ATTR, MODAL_CANCEL_ATTR, MODAL_INITIAL_FOCUS_ATTR } from '@/app/modal-attributes';
 
 export interface PanelFocusManagerDeps {
   readonly layer: HTMLElement;

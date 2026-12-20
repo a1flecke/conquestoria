@@ -4,6 +4,7 @@
  * choosing, being told when a choice is refused, and the panel leaving once the choice is over.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { panelViews } from '@/ui/panel-views';
 import type { GameState } from '@/core/types';
 import { createGameSession } from '@/app/game-session';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
@@ -25,7 +26,7 @@ function setup(state: GameState = world()) {
   const centerOn = vi.fn();
   const showNotification = vi.fn();
   const controller = createHomelandPanelController({
-    session, uiLayer, getElementById: id => document.getElementById(id), renderLoop: { camera: { centerOn } }, showNotification,
+    session, uiLayer, panelViews, getElementById: id => document.getElementById(id), renderLoop: { camera: { centerOn } }, showNotification,
   });
   return { session, uiLayer, centerOn, showNotification, controller };
 }
