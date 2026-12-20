@@ -170,9 +170,15 @@ case "$mode" in
     # is externally identical (same exit code, same stdout/stderr) but lets
     # the trap fire.
     hvl_acquire_budget_slot regular
-    trap hvl_release_budget_slot EXIT
+    trap 'hvl_release_budget_slot; rm -f "${admission_marker:-}"' EXIT
+    admission_marker="$(mktemp)"
     publication="${CONQUESTORIA_PUBLICATION:-}"
     unset CONQUESTORIA_PUBLICATION
+    if [ "$publication" = 1 ]; then
+      export VERIFICATION_PRIORITY="${VERIFICATION_PRIORITY:-0}"
+      export VERIFICATION_CALLER="${VERIFICATION_CALLER:-pre-push}"
+    fi
+    set +e
     if [ "$publication" = 1 ] && [ -z "${CI:-}" ] && [ "$#" -eq 0 ] &&
         selection="$(node scripts/edit-check.mjs --publication-list)" && [ -n "$selection" ]; then
       # The selector accepts only root-relative paths without whitespace or glob characters.
@@ -182,10 +188,23 @@ case "$mode" in
     else
       run_phase_owned sh scripts/run-tests-by-local-tier.sh regular "$@"
     fi
+    regular_status=$?
+    set -e
+    if [ "$regular_status" -ne 0 ]; then
+      phase_never_admitted "$regular_status" && fail_never_admitted Vitest
+      exit "$regular_status"
+    fi
     # #2110: the hook suite only when the change set requires it (scripts/hook-tests-required.sh decides from the
     # verification-impact contract and fails safe); CI's hooks job runs all of it on every pull request.
     if sh scripts/hook-tests-required.sh; then
+      set +e
       run_phase_owned bash tests/hooks/run.sh
+      hook_status=$?
+      set -e
+      if [ "$hook_status" -ne 0 ]; then
+        phase_never_admitted "$hook_status" && fail_never_admitted hook
+        exit "$hook_status"
+      fi
       history_pass
       exit 0
     fi
@@ -195,8 +214,16 @@ case "$mode" in
     ;;
   intensive-simulations)
     hvl_acquire_budget_slot intensive-simulations
-    trap hvl_release_budget_slot EXIT
+    trap 'hvl_release_budget_slot; rm -f "${admission_marker:-}"' EXIT
+    admission_marker="$(mktemp)"
+    set +e
     run_phase_owned sh scripts/run-tests-by-local-tier.sh intensive-simulations "$@"
+    sim_status=$?
+    set -e
+    if [ "$sim_status" -ne 0 ]; then
+      phase_never_admitted "$sim_status" && fail_never_admitted Vitest
+      exit "$sim_status"
+    fi
     history_pass
     exit 0
     ;;

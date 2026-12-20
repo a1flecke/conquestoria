@@ -291,7 +291,11 @@ spec.loader.exec_module(supervisor)
 with tempfile.TemporaryDirectory() as tmp:
     refused = Path(tmp) / 'refused'
     refused.write_text('')
-    clock = iter([0.0, 181.0])
+    # #2166 INV-2: heavy waits up to 900s (not 180s), and expired admissions are recorded in history.
+    assert supervisor.wait_limit_seconds('heavy', {}) == 900.0
+    assert supervisor.wait_limit_seconds('edit', {}) == 180.0
+    assert supervisor.wait_limit_seconds('heavy', {'VERIFICATION_ADMISSION_TIMEOUT_SECONDS': '45'}) == 45.0
+    clock = iter([0.0, 901.0])
     fake_time = SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _s: None, time=time.time)
     saved = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
     try:
@@ -299,20 +303,126 @@ with tempfile.TemporaryDirectory() as tmp:
                 patch.object(supervisor, 'admit', lambda *_a: False), \
                 patch.object(supervisor, 'pressure', lambda: 'normal'), \
                 patch.object(supervisor, 'time', fake_time), \
-                patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused)}):
+                patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused),
+                                        'VERIFICATION_CALLER': 'pre-push',
+                                        'VERIFICATION_PRIORITY': '0'}):
             assert supervisor.supervise(os.getppid(), 'heavy', ['true']) == 75
         assert refused.read_text() == 'admission-expired\n'
         with connect(Path(tmp)) as queue:
             assert queue.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0
+            hist = queue.execute('SELECT outcome, exit_code, run_ms, priority, caller FROM history').fetchone()
+            assert tuple(hist) == ('admission_timeout', 75, 0, 0, 'pre-push')
     finally:
         for sig, handler in saved.items():
             signal.signal(sig, handler)
-    # The admitted job never sees the marker path: a nested supervisor must not write it.
+    # The admitted job never sees the marker path, priority, caller, or deadline: nested jobs stay isolated.
     with patch.object(supervisor, 'worker_limit', lambda *_a: 1), \
-            patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused)}):
-        assert 'VERIFICATION_ADMISSION_REFUSED_FILE' not in supervisor.environment(None, 'heavy', 1, ['true'])
+            patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused),
+                                    'VERIFICATION_PRIORITY': '0',
+                                    'VERIFICATION_CALLER': 'pre-push',
+                                    'VERIFICATION_WAIT_DEADLINE_EPOCH': '9999999999'}):
+        child_env = supervisor.environment(None, 'heavy', 1, ['true'])
+        for key_name in ('VERIFICATION_ADMISSION_REFUSED_FILE', 'VERIFICATION_PRIORITY',
+                         'VERIFICATION_CALLER', 'VERIFICATION_WAIT_DEADLINE_EPOCH'):
+            assert key_name not in child_env
     # What a phase starts never joins, or holds, the runner's suite (#2163).
     with patch.object(supervisor, 'worker_limit', lambda *_a: 1), \
             patch.dict(os.environ, {'VERIFICATION_SUITE_OWNER': str(os.getpid())}):
         assert 'VERIFICATION_SUITE_OWNER' not in supervisor.environment(None, 'heavy', 1, ['true'])
+
+# #2166 INV-3 / INV-6 / INV-7 + sliced metrics & anomaly detectors.
+import verification_metrics as metrics
+
+with tempfile.TemporaryDirectory() as tmp:
+    pdb = connect(Path(tmp))
+    assert pdb.execute('PRAGMA journal_mode').fetchone()[0].lower() == 'wal'
+    # Priority inference from command tokens (ai-long-horizon / perf-report -> P3 without touching their scripts).
+    assert budget.job_priority('heavy', {}, ['node', 'scripts/run-with-timeout.mjs', '8400', 'ai-long-horizon']) == 3
+    assert budget.job_priority('heavy', {}, ['node', 'scripts/run-with-timeout.mjs', '600', 'perf-report']) == 3
+    assert budget.job_priority('heavy', {'CONQUESTORIA_PUBLICATION': '1'}, ['yarn', 'vitest', 'run']) == 0
+    assert budget.job_priority('edit', {}, ['node', 'scripts/edit-check.mjs']) == 1
+
+    # Priority ordering: P0 publication jumps ahead of queued P2 standard and P3 ai-long.
+    active_heavy = enqueue(pdb, 'heavy', priority=2, caller='durable')
+    assert admit(pdb, active_heavy, 'normal')
+    wait_bg = enqueue(pdb, 'heavy', priority=3, caller='ai-long')
+    wait_std = enqueue(pdb, 'heavy', priority=2, caller='durable')
+    wait_pub = enqueue(pdb, 'heavy', priority=0, caller='pre-push')
+    release(pdb, active_heavy)
+    assert not admit(pdb, wait_bg, 'normal'), 'P3 must yield to queued P0'
+    assert not admit(pdb, wait_std, 'normal'), 'P2 must yield to queued P0'
+    assert admit(pdb, wait_pub, 'normal'), 'P0 publication must admit first'
+    release(pdb, wait_pub)
+    assert not admit(pdb, wait_bg, 'normal'), 'P3 must yield to queued P2'
+    assert admit(pdb, wait_std, 'normal'), 'P2 admits ahead of P3'
+    release(pdb, wait_std)
+    # Anti-starvation aging: P3 aged past window promotes to P2 and beats a freshly queued P2.
+    assert budget.effective_priority(3, 0.0, 600.0, window=600) == 2
+    assert budget.effective_priority(3, 0.0, 1200.0, window=600) == 1
+    assert budget.effective_priority(3, 0.0, 99999.0, window=600) == 1, 'aging never outranks P0'
+    pdb.execute('UPDATE jobs SET queued=? WHERE ticket=?', (time.time() - 700, wait_bg))
+    fresh_std = enqueue(pdb, 'heavy', priority=2, caller='durable')
+    assert not admit(pdb, fresh_std, 'normal'), 'aged P3 (now P2, older ticket) beats fresh P2'
+    assert admit(pdb, wait_bg, 'normal')
+    release(pdb, wait_bg)
+    release(pdb, fresh_std)
+
+    # Quarantine TTL eviction: a wedged survivor row cannot block forever after QUARANTINE_TTL_SECONDS.
+    wedged = enqueue(pdb, 'heavy', priority=2)
+    assert admit(pdb, wedged, 'normal')
+    finish(pdb, wedged, 0, 1000, 100, 1, 1, 2)
+    pdb.execute('UPDATE jobs SET quarantined_at=? WHERE ticket=?',
+                (time.time() - budget.QUARANTINE_TTL_SECONDS - 5, wedged))
+    next_job = enqueue(pdb, 'heavy', priority=0)
+    assert admit(pdb, next_job, 'normal'), 'expired quarantine row must be evicted'
+    release(pdb, next_job)
+    pdb.close()
+
+    # INV-6: pressure() uses 5-min sustained load + OS memory pressure, ignoring 1-min spikes.
+    with patch.object(budget, 'mac_value', return_value=1), \
+            patch.object(os, 'cpu_count', return_value=10), \
+            patch.object(os, 'getloadavg', return_value=(22.0, 12.0, 8.0)):
+        assert budget.pressure() == 'normal'
+    with patch.object(budget, 'mac_value', return_value=2), \
+            patch.object(os, 'cpu_count', return_value=10), \
+            patch.object(os, 'getloadavg', return_value=(5.0, 5.0, 5.0)):
+        assert budget.pressure() == 'busy'
+    with patch.object(budget, 'mac_value', return_value=1), \
+            patch.object(os, 'cpu_count', return_value=10), \
+            patch.object(os, 'getloadavg', return_value=(30.0, 26.0, 10.0)):
+        assert budget.pressure() == 'busy'
+    with patch.object(budget, 'mac_value', return_value=4), \
+            patch.object(os, 'cpu_count', return_value=10), \
+            patch.object(os, 'getloadavg', return_value=(2.0, 2.0, 2.0)):
+        assert budget.pressure() == 'critical'
+
+    # Metrics rollups & anomaly detectors over synthetic history.
+    mdir = Path(tmp) / 'metrics'
+    mdb = connect(mdir)
+    now_ts = 1_800_000_000.0
+    mdb.executemany(
+        '''INSERT INTO history(ticket,kind,tree,finished,wait_ms,run_ms,cpu_ms,peak,survivors,
+           exit_code,head,suite,outcome,priority,caller,agent,pressure,queue_depth,blocked_by)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+        [
+            (1, 'heavy', '/wt/a', now_ts - 300, 90000, 0, 0, 0, 0, 75, 'aaaa1111', 'regular',
+             'admission_timeout', 0, 'pre-push', 'claude', 'normal', 2, 'heavy:P2'),
+            (2, 'heavy', '/wt/a', now_ts - 100, 1000, 200000, 300000, 4, 0, 0, 'aaaa1111', 'regular',
+             'passed', 0, 'pre-push', 'claude', 'normal', 1, None),
+            (3, 'heavy', '/wt/b', now_ts - 50, 500, 50000, 80000, 2, 1, 2, 'bbbb2222', 'full',
+             'infra_error', 2, 'durable', 'codex', 'normal', 1, None),
+        ],
+    )
+    mdb.commit()
+    mdb.close()
+    report_data = metrics.collect_metrics(root=mdir, window='24h', slice_by='caller', now=now_ts, host_cores=10)
+    assert report_data['summary']['total'] == 3
+    assert report_data['summary']['admission_timeout'] == 1
+    assert report_data['slices']['pre-push']['dropped'] == 1
+    assert report_data['slices']['pre-push']['passed'] == 1
+    codes = {a['code'] for a in report_data['anomalies']}
+    assert codes == {'drop_rate', 'priority_inversion', 'retry_storm', 'under_utilization', 'orphans'}, codes
+    formatted = metrics.format_report(report_data)
+    assert 'Anomalies:' in formatted and 'priority_inversion' in formatted
+
 print('ok verification supervisor')

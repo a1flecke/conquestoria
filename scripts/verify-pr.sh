@@ -37,6 +37,8 @@ worktree_state() {
 
 # The durable suite takes the publication mutex before its foreground slot.
 export HVL_CAPACITY_LANE=foreground
+export VERIFICATION_PRIORITY=0
+export VERIFICATION_CALLER=verify-pr
 
 mkdir -p "$artifact_dir"
 started_at="$(date +%s)"

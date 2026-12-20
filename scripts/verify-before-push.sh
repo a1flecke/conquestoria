@@ -140,9 +140,11 @@ run_phase() {
     esac
     set +e
     if [ "$USE_MISE" -eq 1 ]; then
-      hvl_run_registering_job "$RUN" node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
+      VERIFICATION_PRIORITY=0 VERIFICATION_CALLER="pre-push" VERIFICATION_WAIT_DEADLINE_EPOCH="$gate_deadline" \
+        hvl_run_registering_job "$RUN" node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
     else
-      hvl_run_registering_job node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
+      VERIFICATION_PRIORITY=0 VERIFICATION_CALLER="pre-push" VERIFICATION_WAIT_DEADLINE_EPOCH="$gate_deadline" \
+        hvl_run_registering_job node "$TIMEOUT_RUNNER" "$phase_timeout" "$label" -- "$@"
     fi
     run_phase_status=$?
     [ "$run_phase_errexit_was_set" -eq 0 ] || set -e
