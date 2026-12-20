@@ -28,6 +28,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = resolve(ROOT, 'scripts/data/immutable-state-baseline.json');
 const ENTRY = 'src/core/types.ts';
 const ROOT_TYPE = 'GameState';
+/**
+ * The measurement's version, recorded in the baseline. Raise it with any change that counts differently, so the counts
+ * are re-recorded once (`refresh`) instead of read as growth. 2: a shared container counts at every field (#1976).
+ */
+export const METHOD = 2;
 const DRAFT_MODULE = 'src/core/types/immutability.ts';
 
 const toKey = (root, fileName) => relative(root, fileName).split(sep).join('/');
@@ -68,16 +73,25 @@ export function measureWritableDetailed(entry = resolve(ROOT, ENTRY), rootType =
 
   const members = {};
   const report = (owner, label) => (members[owner] ??= new Set()).add(label);
-  const seen = new Set();
+  // TypeScript makes one type object for every `string[]`, `Record<string, number>` or tuple of the same shape, and
+  // such a type charges what it finds to the field it was reached through, not to a declaration of its own. It is
+  // walked once per field, so each field that uses it is counted; a type whose members are all declared is walked once.
+  const seen = new Map();
+  const chargesTheField = type => checker.isTupleType(type) || checker.isArrayType(type)
+    || ['Map', 'Set', 'ReadonlyMap', 'ReadonlySet'].includes(symbolName(type))
+    || checker.getIndexInfosOfType(type).some(info => !info.declaration)
+    || checker.getPropertiesOfType(type).some(property => !property.getDeclarations()?.length);
 
   const visit = (type, via) => {
-    if (seen.has(type)) return;
-    seen.add(type);
-    if (type.isUnionOrIntersection()) {
+    if (type.isUnionOrIntersection()) { // shared like a container (`string[] | undefined`); a cycle passes an object type
       for (const part of type.types) visit(part, via);
       return;
     }
     if (!(type.flags & ts.TypeFlags.Object)) return;
+    const key = chargesTheField(type) ? `${via.owner}\0${via.label}` : '';
+    const walked = seen.get(type) ?? new Set();
+    if (walked.has(key)) return;
+    seen.set(type, walked.add(key));
     if (checker.getSignaturesOfType(type, ts.SignatureKind.Call).length) return;
     const name = symbolName(type);
     const declaredIn = (type.symbol?.getDeclarations() ?? []).map(d => d.getSourceFile());
@@ -205,8 +219,12 @@ export function ratchetProblems(current, baseline, previous) {
   return problems;
 }
 
-/** The baseline lowered to `current`; an owner with more than its entry (or not listed) is refused, never admitted. */
-export function refreshBaseline(current, baseline) {
+/**
+ * The baseline lowered to `current`; an owner with more than its entry (or not listed) is refused, never admitted.
+ * A baseline recorded with an older `method` counted differently, so it is replaced by `current` once, whole.
+ */
+export function refreshBaseline(current, baseline, method = METHOD) {
+  if (method !== METHOD) return { baseline: { ...current }, refused: [], remeasured: true };
   const next = {};
   const refused = [];
   for (const name of Object.keys(current).sort()) {
@@ -218,16 +236,23 @@ export function refreshBaseline(current, baseline) {
     }
     next[name] = current[name];
   }
-  return { baseline: next, refused };
+  return { baseline: next, refused, remeasured: false };
 }
 
-const readBaseline = path => JSON.parse(readFileSync(path, 'utf8')).files;
-const writeBaseline = files => writeFileSync(BASELINE, `${JSON.stringify({ issue: 1976, root: `${ENTRY}#${ROOT_TYPE}`, files }, null, 2)}\n`);
+/** Why a baseline cannot be compared with this measurement, or null when it can. */
+export function methodProblem(method) {
+  return method === METHOD ? null
+    : `scripts/data/immutable-state-baseline.json was measured with method ${method}, this script measures with method ${METHOD}; run ./scripts/dev.sh immutable-state-refresh to re-record it`;
+}
+
+const parseBaseline = text => { const json = JSON.parse(text); return { method: json.method ?? 1, files: json.files }; };
+const readBaseline = path => parseBaseline(readFileSync(path, 'utf8'));
+const writeBaseline = files => writeFileSync(BASELINE, `${JSON.stringify({ issue: 1976, root: `${ENTRY}#${ROOT_TYPE}`, method: METHOD, files }, null, 2)}\n`);
 
 function previousFromMergeBase() {
   try {
     const base = execFileSync('git', ['-C', ROOT, 'merge-base', 'HEAD', 'origin/main'], { encoding: 'utf8' }).trim();
-    return JSON.parse(execFileSync('git', ['-C', ROOT, 'show', `${base}:scripts/data/immutable-state-baseline.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).files;
+    return parseBaseline(execFileSync('git', ['-C', ROOT, 'show', `${base}:scripts/data/immutable-state-baseline.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
   } catch {
     return undefined; // no origin/main, or the baseline does not exist at the merge base yet (the PR that adds it)
   }
@@ -243,8 +268,10 @@ function main(argv) {
     return 0;
   }
   if (mode === 'refresh') {
-    const { baseline, refused } = refreshBaseline(measureWritable(), readBaseline(BASELINE));
+    const recorded = readBaseline(BASELINE);
+    const { baseline, refused, remeasured } = refreshBaseline(measureWritable(), recorded.files, recorded.method);
     writeBaseline(baseline);
+    if (remeasured) console.log(`re-recorded every count: the baseline was measured with method ${recorded.method}, this is method ${METHOD}`);
     for (const line of refused) console.error(`refused: ${line}`);
     console.log(`wrote ${relative(ROOT, BASELINE)}`);
     return refused.length ? 1 : 0;
@@ -254,9 +281,13 @@ function main(argv) {
     return 2;
   }
   const at = rest.indexOf('--previous');
+  const recorded = readBaseline(BASELINE);
   const previous = at >= 0 ? readBaseline(rest[at + 1]) : previousFromMergeBase();
   const { files, members } = measureWritableDetailed();
-  const problems = ratchetProblems(files, readBaseline(BASELINE), previous);
+  const stale = methodProblem(recorded.method);
+  // A merge base measured with an older method counted differently: the PR that raises METHOD re-records every count.
+  const problems = stale ? [stale]
+    : ratchetProblems(files, recorded.files, previous?.method === recorded.method ? previous.files : undefined);
   for (const [file, n] of Object.entries(findDraftCasts())) {
     problems.push(`${file}: ${plural(n, 'cast', 'casts')} to Draft; take an owned copy with draftOf(value) instead of asserting writable access`);
   }

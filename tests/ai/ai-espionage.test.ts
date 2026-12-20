@@ -1046,7 +1046,8 @@ describe('AI grudges and Go public (#419 PR 3)', () => {
       onTestFinished(() => { submit.mockRestore(); });
       const bus = new EventBus();
       const spent = goPublicState();
-      spent.espionage!['ai-egypt'].attributedIncidents!['inc-rival-14'].usedTurn = 15;
+      const attributed = spent.espionage!['ai-egypt'].attributedIncidents!;
+      attributed['inc-rival-14'] = { ...attributed['inc-rival-14'], usedTurn: 15 };
       expect(applyAiGoPublic(spent, 'ai-egypt', bus)).toBe(spent);
       const unproven = withIncidents(goPublicState(), [incident('rival', 14)]);
       expect(applyAiGoPublic(unproven, 'ai-egypt', bus)).toBe(unproven);

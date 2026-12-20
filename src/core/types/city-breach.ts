@@ -6,9 +6,9 @@
  */
 export interface CityBreachState {
   /** The civ whose siege the walls are open to; the effect applies to that civ's units only. */
-  byCivId: string;
+  readonly byCivId: string;
   /** The issuing General's stable id, so the career/presentation can attribute it. */
-  generalDefinitionId: string;
+  readonly generalDefinitionId: string;
   /** The last turn it is active; it is removed at the end of the round whose turn reaches it. */
-  expiresTurn: number;
+  readonly expiresTurn: number;
 }

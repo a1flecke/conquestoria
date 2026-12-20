@@ -32,14 +32,14 @@ export interface OperationLandedEvent {
  * until then the actor is stored but never surfaced. `usedTurn` is set when the victim has gone public about it.
  */
 export interface OperationIncident {
-  id: string;
-  actorCivId: string;
-  targetCivId: string;
-  cityId: string | null;
-  missionType: OperationMissionType;
-  landedTurn: number;
-  tracedTurn?: number;
-  usedTurn?: number;
+  readonly id: string;
+  readonly actorCivId: string;
+  readonly targetCivId: string;
+  readonly cityId: string | null;
+  readonly missionType: OperationMissionType;
+  readonly landedTurn: number;
+  readonly tracedTurn?: number;
+  readonly usedTurn?: number;
 }
 
 /** A victim told the world who struck them (Go public). */

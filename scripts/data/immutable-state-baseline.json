@@ -1,18 +1,19 @@
 {
   "issue": 1976,
   "root": "src/core/types.ts#GameState",
+  "method": 2,
   "files": {
     "src/core/autonomy-state.ts#AutonomyCivState": {
       "writable": 11
     },
     "src/core/autonomy-state.ts#NetworkPlan": {
-      "writable": 18
+      "writable": 20
     },
     "src/core/autonomy-state.ts#NetworkPlanSource": {
       "writable": 3
     },
     "src/core/autonomy-state.ts#NetworkPlanTarget": {
-      "writable": 7
+      "writable": 8
     },
     "src/core/autonomy-state.ts#NetworkViewerDetection": {
       "writable": 4
@@ -39,16 +40,16 @@
       "writable": 3
     },
     "src/core/pirate-state.ts#PirateContractState": {
-      "writable": 7
+      "writable": 8
     },
     "src/core/pirate-state.ts#PirateDemandRecord": {
       "writable": 3
     },
     "src/core/pirate-state.ts#PirateFactionIntel": {
-      "writable": 10
+      "writable": 11
     },
     "src/core/pirate-state.ts#PirateFactionState": {
-      "writable": 16
+      "writable": 18
     },
     "src/core/pirate-state.ts#PirateHeadquarters": {
       "writable": 6
@@ -69,28 +70,28 @@
       "writable": 3
     },
     "src/core/pirate-state.ts#PirateRelocationPlan": {
-      "writable": 4
+      "writable": 5
     },
     "src/core/pirate-state.ts#PirateRelocationState": {
       "writable": 2
     },
     "src/core/pirate-state.ts#PirateState": {
-      "writable": 12
+      "writable": 13
     },
     "src/core/pirate-state.ts#PirateSuppressionRecord": {
       "writable": 3
     },
     "src/core/pirate-state.ts#PirateTransitionGuards": {
-      "writable": 5
+      "writable": 7
     },
     "src/core/pirate-state.ts#PirateTributeRecord": {
       "writable": 2
     },
     "src/core/types.ts#ActiveCrisis": {
-      "writable": 21
+      "writable": 28
     },
     "src/core/types.ts#ActiveEventChain": {
-      "writable": 13
+      "writable": 15
     },
     "src/core/types.ts#ActiveWorldRace": {
       "writable": 5
@@ -105,7 +106,7 @@
       "writable": 2
     },
     "src/core/types.ts#BeastLair": {
-      "writable": 10
+      "writable": 11
     },
     "src/core/types.ts#BeastsState": {
       "writable": 9
@@ -117,22 +118,22 @@
       "writable": 3
     },
     "src/core/types.ts#City": {
-      "writable": 40
+      "writable": 45
     },
     "src/core/types.ts#CityFaith": {
-      "writable": 9
+      "writable": 10
     },
     "src/core/types.ts#Civilization": {
-      "writable": 55
+      "writable": 63
     },
     "src/core/types.ts#CompletedLegendaryWonder": {
       "writable": 3
     },
     "src/core/types.ts#CrisisForce": {
-      "writable": 7
+      "writable": 8
     },
     "src/core/types.ts#CustomCivDefinition": {
-      "writable": 8
+      "writable": 9
     },
     "src/core/types.ts#DestroyedStrongholdRecord": {
       "writable": 4
@@ -144,7 +145,7 @@
       "writable": 7
     },
     "src/core/types.ts#EspionageCivState": {
-      "writable": 45
+      "writable": 50
     },
     "src/core/types.ts#EventChainChoiceRecord": {
       "writable": 4
@@ -159,13 +160,13 @@
       "writable": 31
     },
     "src/core/types.ts#GameState": {
-      "writable": 122
+      "writable": 126
     },
     "src/core/types.ts#GeneralCareerEvent": {
       "writable": 17
     },
     "src/core/types.ts#GeneralDefinition": {
-      "writable": 12
+      "writable": 13
     },
     "src/core/types.ts#GeneralHistoryEntry": {
       "writable": 10
@@ -177,13 +178,13 @@
       "writable": 1
     },
     "src/core/types.ts#HerdRoute": {
-      "writable": 3
+      "writable": 4
     },
     "src/core/types.ts#HexTile": {
       "writable": 17
     },
     "src/core/types.ts#HotSeatConfig": {
-      "writable": 8
+      "writable": 9
     },
     "src/core/types.ts#HotSeatPlayer": {
       "writable": 5
@@ -231,7 +232,7 @@
       "writable": 6
     },
     "src/core/types.ts#LegendaryWonderProject": {
-      "writable": 9
+      "writable": 10
     },
     "src/core/types.ts#LegendaryWonderStartedIntelEntry": {
       "writable": 10
@@ -240,31 +241,31 @@
       "writable": 3
     },
     "src/core/types.ts#LegendaryWonderTacticalEffectState": {
-      "writable": 6
+      "writable": 7
     },
     "src/core/types.ts#MarketplaceState": {
-      "writable": 10
+      "writable": 11
     },
     "src/core/types.ts#MinorCivChainStatus": {
       "writable": 6
     },
     "src/core/types.ts#MinorCivCoalitionRecord": {
-      "writable": 7
+      "writable": 8
     },
     "src/core/types.ts#MinorCivEconomyState": {
       "writable": 15
     },
     "src/core/types.ts#MinorCivLeague": {
-      "writable": 6
+      "writable": 7
     },
     "src/core/types.ts#MinorCivLeagueReadiness": {
       "writable": 2
     },
     "src/core/types.ts#MinorCivLeagueState": {
-      "writable": 6
+      "writable": 7
     },
     "src/core/types.ts#MinorCivRegionalCooldown": {
-      "writable": 3
+      "writable": 4
     },
     "src/core/types.ts#MinorCivRegionalGrievance": {
       "writable": 8
@@ -273,7 +274,7 @@
       "writable": 6
     },
     "src/core/types.ts#MinorCivState": {
-      "writable": 22
+      "writable": 24
     },
     "src/core/types.ts#OccupiedCityState": {
       "writable": 2
@@ -282,7 +283,7 @@
       "writable": 4
     },
     "src/core/types.ts#PendingGeneralCandidateChoice": {
-      "writable": 3
+      "writable": 4
     },
     "src/core/types.ts#PendingHoardChoice": {
       "writable": 2
@@ -318,16 +319,16 @@
       "writable": 3
     },
     "src/core/types.ts#Spy": {
-      "writable": 28
+      "writable": 30
     },
     "src/core/types.ts#SpyMission": {
       "writable": 5
     },
     "src/core/types.ts#StampedeState": {
-      "writable": 18
+      "writable": 19
     },
     "src/core/types.ts#TechState": {
-      "writable": 20
+      "writable": 22
     },
     "src/core/types.ts#TerritoryFrontierState": {
       "writable": 8
@@ -342,7 +343,7 @@
       "writable": 4
     },
     "src/core/types.ts#Unit": {
-      "writable": 46
+      "writable": 48
     },
     "src/core/types.ts#UnitLandSupplyStatus": {
       "writable": 3
@@ -357,16 +358,16 @@
       "writable": 2
     },
     "src/core/types/ai.ts#AIStrategicPlan": {
-      "writable": 36
+      "writable": 37
     },
     "src/core/types/ai.ts#AITarget": {
       "writable": 6
     },
     "src/core/types/ai.ts#AiGameState": {
-      "writable": 6
+      "writable": 7
     },
     "src/core/types/ai.ts#CivPressureLedger": {
-      "writable": 5
+      "writable": 7
     },
     "src/core/types/ai.ts#MajorCivPlanPortfolio": {
       "writable": 11
@@ -375,10 +376,7 @@
       "writable": 8
     },
     "src/core/types/ai.ts#OpponentAIState": {
-      "writable": 14
-    },
-    "src/core/types/city-breach.ts#CityBreachState": {
-      "writable": 3
+      "writable": 17
     },
     "src/core/types/commerce.ts#ActiveMaterialCommitment": {
       "writable": 4
@@ -408,7 +406,7 @@
       "writable": 4
     },
     "src/core/types/commerce.ts#FreightPassage": {
-      "writable": 6
+      "writable": 7
     },
     "src/core/types/commerce.ts#FreightProject": {
       "writable": 12
@@ -486,16 +484,16 @@
       "writable": 7
     },
     "src/core/types/diplomacy.ts#DefensiveLeague": {
-      "writable": 3
+      "writable": 4
     },
     "src/core/types/diplomacy.ts#DiplomacyState": {
-      "writable": 12
+      "writable": 14
     },
     "src/core/types/diplomacy.ts#DiplomaticEvent": {
       "writable": 4
     },
     "src/core/types/diplomacy.ts#Embargo": {
-      "writable": 4
+      "writable": 5
     },
     "src/core/types/diplomacy.ts#PendingDiplomaticRequest": {
       "writable": 11
@@ -510,7 +508,7 @@
       "writable": 3
     },
     "src/core/types/diplomacy.ts#VassalageState": {
-      "writable": 9
+      "writable": 10
     },
     "src/core/types/diplomacy.ts#WarGoal": {
       "writable": 6
@@ -523,12 +521,6 @@
     },
     "src/core/types/diplomacy.ts#WarRecord": {
       "writable": 11
-    },
-    "src/core/types/espionage-double-agent.ts#FalseReportRef": {
-      "writable": 3
-    },
-    "src/core/types/espionage-incident.ts#OperationIncident": {
-      "writable": 8
     },
     "src/core/types/grand-contests.ts#ActiveGrandContest": {
       "writable": 9
@@ -545,32 +537,8 @@
     "src/core/types/grand-contests.ts#GrandContestState": {
       "writable": 17
     },
-    "src/core/types/hex.ts#HexCoord": {
-      "writable": 2
-    },
-    "src/core/types/homeland.ts#HomelandChoice": {
-      "writable": 3
-    },
-    "src/core/types/homeland.ts#HomelandOption": {
-      "writable": 5
-    },
     "src/core/types/ids.ts#IdCounters": {
       "writable": 9
-    },
-    "src/core/types/legacy-victory.ts#LegacyMilestoneRecord": {
-      "writable": 4
-    },
-    "src/core/types/legacy-victory.ts#LegacyVictoryState": {
-      "writable": 5
-    },
-    "src/systems/domination-types.ts#DominationDefeatFact": {
-      "writable": 5
-    },
-    "src/systems/domination-types.ts#DominationObserverIntel": {
-      "writable": 4
-    },
-    "src/systems/domination-types.ts#DominationPoliticalReport": {
-      "writable": 6
     }
   }
 }

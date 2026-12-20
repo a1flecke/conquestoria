@@ -4,7 +4,7 @@ export type FalseReportKind = 'troops' | 'intel' | 'resources' | 'diplomacy' | '
 
 /** One report a turned spy falsified: the report map it lives in, its key there, and the turn it was written. */
 export interface FalseReportRef {
-  kind: FalseReportKind;
-  key: string;
-  turn: number;
+  readonly kind: FalseReportKind;
+  readonly key: string;
+  readonly turn: number;
 }

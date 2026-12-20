@@ -42,6 +42,7 @@ import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/ai/ai-path-knowledge';
+import { withReportTurn } from '../helpers/domination-intel';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -288,10 +289,10 @@ describe('purposeful AI war gating', () => {
     };
     expect(canDeclareWarForPreparedPlan(state, prepared, 'player'))
       .toBe(true);
-    state.dominationIntel[aiId].reportsByContenderId.player.observedTurn = state.turn - 6;
+    state.dominationIntel[aiId] = withReportTurn(state.dominationIntel[aiId], 'player', state.turn - 6);
     expect(canDeclareWarForPreparedPlan(state, prepared, 'player'))
       .toBe(false);
-    state.dominationIntel[aiId].reportsByContenderId.player.observedTurn = state.turn;
+    state.dominationIntel[aiId] = withReportTurn(state.dominationIntel[aiId], 'player', state.turn);
     expect(canDeclareWarForPreparedPlan(state, prepared, 'ai-2'))
       .toBe(false);
     state.cities[city.id] = {

@@ -47,6 +47,10 @@ measurements are on issue #1976.
   members reachable from `GameState`, per declaring type, against `scripts/data/immutable-state-baseline.json`.
   Growth fails (a new field must be `readonly`); a stale entry fails until it is lowered; CI also fails a baseline that
   grew against the PR's base. Any `as Draft<…>` in `src` fails. `tests/scripts/immutable-state-ratchet.test.ts`.
+- A shared container type (`string[]`, `Record<string, number>`, `string[] | undefined`) is one object in the checker:
+  it counts at every field that uses it, never once for the first field reached. A change to what is counted raises
+  `METHOD` in the script; `refresh` then re-records the whole baseline once, and the merge-base comparison is skipped
+  for that PR only.
 - `tests/core/types/immutability.test.ts` holds the compile-time refusals (direct, nested, record, delete, array,
   tuple, map and set writes; a draft parameter given published state or an alias of it) and the owner's allowed
   writes.
