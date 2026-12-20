@@ -24,22 +24,24 @@ RUNAWAY_ENV = 'VERIFICATION_RUNAWAY_SECONDS'
 STALL_GRACE_ENV = 'VERIFICATION_STALL_GRACE_SECONDS'
 STALL_BOOT_GRACE_ENV = 'VERIFICATION_STALL_BOOT_GRACE_SECONDS'
 STALL_CHECK_INTERVAL_SECONDS = 15.0
-# #2166: wait ceilings must exceed worst-case service time so waiters keep their
-# FIFO/priority ticket instead of expiring mid-queue and triggering retry storms.
+# #2166 INV-2: batch/heavy jobs without an explicit caller deadline never expire
+# mid-queue while their client is alive (eliminates retry storms and ticket-reset
+# starvation). Interactive hooks keep a 180s ceiling; callers with a deadline
+# (VERIFY_DEADLINE_EPOCH / VERIFICATION_WAIT_DEADLINE_EPOCH) still fail closed.
 WAIT_TIMEOUT_BY_KIND = {
-    'heavy': 900,
-    'browser': 300,
-    'hooks': 300,
-    'build': 300,
-    'edit': 180,
-    'focused': 180,
-    'types': 180,
+    'heavy': None,
+    'browser': None,
+    'hooks': None,
+    'build': None,
+    'edit': 180.0,
+    'focused': 180.0,
+    'types': 180.0,
 }
 
 
 def wait_limit_seconds(kind, env=None):
     source = os.environ if env is None else env
-    limit = float(WAIT_TIMEOUT_BY_KIND.get(kind, 180))
+    limit = WAIT_TIMEOUT_BY_KIND.get(kind, 180.0)
     raw_timeout = source.get(TIMEOUT_ENV, '')
     if raw_timeout:
         try:
@@ -51,7 +53,7 @@ def wait_limit_seconds(kind, env=None):
     raw_deadline = source.get(DEADLINE_ENV) or source.get('VERIFY_DEADLINE_EPOCH') or ''
     if raw_deadline.isdigit():
         remaining = max(0.0, float(int(raw_deadline)) - time.time())
-        limit = min(limit, remaining)
+        limit = remaining if limit is None else min(limit, remaining)
     return limit
 
 
@@ -151,7 +153,7 @@ def supervise(client, kind, command, snapshot=None):
                 abandon_outcome = 'cancelled'
                 abandon_code = cancelled or 143
                 return abandon_code
-            if wait_elapsed > wait_limit:
+            if wait_limit is not None and wait_elapsed > wait_limit:
                 print(
                     f'Host busy. Admission expired after {round(wait_elapsed)}s before starting verification.',
                     file=sys.stderr,

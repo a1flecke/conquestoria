@@ -321,11 +321,14 @@ spec.loader.exec_module(supervisor)
 with tempfile.TemporaryDirectory() as tmp:
     refused = Path(tmp) / 'refused'
     refused.write_text('')
-    # #2166 INV-2: heavy waits up to 900s (not 180s), and expired admissions are recorded in history.
-    assert supervisor.wait_limit_seconds('heavy', {}) == 900.0
+    # #2166 INV-2: batch/heavy jobs without a caller deadline wait unboundedly (None),
+    # interactive keeps 180s, and explicit deadlines/timeouts still fail closed and record history.
+    assert supervisor.wait_limit_seconds('heavy', {}) is None
+    assert supervisor.wait_limit_seconds('build', {}) is None
     assert supervisor.wait_limit_seconds('edit', {}) == 180.0
     assert supervisor.wait_limit_seconds('heavy', {'VERIFICATION_ADMISSION_TIMEOUT_SECONDS': '45'}) == 45.0
-    clock = iter([0.0, 901.0])
+    assert supervisor.wait_limit_seconds('heavy', {'VERIFICATION_WAIT_DEADLINE_EPOCH': str(int(time.time()) + 60)}) <= 60.0
+    clock = iter([0.0, 46.0])
     fake_time = SimpleNamespace(monotonic=lambda: next(clock), sleep=lambda _s: None, time=time.time)
     saved = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
     try:
@@ -334,6 +337,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 patch.object(supervisor, 'pressure', lambda: 'normal'), \
                 patch.object(supervisor, 'time', fake_time), \
                 patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused),
+                                        'VERIFICATION_ADMISSION_TIMEOUT_SECONDS': '45',
                                         'VERIFICATION_CALLER': 'pre-push',
                                         'VERIFICATION_PRIORITY': '0'}):
             assert supervisor.supervise(os.getppid(), 'heavy', ['true']) == 75
