@@ -4,12 +4,12 @@ import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { runFuzzSession } from '../helpers/state-machine-fuzzer';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 import { checkCorpusProperties } from '../helpers/corpus-properties';
-import { checkCorpusOrders } from '../helpers/corpus-orders';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
 import { corpusCases, corpusSnapshots } from '../helpers/state-corpus';
 import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
+import { tributeDemand, tributeEraVariant } from '../helpers/corpus-orders';
 import {
   atWarVariant,
   CORPUS_ACTION_FAMILIES,
@@ -28,11 +28,18 @@ const sweptCampaigns = new Set<string>();
 afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
+  for (const family of ['Rest order', 'Tribute demand']) {
+    expect(familyTally.get(family)?.offered, family).toBeGreaterThan(0);
+    expect(familyTally.get(family)?.withheld, family).toBeGreaterThan(0);
+  }
 });
 
 describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
+    for (const family of ['Rest order', 'Tribute demand']) {
+      expect(CORPUS_FAMILY_COVERAGE[family], family).toEqual({ registered: true });
+    }
   });
 
   it('fails an inventory family that is neither registered nor deferred (missing-family control)', () => {
@@ -71,16 +78,18 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       rounds.push(round);
       const context = scenario.seed + ' round ' + round;
       assertGameStateInvariants(state, context);
-      checkCorpusOrders(state, context);
       const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)));
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
+      const advanced = tributeEraVariant(state);
+      assertGameStateInvariants(advanced, context + ' (tribute era)');
       // Every offered action of every registered family is accepted by its executor, every withheld one refused,
       // against the unchanged frozen snapshot, at peace and with every major pair at war.
       expect([
         ...runCorpusActionFamilies(state, context, familyTally),
         ...runCorpusActionFamilies(atWarVariant(state), context + ' (all at war)', familyTally),
+        ...runCorpusActionFamilies(advanced, context + ' (tribute era)', familyTally, [tributeDemand]),
       ]).toEqual([]);
     }
     expect(rounds).toEqual([1, 25, 80, 160]);
