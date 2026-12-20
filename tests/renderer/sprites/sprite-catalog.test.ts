@@ -673,7 +673,6 @@ const LEGACY_SVG_ONLY_ALLOWLIST: readonly (keyof typeof UNIT_DEFINITIONS)[] = [
   'global_air_cargo',
   'jet_fighter',
   'jet_freighter',
-  'missile_submarine',
   'recon_aircraft',
   'stealth_bomber',
   'wwii_fighter',
