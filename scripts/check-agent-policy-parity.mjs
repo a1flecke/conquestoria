@@ -2,13 +2,12 @@
 // #1231: mechanical parity check across the agent-facing policy surface.
 //
 // The repository has several entry points that restate the same commands and
-// invariants: CLAUDE.md, AGENTS.md, .claude/rules/*, and .opencode/*. Two agents
+// invariants: CLAUDE.md, AGENTS.md, GEMINI.md, .claude/rules/* and .agents/*. Two agents
 // can each follow their own file perfectly and still behave differently (the
 // deleted GEMINI.md did exactly that). This script detects *contradictions* in a
 // small, literal, fixture-tested rule set, including supported marked claims. It does not
 // try to make the files identical: CLAUDE.md + .claude/rules are canonical
-// policy, AGENTS.md is tool-neutral workflow entry guidance, and .opencode/* is
-// OpenCode-specific config/commands. Parity means their shared command and
+// policy, and AGENTS.md is tool-neutral workflow entry guidance. Parity means their shared command and
 // invariant semantics cannot silently disagree.
 //
 // Usage:
@@ -40,7 +39,7 @@ const optionList = name => {
 const ROOT = resolve(option('root') ?? resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 
 // The one list of agent-facing surfaces this audit covers. Directories expand to
-// their *.md files; the OpenCode config is an explicit file.
+// their *.md files.
 const AGENT_SURFACES = [
   { path: 'CLAUDE.md' },
   { path: 'AGENTS.md' },
@@ -48,8 +47,6 @@ const AGENT_SURFACES = [
   { path: '.claude/rules', suffix: '.md' },
   { path: '.agents/rules', suffix: '.md' },
   { path: '.agents/skills', suffix: '.md', recursive: true },
-  { path: '.opencode/opencode.jsonc' },
-  { path: '.opencode/commands', suffix: '.md' },
 ];
 
 // `yarn <name>` where <name> is a Yarn built-in or a common binary, not a
@@ -304,36 +301,13 @@ const RULES = [
     },
   },
   {
-    id: 'opencode-helper-form',
+    id: 'pr-body-helper-form',
     summary: 'PR body examples use the canonical direct helper form',
     check(_file, text) {
       const lines = linesOf(text);
       return [...text.matchAll(/bash scripts\/pr-body\.sh/g)]
         .filter(match => !prohibitedAt(lines, lineAt(text, match.index)))
-        .map(match => ({ line: lineAt(text, match.index), detail: 'use ./scripts/pr-body.sh for canonical approval routing' }));
-    },
-  },
-  {
-    id: 'opencode-plugin-loading',
-    summary: 'plugin readiness is scoped to active locations, not a server-wide load count',
-    check(_file, text) {
-      return [...text.matchAll(/exactly\s+(?:\*\*)?(?:one|1)(?:\*\*)?[^.\n]*loading plugin/gi)]
-        .map(match => ({ line: lineAt(text, match.index), detail: 'verify configured identity per active location and recent hook decisions; server runs may initialize multiple locations' }));
-    },
-  },
-  {
-    id: 'opencode-pr-approval',
-    summary: 'ordered shell permissions must gate PR approval despite broad gh pr allows',
-    check(file, text) {
-      if (file !== '.opencode/opencode.jsonc') return [];
-      const permissions = [...text.matchAll(/\{[^{}]*"action"\s*:\s*"shell"[^{}]*\}/g)]
-        .map(match => JSON.parse(match[0]));
-      const commands = ['gh pr review --approve', 'gh pr review 42 --approve', 'gh pr review -a', 'gh pr review -a 42', 'gh pr review 42 -a'];
-      const glob = pattern => new RegExp('^' + pattern.split('*').map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$');
-      return commands.filter(command => {
-        const matches = permissions.filter(rule => glob(rule.resource).test(command));
-        return matches.at(-1)?.effect === 'allow';
-      }).map(command => ({ line: 1, detail: `PR approval is statically allowed: ${command}; add a later ask/deny rule` }));
+        .map(match => ({ line: lineAt(text, match.index), detail: 'use the canonical ./scripts/pr-body.sh spelling' }));
     },
   },
   {

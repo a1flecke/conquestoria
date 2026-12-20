@@ -3,7 +3,7 @@
 # head-of-line anti-deadlock grace, setsid agent preservation, and JSON status output.
 
 set -eu
-unset CI HVL_CAPACITY_LANE HOST_VERIFICATION_FOREGROUND_BUDGET HOST_VERIFICATION_BACKGROUND_BUDGET HOST_VERIFICATION_LEASE_BUDGET CONQUESTORIA_AGENT CLAUDECODE CLAUDE_PROJECT_DIR CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_CI CODEX_THREAD_ID CODEX_HOME OPENCODE OPENCODE_SESSION OPENCODE_SERVER ANTIGRAVITY_AGENT ANTIGRAVITY_SESSION GEMINI_CLI AGY_ACCOUNT || true
+unset CI HVL_CAPACITY_LANE HOST_VERIFICATION_FOREGROUND_BUDGET HOST_VERIFICATION_BACKGROUND_BUDGET HOST_VERIFICATION_LEASE_BUDGET CONQUESTORIA_AGENT CLAUDECODE CLAUDE_PROJECT_DIR CLAUDE_CODE_ENTRYPOINT CODEX_SANDBOX CODEX_CI CODEX_THREAD_ID CODEX_HOME ANTIGRAVITY_AGENT ANTIGRAVITY_SESSION GEMINI_CLI AGY_ACCOUNT || true
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LIB="$ROOT/scripts/host-verification-lease.sh"
@@ -70,8 +70,8 @@ CONQUESTORIA_AGENT=codex LIB="$LIB" ORDER_LOG="$order_log" sh "$tmp/worker.sh" w
 p_w1=$!; cleanup_pids="$cleanup_pids $p_w1"
 wait_for "$tmp/fifo-scope/budget/waiting/$p_w1"
 
-# Queue waiter 2 (opencode)
-CONQUESTORIA_AGENT=opencode LIB="$LIB" ORDER_LOG="$order_log" sh "$tmp/worker.sh" waiter2 "" "" >"$tmp/w2.out" 2>&1 &
+# Queue waiter 2 (antigravity)
+CONQUESTORIA_AGENT=antigravity LIB="$LIB" ORDER_LOG="$order_log" sh "$tmp/worker.sh" waiter2 "" "" >"$tmp/w2.out" 2>&1 &
 p_w2=$!; cleanup_pids="$cleanup_pids $p_w2"
 wait_for "$tmp/fifo-scope/budget/waiting/$p_w2"
 
@@ -81,8 +81,8 @@ printf '%s\n' "$status_txt" | grep -Eq '^ACTIVE +holder +lane=background .*agent
   || { printf '%s\n' "$status_txt" >&2; fail "1: missing agent=claude on ACTIVE row"; }
 printf '%s\n' "$status_txt" | grep -Eq '^QUEUED +waiter1 +lane=background .*pos=1/2 prio=P1 agent=codex branch=' \
   || { printf '%s\n' "$status_txt" >&2; fail "1: waiter1 not shown as pos=1/2 prio=P1 agent=codex"; }
-printf '%s\n' "$status_txt" | grep -Eq '^QUEUED +waiter2 +lane=background .*pos=2/2 prio=P1 agent=opencode branch=' \
-  || { printf '%s\n' "$status_txt" >&2; fail "1: waiter2 not shown as pos=2/2 prio=P1 agent=opencode"; }
+printf '%s\n' "$status_txt" | grep -Eq '^QUEUED +waiter2 +lane=background .*pos=2/2 prio=P1 agent=antigravity branch=' \
+  || { printf '%s\n' "$status_txt" >&2; fail "1: waiter2 not shown as pos=2/2 prio=P1 agent=antigravity"; }
 
 # Check JSON status is valid JSON with matching agent/FIFO queue structure
 status_json="$(sh "$STATUS" --json)"
@@ -93,7 +93,7 @@ if (bg.in_use !== 1 || bg.capacity !== 1) process.exit(11);
 if (bg.active[0]?.agent !== "claude") process.exit(12);
 if (bg.queued.length !== 2) process.exit(13);
 if (bg.queued[0].agent !== "codex" || bg.queued[0].pos !== 1) process.exit(14);
-if (bg.queued[1].agent !== "opencode" || bg.queued[1].pos !== 2) process.exit(15);
+if (bg.queued[1].agent !== "antigravity" || bg.queued[1].pos !== 2) process.exit(15);
 ' "$status_json" || { printf '%s\n' "$status_json" >&2; fail "1: --json payload did not match expected FIFO/agent state"; }
 
 # Release holder and verify strict FIFO acquisition order: holder -> waiter1 -> waiter2
@@ -247,14 +247,14 @@ p_pai=$!; cleanup_pids="$cleanup_pids $p_pai"
 wait_for "$prio_scope/budget/waiting/$p_pai"
 
 # full (P1) queues SECOND
-HOST_VERIFICATION_LEASE_ROOT="$prio_root" HOST_VERIFICATION_BACKGROUND_BUDGET=1 CONQUESTORIA_AGENT=opencode LIB="$LIB" ORDER_LOG="$prio_order" \
+HOST_VERIFICATION_LEASE_ROOT="$prio_root" HOST_VERIFICATION_BACKGROUND_BUDGET=1 CONQUESTORIA_AGENT=antigravity LIB="$LIB" ORDER_LOG="$prio_order" \
   sh "$tmp/worker.sh" full "" "" >"$tmp/pfull.out" 2>&1 &
 p_pfull=$!; cleanup_pids="$cleanup_pids $p_pfull"
 wait_for "$prio_scope/budget/waiting/$p_pfull"
 
 # Status view must rank full (P1) as pos=1/2 ahead of ai-long (P2) as pos=2/2
 prio_txt="$(HOST_VERIFICATION_LEASE_ROOT="$prio_root" HOST_VERIFICATION_BACKGROUND_BUDGET=1 sh "$STATUS")"
-printf '%s\n' "$prio_txt" | grep -Eq '^QUEUED +full +lane=background .*pos=1/2 prio=P1 agent=opencode' \
+printf '%s\n' "$prio_txt" | grep -Eq '^QUEUED +full +lane=background .*pos=1/2 prio=P1 agent=antigravity' \
   || { printf '%s\n' "$prio_txt" >&2; fail "6: full (P1) not ranked pos=1/2 ahead of ai-long (P2)"; }
 printf '%s\n' "$prio_txt" | grep -Eq '^QUEUED +ai-long +lane=background .*pos=2/2 prio=P2 agent=codex' \
   || { printf '%s\n' "$prio_txt" >&2; fail "6: ai-long (P2) not ranked pos=2/2 behind full (P1)"; }

@@ -534,12 +534,11 @@ hvl_agent_env_table() {
   printf '%s\n' \
     'claude CLAUDECODE CLAUDE_PROJECT_DIR CLAUDE_CODE_ENTRYPOINT' \
     'codex CODEX_SANDBOX CODEX_CI CODEX_THREAD_ID CODEX_HOME' \
-    'opencode OPENCODE OPENCODE_SESSION OPENCODE_SERVER' \
     'antigravity ANTIGRAVITY_AGENT ANTIGRAVITY_SESSION GEMINI_CLI AGY_ACCOUNT'
 }
 
 # hvl_detect_agent [worktree] [branch]
-# TOTAL (#1403): identifies which agent runtime (claude, codex, opencode, antigravity, human)
+# TOTAL (#1403): identifies which agent runtime (claude, codex, antigravity, human)
 # owns this process. Precedence:
 #   1. explicit CONQUESTORIA_AGENT env var (also preserved across setsid by launch-local-verification.sh)
 #   2. agent harness env vars
@@ -580,7 +579,6 @@ HVL_AGENT_TABLE
     case "$hvl_da_comm" in
       *claude*) printf 'claude\n'; return 0 ;;
       *codex*) printf 'codex\n'; return 0 ;;
-      *opencode*) printf 'opencode\n'; return 0 ;;
       *antigravity*|*gemini*) printf 'antigravity\n'; return 0 ;;
     esac
     case "$hvl_da_ppid" in ''|*[!0-9]*) break ;; esac
@@ -592,13 +590,11 @@ HVL_AGENT_TABLE
   case "$hvl_da_br" in
     claude/*) printf 'claude\n'; return 0 ;;
     codex/*) printf 'codex\n'; return 0 ;;
-    opencode/*) printf 'opencode\n'; return 0 ;;
     antigravity/*) printf 'antigravity\n'; return 0 ;;
   esac
   case "$hvl_da_wt" in
     */.claude/*|*/claude-*) printf 'claude\n'; return 0 ;;
     */.codex/*|*/codex-*) printf 'codex\n'; return 0 ;;
-    */opencode/*|*/opencode-*) printf 'opencode\n'; return 0 ;;
     */antigravity-*) printf 'antigravity\n'; return 0 ;;
   esac
   printf 'human\n'
@@ -614,13 +610,11 @@ hvl_infer_agent_from_worktree() {
   case "$hvl_ia_br" in
     claude/*) printf 'claude\n'; return 0 ;;
     codex/*) printf 'codex\n'; return 0 ;;
-    opencode/*) printf 'opencode\n'; return 0 ;;
     antigravity/*) printf 'antigravity\n'; return 0 ;;
   esac
   case "$hvl_ia_wt" in
     */.claude/*|*/claude-*) printf 'claude\n'; return 0 ;;
     */.codex/*|*/codex-*) printf 'codex\n'; return 0 ;;
-    */opencode/*|*/opencode-*) printf 'opencode\n'; return 0 ;;
     */antigravity-*) printf 'antigravity\n'; return 0 ;;
   esac
   printf 'unknown\n'

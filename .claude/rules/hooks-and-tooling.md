@@ -106,8 +106,3 @@ capacity for publication (#1166); the rules are in `.claude/rules/verification-s
 ## Worktree setup: trust mise before the first push
 - Run `mise trust <worktree>/mise.toml` right after creating a worktree (`EnterWorktree` does not);
   `run-with-mise-worktree.test.sh` fails until you do.
-
-### OpenCode permission parity
-- The policy checker also guards the direct PR-body helper spelling and the ordered permission gates for
-  `gh pr review --approve` / `-a`: a broad `gh pr *` allow must never authorise approval. When diagnosing a prompt,
-  correlate the recent hook decision's route and reason code; load messages alone prove nothing.

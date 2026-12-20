@@ -2,7 +2,7 @@
 # scripts/push-branch.sh: publish the current feature branch to origin (#1260).
 #
 # After scripts/sync-main.sh rebases a branch that was already pushed, publishing it needs a lease-protected
-# force push. This is the one fixed, no-argument way for any agent (Claude Code, Codex, OpenCode) to do that, so
+# force push. This is the one fixed, no-argument way for any agent (Claude Code, Codex, Antigravity) to do that, so
 # it can be allowed by name instead of asking a human each time. It can only push the CURRENT branch to origin
 # under the SAME name (HEAD:refs/heads/<branch>), and:
 #   - it refuses main/master, a detached HEAD, a rebase in progress and any argument;

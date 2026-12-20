@@ -117,7 +117,7 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
 
 - **Never select a process by name or process group** (`pkill`, `killall`, `kill $(pgrep …)`, `… | xargs kill`,
   `kill -- -PGID`): that kills other agents' runs. Stop only a numeric pid you started
-  (`block-pattern-kill.sh`, `.opencode/opencode.jsonc`).
+  (`block-pattern-kill.sh`).
 - **Launch with `yarn verify:launch <scope>`** (`full`, `ai-long`, `ai-playability`, `perf`): it reuses a passing
   durable result for this exact clean `HEAD` (`--force` re-runs), and refuses a duplicate scope, more than
   `--max-mine` runs, or a dirty tree without `--allow-dirty`. Never edit files while a run is in progress.

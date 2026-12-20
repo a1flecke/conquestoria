@@ -41,14 +41,14 @@ the rule's sections. This is a snapshot: update the rule, not this file, when be
 
 ## Agent policy parity (#1231)
 
-`scripts/check-agent-policy-parity.mjs` (run by `tests/hooks/agent-policy-parity.test.sh` in `yarn test:hooks`) is a small, literal contradiction detector across the agent-facing surfaces: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.claude/rules/*.md`, `.agents/rules/*.md`, `.agents/skills/**/*.md`, `.opencode/opencode.jsonc`, and `.opencode/commands/*.md`. It is **not** a prose linter and does not require the files to be identical — `CLAUDE.md` + `.claude/rules/*.md` are canonical policy, `AGENTS.md` is tool-neutral workflow guidance, `GEMINI.md` + `.agents/**` is Antigravity/Gemini onboarding, and `.opencode/*` is OpenCode config. It fails only when their shared command/invariant semantics disagree.
+`scripts/check-agent-policy-parity.mjs` (run by `tests/hooks/agent-policy-parity.test.sh` in `yarn test:hooks`) is a small, literal contradiction detector across the agent-facing surfaces: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.claude/rules/*.md`, `.agents/rules/*.md`, and `.agents/skills/**/*.md`. It is **not** a prose linter and does not require the files to be identical — `CLAUDE.md` + `.claude/rules/*.md` are canonical policy, `AGENTS.md` is tool-neutral workflow guidance, and `GEMINI.md` + `.agents/**` is Antigravity/Gemini onboarding. It fails only when their shared command/invariant semantics disagree.
 
 Declared rules, each with a failing fixture in `tests/hooks/agent-policy-parity.test.sh`:
 
 - `no-mise-activate` — no surface may present `eval "$(mise activate …)"` as the way to run commands; state it as a prohibition, or use `scripts/run-with-mise.sh`.
 - `wrapper-required` — commands shown in fenced code blocks use the mise wrapper.
 - `scripts-exist` — referenced `scripts/<file>` paths and `yarn <script>` names exist.
-- `no-pattern-kill` — no instruction to `pkill`/`killall`/`kill $(pgrep …)` (prohibitions and OpenCode `deny` rules are allowed).
+- `no-pattern-kill` — no instruction to `pkill`/`killall`/`kill $(pgrep …)` (prohibitions are allowed).
 - `canonical-list` — `AGENTS.md` names `CLAUDE.md` + `.claude/rules/` as canonical, and every `.claude/rules/*.md` file is listed in `CLAUDE.md` → `## Rules Index`.
 - `required-gates-defer-to-impact` (#1362) — prose must not itself require a command that `scripts/data/verification-impact.json` gates (non-baseline evidence or an optional diagnostic) unless the paragraph points at `yarn verify:impact`. The map decides what is required; prose explains why. `verify:impact` also validates the map as a contract: every non-baseline evidence entry is required by some rule, every durable runner carries its `:status` readback (so a same-`HEAD` proof is read, not re-run), and every policy surface or section a rule/diagnostic cites still exists.
 
@@ -1195,15 +1195,14 @@ beside a push; it runs the command as a registered run so its leftovers are stop
 
 ## Launching and stopping runs on a shared host
 
-Claude, Codex and OpenCode agents run on this one machine **at the same time**, in different
+Claude, Codex and Antigravity agents run on this one machine **at the same time**, in different
 worktrees, executing the same scripts. Two rules follow, both enforced mechanically:
 
 **1. Never select a process by name or by process group.** `pkill -f run-ai-long-horizon.sh`
 (or `killall`, `kill $(pgrep …)`, `… | xargs kill`, `kill -- -PGID`) terminates *every* agent's
 matching run. It killed another agent's multi-hour `ai-long` run in a different worktree. Stop only
 a specific numeric pid you started. `.claude/hooks/block-pattern-kill.sh` (PreToolUse, `Bash`)
-blocks these forms with exit 2 and points at the safe command; `.opencode/opencode.jsonc` denies
-`pkill *` / `killall *`. `tests/hooks/block-pattern-kill.test.sh` covers block, allow, and the
+blocks these forms with exit 2 and points at the safe command. `tests/hooks/block-pattern-kill.test.sh` covers block, allow, and the
 "merely mentions pkill in a commit/PR message" case.
 
 **2. Launch and stop through the repo scripts**, which act only on this worktree's own recorded state:
@@ -1301,10 +1300,6 @@ deliberately does not edit user-level settings:
 ] } }
 ```
 
-For OpenCode, allow `/tmp/pr-bodies` as an external directory in your global OpenCode
-permissions; `.opencode/opencode.jsonc` already allows `./scripts/pr-body.sh *` for the shell route
-(`pr-body.sh write <name>` needs no external-directory write permission at all).
-
 ## Task dispatcher (`scripts/dev.sh`), `scripts/sync-main.sh` and `scripts/push-branch.sh` (#1256, #1260)
 
 `./scripts/dev.sh <task> [test paths]` is a **narrow** dispatcher: a closed task table (`build`,
@@ -1319,16 +1314,15 @@ file an agent wrote>`. `dev.sh` can only run its table; it contains no `eval`, n
 command position, no `git`/`gh`/`rm`/`kill*`. Do not add a task for dependency changes, `node -e`, `npx`,
 git, gh, deletion, process signalling (`verify:stop`) or release; those stay human-approved on purpose.
 
-**Constraints that shape the design** (the OpenCode auto-approval plugin, `a1flecke/opencode-auto-approval`,
-runs a trusted script unprompted only when all hold): the command is exactly `./scripts/dev.sh` + arguments
+**Constraints that shaped the design** (an approval layer, the since-retired OpenCode auto-approval plugin, ran a
+trusted script unprompted only when all held): the command is exactly `./scripts/dev.sh` + arguments
 with no shell composition (`;`, `&&`, `>`, `$VAR`, backticks, `cd … &&`, `VAR=x`; the only pipes accepted, from plugin
 v0.3.2, are a closed set of read-only output filters — `tail`, `head`, `grep`, `wc -l`, optional `2>&1` — which are
 judged as if absent); every argument matches
 `^[A-Za-z0-9_@+][A-Za-z0-9._/@+-]*$` and is an in-worktree path-like token (no `..`, absolute path, `~`, glob,
 secret-like name); and nothing under `scripts/` differs from `HEAD`. Hence: hyphenated task names (no
 colons), no flags, and output captured by the script itself — `.verification/logs/<task>.log`, a
-`== dev.sh <task> exit=<N> log=… ==` header and the last 60 lines — so the caller's `| tail` is unnecessary (the
-plugin would accept it, but a redirect such as `> log` would not).
+`== dev.sh <task> exit=<N> log=… ==` header and the last 60 lines — so the caller's `| tail` is unnecessary.
 
 `validate_test_path` is the single legality source for `test`: the argument regex, no `..`, no hidden
 component (`.env`), under `tests/`, exists, not a symlink and resolves inside `tests/`, a file ends
@@ -1339,7 +1333,7 @@ table (the test fails if usage and table disagree).
 **`scripts/sync-main.sh`** is the same idea for routine rebasing: no arguments, only `git fetch origin main`
 and `git rebase origin/main`, refuses `main`/detached/dirty/already-rebasing, leaves a conflict for the agent
 to resolve (`git add -- <paths>`, `GIT_EDITOR=true git rebase --continue`, never `--skip`). Claude's project
-settings, `.opencode/opencode.jsonc` and Codex's user-level rules (outside this repo; they already allow `git rebase`) allow it without a
+settings and Codex's user-level rules (outside this repo; they already allow `git rebase`) allow it without a
 prompt. `tests/hooks/sync-main.test.sh` runs it against a real bare-repo fixture and has the same structural guard.
 
 **`scripts/push-branch.sh` (#1260)** publishes the rebased branch, so the rebase workflow does not stop at an
@@ -1355,9 +1349,6 @@ an unpinned `--force-with-lease`. Raw `git push --force*` stays denied/asking in
 `tests/hooks/push-branch.test.sh` covers first/fast-forward/no-op/rebased pushes, every refusal (stale base,
 main, detached, rebase in progress, remote moved, no last-seen tip) against a real bare-repo fixture, plus the
 structural guard.
-
-**Enabling the plugin side (one-time, user config, not this repo's job):** add `"scripts/dev.sh"`,
-`"scripts/sync-main.sh"` and `"scripts/push-branch.sh"` to the plugin's `trustedScripts` and restart OpenCode.
 
 ## Worktree command-runner contract
 
@@ -1575,11 +1566,3 @@ mise trust /path/to/worktree/mise.toml
 ```
 
 Run this immediately after creating a worktree, before the first push attempt. The `EnterWorktree` tool does not do this automatically.
-
-### OpenCode permission parity
-
-The policy checker also protects the direct PR-body helper spelling, active-location plugin readiness guidance,
-and ordered permission gates for `gh pr review --approve` and `-a`. A broad `gh pr *` allow must not authorize
-approval. Script-directory changes intentionally prompt; use `dev.sh log` instead of composing shell filters.
-When diagnosing a prompt, correlate recent hook decisions with their route and reason code. Load messages alone
-cannot prove the approval hook handled that action.

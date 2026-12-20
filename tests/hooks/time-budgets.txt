@@ -60,7 +60,6 @@
 2 lease-record-schema.test.sh
 1 no-substitution-in-arithmetic.test.sh
 1 no-wall-clock-durations.test.sh
-1 opencode-remote.test.sh
 1 pr-body.test.sh
 1 pre-push-review-reminder.test.sh
 1 push-branch.test.sh

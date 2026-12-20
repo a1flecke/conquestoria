@@ -85,7 +85,6 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
 - `.claude/rules/action-contracts.md` — one legality source per action family: previews/AI consume it, executors re-run it, typed denials; links the audited inventory
 - `.claude/rules/movement-actions.md` — the worked example: `resolveUnitMoveIntent` → `ValidatedUnitMove` → `executeValidatedUnitMove`. Split out of it:
   - `.claude/rules/territorial-access.md` — may an armed land unit enter another polity's territory: the relation and mover matrices, consumers, egress (#871)
-- `.claude/rules/opencode-config.md` — the OpenCode approver plugin and `~/.config/opencode`: who may edit it, releases live in `plugin-releases/` (never `plugins/`, which is auto-loaded), the verified upgrade + idle-restart procedure, and what may be added to `trustedScripts` (never `run-with-mise.sh`)
 - `.claude/rules/caller-discipline.md` — how "caller must remember" contracts are turned into structure; the inventory, the mechanisms, and the decision procedure for a new contract
 - `.claude/rules/session-publication.md` — `GameSession` publication: `commit`/`update`/`batch`, the closed set of silent-write reasons, no hand-written renderer/HUD refresh
 - `.claude/rules/renderer-invalidation.md` — idle-aware canvas: the observable owners for a new canvas-visible input, time-bound work completes in `advance()`, time-varying visuals report to the paint clock (#1439)

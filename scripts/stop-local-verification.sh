@@ -1,7 +1,7 @@
 #!/bin/sh
 # Stop THIS worktree's own durable verification runs -- and nothing else.
 #
-# Several agents (Claude, Codex, OpenCode) run the same verification scripts on
+# Several agents (Claude, Codex, Antigravity) run the same verification scripts on
 # this host at the same time. Stopping "the ai-long run" by matching a process
 # name (`pkill -f run-some-suite.sh`, `killall node`, ...) terminates
 # EVERY agent's run, which is exactly the incident this script exists to make
