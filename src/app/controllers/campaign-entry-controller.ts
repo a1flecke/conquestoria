@@ -16,6 +16,7 @@
  * are threaded through as deps.
  */
 import type { EventBus } from '@/core/event-bus';
+import { reportHandledFailure } from '@/app/diagnostics-journal';
 import type { GameState, MapScript } from '@/core/types';
 import { isGeographicMapScript, isGeoMapDataLoaded, loadGeoMapData } from '@/systems/geo-map-data';
 import type { GameAudio, GameSession, SaveRepository, UnpublishedStateWriter } from '@/app/ports';
@@ -100,7 +101,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           deps.unpublished.adopt(acknowledgement.state, 'viewer-not-yet-revealed');
           try {
             await deps.saves.autoSave(deps.session.getState());
-          } catch {
+          } catch (error) {
+            reportHandledFailure(error, 'campaign-entry:acknowledge-autosave', 'save-failure');
             // Entry persistence already succeeded; acknowledgement may safely retry later.
           }
           deps.roundPresentationGate.resume();
@@ -123,7 +125,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
       try {
         await deps.saves.autoSave(deps.session.getState());
         controller.setReady(deps.session.getState());
-      } catch {
+      } catch (error) {
+        reportHandledFailure(error, 'campaign-entry:initial-autosave', 'save-failure');
         controller.setError(
           'The campaign could not be saved. Retry before opening the first turn.',
           {

@@ -1,0 +1,335 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  createDiagnosticsJournal,
+  normalizeDiagnosticsEntry,
+  reportHandledFailure,
+  sanitizeDiagnosticsText,
+  setActiveDiagnosticsJournal,
+  type DiagnosticsEventTarget,
+  type DiagnosticsJournalEntry,
+} from '@/app/diagnostics-journal';
+import {
+  clearRecordedInvariantViolations,
+  invariant,
+  setInvariantThrowOverride,
+  setInvariantViolationSink,
+} from '@/systems/invariant';
+import { createNewGame } from '@/core/game-state';
+import { EventBus } from '@/core/event-bus';
+import { createGameSession } from '@/app/game-session';
+import { createSelectionStore } from '@/app/selection-store';
+import { createUserSettingsStore } from '@/app/user-settings-store';
+import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { createAppComposition } from '@/app/bootstrap';
+import type { RenderLoop } from '@/renderer/render-loop';
+import type { AudioSystem } from '@/audio/audio-system';
+import type { Notifier } from '@/app/ports';
+import { mapInputDevices } from '@/input/map-input-devices';
+import { panelViews } from '@/ui/panel-views';
+import { createFakeSaveRepository } from '../helpers/fake-save-repository';
+import { spriteArt } from '../helpers/sprite-art';
+import { createFakeIndexedDb } from '../helpers/fake-indexeddb';
+
+afterEach(() => {
+  setActiveDiagnosticsJournal(null);
+  setInvariantViolationSink(null);
+  setInvariantThrowOverride(null);
+  clearRecordedInvariantViolations();
+});
+
+function createFakeEventTarget(): {
+  target: DiagnosticsEventTarget;
+  emit: (type: string, event: unknown) => void;
+  listenerCount: (type: string) => number;
+} {
+  const map = new Map<string, Set<(event: unknown) => void>>();
+  return {
+    target: {
+      addEventListener(type, listener) {
+        const set = map.get(type) ?? new Set();
+        set.add(listener);
+        map.set(type, set);
+      },
+      removeEventListener(type, listener) {
+        map.get(type)?.delete(listener);
+      },
+    },
+    emit(type, event) {
+      for (const listener of map.get(type) ?? []) {
+        listener(event);
+      }
+    },
+    listenerCount(type) {
+      return map.get(type)?.size ?? 0;
+    },
+  };
+}
+
+describe('diagnostics-journal (#1997)', () => {
+  it('enforces bounded ring buffer and preserves newest entries in order', () => {
+    let now = 1_000;
+    const journal = createDiagnosticsJournal({
+      buildId: 'web-production',
+      maxEntries: 3,
+      clock: () => now++,
+      getContext: () => ({ seed: 'seed-alpha', turn: 7 }),
+    });
+
+    for (let i = 1; i <= 5; i++) {
+      journal.record('handled-failure', `ctx-${i}`, new Error(`err-${i}`));
+    }
+
+    const entries = journal.getEntries();
+    expect(entries).toHaveLength(3);
+    expect(entries.map(e => e.message)).toEqual(['err-3', 'err-4', 'err-5']);
+    expect(entries.map(e => e.seq)).toEqual([3, 4, 5]);
+    expect(entries[0]?.seed).toBe('seed-alpha');
+    expect(entries[0]?.turn).toBe(7);
+    expect(entries[0]?.buildId).toBe('web-production');
+  });
+
+  it('sanitizes control characters, caps text length, and strips unexpected fields on normalization', () => {
+    expect(sanitizeDiagnosticsText('line1\n\t\u0000line2', 50)).toBe('line1 line2');
+    expect(sanitizeDiagnosticsText('a'.repeat(40), 10)).toBe('aaaaaaaaa…');
+
+    const normalized = normalizeDiagnosticsEntry({
+      seq: 2,
+      recordedAt: 123456,
+      kind: 'save-failure',
+      context: 'save-panel:save-slot',
+      errorName: 'QuotaExceededError',
+      message: 'Storage full',
+      turn: 9,
+      buildId: 'web-production',
+      seed: 'seed-xyz',
+      // Extra fields that must never survive normalization
+      playerName: 'Private Player',
+      civName: 'Secret Empire',
+    });
+    expect(normalized).toEqual({
+      seq: 2,
+      recordedAt: 123456,
+      kind: 'save-failure',
+      context: 'save-panel:save-slot',
+      errorName: 'QuotaExceededError',
+      message: 'Storage full',
+      turn: 9,
+      buildId: 'web-production',
+      seed: 'seed-xyz',
+    });
+    expect(normalizeDiagnosticsEntry({ seq: -1, recordedAt: 1, kind: 'save-failure' })).toBeNull();
+    expect(normalizeDiagnosticsEntry({ seq: 1, recordedAt: 1, kind: 'unknown-kind', context: 'x', errorName: 'E', message: 'm' })).toBeNull();
+  });
+
+  it('captures global error and unhandledrejection events and removes listeners on cleanup', () => {
+    const fakeTarget = createFakeEventTarget();
+    const journal = createDiagnosticsJournal({ buildId: 'tauri-production', clock: () => 5_000 });
+    const cleanup = journal.installGlobalListeners(fakeTarget.target);
+
+    expect(fakeTarget.listenerCount('error')).toBe(1);
+    expect(fakeTarget.listenerCount('unhandledrejection')).toBe(1);
+
+    fakeTarget.emit('error', { error: new TypeError('listener boom') });
+    fakeTarget.emit('unhandledrejection', { reason: new RangeError('async boom') });
+
+    const entries = journal.getEntries();
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({
+      kind: 'uncaught-error',
+      context: 'window:error',
+      errorName: 'TypeError',
+      message: 'listener boom',
+    });
+    expect(entries[1]).toMatchObject({
+      kind: 'unhandled-rejection',
+      context: 'window:unhandledrejection',
+      errorName: 'RangeError',
+      message: 'async boom',
+    });
+
+    cleanup();
+    expect(fakeTarget.listenerCount('error')).toBe(0);
+    expect(fakeTarget.listenerCount('unhandledrejection')).toBe(0);
+  });
+
+  it('routes reportHandledFailure and production invariant() violations into the active journal', () => {
+    // Safe no-op when no active journal is registered
+    expect(() => reportHandledFailure(new Error('ignored'), 'test')).not.toThrow();
+
+    const journal = createDiagnosticsJournal({ buildId: 'web-production', clock: () => 2_000 });
+    setActiveDiagnosticsJournal(journal);
+    setInvariantViolationSink(record => {
+      journal.record('invariant-violation', 'invariant', new Error(record.message));
+    });
+    setInvariantThrowOverride(false);
+
+    reportHandledFailure(new Error('load failed'), 'save-panel:load-campaign');
+    reportHandledFailure(new Error('quota exceeded'), 'save-panel:save-slot', 'save-failure');
+    invariant(false, 'unit hp must stay non-negative', { unitId: 'u-1' });
+
+    const entries = journal.getEntries();
+    expect(entries.map(e => e.kind)).toEqual(['handled-failure', 'save-failure', 'invariant-violation']);
+    expect(entries[2]?.message).toBe('unit hp must stay non-negative');
+  });
+
+  it('persists and rehydrates the ring buffer across sessions via real IndexedDB storage', async () => {
+    const fakeIdb = createFakeIndexedDb();
+    vi.stubGlobal('indexedDB', fakeIdb.factory);
+    vi.resetModules();
+
+    try {
+      const saveManager = await import('@/storage/save-manager');
+      const storage = {
+        read: saveManager.readDiagnosticsJournal,
+        write: saveManager.writeDiagnosticsJournal,
+        clear: saveManager.clearDiagnosticsJournal,
+      };
+
+      const first = createDiagnosticsJournal({
+        buildId: 'web-production',
+        storage,
+        clock: () => 10_000,
+        getContext: () => ({ seed: 'persist-seed', turn: 4 }),
+      });
+      first.record('save-failure', 'turn-flow:solo-autosave', new Error('IDB transaction aborted'));
+      await first.flush();
+
+      // Simulate a fresh reload with a second journal instance
+      const second = createDiagnosticsJournal({
+        buildId: 'web-production',
+        storage,
+        clock: () => 20_000,
+        getContext: () => ({ seed: 'persist-seed', turn: 5 }),
+      });
+      second.record('handled-failure', 'early-boot', new Error('early error'));
+      await second.hydrate();
+      await second.flush();
+
+      const entries = second.getEntries();
+      expect(entries).toHaveLength(2);
+      expect(entries[0]).toMatchObject({
+        seq: 1,
+        kind: 'save-failure',
+        context: 'turn-flow:solo-autosave',
+        message: 'IDB transaction aborted',
+      });
+      expect(entries[1]).toMatchObject({
+        seq: 2,
+        kind: 'handled-failure',
+        context: 'early-boot',
+        message: 'early error',
+      });
+
+      await second.clear();
+      expect(second.getEntries()).toEqual([]);
+      expect(await saveManager.readDiagnosticsJournal()).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('forces a save failure and a throwing listener and exports both in the diagnostics bundle', async () => {
+    document.body.innerHTML = '<canvas id="game-canvas"></canvas><div id="ui-layer"></div>';
+    const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
+    const uiLayer = document.getElementById('ui-layer') as HTMLDivElement;
+    const bus = new EventBus();
+    const state = createNewGame(undefined, 'diag-integration-seed', 'small');
+    const sessionHandle = createGameSession(state);
+
+    let persistedEntries: DiagnosticsJournalEntry[] = [];
+    const saves = createFakeSaveRepository({
+      autoSave: vi.fn(async () => {
+        throw new Error('Forced IndexedDB write failure');
+      }),
+      readDiagnosticsJournal: vi.fn(async () => [...persistedEntries]),
+      writeDiagnosticsJournal: vi.fn(async (next) => {
+        persistedEntries = [...next];
+      }),
+      clearDiagnosticsJournal: vi.fn(async () => {
+        persistedEntries = [];
+      }),
+      readInvariantJournal: vi.fn(async () => [
+        { turn: 1, recordedAt: 1_700_000_000_000, violations: [{ invariant: 'unit-rosters', count: 1 }] },
+      ]),
+    });
+
+    const renderLoop = {
+      setGameState: vi.fn(),
+      requestWonderDiscoveryHighlight: vi.fn(),
+      applyDeliveryVisual: vi.fn(),
+      applyCombatVisual: vi.fn(),
+      playEffect: vi.fn(),
+      isAirDefenseOverlayEnabled: vi.fn().mockReturnValue(false),
+      toggleAirDefenseOverlay: vi.fn().mockReturnValue(false),
+      resizeCanvas: vi.fn(),
+    } as unknown as RenderLoop;
+    const audio = {
+      playNaturalWonderDiscovery: vi.fn().mockResolvedValue(undefined),
+    } as unknown as AudioSystem;
+    let notifier: Notifier | undefined;
+
+    const composition = createAppComposition({
+      canvas,
+      uiLayer,
+      renderLoop,
+      audio,
+      bus,
+      roundPresentationGate: new RoundPresentationGate(),
+      session: sessionHandle,
+      unpublished: sessionHandle.unpublished,
+      selection: createSelectionStore(),
+      userSettingsStore: createUserSettingsStore({ load: saves.loadSettings }),
+      saves,
+      art: spriteArt,
+      warmMapAssets: vi.fn().mockResolvedValue(undefined),
+      inputDevices: mapInputDevices,
+      panelViews,
+      getNotifier: () => notifier!,
+      setNotifier: n => { notifier = n; },
+    });
+
+    // 1. Force a save failure through the canonical handled-failure reporter
+    try {
+      await saves.autoSave(state);
+    } catch (error) {
+      reportHandledFailure(error, 'turn-flow:solo-autosave', 'save-failure');
+    }
+
+    // 2. Force a throwing window error listener event
+    const errorEvent = new ErrorEvent('error', {
+      error: new Error('Throwing listener kaboom'),
+      message: 'Throwing listener kaboom',
+    });
+    window.dispatchEvent(errorEvent);
+
+    await composition.diagnosticsJournal.flush();
+
+    // 3. Export the diagnostics bundle and verify all required contents
+    const invariantJournal = await saves.readInvariantJournal();
+    const rawJson = composition.diagnosticsJournal.exportBundleText({
+      save: sessionHandle.getState(),
+      invariantJournal,
+    });
+    const parsed = JSON.parse(rawJson) as {
+      schema: string;
+      schemaVersion: number;
+      buildId: string;
+      seed: string | null;
+      turn: number | null;
+      entries: DiagnosticsJournalEntry[];
+      invariantJournal: unknown[];
+      save: { gameId?: string; turn?: number } | null;
+    };
+
+    expect(parsed.schema).toBe('conquestoria-diagnostics-bundle');
+    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.buildId).toBeTruthy();
+    expect(parsed.seed).toBe(state.gameId);
+    expect(parsed.turn).toBe(state.turn);
+    expect(parsed.save?.gameId).toBe(state.gameId);
+    expect(parsed.invariantJournal).toHaveLength(1);
+    expect(parsed.entries.some(e => e.kind === 'save-failure' && e.message.includes('Forced IndexedDB write failure'))).toBe(true);
+    expect(parsed.entries.some(e => e.kind === 'uncaught-error' && e.message.includes('Throwing listener kaboom'))).toBe(true);
+  });
+});

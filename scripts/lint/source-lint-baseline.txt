@@ -292,7 +292,7 @@ src/ui/tech-panel.ts	MawUedr_GdxqFym0QoDW5e
 src/ui/territory-inspection-panel.ts	9RBWDH6fG5w3gsQAhesg4v
 src/ui/trade-route-presentation.ts	eRNCMU-gh2pv6YN6ETTHDu
 src/ui/treasury-drawer.ts	L0vQEkuoK7NW7HbOe1YkIW PBeO5q-EJQL32ibfpTXThm
-src/ui/turn-handoff.ts	-fJhtW68iWv60juwFLlLXY ayBH8VHYUCaU9D3K13QKb7 ieZQmkHFJekDyvbVjTIZp0 reCsAfhLi900fFq49uu9mW
+src/ui/turn-handoff.ts	-fJhtW68iWv60juwFLlLXY ayBH8VHYUCaU9D3K13QKb7 ieZQmkHFJekDyvbVjTIZp0
 src/ui/unit-stack-panel.ts	k3hSjlg3krRhvB8s-9zZCw uvyEbu0K9UrkoJdv7cJhQt
 src/ui/wonder-codex-page.ts	GIWAZdP-G2vkz7WKU4B2R6 Mm0NGkzsY0Tk9w-TTLYS1e
 src/ui/wonder-video-view.ts	WgyqriN3w1IYadi_GwYVP1 bfdmazHXf-P8noHrUKL5xg

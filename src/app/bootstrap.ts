@@ -53,7 +53,12 @@ import { createPanelHost, type PanelHost } from '@/app/panel-host';
 import { createPanelRouter, type PanelRouter } from '@/app/panel-router';
 import { installPanelFocusManager } from '@/app/panel-focus-manager';
 import { installBundledGeoMapDataFetcher } from '@/systems/geo-map-asset-fetcher';
-import { installInvariantThrowDefault } from '@/systems/invariant';
+import { installInvariantThrowDefault, setInvariantViolationSink } from '@/systems/invariant';
+import {
+  createDiagnosticsJournal,
+  setActiveDiagnosticsJournal,
+  type DiagnosticsJournal,
+} from '@/app/diagnostics-journal';
 import type { PanelContext, PanelRegistry } from '@/app/panel-registry';
 import {
   getCurrentCiv,
@@ -137,6 +142,8 @@ export interface AppCompositionDeps {
 export interface AppComposition {
   /** #1244: null unless `?playtest=1`. Nothing else in the app reads it. */
   readonly playtestRecorder: PlaytestRecorder | null;
+  /** #1997: local-only diagnostics journal recording failures and production invariant violations. */
+  readonly diagnosticsJournal: DiagnosticsJournal;
   readonly selectionController: SelectionController;
   readonly playerActions: PlayerActionController;
   readonly turnFlow: TurnFlowController;
@@ -155,6 +162,30 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   // publication, a hot-seat handoff or a deferred end-turn round, where publishing would be wrong.
   const recordPresentationBookkeeping = (next: GameState): void => unpublished.adopt(next, 'presentation-bookkeeping');
   const advisorSystem = new AdvisorSystem(bus, recordPresentationBookkeeping);
+
+  // #1997: local-only diagnostics journal persisted in IndexedDB.
+  const distribution = import.meta.env.VITE_CONQUESTORIA_DISTRIBUTION ?? 'web';
+  const buildId = `${distribution}-${import.meta.env.MODE}`;
+  const diagnosticsJournal = createDiagnosticsJournal({
+    buildId,
+    storage: {
+      read: saves.readDiagnosticsJournal,
+      write: saves.writeDiagnosticsJournal,
+      clear: saves.clearDiagnosticsJournal,
+    },
+    getContext: () => {
+      const state = session.getStateIfPresent();
+      return state ? { seed: state.gameId, turn: state.turn } : undefined;
+    },
+  });
+  setActiveDiagnosticsJournal(diagnosticsJournal);
+  setInvariantViolationSink(record => {
+    diagnosticsJournal.record('invariant-violation', 'invariant', new Error(record.message));
+  });
+  if (typeof window !== 'undefined') {
+    diagnosticsJournal.installGlobalListeners(window);
+  }
+  void diagnosticsJournal.hydrate();
 
   // #1244: an observer, built only behind the flag. `panelRegistry` is declared further down, so its DOM
   // ids are read lazily, on the first UI mutation (after composition has finished).
@@ -635,6 +666,15 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     setNotifier,
     focusNotificationTarget: target => focusNotificationTarget(renderLoop, getNotifier(), session, target),
     openCityPanelForCity: panelActions.openCityPanelForCity,
+    exportDiagnostics: async () => {
+      await diagnosticsJournal.flush();
+      const invariantJournal = await saves.readInvariantJournal().catch(() => []);
+      const save = session.getStateIfPresent() ?? null;
+      const text = diagnosticsJournal.exportBundleText({ save, invariantJournal });
+      const turnSuffix = save ? `-turn${save.turn}` : '';
+      const adapter = await getSaveFileAdapter();
+      return adapter.exportText(`conquestoria-diagnostics${turnSuffix}.json`, text);
+    },
     devHarness: deps.devHarness,
   });
 
@@ -817,5 +857,5 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     });
   }
 
-  return { selectionController, playerActions, turnFlow, hud, gameSession, presentationContext, playtestRecorder };
+  return { selectionController, playerActions, turnFlow, hud, gameSession, presentationContext, playtestRecorder, diagnosticsJournal };
 }

@@ -22,6 +22,9 @@ export function createFakeSaveRepository(overrides: Partial<SaveRepository> = {}
     importSaveFromFile: vi.fn(async () => ({ status: 'cancelled' as const })),
     readInvariantJournal: vi.fn(async () => []),
     clearInvariantJournal: vi.fn(async () => {}),
+    readDiagnosticsJournal: vi.fn(async () => []),
+    writeDiagnosticsJournal: vi.fn(async () => {}),
+    clearDiagnosticsJournal: vi.fn(async () => {}),
     ...overrides,
   };
 }

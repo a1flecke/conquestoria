@@ -3,6 +3,7 @@ import type { GameState } from '@/core/types';
 import { generateSummary } from '@/core/hotseat-events';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { reportHandledFailure } from '@/app/diagnostics-journal';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
 import type { TurnHandoffController, TurnHandoffOptions } from '@/app/panel-views-port';
 
@@ -243,33 +244,36 @@ export function showTurnHandoff(
     const start = createGameButton('Start Turn', 'primary');
     start.id = 'handoff-start';
     start.style.width = '100%';
-    start.addEventListener('click', async () => {
+    start.addEventListener('click', () => {
       if (start.disabled) return;
       setButtonDisabled(start, true);
       start.textContent = 'Opening turn…';
       openError.replaceChildren();
       openError.hidden = true;
-      try {
-        await options.onReady(summary);
-        remove();
-        const doc = container.ownerDocument;
-        const active = doc.activeElement;
-        if (active === null || active === doc.body || active === doc.documentElement) {
-          const shellRoot = container.closest?.('#game-shell')
-            ?? doc.getElementById('game-shell')
-            ?? container;
-          const focusTarget = shellRoot.querySelector<HTMLElement>(
-            '#bottom-bar button:not(:disabled):not([hidden]), #hud button:not(:disabled):not([hidden]), button:not(:disabled):not([hidden])',
-          );
-          focusTarget?.focus({ preventScroll: true });
-        }
-      } catch {
-        openError.textContent = 'Could not open the turn. Please try again.';
-        openError.hidden = false;
-        start.textContent = 'Try Again';
-        setButtonDisabled(start, false);
-        start.focus();
-      }
+      void Promise.resolve()
+        .then(() => options.onReady(summary))
+        .then(() => {
+          remove();
+          const doc = container.ownerDocument;
+          const active = doc.activeElement;
+          if (active === null || active === doc.body || active === doc.documentElement) {
+            const shellRoot = container.closest?.('#game-shell')
+              ?? doc.getElementById('game-shell')
+              ?? container;
+            const focusTarget = shellRoot.querySelector<HTMLElement>(
+              '#bottom-bar button:not(:disabled):not([hidden]), #hud button:not(:disabled):not([hidden]), button:not(:disabled):not([hidden])',
+            );
+            focusTarget?.focus({ preventScroll: true });
+          }
+        })
+        .catch((error: unknown) => {
+          reportHandledFailure(error, 'turn-handoff:start-turn');
+          openError.textContent = 'Could not open the turn. Please try again.';
+          openError.hidden = false;
+          start.textContent = 'Try Again';
+          setButtonDisabled(start, false);
+          start.focus();
+        });
     });
     card.appendChild(start);
     start.focus();

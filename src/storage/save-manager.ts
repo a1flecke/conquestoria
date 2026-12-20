@@ -8,7 +8,7 @@ import {
 } from './save-state-normalization';
 import { isRecord } from './pirate-state-normalization';
 import { collectGameStateViolations } from '@/systems/state-invariants';
-import type { LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/ports';
+import type { DiagnosticsJournalEntry, LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/ports';
 
 export {
   type NormalizedGameState,
@@ -346,6 +346,23 @@ export async function readInvariantJournal(): Promise<InvariantJournalEntry[]> {
 /** Delete every journal entry. Saves are untouched. */
 export async function clearInvariantJournal(): Promise<void> {
   await dbDelete(INVARIANT_JOURNAL_KEY);
+}
+
+// --- Diagnostics journal (#1997) ---
+
+const DIAGNOSTICS_JOURNAL_KEY = 'diagnostics:events';
+
+export async function readDiagnosticsJournal(): Promise<DiagnosticsJournalEntry[]> {
+  const stored = await dbGet<unknown>(DIAGNOSTICS_JOURNAL_KEY);
+  return Array.isArray(stored) ? (stored as DiagnosticsJournalEntry[]) : [];
+}
+
+export async function writeDiagnosticsJournal(entries: readonly DiagnosticsJournalEntry[]): Promise<void> {
+  await dbPut(DIAGNOSTICS_JOURNAL_KEY, [...entries]);
+}
+
+export async function clearDiagnosticsJournal(): Promise<void> {
+  await dbDelete(DIAGNOSTICS_JOURNAL_KEY);
 }
 
 // --- Auto-save ---

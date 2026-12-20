@@ -286,6 +286,27 @@ export interface InvariantJournalRecord {
   readonly violations: readonly { readonly invariant: string; readonly count: number }[];
 }
 
+/** #1997: local-only diagnostics journal entry kinds. */
+export type DiagnosticsEventKind =
+  | 'uncaught-error'
+  | 'unhandled-rejection'
+  | 'handled-failure'
+  | 'invariant-violation'
+  | 'save-failure';
+
+/** #1997: one persisted diagnostics journal record (no player-identifying names, local only). */
+export interface DiagnosticsJournalEntry {
+  readonly seq: number;
+  readonly recordedAt: number;
+  readonly kind: DiagnosticsEventKind;
+  readonly context: string;
+  readonly errorName: string;
+  readonly message: string;
+  readonly turn?: number;
+  readonly buildId?: string;
+  readonly seed?: string;
+}
+
 export interface SaveRepository {
   autoSave(state: GameState): Promise<void>;
   saveGame(slotId: string, name: string, state: GameState): Promise<void>;
@@ -303,6 +324,10 @@ export interface SaveRepository {
   /** #1995: the device-local autosave invariant journal, oldest first. */
   readInvariantJournal(): Promise<InvariantJournalRecord[]>;
   clearInvariantJournal(): Promise<void>;
+  /** #1997: the device-local diagnostics event journal, oldest first. */
+  readDiagnosticsJournal(): Promise<DiagnosticsJournalEntry[]>;
+  writeDiagnosticsJournal(entries: readonly DiagnosticsJournalEntry[]): Promise<void>;
+  clearDiagnosticsJournal(): Promise<void>;
 }
 
 /**
