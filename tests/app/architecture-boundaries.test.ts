@@ -1235,10 +1235,17 @@ describe('#1015 — GameSession publication boundary', () => {
 
   it('the controller-facing GameSession port exposes only state reads and publishing operations', () => {
     const ports = stripComments(readFileSync(resolve(root, 'src/app/ports.ts'), 'utf8'));
-    const body = ports.slice(ports.indexOf('export interface GameSession {'));
-    const iface = body.slice(0, body.indexOf('\n}\n'));
-    const members = [...iface.matchAll(/^  (\w+)[<(]/gm)].map(m => m[1]).sort();
-    expect(members).toEqual(['batch', 'commit', 'getState', 'getStateIfPresent', 'subscribe', 'update']);
+    const membersOf = (name: string) => {
+      const start = ports.indexOf(`export interface ${name} {`);
+      expect(start, `${name} is declared in src/app/ports.ts`).toBeGreaterThanOrEqual(0);
+      const body = ports.slice(start);
+      const iface = body.slice(0, body.indexOf('\n}\n'));
+      return [...iface.matchAll(/^  (\w+)[<(]/gm)].map(m => m[1]).sort();
+    };
+    // #1976: the session is a reader (state reads) plus a writer (publishing), and nothing else.
+    expect(membersOf('GameStateReader')).toEqual(['getState', 'getStateIfPresent', 'subscribe']);
+    expect(membersOf('GameStateWriter')).toEqual(['batch', 'commit', 'update']);
+    expect(ports).toContain('export interface GameSession extends GameStateReader, GameStateWriter {}');
   });
 
   it('the set of reasons a transition may be silent is closed and reviewed here', () => {

@@ -1,4 +1,3 @@
-import type { GameState } from '@/core/types';
 import type { GameStateReader, SaveRepository } from '@/app/ports';
 
 type RouteFeedback = 'info' | 'success' | 'warning';
@@ -10,7 +9,7 @@ export function saveTradeRouteChange(
     saves: Pick<SaveRepository, 'autoSave'>;
     showNotification: (message: string, kind: RouteFeedback) => void;
   },
-  state: GameState,
+  state: ReturnType<GameStateReader['getState']>,
   message: string,
   kind: 'info' | 'success',
 ): void {
