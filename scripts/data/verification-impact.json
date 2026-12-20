@@ -98,6 +98,59 @@
       "source": ".claude/rules/ai-simulation.md → When to run it"
     }
   ],
+  "ciOnly": [
+    {
+      "id": "intensive-simulations",
+      "jobs": ["test-suite-shard-a", "test-suite-shard-b", "test-suite-shard-c", "test-suite-shard-d"],
+      "tests": "SLOW_TEST_FILES",
+      "ciMarker": "yarn test:ci:shard-",
+      "localMarkers": ["intensive-simulations"],
+      "localCost": "26 files, 446 s of the suite's 726 s per-file time (61%) in the CI profile at 0b47642bb",
+      "localCover": "yarn test:intensive-simulations <file> for a focused file; the durable full suite where a rule above requires it",
+      "ciRecord": "0 real failures in 190 PR runs (2026-12-10..19); the 2 shard-c failures were a 5 s default timeout on start-viability, since covered by the test budget ledger (#2109)",
+      "why": "The heavy simulations are most of the suite's cost and have not failed on CI for a real reason; every one is assigned to a required shard."
+    },
+    {
+      "id": "web-smoke",
+      "jobs": ["web-smoke"],
+      "ciMarker": "yarn test:web-smoke",
+      "localMarkers": ["playwright", "test:web-smoke"],
+      "localCost": "2.7-3.8 min of the exclusive local browser slot per passing run; CI: two shards, 416 s median each",
+      "localCover": "./scripts/dev.sh web-smoke, or one spec through scripts/run-playwright.sh",
+      "ciRecord": "3 real regressions in 190 PR runs (2026-12-10..19: an empty HUD, import.meta outside a module, an undefined unitSvg) and 1 browser-install failure; each cost one CI round trip",
+      "why": "Three CI round trips of about 8 min cost far less than 3-4 min of the browser slot on every push that touches the UI."
+    },
+    {
+      "id": "security-analysis",
+      "jobs": ["security-analysis"],
+      "ciMarker": "zizmorcore/zizmor-action",
+      "localMarkers": ["zizmor"],
+      "localCost": "18 s median on CI; zizmor is not installed locally",
+      "localCover": "none needed: it reads only .github/workflows, which CI checks on every pull request",
+      "ciRecord": "0 failures in 192 runs",
+      "why": "A workflow lint with no local toolchain and no failures; a finding costs one CI round trip."
+    },
+    {
+      "id": "pirate-audio-reproducibility",
+      "jobs": ["pirate-audio-reproducibility"],
+      "ciMarker": "RUN_PIRATE_SFX_DETERMINISM=1",
+      "localMarkers": ["RUN_PIRATE_SFX_DETERMINISM"],
+      "localCost": "12 s median on CI, a skip unless the pirate audio generator's inputs changed",
+      "localCover": "RUN_PIRATE_SFX_DETERMINISM=1 on tests/audio/pirate-sfx-generator.test.ts when changing the generator",
+      "ciRecord": "0 failures in 192 runs",
+      "why": "Path-gated on CI and skipped locally by its own guard; no failures."
+    },
+    {
+      "id": "tauri-macos-build",
+      "jobs": ["tauri-macos-build"],
+      "ciMarker": "yarn tauri:build:mac-app",
+      "localMarkers": ["tauri build", "tauri:build"],
+      "localCost": "405 s median on CI, run only when desktop inputs change (28 of 192 runs)",
+      "localCover": "the build-tauri evidence above (the Tauri frontend build) for platform changes; mise run macos:run on demand",
+      "ciRecord": "0 failures in 28 runs",
+      "why": "The native bundle build is the slowest job, rarely needed, and has not failed."
+    }
+  ],
   "rules": [
     {
       "id": "verification-infrastructure",
