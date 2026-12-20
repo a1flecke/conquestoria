@@ -10,11 +10,10 @@
  * used for `router`/`notifier` before this phase: `startGame` is passed in
  * as a thunk that resolves to the real controller once both exist.
  *
- * Everything this file calls that is a pure `@/systems/*`, `@/core/*`,
- * `@/storage/*`, or `@/ui/*` helper is imported directly, matching the
- * precedent set by `TurnFlowController`/`SelectionController`. Only
- * concrete platform services and the main.ts-local functions this phase
- * does NOT move (`showNotification`) are threaded through as deps.
+ * Pure `@/systems/*` and `@/core/*` helpers are imported directly. The
+ * screens it opens come through the `campaignEntry` and `turnFlow` groups of
+ * the `PanelViews` port (#2056 B4); platform services and `showNotification`
+ * are threaded through as deps.
  */
 import type { EventBus } from '@/core/event-bus';
 import type { GameState, MapScript } from '@/core/types';
@@ -27,12 +26,6 @@ import type { TurnFlowController } from '@/app/controllers/turn-flow-controller'
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
 import { applyPersistedUserSettings, applyCouncilTalkLevelOverride } from '@/app/settings-merge';
-import { createSavePanel } from '@/ui/save-panel';
-import { showGameModeSelect } from '@/ui/game-mode-select';
-import { showCampaignSetup } from '@/ui/campaign-setup';
-import { showHotSeatSetup } from '@/ui/hotseat-setup';
-import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
-import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
 import { acknowledgeTurnHandoffSummary } from '@/core/hotseat-events';
 
 export interface CampaignEntryController {
@@ -48,8 +41,8 @@ export interface CampaignEntryControllerDeps {
   /** #1015: `pre-world-entry` / `viewer-not-yet-revealed` are the only reasons this controller may write silently. */
   readonly unpublished: UnpublishedStateWriter;
   readonly uiLayer: HTMLDivElement;
-  /** #2056 B4: the hot-seat handoff shown when a saved hot-seat campaign resumes. */
-  readonly panelViews: Pick<PanelViews, 'turnFlow'>;
+  /** #2056 B4: the menu and setup screens, campaign entry, and the hot-seat handoff a resumed hot-seat campaign shows. */
+  readonly panelViews: Pick<PanelViews, 'turnFlow' | 'campaignEntry'>;
   readonly audio: Pick<GameAudio, 'setMasterVolume'>;
   readonly bus: EventBus;
   readonly roundPresentationGate: RoundPresentationGate;
@@ -64,6 +57,7 @@ export interface CampaignEntryControllerDeps {
 }
 
 export function createCampaignEntryController(deps: CampaignEntryControllerDeps): CampaignEntryController {
+  const views = deps.panelViews.campaignEntry;
   function enterCampaign(
     state: GameState,
     message: string,
@@ -154,20 +148,19 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   }
 
   async function showStartSavePanel(): Promise<void> {
-    await createSavePanel(deps.uiLayer, deps.saves, {
+    await views.savePanel(deps.uiLayer, deps.saves, {
       onNewGame: () => {
         showGameModeSelection();
       },
       onContinue: async invoker => {
         const loaded = await deps.saves.loadMostRecentAutoSaveEntry();
         if (!loaded) throw new Error('Autosave no longer exists.');
-        await beginCampaignEntry(
+        await views.beginEntry(
           { kind: 'stored', loaded },
           invoker,
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            showChallengePrompt: showLegacyOpponentChallengePrompt,
             onReady: state => enterCampaign(state, `Welcome back! Turn ${state.turn}`),
           },
         );
@@ -175,25 +168,23 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
       onLoadEntry: async (source, invoker) => {
         const loaded = await deps.saves.loadSaveEntry(source);
         if (!loaded) throw new Error('Save no longer exists.');
-        await beginCampaignEntry(
+        await views.beginEntry(
           { kind: 'stored', loaded },
           invoker,
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            showChallengePrompt: showLegacyOpponentChallengePrompt,
             onReady: state => enterCampaign(state, `Game loaded! Turn ${state.turn}`),
           },
         );
       },
       onImportSave: async (state, invoker) => {
-        await beginCampaignEntry(
+        await views.beginEntry(
           { kind: 'import', state },
           invoker,
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            showChallengePrompt: showLegacyOpponentChallengePrompt,
             onReady: readyState => enterCampaign(
               readyState,
               `Save imported! Turn ${readyState.turn}`,
@@ -237,7 +228,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   function showGameModeSelection(): void {
     let modePanel: HTMLElement;
 
-    modePanel = showGameModeSelect(deps.uiLayer, {
+    modePanel = views.gameModeSelect(deps.uiLayer, {
       initialTitle: 'New Campaign',
       // Back returns to the main menu. It used to do nothing, leaving a blank map with no way forward but a reload.
       onCancel: () => { void showStartSavePanel(); },
@@ -245,7 +236,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
         const currentSettings = await deps.userSettingsStore.refresh();
         const savedCustomCivilizations = currentSettings.customCivilizations ?? [];
         modePanel.remove();
-        showCampaignSetup(deps.uiLayer, {
+        views.campaignSetup(deps.uiLayer, {
           settings: deps.saves,
           initialTitle: title,
           onStartSolo: (config) => {
@@ -281,7 +272,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
         const currentSettings = await deps.userSettingsStore.refresh();
         const savedCustomCivilizations = currentSettings.customCivilizations ?? [];
         modePanel.remove();
-        showHotSeatSetup(deps.uiLayer, {
+        views.hotSeatSetup(deps.uiLayer, {
           settings: deps.saves,
           onComplete: (config, opponentChallenge) => {
             const start = (): void => {

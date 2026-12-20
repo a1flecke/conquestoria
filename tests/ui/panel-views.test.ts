@@ -51,6 +51,12 @@ import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import { createContextMenu } from '@/ui/context-menu';
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
 import { createHomelandPanel } from '@/ui/homeland-panel';
+import { createSavePanel } from '@/ui/save-panel';
+import { showGameModeSelect } from '@/ui/game-mode-select';
+import { showCampaignSetup } from '@/ui/campaign-setup';
+import { showHotSeatSetup } from '@/ui/hotseat-setup';
+import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
+import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -80,6 +86,12 @@ vi.mock('@/ui/selected-unit-info', () => ({ renderSelectedUnitInfo: vi.fn() }));
 vi.mock('@/ui/context-menu', () => ({ createContextMenu: vi.fn() }));
 vi.mock('@/ui/establish-route-panel', () => ({ openEstablishRoutePanel: vi.fn() }));
 vi.mock('@/ui/homeland-panel', () => ({ createHomelandPanel: vi.fn() }));
+vi.mock('@/ui/save-panel', () => ({ createSavePanel: vi.fn() }));
+vi.mock('@/ui/game-mode-select', () => ({ showGameModeSelect: vi.fn() }));
+vi.mock('@/ui/campaign-setup', () => ({ showCampaignSetup: vi.fn() }));
+vi.mock('@/ui/hotseat-setup', () => ({ showHotSeatSetup: vi.fn() }));
+vi.mock('@/ui/legacy-opponent-challenge-prompt', () => ({ showLegacyOpponentChallengePrompt: vi.fn() }));
+vi.mock('@/ui/campaign-entry-flow', () => ({ beginCampaignEntry: vi.fn() }));
 vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
 vi.mock('@/ui/victory-progress-panel', () => ({ createVictoryProgressPanel: vi.fn() }));
 vi.mock('@/ui/wonder-panel', () => ({ createWonderPanel: vi.fn() }));
@@ -168,6 +180,10 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['turnFlow', 'homelandChoice', createHomelandPanel, [container, { options: [] }, callbacks]],
     ['unitSelection', 'selectedUnitInfo', renderSelectedUnitInfo, [container, state, 'u1', callbacks, { paradropPending: true }]],
     ['unitSelection', 'contextMenu', createContextMenu, [container, state, { unitId: 'u1' }, callbacks, { isInteractionBlocked: () => false }]],
+    ['campaignEntry', 'savePanel', createSavePanel, [container, {}, callbacks]],
+    ['campaignEntry', 'gameModeSelect', showGameModeSelect, [container, callbacks]],
+    ['campaignEntry', 'campaignSetup', showCampaignSetup, [container, callbacks, { initialCustomCivilizations: [] }]],
+    ['campaignEntry', 'hotSeatSetup', showHotSeatSetup, [container, callbacks, { initialCustomCivilizations: [] }]],
   ];
 
   it.each(cases)('%s.%s forwards to its panel factory', (group, method, factory, args) => {
@@ -191,10 +207,23 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     expect(vi.mocked(renderSelectedUnitInfo).mock.lastCall).toHaveLength(4);
     panelViews.unitSelection.contextMenu(container, state, { unitId: 'u1' });
     expect(vi.mocked(createContextMenu).mock.lastCall).toHaveLength(3);
+    panelViews.campaignEntry.campaignSetup(container, callbacks as never);
+    expect(vi.mocked(showCampaignSetup).mock.lastCall).toHaveLength(2);
+    panelViews.campaignEntry.hotSeatSetup(container, callbacks as never);
+    expect(vi.mocked(showHotSeatSetup).mock.lastCall).toHaveLength(2);
+  });
+
+  it('campaignEntry.beginEntry supplies the legacy opponent-challenge prompt itself', async () => {
+    vi.mocked(beginCampaignEntry).mockResolvedValueOnce('entered');
+    const candidate = { kind: 'import', state } as const;
+    const invoker = document.createElement('button');
+    const handlers = { persistStoredChoice: vi.fn(), persistImport: vi.fn(), onReady: vi.fn() };
+    await expect(panelViews.campaignEntry.beginEntry(candidate, invoker, handlers)).resolves.toBe('entered');
+    expect(beginCampaignEntry).toHaveBeenCalledWith(candidate, invoker, { ...handlers, showChallengePrompt: showLegacyOpponentChallengePrompt });
   });
 
   it('covers every opener in every group', () => {
     const adapter = Object.entries(panelViews).flatMap(([group, views]) => Object.keys(views).map(method => `${group}.${method}`));
-    expect(adapter.sort()).toEqual(cases.map(([group, method]) => `${group}.${method}`).sort());
+    expect(adapter.sort()).toEqual([...cases.map(([group, method]) => `${group}.${method}`), 'campaignEntry.beginEntry'].sort());
   });
 });

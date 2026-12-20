@@ -1,26 +1,13 @@
-import type { SaveSlotMeta, GameState } from '@/core/types';
-import type { SaveEntrySource, SaveEpic, SaveRepository } from '@/app/ports';
+import type { SaveSlotMeta } from '@/core/types';
+import type { SaveEpic } from '@/app/ports';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
+import type { SavePanelCallbacks, SavePanelStorage } from '@/app/panel-views-port';
 
-export type SavePanelStorage = Pick<
-  SaveRepository,
-  'listSaves' | 'listSaveEpics' | 'deleteSaveEntry' | 'hasAutoSave' | 'exportMostRecentAutoSaveToFile' | 'importSaveFromFile'
->;
+export type { SavePanelCallbacks, SavePanelStorage } from '@/app/panel-views-port';
 
-export interface SavePanelCallbacks {
-  onNewGame: () => void;
-  onContinue: (invoker: HTMLButtonElement) => Promise<void> | void;
-  onLoadEntry: (source: SaveEntrySource, invoker: HTMLButtonElement) => Promise<void> | void;
-  /**
-   * Persists the save. The panel stays open while this is pending, shows a
-   * retryable error if it rejects, and is closed by the panel itself (the one
-   * owner) when it fulfils. Callers must NOT dismiss the panel.
-   */
-  onSaveToSlot?: (slotId: string, name: string) => Promise<void> | void;
-  onImportSave?: (state: GameState, invoker: HTMLButtonElement) => Promise<void> | void;
-}
+
 
 export async function createSavePanel(
   container: HTMLElement,

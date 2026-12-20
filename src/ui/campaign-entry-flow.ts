@@ -1,20 +1,16 @@
 import type { GameState } from '@/core/types';
 import { isOpponentChallenge } from '@/core/opponent-challenge';
-import type { LoadedSaveEntry, SaveRepository } from '@/app/ports';
+import type { CampaignEntryCandidate, CampaignEntryHandlers } from '@/app/panel-views-port';
 import { initializeLegacyOpponentChallenge, normalizeLoadedState } from '@/storage/save-state-normalization';
 import {
   showLegacyOpponentChallengePrompt,
 } from '@/ui/legacy-opponent-challenge-prompt';
 
-export type CampaignEntryCandidate =
-  | { kind: 'stored'; loaded: LoadedSaveEntry }
-  | { kind: 'import'; state: GameState };
 
-export interface CampaignEntryDependencies {
-  persistStoredChoice: SaveRepository['rewriteLoadedSaveEntry'];
-  persistImport: SaveRepository['autoSave'];
+export type { CampaignEntryCandidate, CampaignEntryHandlers } from '@/app/panel-views-port';
+
+export interface CampaignEntryDependencies extends CampaignEntryHandlers {
   showChallengePrompt: typeof showLegacyOpponentChallengePrompt;
-  onReady: (state: GameState) => void;
 }
 
 export function beginCampaignEntry(
