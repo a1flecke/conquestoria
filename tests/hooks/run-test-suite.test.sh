@@ -4,6 +4,8 @@
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$ROOT/tests/hooks/lib/hermetic-env.sh"
+hook_test_fixture_scheduler
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 unset CI HVL_CAPACITY_LANE HOST_VERIFICATION_FOREGROUND_BUDGET HOST_VERIFICATION_BACKGROUND_BUDGET HOST_VERIFICATION_LEASE_BUDGET || true
@@ -32,9 +34,6 @@ grep -Fxq 'yarn vitest run --run tests/systems/city-system.test.ts' "$log" || {
   exit 1
 }
 hook_command='bash tests/hooks/run.sh'
-if [ -z "${VERIFICATION_PARENT_TICKET:-}" ]; then
-  hook_command="$hook_command --local-shards"
-fi
 grep -Fxq "$hook_command" "$log" || {
   echo 'full test suite did not run hook smoke tests after Vitest' >&2
   exit 1

@@ -1,11 +1,18 @@
 # shellcheck shell=sh
 # Sourced by tests/hooks/run.sh before each hook test. A hook test must never
 # see the enclosing run's CI flag, verification knobs, agent identity or host
-# lease; a test that must know it runs on CI reads HOOK_TEST_HOST_IS_CI. The one variable it sets is
+# lease; a test that must know it runs on CI reads HOOK_TEST_HOST_IS_CI. It sets a fixture ticket and
 # HVL_RECORD_AUDIT_FILE, the lease library's record audit (see hvl_audit_record). It also moves mise's shim directories
 # to the end of PATH (hook_test_path_shims_last).
 
-HOOK_TEST_ENV_PREFIXES='VERIFY_ HVL_ HOST_VERIFICATION_ DURABLE_ CONQUESTORIA_'
+HOOK_TEST_ENV_PREFIXES='VERIFY_ VERIFICATION_ HVL_ HOST_VERIFICATION_ DURABLE_ CONQUESTORIA_'
+
+# A hook fixture is already owned by run.sh. Never submit fake commands to the
+# host scheduler or let its process-tree drain compete with the marker under test.
+# Admission tests explicitly unset the ticket and supply their own supervisor.
+hook_test_fixture_scheduler() {
+  export VERIFICATION_PARENT_TICKET=fixture
+}
 
 hook_test_env_prefixed_names() {
   env | awk -F= -v prefixes="$HOOK_TEST_ENV_PREFIXES" '
@@ -25,6 +32,7 @@ hook_test_hermetic_env() {
   for hook_test_name in CI $(hook_test_env_prefixed_names) $(hook_test_agent_env_names); do
     unset "$hook_test_name"
   done
+  hook_test_fixture_scheduler
   PATH="$(hook_test_path_shims_last "$PATH")"
   export PATH
   TMPDIR="$1"
