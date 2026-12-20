@@ -59,6 +59,8 @@
     "verify:local:status:json": "sh scripts/verify-local-status.sh --json",
     "verify:local:metrics": "python3 -B scripts/verification_metrics.py",
     "verify:local:metrics:json": "python3 -B scripts/verification_metrics.py --json",
+    "verify:local:ui": "python3 -B scripts/verify-local-dashboard.py --open",
+    "verify:local:ui:snapshot": "python3 -B scripts/verify-local-dashboard.py --snapshot",
     "bench:verification-scheduler": "node scripts/benchmark-verification-scheduler.mjs",
     "docs:lifecycle": "node scripts/docs-lifecycle.mjs",
     "playtest:report": "node scripts/playtest-report.mjs",
