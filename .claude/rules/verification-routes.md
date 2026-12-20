@@ -56,7 +56,11 @@ The client and independent owner share a private snapshot of observed descendant
 immediately before each signal. The owner drains children on exit or client loss. If the owner dies the client
 uses its private snapshot and fails closed. A lost pair, an unobservable child or one that reparents before
 sampling can require manual investigation. Status reports possible orphans read-only, never as a kill list.
-Nested work inherits the reservation. CI uses its own runner limits. Use the repository wrapper for all local work.
+Nested work inherits the reservation. A suite's phases share one heavy slot (#2163):
+`run-test-suite.sh` exports its pid as `VERIFICATION_SUITE_OWNER`, a finished heavy phase leaves its row held for
+that shell, and the next phase takes it ahead of the queue; the row goes when the shell exits. Never release the
+slot between phases: other suites' phases take turns in the gap until every second admission expires.
+CI uses its own runner limits. Use the repository wrapper for all local work.
 
 Within a local full or regular suite, the heavy hook phase runs two shards under one reservation.
 It rechecks the hardware, load, pressure and queue conditions below at hook launch and uses three

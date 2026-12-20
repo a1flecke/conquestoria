@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 scripts = Path(__file__).resolve().parents[3] / 'scripts'
 sys.path.insert(0, str(scripts))
-from verification_budget import admit, candidates, connect, enqueue, fits, release, save_pass
+from verification_budget import admit, candidates, connect, enqueue, finish, fits, release, save_pass
 from verification_processes import identity, refresh, signal_owned
 import verification_processes as processes
 import verification_budget as budget
@@ -117,6 +118,69 @@ with tempfile.TemporaryDirectory() as tmp:
         release(db, t)
     release(db, heavy)
     db.close()
+
+    # #2163: a suite keeps its heavy slot between phases. Phase one's slot is held for the
+    # runner shell, so another suite's waiter queued meanwhile cannot take it in the gap,
+    # and phase two takes it ahead of that older waiter. Released, the gap let suites take
+    # turns until each one's second admission expired: a livelock across three agents.
+    sdb = connect(Path(tmp) / 'suite')
+    runner = subprocess.Popen(['sleep', '30'])
+    try:
+        with patch.dict(os.environ, {budget.SUITE_ENV: str(runner.pid)}):
+            key = budget.suite_key()
+        assert key and key.startswith(f'{runner.pid}:') and budget.suite_owner(key)[0] == runner.pid
+        assert budget.suite_key('') is None and budget.suite_owner('') is None
+        assert budget.suite_owner(f'{runner.pid}:1') is None, 'a reused pid is not the runner'
+        first = enqueue(sdb, 'heavy', key)
+        assert admit(sdb, first, 'normal')
+        other = enqueue(sdb, 'heavy')
+        assert not admit(sdb, other, 'normal')
+        finish(sdb, first, 0, 1, 1, 1, 0, 0)
+        row = sdb.execute('SELECT pid, held, owned FROM jobs WHERE ticket=?', (first,)).fetchone()
+        assert tuple(row) == (runner.pid, 1, '{}'), 'the runner shell owns the held slot'
+        assert not admit(sdb, other, 'normal'), 'a waiter cannot take a held slot'
+        borrowing = enqueue(sdb, 'build')
+        assert admit(sdb, borrowing, 'normal'), 'a build still borrows beside a held suite'
+        release(sdb, borrowing)
+        stranger = enqueue(sdb, 'heavy', 'not-this-suite')
+        assert not admit(sdb, stranger, 'normal')
+        release(sdb, stranger)
+        light = enqueue(sdb, 'focused', key)
+        assert admit(sdb, light, 'normal')
+        finish(sdb, light, 0, 1, 1, 1, 0, 0)
+        assert sdb.execute('SELECT count(*) FROM jobs WHERE ticket=?', (light,)).fetchone()[0] == 0, \
+            'only a heavy phase holds'
+        second = enqueue(sdb, 'heavy', key)
+        assert not admit(sdb, second, 'critical'), 'critical pressure still pauses the next phase'
+        assert admit(sdb, second, 'normal'), 'the next phase goes ahead of the older waiter'
+        assert sdb.execute('SELECT count(*) FROM jobs WHERE ticket=?', (first,)).fetchone()[0] == 0
+        assert not admit(sdb, other, 'normal')
+        finish(sdb, second, 0, 1, 1, 1, 0, 0)
+        assert sdb.execute('SELECT count(*) FROM history WHERE ticket IN (?, ?)',
+                          (first, second)).fetchone()[0] == 2, 'each phase keeps its history row'
+        assert not admit(sdb, other, 'normal')
+    finally:
+        runner.terminate()
+        runner.wait()
+    assert admit(sdb, other, 'normal'), 'a held slot is freed once its runner exits'
+    assert sdb.execute('SELECT count(*) FROM jobs').fetchone()[0] == 1
+    release(sdb, other)
+    orphaned = enqueue(sdb, 'heavy', key)
+    assert admit(sdb, orphaned, 'normal')
+    finish(sdb, orphaned, 0, 1, 1, 1, 0, 0)
+    assert sdb.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0, 'no hold for an exited runner'
+    sdb.close()
+
+    # A queue created before #2163 gains the two columns in place.
+    legacy = Path(tmp) / 'legacy'
+    legacy.mkdir(mode=0o700)
+    with sqlite3.connect(legacy / 'jobs.db') as old:
+        old.execute('''CREATE TABLE jobs (ticket INTEGER PRIMARY KEY AUTOINCREMENT, pid INTEGER,
+            birth INTEGER, kind TEXT, tree TEXT, queued REAL, started REAL, owned TEXT DEFAULT '{}')''')
+        old.execute("INSERT INTO jobs(pid,birth,kind,tree,queued) VALUES(1,1,'heavy','/t',0)")
+    with connect(legacy) as migrated:
+        assert tuple(migrated.execute('SELECT suite, held FROM jobs').fetchone()) == (None, 0)
+    connect(legacy).close()
 
     # Use the real owner loop with an isolated queue and deterministic pressure.
     code = """
@@ -247,4 +311,8 @@ with tempfile.TemporaryDirectory() as tmp:
     with patch.object(supervisor, 'worker_limit', lambda *_a: 1), \
             patch.dict(os.environ, {'VERIFICATION_ADMISSION_REFUSED_FILE': str(refused)}):
         assert 'VERIFICATION_ADMISSION_REFUSED_FILE' not in supervisor.environment(None, 'heavy', 1, ['true'])
+    # What a phase starts never joins, or holds, the runner's suite (#2163).
+    with patch.object(supervisor, 'worker_limit', lambda *_a: 1), \
+            patch.dict(os.environ, {'VERIFICATION_SUITE_OWNER': str(os.getpid())}):
+        assert 'VERIFICATION_SUITE_OWNER' not in supervisor.environment(None, 'heavy', 1, ['true'])
 print('ok verification supervisor')
