@@ -1,54 +1,101 @@
 import { expect } from 'vitest';
+import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
+import { grantFreeTech } from '@/systems/tech-system';
+import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { settleTechsCompletedSince } from '@/systems/tech-completion-system';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { applyRestOrder, getRestActionAvailability } from '@/systems/supply-combat';
-import { demandTribute, getTributeDemandEligibility } from '@/systems/diplomacy-tribute';
+import { demandTribute, getTributeDemandEligibility, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';
+import { applyDiplomaticAction, resolveDiplomaticAction } from '@/systems/diplomacy-system';
 import { assertGameStateInvariants } from './game-state-invariants';
+import type { CorpusActionFamily } from './corpus-action-families';
 
-/** Each command starts from the same frozen campaign. A refusal must return that exact input. */
-export function checkCorpusOrders(snapshot: GameState, context: string): void {
-  const state = deepFreeze(structuredClone(snapshot));
-  const ids = Object.keys(state.civilizations);
-  expect(ids.length, context).toBeGreaterThan(1);
-  for (const actor of ids) {
-    for (const target of ids) {
-      const label = `${context} tribute ${actor} -> ${target}`;
-      const offer = getTributeDemandEligibility(state, actor, target);
-      const result = demandTribute(state, actor, target);
-      expect(result.ok, label).toBe(offer.ok);
-      if (!result.ok) {
-        expect(result.state === state, label).toBe(true);
-        if (!offer.ok) expect(result.reason, label).toBe(offer.reason);
-        continue;
-      }
-      expect(result.request, label).toMatchObject({ type: 'tribute', fromCivId: actor, toCivId: target });
-      expect(result.state.pendingDiplomacyRequests, label).toContainEqual(result.request);
-      if (offer.ok) expect(result.request.tribute, label).toEqual(offer.terms);
-      assertGameStateInvariants(result.state, label);
-      const pending = deepFreeze(result.state);
-      const duplicate = demandTribute(pending, actor, target);
-      expect(duplicate.ok, label).toBe(false);
-      expect(duplicate.state === pending, label).toBe(true);
-    }
-  }
+export const restOrder: CorpusActionFamily = {
+  family: 'Rest order',
+  probes(state, actorId) {
+    // Exercise each seat's own units, plus stale selections from every other owner on the active seat.
+    const seat = actorId === state.currentPlayer ? state : deepFreeze({ ...state, currentPlayer: actorId });
+    return Object.values(seat.units)
+      .filter(unit => actorId === state.currentPlayer || unit.owner === actorId)
+      .map(unit => {
+        const offer = unit.owner === actorId ? getRestActionAvailability(unit) : { available: false };
+        return {
+          label: `${actorId} rests ${unit.owner}/${unit.id}`,
+          offered: offer.available,
+          execute() {
+            const result = applyRestOrder(seat, unit.id);
+            if (!result.ok) {
+              expect(result.state === seat).toBe(true);
+              expect(result.reason).toBe(offer.reason);
+              return result;
+            }
+            expect(result.state.units[unit.id]).toEqual({
+              ...unit, isResting: true, hasActed: true, movementPointsLeft: 0,
+            });
+            const resting = deepFreeze(result.state);
+            const repeat = applyRestOrder(resting, unit.id);
+            expect(repeat.ok).toBe(false);
+            expect(repeat.state === resting).toBe(true);
+            return result;
+          },
+        };
+      });
+  },
+};
 
-  const units = Object.values(state.units);
-  expect(units.length, context).toBeGreaterThan(0);
-  for (const unit of units) {
-    const label = `${context} rest ${state.currentPlayer} -> ${unit.owner}/${unit.id}`;
-    const offer = unit.owner === state.currentPlayer ? getRestActionAvailability(unit) : { available: false };
-    const result = applyRestOrder(state, unit.id);
-    expect(result.ok, label).toBe(offer.available);
-    if (!result.ok) {
-      expect(result.reason, label).toBe(offer.reason);
-      expect(result.state === state, label).toBe(true);
-      continue;
+// All four campaigns stop before the tribute era. Advance research alone so the
+// generated armies, diplomacy and actual viewer knowledge still decide the offer.
+export function tributeEraVariant(snapshot: GameState): GameState {
+  let state = structuredClone(snapshot);
+  for (const id of Object.keys(state.civilizations)) {
+    const civ = state.civilizations[id];
+    if (civ.isEliminated) continue;
+    const before = civ.techState.completed;
+    while (resolveCivilizationEra(civ.techState.completed) < TRIBUTE_MIN_ERA) {
+      const grant = grantFreeTech(civ.techState);
+      if (!grant.grantedTech) throw new Error(`Cannot advance ${id} to the tribute era`);
+      civ.techState = grant.state;
     }
-    expect(result.state.units[unit.id], label).toEqual({
-      ...unit, isResting: true, hasActed: true, movementPointsLeft: 0,
-    });
-    assertGameStateInvariants(result.state, label);
-    const resting = deepFreeze(result.state);
-    expect(applyRestOrder(resting, unit.id).state === resting, label).toBe(true);
+    state = settleTechsCompletedSince(before, state, id);
   }
+  return state;
 }
+
+export const tributeDemand: CorpusActionFamily = {
+  family: 'Tribute demand',
+  probes: (state, actorId) => Object.keys(state.civilizations).map(targetId => {
+    const preview = resolveDiplomaticAction(state, actorId, targetId, 'demand_tribute');
+    return {
+      label: `${actorId} demands tribute from ${targetId}`,
+      offered: preview.ok,
+      execute() {
+        // The public action may immediately resolve an AI response. Check the pending
+        // request independently through the lower-level executor on the same snapshot.
+        const action = applyDiplomaticAction(state, actorId, targetId, 'demand_tribute', new EventBus());
+        if (!action.ok) {
+          expect(action.state === state).toBe(true);
+          if (!preview.ok) expect(action.reason).toBe(preview.reason);
+        }
+        const eligibility = getTributeDemandEligibility(state, actorId, targetId);
+        const demand = demandTribute(state, actorId, targetId);
+        expect(demand.ok).toBe(preview.ok);
+        expect(demand.ok).toBe(eligibility.ok);
+        if (!demand.ok) {
+          expect(demand.state === state).toBe(true);
+          if (!eligibility.ok) expect(demand.reason).toBe(eligibility.reason);
+        } else {
+          expect(demand.request).toMatchObject({ type: 'tribute', fromCivId: actorId, toCivId: targetId });
+          expect(demand.state.pendingDiplomacyRequests).toContainEqual(demand.request);
+          if (eligibility.ok) expect(demand.request.tribute).toEqual(eligibility.terms);
+          assertGameStateInvariants(demand.state, 'pending tribute');
+          const pending = deepFreeze(demand.state);
+          const repeat = demandTribute(pending, actorId, targetId);
+          expect(repeat.ok).toBe(false);
+          expect(repeat.state === pending).toBe(true);
+        }
+        return action;
+      },
+    };
+  }),
+};

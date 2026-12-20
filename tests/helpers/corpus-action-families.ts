@@ -35,6 +35,7 @@ import { OFFERED_DIPLOMATIC_ACTIONS } from '@/systems/diplomacy-actions';
 import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions } from '@/systems/diplomacy-system';
 import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport } from '@/systems/transport-system';
 import { isMajorCivOwner } from '@/core/owner-kind';
+import { restOrder, tributeDemand } from './corpus-orders';
 
 /** One action against the frozen snapshot: what the preview says, and what the executor did. */
 export interface CorpusProbe {
@@ -252,7 +253,7 @@ const transportLoad: CorpusActionFamily = {
 
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
-  transportLoad,
+  transportLoad, restOrder, tributeDemand,
 ];
 
 /**
@@ -273,9 +274,9 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Grand Contest donation': { deferred: 'behind settings.grandContests, which no corpus case enables' },
   'Authored freight investment': { deferred: 'a DEV scenario comparison with no player or AI executor in a generated game' },
   'Unit upgrade': { registered: true },
-  'Rest order': { deferred: 'not yet registered' },
+  'Rest order': { registered: true },
   'Diplomatic actions / requests': { registered: true },
-  'Tribute demand': { deferred: 'not yet registered; demand_tribute is not in OFFERED_DIPLOMATIC_ACTIONS' },
+  'Tribute demand': { registered: true },
   'War declaration / peace / settlement': { deferred: 'not yet registered; the war variant of every snapshot runs declareMajorWar' },
   'Great General abilities': { deferred: 'not yet registered' },
   'Air strike': { deferred: 'needs aircraft; no corpus campaign reaches flight by round 160' },
