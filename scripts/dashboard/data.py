@@ -292,14 +292,24 @@ def collect_admission(admission_root, procs, children_map, now, window='24h'):
                         active_jobs.append(entry)
                     else:
                         queued_jobs.append(entry)
+            span, _ = WINDOWS.get(window, WINDOWS['24h'])
+            cutoff = 0.0 if span is None else (now - span)
+            by_ticket = {}
             if 'history' in tables:
-                span, _ = WINDOWS.get(window, WINDOWS['24h'])
-                cutoff = 0.0 if span is None else (now - span)
                 for row in db.execute(
                     'SELECT * FROM history WHERE finished >= ? ORDER BY finished DESC LIMIT 2048',
                     (cutoff,),
                 ):
-                    history_rows.append(_normalize_history_row(row))
+                    norm = _normalize_history_row(row)
+                    by_ticket[norm['ticket']] = norm
+            if 'run_metrics' in tables:
+                for row in db.execute(
+                    'SELECT * FROM run_metrics WHERE finished >= ? ORDER BY finished DESC LIMIT 2048',
+                    (cutoff,),
+                ):
+                    norm = _normalize_history_row(row)
+                    by_ticket[norm['ticket']] = norm
+            history_rows = sorted(by_ticket.values(), key=lambda r: r['finished'], reverse=True)
             if 'passes' in tables:
                 for row in db.execute('SELECT * FROM passes ORDER BY rowid DESC LIMIT 32'):
                     passes_rows.append({
