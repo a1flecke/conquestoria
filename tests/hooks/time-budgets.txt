@@ -86,6 +86,7 @@
 9 verification-queue-time.test.sh
 2 verify-before-push-stall-retry.test.sh
 6 verify-before-push.test.sh
+5 verify-local-dashboard.test.sh
 15 verify-local-status.test.sh
 1 verify-pr.test.sh
 2 yarn-install-clean.test.sh
