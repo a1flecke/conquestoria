@@ -5,8 +5,14 @@
  * port, and the panels implement them. Split from `ports.ts` to keep both files focused; this module imports from
  * `ports.ts`, never the reverse.
  */
-import type { City, CityFocus, GameOverReason, GameState, HexCoord, ReligionBoon, ResourceType } from '@/core/types';
+import type {
+  AirBaseRef, BuildableImprovementType, City, CityFocus, DisguiseType, GameOverReason, GameState, HexCoord, ReligionBoon,
+  ResourceType, WorkerActionType,
+} from '@/core/types';
 import type { TurnSummary } from '@/core/hotseat-events';
+import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
+import type { PropagandistAction } from '@/systems/propagandist-system';
+import type { UiInteractionState } from '@/app/ui-interaction-state';
 import type { NotificationCityAction, NotificationEntry, NotificationMapTarget, PirateNotificationReview } from '@/core/notification-log';
 import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
@@ -702,6 +708,137 @@ export interface TurnFlowPanelViews {
   religionBoon(container: HTMLElement, config: ReligionBoonModalConfig): HTMLElement;
 }
 
+export interface TransportLoadOption {
+  transportId: string;
+  label: string;
+  disabled?: boolean;
+  tooltip?: string;
+}
+
+export interface TransportUnloadOption {
+  cargoUnitId: string;
+  destination: HexCoord;
+  label: string;
+}
+
+/** One entry in the cargo manifest shown in Stage 1 of the unload UX. */
+export interface CargoBoardItem {
+  cargoUnitId: string;
+  /** Display name of the cargo unit. */
+  label: string;
+  /** Number of cargo slots this unit occupies. */
+  slotCost: number;
+  /** Whether this unit can be unloaded this turn. */
+  canUnload: boolean;
+}
+
+export interface SelectedUnitInfoCallbacks {
+  onClose?: () => void;
+  onFocusMove?: () => boolean;
+  /** #544 MR2: reopens the first-time supply tutorial message on demand. */
+  onReopenSupplyTutorial?: () => void;
+  /** #544 MR4: opens the Rally auto-preview/confirm panel. */
+  onOpenRally?: (generalUnitId: string) => void;
+  /** #544 MR4: opens the Seize the Moment eligible-unit picker. */
+  onOpenSeize?: (generalUnitId: string) => void;
+  onOpenBreach?: (generalUnitId: string) => void;
+  /** #544 MR4: begins Last Stand's hex-targeting mode. */
+  onStartLastStandTargeting?: (generalUnitId: string) => void;
+  /** #544 MR4: reopens the first-time General command tutorial on demand. */
+  onReopenGeneralTutorial?: () => void;
+  /** #887 Phase B: opens the Great General Hall of Fame. */
+  onOpenHallOfFame?: () => void;
+  onFoundCity?: () => void;
+  onWorkerAction?: (action: WorkerActionType) => void;
+  onPreach?: (unitId: string, cityId: string) => void;
+  onRest?: () => void;
+  onSkipTurn?: (unitId: string) => void;
+  onDeleteUnit?: (unitId: string) => void;
+  onFortify?: (unitId: string) => void;
+  onPillage?: (unitId: string) => void;
+  /** #545 MR4 §14 stage 1: opens the strategic-launch flow for this Missile Submarine. */
+  onPrepareStrategicLaunch?: (unitId: string) => void;
+  onStartAutoExplore?: (unitId: string) => void;
+  onCancelAutoExplore?: () => void;
+  onCancelJourney?: () => void;
+  onSetDisguise?: (unitId: string, disguise: DisguiseType | null) => void;
+  onInfiltrate?: (unitId: string) => void;
+  onEmbed?: (unitId: string) => void;
+  onUpgradeUnit?: (unitId: string, cityId: string) => void;
+  onOpenStack?: (coord: HexCoord) => void;
+  onEstablishRoute?: (caravanId: string) => void;
+  onEstablishOutpost?: (unitId: string) => void;
+  onReplaceImprovement?: (action: BuildableImprovementType) => void;
+  getTransportOptions?: (unitId: string) => TransportLoadOption[];
+  /** @deprecated Use getCargoBoardInfo + onSelectCargoToUnload instead. */
+  getUnloadOptions?: (transportId: string) => TransportUnloadOption[];
+  onLoadTransport?: (unitId: string, transportId: string) => void;
+  onUnloadTransport?: (transportId: string, cargoUnitId: string, destination: HexCoord) => void;
+  /** Returns the cargo manifest for a transport unit (Stage 1 unload UX). */
+  getCargoBoardInfo?: (transportId: string) => CargoBoardItem[];
+  /** Called when the player clicks Unload for a specific cargo unit (enters Stage 2). */
+  onSelectCargoToUnload?: (transportId: string, cargoUnitId: string) => void;
+  /** Called when the player cancels an in-progress unload (Stage 2 → deselect). */
+  onCancelUnload?: () => void;
+  /**
+   * When set, the panel renders Stage 2: an instruction banner with the named
+   * unit and a Cancel button, instead of the normal cargo list.
+   */
+  pendingUnloadUnitName?: string;
+  getPirateAssaultAction?: (unitId: string) => { factionId: string; label: string } | null;
+  onOpenPirateAssault?: (factionId: string, unitId: string) => void;
+  /** Opens the persistent-network intent surface for an activated Cyber Unit. */
+  onOpenNetworkIntent?: (unitId: string) => void;
+  onUsePropagandistAction?: (unitId: string, action: PropagandistAction, cityId: string) => void;
+  onStartIntercept?: (unitId: string) => void;
+  getAirRebaseDestinations?: (unitId: string) => Array<{ base: AirBaseRef; label: string }>;
+  onRebaseAircraft?: (unitId: string, base: AirBaseRef) => void;
+  onStartAirMission?: (unitId: string, mission: 'strike' | 'recon' | 'patrol') => void;
+  onCancelAirMission?: (unitId: string) => void;
+  onStartParadrop?: (unitId: string) => void;
+  onCancelParadrop?: (unitId: string) => void;
+  onStartAirAssault?: (unitId: string) => void;
+  onCancelAirAssault?: (unitId: string) => void;
+}
+
+export interface SelectedUnitInfoPresentation {
+  waterRecovery?: LandUnitWaterRecovery;
+  hasZoneOfControlWarning?: boolean;
+  airMissionPending?: 'strike' | 'recon' | 'patrol';
+  paradropPending?: boolean;
+  airAssaultPending?: boolean;
+}
+
+export interface ContextMenuTarget {
+  unitId?: string;
+  cityId?: string;
+}
+
+export interface ContextMenuCallbacks {
+  onStartAutoExplore?: (unitId: string) => void;
+  onCancelAutoExplore?: (unitId: string) => void;
+  onCancelHoldSiege?: (unitId: string) => void;
+}
+
+/** The selected unit's info panel and its context menu (`selection-unit-commands`, `selection-automation`). */
+export interface UnitSelectionPanelViews {
+  /** Renders `unitId` into `container` (hidden when the unit is gone), wiring each command to `callbacks`. */
+  selectedUnitInfo(
+    container: HTMLElement,
+    state: GameState,
+    unitId: string,
+    callbacks: SelectedUnitInfoCallbacks,
+    presentation?: SelectedUnitInfoPresentation,
+  ): void;
+  contextMenu(
+    container: HTMLElement,
+    state: GameState,
+    target: ContextMenuTarget,
+    callbacks?: ContextMenuCallbacks,
+    interactions?: UiInteractionState,
+  ): HTMLElement;
+}
+
 export interface PanelViews {
   /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
   readonly knowledge: KnowledgePanelViews;
@@ -715,4 +852,5 @@ export interface PanelViews {
   readonly generalCommands: GeneralCommandPanelViews;
   readonly ceremonies: CeremonyPanelViews;
   readonly turnFlow: TurnFlowPanelViews;
+  readonly unitSelection: UnitSelectionPanelViews;
 }

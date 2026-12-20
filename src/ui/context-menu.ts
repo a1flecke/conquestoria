@@ -1,16 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { UiInteractionState } from '@/app/ui-interaction-state';
-
-export interface ContextMenuTarget {
-  unitId?: string;
-  cityId?: string;
-}
-
-export interface ContextMenuCallbacks {
-  onStartAutoExplore?: (unitId: string) => void;
-  onCancelAutoExplore?: (unitId: string) => void;
-  onCancelHoldSiege?: (unitId: string) => void;
-}
+import type { ContextMenuCallbacks, ContextMenuTarget } from '@/app/panel-views-port';
 
 function makeMenuButton(label: string, onClick?: () => void): HTMLButtonElement {
   const button = document.createElement('button');

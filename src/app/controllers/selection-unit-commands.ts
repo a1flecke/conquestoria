@@ -1,7 +1,7 @@
 /**
  * Unit-command callbacks (#1243), split out of `selection-controller.ts`.
  *
- * This is the `renderSelectedUnitInfo` callback set `selectUnit` wires: the
+ * This is the selected-unit panel's callback set `selectUnit` wires: the
  * unit's own actions (air missions, transport load/unload, espionage
  * disguise/infiltration/embed, outpost establishment, worker actions,
  * pillage, fortify, upgrade, rally/seize, strategic launch) plus the panel's
@@ -14,7 +14,6 @@
  * #1243: the callbacks are grouped into `selection-commands-{general,air,transport,espionage,unit-actions}.ts`.
  * Each returns a `Pick` of the callback bag, so a callback missing from the spread below is a compile error.
  */
-import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import type { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
 import { createGeneralCommands } from './selection-commands-general';
 import { createAirCommands } from './selection-commands-air';
@@ -42,7 +41,7 @@ export function renderUnitInfoWithCommands(
   const { panel, unitId, pendingUnloadUnitName, highlightResult, pendingIntent } = args;
 
   const commandArgs = { unitId, pendingUnloadUnitName };
-  renderSelectedUnitInfo(panel, session.getState(), unitId, {
+  deps.panelViews.unitSelection.selectedUnitInfo(panel, session.getState(), unitId, {
     onFocusMove: args.onFocusMove,
     ...createGeneralCommands(deps, core, commandArgs),
     ...createAirCommands(deps, core, commandArgs),
