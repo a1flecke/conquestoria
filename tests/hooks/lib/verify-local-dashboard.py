@@ -170,6 +170,71 @@ with tempfile.TemporaryDirectory() as tmp:
         finally:
             server.shutdown()
             server.server_close()
+
+        # Tailscale IP detection unit test (mocked ifconfig, no tailscale CLI needed)
+        sample_ifconfig = (
+            'lo0: flags=8049<UP,LOOPBACK,RUNNING>\n'
+            '\tinet 127.0.0.1 netmask 0xff000000\n'
+            'en0: flags=8863<UP,BROADCAST,RUNNING>\n'
+            '\tinet 192.168.1.42 netmask 0xffffff00\n'
+            'utun4: flags=8051<UP,POINTOPOINT,RUNNING>\n'
+            '\tinet 100.65.160.72 --> 100.65.160.72 netmask 0xffffffff\n'
+        )
+        with patch.object(dashboard_mod.subprocess, 'check_output', return_value=sample_ifconfig):
+            assert dashboard_mod.detect_tailscale_ip() == '100.65.160.72'
+
+        # Background lifecycle script (scripts/verify-local-dashboard.sh start|status|stop)
+        import socket
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.bind(('127.0.0.1', 0))
+            bg_port = probe.getsockname()[1]
+
+        bg_state = tmp_path / 'bg-dashboard-state'
+        bg_env = os.environ.copy()
+        bg_env['VERIFY_DASHBOARD_STATE_DIR'] = str(bg_state)
+        bg_env['VERIFY_DASHBOARD_HOST'] = '127.0.0.1'
+        bg_env['VERIFY_DASHBOARD_PORT'] = str(bg_port)
+        ctl = str(SCRIPTS / 'verify-local-dashboard.sh')
+
+        def run_ctl(action):
+            return subprocess.run(['sh', ctl, action], env=bg_env, capture_output=True, text=True, check=True)
+
+        try:
+            r1 = run_ctl('start')
+            assert f'http://127.0.0.1:{bg_port}' in r1.stdout, r1.stdout
+            rec_text = (bg_state / 'record').read_text(encoding='utf-8')
+            pid_line = [ln for ln in rec_text.splitlines() if ln.startswith('pid=')][0]
+            bg_pid = int(pid_line.split('=', 1)[1])
+
+            # Server responds over HTTP
+            st, _ = http_json(f'http://127.0.0.1:{bg_port}/api/state?window=1h&slice=kind')
+            assert st == 200
+
+            # Second start is idempotent and reuses the same PID
+            r2 = run_ctl('start')
+            assert 'already running' in r2.stdout and f'pid {bg_pid}' in r2.stdout, r2.stdout
+
+            # Status reports running + PID
+            rs = run_ctl('status')
+            assert 'running' in rs.stdout and f'pid {bg_pid}' in rs.stdout, rs.stdout
+
+            # Stop terminates the recorded PID and removes record
+            rstop = run_ctl('stop')
+            assert f'pid {bg_pid}' in rstop.stdout, rstop.stdout
+            assert not (bg_state / 'record').exists()
+
+            # Repeated stop is a clean no-op
+            rstop2 = run_ctl('stop')
+            assert 'not running' in rstop2.stdout, rstop2.stdout
+
+            # Reused-PID safety: stop must NEVER kill an unrelated process recorded in record
+            (bg_state / 'record').write_text(f'pid={unowned.pid}\nhost=127.0.0.1\nport={bg_port}\n', encoding='utf-8')
+            rguard = run_ctl('stop')
+            assert 'not running' in rguard.stdout, rguard.stdout
+            assert unowned.poll() is None, 'stop must not kill an unrelated process'
+            assert not (bg_state / 'record').exists()
+        finally:
+            subprocess.run(['sh', ctl, 'stop'], env=bg_env, capture_output=True, text=True, check=False)
     finally:
         for proc in (victim, unowned):
             if proc.poll() is None:
