@@ -1,5 +1,6 @@
 /** Turn advancement: `endTurn`, the hot-seat handoff, and entering a viewer's turn. The other slices are in `turn-*.ts`. */
 import type { GameState } from '@/core/types';
+import { reportHandledFailure } from '@/app/diagnostics-journal';
 import {
   getNextActiveHumanPlayerId,
   isActiveHumanRoundComplete,
@@ -273,6 +274,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     try {
       await deps.saves.autoSave(state);
     } catch (err) {
+      reportHandledFailure(err, 'turn-flow:solo-autosave', 'save-failure');
       console.error('[endTurn] completed round could not be saved:', err);
       deps.showNotification(
         `Turn ${state.turn} could not be saved. End Turn will retry the save before the next round.`,
@@ -300,7 +302,10 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     const soloMoves = captureAIMoves(() => {
       notifier.withHappenedTurn(roundTurn, () => {
         const errors = result.events.commitTo(bus);
-        if (errors.length > 0) console.error('[endTurn] Buffered round events failed to dispatch.', errors);
+        if (errors.length > 0) {
+          for (const err of errors) reportHandledFailure(err, 'turn-flow:event-dispatch');
+          console.error('[endTurn] Buffered round events failed to dispatch.', errors);
+        }
       });
     });
 

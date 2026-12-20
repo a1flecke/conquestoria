@@ -547,4 +547,21 @@ describe('pause menu keyboard and focus contract (#1459)', () => {
     expect(rerendered.querySelector<HTMLButtonElement>('[data-pause-filter="difficulty"]')?.getAttribute('aria-pressed')).toBe('true');
     expect(visibleGroups(rerendered)).toEqual(['difficulty', 'difficulty']);
   });
+
+  it('#1997: renders Export diagnostics button with 44px touch target and reports export status', async () => {
+    const onExportDiagnostics = vi.fn(async () => ({ status: 'success' as const }));
+    const overlay = showPauseMenu(document.body, makeCallbacks({ onExportDiagnostics }));
+
+    const exportBtn = overlay.querySelector<HTMLButtonElement>('[data-pause-action="export-diagnostics"]');
+    expect(exportBtn).not.toBeNull();
+    expect(exportBtn?.type).toBe('button');
+    expect(exportBtn?.style.minHeight).toBe('44px');
+    expect(exportBtn?.textContent).toBe('Export diagnostics');
+
+    exportBtn!.click();
+    await vi.waitFor(() => {
+      expect(onExportDiagnostics).toHaveBeenCalledTimes(1);
+      expect(overlay.querySelector('[data-role="diagnostics-export-status"]')?.textContent).toBe('Diagnostics exported.');
+    });
+  });
 });

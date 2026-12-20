@@ -2,6 +2,7 @@ import type { SaveSlotMeta, GameState } from '@/core/types';
 import type { SaveEntrySource, SaveEpic, SaveRepository } from '@/app/ports';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
+import { reportHandledFailure } from '@/app/diagnostics-journal';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
 
 export type SavePanelStorage = Pick<
@@ -219,7 +220,8 @@ export async function createSavePanel(
     setStatus('');
     try {
       await action();
-    } catch {
+    } catch (error) {
+      reportHandledFailure(error, 'save-panel:load-campaign');
       if (panel.isConnected) {
         setStatus('Could not load this campaign. Please try again.');
       }
@@ -261,6 +263,8 @@ export async function createSavePanel(
         pendingMessage: 'Saving…',
         failureMessage: 'Could not save your game. Your campaign is unchanged. Please try again or cancel.',
         focusOnError: () => lastSaveInvoker,
+        diagnosticsContext: 'save-panel:save-slot',
+        diagnosticsKind: 'save-failure',
       })
     : null;
   // The new-save target is fixed on the first attempt so a retry rewrites the
@@ -297,7 +301,10 @@ export async function createSavePanel(
   panel.querySelector('#btn-export-save')?.addEventListener('click', () => {
     setStatus('');
     void storage.exportMostRecentAutoSaveToFile().then(result => {
-      if (result.status === 'error') setStatus(result.message);
+      if (result.status === 'error') {
+        reportHandledFailure(new Error(result.message), 'save-panel:export-save', 'save-failure');
+        setStatus(result.message);
+      }
     });
   });
 
@@ -310,6 +317,7 @@ export async function createSavePanel(
         return;
       }
       if (result.status === 'error') {
+        reportHandledFailure(new Error(result.message), 'save-panel:import-save', 'save-failure');
         setStatus(result.message);
         return;
       }

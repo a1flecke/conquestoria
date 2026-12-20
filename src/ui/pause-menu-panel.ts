@@ -1,3 +1,4 @@
+import type { SaveFileExportOutcome } from '@/app/ports';
 import { createSavePanel, type SavePanelStorage } from '@/ui/save-panel';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
 import { markModal } from '@/ui/modal-contract';
@@ -48,6 +49,8 @@ export interface PauseMenuCallbacks {
   onChangeSuperweaponsPreference: (preference: 'off' | 'on') => void;
   // #1995: read and clear the device-local save-check (invariant) journal.
   saveHealth: InvariantJournalSectionDeps;
+  // #1997: export local diagnostics bundle (save + journal + build ID).
+  onExportDiagnostics?: () => Promise<SaveFileExportOutcome>;
 }
 
 type PauseSectionFilter = 'all' | 'difficulty' | 'audio' | 'gameplay' | 'save-health';
@@ -510,6 +513,47 @@ function buildMainView(
   newGameBtn.addEventListener('click', () => buildConfirmView(panel, body, container, callbacks, options));
   body.appendChild(newGameBtn);
 
+  if (callbacks.onExportDiagnostics) {
+    const exportDiagnostics = callbacks.onExportDiagnostics;
+    const diagnosticsBtn = createGameButton('Export diagnostics', 'secondary');
+    diagnosticsBtn.dataset.pauseAction = 'export-diagnostics';
+    diagnosticsBtn.style.width = '100%';
+    diagnosticsBtn.style.marginTop = '8px';
+    const diagnosticsStatus = document.createElement('p');
+    diagnosticsStatus.dataset.role = 'diagnostics-export-status';
+    diagnosticsStatus.setAttribute('role', 'status');
+    diagnosticsStatus.setAttribute('aria-live', 'polite');
+    diagnosticsStatus.hidden = true;
+    Object.assign(diagnosticsStatus.style, { margin: '6px 0 0', fontSize: '12px', color: '#d9c58b' });
+    let exporting = false;
+    diagnosticsBtn.addEventListener('click', () => {
+      if (exporting) return;
+      exporting = true;
+      diagnosticsBtn.disabled = true;
+      diagnosticsStatus.textContent = 'Exporting diagnostics…';
+      diagnosticsStatus.hidden = false;
+      void exportDiagnostics()
+        .then(result => {
+          if (result.status === 'success') {
+            diagnosticsStatus.textContent = 'Diagnostics exported.';
+          } else if (result.status === 'cancelled') {
+            diagnosticsStatus.textContent = '';
+            diagnosticsStatus.hidden = true;
+          } else {
+            diagnosticsStatus.textContent = result.message;
+          }
+        })
+        .catch(() => {
+          diagnosticsStatus.textContent = 'Could not export diagnostics.';
+        })
+        .finally(() => {
+          exporting = false;
+          diagnosticsBtn.disabled = false;
+        });
+    });
+    body.append(diagnosticsBtn, diagnosticsStatus);
+  }
+
   const filterBar = document.createElement('div');
   filterBar.dataset.pauseFilters = 'true';
   Object.assign(filterBar.style, {
@@ -663,6 +707,8 @@ function buildConfirmView(
     pendingMessage: 'Saving your game…',
     failureMessage: 'Could not save your game, so your current campaign was kept. Try again, or choose Discard or Cancel.',
     focusOnError: () => saveAndStart,
+    diagnosticsContext: 'pause-menu:autosave-before-new-game',
+    diagnosticsKind: 'save-failure',
   });
   saveAndStart.addEventListener('click', () => {
     void autosaveAction.run(() => callbacks.autoSave()).then(saved => {

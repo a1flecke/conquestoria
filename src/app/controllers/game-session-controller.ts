@@ -25,7 +25,7 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import type { EventBus } from '@/core/event-bus';
 import type { AdvisorSystem } from '@/app/advisor-system';
-import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore } from '@/app/ports';
+import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveFileExportOutcome, SaveRepository, SelectionStore } from '@/app/ports';
 import type { VictoryProgressSection } from '@/app/panel-views-port';
 import type { PanelHost } from '@/app/panel-host';
 import type { PanelRouter } from '@/app/panel-router';
@@ -147,6 +147,8 @@ export interface GameSessionControllerDeps {
   readonly setNotifier: (notifier: Notifier) => void;
   readonly focusNotificationTarget: (target: Parameters<Notifier['toast']>[2]) => void;
   readonly openCityPanelForCity?: (city: City) => void;
+  /** #1997: export the local diagnostics bundle (save + journal + build ID). */
+  readonly exportDiagnostics?: () => Promise<SaveFileExportOutcome>;
   /** Absent in production builds; see `GameSessionDevHarness`. */
   readonly devHarness?: () => Promise<GameSessionDevHarness>;
 }
@@ -230,6 +232,17 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
             readJournal: () => deps.saves.readInvariantJournal(),
             clearJournal: () => deps.saves.clearInvariantJournal(),
           },
+          onExportDiagnostics: deps.exportDiagnostics
+            ? async () => {
+              const result = await deps.exportDiagnostics!();
+              if (result.status === 'success') {
+                deps.showNotification('Diagnostics exported.', 'info');
+              } else if (result.status === 'error') {
+                deps.showNotification(result.message, 'warning');
+              }
+              return result;
+            }
+            : undefined,
           onOpenBestiary: () => deps.router.open('bestiary'),
           opponentChallenge: resolveOpponentChallenge(deps.session.getState()),
           pendingOpponentChallenge: deps.session.getState().pendingOpponentChallenge,

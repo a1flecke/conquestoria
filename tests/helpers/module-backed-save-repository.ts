@@ -18,5 +18,8 @@ export function createModuleBackedSaveRepository(): SaveRepository {
     importSaveFromFile: async () => ({ status: 'cancelled' }),
     readInvariantJournal: () => saveManager.readInvariantJournal(),
     clearInvariantJournal: () => saveManager.clearInvariantJournal(),
+    readDiagnosticsJournal: () => saveManager.readDiagnosticsJournal(),
+    writeDiagnosticsJournal: entries => saveManager.writeDiagnosticsJournal(entries),
+    clearDiagnosticsJournal: () => saveManager.clearDiagnosticsJournal(),
   };
 }

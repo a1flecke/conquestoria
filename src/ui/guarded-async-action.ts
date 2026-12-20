@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { reportHandledFailure } from '@/app/diagnostics-journal';
 export interface GuardedAsyncActionOptions {
   /** Controls to lock while the action is pending; read fresh on every run. */
   controls: () => HTMLButtonElement[];
@@ -16,6 +17,9 @@ export interface GuardedAsyncActionOptions {
   failureMessage: string | ((error: unknown) => string);
   /** Receives focus after a failure so keyboard users land on the retry. */
   focusOnError: () => HTMLElement | null;
+  /** Optional context tag for the local diagnostics journal (#1997). */
+  diagnosticsContext?: string;
+  diagnosticsKind?: 'handled-failure' | 'save-failure';
 }
 
 export interface GuardedAsyncAction {
@@ -49,6 +53,11 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
         options.busyTarget.setAttribute('aria-busy', 'false');
         return true;
       } catch (error) {
+        reportHandledFailure(
+          error,
+          options.diagnosticsContext ?? 'guarded-async-action',
+          options.diagnosticsKind ?? 'handled-failure',
+        );
         controls.forEach((control, index) => { control.disabled = requireIndex(priorDisabled, index); });
         options.status.textContent = '';
         options.busyTarget.setAttribute('aria-busy', 'false');
