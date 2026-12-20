@@ -13,8 +13,9 @@ SCRIPT="$ROOT/scripts/opencode-remote.sh"
 }
 
 tmpdir="$(mktemp -d)"
-# Stop a fake caffeinate a failing scenario left running before removing its state (#2085).
-trap 'if [ -s "$tmpdir/state/caffeinate.pid" ]; then kill "$(cat "$tmpdir/state/caffeinate.pid")" 2>/dev/null || true; fi; rm -rf "$tmpdir"' EXIT
+# Stop every fake caffeinate this test started, whether or not a scenario's stop reached it,
+# before removing its state (#2085).
+trap 'if [ -s "$tmpdir/caffeinate.pids" ]; then while read -r fake; do kill "$fake" 2>/dev/null || true; done < "$tmpdir/caffeinate.pids"; fi; rm -rf "$tmpdir"' EXIT
 bin="$tmpdir/bin"
 mkdir -p "$bin"
 call_log="$tmpdir/calls.log"
@@ -63,16 +64,16 @@ cat > "$bin/lsof" <<'EOF'
 printf '%s\n' "${LISTENER:-opencode 42 user 7u IPv4 0x0 0t0 TCP 127.0.0.1:49374 (LISTEN)}"
 EOF
 
+mkfifo "$tmpdir/caffeinate.fifo"
 cat > "$bin/caffeinate" <<'EOF'
 #!/bin/sh
 printf 'caffeinate %s\n' "$*" >> "$CALL_LOG"
-# One process that ends on TERM, like the real caffeinate: `kill <pid>` from
-# stop_owned_caffeinate must not strand a `sleep` child (#2085). The sleep runs
-# in the background so `wait` returns to the trap at once.
-trap 'kill "$child" 2>/dev/null; exit 0' TERM INT
-sleep 30 &
-child=$!
-wait "$child"
+printf '%s\n' "$$" >> "$FAKE_CAFFEINATE_PIDS"
+# One process with no child that ends on TERM, like the real caffeinate (#2085). A
+# background `sleep` child was stranded when TERM landed before its pid was recorded;
+# a builtin `read` on a fifo nobody writes blocks without starting any process.
+exec 3<>"$FAKE_CAFFEINATE_FIFO"
+read -r _ <&3
 EOF
 
 cat > "$bin/gh" <<'EOF'
@@ -123,6 +124,8 @@ run() {
     FIREWALL_BIN="$bin/socketfilterfw" \
     OPENCODE_REMOTE_STATE_DIR="$state_dir" \
     CALL_LOG="$call_log" \
+    FAKE_CAFFEINATE_PIDS="$tmpdir/caffeinate.pids" \
+    FAKE_CAFFEINATE_FIFO="$tmpdir/caffeinate.fifo" \
     "$SCRIPT" "$@"
 }
 
