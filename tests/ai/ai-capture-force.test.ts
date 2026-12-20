@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { CAPTURE_FORCE_MAX_FRONTLINE, captureForceRoles } from '@/ai/ai-capture-force';
+import { createNewGame } from '@/core/game-state';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/core/opponent-challenge';
+import type { GameState, HexCoord } from '@/core/types';
+import { foundCity } from '@/systems/city-system';
+import type { PerceivedCity, PerceivedUnit } from '@/systems/viewer-military-intel';
+
+const AI = 'ai-1';
+const HUMAN = 'player';
+const CITY_AT: HexCoord = { q: 8, r: 4 };
+
+function cityState(): { state: GameState; city: PerceivedCity & { position: HexCoord } } {
+  const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Force', seed: 'capture-force' });
+  state.opponentChallenge = 'standard';
+  state.units = {};
+  state.cities = {};
+  for (const tile of Object.values(state.map.tiles)) {
+    tile.terrain = 'grassland';
+    tile.owner = null;
+  }
+  const real = foundCity(HUMAN, CITY_AT, state.map, state.idCounters);
+  state.cities[real.id] = real;
+  const city: PerceivedCity & { position: HexCoord } = { id: real.id, owner: HUMAN, position: CITY_AT, confidence: 'visible', observedTurn: state.turn, defense: 'open', hpBand: 'healthy' };
+  return { state, city };
+}
+
+const garrison = (type: PerceivedUnit['type']): PerceivedUnit => ({
+  id: 'garrison', owner: HUMAN, type, position: CITY_AT, lastSeenTurn: 1, confidence: 'visible', healthBand: 'healthy',
+});
+
+describe('captureForceRoles (#1934)', () => {
+  it('sends more than two warriors against a warrior holding a city', () => {
+    // lh-hotseat-medium: two warriors fought one in its city for 240 rounds. Each attack cost about 32 health for 17.
+    const { state, city } = cityState();
+
+    const roles = captureForceRoles({ state, civId: AI, city, garrison: garrison('warrior'), trainableTypes: ['warrior'] });
+
+    expect(roles.capture).toBe(1);
+    expect(roles.frontline).toBeGreaterThan(2);
+    expect(roles.frontline).toBeLessThanOrEqual(CAPTURE_FORCE_MAX_FRONTLINE);
+  });
+
+  it('asks the same force at every difficulty, one every tier can field', () => {
+    const { state, city } = cityState();
+    const asked = (['explorer', 'standard', 'veteran'] as const).map(challenge => {
+      state.opponentChallenge = challenge;
+      return captureForceRoles({ state, civId: AI, city, garrison: garrison('warrior'), trainableTypes: ['warrior'] });
+    });
+
+    expect(new Set(asked.map(roles => JSON.stringify(roles))).size).toBe(1);
+    expect(Math.min(...Object.values(OPPONENT_CHALLENGE_PROFILES).map(profile => profile.maxPrimaryForce)))
+      .toBe(CAPTURE_FORCE_MAX_FRONTLINE);
+  });
+
+  it('keeps the minimum force when the attacker clearly outclasses the garrison', () => {
+    const { state, city } = cityState();
+
+    expect(captureForceRoles({ state, civId: AI, city, garrison: garrison('warrior'), trainableTypes: ['warrior', 'swordsman'] }))
+      .toEqual({ frontline: 2, capture: 1 });
+  });
+
+  it('asks only for a captor at an open city with no garrison seen', () => {
+    const { state, city } = cityState();
+
+    expect(captureForceRoles({ state, civId: AI, city, garrison: undefined, trainableTypes: ['warrior'] })).toEqual({ capture: 1 });
+  });
+
+  it('keeps the old fixed force when it cannot price the fight', () => {
+    const { state, city } = cityState();
+
+    expect(captureForceRoles({ state, civId: AI, city: { ...city, defense: 'fortified' }, garrison: undefined, trainableTypes: ['warrior'] }))
+      .toEqual({ frontline: 2, capture: 1 });
+    expect(captureForceRoles({ state, civId: AI, city, garrison: garrison(null), trainableTypes: ['warrior'] }))
+      .toEqual({ frontline: 2, capture: 1 });
+    expect(captureForceRoles({ state, civId: AI, city, garrison: garrison('warrior'), trainableTypes: [] }))
+      .toEqual({ frontline: 2, capture: 1 });
+  });
+});

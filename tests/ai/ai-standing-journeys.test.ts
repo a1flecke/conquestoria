@@ -1,13 +1,77 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startSideSettlerJourney, stationHomeGuards } from '@/ai/ai-standing-journeys';
+import { startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from '@/ai/ai-standing-journeys';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/systems/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
-import type { HexCoord } from '@/core/types';
+import type { HexCoord, GameState, UnitLandSupplyStatus } from '@/core/types';
 import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
+
+describe('startRecoveryJourneys (#1934)', () => {
+  function recoveryState(): { state: GameState; civId: string; city: HexCoord; field: HexCoord } {
+    const state = createNewGame(undefined, 'recovery-journey', 'small');
+    const civ = state.civilizations['ai-1']!;
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    for (const coord of mapHexesInRange(state.map, anchor, 6)) {
+      state.map.tiles[hexKey(coord)] = { ...state.map.tiles[hexKey(coord)]!, terrain: 'grassland', owner: null, wonder: null };
+      civ.visibility.tiles[hexKey(coord)] = 'visible';
+    }
+    for (const id of Object.keys(state.units)) {
+      if (mapDistance(state.map, state.units[id]!.position, anchor) <= 6 || state.units[id]!.owner === civ.id) delete state.units[id];
+    }
+    civ.units = [];
+    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    const field = mapHexesInRange(state.map, anchor, 4)
+      .filter(coord => mapDistance(state.map, coord, anchor) === 4)
+      .sort((left, right) => hexKey(left).localeCompare(hexKey(right)))[0]!;
+    return { state, civId: civ.id, city: anchor, field };
+  }
+  const supply = (state: UnitLandSupplyStatus['state']): UnitLandSupplyStatus =>
+    ({ state, hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 });
+  const place = (state: GameState, civId: string, id: string, position: HexCoord, landSupply: UnitLandSupplyStatus) => {
+    state.units[id] = { ...createUnit('warrior', civId, position, state.idCounters), id, health: 37, landSupply };
+    state.civilizations[civId]!.units.push(id);
+  };
+
+  it('walks a recovering unit that cannot heal where it stands home to its city', () => {
+    // lh-hotseat-medium: a warrior at 37 health in severe supply stood beside the city ai-2 was besieging. Below the
+    // retreat line no plan takes it, and out of supply it never heals, so it held the only approach for 150 rounds.
+    const { state, civId, city, field } = recoveryState();
+    place(state, civId, 'wounded', field, supply('severe'));
+
+    const { state: next, journeyingUnitIds } = startRecoveryJourneys(state, civId, new Set(['wounded']));
+
+    expect(next.units['wounded']!.automation).toEqual({ mode: 'journey', destination: city });
+    expect([...journeyingUnitIds]).toEqual(['wounded']);
+  });
+
+  it('leaves a recovering unit that heals where it stands, and a unit that is not recovering', () => {
+    const { state, civId, field } = recoveryState();
+    place(state, civId, 'resting', field, supply('full'));
+    place(state, civId, 'healthy', mapNeighbors(state.map, field)[0]!, supply('severe'));
+
+    const { state: next, journeyingUnitIds } = startRecoveryJourneys(state, civId, new Set(['resting']));
+
+    expect(next.units['resting']!.automation).toBeUndefined();
+    expect(next.units['healthy']!.automation).toBeUndefined();
+    expect(journeyingUnitIds.size).toBe(0);
+  });
+
+  it('keeps a journey already under way', () => {
+    const { state, civId, field } = recoveryState();
+    place(state, civId, 'walking', field, supply('severe'));
+    const elsewhere = mapNeighbors(state.map, field)[0]!;
+    state.units['walking'] = { ...state.units['walking']!, automation: { mode: 'journey', destination: elsewhere } };
+
+    const { state: next } = startRecoveryJourneys(state, civId, new Set(['walking']));
+
+    expect(next.units['walking']!.automation).toEqual({ mode: 'journey', destination: elsewhere });
+  });
+});
 
 describe('stationHomeGuards (#1704, #1934)', () => {
   it('keeps a city\'s only soldier in it at war, where at peace it roams (#1934)', () => {

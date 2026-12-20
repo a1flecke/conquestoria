@@ -1940,3 +1940,48 @@ describe('#1124 mobilization deadline semantics', () => {
     expect(after).toBe(before);
   });
 });
+
+describe('a capture force gathers before it advances (#1934)', () => {
+  // lh-hotseat-medium: ai-2 fought an idle one-warrior seat for 240 rounds without taking it. Its first warrior walked
+  // to the city alone while the plan was still mobilizing, ran out of supply there, and the half-severe rule withdrew
+  // the whole plan just as the second warrior arrived. Over and over.
+  function gatheringState(): { state: GameState; plan: AIStrategicPlan } {
+    let state = makeState();
+    state.opponentChallenge = 'standard';
+    for (const tile of Object.values(state.map.tiles)) tile.regionKey = 'continent-0';
+    addCity(state, 'staging-home', AI, { q: 0, r: 2 });
+    const target = addCity(state, 'staging-target', HUMAN, { q: 10, r: 2 });
+    state = refreshLastSeenPresentationsForCiv(state, AI);
+    const plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position }, ['leader', 'straggler'], {
+      phase: 'mobilizing', createdTurn: state.turn - 5, requiredRoles: { frontline: 2, capture: 1 },
+    });
+    return { state, plan };
+  }
+
+  it('stays mobilizing while a unit is away from the staging city', () => {
+    const { state, plan } = gatheringState();
+    addUnit(state, 'leader', 'warrior', AI, { q: 9, r: 2 });
+    addUnit(state, 'straggler', 'warrior', AI, { q: 0, r: 3 });
+
+    expect(nextPlanPhase(state, plan, ['leader', 'straggler'], [], buildMajorCivPerception(state, AI))).toBe('mobilizing');
+  });
+
+  it('advances once the force has gathered at the staging city', () => {
+    const { state, plan } = gatheringState();
+    addUnit(state, 'leader', 'warrior', AI, { q: 1, r: 2 });
+    addUnit(state, 'straggler', 'warrior', AI, { q: 0, r: 3 });
+
+    expect(nextPlanPhase(state, plan, ['leader', 'straggler'], [], buildMajorCivPerception(state, AI))).toBe('advancing');
+  });
+
+  it('walks a mobilizing unit to the staging city, not to the target', () => {
+    const { state, plan } = gatheringState();
+    addUnit(state, 'leader', 'warrior', AI, { q: 5, r: 2 });
+    addUnit(state, 'straggler', 'warrior', AI, { q: 0, r: 3 });
+
+    const result = processMajorCivStrategicTurn(state, prepared(state, plan), new EventBus());
+
+    const leader = result.state.units.leader!;
+    expect(hexDistance(leader.position, { q: 0, r: 2 })).toBeLessThan(5);
+  });
+});

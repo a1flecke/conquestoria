@@ -1505,6 +1505,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
    * behind the arms-smuggling, revolt, quest-reward, returning-spy and stampede fixes.
    */
   const REVIEWED_CREATE_UNIT_CALLERS: Record<string, string> = {
+    'src/ai/ai-capture-force.ts': 'a forecast attacker and the seen garrison, priced and never placed (#1934)',
     'src/ai/ai-production-scoring.ts': 'a forecast unit in a projected copy of the state, never committed',
     'src/ai/basic-ai.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/app/controllers/espionage-panel-actions-controller.ts': 'exfiltrate / recall return through findSpyReturnTile',

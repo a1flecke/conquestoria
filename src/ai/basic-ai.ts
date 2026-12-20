@@ -19,7 +19,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
-import { startPathfinderJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
+import { startPathfinderJourneys, startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
 import {
@@ -889,6 +889,8 @@ function processAITurnInternal(
     newState = move.state;
     homewardShipIds.add(unitId);
   }
+  // #1934: and a wounded land unit no plan owns walks home when it cannot heal where it stands.
+  newState = startRecoveryJourneys(newState, civId, new Set(preparedForTurn.assignments.recoveryUnitIds)).state;
   civ = requireIndex(newState.civilizations, civId);
 
   const pathfinders = startPathfinderJourneys(newState, civId, preparedForTurn.pathfinderJourneys ?? [], assignedThisRound, bus);
