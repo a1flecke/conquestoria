@@ -1,6 +1,7 @@
 import type { HomelandBand, HomelandChoice } from '@/core/types/homeland';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
+import type { HomelandPanelHandlers } from '@/app/panel-views-port';
 
 /**
  * The turn-1 homeland choice (#1837, phase C): the homelands a player may settle, each a card with what the land is
@@ -8,12 +9,6 @@ import { createGameButton } from '@/ui/ui-kit';
  * the player can change their mind until the first city is founded. A card sits at the bottom of the screen rather than
  * covering the map. All text is set with textContent.
  */
-
-export interface HomelandPanelHandlers {
-  /** The player picked a homeland other than the current one. */
-  onChoose: (index: number) => void;
-  onClose: () => void;
-}
 
 const BAND_LABEL: Record<HomelandBand, string> = { lean: 'Lean', fair: 'Fair', rich: 'Rich' };
 

@@ -7,7 +7,7 @@
  */
 import type {
   AirBaseRef, BuildableImprovementType, City, CityFocus, DisguiseType, GameOverReason, GameState, HexCoord, ReligionBoon,
-  ResourceType, WorkerActionType,
+  ResourceType, TradeRouteModeId, WorkerActionType,
 } from '@/core/types';
 import type { TurnSummary } from '@/core/hotseat-events';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
@@ -16,7 +16,8 @@ import type { UiInteractionState } from '@/app/ui-interaction-state';
 import type { NotificationCityAction, NotificationEntry, NotificationMapTarget, PirateNotificationReview } from '@/core/notification-log';
 import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
-import type { CommerceResourcePolicy } from '@/core/types/commerce';
+import type { CommerceResourcePolicy, ResourceProcurementTerms } from '@/core/types/commerce';
+import type { HomelandChoice } from '@/core/types/homeland';
 import type { RouteControlAction } from '@/systems/trade-route-lifecycle';
 import type { EspionagePanelCallbacks } from '@/app/view-models/espionage-panel-model';
 import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/app/view-models/network-panel-model';
@@ -164,10 +165,28 @@ export interface MarketplaceCallbacks {
 }
 
 /** The Diplomacy and Marketplace panels (`diplomacy-trade-panel-actions-controller`). */
+/** The procurement terms a trade route is created with (#1504). */
+export interface RouteProcurementDraft {
+  procurement: ResourceProcurementTerms;
+  /** Omitted when unchanged; null explicitly removes the limit. */
+  roundBudget?: number | null;
+  treasuryFloor?: number;
+  detourRounds: number;
+}
+
+export type EstablishRouteHandler = (
+  toCityId: string,
+  originCityId: string,
+  mode: TradeRouteModeId,
+  procurement?: RouteProcurementDraft,
+) => void;
+
 export interface DiplomacyTradePanelViews {
   diplomacy(container: HTMLElement, state: GameState, callbacks: DiplomacyPanelCallbacks): HTMLElement;
   /** Null when the viewer has nothing to trade, so no panel opened. */
   marketplace(container: HTMLElement, state: GameState, callbacks: MarketplaceCallbacks): HTMLElement | null;
+  /** The trade-route chooser for `caravanUnitId`; shows only destinations the viewer has discovered. */
+  establishRoute(container: HTMLElement, state: GameState, caravanUnitId: string, onEstablish: EstablishRouteHandler): void;
 }
 
 /**
@@ -691,6 +710,12 @@ export interface ReligionBoonModalConfig {
   onChooseBoon: (boon: ReligionBoon) => void;
 }
 
+export interface HomelandPanelHandlers {
+  /** The player picked a homeland other than the current one. */
+  onChoose: (index: number) => void;
+  onClose: () => void;
+}
+
 /** The screens the turn flow and campaign entry raise between turns (`turn-flow-controller`, `turn-required-choices`,
  * `campaign-entry-controller`). */
 export interface TurnFlowPanelViews {
@@ -706,6 +731,8 @@ export interface TurnFlowPanelViews {
   /** Removes the Tech and City panels, so a required choice is never stacked over them. */
   closePlanningPanels(root: ParentNode): void;
   religionBoon(container: HTMLElement, config: ReligionBoonModalConfig): HTMLElement;
+  /** The turn-1 homeland choice (#1837). */
+  homelandChoice(container: HTMLElement, choice: HomelandChoice, handlers: HomelandPanelHandlers): HTMLElement;
 }
 
 export interface TransportLoadOption {

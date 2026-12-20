@@ -27,6 +27,7 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import type { EventBus } from '@/core/event-bus';
 import type { GameSession, SaveRepository } from '@/app/ports';
+import type { PanelViews } from '@/app/panel-views-port';
 import type { SelectionController } from '@/app/controllers/selection-controller';
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
@@ -56,7 +57,6 @@ import {
   setMinorCivWarState,
 } from '@/systems/minor-civ-actions';
 import { applyOpportunisticWarPenaltyIfCrisisStruck, applySendAid, canSendAid } from '@/systems/crisis-interaction-system';
-import { openEstablishRoutePanel, type RouteProcurementDraft } from '@/ui/establish-route-panel';
 import { getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { saveTradeRouteChange } from './trade-route-save';
@@ -88,6 +88,8 @@ export interface DiplomacyActionsControllerDeps {
   readonly bus: EventBus;
   readonly selectionController: Pick<SelectionController, 'selectUnit'>;
   readonly uiLayer: HTMLDivElement;
+  /** #2056 B4: the trade-route chooser a caravan's Establish Route opens. */
+  readonly panelViews: Pick<PanelViews, 'diplomacyTrade'>;
   readonly showNotification: (message: string, type?: 'info' | 'success' | 'warning') => void;
   /** `PanelActionsController`'s function (phase 10b-b/c/d) -- injected to avoid a forward reference. */
   readonly openDiplomacyPanel: () => void;
@@ -356,7 +358,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       deps.showNotification(TRADE_ROUTE_DENIAL_MESSAGES[readiness.reason], 'warning');
       return;
     }
-    openEstablishRoutePanel(deps.uiLayer, state, caravanId, (toCityId, originCityId, mode, draft: RouteProcurementDraft | undefined) => {
+    deps.panelViews.diplomacyTrade.establishRoute(deps.uiLayer, state, caravanId, (toCityId, originCityId, mode, draft) => {
       // #1500 MR03: the executor returns a typed refusal instead of throwing, so a stale chooser
       // callback (war declared, slot taken, off-turn) shows the entitled reason and mutates nothing.
       const before = deps.session.getState();

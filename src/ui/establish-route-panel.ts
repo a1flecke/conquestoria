@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, TradeRouteModeId } from '@/core/types';
-import type { ResourceProcurementTerms, TradeGoodId } from '@/core/types/commerce';
+import type { TradeGoodId } from '@/core/types/commerce';
 import { getResourceDefinition } from '@/systems/resource-source-eligibility';
 import { getTradeCargoCapacity } from '@/systems/trade-role-targeting';
 import { findTradeGood, type TradeGoodDefinition } from '@/systems/trade-good-definitions';
@@ -32,6 +32,7 @@ import { ROUTE_CONTROL_NOTIFICATIONS } from '@/systems/trade-route-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
+import type { EstablishRouteHandler, RouteProcurementDraft } from '@/app/panel-views-port';
 
 /**
  * The trade-route chooser (#1500 MR03, extended by #1504 MR07).
@@ -45,21 +46,6 @@ import { markModal } from '@/ui/modal-contract';
  * selected destination shows cost, expected return, travel time and known danger before Confirm.
  * Route options describe the cancel/return consequence.
  */
-export interface RouteProcurementDraft {
-  procurement: ResourceProcurementTerms;
-  /** Omitted when unchanged; null explicitly removes the limit. */
-  roundBudget?: number | null;
-  treasuryFloor?: number;
-  detourRounds: number;
-}
-
-export type EstablishRouteHandler = (
-  toCityId: string,
-  originCityId: string,
-  mode: TradeRouteModeId,
-  procurement?: RouteProcurementDraft,
-) => void;
-
 const SECTION_LABEL = 'font-size:11px;text-transform:uppercase;color:#bfcbd8;padding:8px 0 4px;letter-spacing:0.05em;';
 
 const RECOMMENDATION_HEADING: Record<TradeRouteRecommendationKind, string> = {

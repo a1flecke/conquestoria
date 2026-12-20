@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, vi, afterEach } from 'vitest';
+import { panelViews } from '@/ui/panel-views';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
@@ -68,6 +69,7 @@ const surface: ViewerSurface<World, unknown> = {
       bus,
       selectionController: { selectUnit: vi.fn() },
       uiLayer: document.createElement('div'),
+      panelViews,
       showNotification: (message: string, type?: string) => { toasts.push([type ?? 'info', message]); },
       openDiplomacyPanel: () => { panelRefreshes += 1; },
     } as unknown as DiplomacyActionsControllerDeps;

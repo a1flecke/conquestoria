@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { panelViews } from '@/ui/panel-views';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
@@ -64,6 +65,7 @@ function makeDeps(state: GameState, overrides: Partial<DiplomacyActionsControlle
     hud: { update: vi.fn() },
     selectionController: { selectUnit: vi.fn() },
     uiLayer: document.createElement('div'),
+    panelViews,
     showNotification: vi.fn(),
     openDiplomacyPanel: vi.fn(),
     ...overrides,
