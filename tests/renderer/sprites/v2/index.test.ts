@@ -29,18 +29,18 @@ describe('getUnitSpriteV2', () => {
   });
 
   it('falls back to a live-rendered sprite for a known unit type with an unrecognized faction (e.g. a minor civ)', () => {
-    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'missile_cruiser'
+    // Before #755's fix this silently returned null (static Canvas fallback forever) — 'bomber'
     // is a v2-native type, but 'unknownfaction' isn't one of the 6 baked archetype-family keys,
     // which is exactly what happens for any minor-civ-owned unit today (getFaction() returns the
     // raw owner id for any owner not in state.civilizations).
-    const result = getUnitSpriteV2('missile_cruiser', 'unknownfaction', '#7a5a16');
+    const result = getUnitSpriteV2('bomber', 'unknownfaction', '#7a5a16');
     expect(result).not.toBeNull();
     expect(result).toContain('cq-sprite-wrap');
     expect(result).toContain('cq-v2');
   });
 
-  it('returns a cq-sprite-wrap string for missile_cruiser/imperials', () => {
-    const r = getUnitSpriteV2('missile_cruiser', 'imperials');
+  it('returns a cq-sprite-wrap string for bomber/imperials', () => {
+    const r = getUnitSpriteV2('bomber', 'imperials');
     expect(r).not.toBeNull();
     expect(r!).toContain('cq-sprite-wrap');
     expect(r!).toContain('cq-v2');
@@ -234,29 +234,6 @@ describe('#710 corrective native sprite contract', () => {
   }
 });
 
-describe('#711 siege and capital-ship native sprite contract', () => {
-  const ISSUE_711_NATIVE = {
-    missile_cruiser: ['naval', 'missile-cruiser', ['cq-missile-cruiser-hull', 'cq-missile-cruiser-vls', 'cq-missile-cruiser-bridge', 'cq-missile-cruiser-radar-forward', 'cq-missile-cruiser-radar-aft', 'cq-missile-cruiser-wake', 'cq-missile-cruiser-vls-lid', 'cq-missile-cruiser-launch']],
-  } as const;
-  const factions = ['imperials', 'vikings', 'pharaohs', 'hellenes', 'khanate', 'shogunate'];
-
-  for (const [type, [kind, variant, hooks]] of Object.entries(ISSUE_711_NATIVE)) {
-    it(`${type} is native V2 art with its approved body plan and mechanisms`, () => {
-      expect(isV2NativeUnit(type)).toBe(true);
-      const renderings = new Set<string>();
-      for (const faction of factions) {
-        const result = getUnitSpriteV2(type, faction)!;
-        renderings.add(result);
-        expect(result, `${type}/${faction}`).toContain(`data-kind="${kind}"`);
-        expect(result, `${type}/${faction}`).toContain(`data-kind-variant="${variant}"`);
-        for (const hook of hooks) expect(result, `${type}/${faction} missing ${hook}`).toContain(hook);
-      }
-      expect(renderings, `${type} must retain a distinct faction identifier`).toHaveLength(factions.length);
-    });
-  }
-
-});
-
 describe('#759 batch 1 — v2-native migration', () => {
   const MIGRATED = ['combat_drone'];
   const EXPECTED_KIND: Record<string, string> = {
@@ -372,7 +349,6 @@ describe('full building coverage — every type returns a cq-sprite-wrap for imp
 // test fails when an entry is stale, so the list can only shrink. PNG units
 // (tinted spritesheets) and live-fallback units are separate follow-ups.
 const COMBAT_UNITS_AWAITING_WOUND_ART: readonly string[] = [
-  'missile_cruiser',
   'naval_strike_aircraft', 'combat_drone',
 ];
 

@@ -177,7 +177,9 @@ def wire_png_sprite_catalog(unit_id: str, repo_root: Path = REPO) -> bool:
 
 
 def _find_two_free_hexes(showcase_block: str, family: str) -> tuple[tuple[int, int], tuple[int, int]]:
-    used: set[tuple[int, int]] = set()
+    # (8, 11) holds a starting unit when the scenario loads in the browser (not under vitest, so the scenario tests
+    # cannot see it): placing a showcase unit there makes the dev loader throw. Treat it as taken.
+    used: set[tuple[int, int]] = {(8, 11)}
     for m in re.finditer(r'position:\s*\{\s*q:\s*(-?\d+),\s*r:\s*(-?\d+)\s*\}', showcase_block):
         used.add((int(m.group(1)), int(m.group(2))))
 

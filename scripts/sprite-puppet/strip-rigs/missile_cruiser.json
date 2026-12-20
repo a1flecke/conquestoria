@@ -1,0 +1,118 @@
+{
+  "id": "missile_cruiser",
+  "family": "naval",
+  "prompt": {
+    "name": "Missile Cruiser",
+    "look": "A Cold War guided missile cruiser in side view: a long, powerful steel-grey hull with a raised forecastle and a pointed raked bow on the right carrying one compact turret with a short thick gun barrel pointing right, a tall blocky angular superstructure at the middle with a solid thick boxy radar mast and flat radar panels, two short thick funnel stacks behind it, a block of square missile hatches on the deck forward of the superstructure and another aft, and a flat helicopter deck at the stern on the left. A broad crimson band runs along the hull side just above the waterline. Draw NO flags, NO people and NO thin antenna, wire, rope or railing lines: every mast, radar and funnel is a solid thick shape attached to the ship. No purple or violet anywhere.",
+    "team_area": "the broad band along the hull side",
+    "identity": "the same long steel-grey guided missile cruiser with a bow gun turret, tall blocky superstructure with a thick boxy radar mast, two thick funnels, missile hatch blocks fore and aft, helicopter deck, no flags or thin lines, and a crimson hull band",
+    "damage_gear": "scorch marks, dented hull plates and a cracked radar panel. Draw NO flags and NO thin lines: everything stays solidly attached",
+    "damage_gear_critical": "a bent radar mast, a gaping shell hole in the hull, blown-open missile hatches, a buckled gun turret and smoke",
+    "theme": "Cold War guided missile cruiser",
+    "running_gear": "The whole hull is cut off by one perfectly straight, horizontal waterline that is the bottom edge of the drawing, the hull sliced flat with no water, waves or foam drawn. The bow points right, the radar mast is upright, and nothing hangs below the line.",
+    "running_gear_check": "radar mast upright above a flat waterline"
+  },
+  "frame": {
+    "height": 192,
+    "baseline": 176,
+    "restHeight": 48
+  },
+  "tint": {
+    "hue_ranges": [
+      [
+        0,
+        0.045
+      ],
+      [
+        0.955,
+        1
+      ]
+    ],
+    "min_sat": 0.45,
+    "min_val": 0.18
+  },
+  "states": [
+    {
+      "state": "idle",
+      "file": "a",
+      "cells": 1,
+      "fps": 4,
+      "despillMagenta": true
+    },
+    {
+      "state": "damage",
+      "file": "b",
+      "cells": 4,
+      "grid": [
+        2,
+        2
+      ],
+      "fps": 1,
+      "loop": false,
+      "restFrames": [
+        0,
+        1
+      ],
+      "despillMagenta": true,
+      "restHeight": 46
+    },
+    {
+      "state": "move",
+      "cells": 8,
+      "fps": 12,
+      "rig": {
+        "kind": "naval",
+        "action": "move",
+        "sources": [
+          "a",
+          "b#0",
+          "b#1",
+          "b#2",
+          "b#3"
+        ]
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "fire",
+      "cells": 8,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "fire",
+        "source": "a",
+        "muzzle": [
+          0.35,
+          0.55
+        ],
+        "attack_fx": "missile"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "hit",
+      "cells": 4,
+      "fps": 8,
+      "loop": false,
+      "rig": {
+        "kind": "naval",
+        "action": "hit",
+        "source": "a"
+      },
+      "despillMagenta": true
+    },
+    {
+      "state": "sinking",
+      "file": "c",
+      "cells": 3,
+      "fps": 4,
+      "loop": false,
+      "restFrames": [
+        0
+      ],
+      "despillMagenta": true,
+      "restHeight": 46
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import {
 import { getPngUnitManifest } from '@/renderer/sprites/png/png-sprite-catalog';
 import { PUPPET_SPRITE } from './helpers/puppet-fixture';
 import { getPngCanvasFrame } from '@/renderer/sprites/png/png-sprite-canvas';
-import { getUnitSpriteV2, isV2NativeUnit } from '@/renderer/sprites/v2/index';
+import { getUnitSpriteV2 } from '@/renderer/sprites/v2/index';
 import { FACTION_SPRITE_ACCENT, NEUTRAL_PNG_TINT } from '@/renderer/sprites/faction-accent-colors';
 
 const submarine = getPngUnitManifest('observation_balloon')!;
@@ -140,11 +140,10 @@ describe('getUnitSpriteV2 dispatch (both renderers coexist)', () => {
   });
 
   it('leaves every other unit on its SVG sprite', () => {
-    for (const type of ['missile_cruiser']) {
+    for (const type of ['bomber']) {
       const out = getUnitSpriteV2(type, 'imperials')!;
       expect(out, type).toContain('<svg');
       expect(out, type).not.toContain('cq-png');
     }
-    expect(isV2NativeUnit('missile_cruiser')).toBe(true);
   });
 });
