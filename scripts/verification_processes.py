@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import signal
 import struct
+import subprocess
 import sys
 import time
 
@@ -104,6 +105,56 @@ def signal_owned(live, sig):
         except (Unobservable, ProcessLookupError, PermissionError):
             continue
     return sent
+
+
+def _parse_ps_time(text):
+    if not text:
+        return None
+    days_part, rest = text.split('-', 1) if '-' in text else (None, text)
+    try:
+        segments = [float(part) for part in rest.split(':')]
+    except ValueError:
+        return None
+    if not segments:
+        return None
+    seconds = 0.0
+    for seg in segments:
+        seconds = seconds * 60.0 + seg
+    if days_part is not None:
+        try:
+            seconds += float(days_part) * 86400.0
+        except ValueError:
+            return None
+    return seconds
+
+
+def tree_cpu_seconds(live):
+    """Return {pid: cpu_seconds} for tracked PIDs across any session/process group (#2166)."""
+    if not live:
+        return {}
+    pid_arg = ','.join(str(p) for p in live)
+    try:
+        out = subprocess.check_output(
+            ['ps', '-o', 'pid=,time=', '-p', pid_arg],
+            stderr=subprocess.DEVNULL, text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    result = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        try:
+            pid = int(parts[0])
+        except ValueError:
+            continue
+        if pid not in live:
+            continue
+        sec = _parse_ps_time(parts[1])
+        if sec is not None:
+            result[pid] = sec
+    return result
 
 
 def drain(live):

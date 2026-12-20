@@ -49,32 +49,39 @@ assert list(candidates(sample, ['/tree'], {100})) == [
 with tempfile.TemporaryDirectory() as tmp:
     db = connect(Path(tmp))
     full = ['yarn', 'vitest', 'run']
+    regular = ['sh', 'scripts/run-tests-by-local-tier.sh', 'regular']
     with patch.object(budget, 'mac_capacity', return_value=(10, 32, 1)) as capacity, \
             patch.object(os, 'getloadavg', return_value=(3, 3, 3)) as load:
         ticket = enqueue(db, 'heavy')
         assert admit(db, ticket, 'normal')
-        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 3
+        # #2166 Phase 1: solo heavy Vitest (full OR regular) gets 4 workers on >=8-core/24 GiB Mac.
+        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 4
+        assert budget.worker_limit(db, ticket, 'heavy', regular, '') == 4
         hooks = ['bash', 'tests/hooks/run.sh', '--local-shards']
         assert budget.local_command(db, ticket, 'heavy', hooks) == hooks + ['3']
         assert budget.local_command(db, ticket, 'hooks', hooks) == hooks
         assert budget.local_command(db, ticket, 'heavy', hooks[:2]) == hooks[:2]
         assert budget.worker_limit(db, ticket, 'heavy', full, '1') == 1
         assert budget.worker_limit(db, ticket, 'heavy', full, '2') == 2
-        assert budget.worker_limit(db, ticket, 'heavy', full + ['tests'], '') == 2
-        assert budget.worker_limit(db, ticket, 'heavy', ['bash', 'tests/hooks/run.sh'], '') == 2
+        assert budget.worker_limit(db, ticket, 'heavy', full + ['tests'], '') == 3
+        assert budget.worker_limit(db, ticket, 'heavy', ['bash', 'tests/hooks/run.sh'], '') == 3
         assert budget.worker_limit(db, ticket, 'focused', full, '') == 1
-        other = enqueue(db, 'focused')
+        # A second heavy job is admitted concurrently (2 heavy slots) and drops workers to 3 each.
+        second_heavy = enqueue(db, 'heavy')
+        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 3
+        assert admit(db, second_heavy, 'normal'), '10-core/32 GiB Mac admits 2 concurrent heavy jobs'
         assert budget.local_command(db, ticket, 'heavy', hooks) == hooks
-        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 2
-        assert admit(db, other, 'normal')
+        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 3
+        third_heavy = enqueue(db, 'heavy')
+        assert not admit(db, third_heavy, 'normal'), '3rd heavy job must wait (max 2 heavy slots)'
+        release(db, third_heavy)
+        release(db, second_heavy)
+        # Sustained 5-min load >= 1.2 * cores drops solo scaling back to contended 3-worker cap.
+        load.return_value = (15, 13, 8)
         assert budget.local_command(db, ticket, 'heavy', hooks) == hooks
-        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 2
-        release(db, other)
-        load.return_value = (8, 3, 3)
-        assert budget.local_command(db, ticket, 'heavy', hooks) == hooks
-        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 2
+        assert budget.worker_limit(db, ticket, 'heavy', full, '') == 3
         load.return_value = (3, 3, 3)
-        for sample_capacity in [(4, 32, 1), (10, 16, 1), (10, 32, 2), (10, 32, 0), (0, 0, 0)]:
+        for sample_capacity in [(4, 32, 1), (10, 16, 1), (0, 0, 0)]:
             capacity.return_value = sample_capacity
             assert budget.local_command(db, ticket, 'heavy', hooks) == hooks
             assert budget.worker_limit(db, ticket, 'heavy', full, '') == 2
@@ -85,90 +92,90 @@ with tempfile.TemporaryDirectory() as tmp:
     passes = db.execute('SELECT head,suite FROM passes ORDER BY rowid').fetchall()
     assert len(passes) == 256 and passes[0]['head'] == '1'
     assert tuple(passes[-1]) == ('256', 'publication-subset')
-    tickets = [enqueue(db, 'focused') for i in range(10)]
-    assert not admit(db, tickets[-1], 'normal')
-    assert [admit(db, t, 'normal') for t in tickets] == [True]*6 + [False]*4
-    release(db, tickets[0])
-    assert admit(db, tickets[6], 'normal')
-    for ticket in tickets[1:]:
-        release(db, ticket)
+    # Small-host (6 CPU / 1 heavy slot) budget contract
+    with patch.object(budget, 'mac_capacity', return_value=(4, 16, 1)):
+        tickets = [enqueue(db, 'focused') for i in range(10)]
+        assert not admit(db, tickets[-1], 'normal')
+        assert [admit(db, t, 'normal') for t in tickets] == [True]*6 + [False]*4
+        release(db, tickets[0])
+        assert admit(db, tickets[6], 'normal')
+        for ticket in tickets[1:]:
+            release(db, ticket)
 
-    # A short build can use idle interactive capacity during a long suite.
-    # Even a younger interactive request gets first refusal on that reserve.
-    heavy = enqueue(db, 'heavy')
-    assert admit(db, heavy, 'normal')
-    build = enqueue(db, 'build')
-    edit = enqueue(db, 'edit')
-    assert not admit(db, build, 'normal')
-    assert admit(db, edit, 'normal')
-    assert not admit(db, build, 'normal')
-    release(db, edit)
-    assert not admit(db, build, 'busy')
-    assert not admit(db, build, 'critical')
-    assert admit(db, build, 'normal')
-    waiting = [enqueue(db, k) for k in ('build', 'focused', 'browser', 'heavy')]
-    assert all(not admit(db, t, 'normal') for t in waiting)
-    release(db, build)
-    assert admit(db, waiting[1], 'normal')
-    for t in waiting:
-        release(db, t)
-    for kind in ('browser', 'hooks'):
-        t = enqueue(db, kind)
-        assert not admit(db, t, 'normal')
-        release(db, t)
-    release(db, heavy)
+        # A short build can use idle interactive capacity during a long suite.
+        # Even a younger interactive request gets first refusal on that reserve.
+        heavy = enqueue(db, 'heavy')
+        assert admit(db, heavy, 'normal')
+        build = enqueue(db, 'build')
+        edit = enqueue(db, 'edit')
+        assert not admit(db, build, 'normal')
+        assert admit(db, edit, 'normal')
+        assert not admit(db, build, 'normal')
+        release(db, edit)
+        assert not admit(db, build, 'busy')
+        assert not admit(db, build, 'critical')
+        assert admit(db, build, 'normal')
+        waiting = [enqueue(db, k) for k in ('build', 'focused', 'browser', 'heavy')]
+        assert all(not admit(db, t, 'normal') for t in waiting)
+        release(db, build)
+        assert admit(db, waiting[1], 'normal')
+        for t in waiting:
+            release(db, t)
+        for kind in ('browser', 'hooks'):
+            t = enqueue(db, kind)
+            assert not admit(db, t, 'normal')
+            release(db, t)
+        release(db, heavy)
     db.close()
 
-    # #2163: a suite keeps its heavy slot between phases. Phase one's slot is held for the
-    # runner shell, so another suite's waiter queued meanwhile cannot take it in the gap,
-    # and phase two takes it ahead of that older waiter. Released, the gap let suites take
-    # turns until each one's second admission expired: a livelock across three agents.
+    # #2163: a suite keeps its heavy slot between phases (tested under 1-slot contention).
     sdb = connect(Path(tmp) / 'suite')
     runner = subprocess.Popen(['sleep', '30'])
-    try:
-        with patch.dict(os.environ, {budget.SUITE_ENV: str(runner.pid)}):
-            key = budget.suite_key()
-        assert key and key.startswith(f'{runner.pid}:') and budget.suite_owner(key)[0] == runner.pid
-        assert budget.suite_key('') is None and budget.suite_owner('') is None
-        assert budget.suite_owner(f'{runner.pid}:1') is None, 'a reused pid is not the runner'
-        first = enqueue(sdb, 'heavy', key)
-        assert admit(sdb, first, 'normal')
-        other = enqueue(sdb, 'heavy')
-        assert not admit(sdb, other, 'normal')
-        finish(sdb, first, 0, 1, 1, 1, 0, 0)
-        row = sdb.execute('SELECT pid, held, owned FROM jobs WHERE ticket=?', (first,)).fetchone()
-        assert tuple(row) == (runner.pid, 1, '{}'), 'the runner shell owns the held slot'
-        assert not admit(sdb, other, 'normal'), 'a waiter cannot take a held slot'
-        borrowing = enqueue(sdb, 'build')
-        assert admit(sdb, borrowing, 'normal'), 'a build still borrows beside a held suite'
-        release(sdb, borrowing)
-        stranger = enqueue(sdb, 'heavy', 'not-this-suite')
-        assert not admit(sdb, stranger, 'normal')
-        release(sdb, stranger)
-        light = enqueue(sdb, 'focused', key)
-        assert admit(sdb, light, 'normal')
-        finish(sdb, light, 0, 1, 1, 1, 0, 0)
-        assert sdb.execute('SELECT count(*) FROM jobs WHERE ticket=?', (light,)).fetchone()[0] == 0, \
-            'only a heavy phase holds'
-        second = enqueue(sdb, 'heavy', key)
-        assert not admit(sdb, second, 'critical'), 'critical pressure still pauses the next phase'
-        assert admit(sdb, second, 'normal'), 'the next phase goes ahead of the older waiter'
-        assert sdb.execute('SELECT count(*) FROM jobs WHERE ticket=?', (first,)).fetchone()[0] == 0
-        assert not admit(sdb, other, 'normal')
-        finish(sdb, second, 0, 1, 1, 1, 0, 0)
-        assert sdb.execute('SELECT count(*) FROM history WHERE ticket IN (?, ?)',
-                          (first, second)).fetchone()[0] == 2, 'each phase keeps its history row'
-        assert not admit(sdb, other, 'normal')
-    finally:
-        runner.terminate()
-        runner.wait()
-    assert admit(sdb, other, 'normal'), 'a held slot is freed once its runner exits'
-    assert sdb.execute('SELECT count(*) FROM jobs').fetchone()[0] == 1
-    release(sdb, other)
-    orphaned = enqueue(sdb, 'heavy', key)
-    assert admit(sdb, orphaned, 'normal')
-    finish(sdb, orphaned, 0, 1, 1, 1, 0, 0)
-    assert sdb.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0, 'no hold for an exited runner'
+    with patch.object(budget, 'mac_capacity', return_value=(4, 16, 1)):
+        try:
+            with patch.dict(os.environ, {budget.SUITE_ENV: str(runner.pid)}):
+                key = budget.suite_key()
+            assert key and key.startswith(f'{runner.pid}:') and budget.suite_owner(key)[0] == runner.pid
+            assert budget.suite_key('') is None and budget.suite_owner('') is None
+            assert budget.suite_owner(f'{runner.pid}:1') is None, 'a reused pid is not the runner'
+            first = enqueue(sdb, 'heavy', key)
+            assert admit(sdb, first, 'normal')
+            other = enqueue(sdb, 'heavy')
+            assert not admit(sdb, other, 'normal')
+            finish(sdb, first, 0, 1, 1, 1, 0, 0)
+            row = sdb.execute('SELECT pid, held, owned FROM jobs WHERE ticket=?', (first,)).fetchone()
+            assert tuple(row) == (runner.pid, 1, '{}'), 'the runner shell owns the held slot'
+            assert not admit(sdb, other, 'normal'), 'a waiter cannot take a held slot'
+            borrowing = enqueue(sdb, 'build')
+            assert admit(sdb, borrowing, 'normal'), 'a build still borrows beside a held suite'
+            release(sdb, borrowing)
+            stranger = enqueue(sdb, 'heavy', 'not-this-suite')
+            assert not admit(sdb, stranger, 'normal')
+            release(sdb, stranger)
+            light = enqueue(sdb, 'focused', key)
+            assert admit(sdb, light, 'normal')
+            finish(sdb, light, 0, 1, 1, 1, 0, 0)
+            assert sdb.execute('SELECT count(*) FROM jobs WHERE ticket=?', (light,)).fetchone()[0] == 0, \
+                'only a heavy phase holds'
+            second = enqueue(sdb, 'heavy', key)
+            assert not admit(sdb, second, 'critical'), 'critical pressure still pauses the next phase'
+            assert admit(sdb, second, 'normal'), 'the next phase goes ahead of the older waiter'
+            assert sdb.execute('SELECT count(*) FROM jobs WHERE ticket=?', (first,)).fetchone()[0] == 0
+            assert not admit(sdb, other, 'normal')
+            finish(sdb, second, 0, 1, 1, 1, 0, 0)
+            assert sdb.execute('SELECT count(*) FROM history WHERE ticket IN (?, ?)',
+                              (first, second)).fetchone()[0] == 2, 'each phase keeps its history row'
+            assert not admit(sdb, other, 'normal')
+        finally:
+            runner.terminate()
+            runner.wait()
+        assert admit(sdb, other, 'normal'), 'a held slot is freed once its runner exits'
+        assert sdb.execute('SELECT count(*) FROM jobs').fetchone()[0] == 1
+        release(sdb, other)
+        orphaned = enqueue(sdb, 'heavy', key)
+        assert admit(sdb, orphaned, 'normal')
+        finish(sdb, orphaned, 0, 1, 1, 1, 0, 0)
+        assert sdb.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0, 'no hold for an exited runner'
     sdb.close()
 
     # A queue created before #2163 gains the two columns in place.
@@ -237,12 +244,13 @@ while not (root / 'release').exists():
                 group.append((owner, read))
             finally:
                 os.close(write)
+        expected_active = budget.current_budget()[0]
         deadline = time.monotonic() + 8
         while True:
             rows = db.execute('SELECT pid,started,owned FROM jobs').fetchall()
             active = [r for r in rows if r['started']]
-            assert len(active) <= 6 and time.monotonic() < deadline
-            if len(rows) == 10 and len(active) == 6 and all(r['owned'] != '{}' for r in active):
+            assert len(active) <= expected_active and time.monotonic() < deadline
+            if len(rows) == 10 and len(active) == expected_active and all(r['owned'] != '{}' for r in active):
                 break
             time.sleep(0.03)
         victim = next(p for p, _ in group if p.pid == active[0]['pid'])
@@ -364,40 +372,41 @@ with tempfile.TemporaryDirectory() as tmp:
     assert budget.job_priority('heavy', {'CONQUESTORIA_PUBLICATION': '1'}, ['yarn', 'vitest', 'run']) == 0
     assert budget.job_priority('edit', {}, ['node', 'scripts/edit-check.mjs']) == 1
 
-    # Priority ordering: P0 publication jumps ahead of queued P2 standard and P3 ai-long.
-    active_heavy = enqueue(pdb, 'heavy', priority=2, caller='durable')
-    assert admit(pdb, active_heavy, 'normal')
-    wait_bg = enqueue(pdb, 'heavy', priority=3, caller='ai-long')
-    wait_std = enqueue(pdb, 'heavy', priority=2, caller='durable')
-    wait_pub = enqueue(pdb, 'heavy', priority=0, caller='pre-push')
-    release(pdb, active_heavy)
-    assert not admit(pdb, wait_bg, 'normal'), 'P3 must yield to queued P0'
-    assert not admit(pdb, wait_std, 'normal'), 'P2 must yield to queued P0'
-    assert admit(pdb, wait_pub, 'normal'), 'P0 publication must admit first'
-    release(pdb, wait_pub)
-    assert not admit(pdb, wait_bg, 'normal'), 'P3 must yield to queued P2'
-    assert admit(pdb, wait_std, 'normal'), 'P2 admits ahead of P3'
-    release(pdb, wait_std)
-    # Anti-starvation aging: P3 aged past window promotes to P2 and beats a freshly queued P2.
-    assert budget.effective_priority(3, 0.0, 600.0, window=600) == 2
-    assert budget.effective_priority(3, 0.0, 1200.0, window=600) == 1
-    assert budget.effective_priority(3, 0.0, 99999.0, window=600) == 1, 'aging never outranks P0'
-    pdb.execute('UPDATE jobs SET queued=? WHERE ticket=?', (time.time() - 700, wait_bg))
-    fresh_std = enqueue(pdb, 'heavy', priority=2, caller='durable')
-    assert not admit(pdb, fresh_std, 'normal'), 'aged P3 (now P2, older ticket) beats fresh P2'
-    assert admit(pdb, wait_bg, 'normal')
-    release(pdb, wait_bg)
-    release(pdb, fresh_std)
+    # Priority ordering under 1-slot contention: P0 jumps ahead of queued P2 and P3.
+    with patch.object(budget, 'mac_capacity', return_value=(4, 16, 1)):
+        active_heavy = enqueue(pdb, 'heavy', priority=2, caller='durable')
+        assert admit(pdb, active_heavy, 'normal')
+        wait_bg = enqueue(pdb, 'heavy', priority=3, caller='ai-long')
+        wait_std = enqueue(pdb, 'heavy', priority=2, caller='durable')
+        wait_pub = enqueue(pdb, 'heavy', priority=0, caller='pre-push')
+        release(pdb, active_heavy)
+        assert not admit(pdb, wait_bg, 'normal'), 'P3 must yield to queued P0'
+        assert not admit(pdb, wait_std, 'normal'), 'P2 must yield to queued P0'
+        assert admit(pdb, wait_pub, 'normal'), 'P0 publication must admit first'
+        release(pdb, wait_pub)
+        assert not admit(pdb, wait_bg, 'normal'), 'P3 must yield to queued P2'
+        assert admit(pdb, wait_std, 'normal'), 'P2 admits ahead of P3'
+        release(pdb, wait_std)
+        # Anti-starvation aging: P3 aged past window promotes to P2 and beats a freshly queued P2.
+        assert budget.effective_priority(3, 0.0, 600.0, window=600) == 2
+        assert budget.effective_priority(3, 0.0, 1200.0, window=600) == 1
+        assert budget.effective_priority(3, 0.0, 99999.0, window=600) == 1, 'aging never outranks P0'
+        pdb.execute('UPDATE jobs SET queued=? WHERE ticket=?', (time.time() - 700, wait_bg))
+        fresh_std = enqueue(pdb, 'heavy', priority=2, caller='durable')
+        assert not admit(pdb, fresh_std, 'normal'), 'aged P3 (now P2, older ticket) beats fresh P2'
+        assert admit(pdb, wait_bg, 'normal')
+        release(pdb, wait_bg)
+        release(pdb, fresh_std)
 
-    # Quarantine TTL eviction: a wedged survivor row cannot block forever after QUARANTINE_TTL_SECONDS.
-    wedged = enqueue(pdb, 'heavy', priority=2)
-    assert admit(pdb, wedged, 'normal')
-    finish(pdb, wedged, 0, 1000, 100, 1, 1, 2)
-    pdb.execute('UPDATE jobs SET quarantined_at=? WHERE ticket=?',
-                (time.time() - budget.QUARANTINE_TTL_SECONDS - 5, wedged))
-    next_job = enqueue(pdb, 'heavy', priority=0)
-    assert admit(pdb, next_job, 'normal'), 'expired quarantine row must be evicted'
-    release(pdb, next_job)
+        # Quarantine TTL eviction: a wedged survivor row cannot block forever after QUARANTINE_TTL_SECONDS.
+        wedged = enqueue(pdb, 'heavy', priority=2)
+        assert admit(pdb, wedged, 'normal')
+        finish(pdb, wedged, 0, 1000, 100, 1, 1, 2)
+        pdb.execute('UPDATE jobs SET quarantined_at=? WHERE ticket=?',
+                    (time.time() - budget.QUARANTINE_TTL_SECONDS - 5, wedged))
+        next_job = enqueue(pdb, 'heavy', priority=0)
+        assert admit(pdb, next_job, 'normal'), 'expired quarantine row must be evicted'
+        release(pdb, next_job)
     pdb.close()
 
     # INV-6: pressure() uses 5-min sustained load + OS memory pressure, ignoring 1-min spikes.
@@ -446,5 +455,78 @@ with tempfile.TemporaryDirectory() as tmp:
     assert codes == {'drop_rate', 'priority_inversion', 'retry_storm', 'under_utilization', 'orphans'}, codes
     formatted = metrics.format_report(report_data)
     assert 'Anomalies:' in formatted and 'priority_inversion' in formatted
+
+# #2166 Phase 1: 10,000-state deterministic property fuzz of pure verification_policy.py
+import random
+import verification_policy as policy
+
+rng = random.Random(2166)
+all_kinds = tuple(policy.COST.keys())
+trees = ('/wt/a', '/wt/b', '/wt/c', '/wt/d')
+for _ in range(10_000):
+    cores, gib = rng.choice([(4, 16), (8, 24), (10, 32), (16, 64)])
+    cpu_b, ram_b, heavy_slots, reserve = policy.hardware_budget(cores, gib)
+    state = rng.choice(('normal', 'busy', 'critical'))
+    active = [
+        (rng.choice(all_kinds), rng.choice(trees), rng.randint(0, 3))
+        for _ in range(rng.randint(0, 4))
+    ]
+    kind = rng.choice(all_kinds)
+    tree = rng.choice(trees)
+    prio = rng.randint(0, 3)
+    i_wait = rng.choice((True, False))
+    p0_wait = rng.choice((True, False))
+    ok = policy.fits_with_budget(
+        kind, tree, active, state,
+        interactive_waiting=i_wait,
+        cpu_budget=cpu_b, ram_budget=ram_b, heavy_slots=heavy_slots,
+        interactive_reserve=reserve, priority=prio, p0_waiting=p0_wait,
+    )
+    if ok:
+        assert state != 'critical'
+        if state == 'busy':
+            assert kind in policy.INTERACTIVE
+        total_cpu = policy._kind_cost(kind, heavy_slots)[0] + sum(
+            policy._kind_cost(k, heavy_slots)[0] for k, _, _ in active
+        )
+        total_ram = policy._kind_cost(kind, heavy_slots)[1] + sum(
+            policy._kind_cost(k, heavy_slots)[1] for k, _, _ in active
+        )
+        assert total_cpu <= (2 if state == 'busy' else cpu_b)
+        assert total_ram <= ram_b
+        heavy_count = (1 if kind in policy.HEAVY_KINDS else 0) + sum(
+            1 for k, _, _ in active if k in policy.HEAVY_KINDS
+        )
+        if kind in policy.HEAVY_KINDS:
+            assert heavy_count <= heavy_slots
+        if kind == 'build':
+            assert all(k != 'build' for k, _, _ in active)
+        if kind == 'browser':
+            assert all(k != 'browser' for k, _, _ in active)
+        if kind == 'edit':
+            assert all(not (k == 'edit' and t == tree) for k, t, _ in active)
+
+# #2166 INV-5: integrated post-admission runaway ceiling & descendant-tree CPU stall watchdog.
+with tempfile.TemporaryDirectory() as tmp:
+    wdir = Path(tmp) / 'watchdog'
+    with patch.object(supervisor, 'connect', lambda: connect(wdir)), \
+            patch.object(supervisor, 'pressure', lambda: 'normal'), \
+            patch.dict(os.environ, {'VERIFICATION_RUNAWAY_SECONDS': '0.4'}):
+        rc = supervisor.supervise(os.getppid(), 'focused', ['sleep', '10'])
+        assert rc == 124, f'expected runaway 124, got {rc}'
+    with connect(wdir) as wdb:
+        row = wdb.execute('SELECT outcome, exit_code FROM history ORDER BY ticket DESC LIMIT 1').fetchone()
+        assert tuple(row) == ('runaway_timeout', 124)
+
+    with patch.object(supervisor, 'connect', lambda: connect(wdir)), \
+            patch.object(supervisor, 'pressure', lambda: 'normal'), \
+            patch.object(supervisor, 'tree_cpu_seconds', lambda live: {p: 0.0 for p in live}), \
+            patch.dict(os.environ, {'VERIFICATION_STALL_GRACE_SECONDS': '0.35',
+                                    'VERIFICATION_STALL_BOOT_GRACE_SECONDS': '0.05'}):
+        rc = supervisor.supervise(os.getppid(), 'focused', ['sleep', '10'])
+        assert rc == 125, f'expected stall 125, got {rc}'
+    with connect(wdir) as wdb:
+        row = wdb.execute('SELECT outcome, exit_code FROM history ORDER BY ticket DESC LIMIT 1').fetchone()
+        assert tuple(row) == ('stall_killed', 125)
 
 print('ok verification supervisor')

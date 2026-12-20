@@ -19,7 +19,7 @@ git -C "$main" config user.name Test
 git -C "$main" config user.email test@example.com
 mkdir -p "$main/scripts" "$fake_bin"
 cp "$ROOT/scripts/run-with-mise.sh" "$main/scripts/run-with-mise.sh"
-cp "$ROOT/scripts/verification-supervisor.py" "$ROOT/scripts/verification_budget.py" "$ROOT/scripts/verification_processes.py" "$main/scripts/"
+cp "$ROOT/scripts/verification-supervisor.py" "$ROOT/scripts/verification_budget.py" "$ROOT/scripts/verification_policy.py" "$ROOT/scripts/verification_processes.py" "$main/scripts/"
 printf 'runtime base\n' > "$main/base.txt"
 git -C "$main" add .
 git -C "$main" commit -q -m base
