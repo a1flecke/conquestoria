@@ -281,11 +281,12 @@ def _find_stale_snapshots(rows, now):
     return stale
 
 
-def admit(db, ticket, state):
+def admit(db, ticket, state, *, skip_tickets=()):
     now = time.time()
     cpu_budget, ram_budget, heavy_slots, reserve = current_budget()
     snapshot = db.execute('SELECT * FROM jobs ORDER BY ticket').fetchall()
     stale = _find_stale_snapshots(snapshot, now)
+    skipped = set(skip_tickets)
     with db:
         db.execute('BEGIN IMMEDIATE')
         active, waiting, held = [], [], {}
@@ -301,7 +302,9 @@ def admit(db, ticket, state):
             else:
                 waiting.append(row)
         mine = next((row for row in waiting if row['ticket'] == ticket), None)
-        slot = held.get(mine['suite']) if mine is not None and mine['suite'] else None
+        if mine is None:
+            return False
+        slot = held.get(mine['suite']) if mine['suite'] else None
         if slot is not None and slot['kind'] == mine['kind'] and state != 'critical':
             # #2163: the next phase of a suite takes the slot its last phase left held,
             # ahead of the queue. Releasing it between phases let other suites' phases
@@ -317,22 +320,45 @@ def admit(db, ticket, state):
         ))
         interactive_waiting = any(row['kind'] in INTERACTIVE for row in waiting)
         p0_waiting = any(_row_field(row, 'priority', 2) == 0 for row in waiting)
+        mine_prio = _row_field(mine, 'priority', 2)
+        if not fits_with_budget(
+            mine['kind'], mine['tree'], active, state,
+            interactive_waiting=interactive_waiting,
+            cpu_budget=cpu_budget, ram_budget=ram_budget,
+            heavy_slots=heavy_slots, interactive_reserve=reserve,
+            priority=mine_prio, p0_waiting=p0_waiting,
+        ):
+            return False
+        # Only yield to an earlier fitting waiter if admitting `mine` would conflict
+        # with it (and skip waiters that failed to claim within the supervisor's grace
+        # window, preventing cross-version livelock during rollout).
+        projected = [*active, (mine['kind'], mine['tree'], mine_prio)]
         for row in waiting:
-            if fits_with_budget(
+            if row['ticket'] == ticket:
+                break
+            if row['ticket'] in skipped:
+                continue
+            other_prio = _row_field(row, 'priority', 2)
+            if not fits_with_budget(
                 row['kind'], row['tree'], active, state,
                 interactive_waiting=interactive_waiting,
-                cpu_budget=cpu_budget,
-                ram_budget=ram_budget,
-                heavy_slots=heavy_slots,
-                interactive_reserve=reserve,
-                priority=_row_field(row, 'priority', 2),
-                p0_waiting=p0_waiting,
+                cpu_budget=cpu_budget, ram_budget=ram_budget,
+                heavy_slots=heavy_slots, interactive_reserve=reserve,
+                priority=other_prio, p0_waiting=p0_waiting,
             ):
-                if row['ticket'] != ticket:
-                    return False
-                db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
-                return True
-        return False
+                continue
+            if row['kind'] == mine['kind']:
+                return False
+            if not fits_with_budget(
+                row['kind'], row['tree'], projected, state,
+                interactive_waiting=interactive_waiting,
+                cpu_budget=cpu_budget, ram_budget=ram_budget,
+                heavy_slots=heavy_slots, interactive_reserve=reserve,
+                priority=other_prio, p0_waiting=p0_waiting,
+            ):
+                return False
+        db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
+        return True
 
 
 def record(db, ticket, owned):
