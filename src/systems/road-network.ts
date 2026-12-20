@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapNeighbors } from './hex-utils';
-import { mapTileKeys } from './map-tile-keys';
+import { getRoundRoadConnectivityBucket, mapTileKeys } from './map-tile-keys';
 import { getCapitalCityId } from './capital-system';
 import { canBuildRoad } from './road-system';
 import { getMovementCostForUnit } from './unit-movement-cost';
@@ -33,11 +33,21 @@ export function getCitiesConnectedToCapital(
   if (!capital) return connected;
 
   const ownCityIdByTileKey = new Map<string, string>();
+  const cacheParts: string[] = [civId, policy, capitalId, hexKey(capital.position)];
   for (const cityId of state.civilizations[civId]?.cities ?? []) {
     if (cityId === capitalId) continue;
     const city = state.cities[cityId];
-    if (city) ownCityIdByTileKey.set(hexKey(city.position), cityId);
+    if (city) {
+      const tileKey = hexKey(city.position);
+      ownCityIdByTileKey.set(tileKey, cityId);
+      cacheParts.push(cityId, tileKey);
+    }
   }
+
+  const roadBucket = getRoundRoadConnectivityBucket(state.map.tiles);
+  const cacheKey = roadBucket ? cacheParts.join('\0') : null;
+  const cached = cacheKey ? roadBucket!.get(cacheKey) : undefined;
+  if (cached) return new Set(cached);
 
   const startKey = hexKey(capital.position);
   const visited = new Set<string>([startKey]);
@@ -62,6 +72,7 @@ export function getCitiesConnectedToCapital(
     }
   }
 
+  if (cacheKey) roadBucket!.set(cacheKey, [...connected]);
   return connected;
 }
 

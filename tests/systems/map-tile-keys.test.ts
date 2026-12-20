@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   getRoundCivResourcesBucket,
+  getRoundRoadConnectivityBucket,
   mapResourceOutpostKeys,
   mapTileCoordKeys,
   mapTileKeys,
   mapUnitsByHexKey,
   withMapTileKeyCache,
 } from '@/systems/map-tile-keys';
+import { getCitiesConnectedToCapital } from '@/systems/road-network';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { hexKey, parseHexKey } from '@/systems/hex-utils';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
@@ -167,5 +169,20 @@ describe('mapUnitsByHexKey and getRoundCivResourcesBucket (#1956)', () => {
     });
 
     expect(getRoundCivResourcesBucket(state)).toBeNull();
+  });
+
+  it('caches getCitiesConnectedToCapital per tiles record inside withMapTileKeyCache without leaking caller mutations', () => {
+    const state = createNewGame(undefined, 'round-road-connectivity-test', 'small');
+    expect(getRoundRoadConnectivityBucket(state.map.tiles)).toBeNull();
+
+    withMapTileKeyCache(() => {
+      const first = getCitiesConnectedToCapital(state, 'player', 'owned-road');
+      first.add('injected-city');
+      const second = getCitiesConnectedToCapital(state, 'player', 'owned-road');
+      expect(second).not.toBe(first);
+      expect(second.has('injected-city')).toBe(false);
+    });
+
+    expect(getRoundRoadConnectivityBucket(state.map.tiles)).toBeNull();
   });
 });

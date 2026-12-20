@@ -6,7 +6,7 @@ import { calculateCivUnitMaintenance, calculateMaintenance, getEconomyStatusForC
 import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
-import { UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
+import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getAirBaseRoster } from '@/systems/air-operations-system';
@@ -129,17 +129,30 @@ export function strategicArsenalValueScore(state: GameState, civId: string, buil
   return warCount * STRATEGIC_ARSENAL_VALUE_PER_WAR;
 }
 
+export interface ReserveCheckContext {
+  readonly status: ReturnType<typeof getEconomyStatusForCiv>;
+  readonly maintenance: ReturnType<typeof calculateMaintenance>;
+}
+
+export function createReserveCheckContext(state: GameState, civId: string): ReserveCheckContext {
+  return {
+    status: getEconomyStatusForCiv(state, civId),
+    maintenance: calculateMaintenance(state, civId),
+  };
+}
+
 export function reserveAllows(
   state: GameState,
   civId: string,
   maintenanceImpact: number,
   emergency: boolean,
   economyScore: number,
+  precomputed?: ReserveCheckContext,
 ): boolean {
   const civ = state.civilizations[civId];
   if (!civ) return false;
-  const status = getEconomyStatusForCiv(state, civId);
-  const maintenance = calculateMaintenance(state, civId);
+  const status = precomputed ? precomputed.status : getEconomyStatusForCiv(state, civId);
+  const maintenance = precomputed ? precomputed.maintenance : calculateMaintenance(state, civId);
   const projectedMaintenance = maintenance.buildingUpkeep
     + maintenance.unitUpkeep
     + maintenanceImpact;
@@ -202,6 +215,31 @@ export function withBuilding(state: GameState, cityId: string, buildingId: strin
   };
 }
 
+export interface UnrestReliefBaseline {
+  readonly ownerHappiness: number;
+  readonly cityIds: readonly string[];
+  readonly beforeByCity: ReadonlyMap<string, number>;
+  readonly beforeTotal: number;
+  readonly urgent: boolean;
+}
+
+export function createUnrestReliefBaseline(state: GameState, civId: string): UnrestReliefBaseline {
+  const ownerHappiness = getCivHappinessFromResources(state, civId);
+  const cityIds = state.civilizations[civId]?.cities
+    .filter(candidateId => state.cities[candidateId]?.owner === civId) ?? [];
+  const evalContext = createUnrestEvaluationContext();
+  const beforeByCity = new Map<string, number>();
+  let beforeTotal = 0;
+  let urgent = false;
+  for (const candidateId of cityIds) {
+    const pressure = computeUnrestPressure(candidateId, state, ownerHappiness, evalContext);
+    beforeByCity.set(candidateId, pressure);
+    beforeTotal += pressure;
+    if (pressure >= 0.6 * UNREST_TRIGGER_PRESSURE) urgent = true;
+  }
+  return { ownerHappiness, cityIds, beforeByCity, beforeTotal, urgent };
+}
+
 // #919 MR2: generic — scores any building registered in UNREST_RELIEF_SOURCES by the
 // empire-wide unrest-pressure drop it would produce. A local building such as a
 // Courthouse naturally only changes its host city; a future regional source can
@@ -211,22 +249,29 @@ export function unrestReliefScore(
   civId: string,
   cityId: string,
   buildingId: string,
+  precomputed?: UnrestReliefBaseline | (() => UnrestReliefBaseline),
 ): number {
   if (!UNREST_RELIEF_SOURCES.some(source => source.buildingId === buildingId)) return 0;
-  const ownerHappiness = getCivHappinessFromResources(state, civId);
-  const cityIds = state.civilizations[civId]?.cities
-    .filter(candidateId => state.cities[candidateId]?.owner === civId) ?? [];
-  const beforeByCity = cityIds.map(candidateId => computeUnrestPressure(candidateId, state, ownerHappiness));
-  const before = beforeByCity.reduce((sum, pressure) => sum + pressure, 0);
-  if (before <= 0) return 0; // nothing to relieve — skip the simulated pass
+  const baseline = typeof precomputed === 'function'
+    ? precomputed()
+    : (precomputed ?? createUnrestReliefBaseline(state, civId));
+  if (baseline.beforeTotal <= 0) return 0; // nothing to relieve — skip the simulated pass
   const simulatedState = withBuilding(state, cityId, buildingId);
-  const after = cityIds
-    .map(candidateId => computeUnrestPressure(candidateId, simulatedState, ownerHappiness))
-    .reduce((sum, pressure) => sum + pressure, 0);
-  const drop = Math.max(0, before - after);
+  const afterContext = createUnrestEvaluationContext();
+  let after: number;
+  if (!BUILDINGS[buildingId]?.nationalProject) {
+    const beforeCity = baseline.beforeByCity.get(cityId) ?? 0;
+    const afterCity = computeUnrestPressure(cityId, simulatedState, baseline.ownerHappiness, afterContext);
+    after = baseline.beforeTotal - beforeCity + afterCity;
+  } else {
+    after = 0;
+    for (const candidateId of baseline.cityIds) {
+      after += computeUnrestPressure(candidateId, simulatedState, baseline.ownerHappiness, afterContext);
+    }
+  }
+  const drop = Math.max(0, baseline.beforeTotal - after);
   if (drop === 0) return 0;
-  const urgent = beforeByCity.some(pressure => pressure >= 0.6 * UNREST_TRIGGER_PRESSURE);
-  return drop * UNREST_RELIEF_AI_WEIGHT * (urgent ? UNREST_RELIEF_AI_URGENCY_MULT : 1);
+  return drop * UNREST_RELIEF_AI_WEIGHT * (baseline.urgent ? UNREST_RELIEF_AI_URGENCY_MULT : 1);
 }
 
 // #992: data-table-driven, like unrestReliefScore above — a new race adds a row to
