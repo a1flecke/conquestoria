@@ -548,4 +548,38 @@ with tempfile.TemporaryDirectory() as tmp:
         row = wdb.execute('SELECT outcome, exit_code FROM history ORDER BY ticket DESC LIMIT 1').fetchone()
         assert tuple(row) == ('stall_killed', 125)
 
+# drain names what it stops (the leftover-report race behind a run-playwright failure): a process the supervisor
+# observed and run_marker_end therefore never sees must still be reported, by pid, before it is signalled.
+import contextlib, inspect, io
+assert inspect.signature(processes.drain).parameters['reason'].default is inspect.Parameter.empty, \
+    'drain must take a required reason: no caller may stop processes without naming them'
+leftover = subprocess.Popen(['sleep', '30'])
+try:
+    observed = refresh({leftover.pid: identity(leftover.pid)[1]})
+    assert observed and leftover.pid in observed, observed
+    said = io.StringIO()
+    with contextlib.redirect_stderr(said):
+        survivors = processes.drain(observed, 'fixture left processes running after it finished')
+    leftover.wait(timeout=5)
+    assert not survivors, survivors
+    text = said.getvalue()
+    assert 'fixture left processes running after it finished; stopping them:' in text, text
+    assert any(line.split()[:1] == [str(leftover.pid)] for line in text.splitlines()[1:]), text
+finally:
+    if leftover.poll() is None:
+        leftover.kill()
+        leftover.wait()
+
+# A process that exits within the grace is not a leftover and is not named.
+quick = subprocess.Popen(['sleep', '0.1'])
+observed = refresh({quick.pid: identity(quick.pid)[1]})
+said = io.StringIO()
+def reap_quick():
+    quick.wait()
+import threading
+threading.Thread(target=reap_quick, daemon=True).start()
+with contextlib.redirect_stderr(said):
+    assert not processes.drain(observed, 'fixture should stay silent')
+assert said.getvalue() == '', said.getvalue()
+
 print('ok verification supervisor')
