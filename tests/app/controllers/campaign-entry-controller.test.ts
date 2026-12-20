@@ -6,6 +6,7 @@ import type { GameState, HotSeatPlayer, SoloSetupConfig, HotSeatConfig } from '@
 import { createGameSession } from '@/app/game-session';
 import { createPanelHost } from '@/app/panel-host';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { panelViews } from '@/ui/panel-views';
 import * as saveManager from '@/storage/save-manager';
 import * as savePanelModule from '@/ui/save-panel';
 import * as legacyPrompt from '@/ui/legacy-opponent-challenge-prompt';
@@ -102,6 +103,7 @@ function baseDeps(state: GameState, overrides: Partial<CampaignEntryControllerDe
     saves: createModuleBackedSaveRepository(),
     unpublished: handle.unpublished,
     uiLayer: document.createElement('div'),
+    panelViews,
     audio: { setMasterVolume: vi.fn() },
     bus: new EventBus(),
     roundPresentationGate: new RoundPresentationGate(),

@@ -2,17 +2,13 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame } from '@/core/game-state';
-import {
-  acknowledgeTurnHandoffSummary,
-  showTurnHandoff,
-} from '@/ui/turn-handoff';
-import { generateSummary } from '@/core/hotseat-events';
+import { showTurnHandoff } from '@/ui/turn-handoff';
+import { acknowledgeTurnHandoffSummary, generateSummary } from '@/core/hotseat-events';
 import { EventBus } from '@/core/event-bus';
 import { registerGeneralPresentation } from '@/presentation/register-general-presentation';
 import { registerSupplyPresentation } from '@/presentation/register-supply-presentation';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
 import { makePresentationContext } from '../helpers/presentation-context';
-import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
 
 function makeFixture() {
   const state = createHotSeatGame({
@@ -73,39 +69,6 @@ describe('turn handoff', () => {
     expect(document.body.textContent).toContain('Pass to');
     expect(document.body.textContent).toContain('Bob');
     expect(document.querySelector<HTMLButtonElement>('#handoff-confirm')?.disabled).toBe(false);
-  });
-
-  it('acknowledges multiple warning rows with one post-handoff cue and does not replay after reload', () => {
-    const { state } = makeFixture();
-    state.opponentAI = createEmptyOpponentAIState();
-    state.opponentAI.pressureByCiv['player-2'] = {
-      activeIndependentThreatIds: [],
-      recoveryUntilTurn: 0,
-      lastResolvedThreatTurn: null,
-      lastWarningTurnByKey: {},
-      lastStrategicAudioTurn: null,
-    };
-    state.pendingEvents = {
-      'player-2': [
-        { type: 'ai:strategic-warning', message: 'Warning one', turn: state.turn },
-        { type: 'ai:strategic-warning', message: 'Warning two', turn: state.turn },
-      ],
-    };
-    const summary = generateSummary(state, 'player-2');
-
-    const first = acknowledgeTurnHandoffSummary(state, 'player-2', summary);
-    const reloadedSummary = generateSummary(first.state, 'player-2');
-    const replay = acknowledgeTurnHandoffSummary(first.state, 'player-2', {
-      ...summary,
-      events: summary.events,
-    });
-
-    expect(first.playStrategicWarningAudio).toBe(true);
-    expect(first.state.pendingEvents?.['player-2']).toEqual([]);
-    expect(first.state.opponentAI!.pressureByCiv['player-2'].lastStrategicAudioTurn)
-      .toBe(summary.turn);
-    expect(reloadedSummary.events).toEqual([]);
-    expect(replay.playStrategicWarningAudio).toBe(false);
   });
 
   it('renders viewer warning rows after identity confirmation and passes that exact summary on Start Turn', async () => {

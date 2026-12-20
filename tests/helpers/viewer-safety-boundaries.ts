@@ -44,10 +44,8 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     rule: 'ai-internals',
     scope: PLAYER_FACING,
     pattern: /\bopponentAI\b/,
-    allow: {
-      'src/ui/turn-handoff.ts':
-        "the viewer's OWN pressure ledger (strategic-audio dedup), keyed by the acknowledging viewerId",
-    },
+    // The handoff's own-ledger read (strategic-audio dedup) is `acknowledgeTurnHandoffSummary` in the engine layer.
+    allow: {},
   },
   {
     rule: 'ai-modules',

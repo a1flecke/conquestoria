@@ -5,7 +5,8 @@
  * port, and the panels implement them. Split from `ports.ts` to keep both files focused; this module imports from
  * `ports.ts`, never the reverse.
  */
-import type { City, CityFocus, GameOverReason, GameState, HexCoord, ResourceType } from '@/core/types';
+import type { City, CityFocus, GameOverReason, GameState, HexCoord, ReligionBoon, ResourceType } from '@/core/types';
+import type { TurnSummary } from '@/core/hotseat-events';
 import type { NotificationCityAction, NotificationEntry, NotificationMapTarget, PirateNotificationReview } from '@/core/notification-log';
 import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
@@ -236,6 +237,8 @@ export interface WorldThreatPanelViews {
   networkIntent(state: GameState, ownerCivId: string, sourceUnitId: string, callbacks: NetworkIntentPanelCallbacks): HTMLElement;
   /** Replaces any open copy, which carries `GRAND_CONTEST_PANEL_ID` (`src/app/panel-dom-ids.ts`). */
   grandContest(container: HTMLElement, view: GrandContestPanelView, callbacks: GrandContestPanelCallbacks): HTMLElement;
+  /** Removes the Pirate Waters panel and the headquarters-assault panel opened from it, if either is open. */
+  closePirateWaters(root: ParentNode): void;
 }
 
 export interface CityPanelCallbacks {
@@ -361,6 +364,8 @@ export interface CityPanelViews {
   ): HTMLElement;
   strategicArsenal(container: HTMLElement, presentation: StrategicArsenalSummaryPresentation, onClose: () => void): HTMLElement;
   strategicLaunch(container: HTMLElement, state: GameState, actorCivId: string, callbacks: StrategicLaunchFlowCallbacks): HTMLElement;
+  /** Removes the strategic launch flow, if it is open. */
+  closeStrategicLaunch(root: ParentNode): void;
   unitStack(
     container: HTMLElement,
     state: GameState,
@@ -647,6 +652,56 @@ export interface CeremonyPanelViews {
   victory(container: HTMLElement, options: VictoryPanelOptions): void;
 }
 
+export interface TurnHandoffOptions {
+  initiallyReady: boolean;
+  preparingLabel?: 'Preparing next turn…' | 'Saving campaign…';
+  onReady: (summary: TurnSummary) => Promise<void> | void;
+}
+
+/** The open hot-seat handoff screen: the turn flow binds its recipient and readiness as the round settles. */
+export interface TurnHandoffController {
+  setRecipient(state: GameState, nextCivId: string, playerName: string): void;
+  setReady(state: GameState): void;
+  setError(
+    message: string,
+    callbacks: { onRetry: () => void; onReturnToSaves: () => void },
+  ): void;
+  remove(): void;
+}
+
+/** The idle-city / research quick pick that blocks ending a turn. */
+export interface RequiredChoiceConfig {
+  researchChoices: Array<{ techId: string; label: string; turns: number; detail?: string }>;
+  cityChoices: Array<{ cityId: string; cityName: string; itemId: string; label: string; turns: number }>;
+  onChooseResearch: (techId: string) => void;
+  onChooseCityBuild: (cityId: string, itemId: string) => void;
+  onOpenTech: () => void;
+  onOpenCity: (cityId: string) => void;
+  onBackToMap: () => void;
+}
+
+export interface ReligionBoonModalConfig {
+  religionName: string;
+  onChooseBoon: (boon: ReligionBoon) => void;
+}
+
+/** The screens the turn flow and campaign entry raise between turns (`turn-flow-controller`, `turn-required-choices`,
+ * `campaign-entry-controller`). */
+export interface TurnFlowPanelViews {
+  /** The hot-seat pass-the-device screen. `nextCivId`/`playerName` are null while the recipient is still unknown. */
+  handoff(
+    container: HTMLElement,
+    state: GameState,
+    nextCivId: string | null,
+    playerName: string | null,
+    options: TurnHandoffOptions,
+  ): TurnHandoffController;
+  requiredChoice(container: HTMLElement, config: RequiredChoiceConfig): HTMLElement;
+  /** Removes the Tech and City panels, so a required choice is never stacked over them. */
+  closePlanningPanels(root: ParentNode): void;
+  religionBoon(container: HTMLElement, config: ReligionBoonModalConfig): HTMLElement;
+}
+
 export interface PanelViews {
   /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
   readonly knowledge: KnowledgePanelViews;
@@ -659,4 +714,5 @@ export interface PanelViews {
   readonly mapPreviews: MapPreviewPanelViews;
   readonly generalCommands: GeneralCommandPanelViews;
   readonly ceremonies: CeremonyPanelViews;
+  readonly turnFlow: TurnFlowPanelViews;
 }

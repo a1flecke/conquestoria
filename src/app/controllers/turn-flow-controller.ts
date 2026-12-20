@@ -5,13 +5,11 @@ import {
   isActiveHumanRoundComplete,
 } from '@/core/turn-cycling';
 import { resolveHotSeatPostSimulation } from '@/core/hotseat-outcome';
-import { acknowledgeTurnHandoffSummary, showTurnHandoff } from '@/ui/turn-handoff';
-import { closePirateWatersPanels } from '@/ui/pirate-waters-panel';
-import { closeStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { beginNetworkPlansForVictimTurn } from '@/systems/network-plan-system';
 import { recordAssessmentDigest } from '@/systems/assessment-history';
 import { applyPendingChallengeForCiv } from '@/core/opponent-challenge';
 import { createCompletedRoundHandoffTransaction } from '@/core/completed-round-handoff';
+import { acknowledgeTurnHandoffSummary } from '@/core/hotseat-events';
 import { createTurnRequiredChoices } from './turn-required-choices';
 import { createTurnCityCapture } from './turn-city-capture';
 import { createTurnPresentation } from './turn-presentation';
@@ -99,17 +97,17 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       ? null
       : getNextActiveHumanPlayerId(preSimulationState, previousHumanId);
     const nextPlayer = hotSeat.players.find(player => player.slotId === resolvedNextSlotId);
-    closePirateWatersPanels(uiLayer);
+    deps.panelViews.worldThreat.closePirateWaters(uiLayer);
     closePanelsForHandoff();
     ceremonies.clearForHandoff();
     renderLoop.setSelectedPirateFactionId(null);
-    closeStrategicLaunchFlow(uiLayer);
+    deps.panelViews.city.closeStrategicLaunch(uiLayer);
     renderLoop.setStrategicLaunchPreview(null);
     audio.stopPirateAmbience('player-changed');
     audio.setMasterVolume(0);
     deps.setBlockingOverlay('turn-handoff');
     roundPresentationGate.suppress();
-    const controller = showTurnHandoff(
+    const controller = deps.panelViews.turnFlow.handoff(
       uiLayer,
       preSimulationState,
       resolvedNextSlotId,

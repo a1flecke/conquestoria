@@ -2,11 +2,7 @@ import type { ReligionBoon } from '@/core/types';
 import { BOON_DESCRIPTIONS } from '@/systems/religion-definitions';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-
-export interface ReligionBoonModalConfig {
-  religionName: string;
-  onChooseBoon: (boon: ReligionBoon) => void;
-}
+import type { ReligionBoonModalConfig } from '@/app/panel-views-port';
 
 const BOON_LABELS: Record<ReligionBoon, string> = {
   serenity: 'Serenity',

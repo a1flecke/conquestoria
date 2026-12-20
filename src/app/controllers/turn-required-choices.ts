@@ -1,6 +1,4 @@
 /** The idle-city / research chooser and the religion-boon gate that block ending a turn. */
-import { closePlanningPanels, createRequiredChoicePanel } from '@/ui/required-choice-panel';
-import { createReligionBoonModal } from '@/ui/religion-boon-modal';
 import { chooseBoon } from '@/systems/religion-system';
 import { getIdleCityIds, getRecommendedIdleCityChoice, needsResearchChoice, enqueueResearch, enqueueCityProduction, ENQUEUE_DENIAL_MESSAGES } from '@/systems/planning-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
@@ -44,6 +42,7 @@ export function hasRequiredTurnChoices(state: GameState): boolean {
 
 export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnRequiredChoices {
   const { session, uiLayer, router } = deps;
+  const views = deps.panelViews.turnFlow;
 
   function closeRequiredChoicePanel(): void {
     const panel = deps.getElementById('required-choice-panel');
@@ -61,9 +60,9 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
     }
     if (deps.getElementById('religion-boon-modal')) return true;
 
-    closePlanningPanels(document);
+    views.closePlanningPanels(document);
     deps.setBlockingOverlay('religion-boon');
-    createReligionBoonModal(uiLayer, {
+    views.religionBoon(uiLayer, {
       religionName: ownReligion.name,
       onChooseBoon: (boon) => {
         session.commit(chooseBoon(session.getState(), ownReligion.id, boon));
@@ -76,7 +75,7 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
   }
 
   function refreshRequiredChoicesAfterAction(): void {
-    closePlanningPanels(document);
+    views.closePlanningPanels(document);
     // The overlay stack is reference-counted: release before the next choice pushes, or each one leaks an entry.
     closeRequiredChoicePanel();
     showRequiredChoicesIfNeeded();
@@ -99,7 +98,7 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
       return true;
     }
 
-    closePlanningPanels(document);
+    views.closePlanningPanels(document);
 
     const civ = deps.currentCiv();
     const sciencePerTurn = Math.max(1, calculateCivResearchOutput(session.getState(), civId).finalScience);
@@ -138,7 +137,7 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
     }
 
     deps.setBlockingOverlay('required-choice');
-    createRequiredChoicePanel(uiLayer, {
+    views.requiredChoice(uiLayer, {
       researchChoices,
       cityChoices,
       onBackToMap: closeRequiredChoicePanel,

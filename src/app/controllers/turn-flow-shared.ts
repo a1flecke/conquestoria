@@ -4,6 +4,7 @@ import type { UnitTurnFlow } from '@/app/controllers/unit-turn-flow';
 import type { GameState, HexCoord, Unit, Civilization, CivBonusEffect } from '@/core/types';
 import type { GameAudio, GameSession, MapRenderer, Notifier, SaveRepository, SelectionStore, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelRouter } from '@/app/panel-router';
+import type { PanelViews } from '@/app/panel-views-port';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
@@ -32,6 +33,8 @@ export interface TurnFlowControllerDeps {
   /** The concrete class: `EventBus` has a private field, so no narrowed type can be satisfied by a literal. */
   readonly bus: EventBus;
   readonly uiLayer: HTMLElement;
+  /** #2056 B4: the between-turn screens, and the Pirate Waters and strategic launch panels a handoff closes. */
+  readonly panelViews: Pick<PanelViews, 'turnFlow' | 'worldThreat' | 'city'>;
   readonly audio: TurnFlowAudio;
   readonly router: Pick<PanelRouter, 'close' | 'open' | 'closeGroup'>;
   /** The concrete class, for the same private-field reason as `bus`. */

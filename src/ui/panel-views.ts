@@ -17,7 +17,7 @@ import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
 import { createMarketplacePanel } from '@/ui/marketplace-panel';
 import { createEspionagePanel } from '@/ui/espionage-panel';
 import { createEspionageTargetPicker } from '@/ui/espionage-target-picker';
-import { createPirateWatersPanel } from '@/ui/pirate-waters-panel';
+import { closePirateWatersPanels, createPirateWatersPanel } from '@/ui/pirate-waters-panel';
 import { createPirateHeadquartersAssaultPanel } from '@/ui/pirate-headquarters-assault-panel';
 import { createNetworkPanel } from '@/ui/network-panel';
 import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
@@ -26,7 +26,10 @@ import { createCityOverviewPanel } from '@/ui/city-overview-panel';
 import { createCityPanelView } from '@/ui/city-panel';
 import { createGovernancePanel } from '@/ui/governance-panel';
 import { createStrategicArsenalPanel } from '@/ui/strategic-arsenal-panel';
-import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
+import { closeStrategicLaunchFlow, createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
+import { showTurnHandoff } from '@/ui/turn-handoff';
+import { closePlanningPanels, createRequiredChoicePanel } from '@/ui/required-choice-panel';
+import { createReligionBoonModal } from '@/ui/religion-boon-modal';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { createWonderPanel } from '@/ui/wonder-panel';
@@ -74,6 +77,7 @@ export const panelViews: PanelViews = {
     networkIntent: (state, ownerCivId, sourceUnitId, callbacks) =>
       createNetworkIntentPanel(state, ownerCivId, sourceUnitId, callbacks),
     grandContest: (container, view, callbacks) => createGrandContestPanel(container, view, callbacks),
+    closePirateWaters: root => closePirateWatersPanels(root),
   },
   city: {
     overview: (container, state, callbacks) => createCityOverviewPanel(container, state, callbacks),
@@ -82,6 +86,7 @@ export const panelViews: PanelViews = {
       createGovernancePanel(container, presentation, onTogglePolicy, onToggleGovernor, onMoveGovernor, onClose),
     strategicArsenal: (container, presentation, onClose) => createStrategicArsenalPanel(container, presentation, onClose),
     strategicLaunch: (container, state, actorCivId, callbacks) => createStrategicLaunchFlow(container, state, actorCivId, callbacks),
+    closeStrategicLaunch: root => closeStrategicLaunchFlow(root),
     unitStack: (...args) => renderUnitStackPanel(...args),
     victoryProgress: (...args) => createVictoryProgressPanel(...args),
     wonder: (container, state, cityId, callbacks) => createWonderPanel(container, state, cityId, callbacks),
@@ -116,5 +121,11 @@ export const panelViews: PanelViews = {
     generalRetirement: (container, options) => showGeneralRetirementCeremony(container, options),
     grandContestMedal: (container, item, callbacks) => createGrandContestMedalCeremony(container, item, callbacks),
     victory: (container, options) => showVictoryPanel(container, options),
+  },
+  turnFlow: {
+    handoff: (container, state, nextCivId, playerName, options) => showTurnHandoff(container, state, nextCivId, playerName, options),
+    requiredChoice: (container, config) => createRequiredChoicePanel(container, config),
+    closePlanningPanels: root => closePlanningPanels(root),
+    religionBoon: (container, config) => createReligionBoonModal(container, config),
   },
 };

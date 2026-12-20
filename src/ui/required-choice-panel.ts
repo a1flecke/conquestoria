@@ -1,15 +1,6 @@
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-
-export interface RequiredChoiceConfig {
-  researchChoices: Array<{ techId: string; label: string; turns: number; detail?: string }>;
-  cityChoices: Array<{ cityId: string; cityName: string; itemId: string; label: string; turns: number }>;
-  onChooseResearch: (techId: string) => void;
-  onChooseCityBuild: (cityId: string, itemId: string) => void;
-  onOpenTech: () => void;
-  onOpenCity: (cityId: string) => void;
-  onBackToMap: () => void;
-}
+import type { RequiredChoiceConfig } from '@/app/panel-views-port';
 
 function buildSectionTitle(text: string): HTMLHeadingElement {
   const heading = document.createElement('h3');
