@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conquestoria Verification Monitor</title>
+<style>
+  :root {
+    --bg: #0b0f17; --panel: #121826; --panel-2: #182133; --border: #253047;
+    --text: #e6edf7; --muted: #8b9bb4; --ok: #22c55e; --warn: #f59e0b;
+    --bad: #ef4444; --info: #38bdf8; --accent: #818cf8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.45; }
+  .wrap { max-width: 1420px; margin: 0 auto; padding: 18px 20px 48px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .title { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .dot.bad { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+  h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button, input { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+  button { cursor: pointer; font-weight: 500; }
+  button:hover { border-color: var(--info); }
+  button.danger { background: rgba(239,68,68,.14); border-color: rgba(239,68,68,.45); color: #fca5a5; }
+  button.danger:hover { background: rgba(239,68,68,.28); }
+  button.warn { background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.45); color: #fcd34d; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--panel-2); border: 1px solid var(--border); }
+  .pill.ok { color: #86efac; border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.12); }
+  .pill.warn { color: #fcd34d; border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.12); }
+  .pill.bad { color: #fca5a5; border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.15); }
+  .pill.info { color: #7dd3fc; border-color: rgba(56,189,248,.4); background: rgba(56,189,248,.12); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card.alert-card { border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.07); }
+  .kpi-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .kpi-val { font-size: 26px; font-weight: 700; margin: 4px 0 2px; }
+  .kpi-sub { color: var(--muted); font-size: 11.5px; }
+  .alerts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .alert-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(245,158,11,.45); background: rgba(245,158,11,.09); }
+  .alert-row.critical { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.12); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .sec-title { font-size: 14px; font-weight: 600; }
+  .bar-track { height: 7px; background: var(--panel-2); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .bar-fill { height: 100%; background: var(--info); transition: width .25s ease; }
+  .bar-fill.warn { background: var(--warn); }
+  .bar-fill.bad { background: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 8px; border-bottom: 1px solid rgba(37,48,71,.5); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  .empty { color: var(--muted); padding: 14px 4px; font-style: italic; }
+  .chart-box { width: 100%; height: 150px; display: block; }
+  .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  details { margin-bottom: 16px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 4px 0; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; width: min(1000px, 95vw); max-height: 85vh; display: flex; flex-direction: column; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .modal pre { margin: 0; padding: 14px 16px; overflow: auto; flex: 1; font-size: 11.5px; line-height: 1.45; color: #cbd5e1; white-space: pre-wrap; word-break: break-word; }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel-2); border: 1px solid var(--info); padding: 10px 14px; border-radius: 8px; display: none; z-index: 60; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="title">
+        <span id="health-dot" class="dot"></span>
+        <h1>Conquestoria Verification Monitor</h1>
+        <span id="pressure-pill" class="pill ok">normal</span>
+      </div>
+      <div id="header-sub" class="sub">Loading...</div>
+    </div>
+    <div class="controls">
+      <label class="sub">Window:
+        <select id="win-sel">
+          <option value="1h">1h</option>
+          <option value="6h">6h</option>
+          <option value="24h" selected>24h</option>
+          <option value="7d">7d</option>
+          <option value="all">All</option>
+        </select>
+      </label>
+      <label class="sub">Slice:
+        <select id="slice-sel">
+          <option value="kind" selected>Kind</option>
+          <option value="priority">Priority</option>
+          <option value="caller">Caller</option>
+          <option value="suite">Suite</option>
+          <option value="agent">Agent</option>
+          <option value="outcome">Outcome</option>
+          <option value="tree">Worktree</option>
+        </select>
+      </label>
+      <label class="sub">Refresh:
+        <select id="refresh-sel">
+          <option value="3000" selected>3s</option>
+          <option value="5000">5s</option>
+          <option value="10000">10s</option>
+          <option value="0">Paused</option>
+        </select>
+      </label>
+      <button id="refresh-btn">Refresh Now</button>
+    </div>
+  </header>
+
+  <section id="kpis" class="kpis"></section>
+  <section id="alerts" class="alerts"></section>
+
+  <section class="grid-2">
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-title">Active Verification Jobs (SQLite Admission)</span>
+        <span id="budget-label" class="sub mono"></span>
+      </div>
+      <div class="bar-track"><div id="budget-bar" class="bar-fill" style="width:0%"></div></div>
+      <div id="active-box" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-title">Waiting Queue (Priority &amp; FIFO Order)</span>
+        <span id="queue-label" class="sub mono"></span>
+      </div>
+      <div id="queue-box"></div>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary>Layer 1 Host Lease Lanes &amp; Mutexes (Cross-Check for Split-Brain)</summary>
+    <div id="leases-box" style="margin-top:10px"></div>
+  </details>
+
+  <section class="grid-3">
+    <div class="card">
+      <div class="sec-head"><span class="sec-title">Jobs Over Time (Throughput &amp; Drops)</span><span id="trend-total" class="sub mono"></span></div>
+      <svg id="chart-throughput" class="chart-box" viewBox="0 0 360 150"></svg>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--ok)"></i>Passed</span>
+        <span><i class="sw" style="background:var(--bad)"></i>Failed</span>
+        <span><i class="sw" style="background:var(--warn)"></i>Dropped (75)</span>
+        <span><i class="sw" style="background:var(--muted)"></i>Cancelled</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-head"><span class="sec-title">Wait &amp; Run Latency p90 Trend</span><span id="trend-lat" class="sub mono"></span></div>
+      <svg id="chart-latency" class="chart-box" viewBox="0 0 360 150"></svg>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--warn)"></i>Wait p90</span>
+        <span><i class="sw" style="background:var(--info)"></i>Run p90</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sec-head"><span class="sec-title">Heavy Effective CPU Cores Trend</span><span id="trend-cpu" class="sub mono"></span></div>
+      <svg id="chart-cpu" class="chart-box" viewBox="0 0 360 150"></svg>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--accent)"></i>Avg Effective Cores</span>
+        <span><i class="sw" style="background:var(--border)"></i>Host Cores Ceiling</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <div class="sec-head"><span id="slice-title" class="sec-title">Metrics Breakdown</span></div>
+      <div id="slices-box"></div>
+    </div>
+    <div class="card">
+      <div class="sec-head">
+        <span class="sec-title">Durable Worktree Runs</span>
+        <span id="durable-label" class="sub mono"></span>
+      </div>
+      <div id="durable-box"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head">
+      <span class="sec-title">Recent Verification History</span>
+      <input id="history-filter" placeholder="Filter by worktree, suite, outcome, kind..." style="min-width:260px">
+    </div>
+    <div id="history-box"></div>
+  </section>
+</div>
+
+<div id="log-modal" class="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="log-title" class="mono"></span>
+      <button id="log-close">Close</button>
+    </div>
+    <pre id="log-body"></pre>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const CSRF = "__CSRF_TOKEN__";
+let timer = null;
+let lastData = null;
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') node.className = v;
+      else if (k === 'onclick') node.addEventListener('click', v);
+      else if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
+  }
+  for (const child of children) {
+    if (child === null || child === undefined) continue;
+    node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+function svgEl(tag, attrs) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, String(v));
+  return node;
+}
+
+function fmtSec(s) {
+  if (s === null || s === undefined) return '—';
+  s = Math.max(0, Math.round(s));
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60), rem = s % 60;
+  if (m < 60) return m + 'm ' + rem + 's';
+  return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+}
+
+function fmtMs(ms) { return fmtSec((ms || 0) / 1000); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 3500);
+}
+
+async function postAction(url, body) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Dashboard-Token': CSRF },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  showToast(data.ok ? ('Done: ' + JSON.stringify(data)) : ('Error: ' + data.error));
+  await load();
+}
+
+async function stopJob(pid, force) {
+  const verb = force ? 'FORCE KILL (SIGKILL)' : 'Stop (SIGTERM)';
+  if (!confirm(verb + ' verified job PID ' + pid + ' and its observed descendants?')) return;
+  await postAction('/api/stop', { pid, force: !!force });
+}
+
+async function cleanupMarker(worktree, scope) {
+  await postAction('/api/cleanup-abandoned', { worktree, scope });
+}
+
+async function openLog(worktree, scope) {
+  const params = new URLSearchParams({ worktree, scope, lines: '250' });
+  const res = await fetch('/api/log?' + params.toString());
+  const data = await res.json();
+  document.getElementById('log-title').textContent = data.ok ? (data.path + ' (last 250 / ' + data.total_lines + ' lines)') : 'Log unavailable';
+  document.getElementById('log-body').textContent = data.ok ? data.tail : data.error;
+  document.getElementById('log-modal').classList.add('open');
+}
+
+function outcomePill(outcome) {
+  const cls = outcome === 'passed' ? 'ok' : outcome === 'admission_timeout' ? 'warn' : outcome === 'cancelled' ? '' : 'bad';
+  return el('span', { class: 'pill ' + cls }, outcome);
+}
+
+function renderThroughputChart(trends) {
+  const svg = document.getElementById('chart-throughput');
+  svg.replaceChildren();
+  const maxTot = Math.max(1, ...trends.map(b => b.total));
+  document.getElementById('trend-total').textContent = 'peak ' + maxTot + '/bucket';
+  if (!trends.length) return;
+  const W = 360, H = 136, gap = 2, bw = Math.max(3, (W - gap * trends.length) / trends.length);
+  trends.forEach((b, i) => {
+    let y = H;
+    const x = i * (bw + gap);
+    const parts = [
+      [b.passed, '#22c55e'],
+      [b.failed, '#ef4444'],
+      [b.dropped, '#f59e0b'],
+      [b.cancelled, '#64748b'],
+    ];
+    for (const [count, color] of parts) {
+      if (!count) continue;
+      const h = Math.max(2, (count / maxTot) * (H - 12));
+      y -= h;
+      svg.appendChild(svgEl('rect', { x: x.toFixed(1), y: y.toFixed(1), width: bw.toFixed(1), height: h.toFixed(1), fill: color, rx: 1.5 }));
+    }
+  });
+}
+
+function renderLatencyChart(trends) {
+  const svg = document.getElementById('chart-latency');
+  svg.replaceChildren();
+  const maxMs = Math.max(1000, ...trends.map(b => Math.max(b.wait_p90_ms, b.run_p90_ms)));
+  document.getElementById('trend-lat').textContent = 'max ' + fmtMs(maxMs);
+  if (!trends.length) return;
+  const W = 360, H = 136;
+  const stepX = trends.length > 1 ? W / (trends.length - 1) : W;
+  const poly = (getter, color) => {
+    const pts = trends.map((b, i) => (i * stepX).toFixed(1) + ',' + (H - (getter(b) / maxMs) * (H - 14)).toFixed(1)).join(' ');
+    svg.appendChild(svgEl('polyline', { fill: 'none', stroke: color, 'stroke-width': 2, points: pts }));
+  };
+  poly(b => b.run_p90_ms, '#38bdf8');
+  poly(b => b.wait_p90_ms, '#f59e0b');
+}
+
+function renderCpuChart(trends, hostCores) {
+  const svg = document.getElementById('chart-cpu');
+  svg.replaceChildren();
+  const maxC = Math.max(1, hostCores || 10);
+  document.getElementById('trend-cpu').textContent = 'ceiling ' + maxC + ' cores';
+  if (!trends.length) return;
+  const W = 360, H = 136, gap = 2, bw = Math.max(3, (W - gap * trends.length) / trends.length);
+  svg.appendChild(svgEl('line', { x1: 0, y1: 10, x2: W, y2: 10, stroke: '#334155', 'stroke-dasharray': '4,3' }));
+  trends.forEach((b, i) => {
+    if (!b.heavy_avg_cores) return;
+    const h = Math.max(2, Math.min(1, b.heavy_avg_cores / maxC) * (H - 12));
+    const x = i * (bw + gap);
+    svg.appendChild(svgEl('rect', { x: x.toFixed(1), y: (H - h).toFixed(1), width: bw.toFixed(1), height: h.toFixed(1), fill: '#818cf8', rx: 1.5 }));
+  });
+}
+
+function render(d) {
+  lastData = d;
+  const p = d.host.pressure;
+  const dot = document.getElementById('health-dot');
+  dot.className = 'dot' + (d.summary.alerts > 0 ? (d.alerts.some(a => a.severity === 'critical') ? ' bad' : ' warn') : '');
+  const pp = document.getElementById('pressure-pill');
+  pp.textContent = 'pressure: ' + p;
+  pp.className = 'pill ' + (p === 'normal' ? 'ok' : p === 'busy' ? 'warn' : 'bad');
+  const ts = new Date(d.generated_at * 1000).toLocaleTimeString();
+  document.getElementById('header-sub').textContent =
+    d.repo_root + ' · ' + d.worktree_count + ' worktrees · ' + d.host.cores + ' cores · load ' +
+    d.host.load.join(' / ') + ' · mem level ' + d.host.mem_pressure_level + ' · updated ' + ts;
+
+  const kpis = document.getElementById('kpis');
+  kpis.replaceChildren(
+    el('div', { class: 'card' },
+      el('div', { class: 'kpi-label' }, 'Running Jobs'),
+      el('div', { class: 'kpi-val' }, String(d.summary.running)),
+      el('div', { class: 'kpi-sub' }, d.summary.held + ' held phase slot(s) · ' + d.summary.live_cpu_pct + '% live CPU')),
+    el('div', { class: 'card' },
+      el('div', { class: 'kpi-label' }, 'Queued Jobs'),
+      el('div', { class: 'kpi-val' }, String(d.summary.queued)),
+      el('div', { class: 'kpi-sub' }, 'wait p50 ' + fmtMs(d.summary.wait_p50_ms) + ' · p90 ' + fmtMs(d.summary.wait_p90_ms))),
+    el('div', { class: 'card' + (d.summary.alerts > 0 ? ' alert-card' : '') },
+      el('div', { class: 'kpi-label' }, 'Stalls & Anomalies'),
+      el('div', { class: 'kpi-val' }, String(d.summary.alerts)),
+      el('div', { class: 'kpi-sub' }, d.summary.alerts ? 'Action recommended below' : 'All clear')),
+    el('div', { class: 'card' },
+      el('div', { class: 'kpi-label' }, 'Heavy CPU Utilization (' + d.window + ')'),
+      el('div', { class: 'kpi-val' }, d.summary.heavy_avg_cores.toFixed(2) + ' / ' + d.host.cores),
+      el('div', { class: 'kpi-sub' }, 'run p50 ' + fmtMs(d.summary.run_p50_ms) + ' · p90 ' + fmtMs(d.summary.run_p90_ms))),
+    el('div', { class: 'card' },
+      el('div', { class: 'kpi-label' }, 'Window Outcomes (' + d.window + ')'),
+      el('div', { class: 'kpi-val' }, d.summary.pass_rate_pct + '% pass'),
+      el('div', { class: 'kpi-sub' }, d.summary.window_total + ' total · ' + d.summary.window_dropped + ' dropped (' + d.summary.drop_rate_pct + '%)'))
+  );
+
+  const alertsEl = document.getElementById('alerts');
+  alertsEl.replaceChildren();
+  for (const a of d.alerts) {
+    const btns = [];
+    if (a.action && a.action.type === 'stop') {
+      btns.push(el('button', { class: 'danger', onclick: () => stopJob(a.action.pid, false) }, a.action.label));
+    } else if (a.action && a.action.type === 'cleanup_abandoned') {
+      btns.push(el('button', { class: 'warn', onclick: () => cleanupMarker(a.action.worktree, a.action.scope) }, a.action.label));
+    }
+    alertsEl.appendChild(el('div', { class: 'alert-row ' + a.severity },
+      el('div', null, el('span', { class: 'pill ' + (a.severity === 'critical' ? 'bad' : 'warn') }, a.code), ' ', a.message),
+      el('div', null, ...btns)
+    ));
+  }
+
+  const b = d.admission.budget;
+  const pct = Math.min(100, Math.round((b.cpu_used / Math.max(1, b.cpu_max)) * 100));
+  document.getElementById('budget-label').textContent = 'CPU ' + b.cpu_used + '/' + b.cpu_max + ' · RAM ' + b.ram_used_mib + '/' + b.ram_max_mib + ' MiB';
+  const bar = document.getElementById('budget-bar');
+  bar.style.width = pct + '%';
+  bar.className = 'bar-fill' + (pct >= 90 ? ' bad' : pct >= 70 ? ' warn' : '');
+
+  const activeBox = document.getElementById('active-box');
+  const activeAll = [...d.admission.active, ...d.admission.held];
+  if (!activeAll.length) {
+    activeBox.replaceChildren(el('div', { class: 'empty' }, 'No active jobs in SQLite admission queue.'));
+  } else {
+    const rows = activeAll.map(j => el('tr', null,
+      el('td', { class: 'mono' }, '#' + j.ticket),
+      el('td', null, el('span', { class: 'pill ' + (j.held ? 'info' : j.stalled ? 'bad' : 'ok') }, j.held ? 'HELD' : j.stalled ? 'STALLED' : j.kind), ' ', el('span', { class: 'pill' }, j.priority)),
+      el('td', { class: 'mono' }, j.worktree_name),
+      el('td', { class: 'mono' }, fmtSec(j.run_s) + ' (wait ' + fmtSec(j.wait_s) + ')'),
+      el('td', { class: 'mono' }, j.cpu_pct + '% · ' + j.procs + 'p'),
+      el('td', null,
+        el('button', { class: 'danger', onclick: () => stopJob(j.pid, false) }, 'Stop'), ' ',
+        el('button', { class: 'danger', onclick: () => stopJob(j.pid, true) }, 'Kill'))
+    ));
+    activeBox.replaceChildren(el('table', null,
+      el('thead', null, el('tr', null, el('th', null, 'Ticket'), el('th', null, 'Kind'), el('th', null, 'Worktree'), el('th', null, 'Time'), el('th', null, 'CPU'), el('th', null, 'Actions'))),
+      el('tbody', null, ...rows)
+    ));
+  }
+
+  const qBox = document.getElementById('queue-box');
+  document.getElementById('queue-label').textContent = d.admission.queued.length + ' waiting';
+  if (!d.admission.queued.length) {
+    qBox.replaceChildren(el('div', { class: 'empty' }, 'Queue is clear.'));
+  } else {
+    const rows = d.admission.queued.map(j => el('tr', null,
+      el('td', { class: 'mono' }, '#' + j.queue_pos + ' (t' + j.ticket + ')'),
+      el('td', null, el('span', { class: 'pill info' }, j.priority), ' ', j.kind),
+      el('td', { class: 'mono' }, j.worktree_name),
+      el('td', { class: 'mono' }, fmtSec(j.wait_s)),
+      el('td', null, el('button', { class: 'warn', onclick: () => stopJob(j.pid, false) }, 'Cancel'))
+    ));
+    qBox.replaceChildren(el('table', null,
+      el('thead', null, el('tr', null, el('th', null, 'Pos'), el('th', null, 'Prio / Kind'), el('th', null, 'Worktree'), el('th', null, 'Waiting'), el('th', null, 'Action'))),
+      el('tbody', null, ...rows)
+    ));
+  }
+
+  const lBox = document.getElementById('leases-box');
+  const lItems = [
+    ...d.leases.foreground.map(x => ({ ...x, lane: 'FG' })),
+    ...d.leases.background.map(x => ({ ...x, lane: 'BG' })),
+    ...(d.leases.push_mutex ? [{ ...d.leases.push_mutex, lane: 'PUSH-MUTEX' }] : []),
+    ...(d.leases.ai_long_mutex ? [{ ...d.leases.ai_long_mutex, lane: 'AI-LONG-MUTEX' }] : []),
+  ];
+  if (!lItems.length) {
+    lBox.replaceChildren(el('div', { class: 'empty' }, 'All Layer 1 shell lease slots and mutexes are idle.'));
+  } else {
+    lBox.replaceChildren(el('table', null,
+      el('thead', null, el('tr', null, el('th', null, 'Lane'), el('th', null, 'Command'), el('th', null, 'Agent / Branch'), el('th', null, 'Elapsed'), el('th', null, 'CPU'), el('th', null, 'Action'))),
+      el('tbody', null, ...lItems.map(x => el('tr', null,
+        el('td', { class: 'mono' }, x.lane + ' ' + x.slot),
+        el('td', { class: 'mono' }, x.command),
+        el('td', { class: 'mono' }, x.agent + '@' + x.branch),
+        el('td', { class: 'mono' }, fmtSec(x.elapsed_s)),
+        el('td', { class: 'mono' }, x.cpu_pct + '% · ' + x.procs + 'p'),
+        el('td', null, el('button', { class: 'danger', onclick: () => stopJob(x.pid, false) }, 'Stop'))
+      )))
+    ));
+  }
+
+  renderThroughputChart(d.trends);
+  renderLatencyChart(d.trends);
+  renderCpuChart(d.trends, d.host.cores);
+
+  document.getElementById('slice-title').textContent = 'Metrics by ' + d.slice_by + ' (' + d.window + ')';
+  const sBox = document.getElementById('slices-box');
+  const sEntries = Object.entries(d.slices);
+  if (!sEntries.length) {
+    sBox.replaceChildren(el('div', { class: 'empty' }, 'No completed runs in this window.'));
+  } else {
+    sBox.replaceChildren(el('table', null,
+      el('thead', null, el('tr', null, el('th', null, d.slice_by), el('th', null, 'N'), el('th', null, 'Pass / Fail / Drop'), el('th', null, 'Wait p90'), el('th', null, 'Run p90'), el('th', null, 'Cores'))),
+      el('tbody', null, ...sEntries.map(([name, s]) => el('tr', null,
+        el('td', { class: 'mono' }, name),
+        el('td', { class: 'mono' }, String(s.count)),
+        el('td', { class: 'mono' }, s.passed + ' / ' + s.failed + ' / ' + s.dropped),
+        el('td', { class: 'mono' }, fmtMs(s.wait_p90_ms)),
+        el('td', { class: 'mono' }, fmtMs(s.run_p90_ms)),
+        el('td', { class: 'mono' }, s.avg_effective_cores.toFixed(2))
+      )))
+    ));
+  }
+
+  const dBox = document.getElementById('durable-box');
+  document.getElementById('durable-label').textContent = d.durable.filter(r => r.state === 'running').length + ' running · ' + d.durable.length + ' shown';
+  if (!d.durable.length) {
+    dBox.replaceChildren(el('div', { class: 'empty' }, 'No active or recent durable runs across worktrees.'));
+  } else {
+    dBox.replaceChildren(el('table', null,
+      el('thead', null, el('tr', null, el('th', null, 'State'), el('th', null, 'Scope'), el('th', null, 'Worktree'), el('th', null, 'Elapsed / Log'), el('th', null, 'Actions'))),
+      el('tbody', null, ...d.durable.slice(0, 20).map(r => {
+        const cls = r.state === 'running' ? (r.stalled ? 'warn' : 'ok') : r.state === 'abandoned' || r.state === 'failed' ? 'bad' : 'info';
+        const acts = [];
+        if (r.has_log) acts.push(el('button', { onclick: () => openLog(r.worktree, r.scope) }, 'Log'));
+        if (r.state === 'running' && r.pid) acts.push(' ', el('button', { class: 'danger', onclick: () => stopJob(r.pid, false) }, 'Stop'));
+        if (r.state === 'abandoned') acts.push(' ', el('button', { class: 'warn', onclick: () => cleanupMarker(r.worktree, r.scope) }, 'Clean'));
+        return el('tr', null,
+          el('td', null, el('span', { class: 'pill ' + cls }, r.state.toUpperCase())),
+          el('td', { class: 'mono' }, r.scope),
+          el('td', { class: 'mono' }, r.worktree_name),
+          el('td', { class: 'mono' }, (r.elapsed_s !== null ? fmtSec(r.elapsed_s) : '—') + (r.log_age_s !== null ? ' · log ' + fmtSec(r.log_age_s) + ' ago' : '')),
+          el('td', null, ...acts)
+        );
+      }))
+    ));
+  }
+
+  renderHistory(d.recent_history);
+}
+
+function renderHistory(rows) {
+  const q = (document.getElementById('history-filter').value || '').trim().toLowerCase();
+  const filtered = q ? rows.filter(r =>
+    (r.worktree_name + ' ' + r.kind + ' ' + r.suite + ' ' + r.outcome + ' ' + r.caller + ' ' + r.priority).toLowerCase().includes(q)
+  ) : rows;
+  const hBox = document.getElementById('history-box');
+  if (!filtered.length) {
+    hBox.replaceChildren(el('div', { class: 'empty' }, 'No matching runs in this window.'));
+    return;
+  }
+  hBox.replaceChildren(el('table', null,
+    el('thead', null, el('tr', null, el('th', null, 'Ticket'), el('th', null, 'Outcome'), el('th', null, 'Kind / Prio'), el('th', null, 'Suite'), el('th', null, 'Worktree'), el('th', null, 'Wait'), el('th', null, 'Run'), el('th', null, 'Cores'), el('th', null, 'Finished'))),
+    el('tbody', null, ...filtered.slice(0, 40).map(r => el('tr', null,
+      el('td', { class: 'mono' }, '#' + r.ticket),
+      el('td', null, outcomePill(r.outcome)),
+      el('td', { class: 'mono' }, r.kind + ' ' + r.priority),
+      el('td', { class: 'mono' }, r.suite),
+      el('td', { class: 'mono' }, r.worktree_name),
+      el('td', { class: 'mono' }, fmtMs(r.wait_ms)),
+      el('td', { class: 'mono' }, fmtMs(r.run_ms)),
+      el('td', { class: 'mono' }, r.effective_cores.toFixed(2)),
+      el('td', { class: 'mono' }, new Date(r.finished * 1000).toLocaleTimeString())
+    )))
+  ));
+}
+
+async function load() {
+  const win = document.getElementById('win-sel').value;
+  const slice = document.getElementById('slice-sel').value;
+  const res = await fetch('/api/state?window=' + encodeURIComponent(win) + '&slice=' + encodeURIComponent(slice));
+  const data = await res.json();
+  render(data);
+}
+
+function resetTimer() {
+  if (timer) clearInterval(timer);
+  const ms = Number(document.getElementById('refresh-sel').value);
+  if (ms > 0) timer = setInterval(load, ms);
+}
+
+document.getElementById('win-sel').addEventListener('change', load);
+document.getElementById('slice-sel').addEventListener('change', load);
+document.getElementById('refresh-sel').addEventListener('change', resetTimer);
+document.getElementById('refresh-btn').addEventListener('click', load);
+document.getElementById('history-filter').addEventListener('input', () => { if (lastData) renderHistory(lastData.recent_history); });
+document.getElementById('log-close').addEventListener('click', () => document.getElementById('log-modal').classList.remove('open'));
+document.getElementById('log-modal').addEventListener('click', e => { if (e.target.id === 'log-modal') e.target.classList.remove('open'); });
+
+load();
+resetTimer();
+</script>
+</body>
+</html>
