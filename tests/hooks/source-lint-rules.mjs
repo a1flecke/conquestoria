@@ -6,10 +6,17 @@ import { ESLint } from 'eslint';
 import { compareFindings, countFindings, fingerprint, formatBaseline, parseBaseline } from '../../scripts/lint/source-lint-baseline.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
-const eslint = new ESLint({ cwd: root });
+// Each fixture supplies different text for the same file. In CI the parser's
+// single-run optimization otherwise reads the on-disk project instead.
+const eslint = new ESLint({
+  cwd: root,
+  overrideConfig: {
+    languageOptions: { parserOptions: { disallowAutomaticSingleRunInference: true } },
+  },
+});
 
 async function ruleIds(source, path = 'src/main.ts') {
-  // Use real project paths so these examples exercise projectService and the
+  // Use real project paths so these examples exercise the strict project and the
   // same file selectors used by the production lint command.
   const [result] = await eslint.lintText(source, { filePath: resolve(root, path) });
   assert.ok(result);
