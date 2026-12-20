@@ -9,6 +9,7 @@ import { createSelectionStore } from '@/app/selection-store';
 import { showVictoryPanel } from '@/ui/victory-panel';
 import type { VictoryPanelOptions } from '@/app/panel-views-port';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { panelViews } from '@/ui/panel-views';
 import type { TurnFlowControllerDeps, TurnFlowRenderer, TurnFlowAudio } from '@/app/controllers/turn-flow-controller';
 import { createModuleBackedSaveRepository } from './module-backed-save-repository';
 
@@ -85,6 +86,7 @@ export function baseDeps(state: GameState, overrides: Partial<TurnFlowController
     renderLoop: fakeRenderer(),
     bus: new EventBus(),
     uiLayer,
+    panelViews,
     audio: fakeAudio(),
     router: { close: vi.fn(), open: vi.fn(), closeGroup: vi.fn() },
     roundPresentationGate: new RoundPresentationGate(),

@@ -3,6 +3,7 @@ import type { CouncilInterrupt } from '@/core/types/council';
 import { getOwnedCityCount } from '@/systems/city-ownership';
 import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { majorCivWarOpponentIds } from './owner-kind';
+import { createEmptyOpponentAIState } from './opponent-ai-state';
 
 /** `pending` with `event` queued for `civId`. Pure: `pending` and its lists are never written (#1996). */
 export function withCollectedEvent(
@@ -93,5 +94,48 @@ export function generateSummary(
     atWarWith: majorCivWarOpponentIds(civ?.diplomacy?.atWarWith),
     allies,
     events: pending[civId] ?? [],
+  };
+}
+
+export interface TurnHandoffAcknowledgement {
+  state: GameState;
+  playStrategicWarningAudio: boolean;
+}
+
+/** What a seat's Start Turn records: its pending events cleared and, when a strategic or supply warning was in the
+ * summary, the turn its warning cue last played, so the cue plays once and never again after a reload. */
+export function acknowledgeTurnHandoffSummary(
+  state: GameState,
+  viewerId: string,
+  summary: TurnSummary,
+): TurnHandoffAcknowledgement {
+  const hasStrategicWarning = summary.events.some(
+    event => event.type === 'ai:strategic-warning' || event.type === 'supply:warning',
+  );
+  const opponentAI = structuredClone(
+    state.opponentAI ?? createEmptyOpponentAIState(),
+  );
+  const ledger = opponentAI.pressureByCiv[viewerId] ?? {
+    activeIndependentThreatIds: [],
+    recoveryUntilTurn: 0,
+    lastResolvedThreatTurn: null,
+    lastWarningTurnByKey: {},
+    lastStrategicAudioTurn: null,
+  };
+  const playStrategicWarningAudio = hasStrategicWarning
+    && ledger.lastStrategicAudioTurn !== summary.turn;
+  if (hasStrategicWarning) {
+    opponentAI.pressureByCiv[viewerId] = {
+      ...ledger,
+      lastStrategicAudioTurn: summary.turn,
+    };
+  }
+  return {
+    state: {
+      ...state,
+      pendingEvents: clearEventsForPlayer(state.pendingEvents ?? {}, viewerId),
+      ...(hasStrategicWarning ? { opponentAI } : {}),
+    },
+    playStrategicWarningAudio,
   };
 }

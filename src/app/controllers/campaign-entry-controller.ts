@@ -21,6 +21,7 @@ import type { GameState, MapScript } from '@/core/types';
 import { isGeographicMapScript, isGeoMapDataLoaded, loadGeoMapData } from '@/systems/geo-map-data';
 import type { GameAudio, GameSession, SaveRepository, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelHost } from '@/app/panel-host';
+import type { PanelViews } from '@/app/panel-views-port';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
@@ -32,7 +33,7 @@ import { showCampaignSetup } from '@/ui/campaign-setup';
 import { showHotSeatSetup } from '@/ui/hotseat-setup';
 import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
 import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
-import { acknowledgeTurnHandoffSummary, showTurnHandoff } from '@/ui/turn-handoff';
+import { acknowledgeTurnHandoffSummary } from '@/core/hotseat-events';
 
 export interface CampaignEntryController {
   enterCampaign(state: GameState, message: string, persistBeforeReady?: boolean): Promise<void> | null;
@@ -47,6 +48,8 @@ export interface CampaignEntryControllerDeps {
   /** #1015: `pre-world-entry` / `viewer-not-yet-revealed` are the only reasons this controller may write silently. */
   readonly unpublished: UnpublishedStateWriter;
   readonly uiLayer: HTMLDivElement;
+  /** #2056 B4: the hot-seat handoff shown when a saved hot-seat campaign resumes. */
+  readonly panelViews: Pick<PanelViews, 'turnFlow'>;
   readonly audio: Pick<GameAudio, 'setMasterVolume'>;
   readonly bus: EventBus;
   readonly roundPresentationGate: RoundPresentationGate;
@@ -85,7 +88,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     const player = hotSeat.players.find(candidate => candidate.slotId === deps.session.getState().currentPlayer);
     deps.host.setBlockingOverlay('turn-handoff');
     deps.roundPresentationGate.suppress();
-    const controller = showTurnHandoff(
+    const controller = deps.panelViews.turnFlow.handoff(
       deps.uiLayer,
       deps.session.getState(),
       deps.session.getState().currentPlayer,

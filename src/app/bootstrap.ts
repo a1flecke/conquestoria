@@ -432,6 +432,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     renderLoop,
     bus,
     uiLayer,
+    panelViews,
     audio,
     router: {
       close: panel => router.close(panel),
@@ -578,6 +579,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     saves,
     unpublished,
     uiLayer,
+    panelViews,
     audio,
     bus,
     roundPresentationGate,

@@ -1,71 +1,10 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
-import {
-  clearEventsForPlayer,
-  generateSummary,
-  type TurnSummary,
-} from '@/core/hotseat-events';
-import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
+import { generateSummary } from '@/core/hotseat-events';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
-
-export interface TurnHandoffOptions {
-  initiallyReady: boolean;
-  preparingLabel?: 'Preparing next turn…' | 'Saving campaign…';
-  onReady: (summary: TurnSummary) => Promise<void> | void;
-}
-
-export interface TurnHandoffController {
-  setRecipient(state: GameState, nextCivId: string, playerName: string): void;
-  setReady(state: GameState): void;
-  setError(
-    message: string,
-    callbacks: { onRetry: () => void; onReturnToSaves: () => void },
-  ): void;
-  remove(): void;
-}
-
-export interface TurnHandoffAcknowledgement {
-  state: GameState;
-  playStrategicWarningAudio: boolean;
-}
-
-export function acknowledgeTurnHandoffSummary(
-  state: GameState,
-  viewerId: string,
-  summary: TurnSummary,
-): TurnHandoffAcknowledgement {
-  const hasStrategicWarning = summary.events.some(
-    event => event.type === 'ai:strategic-warning' || event.type === 'supply:warning',
-  );
-  const opponentAI = structuredClone(
-    state.opponentAI ?? createEmptyOpponentAIState(),
-  );
-  const ledger = opponentAI.pressureByCiv[viewerId] ?? {
-    activeIndependentThreatIds: [],
-    recoveryUntilTurn: 0,
-    lastResolvedThreatTurn: null,
-    lastWarningTurnByKey: {},
-    lastStrategicAudioTurn: null,
-  };
-  const playStrategicWarningAudio = hasStrategicWarning
-    && ledger.lastStrategicAudioTurn !== summary.turn;
-  if (hasStrategicWarning) {
-    opponentAI.pressureByCiv[viewerId] = {
-      ...ledger,
-      lastStrategicAudioTurn: summary.turn,
-    };
-  }
-  return {
-    state: {
-      ...state,
-      pendingEvents: clearEventsForPlayer(state.pendingEvents ?? {}, viewerId),
-      ...(hasStrategicWarning ? { opponentAI } : {}),
-    },
-    playStrategicWarningAudio,
-  };
-}
+import type { TurnHandoffController, TurnHandoffOptions } from '@/app/panel-views-port';
 
 let activeHandoffController: TurnHandoffController | null = null;
 

@@ -14,7 +14,7 @@ import { createDiplomacyPanel } from '@/ui/diplomacy-panel';
 import { createMarketplacePanel } from '@/ui/marketplace-panel';
 import { createEspionagePanel } from '@/ui/espionage-panel';
 import { createEspionageTargetPicker } from '@/ui/espionage-target-picker';
-import { createPirateWatersPanel } from '@/ui/pirate-waters-panel';
+import { closePirateWatersPanels, createPirateWatersPanel } from '@/ui/pirate-waters-panel';
 import { createPirateHeadquartersAssaultPanel } from '@/ui/pirate-headquarters-assault-panel';
 import { createNetworkPanel } from '@/ui/network-panel';
 import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
@@ -23,7 +23,7 @@ import { createCityOverviewPanel } from '@/ui/city-overview-panel';
 import { createCityPanelView } from '@/ui/city-panel';
 import { createGovernancePanel } from '@/ui/governance-panel';
 import { createStrategicArsenalPanel } from '@/ui/strategic-arsenal-panel';
-import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
+import { closeStrategicLaunchFlow, createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { createWonderPanel } from '@/ui/wonder-panel';
@@ -44,6 +44,9 @@ import { renderBattleForecastCard } from '@/ui/battle-forecast-card';
 import { renderCityActionPreview } from '@/ui/city-action-preview';
 import { renderEnemyUnitInfo } from '@/ui/enemy-unit-info-panel';
 import { createBreachPanel, createLastStandPanel, createRallyPanel, createSeizeThePanelMoment } from '@/ui/general-command-panel';
+import { showTurnHandoff } from '@/ui/turn-handoff';
+import { closePlanningPanels, createRequiredChoicePanel } from '@/ui/required-choice-panel';
+import { createReligionBoonModal } from '@/ui/religion-boon-modal';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -56,7 +59,7 @@ vi.mock('@/ui/diplomacy-panel', () => ({ createDiplomacyPanel: vi.fn() }));
 vi.mock('@/ui/marketplace-panel', () => ({ createMarketplacePanel: vi.fn() }));
 vi.mock('@/ui/espionage-panel', () => ({ createEspionagePanel: vi.fn() }));
 vi.mock('@/ui/espionage-target-picker', () => ({ createEspionageTargetPicker: vi.fn() }));
-vi.mock('@/ui/pirate-waters-panel', () => ({ createPirateWatersPanel: vi.fn() }));
+vi.mock('@/ui/pirate-waters-panel', () => ({ createPirateWatersPanel: vi.fn(), closePirateWatersPanels: vi.fn() }));
 vi.mock('@/ui/pirate-headquarters-assault-panel', () => ({ createPirateHeadquartersAssaultPanel: vi.fn() }));
 vi.mock('@/ui/network-panel', () => ({ createNetworkPanel: vi.fn() }));
 vi.mock('@/ui/network-intent-panel', () => ({ createNetworkIntentPanel: vi.fn() }));
@@ -65,7 +68,10 @@ vi.mock('@/ui/city-overview-panel', () => ({ createCityOverviewPanel: vi.fn() })
 vi.mock('@/ui/city-panel', () => ({ createCityPanelView: vi.fn() }));
 vi.mock('@/ui/governance-panel', () => ({ createGovernancePanel: vi.fn() }));
 vi.mock('@/ui/strategic-arsenal-panel', () => ({ createStrategicArsenalPanel: vi.fn() }));
-vi.mock('@/ui/strategic-launch-flow', () => ({ createStrategicLaunchFlow: vi.fn() }));
+vi.mock('@/ui/strategic-launch-flow', () => ({ createStrategicLaunchFlow: vi.fn(), closeStrategicLaunchFlow: vi.fn() }));
+vi.mock('@/ui/turn-handoff', () => ({ showTurnHandoff: vi.fn() }));
+vi.mock('@/ui/required-choice-panel', () => ({ createRequiredChoicePanel: vi.fn(), closePlanningPanels: vi.fn() }));
+vi.mock('@/ui/religion-boon-modal', () => ({ createReligionBoonModal: vi.fn() }));
 vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
 vi.mock('@/ui/victory-progress-panel', () => ({ createVictoryProgressPanel: vi.fn() }));
 vi.mock('@/ui/wonder-panel', () => ({ createWonderPanel: vi.fn() }));
@@ -115,11 +121,13 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['worldThreat', 'network', createNetworkPanel, [{ active: true }, callbacks]],
     ['worldThreat', 'networkIntent', createNetworkIntentPanel, [state, 'rome', 'unit-1', callbacks]],
     ['worldThreat', 'grandContest', createGrandContestPanel, [container, { contestName: 'Games' }, callbacks]],
+    ['worldThreat', 'closePirateWaters', closePirateWatersPanels, [container]],
     ['city', 'overview', createCityOverviewPanel, [container, state, callbacks]],
     ['city', 'cityPanel', createCityPanelView, [container, { id: 'c1' }, state, callbacks, 'citizens', { element: container }]],
     ['city', 'governance', createGovernancePanel, [container, { policies: [] }, noop, noop, noop, noop]],
     ['city', 'strategicArsenal', createStrategicArsenalPanel, [container, { rows: [] }, noop]],
     ['city', 'strategicLaunch', createStrategicLaunchFlow, [container, state, 'rome', callbacks]],
+    ['city', 'closeStrategicLaunch', closeStrategicLaunchFlow, [container]],
     ['city', 'unitStack', renderUnitStackPanel, [container, state, { q: 1, r: 2 }, ['u1', 'u2'], callbacks, { selectedUnitId: 'u1' }]],
     ['city', 'victoryProgress', createVictoryProgressPanel, [{ rows: [] }, callbacks, { title: 'Science' }, { routes: [] }]],
     ['city', 'wonder', createWonderPanel, [container, state, 'c1', callbacks]],
@@ -144,6 +152,10 @@ describe('the UI adapter for the PanelViews port (#2056 B4)', () => {
     ['ceremonies', 'generalRetirement', showGeneralRetirementCeremony, [container, { name: 'Ada' }]],
     ['ceremonies', 'grandContestMedal', createGrandContestMedalCeremony, [container, { contestId: 'g1' }, callbacks]],
     ['ceremonies', 'victory', showVictoryPanel, [container, { winnerName: 'Rome' }]],
+    ['turnFlow', 'handoff', showTurnHandoff, [container, state, null, null, { initiallyReady: false }]],
+    ['turnFlow', 'requiredChoice', createRequiredChoicePanel, [container, { researchChoices: [] }]],
+    ['turnFlow', 'closePlanningPanels', closePlanningPanels, [container]],
+    ['turnFlow', 'religionBoon', createReligionBoonModal, [container, { religionName: 'Sunfire' }]],
   ];
 
   it.each(cases)('%s.%s forwards to its panel factory', (group, method, factory, args) => {

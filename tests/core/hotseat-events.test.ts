@@ -5,8 +5,10 @@ import {
   getEventsForPlayer,
   clearEventsForPlayer,
   generateSummary,
+  acknowledgeTurnHandoffSummary,
 } from '@/core/hotseat-events';
-import { createNewGame } from '@/core/game-state';
+import { createHotSeatGame, createNewGame } from '@/core/game-state';
+import { createEmptyOpponentAIState } from '@/core/opponent-ai-state';
 import type { GameEvent } from '@/core/types';
 
 describe('hotseat-events', () => {
@@ -71,5 +73,45 @@ describe('hotseat-events', () => {
       turn: 9,
     });
     expect(getEventsForPlayer(pending, 'player-1')).toEqual([]);
+  });
+
+  it('acknowledges multiple warning rows with one post-handoff cue and does not replay after reload', () => {
+    const state = createHotSeatGame({
+      playerCount: 2,
+      mapSize: 'small',
+      players: [
+        { name: 'Alice', slotId: 'player-1', civType: 'egypt', isHuman: true },
+        { name: 'Bob', slotId: 'player-2', civType: 'rome', isHuman: true },
+      ],
+    }, 'handoff-ack');
+    state.opponentAI = createEmptyOpponentAIState();
+    state.opponentAI.pressureByCiv['player-2'] = {
+      activeIndependentThreatIds: [],
+      recoveryUntilTurn: 0,
+      lastResolvedThreatTurn: null,
+      lastWarningTurnByKey: {},
+      lastStrategicAudioTurn: null,
+    };
+    state.pendingEvents = {
+      'player-2': [
+        { type: 'ai:strategic-warning', message: 'Warning one', turn: state.turn },
+        { type: 'ai:strategic-warning', message: 'Warning two', turn: state.turn },
+      ],
+    };
+    const summary = generateSummary(state, 'player-2');
+
+    const first = acknowledgeTurnHandoffSummary(state, 'player-2', summary);
+    const reloadedSummary = generateSummary(first.state, 'player-2');
+    const replay = acknowledgeTurnHandoffSummary(first.state, 'player-2', {
+      ...summary,
+      events: summary.events,
+    });
+
+    expect(first.playStrategicWarningAudio).toBe(true);
+    expect(first.state.pendingEvents?.['player-2']).toEqual([]);
+    expect(first.state.opponentAI!.pressureByCiv['player-2'].lastStrategicAudioTurn)
+      .toBe(summary.turn);
+    expect(reloadedSummary.events).toEqual([]);
+    expect(replay.playStrategicWarningAudio).toBe(false);
   });
 });

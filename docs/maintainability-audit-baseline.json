@@ -62,7 +62,7 @@
   },
   {
    "pair": "app -> core",
-   "count": 17
+   "count": 19
   },
   {
    "pair": "app -> platform",
@@ -78,7 +78,7 @@
   },
   {
    "pair": "app -> ui",
-   "count": 31
+   "count": 25
   },
   {
    "pair": "audio -> app",
@@ -206,7 +206,7 @@
   },
   {
    "pair": "ui -> core",
-   "count": 13
+   "count": 12
   },
   {
    "pair": "ui -> storage",
