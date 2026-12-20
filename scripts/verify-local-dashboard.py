@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Permanent localhost-only web dashboard for Conquestoria local verification (#2166).
+"""Permanent web dashboard for Conquestoria local verification (#2166).
 
 Usage:
-  python3 -B scripts/verify-local-dashboard.py [--port 4783] [--open]
+  python3 -B scripts/verify-local-dashboard.py [--host 127.0.0.1] [--port 4783] [--open]
   python3 -B scripts/verify-local-dashboard.py --snapshot [--window 24h] [--slice kind]
 """
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import ipaddress
 import json
 from pathlib import Path
+import re
 import secrets
+import subprocess
 import sys
 from urllib.parse import parse_qs, urlparse
 import webbrowser
@@ -119,6 +122,35 @@ def make_handler(*, token, repo_root=None, admission_root=ADMISSION_ROOT, lease_
     return Handler
 
 
+def detect_tailscale_ip():
+    """Return the host's Tailscale CGNAT IPv4 (100.64.0.0/10) from ifconfig, or None."""
+    cgnat = ipaddress.ip_network('100.64.0.0/10')
+    try:
+        out = subprocess.check_output(['ifconfig'], text=True, stderr=subprocess.DEVNULL, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    in_tunnel = False
+    fallback = None
+    for line in out.splitlines():
+        if line and not line[0].isspace():
+            iface = line.split(':', 1)[0]
+            in_tunnel = iface.startswith(('utun', 'tailscale'))
+            continue
+        m = re.search(r'\binet\s+(100\.\d+\.\d+\.\d+)\b', line)
+        if not m:
+            continue
+        try:
+            addr = ipaddress.ip_address(m.group(1))
+        except ValueError:
+            continue
+        if addr in cgnat:
+            if in_tunnel:
+                return str(addr)
+            if fallback is None:
+                fallback = str(addr)
+    return fallback
+
+
 def create_server(*, host='127.0.0.1', port=4783, token=None, repo_root=None,
                   admission_root=ADMISSION_ROOT, lease_scope_dir=None):
     csrf = token or secrets.token_urlsafe(24)
@@ -133,7 +165,11 @@ def create_server(*, host='127.0.0.1', port=4783, token=None, repo_root=None,
 
 
 def main(argv=None):
+    import signal
+    import threading
+
     parser = argparse.ArgumentParser(description='Conquestoria Local Verification Monitor')
+    parser.add_argument('--host', default='127.0.0.1', help='Bind host (use 0.0.0.0 for Tailscale access)')
     parser.add_argument('--port', type=int, default=4783)
     parser.add_argument('--open', dest='open_browser', action='store_true')
     parser.add_argument('--snapshot', action='store_true')
@@ -145,12 +181,24 @@ def main(argv=None):
         print(json.dumps(collect_snapshot(window=parsed.window, slice_by=parsed.slice_by), indent=2))
         return 0
 
-    server, _ = create_server(port=parsed.port)
+    server, _ = create_server(host=parsed.host, port=parsed.port)
     actual_port = server.server_address[1]
-    url = f'http://127.0.0.1:{actual_port}'
-    print(f'Conquestoria Verification Monitor running at {url} (Ctrl-C to stop)')
+    if parsed.host in ('0.0.0.0', '::'):
+        local_url = f'http://127.0.0.1:{actual_port}'
+        ts_ip = detect_tailscale_ip()
+        extra = f' | Tailscale: http://{ts_ip}:{actual_port}' if ts_ip else ''
+        print(f'Conquestoria Verification Monitor running at {local_url}{extra} (Ctrl-C to stop)', flush=True)
+    else:
+        local_url = f'http://{parsed.host}:{actual_port}'
+        print(f'Conquestoria Verification Monitor running at {local_url} (Ctrl-C to stop)', flush=True)
+
+    def _handle_term(_signum, _frame):
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, _handle_term)
+
     if parsed.open_browser:
-        webbrowser.open(url)
+        webbrowser.open(local_url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

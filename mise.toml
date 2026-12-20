@@ -8,3 +8,14 @@ gh = "2.102.0"
 description = "Build the ad-hoc signed macOS app bundle and launch it locally"
 run = "scripts/build-run-macos-app.sh"
 
+[tasks."verify:ui:start"]
+description = "Start the local verification dashboard in the background (Tailscale-friendly)"
+run = "scripts/verify-local-dashboard.sh start"
+
+[tasks."verify:ui:stop"]
+description = "Stop the background local verification dashboard"
+run = "scripts/verify-local-dashboard.sh stop"
+
+[tasks."verify:ui:status"]
+description = "Show status and Local/Tailscale URLs for the local verification dashboard"
+run = "scripts/verify-local-dashboard.sh status"
