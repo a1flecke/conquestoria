@@ -2,7 +2,6 @@ import { requireIndex } from '@/systems/record-entry';
 import type {
   BeastsMode,
   CustomCivDefinition,
-  SoloSetupConfig,
   MapScript,
   StartPlacementMode,
   StartStyle,
@@ -15,7 +14,6 @@ import { createCustomCivPanel } from '@/ui/custom-civ-panel';
 import { getPlayableCivDefinitions } from '@/systems/civ-registry';
 import { buildCustomCivId, customCivDefinitionsEqual, mergeCustomCivDefinitions } from '@/systems/custom-civ-system';
 import { createDefaultSettings } from '@/core/game-state';
-import type { SaveRepository } from '@/app/ports';
 import { createSetupSection, createSetupShell } from '@/ui/setup-shell';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
@@ -23,24 +21,11 @@ import { createOpponentChallengeSelector } from '@/ui/opponent-challenge-selecto
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
+import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/panel-views-port';
 
-export interface CampaignSetupCallbacks {
-  settings: Pick<SaveRepository, 'loadSettings' | 'saveSettings'>;
-  /** May return a promise while geographic map data loads (#1456); the screen shows the busy/error state. */
-  onStartSolo: (config: SoloSetupConfig) => void | Promise<void>;
-  /**
-   * The map the player currently has selected (called once for the default and on every change). A hint so the
-   * owner can prepare in the background, e.g. prefetch a geographic map's data (#1456); it never blocks or fails.
-   */
-  onMapScriptChosen?: (mapScript: MapScript) => void;
-  onCancel: () => void;
-  onCustomCivilizationsChanged?: (customCivilizations: CustomCivDefinition[]) => void;
-  initialTitle?: string;
-}
+export type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/panel-views-port';
 
-export interface CampaignSetupOptions {
-  initialCustomCivilizations?: CustomCivDefinition[];
-}
+
 
 function createLabeledSelect(labelText: string, id: string): { wrapper: HTMLDivElement; select: HTMLSelectElement } {
   const wrapper = document.createElement('div');

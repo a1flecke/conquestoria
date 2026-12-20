@@ -32,6 +32,12 @@ import { closePlanningPanels, createRequiredChoicePanel } from '@/ui/required-ch
 import { createReligionBoonModal } from '@/ui/religion-boon-modal';
 import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import { createContextMenu } from '@/ui/context-menu';
+import { createSavePanel } from '@/ui/save-panel';
+import { showGameModeSelect } from '@/ui/game-mode-select';
+import { showCampaignSetup } from '@/ui/campaign-setup';
+import { showHotSeatSetup } from '@/ui/hotseat-setup';
+import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
+import { beginCampaignEntry } from '@/ui/campaign-entry-flow';
 import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
 import { createHomelandPanel } from '@/ui/homeland-panel';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
@@ -137,5 +143,15 @@ export const panelViews: PanelViews = {
   unitSelection: {
     selectedUnitInfo: (...args) => renderSelectedUnitInfo(...args),
     contextMenu: (...args) => createContextMenu(...args),
+  },
+  campaignEntry: {
+    savePanel: (container, storage, callbacks) => createSavePanel(container, storage, callbacks),
+    gameModeSelect: (container, callbacks) => showGameModeSelect(container, callbacks),
+    campaignSetup: (...args) => showCampaignSetup(...args),
+    hotSeatSetup: (...args) => showHotSeatSetup(...args),
+    beginEntry: (candidate, invoker, handlers) => beginCampaignEntry(candidate, invoker, {
+      ...handlers,
+      showChallengePrompt: showLegacyOpponentChallengePrompt,
+    }),
   },
 };

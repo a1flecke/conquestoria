@@ -1,13 +1,10 @@
 import { markModal } from '@/ui/modal-contract';
 import { createSetupSection, createSetupShell } from '@/ui/setup-shell';
 import { createGameButton } from '@/ui/ui-kit';
+import type { GameModeSelectCallbacks } from '@/app/panel-views-port';
 
-export interface GameModeSelectCallbacks {
-  initialTitle?: string;
-  onChooseSolo: (title: string) => void;
-  onChooseHotSeat: (title: string) => void;
-  onCancel?: () => void;
-}
+export type { GameModeSelectCallbacks } from '@/app/panel-views-port';
+
 
 function createModeButton(label: string, description: string, action: string): HTMLButtonElement {
   const button = document.createElement('button');

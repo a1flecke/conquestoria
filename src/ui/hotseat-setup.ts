@@ -15,27 +15,17 @@ import { createCustomCivPanel } from './custom-civ-panel';
 import { createDefaultSettings } from '@/core/game-state';
 import { getPlayableCivDefinitions } from '@/systems/civ-registry';
 import { buildCustomCivId, customCivDefinitionsEqual, mergeCustomCivDefinitions } from '@/systems/custom-civ-system';
-import type { SaveRepository } from '@/app/ports';
 import { markModal } from '@/ui/modal-contract';
 import { createOpponentChallengeSelector } from '@/ui/opponent-challenge-selector';
 import { createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/ui/ui-kit';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
+import type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/panel-views-port';
 
-export interface HotSeatSetupCallbacks {
-  settings: Pick<SaveRepository, 'loadSettings' | 'saveSettings'>;
-  /** May return a promise while geographic map data loads (#1456); the review screen shows the busy/error state. */
-  onComplete: (config: HotSeatConfig, opponentChallenge?: OpponentChallenge) => void | Promise<void>;
-  /** The map currently selected (the default on open, then each change): a background-prepare hint, see campaign-setup (#1456). */
-  onMapScriptChosen?: (mapScript: MapScript) => void;
-  onCancel: () => void;
-  onCustomCivilizationsChanged?: (customCivilizations: CustomCivDefinition[]) => void;
-}
+export type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/panel-views-port';
 
-export interface HotSeatSetupOptions {
-  initialCustomCivilizations?: CustomCivDefinition[];
-}
+
 
 export function showHotSeatSetup(
   container: HTMLElement,
