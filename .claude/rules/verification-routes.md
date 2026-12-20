@@ -50,7 +50,15 @@ heavy suite if no interactive request is waiting. An edit arriving after admissi
 build to finish. The reverse order is excluded so a long suite cannot borrow the reserve.
 Only one build, one browser job and one heavy suite can run in their respective classes. A busy host admits
 only interactive work at reduced capacity. Critical pressure pauses new work. Exit 75 means no admission
-within three minutes. Check `./scripts/dev.sh verify-status` before retrying.
+in time: three minutes for interactive kinds, never for a heavy, hooks, build or browser job unless its caller
+set a deadline or `VERIFICATION_ADMISSION_TIMEOUT_SECONDS`. Check `./scripts/dev.sh verify-status` before retrying.
+
+Waiters rank by (effective priority, ticket). Aging lifts a P2/P3 waiter one tier per 600 s, to P1 at most.
+A waiter that has waited `DEFAULT_STARVATION_SECONDS` (1800 s) ranks as P0 and is exempt from the rule that
+keeps the last heavy slot for a waiting push: from then on no job queued after it starts ahead of it (#2181).
+Without the bound, a steady stream of pushes held a long run back for hours. Long runs still run one at a
+time. `tests/hooks/lib/verification-supervisor.py` simulates the normal load (10 agents, 4 on long runs) against
+`verification_policy.admits` and fails if any job overtakes a starving waiter.
 
 The client and independent owner share a private snapshot of observed descendants. Recheck PID start identity
 immediately before each signal. The owner drains children on exit or client loss. If the owner dies the client

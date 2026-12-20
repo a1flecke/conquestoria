@@ -10,7 +10,10 @@ import time
 
 from verification_policy import (
     COST,
+    admits,
+    rank_waiters,
     DEFAULT_AGING_SECONDS,
+    DEFAULT_STARVATION_SECONDS,
     DEFAULT_CPU as CPU,
     DEFAULT_RAM as RAM,
     INTERACTIVE,
@@ -28,6 +31,7 @@ SUITE_ENV = 'VERIFICATION_SUITE_OWNER'
 PRIORITY_ENV = 'VERIFICATION_PRIORITY'
 CALLER_ENV = 'VERIFICATION_CALLER'
 AGING_ENV = 'VERIFICATION_AGING_SECONDS'
+STARVATION_ENV = 'VERIFICATION_STARVATION_SECONDS'
 HEAVY_SLOTS_ENV = 'VERIFICATION_HEAVY_SLOTS'
 QUARANTINE_TTL_SECONDS = 120
 HISTORY_RETENTION = 2048
@@ -38,6 +42,13 @@ def aging_seconds():
     if raw.isdigit():
         return int(raw)
     return DEFAULT_AGING_SECONDS
+
+
+def starvation_seconds():
+    raw = os.getenv(STARVATION_ENV, '')
+    if raw.isdigit():
+        return int(raw)
+    return DEFAULT_STARVATION_SECONDS
 
 
 def job_priority(kind, env=None, command=None):
@@ -63,10 +74,11 @@ def job_priority(kind, env=None, command=None):
     return 2
 
 
-def effective_priority(base_priority, queued_at, now, window=None):
-    """Promote waiting P2/P3 jobs by one tier per aging window (never above P1) to prevent starvation."""
+def effective_priority(base_priority, queued_at, now, window=None, starvation=None):
+    """Promote waiting P2/P3 jobs one tier per aging window up to P1, and to P0 once starving (#2181)."""
     step = aging_seconds() if window is None else window
-    return _policy_effective_priority(base_priority, queued_at, now, step)
+    bound = starvation_seconds() if starvation is None else starvation
+    return _policy_effective_priority(base_priority, queued_at, now, step, bound)
 
 
 def mac_value(name, value_type=ctypes.c_int):
@@ -312,51 +324,18 @@ def admit(db, ticket, state, *, skip_tickets=()):
             db.execute('DELETE FROM jobs WHERE ticket=?', (slot['ticket'],))
             db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
             return True
-        # #2166: rank waiting jobs by (effective_priority, ticket) so P0 publication
-        # jumps ahead of queued background suites while aging prevents starvation.
-        waiting.sort(key=lambda r: (
-            effective_priority(_row_field(r, 'priority', 2), r['queued'], now),
-            r['ticket'],
-        ))
-        interactive_waiting = any(row['kind'] in INTERACTIVE for row in waiting)
-        p0_waiting = any(_row_field(row, 'priority', 2) == 0 for row in waiting)
-        mine_prio = _row_field(mine, 'priority', 2)
-        if not fits_with_budget(
-            mine['kind'], mine['tree'], active, state,
-            interactive_waiting=interactive_waiting,
-            cpu_budget=cpu_budget, ram_budget=ram_budget,
-            heavy_slots=heavy_slots, interactive_reserve=reserve,
-            priority=mine_prio, p0_waiting=p0_waiting,
+        # #2166: waiters are ranked by (effective_priority, ticket); the decision is the
+        # pure policy's, so the load simulation in the tests exercises this exact rule.
+        def as_record(row):
+            return {'ticket': row['ticket'], 'kind': row['kind'], 'tree': row['tree'],
+                    'priority': _row_field(row, 'priority', 2), 'queued': row['queued']}
+        if not admits(
+            as_record(mine), [as_record(row) for row in waiting], active, state, now,
+            cpu_budget=cpu_budget, ram_budget=ram_budget, heavy_slots=heavy_slots,
+            interactive_reserve=reserve, skip_tickets=skipped, window=aging_seconds(),
+            starvation=starvation_seconds(),
         ):
             return False
-        # Only yield to an earlier fitting waiter if admitting `mine` would conflict
-        # with it (and skip waiters that failed to claim within the supervisor's grace
-        # window, preventing cross-version livelock during rollout).
-        projected = [*active, (mine['kind'], mine['tree'], mine_prio)]
-        for row in waiting:
-            if row['ticket'] == ticket:
-                break
-            if row['ticket'] in skipped:
-                continue
-            other_prio = _row_field(row, 'priority', 2)
-            if not fits_with_budget(
-                row['kind'], row['tree'], active, state,
-                interactive_waiting=interactive_waiting,
-                cpu_budget=cpu_budget, ram_budget=ram_budget,
-                heavy_slots=heavy_slots, interactive_reserve=reserve,
-                priority=other_prio, p0_waiting=p0_waiting,
-            ):
-                continue
-            if row['kind'] == mine['kind']:
-                return False
-            if not fits_with_budget(
-                row['kind'], row['tree'], projected, state,
-                interactive_waiting=interactive_waiting,
-                cpu_budget=cpu_budget, ram_budget=ram_budget,
-                heavy_slots=heavy_slots, interactive_reserve=reserve,
-                priority=other_prio, p0_waiting=p0_waiting,
-            ):
-                return False
         db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
         return True
 
@@ -446,6 +425,21 @@ def candidates(lines, trees, tracked):
         yield dict(pid=int(pid), kind=kind, age=age, cpu=cpu, worktree=tree or 'unknown')
 
 
+def describe_waiters(jobs, now):
+    """Give each waiting job its place in the admission order, its effective priority, and the
+    seconds until no later job can start ahead of it (0 once it is starving; #2181)."""
+    waiting = [dict(job, priority=job['priority'], ticket=job['ticket'])
+               for job in jobs if job['status'] == 'waiting']
+    order = rank_waiters(waiting, now, aging_seconds(), starvation_seconds())
+    place = {row['ticket']: index + 1 for index, row in enumerate(order)}
+    for job in jobs:
+        if job['status'] != 'waiting':
+            continue
+        job['position'] = place[job['ticket']]
+        job['effective_priority'] = effective_priority(job['priority'], job['queued'], now)
+        job['protected_in'] = max(0, int(starvation_seconds() - (now - job['queued'])))
+
+
 def report(include_history=False):
     result = {'pressure': pressure(), 'load': os.getloadavg(), 'jobs': []}
     if include_history:
@@ -472,7 +466,9 @@ def report(include_history=False):
                     priority=_row_field(row, 'priority', 2),
                     caller=_row_field(row, 'caller'),
                     agent=_row_field(row, 'agent'),
+                    queued=row['queued'],
                     tracked=list(json.loads(row['owned']))))
+    describe_waiters(result['jobs'], time.time())
     result['suspected_orphans'] = []
     try:
         trees = subprocess.check_output(['git', 'worktree', 'list', '--porcelain', '-z'])

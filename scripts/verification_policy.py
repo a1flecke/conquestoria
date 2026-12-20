@@ -19,6 +19,10 @@ HEAVY_KINDS = frozenset({'heavy', 'hooks'})
 DEFAULT_CPU = 6
 DEFAULT_RAM = 12288
 DEFAULT_AGING_SECONDS = 600
+# #2181: a waiter that has waited this long ranks with publication (P0) by ticket, so no job
+# queued after it can start ahead of it. Aging alone stops at P1, and under a steady stream of
+# pushes a long run that may not take the last heavy slot while a push waits never started.
+DEFAULT_STARVATION_SECONDS = 1800
 
 
 def hardware_budget(cores, gib):
@@ -46,24 +50,77 @@ def pressure_state(mem_level, load5, cores):
     return 'normal'
 
 
-def effective_priority(base_priority, queued_at, now, window=DEFAULT_AGING_SECONDS):
-    """Promote waiting P2/P3 jobs by one tier per aging window (never above P1)."""
+def effective_priority(base_priority, queued_at, now, window=DEFAULT_AGING_SECONDS,
+                       starvation=DEFAULT_STARVATION_SECONDS):
+    """Promote waiting P2/P3 jobs by one tier per aging window up to P1, and any waiter to P0
+    once it has waited `starvation` seconds (#2181), so its ticket then orders it among pushes."""
     prio = 2 if base_priority is None else int(base_priority)
-    if prio <= 1 or window <= 0 or queued_at is None:
+    if prio == 0 or queued_at is None:
         return prio
     waited = max(0.0, float(now) - float(queued_at))
+    if starvation > 0 and waited >= starvation:
+        return 0
+    if prio <= 1 or window <= 0:
+        return prio
     return max(1, prio - int(waited // window))
 
 
-def rank_waiters(waiting, now, window=DEFAULT_AGING_SECONDS):
+def rank_waiters(waiting, now, window=DEFAULT_AGING_SECONDS, starvation=DEFAULT_STARVATION_SECONDS):
     """Order waiting records by (effective_priority, ticket)."""
     return sorted(
         waiting,
         key=lambda row: (
-            effective_priority(row.get('priority', 2), row.get('queued'), now, window),
+            effective_priority(row.get('priority', 2), row.get('queued'), now, window, starvation),
             row['ticket'],
         ),
     )
+
+
+def admits(mine, waiting, active, state, now, *, cpu_budget=DEFAULT_CPU, ram_budget=DEFAULT_RAM,
+           heavy_slots=1, interactive_reserve=2, skip_tickets=(), window=DEFAULT_AGING_SECONDS,
+           starvation=DEFAULT_STARVATION_SECONDS):
+    """Decide whether the waiting record `mine` may start now.
+
+    `waiting` holds every not-yet-started record (`mine` included), each a mapping with
+    ticket, kind, tree, priority and queued. `active` is as for `fits_with_budget`.
+    `mine` waits behind an earlier-ranked waiter that fits now and would conflict with it,
+    except one in `skip_tickets` (failed to claim within the supervisor's grace window).
+    """
+    ranked = rank_waiters(waiting, now, window, starvation)
+
+    def starving(row):
+        return _base(row) > 0 and effective_priority(_base(row), row.get('queued'), now, window, starvation) == 0
+
+    interactive_waiting = any(row['kind'] in INTERACTIVE for row in waiting)
+    # A starving waiter holds the last heavy slot against later work the way a push does.
+    p0_waiting = any(_base(row) == 0 or starving(row) for row in waiting)
+    budget = dict(
+        interactive_waiting=interactive_waiting, cpu_budget=cpu_budget, ram_budget=ram_budget,
+        heavy_slots=heavy_slots, interactive_reserve=interactive_reserve, p0_waiting=p0_waiting,
+    )
+    if not fits_with_budget(mine['kind'], mine['tree'], active, state, priority=_base(mine),
+                            starving=starving(mine), **budget):
+        return False
+    projected = [*active, (mine['kind'], mine['tree'], _base(mine))]
+    for row in ranked:
+        if row['ticket'] == mine['ticket']:
+            break
+        if row['ticket'] in skip_tickets:
+            continue
+        if not fits_with_budget(row['kind'], row['tree'], active, state, priority=_base(row),
+                                starving=starving(row), **budget):
+            continue
+        if row['kind'] == mine['kind']:
+            return False
+        if not fits_with_budget(row['kind'], row['tree'], projected, state, priority=_base(row),
+                                starving=starving(row), **budget):
+            return False
+    return True
+
+
+def _base(row):
+    prio = row.get('priority')
+    return 2 if prio is None else int(prio)
 
 
 def _kind_cost(kind, heavy_slots):
@@ -88,6 +145,7 @@ def fits_with_budget(
     interactive_reserve=2,
     priority=2,
     p0_waiting=False,
+    starving=False,
 ):
     """Return True iff `kind` fits alongside `active` jobs under the given host budget.
 
@@ -125,7 +183,8 @@ def fits_with_budget(
         # when a P0 publication job is waiting or another P3 heavy job is running.
         if heavy_slots >= 2 and priority >= 3 and active_p3_heavy >= 1:
             return False
-        if heavy_slots >= 2 and priority >= 2 and active_heavy >= heavy_slots - 1 and p0_waiting:
+        # A starving waiter (#2181) is exempt: it already ranks with the waiting pushes.
+        if heavy_slots >= 2 and priority >= 2 and not starving and active_heavy >= heavy_slots - 1 and p0_waiting:
             return False
 
     max_cpu = 2 if state == 'busy' else cpu_budget
