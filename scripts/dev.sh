@@ -60,8 +60,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   maintainability-baseline  node scripts/maintainability-audit.mjs --baseline (rewrites docs/maintainability-audit-baseline.json)
   file-size-check    node scripts/file-size-ratchet.mjs check (read-only: large src files did not grow past scripts/data/file-size-baseline.json)
   file-size-refresh  node scripts/file-size-ratchet.mjs refresh (rewrites scripts/data/file-size-baseline.json)
-  strict-index       yarn strict-index (read-only: noUncheckedIndexedAccess errors and suppressions per src file did not grow past scripts/data/strict-index-baseline.json)
-  strict-index-refresh yarn strict-index:refresh (lowers and drops entries of that baseline; never raises one)
+  strict-index       yarn strict-index (reject unchecked reads and indexed assertions in src)
   immutable-state    yarn immutable-state (read-only: writable members reachable from GameState did not grow past scripts/data/immutable-state-baseline.json; no casts to Draft)
   immutable-state-refresh yarn immutable-state:refresh (lowers and drops entries of that baseline; never raises one, except to re-record it once after the measurement METHOD changes)
   architecture       yarn architecture (read-only: dependency-cruiser layer rules against architecture/dependency-known-violations.json)
@@ -79,7 +78,7 @@ deny() {
 
 is_task() {
   case "$1" in
-    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|strict-index-refresh|immutable-state|immutable-state-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
+    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -160,7 +159,6 @@ execute() {
     file-size-check) bash "$MISE" node scripts/file-size-ratchet.mjs check ;;
     file-size-refresh) bash "$MISE" node scripts/file-size-ratchet.mjs refresh ;;
     strict-index) bash "$MISE" yarn strict-index ;;
-    strict-index-refresh) bash "$MISE" yarn strict-index:refresh ;;
     immutable-state) bash "$MISE" yarn immutable-state ;;
     immutable-state-refresh) bash "$MISE" yarn immutable-state:refresh ;;
     architecture) bash "$MISE" yarn architecture ;;

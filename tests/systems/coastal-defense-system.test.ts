@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { resolveCoastalBatteryCounterfire } from '@/systems/coastal-defense-system';
@@ -33,13 +34,13 @@ describe('resolveCoastalBatteryCounterfire', () => {
 
     expect(result.damage).toBe(8);
     expect(result.state).not.toBe(state);
-    expect(result.state.units.ship.health).toBe(92);
-    expect(result.state.cities.port.coastalBatteryCounterfireTurn).toBe(42);
+    expect(fixtureValue(result.state.units.ship).health).toBe(92);
+    expect(fixtureValue(result.state.cities.port).coastalBatteryCounterfireTurn).toBe(42);
     expect(result.event).toEqual({
       cityId: 'port', attackerUnitId: 'ship', recipientCivId: 'player', source: 'pirate', damage: 8, attackerDied: false,
     });
-    expect(state.units.ship.health).toBe(100);
-    expect(state.cities.port.coastalBatteryCounterfireTurn).toBeUndefined();
+    expect(fixtureValue(state.units.ship).health).toBe(100);
+    expect(fixtureValue(state.cities.port).coastalBatteryCounterfireTurn).toBeUndefined();
   });
 
   it('caps damage, never fires twice in a turn, and rejects non-naval or zero-damage sieges', () => {
@@ -67,7 +68,7 @@ describe('resolveCoastalBatteryCounterfire', () => {
 
     expect(first.damage).toBe(0);
     expect(first.event).toBeUndefined();
-    expect(first.state.cities.port.coastalBatteryCounterfireTurn).toBe(state.turn);
+    expect(fixtureValue(first.state.cities.port).coastalBatteryCounterfireTurn).toBe(state.turn);
     expect(resolveCoastalBatteryCounterfire(first.state, {
       cityId: 'port', attackerUnitId: 'ship', attackerDomain: 'naval', cityDamage: 40, source: 'ai',
     }).damage).toBe(0);
@@ -75,7 +76,7 @@ describe('resolveCoastalBatteryCounterfire', () => {
 
   it('tracks each Battery city independently and resets on the next global turn', () => {
     const state = makeState();
-    state.cities.secondPort = { ...state.cities.port, id: 'secondPort', position: { q: 3, r: 0 } };
+    state.cities.secondPort = { ...fixtureValue(state.cities.port), id: 'secondPort', position: { q: 3, r: 0 } };
     const firstPort = resolveCoastalBatteryCounterfire(state, {
       cityId: 'port', attackerUnitId: 'ship', attackerDomain: 'naval', cityDamage: 40, source: 'pirate',
     });
@@ -113,7 +114,7 @@ describe('resolveCoastalBatteryCounterfire', () => {
     expect(result.event?.attackerDied).toBe(true);
     expect(result.state.units.carrier).toBeUndefined();
     expect(result.state.units.jet).toBeUndefined();
-    expect(result.state.civilizations['ai-1'].units).toEqual([]);
+    expect(fixtureValue(result.state.civilizations['ai-1']).units).toEqual([]);
   });
 
   it('a gene-therapy-ready attacker survives the Battery\'s lethal answer at 1 HP', () => {

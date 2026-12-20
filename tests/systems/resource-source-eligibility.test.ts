@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import {
@@ -115,7 +116,7 @@ describe('#1505 MR08 — the shared resource-source rule', () => {
     const state = makeState({ outpost: true });
     const sources = listResourceSources(state, 'alpha', { resource: 'iron' });
     expect(sources.some(source => source.kind === 'outpost' && source.coord.q === 5)).toBe(true);
-    expect(isResourceOutpostSource(state, 'alpha', state.map.tiles['5,2'], iron())).toBe(true);
+    expect(isResourceOutpostSource(state, 'alpha', fixtureValue(state.map.tiles['5,2']), iron())).toBe(true);
   });
 
   it('counts a tile once when two cities list it (parent §3.3)', () => {

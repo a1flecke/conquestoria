@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
@@ -42,7 +43,7 @@ function setValidatedQueueHead(state: GameState, city: City, itemId: 'granary' |
 
 function configureStandingStones(initial: GameState, cityId: string): GameState {
   let state = structuredClone(initial);
-  const civ = state.civilizations[state.currentPlayer];
+  const civ = fixtureValue(state.civilizations[state.currentPlayer]);
   civ.techState.completed = [...new Set([
     ...civ.techState.completed,
     'animism',
@@ -53,7 +54,7 @@ function configureStandingStones(initial: GameState, cityId: string): GameState 
   const city = state.cities[cityId];
   if (!city) throw new Error('Standing Stones fixture requires its host city.');
   const key = `${city.position.q},${city.position.r}`;
-  state.map.tiles[key] = { ...state.map.tiles[key], resource: 'stone' };
+  state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), resource: 'stone' };
   const village = Object.values(state.tribalVillages ?? {})[0];
   if (!village) throw new Error('Standing Stones fixture requires an existing village.');
   state.legendaryWonderHistory ??= { destroyedStrongholds: [], discoveredSites: [] };

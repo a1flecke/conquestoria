@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { EventBus } from '@/core/event-bus';
 import type { GameEvents, GameMap, GameState, HexCoord, HexTile, TerrainType, Unit, UnitType } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -112,7 +113,7 @@ describe('unit-movement-system', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.state).not.toBe(state); // new object
-    expect(result.state.units[mover.id].position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units[mover.id]).position).toEqual({ q: 1, r: 0 });
   });
 
   it('#1199 (4d): executeUnitMove does not mutate the passed state', () => {
@@ -125,7 +126,7 @@ describe('unit-movement-system', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(state).toEqual(before); // input untouched
-    expect(result.state.units[mover.id].position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units[mover.id]).position).toEqual({ q: 1, r: 0 });
   });
 
   // #1985: the generated corpus froze its snapshot and a village visit threw "object is not extensible": the reward
@@ -135,8 +136,8 @@ describe('unit-movement-system', () => {
       const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
       const wonderTile = { ...tile({ q: 3, r: 0 }), wonder: 'great_volcano' };
       const state = movementState(mover, [tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: 0 }), wonderTile]);
-      state.civilizations.player.visibility.tiles[hexKey(wonderTile.coord)] = 'unexplored';
-      state.civilizations.player.techState.currentResearch = 'pottery';
+      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(wonderTile.coord)] = 'unexplored';
+      fixtureValue(state.civilizations.player).techState.currentResearch = 'pottery';
       state.tribalVillages[`village-${index}`] = { id: `village-${index}`, position: { q: 1, r: 0 } };
       const before = structuredClone(state);
 
@@ -154,7 +155,7 @@ describe('unit-movement-system', () => {
     const mover = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'mover', movementPointsLeft: 2 };
     const enemy = { ...createUnit('warrior', 'ai-1', { q: 2, r: -1 }, mkC()), id: 'enemy' };
     const state = movementState(mover, [tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: -1 })], { extraUnits: [enemy] });
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
 
     const result = executeUnitMove(state, mover.id, { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
     expect(result).toMatchObject({
@@ -162,7 +163,7 @@ describe('unit-movement-system', () => {
       stopReason: 'zone-of-control',
     });
     if (!result.ok) return;
-    expect(result.state.units[mover.id].movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units[mover.id]).movementPointsLeft).toBe(0);
   });
 
   it('stops a multi-step move at the first zone-of-control entry', () => {
@@ -171,13 +172,13 @@ describe('unit-movement-system', () => {
     const state = movementState(mover, [
       tile({ q: 0, r: 0 }), tile({ q: 1, r: 0 }), tile({ q: 2, r: 0 }), tile({ q: 2, r: -1 }),
     ], { extraUnits: [enemy] });
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
 
     const result = executeUnitMove(state, mover.id, { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
 
     expect(result).toMatchObject({ ok: true, to: { q: 1, r: 0 }, stopReason: 'zone-of-control' });
     if (!result.ok) return;
-    expect(result.state.units[mover.id].position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units[mover.id]).position).toEqual({ q: 1, r: 0 });
   });
 
   it('moves world actors without civilization discovery consequences', () => {
@@ -213,7 +214,7 @@ describe('unit-movement-system', () => {
       discoveredWonders: [],
     });
     if (!result.ok) return;
-    expect(result.state.units[mover.id].position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units[mover.id]).position).toEqual({ q: 1, r: 0 });
     expect(result.state.tribalVillages[villageId]).toBeDefined();
     expect(result.state.discoveredWonders).toEqual(beforeWonders);
     expect(contacts).toEqual([]);
@@ -230,7 +231,7 @@ describe('unit-movement-system', () => {
     target.id = 'city-ai';
     state.cities[target.id] = target;
     state.civilizations['ai-1'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'ai-1',
       name: 'ai-1',
       isHuman: false,
@@ -238,9 +239,9 @@ describe('unit-movement-system', () => {
       units: [],
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
-    state.civilizations.player.diplomacy = createDiplomacyState(['player', 'ai-1'], 'player');
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy = createDiplomacyState(['player', 'ai-1'], 'player');
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     state.autonomyByCiv = {
       player: {
         plans: {
@@ -257,7 +258,7 @@ describe('unit-movement-system', () => {
     const cyberMove = executeUnitMove(state, cyber.id, { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
     expect(cyberMove).toMatchObject({ ok: true });
     if (!cyberMove.ok) return;
-    expect(cyberMove.state.autonomyByCiv?.player.plans).toEqual({});
+    expect(fixtureValue(cyberMove.state.autonomyByCiv?.player).plans).toEqual({});
   });
 
   it('does not let world actors bypass occupancy', () => {
@@ -277,7 +278,7 @@ describe('unit-movement-system', () => {
       blocker.position,
       { actor: 'world' },
     )).toMatchObject({ ok: false, reason: 'occupied' });
-    expect(state.units[mover.id].position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units[mover.id]).position).toEqual({ q: 0, r: 0 });
   });
 
   it('does not let world actors path through an occupied intermediate tile', () => {
@@ -318,7 +319,7 @@ describe('unit-movement-system', () => {
     );
     city.id = 'foreign-city';
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities = [city.id];
+    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
 
     const ordinaryMove = executeUnitMove(
       state,
@@ -331,7 +332,7 @@ describe('unit-movement-system', () => {
       ok: false,
       reason: 'foreign-city',
     });
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
 
     const captureMove = executeUnitMove(
       state,
@@ -345,7 +346,7 @@ describe('unit-movement-system', () => {
     );
     expect(captureMove.ok).toBe(true);
     if (!captureMove.ok) return;
-    expect(captureMove.state.units.mover.position).toEqual(city.position);
+    expect(fixtureValue(captureMove.state.units.mover).position).toEqual(city.position);
   });
 
   it('never lets a spy enter a city it does not own, allied or with an explicit entry', () => {
@@ -357,7 +358,7 @@ describe('unit-movement-system', () => {
     const city = foundCity('ai-1', { q: 1, r: 0 }, state.map, state.idCounters);
     city.id = 'foreign-city';
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities = [city.id];
+    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
 
     const explicit = executeUnitMove(state, 'spy', city.position, {
       actor: 'player', civId: 'player', foreignCityEntryId: city.id,
@@ -366,14 +367,14 @@ describe('unit-movement-system', () => {
 
     // An alliance opens the city to ordinary units, never to a spy.
     const alliance = { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 } as never;
-    state.civilizations.player.diplomacy.treaties = [alliance];
-    state.civilizations['ai-1'].diplomacy.treaties = [alliance];
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [alliance];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [alliance];
     expect(executeUnitMove(state, 'spy', city.position, { actor: 'player', civId: 'player' }))
       .toMatchObject({ ok: false, reason: 'foreign-city' });
     const warrior = createUnit('warrior', 'player', { q: 0, r: 0 }, mkC());
     warrior.id = 'ally-visitor';
     state.units[warrior.id] = warrior;
-    state.civilizations.player.units.push(warrior.id);
+    fixtureValue(state.civilizations.player).units.push(warrior.id);
     expect(executeUnitMove(state, 'ally-visitor', city.position, { actor: 'player', civId: 'player' }).ok).toBe(true);
   });
 
@@ -395,7 +396,7 @@ describe('unit-movement-system', () => {
     );
     city.id = 'foreign-city';
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities = [city.id];
+    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
 
     const result = executeUnitMove(
       state,
@@ -405,7 +406,7 @@ describe('unit-movement-system', () => {
     );
 
     expect(result).toMatchObject({ ok: false, reason: 'foreign-city' });
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('preserves peaceful allied city entry', () => {
@@ -425,8 +426,8 @@ describe('unit-movement-system', () => {
     );
     city.id = 'allied-city';
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities = [city.id];
-    state.civilizations.player.diplomacy.treaties.push({
+    fixtureValue(state.civilizations['ai-1']).cities = [city.id];
+    fixtureValue(state.civilizations.player).diplomacy.treaties.push({
       type: 'alliance',
       civA: 'player',
       civB: 'ai-1',
@@ -442,7 +443,7 @@ describe('unit-movement-system', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.units.mover.position).toEqual(city.position);
+    expect(fixtureValue(result.state.units.mover).position).toEqual(city.position);
   });
 
   // #845: an undefended barbarian camp had ZERO representation anywhere in the movement
@@ -464,7 +465,7 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, 'mover', { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
 
     expect(result).toMatchObject({ ok: false, reason: 'barbarian-camp' });
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('does not path through an undefended barbarian camp toward a tile beyond it', () => {
@@ -481,7 +482,7 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, 'mover', { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
 
     expect(result).toMatchObject({ ok: false, reason: 'barbarian-camp' });
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('does not block a barbarian unit from its own camp', () => {
@@ -502,7 +503,7 @@ describe('unit-movement-system', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.units.raider.position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units.raider).position).toEqual({ q: 1, r: 0 });
   });
 
   // #965: same defect class as the barbarian camp above, one structure later. A pirate
@@ -532,7 +533,7 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, 'mover', { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
 
     expect(result).toMatchObject({ ok: false, reason: 'pirate-enclave' });
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('does not path a land unit through a pirate enclave anchor toward a tile beyond it', () => {
@@ -547,7 +548,7 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, 'mover', { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
 
     expect(result).toMatchObject({ ok: false, reason: 'pirate-enclave' });
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('applies the same rejection to an AI/automation land mover (no human-only path)', () => {
@@ -561,7 +562,7 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, 'ai-mover', { q: 1, r: 0 }, { actor: 'automation', civId: 'ai-1' });
 
     expect(result).toMatchObject({ ok: false, reason: 'pirate-enclave' });
-    expect(state.units['ai-mover'].position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units['ai-mover']).position).toEqual({ q: 0, r: 0 });
   });
 
   it('refuses to execute movement onto an occupied foreign unit tile', () => {
@@ -579,7 +580,7 @@ describe('unit-movement-system', () => {
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error('expected occupied move to fail');
     expect(result.reason).toBe('occupied');
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('refuses multi-step movement when total terrain cost exceeds movement left', () => {
@@ -596,7 +597,7 @@ describe('unit-movement-system', () => {
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error('expected costly move to fail');
     expect(result.reason).toBe('insufficient-movement');
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('allows one adjacent forced march into costly passable terrain', () => {
@@ -612,8 +613,8 @@ describe('unit-movement-system', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.units.mover.position).toEqual({ q: 1, r: 0 });
-    expect(result.state.units.mover.movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units.mover).position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units.mover).movementPointsLeft).toBe(0);
   });
 
   it('refuses land-unit movement into water at execution time', () => {
@@ -629,7 +630,7 @@ describe('unit-movement-system', () => {
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error('expected water move to fail');
     expect(result.reason).toBe('impassable-water');
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('refuses player movement that paths through unexplored tiles at execution time', () => {
@@ -640,15 +641,15 @@ describe('unit-movement-system', () => {
       tile({ q: 1, r: 0 }, 'plains'),
       tile({ q: 2, r: 0 }, 'plains'),
     ]);
-    state.civilizations.player.visibility.tiles['1,0'] = 'unexplored';
-    state.civilizations.player.visibility.tiles['2,0'] = 'unexplored';
+    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'unexplored';
+    fixtureValue(state.civilizations.player).visibility.tiles['2,0'] = 'unexplored';
 
     const result = executeUnitMove(state, 'mover', { q: 2, r: 0 }, { actor: 'player', civId: 'player' });
 
     expect(result.ok).toBe(false);
     if (result.ok) throw new Error('expected unexplored path move to fail');
     expect(result.reason).toBe('unexplored');
-    expect(state.units.mover.position).toEqual({ q: 0, r: 0 });
+    expect(fixtureValue(state.units.mover).position).toEqual({ q: 0, r: 0 });
   });
 
   it('blocks Transport (coastal-only hull) from ocean regardless of owner tech', () => {
@@ -701,8 +702,8 @@ describe('unit-movement-system', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.units.transport.position).toEqual({ q: 1, r: 0 });
-    expect(result.state.units.cargo.position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units.transport).position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units.cargo).position).toEqual({ q: 1, r: 0 });
   });
 
   it('syncs based aircraft positions after a Carrier move', () => {
@@ -719,7 +720,7 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, 'carrier', { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
     expect(result).toMatchObject({ ok: true });
     if (!result.ok) return;
-    expect(result.state.units.aircraft.position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units.aircraft).position).toEqual({ q: 1, r: 0 });
   });
 
   it('applies village rewards and removes the village when automation enters it', () => {
@@ -750,12 +751,12 @@ describe('unit-movement-system', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected contact move to succeed');
     expect(result.revealedTiles.length).toBeGreaterThan(0);
-    expect(result.state.civilizations.player.knownCivilizations).toContain(hiddenCivId);
+    expect(fixtureValue(result.state.civilizations.player).knownCivilizations).toContain(hiddenCivId);
   });
 
   it('emits first-contact when movement reveals a new civilization', () => {
     const { state, unitId, hiddenCivId } = makeAutoExploreFixture({ foreignBorderNorth: true, safeFogNorth: true });
-    state.civilizations.traders.knownCivilizations = [];
+    fixtureValue(state.civilizations.traders).knownCivilizations = [];
     const bus = new EventBus();
     const contacts: Array<{ civA: string; civB: string }> = [];
     bus.on('civilization:first-contact', event => contacts.push(event));
@@ -823,7 +824,7 @@ describe('unit-movement-system', () => {
     expect(result.to).toEqual({ q: 4, r: 1 });
     expect(revealedKeys).toContain('0,1');
     expect(revealedKeys.some(key => Number(key.split(',')[0]) < 0 || Number(key.split(',')[0]) >= state.map.width)).toBe(false);
-    expect(getVisibility(result.state.civilizations.player.visibility, { q: 0, r: 1 })).toBe('visible');
+    expect(getVisibility(fixtureValue(result.state.civilizations.player).visibility, { q: 0, r: 1 })).toBe('visible');
     expect(fogRevealed).toHaveBeenCalledWith(expect.objectContaining({
       tiles: expect.arrayContaining([{ q: 0, r: 1 }]),
     }));
@@ -832,16 +833,16 @@ describe('unit-movement-system', () => {
   it('can abandon a busy worker task before moving', () => {
     const { state, unitId } = makeEdgeMoveState();
     state.units[unitId] = {
-      ...state.units[unitId],
+      ...fixtureValue(state.units[unitId]),
       type: 'worker',
       workerTask: { action: 'farm', coord: { q: 0, r: 1 } },
     };
-    state.map.tiles['0,1'].improvement = 'farm';
-    state.map.tiles['0,1'].improvementTurnsLeft = 3;
+    fixtureValue(state.map.tiles['0,1']).improvement = 'farm';
+    fixtureValue(state.map.tiles['0,1']).improvementTurnsLeft = 3;
 
     abandonWorkerTask(state, unitId);
 
-    expect(state.units[unitId].workerTask).toBeUndefined();
+    expect(fixtureValue(state.units[unitId]).workerTask).toBeUndefined();
     expect(state.map.tiles['0,1']).toMatchObject({ improvement: 'none', improvementTurnsLeft: 0 });
   });
 });
@@ -861,7 +862,7 @@ describe('river crossing movement cost', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected move to succeed');
-    expect(result.state.units.mover.movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units.mover).movementPointsLeft).toBe(0);
   });
 
   it('bridge-building saves 1 MP — warrior ends with 1 MP instead of 0 after crossing', () => {
@@ -879,7 +880,7 @@ describe('river crossing movement cost', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected bridge-building to allow crossing');
-    expect(result.state.units.mover.movementPointsLeft).toBe(1);
+    expect(fixtureValue(result.state.units.mover).movementPointsLeft).toBe(1);
   });
 
   it('forced march applies: warrior with 1 MP can still cross a river (adjacent, single step)', () => {
@@ -897,7 +898,7 @@ describe('river crossing movement cost', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected forced march to allow 1-MP river crossing');
-    expect(result.state.units.mover.movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units.mover).movementPointsLeft).toBe(0);
   });
 
   it('naval units pay no river crossing penalty', () => {
@@ -914,7 +915,7 @@ describe('river crossing movement cost', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected naval unit to cross without river penalty');
-    expect(result.state.units.galley.movementPointsLeft).toBe(2); // 3 MP - 1 coast step = 2 remaining
+    expect(fixtureValue(result.state.units.galley).movementPointsLeft).toBe(2); // 3 MP - 1 coast step = 2 remaining
   });
 
   it('no crossing cost when no river segment exists between the two tiles', () => {
@@ -931,7 +932,7 @@ describe('river crossing movement cost', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected 1-MP plains move to succeed without river');
-    expect(result.state.units.mover.movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units.mover).movementPointsLeft).toBe(0);
   });
 });
 

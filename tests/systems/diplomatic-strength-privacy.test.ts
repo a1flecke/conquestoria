@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, LastSeenTilePresentation, UnitType } from '@/core/types';
@@ -15,9 +16,9 @@ const HIDDEN = { q: 12, r: 4 };
 function makeState(): GameState {
   const state = createNewGame(undefined, 'diplomatic-strength-privacy', 'small');
   state.turn = 10;
-  state.civilizations[VIEWER].knownCivilizations = [TARGET];
-  state.civilizations[VIEWER].visibility.tiles = {};
-  state.civilizations[VIEWER].visibility.lastSeen = {};
+  fixtureValue(state.civilizations[VIEWER]).knownCivilizations = [TARGET];
+  fixtureValue(state.civilizations[VIEWER]).visibility.tiles = {};
+  fixtureValue(state.civilizations[VIEWER]).visibility.lastSeen = {};
   return state;
 }
 
@@ -25,7 +26,7 @@ function addUnit(state: GameState, type: UnitType, position: { q: number; r: num
   const unit = createUnit(type, TARGET, position, state.idCounters);
   unit.id = id;
   state.units[id] = unit;
-  state.civilizations[TARGET].units.push(id);
+  fixtureValue(state.civilizations[TARGET]).units.push(id);
   return unit;
 }
 
@@ -33,14 +34,14 @@ function snapshot(state: GameState, observedTurn: number, units: LastSeenTilePre
   const tile = state.map.tiles[hexKey(SEEN)];
   return {
     coord: { ...SEEN },
-    terrain: tile.terrain,
-    elevation: tile.elevation,
-    resource: tile.resource,
-    improvement: tile.improvement,
-    improvementTurnsLeft: tile.improvementTurnsLeft,
-    owner: tile.owner,
-    hasRiver: tile.hasRiver,
-    wonder: tile.wonder,
+    terrain: fixtureValue(tile).terrain,
+    elevation: fixtureValue(tile).elevation,
+    resource: fixtureValue(tile).resource,
+    improvement: fixtureValue(tile).improvement,
+    improvementTurnsLeft: fixtureValue(tile).improvementTurnsLeft,
+    owner: fixtureValue(tile).owner,
+    hasRiver: fixtureValue(tile).hasRiver,
+    wonder: fixtureValue(tile).wonder,
     observedTurn,
     source: 'observed',
     units,
@@ -64,15 +65,15 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
     const withHidden = makeState();
     addUnit(withHidden, 'tank', HIDDEN, 'hidden-tank');
     addUnit(withHidden, 'tank', HIDDEN, 'hidden-tank-2');
-    withHidden.civilizations[VIEWER].visibility.tiles[hexKey(HIDDEN)] = 'fog';
+    fixtureValue(withHidden.civilizations[VIEWER]).visibility.tiles[hexKey(HIDDEN)] = 'fog';
     expect(estimate(withHidden)).toEqual(estimate(base));
   });
 
   it('ignores a hidden production change or a hidden treasury (differential)', () => {
     const base = makeState();
     const changed = makeState();
-    changed.civilizations[TARGET].gold = 99999;
-    changed.civilizations[TARGET].techState.completed = ['cyber-warfare', 'jet-aviation'];
+    fixtureValue(changed.civilizations[TARGET]).gold = 99999;
+    fixtureValue(changed.civilizations[TARGET]).techState.completed = ['cyber-warfare', 'jet-aviation'];
     expect(estimate(changed)).toEqual(estimate(base));
   });
 
@@ -80,7 +81,7 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
     const base = makeState();
     const seen = makeState();
     const unit = addUnit(seen, 'swordsman', SEEN, 'seen-swordsman');
-    seen.civilizations[VIEWER].visibility.tiles[hexKey(unit.position)] = 'visible';
+    fixtureValue(seen.civilizations[VIEWER]).visibility.tiles[hexKey(unit.position)] = 'visible';
     const before = estimate(base);
     const after = estimate(seen);
     expect(after.hasUsableObservation).toBe(true);
@@ -90,16 +91,16 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
 
   it('counts a remembered unit inside the decay window and drops it after', () => {
     const fresh = makeState();
-    fresh.civilizations[VIEWER].visibility.tiles[hexKey(SEEN)] = 'fog';
-    fresh.civilizations[VIEWER].visibility.lastSeen![hexKey(SEEN)] = snapshot(fresh, fresh.turn - 2, [
+    fixtureValue(fresh.civilizations[VIEWER]).visibility.tiles[hexKey(SEEN)] = 'fog';
+    fixtureValue(fresh.civilizations[VIEWER]).visibility.lastSeen![hexKey(SEEN)] = snapshot(fresh, fresh.turn - 2, [
       { id: 'remembered-tank', type: 'tank', owner: TARGET, healthBand: 'healthy' },
     ]);
     expect(estimate(fresh).hasUsableObservation).toBe(true);
     expect(estimate(fresh).remembered).toBeGreaterThan(0);
 
     const stale = makeState();
-    stale.civilizations[VIEWER].visibility.tiles[hexKey(SEEN)] = 'fog';
-    stale.civilizations[VIEWER].visibility.lastSeen![hexKey(SEEN)] = snapshot(stale, stale.turn - 6, [
+    fixtureValue(stale.civilizations[VIEWER]).visibility.tiles[hexKey(SEEN)] = 'fog';
+    fixtureValue(stale.civilizations[VIEWER]).visibility.lastSeen![hexKey(SEEN)] = snapshot(stale, stale.turn - 6, [
       { id: 'remembered-tank', type: 'tank', owner: TARGET, healthBand: 'healthy' },
     ]);
     const result = estimate(stale);
@@ -110,7 +111,7 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
   it('does not count a civilian or a spy seen next to the border as military', () => {
     const state = makeState();
     const worker = addUnit(state, 'worker', SEEN, 'seen-worker');
-    state.civilizations[VIEWER].visibility.tiles[hexKey(worker.position)] = 'visible';
+    fixtureValue(state.civilizations[VIEWER]).visibility.tiles[hexKey(worker.position)] = 'visible';
     expect(estimate(state).hasUsableObservation).toBe(false);
   });
 
@@ -118,8 +119,8 @@ describe('shared diplomatic strength is viewer-safe (#1334)', () => {
     const state = makeState();
     const intel = buildViewerMilitaryIntel(state, VIEWER);
     const own = estimatePerceivedCivStrength(intel, VIEWER, 5);
-    expect(own.hasUsableObservation).toBe(state.civilizations[VIEWER].units.length > 0
-      && state.civilizations[VIEWER].units.some(id => state.units[id].type === 'warrior'));
+    expect(own.hasUsableObservation).toBe(fixtureValue(state.civilizations[VIEWER]).units.length > 0
+      && fixtureValue(state.civilizations[VIEWER]).units.some(id => fixtureValue(state.units[id]).type === 'warrior'));
     expect(own.uncertaintyLower).toBe(own.uncertaintyUpper);
   });
 });

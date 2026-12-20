@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -45,7 +46,7 @@ describe('tribute controls (#1334)', () => {
   it('explains why a demand is unavailable without a number, and offers no button', () => {
     const state = makeTributeState();
     state.currentPlayer = DEMANDER;
-    state.civilizations[DEMANDER].visibility.tiles = {};
+    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
     const { host, buttons } = mount(state, TARGET);
     expect(host.textContent).toContain(TRIBUTE_DENIAL_MESSAGES['unknown-military']);
     expect(buttons()).toHaveLength(0);
@@ -54,17 +55,17 @@ describe('tribute controls (#1334)', () => {
   it('says nothing for a civilization the viewer is at war with or has not met', () => {
     const war = makeTributeState();
     war.currentPlayer = DEMANDER;
-    war.civilizations[DEMANDER].diplomacy.atWarWith.push(TARGET);
-    war.civilizations[TARGET].diplomacy.atWarWith.push(DEMANDER);
+    fixtureValue(war.civilizations[DEMANDER]).diplomacy.atWarWith.push(TARGET);
+    fixtureValue(war.civilizations[TARGET]).diplomacy.atWarWith.push(DEMANDER);
     expect(mount(war, TARGET).host.textContent).toBe('');
   });
 
   it('shows a human target the exact incoming terms with accept and refuse, and what refusing or ignoring risks', () => {
     const state = makeTributeState();
-    state.civilizations[TARGET].isHuman = true;
+    fixtureValue(state.civilizations[TARGET]).isHuman = true;
     const made = applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', new EventBus());
     if (!made.ok) throw new Error(made.reason);
-    const terms = made.state.pendingDiplomacyRequests![0].tribute!;
+    const terms = fixtureValue(made.state.pendingDiplomacyRequests![0]).tribute!;
     made.state.currentPlayer = TARGET;
     const { host, buttons, cbs } = mount(made.state, DEMANDER);
     expect(host.textContent).toContain(`${terms.goldPerRound} gold per round for ${terms.rounds} rounds`);
@@ -73,22 +74,22 @@ describe('tribute controls (#1334)', () => {
     expect(host.textContent).toContain('Ignoring it counts as refusing');
     expect(host.textContent).toContain('even from far away');
     buttons().find(b => b.textContent === 'Accept Demand')!.click();
-    expect(cbs.onAcceptTreatyProposal).toHaveBeenCalledWith(made.state.pendingDiplomacyRequests![0].id);
+    expect(cbs.onAcceptTreatyProposal).toHaveBeenCalledWith(fixtureValue(made.state.pendingDiplomacyRequests![0]).id);
   });
 
   it('shows the demander the pending state, and an uninvolved viewer nothing about the pair', () => {
     const state = makeTributeState();
-    state.civilizations[TARGET].isHuman = true;
+    fixtureValue(state.civilizations[TARGET]).isHuman = true;
     const made = applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', new EventBus());
     if (!made.ok) throw new Error(made.reason);
     made.state.currentPlayer = DEMANDER;
     expect(mount(made.state, TARGET).host.textContent).toContain('Awaiting');
 
     const third = structuredClone(made.state.civilizations[TARGET]);
-    third.name = 'Third Realm';
-    third.isHuman = true;
-    made.state.civilizations['ai-9'] = third;
-    made.state.civilizations['ai-9'].knownCivilizations = [DEMANDER, TARGET];
+    fixtureValue(third).name = 'Third Realm';
+    fixtureValue(third).isHuman = true;
+    made.state.civilizations['ai-9'] = fixtureValue(third);
+    fixtureValue(made.state.civilizations['ai-9']).knownCivilizations = [DEMANDER, TARGET];
     made.state.currentPlayer = 'ai-9';
     const text = mount(made.state, TARGET).host.textContent ?? '';
     expect(text).not.toContain('gold per round');

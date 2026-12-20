@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { registerCivilizationPresentation } from '@/presentation/register-civilization-presentation';
@@ -29,7 +30,7 @@ describe('civilization presentation', () => {
     const state = ctx.session.getState();
     state.map = { tiles: {} } as never;
     state.civilizations.p1 = {
-      ...state.civilizations.p1,
+      ...fixtureValue(state.civilizations.p1),
       id: 'p1',
       isHuman: true,
       knownCivilizations: ['victor'],
@@ -37,7 +38,7 @@ describe('civilization presentation', () => {
       visibility: { tiles: {} },
     };
     state.civilizations.victor = {
-      ...state.civilizations.p1,
+      ...fixtureValue(state.civilizations.p1),
       id: 'victor',
       isHuman: true,
       knownCivilizations: ['p1'],
@@ -56,13 +57,13 @@ describe('civilization presentation', () => {
     const state = ctx.session.getState();
     state.map = { tiles: {} } as never;
     state.civilizations.p1 = {
-      ...state.civilizations.p1,
+      ...fixtureValue(state.civilizations.p1),
       knownCivilizations: [],
       diplomacy: {} as never,
       visibility: { tiles: {} },
     };
     state.civilizations.victor = {
-      ...state.civilizations.p1,
+      ...fixtureValue(state.civilizations.p1),
       id: 'victor',
       isHuman: true,
       knownCivilizations: [],

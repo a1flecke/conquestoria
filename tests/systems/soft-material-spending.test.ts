@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -28,7 +29,7 @@ const coal = resourceGoodId('coal');
 
 function cityWorld(options: { coalStock?: number; queue: string[] }): { state: GameState; cityId: string } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: `soft-${options.queue.join('-')}`, gameTitle: 'soft' });
-  const civ = state.civilizations.player;
+  const civ = fixtureValue(state.civilizations.player);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
   if (!settler) throw new Error('no settler');
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -58,7 +59,7 @@ function cityWorld(options: { coalStock?: number; queue: string[] }): { state: G
 
 function aiFactoryWorld(coalStock: number): { state: GameState; cityId: string } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: `soft-ai-${coalStock}`, gameTitle: 'soft-ai' });
-  const civ = state.civilizations['ai-1'];
+  const civ = fixtureValue(state.civilizations['ai-1']);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
   if (!settler) throw new Error('no settler');
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -207,9 +208,9 @@ describe('#1507 MR10 — frozen active soft terms', () => {
     const activated = beginCityMaterialOccurrence(state, cityId);
     const city = activated.cities[cityId];
 
-    expect(getFreeQuantity(activated.materialReservesByCiv!.player, coal)).toBe(0);
-    expect(city.productionMaterials!.commitment?.softRows).toEqual([{ goodId: coal, quantity: 5 }]);
-    expect(city.productionMaterials!.softTerms).toMatchObject({
+    expect(getFreeQuantity(fixtureValue(activated.materialReservesByCiv!.player), coal)).toBe(0);
+    expect(fixtureValue(city).productionMaterials!.commitment?.softRows).toEqual([{ goodId: coal, quantity: 5 }]);
+    expect(fixtureValue(city).productionMaterials!.softTerms).toMatchObject({
       itemId: 'factory',
       multiplier: 0.8,
       rows: [{ goodId: coal, quantity: 5 }],
@@ -219,52 +220,52 @@ describe('#1507 MR10 — frozen active soft terms', () => {
   it('leaves a second item without free coal at normal cost and no reservation', () => {
     const { state, cityId } = cityWorld({ coalStock: 5, queue: ['factory', 'factory'] });
     const activated = beginCityMaterialOccurrence(state, cityId);
-    expect(activated.cities[cityId].productionMaterials!.softTerms?.multiplier).toBe(0.8);
+    expect(fixtureValue(activated.cities[cityId]).productionMaterials!.softTerms?.multiplier).toBe(0.8);
 
     // Promote the second item: the first occurrence's stock is released, so the new head can use it.
     const next = beginCityMaterialOccurrence(
-      { ...activated, cities: { ...activated.cities, [cityId]: { ...activated.cities[cityId], productionQueue: ['factory', 'factory'] } } },
+      { ...activated, cities: { ...activated.cities, [cityId]: { ...fixtureValue(activated.cities[cityId]), productionQueue: ['factory', 'factory'] } } },
       cityId,
     );
-    expect(next.cities[cityId].productionMaterials!.softTerms?.multiplier).toBe(0.8);
+    expect(fixtureValue(next.cities[cityId]).productionMaterials!.softTerms?.multiplier).toBe(0.8);
   });
 
   it('returns the soft allotment on release and spends it exactly once on completion', () => {
     const { state, cityId } = cityWorld({ coalStock: 5, queue: ['factory'] });
     const activated = beginCityMaterialOccurrence(state, cityId);
-    expect(activated.cities[cityId].productionMaterials!.commitment).not.toBeNull();
+    expect(fixtureValue(activated.cities[cityId]).productionMaterials!.commitment).not.toBeNull();
 
     const released = releaseCityMaterialCommitment(activated, cityId);
-    expect(getFreeQuantity(released.materialReservesByCiv!.player, coal)).toBe(5);
-    expect(released.cities[cityId].productionMaterials!.softTerms).toBeNull();
+    expect(getFreeQuantity(fixtureValue(released.materialReservesByCiv!.player), coal)).toBe(5);
+    expect(fixtureValue(released.cities[cityId]).productionMaterials!.softTerms).toBeNull();
 
     const spent = spendActiveMaterialRecipe(activated, cityId);
     expect(spent.ok).toBe(true);
-    expect(spent.state.materialReservesByCiv!.player.balances[coal]).toEqual({ native: 0, imported: 0 });
+    expect(fixtureValue(spent.state.materialReservesByCiv!.player).balances[coal]).toEqual({ native: 0, imported: 0 });
     const again = spendActiveMaterialRecipe(spent.state, cityId);
     expect(again.ok).toBe(true);
-    expect(again.state.materialReservesByCiv!.player.balances[coal]).toEqual({ native: 0, imported: 0 });
+    expect(fixtureValue(again.state.materialReservesByCiv!.player).balances[coal]).toEqual({ native: 0, imported: 0 });
   });
 
   it('lets only one of two active factories hold the same finite coal allotment', () => {
     const { state, cityId } = cityWorld({ coalStock: 5, queue: ['factory'] });
     const civ = state.civilizations.player;
     const second = {
-      ...state.cities[cityId],
+      ...fixtureValue(state.cities[cityId]),
       id: 'soft-city-2',
-      position: { q: state.cities[cityId].position.q + 4, r: state.cities[cityId].position.r },
+      position: { q: fixtureValue(state.cities[cityId]).position.q + 4, r: fixtureValue(state.cities[cityId]).position.r },
     };
     state.cities[second.id] = second;
-    civ.cities.push(second.id);
-    state.cities[cityId] = { ...state.cities[cityId], productionQueue: ['factory'] };
+    fixtureValue(civ).cities.push(second.id);
+    state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), productionQueue: ['factory'] };
 
     const first = beginCityMaterialOccurrence(state, cityId);
     const both = beginCityMaterialOccurrence(first, second.id);
 
-    const firstTerm = both.cities[cityId].productionMaterials!.softTerms?.multiplier ?? 1;
-    const secondTerm = both.cities[second.id].productionMaterials!.softTerms?.multiplier ?? 1;
+    const firstTerm = fixtureValue(both.cities[cityId]).productionMaterials!.softTerms?.multiplier ?? 1;
+    const secondTerm = fixtureValue(both.cities[second.id]).productionMaterials!.softTerms?.multiplier ?? 1;
     expect([firstTerm, secondTerm].filter(value => value < 1)).toHaveLength(1);
-    expect(getFreeQuantity(both.materialReservesByCiv!.player, coal)).toBe(0);
+    expect(getFreeQuantity(fixtureValue(both.materialReservesByCiv!.player), coal)).toBe(0);
   });
 
   it('keeps the frozen term when unrelated access disappears', () => {
@@ -274,24 +275,24 @@ describe('#1507 MR10 — frozen active soft terms', () => {
       ...activated,
       marketplace: { ...activated.marketplace!, purchasedResources: [] },
     } as GameState;
-    expect(withoutAccess.cities[cityId].productionMaterials!.softTerms?.multiplier).toBe(0.8);
-    expect(withoutAccess.cities[cityId].productionMaterials!.softTerms?.rows).toEqual([{ goodId: coal, quantity: 5 }]);
+    expect(fixtureValue(withoutAccess.cities[cityId]).productionMaterials!.softTerms?.multiplier).toBe(0.8);
+    expect(fixtureValue(withoutAccess.cities[cityId]).productionMaterials!.softTerms?.rows).toEqual([{ goodId: coal, quantity: 5 }]);
   });
 
   it('rush-buys the active soft-discounted item and spends the allotment once', () => {
     const { state, cityId } = cityWorld({ coalStock: 5, queue: ['factory'] });
     const activated = beginCityMaterialOccurrence(state, cityId);
-    activated.civilizations.player.gold = 5000;
+    fixtureValue(activated.civilizations.player).gold = 5000;
     const result = rushBuyActiveProduction(
       activated,
       'player',
       cityId,
       new EventBus(),
-      { expectedOccurrence: activated.cities[cityId].productionMaterials!.activeOccurrence },
+      { expectedOccurrence: fixtureValue(activated.cities[cityId]).productionMaterials!.activeOccurrence },
     );
     expect(result.success).toBe(true);
-    expect(result.state.cities[cityId].buildings).toContain('factory');
-    expect(result.state.materialReservesByCiv!.player.balances[coal]).toEqual({ native: 0, imported: 0 });
+    expect(fixtureValue(result.state.cities[cityId]).buildings).toContain('factory');
+    expect(fixtureValue(result.state.materialReservesByCiv!.player).balances[coal]).toEqual({ native: 0, imported: 0 });
   });
 
   it('AI candidate costing sees the finite soft discount', () => {
@@ -326,15 +327,15 @@ describe('#1507 MR10 — frozen active soft terms', () => {
     expect(getProductionCostForCivItem(afterAccessLoss, 'player', cityId, 'factory')).toBe(activeCost);
 
     const secondCity = {
-      ...activated.cities[cityId],
+      ...fixtureValue(activated.cities[cityId]),
       id: 'soft-city-2',
-      position: { q: activated.cities[cityId].position.q + 4, r: activated.cities[cityId].position.r },
+      position: { q: fixtureValue(activated.cities[cityId]).position.q + 4, r: fixtureValue(activated.cities[cityId]).position.r },
       productionQueue: [],
     };
     const withSecond = { ...activated, cities: { ...activated.cities, [secondCity.id]: secondCity } };
     withSecond.civilizations = {
       ...withSecond.civilizations,
-      player: { ...withSecond.civilizations.player, cities: [...withSecond.civilizations.player.cities, secondCity.id] },
+      player: { ...fixtureValue(withSecond.civilizations.player), cities: [...fixtureValue(withSecond.civilizations.player).cities, secondCity.id] },
     };
     expect(getProductionCostForCivItem(withSecond, 'player', secondCity.id, 'factory')).toBe(normalCost);
   });

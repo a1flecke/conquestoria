@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { createNewGame, createHotSeatGame } from '@/core/game-state';
@@ -144,7 +145,7 @@ describe('deep multi-seed state-machine fuzzer (#1957)', () => {
         },
         seed,
       );
-      const result = runFuzzSession(initial, seed, { steps: 24 });
+      const result = runFuzzSession(initial, fixtureValue(seed), { steps: 24 });
       expect(result.actionsExecuted.length).toBe(24);
       assertGameStateInvariants(result.finalState, {
         context: `${seed} final`,

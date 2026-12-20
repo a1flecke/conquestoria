@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { processNonHumanMajorRound } from '@/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/ai/ai-decision-trace';
@@ -67,18 +68,18 @@ function lane(state: GameState): [HexCoord, HexCoord, HexCoord] {
 
 function establishOccupiedCity(state: GameState, civId: string, position: HexCoord): void {
   const civ = state.civilizations[civId];
-  for (const unitId of civ.units) delete state.units[unitId];
-  civ.units = [];
-  const city = foundCity(civId, position, state.map, state.idCounters, { civType: civ.civType });
+  for (const unitId of fixtureValue(civ).units) delete state.units[unitId];
+  fixtureValue(civ).units = [];
+  const city = foundCity(civId, position, state.map, state.idCounters, { civType: fixtureValue(civ).civType });
   state.cities[city.id] = city;
-  civ.cities = [city.id];
+  fixtureValue(civ).cities = [city.id];
   state.map.tiles[hexKey(position)]!.owner = civId;
 }
 
 function addCampaignTank(state: GameState, position: HexCoord): void {
   const tank = createUnit('tank', 'ai-1', position, state.idCounters);
   state.units[tank.id] = tank;
-  state.civilizations['ai-1'].units.push(tank.id);
+  fixtureValue(state.civilizations['ai-1']).units.push(tank.id);
 }
 
 /**
@@ -117,9 +118,9 @@ function campaignStart(): GameState {
   addCampaignTank(state, { q: center.q + 1, r: center.r });
 
   const ai = state.civilizations['ai-1'];
-  ai.knownCivilizations = ['player-1', 'player-2'];
-  state.civilizations['player-1'].knownCivilizations = ['ai-1'];
-  state.civilizations['player-2'].knownCivilizations = ['ai-1'];
+  fixtureValue(ai).knownCivilizations = ['player-1', 'player-2'];
+  fixtureValue(state.civilizations['player-1']).knownCivilizations = ['ai-1'];
+  fixtureValue(state.civilizations['player-2']).knownCivilizations = ['ai-1'];
   state = updateAndRefreshVisibility(state, 'ai-1');
   let reported = recordDominationPoliticalReport(state, 'ai-1', 'player-1');
   reported = recordDominationPoliticalReport(reported, 'ai-1', 'player-2');
@@ -165,7 +166,7 @@ function runCampaign(start: GameState, reloadAtSaveRound: boolean): CampaignResu
     state = recordDominationPoliticalReport(state, 'ai-1', 'player-1');
     state = recordDominationPoliticalReport(state, 'ai-1', 'player-2');
     const beforeOwners = Object.fromEntries(
-      ['player-1', 'player-2'].map(civId => [civId, [...state.civilizations[civId].cities]]),
+      ['player-1', 'player-2'].map(civId => [civId, [...fixtureValue(state.civilizations[civId]).cities]]),
     );
     let roundTraces: AIDecisionTrace[] = [];
     // As in the campaign round (`runCampaignRound`): each step works on the copy `runCompletedRound` made (#1934).
@@ -187,7 +188,7 @@ function runCampaign(start: GameState, reloadAtSaveRound: boolean): CampaignResu
     traces.push(...roundTraces);
     assertBilateralWar(state);
     for (const civId of ['player-1', 'player-2']) {
-      if (beforeOwners[civId].length > 0 && state.civilizations[civId].cities.length === 0) {
+      if (fixtureValue(beforeOwners[civId]).length > 0 && fixtureValue(state.civilizations[civId]).cities.length === 0) {
         rivalStatusChanges.push(`${civId}:eliminated@${state.turn}`);
       }
     }

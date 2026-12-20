@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #1239 — pin `processTurn`'s phase order and output BEFORE it is decomposed (#1240).
  *
@@ -226,7 +227,7 @@ function buildRoundPhaseFixture(): GameState {
   if (state.beasts && lairId) {
     // The choice must name a slain lair (beast-lair-integrity); a stale one is discarded, not resolved (#1791).
     const lair = state.beasts.lairs[lairId];
-    state.beasts.lairs[lairId] = { ...lair, status: 'slain', strength: 0, unitIds: [], slainBy: 'player-6', slainTurn: state.turn };
+    state.beasts.lairs[lairId] = { ...fixtureValue(lair), status: 'slain', strength: 0, unitIds: [], slainBy: 'player-6', slainTurn: state.turn };
     state.beasts.pendingHoardChoices = [{ lairId, civId: 'player-6' }];
   }
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -43,10 +44,10 @@ describe('getPngSpriteCssVars', () => {
     // a puppet cell is the whole unit box
     expect([v['--cell-width'], v['--cell-left'], v['--cell-top']]).toEqual(['100%', '0%', '0%']);
     // frame k of an N-column sheet sits at k / (N - 1) of the background-position range
-    expect(parseFloat(v['--to'])).toBeCloseTo(((idle.frames - 1) / (cols - 1)) * 100, 3);
-    expect(parseFloat(v['--row'])).toBeCloseTo((idle.row / (rows - 1)) * 100, 3);
+    expect(parseFloat(fixtureValue(v['--to']))).toBeCloseTo(((idle.frames - 1) / (cols - 1)) * 100, 3);
+    expect(parseFloat(fixtureValue(v['--row']))).toBeCloseTo((idle.row / (rows - 1)) * 100, 3);
     expect(v['--steps']).toBe(String(idle.frames));
-    expect(parseFloat(v['--dur'])).toBeCloseTo(idle.frames / idle.fps, 2);
+    expect(parseFloat(fixtureValue(v['--dur']))).toBeCloseTo(idle.frames / idle.fps, 2);
   });
 
   it('handles a single-row, single-column sheet without dividing by zero', () => {
@@ -83,7 +84,7 @@ describe('buildPngUnitSpriteHtml', () => {
     // properties the stylesheet sets itself, or the overlay provides
     const own = new Set(['--phase']);
     for (const name of used) {
-      if (own.has(name)) continue;
+      if (own.has(fixtureValue(name))) continue;
       expect(html, `${name} is read by png-sprite-animations.css but never set by the HTML builder`).toContain(`${name}:`);
     }
   });

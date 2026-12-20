@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error jsdom is installed for tests but this repo does not ship @types/jsdom.
 import { JSDOM } from 'jsdom';
@@ -131,7 +132,7 @@ describe('createCityDistrictsTab', () => {
       });
       // two renders -> one diagnostic (not spammy)
       expect(warn).toHaveBeenCalledTimes(1);
-      expect(String(warn.mock.calls[0][0])).toContain('nonexistent-building');
+      expect(String(fixtureValue(warn.mock.calls[0])[0])).toContain('nonexistent-building');
     } finally {
       warn.mockRestore();
     }

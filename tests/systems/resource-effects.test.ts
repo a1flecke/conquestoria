@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import {
@@ -159,7 +160,7 @@ describe('RESOURCE_DEFINITIONS catalog', () => {
       { resource: 'rare-earth-elements', improvement: 'mine', tech: 'nanomaterials', terrain: 'desert' },
     ]);
 
-    expect(sumWorkedEffects(state, state.civilizations.player.techState.completed).science).toBe(2);
+    expect(sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed).science).toBe(2);
   });
 });
 
@@ -258,7 +259,7 @@ describe('getCivResourceYieldBonus', () => {
       tileImprovementTurnsLeft: 0, tileTerrain: 'hills',
       completed: ['mining-tech'],
     });
-    const bonus = sumWorkedEffects(state, state.civilizations.player.techState.completed);
+    const bonus = sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed);
     expect(bonus.gold).toBe(1);
     expect(bonus.food).toBe(0);
     expect(bonus.production).toBe(0);
@@ -271,7 +272,7 @@ describe('getCivResourceYieldBonus', () => {
       tileImprovementTurnsLeft: 0, tileTerrain: 'plains',
       completed: ['animal-husbandry'],
     });
-    const bonus = sumWorkedEffects(state, state.civilizations.player.techState.completed);
+    const bonus = sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed);
     expect(bonus.production).toBe(1);
     expect(bonus.food).toBe(0);
     expect(bonus.gold).toBe(0);
@@ -283,7 +284,7 @@ describe('getCivResourceYieldBonus', () => {
       tileImprovementTurnsLeft: 0, tileTerrain: 'plains',
       completed: ['domestication'],
     });
-    const bonus = sumWorkedEffects(state, state.civilizations.player.techState.completed);
+    const bonus = sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed);
     expect(bonus.food).toBe(1);
     expect(bonus.gold).toBe(0);
   });
@@ -294,7 +295,7 @@ describe('getCivResourceYieldBonus', () => {
       tileImprovementTurnsLeft: 0, tileTerrain: 'hills',
       completed: ['pottery'],
     });
-    const bonus = sumWorkedEffects(state, state.civilizations.player.techState.completed);
+    const bonus = sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed);
     expect(bonus.gold).toBe(1);
   });
 
@@ -303,13 +304,13 @@ describe('getCivResourceYieldBonus', () => {
       { resource: 'gems',   improvement: 'mine', tech: 'mining-tech', terrain: 'hills' },
       { resource: 'silver', improvement: 'mine', tech: 'mining-tech', terrain: 'hills' },
     ]);
-    const bonus = sumWorkedEffects(state, state.civilizations.player.techState.completed);
+    const bonus = sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed);
     expect(bonus.gold).toBe(2);
   });
 
   it('test 10b: civ with no resources → all zeros', () => {
     const state = makeState({ tileResource: null });
-    const bonus = sumWorkedEffects(state, state.civilizations.player.techState.completed);
+    const bonus = sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed);
     expect(bonus.food).toBe(0);
     expect(bonus.production).toBe(0);
     expect(bonus.gold).toBe(0);
@@ -327,7 +328,7 @@ describe('getCivResourceYieldBonus', () => {
         tileTerrain: terrain,
         completed: [def.tech],
       });
-      const bonus = sumWorkedEffects(state, state.civilizations.player.techState.completed);
+      const bonus = sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed);
       expect(bonus.gold, `${resourceId} should give 0 gold`).toBe(0);
       expect(bonus.production, `${resourceId} should give 0 production`).toBe(0);
       expect(bonus.food, `${resourceId} should give 0 food`).toBe(0);
@@ -339,7 +340,7 @@ describe('getCivResourceYieldBonus', () => {
       tileResource: 'silk', tileImprovement: 'plantation',
       tileImprovementTurnsLeft: 0, completed: ['irrigation'],
     });
-    const bonus = sumWorkedEffects(state, state.civilizations.player.techState.completed);
+    const bonus = sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed);
     expect(bonus.gold).toBe(0);
     expect(bonus.production).toBe(0);
     expect(bonus.food).toBe(0);
@@ -354,7 +355,7 @@ describe('getCivResourceYieldBonus', () => {
     });
     const working = state.cities['city-1'];
     const other = {
-      ...working,
+      ...fixtureValue(working),
       id: 'city-2',
       position: { q: 7, r: 3 },
       ownedTiles: [{ q: 7, r: 3 }],
@@ -365,7 +366,7 @@ describe('getCivResourceYieldBonus', () => {
     expect(sumWorkedEffects(state, ['steam-power']).production).toBe(1);
     expect(getCityWorkedResourceEffects(other, state.map, ['steam-power'])).toEqual([]);
     expect(calculateCityYields(other, state.map, undefined, ['steam-power']).production)
-      .toBeLessThan(calculateCityYields(working, state.map, undefined, ['steam-power']).production);
+      .toBeLessThan(calculateCityYields(fixtureValue(working), state.map, undefined, ['steam-power']).production);
   });
 
   it('an unworked resource or imported stock grants no native tile output', () => {
@@ -374,7 +375,7 @@ describe('getCivResourceYieldBonus', () => {
       tileImprovementTurnsLeft: 0, tileTerrain: 'hills',
       completed: ['bronze-working'],
     });
-    state.cities['city-1'].workedTiles = [state.cities['city-1'].position];
+    fixtureValue(state.cities['city-1']).workedTiles = [fixtureValue(state.cities['city-1']).position];
     state.materialReservesByCiv = {
       player: {
         balances: { 'resource:iron': { native: 0, imported: 10 } },
@@ -382,7 +383,7 @@ describe('getCivResourceYieldBonus', () => {
         incoming: [],
       },
     };
-    expect(getCityWorkedResourceEffects(state.cities['city-1'], state.map, ['bronze-working'])).toEqual([]);
+    expect(getCityWorkedResourceEffects(fixtureValue(state.cities['city-1']), state.map, ['bronze-working'])).toEqual([]);
   });
 });
 
@@ -392,6 +393,6 @@ describe('save compatibility', () => {
   it('test 30: effect is static data on RESOURCE_DEFINITIONS, not stored in GameState', () => {
     const state = makeState({ tileResource: null });
     expect(() => getCivHappinessFromResources(state, 'player')).not.toThrow();
-    expect(() => sumWorkedEffects(state, state.civilizations.player.techState.completed)).not.toThrow();
+    expect(() => sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed)).not.toThrow();
   });
 });

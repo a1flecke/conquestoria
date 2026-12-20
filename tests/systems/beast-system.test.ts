@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeBeastLairs, BEAST_OWNER, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, isBeastConcealedFrom, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
@@ -17,8 +18,8 @@ describe('placeBeastLairs', () => {
     for (const lair of Object.values(lairs)) {
       const def = BEAST_DEFINITIONS[lair.beastId];
       const tile = map.tiles[hexKey(lair.position)];
-      expect(def.habitatTerrains).toContain(tile.terrain);
-      expect(tile.wonder).toBeNull();
+      expect(def.habitatTerrains).toContain(fixtureValue(tile).terrain);
+      expect(fixtureValue(tile).wonder).toBeNull();
       for (const start of starts) {
         expect(hexDistance(lair.position, start)).toBeGreaterThanOrEqual(6);
       }
@@ -43,7 +44,7 @@ describe('placeBeastLairs', () => {
     const wrapMap = generateMap(30, 12, 'beast-wrap-placement');
     wrapMap.wrapsHorizontally = true;
     for (const tile of Object.values(wrapMap.tiles)) tile.terrain = 'ocean';
-    wrapMap.tiles['29,5'].terrain = 'forest';
+    fixtureValue(wrapMap.tiles['29,5']).terrain = 'forest';
     const startPositions = [{ q: 0, r: 5 }];
 
     const lairs = placeBeastLairs(wrapMap, startPositions, 'small', 'beast-wrap-seed');
@@ -235,15 +236,15 @@ describe('recordBeastSlain', () => {
 
   it('marks the lair slain, awards hoard gold, and fully heals the victor', () => {
     const { state, beast, victor } = stateWithSlainBoar();
-    const goldBefore = state.civilizations[victor.owner].gold;
+    const goldBefore = fixtureValue(state.civilizations[victor.owner]).gold;
     const { state: next, slain } = recordBeastSlain(state, beast, victor);
     expect(slain).toBeDefined();
-    expect(next.beasts!.lairs['lair-giant_boar'].status).toBe('slain');
-    expect(next.beasts!.lairs['lair-giant_boar'].slainBy).toBe(victor.owner);
-    expect(next.civilizations[victor.owner].gold).toBe(goldBefore + slain!.goldAwarded);
-    expect(next.units['hero-1'].health).toBe(100);
+    expect(fixtureValue(next.beasts!.lairs['lair-giant_boar']).status).toBe('slain');
+    expect(fixtureValue(next.beasts!.lairs['lair-giant_boar']).slainBy).toBe(victor.owner);
+    expect(fixtureValue(next.civilizations[victor.owner]).gold).toBe(goldBefore + slain!.goldAwarded);
+    expect(fixtureValue(next.units['hero-1']).health).toBe(100);
     // immutability: input state untouched
-    expect(state.beasts!.lairs['lair-giant_boar'].status).toBe('awake');
+    expect(fixtureValue(state.beasts!.lairs['lair-giant_boar']).status).toBe('awake');
   });
 
   it('uses the slayer personal era for hoard rewards, not a distant World Age', () => {
@@ -263,11 +264,11 @@ describe('recordBeastSlain', () => {
 
   it('only marks the lair slain when its last unit dies', () => {
     const { state, beast, victor } = stateWithSlainBoar();
-    state.beasts!.lairs['lair-giant_boar'].unitIds = ['beast-1', 'beast-2'];
+    fixtureValue(state.beasts!.lairs['lair-giant_boar']).unitIds = ['beast-1', 'beast-2'];
     const { state: next, slain } = recordBeastSlain(state, beast, victor);
     expect(slain).toBeUndefined();
-    expect(next.beasts!.lairs['lair-giant_boar'].status).toBe('awake');
-    expect(next.beasts!.lairs['lair-giant_boar'].unitIds).toEqual(['beast-2']);
+    expect(fixtureValue(next.beasts!.lairs['lair-giant_boar']).status).toBe('awake');
+    expect(fixtureValue(next.beasts!.lairs['lair-giant_boar']).unitIds).toEqual(['beast-2']);
   });
 
   it('scales hoard gold with era', () => {
@@ -324,11 +325,11 @@ describe('hoard choices', () => {
 
   it('tier >= 2 slay queues a pending choice and awards NO automatic gold', () => {
     const { state, beast, victor } = stateWithSlainBasilisk();
-    const goldBefore = state.civilizations[victor.owner].gold;
+    const goldBefore = fixtureValue(state.civilizations[victor.owner]).gold;
     const { state: next, slain } = recordBeastSlain(state, beast, victor);
     expect(slain).toBeDefined();
     expect(slain!.goldAwarded).toBe(0);
-    expect(next.civilizations[victor.owner].gold).toBe(goldBefore);
+    expect(fixtureValue(next.civilizations[victor.owner]).gold).toBe(goldBefore);
     expect(next.beasts!.pendingHoardChoices).toEqual([{ lairId: 'lair-emerald_basilisk', civId: victor.owner }]);
   });
 
@@ -361,12 +362,12 @@ describe('hoard choices', () => {
   it('applyHoardChoice gold pays out and clears the pending entry', () => {
     const { state, beast, victor } = stateWithSlainBasilisk();
     const { state: slainState } = recordBeastSlain(state, beast, victor);
-    const goldBefore = slainState.civilizations[victor.owner].gold;
+    const goldBefore = fixtureValue(slainState.civilizations[victor.owner]).gold;
     const preview = getHoardChoicePreview(slainState, 'lair-emerald_basilisk');
     const next = applyHoardChoice(slainState, 'lair-emerald_basilisk', victor.owner, 'gold');
-    expect(next.civilizations[victor.owner].gold).toBe(goldBefore + preview.gold);
+    expect(fixtureValue(next.civilizations[victor.owner]).gold).toBe(goldBefore + preview.gold);
     expect(next.beasts!.pendingHoardChoices).toEqual([]);
-    expect(next.beasts!.lairs['lair-emerald_basilisk'].status).toBe('slain');
+    expect(fixtureValue(next.beasts!.lairs['lair-emerald_basilisk']).status).toBe('slain');
   });
 
   it('applyHoardChoice lore advances research progress and clears the pending entry', () => {
@@ -378,12 +379,12 @@ describe('hoard choices', () => {
       ...slainState,
       civilizations: {
         ...slainState.civilizations,
-        [civId]: { ...civ, techState: startResearch(civ.techState, 'stone-weapons') },
+        [civId]: { ...fixtureValue(civ), techState: startResearch(fixtureValue(civ).techState, 'stone-weapons') },
       },
     };
     const next = applyHoardChoice(withResearch, 'lair-emerald_basilisk', civId, 'lore');
     expect(next.beasts!.pendingHoardChoices).toEqual([]);
-    const nextTech = next.civilizations[civId].techState;
+    const nextTech = fixtureValue(next.civilizations[civId]).techState;
     // lore bonus >> stone-weapons cost (4), so the tech should complete
     expect(nextTech.completed).toContain('stone-weapons');
   });
@@ -393,8 +394,8 @@ describe('hoard choices', () => {
     const { state: slainState } = recordBeastSlain(state, beast, victor);
     const civId = victor.owner;
     // Fixture prerequisite: the slayer's civ has no active research to speed up.
-    expect(slainState.civilizations[civId].techState.currentResearch).toBeNull();
-    const goldBefore = slainState.civilizations[civId].gold;
+    expect(fixtureValue(slainState.civilizations[civId]).techState.currentResearch).toBeNull();
+    const goldBefore = fixtureValue(slainState.civilizations[civId]).gold;
     const preview = getHoardChoicePreview(slainState, 'lair-emerald_basilisk', civId);
 
     const next = applyHoardChoice(slainState, 'lair-emerald_basilisk', civId, 'lore');
@@ -403,16 +404,16 @@ describe('hoard choices', () => {
     // The panel promises lore "speeds your current research"; with none active the
     // prize pays its weight in gold (the village/natural-wonder fallback) instead of
     // evaporating into researchProgress that no system can ever spend.
-    expect(next.civilizations[civId].gold).toBe(goldBefore + preview.lore);
-    expect(next.civilizations[civId].techState.researchProgress).toBe(0);
+    expect(fixtureValue(next.civilizations[civId]).gold).toBe(goldBefore + preview.lore);
+    expect(fixtureValue(next.civilizations[civId]).techState.researchProgress).toBe(0);
   });
 
   it('applyHoardChoice trophy claims the lair and produces per-turn income', () => {
     const { state, beast, victor } = stateWithSlainBasilisk();
     const { state: slainState } = recordBeastSlain(state, beast, victor);
     const next = applyHoardChoice(slainState, 'lair-emerald_basilisk', victor.owner, 'trophy');
-    expect(next.beasts!.lairs['lair-emerald_basilisk'].status).toBe('claimed');
-    expect(next.beasts!.lairs['lair-emerald_basilisk'].claimedBy).toBe(victor.owner);
+    expect(fixtureValue(next.beasts!.lairs['lair-emerald_basilisk']).status).toBe('claimed');
+    expect(fixtureValue(next.beasts!.lairs['lair-emerald_basilisk']).claimedBy).toBe(victor.owner);
     expect(getClaimedTrophyGoldPerTurn(next, victor.owner)).toBeGreaterThan(0);
     expect(getClaimedTrophyGoldPerTurn(next, 'someone-else')).toBe(0);
   });
@@ -558,30 +559,30 @@ describe('apex reward (tier 4)', () => {
       civilizations: {
         ...baseState.civilizations,
         [civId]: {
-          ...baseState.civilizations[civId],
-          techState: startResearch(baseState.civilizations[civId].techState, 'stone-weapons'),
+          ...fixtureValue(baseState.civilizations[civId]),
+          techState: startResearch(fixtureValue(baseState.civilizations[civId]).techState, 'stone-weapons'),
         },
       },
     };
-    const goldBefore = withResearch.civilizations[civId].gold;
-    const progressBefore = withResearch.civilizations[civId].techState.researchProgress;
+    const goldBefore = fixtureValue(withResearch.civilizations[civId]).gold;
+    const progressBefore = fixtureValue(withResearch.civilizations[civId]).techState.researchProgress;
     const { state: next, slain } = recordBeastSlain(withResearch, dragon, victor);
 
     expect(slain).toBeDefined();
     // gold awarded is positive (gold ×2 formula)
     expect(slain!.goldAwarded).toBeGreaterThan(0);
     // gold deposited in treasury
-    expect(next.civilizations[civId].gold).toBe(goldBefore + slain!.goldAwarded);
+    expect(fixtureValue(next.civilizations[civId]).gold).toBe(goldBefore + slain!.goldAwarded);
     // lair is claimed (not just slain), credited to victor's civ
-    expect(next.beasts!.lairs['lair-ancient_dragon'].status).toBe('claimed');
-    expect(next.beasts!.lairs['lair-ancient_dragon'].claimedBy).toBe(civId);
+    expect(fixtureValue(next.beasts!.lairs['lair-ancient_dragon']).status).toBe('claimed');
+    expect(fixtureValue(next.beasts!.lairs['lair-ancient_dragon']).claimedBy).toBe(civId);
     // NO pending hoard choice — apex gets everything automatically
     expect(next.beasts!.pendingHoardChoices ?? []).toEqual([]);
     // hero reaches max veterancy (experience at or above elite threshold = 50)
-    expect(next.units['hero-1'].experience).toBeGreaterThanOrEqual(50);
+    expect(fixtureValue(next.units['hero-1']).experience).toBeGreaterThanOrEqual(50);
     // lore applied — research progress must advance (or tech completes)
-    const progressAfter = next.civilizations[civId].techState.researchProgress;
-    const completedAfter = next.civilizations[civId].techState.completed;
+    const progressAfter = fixtureValue(next.civilizations[civId]).techState.researchProgress;
+    const completedAfter = fixtureValue(next.civilizations[civId]).techState.completed;
     const loreApplied = progressAfter > progressBefore || completedAfter.includes('stone-weapons');
     expect(loreApplied).toBe(true);
   });
@@ -590,8 +591,8 @@ describe('apex reward (tier 4)', () => {
     const { state: baseState, dragon, victor } = makeApexState();
     const civId = victor.owner;
     // Fixture prerequisite: no active research, so the lore grant has no project to land on.
-    expect(baseState.civilizations[civId].techState.currentResearch).toBeNull();
-    const goldBefore = baseState.civilizations[civId].gold;
+    expect(fixtureValue(baseState.civilizations[civId]).techState.currentResearch).toBeNull();
+    const goldBefore = fixtureValue(baseState.civilizations[civId]).gold;
 
     const { state: next, slain } = recordBeastSlain(baseState, dragon, victor);
 
@@ -599,8 +600,8 @@ describe('apex reward (tier 4)', () => {
     // Apex lore is Math.round(baseGold * 1.5) and the awarded gold is baseGold * 2,
     // so the lore's weight is three quarters of the awarded gold.
     const loreWeight = Math.round((slain!.goldAwarded / 2) * 1.5);
-    expect(next.civilizations[civId].gold).toBe(goldBefore + slain!.goldAwarded + loreWeight);
-    expect(next.civilizations[civId].techState.researchProgress).toBe(0);
+    expect(fixtureValue(next.civilizations[civId]).gold).toBe(goldBefore + slain!.goldAwarded + loreWeight);
+    expect(fixtureValue(next.civilizations[civId]).techState.researchProgress).toBe(0);
   });
 
   it('tier-2 beasts still get choice panel, not apex path', () => {
@@ -617,7 +618,7 @@ describe('apex reward (tier 4)', () => {
     const { state: next } = recordBeastSlain(withBeasts, basilisk, victor);
     expect(next.beasts!.pendingHoardChoices?.length).toBeGreaterThan(0);
     // experience NOT boosted to max for tier-2
-    expect(next.units['hero-2'].experience).toBeLessThan(50);
+    expect(fixtureValue(next.units['hero-2']).experience).toBeLessThan(50);
   });
 });
 
@@ -657,7 +658,7 @@ describe('isCivUnitInBeastTerritory', () => {
     expect(isCivUnitInBeastTerritory(state, me)).toBe(false);
 
     state.units['scout-1'].position = { q: 12, r: 10 };
-    state.beasts.lairs['lair-giant_boar'].status = 'dormant';
+    fixtureValue(state.beasts.lairs['lair-giant_boar']).status = 'dormant';
     expect(isCivUnitInBeastTerritory(state, me)).toBe(false);
   });
 });

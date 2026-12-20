@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-system';
 import { formatCityReference } from '@/systems/player-facing-labels';
@@ -11,7 +12,7 @@ describe('council system', () => {
     const { state } = makeCouncilFixture({ metForeignCiv: true, discoveredForeignCity: false });
     const agenda = buildCouncilAgenda(state, 'player');
 
-    expect(agenda.doNow[0].why.length).toBeGreaterThan(0);
+    expect(fixtureValue(agenda.doNow[0]).why.length).toBeGreaterThan(0);
     expect(JSON.stringify(agenda)).not.toContain('Rome');
     expect(JSON.stringify(agenda)).not.toContain('Atlantis');
   });
@@ -31,18 +32,18 @@ describe('council system', () => {
 
   it('does not recommend legendary wonders that are not yet eligible in the city', () => {
     const { state } = makeCouncilFixture();
-    let cityId = state.civilizations.player.cities[0];
+    let cityId = fixtureValue(state.civilizations.player).cities[0];
     if (!cityId) {
       const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        state.civilizations.player.cities.push(city.id);
+        fixtureValue(state.civilizations.player).cities.push(city.id);
         cityId = city.id;
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    state.civilizations.player.techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
@@ -61,18 +62,18 @@ describe('council system', () => {
 
   it('prefers reachable legendary wonders over seeded but impossible ones', () => {
     const { state } = makeCouncilFixture();
-    let cityId = state.civilizations.player.cities[0];
+    let cityId = fixtureValue(state.civilizations.player).cities[0];
     if (!cityId) {
       const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        state.civilizations.player.cities.push(city.id);
+        fixtureValue(state.civilizations.player).cities.push(city.id);
         cityId = city.id;
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    state.civilizations.player.techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
@@ -91,13 +92,13 @@ describe('council system', () => {
 
   it('deduplicates council wonder cards by wonder before taking the top recommendations', () => {
     const { state } = makeCouncilFixture();
-    let baseCityId = state.civilizations.player.cities[0];
+    let baseCityId = fixtureValue(state.civilizations.player).cities[0];
     if (!baseCityId) {
       const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
       if (settler) {
         const founded = foundCity('player', settler.position, state.map, mkC());
         state.cities[founded.id] = founded;
-        state.civilizations.player.cities.push(founded.id);
+        fixtureValue(state.civilizations.player).cities.push(founded.id);
         baseCityId = founded.id;
       }
     }
@@ -105,7 +106,7 @@ describe('council system', () => {
     if (!baseCity) {
       throw new Error('expected a player city for council wonder dedupe');
     }
-    state.civilizations.player.techState.completed = ['gathering', 'philosophy', 'sacred-sites', 'city-planning', 'printing'];
+    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites', 'city-planning', 'printing'];
     state.cities['city-b'] = {
       ...baseCity,
       id: 'city-b',
@@ -116,20 +117,20 @@ describe('council system', () => {
       productionProgress: 0,
     };
     state.map.tiles['6,6'] = {
-      ...state.map.tiles['2,2'],
+      ...fixtureValue(state.map.tiles['2,2']),
       coord: { q: 6, r: 6 },
       owner: 'player',
       hasRiver: true,
     };
     state.map.tiles['6,7'] = {
-      ...state.map.tiles['2,3'],
+      ...fixtureValue(state.map.tiles['2,3']),
       coord: { q: 6, r: 7 },
       owner: 'player',
       resource: 'stone',
       improvement: 'quarry',
       hasRiver: true,
     };
-    state.civilizations.player.cities.push('city-b');
+    fixtureValue(state.civilizations.player).cities.push('city-b');
 
     const agenda = buildCouncilAgenda(state, 'player');
     const wonderCards = agenda.toWin.filter(card => card.cardType === 'wonder');
@@ -140,7 +141,7 @@ describe('council system', () => {
 
   it('#992 surfaces a world-race card once the race is unlocked, and updates it as the player progresses', () => {
     const { state } = makeCouncilFixture();
-    state.civilizations.player.techState.completed = ['space-exploration'];
+    fixtureValue(state.civilizations.player).techState.completed = ['space-exploration'];
 
     const notUnlocked = buildCouncilAgenda(state, 'player').toWin
       .find(card => card.id === 'worldrace-first-satellite');
@@ -149,12 +150,12 @@ describe('council system', () => {
     expect(notUnlocked?.actionLabel).toBeUndefined();
     expect(notUnlocked?.action).toBeUndefined();
 
-    let cityId = state.civilizations.player.cities[0];
+    let cityId = fixtureValue(state.civilizations.player).cities[0];
     if (!cityId) {
       const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
       const city = foundCity('player', settler!.position, state.map, mkC());
       state.cities[city.id] = city;
-      state.civilizations.player.cities.push(city.id);
+      fixtureValue(state.civilizations.player).cities.push(city.id);
       cityId = city.id;
     }
     state.builtNationalProjects = { 'player:space_program_initiative': { civId: 'player', cityId, eraBuilt: 11 } };
@@ -173,7 +174,7 @@ describe('council system', () => {
 
   it('#992 omits the world-race card once the race has already resolved', () => {
     const { state } = makeCouncilFixture();
-    state.civilizations.player.techState.completed = ['space-exploration'];
+    fixtureValue(state.civilizations.player).techState.completed = ['space-exploration'];
     state.worldRaces = { 'first-satellite': { kind: 'first-satellite', winnerCivId: 'ai-1', completedTurn: 5 } };
 
     const card = buildCouncilAgenda(state, 'player').toWin.find(card => card.id === 'worldrace-first-satellite');
@@ -182,7 +183,7 @@ describe('council system', () => {
 
   it('#986 also surfaces the Interstellar Colony (Science Victory) card via the same generic race machinery', () => {
     const { state } = makeCouncilFixture();
-    state.civilizations.player.techState.completed = ['mars-mission-architecture'];
+    fixtureValue(state.civilizations.player).techState.completed = ['mars-mission-architecture'];
 
     const card = buildCouncilAgenda(state, 'player').toWin
       .find(card => card.id === 'worldrace-interstellar-colony');

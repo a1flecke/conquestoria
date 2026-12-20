@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processCrisisScheduler, processCrisisTurn, countActiveCrisesForCiv, countUnrestGroups, getCrisisYieldMultiplier, getFamineFragility } from '@/systems/crisis-system';
@@ -25,9 +26,9 @@ describe('crisis scheduler', () => {
     // `createSimulationRng(state, { domain: 'crisis-flavor-select', actorId: civId })`,
     // which is gameId-rooted. Same underlying weights, same eligible set, different
     // (correct) draw for this fixture's gameId.
-    expect(crises[0].flavorId).toBe('plague');
-    expect(next.civilizations.p1.lastCrisisOnsetTurn).toBe(40);
-    expect(next.civilizations.p1.recentCrisisHistory).toEqual(['plague']);
+    expect(fixtureValue(crises[0]).flavorId).toBe('plague');
+    expect(fixtureValue(next.civilizations.p1).lastCrisisOnsetTurn).toBe(40);
+    expect(fixtureValue(next.civilizations.p1).recentCrisisHistory).toEqual(['plague']);
   });
 
   it('respects era grace: no crisis in era 1 for anyone, era 2 for explorer', () => {
@@ -70,8 +71,8 @@ describe('crisis scheduler', () => {
     const { state } = makeCrisisFixture({ unrestCityCount: 2, adjacentUnrestCities: false });
     state.map.wrapsHorizontally = true;
     const width = state.map.width;
-    state.cities.c2.position = { q: 0, r: 0 };
-    state.cities.c3.position = { q: width - 1, r: 0 };
+    fixtureValue(state.cities.c2).position = { q: 0, r: 0 };
+    fixtureValue(state.cities.c3).position = { q: width - 1, r: 0 };
 
     expect(countUnrestGroups(state, 'p1')).toBe(1);
   });
@@ -164,8 +165,8 @@ describe('#590 MR3 — famine fragility scheduler weighting', () => {
       ...state,
       cities: {
         ...state.cities,
-        c1: { ...state.cities.c1, population: 1 },
-        c2: { ...state.cities.c2, population: 1 },
+        c1: { ...fixtureValue(state.cities.c1), population: 1 },
+        c2: { ...fixtureValue(state.cities.c2), population: 1 },
       },
     };
     // Population 1 with food yield 1 gives surplus 0, which is still <= 1 (fragile) by
@@ -183,7 +184,7 @@ describe('#590 MR3 — famine fragility scheduler weighting', () => {
       ...state,
       civilizations: {
         ...state.civilizations,
-        [civId]: { ...state.civilizations.p1, id: civId, cities: [] },
+        [civId]: { ...fixtureValue(state.civilizations.p1), id: civId, cities: [] },
       },
     };
     expect(getFamineFragility(stateWithGhost, civId)).toBe(0);
@@ -193,8 +194,8 @@ describe('#590 MR3 — famine fragility scheduler weighting', () => {
     const { state, civId } = makeCrisisFixture({ era: 3, turn: 40, challenge: 'standard' });
     // c2 left the map (a loss path forgot the roster entry): state.cities no longer
     // resolves it, but civ.cities still names it.
-    const stale: GameState = { ...state, cities: { c1: state.cities.c1 } };
-    expect(stale.civilizations[civId].cities).toContain('c2');
+    const stale: GameState = { ...state, cities: { c1: fixtureValue(state.cities.c1) } };
+    expect(fixtureValue(stale.civilizations[civId]).cities).toContain('c2');
     expect(stale.cities.c2).toBeUndefined();
     // The one live city (c1) is fragile, so every city the civ owns is fragile: 1,
     // not 0.5 diluted by a roster entry that names nothing.
@@ -230,7 +231,7 @@ describe('#590 MR3 — famine fragility scheduler weighting', () => {
             },
             cities: {
               ...state.cities,
-              c2: { ...state.cities.c2, population: 1, ownedTiles: [...state.cities.c2.ownedTiles, extraCoord] },
+              c2: { ...fixtureValue(state.cities.c2), population: 1, ownedTiles: [...fixtureValue(state.cities.c2).ownedTiles, extraCoord] },
             },
           };
         }
@@ -263,6 +264,6 @@ describe('#919 MR1 — post-cure re-infection immunity bookkeeping', () => {
       { ...state, turn: 50, activeCrises: { 'crisis-1': crisis } },
       new EventBus(),
     );
-    expect(next.activeCrises?.['crisis-1'].curedUntilTurn).toEqual({ cRecent: 999 }); // cOld (5 < 50) pruned
+    expect(fixtureValue(next.activeCrises?.['crisis-1']).curedUntilTurn).toEqual({ cRecent: 999 }); // cOld (5 < 50) pruned
   });
 });

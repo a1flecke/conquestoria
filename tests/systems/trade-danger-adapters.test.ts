@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -169,7 +170,7 @@ describe('#1503 MR06 — a blockade suspends route service', () => {
   it('reports a terminal carrier loss before any other danger', () => {
     const state = makeState({ lastProgressTurn: 7 });
     delete state.units['trader-1'];
-    state.civilizations.alpha.units = [];
+    fixtureValue(state.civilizations.alpha).units = [];
     const route = state.marketplace!.tradeRoutes[0]!;
     expect(getRouteDangerConsequences(state, route, { movementBlocked: true })).toEqual([
       { kind: 'carrier-lost', source: 'combat-loss' },

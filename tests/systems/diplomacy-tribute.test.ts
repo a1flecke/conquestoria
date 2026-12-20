@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -49,51 +50,51 @@ function signed(state: GameState): GameState {
 /** One round in per-civ phase order for the pair: settle, then tick the civ's treaties. */
 function round(state: GameState): { state: GameState; paid: number } {
   let next = state;
-  const before = next.civilizations[TARGET].gold;
+  const before = fixtureValue(next.civilizations[TARGET]).gold;
   let paid = 0;
   for (const civId of [DEMANDER, TARGET]) {
     const settled = settleTributeForCiv(next, civId, bus());
     next = settled.state;
     for (const [id, delta] of Object.entries(settled.goldDeltaByCiv)) {
-      next = { ...next, civilizations: { ...next.civilizations, [id]: { ...next.civilizations[id], gold: next.civilizations[id].gold + delta } } };
+      next = { ...next, civilizations: { ...next.civilizations, [id]: { ...fixtureValue(next.civilizations[id]), gold: fixtureValue(next.civilizations[id]).gold + delta } } };
     }
     paid += settled.goldDeltaByCiv[TARGET] ?? 0;
     const civ = next.civilizations[civId];
-    next = { ...next, civilizations: { ...next.civilizations, [civId]: { ...civ, diplomacy: tickTreaties(civ.diplomacy) } } };
+    next = { ...next, civilizations: { ...next.civilizations, [civId]: { ...fixtureValue(civ), diplomacy: tickTreaties(fixtureValue(civ).diplomacy) } } };
   }
-  expect(next.civilizations[TARGET].gold - before).toBe(paid);
+  expect(fixtureValue(next.civilizations[TARGET]).gold - before).toBe(paid);
   return { state: next, paid };
 }
 
 describe('tribute demand eligibility (#1334)', () => {
   it('is allowed when every condition holds, with era-scaled terms', () => {
     const state = makeState();
-    expect(resolveCivilizationEra(state.civilizations[DEMANDER].techState.completed)).toBeGreaterThanOrEqual(3);
+    expect(resolveCivilizationEra(fixtureValue(state.civilizations[DEMANDER]).techState.completed)).toBeGreaterThanOrEqual(3);
     const result = getTributeDemandEligibility(state, DEMANDER, TARGET);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      const era = resolveCivilizationEra(state.civilizations[DEMANDER].techState.completed);
+      const era = resolveCivilizationEra(fixtureValue(state.civilizations[DEMANDER]).techState.completed);
       expect(result.terms).toEqual({ demanderId: DEMANDER, payerId: TARGET, goldPerRound: 5 + era, rounds: TRIBUTE_DURATION_ROUNDS });
     }
   });
 
   it('is denied before era 3', () => {
     const state = makeState();
-    state.civilizations[DEMANDER].techState.completed = techsThroughEra(1);
+    fixtureValue(state.civilizations[DEMANDER]).techState.completed = techsThroughEra(1);
     expect(reason(state)).toBe('too-early');
   });
 
   it('is denied without contact', () => {
     const state = makeState();
-    state.civilizations[DEMANDER].knownCivilizations = [];
-    state.civilizations[TARGET].knownCivilizations = [];
-    state.civilizations[DEMANDER].visibility.tiles = {};
+    fixtureValue(state.civilizations[DEMANDER]).knownCivilizations = [];
+    fixtureValue(state.civilizations[TARGET]).knownCivilizations = [];
+    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
     expect(reason(state)).toBe('no-contact');
   });
 
   it('treats a met civilization with no observed military as unknown, not weak', () => {
     const state = makeState();
-    state.civilizations[DEMANDER].visibility.tiles = {};
+    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
     expect(reason(state)).toBe('unknown-military');
   });
 
@@ -109,7 +110,7 @@ describe('tribute demand eligibility (#1334)', () => {
     const state = makeState();
     for (let i = 0; i < 12; i++) {
       const tank = addUnit(state, TARGET, 'tank', TARGET_SPOT, `visible-tank-${i}`);
-      state.civilizations[DEMANDER].visibility.tiles[hexKey(tank.position)] = 'visible';
+      fixtureValue(state.civilizations[DEMANDER]).visibility.tiles[hexKey(tank.position)] = 'visible';
     }
     expect(reason(state)).toBe('not-strong-enough');
   });
@@ -118,9 +119,9 @@ describe('tribute demand eligibility (#1334)', () => {
     const state = makeState();
     const demander = state.civilizations[DEMANDER];
     // Start from a demander too weak, then add warriors one at a time until the ratio first reaches 1.5.
-    for (const id of [...demander.units].filter(unitId => state.units[unitId].type === 'swordsman')) {
+    for (const id of [...fixtureValue(demander).units].filter(unitId => fixtureValue(state.units[unitId]).type === 'swordsman')) {
       delete state.units[id];
-      demander.units = demander.units.filter(unitId => unitId !== id);
+      fixtureValue(demander).units = fixtureValue(demander).units.filter(unitId => unitId !== id);
     }
     let previous = 'not-strong-enough';
     let crossed = false;
@@ -143,11 +144,11 @@ describe('tribute demand eligibility (#1334)', () => {
   });
 
   it.each([
-    ['at war', (s: GameState) => { s.civilizations[DEMANDER].diplomacy.atWarWith.push(TARGET); s.civilizations[TARGET].diplomacy.atWarWith.push(DEMANDER); }, 'at-war'],
-    ['vassal relationship', (s: GameState) => { s.civilizations[TARGET].diplomacy.vassalage.overlord = DEMANDER; s.civilizations[DEMANDER].diplomacy.vassalage.vassals.push(TARGET); }, 'vassal-relationship'],
-    ['alliance', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) s.civilizations[a].diplomacy.treaties.push({ type: 'alliance', civA: a, civB: b, turnsRemaining: -1 }); }, 'allied'],
-    ['non-aggression pact', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) s.civilizations[a].diplomacy.treaties.push({ type: 'non_aggression_pact', civA: a, civB: b, turnsRemaining: 5 }); }, 'non-aggression-pact'],
-    ['hostile relations', (s: GameState) => { s.civilizations[DEMANDER].diplomacy.relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR - 1; }, 'relations-too-hostile'],
+    ['at war', (s: GameState) => { fixtureValue(s.civilizations[DEMANDER]).diplomacy.atWarWith.push(TARGET); fixtureValue(s.civilizations[TARGET]).diplomacy.atWarWith.push(DEMANDER); }, 'at-war'],
+    ['vassal relationship', (s: GameState) => { fixtureValue(s.civilizations[TARGET]).diplomacy.vassalage.overlord = DEMANDER; fixtureValue(s.civilizations[DEMANDER]).diplomacy.vassalage.vassals.push(TARGET); }, 'vassal-relationship'],
+    ['alliance', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) fixtureValue(s.civilizations[fixtureValue(a)]).diplomacy.treaties.push({ type: 'alliance', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 }); }, 'allied'],
+    ['non-aggression pact', (s: GameState) => { for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) fixtureValue(s.civilizations[fixtureValue(a)]).diplomacy.treaties.push({ type: 'non_aggression_pact', civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: 5 }); }, 'non-aggression-pact'],
+    ['hostile relations', (s: GameState) => { fixtureValue(s.civilizations[DEMANDER]).diplomacy.relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR - 1; }, 'relations-too-hostile'],
   ])('is denied while %s', (_name, mutate, expected) => {
     const state = makeState();
     mutate(state);
@@ -156,14 +157,14 @@ describe('tribute demand eligibility (#1334)', () => {
 
   it('allows the relationship floor itself', () => {
     const state = makeState();
-    state.civilizations[DEMANDER].diplomacy.relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR;
+    fixtureValue(state.civilizations[DEMANDER]).diplomacy.relationships[TARGET] = TRIBUTE_RELATIONSHIP_FLOOR;
     expect(reason(state)).toBe('ok');
   });
 
   it('is not blocked by trade agreements or open borders alone', () => {
     const state = makeState();
     for (const type of ['trade_agreement', 'open_borders'] as const) {
-      for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) state.civilizations[a].diplomacy.treaties.push({ type, civA: a, civB: b, turnsRemaining: -1 });
+      for (const [a, b] of [[DEMANDER, TARGET], [TARGET, DEMANDER]]) fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.treaties.push({ type, civA: fixtureValue(a), civB: fixtureValue(b), turnsRemaining: -1 });
     }
     expect(reason(state)).toBe('ok');
   });
@@ -192,7 +193,7 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
     const demand = wire(state);
     const proposed = demand.request.tribute!;
     const advanced = { ...demand.state };
-    advanced.civilizations = { ...advanced.civilizations, [DEMANDER]: { ...advanced.civilizations[DEMANDER], techState: { ...advanced.civilizations[DEMANDER].techState, completed: techsThroughEra(8) } } };
+    advanced.civilizations = { ...advanced.civilizations, [DEMANDER]: { ...fixtureValue(advanced.civilizations[DEMANDER]), techState: { ...fixtureValue(advanced.civilizations[DEMANDER]).techState, completed: techsThroughEra(8) } } };
     const accepted = acceptTributeDemand(advanced, TARGET, demand.request.id, bus());
     expect(accepted.ok).toBe(true);
     if (!accepted.ok) return;
@@ -204,14 +205,14 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
   it('accepting creates exactly one mirrored contract with identical terms and no relationship change', () => {
     const state = makeState();
     const signedState = signed(state);
-    const a = signedState.civilizations[DEMANDER].diplomacy.treaties.filter(t => t.type === 'tribute');
-    const b = signedState.civilizations[TARGET].diplomacy.treaties.filter(t => t.type === 'tribute');
+    const a = fixtureValue(signedState.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute');
+    const b = fixtureValue(signedState.civilizations[TARGET]).diplomacy.treaties.filter(t => t.type === 'tribute');
     expect(a).toHaveLength(1);
     expect(b).toHaveLength(1);
-    expect(a[0].tribute).toEqual(b[0].tribute);
-    expect(a[0].turnsRemaining).toBe(b[0].turnsRemaining);
-    expect(signedState.civilizations[DEMANDER].diplomacy.relationships[TARGET]).toBe(0);
-    expect(signedState.civilizations[TARGET].diplomacy.relationships[DEMANDER]).toBe(0);
+    expect(fixtureValue(a[0]).tribute).toEqual(fixtureValue(b[0]).tribute);
+    expect(fixtureValue(a[0]).turnsRemaining).toBe(fixtureValue(b[0]).turnsRemaining);
+    expect(fixtureValue(signedState.civilizations[DEMANDER]).diplomacy.relationships[TARGET]).toBe(0);
+    expect(fixtureValue(signedState.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(0);
     expect(signedState.pendingDiplomacyRequests ?? []).toHaveLength(0);
     assertTreatyReciprocity(signedState);
   });
@@ -224,11 +225,11 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
     if (!refused.ok) return;
     const s = refused.state;
     expect(getLiveTributeBetween(s, DEMANDER, TARGET)).toBeUndefined();
-    expect(s.civilizations[DEMANDER].diplomacy.atWarWith).not.toContain(TARGET);
-    expect(s.civilizations[TARGET].diplomacy.atWarWith).not.toContain(DEMANDER);
-    expect(s.civilizations[DEMANDER].diplomacy.relationships[TARGET]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
-    expect(s.civilizations[TARGET].diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
-    expect(s.civilizations[DEMANDER].diplomacy.events.filter(e => e.type === 'tribute_refused')).toHaveLength(1);
+    expect(fixtureValue(s.civilizations[DEMANDER]).diplomacy.atWarWith).not.toContain(TARGET);
+    expect(fixtureValue(s.civilizations[TARGET]).diplomacy.atWarWith).not.toContain(DEMANDER);
+    expect(fixtureValue(s.civilizations[DEMANDER]).diplomacy.relationships[TARGET]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(s.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(s.civilizations[DEMANDER]).diplomacy.events.filter(e => e.type === 'tribute_refused')).toHaveLength(1);
     expect(s.pendingDiplomacyRequests ?? []).toHaveLength(0);
   });
 
@@ -253,15 +254,15 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
     const viaGeneric = acceptDiplomaticRequest(demand.state, TARGET, demand.request.id, bus());
     expect(viaGeneric.ok).toBe(true);
     const declined = rejectDiplomaticRequest(demand.state, TARGET, demand.request.id, bus());
-    expect(declined.civilizations[TARGET].diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(declined.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
     const dropped = rejectDiplomaticRequest(demand.state, TARGET, demand.request.id);
-    expect(dropped.civilizations[TARGET].diplomacy.relationships[DEMANDER]).toBe(0);
+    expect(fixtureValue(dropped.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(0);
     expect(dropped.pendingDiplomacyRequests ?? []).toHaveLength(0);
   });
 
   it('a demand never auto-accepts, whoever the target is', () => {
     const state = makeState();
-    state.civilizations[TARGET].isHuman = true;
+    fixtureValue(state.civilizations[TARGET]).isHuman = true;
     const demand = wire(state);
     expect(getLiveTributeBetween(demand.state, DEMANDER, TARGET)).toBeUndefined();
     expect((demand.state.pendingDiplomacyRequests ?? []).filter(r => r.type === 'tribute')).toHaveLength(1);
@@ -325,8 +326,8 @@ describe('tribute payments and lifecycle (#1334)', () => {
   it('pays exactly once per round for exactly the contract length, then expires with no extra payment', () => {
     let state = signed(makeState());
     const perRound = getLiveTributeBetween(state, DEMANDER, TARGET)!.tribute.goldPerRound;
-    const demanderStart = state.civilizations[DEMANDER].gold;
-    const payerStart = state.civilizations[TARGET].gold;
+    const demanderStart = fixtureValue(state.civilizations[DEMANDER]).gold;
+    const payerStart = fixtureValue(state.civilizations[TARGET]).gold;
     let total = 0;
     for (let i = 1; i <= TRIBUTE_DURATION_ROUNDS; i++) {
       const result = round(state);
@@ -335,23 +336,23 @@ describe('tribute payments and lifecycle (#1334)', () => {
       total += perRound;
     }
     expect(total).toBe(perRound * TRIBUTE_DURATION_ROUNDS);
-    expect(state.civilizations[TARGET].gold).toBe(payerStart - total);
-    expect(state.civilizations[DEMANDER].gold).toBe(demanderStart + total);
+    expect(fixtureValue(state.civilizations[TARGET]).gold).toBe(payerStart - total);
+    expect(fixtureValue(state.civilizations[DEMANDER]).gold).toBe(demanderStart + total);
     expect(getLiveTributeBetween(state, DEMANDER, TARGET)).toBeUndefined();
-    expect(state.civilizations[DEMANDER].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
-    expect(state.civilizations[TARGET].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(state.civilizations[TARGET]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
     expect(round(state).paid).toBe(0);
   });
 
   it('pays only what the payer has and never goes negative or extends the term', () => {
     let state = signed(makeState());
-    state = { ...state, civilizations: { ...state.civilizations, [TARGET]: { ...state.civilizations[TARGET], gold: 3 } } };
+    state = { ...state, civilizations: { ...state.civilizations, [TARGET]: { ...fixtureValue(state.civilizations[TARGET]), gold: 3 } } };
     const first = round(state);
     expect(first.paid).toBe(-3);
-    expect(first.state.civilizations[TARGET].gold).toBe(0);
+    expect(fixtureValue(first.state.civilizations[TARGET]).gold).toBe(0);
     const second = round(first.state);
     expect(second.paid).toBe(0);
-    expect(second.state.civilizations[TARGET].gold).toBeGreaterThanOrEqual(0);
+    expect(fixtureValue(second.state.civilizations[TARGET]).gold).toBeGreaterThanOrEqual(0);
     expect(getLiveTributeBetween(second.state, DEMANDER, TARGET)!.turnsRemaining).toBe(TRIBUTE_DURATION_ROUNDS - 2);
   });
 
@@ -364,24 +365,24 @@ describe('tribute payments and lifecycle (#1334)', () => {
   it('a declared war removes the contract from both civs at once, so nothing is paid afterwards', () => {
     const state = declareMajorWar(signed(makeState()), DEMANDER, TARGET);
     expect(getLiveTributeBetween(state, DEMANDER, TARGET)).toBeUndefined();
-    expect(state.civilizations[DEMANDER].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
-    expect(state.civilizations[TARGET].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(state.civilizations[TARGET]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
     expect(settleTributeForCiv(state, TARGET, bus()).goldDeltaByCiv).toEqual({});
   });
 
   it('removes a stale contract found at settlement (war flags set without the treaty strip) once, with no payment', () => {
     const base = signed(makeState());
     const state = { ...base, civilizations: { ...base.civilizations } };
-    state.civilizations[DEMANDER] = { ...base.civilizations[DEMANDER], diplomacy: { ...base.civilizations[DEMANDER].diplomacy, atWarWith: [TARGET] } };
-    state.civilizations[TARGET] = { ...base.civilizations[TARGET], diplomacy: { ...base.civilizations[TARGET].diplomacy, atWarWith: [DEMANDER] } };
+    state.civilizations[DEMANDER] = { ...fixtureValue(base.civilizations[DEMANDER]), diplomacy: { ...fixtureValue(base.civilizations[DEMANDER]).diplomacy, atWarWith: [TARGET] } };
+    state.civilizations[TARGET] = { ...fixtureValue(base.civilizations[TARGET]), diplomacy: { ...fixtureValue(base.civilizations[TARGET]).diplomacy, atWarWith: [DEMANDER] } };
     const ended: string[] = [];
     const b = bus();
     b.on('diplomacy:tribute-ended', e => ended.push(e.reason));
     const settled = settleTributeForCiv(state, TARGET, b);
     expect(settled.goldDeltaByCiv).toEqual({});
     expect(ended).toEqual(['war']);
-    expect(settled.state.civilizations[DEMANDER].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
-    expect(settled.state.civilizations[TARGET].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(settled.state.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(settled.state.civilizations[TARGET]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
     expect(settleTributeForCiv(settled.state, DEMANDER, b).goldDeltaByCiv).toEqual({});
     expect(ended).toHaveLength(1);
   });
@@ -391,8 +392,8 @@ describe('tribute payments and lifecycle (#1334)', () => {
     const state = { ...base };
     state.civilizations = {
       ...base.civilizations,
-      [TARGET]: { ...base.civilizations[TARGET], diplomacy: { ...base.civilizations[TARGET].diplomacy, vassalage: { ...base.civilizations[TARGET].diplomacy.vassalage, overlord: DEMANDER } } },
-      [DEMANDER]: { ...base.civilizations[DEMANDER], diplomacy: { ...base.civilizations[DEMANDER].diplomacy, vassalage: { ...base.civilizations[DEMANDER].diplomacy.vassalage, vassals: [TARGET] } } },
+      [TARGET]: { ...fixtureValue(base.civilizations[TARGET]), diplomacy: { ...fixtureValue(base.civilizations[TARGET]).diplomacy, vassalage: { ...fixtureValue(base.civilizations[TARGET]).diplomacy.vassalage, overlord: DEMANDER } } },
+      [DEMANDER]: { ...fixtureValue(base.civilizations[DEMANDER]), diplomacy: { ...fixtureValue(base.civilizations[DEMANDER]).diplomacy, vassalage: { ...fixtureValue(base.civilizations[DEMANDER]).diplomacy.vassalage, vassals: [TARGET] } } },
     };
     const ended: string[] = [];
     const b = bus();
@@ -406,14 +407,14 @@ describe('tribute payments and lifecycle (#1334)', () => {
   it('ends when a party is eliminated', () => {
     const state = signed(makeState());
     const target = state.civilizations[TARGET];
-    for (const id of [...target.units]) delete state.units[id];
-    for (const id of [...target.cities]) delete state.cities[id];
-    target.units = [];
-    target.cities = [];
+    for (const id of [...fixtureValue(target).units]) delete state.units[id];
+    for (const id of [...fixtureValue(target).cities]) delete state.cities[id];
+    fixtureValue(target).units = [];
+    fixtureValue(target).cities = [];
     const eliminated = eliminateCivilization(state, TARGET, DEMANDER);
     expect(eliminated.eliminated).toBe(true);
     expect(getLiveTributeBetween(eliminated.state, DEMANDER, TARGET)).toBeUndefined();
-    expect(eliminated.state.civilizations[DEMANDER].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(eliminated.state.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
     assertTreatyReciprocity(eliminated.state);
   });
 
@@ -423,8 +424,8 @@ describe('tribute payments and lifecycle (#1334)', () => {
     const perRound = getLiveTributeBetween(withTribute, DEMANDER, TARGET)!.tribute.goldPerRound;
     const a = processTurn(withTribute, bus());
     const b = processTurn(without, bus());
-    expect(a.civilizations[TARGET].gold - b.civilizations[TARGET].gold).toBe(-perRound);
-    expect(a.civilizations[DEMANDER].gold - b.civilizations[DEMANDER].gold).toBe(perRound);
+    expect(fixtureValue(a.civilizations[TARGET]).gold - fixtureValue(b.civilizations[TARGET]).gold).toBe(-perRound);
+    expect(fixtureValue(a.civilizations[DEMANDER]).gold - fixtureValue(b.civilizations[DEMANDER]).gold).toBe(perRound);
     expect(getLiveTributeBetween(a, DEMANDER, TARGET)!.turnsRemaining).toBe(TRIBUTE_DURATION_ROUNDS - 1);
     assertTreatyReciprocity(a);
   });

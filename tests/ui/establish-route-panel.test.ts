@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -160,7 +161,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
     confirm.click();
     expect(onEstablish).toHaveBeenCalledTimes(1);
-    const [toCityId, originCityId] = onEstablish.mock.calls[0];
+    const [toCityId, originCityId] = fixtureValue(onEstablish.mock.calls[0]);
     expect(toCityId).toBe('beta-city');
     expect(originCityId).toBeTruthy();
   });
@@ -272,7 +273,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     expect(summary.textContent).toContain('Up to 8 gold per Coal');
     const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
     confirm.click();
-    expect(onEstablish.mock.calls[0][3]).toMatchObject({
+    expect(fixtureValue(onEstablish.mock.calls[0])[3]).toMatchObject({
       procurement: { orders: [{ goodId: 'resource:coal', targetQuantity: 10, maxUnitPrice: 8 }] },
     });
   });
@@ -309,7 +310,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
     confirm.click();
     expect(onEstablish).toHaveBeenCalledTimes(1);
-    const draft = onEstablish.mock.calls[0][3];
+    const draft = fixtureValue(onEstablish.mock.calls[0])[3];
     expect(draft).toMatchObject({
       procurement: {
         orders: [{ goodId: 'resource:iron', targetQuantity: 6, maxUnitPrice: 9 }],
@@ -344,7 +345,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
     const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
     confirm.click();
-    const draft = onEstablish.mock.calls[0][3];
+    const draft = fixtureValue(onEstablish.mock.calls[0])[3];
     expect(draft.procurement.orders).toHaveLength(1);
     expect(draft.roundBudget).toBeUndefined();
     expect(draft.treasuryFloor).toBeUndefined();
@@ -370,7 +371,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     budget.dispatchEvent(new Event('input'));
     const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
     confirm.click();
-    expect(onEstablish.mock.calls[0][3]).toMatchObject({ roundBudget: null });
+    expect(fixtureValue(onEstablish.mock.calls[0])[3]).toMatchObject({ roundBudget: null });
   });
 
   it('supports multiple prioritized import orders, presets, removal and a detour limit', () => {
@@ -402,7 +403,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
 
     const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
     confirm.click();
-    const draft = onEstablish.mock.calls[0][3];
+    const draft = fixtureValue(onEstablish.mock.calls[0])[3];
     expect(draft.procurement.orders).toHaveLength(2);
     expect(draft.procurement.orders[0].goodId).toBe(firstGood);
     expect(draft.procurement.orders[0].targetQuantity).toBe(20);
@@ -532,7 +533,7 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     confirm.click();
 
     expect(onEstablish).toHaveBeenCalledTimes(1);
-    expect(onEstablish.mock.calls[0][2]).toBe('domestic-food');
+    expect(fixtureValue(onEstablish.mock.calls[0])[2]).toBe('domestic-food');
   });
 
   it('refuses a foreign destination for a provisioning purpose with the catalog’s reason (#1504)', () => {

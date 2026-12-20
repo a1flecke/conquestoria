@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -20,7 +21,7 @@ const iron = resourceGoodId('iron');
 
 function materialState(ironStock: number, queue: string[]): GameState {
   const state = makeLegendaryWonderFixture({ completedTechs: ['bronze-working', 'philosophy', 'sacred-sites'] });
-  const city = state.cities['city-river'];
+  const city = fixtureValue(state.cities['city-river']);
   city.productionQueue = [...queue];
   city.productionProgress = 0;
   city.productionMaterials = { queueRevision: 0, activeOccurrence: 0, commitment: null };
@@ -39,7 +40,7 @@ function materialState(ironStock: number, queue: string[]): GameState {
 
 function render(state: GameState, callbacks: Partial<Parameters<typeof createCityPanel>[3]> = {}) {
   const container = document.getElementById('panel-root')!;
-  createCityPanel(container, state.cities['city-river'], state, {
+  createCityPanel(container, fixtureValue(state.cities['city-river']), state, {
     onBuild: () => {},
     onOpenWonderPanel: () => {},
     onClose: () => {},
@@ -96,7 +97,7 @@ describe('#1506 MR09 task 9 — city material truth', () => {
     const state = materialState(9, ['swordsman', 'granary']);
     const onRemoveQueueItem = vi.fn((cityId: string, index: number) => {
       const next = structuredClone(state);
-      next.cities[cityId].productionQueue.splice(index, 1);
+      fixtureValue(next.cities[cityId]).productionQueue.splice(index, 1);
       return next;
     });
     const panel = render(state, { onRemoveQueueItem });
@@ -110,7 +111,7 @@ describe('#1506 MR09 task 9 — city material truth', () => {
 
   it('shows the frozen soft-material term and its reserved allotment', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: ['steam-power', 'steel-production', 'philosophy', 'sacred-sites'] });
-    const city = state.cities['city-river'];
+    const city = fixtureValue(state.cities['city-river']);
     city.productionQueue = ['factory'];
     city.productionMaterials = { queueRevision: 0, activeOccurrence: 0, commitment: null, softTerms: null };
     grantTestResourceAccess(state, 'player', ['coal']);
@@ -136,7 +137,7 @@ describe('#1506 MR09 task 9 — city material truth', () => {
   it('preserves the open tab when a committed-state refresh rerenders the panel', () => {
     const state = materialState(10, ['swordsman']);
     const container = document.getElementById('panel-root')!;
-    const view = createCityPanelView(container, state.cities['city-river'], state, {
+    const view = createCityPanelView(container, fixtureValue(state.cities['city-river']), state, {
       onBuild: () => {},
       onOpenWonderPanel: () => {},
       onClose: () => {},

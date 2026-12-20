@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
@@ -77,9 +78,9 @@ describe('#593 MR6 — city panel loyalty row', () => {
     const { container, city, playerCivId, state } = withRivalFaith();
     const withCityFaith: GameState = {
       ...state,
-      cityFaith: { [city.id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: city.owner } } },
+      cityFaith: { [fixtureValue(city).id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: fixtureValue(city).owner } } },
     };
-    const panel = createCityPanel(container, city, withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
+    const panel = createCityPanel(container, fixtureValue(city), withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
     expect(panel.textContent).toContain('Loyalty to Player');
     expect(panel.textContent).toContain('90');
     expect(panel.textContent).toContain('180');
@@ -89,25 +90,25 @@ describe('#593 MR6 — city panel loyalty row', () => {
     const { container, city, playerCivId, state } = withRivalFaith();
     const withCityFaith: GameState = {
       ...state,
-      cityFaith: { [city.id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: city.owner } } },
+      cityFaith: { [fixtureValue(city).id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: fixtureValue(city).owner } } },
       units: {
         garrison1: {
-          id: 'garrison1', type: 'warrior', owner: city.owner, position: city.position,
+          id: 'garrison1', type: 'warrior', owner: fixtureValue(city).owner, position: fixtureValue(city).position,
           movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
         } as any,
       },
     };
-    const panel = createCityPanel(container, city, withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
+    const panel = createCityPanel(container, fixtureValue(city), withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
     expect(panel.textContent).toContain('garrisoned');
   });
 
   it('shows a temple-halved suffix when the city has a temple', () => {
     const { container, city, playerCivId, state } = withRivalFaith();
-    const templeCity = { ...city, buildings: ['temple'] };
+    const templeCity = { ...fixtureValue(city), buildings: ['temple'] };
     const withCityFaith: GameState = {
       ...state,
-      cities: { ...state.cities, [city.id]: templeCity },
-      cityFaith: { [city.id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: city.owner } } },
+      cities: { ...state.cities, [fixtureValue(city).id]: templeCity },
+      cityFaith: { [fixtureValue(city).id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: fixtureValue(city).owner } } },
     };
     const panel = createCityPanel(container, templeCity, withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
     expect(panel.textContent).toContain('temple');
@@ -117,9 +118,9 @@ describe('#593 MR6 — city panel loyalty row', () => {
     const { container, city, state } = withRivalFaith();
     const withCityFaith: GameState = {
       ...state,
-      cityFaith: { [city.id]: { religionId: 'religion-player' } },
+      cityFaith: { [fixtureValue(city).id]: { religionId: 'religion-player' } },
     };
-    const panel = createCityPanel(container, city, withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
+    const panel = createCityPanel(container, fixtureValue(city), withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
     expect(panel.textContent).not.toContain('Loyalty to');
   });
 
@@ -127,9 +128,9 @@ describe('#593 MR6 — city panel loyalty row', () => {
     const { container, city, playerCivId, state } = withRivalFaith();
     const withCityFaith: GameState = {
       ...state,
-      cityFaith: { [city.id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: 'some-other-former-owner' } } },
+      cityFaith: { [fixtureValue(city).id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: 'some-other-former-owner' } } },
     };
-    const panel = createCityPanel(container, city, withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
+    const panel = createCityPanel(container, fixtureValue(city), withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
     expect(panel.textContent).not.toContain('Loyalty to');
   });
 
@@ -137,9 +138,9 @@ describe('#593 MR6 — city panel loyalty row', () => {
     const { container, city, playerCivId, state } = withRivalFaith();
     const withCityFaith: GameState = {
       ...state,
-      cityFaith: { [city.id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: city.owner } } },
+      cityFaith: { [fixtureValue(city).id]: { religionId: 'religion-player', loyaltyProgress: { toCivId: playerCivId, points: 90, sinceOwnerId: fixtureValue(city).owner } } },
     };
-    const panel = createCityPanel(container, city, withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
+    const panel = createCityPanel(container, fixtureValue(city), withCityFaith, { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {} });
     const loyaltyRow = panel.querySelector('[data-text="faith-loyalty"]') as HTMLElement;
     expect(loyaltyRow.title.length).toBeGreaterThan(0);
     expect(loyaltyRow.title).toMatch(/garrison/i);

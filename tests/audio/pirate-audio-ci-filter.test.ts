@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -35,7 +36,7 @@ function workflowPattern(): string {
   const job = workflow.slice(start, nextJob === -1 ? undefined : start + 1 + nextJob);
   const match = /case "\$file" in\n\s+(\S+)\)\n/.exec(job);
   expect(match, 'the job detects changes with a single-line `case "$file" in` pattern').not.toBeNull();
-  return match![1];
+  return fixtureValue(match![1]);
 }
 
 /** Bash `case` glob semantics for the patterns used here: `*` matches anything, including `/`. */
@@ -79,7 +80,7 @@ describe('#2002 — pirate audio CI path filter', () => {
     const base = pirateAudioCiPattern(PIRATE_AUDIO_SOURCES);
     const withAsset = pirateAudioCiPattern([
       ...PIRATE_AUDIO_SOURCES,
-      { ...PIRATE_AUDIO_SOURCES[0], id: 'probe', sourceAssetFiles: ['audio/sfx/probe-source.ogg'], localFiles: ['audio/music/pirates/probe.ogg'] },
+      { ...fixtureValue(PIRATE_AUDIO_SOURCES[0]), id: 'probe', sourceAssetFiles: ['audio/sfx/probe-source.ogg'], localFiles: ['audio/music/pirates/probe.ogg'] },
     ]);
     expect(withAsset).not.toBe(base);
     expect(caseMatches(withAsset, 'public/audio/sfx/probe-source.ogg')).toBe(true);

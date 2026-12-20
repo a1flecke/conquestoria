@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processEventChainScheduler, countActiveEventChainsForCiv } from '@/systems/event-chain-scheduling';
@@ -6,7 +7,7 @@ import { makeCrisisFixture } from './helpers/crisis-fixture';
 import type { GameState } from '@/core/types';
 
 function withGold(state: GameState, civId: string, gold: number): GameState {
-  return { ...state, civilizations: { ...state.civilizations, [civId]: { ...state.civilizations[civId], gold } } };
+  return { ...state, civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(state.civilizations[civId]), gold } } };
 }
 
 describe('event-chain-scheduling (#990)', () => {
@@ -21,10 +22,10 @@ describe('event-chain-scheduling (#990)', () => {
 
     expect(countActiveEventChainsForCiv(next, civId)).toBe(1);
     const chain = Object.values(next.activeEventChains ?? {})[0];
-    expect(chain.kind).toBe('financial-panic');
-    expect(chain.targetCivId).toBe(civId);
-    expect(chain.cityIds).toEqual(['c1']); // capital, per getCapitalCityId
-    expect(chain.pendingChoice?.optionIds).toEqual(['bailout', 'austerity-reform', 'do-nothing']);
+    expect(fixtureValue(chain).kind).toBe('financial-panic');
+    expect(fixtureValue(chain).targetCivId).toBe(civId);
+    expect(fixtureValue(chain).cityIds).toEqual(['c1']); // capital, per getCapitalCityId
+    expect(fixtureValue(chain).pendingChoice?.optionIds).toEqual(['bailout', 'austerity-reform', 'do-nothing']);
     expect(events).toEqual(['started']);
   });
 
@@ -44,7 +45,7 @@ describe('event-chain-scheduling (#990)', () => {
     // Both cities left the map while the roster kept naming them: the civ owns no
     // live city, so nothing may be scheduled against it, gold or no gold.
     const state = withGold({ ...base, cities: {} }, civId, 1);
-    expect(state.civilizations[civId].cities.length).toBeGreaterThan(0);
+    expect(fixtureValue(state.civilizations[civId]).cities.length).toBeGreaterThan(0);
     expect(Object.keys(state.cities)).toHaveLength(0);
     const bus = new EventBus();
 
@@ -56,7 +57,7 @@ describe('event-chain-scheduling (#990)', () => {
   it('respects the cooldown after a chain already started this civ', () => {
     const { state: base, civId } = makeCrisisFixture({ era: 3, turn: 50, lastCrisisOnsetTurn: undefined });
     let state = withGold(base, civId, 1);
-    state = { ...state, civilizations: { ...state.civilizations, [civId]: { ...state.civilizations[civId], lastEventChainOnsetTurn: 45 } } };
+    state = { ...state, civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(state.civilizations[civId]), lastEventChainOnsetTurn: 45 } } };
     const bus = new EventBus();
 
     const next = processEventChainScheduler(state, bus);
@@ -86,7 +87,7 @@ describe('event-chain-scheduling (#990)', () => {
     expect(aiChain).toBeDefined();
     expect(aiChain?.pendingChoice).toBeUndefined();
     expect(aiChain?.priorChoices).toHaveLength(1);
-    expect(aiChain?.priorChoices[0].actorCivId).toBe('ai-1');
+    expect(fixtureValue(aiChain?.priorChoices[0]).actorCivId).toBe('ai-1');
   });
 
   it('caps simultaneous AI-owned chains at the map-size world cap', () => {
@@ -95,11 +96,11 @@ describe('event-chain-scheduling (#990)', () => {
     let state = withGold(base, 'ai-1', 1);
     state = {
       ...state,
-      cities: { ...state.cities, 'ai-c2': { ...state.cities['ai-c1'], id: 'ai-c2', name: 'ai-c2', position: { q: 12, r: 12 } } },
+      cities: { ...state.cities, 'ai-c2': { ...fixtureValue(state.cities['ai-c1']), id: 'ai-c2', name: 'ai-c2', position: { q: 12, r: 12 } } },
       civilizations: {
         ...state.civilizations,
-        'ai-1': { ...state.civilizations['ai-1'], gold: 1 },
-        'ai-2': { ...state.civilizations['ai-1'], id: 'ai-2', name: 'AI Civ 2', cities: ['ai-c2'], gold: 1 },
+        'ai-1': { ...fixtureValue(state.civilizations['ai-1']), gold: 1 },
+        'ai-2': { ...fixtureValue(state.civilizations['ai-1']), id: 'ai-2', name: 'AI Civ 2', cities: ['ai-c2'], gold: 1 },
       },
     };
     const bus = new EventBus();

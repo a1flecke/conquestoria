@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -33,7 +34,7 @@ describe('tribute persistence (#1334)', () => {
     expect(CURRENT_SAVE_SCHEMA_VERSION).toBeGreaterThan(0);
     const fresh = makeTributeState();
     expect(JSON.stringify(fresh)).not.toContain('"tribute"');
-    expect(reload(fresh).civilizations[DEMANDER].diplomacy.treaties).toEqual(fresh.civilizations[DEMANDER].diplomacy.treaties);
+    expect(fixtureValue(reload(fresh).civilizations[DEMANDER]).diplomacy.treaties).toEqual(fixtureValue(fresh.civilizations[DEMANDER]).diplomacy.treaties);
   });
 
   it.each([26, CURRENT_SAVE_SCHEMA_VERSION])('a pending demand survives a reload at schema %s with its exact terms and can still be answered', version => {
@@ -41,14 +42,14 @@ describe('tribute persistence (#1334)', () => {
     const restored = reload(state, version);
     expect(restored.pendingDiplomacyRequests).toEqual(state.pendingDiplomacyRequests);
     const request = restored.pendingDiplomacyRequests![0];
-    const accepted = acceptTributeDemand(restored, TARGET, request.id, bus());
+    const accepted = acceptTributeDemand(restored, TARGET, fixtureValue(request).id, bus());
     expect(accepted.ok).toBe(true);
   });
 
   it('an active contract survives a reload mid-duration and still pays, then expires, after it', () => {
     let state = reload(active());
     const perRound = getLiveTributeBetween(state, DEMANDER, TARGET)!.tribute.goldPerRound;
-    const start = state.civilizations[TARGET].gold;
+    const start = fixtureValue(state.civilizations[TARGET]).gold;
     let rounds = 0;
     for (let i = 0; i < TRIBUTE_DURATION_ROUNDS + 3; i++) {
       if (i === 4) state = reload(state);
@@ -56,15 +57,15 @@ describe('tribute persistence (#1334)', () => {
         const settled = settleTributeForCiv(state, civId, bus());
         state = settled.state;
         for (const [id, delta] of Object.entries(settled.goldDeltaByCiv)) {
-          state = { ...state, civilizations: { ...state.civilizations, [id]: { ...state.civilizations[id], gold: state.civilizations[id].gold + delta } } };
+          state = { ...state, civilizations: { ...state.civilizations, [id]: { ...fixtureValue(state.civilizations[id]), gold: fixtureValue(state.civilizations[id]).gold + delta } } };
         }
         if (settled.goldDeltaByCiv[TARGET]) rounds += 1;
         const civ = state.civilizations[civId];
-        state = { ...state, civilizations: { ...state.civilizations, [civId]: { ...civ, diplomacy: tickTreaties(civ.diplomacy) } } };
+        state = { ...state, civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(civ), diplomacy: tickTreaties(fixtureValue(civ).diplomacy) } } };
       }
     }
     expect(rounds).toBe(TRIBUTE_DURATION_ROUNDS);
-    expect(state.civilizations[TARGET].gold).toBe(start - perRound * TRIBUTE_DURATION_ROUNDS);
+    expect(fixtureValue(state.civilizations[TARGET]).gold).toBe(start - perRound * TRIBUTE_DURATION_ROUNDS);
     expect(getLiveTributeBetween(state, DEMANDER, TARGET)).toBeUndefined();
     assertTreatyReciprocity(state);
   });
@@ -77,10 +78,10 @@ describe('tribute persistence (#1334)', () => {
 
   it('drops a contract recorded on only one civ, without fabricating the other side', () => {
     const state = structuredClone(active());
-    state.civilizations[TARGET].diplomacy.treaties = [];
+    fixtureValue(state.civilizations[TARGET]).diplomacy.treaties = [];
     const repaired = normalizeTributeContracts(state);
-    expect(repaired.civilizations[DEMANDER].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
-    expect(repaired.civilizations[TARGET].diplomacy.treaties).toHaveLength(0);
+    expect(fixtureValue(repaired.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(repaired.civilizations[TARGET]).diplomacy.treaties).toHaveLength(0);
   });
 
   it.each([
@@ -93,18 +94,18 @@ describe('tribute persistence (#1334)', () => {
     ['holder not a party', (t: any) => { t.tribute.payerId = 'ai-9'; }],
   ])('drops a malformed contract (%s)', (_name, damage) => {
     const state = structuredClone(active());
-    damage(state.civilizations[DEMANDER].diplomacy.treaties.find(t => t.type === 'tribute'));
+    damage(fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.find(t => t.type === 'tribute'));
     const repaired = normalizeTributeContracts(state);
-    expect(repaired.civilizations[DEMANDER].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
-    expect(repaired.civilizations[TARGET].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(repaired.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
+    expect(fixtureValue(repaired.civilizations[TARGET]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
   });
 
   it('drops a duplicate record of the same contract', () => {
     const state = structuredClone(active());
-    const copy = state.civilizations[DEMANDER].diplomacy.treaties.find(t => t.type === 'tribute')!;
-    state.civilizations[DEMANDER].diplomacy.treaties.push(structuredClone(copy));
+    const copy = fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.find(t => t.type === 'tribute')!;
+    fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.push(structuredClone(copy));
     const repaired = normalizeTributeContracts(state);
-    expect(repaired.civilizations[DEMANDER].diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(1);
+    expect(fixtureValue(repaired.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(1);
   });
 
   it.each([

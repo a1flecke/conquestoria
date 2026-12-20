@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { generateSummary } from '@/core/hotseat-events';
@@ -28,14 +29,14 @@ function withPlayerCity(state: ReturnType<typeof createNewGame>): {
   state: ReturnType<typeof createNewGame>;
   cityId: string;
 } {
-  const settlerId = state.civilizations.player.units.find(id => state.units[id]?.type === 'settler');
+  const settlerId = fixtureValue(state.civilizations.player).units.find(id => state.units[id]?.type === 'settler');
   if (!settlerId) throw new Error('player has no settler');
   const founded = foundCityInState(state, settlerId, new EventBus());
   return { state: founded.state as ReturnType<typeof createNewGame>, cityId: founded.cityId };
 }
 
 function threeMinorCivIds(state: ReturnType<typeof createNewGame>): string[] {
-  const ids = Object.keys(state.minorCivs).filter(id => !state.minorCivs[id].isDestroyed);
+  const ids = Object.keys(state.minorCivs).filter(id => !fixtureValue(state.minorCivs[id]).isDestroyed);
   if (ids.length < 3) throw new Error(`need >=3 minor civs, got ${ids.length}`);
   return ids.slice(0, 3);
 }
@@ -55,7 +56,7 @@ describe('#1041 war weariness counts major-civ wars only', () => {
     }
 
     // three real city-state wars are now on player.diplomacy.atWarWith
-    expect(state.civilizations.player.diplomacy.atWarWith).toHaveLength(3);
+    expect(fixtureValue(state.civilizations.player).diplomacy.atWarWith).toHaveLength(3);
 
     const rows = getUnrestPressureBreakdown(cityId, state);
     expect(rows.find(r => r.label === 'War weariness')).toBeUndefined();
@@ -91,8 +92,8 @@ describe('#1041 war weariness counts major-civ wars only', () => {
     };
     state = processMinorCivCoalitionsTurn(state) as typeof state;
 
-    expect(state.minorCivCoalitions?.['coalition-1'].status).toBe('active');
-    expect(state.civilizations.player.diplomacy.atWarWith).toEqual(expect.arrayContaining(members));
+    expect(fixtureValue(state.minorCivCoalitions?.['coalition-1']).status).toBe('active');
+    expect(fixtureValue(state.civilizations.player).diplomacy.atWarWith).toEqual(expect.arrayContaining(members));
     expect(getUnrestPressureBreakdown(cityId, state).find(r => r.label === 'War weariness'))
       .toBeUndefined();
   });
@@ -134,7 +135,7 @@ describe('#1041 war weariness counts major-civ wars only', () => {
     const reloaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
 
     // the city-state war ids are legitimate data — not scrubbed on load
-    expect(reloaded.civilizations.player.diplomacy.atWarWith).toHaveLength(3);
+    expect(fixtureValue(reloaded.civilizations.player).diplomacy.atWarWith).toHaveLength(3);
     // ...but they still produce no imperial war weariness after a round-trip
     expect(getUnrestPressureBreakdown(cityId, reloaded).find(r => r.label === 'War weariness'))
       .toBeUndefined();
@@ -153,9 +154,9 @@ describe('#1041 war weariness counts major-civ wars only', () => {
 
     // Alice is at war with a city-state; Bob is at war with a major civ.
     const mcId = Object.keys(state.minorCivs)[0];
-    state.civilizations['player-1'].diplomacy.atWarWith = [mcId];
-    state.civilizations['player-2'].diplomacy.atWarWith = ['player-1'];
-    state.civilizations['player-1'].diplomacy.atWarWith.push('player-2');
+    fixtureValue(state.civilizations['player-1']).diplomacy.atWarWith = [fixtureValue(mcId)];
+    fixtureValue(state.civilizations['player-2']).diplomacy.atWarWith = ['player-1'];
+    fixtureValue(state.civilizations['player-1']).diplomacy.atWarWith.push('player-2');
 
     expect(generateSummary(state, 'player-1').atWarWith).toEqual(['player-2']);
     expect(generateSummary(state, 'player-2').atWarWith).toEqual(['player-1']);

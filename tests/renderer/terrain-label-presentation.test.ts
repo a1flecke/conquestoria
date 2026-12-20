@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, GameState, HexTile, VisibilityMap } from '@/core/types';
 import { buildTerrainLabelSuppressionSet } from '@/renderer/terrain-label-presentation';
@@ -19,11 +20,11 @@ function tile(q: number, overrides: Partial<HexTile> = {}): HexTile {
 
 function makeState(): GameState {
   const tiles = Object.fromEntries(Array.from({ length: 10 }, (_, q) => [`${q},0`, tile(q)]));
-  tiles['3,0'].improvement = 'farm';
-  tiles['4,0'].resource = 'stone';
-  tiles['5,0'].wonder = 'great_volcano';
-  tiles['9,0'].improvement = 'mine';
-  tiles['9,0'].resource = 'stone';
+  fixtureValue(tiles['3,0']).improvement = 'farm';
+  fixtureValue(tiles['4,0']).resource = 'stone';
+  fixtureValue(tiles['5,0']).wonder = 'great_volcano';
+  fixtureValue(tiles['9,0']).improvement = 'mine';
+  fixtureValue(tiles['9,0']).resource = 'stone';
   const visibility: VisibilityMap = {
     tiles: Object.fromEntries(Array.from({ length: 10 }, (_, q) => [`${q},0`, q === 1 || q === 9 ? 'fog' : 'visible'])),
     lastSeen: {

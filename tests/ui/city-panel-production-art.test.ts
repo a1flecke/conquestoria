@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { spriteArt } from '../helpers/sprite-art';
 import { describe, it, expect, vi } from 'vitest';
@@ -20,7 +21,7 @@ const noopCallbacks = { onBuild: () => {}, onOpenWonderPanel: () => {}, onClose:
 // enough for the unit-row test to stay well inside the 5 s test timeout on a slow runner; only the building chooser test widens it.
 function panelFixture(maxEra = 4) {
   const fixture = makeWonderPanelFixture();
-  fixture.state.civilizations.player.techState.completed = TECH_TREE
+  fixtureValue(fixture.state.civilizations.player).techState.completed = TECH_TREE
     .filter(tech => tech.era <= maxEra && tech.countsForEraAdvancement !== false)
     .map(tech => tech.id);
   fixture.city.buildings = [];
@@ -52,7 +53,7 @@ describe('production item icons for buildings with art (#620)', () => {
       expect(icon, `${row.dataset.itemId} chooser row`).toBeTruthy();
       expect(icon!.getAttribute('aria-hidden')).toBe('true');
       expect(icon!.innerHTML).toContain(`images/buildings/art/${row.dataset.itemId}.png`);
-      expect(icon!.innerHTML).toContain(derivePalette(state.civilizations.player.color).mid);
+      expect(icon!.innerHTML).toContain(derivePalette(fixtureValue(state.civilizations.player).color).mid);
     }
     const withoutArt = buildingRows.filter(row => !BUILDING_ART_IDS.includes(row.dataset.itemId ?? ''));
     expect(withoutArt.length).toBeGreaterThan(0);
@@ -129,19 +130,19 @@ describe('hot seat: icons wear the colour of the city owner (#1535)', () => {
     const { container, city, state } = panelFixture();
     const rivalId = 'rival';
     state.civilizations[rivalId] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: rivalId,
       color: '#27ae60',
       cities: [city.id],
     };
-    state.civilizations.player.cities = [];
+    fixtureValue(state.civilizations.player).cities = [];
     city.owner = rivalId;
     state.currentPlayer = rivalId;
     city.productionQueue = ['royal_mint', 'warrior'];
 
     const panel = createCityPanel(container, city, state, noopCallbacks);
     const rival = derivePalette('#27ae60').mid;
-    const original = derivePalette(state.civilizations.player.color).mid;
+    const original = derivePalette(fixtureValue(state.civilizations.player).color).mid;
     const buildingIcon = panel.querySelector<HTMLElement>('[data-building-art="royal_mint"]');
     const unitIcon = panel.querySelector<HTMLElement>('[data-unit-art="warrior"]');
     expect(buildingIcon?.innerHTML).toContain(rival);
@@ -156,7 +157,7 @@ describe('locked-items list (#1535)', () => {
   function lockedPanel() {
     const fixture = panelFixture();
     // Era 5 techs are done but no building is: Apothecary House (art) needs a Herbalist, so it is listed as locked.
-    fixture.state.civilizations.player.techState.completed = TECH_TREE
+    fixtureValue(fixture.state.civilizations.player).techState.completed = TECH_TREE
       .filter(tech => tech.era <= 5 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     const panel = createCityPanel(fixture.container, fixture.city, fixture.state, noopCallbacks);

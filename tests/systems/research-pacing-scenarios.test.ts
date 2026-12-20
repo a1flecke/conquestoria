@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import {
@@ -13,7 +14,7 @@ describe('research pacing scenarios', () => {
   it('keeps explicit tall, standard, and wide city-count contracts for every authored era', () => {
     for (const scenario of Object.values(RESEARCH_SCENARIOS)) {
       expect(scenario.cityCounts).toHaveLength(13);
-      expect([...scenario.cityCounts].every((count, index) => Number.isInteger(count) && count > 0 && (index === 0 || count >= scenario.cityCounts[index - 1]))).toBe(true);
+      expect([...scenario.cityCounts].every((count, index) => Number.isInteger(count) && count > 0 && (index === 0 || count >= fixtureValue(scenario.cityCounts[index - 1])))).toBe(true);
     }
     expect(getResearchScenarioCityCount('tall', 13)).toBe(5);
     expect(getResearchScenarioCityCount('standard', 13)).toBe(7);

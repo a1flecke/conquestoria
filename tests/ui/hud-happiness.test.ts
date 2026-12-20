@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
 import type { GameState } from '@/core/types';
@@ -24,9 +25,9 @@ function makeStateWithHappiness(count: number): GameState {
   for (let i = 0; i < count && i < happinessSources.length; i++) {
     const src = happinessSources[i];
     const coord = { q: i + 1, r: 0 };
-    tiles[`${coord.q},0`] = { coord, terrain: src.terrain, elevation: 'lowland', resource: src.id, improvement: src.improvement, improvementTurnsLeft: 0, hasRiver: false, wonder: null, owner: 'player' };
+    tiles[`${coord.q},0`] = { coord, terrain: fixtureValue(src).terrain, elevation: 'lowland', resource: fixtureValue(src).id, improvement: fixtureValue(src).improvement, improvementTurnsLeft: 0, hasRiver: false, wonder: null, owner: 'player' };
     ownedTiles.push(coord);
-    if (!completed.includes(src.tech)) completed.push(src.tech);
+    if (!completed.includes(fixtureValue(src).tech)) completed.push(fixtureValue(src).tech);
   }
 
   return {

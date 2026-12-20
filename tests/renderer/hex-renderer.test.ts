@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { Camera } from '@/app/view-models/camera';
 import { collectVisibleMapTiles } from '@/renderer/wrap-rendering';
@@ -107,7 +108,7 @@ function makeCamera(): Camera {
 describe('terrain label zoom', () => {
   it('hides terrain names at overview and restores them at normal zoom', () => {
     const map = makeMap();
-    map.tiles['1,0'].terrain = 'ocean';
+    fixtureValue(map.tiles['1,0']).terrain = 'ocean';
     const camera = makeCamera();
     const paint = () => {
       const ctx = new MockCanvasContext();
@@ -127,13 +128,13 @@ describe('hex renderer privacy', () => {
   it('changes the surveyed passage from a barrier to a navigable channel for its operator', () => {
     const map = makeMap();
     map.width = 3;
-    map.tiles['2,0'] = { ...map.tiles['0,0'], coord: { q: 2, r: 0 }, terrain: 'coast' };
-    map.tiles['0,0'].terrain = 'coast';
+    map.tiles['2,0'] = { ...fixtureValue(map.tiles['0,0']), coord: { q: 2, r: 0 }, terrain: 'coast' };
+    fixtureValue(map.tiles['0,0']).terrain = 'coast';
     const passage = {
       id: 'strait', ownerId: 'player', open: false, allowedOperatorIds: ['ally'],
       approaches: [{ q: 0, r: 0 }, { q: 2, r: 0 }] as [HexTile['coord'], HexTile['coord']],
     };
-    map.tiles['1,0'].freightPassage = passage;
+    fixtureValue(map.tiles['1,0']).freightPassage = passage;
     const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' } };
     const paint = (viewer: string, intel: VisibilityMap) => {
       const ctx = new MockCanvasContext();
@@ -169,14 +170,14 @@ describe('hex renderer privacy', () => {
   });
 
   it('derives a visible Citadel marker from the Fort owner, not the viewer', () => {
-    const tile: HexTile = { ...makeMap().tiles['1,0'], improvement: 'fort', owner: 'ai-1' };
+    const tile: HexTile = { ...fixtureValue(makeMap().tiles['1,0']), improvement: 'fort', owner: 'ai-1' };
 
     expect(getFortMarkerTierForPresentation(tile, 'live', { player: ['fortification-engineering'], 'ai-1': [] })).toBe('fort');
     expect(getFortMarkerTierForPresentation(tile, 'live', { player: [], 'ai-1': ['fortification-engineering'] })).toBe('citadel');
   });
 
   it('does not update a fogged Fort marker from unearned owner research', () => {
-    const tile: HexTile = { ...makeMap().tiles['1,0'], improvement: 'fort', owner: 'ai-1' };
+    const tile: HexTile = { ...fixtureValue(makeMap().tiles['1,0']), improvement: 'fort', owner: 'ai-1' };
 
     expect(getFortMarkerTierForPresentation(tile, 'last-seen', { 'ai-1': ['fortification-engineering'] })).toBe('fort');
   });
@@ -226,7 +227,7 @@ describe('hex renderer privacy', () => {
   it('does not draw the old generic star glyph for natural wonders', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeMap();
-    map.tiles['0,0'].wonder = 'great_volcano';
+    fixtureValue(map.tiles['0,0']).wonder = 'great_volcano';
     const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
 
     drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibility);
@@ -454,7 +455,7 @@ describe('resource icon rendering', () => {
   it('does not draw resource icon when tile has a wonder (wonder visual takes priority)', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeResourceMap({ resource: 'stone' });
-    map.tiles['0,0'].wonder = 'great_volcano';
+    fixtureValue(map.tiles['0,0']).wonder = 'great_volcano';
 
     drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibleAll, new Set(['gathering']));
 

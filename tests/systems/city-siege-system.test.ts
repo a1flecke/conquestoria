@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
@@ -11,14 +12,14 @@ function makeGameStateWithCity(): { state: GameState; cityId: string } {
   const state = createNewGame(undefined, 'city-siege-test', 'small');
   const city = { ...foundCity('player', { q: 2, r: 2 }, state.map, mkC()), id: 'town', hp: 100 };
   state.cities = { town: city };
-  state.civilizations.player.cities = ['town'];
+  fixtureValue(state.civilizations.player).cities = ['town'];
   return { state, cityId: 'town' };
 }
 
 function makeCityAndCiv(overrides: Partial<City> = {}, civOverrides: Partial<Civilization> = {}) {
   const { state, cityId } = makeGameStateWithCity();
-  const city: City = { ...state.cities[cityId], hp: 100, buildings: [], ...overrides };
-  const ownerCiv: Civilization = { ...state.civilizations.player, gold: 200, ...civOverrides };
+  const city: City = { ...fixtureValue(state.cities[cityId]), hp: 100, buildings: [], ...overrides };
+  const ownerCiv: Civilization = { ...fixtureValue(state.civilizations.player), gold: 200, ...civOverrides };
   return { city, ownerCiv };
 }
 
@@ -301,21 +302,21 @@ describe('applyCitySiegeOutcome (#522)', () => {
     });
 
     expect(next.cities[cityId]!.hp).toBe(40);
-    expect(next.civilizations.player.cities).toContain(cityId);
+    expect(fixtureValue(next.civilizations.player).cities).toContain(cityId);
   });
 
   it('floors HP at 1 and deducts gold on a "sacked" outcome, keeps the city', () => {
     const { state, cityId } = makeGameStateWithCity();
     state.cities[cityId] = { ...state.cities[cityId]!, hp: 5 };
-    state.civilizations.player.gold = 100;
+    fixtureValue(state.civilizations.player).gold = 100;
 
     const next = applyCitySiegeOutcome(state, cityId, {
       hpLost: 4, newHp: 1, outcome: 'sacked', goldLost: 15,
     });
 
     expect(next.cities[cityId]!.hp).toBe(1);
-    expect(next.civilizations.player.gold).toBe(85);
-    expect(next.civilizations.player.cities).toContain(cityId);
+    expect(fixtureValue(next.civilizations.player).gold).toBe(85);
+    expect(fixtureValue(next.civilizations.player).cities).toContain(cityId);
   });
 
   it('removes the city from state and the owner roster on a "destroyed" outcome', () => {
@@ -326,7 +327,7 @@ describe('applyCitySiegeOutcome (#522)', () => {
     });
 
     expect(next.cities[cityId]).toBeUndefined();
-    expect(next.civilizations.player.cities).not.toContain(cityId);
+    expect(fixtureValue(next.civilizations.player).cities).not.toContain(cityId);
   });
 
   it('is a no-op on a "blocked" outcome', () => {
@@ -490,7 +491,7 @@ describe('#974 bombardment suppresses city HP regeneration', () => {
       ...(bombardment ? { bombardment } : {}),
     };
     state.cities = { town: city };
-    state.civilizations['ai-1'].cities = ['town'];
+    fixtureValue(state.civilizations['ai-1']).cities = ['town'];
     state.units = {};
     state.turn = 10;
     return state;
@@ -498,25 +499,25 @@ describe('#974 bombardment suppresses city HP regeneration', () => {
 
   it('regenerates normally when the city has never been bombarded', () => {
     const state = stateWithDamagedCity();
-    expect(isCityHpRegenerating(state, state.cities.town)).toBe(true);
-    expect(applyCityHpRegeneration(state).cities.town.hp).toBe(65);
+    expect(isCityHpRegenerating(state, fixtureValue(state.cities.town))).toBe(true);
+    expect(fixtureValue(applyCityHpRegeneration(state).cities.town).hp).toBe(65);
   });
 
   it('does not regenerate on the turn it was bombarded', () => {
     const state = stateWithDamagedCity({ turn: 10, hpLostThisTurn: 12 });
-    expect(isCityHpRegenerating(state, state.cities.town)).toBe(false);
-    expect(applyCityHpRegeneration(state).cities.town.hp).toBe(60);
+    expect(isCityHpRegenerating(state, fixtureValue(state.cities.town))).toBe(false);
+    expect(fixtureValue(applyCityHpRegeneration(state).cities.town).hp).toBe(60);
   });
 
   it('still does not regenerate the turn after', () => {
     const state = stateWithDamagedCity({ turn: 9, hpLostThisTurn: 12 });
-    expect(isCityHpRegenerating(state, state.cities.town)).toBe(false);
+    expect(isCityHpRegenerating(state, fixtureValue(state.cities.town))).toBe(false);
   });
 
   it('resumes regenerating two turns after the last hit', () => {
     const state = stateWithDamagedCity({ turn: 8, hpLostThisTurn: 12 });
-    expect(isCityHpRegenerating(state, state.cities.town)).toBe(true);
-    expect(applyCityHpRegeneration(state).cities.town.hp).toBe(65);
+    expect(isCityHpRegenerating(state, fixtureValue(state.cities.town))).toBe(true);
+    expect(fixtureValue(applyCityHpRegeneration(state).cities.town).hp).toBe(65);
   });
 });
 
@@ -623,7 +624,7 @@ describe('calculateCityAssaultStrengths / resolveCityAssault (#522)', () => {
     const ownerCiv = state.civilizations.player;
     const attacker = createUnit('swordsman', 'ai-1', { q: 3, r: 2 }, state.idCounters);
 
-    const breakdown = calculateCityAssaultStrengths(attacker, city, ownerCiv.techState.completed ?? [], state.map, { defenderBonus: undefined });
+    const breakdown = calculateCityAssaultStrengths(attacker, city, fixtureValue(ownerCiv).techState.completed ?? [], state.map, { defenderBonus: undefined });
 
     // swordsman strength 25, full health, no veterancy, no river between (2,2)-(3,2) here
     expect(breakdown.attackerStrength).toBeCloseTo(25, 5);
@@ -634,7 +635,7 @@ describe('calculateCityAssaultStrengths / resolveCityAssault (#522)', () => {
   it('gives a weak attacker a low but nonzero win probability against a strong city', () => {
     const { state, cityId } = makeGameStateWithCity();
     const city = { ...state.cities[cityId]!, population: 30, buildings: ['walls', 'star_fort'] };
-    const ownerCiv = withTechs(state.civilizations.player, ['fortification-engineering']);
+    const ownerCiv = withTechs(fixtureValue(state.civilizations.player), ['fortification-engineering']);
     const attacker = createUnit('warrior', 'ai-1', { q: 3, r: 2 }, state.idCounters);
 
     const breakdown = calculateCityAssaultStrengths(attacker, city, ownerCiv.techState.completed ?? [], state.map, { defenderBonus: undefined });
@@ -766,7 +767,7 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
   it('blocks passive HP regeneration on a wounded city-state city when a warring major civ unit stands adjacent', () => {
     const { state } = makeGameStateWithCity();
     const mcCity: City = {
-      ...state.cities.town,
+      ...fixtureValue(state.cities.town),
       id: 'mc-city',
       owner: 'mc-sparta',
       name: 'Sparta',
@@ -790,7 +791,7 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
         lastEraUpgrade: 0,
       },
     };
-    state.civilizations.player.diplomacy.atWarWith = ['mc-sparta'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-sparta'];
     state.units = {};
 
     // Without adjacent enemies, the wounded city-state regenerates.
@@ -799,7 +800,7 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
     // Place a warring player unit adjacent to the city-state city.
     const besieger = createUnit('warrior', 'player', { q: 5, r: 4 }, mkC());
     state.units[besieger.id] = besieger;
-    state.civilizations.player.units.push(besieger.id);
+    fixtureValue(state.civilizations.player).units.push(besieger.id);
 
     expect(isCityHpRegenerating(state, mcCity)).toBe(false);
     const afterRegen = applyCityHpRegeneration(state);

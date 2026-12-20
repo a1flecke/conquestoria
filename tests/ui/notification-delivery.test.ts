@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { createNotificationDelivery } from '@/ui/notification-delivery';
 import { deepFreeze } from '@/systems/published-state-freeze';
@@ -32,7 +33,7 @@ describe('notification delivery contract', () => {
     delivery.deliver('p1', 'War!', 'warning');
     expect(toast).toHaveBeenCalledWith('War!', 'warning', undefined, undefined);
     expect(state.notificationLog!['p1']).toHaveLength(1);
-    expect(state.notificationLog!['p1'][0].turn).toBe(6);
+    expect(fixtureValue(fixtureValue(state.notificationLog!['p1'])[0]).turn).toBe(6);
   });
 
   it('hot seat: queues (no toast) for a non-current human — the leak regression', () => {
@@ -42,7 +43,7 @@ describe('notification delivery contract', () => {
     expect(toast).not.toHaveBeenCalled();
     expect(state.notificationLog!['p2']).toHaveLength(1);
     expect(state.pendingEvents!['p2']).toHaveLength(1);
-    expect(state.pendingEvents!['p2'][0].message).toBe('Secret consequence');
+    expect(fixtureValue(fixtureValue(state.pendingEvents!['p2'])[0]).message).toBe('Secret consequence');
   });
 
   it('hot seat: queues for the current player while presentation is suppressed', () => {
@@ -83,7 +84,7 @@ describe('notification delivery contract', () => {
     delivery.log('p1', 'Your spy gathered intelligence on Carthage.', 'success');
     expect(toast).not.toHaveBeenCalled();
     expect(state.notificationLog!['p1']).toHaveLength(1);
-    expect(state.notificationLog!['p1'][0].message).toBe('Your spy gathered intelligence on Carthage.');
+    expect(fixtureValue(fixtureValue(state.notificationLog!['p1'])[0]).message).toBe('Your spy gathered intelligence on Carthage.');
   });
 
   it('log-only: never queues a hot-seat handoff event for a non-current human', () => {
@@ -102,7 +103,7 @@ describe('notification delivery contract', () => {
     delivery.log('ai1', 'Routine intel gathered.', 'success', target);
     expect(toast).not.toHaveBeenCalled();
     expect(state.notificationLog!['ai1']).toHaveLength(1);
-    expect(state.notificationLog!['ai1'][0].target).toEqual(target);
+    expect(fixtureValue(fixtureValue(state.notificationLog!['ai1'])[0]).target).toEqual(target);
   });
 
   it('log-only: withHappenedTurn stamps the round the event belonged to', () => {
@@ -111,7 +112,7 @@ describe('notification delivery contract', () => {
     delivery.withHappenedTurn(5, () => {
       delivery.log('p1', 'Happened last round', 'info');
     });
-    expect(state.notificationLog!['p1'][0].turn).toBe(5);
+    expect(fixtureValue(fixtureValue(state.notificationLog!['p1'])[0]).turn).toBe(5);
   });
 
   it('withHappenedTurn stamps the round the event belonged to', () => {
@@ -120,9 +121,9 @@ describe('notification delivery contract', () => {
     delivery.withHappenedTurn(5, () => {
       delivery.deliver('p1', 'Happened last round', 'info');
     });
-    expect(state.notificationLog!['p1'][0].turn).toBe(5);
+    expect(fixtureValue(fixtureValue(state.notificationLog!['p1'])[0]).turn).toBe(5);
     delivery.deliver('p1', 'Happens now', 'info');
-    expect(state.notificationLog!['p1'][1].turn).toBe(6); // context reset
+    expect(fixtureValue(fixtureValue(state.notificationLog!['p1'])[1]).turn).toBe(6); // context reset
   });
 
   it('withHappenedTurn resets context even when fn throws', () => {
@@ -130,6 +131,6 @@ describe('notification delivery contract', () => {
     const { delivery } = make(state);
     expect(() => delivery.withHappenedTurn(5, () => { throw new Error('boom'); })).toThrow('boom');
     delivery.deliver('p1', 'after throw', 'info');
-    expect(state.notificationLog!['p1'][0].turn).toBe(6);
+    expect(fixtureValue(fixtureValue(state.notificationLog!['p1'])[0]).turn).toBe(6);
   });
 });

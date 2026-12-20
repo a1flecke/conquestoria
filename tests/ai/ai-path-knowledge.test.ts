@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight } from '@/ai/ai-path-knowledge';
 import { createNewGame } from '@/core/game-state';
@@ -47,7 +48,7 @@ function mixedKnowledgeState(): GameState {
   const state = structuredClone(createNewGame({
     civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Known map', seed: 'path-knowledge',
   }));
-  const visibility = state.civilizations[AI].visibility;
+  const visibility = fixtureValue(state.civilizations[AI]).visibility;
   visibility.lastSeen = {};
   const keys = Object.keys(state.map.tiles);
   keys.forEach((key, index) => {
@@ -57,9 +58,9 @@ function mixedKnowledgeState(): GameState {
     else if (kind === 1 || kind === 2) {
       visibility.tiles[key] = 'fog';
       visibility.lastSeen![key] = {
-        coord: { ...tile.coord }, terrain: tile.terrain, elevation: tile.elevation, resource: tile.resource,
-        improvement: tile.improvement, improvementTurnsLeft: tile.improvementTurnsLeft, owner: 'someone-earlier',
-        hasRiver: tile.hasRiver, wonder: tile.wonder, hasRoad: index % 2 === 0,
+        coord: { ...fixtureValue(tile).coord }, terrain: fixtureValue(tile).terrain, elevation: fixtureValue(tile).elevation, resource: fixtureValue(tile).resource,
+        improvement: fixtureValue(tile).improvement, improvementTurnsLeft: fixtureValue(tile).improvementTurnsLeft, owner: 'someone-earlier',
+        hasRiver: fixtureValue(tile).hasRiver, wonder: fixtureValue(tile).wonder, hasRoad: index % 2 === 0,
         observedTurn: 3, source: kind === 1 ? 'observed' : 'legacy-reconstructed',
       };
     } else if (kind === 3) visibility.tiles[key] = 'fog';
@@ -67,8 +68,8 @@ function mixedKnowledgeState(): GameState {
   });
   // A visible tile with nested data and an own key holding `undefined`, which `structuredClone` keeps.
   const visibleKey = keys[0];
-  state.map.tiles[visibleKey] = {
-    ...state.map.tiles[visibleKey],
+  state.map.tiles[fixtureValue(visibleKey)] = {
+    ...fixtureValue(state.map.tiles[fixtureValue(visibleKey)]),
     roadOwner: undefined,
     freightPassage: { kind: 'test', path: [{ q: 1, r: 2 }] } as never,
   };
@@ -85,10 +86,10 @@ describe('buildKnownPathMap (#1934)', () => {
     expect(JSON.stringify(built)).toBe(JSON.stringify(reference));
     expect(Object.keys(built.tiles)).toEqual(Object.keys(reference.tiles));
     for (const key of Object.keys(reference.tiles)) {
-      expect(Object.keys(built.tiles[key])).toEqual(Object.keys(reference.tiles[key]));
+      expect(Object.keys(fixtureValue(built.tiles[key]))).toEqual(Object.keys(fixtureValue(reference.tiles[key])));
     }
     // The fixture really reaches every branch.
-    const kinds = new Set(Object.keys(state.map.tiles).map(key => state.civilizations[AI].visibility.tiles[key] ?? 'unexplored'));
+    const kinds = new Set(Object.keys(state.map.tiles).map(key => fixtureValue(state.civilizations[AI]).visibility.tiles[key] ?? 'unexplored'));
     expect([...kinds].sort()).toEqual(['fog', 'unexplored', 'visible']);
     expect(Object.keys(built.tiles).length).toBeLessThan(Object.keys(state.map.tiles).length);
   });
@@ -97,13 +98,13 @@ describe('buildKnownPathMap (#1934)', () => {
     const state = mixedKnowledgeState();
     const built = buildKnownPathMap(state, AI);
     const visibleKey = Object.keys(state.map.tiles)[0];
-    const copy = built.tiles[visibleKey] as unknown as { coord: { q: number }; freightPassage: { path: { q: number }[] } };
+    const copy = built.tiles[fixtureValue(visibleKey)] as unknown as { coord: { q: number }; freightPassage: { path: { q: number }[] } };
 
     copy.coord.q = 999;
-    copy.freightPassage.path[0].q = 999;
+    fixtureValue(copy.freightPassage.path[0]).q = 999;
 
-    expect(state.map.tiles[visibleKey].coord.q).not.toBe(999);
-    expect((state.map.tiles[visibleKey] as unknown as typeof copy).freightPassage.path[0].q).toBe(1);
+    expect(fixtureValue(state.map.tiles[fixtureValue(visibleKey)]).coord.q).not.toBe(999);
+    expect(fixtureValue((state.map.tiles[fixtureValue(visibleKey)] as unknown as typeof copy).freightPassage.path[0]).q).toBe(1);
   });
 
   it('knows nothing for a civilization that does not exist', () => {

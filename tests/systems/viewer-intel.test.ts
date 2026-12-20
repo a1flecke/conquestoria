@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { syncCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import type { GameState } from '@/core/types';
@@ -110,17 +111,17 @@ function makeState(): GameState {
 describe('viewer intel', () => {
   it('an undetected submarine cannot identify an unmet rival or establish bilateral contact', () => {
     const state = makeState();
-    const unit = state.units['rival-unit'];
+    const unit = fixtureValue(state.units['rival-unit']);
     unit.type = 'submarine';
-    state.civilizations.player.visibility.tiles['3,3'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['3,3'] = 'visible';
     const contact = (s: GameState) => {
       const listed = shouldListMajorCivForViewer(s, 'player', 'rival');
       const events = syncCivilizationContactsFromVisibility(s, 'player');
-      return { listed, events, remembered: s.civilizations.player.knownCivilizations ?? [] };
+      return { listed, events, remembered: fixtureValue(s.civilizations.player).knownCivilizations ?? [] };
     };
     const absent = structuredClone(state);
     delete absent.units[unit.id];
-    absent.civilizations.rival.units = [];
+    fixtureValue(absent.civilizations.rival).units = [];
     expect(contact(structuredClone(state))).toEqual(contact(absent));
     unit.revealedThisTurn = true;
     expect(contact(state)).toEqual({
@@ -129,7 +130,7 @@ describe('viewer intel', () => {
   });
   it('does not list or inspect rivals known only through stale fogged ownership', () => {
     const state = makeState();
-    state.civilizations.player.visibility.tiles['2,2'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['2,2'] = 'fog';
 
     expect(shouldListMajorCivForViewer(state, 'player', 'rival')).toBe(false);
     expect(canInspectCityForViewer(state, 'player', 'rival-city')).toBe(false);
@@ -138,7 +139,7 @@ describe('viewer intel', () => {
 
   it('lists rivals preserved in contact memory after first contact', () => {
     const state = makeState();
-    state.civilizations.player.knownCivilizations = ['rival'];
+    fixtureValue(state.civilizations.player).knownCivilizations = ['rival'];
 
     expect(shouldListMajorCivForViewer(state, 'player', 'rival')).toBe(true);
     expect(canInspectCityForViewer(state, 'player', 'rival-city')).toBe(false);
@@ -148,8 +149,8 @@ describe('viewer intel', () => {
 
   it('allows current visible foreign evidence to list and inspect', () => {
     const state = makeState();
-    state.civilizations.player.visibility.tiles['2,2'] = 'visible';
-    state.civilizations.player.visibility.tiles['3,3'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['2,2'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['3,3'] = 'visible';
 
     expect(shouldListMajorCivForViewer(state, 'player', 'rival')).toBe(true);
     expect(canInspectCityForViewer(state, 'player', 'rival-city')).toBe(true);
@@ -165,17 +166,17 @@ describe('viewer intel', () => {
   it('answers visible territory for every target from one walk of the map, exactly as per target', () => {
     const state = makeState();
     const addCiv = (id: string) => {
-      state.civilizations[id] = { ...structuredClone(state.civilizations.rival), id, name: id, cities: [], units: [] };
+      state.civilizations[id] = { ...structuredClone(fixtureValue(state.civilizations.rival)), id, name: id, cities: [], units: [] };
     };
     addCiv('borderland');
     addCiv('hidden');
     addCiv('landless');
     const addTile = (q: number, r: number, owner: string) => {
-      state.map.tiles[`${q},${r}`] = { ...structuredClone(state.map.tiles['3,3']), coord: { q, r }, owner };
+      state.map.tiles[`${q},${r}`] = { ...structuredClone(fixtureValue(state.map.tiles['3,3'])), coord: { q, r }, owner };
     };
     addTile(5, 5, 'borderland');
     addTile(6, 6, 'hidden');
-    const vis = state.civilizations.player.visibility.tiles;
+    const vis = fixtureValue(state.civilizations.player).visibility.tiles;
     vis['5,5'] = 'visible';
     vis['6,6'] = 'fog';
     vis['2,2'] = 'visible';
@@ -189,6 +190,6 @@ describe('viewer intel', () => {
 
     const contacts = syncCivilizationContactsFromVisibility(state, 'player');
     expect(contacts.map(contact => contact.civB).sort()).toEqual(['borderland', 'rival']);
-    expect(state.civilizations.hidden.knownCivilizations ?? []).not.toContain('player');
+    expect(fixtureValue(state.civilizations.hidden).knownCivilizations ?? []).not.toContain('player');
   });
 });

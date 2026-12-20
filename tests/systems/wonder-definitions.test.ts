@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { WONDER_DEFINITIONS, getWonderDefinition } from '@/systems/wonder-definitions';
 import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definitions';
@@ -185,9 +186,9 @@ describe('wonder yield ceilings', () => {
 describe('MR10 — name collision regression lock', () => {
   it('BUILDINGS.manhattan_project display name differs from the legendary wonder name', () => {
     const legendary = LEGENDARY_WONDER_DEFINITIONS.find(w => w.id === 'manhattan-project')!;
-    expect(BUILDINGS.manhattan_project.name).not.toBe(legendary.name);
+    expect(fixtureValue(BUILDINGS.manhattan_project).name).not.toBe(legendary.name);
     expect(legendary.name).toBe('Manhattan Project');
-    expect(BUILDINGS.manhattan_project.name).toBe('Atomic Weapons Program');
+    expect(fixtureValue(BUILDINGS.manhattan_project).name).toBe('Atomic Weapons Program');
   });
 
   it('the internet tech display name differs from the legendary wonder name', () => {

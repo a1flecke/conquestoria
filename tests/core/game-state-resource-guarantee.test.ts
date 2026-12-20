@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const guaranteeStartResourcesMock = vi.hoisted(() => vi.fn());
@@ -33,7 +34,7 @@ describe('game-state resource guarantees', () => {
     });
 
     expect(guaranteeStartResourcesMock).toHaveBeenCalledTimes(1);
-    const [map, startPositions, rng] = guaranteeStartResourcesMock.mock.calls[0];
+    const [map, startPositions, rng] = fixtureValue(guaranteeStartResourcesMock.mock.calls[0]);
     expect(map).toBe(state.map);
     expect(startPositions).toHaveLength(Object.keys(state.civilizations).length);
     expect(typeof rng).toBe('function');
@@ -52,7 +53,7 @@ describe('game-state resource guarantees', () => {
     }, 'resource-guarantee-hotseat-wire');
 
     expect(guaranteeStartResourcesMock).toHaveBeenCalledTimes(1);
-    const [map, startPositions, rng] = guaranteeStartResourcesMock.mock.calls[0];
+    const [map, startPositions, rng] = fixtureValue(guaranteeStartResourcesMock.mock.calls[0]);
     expect(map).toBe(state.map);
     expect(startPositions).toHaveLength(Object.keys(state.civilizations).length);
     expect(typeof rng).toBe('function');

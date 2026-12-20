@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -31,10 +32,10 @@ function scenarioState(): GameState {
       };
     }
   }
-  tiles['2,2'] = { ...tiles['2,2'], terrain: 'plains' };
+  tiles['2,2'] = { ...fixtureValue(tiles['2,2']), terrain: 'plains' };
   // Coastal water rings the land, as on a generated map: coast-only galleys launch there.
   for (const [q, r] of [[3, 2], [3, 1], [2, 1], [1, 2], [1, 3], [2, 3]]) {
-    tiles[`${q},${r}`] = { ...tiles[`${q},${r}`], terrain: 'coast' };
+    tiles[`${q},${r}`] = { ...fixtureValue(tiles[`${q},${r}`]), terrain: 'coast' };
   }
   state.map = { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles };
   state.turn = 1;
@@ -88,7 +89,7 @@ describe('deterministic pirate campaign lifecycle', () => {
       position: { q: 6, r: 4 },
     };
     state.units[target.id] = target;
-    state.civilizations.player.units = [target.id];
+    fixtureValue(state.civilizations.player).units = [target.id];
     state.pirates!.factions['pirate-1'] = {
       id: 'pirate-1',
       name: 'The Red Wake',
@@ -120,7 +121,7 @@ describe('deterministic pirate campaign lifecycle', () => {
 
     const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
 
-    expect(loaded.pirates!.factions['pirate-1'].intent).toEqual(
+    expect(fixtureValue(loaded.pirates!.factions['pirate-1']).intent).toEqual(
       state.pirates!.factions['pirate-1'].intent,
     );
   });
@@ -129,33 +130,33 @@ describe('deterministic pirate campaign lifecycle', () => {
     const state = scenarioState();
     expect(processPirateEcology(state, new EventBus(), 'before-galleys')).toBe(state);
 
-    state.civilizations.player.techState.completed.push('galleys');
+    fixtureValue(state.civilizations.player).techState.completed.push('galleys');
     const activated = processPirateEcology(state, new EventBus(), 'activate');
     expect(activated.pirates!.activatedTurn).toBe(1);
     const warned = deliverPirateActivationWarnings(activated);
     const warnedAgain = deliverPirateActivationWarnings(warned);
-    expect(warned.notificationLog!.player.filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
+    expect(fixtureValue(warned.notificationLog!.player).filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
     expect(warnedAgain.notificationLog!.player).toEqual(warned.notificationLog!.player);
 
     warned.turn = warned.pirates!.nextSpawnCheckTurn;
     let spawned = processPirateEcology(warned, new EventBus(), 'spawn');
     const factionId = Object.keys(spawned.pirates!.factions)[0]!;
     expect(factionId).toMatch(/^pirate-/);
-    const factionAtSpawn = spawned.pirates!.factions[factionId];
+    const factionAtSpawn = fixtureValue(spawned.pirates!.factions[factionId]);
     const headquartersPosition = factionAtSpawn.headquarters.kind === 'coastal-enclave'
       ? factionAtSpawn.headquarters.position
-      : spawned.units[factionAtSpawn.headquarters.flagshipUnitId].position;
+      : fixtureValue(spawned.units[factionAtSpawn.headquarters.flagshipUnitId]).position;
     spawned.pirates!.intelByCiv.player = {
       [factionId]: {
         factionId: factionAtSpawn.id, level: 'rumor', discoveredRound: spawned.turn,
         lastUpdatedRound: spawned.turn, approximateRegion: { center: { q: 0, r: 0 }, radius: 4 },
       },
     };
-    expect(getPirateWatersPresentation(spawned, 'player').factions[0].name).toBe('Unknown pirate faction');
-    spawned.civilizations.player.visibility.tiles[`${headquartersPosition.q},${headquartersPosition.r}`] = 'visible';
+    expect(fixtureValue(getPirateWatersPresentation(spawned, 'player').factions[0]).name).toBe('Unknown pirate faction');
+    fixtureValue(spawned.civilizations.player).visibility.tiles[`${headquartersPosition.q},${headquartersPosition.r}`] = 'visible';
     spawned = refreshPirateIntel(spawned, 'player');
-    expect(spawned.pirates!.intelByCiv.player[factionId].level).toBe('sighted');
-    expect(getPirateWatersPresentation(spawned, 'player').factions[0].name).toBe(factionAtSpawn.name);
+    expect(fixtureValue(spawned.pirates!.intelByCiv.player[factionId]).level).toBe('sighted');
+    expect(fixtureValue(getPirateWatersPresentation(spawned, 'player').factions[0]).name).toBe(factionAtSpawn.name);
 
     const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(spawned)) as GameState);
     const continuationTurn = loaded.turn + 1;
@@ -170,17 +171,17 @@ describe('deterministic pirate campaign lifecycle', () => {
 
     let actionState: GameState = loaded;
     const faction = actionState.pirates!.factions[factionId];
-    faction.demandByCiv.player = { demandedRound: actionState.turn, lastReminderRound: null, quotedCost: 15 };
+    fixtureValue(faction).demandByCiv.player = { demandedRound: actionState.turn, lastReminderRound: null, quotedCost: 15 };
     const tribute = payPirateTribute(actionState, factionId, 'player');
     expect(tribute.success).toBe(true);
     actionState = tribute.state;
-    expect(actionState.pirates!.factions[factionId].tributeByCiv.player.protectedUntilRound)
+    expect(fixtureValue(fixtureValue(actionState.pirates!.factions[factionId]).tributeByCiv.player).protectedUntilRound)
       .toBe(actionState.turn + 15);
 
-    const flagshipId = actionState.pirates!.factions[factionId].shipIds[0]!;
+    const flagshipId = fixtureValue(actionState.pirates!.factions[factionId]).shipIds[0]!;
     actionState.turn += 16;
     actionState.pirates!.factions[factionId] = {
-      ...actionState.pirates!.factions[factionId],
+      ...fixtureValue(actionState.pirates!.factions[factionId]),
       behavior: 'raiding', maritimeStage: 5, tributeByCiv: {},
       headquarters: {
         kind: 'deep-sea-flotilla', flagshipUnitId: flagshipId,
@@ -194,14 +195,14 @@ describe('deterministic pirate campaign lifecycle', () => {
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
     };
     actionState.cities[targetCity.id] = targetCity;
-    actionState.civilizations['ai-1'].cities = [targetCity.id];
-    actionState.civilizations.player.diplomacy.relationships['ai-1'] = 0;
-    actionState.civilizations.player.visibility.tiles['2,2'] = 'fog';
+    fixtureValue(actionState.civilizations['ai-1']).cities = [targetCity.id];
+    fixtureValue(actionState.civilizations.player).diplomacy.relationships['ai-1'] = 0;
+    fixtureValue(actionState.civilizations.player).visibility.tiles['2,2'] = 'fog';
 
     const hired = hirePirateFlotilla(actionState, factionId, 'player', 'ai-1');
     expect(hired.success).toBe(true);
     const raid = recordPirateContractRaid(hired.state, factionId, 'e2e-raid');
-    expect(raid.state.pirates!.factions[factionId].contract?.successfulRaidCount).toBe(1);
+    expect(fixtureValue(raid.state.pirates!.factions[factionId]).contract?.successfulRaidCount).toBe(1);
     expect(recordPirateContractRaid(raid.state, factionId, 'e2e-raid').state).toBe(raid.state);
 
     const destroyed = destroyPirateFaction(raid.state, {
@@ -221,7 +222,7 @@ describe('pirate performance budgets', () => {
   it('defers habitat scans, bounds five-faction targeting, and projects Pirate Waters without a tile scan', () => {
     const state = scenarioState();
     state.settings.mapSize = 'large';
-    state.civilizations.player.techState.completed = ['galleys'];
+    fixtureValue(state.civilizations.player).techState.completed = ['galleys'];
     state.pirates = {
       ...createEmptyPirateState(), activatedTurn: 1, nextSpawnCheckTurn: 100,
     };

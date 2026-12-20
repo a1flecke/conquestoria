@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
@@ -15,7 +16,7 @@ function reload(state: GameState): GameState {
   return normalizeLoadedState(parsed.state);
 }
 function accept(state: GameState) {
-  return acceptDiplomaticRequest(state, 'overlord', state.pendingDiplomacyRequests![0].id, new EventBus()).state;
+  return acceptDiplomaticRequest(state, 'overlord', fixtureValue(state.pendingDiplomacyRequests![0]).id, new EventBus()).state;
 }
 
 describe('#910 real turns and save boundaries', () => {
@@ -25,32 +26,32 @@ describe('#910 real turns and save boundaries', () => {
     const restored = reload(pending);
     expect(restored.pendingDiplomacyRequests).toEqual(pending.pendingDiplomacyRequests);
     expect(restored.defensiveLeagues).toEqual(pending.defensiveLeagues);
-    expect(restored.civilizations.vassal.gold).toBe(pending.civilizations.vassal.gold);
+    expect(fixtureValue(restored.civilizations.vassal).gold).toBe(fixtureValue(pending.civilizations.vassal).gold);
     const uninterrupted = accept(pending), loaded = accept(restored);
-    expect(loaded.civilizations.vassal.diplomacy).toEqual(uninterrupted.civilizations.vassal.diplomacy);
+    expect(fixtureValue(loaded.civilizations.vassal).diplomacy).toEqual(fixtureValue(uninterrupted.civilizations.vassal).diplomacy);
     const next = processTurn(loaded, new EventBus()), expected = processTurn(uninterrupted, new EventBus());
-    expect(next.civilizations.vassal.gold).toBe(expected.civilizations.vassal.gold);
-    expect(next.civilizations.overlord.gold).toBe(expected.civilizations.overlord.gold);
+    expect(fixtureValue(next.civilizations.vassal).gold).toBe(fixtureValue(expected.civilizations.vassal).gold);
+    expect(fixtureValue(next.civilizations.overlord).gold).toBe(fixtureValue(expected.civilizations.overlord).gold);
   });
   it.each([false, true])('transfers rounded positive tribute exactly once regardless of civ iteration order: reverse=%s', reverse => {
     const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
     for (const civ of Object.values(state.civilizations)) civ.gold = 1000;
     if (reverse) state.civilizations = Object.fromEntries(Object.entries(state.civilizations).reverse());
     const pending = applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
-    const declined = rejectDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0].id, new EventBus());
+    const declined = rejectDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus());
     const active = accept(pending);
     const baseline = processTurn(declined, new EventBus());
     const tribute = Math.floor(getEconomyStatusForCiv(baseline, 'vassal').grossGoldIncome * 0.25);
     expect(tribute).toBeGreaterThan(0);
     const paid = processTurn(active, new EventBus());
-    expect(paid.civilizations.vassal.gold).toBe(baseline.civilizations.vassal.gold - tribute);
-    expect(paid.civilizations.overlord.gold).toBe(baseline.civilizations.overlord.gold + tribute);
+    expect(fixtureValue(paid.civilizations.vassal).gold).toBe(fixtureValue(baseline.civilizations.vassal).gold - tribute);
+    expect(fixtureValue(paid.civilizations.overlord).gold).toBe(fixtureValue(baseline.civilizations.overlord).gold + tribute);
     const waiting = processTurn(pending, new EventBus());
-    expect(waiting.civilizations.vassal.gold).toBe(baseline.civilizations.vassal.gold);
+    expect(fixtureValue(waiting.civilizations.vassal).gold).toBe(fixtureValue(baseline.civilizations.vassal).gold);
     const released = applyDiplomaticAction(active, 'overlord', 'vassal', 'release_vassal', new EventBus()).state;
     const ended = processTurn(reload(released), new EventBus());
-    expect(ended.civilizations.vassal.diplomacy.vassalage.overlord).toBeNull();
-    expect(ended.civilizations.overlord.gold).toBe(baseline.civilizations.overlord.gold);
+    expect(fixtureValue(ended.civilizations.vassal).diplomacy.vassalage.overlord).toBeNull();
+    expect(fixtureValue(ended.civilizations.overlord).gold).toBe(fixtureValue(baseline.civilizations.overlord).gold);
   });
   it('never reverses tribute when outpost costs make income negative', () => {
     const state = normalizeLoadedState(makeVassalageFixture()); state.defensiveLeagues = [];
@@ -62,18 +63,18 @@ describe('#910 real turns and save boundaries', () => {
     const before = processTurn(pending, new EventBus());
     const after = processTurn(accept(pending), new EventBus());
     expect(getEconomyStatusForCiv(before, 'vassal').grossGoldIncome).toBeLessThan(0);
-    expect(after.civilizations.vassal.gold).toBe(before.civilizations.vassal.gold);
-    expect(after.civilizations.overlord.gold).toBe(before.civilizations.overlord.gold);
+    expect(fixtureValue(after.civilizations.vassal).gold).toBe(fixtureValue(before.civilizations.vassal).gold);
+    expect(fixtureValue(after.civilizations.overlord).gold).toBe(fixtureValue(before.civilizations.overlord).gold);
   });
   it('round-trips protection and an independence petition without making the decision on load', () => {
     let state = accept(applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state);
     state = applyDiplomaticAction(state, 'third', 'vassal', 'declare_war', new EventBus()).state;
-    state.civilizations.overlord.units = [];
+    fixtureValue(state.civilizations.overlord).units = [];
     state = applyDiplomaticAction(state, 'vassal', 'overlord', 'petition_independence', new EventBus()).state;
     const restored = reload(state);
-    expect(restored.civilizations.vassal.diplomacy.vassalage).toEqual(state.civilizations.vassal.diplomacy.vassalage);
+    expect(fixtureValue(restored.civilizations.vassal).diplomacy.vassalage).toEqual(fixtureValue(state.civilizations.vassal).diplomacy.vassalage);
     expect(restored.pendingDiplomacyRequests).toEqual(state.pendingDiplomacyRequests);
-    expect(restored.civilizations.vassal.diplomacy.atWarWith).not.toContain('overlord');
+    expect(fixtureValue(restored.civilizations.vassal).diplomacy.atWarWith).not.toContain('overlord');
   });
 });
 
@@ -91,6 +92,6 @@ it('charges no tribute at exactly zero income after outpost upkeep', () => {
   const waiting = processTurn(pending, new EventBus());
   const paid = processTurn(accept(pending), new EventBus());
   expect(getEconomyStatusForCiv(waiting, 'vassal').grossGoldIncome).toBe(0);
-  expect(paid.civilizations.vassal.gold).toBe(waiting.civilizations.vassal.gold);
-  expect(paid.civilizations.overlord.gold).toBe(waiting.civilizations.overlord.gold);
+  expect(fixtureValue(paid.civilizations.vassal).gold).toBe(fixtureValue(waiting.civilizations.vassal).gold);
+  expect(fixtureValue(paid.civilizations.overlord).gold).toBe(fixtureValue(waiting.civilizations.overlord).gold);
 });

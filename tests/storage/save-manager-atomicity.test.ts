@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeIndexedDb, type FakeIdbHandle } from '../helpers/fake-indexeddb';
 import { simTimeout } from '../helpers/sim-timeout';
@@ -52,7 +53,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
     await expect(sm.saveGame('slot-a', 'New', makeState(9))).rejects.toThrow();
     expect([...idb.committed.entries()]).toEqual(before);
     expect((await sm.loadGame('slot-a'))?.turn).toBe(5);
-    expect((await sm.listSaves())[0].name).toBe('Old');
+    expect(fixtureValue((await sm.listSaves())[0]).name).toBe('Old');
   });
 
   it('user deletion is atomic: a failed delete keeps both keys, retry removes both', async () => {

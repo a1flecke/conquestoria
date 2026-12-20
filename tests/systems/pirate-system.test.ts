@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/storage/db', () => ({
@@ -42,7 +43,7 @@ function fixture(): GameState {
       };
     }
   }
-  tiles['5,5'] = { ...tiles['5,5'], terrain: 'plains' };
+  tiles['5,5'] = { ...fixtureValue(tiles['5,5']), terrain: 'plains' };
   // Coastal water rings the land, as on a generated map, so coast-only hulls (galleys, corsairs)
   // have water they can sail near the haven.
   for (const tile of Object.values(tiles)) {
@@ -77,15 +78,15 @@ function addCity(state: GameState): City {
     unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
   };
   state.cities[city.id] = city;
-  state.civilizations.player.cities = [city.id];
+  fixtureValue(state.civilizations.player).cities = [city.id];
   return city;
 }
 
 function addCityForCiv(state: GameState, civId: string): City {
   const city = addCity(state);
   city.owner = civId;
-  state.civilizations.player.cities = [];
-  state.civilizations[civId].cities = [city.id];
+  fixtureValue(state.civilizations.player).cities = [];
+  fixtureValue(state.civilizations[civId]).cities = [city.id];
   return city;
 }
 
@@ -115,7 +116,7 @@ describe('completed-round pirate coordinator', () => {
       lastWarningTurnByKey: {},
       lastStrategicAudioTurn: null,
     };
-    state.civilizations.player.techState.completed = ['galleys'];
+    fixtureValue(state.civilizations.player).techState.completed = ['galleys'];
     state.pirates = {
       ...createEmptyPirateState(),
       activatedTurn: 1,
@@ -123,13 +124,13 @@ describe('completed-round pirate coordinator', () => {
       pressure: { value: 17, suppression: [] },
     };
     const playerCity = {
-      ...Object.values(createNewGame(undefined, 'pirate-city-template', 'small').cities)[0],
+      ...fixtureValue(Object.values(createNewGame(undefined, 'pirate-city-template', 'small').cities)[0]),
       id: 'distant-port',
       owner: 'player',
       position: { q: 0, r: 0 },
     };
     state.cities[playerCity.id] = playerCity;
-    state.civilizations.player.cities = [playerCity.id];
+    fixtureValue(state.civilizations.player).cities = [playerCity.id];
     const bus = new EventBus();
     const sideEffects: unknown[] = [];
     bus.on('unit:created', event => sideEffects.push(event));
@@ -172,10 +173,10 @@ describe('completed-round pirate coordinator', () => {
       },
     };
     // The ship is visible; the headquarters at (5,5) is not.
-    state.civilizations.player.visibility.tiles['3,3'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['3,3'] = 'visible';
 
     const reloaded = normalizeLoadedStateForTest(state);
-    expect(reloaded.pirates!.intelByCiv.player['pirate-1']).toEqual(
+    expect(fixtureValue(reloaded.pirates!.intelByCiv.player)['pirate-1']).toEqual(
       state.pirates!.intelByCiv.player['pirate-1'],
     );
 
@@ -218,16 +219,16 @@ describe('completed-round pirate coordinator', () => {
     );
 
     expect(state).toEqual(before);
-    expect(result.state.pirates!.factions['pirate-1'].intent).toMatchObject({
+    expect(fixtureValue(result.state.pirates!.factions['pirate-1']).intent).toMatchObject({
       targetCityId: 'port',
       mode: 'engage',
       leaderUnitId: 'leader',
     });
     expect(result.facts.movements.some(movement => movement.path.length > 1)).toBe(true);
-    expect(result.state.units.leader.movementPointsLeft).toBeLessThan(4);
+    expect(fixtureValue(result.state.units.leader).movementPointsLeft).toBeLessThan(4);
     expect(Math.max(
-      Math.abs(result.state.units.leader.position.q - result.state.units.escort.position.q),
-      Math.abs(result.state.units.leader.position.r - result.state.units.escort.position.r),
+      Math.abs(fixtureValue(result.state.units.leader).position.q - fixtureValue(result.state.units.escort).position.q),
+      Math.abs(fixtureValue(result.state.units.leader).position.r - fixtureValue(result.state.units.escort).position.r),
     )).toBeLessThanOrEqual(2);
     expect(moveEvents).toHaveLength(result.facts.movements.length);
   });
@@ -248,7 +249,7 @@ describe('completed-round pirate coordinator', () => {
     );
 
     expect(result.state.pirates!.factions['pirate-1']).toBeDefined();
-    expect(result.state.pirates!.factions['pirate-1'].headquarters).toMatchObject({
+    expect(fixtureValue(result.state.pirates!.factions['pirate-1']).headquarters).toMatchObject({
       kind: 'deep-sea-flotilla',
       flagshipUnitId: 'strong-a',
     });
@@ -258,7 +259,7 @@ describe('completed-round pirate coordinator', () => {
     const state = fixture();
     addUnit(state, 'raider', 'pirate_frigate', 'pirate-1', { q: 5, r: 3 }).health = 10;
     addUnit(state, 'target', 'galley', 'player', { q: 5, r: 2 });
-    state.civilizations.player.units = ['target'];
+    fixtureValue(state.civilizations.player).units = ['target'];
     state.pirates!.factions['pirate-1'] = faction({
       kind: 'coastal-enclave',
       position: { q: 1, r: 1 },
@@ -271,15 +272,15 @@ describe('completed-round pirate coordinator', () => {
       new EventBus(),
     );
 
-    expect(result.state.pirates!.factions['pirate-1'].intent?.mode).toBe('withdraw');
+    expect(fixtureValue(result.state.pirates!.factions['pirate-1']).intent?.mode).toBe('withdraw');
     expect(result.facts.attacks).toEqual([]);
-    expect(result.state.units.target.health).toBe(100);
+    expect(fixtureValue(result.state.units.target).health).toBe(100);
   });
 
   it('advances factions with deterministic mixed-fleet reinforcements without upgrading old ships', () => {
     const state = fixture();
     state.pirates!.nextSpawnCheckTurn = 99;
-    state.civilizations.player.techState.completed = ['galleys', 'navigation', 'triremes'];
+    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
     const oldShip = addUnit(state, 'old-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 5 });
     const current = faction({
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
@@ -293,8 +294,8 @@ describe('completed-round pirate coordinator', () => {
     bus.on('unit:created', ({ unit }) => createdIds.push(unit.id));
 
     const result = processPiratesForCompletedRound(state, bus);
-    const advanced = result.state.pirates!.factions[current.id];
-    const types = advanced.shipIds.map(id => result.state.units[id].type);
+    const advanced = fixtureValue(result.state.pirates!.factions[current.id]);
+    const types = advanced.shipIds.map(id => fixtureValue(result.state.units[id]).type);
 
     expect(advanced.maritimeStage).toBe(3);
     expect(advanced.transitionGuards.lastStageReinforcementRound).toBe(state.turn);
@@ -309,7 +310,7 @@ describe('completed-round pirate coordinator', () => {
   it('hands the fleet\'s raid to a ship still in the fleet when the refit retires its leader', () => {
     const state = fixture();
     state.pirates!.nextSpawnCheckTurn = 99;
-    state.civilizations.player.techState.completed = ['galleys', 'navigation', 'triremes'];
+    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
     const ships = ['a-galley', 'b-galley', 'c-galley'].map((id, index) =>
       addUnit(state, id, 'pirate_galley', 'pirate-1', { q: 6, r: 4 + index }));
     const current = faction({
@@ -335,7 +336,7 @@ describe('completed-round pirate coordinator', () => {
       const state = fixture();
       state.turn = turn;
       state.pirates!.nextSpawnCheckTurn = 99;
-      state.civilizations.player.techState.completed = ['galleys', 'navigation', 'triremes', 'caravels'];
+      fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes', 'caravels'];
       const flagship = addUnit(state, 'flagship', 'pirate_frigate', 'pirate-1', { q: 9, r: 9 });
       const current = faction({
         kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null },
@@ -346,11 +347,11 @@ describe('completed-round pirate coordinator', () => {
 
       const result = processPiratesForCompletedRound(state, new EventBus());
       const advanced = result.state.pirates!.factions[current.id];
-      expect(advanced.maritimeStage, `turn ${turn}`).toBe(4);
-      for (const id of advanced.shipIds) {
+      expect(fixtureValue(advanced).maritimeStage, `turn ${turn}`).toBe(4);
+      for (const id of fixtureValue(advanced).shipIds) {
         const unit = result.state.units[id];
-        expect(isPassableForParams(movementStepCostParamsForType(unit.type), 'ocean'), `turn ${turn}: ${unit.type}`).toBe(true);
-        expect(isUnitOnEnterableTerrain(result.state, unit)).toBe(true);
+        expect(isPassableForParams(movementStepCostParamsForType(fixtureValue(unit).type), 'ocean'), `turn ${turn}: ${fixtureValue(unit).type}`).toBe(true);
+        expect(isUnitOnEnterableTerrain(result.state, fixtureValue(unit))).toBe(true);
       }
     }
   });
@@ -359,7 +360,7 @@ describe('completed-round pirate coordinator', () => {
     const state = fixture();
     for (const tile of Object.values(state.map.tiles)) if (tile.terrain === 'coast') tile.terrain = 'ocean';
     state.pirates!.nextSpawnCheckTurn = 99;
-    state.civilizations.player.techState.completed = ['galleys', 'navigation', 'triremes'];
+    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation', 'triremes'];
     const current = faction({ kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100 }, []);
     current.behavior = 'blockading';
     current.maritimeStage = 2;
@@ -367,15 +368,15 @@ describe('completed-round pirate coordinator', () => {
 
     const result = processPiratesForCompletedRound(state, new EventBus());
     const advanced = result.state.pirates!.factions[current.id];
-    expect(advanced.maritimeStage).toBe(3);
-    expect(advanced.shipIds.length).toBeGreaterThan(0);
-    for (const id of advanced.shipIds) expect(isUnitOnEnterableTerrain(result.state, result.state.units[id])).toBe(true);
+    expect(fixtureValue(advanced).maritimeStage).toBe(3);
+    expect(fixtureValue(advanced).shipIds.length).toBeGreaterThan(0);
+    for (const id of fixtureValue(advanced).shipIds) expect(isUnitOnEnterableTerrain(result.state, fixtureValue(result.state.units[id]))).toBe(true);
   });
 
   it('retires implausibly ancient hulls at Stage 5 while preserving aging frigates', () => {
     const state = fixture();
     state.pirates!.nextSpawnCheckTurn = 99;
-    state.civilizations.player.techState.completed = [
+    fixtureValue(state.civilizations.player).techState.completed = [
       'galleys', 'navigation', 'triremes', 'caravels', 'amphibious-warfare',
     ];
     addUnit(state, 'ancient-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
@@ -388,7 +389,7 @@ describe('completed-round pirate coordinator', () => {
     state.pirates!.factions[current.id] = current;
 
     const result = processPiratesForCompletedRound(state, new EventBus());
-    const types = result.state.pirates!.factions[current.id].shipIds.map(id => result.state.units[id].type);
+    const types = fixtureValue(result.state.pirates!.factions[current.id]).shipIds.map(id => fixtureValue(result.state.units[id]).type);
 
     expect(types).toContain('pirate_mothership');
     expect(types).toContain('pirate_frigate');
@@ -401,7 +402,7 @@ describe('completed-round pirate coordinator', () => {
   it('defers maritime-stage reinforcement when no legal water placement exists', () => {
     const state = fixture();
     state.pirates!.nextSpawnCheckTurn = 99;
-    state.civilizations.player.techState.completed = ['galleys', 'navigation'];
+    fixtureValue(state.civilizations.player).techState.completed = ['galleys', 'navigation'];
     for (const tile of Object.values(state.map.tiles)) tile.terrain = 'plains';
     addUnit(state, 'old-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
     const current = faction({
@@ -414,14 +415,14 @@ describe('completed-round pirate coordinator', () => {
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
-    expect(result.state.pirates!.factions[current.id].maritimeStage).toBe(1);
-    expect(result.state.pirates!.factions[current.id].shipIds).toEqual(['old-galley']);
+    expect(fixtureValue(result.state.pirates!.factions[current.id]).maritimeStage).toBe(1);
+    expect(fixtureValue(result.state.pirates!.factions[current.id]).shipIds).toEqual(['old-galley']);
   });
 
   it('does not enter blockading behavior before maritime Stage 2', () => {
     const state = fixture();
     state.pirates!.nextSpawnCheckTurn = 99;
-    state.civilizations.player.techState.completed = ['galleys'];
+    fixtureValue(state.civilizations.player).techState.completed = ['galleys'];
     addUnit(state, 'galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
     const current = faction({
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
@@ -431,7 +432,7 @@ describe('completed-round pirate coordinator', () => {
     current.behavior = 'raiding';
     state.pirates!.factions[current.id] = current;
 
-    expect(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id].behavior)
+    expect(fixtureValue(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id]).behavior)
       .toBe('raiding');
   });
 
@@ -447,7 +448,7 @@ describe('completed-round pirate coordinator', () => {
     current.behavior = 'blockading';
     state.pirates!.factions[current.id] = current;
 
-    expect(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id].behavior)
+    expect(fixtureValue(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id]).behavior)
       .toBe('besieging');
   });
 
@@ -463,15 +464,15 @@ describe('completed-round pirate coordinator', () => {
     current.behavior = 'blockading';
     state.pirates!.factions[current.id] = current;
 
-    expect(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id].behavior)
+    expect(fixtureValue(processPiratesForCompletedRound(state, new EventBus()).state.pirates!.factions[current.id]).behavior)
       .not.toBe('besieging');
   });
 
   it('activates a legacy campaign past Galleys and warns each viewer once without consuming a spawn check', () => {
     const state = fixture();
     state.pirates = createEmptyPirateState();
-    state.civilizations.player.techState.completed.push('galleys');
-    state.civilizations['ai-1'].techState.completed.push('galleys');
+    fixtureValue(state.civilizations.player).techState.completed.push('galleys');
+    fixtureValue(state.civilizations['ai-1']).techState.completed.push('galleys');
 
     const first = processPiratesForCompletedRound(state, new EventBus());
     const replay = processPiratesForCompletedRound(first.state, new EventBus());
@@ -479,23 +480,23 @@ describe('completed-round pirate coordinator', () => {
     expect(first.state.pirates!.activatedTurn).toBe(12);
     expect(first.state.pirates!.nextSpawnCheckTurn).toBe(16);
     expect(first.state.pirates!.activationWarningDeliveredByCiv).toEqual({ player: true, 'ai-1': true });
-    expect(first.state.notificationLog!.player.filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
-    expect(replay.state.notificationLog!.player.filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
+    expect(fixtureValue(first.state.notificationLog!.player).filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
+    expect(fixtureValue(replay.state.notificationLog!.player).filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
     expect(replay.state.pirates!.nextSpawnCheckTurn).toBe(16);
   });
 
   it('does not recreate activation-warning state for an eliminated civilization', () => {
     const state = fixture();
     state.pirates = createEmptyPirateState();
-    state.civilizations.player.techState.completed.push('galleys');
-    state.civilizations['ai-1'].isEliminated = true;
+    fixtureValue(state.civilizations.player).techState.completed.push('galleys');
+    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
     const original = structuredClone(state);
     const first = processPiratesForCompletedRound(state, new EventBus()).state;
     const repeated = processPiratesForCompletedRound(first, new EventBus()).state;
     expect(first.pirates!.activationWarningDeliveredByCiv).toEqual({ player: true });
     expect(repeated.pirates!.activationWarningDeliveredByCiv).toEqual({ player: true });
     expect(first.notificationLog?.['ai-1'] ?? []).toEqual([]);
-    expect(repeated.notificationLog?.player.filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
+    expect(fixtureValue(repeated.notificationLog?.player).filter(entry => /pirate waters/i.test(entry.message))).toHaveLength(1);
     expect(state).toEqual(original);
   });
 
@@ -529,7 +530,7 @@ describe('completed-round pirate coordinator', () => {
     const state = fixture();
     addUnit(state, 'flagship', 'pirate_frigate', 'pirate-1', { q: 5, r: 3 });
     addUnit(state, 'target', 'galley', 'player', { q: 5, r: 1 });
-    state.civilizations.player.units = ['target'];
+    fixtureValue(state.civilizations.player).units = ['target'];
     state.pirates!.factions['pirate-1'] = faction({
       kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: {
         lastRelocatedRound: null,
@@ -542,14 +543,14 @@ describe('completed-round pirate coordinator', () => {
     expect(result.facts.movements.some(movement => movement.unitId === 'flagship')).toBe(true);
     expect(result.facts.attacks).toEqual([]);
     expect(result.state.units.flagship).toMatchObject({ hasActed: true, movementPointsLeft: 0 });
-    expect(result.state.units.target.health).toBe(100);
+    expect(fixtureValue(result.state.units.target).health).toBe(100);
   });
 
   it('emits canonical combat results so visible pirate attacks animate through the shared path', () => {
     const state = fixture();
     addUnit(state, 'raider', 'pirate_frigate', 'pirate-1', { q: 5, r: 3 });
     addUnit(state, 'target', 'galley', 'player', { q: 5, r: 2 });
-    state.civilizations.player.units = ['target'];
+    fixtureValue(state.civilizations.player).units = ['target'];
     state.pirates!.factions['pirate-1'] = faction({
       kind: 'coastal-enclave', position: { q: 1, r: 1 }, integrity: 100, maxIntegrity: 100,
     }, ['raider']);
@@ -580,8 +581,8 @@ describe('completed-round pirate coordinator', () => {
     const first = processPiratesForCompletedRound(state, new EventBus());
     const replay = processPiratesForCompletedRound(first.state, new EventBus());
 
-    expect(first.state.pirates!.factions[current.id].tributeByCiv.player).toBeUndefined();
-    expect(first.state.pirates!.factions[current.id].contract).toBeNull();
+    expect(fixtureValue(first.state.pirates!.factions[current.id]).tributeByCiv.player).toBeUndefined();
+    expect(fixtureValue(first.state.pirates!.factions[current.id]).contract).toBeNull();
     expect(first.economyModifiers.plunderByCiv.player).toBe(12);
     expect(replay.events.filter(event => event.type === 'activated')).toHaveLength(0);
   });
@@ -669,7 +670,7 @@ describe('pirate naval siege (#522)', () => {
   it('sacks (never destroys) a civ\'s last remaining city even past the destruction era', () => {
     const state = siegeReadyState(2);
     state.era = 12;
-    state.civilizations.player.techState.completed = completedTechsForEra(12);
+    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(12);
     state.opponentChallenge = 'veteran';
 
     const result = processPiratesForCompletedRound(state, new EventBus());
@@ -682,10 +683,10 @@ describe('pirate naval siege (#522)', () => {
   it('destroys a non-last city past the destruction era and emits pirate:city-destroyed', () => {
     const state = siegeReadyState(2);
     state.era = 12;
-    state.civilizations.player.techState.completed = completedTechsForEra(12);
+    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(12);
     state.opponentChallenge = 'veteran';
     state.cities.second = { ...state.cities.port!, id: 'second', hp: 100, position: { q: 8, r: 8 } };
-    state.civilizations.player.cities = ['port', 'second'];
+    fixtureValue(state.civilizations.player).cities = ['port', 'second'];
 
     const bus = new EventBus();
     const destroyedEvents: Array<{ cityId: string; ownerId: string; factionId: string }> = [];
@@ -705,12 +706,12 @@ describe('pirate naval siege (#522)', () => {
   it('destroys a non-last city even when the owner roster is stale and lists only one (#1274)', () => {
     const state = siegeReadyState(2);
     state.era = 12;
-    state.civilizations.player.techState.completed = completedTechsForEra(12);
+    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(12);
     state.opponentChallenge = 'veteran';
     // Authoritative ownership: the player owns TWO cities (port + second)...
     state.cities.second = { ...state.cities.port!, id: 'second', hp: 100, position: { q: 8, r: 8 } };
     // ...but the denormalized roster is stale and lists only the besieged one.
-    state.civilizations.player.cities = ['port'];
+    fixtureValue(state.civilizations.player).cities = ['port'];
 
     const bus = new EventBus();
     const destroyedEvents: Array<{ cityId: string }> = [];
@@ -725,11 +726,11 @@ describe('pirate naval siege (#522)', () => {
   it('sacks the authoritative last city even when the owner roster overcounts (#1274)', () => {
     const state = siegeReadyState(2);
     state.era = 12;
-    state.civilizations.player.techState.completed = completedTechsForEra(12);
+    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(12);
     state.opponentChallenge = 'veteran';
     // Authoritative ownership: the player owns ONLY port...
     // ...but the roster overcounts with a city that no longer exists.
-    state.civilizations.player.cities = ['port', 'ghost'];
+    fixtureValue(state.civilizations.player).cities = ['port', 'ghost'];
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
@@ -763,7 +764,7 @@ describe('pirate naval siege (#522)', () => {
     // 'player' and 'ai-1' are marked human here to model a hot-seat game; a bug that
     // scoped this per-human-turn instead of per-round would double the streak/damage.
     const state = siegeReadyState(100);
-    state.civilizations.player.isHuman = true;
+    fixtureValue(state.civilizations.player).isHuman = true;
     state.civilizations['ai-1']!.isHuman = true;
 
     const result = processPiratesForCompletedRound(state, new EventBus());
@@ -776,7 +777,7 @@ describe('pirate naval siege (#522)', () => {
     const state = fixture();
     addCity(state);
     state.cities.port = { ...state.cities.port!, owner: 'ai-1', hp: 2 };
-    state.civilizations.player.cities = [];
+    fixtureValue(state.civilizations.player).cities = [];
     state.civilizations['ai-1']!.cities = ['port'];
     addUnit(state, 'ship-a', 'pirate_frigate', 'pirate-1', { q: 5, r: 3 });
     // #751: pirate_corsair is coastal-only; this fixture's map is all-ocean apart from the
@@ -872,7 +873,7 @@ describe('AI pirate pressure eligibility (#528 MR2 Task 2.2)', () => {
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
-    expect(result.state.pirates!.factions['pirate-1'].intent).toMatchObject({ targetCivId: 'ai-1' });
+    expect(fixtureValue(result.state.pirates!.factions['pirate-1']).intent).toMatchObject({ targetCivId: 'ai-1' });
     expect(result.state.opponentAI!.pressureByCiv['ai-1']?.activeIndependentThreatIds)
       .toEqual(['pirate:pirate-1']);
   });
@@ -883,7 +884,7 @@ describe('AI pirate pressure eligibility (#528 MR2 Task 2.2)', () => {
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
-    expect(result.state.pirates!.factions['pirate-1'].intent).toMatchObject({ targetCivId: 'ai-1' });
+    expect(fixtureValue(result.state.pirates!.factions['pirate-1']).intent).toMatchObject({ targetCivId: 'ai-1' });
     expect(result.state.opponentAI!.pressureByCiv['ai-1']?.activeIndependentThreatIds ?? [])
       .toEqual([]);
   });

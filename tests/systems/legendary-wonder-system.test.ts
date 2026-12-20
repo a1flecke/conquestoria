@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, LegendaryWonderProject } from '@/core/types';
 import {
@@ -34,15 +35,15 @@ describe('legendary-wonder-system', () => {
       completedTechs: ['algorithmic-accountability', 'machine-ethics'],
     });
     const secondCity = {
-      ...state.cities['city-river'],
+      ...fixtureValue(state.cities['city-river']),
       id: 'city-commons-second',
       name: 'Second Commons City',
       position: { q: 3, r: 2 },
       buildings: [],
     };
     state.cities[secondCity.id] = secondCity;
-    state.civilizations.player.cities.push(secondCity.id);
-    state.cities['city-river'].buildings = ['ai_safety_institute'];
+    fixtureValue(state.civilizations.player).cities.push(secondCity.id);
+    fixtureValue(state.cities['city-river']).buildings = ['ai_safety_institute'];
     const definition = getLegendaryWonderDefinition('open-intelligence-commons')!;
     state.legendaryWonderProjects!['open-intelligence-commons:player:city-river'] = {
       wonderId: definition.id,
@@ -59,12 +60,12 @@ describe('legendary-wonder-system', () => {
     };
 
     const oneInstitute = tickLegendaryWonderProjects(state, new EventBus());
-    expect(oneInstitute.legendaryWonderProjects!['open-intelligence-commons:player:city-river']
+    expect(fixtureValue(oneInstitute.legendaryWonderProjects!['open-intelligence-commons:player:city-river'])
       .questSteps.find(step => step.id === 'safety-institutes')?.completed).toBe(false);
 
-    oneInstitute.cities[secondCity.id].buildings = ['ai_safety_institute'];
+    fixtureValue(oneInstitute.cities[secondCity.id]).buildings = ['ai_safety_institute'];
     const twoInstitutes = tickLegendaryWonderProjects(oneInstitute, new EventBus());
-    expect(twoInstitutes.legendaryWonderProjects!['open-intelligence-commons:player:city-river']
+    expect(fixtureValue(twoInstitutes.legendaryWonderProjects!['open-intelligence-commons:player:city-river'])
       .questSteps.find(step => step.id === 'safety-institutes')?.completed).toBe(true);
   });
 
@@ -73,14 +74,14 @@ describe('legendary-wonder-system', () => {
     const bus = new EventBus();
     const lostEvents: Array<{ civId: string; cityId: string; wonderId: string; goldRefund: number; transferableProduction: number }> = [];
     bus.on('wonder:legendary-lost', event => lostEvents.push(event));
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi', 'granary'];
-    state.cities['city-river'].productionProgress = 9;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi', 'granary'];
+    fixtureValue(state.cities['city-river']).productionProgress = 9;
     state.map.tiles['2,3']!.resource = null;
 
     const result = reconcileLegendaryWonderAvailability(state, bus);
 
-    expect(result.cities['city-river'].productionQueue).toEqual(['granary']);
+    expect(fixtureValue(result.cities['city-river']).productionQueue).toEqual(['granary']);
     expect(lostEvents).toContainEqual({
       civId: 'player', cityId: 'city-river', wonderId: 'oracle-of-delphi', goldRefund: 4, transferableProduction: 0,
     });
@@ -102,15 +103,15 @@ describe('legendary-wonder-system', () => {
 
   it('scraps invalid construction with a half-production gold refund and preserves the queue tail', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2, resources: ['stone'] });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi', 'granary'];
-    state.cities['city-river'].productionProgress = 9;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi', 'granary'];
+    fixtureValue(state.cities['city-river']).productionProgress = 9;
 
     const result = scrapLegendaryWonderConstruction(state, 'oracle-of-delphi', 'required-resource-lost');
 
-    expect(result.civilizations.player.gold).toBe(state.civilizations.player.gold + 4);
-    expect(result.cities['city-river'].productionQueue).toEqual(['granary']);
-    expect(result.cities['city-river'].productionProgress).toBe(0);
+    expect(fixtureValue(result.civilizations.player).gold).toBe(fixtureValue(state.civilizations.player).gold + 4);
+    expect(fixtureValue(result.cities['city-river']).productionQueue).toEqual(['granary']);
+    expect(fixtureValue(result.cities['city-river']).productionProgress).toBe(0);
     expect(result.legendaryWonderProjects!['oracle-of-delphi']).toMatchObject({
       phase: 'ready_to_build', investedProduction: 0, transferableProduction: 0,
     });
@@ -124,9 +125,9 @@ describe('legendary-wonder-system', () => {
       questSteps: [],
     };
     // A real city-center source, not the retired purchased-access list (#1516 MR19).
-    const center = state.cities['city-river'].position;
+    const center = fixtureValue(state.cities['city-river']).position;
     state.map.tiles[`${center.q},${center.r}`] = {
-      ...state.map.tiles[`${center.q},${center.r}`],
+      ...fixtureValue(state.map.tiles[`${center.q},${center.r}`]),
       resource: 'iron',
     };
 
@@ -135,9 +136,9 @@ describe('legendary-wonder-system', () => {
     expect(inland.blockers).toContainEqual({ kind: 'city-requirement', requirement: 'coastal' });
     expect(inland.blockers).not.toContainEqual(expect.objectContaining({ kind: 'resource', resource: 'iron' }));
 
-    state.cities['city-river'].ownedTiles.push({ q: 2, r: 1 });
+    fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
     state.map.tiles['2,1'] = {
-      ...state.map.tiles['2,2'], coord: { q: 2, r: 1 }, terrain: 'coast',
+      ...fixtureValue(state.map.tiles['2,2']), coord: { q: 2, r: 1 }, terrain: 'coast',
     };
     expect(getLegendaryWonderEligibility(state, 'player', 'city-river', definition).buildable).toBe(true);
   });
@@ -164,7 +165,7 @@ describe('legendary-wonder-system', () => {
     const sanitized = sanitizeLegendaryWonderIntel(state);
 
     expect(sanitized.player).toHaveLength(1);
-    expect(sanitized.player[0]).toMatchObject({
+    expect(fixtureValue(sanitized.player)[0]).toMatchObject({
       kind: 'started',
       eventId: 'started:grand-canal:rival:rival-city:41',
       cityName: 'Rival Harbor',
@@ -233,7 +234,7 @@ describe('legendary-wonder-system', () => {
     });
 
     expect(third.player).toHaveLength(2);
-    expect(third.player.map(entry => entry.kind)).toEqual(['started', 'completed']);
+    expect(fixtureValue(third.player).map(entry => entry.kind)).toEqual(['started', 'completed']);
   });
 
   it('seeds the full approved legendary wonder roster for a newly founded city', () => {
@@ -285,12 +286,12 @@ describe('legendary-wonder-system', () => {
       },
     };
     state.cities['late-city'] = {
-      ...state.cities['city-river'],
+      ...fixtureValue(state.cities['city-river']),
       id: 'late-city',
       name: 'Late City',
       owner: 'player',
     };
-    state.civilizations.player.cities.push('late-city');
+    fixtureValue(state.civilizations.player).cities.push('late-city');
     state.legendaryWonderProjects!['oracle-of-delphi:player:late-city'] = {
       wonderId: 'oracle-of-delphi',
       ownerId: 'player',
@@ -354,11 +355,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('manhattan-project');
 
-    state.civilizations.player.techState.completed.push('nuclear-weapons');
+    fixtureValue(state.civilizations.player).techState.completed.push('nuclear-weapons');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('manhattan-project');
 
-    state.civilizations.player.techState.completed.push('nuclear-physics');
+    fixtureValue(state.civilizations.player).techState.completed.push('nuclear-physics');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('manhattan-project');
@@ -373,11 +374,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('internet');
 
-    state.civilizations.player.techState.completed.push('arpanet');
+    fixtureValue(state.civilizations.player).techState.completed.push('arpanet');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('internet');
 
-    state.civilizations.player.techState.completed.push('satellite-television');
+    fixtureValue(state.civilizations.player).techState.completed.push('satellite-television');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('internet');
@@ -449,7 +450,7 @@ describe('legendary-wonder-system', () => {
       resources: [],
     });
     state.era = 2;
-    state.map.tiles['2,3'] = { ...state.map.tiles['2,3'], terrain: 'coast' };
+    state.map.tiles['2,3'] = { ...fixtureValue(state.map.tiles['2,3']), terrain: 'coast' };
 
     const eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
@@ -474,7 +475,7 @@ describe('legendary-wonder-system', () => {
       resources: ['stone'],
     });
     state.era = 1;
-    state.cities['city-river'].buildings = ['shrine', 'workshop'];
+    fixtureValue(state.cities['city-river']).buildings = ['shrine', 'workshop'];
     state.legendaryWonderProjects = state.legendaryWonderProjects ?? {};
     state.legendaryWonderProjects['standing-stones'] = {
       wonderId: 'standing-stones',
@@ -501,9 +502,9 @@ describe('legendary-wonder-system', () => {
       resources: [],
     });
     // storm-signal-spire also requires a coastal city.
-    state.cities['city-river'].ownedTiles.push({ q: 2, r: 1 });
+    fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
     state.map.tiles['2,1'] = {
-      ...state.map.tiles['2,2'],
+      ...fixtureValue(state.map.tiles['2,2']),
       coord: { q: 2, r: 1 },
       terrain: 'coast',
       owner: 'player',
@@ -512,11 +513,11 @@ describe('legendary-wonder-system', () => {
     let eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('storm-signal-spire');
 
-    state.civilizations.player.techState.completed.push('radio-broadcast');
+    fixtureValue(state.civilizations.player).techState.completed.push('radio-broadcast');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
     expect(eligible).not.toContain('storm-signal-spire');
 
-    state.civilizations.player.techState.completed.push('wireless-telegraph');
+    fixtureValue(state.civilizations.player).techState.completed.push('wireless-telegraph');
     eligible = getEligibleLegendaryWonders(state, 'player', 'city-river');
 
     expect(eligible).toContain('storm-signal-spire');
@@ -527,7 +528,7 @@ describe('legendary-wonder-system', () => {
     // must only gate STARTING a new project, never a project already past questing.
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
     state.legendaryWonderProjects!['oracle-of-delphi'] = {
-      ...state.legendaryWonderProjects!['oracle-of-delphi'],
+      ...fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']),
       phase: 'building',
       investedProduction: 40,
     };
@@ -572,9 +573,9 @@ describe('legendary-wonder-system', () => {
       oracleStepsCompleted: 2,
     });
     state.turn = 41;
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 120;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 120;
     const events: Array<{ civId: string; cityId: string; wonderId: string; turnCompleted: number }> = [];
     const bus = new EventBus();
     bus.on('wonder:legendary-completed', event => events.push(event));
@@ -592,29 +593,29 @@ describe('legendary-wonder-system', () => {
       resources: ['stone'],
       oracleStepsCompleted: 2,
     });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 120;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 120;
     // Fixture prerequisite: the completing civ has no active research project.
-    expect(state.civilizations.player.techState.currentResearch).toBeNull();
-    const goldBefore = state.civilizations.player.gold;
+    expect(fixtureValue(state.civilizations.player).techState.currentResearch).toBeNull();
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
 
     // The Oracle's +60 instant research has no project to speed up, so it pays its
     // weight in gold — the same fallback a natural-wonder discovery uses — instead of
     // banking progress that startResearch later wipes.
-    expect(result.civilizations.player.gold).toBe(goldBefore + 60);
-    expect(result.civilizations.player.techState.researchProgress).toBe(0);
+    expect(fixtureValue(result.civilizations.player).gold).toBe(goldBefore + 60);
+    expect(fixtureValue(result.civilizations.player).techState.researchProgress).toBe(0);
   });
 
   it('records completed rival wonder intel for human viewers who know the completing rival', () => {
     const state = makeLegendaryWonderFixture();
     state.turn = 58;
-    state.civilizations.player.knownCivilizations = ['rival'];
-    state.civilizations.rival.knownCivilizations = ['player'];
+    fixtureValue(state.civilizations.player).knownCivilizations = ['rival'];
+    fixtureValue(state.civilizations.rival).knownCivilizations = ['player'];
     state.cities['city-rival'] = {
-      ...state.cities['city-rival'],
+      ...fixtureValue(state.cities['city-rival']),
       name: 'Rival Harbor',
       productionQueue: ['legendary:oracle-of-delphi'],
       productionProgress: 999,
@@ -647,10 +648,10 @@ describe('legendary-wonder-system', () => {
   it('does not record completed rival wonder intel for human viewers who do not know the completing rival', () => {
     const state = makeLegendaryWonderFixture();
     state.turn = 58;
-    state.civilizations.player.knownCivilizations = [];
-    state.civilizations.rival.knownCivilizations = [];
+    fixtureValue(state.civilizations.player).knownCivilizations = [];
+    fixtureValue(state.civilizations.rival).knownCivilizations = [];
     state.cities['city-rival'] = {
-      ...state.cities['city-rival'],
+      ...fixtureValue(state.cities['city-rival']),
       name: 'Rival Harbor',
       productionQueue: ['legendary:oracle-of-delphi'],
       productionProgress: 999,
@@ -675,9 +676,9 @@ describe('legendary-wonder-system', () => {
   it('records separate completed rival wonder intel for each known human hot-seat viewer', () => {
     const state = makeLegendaryWonderFixture();
     state.turn = 58;
-    state.civilizations.player.knownCivilizations = ['rival'];
+    fixtureValue(state.civilizations.player).knownCivilizations = ['rival'];
     state.civilizations['player-2'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'player-2',
       name: 'Second Player',
       isHuman: true,
@@ -685,9 +686,9 @@ describe('legendary-wonder-system', () => {
       units: [],
       knownCivilizations: ['rival'],
     };
-    state.civilizations.rival.knownCivilizations = ['player', 'player-2'];
+    fixtureValue(state.civilizations.rival).knownCivilizations = ['player', 'player-2'];
     state.cities['city-rival'] = {
-      ...state.cities['city-rival'],
+      ...fixtureValue(state.cities['city-rival']),
       name: 'Rival Harbor',
       productionQueue: ['legendary:oracle-of-delphi'],
       productionProgress: 999,
@@ -719,10 +720,10 @@ describe('legendary-wonder-system', () => {
   it('does not record completed wonder intel as rival intel for the completing human civ', () => {
     const state = makeLegendaryWonderFixture();
     state.turn = 58;
-    state.civilizations.player.knownCivilizations = ['rival'];
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 999;
+    fixtureValue(state.civilizations.player).knownCivilizations = ['rival'];
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 999;
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
 
@@ -732,11 +733,11 @@ describe('legendary-wonder-system', () => {
 
   it('moves a ready project into the building phase when construction starts', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2, resources: ['stone'] });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
 
     const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi');
 
-    expect(result.legendaryWonderProjects!['oracle-of-delphi'].phase).toBe('building');
+    expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).phase).toBe('building');
   });
 
   it('does not start a stale ready project when current resources no longer satisfy eligibility', () => {
@@ -745,18 +746,18 @@ describe('legendary-wonder-system', () => {
       resources: [],
       oracleStepsCompleted: 2,
     });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
 
     const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi');
 
-    expect(result.legendaryWonderProjects!['oracle-of-delphi'].phase).toBe('ready_to_build');
-    expect(result.cities['city-river'].productionQueue).toEqual([]);
+    expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).phase).toBe('ready_to_build');
+    expect(fixtureValue(result.cities['city-river']).productionQueue).toEqual([]);
   });
 
   it('does not allow the same civilization to start the same wonder in two cities', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2, resources: ['stone'] });
     state.cities['city-second'] = {
-      ...state.cities['city-river'],
+      ...fixtureValue(state.cities['city-river']),
       id: 'city-second',
       name: 'Second City',
       owner: 'player',
@@ -764,11 +765,11 @@ describe('legendary-wonder-system', () => {
       ownedTiles: [{ q: 3, r: 2 }],
     };
     state.map.tiles['3,2'] = {
-      ...state.map.tiles['2,2'],
+      ...fixtureValue(state.map.tiles['2,2']),
       coord: { q: 3, r: 2 },
       owner: 'player',
     };
-    state.civilizations.player.cities.push('city-second');
+    fixtureValue(state.civilizations.player).cities.push('city-second');
 
     const seededState = initializeLegendaryWonderProjectsForCity(state, 'player', 'city-second');
     const riverProject = Object.entries(seededState.legendaryWonderProjects ?? {}).find(([, project]) =>
@@ -801,9 +802,9 @@ describe('legendary-wonder-system', () => {
     );
 
     expect(buildingProjects).toHaveLength(1);
-    expect(buildingProjects[0].cityId).toBe('city-river');
-    expect(firstStart.cities['city-river'].productionQueue).toEqual(['legendary:oracle-of-delphi']);
-    expect(secondStart.cities['city-second'].productionQueue).toEqual([]);
+    expect(fixtureValue(buildingProjects[0]).cityId).toBe('city-river');
+    expect(fixtureValue(firstStart.cities['city-river']).productionQueue).toEqual(['legendary:oracle-of-delphi']);
+    expect(fixtureValue(secondStart.cities['city-second']).productionQueue).toEqual([]);
   });
 
   it('surfaces a build-start event to observers with stationed spies in the target city', () => {
@@ -811,7 +812,7 @@ describe('legendary-wonder-system', () => {
     const bus = new EventBus();
     const revealedEvents: Array<{ observerId: string; civId: string; cityId: string; wonderId: string }> = [];
     bus.on('wonder:legendary-race-revealed', event => revealedEvents.push(event));
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
     state.pendingEvents = {};
     state.espionage = {
       player: { spies: {}, maxSpies: 1, counterIntelligence: {} },
@@ -874,8 +875,8 @@ describe('legendary-wonder-system', () => {
         wonderId: 'oracle-of-delphi',
         civId: 'player',
         cityId: 'city-river',
-        cityName: state.cities['city-river'].name,
-        coord: state.cities['city-river'].position,
+        cityName: fixtureValue(state.cities['city-river']).name,
+        coord: fixtureValue(state.cities['city-river']).position,
         learnedTurn: state.turn,
         source: 'spy-location',
       }),
@@ -929,12 +930,12 @@ describe('legendary-wonder-system', () => {
 
   it('preserves every queued city item when a legendary wonder starts, even from a full queue', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2, resources: ['stone'] });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
-    state.cities['city-river'].productionQueue = ['library', 'warrior', 'worker', 'shrine'];
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    fixtureValue(state.cities['city-river']).productionQueue = ['library', 'warrior', 'worker', 'shrine'];
 
     const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi', new EventBus());
 
-    expect(result.cities['city-river'].productionQueue).toEqual([
+    expect(fixtureValue(result.cities['city-river']).productionQueue).toEqual([
       'legendary:oracle-of-delphi',
       'library',
       'warrior',
@@ -945,33 +946,33 @@ describe('legendary-wonder-system', () => {
 
   it('tracks invested production from the active city queue while a legendary wonder is building', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2 });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 40;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 40;
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
 
-    expect(result.legendaryWonderProjects!['oracle-of-delphi'].investedProduction).toBe(40);
+    expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).investedProduction).toBe(40);
   });
 
   it('resolves the race globally when one civ completes a legendary wonder', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2, resources: ['stone'] });
-    state.legendaryWonderProjects!['grand-canal'].phase = 'building';
-    state.legendaryWonderProjects!['grand-canal'].investedProduction = 145;
-    state.cities['city-river'].productionQueue = ['legendary:grand-canal'];
-    state.cities['city-river'].productionProgress = 150;
-    state.cities['city-rival'].productionQueue = ['legendary:grand-canal'];
-    state.cities['city-rival'].productionProgress = 90;
-    state.legendaryWonderProjects!['grand-canal-rival'].investedProduction = 90;
+    fixtureValue(state.legendaryWonderProjects!['grand-canal']).phase = 'building';
+    fixtureValue(state.legendaryWonderProjects!['grand-canal']).investedProduction = 145;
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:grand-canal'];
+    fixtureValue(state.cities['city-river']).productionProgress = 150;
+    fixtureValue(state.cities['city-rival']).productionQueue = ['legendary:grand-canal'];
+    fixtureValue(state.cities['city-rival']).productionProgress = 90;
+    fixtureValue(state.legendaryWonderProjects!['grand-canal-rival']).investedProduction = 90;
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
 
-    expect(result.legendaryWonderProjects!['grand-canal'].phase).toBe('completed');
-    expect(result.legendaryWonderProjects!['grand-canal-rival'].phase).toBe('lost_race');
-    expect(result.legendaryWonderProjects!['grand-canal-rival'].transferableProduction).toBe(0);
-    expect(result.cities['city-rival'].productionQueue).toEqual([]);
-    expect(result.cities['city-rival'].productionProgress).toBe(0);
-    expect(result.civilizations.rival.gold).toBe(245);
+    expect(fixtureValue(result.legendaryWonderProjects!['grand-canal']).phase).toBe('completed');
+    expect(fixtureValue(result.legendaryWonderProjects!['grand-canal-rival']).phase).toBe('lost_race');
+    expect(fixtureValue(result.legendaryWonderProjects!['grand-canal-rival']).transferableProduction).toBe(0);
+    expect(fixtureValue(result.cities['city-rival']).productionQueue).toEqual([]);
+    expect(fixtureValue(result.cities['city-rival']).productionProgress).toBe(0);
+    expect(fixtureValue(result.civilizations.rival).gold).toBe(245);
   });
 
   it('applies the winning wonder reward when construction completes', () => {
@@ -980,15 +981,15 @@ describe('legendary-wonder-system', () => {
     // channel a player actually receives (with no research it pays gold instead —
     // covered by its own test). bronze-working costs 85, above the 60-point reward,
     // so the grant accumulates as progress instead of completing the tech.
-    state.civilizations.player.techState = startResearch(state.civilizations.player.techState, 'bronze-working');
-    const progressBefore = state.civilizations.player.techState.researchProgress;
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 120;
+    fixtureValue(state.civilizations.player).techState = startResearch(fixtureValue(state.civilizations.player).techState, 'bronze-working');
+    const progressBefore = fixtureValue(state.civilizations.player).techState.researchProgress;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 120;
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
 
-    expect(result.civilizations.player.techState.researchProgress).toBeGreaterThan(progressBefore);
+    expect(fixtureValue(result.civilizations.player).techState.researchProgress).toBeGreaterThan(progressBefore);
     expect(result.completedLegendaryWonders?.['oracle-of-delphi']?.ownerId).toBe('player');
   });
 
@@ -1026,11 +1027,11 @@ describe('legendary-wonder-system', () => {
       resources: ['stone'],
     });
 
-    state.cities['city-river'].buildings = ['granary'];
-    state.cities['city-river'].population = 7;
-    state.cities['city-rival'].owner = 'player';
-    state.cities['city-rival'].buildings = ['granary', 'market', 'library'];
-    state.civilizations.player.cities = ['city-river', 'city-rival'];
+    fixtureValue(state.cities['city-river']).buildings = ['granary'];
+    fixtureValue(state.cities['city-river']).population = 7;
+    fixtureValue(state.cities['city-rival']).owner = 'player';
+    fixtureValue(state.cities['city-rival']).buildings = ['granary', 'market', 'library'];
+    fixtureValue(state.civilizations.player).cities = ['city-river', 'city-rival'];
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const grandCanal = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
@@ -1045,10 +1046,10 @@ describe('legendary-wonder-system', () => {
       completedTechs: ['irrigation', 'masonry'],
     });
 
-    state.cities['city-river'].buildings = ['granary', 'shrine', 'market'];
-    state.cities['city-rival'].owner = 'player';
-    state.cities['city-rival'].buildings = ['granary', 'library', 'market'];
-    state.civilizations.player.cities = ['city-river', 'city-rival'];
+    fixtureValue(state.cities['city-river']).buildings = ['granary', 'shrine', 'market'];
+    fixtureValue(state.cities['city-rival']).owner = 'player';
+    fixtureValue(state.cities['city-rival']).buildings = ['granary', 'library', 'market'];
+    fixtureValue(state.civilizations.player).cities = ['city-river', 'city-rival'];
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const moonwell = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
@@ -1186,16 +1187,16 @@ describe('legendary-wonder-system', () => {
 
   it('preserves existing city production when starting a wonder build', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2, resources: ['stone'] });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
-    state.cities['city-river'].productionQueue = ['library', 'warrior'];
-    state.cities['city-river'].productionProgress = 35;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    fixtureValue(state.cities['city-river']).productionQueue = ['library', 'warrior'];
+    fixtureValue(state.cities['city-river']).productionProgress = 35;
 
     const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi');
 
-    expect(result.legendaryWonderProjects!['oracle-of-delphi'].phase).toBe('building');
-    expect(result.legendaryWonderProjects!['oracle-of-delphi'].investedProduction).toBe(35);
-    expect(result.legendaryWonderProjects!['oracle-of-delphi'].transferableProduction).toBe(0);
-    expect(result.cities['city-river'].productionQueue).toEqual(['legendary:oracle-of-delphi', 'library', 'warrior']);
+    expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).phase).toBe('building');
+    expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).investedProduction).toBe(35);
+    expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).transferableProduction).toBe(0);
+    expect(fixtureValue(result.cities['city-river']).productionQueue).toEqual(['legendary:oracle-of-delphi', 'library', 'warrior']);
   });
 
   it('exposes passive city and civ bonuses from completed legendary wonders', () => {
@@ -1232,10 +1233,10 @@ describe('legendary-wonder-system', () => {
 
   it('keeps legendary wonder invested production in sync when sabotage hits the active build', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2 });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    state.legendaryWonderProjects!['oracle-of-delphi'].investedProduction = 40;
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 40;
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).investedProduction = 40;
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 40;
     state.civilizations.observer = {
       id: 'observer',
       name: 'Observer',
@@ -1293,7 +1294,7 @@ describe('legendary-wonder-system', () => {
       const attempt = structuredClone(state);
       attempt.turn = turn;
       const result = processEspionageTurn(attempt, new EventBus());
-      if (result.cities['city-river'].productionProgress < 40) {
+      if (fixtureValue(result.cities['city-river']).productionProgress < 40) {
         sabotagedState = result;
         sabotageSucceeded = true;
         break;
@@ -1301,8 +1302,8 @@ describe('legendary-wonder-system', () => {
     }
 
     expect(sabotageSucceeded).toBe(true);
-    expect(sabotagedState.legendaryWonderProjects!['oracle-of-delphi'].investedProduction)
-      .toBe(sabotagedState.cities['city-river'].productionProgress);
+    expect(fixtureValue(sabotagedState.legendaryWonderProjects!['oracle-of-delphi']).investedProduction)
+      .toBe(fixtureValue(sabotagedState.cities['city-river']).productionProgress);
   });
 
   it('uses live city production when resolving a lost wonder race', () => {
@@ -1312,13 +1313,13 @@ describe('legendary-wonder-system', () => {
     bus.on('wonder:legendary-lost', event => lostEvents.push(event));
 
     state.legendaryWonderProjects!['oracle-of-delphi'] = {
-      ...state.legendaryWonderProjects!['oracle-of-delphi'],
+      ...fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']),
       phase: 'building',
       investedProduction: 110,
-      questSteps: state.legendaryWonderProjects!['oracle-of-delphi'].questSteps.map(step => ({ ...step, completed: true })),
+      questSteps: fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).questSteps.map(step => ({ ...step, completed: true })),
     };
-    state.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-river'].productionProgress = 120;
+    fixtureValue(state.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-river']).productionProgress = 120;
     state.legendaryWonderProjects!['oracle-rival'] = {
       wonderId: 'oracle-of-delphi',
       ownerId: 'rival',
@@ -1326,10 +1327,10 @@ describe('legendary-wonder-system', () => {
       phase: 'building',
       investedProduction: 0,
       transferableProduction: 0,
-      questSteps: state.legendaryWonderProjects!['oracle-of-delphi'].questSteps.map(step => ({ ...step, completed: true })),
+      questSteps: fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).questSteps.map(step => ({ ...step, completed: true })),
     };
-    state.cities['city-rival'].productionQueue = ['legendary:oracle-of-delphi'];
-    state.cities['city-rival'].productionProgress = 80;
+    fixtureValue(state.cities['city-rival']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(state.cities['city-rival']).productionProgress = 80;
 
     const result = tickLegendaryWonderProjects(state, bus);
     const rivalProject = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
@@ -1341,7 +1342,7 @@ describe('legendary-wonder-system', () => {
       investedProduction: 0,
       transferableProduction: 0,
     });
-    expect(result.civilizations.rival.gold).toBe(240);
+    expect(fixtureValue(result.civilizations.rival).gold).toBe(240);
     expect(lostEvents).toEqual([
       {
         civId: 'rival',
@@ -1358,8 +1359,8 @@ describe('legendary-wonder-system', () => {
       completedTechs: ['city-planning', 'printing'],
       resources: ['stone'],
     });
-    state.cities['city-river'].population = 7;
-    state.cities['city-river'].buildings = ['granary'];
+    fixtureValue(state.cities['city-river']).population = 7;
+    fixtureValue(state.cities['city-river']).buildings = ['granary'];
 
     let result = tickLegendaryWonderProjects(state, new EventBus());
     let grandCanal = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
@@ -1367,8 +1368,8 @@ describe('legendary-wonder-system', () => {
     );
     expect(grandCanal?.questSteps.find(step => step.id === 'grow-river-city')?.completed).toBe(false);
 
-    state.cities['city-river'].population = 5;
-    state.cities['city-river'].buildings = ['granary', 'herbalist', 'library'];
+    fixtureValue(state.cities['city-river']).population = 5;
+    fixtureValue(state.cities['city-river']).buildings = ['granary', 'herbalist', 'library'];
 
     result = tickLegendaryWonderProjects(state, new EventBus());
     grandCanal = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
@@ -1432,20 +1433,20 @@ describe('legendary-wonder-system', () => {
     );
 
     expect(oracle?.phase).toBe('building');
-    expect(result.cities['city-river'].productionQueue[0]).toBe('legendary:oracle-of-delphi');
+    expect(fixtureValue(result.cities['city-river']).productionQueue[0]).toBe('legendary:oracle-of-delphi');
   });
 
   it('requires a coastal trade route for tidecaller bastion', () => {
     const state = makeLegendaryWonderFixture();
-    state.civilizations.player.techState.completed = ['caravels', 'fortresses'];
-    state.cities['city-river'].ownedTiles.push({ q: 2, r: 1 });
+    fixtureValue(state.civilizations.player).techState.completed = ['caravels', 'fortresses'];
+    fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
     state.map.tiles['2,1'] = {
-      ...state.map.tiles['2,2'],
+      ...fixtureValue(state.map.tiles['2,2']),
       coord: { q: 2, r: 1 },
       terrain: 'coast',
       owner: 'player',
     };
-    state.map.tiles['2,3'].resource = 'stone';
+    fixtureValue(state.map.tiles['2,3']).resource = 'stone';
     state.marketplace = {
       prices: {} as any,
       priceHistory: {} as any,
@@ -1454,7 +1455,7 @@ describe('legendary-wonder-system', () => {
       tradeRoutes: [],
     };
     state.cities['city-inland'] = {
-      ...state.cities['city-river'],
+      ...fixtureValue(state.cities['city-river']),
       id: 'city-inland',
       name: 'Inland',
       position: { q: 4, r: 1 },
@@ -1463,7 +1464,7 @@ describe('legendary-wonder-system', () => {
       productionProgress: 0,
     };
     state.cities['city-rival-inland'] = {
-      ...state.cities['city-rival'],
+      ...fixtureValue(state.cities['city-rival']),
       id: 'city-rival-inland',
       name: 'Rival Inland',
       position: { q: 6, r: 1 },
@@ -1472,19 +1473,19 @@ describe('legendary-wonder-system', () => {
       productionProgress: 0,
     };
     state.map.tiles['4,1'] = {
-      ...state.map.tiles['2,2'],
+      ...fixtureValue(state.map.tiles['2,2']),
       coord: { q: 4, r: 1 },
       owner: 'player',
       terrain: 'plains',
     };
     state.map.tiles['6,1'] = {
-      ...state.map.tiles['5,5'],
+      ...fixtureValue(state.map.tiles['5,5']),
       coord: { q: 6, r: 1 },
       owner: 'rival',
       terrain: 'plains',
     };
-    state.civilizations.player.cities.push('city-inland');
-    state.civilizations.rival.cities.push('city-rival-inland');
+    fixtureValue(state.civilizations.player).cities.push('city-inland');
+    fixtureValue(state.civilizations.rival).cities.push('city-rival-inland');
     state.marketplace.tradeRoutes = [
       {
           id: 'route-t',
@@ -1502,7 +1503,7 @@ describe('legendary-wonder-system', () => {
     expect(tidecaller?.questSteps.find(step => step.id === 'secure-coastal-trade')?.completed).toBe(false);
 
     state.cities['city-harbor'] = {
-      ...state.cities['city-river'],
+      ...fixtureValue(state.cities['city-river']),
       id: 'city-harbor',
       name: 'Harbor',
       position: { q: 1, r: 1 },
@@ -1511,17 +1512,17 @@ describe('legendary-wonder-system', () => {
       productionProgress: 0,
     };
     state.map.tiles['1,1'] = {
-      ...state.map.tiles['2,2'],
+      ...fixtureValue(state.map.tiles['2,2']),
       coord: { q: 1, r: 1 },
       owner: 'player',
     };
     state.map.tiles['1,0'] = {
-      ...state.map.tiles['2,2'],
+      ...fixtureValue(state.map.tiles['2,2']),
       coord: { q: 1, r: 0 },
       terrain: 'coast',
       owner: 'player',
     };
-    state.civilizations.player.cities.push('city-harbor');
+    fixtureValue(state.civilizations.player).cities.push('city-harbor');
     state.marketplace.tradeRoutes = [
       {
           id: 'route-t',
@@ -1541,15 +1542,15 @@ describe('legendary-wonder-system', () => {
 
   it('requires an overseas trade route for leviathan drydock', () => {
     const state = makeLegendaryWonderFixture();
-    state.civilizations.player.techState.completed = ['caravels', 'harbor-building'];
-    state.cities['city-river'].ownedTiles.push({ q: 2, r: 1 });
+    fixtureValue(state.civilizations.player).techState.completed = ['caravels', 'harbor-building'];
+    fixtureValue(state.cities['city-river']).ownedTiles.push({ q: 2, r: 1 });
     state.map.tiles['2,1'] = {
-      ...state.map.tiles['2,2'],
+      ...fixtureValue(state.map.tiles['2,2']),
       coord: { q: 2, r: 1 },
       terrain: 'coast',
       owner: 'player',
     };
-    state.map.tiles['2,3'].resource = 'stone';
+    fixtureValue(state.map.tiles['2,3']).resource = 'stone';
     state.marketplace = {
       prices: {} as any,
       priceHistory: {} as any,
@@ -1592,22 +1593,22 @@ describe('legendary-wonder-system', () => {
     const baselineState = makeLegendaryWonderFixture({ civType: 'rome', oracleStepsCompleted: 2, resources: ['stone'] });
     // bronze-working (cost 85) exceeds even Avalon's amplified 75-point reward, so the
     // grants land as progress on an active project instead of completing anything.
-    baselineState.civilizations.player.techState = startResearch(baselineState.civilizations.player.techState, 'bronze-working');
-    baselineState.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    baselineState.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    baselineState.cities['city-river'].productionProgress = 120;
+    fixtureValue(baselineState.civilizations.player).techState = startResearch(fixtureValue(baselineState.civilizations.player).techState, 'bronze-working');
+    fixtureValue(baselineState.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(baselineState.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(baselineState.cities['city-river']).productionProgress = 120;
 
     const avalonState = makeLegendaryWonderFixture({ civType: 'avalon', oracleStepsCompleted: 2, resources: ['stone'] });
-    avalonState.civilizations.player.techState = startResearch(avalonState.civilizations.player.techState, 'bronze-working');
-    avalonState.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
-    avalonState.cities['city-river'].productionQueue = ['legendary:oracle-of-delphi'];
-    avalonState.cities['city-river'].productionProgress = 120;
+    fixtureValue(avalonState.civilizations.player).techState = startResearch(fixtureValue(avalonState.civilizations.player).techState, 'bronze-working');
+    fixtureValue(avalonState.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
+    fixtureValue(avalonState.cities['city-river']).productionQueue = ['legendary:oracle-of-delphi'];
+    fixtureValue(avalonState.cities['city-river']).productionProgress = 120;
 
     const baselineResult = tickLegendaryWonderProjects(baselineState, new EventBus());
     const avalonResult = tickLegendaryWonderProjects(avalonState, new EventBus());
 
-    const baselineGain = baselineResult.civilizations.player.techState.researchProgress - baselineState.civilizations.player.techState.researchProgress;
-    const avalonGain = avalonResult.civilizations.player.techState.researchProgress - avalonState.civilizations.player.techState.researchProgress;
+    const baselineGain = fixtureValue(baselineResult.civilizations.player).techState.researchProgress - fixtureValue(baselineState.civilizations.player).techState.researchProgress;
+    const avalonGain = fixtureValue(avalonResult.civilizations.player).techState.researchProgress - fixtureValue(avalonState.civilizations.player).techState.researchProgress;
 
     expect(avalonGain).toBeGreaterThan(baselineGain);
     expect(avalonGain).toBe(75);
@@ -1633,38 +1634,38 @@ describe('legendary-wonder-system — research_count baselines', () => {
 
   it('snapshots a baseline of 10 when the project starts questing with 10 pre-existing science techs', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
-    expect(state.legendaryWonderProjects![key].questBaselines?.['science-techs']).toBe(10);
+    expect(fixtureValue(state.legendaryWonderProjects![key]).questBaselines?.['science-techs']).toBe(10);
   });
 
   it('does not let the 10 pre-existing science techs count toward the step (negative)', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
     // Only 3 new techs since baseline — short of targetCount 4.
-    state.civilizations.player.techState.completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
+    fixtureValue(state.civilizations.player).techState.completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const project = result.legendaryWonderProjects![key];
 
-    expect(project.questSteps.find(step => step.id === 'science-techs')?.completed).toBe(false);
+    expect(fixtureValue(project).questSteps.find(step => step.id === 'science-techs')?.completed).toBe(false);
   });
 
   it('completes the step once 4 more science techs are researched since questing began', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
-    state.civilizations.player.techState.completed.push(...POST_QUESTING_SCIENCE);
+    fixtureValue(state.civilizations.player).techState.completed.push(...POST_QUESTING_SCIENCE);
 
     const result = tickLegendaryWonderProjects(state, new EventBus());
     const project = result.legendaryWonderProjects![key];
 
-    expect(project.questSteps.find(step => step.id === 'science-techs')?.completed).toBe(true);
+    expect(fixtureValue(project).questSteps.find(step => step.id === 'science-techs')?.completed).toBe(true);
   });
 
   it('getResearchCountProgress reports current/target consistent with completion', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
-    state.civilizations.player.techState.completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
+    fixtureValue(state.civilizations.player).techState.completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
     const project = state.legendaryWonderProjects![key];
     const definition = getLegendaryWonderProjectDefinition(state, 'codex-eternal');
     const step = definition!.questSteps.find(candidate => candidate.id === 'science-techs')!;
 
-    const progress = getResearchCountProgress(project, step, state.civilizations.player);
+    const progress = getResearchCountProgress(fixtureValue(project), step, fixtureValue(state.civilizations.player));
 
     expect(progress).toEqual({ current: 3, target: 4 });
   });
@@ -1679,7 +1680,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
     const key = Object.keys(seeded.legendaryWonderProjects ?? {}).find(k => k.startsWith('codex-eternal:'))!;
     // Strip the baseline to emulate a legacy save loaded before MR10.
     seeded.legendaryWonderProjects![key] = {
-      ...seeded.legendaryWonderProjects![key],
+      ...fixtureValue(seeded.legendaryWonderProjects![key]),
       questBaselines: undefined,
     };
 
@@ -1688,7 +1689,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
 
     // 13 lifetime science techs >= targetCount 4 — completes immediately, matching
     // pre-MR10 behavior for a project that was already in flight.
-    expect(project.questSteps.find(step => step.id === 'science-techs')?.completed).toBe(true);
+    expect(fixtureValue(project).questSteps.find(step => step.id === 'science-techs')?.completed).toBe(true);
   });
 });
 

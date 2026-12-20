@@ -32,6 +32,7 @@ async function passageColors(page: Page, coord = { q: 4, r: 5 }) {
     const pixels = canvas.getContext('2d')!.getImageData(x - 6, y - 6, 13, 13).data;
     for (let i = 0; i < pixels.length; i += 4) {
       const [r, g, b] = pixels.subarray(i, i + 3);
+      if (r === undefined || g === undefined || b === undefined) throw new Error('Incomplete RGB pixel');
       // Surveyed tiles can be in fog. Check the solid paints and their fog tint.
       const near = (red: number, green: number, blue: number) =>
         Math.abs(r - red) <= 2 && Math.abs(g - green) <= 2 && Math.abs(b - blue) <= 2;

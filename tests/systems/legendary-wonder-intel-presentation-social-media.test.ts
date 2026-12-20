@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { getSocialMediaRivalProjectDetails } from '@/systems/legendary-wonder-intel-presentation';
 import { getWonderCodexViewModel } from '@/systems/wonder-codex/presentation';
@@ -9,7 +10,7 @@ function withPlayerRacing(state: ReturnType<typeof makeLegendaryWonderFixture>) 
     legendaryWonderProjects: {
       ...state.legendaryWonderProjects,
       'grand-canal': {
-        ...state.legendaryWonderProjects!['grand-canal'],
+        ...fixtureValue(state.legendaryWonderProjects!['grand-canal']),
         phase: 'building' as const,
       },
     },

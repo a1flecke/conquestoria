@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -56,8 +57,8 @@ const FIXTURES: Array<{ name: string; build: (seed: string) => MinorCivFixture }
 /** Lift every major to a shared mature era, as a campaign's tech progress would over time. */
 function matureWorld(state: GameState): void {
   const player = state.civilizations.player;
-  if (resolveCivilizationEra(player.techState.completed) < MATURE_ERA) advancePlayerCivToEra(state, MATURE_ERA);
-  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...player.techState.completed];
+  if (resolveCivilizationEra(fixtureValue(player).techState.completed) < MATURE_ERA) advancePlayerCivToEra(state, MATURE_ERA);
+  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(player).techState.completed];
 }
 
 interface CadenceObservation {

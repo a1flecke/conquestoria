@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { healUnit, restUnit, canHeal, HEAL_PASSIVE, HEAL_RESTING, HEAL_IN_CITY, HEAL_IN_TERRITORY } from '@/systems/unit-healing';
 import { getRestActionAvailability } from '@/systems/supply-combat';
@@ -195,7 +196,7 @@ describe('unit cycling (#25)', () => {
     const units = { [u1.id]: u1, [u2.id]: u2, [u3.id]: u3 };
     const unmoved = getUnmovedUnits(units, 'player');
     expect(unmoved).toHaveLength(1);
-    expect(unmoved[0].id).toBe(u1.id);
+    expect(fixtureValue(unmoved[0]).id).toBe(u1.id);
   });
 
   it('getUnmovedUnits excludes other players', () => {
@@ -205,7 +206,7 @@ describe('unit cycling (#25)', () => {
     const units = { [u1.id]: u1, [u2.id]: u2 };
     const unmoved = getUnmovedUnits(units, 'player');
     expect(unmoved).toHaveLength(1);
-    expect(unmoved[0].owner).toBe('player');
+    expect(fixtureValue(unmoved[0]).owner).toBe('player');
   });
 
   it('getUnmovedUnits returns empty when all have moved', () => {
@@ -246,7 +247,7 @@ describe('slice 2 council guidance', () => {
       gameTitle: 'Hungry City',
       seed: 'hungry-city',
     });
-    const settlerId = state.civilizations.player.units.find(id => state.units[id]?.type === 'settler');
+    const settlerId = fixtureValue(state.civilizations.player).units.find(id => state.units[id]?.type === 'settler');
     const settler = settlerId ? state.units[settlerId] : undefined;
     if (!settler) {
       return;
@@ -254,12 +255,12 @@ describe('slice 2 council guidance', () => {
 
     const city = foundCity('player', settler.position, state.map, mkC());
     state.cities[city.id] = city;
-    state.civilizations.player.cities.push(city.id);
+    fixtureValue(state.civilizations.player).cities.push(city.id);
 
-    state.cities[city.id].food = 0;
-    state.cities[city.id].population = 4;
-    state.cities[city.id].buildings = [];
-    for (const coord of state.cities[city.id].ownedTiles) {
+    fixtureValue(state.cities[city.id]).food = 0;
+    fixtureValue(state.cities[city.id]).population = 4;
+    fixtureValue(state.cities[city.id]).buildings = [];
+    for (const coord of fixtureValue(state.cities[city.id]).ownedTiles) {
       const key = `${coord.q},${coord.r}`;
       if (state.map.tiles[key]) {
         state.map.tiles[key].terrain = 'desert';
@@ -278,20 +279,20 @@ describe('slice 2 council guidance', () => {
 describe('slice 4 council wonder guidance', () => {
   it('keeps to-win guidance actionable instead of recommending impossible wonder shells', () => {
     const state = createNewGame('egypt', 'slice-4-council-guidance');
-    let cityId = state.civilizations.player.cities[0];
+    let cityId = fixtureValue(state.civilizations.player).cities[0];
     if (!cityId) {
-      const settler = state.civilizations.player.units
+      const settler = fixtureValue(state.civilizations.player).units
         .map(id => state.units[id])
         .find(unit => unit?.type === 'settler');
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        state.civilizations.player.cities.push(city.id);
+        fixtureValue(state.civilizations.player).cities.push(city.id);
         cityId = city.id;
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    state.civilizations.player.techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;

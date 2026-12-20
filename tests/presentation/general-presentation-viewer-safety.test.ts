@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { registerGeneralPresentation } from '@/presentation/register-general-presentation';
@@ -137,7 +138,7 @@ describe('general presentation is viewer-safe (differential)', () => {
           edit('the AI General is a different one', w => { Object.assign((w.events[0] as { moment: GeneralAbilityMoment }).moment, { generalName: 'Someone Else' }); }),
         ],
         earned: [
-          edit('the affected hex comes into view', w => { w.visibility.p1['5,5'] = 'visible'; }),
+          edit('the affected hex comes into view', w => { fixtureValue(w.visibility.p1)['5,5'] = 'visible'; }),
         ],
       });
     });
@@ -151,7 +152,7 @@ describe('general presentation is viewer-safe (differential)', () => {
           edit('the effect colours change', w => { Object.assign((w.events[0] as { moment: GeneralAbilityMoment }).moment, { accent: '#ff0000' }); }),
         ],
         earned: [
-          edit('the General\'s hex comes into view', w => { w.visibility.p1['0,0'] = 'visible'; }),
+          edit('the General\'s hex comes into view', w => { fixtureValue(w.visibility.p1)['0,0'] = 'visible'; }),
         ],
       });
     });
@@ -169,7 +170,7 @@ describe('general presentation is viewer-safe (differential)', () => {
           edit('the rival\'s unit is a different one', w => { (w.events[0] as { unitId: string }).unitId = 'u99'; }),
         ],
         earned: [
-          edit('the hex comes into view', w => { w.visibility.p1['3,3'] = 'visible'; }),
+          edit('the hex comes into view', w => { fixtureValue(w.visibility.p1)['3,3'] = 'visible'; }),
         ],
       });
     });

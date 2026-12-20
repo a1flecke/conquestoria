@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
@@ -15,8 +16,8 @@ import { simTimeout } from '../helpers/sim-timeout';
 describe('tech-panel', () => {
   it('shows the complete Dreadnought Construction unlock in the live tech inspector', () => {
     const state = createNewGame(undefined, 'dreadnought-tech-panel');
-    state.civilizations.player.techState.completed = ['naval-armor', 'bessemer-steel'];
-    state.civilizations.player.techState.currentResearch = 'dreadnought-construction';
+    fixtureValue(state.civilizations.player).techState.completed = ['naval-armor', 'bessemer-steel'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'dreadnought-construction';
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {}, onMoveQueuedResearch: () => {}, onRemoveQueuedResearch: () => {}, onClose: () => {},
@@ -28,8 +29,8 @@ describe('tech-panel', () => {
 
   it('shows canonical role facts and current-player prerequisite status in the inspector', () => {
     const state = createNewGame(undefined, 'tech-role-inspector');
-    state.civilizations.player.techState.completed = ['archery'];
-    state.civilizations.player.techState.currentResearch = 'archery';
+    fixtureValue(state.civilizations.player).techState.completed = ['archery'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'archery';
     const archer = TRAINABLE_UNITS.find(unit => unit.type === 'archer')!;
     const original = archer.requiredTechs;
     archer.requiredTechs = ['bronze-working'];
@@ -47,8 +48,8 @@ describe('tech-panel', () => {
 
   it('treats the inspected unlock technology as complete in its unit role facts', () => {
     const state = createNewGame(undefined, 'tech-role-unlock-projection');
-    state.civilizations.player.techState.completed = ['stone-weapons'];
-    state.civilizations.player.techState.currentResearch = 'archery';
+    fixtureValue(state.civilizations.player).techState.completed = ['stone-weapons'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'archery';
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {}, onMoveQueuedResearch: () => {}, onRemoveQueuedResearch: () => {}, onClose: () => {},
@@ -61,13 +62,13 @@ describe('tech-panel', () => {
   it('recomputes role prerequisites for the current hot-seat player', () => {
     const state = createNewGame(undefined, 'tech-role-hot-seat');
     state.civilizations['player-2'] = {
-      ...structuredClone(state.civilizations.player),
+      ...structuredClone(fixtureValue(state.civilizations.player)),
       id: 'player-2',
       isHuman: true,
-      techState: { ...state.civilizations.player.techState, completed: ['archery'], currentResearch: 'archery' },
+      techState: { ...fixtureValue(state.civilizations.player).techState, completed: ['archery'], currentResearch: 'archery' },
     };
-    state.civilizations.player.techState = {
-      ...state.civilizations.player.techState,
+    fixtureValue(state.civilizations.player).techState = {
+      ...fixtureValue(state.civilizations.player).techState,
       completed: ['archery', 'bronze-working'],
       currentResearch: 'archery',
     };
@@ -91,8 +92,8 @@ describe('tech-panel', () => {
 
   it('explains an unlocked unit\'s remaining conjunctive technology in the inspector', () => {
     const state = createNewGame(undefined, 'tech-conjunctive-inspector');
-    state.civilizations.player.techState.completed = ['stone-weapons'];
-    state.civilizations.player.techState.currentResearch = 'archery';
+    fixtureValue(state.civilizations.player).techState.completed = ['stone-weapons'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'archery';
     const archer = TRAINABLE_UNITS.find(unit => unit.type === 'archer')!;
     const original = archer.requiredTechs;
     archer.requiredTechs = ['bronze-working'];
@@ -109,10 +110,10 @@ describe('tech-panel', () => {
 
   it('groups techs by readable tracks and emphasizes current / next relevant research', () => {
     const state = createNewGame(undefined, 'tech-panel-test');
-    const firstAvailable = state.civilizations.player.techState.completed.length === 0
+    const firstAvailable = fixtureValue(state.civilizations.player).techState.completed.length === 0
       ? 'stone-weapons'
-      : state.civilizations.player.techState.completed[0];
-    state.civilizations.player.techState = startResearch(state.civilizations.player.techState, firstAvailable);
+      : fixtureValue(state.civilizations.player).techState.completed[0];
+    fixtureValue(state.civilizations.player).techState = startResearch(fixtureValue(state.civilizations.player).techState, fixtureValue(firstAvailable));
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -142,7 +143,7 @@ describe('tech-panel', () => {
 
   it('groups late-era nodes into readable sections instead of appending a confusing tail', () => {
     const state = createNewGame(undefined, 'tech-panel-late-era');
-    state.civilizations.player.techState.completed.push('printing', 'diplomats', 'trade-routes', 'banking', 'astronomy', 'medicine');
+    fixtureValue(state.civilizations.player).techState.completed.push('printing', 'diplomats', 'trade-routes', 'banking', 'astronomy', 'medicine');
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -157,7 +158,7 @@ describe('tech-panel', () => {
 
   it('shows ETA language for the active research summary', () => {
     const state = createNewGame(undefined, 'tech-eta-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -174,8 +175,8 @@ describe('tech-panel', () => {
       const civ = state.civilizations[state.currentPlayer];
       const tech = getTechById('bronze-working')!;
       return estimateTurnsToComplete({
-        cost: Math.max(0, getEffectiveTechCost(tech, civ.techState.completed) - civ.techState.researchProgress),
-        outputPerTurn: Math.max(1, calculateCivResearchOutput(state, civ.id).finalScience),
+        cost: Math.max(0, getEffectiveTechCost(tech, fixtureValue(civ).techState.completed) - fixtureValue(civ).techState.researchProgress),
+        outputPerTurn: Math.max(1, calculateCivResearchOutput(state, fixtureValue(civ).id).finalScience),
       });
     }
 
@@ -190,14 +191,14 @@ describe('tech-panel', () => {
 
     it('explains an active penalty with its canonical percentage, remaining turns, and reduced ETA', () => {
       const state = makeBronzeWorkingPanelState('idle-science');
-      const civ = state.civilizations.player;
+      const civ = fixtureValue(state.civilizations.player);
       civ.researchPenaltyTurns = 6;
       civ.researchPenaltyMultiplier = 0.2;
 
       const reducedTurns = canonicalTurns(state);
       const control = structuredClone(state);
-      control.civilizations.player.researchPenaltyTurns = 0;
-      control.civilizations.player.researchPenaltyMultiplier = 0;
+      fixtureValue(control.civilizations.player).researchPenaltyTurns = 0;
+      fixtureValue(control.civilizations.player).researchPenaltyMultiplier = 0;
 
       expect(reducedTurns).toBeGreaterThan(canonicalTurns(control));
 
@@ -221,7 +222,7 @@ describe('tech-panel', () => {
 
     it('hides the explanation and restores the normal ETA when the penalty counter is zero', () => {
       const state = makeBronzeWorkingPanelState('idle-science');
-      const civ = state.civilizations.player;
+      const civ = fixtureValue(state.civilizations.player);
       civ.researchPenaltyTurns = 0;
       civ.researchPenaltyMultiplier = 0.2;
 
@@ -233,7 +234,7 @@ describe('tech-panel', () => {
 
     it('uses the state multiplier instead of hardcoding the misinformation campaign value', () => {
       const state = makeBronzeWorkingPanelState('idle-science');
-      const civ = state.civilizations.player;
+      const civ = fixtureValue(state.civilizations.player);
       civ.researchPenaltyTurns = 4;
 
       for (const [multiplier, percent] of [[0.25, 25], [0.35, 35]] as const) {
@@ -250,13 +251,13 @@ describe('tech-panel', () => {
 
     it('shows only the current hot-seat player\'s research penalty', () => {
       const state = createNewGame(undefined, 'tech-panel-penalty-hot-seat', 'small');
-      state.civilizations.player.techState.currentResearch = 'fire';
+      fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
       state.civilizations['player-2'] = {
-        ...structuredClone(state.civilizations.player),
+        ...structuredClone(fixtureValue(state.civilizations.player)),
         id: 'player-2',
         name: 'Bob',
         isHuman: true,
-        techState: { ...state.civilizations.player.techState, currentResearch: 'writing' },
+        techState: { ...fixtureValue(state.civilizations.player).techState, currentResearch: 'writing' },
         researchPenaltyTurns: 10,
         researchPenaltyMultiplier: 0.2,
       };
@@ -275,7 +276,7 @@ describe('tech-panel', () => {
 
     it('reopening after a state change shows the current penalty rather than stale values', () => {
       const state = makeBronzeWorkingPanelState('idle-science');
-      const civ = state.civilizations.player;
+      const civ = fixtureValue(state.civilizations.player);
       civ.researchPenaltyTurns = 10;
       civ.researchPenaltyMultiplier = 0.2;
 
@@ -297,8 +298,8 @@ describe('tech-panel', () => {
 
     it('does not mutate GameState while rendering', () => {
       const state = makeBronzeWorkingPanelState('idle-science');
-      state.civilizations.player.researchPenaltyTurns = 6;
-      state.civilizations.player.researchPenaltyMultiplier = 0.2;
+      fixtureValue(state.civilizations.player).researchPenaltyTurns = 6;
+      fixtureValue(state.civilizations.player).researchPenaltyMultiplier = 0.2;
       const before = structuredClone(state);
 
       render(state).remove();
@@ -310,7 +311,7 @@ describe('tech-panel', () => {
   // 2.4 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('shows the research frontier only after every authored technology is completed', () => {
     const state = createNewGame(undefined, 'tech-frontier-test');
-    state.civilizations.player.techState.completed = TECH_TREE.map(tech => tech.id);
+    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.map(tech => tech.id);
 
     const frontierPanel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -322,7 +323,7 @@ describe('tech-panel', () => {
     expect(frontierPanel.textContent).toContain('Research frontier reached — your campaign continues');
 
     frontierPanel.remove();
-    state.civilizations.player.techState.completed = [];
+    fixtureValue(state.civilizations.player).techState.completed = [];
     const lockedPanel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
       onMoveQueuedResearch: () => {},
@@ -334,8 +335,8 @@ describe('tech-panel', () => {
 
   it('does not show ETA unknown for the current research node when pacing is known', () => {
     const state = createNewGame(undefined, 'tech-current-node-eta-test');
-    state.civilizations.player.techState.currentResearch = 'stone-weapons';
-    state.civilizations.player.techState.researchProgress = 4;
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'stone-weapons';
+    fixtureValue(state.civilizations.player).techState.researchProgress = 4;
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -351,7 +352,7 @@ describe('tech-panel', () => {
 
   it('keeps deep locked items out of the default view while keeping zoom affordances', () => {
     const state = createNewGame(undefined, 'tech-layer-test');
-    state.civilizations.player.techState.completed.push('gathering', 'pottery', 'fire', 'writing');
+    fixtureValue(state.civilizations.player).techState.completed.push('gathering', 'pottery', 'fire', 'writing');
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
       onMoveQueuedResearch: () => {},
@@ -367,7 +368,7 @@ describe('tech-panel', () => {
 
   it('renders a dependency map with visible edges between visible techs', () => {
     const state = createNewGame(undefined, 'tech-dependency-map-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -409,8 +410,8 @@ describe('tech-panel', () => {
 
   it('focuses current research in the rendered tree', () => {
     const state = createNewGame(undefined, 'tech-render-focus-test');
-    state.civilizations.player.techState.completed.push('fire');
-    state.civilizations.player.techState.currentResearch = 'writing';
+    fixtureValue(state.civilizations.player).techState.completed.push('fire');
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'writing';
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -425,7 +426,7 @@ describe('tech-panel', () => {
 
   it('shows prerequisite status in the selected-tech inspector', () => {
     const state = createNewGame(undefined, 'tech-inspector-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -459,8 +460,8 @@ describe('tech-panel', () => {
 
   it('renders research queue controls', () => {
     const state = createNewGame(undefined, 'tech-queue-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -477,9 +478,9 @@ describe('tech-panel', () => {
   it('keeps the active-research progress bar clamped when carried overflow exceeds the tech cost (MR4, #917)', () => {
     const state = createNewGame(undefined, 'tech-panel-overflow-clamp');
     const civ = state.civilizations.player;
-    const writingCost = getEffectiveTechCost(getTechById('writing')!, civ.techState.completed);
-    civ.techState = {
-      ...civ.techState,
+    const writingCost = getEffectiveTechCost(getTechById('writing')!, fixtureValue(civ).techState.completed);
+    fixtureValue(civ).techState = {
+      ...fixtureValue(civ).techState,
       currentResearch: 'writing',
       // Transient carried-overflow state: progress sits above the tech's own
       // effective cost until the next processResearch call completes it.
@@ -513,26 +514,26 @@ describe('tech-panel', () => {
 
   it('keeps queued ETAs visible after queue reorder and remove actions', () => {
     const state = createNewGame(undefined, 'tech-queue-eta-refresh-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
 
     createTechPanel(document.body, state, {
       onQueueResearch: vi.fn(),
       onMoveQueuedResearch: (fromIndex, toIndex) => {
-        const queue = [...state.civilizations.player.techState.researchQueue];
+        const queue = [...fixtureValue(state.civilizations.player).techState.researchQueue];
         const [moved] = queue.splice(fromIndex, 1);
         if (moved) {
           queue.splice(toIndex, 0, moved);
         }
-        state.civilizations.player.techState = {
-          ...state.civilizations.player.techState,
+        fixtureValue(state.civilizations.player).techState = {
+          ...fixtureValue(state.civilizations.player).techState,
           researchQueue: queue,
         };
       },
       onRemoveQueuedResearch: (index) => {
-        state.civilizations.player.techState = {
-          ...state.civilizations.player.techState,
-          researchQueue: state.civilizations.player.techState.researchQueue.filter((_, queueIndex) => queueIndex !== index),
+        fixtureValue(state.civilizations.player).techState = {
+          ...fixtureValue(state.civilizations.player).techState,
+          researchQueue: fixtureValue(state.civilizations.player).techState.researchQueue.filter((_, queueIndex) => queueIndex !== index),
         };
       },
       onClose: () => {},
@@ -543,7 +544,7 @@ describe('tech-panel', () => {
 
     const panelAfter = document.body.querySelector('#tech-panel');
     const remainingQueuedNode = panelAfter?.querySelector('[data-tech-id="writing"]');
-    expect(state.civilizations.player.techState.researchQueue).toEqual(['writing']);
+    expect(fixtureValue(state.civilizations.player).techState.researchQueue).toEqual(['writing']);
     expect(panelAfter?.textContent).toContain('Queue slot 1');
     expect(remainingQueuedNode?.textContent).toContain('turns');
     expect(remainingQueuedNode?.textContent).not.toContain('ETA unknown');
@@ -551,8 +552,8 @@ describe('tech-panel', () => {
 
   it('styles queue control buttons consistently (not browser default)', () => {
     const state = createNewGame(undefined, 'tech-btn-style-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing'];
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -571,23 +572,23 @@ describe('tech-panel', () => {
     const state = createNewGame(undefined, 'tech-refresh-test');
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: (techId) => {
-        state.civilizations.player.techState = enqueueResearch(state.civilizations.player.techState, techId);
+        fixtureValue(state.civilizations.player).techState = enqueueResearch(fixtureValue(state.civilizations.player).techState, techId);
       },
       onMoveQueuedResearch: (fromIndex, toIndex) => {
-        const queue = [...state.civilizations.player.techState.researchQueue];
+        const queue = [...fixtureValue(state.civilizations.player).techState.researchQueue];
         const [moved] = queue.splice(fromIndex, 1);
         if (moved) {
           queue.splice(toIndex, 0, moved);
         }
-        state.civilizations.player.techState = {
-          ...state.civilizations.player.techState,
+        fixtureValue(state.civilizations.player).techState = {
+          ...fixtureValue(state.civilizations.player).techState,
           researchQueue: queue,
         };
       },
       onRemoveQueuedResearch: (index) => {
-        state.civilizations.player.techState = {
-          ...state.civilizations.player.techState,
-          researchQueue: state.civilizations.player.techState.researchQueue.filter((_, queueIndex) => queueIndex !== index),
+        fixtureValue(state.civilizations.player).techState = {
+          ...fixtureValue(state.civilizations.player).techState,
+          researchQueue: fixtureValue(state.civilizations.player).techState.researchQueue.filter((_, queueIndex) => queueIndex !== index),
         };
       },
       onClose: () => {},
@@ -600,16 +601,16 @@ describe('tech-panel', () => {
 
   it('clicking remove on a queued follow-up removes it from the rendered panel', () => {
     const state = createNewGame(undefined, 'tech-remove-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
 
     createTechPanel(document.body, state, {
       onQueueResearch: () => {},
       onMoveQueuedResearch: () => {},
       onRemoveQueuedResearch: (index) => {
-        state.civilizations.player.techState = {
-          ...state.civilizations.player.techState,
-          researchQueue: state.civilizations.player.techState.researchQueue.filter((_, i) => i !== index),
+        fixtureValue(state.civilizations.player).techState = {
+          ...fixtureValue(state.civilizations.player).techState,
+          researchQueue: fixtureValue(state.civilizations.player).techState.researchQueue.filter((_, i) => i !== index),
         };
       },
       onClose: () => {},
@@ -632,8 +633,8 @@ describe('tech-panel', () => {
     // The panel's internal reopen must render from the state the handler returns,
     // not the reference it captured when first created.
     const original = createNewGame(undefined, 'tech-panel-915-immutable');
-    original.civilizations.player.techState.currentResearch = 'fire';
-    original.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+    fixtureValue(original.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(original.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
 
     let live = original;
 
@@ -646,10 +647,10 @@ describe('tech-panel', () => {
           civilizations: {
             ...live.civilizations,
             player: {
-              ...live.civilizations.player,
+              ...fixtureValue(live.civilizations.player),
               techState: {
-                ...live.civilizations.player.techState,
-                researchQueue: live.civilizations.player.techState.researchQueue.filter((_, i) => i !== index),
+                ...fixtureValue(live.civilizations.player).techState,
+                researchQueue: fixtureValue(live.civilizations.player).techState.researchQueue.filter((_, i) => i !== index),
               },
             },
           },
@@ -662,7 +663,7 @@ describe('tech-panel', () => {
     document.body.querySelector<HTMLButtonElement>('[data-queue-action="remove"][data-queue-index="0"]')!.click();
 
     // Immutable commit: the captured object is never mutated.
-    expect(original.civilizations.player.techState.researchQueue).toEqual(['writing', 'wheel']);
+    expect(fixtureValue(original.civilizations.player).techState.researchQueue).toEqual(['writing', 'wheel']);
     // ...but the reopened panel must still reflect the removal.
     const panelAfter = document.body.querySelector('#tech-panel');
     expect(panelAfter?.querySelectorAll('[data-queue-action="remove"]').length).toBe(1);
@@ -672,17 +673,17 @@ describe('tech-panel', () => {
 
   it('clicking ↓ on a queued follow-up moves it down in the rendered panel', () => {
     const state = createNewGame(undefined, 'tech-move-down-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
 
     createTechPanel(document.body, state, {
       onQueueResearch: () => {},
       onMoveQueuedResearch: (from, to) => {
-        const queue = [...state.civilizations.player.techState.researchQueue];
+        const queue = [...fixtureValue(state.civilizations.player).techState.researchQueue];
         const [moved] = queue.splice(from, 1);
         if (moved) queue.splice(to, 0, moved);
-        state.civilizations.player.techState = {
-          ...state.civilizations.player.techState,
+        fixtureValue(state.civilizations.player).techState = {
+          ...fixtureValue(state.civilizations.player).techState,
           researchQueue: queue,
         };
       },
@@ -696,22 +697,22 @@ describe('tech-panel', () => {
     expect(downBtn!.disabled).toBe(false);
     downBtn!.click();
 
-    expect(state.civilizations.player.techState.researchQueue).toEqual(['wheel', 'writing']);
+    expect(fixtureValue(state.civilizations.player).techState.researchQueue).toEqual(['wheel', 'writing']);
   });
 
   it('does not allow reordering a queued tech before its prerequisite', () => {
     const state = createNewGame(undefined, 'tech-invalid-reorder-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing', 'mathematics'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'mathematics'];
 
     createTechPanel(document.body, state, {
       onQueueResearch: () => {},
       onMoveQueuedResearch: (from, to) => {
-        const queue = [...state.civilizations.player.techState.researchQueue];
+        const queue = [...fixtureValue(state.civilizations.player).techState.researchQueue];
         const [moved] = queue.splice(from, 1);
         if (moved) queue.splice(to, 0, moved);
-        state.civilizations.player.techState = {
-          ...state.civilizations.player.techState,
+        fixtureValue(state.civilizations.player).techState = {
+          ...fixtureValue(state.civilizations.player).techState,
           researchQueue: queue,
         };
       },
@@ -726,8 +727,8 @@ describe('tech-panel', () => {
 
   it('↑ button on the first research queue item (index 0) is disabled', () => {
     const state = createNewGame(undefined, 'tech-up-disabled-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
 
     createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -760,7 +761,7 @@ describe('tech-panel', () => {
 
   it('Phase 2: completing an era-2 tech opens era-3 nodes in focus zoom', () => {
     const state = createNewGame(undefined, 'tech-phase2-era-unlock');
-    state.civilizations.player.techState.completed = ['stone-weapons', 'bronze-working'];
+    fixtureValue(state.civilizations.player).techState.completed = ['stone-weapons', 'bronze-working'];
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -806,7 +807,7 @@ describe('tech-panel', () => {
   it('Phase 3: a tech with two prerequisites lands at depth = max(prereqDepths) + 1', () => {
     // engineering: prerequisites [mathematics(depth=2), wheel(depth=1)] → expected depth=3
     const state = createNewGame(undefined, 'tech-dag-depth');
-    state.civilizations.player.techState.completed.push('wheel', 'mathematics');
+    fixtureValue(state.civilizations.player).techState.completed.push('wheel', 'mathematics');
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
       onMoveQueuedResearch: () => {},
@@ -834,7 +835,7 @@ describe('tech-panel', () => {
 
   it('Phase 3: for every visible edge the prerequisite card left < successor card left', () => {
     const state = createNewGame(undefined, 'tech-dag-edge-order');
-    state.civilizations.player.techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
       onMoveQueuedResearch: () => {},
@@ -876,8 +877,8 @@ describe('tech-panel', () => {
 
   it('↓ button on the last research queue item is disabled', () => {
     const state = createNewGame(undefined, 'tech-down-disabled-test');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
 
     createTechPanel(document.body, state, {
       onQueueResearch: () => {},
@@ -894,11 +895,11 @@ describe('tech-panel', () => {
 
   function makeBronzeWorkingPanelState(scienceInvestment: 'baseline' | 'idle-science' = 'baseline') {
     const state = createNewGame(undefined, 'tech-panel-bronze-working-eta', 'small');
-    const player = state.civilizations.player;
+    const player = fixtureValue(state.civilizations.player);
     const settlerId = player.units.find(unitId => state.units[unitId]?.type === 'settler');
     expect(settlerId).toBeDefined();
 
-    const city = foundCity('player', state.units[settlerId!].position, state.map, state.idCounters);
+    const city = foundCity('player', fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters);
     state.cities[city.id] = {
       ...city,
       productionQueue: [],
@@ -908,7 +909,7 @@ describe('tech-panel', () => {
     for (const coord of city.ownedTiles) {
       const key = hexKey(coord);
       state.map.tiles[key] = {
-        ...state.map.tiles[key],
+        ...fixtureValue(state.map.tiles[key]),
         terrain: 'grassland',
         resource: null,
         improvement: 'none',
@@ -1009,7 +1010,7 @@ describe('tech-panel', () => {
   describe('createTechNode detail text', () => {
     it('completed node detail has no ETA text and no double-separator', () => {
       const state = createNewGame(undefined, 'tech-eta-completed');
-      state.civilizations.player.techState.completed.push('stone-weapons');
+      fixtureValue(state.civilizations.player).techState.completed.push('stone-weapons');
 
       const panel = createTechPanel(document.body, state, {
         onQueueResearch: () => {},
@@ -1029,7 +1030,7 @@ describe('tech-panel', () => {
 
     it('in-progress node detail contains turn count between separators', () => {
       const state = createNewGame(undefined, 'tech-eta-inprogress');
-      state.civilizations.player.techState = startResearch(state.civilizations.player.techState, 'stone-weapons');
+      fixtureValue(state.civilizations.player).techState = startResearch(fixtureValue(state.civilizations.player).techState, 'stone-weapons');
 
       const panel = createTechPanel(document.body, state, {
         onQueueResearch: () => {},
@@ -1053,7 +1054,7 @@ describe('tech panel catalogue lookups (#1604)', () => {
   // 2.2 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('does not run a full-catalogue scan per rendered technology', () => {
     const state = createNewGame(undefined, 'tech-panel-lookup-shape');
-    state.civilizations.player.techState.completed = TECH_TREE.map(tech => tech.id);
+    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.map(tech => tech.id);
     const callbacks = {
       onQueueResearch: () => {}, onMoveQueuedResearch: () => {}, onRemoveQueuedResearch: () => {}, onClose: () => {},
     };
@@ -1085,8 +1086,8 @@ describe('tech panel catalogue lookups (#1604)', () => {
 describe('banked research overflow banner (#1942)', () => {
   it('displays banked overflow science when no tech is active', () => {
     const state = createNewGame(undefined, 'tech-panel-banked-overflow');
-    state.civilizations.player.techState.currentResearch = null;
-    state.civilizations.player.techState.researchProgress = 14;
+    fixtureValue(state.civilizations.player).techState.currentResearch = null;
+    fixtureValue(state.civilizations.player).techState.researchProgress = 14;
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},
       onMoveQueuedResearch: () => {},
@@ -1136,8 +1137,8 @@ describe('Research panel search, zoom pressed state, and queue aria labels (#193
   // 2.5 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('sets aria-pressed on zoom buttons and descriptive aria-labels on queue reorder/remove buttons', () => {
     const state = createNewGame(undefined, 'tech-panel-a11y-1932');
-    state.civilizations.player.techState.currentResearch = 'fire';
-    state.civilizations.player.techState.researchQueue = ['writing', 'wheel'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.researchQueue = ['writing', 'wheel'];
 
     const panel = createTechPanel(document.body, state, {
       onQueueResearch: () => {},

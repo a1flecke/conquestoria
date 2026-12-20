@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
   breakRogueElephantHostCommand,
@@ -53,7 +54,7 @@ describe('Rogue Elephant Host definitions', () => {
     const neighbours = mapNeighbors(state.map, city.position).filter(position => state.map.tiles[hexKey(position)]);
     for (const position of neighbours) {
       const key = hexKey(position);
-      state.map.tiles[key] = { ...state.map.tiles[key], terrain: 'plains' };
+      state.map.tiles[key] = { ...fixtureValue(state.map.tiles[key]), terrain: 'plains' };
     }
     state.units = {};
     for (const civ of Object.values(state.civilizations)) civ.units = [];

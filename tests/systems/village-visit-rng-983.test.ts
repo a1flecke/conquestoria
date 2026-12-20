@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #983 — dedicated regression coverage for the tribal-village RNG collision.
  *
@@ -94,9 +95,9 @@ function visit(seed: string, turn: number, unitId: string, villageId: string): s
   addVillage(state, villageId);
   const unit = addUnit(state, unitId, 'player');
   const rng = createSimulationRng(state, { domain: 'village-visit', actorId: unit.id, targetId: villageId });
-  const before = JSON.stringify({ gold: state.civilizations.player.gold, units: Object.keys(state.units).length });
+  const before = JSON.stringify({ gold: fixtureValue(state.civilizations.player).gold, units: Object.keys(state.units).length });
   const result = visitVillage(state, villageId, unit, rng);
-  const after = JSON.stringify({ gold: state.civilizations.player.gold, units: Object.keys(state.units).length });
+  const after = JSON.stringify({ gold: fixtureValue(state.civilizations.player).gold, units: Object.keys(state.units).length });
   // Fold in the actual state delta so a free_unit/free_tech pick that doesn't change
   // `result.outcome`'s string form still registers as a distinct fingerprint.
   return `${result.outcome}|${result.message}|${before !== after}`;
@@ -148,8 +149,8 @@ describe('#983 — village-visit RNG determinism', () => {
 
     const reloaded: GameState = JSON.parse(JSON.stringify(state));
     const reloadedUnit = reloaded.units['unit-9'];
-    const reloadedRng = createSimulationRng(reloaded, { domain: 'village-visit', actorId: reloadedUnit.id, targetId: 'village-5' });
-    const reloadedResult = visitVillage(reloaded, 'village-5', reloadedUnit, reloadedRng);
+    const reloadedRng = createSimulationRng(reloaded, { domain: 'village-visit', actorId: fixtureValue(reloadedUnit).id, targetId: 'village-5' });
+    const reloadedResult = visitVillage(reloaded, 'village-5', fixtureValue(reloadedUnit), reloadedRng);
 
     expect(reloadedResult.outcome).toBe(uninterruptedResult.outcome);
     expect(reloadedResult.message).toBe(uninterruptedResult.message);

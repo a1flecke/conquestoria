@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { loadGeoMap } from '@/systems/geo-map-loader';
 import { readGeoMapDataFromDisk } from '../helpers/geo-map-data';
@@ -28,7 +29,7 @@ describe('Earth map starting positions', () => {
         const seen = new Map<string, string>();
         const duplicates: string[] = [];
         for (const civId of civIds) {
-          const key = hexKey(positions[civId as keyof typeof positions]);
+          const key = hexKey(fixtureValue(positions[civId as keyof typeof positions]));
           if (seen.has(key)) {
             duplicates.push(`${civId} and ${seen.get(key)} both at ${key}`);
           } else {
@@ -42,10 +43,10 @@ describe('Earth map starting positions', () => {
         const invalid: string[] = [];
         for (const civId of civIds) {
           const coord = positions[civId as keyof typeof positions];
-          const tile = map.tiles[hexKey(coord)];
+          const tile = map.tiles[hexKey(fixtureValue(coord))];
           if (!isValidStartTile(tile)) {
             invalid.push(
-              `${civId} at ${hexKey(coord)} — terrain: ${tile?.terrain ?? 'missing'}`,
+              `${civId} at ${hexKey(fixtureValue(coord))} — terrain: ${tile?.terrain ?? 'missing'}`,
             );
           }
         }
@@ -56,8 +57,8 @@ describe('Earth map starting positions', () => {
         const unworkable: string[] = [];
         for (const civId of civIds) {
           const coord = positions[civId as keyof typeof positions];
-          if (!hasWorkableSurroundings(coord, map.tiles, 2)) {
-            unworkable.push(`${civId} at ${hexKey(coord)}`);
+          if (!hasWorkableSurroundings(fixtureValue(coord), map.tiles, 2)) {
+            unworkable.push(`${civId} at ${hexKey(fixtureValue(coord))}`);
           }
         }
         expect(

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 
@@ -204,12 +205,12 @@ export function makeBreakawayFixture({
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
   } as GameState;
 
-  state.civilizations[playerId].diplomacy.relationships[breakawayId] = relationship;
+  fixtureValue(state.civilizations[playerId]).diplomacy.relationships[breakawayId] = relationship;
   if (state.civilizations[breakawayId]) {
     state.civilizations[breakawayId].diplomacy.relationships[playerId] = relationship;
   }
   if (includeThirdCiv) {
-    state.civilizations[outsiderId].diplomacy.relationships[breakawayId] = relationship;
+    fixtureValue(state.civilizations[outsiderId]).diplomacy.relationships[breakawayId] = relationship;
     if (state.civilizations[breakawayId]) {
       state.civilizations[breakawayId].diplomacy.relationships[outsiderId] = relationship;
     }

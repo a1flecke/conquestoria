@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { spriteArt } from '../../helpers/sprite-art';
 import { createHash } from 'node:crypto';
@@ -24,7 +25,7 @@ function readChunks(path: string): { width: number; height: number; colourType: 
     chunks.push(buf.subarray(offset + 4, offset + 8).toString('ascii'));
     offset += 12 + buf.readUInt32BE(offset);
   }
-  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), colourType: buf[25], chunks };
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20), colourType: fixtureValue(buf[25]), chunks };
 }
 
 describe('building production art (#620)', () => {
@@ -107,7 +108,7 @@ describe('building production art (#620)', () => {
         expect(a).not.toBe(b);
         expect(a.replaceAll(red.mid, '#').replaceAll(red.dark, '#').replaceAll(red.trim, '#'))
           .toBe(b.replaceAll(blue.mid, '#').replaceAll(blue.dark, '#').replaceAll(blue.trim, '#'));
-        expect(BUILDING_ART[id].bannerX).toBeGreaterThanOrEqual(0);
+        expect(fixtureValue(BUILDING_ART[id]).bannerX).toBeGreaterThanOrEqual(0);
       });
 
       it('shows in the city panel icon at 36 px from a plain file URL, with no inline SVG id to collide', () => {

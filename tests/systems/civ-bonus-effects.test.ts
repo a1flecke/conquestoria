@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -124,7 +125,7 @@ function sourceFiles(dir: string): string[] {
 /** A real game with the human civilization's capital founded. */
 function gameWithCapital(civType: string): { state: GameState; cityId: string } {
   const created = createNewGame(civType, `bonus-${civType}`, 'small');
-  const settlerId = created.civilizations.player.units.find(id => created.units[id]?.type === 'settler')!;
+  const settlerId = fixtureValue(created.civilizations.player).units.find(id => created.units[id]?.type === 'settler')!;
   const founded = foundCityInState(created, settlerId, new EventBus());
   return { state: founded.state, cityId: founded.cityId };
 }
@@ -133,7 +134,7 @@ function gameWithCapital(civType: string): { state: GameState; cityId: string } 
 function asCiv(state: GameState, civType: string): GameState {
   return {
     ...state,
-    civilizations: { ...state.civilizations, player: { ...state.civilizations.player, civType } },
+    civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), civType } },
   };
 }
 
@@ -307,13 +308,13 @@ describe('newly wired civilization bonuses (#1692)', () => {
       const next = structuredClone(base);
       next.units[horse.id] = { ...horse };
       next.units[foot.id] = { ...foot };
-      next.civilizations.player.units.push(horse.id, foot.id);
+      fixtureValue(next.civilizations.player).units.push(horse.id, foot.id);
       return next;
     };
     const heal = (base: GameState) => {
       const working = withUnits(base);
       const civ = working.civilizations.player;
-      healCivUnits(working, { civId: 'player', civ } as Parameters<typeof healCivUnits>[1], civ.techState.completed);
+      healCivUnits(working, { civId: 'player', civ } as Parameters<typeof healCivUnits>[1], fixtureValue(civ).techState.completed);
       return { horse: working.units[horse.id]!.health, foot: working.units[foot.id]!.health };
     };
     const rohan = heal(state);
@@ -324,7 +325,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
 
   it('Aztec: a combat victory adds 5 production to the nearest own city; other civilizations get nothing', () => {
     const { state, cityId } = gameWithCapital('aztec');
-    const warriorId = state.civilizations.player.units.find(id => state.units[id]?.type === 'warrior')!;
+    const warriorId = fixtureValue(state.civilizations.player).units.find(id => state.units[id]?.type === 'warrior')!;
     const warrior = state.units[warriorId]!;
     const counters = { ...state.idCounters };
     const victim = createUnit('warrior', 'barbarian', hexNeighbors(warrior.position)[0]!, counters);
@@ -341,7 +342,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
 
   it('Babylon: entering a new era completes one technology, without touching current research', () => {
     const { state } = gameWithCapital('babylon');
-    const techState = { ...state.civilizations.player.techState, currentResearch: 'fire', researchProgress: 7 };
+    const techState = { ...fixtureValue(state.civilizations.player).techState, currentResearch: 'fire', researchProgress: 7 };
     const grant = grantFreeTech(techState);
     expect(grant.grantedTech).not.toBeNull();
     expect(grant.grantedTech).not.toBe('fire');
@@ -355,14 +356,14 @@ describe('newly wired civilization bonuses (#1692)', () => {
       const completed: string[] = [];
       bus.on('tech:completed', ({ civId, techId }) => { if (civId === 'player') completed.push(techId); });
       const context = createRoundPhaseContext(base, bus);
-      const era = resolveCivilizationEra(base.civilizations.player.techState.completed);
+      const era = resolveCivilizationEra(fixtureValue(base.civilizations.player).techState.completed);
       const after = eraProgressionPhase.run(structuredClone(base), {
         ...context,
         previousEraByCiv: { ...context.previousEraByCiv, player: (era - previousEra) as typeof era },
       });
-      return { completed, count: after.civilizations.player.techState.completed.length };
+      return { completed, count: fixtureValue(after.civilizations.player).techState.completed.length };
     };
-    const techCount = state.civilizations.player.techState.completed.length;
+    const techCount = fixtureValue(state.civilizations.player).techState.completed.length;
     expect(run(state, 1)).toEqual({ completed: [expect.any(String)], count: techCount + 1 });
     expect(run(state, 0)).toEqual({ completed: [], count: techCount });
     expect(run(asCiv(state, CONTROL_CIV), 1)).toEqual({ completed: [], count: techCount });
@@ -386,7 +387,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
       cities: { ...state.cities, [second.id]: second },
       civilizations: {
         ...state.civilizations,
-        player: { ...state.civilizations.player, cities: [...state.civilizations.player.cities, second.id] },
+        player: { ...fixtureValue(state.civilizations.player), cities: [...fixtureValue(state.civilizations.player).cities, second.id] },
       },
     };
     const built = applyAutoRoadsForNewCity(twoCities, second.id);
@@ -428,9 +429,9 @@ describe('newly wired civilization bonuses (#1692)', () => {
       civilizations: {
         ...state.civilizations,
         player: {
-          ...state.civilizations.player,
-          units: [...state.civilizations.player.units, worker.id],
-          techState: { ...state.civilizations.player.techState, completed: [...state.civilizations.player.techState.completed, 'gathering', 'irrigation', 'agriculture'] },
+          ...fixtureValue(state.civilizations.player),
+          units: [...fixtureValue(state.civilizations.player).units, worker.id],
+          techState: { ...fixtureValue(state.civilizations.player).techState, completed: [...fixtureValue(state.civilizations.player).techState.completed, 'gathering', 'irrigation', 'agriculture'] },
         },
       },
     };

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -63,8 +64,8 @@ function runCampaign(tier: OpponentChallenge, seed: number): CampaignResult {
   minorCiv.foundedTurn = 1;
   city.buildings = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'].slice(0, tuning.minBuildings);
   advancePlayerCivToEra(state, Math.max(MATURE_ERA, tuning.minWorldAge));
-  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...state.civilizations.player.techState.completed];
-  expect(resolveCivilizationEra(state.civilizations.player.techState.completed)).toBeGreaterThanOrEqual(tuning.minWorldAge);
+  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
+  expect(resolveCivilizationEra(fixtureValue(state.civilizations.player).techState.completed)).toBeGreaterThanOrEqual(tuning.minWorldAge);
 
   return playRounds(state, tier, seed);
 }
@@ -83,7 +84,7 @@ function runMediumCampaign(tier: OpponentChallenge, seed: number): CampaignResul
   state.turn = 1;
   const tuning = MINOR_CIV_GRADUATION_TUNING[tier];
   advancePlayerCivToEra(state, Math.max(MATURE_ERA, tuning.minWorldAge));
-  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...state.civilizations.player.techState.completed];
+  for (const civ of Object.values(state.civilizations)) civ.techState.completed = [...fixtureValue(state.civilizations.player).techState.completed];
   for (const minorCiv of Object.values(state.minorCivs)) {
     minorCiv.foundedTurn = 1;
     minorCiv.diplomacy.atWarWith = [];

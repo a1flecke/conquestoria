@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, describe, it, expect, vi } from 'vitest';
@@ -18,9 +19,9 @@ describe('wonder-panel', () => {
 
   it('renders the seven visible states on their exact project cards', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    state.civilizations.player.techState.completed.push('printing', 'diplomats');
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
-    state.legendaryWonderProjects!['grand-canal'].phase = 'building';
+    fixtureValue(state.civilizations.player).techState.completed.push('printing', 'diplomats');
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['grand-canal']).phase = 'building';
     state.legendaryWonderProjects!['world-archive'] = {
       wonderId: 'world-archive',
       ownerId: 'player',
@@ -64,7 +65,7 @@ describe('wonder-panel', () => {
 
   it('labels quest rows with visible and machine-readable completion semantics', () => {
     const { container, state } = makeWonderPanelFixture();
-    state.legendaryWonderProjects!['oracle-of-delphi'].questSteps = [
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).questSteps = [
       { id: 'discover-natural-wonder', description: 'Discover a natural wonder.', completed: true },
       // The panel refreshes description text from the canonical wonder definition at
       // render time (strategy-game-mechanics.md: "existing seeded projects should
@@ -85,8 +86,8 @@ describe('wonder-panel', () => {
     );
 
     expect(rows.map(row => row.dataset.wonderQuestStep)).toEqual(['completed', 'pending']);
-    expect(rows[0].textContent).toContain('✓ Complete: Discover a natural wonder.');
-    expect(rows[1].textContent).toContain('○ Pending: Establish a trade route.');
+    expect(fixtureValue(rows[0]).textContent).toContain('✓ Complete: Discover a natural wonder.');
+    expect(fixtureValue(rows[1]).textContent).toContain('○ Pending: Establish a trade route.');
     expect(rows.some(row => row.dataset.wonderQuestStep === 'blocked')).toBe(false);
   });
 
@@ -230,7 +231,7 @@ describe('wonder-panel', () => {
 
   it('allows only one start callback across duplicate guidance and card CTAs', () => {
     const { container, state } = makeWonderPanelFixture();
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
     const onStartBuild = vi.fn();
     const panel = createWonderPanel(container, state, 'city-river', {
       onStartBuild,
@@ -273,7 +274,7 @@ describe('wonder-panel', () => {
 
   it('shows construction milestone and reward-active completion copy from presentation entries', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
     city.productionQueue = ['legendary:oracle-of-delphi'];
     city.productionProgress = 72;
     state.completedLegendaryWonders = {
@@ -293,7 +294,7 @@ describe('wonder-panel', () => {
 
   it('shows active build progress, ETA, and queue continuity from presentation data', () => {
     const { container, city, state } = makeWonderPanelFixture();
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'building';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'building';
     city.productionQueue = ['legendary:oracle-of-delphi', 'library', 'warrior'];
     city.productionProgress = 72;
     city.focus = 'production';
@@ -316,13 +317,13 @@ describe('wonder-panel', () => {
 
     state.currentPlayer = 'player-2';
     state.cities['city-2'] = {
-      ...state.cities['city-river'],
+      ...fixtureValue(state.cities['city-river']),
       id: 'city-2',
       owner: 'player-2',
       name: 'Second City',
     };
     state.civilizations['player-2'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'player-2',
       name: 'Second Player',
       isHuman: true,
@@ -351,8 +352,8 @@ describe('wonder-panel', () => {
 
   it('shows concrete eligibility failures and reward summary for the selected project', () => {
     const { container, state } = makeWonderPanelFixture();
-    state.civilizations.player.techState.completed = ['philosophy'];
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'completed';
+    fixtureValue(state.civilizations.player).techState.completed = ['philosophy'];
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'completed';
 
     const panel = createWonderPanel(container, state, 'city-river', {
       onStartBuild: () => {},
@@ -367,7 +368,7 @@ describe('wonder-panel', () => {
 
   it('shows live missing-tech requirements for late-era wonders in the panel', () => {
     const { container, state } = makeWonderPanelFixture();
-    state.civilizations.player.techState.completed = [];
+    fixtureValue(state.civilizations.player).techState.completed = [];
 
     const seededState = initializeLegendaryWonderProjectsForCity(state, 'player', 'city-river');
     const panel = createWonderPanel(container, seededState, 'city-river', {
@@ -384,7 +385,7 @@ describe('wonder-panel', () => {
 
   it('does not overwhelm the player with an undifferentiated list of wonders', () => {
     const { container, state } = makeWonderPanelFixture();
-    state.civilizations.player.techState.completed = [
+    fixtureValue(state.civilizations.player).techState.completed = [
       'philosophy',
       'sacred-sites',
       'city-planning',
@@ -527,7 +528,7 @@ describe('wonder-panel', () => {
 
   it('starts construction from the selected city and keeps the panel action explicit', () => {
     const { container, state } = makeWonderPanelFixture();
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
     const onStartBuild = vi.fn();
 
     const panel = createWonderPanel(container, state, 'city-river', {
@@ -561,10 +562,10 @@ describe('wonder-panel', () => {
 
   it('shows grand canal as incomplete when only another city is developed', () => {
     const { container, state } = makeWonderPanelFixture();
-    state.cities['city-river'].buildings = ['granary'];
-    state.cities['city-rival'].owner = 'player';
-    state.cities['city-rival'].buildings = ['granary', 'market', 'library'];
-    state.civilizations.player.cities = ['city-river', 'city-rival'];
+    fixtureValue(state.cities['city-river']).buildings = ['granary'];
+    fixtureValue(state.cities['city-rival']).owner = 'player';
+    fixtureValue(state.cities['city-rival']).buildings = ['granary', 'market', 'library'];
+    fixtureValue(state.civilizations.player).cities = ['city-river', 'city-rival'];
     // MR11's era-1/2 wonders otherwise outrank Grand Canal (era 4) in the recommended
     // list; mark them completed-elsewhere so this test keeps exercising Grand Canal's
     // full (non-compact) quest-step rendering, same as before MR11.
@@ -679,13 +680,13 @@ describe('wonder-panel', () => {
   it('does not show rival wonder intel revealed only to another hot-seat player', () => {
     const { container, state } = makeWonderPanelFixture();
     state.cities['city-2'] = {
-      ...state.cities['city-river'],
+      ...fixtureValue(state.cities['city-river']),
       id: 'city-2',
       owner: 'player-2',
       name: 'Second City',
     };
     state.civilizations['player-2'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'player-2',
       name: 'Second Player',
       isHuman: true,
@@ -819,7 +820,7 @@ describe('wonder-panel', () => {
 
   it('Start Construction and Close buttons have styled background and color', () => {
     const { container, state } = makeWonderPanelFixture();
-    state.civilizations.player.techState.completed = ['masonry', 'writing', 'calendar'];
+    fixtureValue(state.civilizations.player).techState.completed = ['masonry', 'writing', 'calendar'];
     state.wonderDiscoverers = { 'natural-1': ['player'] };
     const seededState = initializeLegendaryWonderProjectsForCity(state, 'player', 'city-river');
     const panel = createWonderPanel(container, seededState, 'city-river', {

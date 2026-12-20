@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
 import {
@@ -31,7 +32,7 @@ const STARTS = [{ q: 6, r: 7 }, { q: 22, r: 7 }, { q: 38, r: 7 }, { q: 54, r: 7 
 
 function seedResources(map: GameMap, start: HexCoord, count: number): void {
   const spots = [{ q: 3, r: 0 }, { q: -3, r: 0 }, { q: 0, r: 3 }, { q: 0, r: -3 }];
-  for (const spot of spots.slice(0, count)) map.tiles[hexKey({ q: start.q + spot.q, r: start.r + spot.r })].resource = 'silk';
+  for (const spot of spots.slice(0, count)) fixtureValue(map.tiles[hexKey({ q: start.q + spot.q, r: start.r + spot.r })]).resource = 'silk';
 }
 
 const resourcesNear = (map: GameMap, start: HexCoord) => Object.values(map.tiles)
@@ -48,35 +49,35 @@ describe('Fair start top-up (design 2026-11-25, B3)', () => {
 
   it('tops up only the starts below the median, within two hexes, up to the median and at most twice each', () => {
     const map = world();
-    seedResources(map, STARTS[0], 0);
-    seedResources(map, STARTS[1], 1);
-    seedResources(map, STARTS[2], 3);
-    seedResources(map, STARTS[3], 4);
+    seedResources(map, fixtureValue(STARTS[0]), 0);
+    seedResources(map, fixtureValue(STARTS[1]), 1);
+    seedResources(map, fixtureValue(STARTS[2]), 3);
+    seedResources(map, fixtureValue(STARTS[3]), 4);
     const index = createStartQualityIndex(map);
     const before = STARTS.map(start => index.assess(start).score);
-    const median = (before[1] + before[2]) / 2;
+    const median = (fixtureValue(before[1]) + fixtureValue(before[2])) / 2;
 
     const added = normaliseFairStarts(map, STARTS, STARTS, createRng('fair-top-up'));
 
-    expect(resourcesNear(map, STARTS[0])).toHaveLength(FAIR_TOP_UP_MAX_PER_START);
-    expect(resourcesNear(map, STARTS[1])).toHaveLength(1); // one resource short of the median (two)
-    expect(resourcesNear(map, STARTS[2])).toHaveLength(0);
-    expect(resourcesNear(map, STARTS[3])).toHaveLength(0);
+    expect(resourcesNear(map, fixtureValue(STARTS[0]))).toHaveLength(FAIR_TOP_UP_MAX_PER_START);
+    expect(resourcesNear(map, fixtureValue(STARTS[1]))).toHaveLength(1); // one resource short of the median (two)
+    expect(resourcesNear(map, fixtureValue(STARTS[2]))).toHaveLength(0);
+    expect(resourcesNear(map, fixtureValue(STARTS[3]))).toHaveLength(0);
     expect(added).toBe(FAIR_TOP_UP_MAX_PER_START + 1);
     const after = createStartQualityIndex(map);
-    expect(after.assess(STARTS[0]).score).toBeGreaterThan(before[0]);
-    expect(after.assess(STARTS[1]).score).toBeCloseTo(median);
+    expect(after.assess(fixtureValue(STARTS[0])).score).toBeGreaterThan(fixtureValue(before[0]));
+    expect(after.assess(fixtureValue(STARTS[1])).score).toBeCloseTo(median);
   });
 
   it('never places on the start tile itself', () => {
     const map = world();
-    seedResources(map, STARTS[0], 0);
-    seedResources(map, STARTS[1], 3);
-    seedResources(map, STARTS[2], 3);
-    seedResources(map, STARTS[3], 3);
+    seedResources(map, fixtureValue(STARTS[0]), 0);
+    seedResources(map, fixtureValue(STARTS[1]), 3);
+    seedResources(map, fixtureValue(STARTS[2]), 3);
+    seedResources(map, fixtureValue(STARTS[3]), 3);
     normaliseFairStarts(map, STARTS, STARTS, createRng('fair-median'));
-    expect(resourcesNear(map, STARTS[0])).toHaveLength(FAIR_TOP_UP_MAX_PER_START);
-    for (const start of STARTS) expect(map.tiles[hexKey(start)].resource).toBeNull();
+    expect(resourcesNear(map, fixtureValue(STARTS[0]))).toHaveLength(FAIR_TOP_UP_MAX_PER_START);
+    for (const start of STARTS) expect(fixtureValue(map.tiles[hexKey(start)]).resource).toBeNull();
   });
 
   it('tops up reserved homeland options too, measured against the placed starts', () => {
@@ -90,6 +91,6 @@ describe('Fair start top-up (design 2026-11-25, B3)', () => {
 
   it('does nothing with fewer than two starts', () => {
     const map = world();
-    expect(normaliseFairStarts(map, [STARTS[0]], [STARTS[0]], createRng('fair-one'))).toBe(0);
+    expect(normaliseFairStarts(map, [fixtureValue(STARTS[0])], [fixtureValue(STARTS[0])], createRng('fair-one'))).toBe(0);
   });
 });

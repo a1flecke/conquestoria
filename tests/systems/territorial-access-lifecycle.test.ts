@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #871 — the lifecycle of access: a treaty (or a war) lets units in, then ends while they are
  * inside. Deterministic, no teleport, no stranding, transition-owned viewer-safe notices,
@@ -42,12 +43,12 @@ describe('dynamic diplomacy movement parity', () => {
     const unit = state.units['unit-army'];
     const to = { q: 4, r: 1 };
     const before = structuredClone(state);
-    expect(resolveUnitMoveIntent(state, unit.id, to, asPlayer).ok).toBe(allowed);
-    expect(getMovementRangeDetails(state, unit.id).reachable.map(hexKey).includes(hexKey(to))).toBe(allowed);
-    expect(findPath(unit.position, to, state.map, 'land', {
-      unit, deniedOwnerIds: getDeniedTerritoryOwners(state, unit),
+    expect(resolveUnitMoveIntent(state, fixtureValue(unit).id, to, asPlayer).ok).toBe(allowed);
+    expect(getMovementRangeDetails(state, fixtureValue(unit).id).reachable.map(hexKey).includes(hexKey(to))).toBe(allowed);
+    expect(findPath(fixtureValue(unit).position, to, state.map, 'land', {
+      unit, deniedOwnerIds: getDeniedTerritoryOwners(state, fixtureValue(unit)),
     }) !== null).toBe(allowed);
-    expect(executeUnitMove(structuredClone(state), unit.id, to, asPlayer).ok).toBe(allowed);
+    expect(executeUnitMove(structuredClone(state), fixtureValue(unit).id, to, asPlayer).ok).toBe(allowed);
     expect(state).toEqual(before);
   }
 
@@ -60,7 +61,7 @@ describe('dynamic diplomacy movement parity', () => {
     expect(entered.ok).toBe(true);
     if (!entered.ok) return;
     world.state = breakBoth(entered.state, 'open_borders');
-    world.state.units['unit-army'] = { ...world.state.units['unit-army'], movementPointsLeft: 12, hasMoved: false };
+    world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), movementPointsLeft: 12, hasMoved: false };
     const exited = executeUnitMove(world.state, 'unit-army', { q: 2, r: 1 }, asPlayer);
     expect(exited.ok).toBe(true);
     if (!exited.ok) return;
@@ -77,15 +78,15 @@ describe('dynamic diplomacy movement parity', () => {
     const world = readyWorld();
     setVassal(world, 'player', 'rival');
     signBoth(world, 'player', 'rival', 'vassalage');
-    world.state.civilizations.player.diplomacy.vassalage.protectionScore = 0;
+    fixtureValue(world.state.civilizations.player).diplomacy.vassalage.protectionScore = 0;
     assertParity(world, true);
-    world.state.units['unit-army'] = { ...world.state.units['unit-army'], position: { q: 4, r: 1 } };
+    world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), position: { q: 4, r: 1 } };
     world.state = command === 'release'
       ? releaseVassal(world.state, 'rival', 'player', new EventBus())
       : resolveIndependence(world.state, 'player', 'rival', true, new EventBus());
-    expect(world.state.civilizations.player.diplomacy.vassalage.overlord).toBeNull();
+    expect(fixtureValue(world.state.civilizations.player).diplomacy.vassalage.overlord).toBeNull();
     expect(resolveUnitMoveIntent(world.state, 'unit-army', { q: 2, r: 1 }, asPlayer).ok).toBe(true);
-    world.state.units['unit-army'] = { ...world.state.units['unit-army'], position: { q: 2, r: 1 } };
+    world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), position: { q: 2, r: 1 } };
     assertParity(world, false);
   });
 
@@ -93,27 +94,27 @@ describe('dynamic diplomacy movement parity', () => {
     const world = readyWorld();
     world.state = commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders', new EventBus());
     for (const id of ['player', 'rival']) {
-      const civ = world.state.civilizations[id];
+      const civ = fixtureValue(world.state.civilizations[id]);
       civ.diplomacy = tickTreaties({ ...civ.diplomacy, treaties: civ.diplomacy.treaties.map(t => ({ ...t, turnsRemaining: 1 })) });
     }
     assertParity(world, false);
-    world.state.units['unit-army'].automation = { mode: 'journey', destination: { q: 7, r: 1 } };
+    fixtureValue(world.state.units['unit-army']).automation = { mode: 'journey', destination: { q: 7, r: 1 } };
     const bus = new EventBus();
     const blocked: string[] = [];
     bus.on('unit:journey-blocked', e => blocked.push(e.unitId));
     const civ = world.state.civilizations.player;
     const after = applyStandingOrders(structuredClone(world.state), {
-      civId: 'player', civ, currentCivState: civ,
-      civDef: resolveCivDefinition(world.state, civ.civType), unitIdsAtTurnStart: [...civ.units],
+      civId: 'player', civ: fixtureValue(civ), currentCivState: fixtureValue(civ),
+      civDef: resolveCivDefinition(world.state, fixtureValue(civ).civType), unitIdsAtTurnStart: [...fixtureValue(civ).units],
     }, [], bus);
-    expect(after.units['unit-army'].position).toEqual({ q: 2, r: 1 });
-    expect(after.units['unit-army'].automation).toBeUndefined();
+    expect(fixtureValue(after.units['unit-army']).position).toEqual({ q: 2, r: 1 });
+    expect(fixtureValue(after.units['unit-army']).automation).toBeUndefined();
     expect(blocked).toEqual(['unit-army']);
   });
 
   it('egress through one foreign owner does not open the next foreign owner on a route', () => {
     const world = readyWorld();
-    world.state.units['unit-army'].position = { q: 4, r: 1 };
+    fixtureValue(world.state.units['unit-army']).position = { q: 4, r: 1 };
     for (const tile of Object.values(world.state.map.tiles)) if (tile.coord.q === 5) tile.owner = 'third';
     const to = { q: 7, r: 1 };
     expect(resolveUnitMoveIntent(world.state, 'unit-army', to, asPlayer).ok).toBe(false);

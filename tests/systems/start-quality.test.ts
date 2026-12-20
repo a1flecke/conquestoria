@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
 import { getPolarRowBand } from '@/systems/geo-latitude';
@@ -27,7 +28,7 @@ function buildMap(
 const WATER_TERRAIN = new Set(['ocean', 'coast']);
 const axial = (dq: number, dr: number) => (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 const MIX: TerrainType[] = ['grassland', 'forest', 'hills', 'plains'];
-const mixed = (q: number, r: number): TerrainType => MIX[(q * 7 + r * 13) % MIX.length];
+const mixed = (q: number, r: number): TerrainType => fixtureValue(MIX[(q * 7 + r * 13) % MIX.length]);
 
 describe('start-quality floors (design 2026-11-25, B1)', () => {
   it('rejects an Arctic islet like the reported start (Earth large q46 r6) for land, expansion room and latitude', () => {
@@ -69,7 +70,7 @@ describe('start-quality floors (design 2026-11-25, B1)', () => {
 
   it('accepts a varied river site and scores it above a desert', () => {
     const good = buildMap(20, 20, 'grassland', mixed);
-    good.tiles['10,10'].hasRiver = true;
+    fixtureValue(good.tiles['10,10']).hasRiver = true;
     const index = createStartQualityIndex(good);
     expect(index.passesFloor({ q: 10, r: 10 }, 'major')).toBe(true);
     expect(index.passesFloor({ q: 10, r: 10 }, 'city-state')).toBe(true);
@@ -116,12 +117,12 @@ describe('start-quality cost (game creation must stay cheap)', () => {
   it('scores a start tile\'s resources within three hexes, the tile itself included', () => {
     // Pinned because an optimisation once dropped the centre and moved every placement by 0.5 points of score.
     const withResource = buildMap(20, 20, 'grassland', mixed);
-    withResource.tiles['10,10'].resource = 'iron' as never;
+    fixtureValue(withResource.tiles['10,10']).resource = 'iron' as never;
     const without = buildMap(20, 20, 'grassland', mixed);
     expect(createStartQualityIndex(withResource).assess({ q: 10, r: 10 }).resourceCount).toBe(1);
     expect(createStartQualityIndex(without).assess({ q: 10, r: 10 }).resourceCount).toBe(0);
-    withResource.tiles['13,10'].resource = 'iron' as never; // exactly three hexes away: counted
-    withResource.tiles['14,10'].resource = 'iron' as never; // four hexes away: not counted
+    fixtureValue(withResource.tiles['13,10']).resource = 'iron' as never; // exactly three hexes away: counted
+    fixtureValue(withResource.tiles['14,10']).resource = 'iron' as never; // four hexes away: not counted
     expect(createStartQualityIndex(withResource).assess({ q: 10, r: 10 }).resourceCount).toBe(2);
   });
 

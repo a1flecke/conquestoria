@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, HexTile } from '@/core/types';
 
@@ -75,21 +76,21 @@ describe('pirate fleet migration defaults', () => {
 describe('normalizeLandmassKeys migration', () => {
   it('adds regionKey to land tiles on old saves with no regionKey', () => {
     const state = makeLegacyState();
-    expect(state.map.tiles['0,0'].regionKey).toBeUndefined();
+    expect(fixtureValue(state.map.tiles['0,0']).regionKey).toBeUndefined();
 
     const normalized = normalizeLoadedStateForTest(state);
-    expect(normalized.map.tiles['0,0'].regionKey).toMatch(/^(continent|island)-\d+$/);
-    expect(normalized.map.tiles['1,0'].regionKey).toMatch(/^(continent|island)-\d+$/);
-    expect(normalized.map.tiles['0,1'].regionKey).toBeUndefined();
+    expect(fixtureValue(normalized.map.tiles['0,0']).regionKey).toMatch(/^(continent|island)-\d+$/);
+    expect(fixtureValue(normalized.map.tiles['1,0']).regionKey).toMatch(/^(continent|island)-\d+$/);
+    expect(fixtureValue(normalized.map.tiles['0,1']).regionKey).toBeUndefined();
   });
 
   it('is idempotent — already-tagged tiles are not re-tagged', () => {
     const state = makeLegacyState();
-    state.map.tiles['0,0'] = { ...state.map.tiles['0,0'], regionKey: 'continent-0' };
-    state.map.tiles['1,0'] = { ...state.map.tiles['1,0'], regionKey: 'continent-0' };
+    state.map.tiles['0,0'] = { ...fixtureValue(state.map.tiles['0,0']), regionKey: 'continent-0' };
+    state.map.tiles['1,0'] = { ...fixtureValue(state.map.tiles['1,0']), regionKey: 'continent-0' };
 
     const normalized = normalizeLoadedStateForTest(state);
-    expect(normalized.map.tiles['0,0'].regionKey).toBe('continent-0');
-    expect(normalized.map.tiles['1,0'].regionKey).toBe('continent-0');
+    expect(fixtureValue(normalized.map.tiles['0,0']).regionKey).toBe('continent-0');
+    expect(fixtureValue(normalized.map.tiles['1,0']).regionKey).toBe('continent-0');
   });
 });

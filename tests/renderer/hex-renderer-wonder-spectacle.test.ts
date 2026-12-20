@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import type { Camera } from '@/app/view-models/camera';
 import type { GameMap, VisibilityMap } from '@/core/types';
@@ -76,7 +77,7 @@ describe('hex renderer wonder spectacle integration', () => {
     const { drawNaturalWonderLandmark } = await import('@/renderer/wonders/natural-wonder-renderer');
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeMap();
-    map.tiles['0,0'].wonder = 'great_volcano';
+    fixtureValue(map.tiles['0,0']).wonder = 'great_volcano';
     const camera = { ...makeCamera(), zoom: 0.35 };
     const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
 

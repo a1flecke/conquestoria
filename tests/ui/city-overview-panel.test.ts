@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createCityOverviewPanel } from '@/ui/city-overview-panel';
@@ -56,13 +57,13 @@ function makeFixtureState({
   for (const [civId, cityIds] of Object.entries(citiesByOwner)) {
     const existing = civilizations[civId];
     civilizations[civId] = {
-      ...(existing ?? templateCiv),
+      ...fixtureValue((existing ?? templateCiv)),
       id: civId,
       name: civId,
       cities: cityIds,
-      gold: civGold ?? existing?.gold ?? templateCiv.gold,
+      gold: civGold ?? existing?.gold ?? fixtureValue(templateCiv).gold,
       diplomacy: {
-        ...(existing ?? templateCiv).diplomacy,
+        ...(existing ?? fixtureValue(templateCiv)).diplomacy,
         atWarWith: atWarWith?.[civId] ?? [],
       },
     };
@@ -133,7 +134,7 @@ describe('city overview panel (#552)', () => {
     const container = document.createElement('div');
     createCityOverviewPanel(container, state, { onOpenCity: vi.fn(), onAppeaseFaction: vi.fn(), onConcedeToMovement: vi.fn(), onClose: vi.fn() });
     const rows = Array.from(container.querySelectorAll('[data-city-row]'));
-    expect(rows[0].getAttribute('data-city-row')).toBe('city-2');
+    expect(fixtureValue(rows[0]).getAttribute('data-city-row')).toBe('city-2');
   });
 
   it('clicking Appease on an affordable row calls onAppeaseFaction with the row\'s city id, not onOpenCity', () => {
@@ -190,8 +191,8 @@ describe('city overview panel (#552)', () => {
     const container = document.createElement('div');
     createCityOverviewPanel(container, state, { onOpenCity: vi.fn(), onAppeaseFaction: vi.fn(), onConcedeToMovement: vi.fn(), onClose: vi.fn() });
     const city = state.cities['city-1'];
-    const appeaseCost = getCityAppeaseCost(city);
-    const concessionCost = getConcessionCost(state, city);
+    const appeaseCost = getCityAppeaseCost(fixtureValue(city));
+    const concessionCost = getConcessionCost(state, fixtureValue(city));
     // The bug in #918: these two rendered the same number. They must not.
     expect(concessionCost).toBeGreaterThan(appeaseCost);
     const appeaseBtn = Array.from(container.querySelectorAll('button')).find(b => b.textContent?.startsWith('Appease')) as HTMLButtonElement;
@@ -287,13 +288,13 @@ describe('city overview panel — #919 MR3 top-lever line', () => {
     const row = container.querySelector('[data-city-row="city-1"]')!;
     const levers = row.querySelectorAll('[data-top-lever]');
     expect(levers).toHaveLength(1);
-    expect(levers[0].getAttribute('data-top-lever')).toBe('make-peace');
-    expect(levers[0].getAttribute('data-availability')).toBe('now');
-    expect(levers[0].textContent).toMatch(/Make peace/);
-    expect(levers[0].textContent).toMatch(/Diplomacy/);
-    expect(levers[0].textContent).toMatch(/\b2\b/);
+    expect(fixtureValue(levers[0]).getAttribute('data-top-lever')).toBe('make-peace');
+    expect(fixtureValue(levers[0]).getAttribute('data-availability')).toBe('now');
+    expect(fixtureValue(levers[0]).textContent).toMatch(/Make peace/);
+    expect(fixtureValue(levers[0]).textContent).toMatch(/Diplomacy/);
+    expect(fixtureValue(levers[0]).textContent).toMatch(/\b2\b/);
     // The copy carries its own "first"/"later" framing — no extra suffix marker.
-    expect(levers[0].textContent).not.toMatch(/research it first/i);
+    expect(fixtureValue(levers[0]).textContent).not.toMatch(/research it first/i);
   });
 
   it('a calm city renders no top-lever line', () => {

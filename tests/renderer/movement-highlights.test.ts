@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getHexHighlightStyle, type HexHighlight } from '@/renderer/render-loop';
 import type { HexCoord } from '@/core/types';
@@ -45,7 +46,7 @@ describe('movement highlights (#4)', () => {
       { 'barb-1': 'barbarian' },
       'player',
     );
-    expect(highlights[0].type).toBe('attack');
+    expect(fixtureValue(highlights[0]).type).toBe('attack');
   });
 
   it('classifies own unit hex as move (friendly blocking — move would fail but shows as move)', () => {
@@ -55,7 +56,7 @@ describe('movement highlights (#4)', () => {
       { 'my-unit': 'player' },
       'player',
     );
-    expect(highlights[0].type).toBe('move');
+    expect(fixtureValue(highlights[0]).type).toBe('move');
   });
 
   it('mixed range produces correct types', () => {

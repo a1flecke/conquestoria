@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -18,8 +19,8 @@ describe('network panel', () => {
   it('renders explicit stable capacity text and invokes the canonical request for a reachable plan', () => {
     const state = createNewGame('rome', 'network-panel-dom', 'small');
     state.cities = { 'city-player': city() };
-    state.civilizations.player.cities = ['city-player'];
-    state.civilizations.player.techState.completed = ['quantum-computing'];
+    fixtureValue(state.civilizations.player).cities = ['city-player'];
+    fixtureValue(state.civilizations.player).techState.completed = ['quantum-computing'];
     const assigned: string[] = [];
     const panel = createNetworkPanel(getNetworkPanelModel(state, 'player'), {
       onAssign: request => assigned.push(request.definitionId), onCancel: () => {}, onSurge: () => {},

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/espionage-stealth.test.ts
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -35,22 +36,22 @@ describe('getVisibleUnitsForPlayer', () => {
     const state = makeStealthState();
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
     expect(visible['unit-1']).toBeDefined();
-    expect(visible['unit-1'].type).toBe('spy_scout');
-    expect(visible['unit-1'].owner).toBe('player');
+    expect(fixtureValue(visible['unit-1']).type).toBe('spy_scout');
+    expect(fixtureValue(visible['unit-1']).owner).toBe('player');
   });
 
   it('spy disguised as barbarian appears as barbarian warrior to enemy', () => {
     const state = makeStealthState('barbarian');
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
-    expect(visible['unit-1'].type).toBe('warrior');
-    expect(visible['unit-1'].owner).toBe('barbarian');
+    expect(fixtureValue(visible['unit-1']).type).toBe('warrior');
+    expect(fixtureValue(visible['unit-1']).owner).toBe('barbarian');
   });
 
   it('spy disguised as barbarian appears as true self to owner', () => {
     const state = makeStealthState('barbarian');
     const visible = getVisibleUnitsForPlayer(state.units, state, 'player');
-    expect(visible['unit-1'].type).toBe('spy_scout');
-    expect(visible['unit-1'].owner).toBe('player');
+    expect(fixtureValue(visible['unit-1']).type).toBe('spy_scout');
+    expect(fixtureValue(visible['unit-1']).owner).toBe('player');
   });
 
   it('enemy scout_hound unit sees through barbarian disguise', () => {
@@ -63,8 +64,8 @@ describe('getVisibleUnitsForPlayer', () => {
       hasActed: false, status: 'idle',
     };
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
-    expect(visible['unit-1'].type).toBe('spy_scout');
-    expect(visible['unit-1'].owner).toBe('player');
+    expect(fixtureValue(visible['unit-1']).type).toBe('spy_scout');
+    expect(fixtureValue(visible['unit-1']).owner).toBe('player');
   });
 
   it('transported scout_hound does not reveal a disguised spy', () => {
@@ -77,30 +78,30 @@ describe('getVisibleUnitsForPlayer', () => {
       hasActed: false, status: 'idle', transportId: 'transport-1',
     };
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
-    expect(visible['unit-1'].type).toBe('warrior');
-    expect(visible['unit-1'].owner).toBe('barbarian');
+    expect(fixtureValue(visible['unit-1']).type).toBe('warrior');
+    expect(fixtureValue(visible['unit-1']).owner).toBe('barbarian');
   });
 
   it('spy disguised as archer appears as archer', () => {
     const state = makeStealthState('archer');
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
-    expect(visible['unit-1'].type).toBe('archer');
-    expect(visible['unit-1'].owner).toBe('player');
+    expect(fixtureValue(visible['unit-1']).type).toBe('archer');
+    expect(fixtureValue(visible['unit-1']).owner).toBe('player');
   });
 
   it('stationed spy is not affected by disguise filter (not idle)', () => {
     const state = makeStealthState('barbarian');
-    state.espionage!['player'].spies['unit-1'].status = 'stationed';
+    fixtureValue(fixtureValue(state.espionage!['player']).spies['unit-1']).status = 'stationed';
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
     // stationed spy has no physical unit on map but if it were, it would show as-is
-    expect(visible['unit-1'].type).toBe('spy_scout');
+    expect(fixtureValue(visible['unit-1']).type).toBe('spy_scout');
   });
 
   it('on_mission spy is not filtered — disguise only applies when idle', () => {
     const state = makeStealthState('barbarian');
-    state.espionage!['player'].spies['unit-1'].status = 'on_mission' as any;
+    fixtureValue(fixtureValue(state.espionage!['player']).spies['unit-1']).status = 'on_mission' as any;
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
-    expect(visible['unit-1'].type).toBe('spy_scout');
+    expect(fixtureValue(visible['unit-1']).type).toBe('spy_scout');
   });
 
   it('friendly detector owned by owner does not help a third-party viewer see through disguise', () => {
@@ -114,8 +115,8 @@ describe('getVisibleUnitsForPlayer', () => {
     };
     // ai-egypt is the viewer — the player-owned hound is irrelevant to their detection
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
-    expect(visible['unit-1'].type).toBe('warrior');
-    expect(visible['unit-1'].owner).toBe('barbarian');
+    expect(fixtureValue(visible['unit-1']).type).toBe('warrior');
+    expect(fixtureValue(visible['unit-1']).owner).toBe('barbarian');
   });
 
   it('does not return loaded cargo as a visible map unit', () => {
@@ -205,7 +206,7 @@ describe('setDisguise', () => {
     let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
     const { state: esp } = createSpyFromUnit(civEsp, 'spy-x', 'player', 'spy_scout', 'seed-x');
     civEsp = setDisguise(esp, 'spy-x', 'warrior');
-    expect(civEsp.spies['spy-x'].disguiseAs).toBe('warrior');
+    expect(fixtureValue(civEsp.spies['spy-x']).disguiseAs).toBe('warrior');
   });
 
   it('clears disguise when passed null', () => {
@@ -213,7 +214,7 @@ describe('setDisguise', () => {
     const { state: esp } = createSpyFromUnit(civEsp, 'spy-x', 'player', 'spy_scout', 'seed-x');
     civEsp = setDisguise(esp, 'spy-x', 'warrior');
     civEsp = setDisguise(civEsp, 'spy-x', null);
-    expect(civEsp.spies['spy-x'].disguiseAs).toBeNull();
+    expect(fixtureValue(civEsp.spies['spy-x']).disguiseAs).toBeNull();
   });
 
   it('throws if spy not found', () => {
@@ -224,7 +225,7 @@ describe('setDisguise', () => {
   it('throws if spy is not idle', () => {
     let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
     const { state: esp } = createSpyFromUnit(civEsp, 'spy-x', 'player', 'spy_scout', 'seed-x');
-    civEsp = { ...esp, spies: { ...esp.spies, 'spy-x': { ...esp.spies['spy-x'], status: 'stationed' as any } } };
+    civEsp = { ...esp, spies: { ...esp.spies, 'spy-x': { ...fixtureValue(esp.spies['spy-x']), status: 'stationed' as any } } };
     expect(() => setDisguise(civEsp, 'spy-x', 'warrior')).toThrow();
   });
 });

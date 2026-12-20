@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * Start style at game creation (design 2026-11-25, B3): the setting reaches placement, preferences reach the
  * assignment, and a game created without it is unchanged.
@@ -21,7 +22,7 @@ function solo(seed: string, startStyle?: StartStyle, civType = 'rome'): GameStat
 function starts(state: GameState): Array<{ owner: string; civType: string; coord: HexCoord }> {
   return Object.values(state.units)
     .filter(unit => unit.type === 'settler')
-    .map(unit => ({ owner: unit.owner, civType: state.civilizations[unit.owner].civType, coord: unit.position }));
+    .map(unit => ({ owner: unit.owner, civType: fixtureValue(state.civilizations[unit.owner]).civType, coord: unit.position }));
 }
 
 function spread(state: GameState): number {

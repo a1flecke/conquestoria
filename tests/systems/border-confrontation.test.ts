@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, Unit } from '@/core/types';
@@ -76,7 +77,7 @@ describe('border-confrontation eligibility (#1766)', () => {
 
   it('is denied at war, under an alliance, under Open Borders, and under vassalage', () => {
     const atWar = declareMajorWar(makeBorderConfrontationState(), HOST, INTRUDER, bus());
-    expect(isAtWar(atWar.civilizations[HOST].diplomacy, INTRUDER)).toBe(true);
+    expect(isAtWar(fixtureValue(atWar.civilizations[HOST]).diplomacy, INTRUDER)).toBe(true);
     expect(reason(atWar)).toBe('at-war');
 
     for (const [type, expected] of [
@@ -84,24 +85,24 @@ describe('border-confrontation eligibility (#1766)', () => {
       ['open_borders', 'open-borders'],
     ] as const) {
       const state = makeBorderConfrontationState();
-      state.civilizations[HOST].diplomacy = signTreaty(state.civilizations[HOST].diplomacy, HOST, INTRUDER, type, -1, state.turn);
-      state.civilizations[INTRUDER].diplomacy = signTreaty(state.civilizations[INTRUDER].diplomacy, INTRUDER, HOST, type, -1, state.turn);
+      fixtureValue(state.civilizations[HOST]).diplomacy = signTreaty(fixtureValue(state.civilizations[HOST]).diplomacy, HOST, INTRUDER, type, -1, state.turn);
+      fixtureValue(state.civilizations[INTRUDER]).diplomacy = signTreaty(fixtureValue(state.civilizations[INTRUDER]).diplomacy, INTRUDER, HOST, type, -1, state.turn);
       expect(reason(state), type).toBe(expected);
     }
 
     const vassal = makeBorderConfrontationState();
-    vassal.civilizations[HOST].diplomacy.vassalage.overlord = INTRUDER;
-    vassal.civilizations[INTRUDER].diplomacy.vassalage.vassals = [HOST];
+    fixtureValue(vassal.civilizations[HOST]).diplomacy.vassalage.overlord = INTRUDER;
+    fixtureValue(vassal.civilizations[INTRUDER]).diplomacy.vassalage.vassals = [HOST];
     expect(reason(vassal)).toBe('vassal-relationship');
   });
 
   it('is denied without contact and against itself', () => {
     const unmet = makeBorderConfrontationState();
-    unmet.civilizations[HOST].knownCivilizations = [];
-    unmet.civilizations[INTRUDER].knownCivilizations = [];
+    fixtureValue(unmet.civilizations[HOST]).knownCivilizations = [];
+    fixtureValue(unmet.civilizations[INTRUDER]).knownCivilizations = [];
     // No current visible evidence either: an unmet civ's city is not on the approached civ's map.
-    unmet.civilizations[HOST].visibility.tiles = {};
-    unmet.civilizations[INTRUDER].visibility.tiles = {};
+    fixtureValue(unmet.civilizations[HOST]).visibility.tiles = {};
+    fixtureValue(unmet.civilizations[INTRUDER]).visibility.tiles = {};
     expect(reason(unmet)).toBe('no-contact');
     expect(getBorderConfrontationEligibility(unmet, HOST, HOST)).toEqual({ ok: false, reason: 'self' });
   });
@@ -140,22 +141,22 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
     state = { ...state, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS };
     state = reconcileBorderConfrontations(state, bus());
     expect(getActiveBorderPromise(state, HOST, INTRUDER)).toBeUndefined();
-    expect(state.borderConfrontations?.[0].status).toBe('fulfilled');
-    expect(state.civilizations[HOST].diplomacy.relationships[INTRUDER]).toBe(BORDER_WITHDRAWAL_KEPT_RELATIONSHIP_BONUS);
-    expect(state.civilizations[INTRUDER].diplomacy.relationships[HOST]).toBe(BORDER_WITHDRAWAL_KEPT_RELATIONSHIP_BONUS);
-    expect(state.civilizations[INTRUDER].diplomacy.treacheryScore).toBe(0);
+    expect(fixtureValue(state.borderConfrontations?.[0]).status).toBe('fulfilled');
+    expect(fixtureValue(state.civilizations[HOST]).diplomacy.relationships[INTRUDER]).toBe(BORDER_WITHDRAWAL_KEPT_RELATIONSHIP_BONUS);
+    expect(fixtureValue(state.civilizations[INTRUDER]).diplomacy.relationships[HOST]).toBe(BORDER_WITHDRAWAL_KEPT_RELATIONSHIP_BONUS);
+    expect(fixtureValue(state.civilizations[INTRUDER]).diplomacy.treacheryScore).toBe(0);
   });
 
   it('breaks a violated promise: relations fall and the existing treachery reputation rises', () => {
     let state = promised(makeBorderConfrontationState());
     state = { ...state, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS };
     state = reconcileBorderConfrontations(state, bus());
-    expect(state.borderConfrontations?.[0].status).toBe('broken');
+    expect(fixtureValue(state.borderConfrontations?.[0]).status).toBe('broken');
     // The victim takes the direct penalty plus the existing treachery broadcast against the betrayer; the betrayer's
     // own view of the victim takes only the direct penalty.
-    expect(state.civilizations[HOST].diplomacy.relationships[INTRUDER]).toBeLessThanOrEqual(-BORDER_WITHDRAWAL_BROKEN_RELATIONSHIP_PENALTY);
-    expect(state.civilizations[INTRUDER].diplomacy.relationships[HOST]).toBe(-BORDER_WITHDRAWAL_BROKEN_RELATIONSHIP_PENALTY);
-    expect(state.civilizations[INTRUDER].diplomacy.treacheryScore).toBeGreaterThan(0);
+    expect(fixtureValue(state.civilizations[HOST]).diplomacy.relationships[INTRUDER]).toBeLessThanOrEqual(-BORDER_WITHDRAWAL_BROKEN_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(state.civilizations[INTRUDER]).diplomacy.relationships[HOST]).toBe(-BORDER_WITHDRAWAL_BROKEN_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(state.civilizations[INTRUDER]).diplomacy.treacheryScore).toBeGreaterThan(0);
   });
 
   it('does not evaluate the promise before the deadline', () => {
@@ -170,22 +171,22 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
     const refused = refuseWithdrawalDemand(demand.state, INTRUDER, demand.requestId, bus());
     expect(refused.ok).toBe(true);
     if (!refused.ok) return;
-    expect(refused.state.borderConfrontations?.[0].status).toBe('refused');
-    expect(refused.state.civilizations[HOST].diplomacy.relationships[INTRUDER]).toBe(-BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY);
-    expect(refused.state.civilizations[INTRUDER].diplomacy.relationships[HOST]).toBe(-BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY);
-    expect(refused.state.civilizations[INTRUDER].diplomacy.treacheryScore).toBe(0);
-    expect(isAtWar(refused.state.civilizations[HOST].diplomacy, INTRUDER)).toBe(false);
+    expect(fixtureValue(refused.state.borderConfrontations?.[0]).status).toBe('refused');
+    expect(fixtureValue(refused.state.civilizations[HOST]).diplomacy.relationships[INTRUDER]).toBe(-BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(refused.state.civilizations[INTRUDER]).diplomacy.relationships[HOST]).toBe(-BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(refused.state.civilizations[INTRUDER]).diplomacy.treacheryScore).toBe(0);
+    expect(isAtWar(fixtureValue(refused.state.civilizations[HOST]).diplomacy, INTRUDER)).toBe(false);
   });
 
   it('invalidates a promise made moot by war without any relationship or reputation penalty', () => {
     let state = promised(makeBorderConfrontationState());
     state = declareMajorWar(state, HOST, INTRUDER, bus());
-    const relationshipAfterWar = state.civilizations[HOST].diplomacy.relationships[INTRUDER];
+    const relationshipAfterWar = fixtureValue(state.civilizations[HOST]).diplomacy.relationships[INTRUDER];
     state = reconcileBorderConfrontations(state, bus());
-    expect(state.borderConfrontations?.[0].status).toBe('invalidated');
-    expect(state.civilizations[INTRUDER].diplomacy.treacheryScore).toBe(0);
+    expect(fixtureValue(state.borderConfrontations?.[0]).status).toBe('invalidated');
+    expect(fixtureValue(state.civilizations[INTRUDER]).diplomacy.treacheryScore).toBe(0);
     // The declaration's own war penalty stays; invalidation adds nothing.
-    expect(state.civilizations[HOST].diplomacy.relationships[INTRUDER]).toBe(relationshipAfterWar);
+    expect(fixtureValue(state.civilizations[HOST]).diplomacy.relationships[INTRUDER]).toBe(relationshipAfterWar);
   });
 
   it('rejects a stale answer rather than trusting the rendered request', () => {
@@ -216,29 +217,29 @@ describe('AI withdrawal decision (#1766)', () => {
 
   it('a diplomatic leader promises, an aggressive leader refuses', () => {
     const diplomatic = makeBorderConfrontationState();
-    diplomatic.civilizations[INTRUDER].civType = 'greece';
+    fixtureValue(diplomatic.civilizations[INTRUDER]).civType = 'greece';
     expect(decideBorderWithdrawalAsAI(diplomatic, INTRUDER, HOST).accepted).toBe(true);
 
     const aggressive = makeBorderConfrontationState();
-    aggressive.civilizations[INTRUDER].civType = 'rome';
+    fixtureValue(aggressive.civilizations[INTRUDER]).civType = 'rome';
     expect(decideBorderWithdrawalAsAI(aggressive, INTRUDER, HOST).accepted).toBe(false);
   });
 
   it('an outmatched leader promises even when aggressive; a clearly stronger one refuses even when diplomatic', () => {
     const outmatched = makeBorderConfrontationState();
-    outmatched.civilizations[INTRUDER].civType = 'rome';
+    fixtureValue(outmatched.civilizations[INTRUDER]).civType = 'rome';
     for (let i = 0; i < 8; i++) {
       const visible = addBorderUnit(outmatched, HOST, 'tank', { q: 2 + i, r: 3 }, `host-tank-${i}`);
-      outmatched.civilizations[INTRUDER].visibility.tiles[`${visible.position.q},${visible.position.r}`] = 'visible';
+      fixtureValue(outmatched.civilizations[INTRUDER]).visibility.tiles[`${visible.position.q},${visible.position.r}`] = 'visible';
     }
     const decision = decideBorderWithdrawalAsAI(outmatched, INTRUDER, HOST);
     expect(decision.feasibility.violatingUnitCount).toBe(1);
     expect(decision.accepted).toBe(true);
 
     const stronger = makeBorderConfrontationState();
-    stronger.civilizations[INTRUDER].civType = 'greece';
+    fixtureValue(stronger.civilizations[INTRUDER]).civType = 'greece';
     const hostWarrior = addBorderUnit(stronger, HOST, 'warrior', { q: 2, r: 3 }, 'host-warrior');
-    stronger.civilizations[INTRUDER].visibility.tiles[`${hostWarrior.position.q},${hostWarrior.position.r}`] = 'visible';
+    fixtureValue(stronger.civilizations[INTRUDER]).visibility.tiles[`${hostWarrior.position.q},${hostWarrior.position.r}`] = 'visible';
     for (let i = 0; i < 10; i++) addBorderUnit(stronger, INTRUDER, 'tank', { q: 3 + (i % 5), r: 4 }, `rival-tank-${i}`);
     expect(decideBorderWithdrawalAsAI(stronger, INTRUDER, HOST).accepted).toBe(false);
   });
@@ -250,7 +251,7 @@ describe('AI withdrawal decision (#1766)', () => {
       unitAt: { q: 1, r: 2 },
       intruderKnowsHostCity: true,
     });
-    trapped.civilizations[INTRUDER].civType = 'greece';
+    fixtureValue(trapped.civilizations[INTRUDER]).civType = 'greece';
     const feasibility = assessBorderWithdrawalFeasibility(trapped, INTRUDER, HOST);
     expect(feasibility).toEqual({ violatingUnitCount: 1, withdrawableUnitCount: 0 });
     expect(decideBorderWithdrawalAsAI(trapped, INTRUDER, HOST).accepted).toBe(false);
@@ -280,7 +281,7 @@ describe('viewer-safe promise status (#1766)', () => {
     expect(getBorderConfrontationStatusForViewer(state, HOST, record)).toBe(false);
 
     // The host loses sight of the unit: it cannot claim the promise is broken from hidden information.
-    state.civilizations[HOST].visibility.tiles = {};
+    fixtureValue(state.civilizations[HOST]).visibility.tiles = {};
     expect(getBorderConfrontationStatusForViewer(state, HOST, record)).toBe(true);
 
     // The intruder always sees its own unit, so it knows it is still inside the radius.
@@ -319,6 +320,6 @@ describe('border-confrontation persistence (#1766)', () => {
     const state = promised(makeBorderConfrontationState());
     const reloaded = reload(state);
     const resolved = reconcileBorderConfrontations({ ...reloaded, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS }, bus());
-    expect(resolved.borderConfrontations?.[0].status).toBe('broken');
+    expect(fixtureValue(resolved.borderConfrontations?.[0]).status).toBe('broken');
   });
 });

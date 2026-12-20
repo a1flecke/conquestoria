@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { calculateCityYields, TERRAIN_YIELDS } from '@/systems/resource-system';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -180,13 +181,13 @@ describe('calculateCityYields', () => {
   it('counts a transferred completed farm only for the new owner after reassignment', () => {
     const state = createNewGame(undefined, 'farm-transfer-yield', 'small');
     state.cities = {};
-    state.civilizations.player.cities = [];
-    state.civilizations['ai-1'].cities = [];
+    fixtureValue(state.civilizations.player).cities = [];
+    fixtureValue(state.civilizations['ai-1']).cities = [];
     const holder = { ...foundCity('player', { q: 10, r: 10 }, state.map, mkC()), id: 'holder' };
     const challenger = { ...foundCity('ai-1', { q: 13, r: 10 }, state.map, mkC()), id: 'challenger' };
     const overlap = { q: 12, r: 10 };
     state.map.tiles[hexKey(overlap)] = {
-      ...state.map.tiles[hexKey(overlap)],
+      ...fixtureValue(state.map.tiles[hexKey(overlap)]),
       coord: overlap,
       terrain: 'plains',
       owner: 'player',
@@ -198,18 +199,18 @@ describe('calculateCityYields', () => {
     };
     state.cities.holder = { ...holder, population: 2, maturity: 'outpost', ownedTiles: [overlap], workedTiles: [overlap] };
     state.cities.challenger = { ...challenger, population: 6, maturity: 'town', buildings: ['shrine'], ownedTiles: [], workedTiles: [] };
-    state.civilizations.player.cities = ['holder'];
-    state.civilizations['ai-1'].cities = ['challenger'];
+    fixtureValue(state.civilizations.player).cities = ['holder'];
+    fixtureValue(state.civilizations['ai-1']).cities = ['challenger'];
 
     const result = recalculateTerritory(state, { reason: 'turn', preserveCurrentHolderOnTie: true });
-    const oldOwnerYields = calculateCityYields(result.state.cities.holder, result.state.map);
+    const oldOwnerYields = calculateCityYields(fixtureValue(result.state.cities.holder), result.state.map);
     const newOwnerYields = calculateCityYields(
-      { ...result.state.cities.challenger, population: 1, workedTiles: [overlap] },
+      { ...fixtureValue(result.state.cities.challenger), population: 1, workedTiles: [overlap] },
       result.state.map,
     );
 
-    expect(result.state.map.tiles[hexKey(overlap)].owner).toBe('ai-1');
-    expect(result.state.cities.holder.workedTiles).not.toContainEqual(overlap);
+    expect(fixtureValue(result.state.map.tiles[hexKey(overlap)]).owner).toBe('ai-1');
+    expect(fixtureValue(result.state.cities.holder).workedTiles).not.toContainEqual(overlap);
     expect(newOwnerYields.food).toBeGreaterThan(oldOwnerYields.food);
   });
 });
@@ -229,7 +230,7 @@ describe('building intrinsic yields (no adjacency component)', () => {
     const city = foundCity('player', { q: 15, r: 15 }, map, mkC());
     const baseYields = calculateCityYields({ ...city, buildings: [] }, map);
     const withBoth = calculateCityYields({ ...city, buildings: ['library', 'temple'] }, map);
-    const expected = BUILDINGS['library'].yields.science + BUILDINGS['temple'].yields.science;
+    const expected = fixtureValue(BUILDINGS['library']).yields.science + fixtureValue(BUILDINGS['temple']).yields.science;
     // No adjacency bonus — total science equals the sum of intrinsic yields exactly
     expect(withBoth.science - baseYields.science).toBe(expected);
   });
@@ -267,16 +268,16 @@ describe('city center base yields', () => {
 
 describe('new terrain yields', () => {
   it('jungle yields 2 food', () => {
-    expect(TERRAIN_YIELDS.jungle.food).toBe(2);
+    expect(fixtureValue(TERRAIN_YIELDS.jungle).food).toBe(2);
   });
 
   it('swamp yields 1 food', () => {
-    expect(TERRAIN_YIELDS.swamp.food).toBe(1);
+    expect(fixtureValue(TERRAIN_YIELDS.swamp).food).toBe(1);
   });
 
   it('volcanic yields 0 food 0 production', () => {
-    expect(TERRAIN_YIELDS.volcanic.food).toBe(0);
-    expect(TERRAIN_YIELDS.volcanic.production).toBe(0);
+    expect(fixtureValue(TERRAIN_YIELDS.volcanic).food).toBe(0);
+    expect(fixtureValue(TERRAIN_YIELDS.volcanic).production).toBe(0);
   });
 
   it('mountain tile yields 1 production (issue #280)', () => {
@@ -291,7 +292,7 @@ describe('tile-yield consolidation (single source of truth)', () => {
     const city = foundCity('player', grass, map, mkC());
     const workTile = city.ownedTiles.find(c => hexKey(c) !== hexKey(city.position))!;
     const workKey = hexKey(workTile);
-    map.tiles[workKey] = { ...map.tiles[workKey], terrain: 'hills', elevation: 'highland', improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null, resource: null };
+    map.tiles[workKey] = { ...fixtureValue(map.tiles[workKey]), terrain: 'hills', elevation: 'highland', improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null, resource: null };
     const completedTechs = ['irrigation'];
     const testCity = { ...city, population: 1, workedTiles: [workTile], buildings: ['library'] };
 
@@ -302,7 +303,7 @@ describe('tile-yield consolidation (single source of truth)', () => {
 
     const cityYields = calculateCityYields(testCity, map, undefined, completedTechs);
     const tileYield = calculateWorkedTileYield(fakeState, workTile);
-    const buildingYield = BUILDINGS.library.yields;
+    const buildingYield = fixtureValue(BUILDINGS.library).yields;
 
     expect(cityYields).toEqual({
       food: 1 + tileYield.food + buildingYield.food,
@@ -321,7 +322,7 @@ describe('worked-tile resource effects respect population', () => {
     }
     const map: GameMap = { width: 10, height: 4, tiles, wrapsHorizontally: false, rivers: [] };
     for (const q of [2, 3]) {
-      map.tiles[hexKey({ q, r: 1 })] = { ...map.tiles[hexKey({ q, r: 1 })], terrain: 'hills', resource: 'salt', improvement: 'mine', improvementTurnsLeft: 0 };
+      map.tiles[hexKey({ q, r: 1 })] = { ...fixtureValue(map.tiles[hexKey({ q, r: 1 })]), terrain: 'hills', resource: 'salt', improvement: 'mine', improvementTurnsLeft: 0 };
     }
     const city = { id: 'c', owner: 'p', position: { q: 1, r: 1 }, population: 1, workedTiles: [{ q: 2, r: 1 }, { q: 3, r: 1 }], ownedTiles: [{ q: 1, r: 1 }, { q: 2, r: 1 }, { q: 3, r: 1 }], buildings: [] } as unknown as Parameters<typeof calculateCityYields>[0];
     const overListed = calculateCityYields(city, map, undefined, ['pottery']);

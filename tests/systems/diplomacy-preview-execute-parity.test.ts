@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #998 — diplomacy's `getAvailableActions` preview vs `applyDiplomaticAction`'s executor
  * switch. Found via this harness: `propose_embargo` and `propose_league` are both offered by
@@ -18,11 +19,11 @@ import { assertPreviewExecutable } from '../helpers/preview-execute-parity';
 
 function metCivsAtRelationship(): GameState {
   const state = createNewGame(undefined, 'diplomacy-preview-parity', 'small');
-  state.civilizations.player.techState.completed = TECH_TREE.filter(t => t.era <= 4).map(t => t.id);
-  state.civilizations.player.diplomacy.relationships['ai-1'] = 10;
-  state.civilizations['ai-1'].diplomacy.relationships.player = 10;
-  state.civilizations.player.knownCivilizations = ['ai-1'];
-  state.civilizations['ai-1'].knownCivilizations = ['player'];
+  fixtureValue(state.civilizations.player).techState.completed = TECH_TREE.filter(t => t.era <= 4).map(t => t.id);
+  fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 10;
+  fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 10;
+  fixtureValue(state.civilizations.player).knownCivilizations = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).knownCivilizations = ['player'];
   return state;
 }
 
@@ -30,11 +31,11 @@ describe('#998 diplomacy preview⇒execute parity', () => {
   it('every action getAvailableActions offers is either applied or produces a communicated outcome', () => {
     const state = metCivsAtRelationship();
     const context = {
-      completedTechs: state.civilizations.player.techState.completed,
-      civilizationEra: resolveCivilizationEra(state.civilizations.player.techState.completed),
+      completedTechs: fixtureValue(state.civilizations.player).techState.completed,
+      civilizationEra: resolveCivilizationEra(fixtureValue(state.civilizations.player).techState.completed),
       hasArmsControlTreaty: hasArmsControlTreaty(state, 'player'),
     };
-    const offered = getAvailableActions(state.civilizations.player.diplomacy, 'ai-1', context);
+    const offered = getAvailableActions(fixtureValue(state.civilizations.player).diplomacy, 'ai-1', context);
     // Sanity: the fixture is actually exercising something, not an empty offer list.
     expect(offered.length).toBeGreaterThan(0);
 

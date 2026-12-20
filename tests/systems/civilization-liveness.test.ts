@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Civilization, GameState, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -16,8 +17,8 @@ function aiSettlerState(): { state: GameState; settlerId: string } {
 describe('getCivilizationLiveness', () => {
   it('reads authoritative city and settler ownership instead of their rosters', () => {
     const { state } = aiSettlerState();
-    state.civilizations.player.cities = [];
-    state.civilizations['ai-1'].units = [];
+    fixtureValue(state.civilizations.player).cities = [];
+    fixtureValue(state.civilizations['ai-1']).units = [];
 
     expect(getCivilizationLiveness(state, 'player'))
       .toEqual({ living: true, reason: 'city' });
@@ -27,7 +28,7 @@ describe('getCivilizationLiveness', () => {
 
   it('treats an elimination marker as terminal even when entities remain', () => {
     const { state } = aiSettlerState();
-    state.civilizations['ai-1'].isEliminated = true;
+    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
 
     expect(getCivilizationLiveness(state, 'ai-1'))
       .toEqual({ living: false, reason: 'eliminated' });
@@ -35,14 +36,14 @@ describe('getCivilizationLiveness', () => {
 
   it('rejects military-only, dead-settler, unknown, and non-major actors', () => {
     const { state, settlerId } = aiSettlerState();
-    state.units[settlerId] = { ...state.units[settlerId], type: 'warrior' };
+    state.units[settlerId] = { ...fixtureValue(state.units[settlerId]), type: 'warrior' };
 
     expect(getCivilizationLiveness(state, 'ai-1'))
       .toEqual({ living: false, reason: 'no-survival-assets' });
 
     const deadSettler = aiSettlerState();
     deadSettler.state.units[deadSettler.settlerId] = {
-      ...deadSettler.state.units[deadSettler.settlerId],
+      ...fixtureValue(deadSettler.state.units[deadSettler.settlerId]),
       health: 0,
     };
     expect(getCivilizationLiveness(deadSettler.state, 'ai-1'))
@@ -71,10 +72,10 @@ describe('getCivilizationLiveness', () => {
   )('keeps a settler alive aboard a reciprocal %s', (transportType: UnitType) => {
     const { state, settlerId } = aiSettlerState();
     const settler = state.units[settlerId];
-    const transport = createUnit(transportType, 'ai-1', settler.position, state.idCounters);
+    const transport = createUnit(transportType, 'ai-1', fixtureValue(settler).position, state.idCounters);
     state.units[transport.id] = { ...transport, cargoUnitIds: [settlerId] };
     state.units[settlerId] = {
-      ...settler,
+      ...fixtureValue(settler),
       transportId: transport.id,
       hasActed: true,
       movementPointsLeft: 0,
@@ -87,16 +88,16 @@ describe('getCivilizationLiveness', () => {
   it.each(['missing-manifest', 'missing-host', 'wrong-owner', 'dead-host', 'nested-host', 'self-link'] as const)('rejects %s cargo survival without changing the supplied state', corruption => {
     const { state, settlerId } = aiSettlerState();
     const settler = state.units[settlerId];
-    const transport = createUnit('transport', 'ai-1', settler.position, state.idCounters);
+    const transport = createUnit('transport', 'ai-1', fixtureValue(settler).position, state.idCounters);
     state.units[transport.id] = { ...transport, cargoUnitIds: [settlerId] };
-    state.units[settlerId] = { ...settler, transportId: transport.id };
+    state.units[settlerId] = { ...fixtureValue(settler), transportId: transport.id };
     switch (corruption) {
-      case 'missing-manifest': state.units[transport.id].cargoUnitIds = []; break;
+      case 'missing-manifest': fixtureValue(state.units[transport.id]).cargoUnitIds = []; break;
       case 'missing-host': delete state.units[transport.id]; break;
-      case 'wrong-owner': state.units[transport.id].owner = 'player'; break;
-      case 'dead-host': state.units[transport.id].health = 0; break;
-      case 'nested-host': state.units[transport.id].transportId = 'another-host'; break;
-      case 'self-link': state.units[settlerId].transportId = settlerId; break;
+      case 'wrong-owner': fixtureValue(state.units[transport.id]).owner = 'player'; break;
+      case 'dead-host': fixtureValue(state.units[transport.id]).health = 0; break;
+      case 'nested-host': fixtureValue(state.units[transport.id]).transportId = 'another-host'; break;
+      case 'self-link': fixtureValue(state.units[settlerId]).transportId = settlerId; break;
     }
     const before = structuredClone(state);
 

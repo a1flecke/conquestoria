@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 
@@ -10,7 +11,7 @@ const loaders = vi.hoisted(() => ({
 }));
 const preload = (name: string) => {
   loaders.preloads[name] = vi.fn(() => Promise.resolve());
-  return () => loaders.preloads[name]();
+  return () => fixtureValue(loaders.preloads[name])();
 };
 
 vi.mock('@/renderer/sprites/sprite-loader', () => ({
@@ -51,7 +52,7 @@ describe('warmCampaignAssets', () => {
   });
 
   it('never lets a loader failure escape, and the returned promise carries only the sprite outcome', async () => {
-    loaders.preloads.terrain.mockRejectedValue(new Error('offline'));
+    fixtureValue(loaders.preloads.terrain).mockRejectedValue(new Error('offline'));
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
     try {

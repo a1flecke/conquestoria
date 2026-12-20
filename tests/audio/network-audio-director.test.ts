@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,7 +13,7 @@ function makeBus() {
   return {
     bus: { on: (event: string, fn: (payload: any) => void) => {
       (listeners[event] ??= []).push(fn);
-      return () => { listeners[event] = listeners[event].filter(listener => listener !== fn); };
+      return () => { listeners[event] = fixtureValue(listeners[event]).filter(listener => listener !== fn); };
     } } as unknown as EventBus,
     emit: (event: string, payload: any) => listeners[event]?.forEach(listener => listener(payload)),
   };

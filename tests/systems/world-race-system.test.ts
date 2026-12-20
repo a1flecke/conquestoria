@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -220,7 +221,7 @@ describe('processWorldRacesTurn', () => {
     const completed = events.find(e => e.type === 'worldrace:completed');
     expect((completed?.payload as { winnerCivId: string }).winnerCivId).toBe('a-civ');
     // Winner gets the reward gold, applied exactly once.
-    expect(result.civilizations['a-civ'].gold).toBe(200);
+    expect(fixtureValue(result.civilizations['a-civ']).gold).toBe(200);
   });
 
   it('strips an already-completed rival building and refunds half its production cost (same-round double completion)', () => {
@@ -244,14 +245,14 @@ describe('processWorldRacesTurn', () => {
     const result = processWorldRacesTurn(state, bus);
 
     // The loser (z-civ) never keeps the physical building or its national-project record.
-    expect(result.cities['c-z'].buildings).not.toContain(LAUNCH_BUILDING);
+    expect(fixtureValue(result.cities['c-z']).buildings).not.toContain(LAUNCH_BUILDING);
     expect(result.builtNationalProjects?.[`z-civ:${LAUNCH_BUILDING}`]).toBeUndefined();
-    expect(result.civilizations['z-civ'].gold).toBe(Math.floor(cost / 2));
+    expect(fixtureValue(result.civilizations['z-civ']).gold).toBe(Math.floor(cost / 2));
     const mooted = events.find(e => e.type === 'worldrace:entry-mooted');
     expect(mooted).toBeDefined();
     expect((mooted!.payload as { civId: string }).civId).toBe('z-civ');
     // The winner's own building is untouched.
-    expect(result.cities['c-a'].buildings).toContain(LAUNCH_BUILDING);
+    expect(fixtureValue(result.cities['c-a']).buildings).toContain(LAUNCH_BUILDING);
     expect(result.builtNationalProjects?.[`a-civ:${LAUNCH_BUILDING}`]).toBeDefined();
   });
 
@@ -273,9 +274,9 @@ describe('processWorldRacesTurn', () => {
 
     const result = processWorldRacesTurn(state, bus);
 
-    expect(result.cities['c-b'].productionQueue).not.toContain(LAUNCH_BUILDING);
-    expect(result.cities['c-b'].productionQueue).toEqual(['warrior']);
-    expect(result.civilizations['b-civ'].gold).toBe(30); // floor(60 / 2)
+    expect(fixtureValue(result.cities['c-b']).productionQueue).not.toContain(LAUNCH_BUILDING);
+    expect(fixtureValue(result.cities['c-b']).productionQueue).toEqual(['warrior']);
+    expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(30); // floor(60 / 2)
     const mooted = events.find(e => e.type === 'worldrace:entry-mooted');
     expect((mooted!.payload as { civId: string; goldRefund: number }).goldRefund).toBe(30);
   });

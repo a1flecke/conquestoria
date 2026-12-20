@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * Real-world map data quality (design 2026-11-25 follow-up). The generator used to save every shoreline LAND tile
  * as `coast` (water in game), which removed 40-70% of each map's land, and it turned every inland tile within 30
@@ -49,8 +50,8 @@ describe('real-world map terrain', () => {
         it('keeps a real-world share of land (shoreline land is land, not water)', () => {
           const tiles = Object.values(map.tiles);
           const land = tiles.filter(tile => !WATER.has(tile.terrain)).length / tiles.length;
-          expect(land).toBeGreaterThanOrEqual(script.landShare[0]);
-          expect(land).toBeLessThanOrEqual(script.landShare[1]);
+          expect(land).toBeGreaterThanOrEqual(fixtureValue(script.landShare[0]));
+          expect(land).toBeLessThanOrEqual(fixtureValue(script.landShare[1]));
         });
 
         it('uses coast only for water next to land, and ocean only away from land', () => {
@@ -92,12 +93,12 @@ describe('real-world map terrain', () => {
 
   it('grows rainforest in the tropics and keeps deserts in the desert belts (Earth large)', () => {
     const earth = SCRIPTS[0];
-    const map = mapFor(earth, 'large');
+    const map = mapFor(fixtureValue(earth), 'large');
     for (const [lon, lat] of [[-62, -4], [22, 0], [8, 7]]) {
-      expect(['jungle', 'grassland', 'forest', 'plains', 'hills']).toContain(terrainAt(map, earth, lon, lat));
-      expect(terrainAt(map, earth, lon, lat)).not.toBe('desert');
+      expect(['jungle', 'grassland', 'forest', 'plains', 'hills']).toContain(terrainAt(map, fixtureValue(earth), fixtureValue(lon), fixtureValue(lat)));
+      expect(terrainAt(map, fixtureValue(earth), fixtureValue(lon), fixtureValue(lat))).not.toBe('desert');
     }
-    expect(terrainAt(map, earth, 10, 23)).toBe('desert');
+    expect(terrainAt(map, fixtureValue(earth), 10, 23)).toBe('desert');
     expect(Object.values(map.tiles).some(tile => tile.terrain === 'jungle')).toBe(true);
   });
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getLoyaltyPressurePresentationForViewer } from '@/systems/loyalty-pressure-presentation';
 import { makeLoyaltyFixture } from './helpers/religion-loyalty-fixture';
@@ -31,7 +32,7 @@ describe('#593 MR6 — getLoyaltyPressurePresentationForViewer', () => {
       ...state,
       cityFaith: { [p2City]: { religionId: `religion-${p1}`, loyaltyProgress: { toCivId: p1, points: 50, sinceOwnerId: p2 } } },
       religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Test', ownerCivId: p1, foundedTurn: 1 } },
-      civilizations: { ...state.civilizations, p3: { ...state.civilizations[p1], id: 'p3' } },
+      civilizations: { ...state.civilizations, p3: { ...fixtureValue(state.civilizations[p1]), id: 'p3' } },
     };
     const presentation = getLoyaltyPressurePresentationForViewer(seeded, 'p3');
     expect(presentation.cityBadges).toHaveLength(0);
@@ -51,7 +52,7 @@ describe('#593 MR6 — getLoyaltyPressurePresentationForViewer', () => {
     // human-owned city regardless of what the stored record says.
     const seeded = {
       ...state,
-      cities: { ...state.cities, [p2City]: { ...state.cities[p2City], owner: p1 } },
+      cities: { ...state.cities, [p2City]: { ...fixtureValue(state.cities[p2City]), owner: p1 } },
       cityFaith: { [p2City]: { religionId: `religion-${p1}`, loyaltyProgress: { toCivId: p1, points: 170, sinceOwnerId: 'p2' } } },
       religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Test', ownerCivId: p1, foundedTurn: 1 } },
     };

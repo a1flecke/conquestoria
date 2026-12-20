@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { ERA_NAMES } from '@/ui/tech-panel';
@@ -178,8 +179,8 @@ describe('geneTherapyReady — combat survival', () => {
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
     expect(applied.state.units['a1']).toBeDefined();
-    expect(applied.state.units['a1'].health).toBe(1);
-    expect(applied.state.units['a1'].geneTherapyReady).toBe(false);
+    expect(fixtureValue(applied.state.units['a1']).health).toBe(1);
+    expect(fixtureValue(applied.state.units['a1']).geneTherapyReady).toBe(false);
     expect(applied.attackerDefeated).toBe(false);
   });
 
@@ -241,8 +242,8 @@ describe('#544 MR4 — Last Stand Hold save', () => {
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
     expect(applied.attackerDefeated).toBe(false);
-    expect(applied.state.units['a1'].health).toBe(1);
-    expect(applied.state.units['a1'].lastStandHold).toBeUndefined();
+    expect(fixtureValue(applied.state.units['a1']).health).toBe(1);
+    expect(fixtureValue(applied.state.units['a1']).lastStandHold).toBeUndefined();
   });
 
   it('a defender with an unexpired lastStandHold survives a lethal result at 1 HP and consumes the hold', () => {
@@ -265,7 +266,7 @@ describe('#544 MR4 — Last Stand Hold save', () => {
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
     expect(applied.defenderDefeated).toBe(false);
-    expect(applied.state.units['d2'].health).toBe(1);
+    expect(fixtureValue(applied.state.units['d2']).health).toBe(1);
   });
 
   it('an EXPIRED lastStandHold does not save the unit', () => {
@@ -313,7 +314,7 @@ describe('#544 MR4 — Last Stand Hold save', () => {
       attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
-    expect(applied.state.units['bystander-1'].lastStandHold).toBeUndefined();
+    expect(fixtureValue(applied.state.units['bystander-1']).lastStandHold).toBeUndefined();
   });
 
   it('splash damage also honors an unexpired lastStandHold (contract §27: protects against bombardment)', () => {
@@ -338,7 +339,7 @@ describe('#544 MR4 — Last Stand Hold save', () => {
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
     expect(applied.state.units['splash-target']).toBeDefined();
-    expect(applied.state.units['splash-target'].health).toBe(1);
+    expect(fixtureValue(applied.state.units['splash-target']).health).toBe(1);
   });
 
   it('geneTherapyReady still takes precedence when both flags are somehow present (pre-existing mechanism checked first, unchanged ordering)', () => {
@@ -361,8 +362,8 @@ describe('#544 MR4 — Last Stand Hold save', () => {
       attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
-    expect(applied.state.units['a6'].geneTherapyReady).toBe(false);
-    expect(applied.state.units['a6'].lastStandHold).toBeDefined();
+    expect(fixtureValue(applied.state.units['a6']).geneTherapyReady).toBe(false);
+    expect(fixtureValue(applied.state.units['a6']).lastStandHold).toBeDefined();
   });
 
   it('review addition: the Hold save also pre-empts naval prize-capture -- a defeated attacker under Last Stand survives at 1 HP under its ORIGINAL owner instead of being captured by the enemy', () => {
@@ -386,8 +387,8 @@ describe('#544 MR4 — Last Stand Hold save', () => {
     const applied = applyCombatOutcomeToState(state, result, 42);
     expect(applied.attackerCaptured).toBe(false);
     expect(applied.attackerDefeated).toBe(false);
-    expect(applied.state.units['a7'].owner).toBe('p1');
-    expect(applied.state.units['a7'].health).toBe(1);
+    expect(fixtureValue(applied.state.units['a7']).owner).toBe('p1');
+    expect(fixtureValue(applied.state.units['a7']).health).toBe(1);
   });
 });
 
@@ -407,10 +408,10 @@ describe('cyber_unit capture', () => {
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
     expect(applied.state.units['cu1']).toBeDefined();
-    expect(applied.state.units['cu1'].owner).toBe('p2');
+    expect(fixtureValue(applied.state.units['cu1']).owner).toBe('p2');
     expect(applied.defenderDefeated).toBe(false);
-    expect(applied.state.civilizations['p1'].units).not.toContain('cu1');
-    expect(applied.state.civilizations['p2'].units).toContain('cu1');
+    expect(fixtureValue(applied.state.civilizations['p1']).units).not.toContain('cu1');
+    expect(fixtureValue(applied.state.civilizations['p2']).units).toContain('cu1');
   });
 
   it('cyber_unit attacker is captured (ownership transferred) not destroyed', () => {
@@ -428,10 +429,10 @@ describe('cyber_unit capture', () => {
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
     expect(applied.state.units['cu2']).toBeDefined();
-    expect(applied.state.units['cu2'].owner).toBe('p2');
+    expect(fixtureValue(applied.state.units['cu2']).owner).toBe('p2');
     expect(applied.attackerDefeated).toBe(false);
-    expect(applied.state.civilizations['p1'].units).not.toContain('cu2');
-    expect(applied.state.civilizations['p2'].units).toContain('cu2');
+    expect(fixtureValue(applied.state.civilizations['p1']).units).not.toContain('cu2');
+    expect(fixtureValue(applied.state.civilizations['p2']).units).toContain('cu2');
   });
 });
 
@@ -523,7 +524,7 @@ describe('cyber unit gold drain (Task 5)', () => {
     });
     const bus = new EventBus();
     const result = processTurn(state, bus);
-    expect(result.civilizations['p1'].gold).toBeLessThanOrEqual(100);
+    expect(fixtureValue(result.civilizations['p1']).gold).toBeLessThanOrEqual(100);
   });
 
   it('does NOT drain when cyber_unit is not adjacent (hexDistance > 1)', () => {
@@ -535,7 +536,7 @@ describe('cyber unit gold drain (Task 5)', () => {
     });
     const bus = new EventBus();
     const result = processTurn(state, bus);
-    expect(result.civilizations['p1'].gold).toBeGreaterThanOrEqual(0);
+    expect(fixtureValue(result.civilizations['p1']).gold).toBeGreaterThanOrEqual(0);
   });
 
   it('cyber_defense_center blocks drain (deterministic: roll 0.382 < blockChance 0.65)', () => {
@@ -556,7 +557,7 @@ describe('cyber unit gold drain (Task 5)', () => {
     });
     const result = processTurn(state, new EventBus());
     const baselineResult = processTurn(baseline, new EventBus());
-    expect(result.civilizations['p1'].gold).toBe(baselineResult.civilizations['p1'].gold);
+    expect(fixtureValue(result.civilizations['p1']).gold).toBe(fixtureValue(baselineResult.civilizations['p1']).gold);
   });
 });
 
@@ -570,7 +571,7 @@ describe('cyber unit gold drain — theft and war-gate (Task 2 fixes)', () => {
     });
     const bus = new EventBus();
     const result = processTurn(state, bus);
-    expect(result.civilizations['p2'].gold).toBeGreaterThan(state.civilizations['p2'].gold);
+    expect(fixtureValue(result.civilizations['p2']).gold).toBeGreaterThan(fixtureValue(state.civilizations['p2']).gold);
   });
 
   it('does NOT drain when the owner is not at war with the victim', () => {
@@ -584,8 +585,8 @@ describe('cyber unit gold drain — theft and war-gate (Task 2 fixes)', () => {
       ...state,
       civilizations: {
         ...state.civilizations,
-        p1: { ...state.civilizations['p1'], diplomacy: { ...state.civilizations['p1'].diplomacy, atWarWith: [] } },
-        p2: { ...state.civilizations['p2'], diplomacy: { ...state.civilizations['p2'].diplomacy, atWarWith: [] } },
+        p1: { ...state.civilizations['p1'], diplomacy: { ...fixtureValue(state.civilizations['p1']).diplomacy, atWarWith: [] } },
+        p2: { ...state.civilizations['p2'], diplomacy: { ...fixtureValue(state.civilizations['p2']).diplomacy, atWarWith: [] } },
       },
     } as unknown as GameState;
     const bus = new EventBus();
@@ -613,8 +614,8 @@ describe('cyber unit gold drain — theft and war-gate (Task 2 fixes)', () => {
     bus.on('city:cyber-drained', e => events.push(e));
     const result = processTurn(state, bus);
     const baselineResult = processTurn(baseline, new EventBus());
-    expect(result.civilizations['p1'].gold).toBe(baselineResult.civilizations['p1'].gold);
-    expect(result.civilizations['p2'].gold).toBe(baselineResult.civilizations['p2'].gold);
+    expect(fixtureValue(result.civilizations['p1']).gold).toBe(fixtureValue(baselineResult.civilizations['p1']).gold);
+    expect(fixtureValue(result.civilizations['p2']).gold).toBe(fixtureValue(baselineResult.civilizations['p2']).gold);
     expect(events.some(e => e.blocked === true)).toBe(true);
     expect(events.some(e => e.blocked === false)).toBe(false);
   });
@@ -632,7 +633,7 @@ describe('cyberMarketDisruption tick (Task 5)', () => {
     } as unknown as GameState;
     const bus = new EventBus();
     const result = processTurn(stateWithDisruption, bus);
-    expect(result.cities['city-p1'].cyberMarketDisruption?.turnsRemaining).toBe(2);
+    expect(fixtureValue(result.cities['city-p1']).cyberMarketDisruption?.turnsRemaining).toBe(2);
   });
 
   it('removes cyberMarketDisruption when turnsRemaining reaches 0', () => {
@@ -646,7 +647,7 @@ describe('cyberMarketDisruption tick (Task 5)', () => {
     } as unknown as GameState;
     const bus = new EventBus();
     const result = processTurn(stateWithDisruption, bus);
-    expect(result.cities['city-p1'].cyberMarketDisruption).toBeUndefined();
+    expect(fixtureValue(result.cities['city-p1']).cyberMarketDisruption).toBeUndefined();
   });
 });
 
@@ -730,7 +731,7 @@ describe('gene therapy charge on research completion (Task 1)', () => {
         ...base.civilizations,
         p1: {
           ...base.civilizations.p1,
-          techState: { ...base.civilizations.p1.techState, currentResearch: 'gene-therapy', researchProgress: 1780 },
+          techState: { ...fixtureValue(base.civilizations.p1).techState, currentResearch: 'gene-therapy', researchProgress: 1780 },
         },
       },
     } as unknown as GameState;
@@ -756,8 +757,8 @@ describe('gene therapy charge on research completion (Task 1)', () => {
         ...base.civilizations,
         p2: {
           ...base.civilizations.p2,
-          units: [...base.civilizations.p2.units, 'warriorAI'],
-          techState: { ...base.civilizations.p2.techState, currentResearch: 'gene-therapy', researchProgress: 1780 },
+          units: [...fixtureValue(base.civilizations.p2).units, 'warriorAI'],
+          techState: { ...fixtureValue(base.civilizations.p2).techState, currentResearch: 'gene-therapy', researchProgress: 1780 },
         },
       },
     } as unknown as GameState;

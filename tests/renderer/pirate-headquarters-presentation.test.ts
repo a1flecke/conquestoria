@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
@@ -54,7 +55,7 @@ describe('pirate headquarters map presentation', () => {
 
   it('maps current and last-seen headquarters with stage, tier, damage, and selection', () => {
     const state = fixture();
-    state.civilizations.player.visibility.tiles['5,5'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
     state.pirates!.intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
@@ -71,7 +72,7 @@ describe('pirate headquarters map presentation', () => {
       coord: { q: 5, r: 5 }, stage: 3, tier: 2, mode: 'current', damage: 2, selected: true,
     });
 
-    state.pirates!.factions['pirate-1'].headquarters = {
+    fixtureValue(state.pirates!.factions['pirate-1']).headquarters = {
       kind: 'coastal-enclave', position: { q: 7, r: 5 }, integrity: 100, maxIntegrity: 100,
     };
     const stale = buildPirateHeadquartersMapPresentation(state, 'player').entities[0];
@@ -95,12 +96,12 @@ describe('pirate headquarters map presentation', () => {
 
     const other = buildPirateHeadquartersMapPresentation(state, 'ai-1');
     expect(other.entities).toEqual([]);
-    expect(other.regions[0].center).toEqual({ q: 1, r: 1 });
+    expect(fixtureValue(other.regions[0]).center).toEqual({ q: 1, r: 1 });
   });
 
   it('keeps all four production damage states reachable from saved intel', () => {
     const state = fixture();
-    state.civilizations.player.visibility.tiles['5,5'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
     state.pirates!.intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
@@ -111,12 +112,12 @@ describe('pirate headquarters map presentation', () => {
       },
     };
 
-    expect(buildPirateHeadquartersMapPresentation(state, 'player').entities[0].damage).toBe(1);
+    expect(fixtureValue(buildPirateHeadquartersMapPresentation(state, 'player').entities[0]).damage).toBe(1);
   });
 
   it('builds live landmark entities from current faction mode and transient combat state', () => {
     const state = fixture();
-    state.civilizations.player.visibility.tiles['5,5'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['5,5'] = 'visible';
     state.pirates!.intelByCiv.player = {
       'pirate-1': {
         factionId: 'pirate-1', level: 'tracked', discoveredRound: 10, lastUpdatedRound: 20,

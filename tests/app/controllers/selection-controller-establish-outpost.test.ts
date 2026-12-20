@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 //
 // Isolated from selection-controller.test.ts because this file mocks
@@ -39,7 +40,7 @@ function makeFixture(): GameState {
   state.currentPlayer = 'player';
   state.units = {};
   for (const civId of Object.keys(state.civilizations)) {
-    state.civilizations[civId].units = [];
+    fixtureValue(state.civilizations[civId]).units = [];
   }
   return state;
 }
@@ -49,7 +50,7 @@ const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1
 function placePlayerUnit(state: GameState, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', 'player', { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
-  if (!state.civilizations.player.units.includes(id)) state.civilizations.player.units.push(id);
+  if (!fixtureValue(state.civilizations.player).units.includes(id)) fixtureValue(state.civilizations.player).units.push(id);
   return state.units[id];
 }
 
@@ -125,7 +126,7 @@ function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> 
     ensurePlayerWarState: vi.fn(),
     scanBeastSightings: vi.fn(),
     scanSubmarineSightings: vi.fn(),
-    currentCiv: () => session.getState().civilizations[session.getState().currentPlayer],
+    currentCiv: () => fixtureValue(session.getState().civilizations[session.getState().currentPlayer]),
     advisorSystem: { resetMessage: vi.fn(), check: vi.fn() },
     ...overrides,
   };

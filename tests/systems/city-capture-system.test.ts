@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -49,10 +50,10 @@ describe('city-capture-system', () => {
     buildings: string[];
   }): GameState {
     const state = createNewGame(undefined, 'capture-empty-city', 'small');
-    state.civilizations.player.cities = [];
-    state.civilizations['ai-1'].cities = [];
-    state.civilizations.player.diplomacy.relationships['ai-1'] = 0;
-    state.civilizations['ai-1'].diplomacy.relationships.player = 0;
+    fixtureValue(state.civilizations.player).cities = [];
+    fixtureValue(state.civilizations['ai-1']).cities = [];
+    fixtureValue(state.civilizations.player).diplomacy.relationships['ai-1'] = 0;
+    fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player = 0;
     state.cities = {};
 
     state.cities.athens = {
@@ -65,9 +66,9 @@ describe('city-capture-system', () => {
       buildings,
       ownedTiles: [{ q: 1, r: 0 }, { q: 1, r: 1 }],
     };
-    state.civilizations['ai-1'].cities = ['athens'];
-    state.map.tiles[hexKey({ q: 1, r: 0 })].owner = 'ai-1';
-    state.map.tiles[hexKey({ q: 1, r: 1 })].owner = 'ai-1';
+    fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 1 })]).owner = 'ai-1';
 
     return state;
   }
@@ -108,11 +109,11 @@ describe('city-capture-system', () => {
     attacker.id = 'attacker';
     attacker.movementPointsLeft = 2;
     state.units = { ...state.units, [attacker.id]: attacker };
-    state.civilizations.player.units = [...state.civilizations.player.units, attacker.id];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-    state.map.tiles['0,0'].terrain = 'grassland';
-    state.map.tiles['1,0'].terrain = 'grassland';
+    fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, attacker.id];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    fixtureValue(state.map.tiles['0,0']).terrain = 'grassland';
+    fixtureValue(state.map.tiles['1,0']).terrain = 'grassland';
     return state;
   }
 
@@ -167,8 +168,8 @@ describe('city-capture-system', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(state).toEqual(before);
-    expect(result.state.units.attacker.position).toEqual({ q: 1, r: 0 });
-    expect(result.state.units.attacker.movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units.attacker).position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units.attacker).movementPointsLeft).toBe(0);
     expect(result.pending.cityId).toBe('athens');
     expect(moved).toHaveBeenCalledOnce();
 
@@ -179,17 +180,17 @@ describe('city-capture-system', () => {
       'occupy',
       result.state.turn,
     );
-    expect(capture.state.cities.athens.owner).toBe('player');
-    expect(capture.state.units.attacker.position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(capture.state.cities.athens).owner).toBe('player');
+    expect(fixtureValue(capture.state.units.attacker).position).toEqual({ q: 1, r: 0 });
   });
 
   it('emits capture, territory, and elimination transitions from one shared helper', () => {
     const state = makeMajorAssaultState();
-    const settlerId = state.civilizations['ai-1'].units.find(unitId =>
+    const settlerId = fixtureValue(state.civilizations['ai-1']).units.find(unitId =>
       state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('fixture requires ai settler');
     delete state.units[settlerId];
-    state.civilizations['ai-1'].units = state.civilizations['ai-1'].units
+    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units
       .filter(unitId => unitId !== settlerId);
     const result = resolveMajorCityCapture(
       state,
@@ -233,8 +234,8 @@ describe('city-capture-system', () => {
     );
     second.id = 'sparta';
     state.cities[second.id] = second;
-    state.civilizations['ai-1'].cities.push(second.id);
-    state.civilizations['ai-1'].nearDefeat = true;
+    fixtureValue(state.civilizations['ai-1']).cities.push(second.id);
+    fixtureValue(state.civilizations['ai-1']).nearDefeat = true;
     const result = resolveMajorCityCapture(
       state,
       'athens',
@@ -262,15 +263,15 @@ describe('city-capture-system', () => {
     {
       name: 'peace',
       mutate: (state: GameState) => {
-        state.civilizations.player.diplomacy.atWarWith = [];
-        state.civilizations['ai-1'].diplomacy.atWarWith = [];
+        fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
+        fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
       },
       reason: 'not-at-war',
     },
     {
       name: 'exhausted movement',
       mutate: (state: GameState) => {
-        state.units.attacker.movementPointsLeft = 0;
+        fixtureValue(state.units.attacker).movementPointsLeft = 0;
       },
       reason: 'illegal-movement',
     },
@@ -285,14 +286,14 @@ describe('city-capture-system', () => {
         );
         defender.id = 'city-defender';
         state.units[defender.id] = defender;
-        state.civilizations['ai-1'].units.push(defender.id);
+        fixtureValue(state.civilizations['ai-1']).units.push(defender.id);
       },
       reason: 'city-defended',
     },
     {
       name: 'impassable terrain',
       mutate: (state: GameState) => {
-        state.map.tiles['1,0'].terrain = 'coast';
+        fixtureValue(state.map.tiles['1,0']).terrain = 'coast';
       },
       reason: 'illegal-movement',
     },
@@ -300,14 +301,14 @@ describe('city-capture-system', () => {
       // #966: siege units CAN capture now; a strength-0 non-combatant still cannot.
       name: 'strength-0 non-combatant',
       mutate: (state: GameState) => {
-        state.units.attacker.type = 'settler';
+        fixtureValue(state.units.attacker).type = 'settler';
       },
       reason: 'cannot-capture',
     },
     {
       name: 'naval unit (cannot occupy a land tile)',
       mutate: (state: GameState) => {
-        state.units.attacker.type = 'frigate';
+        fixtureValue(state.units.attacker).type = 'frigate';
       },
       reason: 'cannot-capture',
     },
@@ -338,9 +339,9 @@ describe('city-capture-system', () => {
     defender.id = 'city-defender';
     defender.health = 1;
     state.units[defender.id] = defender;
-    state.civilizations['ai-1'].units.push(defender.id);
+    fixtureValue(state.civilizations['ai-1']).units.push(defender.id);
     const combat = resolveCombat(
-      state.units.attacker,
+      fixtureValue(state.units.attacker),
       defender,
       state.map,
       42,
@@ -364,8 +365,8 @@ describe('city-capture-system', () => {
     expect(combat.defenderSurvived).toBe(false);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.units.attacker.position).toEqual({ q: 1, r: 0 });
-    expect(result.state.units.attacker.hasActed).toBe(true);
+    expect(fixtureValue(result.state.units.attacker).position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units.attacker).hasActed).toBe(true);
 
     const wrongAttacker = beginMajorCityAssault(
       afterCombat,
@@ -388,9 +389,9 @@ describe('city-capture-system', () => {
 
     const result = transferCapturedCityOwnership(state, cityId, 'player', state.turn);
 
-    expect(result.cities[cityId].owner).toBe('player');
-    expect(result.cities[cityId].unrestLevel).toBe(1);
-    expect(result.cities[cityId].conquestTurn).toBeUndefined();
+    expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
+    expect(fixtureValue(result.cities[cityId]).unrestLevel).toBe(1);
+    expect(fixtureValue(result.cities[cityId]).conquestTurn).toBeUndefined();
   });
 
   it('preserves breakaway reconquest behavior in the shared occupy resolver', () => {
@@ -399,23 +400,23 @@ describe('city-capture-system', () => {
     const result = resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn);
 
     expect(result.outcome).toBe('occupied');
-    expect(result.state.cities[cityId].owner).toBe('player');
-    expect(result.state.cities[cityId].unrestLevel).toBe(1);
-    expect(result.state.cities[cityId].conquestTurn).toBeUndefined();
-    expect(result.state.cities[cityId].occupation).toBeUndefined();
+    expect(fixtureValue(result.state.cities[cityId]).owner).toBe('player');
+    expect(fixtureValue(result.state.cities[cityId]).unrestLevel).toBe(1);
+    expect(fixtureValue(result.state.cities[cityId]).conquestTurn).toBeUndefined();
+    expect(fixtureValue(result.state.cities[cityId]).occupation).toBeUndefined();
   });
 
   it.each(['capture', 'transfer'] as const)('reconciles final-city breakaway reconquest through %s', entry => {
     const { state, cityId, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12 });
-    state.units['unit-player'].position = { q: 0, r: 0 };
+    fixtureValue(state.units['unit-player']).position = { q: 0, r: 0 };
     const before = structuredClone(state);
     const next = entry === 'capture'
       ? resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn).state
       : transferCapturedCityOwnership(state, cityId, 'player', state.turn);
 
-    expect(next.civilizations[breakawayId].isEliminated).toBe(true);
+    expect(fixtureValue(next.civilizations[breakawayId]).isEliminated).toBe(true);
     expect(next.units['unit-breakaway']).toBeUndefined();
-    expect(next.civilizations.player.diplomacy.relationships[breakawayId]).toBeUndefined();
+    expect(fixtureValue(next.civilizations.player).diplomacy.relationships[breakawayId]).toBeUndefined();
     expect(getCivilizationLiveness(next, breakawayId)).toEqual({ living: false, reason: 'eliminated' });
     expect(reconcileCivilizationLiveness(next, next).transitions).toEqual([]);
     assertSaveStateInvariants(next, `breakaway ${entry}`);
@@ -428,17 +429,17 @@ describe('city-capture-system', () => {
 
   it.each(['capture', 'transfer'] as const)('preserves a breakaway settler survivor through %s reconquest', entry => {
     const { state, cityId, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12 });
-    state.units['unit-player'].position = { q: 0, r: 0 };
-    state.units['unit-breakaway'].type = 'settler';
+    fixtureValue(state.units['unit-player']).position = { q: 0, r: 0 };
+    fixtureValue(state.units['unit-breakaway']).type = 'settler';
     const before = structuredClone(state);
     const next = entry === 'capture'
       ? resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn).state
       : transferCapturedCityOwnership(state, cityId, 'player', state.turn);
 
     expect(getCivilizationLiveness(next, breakawayId)).toEqual({ living: true, reason: 'settler' });
-    expect(next.civilizations[breakawayId].cities).toEqual([]);
-    expect(next.civilizations[breakawayId].units).toEqual(['unit-breakaway']);
-    expect(next.civilizations.player.diplomacy.relationships[breakawayId]).toBeDefined();
+    expect(fixtureValue(next.civilizations[breakawayId]).cities).toEqual([]);
+    expect(fixtureValue(next.civilizations[breakawayId]).units).toEqual(['unit-breakaway']);
+    expect(fixtureValue(next.civilizations.player).diplomacy.relationships[breakawayId]).toBeDefined();
     expect(reconcileCivilizationLiveness(next, next).transitions).toEqual([]);
     assertSaveStateInvariants(next, `breakaway settler ${entry}`);
     expect(state).toEqual(before);
@@ -446,15 +447,15 @@ describe('city-capture-system', () => {
 
   it.each(['capture', 'transfer'] as const)('resolves a surviving breakaway aircraft based at the city through %s reconquest', entry => {
     const { state, cityId, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12 });
-    state.units['unit-player'].position = { q: 0, r: 0 };
-    state.units['unit-breakaway'].type = 'settler';
+    fixtureValue(state.units['unit-player']).position = { q: 0, r: 0 };
+    fixtureValue(state.units['unit-breakaway']).type = 'settler';
     state.cities[cityId] = { ...state.cities[cityId]!, buildings: ['airfield'] };
     state.units['jet-breakaway'] = {
       id: 'jet-breakaway', type: 'jet_fighter', owner: breakawayId, position: { ...state.cities[cityId]!.position },
       movementPointsLeft: 6, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       airBase: { kind: 'city', cityId },
     };
-    state.civilizations[breakawayId].units = [...state.civilizations[breakawayId].units, 'jet-breakaway'];
+    fixtureValue(state.civilizations[breakawayId]).units = [...fixtureValue(state.civilizations[breakawayId]).units, 'jet-breakaway'];
     assertSaveStateInvariants(state, 'breakaway aircraft fixture');
 
     const next = entry === 'capture'
@@ -483,13 +484,13 @@ describe('city-capture-system', () => {
 
   it('clears an Imperial Levy on capture so a new captor never inherits it (#1338)', () => {
     const state = makeExposedCityCaptureState({ population: 2, buildings: [] });
-    state.cities.athens = { ...state.cities.athens, levy: 'light', levyChangedTurn: 3 };
+    state.cities.athens = { ...fixtureValue(state.cities.athens), levy: 'light', levyChangedTurn: 3 };
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
-    expect(result.state.cities.athens.owner).toBe('player');
-    expect(result.state.cities.athens.levy).toBeUndefined();
-    expect(result.state.cities.athens.levyChangedTurn).toBeUndefined();
+    expect(fixtureValue(result.state.cities.athens).owner).toBe('player');
+    expect(fixtureValue(result.state.cities.athens).levy).toBeUndefined();
+    expect(fixtureValue(result.state.cities.athens).levyChangedTurn).toBeUndefined();
   });
 
   describe('Great General progress from city capture (#544 MR3)', () => {
@@ -498,7 +499,7 @@ describe('city-capture-system', () => {
 
       const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
-      expect(result.state.civilizations.player.generalProgress).toEqual({ points: 30, generalsEarned: 0 });
+      expect(fixtureValue(result.state.civilizations.player).generalProgress).toEqual({ points: 30, generalsEarned: 0 });
     });
 
     it('awards the capturing civ General progress when razing an enemy city', () => {
@@ -506,16 +507,16 @@ describe('city-capture-system', () => {
 
       const result = resolveMajorCityCapture(state, 'athens', 'player', 'raze', state.turn);
 
-      expect(result.state.civilizations.player.generalProgress).toEqual({ points: 30, generalsEarned: 0 });
+      expect(fixtureValue(result.state.civilizations.player).generalProgress).toEqual({ points: 30, generalsEarned: 0 });
     });
 
     it('accumulates onto existing General progress rather than overwriting it', () => {
       const state = makeExposedCityCaptureState({ population: 6, buildings: ['granary'] });
-      state.civilizations.player.generalProgress = { points: 50, generalsEarned: 1 };
+      fixtureValue(state.civilizations.player).generalProgress = { points: 50, generalsEarned: 1 };
 
       const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
-      expect(result.state.civilizations.player.generalProgress).toEqual({ points: 80, generalsEarned: 1 });
+      expect(fixtureValue(result.state.civilizations.player).generalProgress).toEqual({ points: 80, generalsEarned: 1 });
     });
 
     it('does NOT award General progress when a former owner reconquers its own breakaway city', () => {
@@ -523,7 +524,7 @@ describe('city-capture-system', () => {
 
       const result = resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn);
 
-      expect(result.state.civilizations.player.generalProgress).toBeUndefined();
+      expect(fixtureValue(result.state.civilizations.player).generalProgress).toBeUndefined();
     });
   });
 
@@ -532,33 +533,33 @@ describe('city-capture-system', () => {
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
-    expect(result.state.cities.athens.owner).toBe('player');
-    expect(result.state.cities.athens.population).toBe(3);
-    expect(result.state.cities.athens.occupation).toEqual(
+    expect(fixtureValue(result.state.cities.athens).owner).toBe('player');
+    expect(fixtureValue(result.state.cities.athens).population).toBe(3);
+    expect(fixtureValue(result.state.cities.athens).occupation).toEqual(
       expect.objectContaining({ originalOwnerId: 'ai-1', turnsRemaining: 10 }),
     );
-    for (const coord of result.state.cities.athens.ownedTiles) {
-      expect(result.state.map.tiles[hexKey(coord)].owner).toBe('player');
+    for (const coord of fixtureValue(result.state.cities.athens).ownedTiles) {
+      expect(fixtureValue(result.state.map.tiles[hexKey(coord)]).owner).toBe('player');
     }
   });
 
   it('recalculates captured city territory when legacy owned tiles are missing', () => {
     const state = makeExposedCityCaptureState({ population: 6, buildings: [] });
-    state.cities.athens = { ...state.cities.athens, ownedTiles: [] };
-    state.map.tiles[hexKey({ q: 1, r: 0 })].owner = 'ai-1';
+    state.cities.athens = { ...fixtureValue(state.cities.athens), ownedTiles: [] };
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
     expect(result.outcome).toBe('occupied');
-    expect(result.state.cities.athens.ownedTiles.map(hexKey)).toContain('1,0');
-    expect(result.state.map.tiles[hexKey({ q: 1, r: 0 })].owner).toBe('player');
+    expect(fixtureValue(result.state.cities.athens).ownedTiles.map(hexKey)).toContain('1,0');
+    expect(fixtureValue(result.state.map.tiles[hexKey({ q: 1, r: 0 })]).owner).toBe('player');
   });
 
   it('returns territory tile-flipped events when occupation transfers improved territory', () => {
     const state = makeExposedCityCaptureState({ population: 6, buildings: ['granary'] });
     const farmCoord = { q: 1, r: 1 };
     state.map.tiles[hexKey(farmCoord)] = {
-      ...state.map.tiles[hexKey(farmCoord)],
+      ...fixtureValue(state.map.tiles[hexKey(farmCoord)]),
       terrain: 'grassland',
       owner: 'ai-1',
       improvement: 'farm',
@@ -580,11 +581,11 @@ describe('city-capture-system', () => {
     const state = makeExposedCityCaptureState({ population: 4, buildings: ['granary'] });
     const ownedCoord = { q: 1, r: 1 };
     state.cities.athens = {
-      ...state.cities.athens,
-      ownedTiles: [state.cities.athens.position, ownedCoord],
+      ...fixtureValue(state.cities.athens),
+      ownedTiles: [fixtureValue(state.cities.athens).position, ownedCoord],
     };
     state.map.tiles[hexKey(ownedCoord)] = {
-      ...state.map.tiles[hexKey(ownedCoord)],
+      ...fixtureValue(state.map.tiles[hexKey(ownedCoord)]),
       terrain: 'grassland',
       owner: 'ai-1',
       improvement: 'farm',
@@ -625,7 +626,7 @@ describe('city-capture-system', () => {
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
     expect(result.state.cityFaith?.athens).toEqual({ religionId: 'religion-ai-1', isHolyCity: true });
-    expect(result.state.cities.athens.owner).toBe('player');
+    expect(fixtureValue(result.state.cities.athens).owner).toBe('player');
   });
 
   it('razes a population-1 major city when the conqueror chooses raze', () => {
@@ -656,13 +657,13 @@ describe('city-capture-system', () => {
 
   it('awards salvage gold and applies a raze relationship penalty', () => {
     const state = makeExposedCityCaptureState({ population: 4, buildings: ['granary', 'library', 'monument'] });
-    const before = state.civilizations['ai-1'].diplomacy.relationships.player;
+    const before = fixtureValue(state.civilizations['ai-1']).diplomacy.relationships.player;
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'raze', state.turn);
 
     expect(result.goldAwarded).toBe(10 + Math.floor((40 + 16 + 30) / 2));
     expect(result.state.cities.athens).toBeUndefined();
-    expect(result.state.civilizations['ai-1'].diplomacy.relationships.player).toBe(before - 40);
+    expect(fixtureValue(result.state.civilizations['ai-1']).diplomacy.relationships.player).toBe(fixtureValue(before) - 40);
   });
 
   it('removes legendary wonder projects for a razed city', () => {
@@ -687,22 +688,22 @@ describe('city-capture-system', () => {
       ownedTiles: [shared],
       workedTiles: [shared],
     };
-    state.civilizations.player.cities = ['rome'];
+    fixtureValue(state.civilizations.player).cities = ['rome'];
     state.map.tiles[hexKey(shared)] = {
-      ...state.map.tiles[hexKey(shared)],
+      ...fixtureValue(state.map.tiles[hexKey(shared)]),
       terrain: 'grassland',
       owner: 'player',
     };
     state.cities.athens = {
-      ...state.cities.athens,
-      ownedTiles: [state.cities.athens.position, shared],
+      ...fixtureValue(state.cities.athens),
+      ownedTiles: [fixtureValue(state.cities.athens).position, shared],
     };
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'raze', state.turn);
 
     expect(result.outcome).toBe('razed');
-    expect(result.state.map.tiles[hexKey(shared)].owner).toBe('player');
-    expect(result.state.cities.rome.workedTiles).toEqual([shared]);
+    expect(fixtureValue(result.state.map.tiles[hexKey(shared)]).owner).toBe('player');
+    expect(fixtureValue(result.state.cities.rome).workedTiles).toEqual([shared]);
   });
 
   it('assigns worked tiles to conquered city residents after occupation', () => {
@@ -711,7 +712,7 @@ describe('city-capture-system', () => {
     const state = makeExposedCityCaptureState({ population: 4, buildings: [] });
 
     // Confirm the city starts with no workers (foundCity default)
-    expect(state.cities.athens.workedTiles).toEqual([]);
+    expect(fixtureValue(state.cities.athens).workedTiles).toEqual([]);
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', 1);
     const captured = result.state.cities.athens;
@@ -730,50 +731,50 @@ describe('city-capture-system', () => {
 
   it('sets isEliminated on the previous owner when their last city is occupied', () => {
     const state = makeExposedCityCaptureState({ population: 4, buildings: [] });
-    const settlerId = state.civilizations['ai-1'].units.find(unitId =>
+    const settlerId = fixtureValue(state.civilizations['ai-1']).units.find(unitId =>
       state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('fixture requires ai settler');
     delete state.units[settlerId];
-    state.civilizations['ai-1'].units = state.civilizations['ai-1'].units
+    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units
       .filter(unitId => unitId !== settlerId);
-    const defeatedUnits = [...state.civilizations['ai-1'].units];
+    const defeatedUnits = [...fixtureValue(state.civilizations['ai-1']).units];
     // ai-1 starts with only 'athens'
-    expect(state.civilizations['ai-1'].cities).toEqual(['athens']);
+    expect(fixtureValue(state.civilizations['ai-1']).cities).toEqual(['athens']);
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
-    expect(result.state.civilizations['ai-1'].isEliminated).toBe(true);
-    expect(result.state.civilizations['ai-1'].units).toEqual([]);
+    expect(fixtureValue(result.state.civilizations['ai-1']).isEliminated).toBe(true);
+    expect(fixtureValue(result.state.civilizations['ai-1']).units).toEqual([]);
     expect(defeatedUnits.every(id => result.state.units[id] === undefined)).toBe(true);
     expect(result.elimination?.civId).toBe('ai-1');
   });
 
   it('sets isEliminated on the previous owner when their last city is razed', () => {
     const state = makeExposedCityCaptureState({ population: 4, buildings: [] });
-    const settlerId = state.civilizations['ai-1'].units.find(unitId =>
+    const settlerId = fixtureValue(state.civilizations['ai-1']).units.find(unitId =>
       state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('fixture requires ai settler');
     delete state.units[settlerId];
-    state.civilizations['ai-1'].units = state.civilizations['ai-1'].units
+    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units
       .filter(unitId => unitId !== settlerId);
-    const defeatedUnits = [...state.civilizations['ai-1'].units];
+    const defeatedUnits = [...fixtureValue(state.civilizations['ai-1']).units];
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'raze', state.turn);
 
-    expect(result.state.civilizations['ai-1'].isEliminated).toBe(true);
+    expect(fixtureValue(result.state.civilizations['ai-1']).isEliminated).toBe(true);
     expect(defeatedUnits.every(id => result.state.units[id] === undefined)).toBe(true);
     expect(result.elimination?.civId).toBe('ai-1');
   });
 
   it('keeps the previous owner alive when a surviving settler escapes its last city', () => {
     const state = makeExposedCityCaptureState({ population: 4, buildings: [] });
-    const settlerId = state.civilizations['ai-1'].units.find(unitId =>
+    const settlerId = fixtureValue(state.civilizations['ai-1']).units.find(unitId =>
       state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('fixture requires ai settler');
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
-    expect(result.state.civilizations['ai-1'].isEliminated).toBeUndefined();
+    expect(fixtureValue(result.state.civilizations['ai-1']).isEliminated).toBeUndefined();
     expect(result.state.units[settlerId]?.type).toBe('settler');
     expect(result.elimination).toBeUndefined();
   });
@@ -781,7 +782,7 @@ describe('city-capture-system', () => {
   it('does not set isEliminated when the previous owner still has other cities', () => {
     const state = makeExposedCityCaptureState({ population: 4, buildings: [] });
     // Give ai-1 a second city so they survive this capture
-    state.civilizations['ai-1'].cities = ['athens', 'sparta'];
+    fixtureValue(state.civilizations['ai-1']).cities = ['athens', 'sparta'];
     state.cities.sparta = {
       ...foundCity('ai-1', { q: 3, r: 0 }, state.map, mkC()),
       id: 'sparta',
@@ -794,7 +795,7 @@ describe('city-capture-system', () => {
 
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', state.turn);
 
-    expect(result.state.civilizations['ai-1'].isEliminated).toBeFalsy();
+    expect(fixtureValue(result.state.civilizations['ai-1']).isEliminated).toBeFalsy();
   });
 
   describe('city-capture-system intrinsic defense (#522)', () => {
@@ -812,12 +813,12 @@ describe('city-capture-system', () => {
       attacker.id = 'attacker';
       attacker.movementPointsLeft = 2;
       state.units = { [attacker.id]: attacker };
-      state.civilizations.player.units = [attacker.id];
-      state.civilizations['ai-1'].units = [];
-      state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-      state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-      state.map.tiles['0,0'].terrain = 'grassland';
-      state.map.tiles['1,0'].terrain = 'grassland';
+      fixtureValue(state.civilizations.player).units = [attacker.id];
+      fixtureValue(state.civilizations['ai-1']).units = [];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+      fixtureValue(state.map.tiles['0,0']).terrain = 'grassland';
+      fixtureValue(state.map.tiles['1,0']).terrain = 'grassland';
       return state;
     }
 
@@ -881,7 +882,7 @@ describe('city-capture-system', () => {
       const result = beginMajorCityAssault(state, 'attacker', 'athens', { actor: 'player', civId: 'player' });
 
       expect(result.ok).toBe(false);
-      expect(result.state.civilizations['ai-1'].generalProgress).toEqual({ points: 25, generalsEarned: 0 });
+      expect(fixtureValue(result.state.civilizations['ai-1']).generalProgress).toEqual({ points: 25, generalsEarned: 0 });
     });
 
     it('#544 MR3: does NOT award the attacking civ Great General progress on a repelled assault', () => {
@@ -890,7 +891,7 @@ describe('city-capture-system', () => {
       const result = beginMajorCityAssault(state, 'attacker', 'athens', { actor: 'player', civId: 'player' });
 
       expect(result.ok).toBe(false);
-      expect(result.state.civilizations.player.generalProgress).toBeUndefined();
+      expect(fixtureValue(result.state.civilizations.player).generalProgress).toBeUndefined();
     });
 
     it('#544 MR3: does NOT award defense progress when the assault SUCCEEDS', () => {
@@ -900,7 +901,7 @@ describe('city-capture-system', () => {
 
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.state.civilizations['ai-1'].generalProgress).toBeUndefined();
+      expect(fixtureValue(result.state.civilizations['ai-1']).generalProgress).toBeUndefined();
     });
 
     it('takes no counter-fire against an unwalled city even on repel (population alone can still repel)', () => {
@@ -920,10 +921,10 @@ describe('city-capture-system', () => {
       defender.id = 'city-defender';
       defender.health = 1;
       state.units[defender.id] = defender;
-      state.civilizations['ai-1'].units.push(defender.id);
+      fixtureValue(state.civilizations['ai-1']).units.push(defender.id);
       // Make the city extremely strong so, if the double-punishment bug existed, this
       // attacker would be repelled by the SECOND (buggy) intrinsic-strength check.
-      state.cities.athens = { ...state.cities.athens, population: 50, buildings: ['walls', 'star_fort'] };
+      state.cities.athens = { ...fixtureValue(state.cities.athens), population: 50, buildings: ['walls', 'star_fort'] };
       const combat = resolveCombat(state.units.attacker!, defender, state.map, 42, undefined, state.era);
       const afterCombat = applyCombatOutcomeToState(state, combat, 42).state;
 
@@ -976,7 +977,7 @@ describe('city-capture-system', () => {
         defender.id = 'city-defender';
         defender.health = 1;
         state.units[defender.id] = defender;
-        state.civilizations['ai-1'].units.push(defender.id);
+        fixtureValue(state.civilizations['ai-1']).units.push(defender.id);
         const combat = resolveCombat(state.units.attacker!, defender, state.map, 42, undefined, state.era);
         const afterCombat = applyCombatOutcomeToState(state, combat, 42).state;
         expect(combat.attackerSurvived).toBe(true);
@@ -1003,7 +1004,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
     unitId, generalDefinitionId, spawnedTurn: 1, careerEvents: [] as GeneralCareerEvent[],
   });
   const eventsFor = (s: GameState, civId: string, defId: string): GeneralCareerEvent[] =>
-    s.civilizations[civId].generalHistory?.find(e => e.generalDefinitionId === defId)?.careerEvents ?? [];
+    fixtureValue(s.civilizations[civId]).generalHistory?.find(e => e.generalDefinitionId === defId)?.careerEvents ?? [];
 
   const baseState = (): GameState => ({
     turn: 5,
@@ -1019,7 +1020,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
 
   it('credits a General whose same-turn Seize grant is on the capturing unit', () => {
     const state = baseState();
-    state.units.captor = { ...state.units.captor, seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 } };
+    state.units.captor = { ...fixtureValue(state.units.captor), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 } };
 
     const out = recordCityCaptureCareerEvents(state, 'athens', 'Athens', 'player', 'captor');
 
@@ -1030,7 +1031,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
 
   it('credits a General whose active Last Stand hold is on the capturing unit', () => {
     const state = baseState();
-    state.units.captor = { ...state.units.captor, lastStandHold: activeHold('gen_sun_tzu') };
+    state.units.captor = { ...fixtureValue(state.units.captor), lastStandHold: activeHold('gen_sun_tzu') };
 
     const out = recordCityCaptureCareerEvents(state, 'athens', 'Athens', 'player', 'captor');
 
@@ -1042,7 +1043,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
   it('records one event, not two, for a General who both held and Seize-granted the capturing unit', () => {
     const state = baseState();
     state.units.captor = {
-      ...state.units.captor,
+      ...fixtureValue(state.units.captor),
       lastStandHold: activeHold('gen_sun_tzu'),
       seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 },
     };
@@ -1069,7 +1070,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
 
   it('records the historical city name even for a razed city already gone from state.cities', () => {
     const state = baseState();
-    state.units.captor = { ...state.units.captor, seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 } };
+    state.units.captor = { ...fixtureValue(state.units.captor), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 } };
     // state.cities has no 'carthage' entry — the caller passes the pre-raze name
 
     const out = recordCityCaptureCareerEvents(state, 'carthage', 'Carthage', 'player', 'captor');
@@ -1082,7 +1083,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
   it('is actor-agnostic — an AI capture credits the AI civ General identically', () => {
     const state = baseState();
     state.units.captor = {
-      ...state.units.captor, owner: 'ai-1',
+      ...fixtureValue(state.units.captor), owner: 'ai-1',
       lastStandHold: activeHold('gen_ramesses'),
     };
 
@@ -1097,7 +1098,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
   it('does not credit a marker from a prior turn or an expired hold', () => {
     const state = baseState();
     state.units.captor = {
-      ...state.units.captor,
+      ...fixtureValue(state.units.captor),
       seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 4 },
       lastStandHold: { formationId: 'f1', defenseBonusMultiplier: 1.15, expiresTurn: 4, generalDefinitionId: 'gen_sun_tzu' },
     };
@@ -1109,8 +1110,8 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
 
   it('no-ops without throwing when the crediting civ has no matching generalHistory entry', () => {
     const state = baseState();
-    state.civilizations.player.generalHistory = [];
-    state.units.captor = { ...state.units.captor, seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 } };
+    fixtureValue(state.civilizations.player).generalHistory = [];
+    state.units.captor = { ...fixtureValue(state.units.captor), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 } };
 
     expect(() => recordCityCaptureCareerEvents(state, 'athens', 'Athens', 'player', 'captor')).not.toThrow();
   });
@@ -1119,11 +1120,11 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
 describe('a wonder follows its city (#1755 W1)', () => {
   function worldWithWonderCity() {
     const state = createNewGame({ civType: 'rome', seed: 'wonder-follows-city', mapSize: 'small', opponentCount: 1, gameTitle: 't' });
-    const anchor = state.units[state.civilizations['ai-1'].units[0]];
-    const city = foundCity('ai-1', anchor.position, state.map, state.idCounters);
+    const anchor = state.units[fixtureValue(fixtureValue(state.civilizations['ai-1']).units[0])];
+    const city = foundCity('ai-1', fixtureValue(anchor).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities.push(city.id);
-    for (const coord of city.ownedTiles) state.map.tiles[hexKey(coord)].owner = 'ai-1';
+    fixtureValue(state.civilizations['ai-1']).cities.push(city.id);
+    for (const coord of city.ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).owner = 'ai-1';
     state.completedLegendaryWonders = { 'great-pyramid': { ownerId: 'ai-1', cityId: city.id, turnCompleted: 5 } };
     state.legendaryWonderProjects = {
       ['great-pyramid:ai-1:' + city.id]: {
@@ -1140,7 +1141,7 @@ describe('a wonder follows its city (#1755 W1)', () => {
     expect(Object.keys(moved.legendaryWonderProjects ?? {})).toEqual(['great-pyramid:player:' + cityId]);
     // A city that hosts nothing changes nothing, and the input is untouched.
     expect(transferLegendaryWondersForCity(state, 'some-other-city', 'player')).toBe(state);
-    expect(state.completedLegendaryWonders?.['great-pyramid'].ownerId).toBe('ai-1');
+    expect(fixtureValue(state.completedLegendaryWonders?.['great-pyramid']).ownerId).toBe('ai-1');
   });
 
   it('capture hands the wonder\'s empire and city bonuses to the captor', () => {
@@ -1149,7 +1150,7 @@ describe('a wonder follows its city (#1755 W1)', () => {
 
     const captured = resolveMajorCityCapture(state, cityId, 'player', 'occupy', 10).state;
 
-    expect(captured.cities[cityId].owner).toBe('player');
+    expect(fixtureValue(captured.cities[cityId]).owner).toBe('player');
     expect(getLegendaryWonderCivYieldBonus(captured, 'player')).toMatchObject({ production: 1 });
     expect(getLegendaryWonderCivYieldBonus(captured, 'ai-1').production ?? 0).toBe(0);
     expect(getLegendaryWonderCityYieldBonus(captured, 'player', cityId)).toMatchObject({ production: 2 });
@@ -1170,7 +1171,7 @@ describe('a wonder follows its city (#1755 W1)', () => {
   it('the lower-level transfers (loyalty flip, incitement, cession) move it too', () => {
     const { state, cityId } = worldWithWonderCity();
     const transferred = transferCapturedCityOwnership(state, cityId, 'player', 12);
-    expect(transferred.completedLegendaryWonders?.['great-pyramid'].ownerId).toBe('player');
+    expect(fixtureValue(transferred.completedLegendaryWonders?.['great-pyramid']).ownerId).toBe('player');
   });
 });
 
@@ -1179,8 +1180,8 @@ describe('a spy never stays infiltrated in a city its own civ takes (#1934)', ()
   // until ai-2's next espionage turn, so the round broke espionage-spy-integrity.
   function captureWorldWithCaptorSpy(): GameState {
     const state = createNewGame(undefined, 'spy-in-captured-city', 'small');
-    state.civilizations.player.cities = [];
-    state.civilizations['ai-1'].cities = ['athens'];
+    fixtureValue(state.civilizations.player).cities = [];
+    fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
     state.cities = {
       athens: {
         ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
@@ -1188,8 +1189,8 @@ describe('a spy never stays infiltrated in a city its own civ takes (#1934)', ()
         ownedTiles: [{ q: 1, r: 0 }],
       },
     };
-    state.map.tiles[hexKey({ q: 1, r: 0 })].owner = 'ai-1';
-    const { state: esp, spy } = createSpyFromUnit(state.espionage!.player, 'spy-1', 'player', 'spy_scout', 'seed');
+    fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })]).owner = 'ai-1';
+    const { state: esp, spy } = createSpyFromUnit(fixtureValue(state.espionage!.player), 'spy-1', 'player', 'spy_scout', 'seed');
     state.espionage!.player = {
       ...esp,
       spies: {
@@ -1206,8 +1207,8 @@ describe('a spy never stays infiltrated in a city its own civ takes (#1934)', ()
 
   it('transferCapturedCityOwnership withdraws the captor\'s spy from the city it took', () => {
     const next = transferCapturedCityOwnership(captureWorldWithCaptorSpy(), 'athens', 'player', 10);
-    expect(next.cities.athens.owner).toBe('player');
-    expect(next.espionage!.player.spies['spy-1']).toMatchObject({
+    expect(fixtureValue(next.cities.athens).owner).toBe('player');
+    expect(fixtureValue(next.espionage!.player).spies['spy-1']).toMatchObject({
       status: 'cooldown', infiltrationCityId: null, targetCivId: null, currentMission: null,
     });
     expect(() => assertEspionageSpyIntegrity(next)).not.toThrow();
@@ -1215,8 +1216,8 @@ describe('a spy never stays infiltrated in a city its own civ takes (#1934)', ()
 
   it('an occupying capture withdraws the captor\'s spy too', () => {
     const next = resolveMajorCityCapture(captureWorldWithCaptorSpy(), 'athens', 'player', 'occupy', 10).state;
-    expect(next.cities.athens.owner).toBe('player');
-    expect(next.espionage!.player.spies['spy-1'].status).toBe('cooldown');
+    expect(fixtureValue(next.cities.athens).owner).toBe('player');
+    expect(fixtureValue(fixtureValue(next.espionage!.player).spies['spy-1']).status).toBe('cooldown');
     expect(() => assertEspionageSpyIntegrity(next)).not.toThrow();
   });
 });

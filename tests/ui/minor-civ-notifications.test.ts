@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import type { GameState, Quest } from '@/core/types';
@@ -9,8 +10,8 @@ function getFirstMinorCivId(state: GameState): string {
 }
 
 function discoverMinorCiv(state: GameState, viewerCivId: string, minorCivId: string): void {
-  const city = state.cities[state.minorCivs[minorCivId].cityId];
-  state.civilizations[viewerCivId].visibility.tiles[hexKey(city.position)] = 'fog';
+  const city = state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId];
+  fixtureValue(state.civilizations[viewerCivId]).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
 }
 
 describe('minor-civ-notifications', () => {
@@ -44,7 +45,7 @@ describe('minor-civ-notifications', () => {
     const minorCivId = getFirstMinorCivId(state);
     discoverMinorCiv(state, 'player', minorCivId);
     state.cities.rome = {
-      ...state.cities[state.minorCivs[minorCivId].cityId],
+      ...fixtureValue(state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId]),
       id: 'rome',
       owner: Object.keys(state.civilizations).find(id => id !== 'player') ?? 'ai-1',
       name: 'Rome',
@@ -79,7 +80,7 @@ describe('minor-civ-notifications', () => {
     const minorCivId = getFirstMinorCivId(state);
     discoverMinorCiv(state, 'player', minorCivId);
     state.cities.rome = {
-      ...state.cities[state.minorCivs[minorCivId].cityId],
+      ...fixtureValue(state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId]),
       id: 'rome',
       owner: Object.keys(state.civilizations).find(id => id !== 'player') ?? 'ai-1',
       name: 'Rome',
@@ -285,18 +286,18 @@ describe('minor-civ-notifications', () => {
     const minorCiv = state.minorCivs[minorCivId];
     const hidden = getMinorCivNotification(state, 'player', {
       type: 'minor-civ:production-completed',
-      minorCivId: minorCiv.id,
-      cityId: minorCiv.cityId,
+      minorCivId: fixtureValue(minorCiv).id,
+      cityId: fixtureValue(minorCiv).cityId,
       itemId: 'warrior',
       itemClass: 'unit',
     });
     expect(hidden).toBeNull();
 
-    discoverMinorCiv(state, 'player', minorCiv.id);
+    discoverMinorCiv(state, 'player', fixtureValue(minorCiv).id);
     const known = getMinorCivNotification(state, 'player', {
       type: 'minor-civ:production-completed',
-      minorCivId: minorCiv.id,
-      cityId: minorCiv.cityId,
+      minorCivId: fixtureValue(minorCiv).id,
+      cityId: fixtureValue(minorCiv).cityId,
       itemId: 'warrior',
       itemClass: 'unit',
     });

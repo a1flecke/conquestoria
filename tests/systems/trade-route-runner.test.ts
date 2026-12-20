@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -505,14 +506,14 @@ describe('a foreign route reaches its destination by real movement', () => {
     const state = makeState({ route: { foreignCivId: 'beta' } });
     // The destination belongs to a trading partner the trader is not allied with.
     state.cities['alpha-port'] = { ...state.cities['alpha-port']!, owner: 'beta' };
-    state.civilizations.alpha.cities = ['alpha-city'];
-    state.civilizations.beta.cities = ['alpha-port'];
+    fixtureValue(state.civilizations.alpha).cities = ['alpha-city'];
+    fixtureValue(state.civilizations.beta).cities = ['alpha-port'];
     for (const key of ['3,0', '4,0', '3,1', '4,1']) {
       state.map.tiles[key] = { ...state.map.tiles[key]!, owner: 'beta' };
     }
     const agreement = { type: 'trade_agreement', civA: 'alpha', civB: 'beta', turnsRemaining: -1 } as never;
-    state.civilizations.alpha.diplomacy.treaties = [agreement];
-    state.civilizations.beta.diplomacy.treaties = [agreement];
+    fixtureValue(state.civilizations.alpha).diplomacy.treaties = [agreement];
+    fixtureValue(state.civilizations.beta).diplomacy.treaties = [agreement];
     return state;
   }
 

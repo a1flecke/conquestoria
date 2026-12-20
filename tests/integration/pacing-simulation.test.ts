@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -12,17 +13,17 @@ describe('pacing simulation', () => {
   it('produces an early completion within a few turns on a deterministic seed', () => {
     const state = createNewGame(undefined, 'pacing-sim-seed', 'small');
     const bus = new EventBus();
-    const settlerId = state.civilizations.player.units.find(unitId => state.units[unitId]?.type === 'settler');
+    const settlerId = fixtureValue(state.civilizations.player).units.find(unitId => state.units[unitId]?.type === 'settler');
     expect(settlerId).toBeDefined();
 
-    const city = foundCity('player', state.units[settlerId!].position, state.map, state.idCounters);
+    const city = foundCity('player', fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities.push(city.id);
+    fixtureValue(state.civilizations.player).cities.push(city.id);
     for (const coord of city.ownedTiles) {
-      state.map.tiles[hexKey(coord)].owner = 'player';
+      fixtureValue(state.map.tiles[hexKey(coord)]).owner = 'player';
     }
-    state.cities[city.id].productionQueue = ['warrior'];
-    state.civilizations.player.techState.currentResearch = 'fire';
+    fixtureValue(state.cities[city.id]).productionQueue = ['warrior'];
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
 
     let next = state;
     let warriorDoneTurn = 0;
@@ -36,10 +37,10 @@ describe('pacing simulation', () => {
     for (let i = 1; i <= 8; i++) {
       next = processTurn(next, bus);
       if (!warriorDoneTurn && Object.values(next.units).some(unit =>
-        unit.owner === 'player' && unit.type === 'warrior' && !state.civilizations.player.units.includes(unit.id))) {
+        unit.owner === 'player' && unit.type === 'warrior' && !fixtureValue(state.civilizations.player).units.includes(unit.id))) {
         warriorDoneTurn = i;
       }
-      if (!fireDoneTurn && next.civilizations.player.techState.completed.includes('fire')) {
+      if (!fireDoneTurn && fixtureValue(next.civilizations.player).techState.completed.includes('fire')) {
         fireDoneTurn = i;
       }
     }
@@ -49,11 +50,11 @@ describe('pacing simulation', () => {
 
   function makeBronzeWorkingResearchState(scienceInvestment: 'baseline' | 'idle-science') {
     const state = createNewGame(undefined, `bronze-working-${scienceInvestment}`, 'small');
-    const player = state.civilizations.player;
+    const player = fixtureValue(state.civilizations.player);
     const settlerId = player.units.find(unitId => state.units[unitId]?.type === 'settler');
     expect(settlerId).toBeDefined();
 
-    const city = foundCity('player', state.units[settlerId!].position, state.map, state.idCounters);
+    const city = foundCity('player', fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters);
     state.cities[city.id] = {
       ...city,
       productionQueue: [],
@@ -63,7 +64,7 @@ describe('pacing simulation', () => {
     for (const coord of city.ownedTiles) {
       const key = hexKey(coord);
       state.map.tiles[key] = {
-        ...state.map.tiles[key],
+        ...fixtureValue(state.map.tiles[key]),
         terrain: 'grassland',
         resource: null,
         improvement: 'none',
@@ -90,8 +91,8 @@ describe('pacing simulation', () => {
     const state = makeBronzeWorkingResearchState(scienceInvestment);
     const civ = state.civilizations.player;
     return simulateResearchQueueTiming(
-      civ.techState,
-      calculateCivResearchOutput(state, civ.id).finalScience,
+      fixtureValue(civ).techState,
+      calculateCivResearchOutput(state, fixtureValue(civ).id).finalScience,
     ).get('bronze-working')?.finishTurns ?? Number.POSITIVE_INFINITY;
   }
 
@@ -110,14 +111,14 @@ describe('pacing simulation', () => {
     seed: string,
   ): number {
     const state = createNewGame(undefined, seed, mapSize);
-    const player = state.civilizations.player;
+    const player = fixtureValue(state.civilizations.player);
     const settlerId = player.units.find(unitId => state.units[unitId]?.type === 'settler');
     expect(settlerId).toBeDefined();
 
-    const city = foundCity('player', state.units[settlerId!].position, state.map, state.idCounters);
+    const city = foundCity('player', fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
     player.cities.push(city.id);
-    for (const coord of city.ownedTiles) state.map.tiles[hexKey(coord)].owner = 'player';
+    for (const coord of city.ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).owner = 'player';
     player.techState.completed = ['stone-weapons'];
     player.techState.currentResearch = 'bronze-working';
     player.techState.researchProgress = 0;

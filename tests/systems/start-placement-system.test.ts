@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { simTimeout } from '../helpers/sim-timeout';
 import type { GameMap, HexTile } from '@/core/types';
@@ -63,7 +64,7 @@ describe('civilization start placement', () => {
     expect(result.positions).toHaveLength(3);
     for (let i = 0; i < result.positions.length; i++) {
       for (let j = i + 1; j < result.positions.length; j++) {
-        expect(getStartPositionDistance(map, result.positions[i], result.positions[j]))
+        expect(getStartPositionDistance(map, fixtureValue(result.positions[i]), fixtureValue(result.positions[j])))
           .toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
       }
     }
@@ -86,7 +87,7 @@ describe('civilization start placement', () => {
     if (!result.ok) return;
     // The first homeland is exact; a homeland closer than a capital may be founded to one already placed is placed
     // by the shared selection instead (design 2026-11-25, B4). Close neighbours remain True Start's nature.
-    expect(result.positions[0]).toEqual(getGeographicStartAnchor('earth', 'large', civs[0]));
+    expect(result.positions[0]).toEqual(getGeographicStartAnchor('earth', 'large', fixtureValue(civs[0])));
     expect(result.minimumDistance).toBeGreaterThanOrEqual(MIN_CITY_CENTER_DISTANCE);
     for (const assignment of result.assignments) {
       if (!assignment.usedFallback) expect(assignment.position).toEqual(assignment.historicalAnchor);
@@ -104,7 +105,7 @@ describe('civilization start placement', () => {
         const dq = q - 10;
         const dr = r - 10;
         value.terrain = (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2 <= 4
-          ? MIXED[(q * 7 + r * 13) % MIXED.length]
+          ? fixtureValue(MIXED[(q * 7 + r * 13) % MIXED.length])
           : 'ocean';
         tiles[`${q},${r}`] = value;
       }
@@ -189,7 +190,7 @@ describe('civilization start placement', () => {
         expect(result.positions).toHaveLength(capacity);
         for (let i = 0; i < result.positions.length; i++) {
           for (let j = i + 1; j < result.positions.length; j++) {
-            expect(getStartPositionDistance(map, result.positions[i], result.positions[j]))
+            expect(getStartPositionDistance(map, fixtureValue(result.positions[i]), fixtureValue(result.positions[j])))
               .toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
           }
         }

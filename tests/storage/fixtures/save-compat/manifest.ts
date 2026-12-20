@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { GameState } from '@/core/types';
@@ -197,8 +198,8 @@ const MALFORMED_CASES: SaveCompatCase[] = [
     },
     afterMigrate: migrated => {
       const civ = migrated.civilizations.player;
-      if (civ.federalismEnabled !== undefined || civ.federalismChangedTurn !== undefined) {
-        throw new Error(`migration 25 should have scrubbed the hand-edited federalism fields, got enabled=${JSON.stringify(civ.federalismEnabled)} changedTurn=${JSON.stringify(civ.federalismChangedTurn)}`);
+      if (fixtureValue(civ).federalismEnabled !== undefined || fixtureValue(civ).federalismChangedTurn !== undefined) {
+        throw new Error(`migration 25 should have scrubbed the hand-edited federalism fields, got enabled=${JSON.stringify(fixtureValue(civ).federalismEnabled)} changedTurn=${JSON.stringify(fixtureValue(civ).federalismChangedTurn)}`);
       }
     },
   },
@@ -210,7 +211,7 @@ const MALFORMED_CASES: SaveCompatCase[] = [
     build: () => {
       const raw = downgradeToVersion(buildBaselineSave('save-compat-malformed-26').state, 25);
       const cities = Object.values(raw.cities as RawState) as RawState[];
-      cities[0].bombardment = { turn: -1, hpLostThisTurn: 999999 };
+      fixtureValue(cities[0]).bombardment = { turn: -1, hpLostThisTurn: 999999 };
       return raw;
     },
     afterMigrate: migrated => {
@@ -241,7 +242,7 @@ const MALFORMED_CASES: SaveCompatCase[] = [
       return raw;
     },
     afterMigrate: migrated => {
-      const v = migrated.civilizations.player.diplomacy.vassalage;
+      const v = fixtureValue(migrated.civilizations.player).diplomacy.vassalage;
       if (v.overlord === 'player') throw new Error('migration 27 left a self-overlord in place');
       if (v.vassals.includes('ai-ghost')) throw new Error('migration 27 left a dangling vassal id in place');
     },
@@ -280,7 +281,7 @@ const MALFORMED_CASES: SaveCompatCase[] = [
       return raw;
     },
     afterMigrate: migrated => {
-      const player = migrated.civilizations.player.diplomacy.atWarWith;
+      const player = fixtureValue(migrated.civilizations.player).diplomacy.atWarWith;
       if (player.length !== 0) {
         throw new Error(`bilateral-war repair should have emptied player.atWarWith (orphans + self + dupe), got ${JSON.stringify(player)}`);
       }
@@ -331,7 +332,7 @@ const MALFORMED_CASES: SaveCompatCase[] = [
       if (u['unit-4903'] !== undefined) {
         throw new Error('cargo-reciprocity repair should have removed the aircraft whose carrier is gone');
       }
-      if (migrated.civilizations.player.units.includes('unit-4903')) {
+      if (fixtureValue(migrated.civilizations.player).units.includes('unit-4903')) {
         throw new Error('cargo-reciprocity repair left the removed aircraft in its owner roster');
       }
     },
@@ -363,14 +364,14 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     const ironTech = 'bronze-working';
 
     const reveal = (civId: string): void => {
-      state.civilizations[civId].techState.completed = [
-        ...new Set([...state.civilizations[civId].techState.completed, ironTech]),
+      fixtureValue(state.civilizations[civId]).techState.completed = [
+        ...new Set([...fixtureValue(state.civilizations[civId]).techState.completed, ironTech]),
       ];
     };
     const stripResource = (civId: string, resource: string): void => {
-      for (const cityId of state.civilizations[civId].cities) {
+      for (const cityId of fixtureValue(state.civilizations[civId]).cities) {
         const city = state.cities[cityId];
-        for (const coord of city.ownedTiles) {
+        for (const coord of fixtureValue(city).ownedTiles) {
           const tile = state.map.tiles[hexKey(coord)];
           if (tile?.resource === resource) delete (tile as { resource?: string }).resource;
         }
@@ -380,19 +381,19 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     // Player: exactly one revealed iron source — the city center.
     reveal('player');
     stripResource('player', 'iron');
-    state.map.tiles[hexKey(playerCity.position)].resource = 'iron';
-    playerCity.productionQueue = ['swordsman', 'swordsman'];
-    playerCity.productionProgress = 3;
-    playerCity.buildings = [...playerCity.buildings, 'iron-foundry'];
+    fixtureValue(state.map.tiles[hexKey(fixtureValue(playerCity).position)]).resource = 'iron';
+    fixtureValue(playerCity).productionQueue = ['swordsman', 'swordsman'];
+    fixtureValue(playerCity).productionProgress = 3;
+    fixtureValue(playerCity).buildings = [...fixtureValue(playerCity).buildings, 'iron-foundry'];
 
     // ai-1: old-style purchased access only, no native iron anywhere it owns.
     reveal('ai-1');
-    state.civilizations['ai-1'].techState.completed = [
-      ...new Set([...state.civilizations['ai-1'].techState.completed, 'animal-husbandry', 'horseback-riding']),
+    fixtureValue(state.civilizations['ai-1']).techState.completed = [
+      ...new Set([...fixtureValue(state.civilizations['ai-1']).techState.completed, 'animal-husbandry', 'horseback-riding']),
     ];
     stripResource('ai-1', 'iron');
-    aiCity.productionQueue = ['swordsman'];
-    aiCity.productionProgress = 0;
+    fixtureValue(aiCity).productionQueue = ['swordsman'];
+    fixtureValue(aiCity).productionProgress = 0;
     state.marketplace!.purchasedResources = [
       { civId: 'ai-1', resource: 'iron', expiresOnTurn: state.turn + 5 },
     ];
@@ -405,9 +406,9 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     if (!freeTile) throw new Error('material-reserves fixture: no free land tile for the third city');
     const thirdCity = foundCity('ai-1', freeTile.coord, state.map, {
       nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000, nextQuestId: 9000,
-    }, { civType: state.civilizations['ai-1'].civType });
+    }, { civType: fixtureValue(state.civilizations['ai-1']).civType });
     state.cities[thirdCity.id] = thirdCity;
-    state.civilizations['ai-1'].cities.push(thirdCity.id);
+    fixtureValue(state.civilizations['ai-1']).cities.push(thirdCity.id);
     for (const coord of thirdCity.ownedTiles) {
       const tile = state.map.tiles[hexKey(coord)];
       if (tile?.resource === 'horses') delete (tile as { resource?: string }).resource;
@@ -428,7 +429,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     if (playerLedger.balances[iron]?.imported !== 8) {
       throw new Error(`player imported grant should be 8 (10 − 2), got ${JSON.stringify(playerLedger.balances[iron])}`);
     }
-    const playerMaterials = migrated.cities[baselineCityId(migrated, 'player')].productionMaterials;
+    const playerMaterials = fixtureValue(migrated.cities[baselineCityId(migrated, 'player')]).productionMaterials;
     if (playerMaterials?.commitment?.reservationIds.length !== 2) {
       throw new Error(`player active swordsman should hold exactly its seed + grant reservations, got ${JSON.stringify(playerMaterials?.commitment)}`);
     }
@@ -438,7 +439,7 @@ const MATERIAL_RESERVES_V35_CASE: SaveCompatCase = {
     if (aiLedger?.balances[iron]?.native !== 0 || aiLedger.balances[iron]?.imported !== 10) {
       throw new Error(`purchased-access swordsman should be exactly 10 imported iron, got ${JSON.stringify(aiLedger?.balances[iron])}`);
     }
-    if (migrated.cities[aiCityId].productionMaterials?.commitment?.reservationIds.length !== 1) {
+    if (fixtureValue(migrated.cities[aiCityId]).productionMaterials?.commitment?.reservationIds.length !== 1) {
       throw new Error('purchased-access swordsman should hold exactly one grant reservation');
     }
 
@@ -473,10 +474,10 @@ const PARKED_SPY_V38_CASE: SaveCompatCase = {
     const city = state.cities[baseline.playerCityId];
     const spyId = 'unit-parked-spy';
     state.units[spyId] = {
-      id: spyId, type: 'spy_agent', owner: 'ai-1', position: { ...city.position },
+      id: spyId, type: 'spy_agent', owner: 'ai-1', position: { ...fixtureValue(city).position },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     };
-    state.civilizations['ai-1'].units.push(spyId);
+    fixtureValue(state.civilizations['ai-1']).units.push(spyId);
     return downgradeToVersion(state, 38);
   },
   afterMigrate: migrated => {
@@ -565,7 +566,7 @@ const SPLIT_LANDMASS_V40_CASE: SaveCompatCase = {
     for (const tile of Object.values(state.map.tiles)) {
       if (tile.regionKey === region && tile.coord.q >= width / 2) tile.regionKey = 'island-99';
     }
-    state.civilizations.player.lastCombatTurnByLandmass = { [region]: 1, 'island-99': 3 };
+    fixtureValue(state.civilizations.player).lastCombatTurnByLandmass = { [region]: 1, 'island-99': 3 };
     return downgradeToVersion(state, 40);
   },
   afterMigrate: migrated => {

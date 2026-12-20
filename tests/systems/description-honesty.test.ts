@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { BUILDINGS } from '@/systems/city-system';
@@ -73,8 +74,8 @@ describe('description honesty tripwire', () => {
 describe('description honesty positive assertions (#545)', () => {
   it('missile_silo description honestly reflects its wired strategicLaunchPlatform + capacity effects', () => {
     const silo = BUILDINGS.missile_silo;
-    expect(silo.strategicLaunchPlatform).toEqual({ range: 'unlimited' });
-    expect(silo.description).toContain('unlimited range');
+    expect(fixtureValue(silo).strategicLaunchPlatform).toEqual({ range: 'unlimited' });
+    expect(fixtureValue(silo).description).toContain('unlimited range');
   });
 
   it('missile_submarine description honestly reflects its wired strategicLaunchPlatform range', () => {
@@ -94,7 +95,7 @@ describe('superweapons off-mode description honesty (#545 MR7)', () => {
   }
 
   it('missile_silo description drops all launch/capacity claims when superweapons is off, but keeps the real yield', () => {
-    const real = BUILDINGS.missile_silo.description;
+    const real = fixtureValue(BUILDINGS.missile_silo).description;
     const off = resolveSuperweaponContentDescription('missile_silo', real, offState());
     expect(off).not.toMatch(/launch|capacity|ICBM|intercontinental/i);
     expect(off).toContain('production');
@@ -102,7 +103,7 @@ describe('superweapons off-mode description honesty (#545 MR7)', () => {
   });
 
   it('manhattan_project description drops the capacity claim when superweapons is off', () => {
-    const real = BUILDINGS.manhattan_project.description;
+    const real = fixtureValue(BUILDINGS.manhattan_project).description;
     const off = resolveSuperweaponContentDescription('manhattan_project', real, offState());
     expect(off).not.toMatch(/capacity|arsenal/i);
     expect(resolveSuperweaponContentDescription('manhattan_project', real, onState())).toBe(real);
@@ -118,7 +119,7 @@ describe('superweapons off-mode description honesty (#545 MR7)', () => {
 
   it('nuclear_arsenal, strategic_air_command, and arms_control_treaty are unaffected -- their real text was already honest with no capacity/launch claim', () => {
     for (const id of ['nuclear_arsenal', 'strategic_air_command', 'arms_control_treaty'] as const) {
-      const real = BUILDINGS[id].description;
+      const real = fixtureValue(BUILDINGS[id]).description;
       expect(resolveSuperweaponContentDescription(id, real, offState())).toBe(real);
     }
   });

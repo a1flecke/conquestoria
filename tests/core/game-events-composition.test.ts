@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,7 @@ const FAMILY_FILES = ['events-diplomacy', 'events-civilization', 'events-world',
 
 /** Event keys declared at the top level of every `interface X { 'a:b': … }` in a source text. */
 function eventKeys(source: string): string[] {
-  return [...source.matchAll(/^ {2}'([^']+)':/gm)].map(match => match[1]);
+  return [...source.matchAll(/^ {2}'([^']+)':/gm)].map(match => fixtureValue(match[1]));
 }
 function barrelGameEventsBody(source: string): string {
   const start = source.indexOf('export interface GameEvents');

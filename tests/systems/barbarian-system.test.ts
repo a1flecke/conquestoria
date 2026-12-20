@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import {
   processBarbarians,
@@ -42,8 +43,8 @@ describe('spawnBarbarianCamp', () => {
     if (camp) {
       const tile = map.tiles[hexKey(camp.position)];
       expect(tile).toBeDefined();
-      expect(tile.terrain).not.toBe('ocean');
-      expect(tile.terrain).not.toBe('mountain');
+      expect(fixtureValue(tile).terrain).not.toBe('ocean');
+      expect(fixtureValue(tile).terrain).not.toBe('mountain');
     }
   });
 
@@ -62,7 +63,7 @@ describe('spawnBarbarianCamp', () => {
     for (const tile of Object.values(wrapMap.tiles)) {
       tile.terrain = 'ocean';
     }
-    wrapMap.tiles['29,5'].terrain = 'grassland';
+    fixtureValue(wrapMap.tiles['29,5']).terrain = 'grassland';
     const cityPos = { q: 0, r: 5 };
 
     const camp = spawnBarbarianCamp(wrapMap, [cityPos], [], 12345, mkC());
@@ -81,7 +82,7 @@ describe('spawnBarbarianCamp', () => {
     for (const tile of Object.values(onlyCandidateMap.tiles)) {
       tile.terrain = 'ocean';
     }
-    onlyCandidateMap.tiles['15,5'].terrain = 'grassland';
+    fixtureValue(onlyCandidateMap.tiles['15,5']).terrain = 'grassland';
     const occupiedHexKeys = new Set([hexKey({ q: 15, r: 5 })]);
 
     const camp = spawnBarbarianCamp(onlyCandidateMap, [], [], 12345, mkC(), occupiedHexKeys);
@@ -165,7 +166,7 @@ describe('destroyCamp', () => {
 
     const result = applyCampDestruction(state, 'player', 'camp-1', state.turn);
 
-    expect(result.state.activeCrises!['crisis-1'].lastHuntKillerCivId).toBe('player');
+    expect(fixtureValue(result.state.activeCrises!['crisis-1']).lastHuntKillerCivId).toBe('player');
   });
 
   it('completes the matching camp quest at the destruction source', () => {
@@ -174,7 +175,7 @@ describe('destroyCamp', () => {
     state.barbarianCamps['camp-1'] = {
       id: 'camp-1', position: { q: 4, r: 4 }, strength: 5, spawnCooldown: 0,
     };
-    state.minorCivs[minorCivId].activeQuests.player = {
+    fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player = {
       id: 'quest-camp', type: 'destroy_camp', description: 'Destroy the camp',
       target: { type: 'destroy_camp', campId: 'camp-1', position: { q: 4, r: 4 } }, reward: { relationshipBonus: 10 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
@@ -183,7 +184,7 @@ describe('destroyCamp', () => {
     const result = applyCampDestruction(state, 'player', 'camp-1', state.turn);
 
     expect(result.questTransitions.some(transition => transition.type === 'completed')).toBe(true);
-    expect(result.state.minorCivs[minorCivId].activeQuests.player).toBeUndefined();
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player).toBeUndefined();
   });
 });
 
@@ -208,7 +209,7 @@ describe('processBarbarians', () => {
       strength: 5, spawnCooldown: 3,
     };
     const result = processBarbarians([camp], generateMap(30, 30, 'barb-proc'), [], 123);
-    expect(result.updatedCamps[0].spawnCooldown).toBe(2);
+    expect(fixtureValue(result.updatedCamps[0]).spawnCooldown).toBe(2);
   });
 
   it('targets a combat defender before a stacked settler', () => {
@@ -277,8 +278,8 @@ describe('processPurposefulBarbarians', () => {
     };
     state.units = {};
     state.cities = {};
-    state.civilizations.player.cities = [];
-    state.civilizations.player.units = [];
+    fixtureValue(state.civilizations.player).cities = [];
+    fixtureValue(state.civilizations.player).units = [];
     state.opponentAI = undefined;
     return state;
   }
@@ -290,14 +291,14 @@ describe('processPurposefulBarbarians', () => {
     const worker = createUnit('worker', 'player', { q: 7, r: 5 }, state.idCounters);
     worker.id = 'worker';
     state.units = { raider, worker };
-    state.civilizations.player.units = [worker.id];
+    fixtureValue(state.civilizations.player).units = [worker.id];
     state.cities.far = {
       id: 'far',
       owner: 'player',
       position: { q: 10, r: 5 },
       hp: 30,
     } as never;
-    state.civilizations.player.cities = ['far'];
+    fixtureValue(state.civilizations.player).cities = ['far'];
 
     const first = processPurposefulBarbarians(state);
     expect(first.opponentAI.barbarianHomeCampByUnitId.raider).toBe('camp-a-alt-4');
@@ -311,7 +312,7 @@ describe('processPurposefulBarbarians', () => {
       opponentAI: first.opponentAI,
       turn: state.turn + 1,
     });
-    expect(persisted.opponentAI.barbarianCamps['camp-a-alt-4'].target).toMatchObject({
+    expect(fixtureValue(persisted.opponentAI.barbarianCamps['camp-a-alt-4']).target).toMatchObject({
       kind: 'unit',
       id: 'worker',
     });
@@ -327,7 +328,7 @@ describe('processPurposefulBarbarians', () => {
       const trader = createUnit(type, 'player', { q: 7, r: 5 }, state.idCounters);
       trader.id = `trader-${type}`;
       state.units = { raider, [trader.id]: trader };
-      state.civilizations.player.units = [trader.id];
+      fixtureValue(state.civilizations.player).units = [trader.id];
 
       const result = processPurposefulBarbarians(state);
       expect(result.opponentAI.barbarianCamps['camp-a-alt-4'], `${type} generates a raid plan`)
@@ -346,11 +347,11 @@ describe('processPurposefulBarbarians', () => {
     const nearWagon = createUnit('freight_convoy', 'player', { q: 7, r: 5 }, state.idCounters);
     nearWagon.id = 'near-wagon';
     state.units = { raider, 'near-worker': worker, 'far-wagon': farWagon, 'near-wagon': nearWagon };
-    state.civilizations.player.units = [worker.id, farWagon.id, nearWagon.id];
+    fixtureValue(state.civilizations.player).units = [worker.id, farWagon.id, nearWagon.id];
 
     const result = processPurposefulBarbarians(state);
     // Traders outrank the adjacent worker; of the two traders, the nearer one is chosen.
-    expect(result.opponentAI.barbarianCamps['camp-a-alt-4'].target)
+    expect(fixtureValue(result.opponentAI.barbarianCamps['camp-a-alt-4']).target)
       .toMatchObject({ kind: 'unit', id: 'near-wagon' });
   });
 
@@ -361,7 +362,7 @@ describe('processPurposefulBarbarians', () => {
     const freighter = createUnit('air_freighter', 'player', { q: 7, r: 5 }, state.idCounters);
     freighter.id = 'air-freighter';
     state.units = { raider, 'air-freighter': freighter };
-    state.civilizations.player.units = [freighter.id];
+    fixtureValue(state.civilizations.player).units = [freighter.id];
 
     const result = processPurposefulBarbarians(state);
     const plan = result.opponentAI.barbarianCamps['camp-a-alt-4'] as
@@ -374,34 +375,34 @@ describe('processPurposefulBarbarians', () => {
   it('uses the visible target owner challenge instead of the game-wide setting for raid priority', () => {
     const state = purposefulState();
     state.opponentChallenge = 'veteran';
-    state.civilizations.player.challenge = 'explorer';
+    fixtureValue(state.civilizations.player).challenge = 'explorer';
     const worker = createUnit('worker', 'player', { q: 7, r: 5 }, state.idCounters);
     worker.id = 'visible-worker';
     state.units = { [worker.id]: worker };
-    state.civilizations.player.units = [worker.id];
+    fixtureValue(state.civilizations.player).units = [worker.id];
     state.map.tiles['6,5'] = {
       ...state.map.tiles['6,5']!, owner: 'player', resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0,
     };
 
     const result = processPurposefulBarbarians(state);
 
-    expect(result.opponentAI.barbarianCamps['camp-a-alt-4'].target)
+    expect(fixtureValue(result.opponentAI.barbarianCamps['camp-a-alt-4']).target)
       .toMatchObject({ kind: 'unit', id: worker.id });
   });
 
   it('uses Standard raid priority against an AI target regardless of the game-wide setting', () => {
     const state = purposefulState();
     state.opponentChallenge = 'veteran';
-    state.civilizations.player.isHuman = false;
+    fixtureValue(state.civilizations.player).isHuman = false;
     const worker = createUnit('worker', 'player', { q: 7, r: 5 }, state.idCounters);
     worker.id = 'ai-worker';
     state.units = { [worker.id]: worker };
-    state.civilizations.player.units = [worker.id];
+    fixtureValue(state.civilizations.player).units = [worker.id];
     state.map.tiles['6,5'] = {
       ...state.map.tiles['6,5']!, owner: 'player', resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0,
     };
 
-    expect(processPurposefulBarbarians(state).opponentAI.barbarianCamps['camp-a-alt-4'].target)
+    expect(fixtureValue(processPurposefulBarbarians(state).opponentAI.barbarianCamps['camp-a-alt-4']).target)
       .toMatchObject({ kind: 'unit', id: worker.id });
   });
 
@@ -414,7 +415,7 @@ describe('processPurposefulBarbarians', () => {
     const unseenWorker = createUnit('worker', 'player', { q: 14, r: 5 }, state.idCounters);
     unseenWorker.id = 'unseen-worker';
     state.units = { raider, defender, unseenWorker };
-    state.civilizations.player.units = [defender.id, unseenWorker.id];
+    fixtureValue(state.civilizations.player).units = [defender.id, unseenWorker.id];
 
     const result = processPurposefulBarbarians(state);
 
@@ -430,7 +431,7 @@ describe('processPurposefulBarbarians', () => {
     const nearbyTank = createUnit('tank', 'player', { q: 7, r: 5 }, state.idCounters);
     const distantTank = createUnit('tank', 'player', { q: 20, r: 5 }, state.idCounters);
     state.units = { [nearbyTank.id]: nearbyTank, [distantTank.id]: distantTank };
-    state.civilizations.player.units = [nearbyTank.id, distantTank.id];
+    fixtureValue(state.civilizations.player).units = [nearbyTank.id, distantTank.id];
 
     const result = processPurposefulBarbarians(state);
 
@@ -441,10 +442,10 @@ describe('processPurposefulBarbarians', () => {
   it('uses the deterministic catalog selector for a due camp reinforcement', () => {
     const state = purposefulState();
     state.turn = 20;
-    state.barbarianCamps['camp-a-alt-4'] = { ...state.barbarianCamps['camp-a-alt-4'], spawnCooldown: 1 };
+    state.barbarianCamps['camp-a-alt-4'] = { ...fixtureValue(state.barbarianCamps['camp-a-alt-4']), spawnCooldown: 1 };
     state.cities.town = { id: 'town', owner: 'player', position: { q: 7, r: 5 }, hp: 50 } as never;
-    state.civilizations.player.cities = ['town'];
-    state.civilizations.player.techState.completed = TECH_TREE
+    fixtureValue(state.civilizations.player).cities = ['town'];
+    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE
       .filter(tech => tech.era <= 10)
       .map(tech => tech.id);
     state.barbarianCampPressure = { 'camp-a-alt-4': { armorLastObservedTurn: 20, airLastObservedTurn: 20 } };
@@ -468,13 +469,13 @@ describe('processPurposefulBarbarians', () => {
   it('does not spawn a raider onto a foreign city tile adjacent to the camp', () => {
     const state = purposefulState();
     state.turn = 20;
-    state.barbarianCamps['camp-a-alt-4'] = { ...state.barbarianCamps['camp-a-alt-4'], spawnCooldown: 1 };
+    state.barbarianCamps['camp-a-alt-4'] = { ...fixtureValue(state.barbarianCamps['camp-a-alt-4']), spawnCooldown: 1 };
     const sentry = createUnit('warrior', 'barbarian', { q: 5, r: 5 }, state.idCounters); // occupies the camp tile itself
     state.units = { [sentry.id]: sentry };
     // (4,5) is the closest free neighbor by the spawn-position tie-break once (5,5) is occupied.
     state.cities.foreign = { id: 'foreign', owner: 'player', position: { q: 4, r: 5 }, hp: 30 } as never;
-    state.civilizations.player.cities = ['foreign'];
-    state.civilizations.player.techState.completed = TECH_TREE
+    fixtureValue(state.civilizations.player).cities = ['foreign'];
+    fixtureValue(state.civilizations.player).techState.completed = TECH_TREE
       .filter(tech => tech.era <= 10)
       .map(tech => tech.id);
     state.barbarianCampPressure = { 'camp-a-alt-4': { armorLastObservedTurn: 20, airLastObservedTurn: 20 } };
@@ -489,7 +490,7 @@ describe('processPurposefulBarbarians', () => {
   it('caps a quiet camp at ten assigned raiders without bypassing its cooldown', () => {
     const state = purposefulState();
     state.barbarianCamps['camp-a-alt-4'] = {
-      ...state.barbarianCamps['camp-a-alt-4'], strength: 10, spawnCooldown: 1,
+      ...fixtureValue(state.barbarianCamps['camp-a-alt-4']), strength: 10, spawnCooldown: 1,
     };
     const raiders = Array.from({ length: 10 }, (_, index) => {
       const raider = createUnit('warrior', 'barbarian', { q: 5, r: 5 }, state.idCounters);
@@ -541,10 +542,10 @@ describe('processPurposefulBarbarians', () => {
     const worker = createUnit('worker', 'player', { q: 9, r: 5 }, state.idCounters);
     worker.id = 'worker';
     state.units = { raider, worker };
-    state.civilizations.player.units = [worker.id];
+    fixtureValue(state.civilizations.player).units = [worker.id];
     const planned = processPurposefulBarbarians(state);
     delete state.units.worker;
-    state.civilizations.player.units = [];
+    fixtureValue(state.civilizations.player).units = [];
 
     const result = processPurposefulBarbarians({
       ...state,
@@ -552,7 +553,7 @@ describe('processPurposefulBarbarians', () => {
       opponentAI: planned.opponentAI,
     });
 
-    expect(result.opponentAI.barbarianCamps['camp-a-alt-4'].phase).toBe('withdrawing');
+    expect(fixtureValue(result.opponentAI.barbarianCamps['camp-a-alt-4']).phase).toBe('withdrawing');
     expect(result.moveOrders).toContainEqual({
       unitId: raider.id,
       toCoord: { q: 6, r: 5 },
@@ -569,7 +570,7 @@ describe('processPurposefulBarbarians', () => {
     state.cities.town = {
       id: 'town', owner: 'player', position: { q: 12, r: 5 }, hp: 30,
     } as never;
-    state.civilizations.player.cities = ['town'];
+    fixtureValue(state.civilizations.player).cities = ['town'];
 
     const result = processPurposefulBarbarians(state);
 
@@ -588,8 +589,8 @@ describe('processPurposefulBarbarians', () => {
     state.cities.town = {
       id: 'town', owner: 'player', position: { q: 12, r: 5 }, hp: 30,
     } as never;
-    state.civilizations.player.cities = ['town'];
-    state.civilizations.player.units = ['garrison'];
+    fixtureValue(state.civilizations.player).cities = ['town'];
+    fixtureValue(state.civilizations.player).units = ['garrison'];
 
     const result = processPurposefulBarbarians(state);
 
@@ -607,8 +608,8 @@ describe('processPurposefulBarbarians', () => {
     state.cities.town = {
       id: 'town', owner: 'player', position: { q: 12, r: 5 }, hp: 30, buildings: ['airfield'],
     } as never;
-    state.civilizations.player.cities = ['town'];
-    state.civilizations.player.units = ['plane'];
+    fixtureValue(state.civilizations.player).cities = ['town'];
+    fixtureValue(state.civilizations.player).units = ['plane'];
 
     const result = processPurposefulBarbarians(state);
 
@@ -629,8 +630,8 @@ describe('processPurposefulBarbarians', () => {
     state.cities.town = {
       id: 'town', owner: 'player', position: { q: 12, r: 5 }, hp: 30,
     } as never;
-    state.civilizations.player.cities = ['town'];
-    state.civilizations.player.techState.completed = [];
+    fixtureValue(state.civilizations.player).cities = ['town'];
+    fixtureValue(state.civilizations.player).techState.completed = [];
 
     const result = processPurposefulBarbarians(state);
 
@@ -645,7 +646,7 @@ describe('processPurposefulBarbarians', () => {
     raider.id = 'raider';
     state.units = { raider };
     state.map.tiles['7,5'] = {
-      ...state.map.tiles['7,5'],
+      ...fixtureValue(state.map.tiles['7,5']),
       resource: 'iron',
       improvement: 'mine',
       improvementTurnsLeft: 0,
@@ -672,7 +673,7 @@ describe('processPurposefulBarbarians', () => {
     raider.id = 'raider';
     state.units = { raider };
     state.map.tiles['7,5'] = {
-      ...state.map.tiles['7,5'],
+      ...fixtureValue(state.map.tiles['7,5']),
       resource: 'iron',
       improvement: 'mine',
       improvementTurnsLeft: 0,
@@ -712,7 +713,7 @@ describe('processPurposefulBarbarians', () => {
     raider.id = 'raider';
     state.units = { raider };
     state.map.tiles['7,5'] = {
-      ...state.map.tiles['7,5'],
+      ...fixtureValue(state.map.tiles['7,5']),
       resource: 'iron',
       improvement: 'mine',
       improvementTurnsLeft: 0,
@@ -744,12 +745,12 @@ describe('processPurposefulBarbarians', () => {
     // Simulate turn-manager.ts's fixed order: pillage first, then attempt the move.
     const pillaged = applyPillageToState(state, pillageOrder.unitId);
     expect(pillaged.ok).toBe(true);
-    expect(pillaged.state.map.tiles['7,5'].improvement).toBe('none');
-    expect(pillaged.state.units.raider.movementPointsLeft).toBe(0);
+    expect(fixtureValue(pillaged.state.map.tiles['7,5']).improvement).toBe('none');
+    expect(fixtureValue(pillaged.state.units.raider).movementPointsLeft).toBe(0);
 
     const moveResult = executeUnitMove(pillaged.state, moveOrder.unitId, moveOrder.toCoord, { actor: 'world' });
     expect(moveResult.ok).toBe(false);
-    expect(pillaged.state.units.raider.position).toEqual({ q: 7, r: 5 });
+    expect(fixtureValue(pillaged.state.units.raider).position).toEqual({ q: 7, r: 5 });
   });
 
   it('prioritizes a resource-raid target over a unit-raid target on veteran (multiplier > 1) (#541)', () => {
@@ -760,9 +761,9 @@ describe('processPurposefulBarbarians', () => {
     const worker = createUnit('worker', 'player', { q: 6, r: 5 }, state.idCounters);
     worker.id = 'worker';
     state.units = { raider, worker };
-    state.civilizations.player.units = ['worker'];
+    fixtureValue(state.civilizations.player).units = ['worker'];
     state.map.tiles['8,5'] = {
-      ...state.map.tiles['8,5'],
+      ...fixtureValue(state.map.tiles['8,5']),
       resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0, owner: 'player',
     };
 
@@ -781,9 +782,9 @@ describe('processPurposefulBarbarians', () => {
     const worker = createUnit('worker', 'player', { q: 6, r: 5 }, state.idCounters);
     worker.id = 'worker';
     state.units = { raider, worker };
-    state.civilizations.player.units = ['worker'];
+    fixtureValue(state.civilizations.player).units = ['worker'];
     state.map.tiles['8,5'] = {
-      ...state.map.tiles['8,5'],
+      ...fixtureValue(state.map.tiles['8,5']),
       resource: 'iron', improvement: 'mine', improvementTurnsLeft: 0, owner: 'player',
     };
 
@@ -826,7 +827,7 @@ describe('processPurposefulBarbarians', () => {
       wounded.id = 'wounded-isolated';
       wounded.health = 30;
       state.units = { [wounded.id]: wounded };
-      state.civilizations.player.units = [wounded.id];
+      fixtureValue(state.civilizations.player).units = [wounded.id];
 
       const result = processPurposefulBarbarians(state);
 
@@ -839,17 +840,17 @@ describe('processPurposefulBarbarians', () => {
     it('predator never targets a raidable city, even when nothing else is sensed', () => {
       const { state, campId } = campWithArchetype('predator');
       state.cities.town = { id: 'town', owner: 'player', position: { q: 6, r: 5 }, hp: 10 } as never;
-      state.civilizations.player.cities = ['town'];
+      fixtureValue(state.civilizations.player).cities = ['town'];
 
       const result = processPurposefulBarbarians(state);
 
-      expect(result.opponentAI.barbarianCamps[campId].target.kind).not.toBe('city');
+      expect(fixtureValue(result.opponentAI.barbarianCamps[campId]).target.kind).not.toBe('city');
     });
 
     it('raider (not predator) does target a weak nearby city when nothing else is sensed', () => {
       const { state, campId } = campWithArchetype('raider');
       state.cities.town = { id: 'town', owner: 'player', position: { q: 6, r: 5 }, hp: 10 } as never;
-      state.civilizations.player.cities = ['town'];
+      fixtureValue(state.civilizations.player).cities = ['town'];
 
       const result = processPurposefulBarbarians(state);
 
@@ -862,7 +863,7 @@ describe('processPurposefulBarbarians', () => {
       raider.id = 'lone-warlord-unit';
       state.units = { [raider.id]: raider };
       state.cities.town = { id: 'town', owner: 'player', position: { q: 6, r: 5 }, hp: 10 } as never;
-      state.civilizations.player.cities = ['town'];
+      fixtureValue(state.civilizations.player).cities = ['town'];
 
       const result = processPurposefulBarbarians(state);
 
@@ -884,7 +885,7 @@ describe('processPurposefulBarbarians', () => {
       }
       state.units = units;
       state.cities.town = { id: 'town', owner: 'player', position: { q: 9, r: 5 }, hp: 10 } as never;
-      state.civilizations.player.cities = ['town'];
+      fixtureValue(state.civilizations.player).cities = ['town'];
 
       const result = processPurposefulBarbarians(state);
 
@@ -901,7 +902,7 @@ describe('processPurposefulBarbarians', () => {
       raider.id = 'predator-legacy-unit';
       state.units = { [raider.id]: raider };
       state.cities.town = { id: 'town', owner: 'player', position: { q: 6, r: 5 }, hp: 10 } as never;
-      state.civilizations.player.cities = ['town'];
+      fixtureValue(state.civilizations.player).cities = ['town'];
       // A city-raid plan this exact camp could never have created post-#1089 (predator
       // avoidsCities), simulating a plan inherited from a pre-#1089 save.
       state.opponentAI = {
@@ -920,7 +921,7 @@ describe('processPurposefulBarbarians', () => {
 
       const result = processPurposefulBarbarians(state);
 
-      expect(result.opponentAI.barbarianCamps[campId].target.kind).not.toBe('city');
+      expect(fixtureValue(result.opponentAI.barbarianCamps[campId]).target.kind).not.toBe('city');
     });
 
     it('every archetype defends the camp identically when threatened (universal camp-defense invariant)', () => {
@@ -929,9 +930,9 @@ describe('processPurposefulBarbarians', () => {
         const threat = createUnit('warrior', 'player', { q: 6, r: 5 }, state.idCounters);
         threat.id = 'threat';
         state.units = { [threat.id]: threat };
-        state.civilizations.player.units = ['threat'];
+        fixtureValue(state.civilizations.player).units = ['threat'];
         const result = processPurposefulBarbarians(state);
-        return { objective: result.opponentAI.barbarianCamps[campId].objective, reasonCodes: result.opponentAI.barbarianCamps[campId].reasonCodes };
+        return { objective: fixtureValue(result.opponentAI.barbarianCamps[campId]).objective, reasonCodes: fixtureValue(result.opponentAI.barbarianCamps[campId]).reasonCodes };
       });
       for (const result of results) {
         expect(result).toEqual({ objective: 'defend', reasonCodes: ['camp-defense'] });
@@ -947,7 +948,7 @@ describe('processPurposefulBarbarians', () => {
       const worker = createUnit('worker', 'player', { q: 6, r: 5 }, state.idCounters);
       worker.id = 'available-worker';
       state.units[worker.id] = worker;
-      state.civilizations.player.units = [worker.id];
+      fixtureValue(state.civilizations.player).units = [worker.id];
       state.opponentAI = {
         barbarianCamps: {
           [campId]: {
@@ -968,7 +969,7 @@ describe('processPurposefulBarbarians', () => {
         target: { kind: 'region' },
         reasonCodes: ['homeland-secure'],
       });
-      expect(result.opponentAI.barbarianCamps[campId].reconsiderAfterTurn).toBeGreaterThan(state.turn);
+      expect(fixtureValue(result.opponentAI.barbarianCamps[campId]).reconsiderAfterTurn).toBeGreaterThan(state.turn);
     });
 
     it('hidden information: an enemy unit outside the camp sensing radius does not change the plan (positive control: inside radius does)', () => {
@@ -977,7 +978,7 @@ describe('processPurposefulBarbarians', () => {
       farAway.id = 'far-away-wounded';
       farAway.health = 10;
       outsideState.units = { [farAway.id]: farAway };
-      outsideState.civilizations.player.units = [farAway.id];
+      fixtureValue(outsideState.civilizations.player).units = [farAway.id];
       const baselineResult = processPurposefulBarbarians({ ...outsideState, units: {} });
       const withFarUnitResult = processPurposefulBarbarians(outsideState);
       expect(withFarUnitResult.opponentAI.barbarianCamps[campId]).toEqual(baselineResult.opponentAI.barbarianCamps[campId]);
@@ -990,7 +991,7 @@ describe('processPurposefulBarbarians', () => {
       nearby.id = 'near-wounded';
       nearby.health = 10;
       insideState.units = { [nearby.id]: nearby };
-      insideState.civilizations.player.units = [nearby.id];
+      fixtureValue(insideState.civilizations.player).units = [nearby.id];
       const withNearUnitResult = processPurposefulBarbarians(insideState);
       expect(withNearUnitResult.opponentAI.barbarianCamps[insideCampId]).toMatchObject({
         target: { kind: 'unit', id: 'near-wounded' },
@@ -1003,14 +1004,14 @@ describe('processPurposefulBarbarians', () => {
       const worker = createUnit('worker', 'player', { q: 6, r: 5 }, state.idCounters);
       worker.id = 'reload-worker';
       state.units = { [worker.id]: worker };
-      state.civilizations.player.units = [worker.id];
+      fixtureValue(state.civilizations.player).units = [worker.id];
 
       const before = processPurposefulBarbarians(state);
       const reloadedState = JSON.parse(JSON.stringify({ ...state, opponentAI: before.opponentAI, barbarianCamps: Object.fromEntries(before.updatedCamps.map(c => [c.id, c])) }));
       const after = processPurposefulBarbarians(reloadedState);
 
       expect(resolveBarbarianArchetype(reloadedState, campId)).toBe(resolveBarbarianArchetype(state, campId));
-      expect(after.opponentAI.barbarianCamps[campId].reasonCodes).toEqual(before.opponentAI.barbarianCamps[campId].reasonCodes);
+      expect(fixtureValue(after.opponentAI.barbarianCamps[campId]).reasonCodes).toEqual(fixtureValue(before.opponentAI.barbarianCamps[campId]).reasonCodes);
     });
 
     it('#1956: routes purposeful barbarians around a mountain wall instead of stalling greedily', () => {
@@ -1020,7 +1021,7 @@ describe('processPurposefulBarbarians', () => {
       const worker = createUnit('worker', 'player', { q: 8, r: 5 }, state.idCounters);
       worker.id = 'detour-worker';
       state.units = { [raider.id]: raider, [worker.id]: worker };
-      state.civilizations.player.units = [worker.id];
+      fixtureValue(state.civilizations.player).units = [worker.id];
       // Block both strictly closer neighbors of (5,5) toward (8,5) with mountains
       state.map.tiles['6,5'] = { ...state.map.tiles['6,5']!, terrain: 'mountain' };
       state.map.tiles['6,4'] = { ...state.map.tiles['6,4']!, terrain: 'mountain' };
@@ -1040,8 +1041,8 @@ describe('barbarian camp evolution', () => {
     const evolving = { id: 'camp-evolve', position: { q: 15, r: 15 }, strength: 8, spawnCooldown: 2 };
     const surviving = { id: 'camp-survive', position: { q: 18, r: 15 }, strength: 5, spawnCooldown: 2, resurgent: true };
     state.barbarianCamps = { [evolving.id]: evolving, [surviving.id]: surviving };
-    state.map.tiles[hexKey(evolving.position)].terrain = 'grassland';
-    state.map.tiles[hexKey(surviving.position)].terrain = 'grassland';
+    fixtureValue(state.map.tiles[hexKey(evolving.position)]).terrain = 'grassland';
+    fixtureValue(state.map.tiles[hexKey(surviving.position)]).terrain = 'grassland';
     state.cities = {};
     state.minorCivs = {};
     for (const civ of Object.values(state.civilizations)) {
@@ -1058,11 +1059,11 @@ describe('barbarian camp evolution', () => {
 
     expect(next.barbarianCamps[evolving.id]).toBeUndefined();
     expect(next.barbarianCamps[surviving.id]).toEqual(surviving);
-    expect(next.units[survivingGarrison.id].owner).toBe('barbarian');
+    expect(fixtureValue(next.units[survivingGarrison.id]).owner).toBe('barbarian');
     const [cityState] = Object.values(next.minorCivs);
-    expect(next.units[evolvingGarrison.id].owner).toBe(cityState.id);
-    expect(cityState.units).toContain(evolvingGarrison.id);
-    expect(cityState.units).not.toContain(survivingGarrison.id);
+    expect(fixtureValue(next.units[evolvingGarrison.id]).owner).toBe(fixtureValue(cityState).id);
+    expect(fixtureValue(cityState).units).toContain(evolvingGarrison.id);
+    expect(fixtureValue(cityState).units).not.toContain(survivingGarrison.id);
     assertNoIllegalBlockingOccupancy(next);
   });
 
@@ -1085,8 +1086,8 @@ describe('barbarian camp evolution', () => {
     expect(next.opponentAI!.barbarianHomeCampByUnitId[raider.id]).toBeUndefined();
     // The new city's territory is its own straight away, so it can work it.
     const city = next.cities[cityState.cityId];
-    expect(city.ownedTiles.length).toBeGreaterThan(0);
-    for (const coord of city.ownedTiles) expect(next.map.tiles[hexKey(coord)]?.owner).toBe(cityState.id);
+    expect(fixtureValue(city).ownedTiles.length).toBeGreaterThan(0);
+    for (const coord of fixtureValue(city).ownedTiles) expect(next.map.tiles[hexKey(coord)]?.owner).toBe(cityState.id);
     assertSaveStateInvariants(next, 'after the camp evolved');
   });
 
@@ -1113,7 +1114,7 @@ describe('barbarian camp evolution', () => {
     state.era = 12;
     state.units = {};
     state.cities = {};
-    state.civilizations.player.cities = [];
+    fixtureValue(state.civilizations.player).cities = [];
     state.barbarianCamps = {
       'camp-evolve': {
         id: 'camp-evolve',
@@ -1132,7 +1133,7 @@ describe('barbarian camp evolution', () => {
     const state = createNewGame(undefined, 'evolve-founded-turn', 'medium');
     state.units = {};
     state.cities = {};
-    state.civilizations.player.cities = [];
+    fixtureValue(state.civilizations.player).cities = [];
     state.barbarianCamps = {
       'camp-evolve': { id: 'camp-evolve', position: { q: 25, r: 25 }, strength: 8, spawnCooldown: 0 },
     };
@@ -1242,8 +1243,8 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
       .sort((left, right) => left.index - right.index);
     if (placed.length === 0) throw new Error('fixture: no city-state definition below the last slot was placed');
 
-    const target = placed[0].minorCiv;
-    state.civilizations.player.diplomacy.atWarWith = [target.id];
+    const target = fixtureValue(placed[0]).minorCiv;
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [target.id];
     const conquest = conquestMinorCiv(state, target.id, 'player');
     if (!conquest.conquered) throw new Error('fixture: canonical conquest failed');
 
@@ -1324,7 +1325,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     expect(result!.newMinorCiv.definitionId).not.toBe(historical.definitionId);
     expect(state.minorCivs[conqueredId]).toEqual(before);
     expect(state.cities[historical.cityId]!.owner).toBe('player');
-    expect(state.civilizations.player.cities).toContain(historical.cityId);
+    expect(fixtureValue(state.civilizations.player).cities).toContain(historical.cityId);
   });
 
   it('lets the real round phase evolve a camp without touching the conquered record, its city or its units', () => {
@@ -1339,7 +1340,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     expect(next.minorCivs[conqueredId]!.id).toBe(conqueredId);
     expect(next.minorCivs[conqueredId]!.units).toEqual([]);
     expect(next.cities[historical.cityId]!.owner).toBe(cityOwner);
-    expect(next.civilizations.player.cities.filter(id => id === historical.cityId)).toHaveLength(1);
+    expect(fixtureValue(next.civilizations.player).cities.filter(id => id === historical.cityId)).toHaveLength(1);
     expect(Object.values(next.minorCivs).filter(minorCiv => minorCiv.definitionId === historical.definitionId)).toHaveLength(1);
     expect(Object.keys(next.minorCivs)).toHaveLength(Object.keys(state.minorCivs).length + 1);
     const rosters = Object.values(next.minorCivs).flatMap(minorCiv => minorCiv.units);
@@ -1397,11 +1398,11 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     const id = evolved[0];
     const completed = { ...next, turn: next.turn + 1 };
     const loaded = normalizeLoadedStateForTest(JSON.parse(JSON.stringify(completed)));
-    expect(completed.minorCivs[id].economy).toBeDefined();
-    expect(completed.minorCivs[id].economy).toEqual(loaded.minorCivs[id].economy);
-    expect(completed.minorCivLeagues?.eligibleAfterTurnByMinorCiv[id]).toBeGreaterThan(completed.turn);
-    expect(completed.minorCivLeagues?.eligibleAfterTurnByMinorCiv[id])
-      .toBe(loaded.minorCivLeagues?.eligibleAfterTurnByMinorCiv[id]);
+    expect(fixtureValue(completed.minorCivs[fixtureValue(id)]).economy).toBeDefined();
+    expect(fixtureValue(completed.minorCivs[fixtureValue(id)]).economy).toEqual(fixtureValue(loaded.minorCivs[fixtureValue(id)]).economy);
+    expect(completed.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(id)]).toBeGreaterThan(completed.turn);
+    expect(completed.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(id)])
+      .toBe(loaded.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(id)]);
   });
 
   it('leaves an eligible camp in place through the round phase when every definition is used', () => {
@@ -1448,7 +1449,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
       if (definition.id === 'avalon') continue;
       state.minorCivs[`mc-${definition.id}`] = historicalRecord(template, definition.id, true);
     }
-    state.civilizations.avalon = { ...structuredClone(state.civilizations.player), id: 'avalon', civType: 'avalon', name: 'Avalon' };
+    state.civilizations.avalon = { ...structuredClone(fixtureValue(state.civilizations.player)), id: 'avalon', civType: 'avalon', name: 'Avalon' };
     state.barbarianCamps = oneEligibleCamp();
 
     const result = checkCampEvolution(state, 10);
@@ -1497,9 +1498,9 @@ describe('processBarbarians — city targeting', () => {
     const result = processBarbarians([], map, [], seed, [barb], [city]);
 
     expect(result.cityAttackOrders).toHaveLength(1);
-    expect(result.cityAttackOrders[0].attackerUnitId).toBe(barb.id);
-    expect(result.cityAttackOrders[0].cityId).toBe('city-1');
-    expect(result.cityAttackOrders[0].damage).toBeGreaterThan(0);
+    expect(fixtureValue(result.cityAttackOrders[0]).attackerUnitId).toBe(barb.id);
+    expect(fixtureValue(result.cityAttackOrders[0]).cityId).toBe('city-1');
+    expect(fixtureValue(result.cityAttackOrders[0]).damage).toBeGreaterThan(0);
   });
 
   it('prefers a player unit over an empty city when the unit is in chase range', () => {
@@ -1512,7 +1513,7 @@ describe('processBarbarians — city targeting', () => {
 
     expect(result.cityAttackOrders).toHaveLength(0);
     expect(result.attackOrders).toHaveLength(1);
-    expect(result.attackOrders[0].attackerUnitId).toBe(barb.id);
+    expect(fixtureValue(result.attackOrders[0]).attackerUnitId).toBe(barb.id);
   });
 
   it('moves toward an empty city when not yet adjacent', () => {

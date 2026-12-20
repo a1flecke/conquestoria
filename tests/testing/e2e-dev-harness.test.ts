@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createGameSession } from '@/app/game-session';
@@ -42,7 +43,7 @@ describe('devHarness.enterRequestedCampaign (#846, #2056 B4)', () => {
 
     expect(entry).toEqual({});
     expect(ctx.enterCampaign).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(ctx.enterCampaign).mock.calls[0][1]).toBe('Scenario: undefended-enemy-city');
+    expect(fixtureValue(vi.mocked(ctx.enterCampaign).mock.calls[0])[1]).toBe('Scenario: undefended-enemy-city');
   }, simTimeout(SCENARIO_ENTRY_SOLO_MS));
 
   it('refuses an unknown scenario, naming the known ones, and enters nothing', async () => {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame } from '@/core/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
@@ -28,27 +29,27 @@ export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: bo
   state.minorCivs = {};
 
   for (const [id, civ] of Object.entries(state.civilizations)) {
-    const settler = state.units[civ.units[0]];
-    const city = foundCity(id, settler.position, state.map, state.idCounters);
+    const settler = state.units[fixtureValue(civ.units[0])];
+    const city = foundCity(id, fixtureValue(settler).position, state.map, state.idCounters);
     city.buildings = [];
     state.cities[city.id] = city;
     civ.cities = [city.id];
     civ.knownCivilizations = ['attacker', 'defender', 'bystander'].filter(other => other !== id);
     civ.techState.completed = TECH_TREE.filter(tech => tech.era <= 2).map(tech => tech.id);
     civ.units = [];
-    const unit = createUnit('warrior', id, { q: settler.position.q, r: settler.position.r + 3 }, state.idCounters);
+    const unit = createUnit('warrior', id, { q: fixtureValue(settler).position.q, r: fixtureValue(settler).position.r + 3 }, state.idCounters);
     state.units[unit.id] = unit;
     civ.units.push(unit.id);
-    delete state.units[settler.id];
+    delete state.units[fixtureValue(settler).id];
     for (const other of civ.knownCivilizations) civ.diplomacy.relationships[other] = 0;
   }
 
   // A second city for 'defender', far enough away to be a distinct capture target.
-  const defenderCapitalCity = state.cities[state.civilizations['defender'].cities[0]];
-  const secondCity = foundCity('defender', { q: defenderCapitalCity.position.q + 6, r: defenderCapitalCity.position.r + 6 }, state.map, state.idCounters);
+  const defenderCapitalCity = state.cities[fixtureValue(fixtureValue(state.civilizations['defender']).cities[0])];
+  const secondCity = foundCity('defender', { q: fixtureValue(defenderCapitalCity).position.q + 6, r: fixtureValue(defenderCapitalCity).position.r + 6 }, state.map, state.idCounters);
   secondCity.buildings = [];
   state.cities[secondCity.id] = secondCity;
-  state.civilizations['defender'].cities.push(secondCity.id);
+  fixtureValue(state.civilizations['defender']).cities.push(secondCity.id);
 
   state = declareMajorWar(state, 'attacker', 'defender', bus);
   return state;

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { hasManhattanProject, hasKnownStrategicCapability, getStrategicArsenalCapacity, getStrategicArsenal, addWarheadToArsenal, spendStrategicArsenal, computeArmsControlCap, getActiveArmsControlCap, getArsenalStatus } from '@/systems/strategic-arsenal-system';
@@ -221,13 +222,13 @@ describe('addWarheadToArsenal', () => {
   it('increments strategicArsenal from absent to 1', () => {
     const state = makeState({ civilizations: { p1: makeCiv() } });
     const next = addWarheadToArsenal(state, 'p1');
-    expect(next.civilizations.p1.strategicArsenal).toBe(1);
+    expect(fixtureValue(next.civilizations.p1).strategicArsenal).toBe(1);
   });
 
   it('increments an existing count', () => {
     const state = makeState({ civilizations: { p1: makeCiv({ strategicArsenal: 3 }) } });
     const next = addWarheadToArsenal(state, 'p1');
-    expect(next.civilizations.p1.strategicArsenal).toBe(4);
+    expect(fixtureValue(next.civilizations.p1).strategicArsenal).toBe(4);
   });
 
   it('is a no-op (returns the same state) for an unknown civ', () => {
@@ -238,7 +239,7 @@ describe('addWarheadToArsenal', () => {
   it('does not mutate the input state', () => {
     const state = makeState({ civilizations: { p1: makeCiv({ strategicArsenal: 1 }) } });
     addWarheadToArsenal(state, 'p1');
-    expect(state.civilizations.p1.strategicArsenal).toBe(1);
+    expect(fixtureValue(state.civilizations.p1).strategicArsenal).toBe(1);
   });
 });
 
@@ -246,19 +247,19 @@ describe('spendStrategicArsenal', () => {
   it('decrements strategicArsenal by 1', () => {
     const state = makeState({ civilizations: { p1: makeCiv({ strategicArsenal: 3 }) } });
     const next = spendStrategicArsenal(state, 'p1');
-    expect(next.civilizations.p1.strategicArsenal).toBe(2);
+    expect(fixtureValue(next.civilizations.p1).strategicArsenal).toBe(2);
   });
 
   it('floors at 0 rather than going negative', () => {
     const state = makeState({ civilizations: { p1: makeCiv({ strategicArsenal: 0 }) } });
     const next = spendStrategicArsenal(state, 'p1');
-    expect(next.civilizations.p1.strategicArsenal).toBe(0);
+    expect(fixtureValue(next.civilizations.p1).strategicArsenal).toBe(0);
   });
 
   it('floors at 0 when strategicArsenal is absent (legacy save)', () => {
     const state = makeState({ civilizations: { p1: makeCiv() } });
     const next = spendStrategicArsenal(state, 'p1');
-    expect(next.civilizations.p1.strategicArsenal).toBe(0);
+    expect(fixtureValue(next.civilizations.p1).strategicArsenal).toBe(0);
   });
 
   it('is a no-op (returns the same state) for an unknown civ', () => {
@@ -269,7 +270,7 @@ describe('spendStrategicArsenal', () => {
   it('does not mutate the input state', () => {
     const state = makeState({ civilizations: { p1: makeCiv({ strategicArsenal: 2 }) } });
     spendStrategicArsenal(state, 'p1');
-    expect(state.civilizations.p1.strategicArsenal).toBe(2);
+    expect(fixtureValue(state.civilizations.p1).strategicArsenal).toBe(2);
   });
 });
 

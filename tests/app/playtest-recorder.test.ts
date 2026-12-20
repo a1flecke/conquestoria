@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -117,12 +118,12 @@ describe('createPlaytestRecorder (#1244)', () => {
     clockNow += 500;
     session.publish(at(base, 2, HUMAN_A));
 
-    const [row] = recorder.buildExport().games[0].seats[HUMAN_A].turns;
-    expect(row.turn).toBe(1);
-    expect(row.startedAtMs).toBe(250); // relative to the recorder, never an epoch time
-    expect(row.durationMs).toBe(5_000);
-    expect(row.endRequested).toBe(true);
-    expect(row.closed).toBe(true);
+    const [row] = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns;
+    expect(fixtureValue(row).turn).toBe(1);
+    expect(fixtureValue(row).startedAtMs).toBe(250); // relative to the recorder, never an epoch time
+    expect(fixtureValue(row).durationMs).toBe(5_000);
+    expect(fixtureValue(row).endRequested).toBe(true);
+    expect(fixtureValue(row).closed).toBe(true);
   });
 
   it('marks a turn left without an end request as such, and shows the turn in progress as open', () => {
@@ -133,7 +134,7 @@ describe('createPlaytestRecorder (#1244)', () => {
     session.publish(at(base, 1, HUMAN_A));
     session.publish(at(base, 2, HUMAN_A));
 
-    const turns = recorder.buildExport().games[0].seats[HUMAN_A].turns;
+    const turns = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns;
     expect(turns).toHaveLength(2);
     expect(turns[0]).toMatchObject({ turn: 1, closed: true, endRequested: false, durationMs: null });
     expect(turns[1]).toMatchObject({ turn: 2, closed: false, endRequested: false });
@@ -143,8 +144,8 @@ describe('createPlaytestRecorder (#1244)', () => {
     const base = twoCityWorld(false);
     const unit = createUnit('warrior', HUMAN_A, { q: 1, r: 1 }, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
     base.units[unit.id] = unit;
-    base.civilizations[HUMAN_A].units.push(unit.id);
-    base.civilizations[HUMAN_A].gold = 137;
+    fixtureValue(base.civilizations[HUMAN_A]).units.push(unit.id);
+    fixtureValue(base.civilizations[HUMAN_A]).gold = 137;
     const session = fakeSession(base);
     const recorder = make(session);
     session.publish(at(base, 4, HUMAN_A));
@@ -152,12 +153,12 @@ describe('createPlaytestRecorder (#1244)', () => {
     recorder.onEndTurnRequested();
     session.publish(at(base, 5, HUMAN_A));
 
-    const [row] = recorder.buildExport().games[0].seats[HUMAN_A].turns;
-    expect(row.idleCitiesAtEnd).toBe(getIdleCityIds(base, HUMAN_A).length);
-    expect(row.idleUnitsAtEnd).toBe(getUnmovedUnitsForEndTurn(base, HUMAN_A).length);
-    expect(row.goldAtEnd).toBe(137);
-    expect(row.idleCitiesAtEnd).toBeGreaterThan(0);
-    expect(row.idleUnitsAtEnd).toBeGreaterThan(0);
+    const [row] = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns;
+    expect(fixtureValue(row).idleCitiesAtEnd).toBe(getIdleCityIds(base, HUMAN_A).length);
+    expect(fixtureValue(row).idleUnitsAtEnd).toBe(getUnmovedUnitsForEndTurn(base, HUMAN_A).length);
+    expect(fixtureValue(row).goldAtEnd).toBe(137);
+    expect(fixtureValue(row).idleCitiesAtEnd).toBeGreaterThan(0);
+    expect(fixtureValue(row).idleUnitsAtEnd).toBeGreaterThan(0);
   });
 
   it('counts panel opens by registry id, including repeats, and ignores unknown or nested elements', async () => {
@@ -176,8 +177,8 @@ describe('createPlaytestRecorder (#1244)', () => {
     uiLayer.firstElementChild!.appendChild(nested); // not a direct child of the UI layer
     await flush();
 
-    const row = recorder.buildExport().games[0].seats[HUMAN_A].turns[0];
-    expect(row.panelOpens).toEqual({ tech: 2, city: 1 });
+    const row = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns[0];
+    expect(fixtureValue(row).panelOpens).toEqual({ tech: 2, city: 1 });
   });
 
   it('does not count a panel opened before any turn row exists', async () => {
@@ -191,7 +192,7 @@ describe('createPlaytestRecorder (#1244)', () => {
     await flush();
     session.publish(at(base, 1, HUMAN_A));
 
-    expect(recorder.buildExport().games[0].seats[HUMAN_A].turns[0].panelOpens).toEqual({});
+    expect(fixtureValue(fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns[0]).panelOpens).toEqual({});
   });
 
   it('counts the Council cards shown and the actions taken, from the same agenda the player sees', async () => {
@@ -215,12 +216,12 @@ describe('createPlaytestRecorder (#1244)', () => {
 
     const agenda = buildCouncilAgenda(session.getState(), HUMAN_A);
     const cards = [...agenda.doNow, ...agenda.soon, ...agenda.toWin, ...agenda.drama];
-    const row = recorder.buildExport().games[0].seats[HUMAN_A].turns[0];
-    expect(row.council.cardsShown).toBe(cards.length);
-    expect(row.council.cardsShownByBucket['do-now']).toBe(agenda.doNow.length);
-    expect(row.council.constraintKindsShown).toContain('food');
-    expect(row.council.actionsTaken).toEqual(['constraint-food']);
-    expect(row.panelOpens.council).toBe(1);
+    const row = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns[0];
+    expect(fixtureValue(row).council.cardsShown).toBe(cards.length);
+    expect(fixtureValue(row).council.cardsShownByBucket['do-now']).toBe(agenda.doNow.length);
+    expect(fixtureValue(row).council.constraintKindsShown).toContain('food');
+    expect(fixtureValue(row).council.actionsTaken).toEqual(['constraint-food']);
+    expect(fixtureValue(row).panelOpens.council).toBe(1);
   });
 
   it('records the constraints shown each turn and how many turns each took to clear', () => {
@@ -233,9 +234,9 @@ describe('createPlaytestRecorder (#1244)', () => {
     session.publish(at(starving, 4, HUMAN_A));
     session.publish(at(healthy, 6, HUMAN_A));
 
-    const seat = recorder.buildExport().games[0].seats[HUMAN_A];
-    expect(seat.turns.map(row => row.constraintsShown.includes('food'))).toEqual([true, true, false]);
-    expect(seat.constraintLifetimes).toEqual([
+    const seat = fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A];
+    expect(fixtureValue(seat).turns.map(row => row.constraintsShown.includes('food'))).toEqual([true, true, false]);
+    expect(fixtureValue(seat).constraintLifetimes).toEqual([
       { kind: 'food', firstSeenTurn: 3, resolvedTurn: 6, turnsToResolve: 3 },
     ]);
   });
@@ -250,9 +251,9 @@ describe('createPlaytestRecorder (#1244)', () => {
     session.publish(at(blockaded, 3, HUMAN_A));
     session.publish(at(calm, 5, HUMAN_A));
 
-    const seat = recorder.buildExport().games[0].seats[HUMAN_A];
-    expect(seat.turns[0].constraintsShown).toContain('blockade');
-    expect(seat.constraintLifetimes).toEqual([{ kind: 'blockade', firstSeenTurn: 3, resolvedTurn: 5, turnsToResolve: 2 }]);
+    const seat = fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A];
+    expect(fixtureValue(fixtureValue(seat).turns[0]).constraintsShown).toContain('blockade');
+    expect(fixtureValue(seat).constraintLifetimes).toEqual([{ kind: 'blockade', firstSeenTurn: 3, resolvedTurn: 5, turnsToResolve: 2 }]);
     expect(JSON.stringify(recorder.buildExport())).not.toMatch(/blockadeLifetimes|blockadeShown/);
   });
 
@@ -262,14 +263,14 @@ describe('createPlaytestRecorder (#1244)', () => {
     const recorder = make(session);
     session.publish(at(starving, 3, HUMAN_A));
 
-    expect(recorder.buildExport().games[0].seats[HUMAN_A].constraintLifetimes).toEqual([
+    expect(fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).constraintLifetimes).toEqual([
       { kind: 'food', firstSeenTurn: 3, resolvedTurn: null, turnsToResolve: null },
     ]);
   });
 
   it('records a useful victory-lane change, but never counts what predates recording as a change', () => {
     const before = twoCityWorld(false);
-    before.civilizations[HUMAN_A].techState.completed.push('space-exploration');
+    fixtureValue(before.civilizations[HUMAN_A]).techState.completed.push('space-exploration');
     const after = structuredClone(before);
     after.builtNationalProjects = {
       [`${HUMAN_A}:space_program_initiative`]: { civId: HUMAN_A, buildingId: 'space_program_initiative', cityId: 'city-a-first', builtEra: 11 } as never,
@@ -280,9 +281,9 @@ describe('createPlaytestRecorder (#1244)', () => {
     session.publish(at(before, 1, HUMAN_A));
     session.publish(at(after, 2, HUMAN_A));
 
-    const turns = recorder.buildExport().games[0].seats[HUMAN_A].turns;
-    expect(turns[0].victoryChanges).toEqual([]);
-    expect(turns[1].victoryChanges).toEqual([{ id: 'world-race-first-satellite', from: 'not-started', to: 'building' }]);
+    const turns = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns;
+    expect(fixtureValue(turns[0]).victoryChanges).toEqual([]);
+    expect(fixtureValue(turns[1]).victoryChanges).toEqual([{ id: 'world-race-first-satellite', from: 'not-started', to: 'building' }]);
   });
 
   it('counts the notifications that arrive for a seat, by type, and excludes what predates recording', () => {
@@ -297,13 +298,13 @@ describe('createPlaytestRecorder (#1244)', () => {
     next.notificationLog = { [HUMAN_A]: [entry('old-1', 'info'), entry('n-2', 'warning'), entry('n-3', 'warning'), entry('n-4', 'success')] };
     session.publish(next); // the round brought three new ones
     const later = at(next, 2, HUMAN_A);
-    later.notificationLog = { [HUMAN_A]: [...next.notificationLog[HUMAN_A], entry('n-5', 'info')] };
+    later.notificationLog = { [HUMAN_A]: [...fixtureValue(next.notificationLog[HUMAN_A]), entry('n-5', 'info')] };
     session.publish(later); // and one more during the turn
     session.publish(at(later, 3, HUMAN_A));
 
-    const turns = recorder.buildExport().games[0].seats[HUMAN_A].turns;
-    expect(turns[0].notifications).toEqual({ total: 0, byType: { info: 0, success: 0, warning: 0 } });
-    expect(turns[1].notifications).toEqual({ total: 4, byType: { info: 1, success: 1, warning: 2 } });
+    const turns = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns;
+    expect(fixtureValue(turns[0]).notifications).toEqual({ total: 0, byType: { info: 0, success: 0, warning: 0 } });
+    expect(fixtureValue(turns[1]).notifications).toEqual({ total: 4, byType: { info: 1, success: 1, warning: 2 } });
   });
 
   it('keeps hot-seat seats apart: panels, end requests and notifications go to the seat that was current', async () => {
@@ -326,14 +327,16 @@ describe('createPlaytestRecorder (#1244)', () => {
 
     const games = recorder.buildExport().games;
     expect(games).toHaveLength(1);
-    const { seats } = games[0];
+    const { seats } = fixtureValue(games[0]);
     expect(Object.keys(seats).sort()).toEqual([HUMAN_A, HUMAN_B]);
-    expect(seats[HUMAN_A].turns.map(row => row.turn)).toEqual([1, 2]);
-    expect(seats[HUMAN_A].turns[0].panelOpens).toEqual({});
-    expect(seats[HUMAN_A].turns[0].durationMs).toBe(1_000);
-    expect(seats[HUMAN_B].turns).toHaveLength(1);
-    expect(seats[HUMAN_B].turns[0].panelOpens).toEqual({ tech: 1 });
-    expect(seats[HUMAN_B].turns[0].durationMs).toBe(2_000);
+    const turnsA = fixtureValue(seats[HUMAN_A]).turns;
+    const turnsB = fixtureValue(seats[HUMAN_B]).turns;
+    expect(turnsA.map(row => row.turn)).toEqual([1, 2]);
+    expect(fixtureValue(turnsA[0]).panelOpens).toEqual({});
+    expect(fixtureValue(turnsA[0]).durationMs).toBe(1_000);
+    expect(turnsB).toHaveLength(1);
+    expect(fixtureValue(turnsB[0]).panelOpens).toEqual({ tech: 1 });
+    expect(fixtureValue(turnsB[0]).durationMs).toBe(2_000);
   });
 
   it('ignores a publication whose current player is not a human seat', () => {
@@ -357,8 +360,8 @@ describe('createPlaytestRecorder (#1244)', () => {
 
     const games = recorder.buildExport().games;
     expect(games.map(game => game.gameId)).toEqual([first.gameId, 'another-campaign']);
-    expect(games[0].seats[HUMAN_A].turns[0].closed).toBe(true);
-    expect(games[1].seats[HUMAN_A].turns[0].closed).toBe(false);
+    expect(fixtureValue(fixtureValue(fixtureValue(games[0]).seats[HUMAN_A]).turns[0]).closed).toBe(true);
+    expect(fixtureValue(fixtureValue(fixtureValue(games[1]).seats[HUMAN_A]).turns[0]).closed).toBe(false);
   });
 
   it('is an observer: it never changes the state it reads, and its session port has no way to write', () => {
@@ -378,7 +381,7 @@ describe('createPlaytestRecorder (#1244)', () => {
 
   it('exports a pinned, local-only JSON schema: relative times, seat ids, no names or account identifiers', () => {
     const base = twoCityWorld(false);
-    base.civilizations[HUMAN_A].name = 'A Real Persons Name';
+    fixtureValue(base.civilizations[HUMAN_A]).name = 'A Real Persons Name';
     const session = fakeSession(base);
     const recorder = make(session);
     session.publish(at(base, 1, HUMAN_A));
@@ -410,8 +413,8 @@ describe('createPlaytestRecorder (#1244)', () => {
     uiLayer.appendChild(panel);
     await flush();
 
-    const turns = recorder.buildExport().games[0].seats[HUMAN_A].turns;
+    const turns = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns;
     expect(turns).toHaveLength(1);
-    expect(turns[0].panelOpens).toEqual({});
+    expect(fixtureValue(turns[0]).panelOpens).toEqual({});
   });
 });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import {
@@ -27,13 +28,13 @@ describe('breakaway-system', () => {
     const spawned = Object.values(result.civilizations).find(c => c.breakaway?.originCityId === 'city-border');
 
     expect(spawned).toBeDefined();
-    expect(result.cities['city-border'].owner).toBe(spawned!.id);
+    expect(fixtureValue(result.cities['city-border']).owner).toBe(spawned!.id);
     expect(spawned!.breakaway?.status).toBe('secession');
     expect(spawned!.breakaway?.establishesOnTurn).toBe(90);
-    expect(result.units['unit-player'].owner).toBe(spawned!.id);
-    expect(result.civilizations.player.units).not.toContain('unit-player');
-    expect(result.map.tiles['4,0'].owner).toBe(spawned!.id);
-    expect(result.map.tiles['4,1'].owner).toBe(spawned!.id);
+    expect(fixtureValue(result.units['unit-player']).owner).toBe(spawned!.id);
+    expect(fixtureValue(result.civilizations.player).units).not.toContain('unit-player');
+    expect(fixtureValue(result.map.tiles['4,0']).owner).toBe(spawned!.id);
+    expect(fixtureValue(result.map.tiles['4,1']).owner).toBe(spawned!.id);
   });
 
   it('promotes a surviving breakaway state into an established civilization after 50 turns', () => {
@@ -46,7 +47,7 @@ describe('breakaway-system', () => {
 
     const result = processBreakawayTurn(state, bus);
 
-    expect(result.civilizations[breakawayId].breakaway?.status).toBe('established');
+    expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.status).toBe('established');
     expect(establishedEvents).toEqual([breakawayId]);
     expect(criticalEvents).toEqual([]);
   });
@@ -82,14 +83,14 @@ describe('breakaway-system', () => {
 
     const result = tryReabsorbBreakaway(state, 'player', breakawayId);
 
-    expect(result.cities[cityId].owner).toBe('player');
-    expect(result.civilizations.player.gold).toBe(250 - 40 * REUNIFICATION_GOLD_PER_POINT);
-    expect(result.civilizations.player.cities).toContain(cityId);
+    expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
+    expect(fixtureValue(result.civilizations.player).gold).toBe(250 - 40 * REUNIFICATION_GOLD_PER_POINT);
+    expect(fixtureValue(result.civilizations.player).cities).toContain(cityId);
     expect(result.civilizations[breakawayId]).toBeUndefined();
-    expect(result.units['unit-breakaway'].owner).toBe('player');
-    expect(result.civilizations.player.units).toContain('unit-breakaway');
-    expect(result.map.tiles['4,0'].owner).toBe('player');
-    expect(result.map.tiles['4,1'].owner).toBe('player');
+    expect(fixtureValue(result.units['unit-breakaway']).owner).toBe('player');
+    expect(fixtureValue(result.civilizations.player).units).toContain('unit-breakaway');
+    expect(fixtureValue(result.map.tiles['4,0']).owner).toBe('player');
+    expect(fixtureValue(result.map.tiles['4,1']).owner).toBe('player');
   });
 
   it('an established breakaway needs relations peace alone can reach, plus gold', () => {
@@ -103,7 +104,7 @@ describe('breakaway-system', () => {
 
   it('refuses an offer while at war with the breakaway', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 1000, reunification: 80 });
-    state.civilizations.player.diplomacy.atWarWith = [breakawayId];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [breakawayId];
     expect(getReabsorbQuote(state, 'player', breakawayId)).toEqual({ ok: false, reason: 'at-war' });
   });
 
@@ -124,8 +125,8 @@ describe('breakaway-system', () => {
 
     const result = reconquerBreakawayCity(state, 'player', breakawayId, 'city-border');
 
-    expect(result.cities['city-border'].owner).toBe('player');
-    expect(result.cities['city-border'].unrestLevel).toBeGreaterThan(0);
+    expect(fixtureValue(result.cities['city-border']).owner).toBe('player');
+    expect(fixtureValue(result.cities['city-border']).unrestLevel).toBeGreaterThan(0);
   });
 
   it('spawned breakaway civ inherits lastSeen snapshots from the previous owner', () => {
@@ -133,7 +134,7 @@ describe('breakaway-system', () => {
     const bus = new EventBus();
 
     // Plant a lastSeen snapshot on the player at tile '3,0' (plains in the fixture map)
-    state.civilizations.player.visibility.lastSeen = {
+    fixtureValue(state.civilizations.player).visibility.lastSeen = {
       '3,0': {
         coord: { q: 3, r: 0 },
         terrain: 'plains',
@@ -165,33 +166,33 @@ describe('the reunification race', () => {
     expect(getReunificationRate(state, breakawayId)).toEqual({ perTurn: REUNIFICATION_BASE_PER_TURN + REUNIFICATION_PER_NEIGHBOUR, nearbyCities: 1, atWar: false });
 
     const result = processBreakawayTurn(state, new EventBus());
-    expect(result.civilizations[breakawayId].breakaway?.reunification).toBe(REUNIFICATION_BASE_PER_TURN + REUNIFICATION_PER_NEIGHBOUR);
+    expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.reunification).toBe(REUNIFICATION_BASE_PER_TURN + REUNIFICATION_PER_NEIGHBOUR);
   });
 
   it('a capital too far away adds nothing', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 20 });
-    state.cities['city-capital'] = { ...state.cities['city-capital'], position: { q: 0, r: REUNIFICATION_NEIGHBOUR_RADIUS + 5 } };
+    state.cities['city-capital'] = { ...fixtureValue(state.cities['city-capital']), position: { q: 0, r: REUNIFICATION_NEIGHBOUR_RADIUS + 5 } };
     expect(getReunificationRate(state, breakawayId)?.perTurn).toBe(REUNIFICATION_BASE_PER_TURN);
   });
 
   it('falls during a war, and never below zero', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 20, reunification: 15 });
-    state.civilizations.player.diplomacy.atWarWith = [breakawayId];
-    state.civilizations[breakawayId].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [breakawayId];
+    fixtureValue(state.civilizations[breakawayId]).diplomacy.atWarWith = ['player'];
 
     const once = processBreakawayTurn(state, new EventBus());
-    expect(once.civilizations[breakawayId].breakaway?.reunification).toBe(15 - REUNIFICATION_WAR_LOSS);
+    expect(fixtureValue(once.civilizations[breakawayId]).breakaway?.reunification).toBe(15 - REUNIFICATION_WAR_LOSS);
     const twice = processBreakawayTurn(once, new EventBus());
-    expect(twice.civilizations[breakawayId].breakaway?.reunification).toBe(0);
+    expect(fixtureValue(twice.civilizations[breakawayId]).breakaway?.reunification).toBe(0);
   });
 
   it('peace alone does not bring the city home inside the 50-turn window', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 12 });
-    state.cities['city-capital'] = { ...state.cities['city-capital'], position: { q: 0, r: REUNIFICATION_NEIGHBOUR_RADIUS + 5 } };
+    state.cities['city-capital'] = { ...fixtureValue(state.cities['city-capital']), position: { q: 0, r: REUNIFICATION_NEIGHBOUR_RADIUS + 5 } };
     let next = state;
     for (let turn = 12; turn < 62; turn++) next = processBreakawayTurn({ ...next, turn }, new EventBus());
-    expect(next.civilizations[breakawayId].breakaway?.reunification).toBeLessThan(100);
-    expect(next.cities['city-border'].owner).toBe(breakawayId);
+    expect(fixtureValue(next.civilizations[breakawayId]).breakaway?.reunification).toBeLessThan(100);
+    expect(fixtureValue(next.cities['city-border']).owner).toBe(breakawayId);
   });
 
   it('announces once when it passes halfway, with the price of an offer', () => {
@@ -203,7 +204,7 @@ describe('the reunification race', () => {
     const once = processBreakawayTurn(state, bus);
     processBreakawayTurn({ ...once, turn: 21 }, bus);
 
-    const meter = once.civilizations[breakawayId].breakaway!.reunification!;
+    const meter = fixtureValue(once.civilizations[breakawayId]).breakaway!.reunification!;
     expect(ready).toEqual([expect.objectContaining({ breakawayId, originOwnerId: 'player', offerCost: (100 - meter) * REUNIFICATION_GOLD_PER_POINT })]);
   });
 
@@ -215,16 +216,16 @@ describe('the reunification race', () => {
 
     const result = processBreakawayTurn(state, bus);
 
-    expect(result.cities[cityId].owner).toBe('player');
+    expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
     expect(result.civilizations[breakawayId]).toBeUndefined();
-    expect(result.civilizations.player.gold).toBe(7);
+    expect(fixtureValue(result.civilizations.player).gold).toBe(7);
     expect(reabsorbed).toEqual([{ civId: breakawayId, ownerId: 'player', cityId, how: 'vote' }]);
   });
 
   it('stops for good once the breakaway is established', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 30, established: true, reunification: 40 });
     const result = processBreakawayTurn(state, new EventBus());
-    expect(result.civilizations[breakawayId].breakaway?.reunification).toBe(40);
+    expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.reunification).toBe(40);
     expect(getReunificationRate(result, breakawayId)).toBeNull();
   });
 });

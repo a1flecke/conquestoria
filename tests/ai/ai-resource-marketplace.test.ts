@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
@@ -14,37 +15,37 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
     const state = createNewGame(undefined, 'ai-resource-candidate', 'small');
     const ai = state.civilizations['ai-1'];
     const player = state.civilizations.player;
-    const aiSettler = ai.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
-    const playerSettler = player.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
+    const aiSettler = fixtureValue(ai).units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
+    const playerSettler = fixtureValue(player).units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
     if (!aiSettler || !playerSettler || !state.marketplace) throw new Error('missing setup state');
 
-    const aiCity = foundCity(ai.id, aiSettler.position, state.map, state.idCounters);
+    const aiCity = foundCity(fixtureValue(ai).id, aiSettler.position, state.map, state.idCounters);
     aiCity.productionProgress = 180;
     aiCity.productionQueue = ['steel_mill'];
     state.cities[aiCity.id] = aiCity;
-    ai.cities = [aiCity.id];
-    ai.gold = 100;
-    ai.techState.completed = ['bronze-working', 'steel-production'];
-    state.map.tiles[hexKey(aiCity.position)].resource = null;
+    fixtureValue(ai).cities = [aiCity.id];
+    fixtureValue(ai).gold = 100;
+    fixtureValue(ai).techState.completed = ['bronze-working', 'steel-production'];
+    fixtureValue(state.map.tiles[hexKey(aiCity.position)]).resource = null;
 
-    const sellerCity = foundCity(player.id, playerSettler.position, state.map, state.idCounters);
+    const sellerCity = foundCity(fixtureValue(player).id, playerSettler.position, state.map, state.idCounters);
     state.cities[sellerCity.id] = sellerCity;
-    player.cities = [sellerCity.id];
-    player.techState.completed = ['bronze-working', 'steel-production'];
-    const sellerTile = state.map.tiles[hexKey(sellerCity.position)];
+    fixtureValue(player).cities = [sellerCity.id];
+    fixtureValue(player).techState.completed = ['bronze-working', 'steel-production'];
+    const sellerTile = fixtureValue(state.map.tiles[hexKey(sellerCity.position)]);
     sellerTile.resource = 'iron';
     sellerTile.improvement = 'none';
     sellerTile.improvementTurnsLeft = 0;
-    ai.diplomacy.relationships[player.id] = 10;
+    fixtureValue(ai).diplomacy.relationships[fixtureValue(player).id] = 10;
 
-    const result = processAIResourceMarketplace(state, ai.id);
+    const result = processAIResourceMarketplace(state, fixtureValue(ai).id);
 
     // #1509 MR12: the AI writes only a conservative standing procurement policy; it buys nothing
     // until a real trader loads at a permitted supplier.
     expect(result).not.toBe(state);
     expect(result.marketplace?.purchasedResources ?? []).toEqual([]);
-    expect(result.civilizations[ai.id].gold).toBe(100);
-    expect(result.commerceMarket?.procurementByCiv?.[ai.id]).toMatchObject({
+    expect(fixtureValue(result.civilizations[fixtureValue(ai).id]).gold).toBe(100);
+    expect(result.commerceMarket?.procurementByCiv?.[fixtureValue(ai).id]).toMatchObject({
       maxUnitPrice: 50,
       treasuryFloor: 50,
       roundBudget: 33,
@@ -52,22 +53,22 @@ describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {
 
     // A permitted, knowledgeable supplier makes the same conservative terms available to the route
     // the AI establishes later; no stock moves yet.
-    ai.diplomacy.treaties = [{ type: 'trade_agreement', civA: ai.id, civB: player.id, turnsRemaining: -1 }];
+    fixtureValue(ai).diplomacy.treaties = [{ type: 'trade_agreement', civA: fixtureValue(ai).id, civB: fixtureValue(player).id, turnsRemaining: -1 }];
     result.materialReservesByCiv = {
-      [player.id]: {
+      [fixtureValue(player).id]: {
         balances: { [resourceGoodId('iron')]: { native: 20, imported: 0 } },
         reservations: [],
         incoming: [],
       },
     };
     const withPolicy = setCommerceResourcePolicy(result, {
-      civId: player.id,
+      civId: fixtureValue(player).id,
       goodId: resourceGoodId('iron'),
       protectedReserve: 0,
-      partnerCivIds: [ai.id],
+      partnerCivIds: [fixtureValue(ai).id],
     });
     const refreshed = refreshMarketOffers(withPolicy);
-    const terms = getAIProcurementTerms(refreshed, ai.id, sellerCity.id);
+    const terms = getAIProcurementTerms(refreshed, fixtureValue(ai).id, sellerCity.id);
     expect(terms?.orders[0]).toMatchObject({
       goodId: resourceGoodId('iron'),
       targetQuantity: 10,

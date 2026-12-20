@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -217,7 +218,7 @@ describe('unrest-guidance', () => {
 
   it('#1041: city-state war ids do not produce a War weariness / make-peace recommendation', () => {
     const state = makeState({ cityCount: 1, era: 2, atWarCount: 0 });
-    state.civilizations.player.diplomacy.atWarWith = ['mc-athens', 'mc-sparta', 'mc-thebes'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-athens', 'mc-sparta', 'mc-thebes'];
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.find(r => r.rowLabel === 'War weariness')).toBeUndefined();
     expect(recs.find(r => r.kind === 'make-peace')).toBeUndefined();
@@ -225,7 +226,7 @@ describe('unrest-guidance', () => {
 
   it('#1041: only major-civ ids reach params.warCivIds when a real major war is mixed in', () => {
     const state = makeState({ cityCount: 1, era: 2, atWarCount: 0 });
-    state.civilizations.player.diplomacy.atWarWith = ['mc-athens', 'ai-2', 'mc-sparta'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-athens', 'ai-2', 'mc-sparta'];
     const rec = getUnrestRecommendations('city-1', state).find(r => r.rowLabel === 'War weariness');
     expect(rec?.kind).toBe('make-peace');
     expect((rec?.params as { warCivIds: string[] }).warCivIds).toEqual(['ai-2']);
@@ -244,7 +245,7 @@ describe('unrest-guidance', () => {
       completed: [...completedTechsForEra(3), 'civil-service'],
     });
     state.cities['city-1']!.productionQueue = ['military-administration'];
-    state.civilizations.player.gold = 0;
+    fixtureValue(state.civilizations.player).gold = 0;
 
     const kinds = getUnrestRecommendations('city-1', state).map(rec => rec.kind);
 
@@ -265,9 +266,9 @@ describe('unrest-guidance', () => {
     state.turn = 5;
     const conquestRecs = getUnrestRecommendations('city-1', state).filter(r => r.rowLabel === 'Recent conquest');
     expect(conquestRecs.map(r => r.kind)).toEqual(['await-conquest-settle', 'research-constitutional-law']);
-    expect(conquestRecs[0].availability).toBe('now');
-    expect((conquestRecs[0].params as { turnsLeft: number }).turnsLeft).toBe(10); // 15 - (5 - 0)
-    expect(conquestRecs[1].availability).toBe('research-first');
+    expect(fixtureValue(conquestRecs[0]).availability).toBe('now');
+    expect((fixtureValue(conquestRecs[0]).params as { turnsLeft: number }).turnsLeft).toBe(10); // 15 - (5 - 0)
+    expect(fixtureValue(conquestRecs[1]).availability).toBe('research-first');
   });
 
   it('Recent conquest prefers Military Administration and omits the Constitutional Law note once that tech is done', () => {
@@ -340,7 +341,7 @@ describe('unrest-guidance', () => {
     });
     const withCh: GameState = {
       ...base,
-      cities: { ...base.cities, 'city-1': { ...base.cities['city-1'], buildings: ['courthouse'] } },
+      cities: { ...base.cities, 'city-1': { ...fixtureValue(base.cities['city-1']), buildings: ['courthouse'] } },
     };
     expect(getTopUnrestLever('city-1', base)?.kind).toBe('build-courthouse');
     // Courthouse already built: the sprawl rows persist (residual floor) but the lever
@@ -471,7 +472,7 @@ describe('#927 Federal Autonomy guidance', () => {
       cityCount: 12, era: 10,
       completed: ['separation-of-powers', ...FEDERALISM_PREREQS, 'decolonization'],
     });
-    state.civilizations.player.federalismEnabled = true;
+    fixtureValue(state.civilizations.player).federalismEnabled = true;
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.some(rec => rec.kind === 'enable-federalism')).toBe(false);
   });
@@ -481,8 +482,8 @@ describe('#927 Federal Autonomy guidance', () => {
       cityCount: 12, era: 10,
       completed: ['separation-of-powers', ...FEDERALISM_PREREQS, 'decolonization'],
     });
-    state.civilizations.player.federalismEnabled = false;
-    state.civilizations.player.federalismChangedTurn = state.turn; // just toggled -> locked
+    fixtureValue(state.civilizations.player).federalismEnabled = false;
+    fixtureValue(state.civilizations.player).federalismChangedTurn = state.turn; // just toggled -> locked
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.some(rec => rec.kind === 'enable-federalism')).toBe(false);
   });
@@ -491,7 +492,7 @@ describe('#927 Federal Autonomy guidance', () => {
 describe('#987 governance policy guidance', () => {
   it('recommends repealing an active angering policy that is contributing pressure', () => {
     const state = makeState({});
-    state.civilizations.player.governancePolicies = { 'conscription-levy': true };
+    fixtureValue(state.civilizations.player).governancePolicies = { 'conscription-levy': true };
     const rec = getUnrestRecommendations('city-1', state).find(r => r.rowLabel === 'Conscription Levy');
     expect(rec?.kind).toBe('repeal-governance-policy');
     expect(rec?.availability).toBe('now');
@@ -500,7 +501,7 @@ describe('#987 governance policy guidance', () => {
 
   it('NEGATIVE: never recommends repealing the relief policy (its row is negative, not a pressure source)', () => {
     const state = makeState({});
-    state.civilizations.player.governancePolicies = { 'local-autonomy-writ': true };
+    fixtureValue(state.civilizations.player).governancePolicies = { 'local-autonomy-writ': true };
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.some(rec => rec.kind === 'repeal-governance-policy')).toBe(false);
   });
@@ -527,14 +528,14 @@ describe('#928 governor guidance', () => {
 
   it('NEGATIVE: does not recommend a governor for an already-governed city', () => {
     const state = makeState({ atWarCount: 3 });
-    state.civilizations.player.governorAssignments = { 'city-1': true };
+    fixtureValue(state.civilizations.player).governorAssignments = { 'city-1': true };
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.some(rec => rec.kind === 'assign-governor')).toBe(false);
   });
 
   it('NEGATIVE: does not recommend a governor while the city is locked', () => {
     const state = makeState({ atWarCount: 3 });
-    state.civilizations.player.governorAssignmentChangedTurn = { 'city-1': state.turn };
+    fixtureValue(state.civilizations.player).governorAssignmentChangedTurn = { 'city-1': state.turn };
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.some(rec => rec.kind === 'assign-governor')).toBe(false);
   });

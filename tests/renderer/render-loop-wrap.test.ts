@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 
 const rendererMocks = vi.hoisted(() => ({
@@ -375,7 +376,7 @@ describe('render-loop wrap parity', () => {
       expect.anything(),
       5,
       true,
-      state.civilizations.player.visibility,
+      fixtureValue(state.civilizations.player).visibility,
       'player',
       'mc-sparta',
       3,

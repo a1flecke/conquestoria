@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { ReligionAudioDirector } from '@/audio/religion-audio-director';
 import type { EventBus } from '@/core/event-bus';
@@ -8,7 +9,7 @@ function makeBus() {
   return {
     bus: { on: (event: string, fn: (payload: any) => void) => {
       (listeners[event] ??= []).push(fn);
-      return () => { listeners[event] = listeners[event].filter(listener => listener !== fn); };
+      return () => { listeners[event] = fixtureValue(listeners[event]).filter(listener => listener !== fn); };
     } } as unknown as EventBus,
     emit: (event: string, payload: any) => listeners[event]?.forEach(listener => listener(payload)),
   };

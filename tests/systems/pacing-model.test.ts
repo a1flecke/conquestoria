@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { PacingMetadata } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
@@ -226,10 +227,10 @@ describe('era-relative pacing bands (F1 regression)', () => {
   it('#919 MR2: magistracy and courthouse resolve to the infrastructure band', () => {
     const magistracy = tech('magistracy');
     expect(resolveTechPacingBand(magistracy)).toBe('infrastructure');
-    expect(BUILDINGS['courthouse'].pacing?.band).toBe('infrastructure');
+    expect(fixtureValue(BUILDINGS['courthouse']).pacing?.band).toBe('infrastructure');
   });
 
   it('#926: Military Administration uses the infrastructure pacing band', () => {
-    expect(BUILDINGS['military-administration'].pacing?.band).toBe('infrastructure');
+    expect(fixtureValue(BUILDINGS['military-administration']).pacing?.band).toBe('infrastructure');
   });
 });

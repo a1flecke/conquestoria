@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, Spy, EspionageCivState } from '@/core/types';
@@ -141,9 +142,9 @@ describe('attemptInfiltration', () => {
     const civEsp = spyFromUnit(createEspionageCivState(), 'unit-1', 'player', 'spy_informant');
     const result = tryUntil(civEsp, 'spy_informant', r => r.removeUnitFromMap);
     expect(result).not.toBeNull();
-    expect(result!.civEsp.spies['unit-1'].status).toBe('stationed');
-    expect(result!.civEsp.spies['unit-1'].infiltrationCityId).toBe('city-enemy-1');
-    expect(result!.civEsp.spies['unit-1'].cityVisionTurnsLeft).toBe(5);
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).status).toBe('stationed');
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).infiltrationCityId).toBe('city-enemy-1');
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).cityVisionTurnsLeft).toBe(5);
     expect(result!.caught).toBe(false);
   });
 
@@ -155,9 +156,9 @@ describe('attemptInfiltration', () => {
     const result = tryUntil(civEsp, 'spy_scout', r => r.removeUnitFromMap && !r.caught && r.era1ScoutResult !== undefined);
     expect(result).not.toBeNull();
     expect(result!.removeUnitFromMap).toBe(true);
-    expect(result!.civEsp.spies['unit-1'].status).toBe('stationed');
-    expect(result!.civEsp.spies['unit-1'].infiltrationCityId).toBe('city-enemy-1');
-    expect(result!.civEsp.spies['unit-1'].cityVisionTurnsLeft).toBe(5);
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).status).toBe('stationed');
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).infiltrationCityId).toBe('city-enemy-1');
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).cityVisionTurnsLeft).toBe(5);
     expect(result!.era1ScoutResult).toBeDefined();
   });
 
@@ -165,8 +166,8 @@ describe('attemptInfiltration', () => {
     const civEsp = spyFromUnit(createEspionageCivState(), 'unit-1', 'player', 'spy_scout');
     const result = tryUntil(civEsp, 'spy_scout', r => !r.removeUnitFromMap && !r.caught && r.era1ScoutResult === undefined);
     expect(result).not.toBeNull();
-    expect(result!.civEsp.spies['unit-1'].status).toBe('cooldown');
-    expect(result!.civEsp.spies['unit-1'].cooldownTurns).toBeGreaterThan(0);
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).status).toBe('cooldown');
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).cooldownTurns).toBeGreaterThan(0);
   });
 
   // #20: caught path returns caught: true (caller must remove unit — verified here at system boundary)
@@ -177,12 +178,12 @@ describe('attemptInfiltration', () => {
     expect(result!.caught).toBe(true);
     // removeUnitFromMap is false — caller must delete the unit based on caught flag
     expect(result!.removeUnitFromMap).toBe(false);
-    expect(result!.civEsp.spies['unit-1'].status).toBe('captured');
+    expect(fixtureValue(result!.civEsp.spies['unit-1']).status).toBe('captured');
   });
 
   it('throws if spy is not idle', () => {
     const base = spyFromUnit(createEspionageCivState(), 'unit-1', 'player', 'spy_scout');
-    const civEsp = { ...base, spies: { ...base.spies, 'unit-1': { ...base.spies['unit-1'], status: 'stationed' as Spy['status'] } } };
+    const civEsp = { ...base, spies: { ...base.spies, 'unit-1': { ...fixtureValue(base.spies['unit-1']), status: 'stationed' as Spy['status'] } } };
     expect(() => attemptInfiltration(civEsp, 'unit-1', 'spy_scout', 'city-1', { q: 0, r: 0 }, 0, 'seed')).toThrow();
   });
 });
@@ -199,7 +200,7 @@ describe('city vision decrement via processTurn', () => {
       targetCivId: 'enemy',
       cityVisionTurnsLeft: turnsLeft,
     });
-    state.espionage!.player = { ...state.espionage!.player, spies: { 'spy-1': spy } };
+    state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
     return state;
   }
 
@@ -208,7 +209,7 @@ describe('city vision decrement via processTurn', () => {
     const bus = new EventBus();
     const state = stateWithInfiltration(3);
     const next = processTurn(state, bus);
-    expect(next.civilizations.player.visibility.tiles['5,3']).toBe('visible');
+    expect(fixtureValue(next.civilizations.player).visibility.tiles['5,3']).toBe('visible');
   });
 
   // #19: vision decrements each turn and clears after 5 turns
@@ -217,12 +218,12 @@ describe('city vision decrement via processTurn', () => {
     let state = stateWithInfiltration(5);
     for (let i = 5; i > 0; i--) {
       state = processTurn(state, bus);
-      const remaining = state.espionage?.player.spies['spy-1']?.cityVisionTurnsLeft ?? 0;
+      const remaining = fixtureValue(state.espionage?.player).spies['spy-1']?.cityVisionTurnsLeft ?? 0;
       expect(remaining).toBe(i - 1);
     }
     // After 5 turns: vision is 0, tile should not be re-revealed
     // Tile may remain 'visible' from prior reveals — key assertion is turns = 0
-    expect(state.espionage?.player.spies['spy-1']?.cityVisionTurnsLeft ?? 0).toBe(0);
+    expect(fixtureValue(state.espionage?.player).spies['spy-1']?.cityVisionTurnsLeft ?? 0).toBe(0);
   });
 });
 
@@ -252,12 +253,12 @@ describe('auto-exfiltrate on city capture', () => {
       infiltrationCityId: 'city-enemy-1',
       cityVisionTurnsLeft: 3,
     });
-    state.espionage!.player = { ...state.espionage!.player, spies: { 'spy-1': spy } };
+    state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
     state = processEspionageTurn(state, bus);
     expect(events).toHaveLength(1);
-    expect(state.espionage!.player.spies['spy-1'].status).toBe('cooldown');
-    expect(state.espionage!.player.spies['spy-1'].infiltrationCityId).toBeNull();
+    expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).status).toBe('cooldown');
+    expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).infiltrationCityId).toBeNull();
   });
 
   it('does NOT auto-exfiltrate when city still belongs to original target', () => {
@@ -272,11 +273,11 @@ describe('auto-exfiltrate on city capture', () => {
       infiltrationCityId: 'city-enemy-1',
       cityVisionTurnsLeft: 3,
     });
-    state.espionage!.player = { ...state.espionage!.player, spies: { 'spy-1': spy } };
+    state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
     state = processEspionageTurn(state, bus);
     expect(events).toHaveLength(0);
-    expect(state.espionage!.player.spies['spy-1'].status).toBe('stationed');
+    expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).status).toBe('stationed');
   });
 
   // #27: transition event fires exactly once — not on subsequent turns in steady state
@@ -302,7 +303,7 @@ describe('auto-exfiltrate on city capture', () => {
       infiltrationCityId: 'city-enemy-1',
       cityVisionTurnsLeft: 1,
     });
-    state.espionage!.player = { ...state.espionage!.player, spies: { 'spy-1': spy } };
+    state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
     state = processEspionageTurn(state, bus); // turn 1: capture detected → fires once
     state = processEspionageTurn(state, bus); // turn 2: spy now cooldown, no city inside → no re-fire
@@ -425,14 +426,14 @@ function makeStationedSpyState(): GameState {
 describe('steal-tech deduplication', () => {
   it('cannot steal the same tech twice from the same civ', () => {
     const state = makeStationedSpyState();
-    state.espionage!['player']!.spies['spy-1'].stolenTechFrom = { 'ai-egypt': ['mathematics'] };
+    fixtureValue(state.espionage!['player']!.spies['spy-1']).stolenTechFrom = { 'ai-egypt': ['mathematics'] };
     const r = resolveMissionResult('steal_tech', 'ai-egypt', 'city-egypt-1', state, 'player', 'spy-1');
     expect(r.stolenTechId).toBe('bronze-working');
   });
 
   it('returns empty when every stealable tech is already recorded', () => {
     const state = makeStationedSpyState();
-    state.espionage!['player']!.spies['spy-1'].stolenTechFrom = { 'ai-egypt': ['mathematics', 'bronze-working'] };
+    fixtureValue(state.espionage!['player']!.spies['spy-1']).stolenTechFrom = { 'ai-egypt': ['mathematics', 'bronze-working'] };
     const r = resolveMissionResult('steal_tech', 'ai-egypt', 'city-egypt-1', state, 'player', 'spy-1');
     expect(r.stolenTechId).toBeUndefined();
   });
@@ -451,8 +452,8 @@ describe('mission success % in panel data', () => {
 
   it('omits missionSuccessChances when no spy is stationed inside a city', () => {
     const state = makeStationedSpyState();
-    state.espionage!['player']!.spies['spy-1'].status = 'idle';
-    state.espionage!['player']!.spies['spy-1'].infiltrationCityId = null;
+    fixtureValue(state.espionage!['player']!.spies['spy-1']).status = 'idle';
+    fixtureValue(state.espionage!['player']!.spies['spy-1']).infiltrationCityId = null;
     const data = getEspionagePanelData(state);
     expect(data.missionSuccessChances).toBeUndefined();
   });
@@ -464,9 +465,9 @@ describe('cooldown-mode toggle and passive detection', () => {
     let captures = 0;
     bus.on('espionage:spy-captured', () => { captures += 1; });
     let s = makeStationedSpyState();
-    s.espionage!['player']!.spies['spy-1'].status = 'cooldown';
-    s.espionage!['player']!.spies['spy-1'].cooldownTurns = 50;
-    s.espionage!['player']!.spies['spy-1'].cooldownMode = 'stay_low';
+    fixtureValue(s.espionage!['player']!.spies['spy-1']).status = 'cooldown';
+    fixtureValue(s.espionage!['player']!.spies['spy-1']).cooldownTurns = 50;
+    fixtureValue(s.espionage!['player']!.spies['spy-1']).cooldownMode = 'stay_low';
     s.espionage!['ai-egypt']!.counterIntelligence = { 'city-egypt-1': 0 };
     for (let i = 0; i < 50; i++) {
       s = { ...s, turn: s.turn + 1 };
@@ -480,9 +481,9 @@ describe('cooldown-mode toggle and passive detection', () => {
     let captures = 0;
     bus.on('espionage:spy-captured', () => { captures += 1; });
     let s = makeStationedSpyState();
-    s.espionage!['player']!.spies['spy-1'].status = 'cooldown';
-    s.espionage!['player']!.spies['spy-1'].cooldownTurns = 50;
-    s.espionage!['player']!.spies['spy-1'].cooldownMode = 'passive_observe';
+    fixtureValue(s.espionage!['player']!.spies['spy-1']).status = 'cooldown';
+    fixtureValue(s.espionage!['player']!.spies['spy-1']).cooldownTurns = 50;
+    fixtureValue(s.espionage!['player']!.spies['spy-1']).cooldownMode = 'passive_observe';
     s.espionage!['ai-egypt']!.counterIntelligence = { 'city-egypt-1': 80 };
     for (let i = 0; i < 50; i++) {
       s = { ...s, turn: s.turn + 1 };
@@ -512,7 +513,7 @@ describe('AI parity — steal-tech dedup', () => {
     for (let seed = 0; seed < 30; seed++) {
       const s = { ...state, turn: 20 + seed };
       const next = processEspionageTurn(s, bus);
-      const myCompleted = next.civilizations['player'].techState.completed;
+      const myCompleted = fixtureValue(next.civilizations['player']).techState.completed;
       const playerBaseTechs = new Set(['writing', 'espionage-scouting', 'espionage-informants']);
       const newlyLearned = myCompleted.filter(t => !playerBaseTechs.has(t));
       if (newlyLearned.length > 0) {
@@ -522,7 +523,7 @@ describe('AI parity — steal-tech dedup', () => {
       }
     }
     // Shape invariant: stolenTechFrom is always an object (even if mission never succeeded in these seeds)
-    expect(typeof (state.espionage!['player']!.spies['spy-1'].stolenTechFrom)).toBe('object');
+    expect(typeof (fixtureValue(state.espionage!['player']!.spies['spy-1']).stolenTechFrom)).toBe('object');
   });
 });
 

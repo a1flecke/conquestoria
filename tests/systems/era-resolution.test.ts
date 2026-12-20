@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -16,10 +17,10 @@ it('uses the lower participant personal era for combat pacing', () => {
   const state = createNewGame(undefined, 'combat-era', 'small');
   const player = state.civilizations.player;
   const ai = Object.values(state.civilizations).find(civ => !civ.isHuman)!;
-  player.techState.completed = [];
+  fixtureValue(player).techState.completed = [];
   ai.techState.completed = getEraAdvancementTechs(2).slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5)).map(tech => tech.id);
-  const playerUnit = { ...state.units[player.units[0]]!, owner: player.id };
-  const aiUnit = { ...state.units[ai.units[0]]!, owner: ai.id };
+  const playerUnit = { ...state.units[fixtureValue(fixtureValue(player).units[0])]!, owner: fixtureValue(player).id };
+  const aiUnit = { ...state.units[fixtureValue(ai.units[0])]!, owner: ai.id };
 
   expect(resolveCombatEra(state, playerUnit, aiUnit)).toBe(1);
 });
@@ -59,7 +60,7 @@ it('uses the safe lower median of nearby civilization eras when no neutral targe
     'player-city': { id: 'player-city', owner: 'player', position: { q: 4, r: 4 } },
     'ai-city': { id: 'ai-city', owner: aiId, position: { q: 5, r: 4 } },
   } as never;
-  state.civilizations.player.cities = ['player-city'];
+  fixtureValue(state.civilizations.player).cities = ['player-city'];
   state.civilizations[aiId]!.cities = ['ai-city'];
 
   expect(resolveNeutralPressureEra(state, { q: 4, r: 5 })).toBe(1);
@@ -85,10 +86,10 @@ describe('#1016/#1017 — blended eras stay honestly unbranded', () => {
     const state = createNewGame(undefined, 'combat-tier-honest', 'small');
     const player = state.civilizations.player;
     const ai = Object.values(state.civilizations).find(civ => !civ.isHuman)!;
-    player.techState.completed = [];
+    fixtureValue(player).techState.completed = [];
     ai.techState.completed = getEraAdvancementTechs(2).slice(0, Math.ceil(getEraAdvancementTechs(2).length * 0.5)).map(tech => tech.id);
-    const playerUnit = { ...state.units[player.units[0]]!, owner: player.id };
-    const aiUnit = { ...state.units[ai.units[0]]!, owner: ai.id };
+    const playerUnit = { ...state.units[fixtureValue(fixtureValue(player).units[0])]!, owner: fixtureValue(player).id };
+    const aiUnit = { ...state.units[fixtureValue(ai.units[0])]!, owner: ai.id };
 
     // The combat tier blends two civ eras with a World Age fallback for
     // non-major owners, so it is neither domain: branded values from both
@@ -101,8 +102,8 @@ describe('#1016/#1017 — blended eras stay honestly unbranded', () => {
     const state = createNewGame(undefined, 'combat-tier-type', 'small');
     const player = state.civilizations.player;
     const ai = Object.values(state.civilizations).find(civ => !civ.isHuman)!;
-    const playerUnit = { ...state.units[player.units[0]]!, owner: player.id };
-    const aiUnit = { ...state.units[ai.units[0]]!, owner: ai.id };
+    const playerUnit = { ...state.units[fixtureValue(fixtureValue(player).units[0])]!, owner: fixtureValue(player).id };
+    const aiUnit = { ...state.units[fixtureValue(ai.units[0])]!, owner: ai.id };
     // @ts-expect-error a blended combat tier must never claim to be one civ's era (#1017)
     const tier: import('@/systems/era-types').CivilizationEra = resolveCombatEra(state, playerUnit, aiUnit);
     expect(tier).toBeGreaterThanOrEqual(1);

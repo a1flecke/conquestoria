@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { generateRivers, getRiverYieldBonus, getRiverDefensePenalty } from '@/systems/river-system';
 import { generateMap } from '@/systems/map-generator';
 
@@ -24,7 +25,7 @@ describe('river system', () => {
       const map = generateMap(30, 30, 'river-flow-test');
       const rivers = generateRivers(map, 'river-flow-test');
       if (rivers.length > 0) {
-        const startTile = map.tiles[`${rivers[0].from.q},${rivers[0].from.r}`];
+        const startTile = map.tiles[`${fixtureValue(rivers[0]).from.q},${fixtureValue(rivers[0]).from.r}`];
         expect(['highland', 'mountain']).toContain(startTile?.elevation);
       }
     });

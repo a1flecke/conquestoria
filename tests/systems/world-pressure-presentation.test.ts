@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
 import { hexKey } from '@/systems/hex-utils';
@@ -66,8 +67,8 @@ describe('getWorldPressurePresentationForViewer', () => {
 
   it('unmet civ: no status line, no badge, even if tile is visible', () => {
     const state = baseCrisisState();
-    state.civilizations.viewer.knownCivilizations = []; // has NOT met ai-1
-    state.civilizations.viewer.visibility = { tiles: { [hexKey({ q: 2, r: 3 })]: 'visible' }, lastSeen: {} };
+    fixtureValue(state.civilizations.viewer).knownCivilizations = []; // has NOT met ai-1
+    fixtureValue(state.civilizations.viewer).visibility = { tiles: { [hexKey({ q: 2, r: 3 })]: 'visible' }, lastSeen: {} };
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
     expect(result.cityBadges).toEqual([]);
     expect(result.statusLinesByCivId['ai-1']).toBeUndefined();
@@ -78,13 +79,13 @@ describe('getWorldPressurePresentationForViewer', () => {
     // viewer.visibility has no entry for the city coord -> defaults to unexplored
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
     expect(result.statusLinesByCivId['ai-1']).toBeDefined();
-    expect(result.statusLinesByCivId['ai-1'].text).toContain('4');
+    expect(fixtureValue(result.statusLinesByCivId['ai-1']).text).toContain('4');
     expect(result.cityBadges).toEqual([]);
   });
 
   it('met civ + visible tile: badge with correct archetype', () => {
     const state = baseCrisisState();
-    state.civilizations.viewer.visibility = { tiles: { [hexKey({ q: 2, r: 3 })]: 'visible' }, lastSeen: {} };
+    fixtureValue(state.civilizations.viewer).visibility = { tiles: { [hexKey({ q: 2, r: 3 })]: 'visible' }, lastSeen: {} };
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
     expect(result.cityBadges).toEqual([
       { cityId: 'ai-city', coord: { q: 2, r: 3 }, archetype: 'outbreak' },
@@ -93,7 +94,7 @@ describe('getWorldPressurePresentationForViewer', () => {
 
   it('hot-seat: independent viewers get independent results', () => {
     const state = baseCrisisState();
-    state.civilizations.viewer.visibility = { tiles: { [hexKey({ q: 2, r: 3 })]: 'visible' }, lastSeen: {} };
+    fixtureValue(state.civilizations.viewer).visibility = { tiles: { [hexKey({ q: 2, r: 3 })]: 'visible' }, lastSeen: {} };
     state.civilizations['viewer-b'] = {
       id: 'viewer-b', isHuman: true, cities: [],
       visibility: { tiles: {}, lastSeen: {} },
@@ -109,8 +110,8 @@ describe('getWorldPressurePresentationForViewer', () => {
 
   it('excludes the viewer\'s own crises (existing human UI covers them)', () => {
     const state = baseCrisisState();
-    state.activeCrises!['crisis-1'].targetCivId = 'viewer';
-    state.civilizations.viewer.knownCivilizations = ['viewer', 'ai-1'];
+    fixtureValue(state.activeCrises!['crisis-1']).targetCivId = 'viewer';
+    fixtureValue(state.civilizations.viewer).knownCivilizations = ['viewer', 'ai-1'];
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
     expect(result.statusLinesByCivId['viewer']).toBeUndefined();
     expect(result.cityBadges).toEqual([]);
@@ -120,22 +121,22 @@ describe('getWorldPressurePresentationForViewer', () => {
   it('omits detail when the viewer lacks diplomatic-networks (no techState at all)', () => {
     const state = baseCrisisState();
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
-    expect(result.statusLinesByCivId['ai-1'].detail).toBeUndefined();
+    expect(fixtureValue(result.statusLinesByCivId['ai-1']).detail).toBeUndefined();
   });
 
   it('omits detail when the viewer has techState but not diplomatic-networks (negative)', () => {
     const state = baseCrisisState();
-    state.civilizations.viewer.techState = { completed: ['bronze-working'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as unknown as GameState['civilizations'][string]['techState'];
+    fixtureValue(state.civilizations.viewer).techState = { completed: ['bronze-working'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as unknown as GameState['civilizations'][string]['techState'];
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
-    expect(result.statusLinesByCivId['ai-1'].detail).toBeUndefined();
+    expect(fixtureValue(result.statusLinesByCivId['ai-1']).detail).toBeUndefined();
   });
 
   it('includes severity + infected city names when the viewer has diplomatic-networks', () => {
     const state = baseCrisisState();
-    state.civilizations.viewer.techState = { completed: ['diplomatic-networks'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as unknown as GameState['civilizations'][string]['techState'];
-    state.cities['ai-city'].name = 'Alexandria';
+    fixtureValue(state.civilizations.viewer).techState = { completed: ['diplomatic-networks'], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as unknown as GameState['civilizations'][string]['techState'];
+    fixtureValue(state.cities['ai-city']).name = 'Alexandria';
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
-    expect(result.statusLinesByCivId['ai-1'].detail).toContain('Alexandria');
+    expect(fixtureValue(result.statusLinesByCivId['ai-1']).detail).toContain('Alexandria');
   });
 });
 

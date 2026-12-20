@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MockAudioContext } from '../helpers/mock-audio-context';
 import { AudioSystem } from '../../src/audio/audio-system';
@@ -34,7 +35,7 @@ function makeEventBus() {
   const bus = {
     on: vi.fn((event: string, fn: (p: unknown) => void) => {
       (listeners[event] ??= []).push(fn);
-      return () => { listeners[event] = listeners[event].filter(l => l !== fn); };
+      return () => { listeners[event] = fixtureValue(listeners[event]).filter(l => l !== fn); };
     }),
     emit: vi.fn((event: string, payload: unknown) => {
       listeners[event]?.forEach(fn => fn(payload));
@@ -418,7 +419,7 @@ describe('AudioSystem integration', () => {
   });
   it('initializes saved war state before loading loops', async () => {
     const state = makeState();
-    state.civilizations.rome!.diplomacy = { atWarWith: ['egypt'] } as typeof state.civilizations.rome.diplomacy;
+    state.civilizations.rome!.diplomacy = { atWarWith: ['egypt'] } as (typeof state.civilizations)[string]['diplomacy'];
     system.start(state, busHelper.bus);
     await flushPromises();
     const internals = system as unknown as { director: { resolveSnapshot(): string } };

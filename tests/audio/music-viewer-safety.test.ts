@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, vi, afterEach } from 'vitest';
 import { MockAudioContext } from '../helpers/mock-audio-context';
 import { AudioSystem } from '../../src/audio/audio-system';
@@ -95,7 +96,7 @@ const surface: ViewerSurface<World, string[]> = {
 
 const edit = (label: string, apply: (world: World) => void): WorldMutation<World> => ({ label, apply });
 const patch = (index: number, fields: Record<string, unknown>) => (world: World): void => {
-  Object.assign(world.events[index].payload, fields);
+  Object.assign(fixtureValue(world.events[index]).payload, fields);
 };
 const peaceful = (): Record<string, string[]> => ({ p1: [], p2: [], 'ai-1': [] });
 
@@ -134,7 +135,7 @@ describe('music is viewer-safe (differential)', () => {
     for (let i = 0; i < events.length; i++) {
       const own = i === 3 ? { eliminatedBy: 'p1' } : i === 0 ? { founderId: 'p1' } : { civId: 'p1' };
       expectViewerSafety(surface, {
-        world: { atWarWith: peaceful(), events: [events[i]] },
+        world: { atWarWith: peaceful(), events: [fixtureValue(events[i])] },
         viewerId: 'p1',
         hidden: [edit('a different rival does it', patch(0, i === 3 ? { eliminatedBy: 'ai-1' } : i === 0 ? { founderId: 'ai-1' } : { civId: 'ai-1' }))],
         earned: [edit('p1 does it', patch(0, own))],

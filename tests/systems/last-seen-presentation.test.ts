@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import {
@@ -26,7 +27,7 @@ describe('last-seen-presentation', () => {
     const valid = createLastSeenTilePresentation(
       state,
       'player',
-      state.map.tiles['0,0'],
+      fixtureValue(state.map.tiles['0,0']),
     );
 
     expect(isTrustedObservedLastSeenTile(valid)).toBe(true);
@@ -43,7 +44,7 @@ describe('last-seen-presentation', () => {
 
   it('captures serializable tile presentation for visible tiles', () => {
     const state = createNewGame(undefined, 'last-seen-visible', 'small');
-    const tile = state.map.tiles['0,0'];
+    const tile = fixtureValue(state.map.tiles['0,0']);
     tile.terrain = 'forest';
     tile.elevation = 'highland';
     tile.resource = 'deer';
@@ -69,10 +70,10 @@ describe('last-seen-presentation', () => {
 
   it('bakes hasRail true at capture time for a road tile owned by a civ with railway-expansion', () => {
     const state = createNewGame(undefined, 'last-seen-rail-upgraded', 'small');
-    const tile = state.map.tiles['0,0'];
+    const tile = fixtureValue(state.map.tiles['0,0']);
     tile.owner = 'player';
     tile.hasRoad = true;
-    state.civilizations['player'].techState.completed.push('railway-expansion');
+    fixtureValue(state.civilizations['player']).techState.completed.push('railway-expansion');
 
     const snapshot = createLastSeenTilePresentation(state, 'player', tile);
 
@@ -81,7 +82,7 @@ describe('last-seen-presentation', () => {
 
   it('bakes hasRail false at capture time for a road tile without railway-expansion (negative)', () => {
     const state = createNewGame(undefined, 'last-seen-rail-not-upgraded', 'small');
-    const tile = state.map.tiles['0,0'];
+    const tile = fixtureValue(state.map.tiles['0,0']);
     tile.owner = 'player';
     tile.hasRoad = true;
 
@@ -92,26 +93,26 @@ describe('last-seen-presentation', () => {
 
   it('updates only currently visible tiles for the viewer', () => {
     const state = createNewGame(undefined, 'last-seen-refresh', 'small');
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible', '1,0': 'fog' };
-    state.map.tiles['0,0'].terrain = 'forest';
-    state.map.tiles['1,0'].terrain = 'desert';
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'fog' };
+    fixtureValue(state.map.tiles['0,0']).terrain = 'forest';
+    fixtureValue(state.map.tiles['1,0']).terrain = 'desert';
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
-    expect(next.civilizations.player.visibility.lastSeen?.['0,0']?.terrain).toBe('forest');
-    expect(next.civilizations.player.visibility.lastSeen?.['0,0']?.units).toBeUndefined();
-    expect(next.civilizations.player.visibility.lastSeen?.['1,0']).toBeUndefined();
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.terrain).toBe('forest');
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.units).toBeUndefined();
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['1,0']).toBeUndefined();
   });
 
   it('keeps hot-seat viewers separate', () => {
     const state = createNewGame(undefined, 'last-seen-hotseat', 'small');
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible' };
-    state.civilizations['ai-1'].visibility.tiles = { '0,0': 'fog' };
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible' };
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles = { '0,0': 'fog' };
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
-    expect(next.civilizations.player.visibility.lastSeen?.['0,0']).toBeDefined();
-    expect(next.civilizations['ai-1'].visibility.lastSeen?.['0,0']).toBeUndefined();
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']).toBeDefined();
+    expect(fixtureValue(next.civilizations['ai-1']).visibility.lastSeen?.['0,0']).toBeUndefined();
   });
 
   it('records trusted, coarse unit intel without transported or concealed units', () => {
@@ -119,7 +120,7 @@ describe('last-seen-presentation', () => {
     state.turn = 9;
     const coord = { q: 8, r: 4 };
     const key = '8,4';
-    state.civilizations.player.visibility.tiles = { [key]: 'visible' };
+    fixtureValue(state.civilizations.player).visibility.tiles = { [key]: 'visible' };
 
     const visible = createUnit('warrior', 'ai-1', coord, state.idCounters);
     visible.id = 'visible-unit';
@@ -129,8 +130,8 @@ describe('last-seen-presentation', () => {
     cargo.transportId = 'transport-1';
     const concealed = createUnit('warrior', 'ai-1', coord, state.idCounters);
     concealed.id = 'concealed-unit';
-    state.civilizations['ai-1'].civType = 'lothlorien';
-    state.map.tiles[key].terrain = 'forest';
+    fixtureValue(state.civilizations['ai-1']).civType = 'lothlorien';
+    fixtureValue(state.map.tiles[key]).terrain = 'forest';
     state.units = {
       ...state.units,
       [visible.id]: visible,
@@ -139,7 +140,7 @@ describe('last-seen-presentation', () => {
     };
 
     // Keep viewer pieces away so Lothlorien's enemy unit remains concealed.
-    const playerUnit = state.civilizations.player.units
+    const playerUnit = fixtureValue(state.civilizations.player).units
       .map(id => state.units[id])
       .find(Boolean)!;
     playerUnit.position = { q: 0, r: 0 };
@@ -147,7 +148,7 @@ describe('last-seen-presentation', () => {
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
-    expect(next.civilizations.player.visibility.lastSeen?.[key]).toMatchObject({
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.[key]).toMatchObject({
       observedTurn: 9,
       source: 'observed',
       units: [{
@@ -163,11 +164,11 @@ describe('last-seen-presentation', () => {
     const state = createNewGame(undefined, 'last-seen-disguise', 'small');
     const coord = { q: 8, r: 4 };
     const key = hexKey(coord);
-    state.civilizations.player.visibility.tiles = { [key]: 'visible' };
+    fixtureValue(state.civilizations.player).visibility.tiles = { [key]: 'visible' };
     const spyUnit = createUnit('spy_scout', 'ai-1', coord, state.idCounters);
     spyUnit.id = 'disguised-spy';
     state.units[spyUnit.id] = spyUnit;
-    state.civilizations['ai-1'].units.push(spyUnit.id);
+    fixtureValue(state.civilizations['ai-1']).units.push(spyUnit.id);
     const created = createSpyFromUnit(
       createEspionageCivState(),
       spyUnit.id,
@@ -181,14 +182,14 @@ describe('last-seen-presentation', () => {
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
-    expect(next.civilizations.player.visibility.lastSeen?.[key]?.units).toContainEqual(
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.[key]?.units).toContainEqual(
       expect.objectContaining({
         id: spyUnit.id,
         owner: 'barbarian',
         type: 'warrior',
       }),
     );
-    expect(next.civilizations.player.visibility.lastSeen?.[key]?.units)
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.[key]?.units)
       .not.toContainEqual(expect.objectContaining({ type: 'spy_scout' }));
   });
 
@@ -202,17 +203,17 @@ describe('last-seen-presentation', () => {
     state.cities.first = city('first', 'First', 0);
     state.cities.second = city('second', 'Second', 0);
     state.cities.other = city('other', 'Other', 2);
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' };
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
     for (const key of ['0,0', '1,0', '2,0']) {
-      expect(next.civilizations.player.visibility.lastSeen?.[key])
-        .toStrictEqual(createLastSeenTilePresentation(state, 'player', state.map.tiles[key]));
+      expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.[key])
+        .toStrictEqual(createLastSeenTilePresentation(state, 'player', fixtureValue(state.map.tiles[key])));
     }
-    expect(next.civilizations.player.visibility.lastSeen?.['0,0']?.city?.id).toBe('first');
-    expect(next.civilizations.player.visibility.lastSeen?.['2,0']?.city?.id).toBe('other');
-    expect(next.civilizations.player.visibility.lastSeen?.['1,0']?.city).toBeUndefined();
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.city?.id).toBe('first');
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['2,0']?.city?.id).toBe('other');
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['1,0']?.city).toBeUndefined();
   });
 
   it('does not update fogged city presentation from live city changes', () => {
@@ -236,14 +237,14 @@ describe('last-seen-presentation', () => {
       unrestTurns: 0,
       spyUnrestBonus: 0,
     };
-    state.civilizations.player.visibility.tiles = { '0,0': 'visible' };
+    fixtureValue(state.civilizations.player).visibility.tiles = { '0,0': 'visible' };
     let next = refreshLastSeenPresentationsForCiv(state, 'player');
 
-    next.civilizations.player.visibility.tiles = { '0,0': 'fog' };
-    next.cities.enemyCity = { ...next.cities.enemyCity, name: 'Live City', owner: 'player', population: 9 };
+    fixtureValue(next.civilizations.player).visibility.tiles = { '0,0': 'fog' };
+    next.cities.enemyCity = { ...fixtureValue(next.cities.enemyCity), name: 'Live City', owner: 'player', population: 9 };
     next = refreshLastSeenPresentationsForCiv(next, 'player');
 
-    expect(next.civilizations.player.visibility.lastSeen?.['0,0']?.city).toEqual({
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']?.city).toEqual({
       id: 'enemyCity',
       name: 'Old City',
       owner: 'ai-1',
@@ -259,36 +260,36 @@ describe('updateAndRefreshVisibility', () => {
     const state = createNewGame(undefined, 'atomic-helper-purity', 'small');
     // Plant a stale visible tile that the refresh must downgrade; this makes the
     // mutation observable instead of a net no-op.
-    state.civilizations.player.visibility.tiles['99,99'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['99,99'] = 'visible';
     const before = structuredClone(state);
 
     const next = updateAndRefreshVisibility(state, 'player');
 
     expect(state).toEqual(before);
     expect(next).not.toBe(state);
-    expect(next.civilizations.player.visibility.tiles['99,99']).toBe('fog');
+    expect(fixtureValue(next.civilizations.player).visibility.tiles['99,99']).toBe('fog');
   });
 
   it('populates lastSeen for all visible tiles', () => {
     const state = createNewGame(undefined, 'atomic-helper-visible', 'small');
     // Clear any snapshots from game init so we prove the helper re-populates them
-    state.civilizations.player.visibility.lastSeen = {};
+    fixtureValue(state.civilizations.player).visibility.lastSeen = {};
 
     const next = updateAndRefreshVisibility(state, 'player');
 
-    const visibleKeys = Object.entries(next.civilizations.player.visibility.tiles)
+    const visibleKeys = Object.entries(fixtureValue(next.civilizations.player).visibility.tiles)
       .filter(([, v]) => v === 'visible')
       .map(([k]) => k);
     expect(visibleKeys.length).toBeGreaterThan(0);
     for (const key of visibleKeys) {
-      expect(next.civilizations.player.visibility.lastSeen?.[key]).toBeDefined();
+      expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.[key]).toBeDefined();
     }
   });
 
   it('preserves existing fog snapshots and does not clear them', () => {
     const state = createNewGame(undefined, 'atomic-helper-fog', 'small');
     // Plant a fog snapshot at a fake key — the helper must not wipe it
-    state.civilizations.player.visibility.lastSeen = {
+    fixtureValue(state.civilizations.player).visibility.lastSeen = {
       '99,99': {
         coord: { q: 99, r: 99 },
         terrain: 'plains',
@@ -304,7 +305,7 @@ describe('updateAndRefreshVisibility', () => {
 
     const next = updateAndRefreshVisibility(state, 'player');
 
-    expect(next.civilizations.player.visibility.lastSeen?.['99,99']?.terrain).toBe('plains');
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['99,99']?.terrain).toBe('plains');
   });
 });
 
@@ -313,26 +314,26 @@ describe('reconstructLastSeenFromMap', () => {
     const state = createNewGame(undefined, 'reconstruct-fog', 'small');
 
     // Mark a known tile as fog with no snapshot
-    state.map.tiles['0,0'].terrain = 'desert';
-    state.civilizations.player.visibility.tiles['0,0'] = 'fog';
-    state.civilizations.player.visibility.lastSeen = {};
+    fixtureValue(state.map.tiles['0,0']).terrain = 'desert';
+    fixtureValue(state.civilizations.player).visibility.tiles['0,0'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.lastSeen = {};
 
     reconstructLastSeenFromMap(state, 'player');
 
-    expect(state.civilizations.player.visibility.lastSeen?.['0,0']?.terrain).toBe('desert');
-    expect(state.civilizations.player.visibility.lastSeen?.['0,0']).toMatchObject({
+    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']?.terrain).toBe('desert');
+    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']).toMatchObject({
       source: 'legacy-reconstructed',
     });
-    expect(state.civilizations.player.visibility.lastSeen?.['0,0']?.observedTurn).toBeUndefined();
-    expect(state.civilizations.player.visibility.lastSeen?.['0,0']?.units).toBeUndefined();
+    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']?.observedTurn).toBeUndefined();
+    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']?.units).toBeUndefined();
   });
 
   it('does not overwrite existing lastSeen entries or snapshot unexplored tiles', () => {
     const state = createNewGame(undefined, 'reconstruct-preserve', 'small');
 
     // Pre-existing snapshot at '0,0' (fog)
-    state.civilizations.player.visibility.tiles['0,0'] = 'fog';
-    state.civilizations.player.visibility.lastSeen = {
+    fixtureValue(state.civilizations.player).visibility.tiles['0,0'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.lastSeen = {
       '0,0': {
         coord: { q: 0, r: 0 },
         terrain: 'forest',
@@ -346,14 +347,14 @@ describe('reconstructLastSeenFromMap', () => {
       },
     };
     // Unexplored tile — must not get a snapshot
-    state.civilizations.player.visibility.tiles['1,0'] = 'unexplored';
+    fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'unexplored';
 
     reconstructLastSeenFromMap(state, 'player');
 
     // Existing snapshot must be unchanged
-    expect(state.civilizations.player.visibility.lastSeen?.['0,0']?.terrain).toBe('forest');
+    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['0,0']?.terrain).toBe('forest');
     // Unexplored tile must remain absent
-    expect(state.civilizations.player.visibility.lastSeen?.['1,0']).toBeUndefined();
+    expect(fixtureValue(state.civilizations.player).visibility.lastSeen?.['1,0']).toBeUndefined();
   });
 });
 
@@ -447,10 +448,10 @@ describe('refreshLastSeenPresentationsForCiv with the visibility update (#1934)'
 describe('rememberTilesLearnedSecondHand (#1934)', () => {
   function setup() {
     const state = createNewGame(undefined, 'second-hand-map', 'small');
-    const visibility = state.civilizations.player.visibility;
+    const visibility = fixtureValue(state.civilizations.player).visibility;
     visibility.tiles = { ...visibility.tiles, '0,0': 'unexplored', '1,0': 'visible', '2,0': 'fog' };
     visibility.lastSeen = {};
-    state.map.tiles['0,0'].terrain = 'desert';
+    fixtureValue(state.map.tiles['0,0']).terrain = 'desert';
     return state;
   }
 
@@ -458,8 +459,8 @@ describe('rememberTilesLearnedSecondHand (#1934)', () => {
     const state = setup();
     const next = rememberTilesLearnedSecondHand(state, 'player', [{ q: 0, r: 0 }]);
 
-    expect(next.civilizations.player.visibility.tiles['0,0']).toBe('fog');
-    expect(next.civilizations.player.visibility.lastSeen?.['0,0']).toMatchObject({
+    expect(fixtureValue(next.civilizations.player).visibility.tiles['0,0']).toBe('fog');
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']).toMatchObject({
       terrain: 'desert', source: 'observed', observedTurn: state.turn,
     });
   });
@@ -469,25 +470,25 @@ describe('rememberTilesLearnedSecondHand (#1934)', () => {
     const reloaded = structuredClone(next);
     reconstructLastSeenFromMap(reloaded, 'player');
 
-    expect(reloaded.civilizations.player.visibility.lastSeen?.['0,0'])
-      .toEqual(next.civilizations.player.visibility.lastSeen?.['0,0']);
+    expect(fixtureValue(reloaded.civilizations.player).visibility.lastSeen?.['0,0'])
+      .toEqual(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']);
   });
 
   it('never downgrades a tile the viewer sees now, nor touches a tile it has already explored', () => {
     const state = setup();
     const next = rememberTilesLearnedSecondHand(state, 'player', [{ q: 1, r: 0 }, { q: 2, r: 0 }]);
 
-    expect(next.civilizations.player.visibility.tiles['1,0']).toBe('visible');
-    expect(next.civilizations.player.visibility.tiles['2,0']).toBe('fog');
-    expect(next.civilizations.player.visibility.lastSeen).toEqual({});
+    expect(fixtureValue(next.civilizations.player).visibility.tiles['1,0']).toBe('visible');
+    expect(fixtureValue(next.civilizations.player).visibility.tiles['2,0']).toBe('fog');
+    expect(fixtureValue(next.civilizations.player).visibility.lastSeen).toEqual({});
   });
 
   it('does not write into the state it was given', () => {
     const state = setup();
-    const before = structuredClone(state.civilizations.player.visibility);
+    const before = structuredClone(fixtureValue(state.civilizations.player).visibility);
     rememberTilesLearnedSecondHand(state, 'player', [{ q: 0, r: 0 }]);
 
-    expect(state.civilizations.player.visibility).toEqual(before);
+    expect(fixtureValue(state.civilizations.player).visibility).toEqual(before);
   });
 });
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { getAiCrisisRemedyReserve, getCrisisDispatchCandidates, getCrisisResponseActions, applyCrisisResponses } from '@/ai/ai-crisis-response';
@@ -117,9 +118,9 @@ describe('getCrisisDispatchCandidates', () => {
     // A visible herd alone is insufficient for the AI to infer its next move:
     // the committed route must also be earned-visible to the targeted civ.
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
-    state.civilizations['ai-1'].visibility.tiles['3,1'] = 'visible';
-    state.civilizations['ai-1'].visibility.tiles['2,2'] = 'visible';
-    state.civilizations['ai-1'].visibility.tiles['3,2'] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['3,1'] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['2,2'] = 'visible';
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles['3,2'] = 'visible';
     const visibleCandidates = getCrisisDispatchCandidates(state, 'ai-1');
     expect(visibleCandidates).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: 'stampede', sourceId: 'stampede-ai-1-4', targetUnitId: 'herd' }),
@@ -137,7 +138,7 @@ describe('getCrisisDispatchCandidates', () => {
     expect(getCrisisDispatchCandidates(state, 'ai-1').find(candidate => 'targetUnitId' in candidate && candidate.targetUnitId === 'herd')!.score)
       .toBe(scoreBeforeHiddenUnit);
 
-    state.civilizations['ai-1'].visibility.tiles = {};
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles = {};
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
   });
 
@@ -160,7 +161,7 @@ describe('getCrisisDispatchCandidates', () => {
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toContainEqual(
       expect.objectContaining({ kind: 'rogue-elephant-host', sourceId: 'host', targetUnitId: 'elephant' }),
     );
-    state.civilizations['ai-1'].visibility.tiles = {};
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles = {};
     expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
   });
 });
@@ -468,7 +469,7 @@ function buildRestorationScenario(challenge: 'veteran' | 'explorer'): { state: G
     map: { ...base.map, tiles },
     civilizations: {
       ...base.civilizations,
-      [civId]: { ...base.civilizations[civId], cities: [city.id], units: [worker.id] },
+      [civId]: { ...fixtureValue(base.civilizations[civId]), cities: [city.id], units: [worker.id] },
     },
     activeCrises: { [crisis.id]: crisis },
   };
@@ -512,20 +513,20 @@ describe('applyCrisisResponses', () => {
     const state = responseState({ civilizations: { 'ai-1': { id: 'ai-1', isHuman: false, gold: 200 } } });
     const next = applyCrisisResponses(state, new EventBus());
     expect((next.civilizations['ai-1'] as { gold: number }).gold).toBe(200 - 75);
-    expect(next.activeCrises!['crisis-1'].remedyCompletionByCity).toHaveProperty('c1');
+    expect(fixtureValue(next.activeCrises!['crisis-1']).remedyCompletionByCity).toHaveProperty('c1');
   });
 
   it('does not deduct gold or start a remedy when treasury is short', () => {
     const state = responseState({ civilizations: { 'ai-1': { id: 'ai-1', isHuman: false, gold: 100 } } });
     const next = applyCrisisResponses(state, new EventBus());
     expect((next.civilizations['ai-1'] as { gold: number }).gold).toBe(100);
-    expect(next.activeCrises!['crisis-1'].remedyCompletionByCity ?? {}).not.toHaveProperty('c1');
+    expect(fixtureValue(next.activeCrises!['crisis-1']).remedyCompletionByCity ?? {}).not.toHaveProperty('c1');
   });
 
   it('applies a quarantine via applyQuarantine, marking the city quarantined', () => {
     const state = responseState({ turn: 0, opponentChallenge: 'veteran' });
     const next = applyCrisisResponses(state, new EventBus());
-    expect(next.activeCrises!['crisis-1'].quarantinedCityIds).toContain('c1');
+    expect(fixtureValue(next.activeCrises!['crisis-1']).quarantinedCityIds).toContain('c1');
   });
 
   it('never touches a human civ crisis', () => {
@@ -555,7 +556,7 @@ describe('applyCrisisResponses', () => {
     });
     const next = applyCrisisResponses(state, bus);
     const crisis = next.activeCrises!['crisis-1'];
-    expect(Object.keys(crisis.remedyCompletionByCity ?? {}).sort()).toEqual(['c1', 'c2', 'c3']);
+    expect(Object.keys(fixtureValue(crisis).remedyCompletionByCity ?? {}).sort()).toEqual(['c1', 'c2', 'c3']);
     expect((next.civilizations['ai-1'] as { gold: number }).gold).toBe(100_000 - (5 + 4 + 3) * 15);
     expect(events).toHaveLength(1);
   });
@@ -638,18 +639,18 @@ describe('getCrisisDispatchCandidates for hunt crises', () => {
 
   it('needs the foe to be visible now (no unearned exact targets)', () => {
     for (const [flavor, entity] of [['beast-awakening', 'beast'], ['corsair-armada', 'fleet'], ['bandit-uprising', 'camp']]) {
-      const state = huntState(flavor, entity);
-      state.civilizations['ai-1'].visibility.tiles = {};
+      const state = huntState(fixtureValue(flavor), fixtureValue(entity));
+      fixtureValue(state.civilizations['ai-1']).visibility.tiles = {};
       expect(getCrisisDispatchCandidates(state, 'ai-1')).toEqual([]);
     }
   });
 
   it('ignores a hunt aimed at another civ, and one with no foe yet', () => {
     const other = huntState('beast-awakening', 'beast');
-    other.activeCrises!.hunt.targetCivId = 'ai-2';
+    fixtureValue(other.activeCrises!.hunt).targetCivId = 'ai-2';
     expect(getCrisisDispatchCandidates(other, 'ai-1')).toEqual([]);
     const unspawned = huntState('beast-awakening', 'beast');
-    unspawned.activeCrises!.hunt = { ...unspawned.activeCrises!.hunt, stage: 'active', huntEntityId: undefined };
+    unspawned.activeCrises!.hunt = { ...fixtureValue(unspawned.activeCrises!.hunt), stage: 'active', huntEntityId: undefined };
     expect(getCrisisDispatchCandidates(unspawned, 'ai-1')).toEqual([]);
   });
 });

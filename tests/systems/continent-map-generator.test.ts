@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { generateContinentMap } from '@/systems/continent-map-generator';
 import { hexKey } from '@/systems/hex-utils';
@@ -46,7 +47,7 @@ describe('generateContinentMap', () => {
       visited.add(cur);
       const [q, r] = cur.split(',').map(Number);
       for (const [dq, dr] of [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]) {
-        const nb = hexKey({ q: q + dq, r: r + dr });
+        const nb = hexKey({ q: fixtureValue(q) + fixtureValue(dq), r: fixtureValue(r) + fixtureValue(dr) });
         if (continentHexes.has(nb) && !visited.has(nb)) queue.push(nb);
       }
     }
@@ -71,7 +72,7 @@ describe('generateContinentMap', () => {
     for (const key of continentHexes) {
       const tile = map.tiles[key];
       expect(tile).toBeDefined();
-      expect(tile.terrain).not.toBe('ocean');
+      expect(fixtureValue(tile).terrain).not.toBe('ocean');
     }
   });
 
@@ -79,6 +80,6 @@ describe('generateContinentMap', () => {
     const { map: map1 } = generateContinentMap(30, 30, 'det-seed');
     const { map: map2 } = generateContinentMap(30, 30, 'det-seed');
     const key = hexKey({ q: 15, r: 15 });
-    expect(map1.tiles[key].terrain).toBe(map2.tiles[key].terrain);
+    expect(fixtureValue(map1.tiles[key]).terrain).toBe(fixtureValue(map2.tiles[key]).terrain);
   });
 });

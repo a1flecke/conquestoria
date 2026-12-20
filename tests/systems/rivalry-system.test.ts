@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   deriveRivalryFacts,
@@ -16,7 +17,7 @@ import { makeWarHistoryFixture } from './helpers/war-history-fixture';
 import type { GameState } from '@/core/types';
 
 function occupyDefenderCapital(state: GameState): GameState {
-  const capitalId = state.civilizations['defender'].cities[0]!;
+  const capitalId = fixtureValue(state.civilizations['defender']).cities[0]!;
   const bus = new EventBus();
   return resolveMajorCityCapture(state, capitalId, 'attacker', 'occupy', state.turn, bus).state;
 }
@@ -57,7 +58,7 @@ describe('rivalry-system (#989)', () => {
       state = {
         ...state,
         cities: Object.fromEntries(Object.entries(state.cities).map(([id, c]) => [id, c.owner === 'defender' ? { ...c, owner: 'attacker' } : c])),
-        civilizations: { ...state.civilizations, defender: { ...state.civilizations['defender'], cities: [], units: [] } },
+        civilizations: { ...state.civilizations, defender: { ...fixtureValue(state.civilizations['defender']), cities: [], units: [] } },
       };
       state = eliminateCivilization(state, 'defender', 'attacker').state;
       expect(deriveRivalryFacts(state, 'attacker', 'defender')).toContainEqual(expect.objectContaining({ type: 'decisive-victory' }));
@@ -71,8 +72,8 @@ describe('rivalry-system (#989)', () => {
         civilizations: {
           ...state.civilizations,
           attacker: {
-            ...state.civilizations['attacker'],
-            diplomacy: { ...state.civilizations['attacker'].diplomacy, strategicStrikesReceivedFrom: ['defender'] },
+            ...fixtureValue(state.civilizations['attacker']),
+            diplomacy: { ...fixtureValue(state.civilizations['attacker']).diplomacy, strategicStrikesReceivedFrom: ['defender'] },
           },
         },
       };
@@ -136,8 +137,8 @@ describe('rivalry-system (#989)', () => {
         ...state,
         civilizations: {
           ...state.civilizations,
-          attacker: { ...state.civilizations['attacker'], diplomacy: signTreaty(state.civilizations['attacker'].diplomacy, 'attacker', 'defender', 'alliance', -1, state.turn) },
-          defender: { ...state.civilizations['defender'], diplomacy: signTreaty(state.civilizations['defender'].diplomacy, 'defender', 'attacker', 'alliance', -1, state.turn) },
+          attacker: { ...fixtureValue(state.civilizations['attacker']), diplomacy: signTreaty(fixtureValue(state.civilizations['attacker']).diplomacy, 'attacker', 'defender', 'alliance', -1, state.turn) },
+          defender: { ...fixtureValue(state.civilizations['defender']), diplomacy: signTreaty(fixtureValue(state.civilizations['defender']).diplomacy, 'defender', 'attacker', 'alliance', -1, state.turn) },
         },
       };
       expect(getRivalryProfile(state, 'attacker', 'defender').status).toBe('reconciled-ally');
@@ -152,7 +153,7 @@ describe('rivalry-system (#989)', () => {
       state = {
         ...state,
         cities: Object.fromEntries(Object.entries(state.cities).map(([id, c]) => [id, c.owner === 'defender' ? { ...c, owner: 'attacker' } : c])),
-        civilizations: { ...state.civilizations, defender: { ...state.civilizations['defender'], cities: [], units: [] } },
+        civilizations: { ...state.civilizations, defender: { ...fixtureValue(state.civilizations['defender']), cities: [], units: [] } },
       };
       state = eliminateCivilization(state, 'defender', 'attacker').state;
       const profile = getRivalryProfile(state, 'attacker', 'defender');
@@ -207,8 +208,8 @@ describe('rivalry-system (#989)', () => {
         civilizations: {
           ...state.civilizations,
           attacker: {
-            ...state.civilizations['attacker'],
-            diplomacy: { ...state.civilizations['attacker'].diplomacy, strategicStrikesReceivedFrom: ['bystander'] },
+            ...fixtureValue(state.civilizations['attacker']),
+            diplomacy: { ...fixtureValue(state.civilizations['attacker']).diplomacy, strategicStrikesReceivedFrom: ['bystander'] },
           },
         },
       };
@@ -229,7 +230,7 @@ describe('rivalry-system (#989)', () => {
         ...state,
         civilizations: {
           ...state.civilizations,
-          bystander: { ...state.civilizations['bystander'], knownCivilizations: (state.civilizations['bystander'].knownCivilizations ?? []).filter(id => id !== 'defender') },
+          bystander: { ...fixtureValue(state.civilizations['bystander']), knownCivilizations: (fixtureValue(state.civilizations['bystander']).knownCivilizations ?? []).filter(id => id !== 'defender') },
         },
       };
       // bystander has NO history with defender at all in this scenario, so this

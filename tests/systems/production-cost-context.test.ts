@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -66,7 +67,7 @@ function laggardWorldState(
   }
   state.era = resolveWorldAge(state);
 
-  const laggard = state.civilizations[LAGGARD];
+  const laggard = fixtureValue(state.civilizations[LAGGARD]);
   const settler = laggard.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   const city = foundCity(laggard.id, settler.position, state.map, state.idCounters);
   state.cities[city.id] = city;
@@ -75,7 +76,7 @@ function laggardWorldState(
   // Few enough era-1 techs to stay in era 1; enough to unlock the axeman and
   // reveal the copper on the city centre that a resource advantage needs.
   laggard.techState.completed = ['stone-weapons'];
-  state.map.tiles[hexKey(city.position)].resource = 'copper';
+  fixtureValue(state.map.tiles[hexKey(city.position)]).resource = 'copper';
   // Tribal Muster Ground: era-1/2 melee units train 10% cheaper empire-wide.
   state.builtNationalProjects = {
     ...(state.builtNationalProjects ?? {}),
@@ -99,7 +100,7 @@ describe('#984 A — every production cost uses the owning civilization era', ()
 
     expect(state.era).toBe(5);
     expect(context.era).toBe(1);
-    expect(context.era).toBe(resolveCivilizationEra(state.civilizations[LAGGARD].techState.completed));
+    expect(context.era).toBe(resolveCivilizationEra(fixtureValue(state.civilizations[LAGGARD]).techState.completed));
     expect(context.era).not.toBe(state.era);
   });
 
@@ -147,7 +148,7 @@ describe('#984 B — every consumer agrees on the cost of the same item', () => 
 
     // Completion threshold: exactly `canonical` production finishes the unit,
     // one less does not.
-    const queued = { ...state.cities[city.id], productionProgress: 0 };
+    const queued = { ...fixtureValue(state.cities[city.id]), productionProgress: 0 };
     expect(processCity(queued, state.map, 0, canonical, context, 'rome').completedUnit).toBe('axeman');
     expect(processCity(queued, state.map, 0, canonical - 1, context, 'rome').completedUnit).toBeNull();
 
@@ -156,7 +157,7 @@ describe('#984 B — every consumer agrees on the cost of the same item', () => 
     const output = Math.max(1, calculateProjectedCityYields(state, city.id, context.bonusEffect).production);
     const axemanRole = getAIStrategicRoles('axeman')[0];
     const demands: AIForceDemand[] = [{
-      role: axemanRole,
+      role: fixtureValue(axemanRole),
       desired: 1,
       assigned: 0,
       missing: 1,
@@ -202,7 +203,7 @@ describe('#984 F — the builder discards no existing modifier', () => {
     expect(context.activeNationalProjects).toContainEqual({ id: 'tribal_muster_ground', fadeMultiplier: 1 });
     expect(context.activeNationalProjects).toEqual(getActiveNationalProjectsForCiv(state, LAGGARD));
     expect(context.availableResources?.has('copper')).toBe(true);
-    expect(context.completedTechs).toEqual(state.civilizations[LAGGARD].techState.completed);
+    expect(context.completedTechs).toEqual(fixtureValue(state.civilizations[LAGGARD]).techState.completed);
     expect(context.city).toEqual({ buildings: city.buildings });
 
     const base = TRAINABLE_UNITS.find(unit => unit.type === 'axeman')!.cost;
@@ -214,7 +215,7 @@ describe('#984 F — the builder discards no existing modifier', () => {
 
   it('carries the reward charges the completion threshold already spends', () => {
     const { state, city } = laggardWorldState('reward-charges');
-    state.civilizations[LAGGARD].techState.completed = ['stone-weapons', 'horseback-riding'];
+    fixtureValue(state.civilizations[LAGGARD]).techState.completed = ['stone-weapons', 'horseback-riding'];
     state.stampedes = {
       ...(state.stampedes ?? {}),
       [LAGGARD]: {
@@ -233,7 +234,7 @@ describe('#984 F — the builder discards no existing modifier', () => {
 
   it('never lends one civilization another civilization city buildings', () => {
     const { state, city } = laggardWorldState('ownership');
-    const rival = state.civilizations['ai-1'];
+    const rival = fixtureValue(state.civilizations['ai-1']);
     const rivalSettler = rival.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
     const rivalCity = foundCity(rival.id, rivalSettler.position, state.map, state.idCounters);
     state.cities[rivalCity.id] = rivalCity;
@@ -306,7 +307,7 @@ describe('#984 — the canonical path stays canonical', () => {
 describe('#984 — a single-use reward charge is projected once, not per item', () => {
   it('does not discount two queued Beast Handlers with one Herding Insight charge', () => {
     const { state, city } = laggardWorldState('one-shot-charge');
-    state.civilizations[LAGGARD].techState.completed = ['stone-weapons', 'horseback-riding'];
+    fixtureValue(state.civilizations[LAGGARD]).techState.completed = ['stone-weapons', 'horseback-riding'];
     state.stampedes = {
       ...(state.stampedes ?? {}),
       [LAGGARD]: {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   expelSpy, executeSpy, startInterrogation, processInterrogation,
@@ -34,9 +35,9 @@ describe('expelSpy', () => {
     let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = expelSpy(civEsp, 'unit-1', 15);
-    expect(result.spies['unit-1'].status).toBe('cooldown');
-    expect(result.spies['unit-1'].cooldownTurns).toBe(15);
-    expect(result.spies['unit-1'].stolenTechFrom).toEqual({});
+    expect(fixtureValue(result.spies['unit-1']).status).toBe('cooldown');
+    expect(fixtureValue(result.spies['unit-1']).cooldownTurns).toBe(15);
+    expect(fixtureValue(result.spies['unit-1']).stolenTechFrom).toEqual({});
   });
 
   it('clears infiltrationCityId and targetCivId on expulsion', () => {
@@ -44,11 +45,11 @@ describe('expelSpy', () => {
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     civEsp = {
       ...civEsp,
-      spies: { 'unit-1': { ...civEsp.spies['unit-1'], infiltrationCityId: 'city-x', targetCivId: 'enemy' } },
+      spies: { 'unit-1': { ...fixtureValue(civEsp.spies['unit-1']), infiltrationCityId: 'city-x', targetCivId: 'enemy' } },
     };
     const result = expelSpy(civEsp, 'unit-1', 15);
-    expect(result.spies['unit-1'].infiltrationCityId).toBeNull();
-    expect(result.spies['unit-1'].targetCivId).toBeNull();
+    expect(fixtureValue(result.spies['unit-1']).infiltrationCityId).toBeNull();
+    expect(fixtureValue(result.spies['unit-1']).targetCivId).toBeNull();
   });
 
   it('clears stale position on expulsion', () => {
@@ -56,10 +57,10 @@ describe('expelSpy', () => {
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     civEsp = {
       ...civEsp,
-      spies: { 'unit-1': { ...civEsp.spies['unit-1'], position: { q: 5, r: 3 } } },
+      spies: { 'unit-1': { ...fixtureValue(civEsp.spies['unit-1']), position: { q: 5, r: 3 } } },
     };
     const result = expelSpy(civEsp, 'unit-1', 15);
-    expect(result.spies['unit-1'].position).toBeNull();
+    expect(fixtureValue(result.spies['unit-1']).position).toBeNull();
   });
 });
 
@@ -128,8 +129,8 @@ describe('embedSpy', () => {
     let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = embedSpy(civEsp, 'unit-1', 'city-1', { q: 0, r: 0 });
-    expect(result.spies['unit-1'].status).toBe('embedded');
-    expect(result.spies['unit-1'].targetCityId).toBe('city-1');
+    expect(fixtureValue(result.spies['unit-1']).status).toBe('embedded');
+    expect(fixtureValue(result.spies['unit-1']).targetCityId).toBe('city-1');
   });
 
   it('embedding boosts CI score for the city', () => {
@@ -154,16 +155,16 @@ describe('unembedSpy', () => {
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     civEsp = embedSpy(civEsp, 'unit-1', 'city-1', { q: 0, r: 0 });
     const result = unembedSpy(civEsp, 'unit-1');
-    expect(result.spies['unit-1'].status).toBe('cooldown');
-    expect(result.spies['unit-1'].cooldownTurns).toBe(5);
-    expect(result.spies['unit-1'].targetCityId).toBeNull();
+    expect(fixtureValue(result.spies['unit-1']).status).toBe('cooldown');
+    expect(fixtureValue(result.spies['unit-1']).cooldownTurns).toBe(5);
+    expect(fixtureValue(result.spies['unit-1']).targetCityId).toBeNull();
   });
 
   it('is a no-op if spy is not embedded', () => {
     let civEsp = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     const result = unembedSpy(civEsp, 'unit-1');
-    expect(result.spies['unit-1'].status).toBe('idle');
+    expect(fixtureValue(result.spies['unit-1']).status).toBe('idle');
   });
 });
 
@@ -190,7 +191,7 @@ describe('attemptSweep', () => {
     ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-own', 'player', 'spy_scout', 'seed'));
     ownerEsp = {
       ...ownerEsp,
-      spies: { 'spy-own': { ...ownerEsp.spies['spy-own'], experience: 100 } },
+      spies: { 'spy-own': { ...fixtureValue(ownerEsp.spies['spy-own']), experience: 100 } },
     };
     ownerEsp = embedSpy(ownerEsp, 'spy-own', 'city-1', { q: 0, r: 0 });
 
@@ -198,7 +199,7 @@ describe('attemptSweep', () => {
     ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-enemy', 'ai', 'spy_scout', 'seed2'));
     enemyEsp = {
       ...enemyEsp,
-      spies: { 'spy-enemy': { ...enemyEsp.spies['spy-enemy'], infiltrationCityId: 'city-1', status: 'stationed' as const } },
+      spies: { 'spy-enemy': { ...fixtureValue(enemyEsp.spies['spy-enemy']), infiltrationCityId: 'city-1', status: 'stationed' as const } },
     };
 
     const fakeGameState = { espionage: { player: ownerEsp, ai: enemyEsp } } as unknown as GameState;
@@ -217,7 +218,7 @@ describe('attemptSweep', () => {
     ownerEsp = embedSpy(ownerEsp, 'spy-own', 'city-1', { q: 0, r: 0 });
     const fakeGameState = { turn: 7, espionage: { player: ownerEsp } } as unknown as GameState;
     const { state: updatedEsp } = attemptSweep(ownerEsp, 'spy-own', 'sweep-seed', fakeGameState);
-    expect(updatedEsp.spies['spy-own'].lastSweepTurn).toBe(7);
+    expect(fixtureValue(updatedEsp.spies['spy-own']).lastSweepTurn).toBe(7);
   });
 
   it('does not detect enemy spy in a different city', () => {
@@ -229,7 +230,7 @@ describe('attemptSweep', () => {
     ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-enemy', 'ai', 'spy_scout', 'seed2'));
     enemyEsp = {
       ...enemyEsp,
-      spies: { 'spy-enemy': { ...enemyEsp.spies['spy-enemy'], infiltrationCityId: 'city-2', status: 'stationed' as const } },
+      spies: { 'spy-enemy': { ...fixtureValue(enemyEsp.spies['spy-enemy']), infiltrationCityId: 'city-2', status: 'stationed' as const } },
     };
 
     const fakeGameState = { espionage: { player: ownerEsp, ai: enemyEsp } } as unknown as GameState;
@@ -412,18 +413,18 @@ describe('processEspionageTurn embedded spy cleanup', () => {
   it('keeps embedded spy when own city still exists and is owned by same civ', () => {
     const state = makeEmbedCleanupState(true, 'player');
     const result = processEspionageTurn(state, new EventBus());
-    expect(result.espionage!['player'].spies['spy-1'].status).toBe('embedded');
+    expect(fixtureValue(fixtureValue(result.espionage!['player']).spies['spy-1']).status).toBe('embedded');
   });
 
   it('moves embedded spy to cooldown when target city is destroyed', () => {
     const state = makeEmbedCleanupState(false, 'player');
     const result = processEspionageTurn(state, new EventBus());
-    expect(result.espionage!['player'].spies['spy-1'].status).toBe('cooldown');
+    expect(fixtureValue(fixtureValue(result.espionage!['player']).spies['spy-1']).status).toBe('cooldown');
   });
 
   it('moves embedded spy to cooldown when target city is captured by enemy', () => {
     const state = makeEmbedCleanupState(true, 'enemy');
     const result = processEspionageTurn(state, new EventBus());
-    expect(result.espionage!['player'].spies['spy-1'].status).toBe('cooldown');
+    expect(fixtureValue(fixtureValue(result.espionage!['player']).spies['spy-1']).status).toBe('cooldown');
   });
 });

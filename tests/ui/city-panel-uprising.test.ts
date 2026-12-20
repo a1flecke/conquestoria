@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
@@ -27,8 +28,8 @@ function withRevoltingNeighbor(state: GameState, city: City) {
     civilizations: {
       ...state.civilizations,
       [city.owner]: {
-        ...state.civilizations[city.owner],
-        cities: [...state.civilizations[city.owner].cities, neighbor.id],
+        ...fixtureValue(state.civilizations[city.owner]),
+        cities: [...fixtureValue(state.civilizations[city.owner]).cities, neighbor.id],
       },
     },
   };
@@ -91,7 +92,7 @@ describe('city-panel uprising contagion + concession (MR4)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const revolting = { ...city, unrestLevel: 2 as const, unrestTurns: 6 };
     const withCity = { ...state, cities: { ...state.cities, [city.id]: revolting } };
-    withCity.civilizations[city.owner].gold = 1000;
+    fixtureValue(withCity.civilizations[city.owner]).gold = 1000;
 
     const panel = createCityPanel(container, revolting, withCity, {
       onBuild: () => {},
@@ -111,7 +112,7 @@ describe('city-panel uprising contagion + concession (MR4)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const revolting = { ...city, unrestLevel: 2 as const, unrestTurns: 6 };
     const withCity = { ...state, cities: { ...state.cities, [city.id]: revolting } };
-    withCity.civilizations[city.owner].gold = 0;
+    fixtureValue(withCity.civilizations[city.owner]).gold = 0;
 
     const panel = createCityPanel(container, revolting, withCity, {
       onBuild: () => {},
@@ -129,7 +130,7 @@ describe('city-panel uprising contagion + concession (MR4)', () => {
     const { container, city, state } = makeWonderPanelFixture();
     const revolting = { ...city, unrestLevel: 2 as const, unrestTurns: 6 };
     let withCity = { ...state, cities: { ...state.cities, [city.id]: revolting } };
-    withCity.civilizations[city.owner].gold = 1000;
+    fixtureValue(withCity.civilizations[city.owner]).gold = 1000;
     const onConcedeToMovement = vi.fn((cityId: string) => {
       const result = concedeToMovement(withCity, cityId, city.owner);
       withCity = result.state;
@@ -150,7 +151,7 @@ describe('city-panel uprising contagion + concession (MR4)', () => {
     expect(rerendered.textContent).toContain('Immune to unrest for 15 more turns');
     expect(rerendered.querySelector('[data-appease]')).toBeNull();
     expect(rerendered.querySelector('[data-concede]')).toBeNull();
-    expect(withCity.civilizations[city.owner].gold).toBeLessThan(1000);
+    expect(fixtureValue(withCity.civilizations[city.owner]).gold).toBeLessThan(1000);
   });
 
   it('hides both Appease and Concede, and shows the immunity note, while under concession immunity', () => {

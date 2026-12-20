@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PirateAudioDirector } from '@/audio/pirate-audio-director';
 import { PIRATE_HEADQUARTERS_SFX, PIRATE_STRATEGIC_SFX } from '@/audio/sfx-catalog';
@@ -14,7 +15,7 @@ function makeBus() {
   return {
     bus: { on: (event: string, fn: (payload: any) => void) => {
       (listeners[event] ??= []).push(fn);
-      return () => { listeners[event] = listeners[event].filter(listener => listener !== fn); };
+      return () => { listeners[event] = fixtureValue(listeners[event]).filter(listener => listener !== fn); };
     } } as unknown as EventBus,
     emit: (event: string, payload: any) => listeners[event]?.forEach(listener => listener(payload)),
   };
@@ -102,7 +103,7 @@ describe('PirateAudioDirector', () => {
     expect(loader.get).toHaveBeenCalledWith(PIRATE_HEADQUARTERS_SFX.ambience.file);
     expect(mixer.setAmbienceLoop).toHaveBeenCalledOnce();
 
-    state.civilizations.player.visibility.tiles['2,2'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['2,2'] = 'fog';
     expect(await director.startHeadquartersAmbience('pirate-1')).toBe(false);
     expect(mixer.stopAmbience).toHaveBeenCalledOnce();
   });

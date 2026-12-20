@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, Unit, UnitType } from '@/core/types';
 import { PIRATE_STAGE_DEFINITIONS, composePirateFleet } from '@/systems/pirate-definitions';
@@ -47,7 +48,7 @@ describe('pirate fleet balance', () => {
     const contemporary: UnitType[] = ['galley', 'galley', 'trireme', 'trireme', 'trireme'];
     for (const [index, stage] of PIRATE_STAGE_DEFINITIONS.entries()) {
       const pirateStrength = UNIT_DEFINITIONS[stage.anchorHull].strength;
-      const counterStrength = UNIT_DEFINITIONS[contemporary[index]].strength;
+      const counterStrength = UNIT_DEFINITIONS[fixtureValue(contemporary[index])].strength;
       expect(pirateStrength, stage.anchorHull).toBeGreaterThan(counterStrength);
       expect(pirateStrength, stage.anchorHull).toBeLessThanOrEqual(counterStrength * 2);
     }
@@ -57,7 +58,7 @@ describe('pirate fleet balance', () => {
     const contemporary: UnitType[] = ['galley', 'galley', 'trireme', 'trireme', 'trireme'];
     for (const [index, stage] of PIRATE_STAGE_DEFINITIONS.entries()) {
       const counts = [11, 29, 47, 83, 131].map(seed =>
-        exchangeCount(stage.anchorHull, contemporary[index], seed, stage.stage),
+        exchangeCount(stage.anchorHull, fixtureValue(contemporary[index]), seed, stage.stage),
       );
       expect(Math.min(...counts), `${stage.anchorHull} minimum exchanges`).toBeGreaterThanOrEqual(2);
       expect(Math.max(...counts), `${stage.anchorHull} maximum exchanges`).toBeLessThanOrEqual(7);
@@ -71,9 +72,9 @@ describe('pirate fleet balance', () => {
         composePirateFleet(stageNumber, 'blockading', `late-${stageNumber}-${seed}`),
       );
       expect(fleets.some(fleet => new Set(fleet).size > 1)).toBe(true);
-      expect(fleets.some(fleet => fleet.some(hull => hull !== stage.anchorHull))).toBe(true);
+      expect(fleets.some(fleet => fleet.some(hull => hull !== fixtureValue(stage).anchorHull))).toBe(true);
       for (const fleet of fleets) {
-        const anchorStrength = UNIT_DEFINITIONS[stage.anchorHull].strength;
+        const anchorStrength = UNIT_DEFINITIONS[fixtureValue(stage).anchorHull].strength;
         expect(Math.max(...fleet.map(hull => UNIT_DEFINITIONS[hull].strength))).toBe(anchorStrength);
       }
     }

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
@@ -42,7 +43,7 @@ function makeState(options: {
       id: 'guard', type: 'spearman', owner: 'player', position: { q: 0, r: 0 },
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
-    state.civilizations.player.units = ['guard'];
+    fixtureValue(state.civilizations.player).units = ['guard'];
   }
   return state;
 }
@@ -55,10 +56,10 @@ describe('resolveUnitCityBombardment', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.cities.port.hp).toBe(80);
-    expect(result.state.units.cruiser.health).toBe(96);
-    expect(result.state.units.cruiser.hasActed).toBe(true);
-    expect(result.state.units.cruiser.movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.cities.port).hp).toBe(80);
+    expect(fixtureValue(result.state.units.cruiser).health).toBe(96);
+    expect(fixtureValue(result.state.units.cruiser).hasActed).toBe(true);
+    expect(fixtureValue(result.state.units.cruiser).movementPointsLeft).toBe(0);
     expect(result.batteryEvent).toMatchObject({ recipientCivId: 'player', damage: 4, source: 'ai' });
     // #974: the event carries the firing domain -- 'city:naval-bombarded' became a lie once
     // land and air units could bombard.
@@ -76,7 +77,7 @@ describe('resolveUnitCityBombardment', () => {
     });
 
     expect(result).toMatchObject({ ok: false, reason: 'no-damage' });
-    expect(result.state.units.cruiser.hasActed).toBe(false);
+    expect(fixtureValue(result.state.units.cruiser).hasActed).toBe(false);
   });
 
   it('never destroys a city, flooring it at 1 HP instead', () => {
@@ -86,7 +87,7 @@ describe('resolveUnitCityBombardment', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.cities.port.hp).toBe(1);
+    expect(fixtureValue(result.state.cities.port).hp).toBe(1);
   });
 
   // The per-turn cap exists because friendly stacking is uncapped: without it a stack of
@@ -99,7 +100,7 @@ describe('resolveUnitCityBombardment', () => {
       });
       expect(first.ok).toBe(true);
       if (!first.ok) return;
-      expect(first.state.cities.port.bombardment).toEqual({ turn: 30, hpLostThisTurn: 20 });
+      expect(fixtureValue(first.state.cities.port).bombardment).toEqual({ turn: 30, hpLostThisTurn: 20 });
       expect(first.hpLost).toBe(CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN);
 
       const second = resolveUnitCityBombardment(
@@ -107,7 +108,7 @@ describe('resolveUnitCityBombardment', () => {
           ...first.state,
           units: {
             ...first.state.units,
-            cruiser: { ...first.state.units.cruiser, hasActed: false, movementPointsLeft: 4 },
+            cruiser: { ...fixtureValue(first.state.units.cruiser), hasActed: false, movementPointsLeft: 4 },
           },
         },
         { attackerUnitId: 'cruiser', cityId: 'port', source: 'player' },
@@ -128,7 +129,7 @@ describe('resolveUnitCityBombardment', () => {
         turn: 31,
         units: {
           ...first.state.units,
-          cruiser: { ...first.state.units.cruiser, hasActed: false, movementPointsLeft: 4 },
+          cruiser: { ...fixtureValue(first.state.units.cruiser), hasActed: false, movementPointsLeft: 4 },
         },
       };
       const again = resolveUnitCityBombardment(nextTurn, {
@@ -140,7 +141,7 @@ describe('resolveUnitCityBombardment', () => {
       // The tally starts fresh rather than carrying turn 30's 20 forward. The shot itself is
       // slightly weaker than turn 30's because the ship took Battery counter-fire and damage
       // scales with health -- so this asserts the reset, not a hardcoded number.
-      expect(again.state.cities.port.bombardment).toEqual({ turn: 31, hpLostThisTurn: again.hpLost });
+      expect(fixtureValue(again.state.cities.port).bombardment).toEqual({ turn: 31, hpLostThisTurn: again.hpLost });
       expect(again.hpLost).toBeGreaterThan(0);
     });
   });
@@ -219,19 +220,19 @@ describe('resolveUnitCityBombardment', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.units.cruiser.experience).toBe(0);
+    expect(fixtureValue(result.state.units.cruiser).experience).toBe(0);
   });
 
   // #1198: the same carrier shape through the bombardment executor's own counter-fire kill.
   it('a carrier killed by counter-fire takes its based aircraft with it (#1198)', () => {
     const state = makeState({ attackerType: 'carrier', cityBuildings: ['walls'] });
-    state.units.cruiser = { ...state.units.cruiser, health: 1 };
+    state.units.cruiser = { ...fixtureValue(state.units.cruiser), health: 1 };
     (state.units as Record<string, unknown>).jet = {
       id: 'jet', type: 'biplane', owner: 'ai-1', position: { q: 1, r: 0 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       airBase: { kind: 'carrier', unitId: 'cruiser' },
     };
-    state.civilizations['ai-1'].units = ['cruiser', 'jet'];
+    fixtureValue(state.civilizations['ai-1']).units = ['cruiser', 'jet'];
 
     const result = resolveUnitCityBombardment(state, { attackerUnitId: 'cruiser', cityId: 'port', source: 'ai' });
 
@@ -240,12 +241,12 @@ describe('resolveUnitCityBombardment', () => {
     expect(result.attackerDied).toBe(true);
     expect(result.state.units.cruiser).toBeUndefined();
     expect(result.state.units.jet).toBeUndefined();
-    expect(result.state.civilizations['ai-1'].units).toEqual([]);
+    expect(fixtureValue(result.state.civilizations['ai-1']).units).toEqual([]);
   });
 
   it('a gene-therapy-ready bombardier survives lethal counter-fire at 1 HP', () => {
     const state = makeState({ cityBuildings: ['walls'] });
-    state.units.cruiser = { ...state.units.cruiser, health: 1, geneTherapyReady: true };
+    state.units.cruiser = { ...fixtureValue(state.units.cruiser), health: 1, geneTherapyReady: true };
 
     const result = resolveUnitCityBombardment(state, { attackerUnitId: 'cruiser', cityId: 'port', source: 'ai' });
 

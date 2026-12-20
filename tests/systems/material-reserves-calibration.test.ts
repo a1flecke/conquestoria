@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -35,7 +36,7 @@ function world(options: {
   progress?: number;
 }): { state: GameState; cityId: string } {
   const state = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: `material-calibration-${options.itemId}`, gameTitle: options.itemId });
-  const civ = state.civilizations.player;
+  const civ = fixtureValue(state.civilizations.player);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler');
   if (!settler) throw new Error('no settler');
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -82,13 +83,13 @@ function advance(state: GameState): GameState {
 
 function measureFunding(state: GameState, cityId: string, maxRounds = 8): { fundedRound: number | null; state: GameState; retained: boolean } {
   let current = state;
-  const initialProgress = current.cities[cityId].productionProgress;
+  const initialProgress = fixtureValue(current.cities[cityId]).productionProgress;
   let retained = true;
   for (let round = 1; round <= maxRounds; round++) {
     current = advance(current);
     const projection = getCityMaterialProjection(current, cityId);
     if (projection.funded) return { fundedRound: round, state: current, retained };
-    if (current.cities[cityId].productionProgress !== initialProgress && initialProgress > 0) retained = false;
+    if (fixtureValue(current.cities[cityId]).productionProgress !== initialProgress && initialProgress > 0) retained = false;
   }
   return { fundedRound: null, state: current, retained };
 }
@@ -204,8 +205,8 @@ describe('#1506 MR09 task 11 — measured pacing and fallback', () => {
     });
     const measured = measureFunding(state, cityId);
     expect(measured.fundedRound).toBeNull();
-    expect(measured.state.cities[cityId].productionProgress).toBe(23);
-    expect(measured.state.cities[cityId].productionQueue).toEqual(['swordsman']);
+    expect(fixtureValue(measured.state.cities[cityId]).productionProgress).toBe(23);
+    expect(fixtureValue(measured.state.cities[cityId]).productionQueue).toEqual(['swordsman']);
     expect(getReserveSuppliesRows(measured.state, 'player').find(row => row.resource === 'iron')?.extractionPerRound).toBe(0);
   });
 });

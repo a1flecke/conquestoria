@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { SCENARIOS } from '@/testing/scenarios';
 import { buildScenario } from '@/testing/scenario-builder';
@@ -18,7 +19,7 @@ describe('scenario loader contract', () => {
 
   it('every registered scenario builds without throwing', () => {
     for (const name of Object.keys(SCENARIOS)) {
-      expect(() => buildScenario(SCENARIOS[name]), `scenario "${name}"`).not.toThrow();
+      expect(() => buildScenario(fixtureValue(SCENARIOS[name])), `scenario "${name}"`).not.toThrow();
     }
   });
 

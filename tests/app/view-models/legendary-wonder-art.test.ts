@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -30,9 +31,9 @@ function readPng(path: string): PngInfo {
   return {
     width: buf.readUInt32BE(16),
     height: buf.readUInt32BE(20),
-    bitDepth: buf[24],
-    colourType: buf[25],
-    cornerAlpha: raw[1 + 3],
+    bitDepth: fixtureValue(buf[24]),
+    colourType: fixtureValue(buf[25]),
+    cornerAlpha: fixtureValue(raw[1 + 3]),
   };
 }
 

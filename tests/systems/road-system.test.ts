@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -169,8 +170,8 @@ describe('applyWorkerAction: build_road', () => {
     const result = applyWorkerAction(state(), 'worker-1', 'build_road');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.map.tiles['0,0'].roadTurnsLeft).toBe(2);
-    expect(result.state.map.tiles['0,0'].hasRoad).toBeFalsy();
+    expect(fixtureValue(result.state.map.tiles['0,0']).roadTurnsLeft).toBe(2);
+    expect(fixtureValue(result.state.map.tiles['0,0']).hasRoad).toBeFalsy();
     expect(result.chargesRemaining).toBe(1);
     expect(result.workerConsumed).toBe(false);
     expect(result.events).toEqual([{ type: 'road:started', payload: { unitId: 'worker-1', coord: { q: 0, r: 0 } } }]);
@@ -195,12 +196,12 @@ describe('applyWorkerAction: build_road', () => {
     bus.on('road:completed', () => { completedCount += 1; });
 
     let next = processImprovementTurns(s.state, bus);
-    expect(next.map.tiles['0,0'].hasRoad).toBeFalsy();
-    expect(next.map.tiles['0,0'].roadTurnsLeft).toBe(1);
+    expect(fixtureValue(next.map.tiles['0,0']).hasRoad).toBeFalsy();
+    expect(fixtureValue(next.map.tiles['0,0']).roadTurnsLeft).toBe(1);
     expect(completedCount).toBe(0);
 
     next = processImprovementTurns(next, bus);
-    expect(next.map.tiles['0,0'].hasRoad).toBe(true);
+    expect(fixtureValue(next.map.tiles['0,0']).hasRoad).toBe(true);
     expect(completedCount).toBe(1);
 
     // Steady-state scans must not re-fire the completion event.
@@ -215,21 +216,21 @@ describe('applyWorkerAction: build_road', () => {
     const started = applyWorkerAction(s, 'worker-1', 'build_road');
     expect(started.ok).toBe(true);
     if (!started.ok) return;
-    expect(started.state.map.tiles['0,0'].roadTurnsLeft).toBe(1);
+    expect(fixtureValue(started.state.map.tiles['0,0']).roadTurnsLeft).toBe(1);
 
     const bus = new EventBus();
     const next = processImprovementTurns(started.state, bus);
-    expect(next.map.tiles['0,0'].hasRoad).toBe(true);
+    expect(fixtureValue(next.map.tiles['0,0']).hasRoad).toBe(true);
   });
 
   it('clearCompletedWorkerTasksForRoad clears the worker task once the road finishes', () => {
     const s = applyWorkerAction(state(), 'worker-1', 'build_road');
     expect(s.ok).toBe(true);
     if (!s.ok) return;
-    const finishedTile = { ...s.state.map.tiles['0,0'], roadTurnsLeft: 0, hasRoad: true };
+    const finishedTile = { ...fixtureValue(s.state.map.tiles['0,0']), roadTurnsLeft: 0, hasRoad: true };
     const withFinishedTile = { ...s.state, map: { ...s.state.map, tiles: { ...s.state.map.tiles, '0,0': finishedTile } } };
     const cleared = clearCompletedWorkerTasksForRoad(withFinishedTile, { q: 0, r: 0 });
-    expect(cleared.units['worker-1'].workerTask).toBeUndefined();
+    expect(fixtureValue(cleared.units['worker-1']).workerTask).toBeUndefined();
   });
 });
 

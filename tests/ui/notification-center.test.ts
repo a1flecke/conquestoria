@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createNotificationCenter, toastDurationMs } from '@/ui/notification-center';
@@ -189,7 +190,7 @@ describe('notification center queue', () => {
     expect(document.body.textContent).toContain('A spy was caught.');
 
     const [executeButton] = [...document.querySelectorAll('button')].filter(b => b.textContent === 'Execute');
-    executeButton.click();
+    fixtureValue(executeButton).click();
 
     expect(execute).toHaveBeenCalledTimes(1);
     expect(release).not.toHaveBeenCalled();

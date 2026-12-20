@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 /**
  * #1220 — enqueueing production is one validated operation.
@@ -38,7 +39,7 @@ function setTerrain(state: GameState, coord: HexCoord, terrain: TerrainType): vo
 }
 
 function surround(state: GameState, terrain: TerrainType): GameState {
-  for (const neighbour of hexNeighbors(state.cities[CITY].position)) setTerrain(state, neighbour, terrain);
+  for (const neighbour of hexNeighbors(fixtureValue(state.cities[CITY]).position)) setTerrain(state, neighbour, terrain);
   return state;
 }
 
@@ -58,7 +59,7 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
       const result = enqueueCityProduction(state, CITY, id);
       expect(result.ok, id).toBe(offeredIds.has(id));
       if (result.ok) {
-        expect(result.state.cities[CITY].productionQueue).toEqual([id]);
+        expect(fixtureValue(result.state.cities[CITY]).productionQueue).toEqual([id]);
       } else {
         expect(result.reason, id).toBe('not-available');
         expect(result.state, `${id} must hand back the very same state`).toBe(state);
@@ -121,13 +122,13 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
 
     it('duplicate: a one-time building already in the queue; a unit may repeat; a consumed building may repeat', () => {
       const state = base();
-      const unit = getQueueableProductionForCity(state, CITY)!.units[0].type;
-      state.cities[CITY] = { ...state.cities[CITY], productionQueue: ['library', unit] };
+      const unit = fixtureValue(getQueueableProductionForCity(state, CITY)!.units[0]).type;
+      state.cities[CITY] = { ...fixtureValue(state.cities[CITY]), productionQueue: ['library', unit] };
       expect(reasonOf(state, 'library')).toBe('duplicate');
       expect(reasonOf(state, unit)).toBeNull();
       const warhead = BUILDINGS['warhead'];
       if (warhead?.consumedOnCompletion) {
-        state.cities[CITY] = { ...state.cities[CITY], productionQueue: ['warhead'] };
+        state.cities[CITY] = { ...fixtureValue(state.cities[CITY]), productionQueue: ['warhead'] };
         const again = enqueueCityProduction(state, CITY, 'warhead');
         if (!again.ok) expect(again.reason).not.toBe('duplicate');
       }
@@ -135,8 +136,8 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
 
     it('queue-full: four items is the limit, and the refusal leaves the queue untouched', () => {
       const state = base();
-      const unit = getQueueableProductionForCity(state, CITY)!.units[0].type;
-      state.cities[CITY] = { ...state.cities[CITY], productionQueue: [unit, unit, unit, unit] };
+      const unit = fixtureValue(getQueueableProductionForCity(state, CITY)!.units[0]).type;
+      state.cities[CITY] = { ...fixtureValue(state.cities[CITY]), productionQueue: [unit, unit, unit, unit] };
       const result = enqueueCityProduction(state, CITY, unit);
       expect(result.ok).toBe(false);
       expect(result.ok ? null : result.reason).toBe('queue-full');
@@ -161,9 +162,9 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
       project = getQueueableProductionForCity(state, CITY)!.buildings.find(b => b.nationalProject && b.uniquePerEmpire);
     }
     // A second city of the same civilization.
-    const second = { ...state.cities[CITY], id: 'city-second', name: 'city-second', position: { q: 4, r: 1 }, productionQueue: [], ownedTiles: [{ q: 4, r: 1 }] };
+    const second = { ...fixtureValue(state.cities[CITY]), id: 'city-second', name: 'city-second', position: { q: 4, r: 1 }, productionQueue: [], ownedTiles: [{ q: 4, r: 1 }] };
     state.cities['city-second'] = second;
-    state.civilizations.player.cities = [...state.civilizations.player.cities, 'city-second'];
+    fixtureValue(state.civilizations.player).cities = [...fixtureValue(state.civilizations.player).cities, 'city-second'];
     expect(project, 'the fixture must offer a unique national project for this test to mean anything').toBeDefined();
     if (!project) return;
     const queued = enqueueCityProduction(state, CITY, project.id);
@@ -196,12 +197,12 @@ describe('#1220 the panel, the recommendation and the AI go through the same lis
 
   // Rendering the full panel is the heavy part (a full tech tree is ~1.5s locally, several times that on a loaded
   // CI shard), so each scenario is its own test with a timeout sized for it rather than the 5s default.
-  const PANEL_SCENARIOS = [SCENARIOS[1], SCENARIOS[3]] as const; // withheld items exist / the most items offered
+  const PANEL_SCENARIOS = [fixtureValue(SCENARIOS[1]), fixtureValue(SCENARIOS[3])] as const; // withheld items exist / the most items offered
   it.each(PANEL_SCENARIOS)('the Build tab lists exactly the items enqueue accepts, and nothing it would refuse (%s)', (name, build) => {
     const state = build();
     const container = document.getElementById('panel-root')!;
     container.innerHTML = '';
-    createCityPanel(container, state.cities[CITY], state, {
+    createCityPanel(container, fixtureValue(state.cities[CITY]), state, {
       onBuild: () => {}, onOpenWonderPanel: () => {}, onClose: () => {},
     });
     const shown = [...container.querySelectorAll<HTMLElement>('.build-item')].map(el => el.dataset.itemId!);

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import type { GameMap, HexTile, MapScript } from '@/core/types';
@@ -16,7 +17,7 @@ import { createStartQualityIndex } from '@/systems/start-quality';
 
 /** Mixed workable land: food and production, as the start-quality floor requires (design 2026-11-25). */
 const MIXED_LAND = ['grassland', 'forest', 'hills', 'plains'] as const;
-const mixedLand = (q: number, r: number) => MIXED_LAND[(q * 7 + r * 13) % MIXED_LAND.length];
+const mixedLand = (q: number, r: number) => fixtureValue(MIXED_LAND[(q * 7 + r * 13) % MIXED_LAND.length]);
 
 const TERRAIN: Record<string, HexTile['terrain']> = {
   '~': 'ocean', c: 'coast', g: 'grassland', m: 'mountain',
@@ -24,14 +25,14 @@ const TERRAIN: Record<string, HexTile['terrain']> = {
 
 /** Rows are r = 0..; columns are q. '~' ocean, 'c' coast, 'g' grassland, 'm' mountain. */
 function mapFrom(rows: string[], wrapsHorizontally: boolean): GameMap {
-  const width = rows[0].length;
+  const width = fixtureValue(rows[0]).length;
   const tiles: GameMap['tiles'] = {};
   rows.forEach((row, r) => {
     expect(row.length).toBe(width);
     [...row].forEach((ch, q) => {
       tiles[`${q},${r}`] = {
         coord: { q, r },
-        terrain: TERRAIN[ch],
+        terrain: fixtureValue(TERRAIN[ch]),
         elevation: 'lowland',
         resource: null,
         improvement: 'none',
@@ -263,7 +264,7 @@ describe('placement never offers an unviable start (#1453)', () => {
     const positions = findStartPositions(map, ['a', 'b'], 'procedural', 'small', { seed: 'test' });
     const index = createStartViabilityIndex(map);
     expect(new Set(positions.map(hexKey)).size).toBe(2);
-    expect(getStartPositionDistance(map, positions[0], positions[1])).toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
+    expect(getStartPositionDistance(map, fixtureValue(positions[0]), fixtureValue(positions[1]))).toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
     expect(positions.every(position => index.isViable(position))).toBe(true);
   });
 });
@@ -379,7 +380,7 @@ describe('every generator path honours the contract (#1453)', () => {
           positions.forEach(position => expect(index.isViable(position), `${seed} ${hexKey(position)}`).toBe(true));
           for (let i = 0; i < positions.length; i++) {
             for (let j = i + 1; j < positions.length; j++) {
-              expect(getStartPositionDistance(state.map, positions[i], positions[j]))
+              expect(getStartPositionDistance(state.map, fixtureValue(positions[i]), fixtureValue(positions[j])))
                 .toBeGreaterThanOrEqual(MIN_MAJOR_CIV_START_DISTANCE);
             }
           }

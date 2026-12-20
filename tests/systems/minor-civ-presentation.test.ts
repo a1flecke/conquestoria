@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
@@ -27,8 +28,8 @@ describe('minor-civ-presentation', () => {
     const state = createNewGame(undefined, 'mc-present-color-privacy', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const hiddenPresentation = getMinorCivPresentationForPlayer(state, 'player', mcId);
-    const city = state.cities[state.minorCivs[mcId].cityId];
-    state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'fog';
+    const city = state.cities[fixtureValue(state.minorCivs[mcId]).cityId];
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
     const discoveredPresentation = getMinorCivPresentationForPlayer(state, 'player', mcId);
 
     expect(hiddenPresentation).toMatchObject({
@@ -42,8 +43,8 @@ describe('minor-civ-presentation', () => {
   it('uses the real name after the city tile is discovered', () => {
     const state = createNewGame(undefined, 'mc-present-discovered', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const city = state.cities[state.minorCivs[mcId].cityId];
-    state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'fog';
+    const city = state.cities[fixtureValue(state.minorCivs[mcId]).cityId];
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
 
     const presentation = getMinorCivPresentationForPlayer(state, 'player', mcId);
     expect(presentation.known).toBe(true);
@@ -56,13 +57,13 @@ describe('minor-civ-presentation', () => {
     state.minorCivLeagues!.leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
-        memberIds: [first, second].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
+        memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
       },
     };
 
-    expect(getMinorCivLeaguePresentationForPlayer(state, 'player', first)).toBeNull();
-    state.civilizations.player.visibility.tiles[hexKey(state.cities[state.minorCivs[first].cityId].position)] = 'fog';
-    const presentation = getMinorCivLeaguePresentationForPlayer(state, 'player', first);
+    expect(getMinorCivLeaguePresentationForPlayer(state, 'player', fixtureValue(first))).toBeNull();
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(first)]).cityId]).position)] = 'fog';
+    const presentation = getMinorCivLeaguePresentationForPlayer(state, 'player', fixtureValue(first));
 
     expect(presentation).toMatchObject({
       name: 'Amber Compact', charterLabel: 'Commerce charter', hasUnknownMembers: true,
@@ -70,7 +71,7 @@ describe('minor-civ-presentation', () => {
     expect(presentation!.knownMembers).toHaveLength(1);
     expect(presentation!.knownMembers[0]!.minorCivId).toBe(first);
     state.minorCivLeagues!.leagues['minor-compact-1']!.readiness = { kind: 'cooling', sinceTurn: state.turn };
-    expect(getMinorCivLeaguePresentationForPlayer(state, 'player', first)!.readinessLabel)
+    expect(getMinorCivLeaguePresentationForPlayer(state, 'player', fixtureValue(first))!.readinessLabel)
       .toBe('Tensions easing');
   });
 
@@ -79,29 +80,29 @@ describe('minor-civ-presentation', () => {
     const [first, second] = Object.keys(state.minorCivs);
     const playerCity = foundCity('player', { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[playerCity.id] = playerCity;
-    state.civilizations.player.cities.push(playerCity.id);
-    const memberCity = state.cities[state.minorCivs[first].cityId];
+    fixtureValue(state.civilizations.player).cities.push(playerCity.id);
+    const memberCity = state.cities[fixtureValue(state.minorCivs[fixtureValue(first)]).cityId];
     state.minorCivLeagues!.leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
-        memberIds: [first, second].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
+        memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
       },
     };
-    state.civilizations.player.visibility.tiles[hexKey(memberCity.position)] = 'fog';
-    state.civilizations.player.visibility.tiles[hexKey(state.cities[state.minorCivs[second].cityId].position)] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(memberCity).position)] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(second)]).cityId]).position)] = 'fog';
     state.marketplace!.tradeRoutes.push({
-      id: 'route-compact', fromCityId: playerCity.id, toCityId: memberCity.id,
+      id: 'route-compact', fromCityId: playerCity.id, toCityId: fixtureValue(memberCity).id,
       foreignCivId: first, goldPerTrip: 3, turnsPerTrip: 2,
     });
 
-    const presentation = getMinorCivLeaguePresentationForPlayer(state, 'player', first)!;
+    const presentation = getMinorCivLeaguePresentationForPlayer(state, 'player', fixtureValue(first))!;
     expect(presentation.knownMembers.find(member => member.minorCivId === first)?.connectedDetail)
       .toBe('Local priority: trade buildings');
     expect(presentation.knownMembers.find(member => member.minorCivId === second)?.connectedDetail)
       .toBeNull();
 
-    state.minorCivs[first].diplomacy.relationships.player = -26;
-    expect(getMinorCivLeaguePresentationForPlayer(state, 'player', first)!.knownMembers[0]?.connectedDetail)
+    fixtureValue(state.minorCivs[fixtureValue(first)]).diplomacy.relationships.player = -26;
+    expect(getMinorCivLeaguePresentationForPlayer(state, 'player', fixtureValue(first))!.knownMembers[0]?.connectedDetail)
       .toBeNull();
   });
 
@@ -111,10 +112,10 @@ describe('minor-civ-presentation', () => {
     before.minorCivLeagues!.leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
-        memberIds: [first, second].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
+        memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
       },
     };
-    before.civilizations.player.visibility.tiles[hexKey(before.cities[before.minorCivs[first].cityId].position)] = 'fog';
+    fixtureValue(before.civilizations.player).visibility.tiles[hexKey(fixtureValue(before.cities[fixtureValue(before.minorCivs[fixtureValue(first)]).cityId]).position)] = 'fog';
     const after = structuredClone(before);
     after.minorCivLeagues!.leagues['minor-compact-1']!.readiness = { kind: 'concern', sinceTurn: after.turn };
 
@@ -138,16 +139,16 @@ describe('minor-civ-presentation', () => {
     before.minorCivLeagues!.leagues = {
       'minor-compact-1': {
         id: 'minor-compact-1', nameKey: 'amber', charter: 'commerce',
-        memberIds: [first, second].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
+        memberIds: [fixtureValue(first), fixtureValue(second)].sort(), formedTurn: 20, readiness: { kind: 'quiet' },
       },
     };
-    before.civilizations.alice.visibility.tiles[hexKey(before.cities[before.minorCivs[first].cityId].position)] = 'fog';
-    before.civilizations.bob.visibility.tiles = {};
-    expect(getMinorCivLeaguePresentationForPlayer(before, 'alice', first)).not.toBeNull();
-    expect(getMinorCivLeaguePresentationForPlayer(before, 'bob', first)).toBeNull();
+    fixtureValue(before.civilizations.alice).visibility.tiles[hexKey(fixtureValue(before.cities[fixtureValue(before.minorCivs[fixtureValue(first)]).cityId]).position)] = 'fog';
+    fixtureValue(before.civilizations.bob).visibility.tiles = {};
+    expect(getMinorCivLeaguePresentationForPlayer(before, 'alice', fixtureValue(first))).not.toBeNull();
+    expect(getMinorCivLeaguePresentationForPlayer(before, 'bob', fixtureValue(first))).toBeNull();
     const after = structuredClone(before);
     after.minorCivLeagues!.leagues['minor-compact-1']!.readiness = { kind: 'concern', sinceTurn: after.turn };
-    expect(getMinorCivLeaguePresentationForPlayer(after, 'alice', first)?.readinessLabel).toBe('Concern reported');
+    expect(getMinorCivLeaguePresentationForPlayer(after, 'alice', fixtureValue(first))?.readinessLabel).toBe('Concern reported');
 
     expect(collectMinorCivLeagueNotices(before, after)).toEqual([{
       recipientCivId: 'alice',
@@ -182,8 +183,8 @@ describe('minor-civ-presentation', () => {
       ],
     }, 'mc-hotseat-privacy');
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const city = state.cities[state.minorCivs[mcId].cityId];
-    state.civilizations['player-1'].visibility.tiles[hexKey(city.position)] = 'fog';
+    const city = state.cities[fixtureValue(state.minorCivs[mcId]).cityId];
+    fixtureValue(state.civilizations['player-1']).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
 
     const discoveredMsg = formatMinorCivEventMessageForPlayer(state, 'player-1', mcId, 'guerrilla');
     const hiddenMsg = formatMinorCivEventMessageForPlayer(state, 'player-2', mcId, 'guerrilla');
@@ -213,7 +214,7 @@ describe('minor-civ-presentation', () => {
     const state = createNewGame(undefined, 'minor-economy-presentation-known', 'small');
     const minorCiv = Object.values(state.minorCivs)[0]!;
     const city = state.cities[minorCiv.cityId];
-    state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
     minorCiv.economy = {
       policy: 'defense',
       posture: 'mobilizing',
@@ -235,7 +236,7 @@ describe('minor-civ-presentation', () => {
     const state = createNewGame(undefined, 'minor-economy-presentation-cooled', 'small');
     const minorCiv = Object.values(state.minorCivs)[0]!;
     const city = state.cities[minorCiv.cityId];
-    state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
     minorCiv.regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',

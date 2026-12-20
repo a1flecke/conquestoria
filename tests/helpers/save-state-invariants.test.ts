@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -45,7 +46,7 @@ function stateWithPlayerCity(seed: string): { state: GameState; cityId: string }
   const settler = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
   const city = foundCity('player', settler.position, state.map, { nextUnitId: 999, nextCityId: 999, nextCampId: 999, nextQuestId: 999 });
   state.cities[city.id] = city;
-  state.civilizations.player.cities.push(city.id);
+  fixtureValue(state.civilizations.player).cities.push(city.id);
   return { state, cityId: city.id };
 }
 
@@ -56,39 +57,39 @@ describe('#1006 assertBilateralWar', () => {
 
   it('passes when a war is recorded on both sides', () => {
     const state = freshState('inv-war-bilateral');
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     expect(() => assertBilateralWar(state)).not.toThrow();
   });
 
   it('throws on a one-sided war', () => {
     const state = freshState('inv-war-onesided');
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
     expect(() => assertBilateralWar(state)).toThrow(/one-sided war.*player.*ai-1/s);
   });
 
   it('throws on a duplicated atWarWith entry', () => {
     const state = freshState('inv-war-dup');
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1', 'ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1', 'ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     expect(() => assertBilateralWar(state)).toThrow(/duplicate.*ai-1/s);
   });
 
   it('throws on a war with a major civ that does not exist', () => {
     const state = freshState('inv-war-ghost');
-    state.civilizations.player.diplomacy.atWarWith = ['ai-ghost'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-ghost'];
     expect(() => assertBilateralWar(state)).toThrow(/unknown major civ.*ai-ghost/s);
   });
 
   it('#995: does not flag a legitimate minor-civ (city-state) war id', () => {
     const state = freshState('inv-war-minor');
-    state.civilizations.player.diplomacy.atWarWith = ['mc-sparta'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['mc-sparta'];
     expect(() => assertBilateralWar(state)).not.toThrow();
   });
 
   it('throws on self-war', () => {
     const state = freshState('inv-war-self');
-    state.civilizations.player.diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['player'];
     expect(() => assertBilateralWar(state)).toThrow(/at war with itself.*player/s);
   });
 });
@@ -100,63 +101,63 @@ describe('#1006 assertCityRosters', () => {
 
   it('throws when a city is missing from its owner roster', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-missing');
-    state.civilizations.player.cities = state.civilizations.player.cities.filter(id => id !== cityId);
+    fixtureValue(state.civilizations.player).cities = fixtureValue(state.civilizations.player).cities.filter(id => id !== cityId);
     expect(() => assertCityRosters(state)).toThrow(/city .*not in .* roster/s);
   });
 
   it('throws when a civ roster names a city it does not own', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-wrongowner');
-    state.cities[cityId].owner = 'ai-2'; // player roster still names it, owner now ai-2
+    fixtureValue(state.cities[cityId]).owner = 'ai-2'; // player roster still names it, owner now ai-2
     expect(() => assertCityRosters(state)).toThrow(/its owner is "ai-2"/s);
   });
 
   it('throws when the same city id sits in two major civ rosters', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-tworoosters');
-    state.civilizations['ai-1'].cities.push(cityId); // owned by player, also rostered by ai-1
+    fixtureValue(state.civilizations['ai-1']).cities.push(cityId); // owned by player, also rostered by ai-1
     expect(() => assertCityRosters(state)).toThrow(/ai-1.*its owner is "player"/s);
   });
 
   it('throws when a civ roster lists the same city id twice', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-duplicate');
-    state.civilizations.player.cities.push(cityId);
+    fixtureValue(state.civilizations.player).cities.push(cityId);
     expect(() => assertCityRosters(state)).toThrow(/player.*more than once/s);
   });
 
   it('throws when a major-owned city names an owner civ that does not exist', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-ghostowner');
-    state.cities[cityId].owner = 'ai-ghost';
-    state.civilizations.player.cities = state.civilizations.player.cities.filter(id => id !== cityId);
+    fixtureValue(state.cities[cityId]).owner = 'ai-ghost';
+    fixtureValue(state.civilizations.player).cities = fixtureValue(state.civilizations.player).cities.filter(id => id !== cityId);
     expect(() => assertCityRosters(state)).toThrow(/city .*neither a civilization nor a minor civ/s);
   });
 
   it('throws when a barbarian-owned city has no roster to belong to', () => {
     const { state, cityId } = stateWithPlayerCity('inv-city-barbarian');
-    state.cities[cityId].owner = 'barbarian';
-    state.civilizations.player.cities = state.civilizations.player.cities.filter(id => id !== cityId);
+    fixtureValue(state.cities[cityId]).owner = 'barbarian';
+    fixtureValue(state.civilizations.player).cities = fixtureValue(state.civilizations.player).cities.filter(id => id !== cityId);
     expect(() => assertCityRosters(state)).toThrow(/city .*neither a civilization nor a minor civ/s);
   });
 
   it('throws when a minor-civ-owned city is also listed in a major civ roster', () => {
     const state = freshState('inv-city-minor-in-major');
-    const minorCityId = Object.keys(state.cities).find(id => state.cities[id].owner.startsWith('mc-'))!;
-    state.civilizations.player.cities.push(minorCityId);
+    const minorCityId = Object.keys(state.cities).find(id => fixtureValue(state.cities[id]).owner.startsWith('mc-'))!;
+    fixtureValue(state.civilizations.player).cities.push(minorCityId);
     expect(() => assertCityRosters(state)).toThrow(new RegExp(`${minorCityId}.*its owner is`, 's'));
   });
 
   it('throws when a minor civ cityId disagrees with the city owner', () => {
     const state = freshState('inv-city-minor-mismatch');
-    const mcId = Object.keys(state.minorCivs).find(id => !state.minorCivs[id].isDestroyed)!;
-    const otherCityId = Object.keys(state.cities).find(id => state.cities[id].owner !== mcId)!;
-    state.minorCivs[mcId].cityId = otherCityId;
+    const mcId = Object.keys(state.minorCivs).find(id => !fixtureValue(state.minorCivs[id]).isDestroyed)!;
+    const otherCityId = Object.keys(state.cities).find(id => fixtureValue(state.cities[id]).owner !== mcId)!;
+    fixtureValue(state.minorCivs[mcId]).cityId = otherCityId;
     expect(() => assertCityRosters(state)).toThrow(new RegExp(`minor civ "${mcId}" names city`, 's'));
   });
 
   it('accepts a destroyed minor civ whose city is gone', () => {
     const state = freshState('inv-city-minor-destroyed');
     const mcId = Object.keys(state.minorCivs)[0];
-    const mcCityId = state.minorCivs[mcId].cityId;
+    const mcCityId = fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId;
     delete state.cities[mcCityId];
-    state.minorCivs[mcId].isDestroyed = true;
+    fixtureValue(state.minorCivs[fixtureValue(mcId)]).isDestroyed = true;
     expect(() => assertCityRosters(state)).not.toThrow();
   });
 
@@ -165,16 +166,16 @@ describe('#1006 assertCityRosters', () => {
     // minor destroyed; the stale cityId pointer is historical, not corruption.
     const state = freshState('inv-city-minor-absorbed');
     const mcId = Object.keys(state.minorCivs)[0];
-    const mcCityId = state.minorCivs[mcId].cityId;
-    state.cities[mcCityId].owner = 'player';
-    state.civilizations.player.cities.push(mcCityId);
-    state.minorCivs[mcId].isDestroyed = true;
+    const mcCityId = fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId;
+    fixtureValue(state.cities[mcCityId]).owner = 'player';
+    fixtureValue(state.civilizations.player).cities.push(mcCityId);
+    fixtureValue(state.minorCivs[fixtureValue(mcId)]).isDestroyed = true;
     expect(() => assertCityRosters(state)).not.toThrow();
   });
 
   it('throws when a civ roster names a nonexistent city', () => {
     const state = freshState('inv-city-ghost');
-    state.civilizations.player.cities.push('city-ghost');
+    fixtureValue(state.civilizations.player).cities.push('city-ghost');
     expect(() => assertCityRosters(state)).toThrow(/city-ghost.* does not exist/s);
   });
 
@@ -194,46 +195,46 @@ describe('#1006 assertUnitRosters', () => {
   it('throws when a unit is missing from its owner roster', () => {
     const state = freshState('inv-unit-missing');
     const unitId = Object.keys(state.units)[0];
-    const owner = state.units[unitId].owner;
-    state.civilizations[owner].units = state.civilizations[owner].units.filter(id => id !== unitId);
+    const owner = fixtureValue(state.units[fixtureValue(unitId)]).owner;
+    fixtureValue(state.civilizations[owner]).units = fixtureValue(state.civilizations[owner]).units.filter(id => id !== unitId);
     expect(() => assertUnitRosters(state)).toThrow(/unit .*not in .* roster/s);
   });
 
   it('throws when a civ roster names a nonexistent unit', () => {
     const state = freshState('inv-unit-ghost');
-    state.civilizations.player.units.push('unit-ghost');
+    fixtureValue(state.civilizations.player).units.push('unit-ghost');
     expect(() => assertUnitRosters(state)).toThrow(/unit-ghost.* does not exist/s);
   });
 
   it('ignores non-roster owners like barbarian/pirate/beasts', () => {
     const state = freshState('inv-unit-nonmajor');
-    const unitId = state.civilizations.player.units[0];
-    state.units[unitId] = { ...state.units[unitId], owner: 'barbarian' };
-    state.civilizations.player.units = state.civilizations.player.units.filter(id => id !== unitId);
+    const unitId = fixtureValue(state.civilizations.player).units[0];
+    state.units[fixtureValue(unitId)] = { ...fixtureValue(state.units[fixtureValue(unitId)]), owner: 'barbarian' };
+    fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== unitId);
     expect(() => assertUnitRosters(state)).not.toThrow();
   });
 
   it('checks minor-civ unit rosters too', () => {
     const state = freshState('inv-unit-minor');
     const mcId = Object.keys(state.minorCivs)[0];
-    state.minorCivs[mcId].units.push('unit-mc-ghost');
+    fixtureValue(state.minorCivs[fixtureValue(mcId)]).units.push('unit-mc-ghost');
     expect(() => assertUnitRosters(state)).toThrow(/unit-mc-ghost.* does not exist/s);
   });
 
   it('throws when a major civ roster lists the same unit id twice', () => {
     const state = freshState('inv-unit-duplicate-major');
-    const unitId = state.civilizations.player.units[0];
-    state.civilizations.player.units.push(unitId);
+    const unitId = fixtureValue(state.civilizations.player).units[0];
+    fixtureValue(state.civilizations.player).units.push(fixtureValue(unitId));
     expect(() => assertUnitRosters(state)).toThrow(new RegExp(`${unitId}.*more than once`));
   });
 
   it('throws when a minor civ roster lists the same unit id twice', () => {
     const state = freshState('inv-unit-duplicate-minor');
-    const unitId = state.civilizations.player.units[0];
+    const unitId = fixtureValue(state.civilizations.player).units[0];
     const mcId = Object.keys(state.minorCivs)[0];
-    state.units[unitId] = { ...state.units[unitId], owner: mcId };
-    state.civilizations.player.units = state.civilizations.player.units.filter(id => id !== unitId);
-    state.minorCivs[mcId].units.push(unitId, unitId);
+    state.units[fixtureValue(unitId)] = { ...fixtureValue(state.units[fixtureValue(unitId)]), owner: fixtureValue(mcId) };
+    fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== unitId);
+    fixtureValue(state.minorCivs[fixtureValue(mcId)]).units.push(fixtureValue(unitId), fixtureValue(unitId));
     expect(() => assertUnitRosters(state)).toThrow(new RegExp(`${unitId}.*more than once`));
   });
 });
@@ -255,7 +256,7 @@ function loadedTransportState(seed: string): {
       position: { ...anchor.position }, transportId: undefined, cargoUnitIds: undefined,
       ...extra,
     };
-    state.civilizations.player.units.push(id);
+    fixtureValue(state.civilizations.player).units.push(id);
   };
   mk('unit-ship', 'transport', { cargoUnitIds: ['unit-cargo'] });
   mk('unit-cargo', 'warrior', { transportId: 'unit-ship' });
@@ -276,32 +277,32 @@ describe('#1000 assertCargoReciprocity', () => {
 
   it('throws when a transport lists cargo that does not point back', () => {
     const { state, cargoId } = loadedTransportState('inv-cargo-oneway');
-    state.units[cargoId] = { ...state.units[cargoId], transportId: undefined };
+    state.units[cargoId] = { ...fixtureValue(state.units[cargoId]), transportId: undefined };
     expect(() => assertCargoReciprocity(state)).toThrow(/does not point back|transportId/s);
   });
 
   it('throws when cargo names a transport that does not exist', () => {
     const state = freshState('inv-cargo-ghostship');
     const b = Object.keys(state.units)[0];
-    state.units[b] = { ...state.units[b], transportId: 'unit-ghostship' };
+    state.units[fixtureValue(b)] = { ...fixtureValue(state.units[fixtureValue(b)]), transportId: 'unit-ghostship' };
     expect(() => assertCargoReciprocity(state)).toThrow(/unit-ghostship.* does not exist/s);
   });
 
   it('throws when a transport lists a nonexistent cargo unit', () => {
     const { state, shipId } = loadedTransportState('inv-cargo-ghostcargo');
-    state.units[shipId] = { ...state.units[shipId], cargoUnitIds: ['unit-ghostcargo'] };
+    state.units[shipId] = { ...fixtureValue(state.units[shipId]), cargoUnitIds: ['unit-ghostcargo'] };
     expect(() => assertCargoReciprocity(state)).toThrow(/unit-ghostcargo.* does not exist/s);
   });
 
   it('throws when a non-transport unit carries a cargo manifest', () => {
     const { state, shipId } = loadedTransportState('inv-cargo-nontransport');
-    state.units[shipId] = { ...state.units[shipId], type: 'warrior' };
+    state.units[shipId] = { ...fixtureValue(state.units[shipId]), type: 'warrior' };
     expect(() => assertCargoReciprocity(state)).toThrow(/is not a naval transport/s);
   });
 
   it('throws when cargo is owned by a different civ than its transport', () => {
     const { state, cargoId } = loadedTransportState('inv-cargo-owner');
-    state.units[cargoId] = { ...state.units[cargoId], owner: 'ai-1' };
+    state.units[cargoId] = { ...fixtureValue(state.units[cargoId]), owner: 'ai-1' };
     expect(() => assertCargoReciprocity(state)).toThrow(/owned by ai-1/s);
   });
 
@@ -309,15 +310,15 @@ describe('#1000 assertCargoReciprocity', () => {
     const { state, shipId, cargoId, cargo2Id, cargo3Id } = loadedTransportState('inv-cargo-capacity');
     // transport capacity is 2; three size-1 land units overfill it.
     for (const id of [cargo2Id, cargo3Id]) {
-      state.units[id] = { ...state.units[id], transportId: shipId };
+      state.units[id] = { ...fixtureValue(state.units[id]), transportId: shipId };
     }
-    state.units[shipId] = { ...state.units[shipId], cargoUnitIds: [cargoId, cargo2Id, cargo3Id] };
+    state.units[shipId] = { ...fixtureValue(state.units[shipId]), cargoUnitIds: [cargoId, cargo2Id, cargo3Id] };
     expect(() => assertCargoReciprocity(state)).toThrow(/over its capacity/s);
   });
 
   it('throws when the same unit is listed by two transports', () => {
     const { state, cargoId, cargo2Id } = loadedTransportState('inv-cargo-twoships');
-    state.units[cargo2Id] = { ...state.units[cargo2Id], type: 'transport', cargoUnitIds: [cargoId] };
+    state.units[cargo2Id] = { ...fixtureValue(state.units[cargo2Id]), type: 'transport', cargoUnitIds: [cargoId] };
     // cargo still points at ship 1; ship 2 also lists it
     expect(() => assertCargoReciprocity(state)).toThrow(/listed by two transports/s);
   });
@@ -325,19 +326,19 @@ describe('#1000 assertCargoReciprocity', () => {
   it('throws when cargo has drifted off its transport tile', () => {
     const { state, cargoId } = loadedTransportState('inv-cargo-drift');
     const c = state.units[cargoId];
-    state.units[cargoId] = { ...c, position: { q: c.position.q + 3, r: c.position.r } };
+    state.units[cargoId] = { ...fixtureValue(c), position: { q: fixtureValue(c).position.q + 3, r: fixtureValue(c).position.r } };
     expect(() => assertCargoReciprocity(state)).toThrow(/its transport .* is at/s);
   });
 
   it('throws when a transport is carried as cargo by another transport', () => {
     const { state, cargoId } = loadedTransportState('inv-cargo-nested');
-    state.units[cargoId] = { ...state.units[cargoId], type: 'transport' };
+    state.units[cargoId] = { ...fixtureValue(state.units[cargoId]), type: 'transport' };
     expect(() => assertCargoReciprocity(state)).toThrow(/carries another transport/s);
   });
 
   it('reports an unknown-type cargo cleanly instead of throwing a raw TypeError', () => {
     const { state, cargoId } = loadedTransportState('inv-cargo-badtype');
-    state.units[cargoId] = { ...state.units[cargoId], type: 'not_a_real_unit' as GameState['units'][string]['type'] };
+    state.units[cargoId] = { ...fixtureValue(state.units[cargoId]), type: 'not_a_real_unit' as GameState['units'][string]['type'] };
     expect(() => assertCargoReciprocity(state)).toThrow(/cargo-reciprocity invariant violated/s);
     expect(() => assertCargoReciprocity(state)).toThrow(/of unknown type "not_a_real_unit"/s);
   });
@@ -351,22 +352,22 @@ function carrierAirState(seed: string, count: number): { state: GameState; carri
   const state = freshState(seed);
   const playerUnits = Object.values(state.units).filter(u => u.owner === 'player');
   const carrier = playerUnits[0];
-  state.units[carrier.id] = { ...carrier, type: 'carrier' };
+  state.units[fixtureValue(carrier).id] = { ...fixtureValue(carrier), type: 'carrier' };
   const aircraftIds: string[] = [];
   for (let i = 0; i < count; i++) {
     const id = `unit-air-${i}`;
     state.units[id] = {
-      ...playerUnits[1],
+      ...fixtureValue(playerUnits[1]),
       id,
       type: 'biplane',
       owner: 'player',
-      position: { ...carrier.position },
-      airBase: { kind: 'carrier', unitId: carrier.id },
+      position: { ...fixtureValue(carrier).position },
+      airBase: { kind: 'carrier', unitId: fixtureValue(carrier).id },
     };
-    state.civilizations.player.units.push(id);
+    fixtureValue(state.civilizations.player).units.push(id);
     aircraftIds.push(id);
   }
-  return { state, carrierId: carrier.id, aircraftIds };
+  return { state, carrierId: fixtureValue(carrier).id, aircraftIds };
 }
 
 describe('#1000 assertAirBaseIntegrity', () => {
@@ -381,39 +382,39 @@ describe('#1000 assertAirBaseIntegrity', () => {
 
   it('passes for aircraft based at a friendly city with an airfield', () => {
     const { state, cityId } = stateWithPlayerCity('inv-air-city-ok');
-    state.cities[cityId] = { ...state.cities[cityId], buildings: [...state.cities[cityId].buildings, 'airfield'] };
+    state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), buildings: [...fixtureValue(state.cities[cityId]).buildings, 'airfield'] };
     const src = Object.values(state.units).find(u => u.owner === 'player')!;
     state.units['unit-city-air'] = {
-      ...src, id: 'unit-city-air', type: 'biplane', position: { ...state.cities[cityId].position },
+      ...src, id: 'unit-city-air', type: 'biplane', position: { ...fixtureValue(state.cities[cityId]).position },
       airBase: { kind: 'city', cityId },
     };
-    state.civilizations.player.units.push('unit-city-air');
+    fixtureValue(state.civilizations.player).units.push('unit-city-air');
     expect(() => assertAirBaseIntegrity(state)).not.toThrow();
   });
 
   it('throws when the carrier host does not exist', () => {
     const { state, carrierId, aircraftIds } = carrierAirState('inv-air-ghost-carrier', 1);
     delete state.units[carrierId];
-    state.civilizations.player.units = state.civilizations.player.units.filter(id => id !== carrierId);
+    fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== carrierId);
     expect(() => assertAirBaseIntegrity(state)).toThrow(new RegExp(`${aircraftIds[0]}.* does not exist`, 's'));
   });
 
   it('throws when the air-base host is not a carrier-capable hull', () => {
     const { state, carrierId } = carrierAirState('inv-air-noncarrier', 1);
-    state.units[carrierId] = { ...state.units[carrierId], type: 'destroyer' };
+    state.units[carrierId] = { ...fixtureValue(state.units[carrierId]), type: 'destroyer' };
     expect(() => assertAirBaseIntegrity(state)).toThrow(/is not a carrier-capable hull/s);
   });
 
   it('throws when an aircraft and its carrier have different owners', () => {
     const { state, carrierId } = carrierAirState('inv-air-owner', 1);
-    state.units[carrierId] = { ...state.units[carrierId], owner: 'ai-1' };
+    state.units[carrierId] = { ...fixtureValue(state.units[carrierId]), owner: 'ai-1' };
     expect(() => assertAirBaseIntegrity(state)).toThrow(/is based on carrier .* owned by ai-1/s);
   });
 
   it('throws when an aircraft has drifted off its carrier tile', () => {
     const { state, aircraftIds } = carrierAirState('inv-air-drift', 1);
-    const a = state.units[aircraftIds[0]];
-    state.units[aircraftIds[0]] = { ...a, position: { q: a.position.q + 2, r: a.position.r } };
+    const a = state.units[fixtureValue(aircraftIds[0])];
+    state.units[fixtureValue(aircraftIds[0])] = { ...fixtureValue(a), position: { q: fixtureValue(a).position.q + 2, r: fixtureValue(a).position.r } };
     expect(() => assertAirBaseIntegrity(state)).toThrow(/but its carrier .* is at/s);
   });
 
@@ -426,7 +427,7 @@ describe('#1000 assertAirBaseIntegrity', () => {
     const state = freshState('inv-air-ghost-city');
     const src = Object.values(state.units).find(u => u.owner === 'player')!;
     state.units['unit-air-nocity'] = { ...src, id: 'unit-air-nocity', type: 'biplane', airBase: { kind: 'city', cityId: 'city-ghost' } };
-    state.civilizations.player.units.push('unit-air-nocity');
+    fixtureValue(state.civilizations.player).units.push('unit-air-nocity');
     expect(() => assertAirBaseIntegrity(state)).toThrow(/city "city-ghost" which does not exist/s);
   });
 
@@ -434,7 +435,7 @@ describe('#1000 assertAirBaseIntegrity', () => {
     // host type is real (destroyer) → getAirBaseCapacity is safe; the `continue`
     // still matters for a garbage type, which this asserts stays an InvariantError.
     const { state, carrierId } = carrierAirState('inv-air-garbagehull', 1);
-    state.units[carrierId] = { ...state.units[carrierId], type: 'not_a_real_hull' as GameState['units'][string]['type'] };
+    state.units[carrierId] = { ...fixtureValue(state.units[carrierId]), type: 'not_a_real_hull' as GameState['units'][string]['type'] };
     expect(() => assertAirBaseIntegrity(state)).toThrow(/air-base-integrity invariant violated/s);
     expect(() => assertAirBaseIntegrity(state)).toThrow(/is not a carrier-capable hull/s);
   });
@@ -443,7 +444,7 @@ describe('#1000 assertAirBaseIntegrity', () => {
     const state = freshState('inv-air-malformed');
     const src = Object.values(state.units).find(u => u.owner === 'player')!;
     state.units['unit-air-null'] = { ...src, id: 'unit-air-null', type: 'biplane' };
-    state.civilizations.player.units.push('unit-air-null');
+    fixtureValue(state.civilizations.player).units.push('unit-air-null');
     (state.units['unit-air-null'] as { airBase: unknown }).airBase = null;
     expect(() => assertAirBaseIntegrity(state)).toThrow(/malformed air base value/s);
   });
@@ -456,63 +457,63 @@ describe('#1003 assertVassalageReciprocity', () => {
 
   it('passes for a correctly reciprocal vassal pair', () => {
     const state = freshState('inv-vassal-bilateral');
-    state.civilizations.player.diplomacy.vassalage.overlord = 'ai-1';
-    state.civilizations['ai-1'].diplomacy.vassalage.vassals = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
+    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player'];
     expect(() => assertVassalageReciprocity(state)).not.toThrow();
   });
 
   it('throws on a one-sided overlord (vassal claims an overlord that does not list it back)', () => {
     const state = freshState('inv-vassal-onesided-overlord');
-    state.civilizations.player.diplomacy.vassalage.overlord = 'ai-1';
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
     expect(() => assertVassalageReciprocity(state)).toThrow(/does not list "player" as a vassal/s);
   });
 
   it('throws on a one-sided vassal (overlord claims a vassal that does not name it back)', () => {
     const state = freshState('inv-vassal-onesided-vassal');
-    state.civilizations['ai-1'].diplomacy.vassalage.vassals = ['player'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player'];
     expect(() => assertVassalageReciprocity(state)).toThrow(/does not have "ai-1" as its overlord/s);
   });
 
   it('throws on self-vassalage', () => {
     const state = freshState('inv-vassal-self');
-    state.civilizations.player.diplomacy.vassalage.overlord = 'player';
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'player';
     expect(() => assertVassalageReciprocity(state)).toThrow(/is its own overlord/s);
   });
 
   it('throws when an overlord itself has an overlord (vassal-of-a-vassal, not a depth-1 star)', () => {
     const state = freshState('inv-vassal-chain');
-    state.civilizations.player.diplomacy.vassalage.overlord = 'ai-1';
-    state.civilizations['ai-1'].diplomacy.vassalage.vassals = ['player'];
-    state.civilizations['ai-1'].diplomacy.vassalage.overlord = 'ai-2';
-    state.civilizations['ai-2'].diplomacy.vassalage.vassals = ['ai-1'];
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
+    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.overlord = 'ai-2';
+    fixtureValue(state.civilizations['ai-2']).diplomacy.vassalage.vassals = ['ai-1'];
     expect(() => assertVassalageReciprocity(state)).toThrow(/"ai-1" is an overlord of "player" but itself has an overlord \("ai-2"\)/s);
   });
 
   it('throws when a vassal has vassals of its own', () => {
     const state = freshState('inv-vassal-hasvassals');
-    state.civilizations.player.diplomacy.vassalage.overlord = 'ai-1';
-    state.civilizations['ai-1'].diplomacy.vassalage.vassals = ['player'];
-    state.civilizations.player.diplomacy.vassalage.vassals = ['ai-2'];
-    state.civilizations['ai-2'].diplomacy.vassalage.overlord = 'player';
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
+    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.vassals = ['ai-2'];
+    fixtureValue(state.civilizations['ai-2']).diplomacy.vassalage.overlord = 'player';
     expect(() => assertVassalageReciprocity(state)).toThrow(/"player" is a vassal of "ai-1" but itself has vassals: ai-2/s);
   });
 
   it('throws when overlord is an unknown civ id', () => {
     const state = freshState('inv-vassal-ghost-overlord');
-    state.civilizations.player.diplomacy.vassalage.overlord = 'ai-ghost';
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-ghost';
     expect(() => assertVassalageReciprocity(state)).toThrow(/unknown civ "ai-ghost"/s);
   });
 
   it('throws when the vassals list names an unknown civ id', () => {
     const state = freshState('inv-vassal-ghost-vassal');
-    state.civilizations['ai-1'].diplomacy.vassalage.vassals = ['ai-ghost'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['ai-ghost'];
     expect(() => assertVassalageReciprocity(state)).toThrow(/unknown civ "ai-ghost"/s);
   });
 
   it('throws on a duplicated vassal entry', () => {
     const state = freshState('inv-vassal-dup');
-    state.civilizations['ai-1'].diplomacy.vassalage.vassals = ['player', 'player'];
-    state.civilizations.player.diplomacy.vassalage.overlord = 'ai-1';
+    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.vassals = ['player', 'player'];
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'ai-1';
     expect(() => assertVassalageReciprocity(state)).toThrow(/duplicate vassal entry "player"/s);
   });
 });
@@ -524,59 +525,59 @@ describe('#1003 assertTreatyReciprocity', () => {
 
   it('passes for a correctly reciprocal treaty pair', () => {
     const state = freshState('inv-treaty-bilateral');
-    state.civilizations.player.diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
-    state.civilizations['ai-1'].diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).not.toThrow();
   });
 
   it('throws on a one-sided treaty', () => {
     const state = freshState('inv-treaty-onesided');
-    state.civilizations.player.diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/"ai-1" has no matching alliance treaty back to "player"/s);
   });
 
   it('throws when the two sides disagree on treaty type', () => {
     const state = freshState('inv-treaty-mismatch');
-    state.civilizations.player.diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
-    state.civilizations['ai-1'].diplomacy.treaties = [{ type: 'trade_agreement', civA: 'ai-1', civB: 'player', turnsRemaining: -1, goldPerTurn: 2 }];
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [{ type: 'trade_agreement', civA: 'ai-1', civB: 'player', turnsRemaining: -1, goldPerTurn: 2 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/"ai-1" has no matching alliance treaty back to "player"/s);
   });
 
   it('throws on a self-treaty', () => {
     const state = freshState('inv-treaty-self');
-    state.civilizations.player.diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'player', turnsRemaining: -1 }];
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'player', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/treaty with itself/s);
   });
 
   it('throws when a treaty names an unknown civ id', () => {
     const state = freshState('inv-treaty-ghost');
-    state.civilizations.player.diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-ghost', turnsRemaining: -1 }];
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'player', civB: 'ai-ghost', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/unknown civ "ai-ghost"/s);
   });
 
   it('throws when a treaty record does not carry its own owner as civA', () => {
     const state = freshState('inv-treaty-wrongcivA');
-    state.civilizations.player.diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/"player" holds a treaty record whose civA is "ai-1", not itself/s);
   });
 
   it('throws on a duplicated same-type treaty with the same partner', () => {
     const state = freshState('inv-treaty-dup');
-    state.civilizations.player.diplomacy.treaties = [
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [
       { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 },
       { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 },
     ];
-    state.civilizations['ai-1'].diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [{ type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 }];
     expect(() => assertTreatyReciprocity(state)).toThrow(/duplicate alliance treaty with "ai-1"/s);
   });
 
   it('allows two different-type treaties with the same partner', () => {
     const state = freshState('inv-treaty-multitype');
-    state.civilizations.player.diplomacy.treaties = [
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [
       { type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 },
       { type: 'trade_agreement', civA: 'player', civB: 'ai-1', turnsRemaining: -1, goldPerTurn: 2 },
     ];
-    state.civilizations['ai-1'].diplomacy.treaties = [
+    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [
       { type: 'alliance', civA: 'ai-1', civB: 'player', turnsRemaining: -1 },
       { type: 'trade_agreement', civA: 'ai-1', civB: 'player', turnsRemaining: -1, goldPerTurn: 2 },
     ];
@@ -591,30 +592,30 @@ describe('#1006 assertNoEliminatedCivEntities', () => {
 
   it('throws when an eliminated civ still owns a city', () => {
     const state = freshState('inv-elim-city');
-    state.civilizations['ai-1'].isEliminated = true;
+    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
     // ai-1 still has its starting-derived cities/units from createNewGame's first turn?
     // createNewGame gives settlers, not cities, so give it one explicitly.
     const cityId = Object.keys(state.cities)[0];
-    state.cities[cityId] = { ...state.cities[cityId], owner: 'ai-1' };
-    state.civilizations['ai-1'].cities = [cityId];
+    state.cities[fixtureValue(cityId)] = { ...fixtureValue(state.cities[fixtureValue(cityId)]), owner: 'ai-1' };
+    fixtureValue(state.civilizations['ai-1']).cities = [fixtureValue(cityId)];
     expect(() => assertNoEliminatedCivEntities(state)).toThrow(/\[cities\] city .* is still owned by eliminated civ "ai-1"/s);
   });
 
   it('throws when an eliminated civ still owns a unit', () => {
     const state = freshState('inv-elim-unit');
-    state.civilizations['ai-1'].isEliminated = true;
+    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
     expect(() => assertNoEliminatedCivEntities(state)).toThrow(/\[units\] unit .* is still owned by eliminated civ "ai-1"/s);
   });
 
   it('throws when another civ is still at war with an eliminated civ', () => {
     const state = freshState('inv-elim-war');
     // Strip ai-1's entities so the only complaint is the dangling war.
-    for (const id of state.civilizations['ai-1'].units) delete state.units[id];
-    state.civilizations['ai-1'].units = [];
-    state.civilizations['ai-1'].cities = [];
-    state.civilizations['ai-1'].isEliminated = true;
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    for (const id of fixtureValue(state.civilizations['ai-1']).units) delete state.units[id];
+    fixtureValue(state.civilizations['ai-1']).units = [];
+    fixtureValue(state.civilizations['ai-1']).cities = [];
+    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     expect(() => assertNoEliminatedCivEntities(state)).toThrow(/still at war with eliminated civ "ai-1"/s);
   });
 });
@@ -1027,7 +1028,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     const aiSettler = Object.values(state.units).find(u => u.owner === 'ai-1' && u.type === 'settler')!;
     const city = foundCity('ai-1', aiSettler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations['ai-1'].cities.push(city.id);
+    fixtureValue(state.civilizations['ai-1']).cities.push(city.id);
 
     const intruder = createUnit('warrior', 'player', city.position, state.idCounters);
     state.units[intruder.id] = intruder;
@@ -1038,7 +1039,7 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
   it('does not throw when a unit garrisons its own city', () => {
     const { state, cityId } = stateWithPlayerCity('occ-own-city');
     const city = state.cities[cityId];
-    const garrison = createUnit('warrior', 'player', city.position, state.idCounters);
+    const garrison = createUnit('warrior', 'player', fixtureValue(city).position, state.idCounters);
     state.units[garrison.id] = garrison;
 
     expect(() => assertNoIllegalBlockingOccupancy(state)).not.toThrow();
@@ -1047,13 +1048,13 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
   it('permits an infiltrated spy record on a foreign city without a map unit, but not a mixed-owner stack', () => {
     const { state, cityId } = stateWithPlayerCity('occ-foreign-spy');
     const city = state.cities[cityId];
-    const scout = createUnit('spy_scout', 'ai-1', city.position, state.idCounters);
+    const scout = createUnit('spy_scout', 'ai-1', fixtureValue(city).position, state.idCounters);
     state.units = { [scout.id]: scout };
     expect(() => assertNoIllegalBlockingOccupancy(state)).toThrow(/foreign-city/);
 
     const { state: espionage } = createSpyFromUnit(createEspionageCivState(), scout.id, scout.owner, scout.type, 'occ-spy');
     const infiltration = attemptInfiltration(
-      espionage, scout.id, scout.type, cityId, city.position, 0, 'ai-infiltrate-unit-62-82',
+      espionage, scout.id, scout.type, cityId, fixtureValue(city).position, 0, 'ai-infiltrate-unit-62-82',
     );
     expect(infiltration.era1ScoutResult).toBeDefined();
     // #1693: a successful infiltration embeds the spy off the map, so the caller removes
@@ -1063,8 +1064,8 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     state.units = {};
     expect(() => assertNoIllegalBlockingOccupancy(state)).not.toThrow();
 
-    const garrison = createUnit('warrior', city.owner, city.position, state.idCounters);
-    const leftoverSpy = createUnit('spy_scout', 'ai-1', city.position, state.idCounters);
+    const garrison = createUnit('warrior', fixtureValue(city).owner, fixtureValue(city).position, state.idCounters);
+    const leftoverSpy = createUnit('spy_scout', 'ai-1', fixtureValue(city).position, state.idCounters);
     state.units = { [garrison.id]: garrison, [leftoverSpy.id]: leftoverSpy };
     expect(() => assertNoIllegalBlockingOccupancy(state)).toThrow(/different owners/);
   });
@@ -1073,10 +1074,10 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     for (const status of ['idle', 'cooldown', 'on_mission'] as const) {
       const { state, cityId } = stateWithPlayerCity(`occ-parked-spy-${status}`);
       const city = state.cities[cityId];
-      const spyUnit = createUnit('spy_agent', 'ai-1', city.position, state.idCounters);
+      const spyUnit = createUnit('spy_agent', 'ai-1', fixtureValue(city).position, state.idCounters);
       state.units = { [spyUnit.id]: spyUnit };
       const { state: espionage } = createSpyFromUnit(createEspionageCivState(), spyUnit.id, 'ai-1', 'spy_agent', 'occ-parked');
-      espionage.spies[spyUnit.id] = { ...espionage.spies[spyUnit.id], status };
+      espionage.spies[spyUnit.id] = { ...fixtureValue(espionage.spies[spyUnit.id]), status };
       state.espionage = { ...state.espionage, 'ai-1': espionage };
       expect(() => assertNoIllegalBlockingOccupancy(state), status).toThrow(/foreign-city/);
     }
@@ -1086,12 +1087,12 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     const { state, cityId } = stateWithPlayerCity('occ-allied-spy');
     const city = state.cities[cityId];
     const treaty = (civA: string, civB: string) => ({ type: 'alliance', civA, civB, turnsRemaining: -1 });
-    state.civilizations.player.diplomacy.treaties = [treaty('player', 'ai-1')] as never;
-    state.civilizations['ai-1'].diplomacy.treaties = [treaty('player', 'ai-1')] as never;
-    const ally = createUnit('warrior', 'ai-1', city.position, state.idCounters);
+    fixtureValue(state.civilizations.player).diplomacy.treaties = [treaty('player', 'ai-1')] as never;
+    fixtureValue(state.civilizations['ai-1']).diplomacy.treaties = [treaty('player', 'ai-1')] as never;
+    const ally = createUnit('warrior', 'ai-1', fixtureValue(city).position, state.idCounters);
     state.units = { [ally.id]: ally };
     expect(() => assertNoIllegalBlockingOccupancy(state)).not.toThrow();
-    const spyUnit = createUnit('spy_agent', 'ai-1', city.position, state.idCounters);
+    const spyUnit = createUnit('spy_agent', 'ai-1', fixtureValue(city).position, state.idCounters);
     state.units = { [spyUnit.id]: spyUnit };
     expect(() => assertNoIllegalBlockingOccupancy(state)).toThrow(/foreign-city/);
   });
@@ -1117,14 +1118,14 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
     state.units[galley.id] = galley;
     expect(() => assertUnitsOnEnterableTerrain(state)).toThrow(/galley\) stands on ocean/);
     // Ensure the player city is coastal so docking a galley in its own port is legal regardless of map seed.
-    const portNeighbor = hexNeighbors(city.position).find(n => state.map.tiles[hexKey(n)]);
+    const portNeighbor = hexNeighbors(fixtureValue(city).position).find(n => state.map.tiles[hexKey(n)]);
     if (portNeighbor) {
-      state.map.tiles[hexKey(portNeighbor)] = { ...state.map.tiles[hexKey(portNeighbor)], terrain: 'coast' };
+      state.map.tiles[hexKey(portNeighbor)] = { ...fixtureValue(state.map.tiles[hexKey(portNeighbor)]), terrain: 'coast' };
     }
-    state.units[galley.id] = { ...galley, position: { ...city.position } };
+    state.units[galley.id] = { ...galley, position: { ...fixtureValue(city).position } };
     expect(() => assertUnitsOnEnterableTerrain(state)).not.toThrow();
     // A ship in someone else's city is beached, not in port.
-    state.units[galley.id] = { ...galley, position: { ...city.position }, owner: 'ai-1' };
+    state.units[galley.id] = { ...galley, position: { ...fixtureValue(city).position }, owner: 'ai-1' };
     expect(() => assertUnitsOnEnterableTerrain(state)).toThrow(/galley\) stands on/);
   });
 
@@ -1189,17 +1190,17 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
   it('rejects a hull in a landlocked city but accepts it in a coastal port', () => {
     const { state, cityId } = stateWithPlayerCity('terrain-landlocked-port');
     const city = state.cities[cityId];
-    for (const coord of [city.position, ...hexNeighbors(city.position)]) {
+    for (const coord of [fixtureValue(city).position, ...hexNeighbors(fixtureValue(city).position)]) {
       const tile = state.map.tiles[hexKey(coord)];
       if (tile) state.map.tiles[hexKey(coord)] = { ...tile, terrain: 'grassland' };
     }
-    const inlandHull = createUnit('galley', 'player', city.position, state.idCounters);
+    const inlandHull = createUnit('galley', 'player', fixtureValue(city).position, state.idCounters);
     state.units[inlandHull.id] = inlandHull;
     expect(() => assertUnitsOnEnterableTerrain(state))
       .toThrow(new RegExp(`${inlandHull.id}.*galley.*stands on grassland.*cannot enter`, 's'));
 
-    const coastCoord = hexNeighbors(city.position).find(coord => state.map.tiles[hexKey(coord)])!;
-    state.map.tiles[hexKey(coastCoord)] = { ...state.map.tiles[hexKey(coastCoord)], terrain: 'coast' };
+    const coastCoord = hexNeighbors(fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)])!;
+    state.map.tiles[hexKey(coastCoord)] = { ...fixtureValue(state.map.tiles[hexKey(coastCoord)]), terrain: 'coast' };
     expect(() => assertUnitsOnEnterableTerrain(state)).not.toThrow();
   });
 
@@ -1310,18 +1311,18 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
   it('passes a valid save with a coastal navy, based aircraft, cargo and an off-map spy', () => {
     const { state, cityId } = stateWithPlayerCity('inv-valid-special-locations');
     const city = state.cities[cityId];
-    const coast = hexNeighbors(city.position).find(coord => state.map.tiles[hexKey(coord)])!;
-    state.map.tiles[hexKey(coast)] = { ...state.map.tiles[hexKey(coast)], terrain: 'coast' };
-    city.buildings = [...city.buildings, 'airfield'];
+    const coast = hexNeighbors(fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)])!;
+    state.map.tiles[hexKey(coast)] = { ...fixtureValue(state.map.tiles[hexKey(coast)]), terrain: 'coast' };
+    fixtureValue(city).buildings = [...fixtureValue(city).buildings, 'airfield'];
 
     const addUnit = (unit: Unit) => {
       state.units[unit.id] = unit;
-      state.civilizations.player.units.push(unit.id);
+      fixtureValue(state.civilizations.player).units.push(unit.id);
     };
-    const hull = { ...createUnit('trireme', 'player', city.position, state.idCounters), id: 'port-hull' };
+    const hull = { ...createUnit('trireme', 'player', fixtureValue(city).position, state.idCounters), id: 'port-hull' };
     addUnit(hull);
     const aircraft = {
-      ...createUnit('biplane', 'player', city.position, state.idCounters),
+      ...createUnit('biplane', 'player', fixtureValue(city).position, state.idCounters),
       id: 'city-aircraft',
       airBase: { kind: 'city' as const, cityId },
     };
@@ -1346,10 +1347,10 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
     state.espionage = {
       ...state.espionage,
       player: {
-        ...state.espionage!.player,
+        ...fixtureValue(state.espionage!.player),
         spies: {
-          ...state.espionage!.player.spies,
-          [spy.id]: { ...spy, status: 'embedded', targetCityId: cityId, position: { ...city.position } },
+          ...fixtureValue(state.espionage!.player).spies,
+          [spy.id]: { ...spy, status: 'embedded', targetCityId: cityId, position: { ...fixtureValue(city).position } },
         },
       },
     };
@@ -1364,8 +1365,8 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
 
   it('runs every registered invariant and names all failures in one throw', () => {
     const state = freshState('inv-agg-multi');
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1']; // one-sided war
-    state.civilizations.player.units.push('unit-ghost');        // roster ghost
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1']; // one-sided war
+    fixtureValue(state.civilizations.player).units.push('unit-ghost');        // roster ghost
 
     let message = '';
     try {
@@ -1410,16 +1411,16 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
 
     it('throws when a lair lists a unit the beasts do not own', () => {
       const state = beastState('inv-beast-owner');
-      state.units['beast-1'] = { ...state.units['beast-1'], owner: 'player' };
+      state.units['beast-1'] = { ...fixtureValue(state.units['beast-1']), owner: 'player' };
       expect(() => assertBeastLairIntegrity(state)).toThrow(/not by the beasts/s);
     });
 
     it('throws when a slain or claimed lair still lists beasts', () => {
       const slain = beastState('inv-beast-slain-lists');
-      slain.beasts!.lairs['lair-giant_boar'] = { ...slain.beasts!.lairs['lair-giant_boar'], status: 'slain' };
+      slain.beasts!.lairs['lair-giant_boar'] = { ...fixtureValue(slain.beasts!.lairs['lair-giant_boar']), status: 'slain' };
       expect(() => assertBeastLairIntegrity(slain)).toThrow(/is slain but still lists 1 beast/s);
       const claimed = beastState('inv-beast-claimed-lists');
-      claimed.beasts!.lairs['lair-giant_boar'] = { ...claimed.beasts!.lairs['lair-giant_boar'], status: 'claimed' };
+      claimed.beasts!.lairs['lair-giant_boar'] = { ...fixtureValue(claimed.beasts!.lairs['lair-giant_boar']), status: 'claimed' };
       expect(() => assertBeastLairIntegrity(claimed)).toThrow(/is claimed but still lists 1 beast/s);
     });
 
@@ -1435,7 +1436,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
     it('passes for a properly slain lair with a pending choice (the state applyCombatOutcomeToState leaves)', () => {
       const state = beastState('inv-beast-slain-ok');
       delete state.units['beast-1'];
-      state.beasts!.lairs['lair-giant_boar'] = { ...state.beasts!.lairs['lair-giant_boar'], status: 'slain', unitIds: [], slainBy: 'player' };
+      state.beasts!.lairs['lair-giant_boar'] = { ...fixtureValue(state.beasts!.lairs['lair-giant_boar']), status: 'slain', unitIds: [], slainBy: 'player' };
       state.beasts!.pendingHoardChoices = [{ lairId: 'lair-giant_boar', civId: 'player' }];
       expect(() => assertBeastLairIntegrity(state)).not.toThrow();
     });
@@ -1456,7 +1457,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
           incoming: [],
         },
       };
-      state.cities[cityId].productionMaterials = {
+      fixtureValue(state.cities[cityId]).productionMaterials = {
         queueRevision: 0,
         activeOccurrence: 0,
         commitment: { ref, recipe: [{ goodId: 'resource:iron', quantity: 10 }], reservationIds: ['r'] },
@@ -1467,22 +1468,22 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
     expect(() => check(build().state)).not.toThrow();
 
     const wrongOwner = build();
-    wrongOwner.state.cities[wrongOwner.cityId].productionMaterials!.commitment!.ref.ownerCivId = 'ai-1';
+    fixtureValue(wrongOwner.state.cities[wrongOwner.cityId]).productionMaterials!.commitment!.ref.ownerCivId = 'ai-1';
     expect(() => check(wrongOwner.state)).toThrow(/commitment names/);
 
     const wrongHead = build();
-    wrongHead.state.cities[wrongHead.cityId].productionMaterials!.activeOccurrence = 1;
+    fixtureValue(wrongHead.state.cities[wrongHead.cityId]).productionMaterials!.activeOccurrence = 1;
     expect(() => check(wrongHead.state)).toThrow(/occurrence/);
 
     const dangling = build();
-    dangling.state.cities[dangling.cityId].productionMaterials!.commitment!.reservationIds = ['ghost'];
+    fixtureValue(dangling.state.cities[dangling.cityId]).productionMaterials!.commitment!.reservationIds = ['ghost'];
     expect(() => check(dangling.state)).toThrow(/missing reservation/);
 
     const overCommitted = build();
     overCommitted.state.materialReservesByCiv!.player = {
-      ...overCommitted.state.materialReservesByCiv!.player,
+      ...fixtureValue(overCommitted.state.materialReservesByCiv!.player),
       balances: {
-        ...overCommitted.state.materialReservesByCiv!.player.balances,
+        ...fixtureValue(overCommitted.state.materialReservesByCiv!.player).balances,
         'resource:iron': { native: 5, imported: 0 },
       },
     };

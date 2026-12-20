@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { calculateCoordinatedCityScience, DIMINISHING_RESEARCH_POLICY } from '@/systems/research-coordination-system';
 import { requireResearchPacingScenario } from '@/systems/research-pacing-model';
 import { BUILDINGS } from '@/systems/city-system';
@@ -39,7 +40,7 @@ export function getResearchScenarioCityCount(
   if (!Number.isInteger(era) || era < 1 || era > 13) {
     throw new RangeError(`Research scenario era must be 1 through 13; received ${era}.`);
   }
-  return RESEARCH_SCENARIOS[scenario].cityCounts[era - 1];
+  return fixtureValue(RESEARCH_SCENARIOS[scenario].cityCounts[era - 1]);
 }
 
 function assertInfrastructureShare(value: number): asserts value is ResearchInfrastructureShare {

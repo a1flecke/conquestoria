@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { migrateSpiesLeaveForeignCities } from '@/storage/migrations/steps/spies-leave-foreign-cities';
@@ -19,9 +20,9 @@ function withParkedSpy(seed: string): { state: GameState; spyId: string; cityId:
   const baseline = buildBaselineSave(seed);
   const state = baseline.state;
   const city = state.cities[baseline.playerCityId];
-  const spy = createUnit('spy_agent', 'ai-1', city.position, state.idCounters);
+  const spy = createUnit('spy_agent', 'ai-1', fixtureValue(city).position, state.idCounters);
   state.units[spy.id] = spy;
-  state.civilizations['ai-1'].units.push(spy.id);
+  fixtureValue(state.civilizations['ai-1']).units.push(spy.id);
   return { state, spyId: spy.id, cityId: baseline.playerCityId, homeId: baseline.aiCityId };
 }
 
@@ -32,8 +33,8 @@ describe('schema 39 — spies leave foreign cities', () => {
 
     const migrated = migrateSpiesLeaveForeignCities(state);
 
-    const moved = migrated.units[spyId].position;
-    expect(hexDistance(moved, state.cities[cityId].position)).toBe(1);
+    const moved = fixtureValue(migrated.units[spyId]).position;
+    expect(hexDistance(moved, fixtureValue(state.cities[cityId]).position)).toBe(1);
     expect(() => assertNoIllegalBlockingOccupancy(migrated)).not.toThrow();
     // Idempotent: the moved spy is no longer on a foreign city.
     expect(migrateSpiesLeaveForeignCities(migrated)).toBe(migrated);
@@ -41,26 +42,26 @@ describe('schema 39 — spies leave foreign cities', () => {
 
   it('sends the spy home when nothing next to the city can hold it', () => {
     const { state, spyId, cityId, homeId } = withParkedSpy('spy-migration-home');
-    for (const coord of hexNeighbors(state.cities[cityId].position)) {
+    for (const coord of hexNeighbors(fixtureValue(state.cities[cityId]).position)) {
       const tile = state.map.tiles[hexKey(coord)];
       if (tile) tile.terrain = 'ocean';
     }
 
     const migrated = migrateSpiesLeaveForeignCities(state);
 
-    const home = state.cities[homeId].position;
-    expect(hexDistance(migrated.units[spyId].position, home)).toBeLessThanOrEqual(1);
+    const home = fixtureValue(state.cities[homeId]).position;
+    expect(hexDistance(fixtureValue(migrated.units[spyId]).position, home)).toBeLessThanOrEqual(1);
     expect(() => assertNoIllegalBlockingOccupancy(migrated)).not.toThrow();
   });
 
   it('leaves a spy in its own city, and cargo aboard a ship, where they are', () => {
     const { state, spyId, homeId } = withParkedSpy('spy-migration-untouched');
-    const home = state.cities[homeId].position;
-    state.units[spyId] = { ...state.units[spyId], position: { ...home } };
+    const home = fixtureValue(state.cities[homeId]).position;
+    state.units[spyId] = { ...fixtureValue(state.units[spyId]), position: { ...home } };
     expect(migrateSpiesLeaveForeignCities(state)).toBe(state);
 
     const { state: cargoState, spyId: cargoId } = withParkedSpy('spy-migration-cargo');
-    cargoState.units[cargoId] = { ...cargoState.units[cargoId], transportId: 'some-ship' };
+    cargoState.units[cargoId] = { ...fixtureValue(cargoState.units[cargoId]), transportId: 'some-ship' };
     expect(migrateSpiesLeaveForeignCities(cargoState)).toBe(cargoState);
   });
 });
@@ -71,9 +72,9 @@ describe('schema 40 — ships float on water they can sail', () => {
     const water = Object.values(state.map.tiles).find(tile => tile.terrain === 'coast')!;
     const stranded = createUnit('warrior', 'player', water.coord, state.idCounters);
     state.units[stranded.id] = stranded;
-    state.civilizations.player.units.push(stranded.id);
+    fixtureValue(state.civilizations.player).units.push(stranded.id);
     delete state.units[spyId];
-    state.civilizations['ai-1'].units = state.civilizations['ai-1'].units.filter(id => id !== spyId);
+    fixtureValue(state.civilizations['ai-1']).units = fixtureValue(state.civilizations['ai-1']).units.filter(id => id !== spyId);
 
     expect(migrateShipsOnSailableWater(state)).toBe(state);
     expect(() => assertUnitsOnEnterableTerrain(state)).not.toThrow();
@@ -84,11 +85,11 @@ describe('schema 40 — ships float on water they can sail', () => {
     const state = baseline.state;
     const city = state.cities[baseline.playerCityId];
     // A port only counts when the city is genuinely coastal.
-    const neighbour = hexNeighbors(city.position).find(coord => state.map.tiles[hexKey(coord)])!;
-    state.map.tiles[hexKey(neighbour)] = { ...state.map.tiles[hexKey(neighbour)], terrain: 'coast' };
-    const ship = createUnit('trireme', 'player', city.position, state.idCounters);
+    const neighbour = hexNeighbors(fixtureValue(city).position).find(coord => state.map.tiles[hexKey(coord)])!;
+    state.map.tiles[hexKey(neighbour)] = { ...fixtureValue(state.map.tiles[hexKey(neighbour)]), terrain: 'coast' };
+    const ship = createUnit('trireme', 'player', fixtureValue(city).position, state.idCounters);
     state.units[ship.id] = ship;
-    state.civilizations.player.units.push(ship.id);
+    fixtureValue(state.civilizations.player).units.push(ship.id);
     expect(migrateShipsOnSailableWater(state)).toBe(state);
   });
 });
@@ -137,7 +138,7 @@ describe('schema 40 — stranded pirate hulls', () => {
 
     const migrated = migrateShipsOnSailableWater(state);
 
-    expect(migrated.units[shipId].type).toBe('pirate_corsair');
-    expect(migrated.map.tiles[hexKey(migrated.units[shipId].position)].terrain).toBe('coast');
+    expect(fixtureValue(migrated.units[shipId]).type).toBe('pirate_corsair');
+    expect(fixtureValue(migrated.map.tiles[hexKey(fixtureValue(migrated.units[shipId]).position)]).terrain).toBe('coast');
   });
 });

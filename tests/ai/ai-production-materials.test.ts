@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
@@ -33,7 +34,7 @@ function demand(role: AIForceDemand['role'], missing = 2): AIForceDemand {
 
 function setupState(cityIds = ['city-a']): GameState {
   const state = createNewGame(undefined, `ai-material-${cityIds.join('-')}`, 'small');
-  const civ = state.civilizations['ai-1'];
+  const civ = fixtureValue(state.civilizations['ai-1']);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   for (const [index, cityId] of cityIds.entries()) {
@@ -68,10 +69,10 @@ function setupState(cityIds = ['city-a']): GameState {
 /** One revealed, usable city-center iron source and the requested native stock. */
 function withIron(state: GameState, native: number, sourceCityId = 'city-a'): GameState {
   const city = state.cities[sourceCityId];
-  const tile = state.map.tiles[hexKey(city.position)];
+  const tile = state.map.tiles[hexKey(fixtureValue(city).position)];
   if (tile) tile.resource = 'iron';
-  if (!city.ownedTiles.some(coord => coord.q === city.position.q && coord.r === city.position.r)) {
-    city.ownedTiles.push({ ...city.position });
+  if (!fixtureValue(city).ownedTiles.some(coord => coord.q === fixtureValue(city).position.q && coord.r === fixtureValue(city).position.r)) {
+    fixtureValue(city).ownedTiles.push({ ...fixtureValue(city).position });
   }
   state.materialReservesByCiv = {
     ...(state.materialReservesByCiv ?? {}),
@@ -96,7 +97,7 @@ function withIronAccessOnly(state: GameState): GameState {
 
 function queueHead(state: GameState, cityId: string, itemId: string, progress = 0): GameState {
   state.cities[cityId] = {
-    ...state.cities[cityId],
+    ...fixtureValue(state.cities[cityId]),
     productionQueue: [itemId],
     productionProgress: progress,
   };
@@ -104,7 +105,7 @@ function queueHead(state: GameState, cityId: string, itemId: string, progress = 
 }
 
 function queued(state: GameState, cityId: string): string[] {
-  return state.cities[cityId].productionQueue;
+  return fixtureValue(state.cities[cityId]).productionQueue;
 }
 
 describe('#1506 MR09 task 10 — AI material-aware selection', () => {
@@ -131,7 +132,7 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
     });
     expect(swordsmen).toHaveLength(1);
     expect(free).toHaveLength(1);
-    expect(getCityMaterialProjection(after, free[0]).funded).toBe(true);
+    expect(getCityMaterialProjection(after, fixtureValue(free[0])).funded).toBe(true);
   });
 
   it('retains invested waiting work when the next resource phase funds the whole recipe', () => {
@@ -140,11 +141,11 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
     const { state: after, report } = applyAIProductionWithReport(state, 'ai-1', [demand('frontline')], calm);
 
     expect(queued(after, 'city-a')).toEqual(['swordsman']);
-    expect(after.cities['city-a'].productionProgress).toBe(23);
+    expect(fixtureValue(after.cities['city-a']).productionProgress).toBe(23);
     expect(report.replacedWaiting).toEqual([]);
     // The projection is read-only: the real ledger and accrual marker are untouched.
     expect(state.materialReservesByCiv!['ai-1']).toEqual(before.materialReservesByCiv!['ai-1']);
-    expect(after.materialReservesByCiv!['ai-1'].lastAccruedTurn).toBe(-1);
+    expect(fixtureValue(after.materialReservesByCiv!['ai-1']).lastAccruedTurn).toBe(-1);
   });
 
   it('lets only the stable-order winner retain the shared next-phase stock', () => {
@@ -168,7 +169,7 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
 
     expect(queued(after, 'city-a')).not.toEqual(['swordsman']);
     expect(queued(after, 'city-a')).toHaveLength(1);
-    expect(after.cities['city-a'].productionProgress).toBe(0);
+    expect(fixtureValue(after.cities['city-a']).productionProgress).toBe(0);
     expect(getCityMaterialProjection(after, 'city-a').funded).toBe(true);
     expect(report.replacedWaiting).toEqual([
       expect.objectContaining({ cityId: 'city-a', itemId: 'swordsman', progressLost: 23 }),
@@ -187,12 +188,12 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
     let current = after;
     for (let turn = 0; turn < 6; turn++) current = processTurn(current, new EventBus());
     expect(Object.values(current.units).some(unit => unit.owner === 'ai-1' && unit.type === 'scout')).toBe(true);
-    expect(current.cities['city-a'].productionQueue).not.toContain('swordsman');
+    expect(fixtureValue(current.cities['city-a']).productionQueue).not.toContain('swordsman');
   });
 
   it('keeps late-era land/economic alternatives when no aluminum or uranium can be had', () => {
     const state = setupState();
-    state.civilizations['ai-1'].techState.completed = [
+    fixtureValue(state.civilizations['ai-1']).techState.completed = [
       'bronze-working', 'aluminium-smelting', 'nuclear-physics', 'siege-warfare', 'writing', 'masonry',
     ];
     const after = applyAIProduction(state, 'ai-1', [demand('siege')], calm);
@@ -200,7 +201,7 @@ describe('#1506 MR09 task 10 — AI material-aware selection', () => {
 
     expect(head).toBeDefined();
     expect(getCityMaterialProjection(after, 'city-a').funded).toBe(true);
-    const recipe = getMaterialRecipe(head);
+    const recipe = getMaterialRecipe(fixtureValue(head));
     expect(recipe.known).toBe(true);
     if (recipe.known) expect(recipe.recipe.rows).toEqual([]);
   });

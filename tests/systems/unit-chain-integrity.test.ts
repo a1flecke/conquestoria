@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -271,8 +272,8 @@ describe('MR9 — land/air strength re-curve regression locks', () => {
   it('musketeer < rifleman < machine_gunner < infantry < tank (strictly ascending)', () => {
     const line: UnitType[] = ['musketeer', 'rifleman', 'machine_gunner', 'infantry', 'tank'];
     for (let i = 1; i < line.length; i++) {
-      expect(UNIT_DEFINITIONS[line[i]].strength, `${line[i]} vs ${line[i - 1]}`)
-        .toBeGreaterThan(UNIT_DEFINITIONS[line[i - 1]].strength);
+      expect(UNIT_DEFINITIONS[fixtureValue(line[i])].strength, `${line[i]} vs ${line[i - 1]}`)
+        .toBeGreaterThan(UNIT_DEFINITIONS[fixtureValue(line[i - 1])].strength);
     }
   });
 

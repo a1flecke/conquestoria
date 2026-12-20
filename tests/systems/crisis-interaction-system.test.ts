@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -85,20 +86,20 @@ describe('getWitnessCivIds', () => {
     const state = threeCivState();
     // hasMetCivilization is bidirectional -- clear the link from BOTH sides so civC
     // and civB genuinely have no mutual-contact evidence.
-    state.civilizations.civC.knownCivilizations = ['civA'];
-    state.civilizations.civB.knownCivilizations = ['civA'];
+    fixtureValue(state.civilizations.civC).knownCivilizations = ['civA'];
+    fixtureValue(state.civilizations.civB).knownCivilizations = ['civA'];
     expect(getWitnessCivIds(state, 'civA', 'civB')).toEqual([]);
   });
 
   it('never counts an eliminated civ as a witness, though it once met both parties (#1934)', () => {
     const state = threeCivState();
-    state.civilizations.civC.isEliminated = true;
-    state.civilizations.civC.diplomacy.relationships = {};
-    for (const id of ['civA', 'civB', 'civD'] as const) delete state.civilizations[id].diplomacy.relationships.civC;
+    fixtureValue(state.civilizations.civC).isEliminated = true;
+    fixtureValue(state.civilizations.civC).diplomacy.relationships = {};
+    for (const id of ['civA', 'civB', 'civD'] as const) delete fixtureValue(state.civilizations[id]).diplomacy.relationships.civC;
     expect(getWitnessCivIds(state, 'civA', 'civB')).toEqual([]);
     const next = applyInteractionReputation(state, 'civA', 'civB', getCrisisInteractionDefinition('exploit_weakness')!);
-    expect(next.civilizations.civC.diplomacy.relationships).toEqual({});
-    expect(next.civilizations.civA.diplomacy.relationships.civC).toBeUndefined();
+    expect(fixtureValue(next.civilizations.civC).diplomacy.relationships).toEqual({});
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civC).toBeUndefined();
   });
 });
 
@@ -107,43 +108,43 @@ describe('applyInteractionReputation', () => {
     const state = threeCivState();
     const def = getCrisisInteractionDefinition('hunt_their_foe')!;
     const next = applyInteractionReputation(state, 'civA', 'civB', def);
-    expect(next.civilizations.civA.diplomacy.relationships.civB).toBe(15);
-    expect(next.civilizations.civB.diplomacy.relationships.civA).toBe(15);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(15);
+    expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(15);
   });
 
   it('moves both sides of the actor<->witness relationship for every witness', () => {
     const state = threeCivState();
     const def = getCrisisInteractionDefinition('hunt_their_foe')!;
     const next = applyInteractionReputation(state, 'civA', 'civB', def);
-    expect(next.civilizations.civA.diplomacy.relationships.civC).toBe(4);
-    expect(next.civilizations.civC.diplomacy.relationships.civA).toBe(4);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civC).toBe(4);
+    expect(fixtureValue(next.civilizations.civC).diplomacy.relationships.civA).toBe(4);
   });
 
   it('never touches a non-witness civ (civD, which only met the actor)', () => {
     const state = threeCivState();
     const def = getCrisisInteractionDefinition('hunt_their_foe')!;
     const next = applyInteractionReputation(state, 'civA', 'civB', def);
-    expect(next.civilizations.civD.diplomacy.relationships.civA).toBe(0);
-    expect(next.civilizations.civA.diplomacy.relationships.civD).toBe(0);
+    expect(fixtureValue(next.civilizations.civD).diplomacy.relationships.civA).toBe(0);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civD).toBe(0);
   });
 
   it('clamps deltas at the +100 ceiling via modifyRelationship', () => {
     const state = threeCivState();
-    state.civilizations.civA.diplomacy.relationships.civB = 90;
-    state.civilizations.civB.diplomacy.relationships.civA = 90;
+    fixtureValue(state.civilizations.civA).diplomacy.relationships.civB = 90;
+    fixtureValue(state.civilizations.civB).diplomacy.relationships.civA = 90;
     const def = getCrisisInteractionDefinition('hunt_their_foe')!;
     const next = applyInteractionReputation(state, 'civA', 'civB', def);
-    expect(next.civilizations.civA.diplomacy.relationships.civB).toBe(100);
-    expect(next.civilizations.civB.diplomacy.relationships.civA).toBe(100);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(100);
+    expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(100);
   });
 });
 
 describe('applyBilateralRelationshipDelta (#545 MR4: exported for strike-reputation reuse)', () => {
   it('writes nothing when either civ is eliminated: a dead civ holds no relationship (#1934)', () => {
     const state = threeCivState();
-    state.civilizations.civB.isEliminated = true;
-    state.civilizations.civB.diplomacy.relationships = {};
-    delete state.civilizations.civA.diplomacy.relationships.civB;
+    fixtureValue(state.civilizations.civB).isEliminated = true;
+    fixtureValue(state.civilizations.civB).diplomacy.relationships = {};
+    delete fixtureValue(state.civilizations.civA).diplomacy.relationships.civB;
     expect(applyBilateralRelationshipDelta(state, 'civA', 'civB', -10)).toBe(state);
     expect(applyBilateralRelationshipDelta(state, 'civB', 'civA', -10)).toBe(state);
   });
@@ -151,8 +152,8 @@ describe('applyBilateralRelationshipDelta (#545 MR4: exported for strike-reputat
   it('is directly callable and applies a symmetric bilateral delta', () => {
     const state = threeCivState();
     const next = applyBilateralRelationshipDelta(state, 'civA', 'civB', -10);
-    expect(next.civilizations.civA.diplomacy.relationships.civB).toBe(-10);
-    expect(next.civilizations.civB.diplomacy.relationships.civA).toBe(-10);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(-10);
+    expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(-10);
   });
 
   it('is a no-op for an unknown civ id', () => {
@@ -287,12 +288,12 @@ describe('applySendAid', () => {
 
     const next = applySendAid(state, 'civA', crisisId, bus);
 
-    expect(next.civilizations.civA.gold).toBe(200 - goldCost);
-    expect(next.civilizations.civB.gold).toBe(50); // target's own gold is untouched
-    expect(next.activeCrises![crisisId].remedyCompletionByCity).toEqual({ [cityId]: state.turn + 2 });
-    expect(next.activeCrises![crisisId].aidedByCivIds).toEqual(['civA']);
-    expect(next.civilizations.civA.diplomacy.relationships.civB).toBe(15);
-    expect(next.civilizations.civB.diplomacy.relationships.civA).toBe(15);
+    expect(fixtureValue(next.civilizations.civA).gold).toBe(200 - goldCost);
+    expect(fixtureValue(next.civilizations.civB).gold).toBe(50); // target's own gold is untouched
+    expect(fixtureValue(next.activeCrises![crisisId]).remedyCompletionByCity).toEqual({ [cityId]: state.turn + 2 });
+    expect(fixtureValue(next.activeCrises![crisisId]).aidedByCivIds).toEqual(['civA']);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(15);
+    expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(15);
     expect(events).toHaveLength(1);
     expect(events[0]).toEqual({ crisisId, actorCivId: 'civA', targetCivId: 'civB', goldCost });
   });
@@ -301,26 +302,26 @@ describe('applySendAid', () => {
     const { state, crisisId, goldCost } = sendAidState({ archetype: 'catastrophe' });
     const next = applySendAid(state, 'civA', crisisId, new EventBus());
 
-    expect(next.civilizations.civA.gold).toBe(200 - goldCost);
-    expect(next.civilizations.civB.gold).toBe(50 + goldCost);
-    expect(next.activeCrises![crisisId].aidedByCivIds).toEqual(['civA']);
+    expect(fixtureValue(next.civilizations.civA).gold).toBe(200 - goldCost);
+    expect(fixtureValue(next.civilizations.civB).gold).toBe(50 + goldCost);
+    expect(fixtureValue(next.activeCrises![crisisId]).aidedByCivIds).toEqual(['civA']);
   });
 
   it('#590 MR3: famine writes remedyCompletionByCity like outbreak (not a target gold credit like catastrophe)', () => {
     const { state, crisisId, cityId, goldCost } = sendAidState({ archetype: 'famine' });
     const next = applySendAid(state, 'civA', crisisId, new EventBus());
 
-    expect(next.civilizations.civA.gold).toBe(200 - goldCost);
-    expect(next.civilizations.civB.gold).toBe(50); // unlike catastrophe, target's own gold is untouched
-    expect(next.activeCrises![crisisId].remedyCompletionByCity).toEqual({ [cityId]: state.turn + 2 });
-    expect(next.activeCrises![crisisId].aidedByCivIds).toEqual(['civA']);
+    expect(fixtureValue(next.civilizations.civA).gold).toBe(200 - goldCost);
+    expect(fixtureValue(next.civilizations.civB).gold).toBe(50); // unlike catastrophe, target's own gold is untouched
+    expect(fixtureValue(next.activeCrises![crisisId]).remedyCompletionByCity).toEqual({ [cityId]: state.turn + 2 });
+    expect(fixtureValue(next.activeCrises![crisisId]).aidedByCivIds).toEqual(['civA']);
   });
 
   it('grants +4 reputation to a witness who has met both the actor and the target', () => {
     const { state, crisisId } = sendAidState();
     const next = applySendAid(state, 'civA', crisisId, new EventBus());
-    expect(next.civilizations.civA.diplomacy.relationships.civC).toBe(4);
-    expect(next.civilizations.civC.diplomacy.relationships.civA).toBe(4);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civC).toBe(4);
+    expect(fixtureValue(next.civilizations.civC).diplomacy.relationships.civA).toBe(4);
   });
 
   it('is a no-op when canSendAid would reject (e.g. already aided) -- never double-deducts gold', () => {
@@ -331,10 +332,10 @@ describe('applySendAid', () => {
 
   it('human-target: human A aids human B\'s crisis -- both relationships move (hot-seat requirement)', () => {
     const { state, crisisId } = sendAidState();
-    state.civilizations.civB.isHuman = true;
+    fixtureValue(state.civilizations.civB).isHuman = true;
     const next = applySendAid(state, 'civA', crisisId, new EventBus());
-    expect(next.civilizations.civA.diplomacy.relationships.civB).toBe(15);
-    expect(next.civilizations.civB.diplomacy.relationships.civA).toBe(15);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(15);
+    expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(15);
   });
 });
 
@@ -384,10 +385,10 @@ describe('applyOpportunisticWarPenaltyIfCrisisStruck', () => {
 
     const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', bus);
 
-    expect(next.civilizations.civA.diplomacy.relationships.civB).toBe(-15);
-    expect(next.civilizations.civB.diplomacy.relationships.civA).toBe(-15);
-    expect(next.civilizations.civA.diplomacy.relationships.civC).toBe(-8);
-    expect(next.civilizations.civC.diplomacy.relationships.civA).toBe(-8);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(-15);
+    expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(-15);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civC).toBe(-8);
+    expect(fixtureValue(next.civilizations.civC).diplomacy.relationships.civA).toBe(-8);
     expect(events).toEqual([{ actorId: 'civA', targetCivId: 'civB', crisisId }]);
   });
 
@@ -407,14 +408,14 @@ describe('applyOpportunisticWarPenaltyIfCrisisStruck', () => {
     const { state } = opportunisticWarState();
     // civA has no techState/completed list at all in this fixture -- still applies.
     const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', new EventBus());
-    expect(next.civilizations.civA.diplomacy.relationships.civB).toBe(-15);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(-15);
   });
 
   it('AI-declarer parity: an AI actor (isHuman: false) eats the same penalty a human would -- no humanity special-casing', () => {
     const { state } = opportunisticWarState();
-    state.civilizations.civA.isHuman = false;
+    fixtureValue(state.civilizations.civA).isHuman = false;
     const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', new EventBus());
-    expect(next.civilizations.civA.diplomacy.relationships.civB).toBe(-15);
-    expect(next.civilizations.civB.diplomacy.relationships.civA).toBe(-15);
+    expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(-15);
+    expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(-15);
   });
 });

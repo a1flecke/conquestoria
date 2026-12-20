@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getBestiaryEntriesForPlayer, recordBeastSightings } from '@/systems/beast-presentation';
 import { createNewGame } from '@/core/game-state';
@@ -28,36 +29,36 @@ describe('getBestiaryEntriesForPlayer', () => {
     const entries = getBestiaryEntriesForPlayer(stateWithLair(), 'player');
     expect(entries).toHaveLength(1);
     const entry = entries[0];
-    expect(entry.status).toBe('unknown');
-    expect(entry.hint.length).toBeGreaterThan(10);
-    expect(entry.name).toBeUndefined();
-    expect(entry.unitType).toBeUndefined();
-    expect(entry.tier).toBeUndefined();
-    expect(entry.slainBy).toBeUndefined();
+    expect(fixtureValue(entry).status).toBe('unknown');
+    expect(fixtureValue(entry).hint.length).toBeGreaterThan(10);
+    expect(fixtureValue(entry).name).toBeUndefined();
+    expect(fixtureValue(entry).unitType).toBeUndefined();
+    expect(fixtureValue(entry).tier).toBeUndefined();
+    expect(fixtureValue(entry).slainBy).toBeUndefined();
   });
 
   it('reveals name/tier/unitType after sighting, per civ', () => {
     const state = stateWithLair();
     state.beasts!.sightingsByCiv['player'] = ['giant_boar'];
     const mine = getBestiaryEntriesForPlayer(state, 'player');
-    expect(mine[0].status).toBe('sighted');
-    expect(mine[0].name).toBe('Giant Boar');
-    expect(mine[0].unitType).toBe('beast_boar');
+    expect(fixtureValue(mine[0]).status).toBe('sighted');
+    expect(fixtureValue(mine[0]).name).toBe('Giant Boar');
+    expect(fixtureValue(mine[0]).unitType).toBe('beast_boar');
     const theirs = getBestiaryEntriesForPlayer(state, 'ai-1');
-    expect(theirs[0].status).toBe('unknown');
-    expect(theirs[0].name).toBeUndefined();
+    expect(fixtureValue(theirs[0]).status).toBe('unknown');
+    expect(fixtureValue(theirs[0]).name).toBeUndefined();
   });
 
   it('shows slain status with slayer to everyone', () => {
     const state = stateWithLair();
-    state.beasts!.lairs['lair-giant_boar'].status = 'slain';
-    state.beasts!.lairs['lair-giant_boar'].slainBy = 'ai-1';
-    state.beasts!.lairs['lair-giant_boar'].slainTurn = 12;
+    fixtureValue(state.beasts!.lairs['lair-giant_boar']).status = 'slain';
+    fixtureValue(state.beasts!.lairs['lair-giant_boar']).slainBy = 'ai-1';
+    fixtureValue(state.beasts!.lairs['lair-giant_boar']).slainTurn = 12;
     const entries = getBestiaryEntriesForPlayer(state, 'player');
-    expect(entries[0].status).toBe('slain');
-    expect(entries[0].name).toBe('Giant Boar');
-    expect(entries[0].slainBy).toBe('ai-1');
-    expect(entries[0].slainTurn).toBe(12);
+    expect(fixtureValue(entries[0]).status).toBe('slain');
+    expect(fixtureValue(entries[0]).name).toBe('Giant Boar');
+    expect(fixtureValue(entries[0]).slainBy).toBe('ai-1');
+    expect(fixtureValue(entries[0]).slainTurn).toBe(12);
   });
 
   it('lists only beasts whose lairs exist on this map', () => {
@@ -68,13 +69,13 @@ describe('getBestiaryEntriesForPlayer', () => {
 
   it('shows slain status for claimed lairs (hoard already taken)', () => {
     const state = stateWithLair();
-    state.beasts!.lairs['lair-giant_boar'].status = 'claimed';
-    state.beasts!.lairs['lair-giant_boar'].slainBy = 'player';
-    state.beasts!.lairs['lair-giant_boar'].slainTurn = 5;
+    fixtureValue(state.beasts!.lairs['lair-giant_boar']).status = 'claimed';
+    fixtureValue(state.beasts!.lairs['lair-giant_boar']).slainBy = 'player';
+    fixtureValue(state.beasts!.lairs['lair-giant_boar']).slainTurn = 5;
     const entries = getBestiaryEntriesForPlayer(state, 'ai-1');
-    expect(entries[0].status).toBe('slain');
-    expect(entries[0].name).toBe('Giant Boar');
-    expect(entries[0].slainBy).toBe('player');
+    expect(fixtureValue(entries[0]).status).toBe('slain');
+    expect(fixtureValue(entries[0]).name).toBe('Giant Boar');
+    expect(fixtureValue(entries[0]).slainBy).toBe('player');
   });
 
   it('returns empty array for legacy saves with no beasts state', () => {

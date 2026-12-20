@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
@@ -33,10 +34,10 @@ describe('event-chain-choices (#990)', () => {
     expect(result.success).toBe(true);
     if (!result.success) return;
     const chain = result.state.activeEventChains!['chain-1'];
-    expect(chain.pendingChoice).toBeUndefined();
-    expect(chain.stageId).toBe('consequence');
-    expect(chain.nextEvaluationTurn).toBe(50 + 4);
-    expect(chain.priorChoices).toEqual([{ stageId: 'onset', optionId: 'bailout', turn: 50, actorCivId: civId }]);
+    expect(fixtureValue(chain).pendingChoice).toBeUndefined();
+    expect(fixtureValue(chain).stageId).toBe('consequence');
+    expect(fixtureValue(chain).nextEvaluationTurn).toBe(50 + 4);
+    expect(fixtureValue(chain).priorChoices).toEqual([{ stageId: 'onset', optionId: 'bailout', turn: 50, actorCivId: civId }]);
   });
 
   it('rejects a choice from a civ that does not own the chain', () => {
@@ -49,7 +50,7 @@ describe('event-chain-choices (#990)', () => {
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(result.message).toMatch(/not your decision/i);
-    expect(result.state.activeEventChains!['chain-1'].pendingChoice).toBeDefined();
+    expect(fixtureValue(result.state.activeEventChains!['chain-1']).pendingChoice).toBeDefined();
   });
 
   it('rejects an unknown chain id', () => {
@@ -91,8 +92,8 @@ describe('event-chain-choices (#990)', () => {
     expect(result.success).toBe(true);
     if (!result.success) return;
     const chain = result.state.activeEventChains!['chain-1'];
-    expect(chain.pendingChoice).toBeUndefined();
-    expect(chain.stageId).toBe('not-a-real-stage'); // unchanged, never silently reset to 'onset'
+    expect(fixtureValue(chain).pendingChoice).toBeUndefined();
+    expect(fixtureValue(chain).stageId).toBe('not-a-real-stage'); // unchanged, never silently reset to 'onset'
   });
 
   it('emits eventchain:choice-made exactly once, with wasDefaulted false', () => {

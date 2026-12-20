@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/spy-lifecycle.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -131,38 +132,38 @@ describe('spy lifecycle integration', () => {
     const units = Object.values(newState.units).filter(u => u.type === 'spy_scout');
     expect(units).toHaveLength(1);
 
-    const spies = Object.values(newState.espionage!['player'].spies);
+    const spies = Object.values(fixtureValue(newState.espionage!['player']).spies);
     expect(spies).toHaveLength(1);
-    expect(spies[0].id).toBe(units[0].id);
+    expect(fixtureValue(spies[0]).id).toBe(fixtureValue(units[0]).id);
   });
 
   it('trains spy_intelligence_officer and creates matching Spy record with same id', () => {
     const state = makeBaseState();
-    state.cities['city-player'].productionQueue = ['spy_intelligence_officer'];
-    state.civilizations.player.techState.completed = ['covert-operations'];
+    fixtureValue(state.cities['city-player']).productionQueue = ['spy_intelligence_officer'];
+    fixtureValue(state.civilizations.player).techState.completed = ['covert-operations'];
     const bus = new EventBus();
     const newState = processTurn(state, bus);
 
     const units = Object.values(newState.units).filter(u => u.type === 'spy_intelligence_officer');
     expect(units).toHaveLength(1);
 
-    const spies = Object.values(newState.espionage!['player'].spies);
+    const spies = Object.values(fixtureValue(newState.espionage!['player']).spies);
     expect(spies).toHaveLength(1);
-    expect(spies[0].id).toBe(units[0].id);
+    expect(fixtureValue(spies[0]).id).toBe(fixtureValue(units[0]).id);
   });
 
   it('trains spy_station_chief and creates matching Spy record with same id', () => {
     const state = makeBaseState();
-    state.cities['city-player'].productionQueue = ['spy_station_chief'];
-    state.civilizations.player.techState.completed = ['counterintelligence'];
+    fixtureValue(state.cities['city-player']).productionQueue = ['spy_station_chief'];
+    fixtureValue(state.civilizations.player).techState.completed = ['counterintelligence'];
     const bus = new EventBus();
     const newState = processTurn(state, bus);
 
     const units = Object.values(newState.units).filter(u => u.type === 'spy_station_chief');
     expect(units).toHaveLength(1);
-    const spies = Object.values(newState.espionage!['player'].spies);
+    const spies = Object.values(fixtureValue(newState.espionage!['player']).spies);
     expect(spies).toHaveLength(1);
-    expect(spies[0].id).toBe(units[0].id);
+    expect(fixtureValue(spies[0]).id).toBe(fixtureValue(units[0]).id);
   });
 
   it('new Spy record has status idle and owner player', () => {
@@ -170,10 +171,10 @@ describe('spy lifecycle integration', () => {
     const bus = new EventBus();
     const newState = processTurn(state, bus);
 
-    const spy = Object.values(newState.espionage!['player'].spies)[0];
-    expect(spy.status).toBe('idle');
-    expect(spy.owner).toBe('player');
-    expect(spy.unitType).toBe('spy_scout');
+    const spy = Object.values(fixtureValue(newState.espionage!['player']).spies)[0];
+    expect(fixtureValue(spy).status).toBe('idle');
+    expect(fixtureValue(spy).owner).toBe('player');
+    expect(fixtureValue(spy).unitType).toBe('spy_scout');
   });
 
   it('emits espionage:spy-recruited on spy unit completion', () => {
@@ -307,23 +308,23 @@ describe('spy lifecycle integration', () => {
 
     const cleaned = cleanupDeadSpyUnit(espionage, 'player', 'unit-dead-spy');
 
-    expect(cleaned['player'].spies['unit-dead-spy']).toBeUndefined();
-    expect(Object.keys(cleaned['player'].spies)).toHaveLength(0);
+    expect(fixtureValue(cleaned['player']).spies['unit-dead-spy']).toBeUndefined();
+    expect(Object.keys(fixtureValue(cleaned['player']).spies)).toHaveLength(0);
   });
 
   it('only the researching civ gets Intelligence Officer access — hot-seat parity', () => {
     const state = makeBaseState();
-    state.civilizations.player.techState.completed = ['covert-operations'];
+    fixtureValue(state.civilizations.player).techState.completed = ['covert-operations'];
     state.civilizations['ai-1'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'ai-1', name: 'AI', cities: ['city-ai'],
-      techState: { ...state.civilizations.player.techState, completed: [] },
+      techState: { ...fixtureValue(state.civilizations.player).techState, completed: [] },
     };
-    state.cities['city-ai'] = { ...state.cities['city-player'], id: 'city-ai', owner: 'ai-1', productionQueue: [] };
+    state.cities['city-ai'] = { ...fixtureValue(state.cities['city-player']), id: 'city-ai', owner: 'ai-1', productionQueue: [] };
     state.espionage!['ai-1'] = { ...createEspionageCivState(), maxSpies: 2 };
 
-    const playerTrainable = getTrainableUnitsForCiv(state.civilizations.player.techState.completed);
-    const aiTrainable = getTrainableUnitsForCiv(state.civilizations['ai-1'].techState.completed);
+    const playerTrainable = getTrainableUnitsForCiv(fixtureValue(state.civilizations.player).techState.completed);
+    const aiTrainable = getTrainableUnitsForCiv(fixtureValue(state.civilizations['ai-1']).techState.completed);
 
     expect(playerTrainable.some(u => u.type === 'spy_intelligence_officer')).toBe(true);
     expect(aiTrainable.some(u => u.type === 'spy_intelligence_officer')).toBe(false);
@@ -331,17 +332,17 @@ describe('spy lifecycle integration', () => {
 
   it('only the researching civ gets Station Chief access — hot-seat parity', () => {
     const state = makeBaseState();
-    state.civilizations.player.techState.completed = ['counterintelligence'];
+    fixtureValue(state.civilizations.player).techState.completed = ['counterintelligence'];
     state.civilizations['ai-1'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'ai-1', name: 'AI', cities: ['city-ai'],
-      techState: { ...state.civilizations.player.techState, completed: [] },
+      techState: { ...fixtureValue(state.civilizations.player).techState, completed: [] },
     };
-    state.cities['city-ai'] = { ...state.cities['city-player'], id: 'city-ai', owner: 'ai-1', productionQueue: [] };
+    state.cities['city-ai'] = { ...fixtureValue(state.cities['city-player']), id: 'city-ai', owner: 'ai-1', productionQueue: [] };
     state.espionage!['ai-1'] = { ...createEspionageCivState(), maxSpies: 2 };
 
-    const playerTrainable = getTrainableUnitsForCiv(state.civilizations.player.techState.completed);
-    const aiTrainable = getTrainableUnitsForCiv(state.civilizations['ai-1'].techState.completed);
+    const playerTrainable = getTrainableUnitsForCiv(fixtureValue(state.civilizations.player).techState.completed);
+    const aiTrainable = getTrainableUnitsForCiv(fixtureValue(state.civilizations['ai-1']).techState.completed);
 
     expect(playerTrainable.some(u => u.type === 'spy_station_chief')).toBe(true);
     expect(aiTrainable.some(u => u.type === 'spy_station_chief')).toBe(false);

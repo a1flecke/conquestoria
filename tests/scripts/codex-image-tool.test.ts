@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -152,8 +153,8 @@ print(span(inside), span(outside))
     const [plainInside, plainOutside] = read('plain');
     const [patchedInside, patchedOutside] = read('patched');
     expect(plainInside).toBeGreaterThan(150);
-    expect(patchedInside, 'the patch is blurred flat').toBeLessThan(plainInside / 2);
-    expect(patchedOutside, 'outside the patch is untouched').toBeGreaterThan(plainOutside - 25);
+    expect(patchedInside, 'the patch is blurred flat').toBeLessThan(fixtureValue(plainInside) / 2);
+    expect(patchedOutside, 'outside the patch is untouched').toBeGreaterThan(fixtureValue(plainOutside) - 25);
 
     writeFileSync(join(root, 'empty.json'), JSON.stringify(spec({ sourceFile: 'stripes.png', id: 'empty', retouch: [{ x: 0.5, y: 0.5, w: 0, h: 0.1 }] })));
     expect(run(tool, ['build', join(root, 'empty.json')], { CODEX_SOURCES_DIR: sources }).status).not.toBe(0);

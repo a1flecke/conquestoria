@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -43,7 +44,7 @@ describe('#708 file-safe sprite preview', () => {
     ];
 
     for (const [filename, label] of sheets) {
-      expect(existsSync(resolve(process.cwd(), 'docs/reviews/assets/issue-708', filename)), `${filename} must be committed`).toBe(true);
+      expect(existsSync(resolve(process.cwd(), 'docs/reviews/assets/issue-708', fixtureValue(filename))), `${filename} must be committed`).toBe(true);
       expect(review).toContain(`![${label}](assets/issue-708/${filename})`);
     }
   });

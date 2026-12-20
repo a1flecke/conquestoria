@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // tests/ui/espionage-panel.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
@@ -162,10 +163,10 @@ describe('espionage-panel', () => {
     it('returns spy list for current player only', () => {
       const state = makeEspUiState();
       const spy = makeTestSpy('spy-1', 'player');
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
       const data = getEspionagePanelData(state);
       expect(data.spies).toHaveLength(1);
-      expect(data.spies[0].id).toBe(spy.id);
+      expect(fixtureValue(data.spies[0]).id).toBe(spy.id);
     });
 
     it('includes maxSpies and current count', () => {
@@ -177,14 +178,14 @@ describe('espionage-panel', () => {
 
     it('reflects 8 spy slots after covert-operations', () => {
       const state = makeEspUiState();
-      state.espionage!.player.maxSpies = 8;
+      fixtureValue(state.espionage!.player).maxSpies = 8;
       const data = getEspionagePanelData(state);
       expect(data.maxSpies).toBe(8);
     });
 
     it('surfaces stage metadata for available missions', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = [
+      fixtureValue(state.civilizations.player).techState.completed = [
         'espionage-scouting',
         'espionage-informants',
         'spy-networks',
@@ -201,11 +202,11 @@ describe('espionage-panel', () => {
         status: 'stationed', targetCityId: 'city-player-1', targetCivId: null,
         experience: 60, promotionAvailable: true,
       });
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
 
       const data = getEspionagePanelData(state);
       expect(data.defendingCityIds).toContain('city-player-1');
-      expect(data.spySummaries[0].promotionReady).toBe(true);
+      expect(fixtureValue(data.spySummaries[0]).promotionReady).toBe(true);
     });
 
     it('surfaces captured enemy spies whose verdict belongs to the current player', () => {
@@ -215,7 +216,7 @@ describe('espionage-panel', () => {
         targetCivId: 'player',
         targetCityId: 'city-player-1',
       });
-      state.espionage!['ai-egypt'] = addSpy(state.espionage!['ai-egypt'], captured);
+      state.espionage!['ai-egypt'] = addSpy(fixtureValue(state.espionage!['ai-egypt']), captured);
 
       const data = getEspionagePanelData(state);
 
@@ -235,7 +236,7 @@ describe('espionage-panel', () => {
         targetCivId: 'player-2',
         targetCityId: 'city-player-1',
       });
-      state.espionage!['ai-egypt'] = addSpy(state.espionage!['ai-egypt'], captured);
+      state.espionage!['ai-egypt'] = addSpy(fixtureValue(state.espionage!['ai-egypt']), captured);
 
       expect(getEspionagePanelData(state).capturedEnemySpies).toEqual([]);
     });
@@ -243,7 +244,7 @@ describe('espionage-panel', () => {
     it('shows canonical XP progress toward promotion', () => {
       const state = makeEspUiState();
       state.espionage!['player'] = addSpy(
-        state.espionage!['player'],
+        fixtureValue(state.espionage!['player']),
         makeTestSpy('spy-1', 'player', { experience: 25 }),
       );
 
@@ -257,7 +258,7 @@ describe('espionage-panel', () => {
     it('explains an earned promotion and its real benefit', () => {
       const state = makeEspUiState();
       state.espionage!['player'] = addSpy(
-        state.espionage!['player'],
+        fixtureValue(state.espionage!['player']),
         makeTestSpy('spy-1', 'player', { experience: 75, promotion: 'infiltrator' }),
       );
 
@@ -271,7 +272,7 @@ describe('espionage-panel', () => {
 
     it('reports currently disabled advisors', () => {
       const state = makeEspUiState();
-      state.civilizations.player.advisorDisabledUntil = { chancellor: 15, spymaster: 9 };
+      fixtureValue(state.civilizations.player).advisorDisabledUntil = { chancellor: 15, spymaster: 9 };
       const data = getEspionagePanelData(state);
       expect(data.disabledAdvisors).toContain('chancellor');
       expect(data.disabledAdvisors).not.toContain('spymaster');
@@ -280,8 +281,8 @@ describe('espionage-panel', () => {
     it('includes a threat board only for detected foreign spy activity in the current players cities', () => {
       const state = makeEspUiState();
       state.currentPlayer = 'player';
-      state.civilizations.player.techState.completed = ['digital-surveillance', 'cyber-warfare'];
-      state.espionage!['player'].detectedThreats = {
+      fixtureValue(state.civilizations.player).techState.completed = ['digital-surveillance', 'cyber-warfare'];
+      fixtureValue(state.espionage!['player']).detectedThreats = {
         'enemy-spy': {
           cityId: 'city-player-1',
           foreignCivId: 'ai-egypt',
@@ -298,7 +299,7 @@ describe('espionage-panel', () => {
 
     it('creates a view model with grouped missions', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = [
+      fixtureValue(state.civilizations.player).techState.completed = [
         'espionage-scouting',
         'espionage-informants',
         'spy-networks',
@@ -306,13 +307,13 @@ describe('espionage-panel', () => {
       ];
       const view = getEspionagePanelViewModel(state);
       expect(view.missionStages).toHaveLength(5);
-      expect(view.missionStages[2].missions.some(m => m.id === 'steal_tech')).toBe(true);
+      expect(fixtureValue(view.missionStages[2]).missions.some(m => m.id === 'steal_tech')).toBe(true);
     });
 
     // #524 MR2a
     it('shows flip_loyalty in the Stage 4 (Shadow Operations) group once propaganda is researched', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['propaganda'];
+      fixtureValue(state.civilizations.player).techState.completed = ['propaganda'];
       const view = getEspionagePanelViewModel(state);
       const stage4 = view.missionStages.find(s => s.stage === 4)!;
       expect(stage4.missions.some(m => m.id === 'flip_loyalty')).toBe(true);
@@ -321,7 +322,7 @@ describe('espionage-panel', () => {
 
     it('does not show flip_loyalty without propaganda', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = [];
+      fixtureValue(state.civilizations.player).techState.completed = [];
       const view = getEspionagePanelViewModel(state);
       const allMissionIds = view.missionStages.flatMap(s => s.missions.map(m => m.id));
       expect(allMissionIds).not.toContain('flip_loyalty');
@@ -330,7 +331,7 @@ describe('espionage-panel', () => {
     // #442 MR1
     it('shows intercept_courier in the Stage 4 group once black-chambers is researched', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['black-chambers'];
+      fixtureValue(state.civilizations.player).techState.completed = ['black-chambers'];
       const view = getEspionagePanelViewModel(state);
       const stage4 = view.missionStages.find(s => s.stage === 4)!;
       expect(stage4.missions.some(m => m.id === 'intercept_courier')).toBe(true);
@@ -339,7 +340,7 @@ describe('espionage-panel', () => {
 
     it('shows bribe_official in the Stage 4 group once diplomatic-networks is researched', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['diplomatic-networks'];
+      fixtureValue(state.civilizations.player).techState.completed = ['diplomatic-networks'];
       const view = getEspionagePanelViewModel(state);
       const stage4 = view.missionStages.find(s => s.stage === 4)!;
       expect(stage4.missions.some(m => m.id === 'bribe_official')).toBe(true);
@@ -351,7 +352,7 @@ describe('espionage-panel', () => {
     // description and its duration, not just a label.
     it('every mission in the catalog has a non-empty description and a positive duration', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = [
+      fixtureValue(state.civilizations.player).techState.completed = [
         'espionage-scouting', 'espionage-informants', 'spy-networks', 'cryptography',
         'black-chambers', 'diplomatic-networks', 'propaganda', 'covert-operations',
       ];
@@ -366,7 +367,7 @@ describe('espionage-panel', () => {
 
     it('intercept_courier and bribe_official describe their actual effect', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['black-chambers', 'diplomatic-networks'];
+      fixtureValue(state.civilizations.player).techState.completed = ['black-chambers', 'diplomatic-networks'];
       const view = getEspionagePanelViewModel(state);
       const allMissions = view.missionStages.flatMap(s => s.missions);
       const courier = allMissions.find(m => m.id === 'intercept_courier')!;
@@ -380,7 +381,7 @@ describe('espionage-panel', () => {
     // #442 MR2
     it('shows expose_scandal in the Stage 5 group once disinformation-bureau is researched', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['disinformation-bureau'];
+      fixtureValue(state.civilizations.player).techState.completed = ['disinformation-bureau'];
       const view = getEspionagePanelViewModel(state);
       const stage5 = view.missionStages.find(s => s.stage === 5)!;
       expect(stage5.missions.some(m => m.id === 'expose_scandal')).toBe(true);
@@ -389,7 +390,7 @@ describe('espionage-panel', () => {
 
     it('shows signals_intercept in the Stage 5 group once counterintelligence is researched, as remote-capable', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['counterintelligence'];
+      fixtureValue(state.civilizations.player).techState.completed = ['counterintelligence'];
       const view = getEspionagePanelViewModel(state);
       const stage5 = view.missionStages.find(s => s.stage === 5)!;
       const signalsMission = stage5.missions.find(m => m.id === 'signals_intercept')!;
@@ -399,7 +400,7 @@ describe('espionage-panel', () => {
 
     it('does not show expose_scandal or signals_intercept before their gating techs', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = [];
+      fixtureValue(state.civilizations.player).techState.completed = [];
       const view = getEspionagePanelViewModel(state);
       const allMissionIds = view.missionStages.flatMap(s => s.missions.map(m => m.id));
       expect(allMissionIds).not.toContain('expose_scandal');
@@ -408,7 +409,7 @@ describe('espionage-panel', () => {
 
     it('does not show intercept_courier or bribe_official before their gating techs', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = [];
+      fixtureValue(state.civilizations.player).techState.completed = [];
       const view = getEspionagePanelViewModel(state);
       const allMissionIds = view.missionStages.flatMap(s => s.missions.map(m => m.id));
       expect(allMissionIds).not.toContain('intercept_courier');
@@ -424,7 +425,7 @@ describe('espionage-panel', () => {
         status: 'on_mission',
         currentMission: { type: 'bribe_official', turnsRemaining: 2, turnsTotal: 5, targetCivId: 'player', targetCityId: 'city-player-1' },
       });
-      state.espionage!['ai-egypt'] = addSpy(state.espionage!['ai-egypt'], aiSpy);
+      state.espionage!['ai-egypt'] = addSpy(fixtureValue(state.espionage!['ai-egypt']), aiSpy);
       const data = getEspionagePanelData(state);
       expect(data.spySummaries.some(s => s.id === 'spy-ai-2')).toBe(false);
       expect(data.spies.every(s => s.id !== 'spy-ai-2')).toBe(true);
@@ -433,7 +434,7 @@ describe('espionage-panel', () => {
     // #442 MR2 signals_intercept
     it('surfaces the current player\'s own signals_intercept snapshot with a resolved target civ name', () => {
       const state = makeEspUiState();
-      state.espionage!.player.signalsIntelligence = {
+      fixtureValue(state.espionage!.player).signalsIntelligence = {
         'ai-egypt': { turn: 8, units: [{ type: 'warrior', position: { q: 1, r: 1 }, health: 100 }] },
       };
       state.turn = 10;
@@ -446,7 +447,7 @@ describe('espionage-panel', () => {
     it('does not expose another civ\'s signals_intercept snapshot in the current player\'s panel data', () => {
       const state = makeEspUiState();
       state.espionage!['ai-egypt'] = {
-        ...state.espionage!['ai-egypt'],
+        ...fixtureValue(state.espionage!['ai-egypt']),
         signalsIntelligence: { player: { turn: 5, units: [{ type: 'warrior', position: { q: 0, r: 0 }, health: 100 }] } },
       };
       const data = getEspionagePanelData(state);
@@ -460,7 +461,7 @@ describe('espionage-panel', () => {
     // game) must never appear in this civ's panel data.
     it('surfaces the current player\'s own monitor_troops report with resolved names', () => {
       const state = makeEspUiState();
-      state.espionage!.player.troopObservations = {
+      fixtureValue(state.espionage!.player).troopObservations = {
         'city-egypt-1': { turn: 7, targetCivId: 'ai-egypt', units: [{ type: 'warrior', position: { q: 5, r: 3 }, health: 80 }] },
       };
       const data = getEspionagePanelData(state);
@@ -472,7 +473,7 @@ describe('espionage-panel', () => {
     it('does not expose another civ\'s monitor_troops report', () => {
       const state = makeEspUiState();
       state.espionage!['ai-egypt'] = {
-        ...state.espionage!['ai-egypt'],
+        ...fixtureValue(state.espionage!['ai-egypt']),
         troopObservations: { 'city-player-1': { turn: 5, targetCivId: 'player', units: [{ type: 'warrior', position: { q: 0, r: 0 }, health: 100 }] } },
       };
       const data = getEspionagePanelData(state);
@@ -481,7 +482,7 @@ describe('espionage-panel', () => {
 
     it('surfaces the current player\'s own gather_intel report with resolved names', () => {
       const state = makeEspUiState();
-      state.espionage!.player.intelReports = {
+      fixtureValue(state.espionage!.player).intelReports = {
         'ai-egypt': {
           turn: 6, completedTechCount: 3, currentResearch: 'pottery', researchProgress: 0.5,
           treasury: 200, treaties: [{ type: 'trade_agreement', civA: 'ai-egypt', civB: 'player', turnsRemaining: 5 }],
@@ -496,7 +497,7 @@ describe('espionage-panel', () => {
     it('does not expose another civ\'s gather_intel report', () => {
       const state = makeEspUiState();
       state.espionage!['ai-egypt'] = {
-        ...state.espionage!['ai-egypt'],
+        ...fixtureValue(state.espionage!['ai-egypt']),
         intelReports: { player: { turn: 5, completedTechCount: 1, currentResearch: null, researchProgress: 0, treasury: 10, treaties: [] } },
       };
       const data = getEspionagePanelData(state);
@@ -505,7 +506,7 @@ describe('espionage-panel', () => {
 
     it('surfaces the current player\'s own identify_resources report with resolved names', () => {
       const state = makeEspUiState();
-      state.espionage!.player.resourceReports = {
+      fixtureValue(state.espionage!.player).resourceReports = {
         'city-egypt-1': { turn: 4, targetCivId: 'ai-egypt', resources: ['iron', 'horses'] },
       };
       const data = getEspionagePanelData(state);
@@ -517,7 +518,7 @@ describe('espionage-panel', () => {
     it('does not expose another civ\'s identify_resources report', () => {
       const state = makeEspUiState();
       state.espionage!['ai-egypt'] = {
-        ...state.espionage!['ai-egypt'],
+        ...fixtureValue(state.espionage!['ai-egypt']),
         resourceReports: { 'city-player-1': { turn: 5, targetCivId: 'player', resources: ['iron'] } },
       };
       const data = getEspionagePanelData(state);
@@ -526,7 +527,7 @@ describe('espionage-panel', () => {
 
     it('surfaces the current player\'s own monitor_diplomacy report with resolved names', () => {
       const state = makeEspUiState();
-      state.espionage!.player.diplomacyReports = {
+      fixtureValue(state.espionage!.player).diplomacyReports = {
         'ai-egypt': { turn: 3, relationships: { player: -10 }, tradePartners: [] },
       };
       const data = getEspionagePanelData(state);
@@ -538,7 +539,7 @@ describe('espionage-panel', () => {
     it('does not expose another civ\'s monitor_diplomacy report', () => {
       const state = makeEspUiState();
       state.espionage!['ai-egypt'] = {
-        ...state.espionage!['ai-egypt'],
+        ...fixtureValue(state.espionage!['ai-egypt']),
         diplomacyReports: { player: { turn: 5, relationships: {}, tradePartners: [] } },
       };
       const data = getEspionagePanelData(state);
@@ -549,7 +550,7 @@ describe('espionage-panel', () => {
     // acquisition time -- it must not silently track the target's live state afterward.
     it('renders the frozen troop-report snapshot, not the target unit\'s current live position/count', () => {
       const state = makeEspUiState();
-      state.espionage!.player.troopObservations = {
+      fixtureValue(state.espionage!.player).troopObservations = {
         'city-egypt-1': { turn: 7, targetCivId: 'ai-egypt', units: [{ type: 'warrior', position: { q: 5, r: 3 }, health: 80 }] },
       };
       // The target civ's unit roster changes after the report was captured -- three more
@@ -567,12 +568,12 @@ describe('espionage-panel', () => {
 
     it('renders the frozen gather_intel snapshot, not the target civ\'s current live treasury/tech', () => {
       const state = makeEspUiState();
-      state.espionage!.player.intelReports = {
+      fixtureValue(state.espionage!.player).intelReports = {
         'ai-egypt': { turn: 6, completedTechCount: 3, currentResearch: 'pottery', researchProgress: 0.5, treasury: 200, treaties: [] },
       };
       // The target civ's treasury and tech change after the report was captured.
-      state.civilizations['ai-egypt'].gold = 9999;
-      state.civilizations['ai-egypt'].techState.completed = ['a', 'b', 'c', 'd', 'e', 'f'];
+      fixtureValue(state.civilizations['ai-egypt']).gold = 9999;
+      fixtureValue(state.civilizations['ai-egypt']).techState.completed = ['a', 'b', 'c', 'd', 'e', 'f'];
       const data = getEspionagePanelData(state);
       expect(data.intelReports).toEqual([
         { targetCivId: 'ai-egypt', targetCivName: 'Egypt', turn: 6, completedTechCount: 3, currentResearch: 'pottery', treasury: 200, treatyCount: 0 },
@@ -581,12 +582,12 @@ describe('espionage-panel', () => {
 
     it('renders the frozen monitor_diplomacy snapshot, not the target civ\'s current live relationships', () => {
       const state = makeEspUiState();
-      state.espionage!.player.diplomacyReports = {
+      fixtureValue(state.espionage!.player).diplomacyReports = {
         'ai-egypt': { turn: 3, relationships: { player: -10 }, tradePartners: [] },
       };
       // The relationship changes after the report was captured (e.g. a later mission,
       // treaty, or war). The stored snapshot must not reflect this.
-      state.civilizations['ai-egypt'].diplomacy.relationships = { player: 40 };
+      fixtureValue(state.civilizations['ai-egypt']).diplomacy.relationships = { player: 40 };
       const data = getEspionagePanelData(state);
       expect(data.diplomacyReports).toEqual([
         { targetCivId: 'ai-egypt', targetCivName: 'Egypt', turn: 3, relationships: [{ civId: 'player', civName: 'Player', value: -10 }], tradePartnerNames: [] },
@@ -595,7 +596,7 @@ describe('espionage-panel', () => {
 
     it('renders the frozen identify_resources snapshot, not the target city\'s current live tiles', () => {
       const state = makeEspUiState();
-      state.espionage!.player.resourceReports = {
+      fixtureValue(state.espionage!.player).resourceReports = {
         'city-egypt-1': { turn: 4, targetCivId: 'ai-egypt', resources: ['iron'] },
       };
       // A new resource is discovered in the city's territory after the report was
@@ -604,7 +605,7 @@ describe('espionage-panel', () => {
         coord: { q: 9, r: 9 }, terrain: 'plains', elevation: 'lowland', resource: 'gold',
         improvement: 'none', owner: 'ai-egypt', improvementTurnsLeft: 0, hasRiver: false, wonder: null,
       };
-      state.cities['city-egypt-1'].ownedTiles = [{ q: 9, r: 9 }];
+      fixtureValue(state.cities['city-egypt-1']).ownedTiles = [{ q: 9, r: 9 }];
       const data = getEspionagePanelData(state);
       expect(data.resourceReports).toEqual([
         { targetCivId: 'ai-egypt', targetCivName: 'Egypt', cityId: 'city-egypt-1', cityName: 'Thebes', turn: 4, resources: ['iron'] },
@@ -615,7 +616,7 @@ describe('espionage-panel', () => {
     // predates these fields entirely. Reading it must never throw.
     it('handles a legacy EspionageCivState missing the new report fields without throwing', () => {
       const state = makeEspUiState();
-      const { troopObservations, intelReports, resourceReports, diplomacyReports, ...legacyEsp } = state.espionage!.player;
+      const { troopObservations, intelReports, resourceReports, diplomacyReports, ...legacyEsp } = fixtureValue(state.espionage!.player);
       state.espionage!.player = legacyEsp as EspionageCivState;
       expect(() => getEspionagePanelData(state)).not.toThrow();
       const data = getEspionagePanelData(state);
@@ -628,7 +629,7 @@ describe('espionage-panel', () => {
     it('never exposes other players spy data', () => {
       const state = makeEspUiState();
       const aiSpy = makeTestSpy('spy-ai-1', 'ai-egypt');
-      state.espionage!['ai-egypt'] = addSpy(state.espionage!['ai-egypt'], aiSpy);
+      state.espionage!['ai-egypt'] = addSpy(fixtureValue(state.espionage!['ai-egypt']), aiSpy);
       const data = getEspionagePanelData(state);
       expect(data.spies.every(s => s.owner === state.currentPlayer)).toBe(true);
     });
@@ -636,34 +637,34 @@ describe('espionage-panel', () => {
     describe('MR6: cyber-intelligence production-queue reveal', () => {
       it('reveals the infiltrated city production queue with the tech and a stationed spy', () => {
         const state = makeEspUiState();
-        state.civilizations.player.techState.completed = ['espionage-scouting', 'cyber-intelligence'];
-        state.cities['city-egypt-1'].productionQueue = ['granary'];
+        fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting', 'cyber-intelligence'];
+        fixtureValue(state.cities['city-egypt-1']).productionQueue = ['granary'];
         const spy = makeTestSpy('spy-1', 'player', { status: 'stationed', infiltrationCityId: 'city-egypt-1', targetCivId: 'ai-egypt' });
-        state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+        state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
 
         const data = getEspionagePanelData(state);
-        expect(data.spySummaries[0].revealedProductionQueue).toEqual(['Granary']);
+        expect(fixtureValue(data.spySummaries[0]).revealedProductionQueue).toEqual(['Granary']);
       });
 
       it('does not reveal the queue without cyber-intelligence', () => {
         const state = makeEspUiState();
-        state.cities['city-egypt-1'].productionQueue = ['granary'];
+        fixtureValue(state.cities['city-egypt-1']).productionQueue = ['granary'];
         const spy = makeTestSpy('spy-1', 'player', { status: 'stationed', infiltrationCityId: 'city-egypt-1', targetCivId: 'ai-egypt' });
-        state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+        state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
 
         const data = getEspionagePanelData(state);
-        expect(data.spySummaries[0].revealedProductionQueue).toBeUndefined();
+        expect(fixtureValue(data.spySummaries[0]).revealedProductionQueue).toBeUndefined();
       });
 
       it('does not reveal the queue for a spy that is not stationed/embedded', () => {
         const state = makeEspUiState();
-        state.civilizations.player.techState.completed = ['espionage-scouting', 'cyber-intelligence'];
-        state.cities['city-egypt-1'].productionQueue = ['granary'];
+        fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting', 'cyber-intelligence'];
+        fixtureValue(state.cities['city-egypt-1']).productionQueue = ['granary'];
         const spy = makeTestSpy('spy-1', 'player', { status: 'idle' });
-        state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+        state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
 
         const data = getEspionagePanelData(state);
-        expect(data.spySummaries[0].revealedProductionQueue).toBeUndefined();
+        expect(fixtureValue(data.spySummaries[0]).revealedProductionQueue).toBeUndefined();
       });
     });
   });
@@ -672,7 +673,7 @@ describe('espionage-panel', () => {
     it('returns assign action for idle spy', () => {
       const state = makeEspUiState();
       const spy = makeTestSpy('spy-1', 'player');
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
       const actions = getSpyActions(state, spy.id);
       expect(actions).toContain('assign');
       expect(actions).toContain('assign_defensive');
@@ -680,9 +681,9 @@ describe('espionage-panel', () => {
 
     it('offers remote mission starts from idle spies once cyber-intelligence (Stage 7) is unlocked', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['cyber-intelligence'];
+      fixtureValue(state.civilizations.player).techState.completed = ['cyber-intelligence'];
       const spy = makeTestSpy('spy-1', 'player');
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
       const actions = getSpyActions(state, spy.id);
       expect(actions).toContain('start_mission');
     });
@@ -692,7 +693,7 @@ describe('espionage-panel', () => {
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
       });
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
       const actions = getSpyActions(state, spy.id);
       expect(actions).toContain('start_mission');
       expect(actions).toContain('recall');
@@ -701,7 +702,7 @@ describe('espionage-panel', () => {
     it('returns no actions for captured spy', () => {
       const state = makeEspUiState();
       const spy = makeTestSpy('spy-1', 'player', { status: 'captured' });
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
       const actions = getSpyActions(state, spy.id);
       expect(actions).toHaveLength(0);
     });
@@ -711,7 +712,7 @@ describe('espionage-panel', () => {
       const base = { status: 'stationed' as const, targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 } };
       const turned = makeTestSpy('spy-1', 'player', { ...base, turnedBy: 'ai-egypt', feedsFalseIntel: true });
       const loyal = makeTestSpy('spy-2', 'player', base);
-      state.espionage!['player'] = addSpy(addSpy(state.espionage!['player'], turned), loyal);
+      state.espionage!['player'] = addSpy(addSpy(fixtureValue(state.espionage!['player']), turned), loyal);
       expect(getSpyActions(state, turned.id)).toContain('debrief_agent');
       expect(getSpyActions(state, turned.id)).toEqual(getSpyActions(state, loyal.id));
     });
@@ -721,7 +722,7 @@ describe('espionage-panel', () => {
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 }, debriefUntilTurn: state.turn + 2,
       });
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
       const actions = getSpyActions(state, spy.id);
       expect(actions).not.toContain('debrief_agent');
       expect(actions).not.toContain('start_mission');
@@ -731,7 +732,7 @@ describe('espionage-panel', () => {
     it('the panel shows the capture cue from the owner-known capture turn, never from whether the spy was turned', () => {
       const state = makeEspUiState();
       const base = { status: 'stationed' as const, targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 } };
-      state.espionage!['player'] = addSpy(addSpy(state.espionage!['player'],
+      state.espionage!['player'] = addSpy(addSpy(fixtureValue(state.espionage!['player']),
         makeTestSpy('spy-turned-uncaught', 'player', { ...base, turnedBy: 'ai-egypt', feedsFalseIntel: true })),
         makeTestSpy('spy-captured', 'player', { ...base, capturedOnTurn: 3 }));
       const summaries = getEspionagePanelData(state).spySummaries;
@@ -743,19 +744,19 @@ describe('espionage-panel', () => {
   describe('createEspionagePanel', () => {
     it('renders stage-grouped missions, spy summaries, and coverage sections', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = [
+      fixtureValue(state.civilizations.player).techState.completed = [
         'espionage-scouting',
         'espionage-informants',
         'spy-networks',
         'cryptography',
       ];
-      state.civilizations.player.advisorDisabledUntil = { chancellor: 12 };
+      fixtureValue(state.civilizations.player).advisorDisabledUntil = { chancellor: 12 };
 
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'stationed', targetCityId: 'city-player-1', targetCivId: null,
         experience: 61, promotionAvailable: true,
       });
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
 
       const panel = createEspionagePanel(state) as unknown;
       expect((panel as { id?: string }).id).toBe('espionage-panel');
@@ -784,7 +785,7 @@ describe('espionage-panel', () => {
         targetCivId: 'player',
         targetCityId: 'city-player-1',
       });
-      state.espionage!['ai-egypt'] = addSpy(state.espionage!['ai-egypt'], captured);
+      state.espionage!['ai-egypt'] = addSpy(fixtureValue(state.espionage!['ai-egypt']), captured);
       const opened: Array<[string, string]> = [];
 
       const panel = createEspionagePanel(state, {
@@ -812,13 +813,13 @@ describe('espionage-panel', () => {
       const state = makeEspUiState();
       state.currentPlayer = 'player-2';
       state.civilizations['player-2'] = {
-        ...state.civilizations.player,
+        ...fixtureValue(state.civilizations.player),
         id: 'player-2',
         name: 'Second Player',
         isHuman: true,
         cities: ['city-player-1'],
       };
-      state.civilizations['player-2'].techState.completed = ['cyber-intelligence'];
+      fixtureValue(state.civilizations['player-2']).techState.completed = ['cyber-intelligence'];
       state.espionage!['player-2'] = createEspionageCivState();
 
       const panel = createEspionagePanel(state) as unknown;
@@ -831,8 +832,8 @@ describe('espionage-panel', () => {
 
     it('renders a threat board section for detected foreign spy activity', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['digital-surveillance', 'cyber-warfare'];
-      state.espionage!['player'].detectedThreats = {
+      fixtureValue(state.civilizations.player).techState.completed = ['digital-surveillance', 'cyber-warfare'];
+      fixtureValue(state.espionage!['player']).detectedThreats = {
         'enemy-spy': {
           cityId: 'city-player-1',
           foreignCivId: 'ai-egypt',
@@ -850,8 +851,8 @@ describe('espionage-panel', () => {
 
     it('does not render a threat board entry from raw foreign spy state without detection intel', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['digital-surveillance', 'cyber-warfare'];
-      state.espionage!['ai-egypt'].spies['enemy-spy'] = {
+      fixtureValue(state.civilizations.player).techState.completed = ['digital-surveillance', 'cyber-warfare'];
+      fixtureValue(state.espionage!['ai-egypt']).spies['enemy-spy'] = {
         id: 'enemy-spy',
         owner: 'ai-egypt',
         name: 'Agent Raven',
@@ -875,7 +876,7 @@ describe('espionage-panel', () => {
     // renders (end-to-end-wiring.md), mirroring the threat-board test pair above.
     it('renders a signals intelligence section with the intercepted snapshot', () => {
       const state = makeEspUiState();
-      state.espionage!.player.signalsIntelligence = {
+      fixtureValue(state.espionage!.player).signalsIntelligence = {
         'ai-egypt': { turn: 8, units: [{ type: 'warrior', position: { q: 1, r: 1 }, health: 100 }] },
       };
 
@@ -889,7 +890,7 @@ describe('espionage-panel', () => {
     it('shows an empty state and never renders another civ\'s signals intelligence snapshot', () => {
       const state = makeEspUiState();
       state.espionage!['ai-egypt'] = {
-        ...state.espionage!['ai-egypt'],
+        ...fixtureValue(state.espionage!['ai-egypt']),
         signalsIntelligence: { player: { turn: 5, units: [{ type: 'warrior', position: { q: 0, r: 0 }, health: 100 }] } },
       };
 
@@ -903,11 +904,11 @@ describe('espionage-panel', () => {
     // (end-to-end-wiring.md), mirroring the signals-intelligence test pair above.
     it('renders a troop reports section with the observed snapshot and never another civ\'s', () => {
       const state = makeEspUiState();
-      state.espionage!.player.troopObservations = {
+      fixtureValue(state.espionage!.player).troopObservations = {
         'city-egypt-1': { turn: 7, targetCivId: 'ai-egypt', units: [{ type: 'warrior', position: { q: 5, r: 3 }, health: 80 }] },
       };
       state.espionage!['ai-egypt'] = {
-        ...state.espionage!['ai-egypt'],
+        ...fixtureValue(state.espionage!['ai-egypt']),
         troopObservations: { 'city-player-1': { turn: 9, targetCivId: 'player', units: [] } },
       };
 
@@ -922,7 +923,7 @@ describe('espionage-panel', () => {
 
     it('renders a civ intelligence section with the gathered snapshot', () => {
       const state = makeEspUiState();
-      state.espionage!.player.intelReports = {
+      fixtureValue(state.espionage!.player).intelReports = {
         'ai-egypt': { turn: 6, completedTechCount: 3, currentResearch: 'pottery', researchProgress: 0.5, treasury: 200, treaties: [] },
       };
 
@@ -937,7 +938,7 @@ describe('espionage-panel', () => {
 
     it('renders a resource intelligence section with the identified resources', () => {
       const state = makeEspUiState();
-      state.espionage!.player.resourceReports = {
+      fixtureValue(state.espionage!.player).resourceReports = {
         'city-egypt-1': { turn: 4, targetCivId: 'ai-egypt', resources: ['iron', 'horses'] },
       };
 
@@ -951,7 +952,7 @@ describe('espionage-panel', () => {
 
     it('renders a diplomatic intelligence section with relationships and trade partners', () => {
       const state = makeEspUiState();
-      state.espionage!.player.diplomacyReports = {
+      fixtureValue(state.espionage!.player).diplomacyReports = {
         'ai-egypt': { turn: 3, relationships: { player: -10 }, tradePartners: [] },
       };
 
@@ -1002,12 +1003,12 @@ describe('espionage-panel', () => {
 
     it('renders a success % chip next to each mission when a spy is stationed inside a city', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['espionage-scouting', 'espionage-informants'];
+      fixtureValue(state.civilizations.player).techState.completed = ['espionage-scouting', 'espionage-informants'];
       const spy = makeTestSpy('spy-inf', 'player', {
         status: 'stationed', infiltrationCityId: 'city-egypt-1', targetCivId: 'ai-egypt',
         targetCityId: null, experience: 30,
       });
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
       const data = getEspionagePanelData(state);
       expect(data.missionSuccessChances).toBeDefined();
       const panel = createEspionagePanel(state) as unknown;
@@ -1024,13 +1025,13 @@ describe('espionage-panel', () => {
 
     it('#1335: preview odds apply the scoped Cyber Defense Center defense to passive-intel missions only', () => {
       const state = makeEspUiState();
-      state.civilizations.player.techState.completed = ['espionage-informants', 'satellite-surveillance'];
-      state.cities['city-egypt-1'].buildings = ['cyber_defense_center'];
+      fixtureValue(state.civilizations.player).techState.completed = ['espionage-informants', 'satellite-surveillance'];
+      fixtureValue(state.cities['city-egypt-1']).buildings = ['cyber_defense_center'];
       const spy = makeTestSpy('spy-intel', 'player', {
         status: 'stationed', infiltrationCityId: 'city-egypt-1', targetCivId: 'ai-egypt',
         targetCityId: null, experience: 0,
       });
-      state.espionage!['player'] = addSpy(state.espionage!['player'], spy);
+      state.espionage!['player'] = addSpy(fixtureValue(state.espionage!['player']), spy);
       const data = getEspionagePanelData(state);
       const chances = data.missionSuccessChances!;
       // gather_intel and satellite_surveillance share a 0.70 base. Only satellite gets the
@@ -1058,11 +1059,11 @@ describe('espionage-panel: Caught in the Act (#419 automation)', () => {
 
   function tracedState(withPartner: boolean, usedTurn?: number): GameState {
     const state = makeEspUiState();
-    state.civilizations['ai-third'] = { ...state.civilizations['ai-egypt'], id: 'ai-third', name: 'Third' };
+    state.civilizations['ai-third'] = { ...fixtureValue(state.civilizations['ai-egypt']), id: 'ai-third', name: 'Third' };
     if (withPartner) {
-      state.civilizations['ai-egypt'].diplomacy.treaties = [{ type: 'trade_agreement', civA: 'ai-egypt', civB: 'ai-third', turnsRemaining: -1 }];
+      fixtureValue(state.civilizations['ai-egypt']).diplomacy.treaties = [{ type: 'trade_agreement', civA: 'ai-egypt', civB: 'ai-third', turnsRemaining: -1 }];
     }
-    state.espionage!.player.attributedIncidents = {
+    fixtureValue(state.espionage!.player).attributedIncidents = {
       'i-1': {
         id: 'i-1', actorCivId: 'ai-egypt', targetCivId: 'player', cityId: 'city-player-1',
         missionType: 'cyber_attack', landedTurn: 9, tracedTurn: 10,

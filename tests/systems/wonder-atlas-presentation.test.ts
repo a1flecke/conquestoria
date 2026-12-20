@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState } from '@/core/types';
@@ -13,7 +14,7 @@ function makeAtlasState(): GameState {
     tile.owner = null;
   }
 
-  const tile = state.map.tiles[hexKey({ q: 0, r: 0 })];
+  const tile = fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]);
   tile.wonder = 'great_volcano';
   tile.owner = 'ai-1';
   state.discoveredWonders = {};
@@ -65,8 +66,8 @@ describe('wonder-atlas-presentation', () => {
     const state = makeAtlasState();
     state.discoveredWonders.great_volcano = 'player';
     state.wonderDiscoverers.great_volcano = ['player'];
-    state.map.tiles[hexKey({ q: 0, r: 0 })].terrain = 'volcanic';
-    state.map.tiles[hexKey({ q: 0, r: 0 })].owner = 'ai-1';
+    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'volcanic';
+    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).owner = 'ai-1';
 
     const volcano = getWonderAtlasEntries(state, 'player')
       .find(entry => entry.kind === 'natural' && entry.wonderId === 'great_volcano');
@@ -78,7 +79,7 @@ describe('wonder-atlas-presentation', () => {
 
   it('omits View on map when a discovered wonder has no resolvable coordinate', () => {
     const state = makeAtlasState();
-    state.map.tiles[hexKey({ q: 0, r: 0 })].wonder = null;
+    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
     state.discoveredWonders.great_volcano = 'player';
     state.wonderDiscoverers.great_volcano = ['player'];
 
@@ -105,7 +106,7 @@ describe('wonder-atlas-presentation', () => {
       canViewOnMap: false,
       maskedLabel: 'Legendary wonder',
     });
-    expect('canStartBuild' in legendaryEntries[0]).toBe(false);
+    expect('canStartBuild' in fixtureValue(legendaryEntries[0])).toBe(false);
   });
 
   it('derives minimal safe legendary state labels for owned entries', () => {
@@ -130,7 +131,7 @@ describe('wonder-atlas-presentation', () => {
 
   it('does not label blocked ready-to-build legendary projects as available', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
-    state.legendaryWonderProjects!['oracle-of-delphi'].phase = 'ready_to_build';
+    fixtureValue(state.legendaryWonderProjects!['oracle-of-delphi']).phase = 'ready_to_build';
 
     const oracle = getWonderAtlasEntries(state, 'player')
       .find(entry => entry.kind === 'legendary' && entry.wonderId === 'oracle-of-delphi');

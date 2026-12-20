@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,7 +48,7 @@ function readSource(path: string): string {
 /** A vassal/overlord world with an established vassalage, so independence and vassalage offers can be exercised. */
 function vassalWorld(): GameState {
   const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
-  const active = acceptDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0].id, new EventBus()).state;
+  const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;
   active.pendingDiplomacyRequests = [];
   return active;
 }
@@ -86,10 +87,10 @@ const DAMAGE: Record<Kind, Array<[string, (r: PendingDiplomaticRequest) => void]
     ['terms not an array', r => { (r as { terms: unknown }).terms = 'oops'; }],
     ['no terms field', r => { delete r.terms; }],
     ['unknown term kind', r => { (r.terms as unknown[]).push({ kind: 'confiscate' }); }],
-    ['non-positive reparations', r => { (r.terms as Array<{ goldAmount?: number }>)[0].goldAmount = -5; }],
-    ['non-finite reparations', r => { (r.terms as Array<{ goldAmount?: number }>)[0].goldAmount = Number.NaN; }],
-    ['city with no id', r => { (r.terms as Array<{ cityId?: string }>)[1].cityId = ''; }],
-    ['self-vassalage', r => { (r.terms as Array<{ vassalId?: string; overlordId?: string }>)[2].overlordId = 'third'; }],
+    ['non-positive reparations', r => { fixtureValue((r.terms as Array<{ goldAmount?: number }>)[0]).goldAmount = -5; }],
+    ['non-finite reparations', r => { fixtureValue((r.terms as Array<{ goldAmount?: number }>)[0]).goldAmount = Number.NaN; }],
+    ['city with no id', r => { fixtureValue((r.terms as Array<{ cityId?: string }>)[1]).cityId = ''; }],
+    ['self-vassalage', r => { fixtureValue((r.terms as Array<{ vassalId?: string; overlordId?: string }>)[2]).overlordId = 'third'; }],
     ['null term', r => { (r.terms as unknown[]).push(null); }],
   ],
   tribute: [
@@ -168,9 +169,9 @@ describe('load normalization is pure repair (#1354)', () => {
     // Everything except the queue is exactly what normalizing the same world with an empty queue gives.
     expect(strip(out)).toBe(strip(normalizeVassalage(withRequests(state, []))));
     for (const [id, civ] of Object.entries(input.civilizations)) {
-      expect(out.civilizations[id].gold).toBe(civ.gold);
-      expect(out.civilizations[id].diplomacy.treaties).toEqual(civ.diplomacy.treaties);
-      expect(out.civilizations[id].diplomacy.atWarWith).toEqual(civ.diplomacy.atWarWith);
+      expect(fixtureValue(out.civilizations[id]).gold).toBe(civ.gold);
+      expect(fixtureValue(out.civilizations[id]).diplomacy.treaties).toEqual(civ.diplomacy.treaties);
+      expect(fixtureValue(out.civilizations[id]).diplomacy.atWarWith).toEqual(civ.diplomacy.atWarWith);
     }
     // A surviving settlement offer is still pending, not signed.
     expect(out.pendingDiplomacyRequests?.some(r => r.type === 'settlement')).toBe(true);
@@ -225,34 +226,34 @@ describe('every canonical writer round-trips through save/load (#1370)', () => {
       const bus = new EventBus();
       const before = makeVassalageFixture();
       const state = enqueuePeaceRequest(before, 'vassal', 'third', bus);
-      const request = state.pendingDiplomacyRequests![0];
+      const request = fixtureValue(state.pendingDiplomacyRequests![0]);
       return { state, request, writer: 'enqueuePeaceRequest' };
     },
     treaty: () => {
       const bus = new EventBus();
       const before = makeVassalageFixture();
       const state = enqueueTreatyProposal(before, 'vassal', 'third', 'trade_agreement', -1, bus);
-      const request = state.pendingDiplomacyRequests![0];
+      const request = fixtureValue(state.pendingDiplomacyRequests![0]);
       return { state, request, writer: 'enqueueTreatyProposal' };
     },
     independence: () => {
       const bus = new EventBus();
       const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus).state;
-      const active = acceptDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0].id, bus).state;
+      const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state;
       // Match the production test: a vassal that can petition needs to outnumber
       // its overlord; the fixture gives the overlord four units and the vassal one,
       // so the petition would fail the military-strength check. Remove the
       // overlord's units and add more to the vassal.
-      active.civilizations.overlord.units = [];
+      fixtureValue(active.civilizations.overlord).units = [];
       const petitioned = applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence', bus).state;
-      const request = petitioned.pendingDiplomacyRequests![0];
+      const request = fixtureValue(petitioned.pendingDiplomacyRequests![0]);
       return { state: petitioned, request, writer: "applyDiplomaticAction('petition_independence')" };
     },
     settlement: () => {
       const bus = new EventBus();
       const before = makeWarGoalFixture(bus);
       const state = enqueueSettlementOffer(before, 'attacker', 'defender', [], bus);
-      const request = state.pendingDiplomacyRequests![0];
+      const request = fixtureValue(state.pendingDiplomacyRequests![0]);
       return { state, request, writer: 'enqueueSettlementOffer' };
     },
     tribute: () => {
@@ -327,8 +328,8 @@ describe('identity-on-game-written-state: every kind survives normalizeVassalage
       }
       case 'independence': {
         const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus).state;
-        const active = acceptDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0].id, bus).state;
-        active.civilizations.overlord.units = [];
+        const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state;
+        fixtureValue(active.civilizations.overlord).units = [];
         state = applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence', bus).state;
         break;
       }
@@ -352,7 +353,7 @@ describe('identity-on-game-written-state: every kind survives normalizeVassalage
       }
     }
     const before = state.pendingDiplomacyRequests![0];
-    expect(before.type).toBe(kind);
+    expect(fixtureValue(before).type).toBe(kind);
     const after = normalizeVassalage(state).pendingDiplomacyRequests!;
     // The request survives; if it is the only request of its kind, the queue
     // is identity (no field rewriting by the repair).
@@ -376,7 +377,7 @@ describe('per-subfamily coverage drives the full inventory through the canonical
     const restored = migrateSaveToCurrent(JSON.parse(JSON.stringify({ ...state, saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION })));
     const matching = restored.pendingDiplomacyRequests!.filter(r => r.type === 'treaty');
     expect(matching).toHaveLength(1);
-    expect(matching[0].treatyType).toBe(treatyType);
+    expect(fixtureValue(matching[0]).treatyType).toBe(treatyType);
   });
 
   /**
@@ -393,13 +394,13 @@ describe('per-subfamily coverage drives the full inventory through the canonical
   ] as const)('settlement with a single %s term survives a round-trip', (_label, buildTerm) => {
     const bus = new EventBus();
     const before = makeWarGoalFixture(bus);
-    const cityId = before.civilizations['defender'].cities[0];
-    const term = buildTerm(cityId, 'defender', 'attacker');
+    const cityId = fixtureValue(before.civilizations['defender']).cities[0];
+    const term = buildTerm(fixtureValue(cityId), 'defender', 'attacker');
     const state = enqueueSettlementOffer(before, 'attacker', 'defender', [term], bus);
     const restored = migrateSaveToCurrent(JSON.parse(JSON.stringify({ ...state, saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION })));
     const matching = restored.pendingDiplomacyRequests!.filter(r => r.type === 'settlement');
     expect(matching).toHaveLength(1);
-    expect(matching[0].terms).toEqual([term]);
+    expect(fixtureValue(matching[0]).terms).toEqual([term]);
   });
 
   it('empty-terms settlement offer survives a round-trip (#988)', () => {
@@ -409,7 +410,7 @@ describe('per-subfamily coverage drives the full inventory through the canonical
     const restored = migrateSaveToCurrent(JSON.parse(JSON.stringify({ ...state, saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION })));
     const matching = restored.pendingDiplomacyRequests!.filter(r => r.type === 'settlement');
     expect(matching).toHaveLength(1);
-    expect(matching[0].terms).toEqual([]);
+    expect(fixtureValue(matching[0]).terms).toEqual([]);
   });
 
   /**
@@ -426,10 +427,10 @@ describe('per-subfamily coverage drives the full inventory through the canonical
     const restored = migrateSaveToCurrent(JSON.parse(JSON.stringify({ ...result.state, saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION })));
     const matching = restored.pendingDiplomacyRequests!.filter(r => r.type === 'tribute');
     expect(matching).toHaveLength(1);
-    expect(matching[0].tribute).toEqual(tribute);
-    expect(matching[0].fromCivId).toBe(tribute.demanderId);
-    expect(matching[0].toCivId).toBe(tribute.payerId);
-    expect(matching[0].turnsRemaining).toBe(tribute.rounds);
+    expect(fixtureValue(matching[0]).tribute).toEqual(tribute);
+    expect(fixtureValue(matching[0]).fromCivId).toBe(tribute.demanderId);
+    expect(fixtureValue(matching[0]).toCivId).toBe(tribute.payerId);
+    expect(fixtureValue(matching[0]).turnsRemaining).toBe(tribute.rounds);
   });
 });
 

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -49,7 +50,7 @@ function addResettler(state: GameState, owner: string) {
   if (!tile) throw new Error('requires a legal free founding tile');
   const unit = createUnit('settler', owner, tile.coord, state.idCounters);
   state.units[unit.id] = unit;
-  state.civilizations[owner].units.push(unit.id);
+  fixtureValue(state.civilizations[owner]).units.push(unit.id);
   return unit.id;
 }
 
@@ -60,10 +61,10 @@ function assertModel(state: GameState, living: readonly string[], wars: readonly
   expect(SOVEREIGN_IDS.filter(id => getCivilizationLiveness(state, id).living)).toEqual(living);
   expect(getActiveHumanPlayers(state).map(p => p.slotId)).toEqual(living);
   const actual = new Set<string>();
-  for (const id of SOVEREIGN_IDS) for (const enemy of state.civilizations[id].diplomacy.atWarWith) {
+  for (const id of SOVEREIGN_IDS) for (const enemy of fixtureValue(state.civilizations[id]).diplomacy.atWarWith) {
     if (state.civilizations[enemy]) actual.add(pair(id, enemy));
   }
-  expect([...actual].sort()).toEqual(wars.map(([a, b]) => pair(a, b)).sort());
+  expect([...actual].sort()).toEqual(wars.map(([a, b]) => pair(fixtureValue(a), fixtureValue(b))).sort());
   checked(state, 'reference relationships');
 }
 
@@ -108,12 +109,12 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
   it('A: final-city loss, cityless survival, reload, resettlement and second-city recovery', () => {
     let state = makeSovereigntyFixture();
     state.currentPlayer = actor;
-    state = removeUnits(state, state.civilizations[defender].units, { reason: 'destroyed' }).state;
+    state = removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state;
     const settlerId = addResettler(state, defender);
     state = checked(declareMajorWar(state, actor, defender), 'A declaration');
-    const lostCapital = state.civilizations[defender].cities[0];
-    const checkpoint = checked(resolveMajorCityCapture(state, lostCapital, actor, 'occupy', state.turn).state, 'A capture');
-    expect(checkpoint.cities[lostCapital].owner).toBe(actor);
+    const lostCapital = fixtureValue(state.civilizations[defender]).cities[0];
+    const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(lostCapital), actor, 'occupy', state.turn).state, 'A capture');
+    expect(fixtureValue(checkpoint.cities[fixtureValue(lostCapital)]).owner).toBe(actor);
     expect(getCapitalCityId(checkpoint, defender)).toBeNull();
     assertModel(checkpoint, SOVEREIGN_IDS, [[actor, defender]]);
     const third = actor === 'player-1' ? 'player-3' : 'player-1';
@@ -121,14 +122,14 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
       let next = checked(foundCityInState(s, settlerId, bus).state, 'A resettle');
       const replacement = getCapitalCityId(next, defender);
       expect(replacement).not.toBeNull();
-      expect(next.civilizations[defender].nearDefeat).toBe(true);
+      expect(fixtureValue(next.civilizations[defender]).nearDefeat).toBe(true);
       assertModel(next, SOVEREIGN_IDS, [[actor, defender]]);
       next = checked(declareMajorWar(next, defender, third), 'A second war');
-      const secondCity = next.civilizations[third].cities[0];
-      const capture = resolveMajorCityCapture(next, secondCity, defender, 'occupy', next.turn);
-      emitMajorCityCaptureEvents(next, capture, secondCity, defender, third, bus);
+      const secondCity = fixtureValue(next.civilizations[third]).cities[0];
+      const capture = resolveMajorCityCapture(next, fixtureValue(secondCity), defender, 'occupy', next.turn);
+      emitMajorCityCaptureEvents(next, capture, fixtureValue(secondCity), defender, third, bus);
       next = checked(capture.state, 'A second city');
-      expect(next.civilizations[defender].nearDefeat).toBe(false);
+      expect(fixtureValue(next.civilizations[defender]).nearDefeat).toBe(false);
       expect(getCapitalCityId(next, defender)).toBe(replacement);
       assertModel(next, SOVEREIGN_IDS.filter(id => id !== third), [[actor, defender]]);
       return next;
@@ -142,7 +143,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
   // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('survives final-city loss aboard a reciprocal transport, then unloads and resettles after reload', () => {
     let state = makeSovereigntyFixture();
-    state = removeUnits(state, state.civilizations[defender].units, { reason: 'destroyed' }).state;
+    state = removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state;
     const occupied = new Set(Object.values(state.units).map(u => hexKey(u.position)));
     const shore = Object.values(state.map.tiles).find(t => canFoundCityAt(state, t.coord)
       && !occupied.has(hexKey(t.coord)) && getWrappedHexNeighbors(t.coord, state.map.width).some(c =>
@@ -152,12 +153,12 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
       state.map.tiles[hexKey(c)]?.terrain === 'coast' && !occupied.has(hexKey(c)))!;
     const settler = createUnit('settler', defender, shore.coord, state.idCounters);
     const transport = createUnit('transport', defender, water, state.idCounters);
-    for (const unit of [settler, transport]) { state.units[unit.id] = unit; state.civilizations[defender].units.push(unit.id); }
+    for (const unit of [settler, transport]) { state.units[unit.id] = unit; fixtureValue(state.civilizations[defender]).units.push(unit.id); }
     const loaded = loadUnitOntoTransport(state, settler.id, transport.id);
     expect(loaded.ok).toBe(true);
     state = checked(loaded.state, 'transport loaded');
     state = checked(declareMajorWar(state, actor, defender), 'transport war');
-    const checkpoint = checked(resolveMajorCityCapture(state, state.civilizations[defender].cities[0], actor, 'occupy', state.turn).state, 'transport final-city loss');
+    const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(fixtureValue(state.civilizations[defender]).cities[0]), actor, 'occupy', state.turn).state, 'transport final-city loss');
     expect(getCivilizationLiveness(checkpoint, defender)).toEqual({ living: true, reason: 'settler' });
     continuity(checkpoint, (s, bus) => {
       let next = checked(processTurn(s, bus), 'transport action reset');
@@ -174,21 +175,21 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
   it.each(['vassal', 'overlord'] as const)('B: %s elimination clears obligations before reload and further rounds', role => {
     let state = makeSovereigntyFixture();
     state.currentPlayer = 'player-4';
-    state.civilizations[defender].techState.completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
-    state.civilizations[defender].diplomacy.vassalage.peakCities = 3;
+    fixtureValue(state.civilizations[defender]).techState.completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
+    fixtureValue(state.civilizations[defender]).diplomacy.vassalage.peakCities = 3;
     const bus = new EventBus();
     state = checked(declareMajorWar(state, actor, 'player-4'), 'B declaration');
     state = checked(commitVassalageAgreement(state, defender, actor, bus), 'B vassalage');
-    expect(state.civilizations[defender].diplomacy.vassalage.overlord).toBe(actor);
+    expect(fixtureValue(state.civilizations[defender]).diplomacy.vassalage.overlord).toBe(actor);
     const dead = role === 'vassal' ? defender : actor;
     state = checked(enqueueSettlementOffer(state, 'player-4', dead, [], bus), 'B pending offer');
-    const checkpoint = checked(resolveMajorCityCapture(state, state.civilizations[dead].cities[0], 'player-4', 'raze', state.turn).state, 'B raze');
+    const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(fixtureValue(state.civilizations[dead]).cities[0]), 'player-4', 'raze', state.turn).state, 'B raze');
     const survivor = role === 'vassal' ? actor : defender;
     const living = SOVEREIGN_IDS.filter(id => id !== dead);
     assertModel(checkpoint, living, [[survivor, 'player-4']]);
     expect(checkpoint.pendingDiplomacyRequests).toEqual([]);
-    expect(checkpoint.civilizations[defender].diplomacy.vassalage.overlord).toBeNull();
-    expect(checkpoint.civilizations[actor].diplomacy.vassalage.vassals).toEqual([]);
+    expect(fixtureValue(checkpoint.civilizations[defender]).diplomacy.vassalage.overlord).toBeNull();
+    expect(fixtureValue(checkpoint.civilizations[actor]).diplomacy.vassalage.vassals).toEqual([]);
     continuity(checkpoint, s => {
       const reconciled = reconcileCivilizationLiveness(s, s);
       expect(reconciled.transitions).toEqual([]);
@@ -219,8 +220,8 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     })!;
     const army = createUnit('warrior', actor, outside, state.idCounters);
     state.units[army.id] = army;
-    state.civilizations[actor].units.push(army.id);
-    state.civilizations[actor].visibility.tiles[hexKey(inside.coord)] = 'visible';
+    fixtureValue(state.civilizations[actor]).units.push(army.id);
+    fixtureValue(state.civilizations[actor]).visibility.tiles[hexKey(inside.coord)] = 'visible';
     const bus = new EventBus();
     state = checked(commitTreatyAgreement(state, actor, defender, 'open_borders', bus), 'C treaty');
     const entered = executeUnitMove(state, army.id, inside.coord, { actor: 'player', civId: actor, bus });
@@ -228,8 +229,8 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     if (!entered.ok) return;
     const beforeLoss = entered.state;
     state = { ...beforeLoss, civilizations: { ...beforeLoss.civilizations } };
-    for (const id of [actor, defender]) state.civilizations[id] = { ...state.civilizations[id],
-      diplomacy: breakTreaty(state.civilizations[id].diplomacy, id === actor ? defender : actor, 'open_borders', state.turn) };
+    for (const id of [actor, defender]) state.civilizations[id] = { ...fixtureValue(state.civilizations[id]),
+      diplomacy: breakTreaty(fixtureValue(state.civilizations[id]).diplomacy, id === actor ? defender : actor, 'open_borders', state.turn) };
     emitAccessLossNotices(beforeLoss, state, bus);
     const checkpoint = checked(state, 'C access loss');
     continuity(checkpoint, (s, events) => {
@@ -251,27 +252,27 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
   it('D: conquest goal, capital loss, pending settlement, recipient acceptance and stable historical outcome', () => {
     let state = makeSovereigntyFixture();
     state.currentPlayer = actor;
-    state = removeUnits(state, state.civilizations[defender].units, { reason: 'destroyed' }).state;
+    state = removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state;
     state = checked(foundCityInState(state, addResettler(state, defender), new EventBus()).state, 'D second city');
-    state.civilizations[defender].gold = 100;
+    fixtureValue(state.civilizations[defender]).gold = 100;
     state = checked(declareMajorWar(state, actor, defender), 'D war');
-    const capital = state.civilizations[defender].cities[0];
-    const remainingCapital = state.civilizations[defender].cities[1];
+    const capital = fixtureValue(state.civilizations[defender]).cities[0];
+    const remainingCapital = fixtureValue(state.civilizations[defender]).cities[1];
     state = checked(declareWarGoal(state, actor, defender, 'conquer_city', capital, state.turn), 'D goal');
-    state = checked(resolveMajorCityCapture(state, capital, actor, 'occupy', state.turn).state, 'D capture');
+    state = checked(resolveMajorCityCapture(state, fixtureValue(capital), actor, 'occupy', state.turn).state, 'D capture');
     expect(getWarGoalStatus(state, actor, defender)).toBe('satisfied');
     expect(getCapitalCityId(state, defender)).toBe(remainingCapital);
     const warId = findActiveWarBetween(state, actor, defender)!.id;
     state = checked(enqueueSettlementOffer(state, actor, defender, [
       { kind: 'reparations', fromCivId: defender, toCivId: actor, goldAmount: 10 },
     ], new EventBus()), 'D offer');
-    const requestId = state.pendingDiplomacyRequests![0].id;
-    expect(state.pendingDiplomacyRequests![0].toCivId).toBe(defender);
-    const totalGold = state.civilizations[actor].gold + state.civilizations[defender].gold;
+    const requestId = fixtureValue(state.pendingDiplomacyRequests![0]).id;
+    expect(fixtureValue(state.pendingDiplomacyRequests![0]).toCivId).toBe(defender);
+    const totalGold = fixtureValue(state.civilizations[actor]).gold + fixtureValue(state.civilizations[defender]).gold;
     const result = continuity(state, (s, bus) => {
       expect(acceptSettlementOffer(s, actor, requestId, bus)).toBe(s);
       const next = checked(acceptSettlementOffer(s, defender, requestId, bus), 'D settlement');
-      expect(next.civilizations[actor].gold + next.civilizations[defender].gold).toBe(totalGold);
+      expect(fixtureValue(next.civilizations[actor]).gold + fixtureValue(next.civilizations[defender]).gold).toBe(totalGold);
       expect(acceptSettlementOffer(next, defender, requestId, bus)).toBe(next);
       expect(next.pendingDiplomacyRequests).toEqual([]);
       assertModel(next, SOVEREIGN_IDS, []);
@@ -279,20 +280,20 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     });
     const record = result.state.wars![warId];
     expect(result.events.filter(e => (e as unknown[])[0] === 'settlement')).toHaveLength(1);
-    expect(record.outcome).toBe('settled');
-    expect(record.events.filter(e => e.type === 'city-captured')).toHaveLength(1);
-    expect(record.events.filter(e => e.type === 'settlement-signed')).toHaveLength(1);
-    expect(record.events.filter(e => e.type === 'concluded')).toHaveLength(1);
+    expect(fixtureValue(record).outcome).toBe('settled');
+    expect(fixtureValue(record).events.filter(e => e.type === 'city-captured')).toHaveLength(1);
+    expect(fixtureValue(record).events.filter(e => e.type === 'settlement-signed')).toHaveLength(1);
+    expect(fixtureValue(record).events.filter(e => e.type === 'concluded')).toHaveLength(1);
   });
 });
 
 describe('viewer knowledge through the real save pathway', () => {
   it('keeps an unobserved war private to the seat that earned contact, with positive controls', () => {
     let state = makeSovereigntyFixture();
-    state.civilizations['player-1'].knownCivilizations = [];
-    state.civilizations['player-1'].visibility.tiles = {};
+    fixtureValue(state.civilizations['player-1']).knownCivilizations = [];
+    fixtureValue(state.civilizations['player-1']).visibility.tiles = {};
     for (const id of SOVEREIGN_IDS.filter(id => id !== 'player-1')) {
-      state.civilizations[id].knownCivilizations = state.civilizations[id].knownCivilizations!.filter(id => id !== 'player-1');
+      fixtureValue(state.civilizations[id]).knownCivilizations = fixtureValue(state.civilizations[id]).knownCivilizations!.filter(id => id !== 'player-1');
     }
     const surface = { name: 'reloaded war history', project: (s: GameState, viewer: string) => getWarsForViewer(reloadCampaign(s), viewer) };
     const declaration = { label: 'war between two civilizations only seat three has met', apply: (s: GameState) => {
@@ -301,13 +302,13 @@ describe('viewer knowledge through the real save pathway', () => {
     expectHotSeatDifferential(surface, { world: state, viewers: ['player-1', 'player-3'], knownOnlyTo: 'player-3', mutation: declaration });
     state = checked(declareMajorWar(state, 'player-2', 'player-4'), 'private war');
     expectViewerSafety(surface, { world: state, viewerId: 'player-1', hidden: [{
-      label: 'unmet rival name changes', apply: s => { s.civilizations['player-2'].name = 'Unobserved name'; },
+      label: 'unmet rival name changes', apply: s => { fixtureValue(s.civilizations['player-2']).name = 'Unobserved name'; },
     }], earned: [{
-      label: 'viewer establishes contact with a participant', apply: s => { s.civilizations['player-1'].knownCivilizations!.push('player-2'); },
+      label: 'viewer establishes contact with a participant', apply: s => { fixtureValue(s.civilizations['player-1']).knownCivilizations!.push('player-2'); },
     }] });
     const loaded = reloadCampaign(state);
     expect(loaded.currentPlayer).toBe(state.currentPlayer);
-    expect(loaded.civilizations['player-1'].visibility).toEqual(state.civilizations['player-1'].visibility);
+    expect(fixtureValue(loaded.civilizations['player-1']).visibility).toEqual(fixtureValue(state.civilizations['player-1']).visibility);
     expect(getWarsForViewer(loaded, 'player-1')).toEqual([]);
     expect(getWarsForViewer(loaded, 'player-3')).toHaveLength(1);
   });
@@ -321,17 +322,17 @@ describe('civilization liveness save continuity', () => {
       if (!settler) throw new Error('fixture requires starting settler');
       source = foundCityInState(source, settler.id, new EventBus()).state;
     }
-    const cityId = source.civilizations['ai-1'].cities[0];
-    source.civilizations['ai-1'].breakaway = {
-      originOwnerId: 'player', originCityId: cityId,
+    const cityId = fixtureValue(source.civilizations['ai-1']).cities[0];
+    fixtureValue(source.civilizations['ai-1']).breakaway = {
+      originOwnerId: 'player', originCityId: fixtureValue(cityId),
       startedTurn: source.turn, establishesOnTurn: source.turn + 50, status: 'secession',
     };
     const checkpoint = normalizeLoadedState(source);
     const resume = (state: typeof source) => {
       const next = entry === 'capture'
-        ? resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn).state
-        : transferCapturedCityOwnership(state, cityId, 'player', state.turn);
-      expect(next.civilizations['ai-1'].isEliminated).toBe(true);
+        ? resolveMajorCityCapture(state, fixtureValue(cityId), 'player', 'occupy', state.turn).state
+        : transferCapturedCityOwnership(state, fixtureValue(cityId), 'player', state.turn);
+      expect(fixtureValue(next.civilizations['ai-1']).isEliminated).toBe(true);
       expect(reconcileCivilizationLiveness(next, next).transitions).toEqual([]);
       assertSaveStateInvariants(next, `breakaway ${entry} checkpoint`);
       // The writer's result itself must survive normalization, before any subsequent round.
@@ -351,20 +352,20 @@ describe('civilization liveness save continuity', () => {
       if (!settler) throw new Error('fixture requires starting settler');
       source = foundCityInState(source, settler.id, new EventBus()).state;
     }
-    const cityId = source.civilizations['ai-1'].cities[0];
-    source = removeUnits(source, source.civilizations['ai-1'].units, { reason: 'destroyed' }).state;
+    const cityId = fixtureValue(source.civilizations['ai-1']).cities[0];
+    source = removeUnits(source, fixtureValue(source.civilizations['ai-1']).units, { reason: 'destroyed' }).state;
     const tile = Object.values(source.map.tiles).find(candidate => canFoundCityAt(source, candidate.coord)
       && !Object.values(source.units).some(unit => unit.position.q === candidate.coord.q && unit.position.r === candidate.coord.r));
     if (!tile) throw new Error('fixture requires a resettlement tile');
     const survivor = createUnit('settler', 'ai-1', tile.coord, source.idCounters);
     source.units[survivor.id] = survivor;
-    source.civilizations['ai-1'].units.push(survivor.id);
-    source.civilizations['ai-1'].breakaway = {
-      originOwnerId: 'player', originCityId: cityId,
+    fixtureValue(source.civilizations['ai-1']).units.push(survivor.id);
+    fixtureValue(source.civilizations['ai-1']).breakaway = {
+      originOwnerId: 'player', originCityId: fixtureValue(cityId),
       startedTurn: source.turn, establishesOnTurn: source.turn + 50, status: 'secession',
     };
     source = normalizeLoadedState(source);
-    const checkpoint = resolveMajorCityCapture(source, cityId, 'player', 'occupy', source.turn).state;
+    const checkpoint = resolveMajorCityCapture(source, fixtureValue(cityId), 'player', 'occupy', source.turn).state;
     expect(getCivilizationLiveness(checkpoint, 'ai-1')).toEqual({ living: true, reason: 'settler' });
     assertSaveStateInvariants(checkpoint, 'cityless breakaway checkpoint');
     const resume = (state: typeof source) => {

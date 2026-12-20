@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -27,15 +28,15 @@ function makePreparedExploit() {
   state.cities = { [city.id]: city, [playerCity.id]: playerCity };
   state.units = { [cyber.id]: cyber };
   state.civilizations.player = {
-    ...state.civilizations.player,
+    ...fixtureValue(state.civilizations.player),
     cities: [playerCity.id], units: [cyber.id],
-    techState: { ...state.civilizations.player.techState, completed: ['quantum-computing'] },
-    diplomacy: { ...state.civilizations.player.diplomacy, atWarWith: ['ai-1'] },
+    techState: { ...fixtureValue(state.civilizations.player).techState, completed: ['quantum-computing'] },
+    diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] },
   };
   state.civilizations['ai-1'] = {
-    ...state.civilizations['ai-1'],
+    ...fixtureValue(state.civilizations['ai-1']),
     cities: [city.id],
-    diplomacy: { ...state.civilizations['ai-1'].diplomacy, atWarWith: ['player'] },
+    diplomacy: { ...fixtureValue(state.civilizations['ai-1']).diplomacy, atWarWith: ['player'] },
   };
   return assignNetworkPlan(state, {
     ownerCivId: 'player', sourceUnitId: cyber.id, definitionId: 'exploit', target: { kind: 'city', cityId: city.id },
@@ -54,7 +55,7 @@ describe('network plan turn flow', () => {
     );
 
     expect(warned.warnings).toEqual([{ planId: 'network-plan-1', victimCivId: 'ai-1' }]);
-    expect(warned.state.autonomyByCiv!.player.plans['network-plan-1'].warnedTurn).toBe(1);
+    expect(fixtureValue(fixtureValue(warned.state.autonomyByCiv!.player).plans['network-plan-1']).warnedTurn).toBe(1);
     expect(resolved.creditsByOwner).toEqual({ player: 2 });
   });
 

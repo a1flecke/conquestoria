@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, GameState, Unit } from '@/core/types';
@@ -28,14 +29,14 @@ function state(): GameState {
     distant: city('distant', 'ai-1', 5),
   };
   game.civilizations.player = {
-    ...game.civilizations.player,
+    ...fixtureValue(game.civilizations.player),
     units: ['cyber'], cities: ['friendly'],
-    techState: { ...game.civilizations.player.techState, completed: ['quantum-computing'] },
-    diplomacy: { ...game.civilizations.player.diplomacy, atWarWith: ['ai-1'] },
+    techState: { ...fixtureValue(game.civilizations.player).techState, completed: ['quantum-computing'] },
+    diplomacy: { ...fixtureValue(game.civilizations.player).diplomacy, atWarWith: ['ai-1'] },
   };
   game.civilizations['ai-1'] = {
-    ...game.civilizations['ai-1'], cities: ['enemy', 'distant'],
-    diplomacy: { ...game.civilizations['ai-1'].diplomacy, atWarWith: ['player'] },
+    ...fixtureValue(game.civilizations['ai-1']), cities: ['enemy', 'distant'],
+    diplomacy: { ...fixtureValue(game.civilizations['ai-1']).diplomacy, atWarWith: ['player'] },
   };
   return game;
 }
@@ -56,9 +57,9 @@ describe('network intent panel across the map seam', () => {
   it('offers a city just across the wrapping edge', () => {
     const game = state();
     expect(game.map.wrapsHorizontally).toBe(true);
-    game.units.cyber = { ...game.units.cyber, position: { q: game.map.width - 1, r: 0 } };
-    game.cities.enemy = { ...game.cities.enemy, position: { q: 0, r: 0 } };
-    game.cities.friendly = { ...game.cities.friendly, position: { q: 10, r: 0 } };
+    game.units.cyber = { ...fixtureValue(game.units.cyber), position: { q: game.map.width - 1, r: 0 } };
+    game.cities.enemy = { ...fixtureValue(game.cities.enemy), position: { q: 0, r: 0 } };
+    game.cities.friendly = { ...fixtureValue(game.cities.friendly), position: { q: 10, r: 0 } };
     const model = getNetworkIntentPanelModel(game, 'player', 'cyber');
     expect(model.exploitTargets).toEqual([{ cityId: 'enemy', cityName: 'enemy' }]);
   });

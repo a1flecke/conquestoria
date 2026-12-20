@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -9,15 +10,15 @@ import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 
 function worldWithCity(): { state: GameState; cityId: string } {
   const state = createNewGame({ civType: 'rome', seed: 'city-handover', mapSize: 'small', opponentCount: 2, gameTitle: 't' });
-  const anchor = state.units[state.civilizations['ai-1'].units[0]];
-  const city = foundCity('ai-1', anchor.position, state.map, state.idCounters);
+  const anchor = state.units[fixtureValue(fixtureValue(state.civilizations['ai-1']).units[0])];
+  const city = foundCity('ai-1', fixtureValue(anchor).position, state.map, state.idCounters);
   state.cities[city.id] = city;
-  state.civilizations['ai-1'].cities.push(city.id);
+  fixtureValue(state.civilizations['ai-1']).cities.push(city.id);
   return { state, cityId: city.id };
 }
 
 function plantSpy(state: GameState, owner: string, spyId: string, cityId: string, status: Spy['status']): void {
-  const { state: esp, spy } = createSpyFromUnit(state.espionage![owner], spyId, owner, 'spy_scout', spyId);
+  const { state: esp, spy } = createSpyFromUnit(fixtureValue(state.espionage![owner]), spyId, owner, 'spy_scout', spyId);
   state.espionage![owner] = {
     ...esp,
     spies: { ...esp.spies, [spy.id]: { ...spy, status, targetCivId: 'ai-1', targetCityId: cityId, infiltrationCityId: cityId } },
@@ -32,11 +33,11 @@ describe('handOverCity (#1934)', () => {
 
     const next = handOverCity(state, cityId, 'player');
 
-    expect(next.completedLegendaryWonders?.['great-pyramid'].ownerId).toBe('player');
-    expect(next.espionage!.player.spies['spy-stationed']).toMatchObject({
+    expect(fixtureValue(next.completedLegendaryWonders?.['great-pyramid']).ownerId).toBe('player');
+    expect(fixtureValue(next.espionage!.player).spies['spy-stationed']).toMatchObject({
       status: 'cooldown', cooldownTurns: 5, targetCivId: null, targetCityId: null, infiltrationCityId: null,
     });
-    expect(state.espionage!.player.spies['spy-stationed'].status).toBe('stationed');
+    expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-stationed']).status).toBe('stationed');
   });
 
   it('leaves a third civ\'s spy to its owner\'s espionage turn, which tells that owner why it left', () => {
@@ -45,7 +46,7 @@ describe('handOverCity (#1934)', () => {
 
     const next = handOverCity(state, cityId, 'player');
 
-    expect(next.espionage!['ai-2'].spies['spy-third'].status).toBe('on_mission');
+    expect(fixtureValue(fixtureValue(next.espionage!['ai-2']).spies['spy-third']).status).toBe('on_mission');
   });
 
   it('changes nothing for a city with no wonder and no spy of the new owner', () => {

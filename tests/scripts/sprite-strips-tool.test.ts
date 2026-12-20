@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -342,7 +343,7 @@ for rgba, mask in m.walk_frames(np.array(img), {'kind': 'mounted', 'shafts': 0},
 print(json.dumps(rows))
 `);
     for (const frame of out) expect(frame.filter((l: { down: boolean }) => l.down).length).toBeGreaterThanOrEqual(2);
-    const lead = [0, 1, 2, 3].map((k) => out.map((f: { x: number }[]) => f[k].x).indexOf(Math.max(...out.map((f: { x: number }[]) => f[k].x))));
+    const lead = [0, 1, 2, 3].map((k) => out.map((f: { x: number }[]) => fixtureValue(f[k]).x).indexOf(Math.max(...out.map((f: { x: number }[]) => fixtureValue(f[k]).x))));
     // hind-far 0.0, hind-near 0.5, fore-far 0.75, fore-near 0.25 of the cycle
     expect(lead).toEqual([0, 4, 6, 2]);
   }, simTimeout(7_784));

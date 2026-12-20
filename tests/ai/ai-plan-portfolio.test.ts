@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types';
 import {
@@ -215,7 +216,7 @@ describe('major-civilization plan portfolios', () => {
       isLastCity: false,
       threatStillValid: true,
     }));
-    threats.push({ ...threats[0] });
+    threats.push({ ...fixtureValue(threats[0]) });
 
     const result = refreshMajorCivPortfolio(context({ cityThreats: threats }));
 

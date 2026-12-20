@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { expect, test, type Page } from '@playwright/test';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import { createScenarioState, installAutosave } from './helpers/save-fixture';
@@ -15,7 +16,7 @@ import { openPrimaryPanel, requestEndTurn } from './helpers/primary-action-bar';
 function buildFixture() {
   const state = createScenarioState('unit');
   delete state.opponentChallenge;
-  const civ = state.civilizations[state.currentPlayer];
+  const civ = fixtureValue(state.civilizations[state.currentPlayer]);
   civ.techState.completed = [...new Set([...civ.techState.completed, 'steam-power', 'steel-production'])];
   civ.techState.currentResearch = 'natural-philosophy';
 

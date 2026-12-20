@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, HexCoord } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
@@ -284,13 +285,13 @@ describe('warhead production item (#545)', () => {
   it('is gated by nuclear-weapons + uranium, repeatable, arsenal-capacity gated, zero yields', () => {
     const warhead = CityBuildings.warhead;
     expect(warhead).toBeDefined();
-    expect(warhead.techRequired).toBe('nuclear-weapons');
-    expect(warhead.resourceRequired).toEqual(['uranium']);
-    expect(warhead.consumedOnCompletion).toBe(true);
-    expect(warhead.arsenalCapacityGated).toBe(true);
-    expect(warhead.uniquePerEmpire).toBeUndefined();
-    expect(warhead.nationalProject).toBeUndefined();
-    expect(warhead.yields).toEqual({ food: 0, production: 0, gold: 0, science: 0 });
+    expect(fixtureValue(warhead).techRequired).toBe('nuclear-weapons');
+    expect(fixtureValue(warhead).resourceRequired).toEqual(['uranium']);
+    expect(fixtureValue(warhead).consumedOnCompletion).toBe(true);
+    expect(fixtureValue(warhead).arsenalCapacityGated).toBe(true);
+    expect(fixtureValue(warhead).uniquePerEmpire).toBeUndefined();
+    expect(fixtureValue(warhead).nationalProject).toBeUndefined();
+    expect(fixtureValue(warhead).yields).toEqual({ food: 0, production: 0, gold: 0, science: 0 });
   });
 
   it('getAvailableBuildings: warhead is available when arsenalStatus is omitted (skips the gate)', () => {
@@ -386,7 +387,7 @@ describe('arsenalStatus threading into planning-system.ts (#545)', () => {
 
 describe('strategic launch platform wiring (#545)', () => {
   it('missile_silo has unlimited-range strategicLaunchPlatform', () => {
-    expect(BUILDINGS.missile_silo.strategicLaunchPlatform).toEqual({ range: 'unlimited' });
+    expect(fixtureValue(BUILDINGS.missile_silo).strategicLaunchPlatform).toEqual({ range: 'unlimited' });
   });
 
   it('missile_submarine has range-4 strategicLaunchPlatform, existing attackProfile untouched', () => {

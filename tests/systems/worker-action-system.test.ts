@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
 import { recalculateTerritory } from '@/systems/city-territory-system';
@@ -125,7 +126,7 @@ function state(overrides: Partial<GameState> = {}): GameState {
 describe('worker action system', () => {
   it('starts a legal five-turn Fort through the canonical Worker mutation', () => {
     const start = state();
-    start.civilizations.player.techState.completed = ['fortresses'];
+    fixtureValue(start.civilizations.player).techState.completed = ['fortresses'];
     const result = applyWorkerAction(start, 'worker-1', 'fort');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -134,7 +135,7 @@ describe('worker action system', () => {
 
   it('rejects a Worker Fort adjacent to an existing Fort', () => {
     const start = state();
-    start.civilizations.player.techState.completed = ['fortresses'];
+    fixtureValue(start.civilizations.player).techState.completed = ['fortresses'];
     start.map.tiles['1,0'] = tile({ coord: { q: 1, r: 0 }, improvement: 'fort' });
     const result = applyWorkerAction(start, 'worker-1', 'fort');
     expect(result).toMatchObject({ ok: false, reason: 'invalid-action' });
@@ -142,8 +143,8 @@ describe('worker action system', () => {
 
   it('replaces a normal improvement with a Fort only through the explicit replacement path', () => {
     const start = state();
-    start.civilizations.player.techState.completed = ['fortresses'];
-    start.map.tiles['0,0'].improvement = 'farm';
+    fixtureValue(start.civilizations.player).techState.completed = ['fortresses'];
+    fixtureValue(start.map.tiles['0,0']).improvement = 'farm';
 
     expect(applyWorkerAction(start, 'worker-1', 'fort').ok).toBe(false);
     const result = applyWorkerAction(start, 'worker-1', 'fort', { allowReplacement: true });
@@ -223,12 +224,12 @@ describe('worker action system', () => {
       position: { q: 0, r: 0 },
       workerTask: { action: 'farm', coord: { q: 0, r: 0 } },
     });
-    start.map.tiles['0,0'].improvement = 'farm';
-    start.map.tiles['0,0'].improvementTurnsLeft = 0;
+    fixtureValue(start.map.tiles['0,0']).improvement = 'farm';
+    fixtureValue(start.map.tiles['0,0']).improvementTurnsLeft = 0;
 
     const result = clearCompletedWorkerTasksForImprovement(start, { q: 0, r: 0 });
 
-    expect(result.units['worker-1'].workerTask).toBeUndefined();
+    expect(fixtureValue(result.units['worker-1']).workerTask).toBeUndefined();
   });
 
   it('keeps a worker busy while the assigned improvement still has turns left', () => {
@@ -237,12 +238,12 @@ describe('worker action system', () => {
       position: { q: 0, r: 0 },
       workerTask: { action: 'farm', coord: { q: 0, r: 0 } },
     });
-    start.map.tiles['0,0'].improvement = 'farm';
-    start.map.tiles['0,0'].improvementTurnsLeft = 2;
+    fixtureValue(start.map.tiles['0,0']).improvement = 'farm';
+    fixtureValue(start.map.tiles['0,0']).improvementTurnsLeft = 2;
 
     const result = clearCompletedWorkerTasksForImprovement(start, { q: 0, r: 0 });
 
-    expect(result.units['worker-1'].workerTask).toEqual({ action: 'farm', coord: { q: 0, r: 0 } });
+    expect(fixtureValue(result.units['worker-1']).workerTask).toEqual({ action: 'farm', coord: { q: 0, r: 0 } });
   });
 
   it('cancels in-progress improvement and clears worker task when territory flips', () => {
@@ -250,7 +251,7 @@ describe('worker action system', () => {
     start.map.tiles['0,0'] = tile({ terrain: 'plains', owner: 'player', improvement: 'farm', improvementTurnsLeft: 3 });
     start.units['worker-1'] = worker({ workerTask: { action: 'farm', coord: { q: 0, r: 0 } } });
     start.civilizations['ai-1'] = {
-      ...start.civilizations.player,
+      ...fixtureValue(start.civilizations.player),
       id: 'ai-1',
       name: 'AI',
       isHuman: false,
@@ -259,12 +260,12 @@ describe('worker action system', () => {
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
     start.cities['enemy-city'] = city({ id: 'enemy-city', owner: 'ai-1', position: { q: 1, r: 0 }, population: 8, maturity: 'town', ownedTiles: [] });
-    start.civilizations['ai-1'].cities.push('enemy-city');
+    fixtureValue(start.civilizations['ai-1']).cities.push('enemy-city');
 
     const result = recalculateTerritory(start, { reason: 'turn', preserveCurrentHolderOnTie: true });
 
     expect(result.state.map.tiles['0,0']).toMatchObject({ owner: 'ai-1', improvement: 'none', improvementTurnsLeft: 0 });
-    expect(result.state.units['worker-1'].workerTask).toBeUndefined();
+    expect(fixtureValue(result.state.units['worker-1']).workerTask).toBeUndefined();
   });
 
   it('converts forest farm to plains and grants production to nearest owned city', () => {
@@ -277,7 +278,7 @@ describe('worker action system', () => {
       ownedTiles: [{ q: 0, r: 0 }],
       productionProgress: 0,
     });
-    start.civilizations.player.cities = ['city-1', 'city-2'];
+    fixtureValue(start.civilizations.player).cities = ['city-1', 'city-2'];
 
     const result = applyWorkerAction(start, 'worker-1', 'farm');
 
@@ -288,8 +289,8 @@ describe('worker action system', () => {
       improvement: 'farm',
       improvementTurnsLeft: 4,
     });
-    expect(result.state.cities['city-1'].productionProgress).toBe(20);
-    expect(result.state.cities['city-2'].productionProgress).toBe(0);
+    expect(fixtureValue(result.state.cities['city-1']).productionProgress).toBe(20);
+    expect(fixtureValue(result.state.cities['city-2']).productionProgress).toBe(0);
   });
 
   it('does not grant forest production burst when farming grassland', () => {
@@ -300,8 +301,8 @@ describe('worker action system', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.map.tiles['0,0'].terrain).toBe('grassland');
-    expect(result.state.cities['city-1'].productionProgress).toBe(0);
+    expect(fixtureValue(result.state.map.tiles['0,0']).terrain).toBe('grassland');
+    expect(fixtureValue(result.state.cities['city-1']).productionProgress).toBe(0);
   });
 
   it('rejects worker actions on unowned tiles', () => {
@@ -325,7 +326,7 @@ describe('worker action system', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.reason).toBe('outside-territory');
-    expect(result.state.cities['city-1'].productionProgress).toBe(0);
+    expect(fixtureValue(result.state.cities['city-1']).productionProgress).toBe(0);
   });
 
   it('returns outside-territory for valid terrain outside worker territory', () => {
@@ -391,9 +392,9 @@ describe('worker action system', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.map.tiles['0,0'].terrain).toBe('grassland');
+    expect(fixtureValue(result.state.map.tiles['0,0']).terrain).toBe('grassland');
     expect(result.state.units['worker-1']).toBeUndefined();
-    expect(result.state.civilizations.player.units).not.toContain('worker-1');
+    expect(fixtureValue(result.state.civilizations.player).units).not.toContain('worker-1');
     expect(result.workerLost).toBe(true);
   });
 
@@ -437,7 +438,7 @@ describe('worker action system', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.state.units['worker-1']).toBeUndefined();
-    expect(result.state.civilizations.player.units).not.toContain('worker-1');
+    expect(fixtureValue(result.state.civilizations.player).units).not.toContain('worker-1');
     expect(result.workerConsumed).toBe(true);
   });
 
@@ -460,7 +461,7 @@ describe('worker action system', () => {
       units: {},
       civilizations: {
         ...state().civilizations,
-        player: { ...state().civilizations.player, units: [] },
+        player: { ...fixtureValue(state().civilizations.player), units: [] },
       },
     });
 
@@ -485,7 +486,7 @@ describe('worker action system', () => {
     });
     const result = applyWorkerAction(s, 'worker-1', 'mine');
     expect(result.ok).toBe(true);
-    expect(result.state.map.tiles['0,0'].improvementOwner).toBe('player');
+    expect(fixtureValue(result.state.map.tiles['0,0']).improvementOwner).toBe('player');
   });
 
   it('builds a mine on an owned empty hill without requiring a visible resource', () => {
@@ -538,7 +539,7 @@ describe('worker action system', () => {
       },
     });
     const result = applyWorkerAction(s, 'worker-1', 'drain_swamp');
-    expect(result.state.map.tiles['0,0'].improvementOwner).toBeUndefined();
+    expect(fixtureValue(result.state.map.tiles['0,0']).improvementOwner).toBeUndefined();
   });
 });
 
@@ -558,7 +559,7 @@ describe('applyWorkerAction with allowReplacement', () => {
     const result = applyWorkerAction(s, 'worker-1', 'watermill', { allowReplacement: true });
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.state.map.tiles['0,0'].improvementTurnsLeft).toBeGreaterThan(0);
+      expect(fixtureValue(result.state.map.tiles['0,0']).improvementTurnsLeft).toBeGreaterThan(0);
     }
   });
 

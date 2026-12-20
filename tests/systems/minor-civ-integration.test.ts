@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { processTurn } from '@/core/turn-manager';
@@ -12,15 +13,15 @@ describe('minor civ integration', () => {
     const mcEntries = Object.entries(state.minorCivs);
     if (mcEntries.length === 0) return;
 
-    const [, mc] = mcEntries[0];
+    const [, mc] = fixtureValue(mcEntries[0]);
     if (mc.units.length === 0) return;
 
-    const mcUnit = state.units[mc.units[0]];
+    const mcUnit = state.units[fixtureValue(mc.units[0])];
     const playerUnit: Unit = {
       id: 'test-warrior',
       type: 'warrior',
       owner: 'player',
-      position: { q: mcUnit.position.q + 1, r: mcUnit.position.r },
+      position: { q: fixtureValue(mcUnit).position.q + 1, r: fixtureValue(mcUnit).position.r },
       health: 100,
       movementPointsLeft: 2,
       experience: 0,
@@ -29,7 +30,7 @@ describe('minor civ integration', () => {
       isResting: false,
     };
 
-    const result = resolveCombat(playerUnit, mcUnit, state.map, 42);
+    const result = resolveCombat(playerUnit, fixtureValue(mcUnit), state.map, 42);
     expect(result.attackerDamage).toBeGreaterThanOrEqual(0);
     expect(result.defenderDamage).toBeGreaterThanOrEqual(0);
     expect(typeof result.attackerSurvived).toBe('boolean');
@@ -41,17 +42,17 @@ describe('minor civ integration', () => {
     const mcEntries = Object.entries(state.minorCivs);
     if (mcEntries.length === 0) return;
 
-    const [mcId, mc] = mcEntries[0];
+    const [mcId, mc] = fixtureValue(mcEntries[0]);
     const city = state.cities[mc.cityId];
     expect(city).toBeDefined();
-    expect(city.owner).toBe(mcId);
-    state.civilizations.player.diplomacy.atWarWith = [mcId];
+    expect(fixtureValue(city).owner).toBe(mcId);
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [mcId];
 
     const result = conquestMinorCiv(state, mcId, 'player');
 
-    expect(result.state.cities[mc.cityId].owner).toBe('player');
-    expect(result.state.minorCivs[mcId].isDestroyed).toBe(true);
-    expect(result.state.civilizations.player.cities).toContain(mc.cityId);
+    expect(fixtureValue(result.state.cities[mc.cityId]).owner).toBe('player');
+    expect(fixtureValue(result.state.minorCivs[mcId]).isDestroyed).toBe(true);
+    expect(fixtureValue(result.state.civilizations.player).cities).toContain(mc.cityId);
   });
 
   it('full 5-turn cycle with minor civs', () => {

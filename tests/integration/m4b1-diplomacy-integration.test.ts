@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/m4b1-diplomacy-integration.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -34,9 +35,9 @@ describe('M4b-1 integration', () => {
         { name: 'Bob', slotId: 'p2', civType: 'rome', isHuman: true },
       ],
     }, 'test-seed');
-    expect(state.civilizations['p1'].diplomacy.vassalage).toBeDefined();
-    expect(state.civilizations['p2'].diplomacy.vassalage).toBeDefined();
-    expect(state.civilizations['p1'].diplomacy.treacheryScore).toBe(0);
+    expect(fixtureValue(state.civilizations['p1']).diplomacy.vassalage).toBeDefined();
+    expect(fixtureValue(state.civilizations['p2']).diplomacy.vassalage).toBeDefined();
+    expect(fixtureValue(state.civilizations['p1']).diplomacy.treacheryScore).toBe(0);
   });
 
   it('vassalage tribute flows through turn processing', () => {
@@ -47,18 +48,18 @@ describe('M4b-1 integration', () => {
     const city = foundCity('player', startPos, state.map, mkC());
     city.buildings = ['marketplace']; // adds 3 gold + 1 base = 4/turn -> tribute of 1
     state.cities[city.id] = city;
-    state.civilizations['player'].cities = [city.id];
+    fixtureValue(state.civilizations['player']).cities = [city.id];
 
-    const playerDip = state.civilizations['player'].diplomacy;
-    const aiDip = state.civilizations['ai-1'].diplomacy;
+    const playerDip = fixtureValue(state.civilizations['player']).diplomacy;
+    const aiDip = fixtureValue(state.civilizations['ai-1']).diplomacy;
     const { vassalState, overlordState } = acceptVassalage(playerDip, aiDip, 'player', 'ai-1', 1);
-    state.civilizations['player'].diplomacy = vassalState;
-    state.civilizations['ai-1'].diplomacy = overlordState;
-    state.civilizations['player'].gold = 0;
-    state.civilizations['ai-1'].gold = 0;
+    fixtureValue(state.civilizations['player']).diplomacy = vassalState;
+    fixtureValue(state.civilizations['ai-1']).diplomacy = overlordState;
+    fixtureValue(state.civilizations['player']).gold = 0;
+    fixtureValue(state.civilizations['ai-1']).gold = 0;
 
     const newState = processTurn(state, bus);
-    expect(newState.civilizations['ai-1'].gold).toBeGreaterThan(0);
+    expect(fixtureValue(newState.civilizations['ai-1']).gold).toBeGreaterThan(0);
   });
 
   it('league auto-war does NOT cascade to other leagues', () => {
@@ -80,9 +81,9 @@ describe('M4b-1 integration', () => {
     const startPos = { q: 0, r: 0 };
     const city = foundCity('player', startPos, state.map, mkC());
     state.cities[city.id] = city;
-    state.civilizations['player'].cities = [city.id];
+    fixtureValue(state.civilizations['player']).cities = [city.id];
 
-    state.embargoes = proposeEmbargo([], 'player', aiIds[0], state.turn);
+    state.embargoes = proposeEmbargo([], 'player', fixtureValue(aiIds[0]), state.turn);
     if (state.marketplace) {
       state.marketplace.tradeRoutes = [
         { id: 'route-t', fromCityId: city.id, toCityId: 'fake', goldPerTrip: 5, turnsPerTrip: 1, foreignCivId: aiIds[0] },
@@ -102,16 +103,16 @@ describe('M4b-1 integration', () => {
     if (!overlordId) return;
 
     const { vassalState, overlordState } = acceptVassalage(
-      state.civilizations[vassalId].diplomacy,
-      state.civilizations[overlordId].diplomacy,
+      fixtureValue(state.civilizations[vassalId]).diplomacy,
+      fixtureValue(state.civilizations[overlordId]).diplomacy,
       vassalId, overlordId, 1,
     );
-    state.civilizations[vassalId].diplomacy = vassalState;
-    state.civilizations[overlordId].diplomacy = overlordState;
+    fixtureValue(state.civilizations[vassalId]).diplomacy = vassalState;
+    fixtureValue(state.civilizations[overlordId]).diplomacy = overlordState;
     delete state.civilizations[overlordId];
 
     const newState = processTurn(state, bus);
-    expect(newState.civilizations[vassalId].diplomacy.vassalage.overlord).toBeNull();
+    expect(fixtureValue(newState.civilizations[vassalId]).diplomacy.vassalage.overlord).toBeNull();
   });
 
   it('all 4 new civs are defined and selectable', () => {

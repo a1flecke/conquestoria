@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { EventBus } from '@/core/event-bus';
@@ -27,7 +28,7 @@ describe('processImprovementTurns', () => {
     expect(next.map.tiles[hexKey(tile.coord)]?.improvementTurnsLeft).toBe(0);
     expect(next.map.tiles[hexKey(tile.coord)]?.improvementOwner).toBeUndefined();
     expect(next.units[worker.id]?.workerTask).toBeUndefined();
-    expect(next.notificationLog?.player.at(-1)?.message).toBe('Farm completed!');
+    expect(fixtureValue(next.notificationLog?.player).at(-1)?.message).toBe('Farm completed!');
     expect(completed).toHaveBeenCalledOnce();
   });
 

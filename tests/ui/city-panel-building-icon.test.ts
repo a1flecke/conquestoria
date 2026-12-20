@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { spriteArt } from '../helpers/sprite-art';
 import { namespaceSvgIds, getAnimatedBuildingIconHtml } from '@/ui/city-panel-building-icon';
@@ -107,7 +108,7 @@ describe('getAnimatedBuildingIconHtml', () => {
     const heightMatches = [...svgTag.matchAll(/\bheight="(\d+)"/g)];
     expect(widthMatches).toHaveLength(1);
     expect(heightMatches).toHaveLength(1);
-    expect(widthMatches[0][1]).toBe('36');
-    expect(heightMatches[0][1]).toBe('36');
+    expect(fixtureValue(widthMatches[0])[1]).toBe('36');
+    expect(fixtureValue(heightMatches[0])[1]).toBe('36');
   });
 });

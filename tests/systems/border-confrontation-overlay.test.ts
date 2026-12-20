@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -69,17 +70,17 @@ describe('border tension overlay (#1766)', () => {
   it('shows the intruder the radius around the city it is crowding, only once that city is explored', () => {
     // The player's own unit is near ai-1's city; the player has not explored it yet.
     const crowding = world({ rivalAt: { q: 12, r: 4 } });
-    crowding.civilizations.player.units = ['u-p'];
+    fixtureValue(crowding.civilizations.player).units = ['u-p'];
     crowding.units['u-p'] = { id: 'u-p', owner: 'player', type: 'warrior', position: { q: 15, r: 4 } } as Unit;
-    crowding.civilizations.player.visibility = { tiles: {}, lastSeen: {} } as never;
+    fixtureValue(crowding.civilizations.player).visibility = { tiles: {}, lastSeen: {} } as never;
     expect(getBorderTensionPresentationForViewer(crowding, 'player').tiles).toEqual([]);
-    crowding.civilizations.player.visibility.tiles['16,4'] = 'fog';
+    fixtureValue(crowding.civilizations.player).visibility.tiles['16,4'] = 'fog';
     expect(keys(crowding, 'player').has('16,4')).toBe(true);
   });
 
   it('follows the map seam', () => {
     const state = world({ rivalAt: { q: WIDTH - 1, r: 4 } });
-    state.cities['c-p'].position = { q: 0, r: 4 };
+    fixtureValue(state.cities['c-p']).position = { q: 0, r: 4 };
     expect(keys(state, 'player').has(`${WIDTH - 1},4`)).toBe(true);
   });
 
@@ -89,7 +90,7 @@ describe('border tension overlay (#1766)', () => {
 
   it('never emits off-map tiles when a threatened city sits near the map edge', () => {
     const state = world({ rivalAt: { q: 5, r: 0 } });
-    state.cities['c-p'].position = { q: 4, r: 0 };
+    fixtureValue(state.cities['c-p']).position = { q: 4, r: 0 };
     const tiles = getBorderTensionPresentationForViewer(state, 'player').tiles;
     expect(tiles.length).toBeGreaterThan(0);
     expect(tiles.every(t => Boolean(state.map.tiles[hexKey(t.coord)]))).toBe(true);

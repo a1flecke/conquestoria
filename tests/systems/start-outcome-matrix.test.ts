@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /**
  * Start outcome matrix (design 2026-11-25, B7): every map script x size x placement mode, solo and hot seat, plus each
  * start style (Fair / Varied / Wild) on a generated, a single-continent and two real-world maps, fixed seeds. Every major-civilization start must pass the `major` start-quality floor (with the real-world polar band on
@@ -164,8 +165,8 @@ function observe(config: MatrixConfig, seed: string): Observation[] {
   }
   for (let i = 0; i < starts.length; i++) {
     for (let j = i + 1; j < starts.length; j++) {
-      if (getStartPositionDistance(state.map, starts[i].coord, starts[j].coord) < MIN_CITY_CENTER_DISTANCE) {
-        found.push({ key: startViolationKey({ config: label, owner: 'major', failure: 'capital-distance' }), example: `${seed} ${starts[i].owner}/${starts[j].owner}` });
+      if (getStartPositionDistance(state.map, fixtureValue(starts[i]).coord, fixtureValue(starts[j]).coord) < MIN_CITY_CENTER_DISTANCE) {
+        found.push({ key: startViolationKey({ config: label, owner: 'major', failure: 'capital-distance' }), example: `${seed} ${fixtureValue(starts[i]).owner}/${fixtureValue(starts[j]).owner}` });
       }
     }
   }

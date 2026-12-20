@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createCityPanel } from '../helpers/city-panel';
@@ -35,7 +36,7 @@ function makeStateWithSilk(): GameState {
     wonder: null,
     owner: 'player',
   };
-  state.cities['city-river'].workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
+  fixtureValue(state.cities['city-river']).workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
   return state;
 }
 
@@ -56,7 +57,7 @@ function makeStateWithGems(): GameState {
     wonder: null,
     owner: 'player',
   };
-  state.cities['city-river'].workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
+  fixtureValue(state.cities['city-river']).workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
   return state;
 }
 
@@ -77,7 +78,7 @@ function makeStateWithGoldResource(): GameState {
     wonder: null,
     owner: 'player',
   };
-  state.cities['city-river'].workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
+  fixtureValue(state.cities['city-river']).workedTiles = [{ q: 2, r: 2 }, { q: 2, r: 3 }];
   return state;
 }
 
@@ -93,7 +94,7 @@ describe('city panel resource bonus section', () => {
     const state = makeLegendaryWonderFixture({ completedTechs: ['steam-power', 'philosophy', 'sacred-sites'] });
     const city = state.cities['city-river'];
     const container = document.getElementById('panel-root')!;
-    createCityPanel(container, city, state, noopCallbacks);
+    createCityPanel(container, fixtureValue(city), state, noopCallbacks);
 
     expect(container.textContent).toContain('Optional soft material: Coal');
     expect(container.textContent).not.toContain('Required: Coal');
@@ -103,7 +104,7 @@ describe('city panel resource bonus section', () => {
     const state = makeStateWithSilk();
     const city = state.cities['city-river'];
     const container = document.getElementById('panel-root')!;
-    createCityPanel(container, city, state, noopCallbacks);
+    createCityPanel(container, fixtureValue(city), state, noopCallbacks);
     const text = container.textContent ?? '';
     expect(text).toContain('Empire bonuses');
     expect(text).toContain('Silk');
@@ -114,7 +115,7 @@ describe('city panel resource bonus section', () => {
     const state = makeStateWithGems();
     const city = state.cities['city-river'];
     const container = document.getElementById('panel-root')!;
-    createCityPanel(container, city, state, noopCallbacks);
+    createCityPanel(container, fixtureValue(city), state, noopCallbacks);
     const text = container.textContent ?? '';
     expect(text).toContain('Worked-tile bonuses');
     expect(text).toContain('Gems');
@@ -125,7 +126,7 @@ describe('city panel resource bonus section', () => {
     const state = makeStateWithGoldResource();
     const city = state.cities['city-river'];
     const container = document.getElementById('panel-root')!;
-    createCityPanel(container, city, state, noopCallbacks);
+    createCityPanel(container, fixtureValue(city), state, noopCallbacks);
     const text = container.textContent ?? '';
     expect(text).toContain('Gold deposits');
     expect(text).toContain('+1 gold/turn');
@@ -135,7 +136,7 @@ describe('city panel resource bonus section', () => {
     const state = makeStateWithGems();
     const city = state.cities['city-river'];
     const container = document.getElementById('panel-root')!;
-    createCityPanel(container, city, state, noopCallbacks);
+    createCityPanel(container, fixtureValue(city), state, noopCallbacks);
     const text = container.textContent ?? '';
     expect(text).toContain('Empire bonuses');
     expect(text).toContain('+1 happiness');
@@ -145,9 +146,9 @@ describe('city panel resource bonus section', () => {
 
   it('does not show an owned but unworked resource as a city bonus', () => {
     const state = makeStateWithGems();
-    state.cities['city-river'].workedTiles = [{ q: 2, r: 2 }];
+    fixtureValue(state.cities['city-river']).workedTiles = [{ q: 2, r: 2 }];
     const container = document.getElementById('panel-root')!;
-    createCityPanel(container, state.cities['city-river'], state, noopCallbacks);
+    createCityPanel(container, fixtureValue(state.cities['city-river']), state, noopCallbacks);
     const text = container.textContent ?? '';
     expect(text).not.toContain('Worked-tile bonuses');
     expect(text).not.toContain('+1 gold/turn on the worked tile');
@@ -157,7 +158,7 @@ describe('city panel resource bonus section', () => {
     const state = makeStateNoResources();
     const city = state.cities['city-river'];
     const container = document.getElementById('panel-root')!;
-    createCityPanel(container, city, state, noopCallbacks);
+    createCityPanel(container, fixtureValue(city), state, noopCallbacks);
     const text = container.textContent ?? '';
     expect(text).not.toContain('Empire bonuses');
     expect(text).not.toContain('Worked-tile bonuses');

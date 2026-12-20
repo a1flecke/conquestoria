@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { CityFaith, GameEvents } from '@/core/types';
@@ -100,19 +101,19 @@ describe('#593 MR6 — getLoyaltyTickAmount', () => {
     const { state, p2City } = makeLoyaltyFixture();
     const city = state.cities[p2City];
     const religion = { id: 'r', name: 'Test', ownerCivId: 'p1', foundedTurn: 1 } as const;
-    expect(getLoyaltyTickAmount(state, city, religion)).toBe(10);
+    expect(getLoyaltyTickAmount(state, fixtureValue(city), religion)).toBe(10);
   });
 
   it('Fervor multiplies tick by 1.25, floored to 12', () => {
     const { state, p2City } = makeLoyaltyFixture();
     const city = state.cities[p2City];
     const religion = { id: 'r', name: 'Test', ownerCivId: 'p1', foundedTurn: 1, boon: 'fervor' as const };
-    expect(getLoyaltyTickAmount(state, city, religion)).toBe(12);
+    expect(getLoyaltyTickAmount(state, fixtureValue(city), religion)).toBe(12);
   });
 
   it('a temple in the city halves the tick, floored', () => {
     const { state, p2City } = makeLoyaltyFixture();
-    const city = { ...state.cities[p2City], buildings: ['temple'] };
+    const city = { ...fixtureValue(state.cities[p2City]), buildings: ['temple'] };
     const withCity = { ...state, cities: { ...state.cities, [p2City]: city } };
     const religion = { id: 'r', name: 'Test', ownerCivId: 'p1', foundedTurn: 1 } as const;
     expect(getLoyaltyTickAmount(withCity, city, religion)).toBe(5);
@@ -120,7 +121,7 @@ describe('#593 MR6 — getLoyaltyTickAmount', () => {
 
   it('temple + Fervor combine: 12 halved to 6', () => {
     const { state, p2City } = makeLoyaltyFixture();
-    const city = { ...state.cities[p2City], buildings: ['temple'] };
+    const city = { ...fixtureValue(state.cities[p2City]), buildings: ['temple'] };
     const withCity = { ...state, cities: { ...state.cities, [p2City]: city } };
     const religion = { id: 'r', name: 'Test', ownerCivId: 'p1', foundedTurn: 1, boon: 'fervor' as const };
     expect(getLoyaltyTickAmount(withCity, city, religion)).toBe(6);
@@ -129,12 +130,12 @@ describe('#593 MR6 — getLoyaltyTickAmount', () => {
   it('a garrisoned city has zero tick (paused)', () => {
     const { state, p2, p2City } = makeLoyaltyFixture();
     const garrison = {
-      id: 'garrison-1', type: 'warrior', owner: p2, position: state.cities[p2City].position,
+      id: 'garrison-1', type: 'warrior', owner: p2, position: fixtureValue(state.cities[p2City]).position,
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as any;
     const withGarrison = { ...state, units: { [garrison.id]: garrison } };
     const religion = { id: 'r', name: 'Test', ownerCivId: 'p1', foundedTurn: 1 } as const;
-    expect(getLoyaltyTickAmount(withGarrison, state.cities[p2City], religion)).toBe(0);
+    expect(getLoyaltyTickAmount(withGarrison, fixtureValue(state.cities[p2City]), religion)).toBe(0);
   });
 });
 
@@ -152,10 +153,10 @@ describe('#593 MR6 — executeLoyaltyDefection (major civ to major civ)', () => 
 
     const next = executeLoyaltyDefection(withProgress, bus, p2City, p1);
 
-    expect(next.cities[p2City].owner).toBe(p1);
-    expect(next.civilizations[p1].diplomacy.relationships[p2]).toBeLessThan(0);
+    expect(fixtureValue(next.cities[p2City]).owner).toBe(p1);
+    expect(fixtureValue(next.civilizations[p1]).diplomacy.relationships[p2]).toBeLessThan(0);
     expect(next.civilizations[p2]?.diplomacy.relationships[p1]).toBeLessThan(0);
-    expect(next.cityFaith![p2City].loyaltyProgress).toBeUndefined();
+    expect(fixtureValue(next.cityFaith![p2City]).loyaltyProgress).toBeUndefined();
     expect(defections).toEqual([{ cityId: p2City, fromCivId: p2, toCivId: p1 }]);
   });
 });
@@ -174,9 +175,9 @@ describe('#593 MR6 — executeLoyaltyDefection (minor civ absorption)', () => {
 
     const next = executeLoyaltyDefection(withProgress, bus, mcCity, p2);
 
-    expect(next.cities[mcCity].owner).toBe(p2);
-    expect(next.minorCivs[mcId].isDestroyed).toBe(true);
-    expect(next.cityFaith![mcCity].loyaltyProgress).toBeUndefined();
+    expect(fixtureValue(next.cities[mcCity]).owner).toBe(p2);
+    expect(fixtureValue(next.minorCivs[mcId]).isDestroyed).toBe(true);
+    expect(fixtureValue(next.cityFaith![mcCity]).loyaltyProgress).toBeUndefined();
     expect(destroyed).toEqual([{ minorCivId: mcId, conquerorId: p2 }]);
   });
 });
@@ -186,15 +187,15 @@ describe('#593 MR6 — setLoyaltyPoints / clearLoyaltyProgress', () => {
     const { state, p1, p2, p2City } = makeLoyaltyFixture();
     const withFaith = { ...state, cityFaith: { [p2City]: { religionId: `religion-${p1}` } } };
     const next = setLoyaltyPoints(withFaith, p2City, p1, 40, p2);
-    expect(next.cityFaith![p2City].loyaltyProgress).toEqual({ toCivId: p1, points: 40, sinceOwnerId: p2 });
+    expect(fixtureValue(next.cityFaith![p2City]).loyaltyProgress).toEqual({ toCivId: p1, points: 40, sinceOwnerId: p2 });
   });
 
   it('clearLoyaltyProgress removes the field without touching religionId', () => {
     const { state, p1, p2, p2City } = makeLoyaltyFixture();
     const withProgress = { ...state, cityFaith: { [p2City]: { religionId: `religion-${p1}`, loyaltyProgress: { toCivId: p1, points: 40, sinceOwnerId: p2 } } } };
     const next = clearLoyaltyProgress(withProgress, p2City);
-    expect(next.cityFaith![p2City].loyaltyProgress).toBeUndefined();
-    expect(next.cityFaith![p2City].religionId).toBe(`religion-${p1}`);
+    expect(fixtureValue(next.cityFaith![p2City]).loyaltyProgress).toBeUndefined();
+    expect(fixtureValue(next.cityFaith![p2City]).religionId).toBe(`religion-${p1}`);
   });
 });
 
@@ -212,7 +213,7 @@ describe('#593 MR6 — processLoyaltyTurn', () => {
     const seeded = withFaith(p1, p2City, state);
     const bus = new EventBus();
     const next = processLoyaltyTurn(seeded, bus);
-    expect(next.cityFaith![p2City].loyaltyProgress).toEqual({ toCivId: p1, points: 10, sinceOwnerId: p2 });
+    expect(fixtureValue(next.cityFaith![p2City]).loyaltyProgress).toEqual({ toCivId: p1, points: 10, sinceOwnerId: p2 });
   });
 
   it('never advances a human-owned city -- points stay undefined, unrest row is the only signal', () => {
@@ -220,7 +221,7 @@ describe('#593 MR6 — processLoyaltyTurn', () => {
     const seeded = withFaith(p2, p1City, state);
     const bus = new EventBus();
     const next = processLoyaltyTurn(seeded, bus);
-    expect(next.cityFaith![p1City].loyaltyProgress).toBeUndefined();
+    expect(fixtureValue(next.cityFaith![p1City]).loyaltyProgress).toBeUndefined();
   });
 
   it('deterministically flips at the threshold turn for the standard challenge (180 / 10 = 18 turns)', () => {
@@ -264,13 +265,13 @@ describe('#593 MR6 — processLoyaltyTurn', () => {
   it('garrisoning pauses the tick entirely', () => {
     const { state, p1, p2, p2City } = makeLoyaltyFixture();
     const garrison = {
-      id: 'g1', type: 'warrior', owner: p2, position: state.cities[p2City].position,
+      id: 'g1', type: 'warrior', owner: p2, position: fixtureValue(state.cities[p2City]).position,
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as any;
     const seeded = { ...withFaith(p1, p2City, state), units: { [garrison.id]: garrison } };
     const bus = new EventBus();
     const next = processLoyaltyTurn(seeded, bus);
-    expect(next.cityFaith![p2City].loyaltyProgress).toBeUndefined();
+    expect(fixtureValue(next.cityFaith![p2City]).loyaltyProgress).toBeUndefined();
   });
 
   it('re-conversion (religionId change) resets progress to zero on the next tick', () => {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { createNewGame } from '@/core/game-state';
@@ -33,7 +34,7 @@ import { createUnitTurnFlow } from '@/app/controllers/unit-turn-flow';
 import { panelViews } from '@/ui/panel-views';
 
 function mockedCallArg<T = unknown>(mockFn: unknown, callIndex: number, argIndex: number): T {
-  return (mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex][argIndex] as T;
+  return fixtureValue((mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex])[argIndex] as T;
 }
 
 function makeFixture(seed = 'player-action-controller'): { state: GameState; aiCivId: string } {
@@ -46,7 +47,7 @@ function makeFixture(seed = 'player-action-controller'): { state: GameState; aiC
 function placeUnit(state: GameState, type: Parameters<typeof createUnit>[0], unitId: string, position: HexCoord, overrides: Partial<GameState['units'][string]> = {}): void {
   const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
   state.units[unitId] = { ...createUnit(type, 'player', position, idCounters), id: unitId, ...overrides };
-  state.civilizations.player.units.push(unitId);
+  fixtureValue(state.civilizations.player).units.push(unitId);
 }
 
 function makeCity(id: string, overrides: Partial<NonNullable<GameState['cities'][string]>> = {}): NonNullable<GameState['cities'][string]> {
@@ -88,7 +89,7 @@ function makeDeps(state: GameState, overrides: Partial<PlayerActionControllerDep
     renderLoop: { camera: { centerOn: vi.fn() }, setGameState: vi.fn(), playEffect: vi.fn() },
     showNotification: vi.fn(),
     setBlockingOverlay: vi.fn(),
-    currentCiv: vi.fn(() => state.civilizations[state.currentPlayer]),
+    currentCiv: vi.fn(() => fixtureValue(state.civilizations[state.currentPlayer])),
     notifier: { choice: vi.fn() },
     advisorSystem: { resetMessage: vi.fn(), check: vi.fn() },
     maybeShowPendingHoardChoice: vi.fn(),
@@ -173,8 +174,8 @@ describe('PlayerActionController', () => {
 
       controller.performWorkerAction('farm');
 
-      expect(deps.session.getState().map.tiles['0,0'].improvement === 'farm'
-        || deps.session.getState().map.tiles['0,0'].improvementTurnsLeft > 0).toBe(true);
+      expect(fixtureValue(deps.session.getState().map.tiles['0,0']).improvement === 'farm'
+        || fixtureValue(deps.session.getState().map.tiles['0,0']).improvementTurnsLeft > 0).toBe(true);
       expect(deps.renderLoop.setGameState).toHaveBeenCalled();
       expect(deps.hud.update).toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.any(String), expect.any(String));
@@ -204,15 +205,15 @@ describe('PlayerActionController', () => {
         civilizations: {
           ...state.civilizations,
           [civId]: {
-            ...state.civilizations[civId],
-            visibility: { tiles: { [hexKey(state.cities[otherCity].position)]: 'visible' } },
+            ...fixtureValue(state.civilizations[civId]),
+            visibility: { tiles: { [hexKey(fixtureValue(state.cities[otherCity]).position)]: 'visible' } },
           },
         },
       };
-      const missionary = createUnit('missionary', civId, state.cities[otherCity].position, state.idCounters);
+      const missionary = createUnit('missionary', civId, fixtureValue(state.cities[otherCity]).position, state.idCounters);
       missionary.chargesRemaining = 2;
       state.units[missionary.id] = missionary;
-      state.civilizations[civId].units.push(missionary.id);
+      fixtureValue(state.civilizations[civId]).units.push(missionary.id);
       state.currentPlayer = civId;
 
       const { deps, controller } = build(state, { bus });
@@ -241,15 +242,15 @@ describe('PlayerActionController', () => {
         civilizations: {
           ...state.civilizations,
           [civId]: {
-            ...state.civilizations[civId],
-            visibility: { tiles: { [hexKey(state.cities[otherCity].position)]: 'visible' } },
+            ...fixtureValue(state.civilizations[civId]),
+            visibility: { tiles: { [hexKey(fixtureValue(state.cities[otherCity]).position)]: 'visible' } },
           },
         },
       };
-      const missionary = createUnit('missionary', civId, state.cities[otherCity].position, state.idCounters);
+      const missionary = createUnit('missionary', civId, fixtureValue(state.cities[otherCity]).position, state.idCounters);
       missionary.chargesRemaining = 1;
       state.units[missionary.id] = missionary;
-      state.civilizations[civId].units.push(missionary.id);
+      fixtureValue(state.civilizations[civId]).units.push(missionary.id);
       state.currentPlayer = civId;
 
       const { deps, controller } = build(state, { bus });
@@ -272,19 +273,19 @@ describe('PlayerActionController', () => {
       controller.ensurePlayerWarState(aiCivId);
 
       const updated = deps.session.getState();
-      expect(updated.civilizations.player.diplomacy.atWarWith).toContain(aiCivId);
-      expect(updated.civilizations[aiCivId].diplomacy.atWarWith).toContain('player');
+      expect(fixtureValue(updated.civilizations.player).diplomacy.atWarWith).toContain(aiCivId);
+      expect(fixtureValue(updated.civilizations[aiCivId]).diplomacy.atWarWith).toContain('player');
     });
 
     it('does nothing when the two civs are already at war (no duplicate atWarWith entries)', () => {
       const { state, aiCivId } = makeFixture('war-state-already-at-war');
-      state.civilizations.player.diplomacy.atWarWith = [aiCivId];
-      state.civilizations[aiCivId].diplomacy.atWarWith = ['player'];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
       const { deps, controller } = build(state);
 
       controller.ensurePlayerWarState(aiCivId);
 
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).toEqual([aiCivId]);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toEqual([aiCivId]);
     });
 
     it('does nothing for a world-actor target such as barbarians (a city-state gets a real war, below)', () => {
@@ -293,7 +294,7 @@ describe('PlayerActionController', () => {
 
       controller.ensurePlayerWarState('barbarians');
 
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).toEqual([]);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toEqual([]);
     });
 
     it('declares war on a city-state, so pillaging its land is a real war like attacking its city (#1755)', () => {
@@ -336,14 +337,14 @@ describe('PlayerActionController', () => {
       // hit). This test proves that invariant directly, without needing to wire
       // the full presentation registrar.
       const { state, aiCivId } = makeFixture('war-state-declared-visible-at-emit');
-      const relationshipBefore = state.civilizations[aiCivId].diplomacy.relationships['player'] ?? 0;
+      const relationshipBefore = fixtureValue(state.civilizations[aiCivId]).diplomacy.relationships['player'] ?? 0;
       const { deps, controller } = build(state);
       let relationshipAtEmitTime: number | undefined;
       let atWarAtEmitTime = false;
       deps.bus.on('diplomacy:war-declared', ({ attackerId, defenderId }) => {
         const emitTimeState = deps.session.getState();
         relationshipAtEmitTime = emitTimeState.civilizations[defenderId]?.diplomacy?.relationships[attackerId];
-        atWarAtEmitTime = emitTimeState.civilizations[attackerId].diplomacy.atWarWith.includes(defenderId);
+        atWarAtEmitTime = fixtureValue(emitTimeState.civilizations[attackerId]).diplomacy.atWarWith.includes(defenderId);
       });
 
       controller.ensurePlayerWarState(aiCivId);
@@ -385,7 +386,7 @@ describe('PlayerActionController', () => {
       controller.restAction();
 
       expect(deps.showNotification).not.toHaveBeenCalled();
-      expect(deps.session.getState().units['warrior-1'].isResting).toBeFalsy();
+      expect(fixtureValue(deps.session.getState().units['warrior-1']).isResting).toBeFalsy();
     });
 
     it('rests a real damaged unit, heals via restUnit, deselects, and publishes to subscribers', () => {
@@ -397,7 +398,7 @@ describe('PlayerActionController', () => {
 
       controller.restAction();
 
-      expect(deps.session.getState().units['warrior-1'].isResting).toBe(true);
+      expect(fixtureValue(deps.session.getState().units['warrior-1']).isResting).toBe(true);
       expect(deps.selectionController.deselectUnit).toHaveBeenCalledTimes(1);
       expect(deps.renderLoop.setGameState).toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('heal'), 'info');
@@ -416,9 +417,9 @@ describe('PlayerActionController', () => {
       controller.restAction();
 
       const after = deps.session.getState().units['warrior-1'];
-      expect(after.isResting).toBe(false);
-      expect(after.hasActed).toBe(before.hasActed);
-      expect(after.movementPointsLeft).toBe(before.movementPointsLeft);
+      expect(fixtureValue(after).isResting).toBe(false);
+      expect(fixtureValue(after).hasActed).toBe(fixtureValue(before).hasActed);
+      expect(fixtureValue(after).movementPointsLeft).toBe(fixtureValue(before).movementPointsLeft);
       expect(deps.selectionController.deselectUnit).not.toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith('Cannot recover while unsupported — restore supply first.', 'warning');
     });
@@ -437,7 +438,7 @@ describe('PlayerActionController', () => {
     it('presents Expel/Execute/Interrogate and expels a real spy to a real capital on Expel', () => {
       const { state, aiCivId } = makeFixture('espionage-choice-expel');
       state.cities['capital-city'] = makeCity('capital-city', { owner: aiCivId });
-      state.civilizations[aiCivId].cities = ['capital-city'];
+      fixtureValue(state.civilizations[aiCivId]).cities = ['capital-city'];
       placeSpy(state, 'player', 'captor-esp-seed'); // ensures espionage.player exists as captor
       placeSpy(state, aiCivId, 'spy-1', { status: 'stationed', unitType: 'spy_scout' });
       const { deps, controller } = build(state);
@@ -452,13 +453,13 @@ describe('PlayerActionController', () => {
         expect.stringContaining('Expel'), 'Execute', 'Interrogate (4 turns)',
       ]);
 
-      actions[0].onClick();
+      fixtureValue(actions[0]).onClick();
 
       const updated = deps.session.getState();
-      expect(updated.espionage![aiCivId].spies['spy-1']).toBeUndefined();
-      const expelledSpy = Object.values(updated.espionage![aiCivId].spies).find(spy => spy.name === 'Agent spy-1');
+      expect(fixtureValue(updated.espionage![aiCivId]).spies['spy-1']).toBeUndefined();
+      const expelledSpy = Object.values(fixtureValue(updated.espionage![aiCivId]).spies).find(spy => spy.name === 'Agent spy-1');
       expect(expelledSpy).toBeDefined();
-      expect(updated.units[expelledSpy!.id].position).toEqual(state.cities['capital-city'].position);
+      expect(fixtureValue(updated.units[expelledSpy!.id]).position).toEqual(state.cities['capital-city'].position);
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('expelled'), 'info');
       expect(spyExpelled).toHaveBeenCalledWith({
         civId: aiCivId,
@@ -504,10 +505,10 @@ describe('PlayerActionController', () => {
         [playerSurvivalSettler.id]: playerSurvivalSettler,
         [aiSurvivalSettler.id]: aiSurvivalSettler,
       };
-      state.civilizations.player.units = [attacker.id, playerSurvivalSettler.id];
-      state.civilizations[aiCivId].units = [defender.id, aiSurvivalSettler.id];
-      state.civilizations.player.diplomacy.atWarWith = [aiCivId];
-      state.civilizations.player.visibility.tiles[hexKey(defender.position)] = 'visible';
+      fixtureValue(state.civilizations.player).units = [attacker.id, playerSurvivalSettler.id];
+      fixtureValue(state.civilizations[aiCivId]).units = [defender.id, aiSurvivalSettler.id];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      fixtureValue(state.civilizations.player).visibility.tiles[hexKey(defender.position)] = 'visible';
       return state;
     }
 
@@ -622,13 +623,13 @@ describe('PlayerActionController', () => {
       // The player needs a city of its own, or the combat's liveness pass eliminates it and
       // removes the surviving cargo before the follow-on assault can run.
       state.cities['home-city'] = makeCity('home-city', { owner: 'player', position: { q: 0, r: 2 }, population: 1 });
-      state.civilizations.player.units = ['transport-1', 'cargo-1'];
-      state.civilizations.player.cities = ['home-city'];
-      state.civilizations[aiCivId].units = ['garrison-1'];
-      state.civilizations[aiCivId].cities = ['coastal-city'];
-      state.civilizations.player.diplomacy.atWarWith = [aiCivId];
-      state.civilizations[aiCivId].diplomacy.atWarWith = ['player'];
-      state.civilizations.player.visibility.tiles['1,0'] = 'visible';
+      fixtureValue(state.civilizations.player).units = ['transport-1', 'cargo-1'];
+      fixtureValue(state.civilizations.player).cities = ['home-city'];
+      fixtureValue(state.civilizations[aiCivId]).units = ['garrison-1'];
+      fixtureValue(state.civilizations[aiCivId]).cities = ['coastal-city'];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiCivId];
+      fixtureValue(state.civilizations[aiCivId]).diplomacy.atWarWith = ['player'];
+      fixtureValue(state.civilizations.player).visibility.tiles['1,0'] = 'visible';
       const { deps, controller } = build(state);
 
       expect(getEmbarkedAssaultTarget(state, 'cargo-1', { q: 1, r: 0 }, { viewerId: 'player' }))
@@ -729,7 +730,7 @@ describe('PlayerActionController', () => {
       const aiCivId = base.units['defender-1']!.owner;
       base.units['defender-1']!.health = 1;
       base.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: base.units['defender-1']!.position, population: 3 });
-      base.civilizations[aiCivId].cities = ['target-city'];
+      fixtureValue(base.civilizations[aiCivId]).cities = ['target-city'];
       const { deps } = runCombat(base, 1);
 
       expect(deps.selectionController.refreshSelectedUnitAfterCombat).toHaveBeenCalledTimes(1);
@@ -743,7 +744,7 @@ describe('PlayerActionController', () => {
     function setupFoundCity(seedName: string) {
       const state = createNewGame(undefined, seedName, 'small');
       state.currentPlayer = 'player';
-      const civ = state.civilizations.player;
+      const civ = fixtureValue(state.civilizations.player);
       const settler = civ.units.map(id => state.units[id]).find(Boolean)!;
       settler.id = 'settler-1';
       settler.type = 'settler';
@@ -773,7 +774,7 @@ describe('PlayerActionController', () => {
       // A city already sits at the settler's exact position -- guarantees a
       // 'too-close' blocker regardless of generated terrain specifics.
       state.cities['blocking-city'] = makeCity('blocking-city', { owner: 'player', position: settler.position });
-      state.civilizations.player.cities = ['blocking-city'];
+      fixtureValue(state.civilizations.player).cities = ['blocking-city'];
       const { deps, controller } = build(state, { selection: { getSelectedUnitId: vi.fn(() => 'settler-1'), setPendingIntent: vi.fn() } });
 
       controller.foundCityAction();
@@ -790,7 +791,7 @@ describe('PlayerActionController', () => {
     function setupUpgrade(seedName: string) {
       const state = createNewGame(undefined, seedName, 'small');
       state.currentPlayer = 'player';
-      const civ = state.civilizations.player;
+      const civ = fixtureValue(state.civilizations.player);
       const source = civ.units.map(id => state.units[id]).find(Boolean)!;
       const city = foundCity(civ.id, source.position, state.map, state.idCounters);
       state.cities[city.id] = city;
@@ -808,27 +809,27 @@ describe('PlayerActionController', () => {
     it('delegates a legal upgrade to the canonical whole-state mutation and commits it', () => {
       const { state } = setupUpgrade('upgrade-happy');
       const { deps, controller } = build(state);
-      const goldBefore = deps.session.getState().civilizations.player.gold;
+      const goldBefore = fixtureValue(deps.session.getState().civilizations.player).gold;
 
       const result = controller.executeUpgrade('upgrade-unit', 'spy_informant');
 
       expect(result).toBe(true);
       const updated = deps.session.getState();
-      expect(updated.units['upgrade-unit'].type).toBe('spy_informant');
+      expect(fixtureValue(updated.units['upgrade-unit']).type).toBe('spy_informant');
       // Proves the real cost was deducted by applyUnitUpgradeToState itself --
       // not an ad hoc gold mutation living in the controller.
-      expect(updated.civilizations.player.gold).toBeLessThan(goldBefore);
+      expect(fixtureValue(updated.civilizations.player).gold).toBeLessThan(goldBefore);
     });
 
     it('returns false and does not commit when the upgrade is not legal', () => {
       const { state } = setupUpgrade('upgrade-illegal');
-      state.civilizations.player.techState.completed = []; // revoke the required tech
+      fixtureValue(state.civilizations.player).techState.completed = []; // revoke the required tech
       const { deps, controller } = build(state);
 
       const result = controller.executeUpgrade('upgrade-unit', 'spy_informant');
 
       expect(result).toBe(false);
-      expect(deps.session.getState().units['upgrade-unit'].type).toBe('spy_scout');
+      expect(fixtureValue(deps.session.getState().units['upgrade-unit']).type).toBe('spy_scout');
     });
   });
 
@@ -844,9 +845,9 @@ describe('PlayerActionController', () => {
         },
       });
 
-      controller.executeMinorCivConquest('attacker-1', { q: 0, r: 0 }, mcId, state.minorCivs[mcId].cityId);
+      controller.executeMinorCivConquest('attacker-1', { q: 0, r: 0 }, mcId, fixtureValue(state.minorCivs[mcId]).cityId);
 
-      expect(deps.session.getState().minorCivs[mcId].isDestroyed).toBe(false);
+      expect(fixtureValue(deps.session.getState().minorCivs[mcId]).isDestroyed).toBe(false);
       expect(deps.showNotification).not.toHaveBeenCalled();
       expect(deps.hud.update).not.toHaveBeenCalled();
     });
@@ -854,12 +855,12 @@ describe('PlayerActionController', () => {
     it('conquers the minor civ, transfers its city, publishes once, and clears the mover\'s movement points', () => {
       const { state } = makeFixture('minor-civ-conquest-success');
       const mcId = Object.keys(state.minorCivs)[0]!;
-      const cityId = state.minorCivs[mcId].cityId;
+      const cityId = fixtureValue(state.minorCivs[mcId]).cityId;
       placeUnit(state, 'warrior', 'attacker-1', { q: 0, r: 0 });
       // #999: real callers only ever reach executeMinorCivConquest after the tap-intent
       // dispatch's own war check (map-interaction-controller.ts's 'confirm-war-minor-civ' /
       // 'assault-minor-civ' cases) -- conquestMinorCiv itself now enforces this too.
-      state.civilizations.player.diplomacy.atWarWith = [mcId];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = [mcId];
       const { deps, controller } = build(state);
       const listener = vi.fn();
       deps.session.subscribe(listener);
@@ -867,7 +868,7 @@ describe('PlayerActionController', () => {
       controller.executeMinorCivConquest('attacker-1', { q: 0, r: 0 }, mcId, cityId);
 
       const updated = deps.session.getState();
-      expect(updated.minorCivs[mcId].isDestroyed).toBe(true);
+      expect(fixtureValue(updated.minorCivs[mcId]).isDestroyed).toBe(true);
       expect(updated.cities[cityId]?.owner).toBe('player');
       expect(updated.units['attacker-1']?.movementPointsLeft).toBe(0);
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('conquered'), 'success');
@@ -887,7 +888,7 @@ describe('PlayerActionController', () => {
       const { state, aiCivId } = makeFixture('assault-cannot-occupy');
       placeUnit(state, 'settler', 'attacker-1', { q: 0, r: 0 });
       state.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: { q: 1, r: 0 }, population: 3 });
-      state.civilizations[aiCivId].cities = ['target-city'];
+      fixtureValue(state.civilizations[aiCivId]).cities = ['target-city'];
       const { deps, controller } = build(state);
 
       const result = controller.beginPlayerCityAssault('attacker-1', 'target-city');
@@ -895,15 +896,15 @@ describe('PlayerActionController', () => {
       expect(result).toBe('resolved');
       expect(deps.turnFlow.finalizePendingCityCaptureChoice).not.toHaveBeenCalled();
       // The short-circuit happens before ensurePlayerWarState -- no war declared.
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).not.toContain(aiCivId);
-      expect(deps.session.getState().cities['target-city'].owner).toBe(aiCivId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).not.toContain(aiCivId);
+      expect(fixtureValue(deps.session.getState().cities['target-city']).owner).toBe(aiCivId);
     });
 
     it('routes the fast-path raze through the shared TurnFlow emitter when the city has no population to prompt for', () => {
       const { state, aiCivId } = makeFixture('assault-fast-raze');
       placeUnit(state, 'warrior', 'attacker-1', { q: 0, r: 0 });
       state.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: { q: 1, r: 0 }, population: 0 });
-      state.civilizations[aiCivId].cities = ['target-city'];
+      fixtureValue(state.civilizations[aiCivId]).cities = ['target-city'];
       const { deps, controller } = build(state);
 
       const result = controller.beginPlayerCityAssault('attacker-1', 'target-city');
@@ -911,7 +912,7 @@ describe('PlayerActionController', () => {
       expect(result).toBe('resolved');
       // ensurePlayerWarState now runs as a same-file sibling call rather than
       // an injected dep -- proves that wiring survived the move.
-      expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).toContain(aiCivId);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toContain(aiCivId);
       expect(deps.turnFlow.finalizePendingCityCaptureChoice).toHaveBeenCalledWith('raze', undefined);
     });
   });
@@ -924,14 +925,14 @@ describe('PlayerActionController', () => {
       const { state } = makeFixture('camp-assault-basic');
       placeUnit(state, 'warrior', 'attacker-1', { q: 0, r: 0 }, { movementPointsLeft: 2 });
       state.barbarianCamps['camp-1'] = { id: 'camp-1', position: { q: 1, r: 0 }, strength: 10, spawnCooldown: 3 };
-      const goldBefore = state.civilizations.player.gold;
+      const goldBefore = fixtureValue(state.civilizations.player).gold;
       const { deps, controller } = build(state);
 
       controller.beginPlayerCampAssault('attacker-1', 'camp-1');
 
       const after = deps.session.getState();
       expect(after.barbarianCamps['camp-1']).toBeUndefined();
-      expect(after.civilizations.player.gold).toBe(goldBefore + (15 + 10 * 2));
+      expect(fixtureValue(after.civilizations.player).gold).toBe(goldBefore + (15 + 10 * 2));
       expect(after.units['attacker-1']).toMatchObject({ hasActed: true, hasMoved: true, movementPointsLeft: 0 });
       expect(deps.showNotification).toHaveBeenCalledWith('Barbarian camp destroyed! +35 gold', 'success');
       expect(deps.hud.update).toHaveBeenCalled();
@@ -987,14 +988,14 @@ describe('PlayerActionController', () => {
         seizeGrantedBy: { generalDefinitionId: 'gen_hannibal', turn: state.turn },
       };
       state.barbarianCamps['camp-1'] = { id: 'camp-1', position: { q: 1, r: 0 }, strength: 10, spawnCooldown: 3 };
-      const goldBefore = state.civilizations.player.gold;
+      const goldBefore = fixtureValue(state.civilizations.player).gold;
       const { deps, controller } = build(state);
 
       controller.beginPlayerCampAssault('attacker-1', 'camp-1');
 
       const after = deps.session.getState();
       expect(after.barbarianCamps['camp-1']).toBeUndefined();
-      expect(after.civilizations.player.gold).toBe(goldBefore + (15 + 10 * 2));
+      expect(fixtureValue(after.civilizations.player).gold).toBe(goldBefore + (15 + 10 * 2));
       expect(deps.showNotification).toHaveBeenCalledWith('Barbarian camp destroyed! +35 gold', 'success');
     });
   });
@@ -1003,9 +1004,9 @@ describe('PlayerActionController', () => {
 describe('#910 vassal war ownership', () => {
   it('cannot independently declare a war through the player combat controller', () => {
     const { state, aiCivId } = makeFixture('vassal-combat-war');
-    state.civilizations.player.diplomacy.vassalage.overlord = 'other-overlord';
+    fixtureValue(state.civilizations.player).diplomacy.vassalage.overlord = 'other-overlord';
     const { deps, controller } = build(state);
     controller.ensurePlayerWarState(aiCivId);
-    expect(deps.session.getState().civilizations.player.diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toEqual([]);
   });
 });

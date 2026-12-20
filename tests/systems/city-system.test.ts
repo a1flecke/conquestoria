@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { resolveCompletionCarry } from '@/systems/city-turn';
 import {
@@ -129,8 +130,8 @@ describe('foundCity', () => {
   it('canonicalizes claimed tiles when founded near a wrapped map edge', () => {
     const map = generateMap(5, 5, 'city-wrap-test');
     map.wrapsHorizontally = true;
-    map.tiles['0,2'] = { ...map.tiles['0,2'], terrain: 'grassland' };
-    map.tiles['4,2'] = { ...map.tiles['4,2'], terrain: 'grassland' };
+    map.tiles['0,2'] = { ...fixtureValue(map.tiles['0,2']), terrain: 'grassland' };
+    map.tiles['4,2'] = { ...fixtureValue(map.tiles['4,2']), terrain: 'grassland' };
 
     const city = foundCity('p1', { q: 0, r: 2 }, map, mkC());
 
@@ -339,7 +340,7 @@ describe('getAvailableBuildings', () => {
     const map = generateMap(30, 30, 'conjunctive-building-tech-gate');
     const landTile = Object.values(map.tiles).find(tile => tile.terrain === 'grassland')!;
     const city = foundCity('p1', landTile.coord, map, mkC());
-    const library = BUILDINGS.library;
+    const library = fixtureValue(BUILDINGS.library);
     const original = library.requiredTechs;
     library.requiredTechs = ['mathematics'];
     try {
@@ -533,22 +534,22 @@ describe('getAvailableBuildings', () => {
 
 describe('#443 — building obsolescence data', () => {
   it('stable obsoletes at tank-warfare (mounted-unit line fully retires there)', () => {
-    expect(BUILDINGS.stable.obsoletedByTech).toBe('tank-warfare');
+    expect(fixtureValue(BUILDINGS.stable).obsoletedByTech).toBe('tank-warfare');
   });
 
   it('cavalry-academy obsoletes at tank-warfare (same mounted-unit line)', () => {
-    expect(BUILDINGS['cavalry-academy'].obsoletedByTech).toBe('tank-warfare');
+    expect(fixtureValue(BUILDINGS['cavalry-academy']).obsoletedByTech).toBe('tank-warfare');
   });
 
   it('siege-workshop obsoletes at black-powder (catapult/ballista line fully retires there)', () => {
-    expect(BUILDINGS['siege-workshop'].obsoletedByTech).toBe('black-powder');
+    expect(fixtureValue(BUILDINGS['siege-workshop']).obsoletedByTech).toBe('black-powder');
   });
 
   it('armory, war-academy, safehouse, artillery_corps_hq do NOT get obsoletedByTech (melee/ranged/spy categories never fully empty; artillery_corps_hq already has its own national-project fade lifecycle)', () => {
-    expect(BUILDINGS.armory.obsoletedByTech).toBeUndefined();
-    expect(BUILDINGS['war-academy'].obsoletedByTech).toBeUndefined();
-    expect(BUILDINGS.safehouse.obsoletedByTech).toBeUndefined();
-    expect(BUILDINGS.artillery_corps_hq.obsoletedByTech).toBeUndefined();
+    expect(fixtureValue(BUILDINGS.armory).obsoletedByTech).toBeUndefined();
+    expect(fixtureValue(BUILDINGS['war-academy']).obsoletedByTech).toBeUndefined();
+    expect(fixtureValue(BUILDINGS.safehouse).obsoletedByTech).toBeUndefined();
+    expect(fixtureValue(BUILDINGS.artillery_corps_hq).obsoletedByTech).toBeUndefined();
   });
 });
 
@@ -1806,26 +1807,26 @@ describe('foundCity does not include grid fields', () => {
 
 describe('building intrinsic yield regression', () => {
   it('granary yields exactly +3 food', () => {
-    expect(BUILDINGS['granary'].yields.food).toBe(3);
+    expect(fixtureValue(BUILDINGS['granary']).yields.food).toBe(3);
   });
 
   it('library yields exactly +3 science', () => {
-    expect(BUILDINGS['library'].yields.science).toBe(3);
+    expect(fixtureValue(BUILDINGS['library']).yields.science).toBe(3);
   });
 
   it('workshop yields exactly +3 production', () => {
-    expect(BUILDINGS['workshop'].yields.production).toBe(3);
+    expect(fixtureValue(BUILDINGS['workshop']).yields.production).toBe(3);
   });
 
   it('marketplace yields exactly +4 gold', () => {
-    expect(BUILDINGS['marketplace'].yields.gold).toBe(4);
+    expect(fixtureValue(BUILDINGS['marketplace']).yields.gold).toBe(4);
   });
 
   it('library+temple do not produce old adjacency bonus of +2 science', () => {
-    const libYields = BUILDINGS['library'].yields;
+    const libYields = fixtureValue(BUILDINGS['library']).yields;
     const templeYields = BUILDINGS['temple']?.yields ?? { food: 0, production: 0, gold: 0, science: 0 };
     // Combined yield must equal the sum of intrinsic yields — no bonus
-    expect(libYields.science + templeYields.science).toBe(BUILDINGS['library'].yields.science + templeYields.science);
+    expect(libYields.science + templeYields.science).toBe(fixtureValue(BUILDINGS['library']).yields.science + templeYields.science);
   });
 });
 
@@ -1875,11 +1876,11 @@ describe('PRODUCTION_ICONS coverage', () => {
   it('#919 MR2: courthouse is a well-formed culture building with an icon', () => {
     const c = BUILDINGS['courthouse'];
     expect(c).toBeDefined();
-    expect(c.category).toBe('culture');
-    expect(c.techRequired).toBe('magistracy');
-    expect(c.productionCost).toBe(55);
-    expect(c.yields).toEqual({ food: 0, production: 0, gold: 1, science: 0 });
-    expect(c.happiness ?? 0).toBe(0); // relief is a targeted row, not happiness
+    expect(fixtureValue(c).category).toBe('culture');
+    expect(fixtureValue(c).techRequired).toBe('magistracy');
+    expect(fixtureValue(c).productionCost).toBe(55);
+    expect(fixtureValue(c).yields).toEqual({ food: 0, production: 0, gold: 1, science: 0 });
+    expect(fixtureValue(c).happiness ?? 0).toBe(0); // relief is a targeted row, not happiness
     expect(PRODUCTION_ICONS['courthouse']).toBe('⚖️');
   });
 
@@ -2340,10 +2341,10 @@ describe('S4b — new buildings', () => {
   for (const id of NEW_BUILDING_IDS) {
     it(`BUILDINGS['${id}'] exists and has required fields`, () => {
       expect(BUILDINGS[id]).toBeDefined();
-      expect(BUILDINGS[id].id).toBe(id);
-      expect(BUILDINGS[id].name.length).toBeGreaterThan(0);
-      expect(BUILDINGS[id].productionCost).toBeGreaterThan(0);
-      expect(BUILDINGS[id].resourceRequired?.length).toBeGreaterThan(0);
+      expect(fixtureValue(BUILDINGS[id]).id).toBe(id);
+      expect(fixtureValue(BUILDINGS[id]).name.length).toBeGreaterThan(0);
+      expect(fixtureValue(BUILDINGS[id]).productionCost).toBeGreaterThan(0);
+      expect(fixtureValue(BUILDINGS[id]).resourceRequired?.length).toBeGreaterThan(0);
     });
 
     it(`PRODUCTION_ICONS has entry for building '${id}'`, () => {
@@ -2389,9 +2390,9 @@ describe('S4b — building production discounts', () => {
   });
 
   it('describes Tank Depot armored production and city healing in plain language', () => {
-    expect(BUILDINGS.tank_depot.description).toContain('10%');
-    expect(BUILDINGS.tank_depot.description).toContain('+5');
-    expect(BUILDINGS.tank_depot.description).toContain('Armored Car');
+    expect(fixtureValue(BUILDINGS.tank_depot).description).toContain('10%');
+    expect(fixtureValue(BUILDINGS.tank_depot).description).toContain('+5');
+    expect(fixtureValue(BUILDINGS.tank_depot).description).toContain('Armored Car');
   });
 
   it.each(['armored_car', 'tank', 'mechanized_infantry', 'main_battle_tank'] as const)(
@@ -3009,10 +3010,10 @@ describe('getTrainableUnit indexed catalogue lookup (#1604)', () => {
 
   it('keeps first-match semantics when a type repeats', () => {
     const first = TRAINABLE_UNITS[0];
-    const duplicate = { ...first, name: `${first.name} (duplicate)` };
+    const duplicate = { ...fixtureValue(first), name: `${fixtureValue(first).name} (duplicate)` };
     TRAINABLE_UNITS.push(duplicate);
     try {
-      expect(getTrainableUnit(first.type)).toBe(first);
+      expect(getTrainableUnit(fixtureValue(first).type)).toBe(first);
     } finally {
       TRAINABLE_UNITS.pop();
     }
@@ -3035,13 +3036,13 @@ describe('getTrainableUnit indexed catalogue lookup (#1604)', () => {
 
 describe('Era 2-4 building cost-to-yield progression (#1942)', () => {
   it('ensures mid-game buildings deliver clear yield progression over starter buildings', () => {
-    expect(BUILDINGS.aqueduct.yields.food).toBeGreaterThan(BUILDINGS.granary.yields.food);
-    expect(BUILDINGS.aqueduct.productionCost).toBeLessThan(80);
-    expect(BUILDINGS.forge.yields.production).toBeGreaterThan(BUILDINGS.workshop.yields.production);
-    expect(BUILDINGS.archive.productionCost).toBeLessThan(40);
-    expect(BUILDINGS.archive.yields.science + BUILDINGS.archive.yields.gold).toBeGreaterThanOrEqual(3);
-    expect(BUILDINGS.observatory.yields.science).toBeGreaterThan(BUILDINGS.archive.yields.science);
-    expect(BUILDINGS.observatory.productionCost).toBeLessThan(100);
-    expect(BUILDINGS.bank.yields.gold).toBeGreaterThan(BUILDINGS.marketplace.yields.gold);
+    expect(fixtureValue(BUILDINGS.aqueduct).yields.food).toBeGreaterThan(fixtureValue(BUILDINGS.granary).yields.food);
+    expect(fixtureValue(BUILDINGS.aqueduct).productionCost).toBeLessThan(80);
+    expect(fixtureValue(BUILDINGS.forge).yields.production).toBeGreaterThan(fixtureValue(BUILDINGS.workshop).yields.production);
+    expect(fixtureValue(BUILDINGS.archive).productionCost).toBeLessThan(40);
+    expect(fixtureValue(BUILDINGS.archive).yields.science + fixtureValue(BUILDINGS.archive).yields.gold).toBeGreaterThanOrEqual(3);
+    expect(fixtureValue(BUILDINGS.observatory).yields.science).toBeGreaterThan(fixtureValue(BUILDINGS.archive).yields.science);
+    expect(fixtureValue(BUILDINGS.observatory).productionCost).toBeLessThan(100);
+    expect(fixtureValue(BUILDINGS.bank).yields.gold).toBeGreaterThan(fixtureValue(BUILDINGS.marketplace).yields.gold);
   });
 });

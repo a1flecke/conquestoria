@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -49,19 +50,19 @@ const surface: ViewerSurface<GameState, BattleForecastView> = { name: 'battle fo
 const eraTwoTechs = getEraAdvancementTechs(2).map(tech => tech.id);
 
 function advanceRivalEra(state: GameState, rival: string): void {
-  expect(resolveCivilizationEra(state.civilizations[rival].techState.completed)).toBe(1);
-  state.civilizations[rival].techState.completed = [...eraTwoTechs];
-  expect(resolveCivilizationEra(state.civilizations[rival].techState.completed)).toBe(2);
+  expect(resolveCivilizationEra(fixtureValue(state.civilizations[rival]).techState.completed)).toBe(1);
+  fixtureValue(state.civilizations[rival]).techState.completed = [...eraTwoTechs];
+  expect(resolveCivilizationEra(fixtureValue(state.civilizations[rival]).techState.completed)).toBe(2);
 }
 
 describe('battle forecast projection (#1135) is viewer-safe', () => {
   it('cannot infer the enemy research threshold from forecast HP', () => {
     const state = world();
-    state.civilizations[A].techState.completed = [...eraTwoTechs];
+    fixtureValue(state.civilizations[A]).techState.completed = [...eraTwoTechs];
     expectViewerSafety(surface, {
       world: state, viewerId: A,
       hidden: [{ label: 'the enemy privately reaches era two', apply: s => advanceRivalEra(s, B) }],
-      earned: [{ label: 'the defender is visibly hurt', apply: s => { s.units.def.health = 50; } }],
+      earned: [{ label: 'the defender is visibly hurt', apply: s => { fixtureValue(s.units.def).health = 50; } }],
     });
   });
   it('hidden enemy facts never move the projection; earned facts do', () => {
@@ -83,8 +84,8 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 
   it('a concealed supporter does not leak; a visible one is shown', () => {
     const base = world();
-    base.civilizations[A].visibility.tiles['6,4'] = 'visible';
-    base.civilizations[A].visibility.tiles['7,5'] = 'visible';
+    fixtureValue(base.civilizations[A]).visibility.tiles['6,4'] = 'visible';
+    fixtureValue(base.civilizations[A]).visibility.tiles['7,5'] = 'visible';
     base.civilizations[B]!.civType = 'lothlorien';
     base.map.tiles[hexKey({ q: 7, r: 5 })]!.terrain = 'forest';
     const supporter = { ...createUnit('swordsman', B, { q: 7, r: 5 }, counters), id: 'sup' };
@@ -101,18 +102,18 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 
   it.each(['fog', 'unexplored'] as const)('a supporter on a %s tile cannot change the damage forecast', visibility => {
     const base = world();
-    base.civilizations[A].visibility.tiles['6,5'] = 'visible';
-    base.civilizations[A].visibility.tiles['7,5'] = visibility;
+    fixtureValue(base.civilizations[A]).visibility.tiles['6,5'] = 'visible';
+    fixtureValue(base.civilizations[A]).visibility.tiles['7,5'] = visibility;
     const addSupport = (state: GameState) => {
-      state.units.sup = { ...state.units.def, id: 'sup', position: { q: 7, r: 5 } };
-      state.civilizations[B].units.push('sup');
+      state.units.sup = { ...fixtureValue(state.units.def), id: 'sup', position: { q: 7, r: 5 } };
+      fixtureValue(state.civilizations[B]).units.push('sup');
     };
     expectViewerSafety(surface, {
       world: base, viewerId: A,
       hidden: [{ label: 'reinforcement outside sight', apply: addSupport }],
       earned: [{ label: 'reconnaissance reveals the reinforcement', apply: state => {
         addSupport(state);
-        state.civilizations[A].visibility.tiles['7,5'] = 'visible';
+        fixtureValue(state.civilizations[A]).visibility.tiles['7,5'] = 'visible';
       } }],
     });
   });
@@ -231,7 +232,7 @@ const airSurface: ViewerSurface<GameState, BattleForecastView> = { name: 'air st
 describe('air-strike forecast (#1213)', () => {
   it('forecasts the apparent defender until a detector unmasks the spy', () => {
     const state = airWorld({ fighter: false });
-    const target = state.units.target;
+    const target = fixtureValue(state.units.target);
     target.type = 'spy_scout';
     const spy = createSpyFromUnit({ ...createEspionageCivState(), maxSpies: 1 }, target.id, target.owner, 'spy_scout', 'air');
     state.espionage = { [target.owner]: setDisguise(spy.state, target.id, 'archer') };
@@ -241,24 +242,24 @@ describe('air-strike forecast (#1213)', () => {
   });
   it.each(['unit', 'city'] as const)('keeps hidden research out of the %s strike and conditional interception', target => {
     const state = airWorld({ target, visibleInterceptor: true });
-    state.civilizations.player.techState.completed = [...eraTwoTechs];
+    fixtureValue(state.civilizations.player).techState.completed = [...eraTwoTechs];
     expect(airView(state).interception).toBeDefined();
     expectViewerSafety(airSurface, {
       world: state, viewerId: 'player',
       hidden: [{ label: 'the defender privately advances an era', apply: s => advanceRivalEra(s, 'enemy') }],
-      earned: [{ label: 'the visible interceptor loses health', apply: s => { s.units.fighter.health = 30; } }],
+      earned: [{ label: 'the visible interceptor loses health', apply: s => { fixtureValue(s.units.fighter).health = 30; } }],
     });
   });
 
   it('an undetected submarine cannot be forecast or struck on a visible hex', () => {
     const state = airWorld({ fighter: false });
-    state.units.target.type = 'submarine';
-    const target = state.units.target.position;
+    fixtureValue(state.units.target).type = 'submarine';
+    const target = fixtureValue(state.units.target).position;
     const forecast = () => buildAirStrikeForecastView({ state, viewerId: 'player', unitId: 'striker', target, ownerName: 'Enemy' });
-    expect(isUnitConcealedFrom(state, state.units.target, 'player')).toBe(true);
+    expect(isUnitConcealedFrom(state, fixtureValue(state.units.target), 'player')).toBe(true);
     expect(forecast()).toMatchObject({ ok: false, reason: 'invalid-strike-target' });
     expect(resolveAirStrike(state, 'striker', target)).toMatchObject({ ok: false, reason: 'invalid-strike-target', state });
-    state.units.target.revealedThisTurn = true;
+    fixtureValue(state.units.target).revealedThisTurn = true;
     expect(forecast().ok).toBe(true);
     expect(resolveAirStrike(state, 'striker', target).ok).toBe(true);
   });
@@ -266,46 +267,46 @@ describe('air-strike forecast (#1213)', () => {
   it('conditional interception cannot count a flanker outside sight of the striker', () => {
     const state = airWorld({ visibleInterceptor: true });
     const position = { q: 2, r: 3 };
-    const add = (s: GameState) => { s.units.flanker = { ...s.units.target, id: 'flanker', position }; };
+    const add = (s: GameState) => { s.units.flanker = { ...fixtureValue(s.units.target), id: 'flanker', position }; };
     expect(airView(state).interception).toBeDefined();
     expectViewerSafety(airSurface, {
       world: state, viewerId: 'player',
       hidden: [{ label: 'unseen flanker beside the airfield', apply: add }],
       earned: [{ label: 'scouted flanker beside the airfield', apply: s => {
         add(s);
-        s.civilizations.player.visibility.tiles[hexKey(position)] = 'visible';
+        fixtureValue(s.civilizations.player).visibility.tiles[hexKey(position)] = 'visible';
       } }],
     });
   });
 
   it.each(['cargo', 'neutral', 'concealed'] as const)('a %s unit stacked before a valid target is never selected for the strike', kind => {
     const state = airWorld({ fighter: false });
-    const first: Unit = { ...state.units.target, id: 'first', type: kind === 'concealed' ? 'submarine' : 'archer' };
+    const first: Unit = { ...fixtureValue(state.units.target), id: 'first', type: kind === 'concealed' ? 'submarine' : 'archer' };
     if (kind === 'cargo') {
-      state.units.target.type = 'transport';
-      state.units.target.cargoUnitIds = [first.id];
-      first.transportId = state.units.target.id;
+      fixtureValue(state.units.target).type = 'transport';
+      fixtureValue(state.units.target).cargoUnitIds = [first.id];
+      first.transportId = fixtureValue(state.units.target).id;
     }
     if (kind === 'neutral') first.owner = 'neutral';
     state.units = { first, ...state.units };
     const result = resolveAirStrike(state, 'striker', first.position);
     expect(result.ok).toBe(true);
-    expect(result.ok && result.targetResult?.defenderId).toBe(state.units.target.id);
+    expect(result.ok && result.targetResult?.defenderId).toBe(fixtureValue(state.units.target).id);
     if (kind === 'cargo' && !result.state.units.target) {
       expect(result.state.units.first).toBeUndefined(); // Cargo sinks with its transport.
     } else {
-      expect(result.state.units.first.health).toBe(100);
+      expect(fixtureValue(result.state.units.first).health).toBe(100);
     }
     expect(result.state.units.target?.health ?? 0).toBeLessThan(100);
   });
 
   it('a based aircraft does not make the city forecast claim a garrison', () => {
     const state = airWorld({ target: 'city', fighter: false });
-    state.units.based = { ...state.units.striker, id: 'based', owner: 'enemy', position: { q: 5, r: 2 },
+    state.units.based = { ...fixtureValue(state.units.striker), id: 'based', owner: 'enemy', position: { q: 5, r: 2 },
       airBase: { kind: 'city', cityId: 'enemy-city' } };
     const result = resolveAirStrike(state, 'striker', { q: 5, r: 2 });
     expect(result.ok).toBe(true);
-    const loss = 100 - result.state.cities['enemy-city'].hp!;
+    const loss = 100 - fixtureValue(result.state.cities['enemy-city']).hp!;
     expect(loss).toBeGreaterThan(0);
     expect(airView(state).them.damage.expected).toBe(loss);
   });

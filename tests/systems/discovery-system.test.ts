@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { updateVisibility } from '@/systems/fog-of-war';
 import {
@@ -12,7 +13,7 @@ import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 describe('discovery-system', () => {
   it('treats a civ as met after one of its city tiles has been explored', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 10, includeThirdCiv: true });
-    state.civilizations.player.visibility.tiles['4,0'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['4,0'] = 'fog';
 
     expect(hasMetCivilization(state, 'player', breakawayId)).toBe(true);
   });
@@ -31,7 +32,7 @@ describe('discovery-system', () => {
         definitionId: 'sparta',
         cityId: 'mc-city',
         units: [],
-        diplomacy: state.civilizations.player.diplomacy,
+        diplomacy: fixtureValue(state.civilizations.player).diplomacy,
         activeQuests: {},
         chainStatusByCiv: {},
         questCooldownUntilByCiv: {},
@@ -42,7 +43,7 @@ describe('discovery-system', () => {
       },
     };
     state.cities['mc-city'] = {
-      ...state.cities['city-border'],
+      ...fixtureValue(state.cities['city-border']),
       id: 'mc-city',
       owner: 'mc-sparta',
       position: { q: 6, r: 0 },
@@ -51,7 +52,7 @@ describe('discovery-system', () => {
 
     expect(hasDiscoveredMinorCiv(state, 'player', 'mc-sparta')).toBe(false);
 
-    state.civilizations.player.visibility.tiles['6,0'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
     expect(hasDiscoveredMinorCiv(state, 'player', 'mc-sparta')).toBe(true);
   });
 
@@ -69,11 +70,11 @@ describe('discovery-system', () => {
       hasActed: false,
       isResting: false,
     };
-    state.civilizations.outsider.units = ['unit-outsider'];
-    state.civilizations.player.visibility.tiles['2,0'] = 'visible';
+    fixtureValue(state.civilizations.outsider).units = ['unit-outsider'];
+    fixtureValue(state.civilizations.player).visibility.tiles['2,0'] = 'visible';
 
     recordCivilizationContact(state, 'player', 'outsider');
-    delete state.civilizations.player.visibility.tiles['2,0'];
+    delete fixtureValue(state.civilizations.player).visibility.tiles['2,0'];
 
     expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
   });
@@ -81,12 +82,12 @@ describe('discovery-system', () => {
   it('persists contact immediately after a visibility refresh reveals a foreign unit', () => {
     const { state } = makeBreakawayFixture({ includeThirdCiv: true });
     state.map.tiles['1,0'] = {
-      ...state.map.tiles['0,0'],
+      ...fixtureValue(state.map.tiles['0,0']),
       coord: { q: 1, r: 0 },
       owner: null,
     };
     state.map.tiles['2,0'] = {
-      ...state.map.tiles['0,0'],
+      ...fixtureValue(state.map.tiles['0,0']),
       coord: { q: 2, r: 0 },
       owner: 'outsider',
     };
@@ -102,8 +103,8 @@ describe('discovery-system', () => {
       hasActed: false,
       isResting: false,
     };
-    state.civilizations.outsider.units = ['unit-outsider'];
-    state.civilizations.player.units = [];
+    fixtureValue(state.civilizations.outsider).units = ['unit-outsider'];
+    fixtureValue(state.civilizations.player).units = [];
 
     const spottingScout = {
       id: 'unit-player-scout',
@@ -118,35 +119,35 @@ describe('discovery-system', () => {
       isResting: false,
     };
 
-    state.civilizations.player.visibility = updateVisibility(state.civilizations.player.visibility, [spottingScout], state.map).visibility;
+    fixtureValue(state.civilizations.player).visibility = updateVisibility(fixtureValue(state.civilizations.player).visibility, [spottingScout], state.map).visibility;
 
-    expect(state.civilizations.player.knownCivilizations ?? []).not.toContain('outsider');
+    expect(fixtureValue(state.civilizations.player).knownCivilizations ?? []).not.toContain('outsider');
 
     syncCivilizationContactsFromVisibility(state, 'player');
 
     expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
-    expect(state.civilizations.player.knownCivilizations).toContain('outsider');
+    expect(fixtureValue(state.civilizations.player).knownCivilizations).toContain('outsider');
   });
 
   it('returns a first-contact transition only when contact is newly recorded', () => {
     const { state } = makeBreakawayFixture({ includeThirdCiv: true });
     state.cities['outsider-city'] = {
-      ...state.cities['city-border'],
+      ...fixtureValue(state.cities['city-border']),
       id: 'outsider-city',
       owner: 'outsider',
       name: 'Outsider Camp',
       position: { q: 6, r: 0 },
       ownedTiles: [{ q: 6, r: 0 }],
     };
-    state.civilizations.outsider.cities = ['outsider-city'];
+    fixtureValue(state.civilizations.outsider).cities = ['outsider-city'];
     state.map.tiles['6,0'] = {
-      ...state.map.tiles['4,0'],
+      ...fixtureValue(state.map.tiles['4,0']),
       coord: { q: 6, r: 0 },
       owner: 'outsider',
     };
-    state.civilizations.player.visibility.tiles['6,0'] = 'visible';
-    state.civilizations.player.knownCivilizations = [];
-    state.civilizations.outsider.knownCivilizations = [];
+    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'visible';
+    fixtureValue(state.civilizations.player).knownCivilizations = [];
+    fixtureValue(state.civilizations.outsider).knownCivilizations = [];
 
     const first = syncCivilizationContactsFromVisibility(state, 'player');
     const second = syncCivilizationContactsFromVisibility(state, 'player');
@@ -157,21 +158,21 @@ describe('discovery-system', () => {
 
   it('leaves a pair that already lists each other untouched, and still repairs a one-sided list (#1934)', () => {
     const { state } = makeBreakawayFixture({ includeThirdCiv: true });
-    state.civilizations.player.knownCivilizations = ['outsider'];
-    state.civilizations.outsider.knownCivilizations = ['player'];
-    const playerKnown = state.civilizations.player.knownCivilizations;
-    const outsiderKnown = state.civilizations.outsider.knownCivilizations;
+    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
+    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
+    const playerKnown = fixtureValue(state.civilizations.player).knownCivilizations;
+    const outsiderKnown = fixtureValue(state.civilizations.outsider).knownCivilizations;
 
     expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
-    expect(state.civilizations.player.knownCivilizations).toBe(playerKnown);
-    expect(state.civilizations.outsider.knownCivilizations).toBe(outsiderKnown);
+    expect(fixtureValue(state.civilizations.player).knownCivilizations).toBe(playerKnown);
+    expect(fixtureValue(state.civilizations.outsider).knownCivilizations).toBe(outsiderKnown);
     expect(playerKnown).toEqual(['outsider']);
     expect(outsiderKnown).toEqual(['player']);
 
-    state.civilizations.outsider.knownCivilizations = undefined;
-    state.civilizations.player.diplomacy.atWarWith = ['outsider'];
+    fixtureValue(state.civilizations.outsider).knownCivilizations = undefined;
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['outsider'];
     expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
-    expect(state.civilizations.outsider.knownCivilizations).toEqual(['player']);
+    expect(fixtureValue(state.civilizations.outsider).knownCivilizations).toEqual(['player']);
   });
 
   it('does not return first-contact when the other civ already knows the viewer', () => {
@@ -188,27 +189,27 @@ describe('discovery-system', () => {
       hasActed: false,
       isResting: false,
     };
-    state.civilizations.outsider.units = ['unit-outsider'];
-    state.civilizations.outsider.knownCivilizations = ['player'];
-    state.civilizations.player.visibility.tiles['2,0'] = 'visible';
+    fixtureValue(state.civilizations.outsider).units = ['unit-outsider'];
+    fixtureValue(state.civilizations.outsider).knownCivilizations = ['player'];
+    fixtureValue(state.civilizations.player).visibility.tiles['2,0'] = 'visible';
 
     expect(syncCivilizationContactsFromVisibility(state, 'player')).toEqual([]);
-    expect(state.civilizations.player.knownCivilizations).toContain('outsider');
+    expect(fixtureValue(state.civilizations.player).knownCivilizations).toContain('outsider');
   });
 
   it('does not lose first contact when visibility changes again before end turn', () => {
     const { state } = makeBreakawayFixture({ includeThirdCiv: true });
     state.map.tiles['0,0'] = {
-      ...state.map.tiles['0,0'],
+      ...fixtureValue(state.map.tiles['0,0']),
       owner: null,
     };
     state.map.tiles['1,0'] = {
-      ...state.map.tiles['0,0'],
+      ...fixtureValue(state.map.tiles['0,0']),
       coord: { q: 1, r: 0 },
       owner: null,
     };
     state.map.tiles['2,0'] = {
-      ...state.map.tiles['0,0'],
+      ...fixtureValue(state.map.tiles['0,0']),
       coord: { q: 2, r: 0 },
       owner: 'outsider',
     };
@@ -224,8 +225,8 @@ describe('discovery-system', () => {
       hasActed: false,
       isResting: false,
     };
-    state.civilizations.outsider.units = ['unit-outsider'];
-    state.civilizations.player.units = [];
+    fixtureValue(state.civilizations.outsider).units = ['unit-outsider'];
+    fixtureValue(state.civilizations.player).units = [];
 
     const spottingScout = {
       id: 'unit-player-scout',
@@ -244,9 +245,9 @@ describe('discovery-system', () => {
       position: { q: 0, r: 0 },
     };
 
-    state.civilizations.player.visibility = updateVisibility(state.civilizations.player.visibility, [spottingScout], state.map).visibility;
+    fixtureValue(state.civilizations.player).visibility = updateVisibility(fixtureValue(state.civilizations.player).visibility, [spottingScout], state.map).visibility;
     syncCivilizationContactsFromVisibility(state, 'player');
-    state.civilizations.player.visibility = updateVisibility(state.civilizations.player.visibility, [retreatingScout], state.map).visibility;
+    fixtureValue(state.civilizations.player).visibility = updateVisibility(fixtureValue(state.civilizations.player).visibility, [retreatingScout], state.map).visibility;
 
     expect(hasMetCivilization(state, 'player', 'outsider')).toBe(true);
   });
@@ -256,29 +257,29 @@ describe('discovery-system', () => {
 
     // Set up outsider city at q:6,r:0 owned by 'outsider'
     state.cities['outsider-city'] = {
-      ...state.cities['city-border'],
+      ...fixtureValue(state.cities['city-border']),
       id: 'outsider-city',
       owner: 'outsider',
       name: 'Outsider Camp',
       position: { q: 6, r: 0 },
       ownedTiles: [{ q: 6, r: 0 }, { q: 6, r: 1 }],
     };
-    state.civilizations.outsider.cities = ['outsider-city'];
+    fixtureValue(state.civilizations.outsider).cities = ['outsider-city'];
     state.map.tiles['6,0'] = {
-      ...state.map.tiles['4,0'],
+      ...fixtureValue(state.map.tiles['4,0']),
       coord: { q: 6, r: 0 },
       owner: 'outsider',
     };
     state.map.tiles['6,1'] = {
-      ...state.map.tiles['4,0'],
+      ...fixtureValue(state.map.tiles['4,0']),
       coord: { q: 6, r: 1 },
       owner: 'outsider',
     };
-    state.civilizations.player.knownCivilizations = [];
-    state.civilizations.outsider.knownCivilizations = [];
+    fixtureValue(state.civilizations.player).knownCivilizations = [];
+    fixtureValue(state.civilizations.outsider).knownCivilizations = [];
 
     // Player explored the tile in the past — it is fogged, not currently visible
-    state.civilizations.player.visibility.tiles['6,0'] = 'fog';
+    fixtureValue(state.civilizations.player).visibility.tiles['6,0'] = 'fog';
 
     const contacts = syncCivilizationContactsFromVisibility(state, 'player');
 
@@ -288,19 +289,19 @@ describe('discovery-system', () => {
 
   it('does not treat city discovery as implied by civilization contact', () => {
     const { state, cityId } = makeBreakawayFixture({ includeThirdCiv: true });
-    state.civilizations.player.knownCivilizations = ['outsider'];
+    fixtureValue(state.civilizations.player).knownCivilizations = ['outsider'];
 
     state.cities['outsider-city'] = {
-      ...state.cities[cityId],
+      ...fixtureValue(state.cities[cityId]),
       id: 'outsider-city',
       owner: 'outsider',
       name: 'Rome',
       position: { q: 6, r: 0 },
       ownedTiles: [{ q: 6, r: 0 }],
     };
-    state.civilizations.outsider.cities = ['outsider-city'];
+    fixtureValue(state.civilizations.outsider).cities = ['outsider-city'];
     state.map.tiles['6,0'] = {
-      ...state.map.tiles['4,0'],
+      ...fixtureValue(state.map.tiles['4,0']),
       coord: { q: 6, r: 0 },
       owner: 'outsider',
     };

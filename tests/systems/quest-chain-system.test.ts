@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameState, Quest } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -20,15 +21,15 @@ import {
 
 function chainState(seed: string, definitionId = 'alexandria') {
   const state = createNewGame(undefined, seed, 'small');
-  const minorCivId = Object.keys(state.minorCivs)[0];
-  const minorCiv = state.minorCivs[minorCivId];
+  const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
+  const minorCiv = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]);
   minorCiv.definitionId = definitionId;
   minorCiv.chainStatusByCiv = {};
   minorCiv.questCooldownUntilByCiv = {};
   minorCiv.lastNotifiedStatusByCiv = {};
   const city = state.cities[minorCiv.cityId];
-  state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'visible';
-  state.civilizations.player.gold = 500;
+  fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'visible';
+  fixtureValue(state.civilizations.player).gold = 500;
   return { state, minorCivId, minorCiv };
 }
 
@@ -58,15 +59,15 @@ describe('minor-civ quest-chain state machine', () => {
 
   it('applies the normal reward before evaluating Friendly chain eligibility', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-eligibility');
-    minorCiv.diplomacy.relationships.player = 25;
-    minorCiv.activeQuests.player = normalGiftQuest(state.turn, 10);
+    fixtureValue(minorCiv).diplomacy.relationships.player = 25;
+    fixtureValue(minorCiv).activeQuests.player = normalGiftQuest(state.turn, 10);
 
     const result = applyQuestGameplayAction(state, {
       type: 'gift_gold', actorCivId: 'player', minorCivId, amount: 25, turn: state.turn,
     });
 
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(35);
-    expect(result.state.minorCivs[minorCivId].activeQuests.player).toMatchObject({
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(35);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player).toMatchObject({
       chainId: 'festivals-and-exchange',
       stepIndex: 0,
     });
@@ -74,20 +75,20 @@ describe('minor-civ quest-chain state machine', () => {
 
   it('allows completion on the inclusive expiry turn and expires one turn later', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-expiry');
-    minorCiv.activeQuests.player = { ...normalGiftQuest(state.turn), expiresOnTurn: 20 };
+    fixtureValue(minorCiv).activeQuests.player = { ...normalGiftQuest(state.turn), expiresOnTurn: 20 };
 
-    const valid = reconcileMinorCivQuestTurn(state, minorCivId, 'player', 20);
+    const valid = reconcileMinorCivQuestTurn(state, fixtureValue(minorCivId), 'player', 20);
     expect(valid.transitions).toHaveLength(0);
 
-    const expired = reconcileMinorCivQuestTurn(state, minorCivId, 'player', 21);
+    const expired = reconcileMinorCivQuestTurn(state, fixtureValue(minorCivId), 'player', 21);
     expect(expired.transitions[0]?.type).toBe('expired');
-    expect(expired.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(-5);
+    expect(fixtureValue(expired.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(-5);
   });
 
   it('clears pending after ten retry turns without a relationship penalty', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-pending-timeout');
-    minorCiv.diplomacy.relationships.player = 40;
-    minorCiv.chainStatusByCiv.player = {
+    fixtureValue(minorCiv).diplomacy.relationships.player = 40;
+    fixtureValue(minorCiv).chainStatusByCiv.player = {
       chainId: 'festivals-and-exchange',
       status: 'pending',
       statusTurn: 10,
@@ -95,17 +96,17 @@ describe('minor-civ quest-chain state machine', () => {
       pendingExpiresOnTurn: 20,
     };
 
-    const result = reconcileMinorCivQuestTurn(state, minorCivId, 'player', 21);
-    expect(result.state.minorCivs[minorCivId].chainStatusByCiv.player).toBeUndefined();
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(40);
-    expect(result.state.minorCivs[minorCivId].questCooldownUntilByCiv.player).toBe(24);
+    const result = reconcileMinorCivQuestTurn(state, fixtureValue(minorCivId), 'player', 21);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).chainStatusByCiv.player).toBeUndefined();
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(40);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).questCooldownUntilByCiv.player).toBe(24);
   });
 
   it('does not extend the pending deadline when each retry remains infeasible', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-pending-fixed-deadline');
-    state.civilizations.player.gold = -10_000;
-    minorCiv.diplomacy.relationships.player = 40;
-    minorCiv.chainStatusByCiv.player = {
+    fixtureValue(state.civilizations.player).gold = -10_000;
+    fixtureValue(minorCiv).diplomacy.relationships.player = 40;
+    fixtureValue(minorCiv).chainStatusByCiv.player = {
       chainId: 'festivals-and-exchange',
       status: 'pending',
       statusTurn: 10,
@@ -115,19 +116,19 @@ describe('minor-civ quest-chain state machine', () => {
 
     let current = state;
     for (let turn = 11; turn <= 21; turn++) {
-      current = reconcileMinorCivQuestTurn(current, minorCivId, 'player', turn).state;
+      current = reconcileMinorCivQuestTurn(current, fixtureValue(minorCivId), 'player', turn).state;
     }
 
-    expect(current.minorCivs[minorCivId].chainStatusByCiv.player).toBeUndefined();
-    expect(current.minorCivs[minorCivId].questCooldownUntilByCiv.player).toBe(24);
+    expect(fixtureValue(current.minorCivs[fixtureValue(minorCivId)]).chainStatusByCiv.player).toBeUndefined();
+    expect(fixtureValue(current.minorCivs[fixtureValue(minorCivId)]).questCooldownUntilByCiv.player).toBe(24);
   });
 
   it('floors final relationship, stores alliance, and never rewards twice', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-final-alliance');
-    state.civilizations.player.techState.completed.push('pottery');
+    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
-    minorCiv.diplomacy.relationships.player = 40;
-    minorCiv.activeQuests.player = {
+    fixtureValue(minorCiv).diplomacy.relationships.player = 40;
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-final',
       type: 'sponsor_festival',
       description: 'Sponsor the Grand Festival',
@@ -145,68 +146,68 @@ describe('minor-civ quest-chain state machine', () => {
     const first = applyQuestGameplayAction(state, action);
     const second = applyQuestGameplayAction(first.state, action);
 
-    expect(first.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(65);
+    expect(fixtureValue(first.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(65);
     expect(first.transitions.filter(transition => transition.type === 'allied')).toHaveLength(1);
     expect(second.transitions).toHaveLength(0);
-    expect(second.state.civilizations.player.gold).toBe(first.state.civilizations.player.gold);
-    expect(isMinorCivAllianceActive(first.state, 'player', minorCivId)).toBe(true);
-    expect(getMinorCivRelationshipStatus(first.state, 'player', minorCivId)).toBe('allied');
-    expect(first.state.minorCivs[minorCivId].lastNotifiedStatusByCiv.player).toBe('allied');
+    expect(fixtureValue(second.state.civilizations.player).gold).toBe(fixtureValue(first.state.civilizations.player).gold);
+    expect(isMinorCivAllianceActive(first.state, 'player', fixtureValue(minorCivId))).toBe(true);
+    expect(getMinorCivRelationshipStatus(first.state, 'player', fixtureValue(minorCivId))).toBe('allied');
+    expect(fixtureValue(first.state.minorCivs[fixtureValue(minorCivId)]).lastNotifiedStatusByCiv.player).toBe('allied');
   });
 
   it('retargets an invalidated chain objective without awarding another actor credit', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-retarget', 'sparta');
     state.barbarianCamps['camp-old'] = {
-      id: 'camp-old', position: { ...state.cities[minorCiv.cityId].position }, strength: 5, spawnCooldown: 0,
+      id: 'camp-old', position: { ...fixtureValue(state.cities[fixtureValue(minorCiv).cityId]).position }, strength: 5, spawnCooldown: 0,
     };
-    minorCiv.activeQuests.player = {
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-old-camp', type: 'destroy_camp', description: 'Destroy the old camp',
-      target: { type: 'destroy_camp', campId: 'camp-old', position: { ...state.cities[minorCiv.cityId].position } }, reward: { relationshipBonus: 15 },
+      target: { type: 'destroy_camp', campId: 'camp-old', position: { ...fixtureValue(state.cities[fixtureValue(minorCiv).cityId]).position } }, reward: { relationshipBonus: 15 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
       chainId: 'military-assistance', stepIndex: 0,
     };
     delete state.barbarianCamps['camp-old'];
 
-    const result = reconcileMinorCivQuestTurn(state, minorCivId, 'player', state.turn + 1);
+    const result = reconcileMinorCivQuestTurn(state, fixtureValue(minorCivId), 'player', state.turn + 1);
 
     expect(result.transitions.some(transition => transition.type === 'retargeted' || transition.type === 'pending')).toBe(true);
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(0);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(0);
   });
 
   it('does not reveal a camp destruction while the target tile is hidden', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-hidden-camp', 'sparta');
-    const position = { ...state.cities[minorCiv.cityId].position };
-    state.civilizations.player.visibility.tiles[hexKey(position)] = 'fog';
-    minorCiv.activeQuests.player = {
+    const position = { ...fixtureValue(state.cities[fixtureValue(minorCiv).cityId]).position };
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(position)] = 'fog';
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-hidden-camp', type: 'destroy_camp', description: 'Destroy the hidden camp',
       target: { type: 'destroy_camp', campId: 'camp-hidden', position }, reward: { relationshipBonus: 15 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
       chainId: 'military-assistance', stepIndex: 0,
     };
 
-    const result = reconcileMinorCivQuestTurn(state, minorCivId, 'player', state.turn + 1);
+    const result = reconcileMinorCivQuestTurn(state, fixtureValue(minorCivId), 'player', state.turn + 1);
 
     expect(result.transitions).toEqual([]);
-    expect(result.state.minorCivs[minorCivId].activeQuests.player?.id).toBe('quest-hidden-camp');
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player?.id).toBe('quest-hidden-camp');
   });
 
   it('clamps expiry relationship penalties at the diplomacy minimum', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-chain-expiry-clamp');
-    minorCiv.diplomacy.relationships.player = -100;
-    minorCiv.activeQuests.player = { ...normalGiftQuest(state.turn), expiresOnTurn: state.turn };
+    fixtureValue(minorCiv).diplomacy.relationships.player = -100;
+    fixtureValue(minorCiv).activeQuests.player = { ...normalGiftQuest(state.turn), expiresOnTurn: state.turn };
 
-    const result = reconcileMinorCivQuestTurn(state, minorCivId, 'player', state.turn + 1);
+    const result = reconcileMinorCivQuestTurn(state, fixtureValue(minorCivId), 'player', state.turn + 1);
 
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(-100);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(-100);
   });
 
   it('allows one attributed defeat to satisfy multiple independently matching issuers', () => {
     const state = createNewGame(undefined, 'quest-shared-military-credit', 'small');
     const minorCivIds = Object.keys(state.minorCivs).slice(0, 2);
     expect(minorCivIds).toHaveLength(2);
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
     for (const minorCivId of minorCivIds) {
-      state.minorCivs[minorCivId].activeQuests.player = {
+      fixtureValue(state.minorCivs[minorCivId]).activeQuests.player = {
         id: `quest-${minorCivId}`, type: 'defeat_units', description: 'Defeat the nearby enemy',
         target: { type: 'defeat_units', count: 1, nearPosition: { q: 2, r: 2 }, radius: 4 },
         reward: { relationshipBonus: 10 }, progress: 0, status: 'active',
@@ -239,12 +240,12 @@ function rewardState(seed: string) {
   }
   const city = foundCity('player', center, state.map, state.idCounters);
   state.cities[city.id] = city;
-  state.civilizations.player.cities = [city.id];
-  minorCiv.diplomacy.relationships.player = 0;
-  minorCiv.activeQuests.player = { ...normalGiftQuest(state.turn, 5), reward: { relationshipBonus: 5, freeUnit: 'warrior' } };
+  fixtureValue(state.civilizations.player).cities = [city.id];
+  fixtureValue(minorCiv).diplomacy.relationships.player = 0;
+  fixtureValue(minorCiv).activeQuests.player = { ...normalGiftQuest(state.turn, 5), reward: { relationshipBonus: 5, freeUnit: 'warrior' } };
   const garrison = createUnit('warrior', 'player', center, state.idCounters);
   state.units[garrison.id] = garrison;
-  state.civilizations.player.units.push(garrison.id);
+  fixtureValue(state.civilizations.player).units.push(garrison.id);
   return { state, minorCivId, center, garrisonId: garrison.id };
 }
 
@@ -258,9 +259,9 @@ describe('free-unit quest reward placement', () => {
 
   it('a science reward that finishes the current tech announces it, as research does', () => {
     const { state, minorCivId } = rewardState('quest-free-unit-norse');
-    const quest = state.minorCivs[minorCivId].activeQuests.player!;
-    state.minorCivs[minorCivId].activeQuests.player = { ...quest, reward: { relationshipBonus: 5, science: 50 } };
-    const techState = state.civilizations.player.techState;
+    const quest = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player!;
+    fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player = { ...quest, reward: { relationshipBonus: 5, science: 50 } };
+    const techState = fixtureValue(state.civilizations.player).techState;
     techState.completed = techState.completed.filter(id => id !== 'gathering');
     techState.currentResearch = 'gathering';
     techState.researchProgress = 0;
@@ -273,15 +274,15 @@ describe('free-unit quest reward placement', () => {
     });
     emitMinorCivQuestTransitions(bus, result.transitions);
 
-    expect(result.state.civilizations.player.techState.completed).toContain('gathering');
+    expect(fixtureValue(result.state.civilizations.player).techState.completed).toContain('gathering');
     expect(announced).toEqual(['gathering']);
   });
 
   it('a Viking reward warrior carries the raiders\' +1 movement, as a trained one does', () => {
     const { state, minorCivId } = rewardState('quest-free-unit-norse');
-    state.civilizations.player.civType = 'viking';
+    fixtureValue(state.civilizations.player).civType = 'viking';
 
-    const after = reward(state, minorCivId);
+    const after = reward(state, fixtureValue(minorCivId));
 
     const [created] = newUnits(state, after);
     expect(created).toMatchObject({ type: 'warrior', owner: 'player', movementBonus: 1 });
@@ -289,9 +290,9 @@ describe('free-unit quest reward placement', () => {
 
   it('joins its own garrison rather than walking onto water beside the city', () => {
     const { state, minorCivId, center } = rewardState('quest-free-unit-water');
-    for (const coord of hexNeighbors(center)) state.map.tiles[hexKey(coord)].terrain = 'ocean';
+    for (const coord of hexNeighbors(center)) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'ocean';
 
-    const after = reward(state, minorCivId);
+    const after = reward(state, fixtureValue(minorCivId));
 
     const created = newUnits(state, after);
     expect(created.map(unit => [unit.type, unit.owner, unit.position])).toEqual([['warrior', 'player', center]]);
@@ -302,33 +303,33 @@ describe('free-unit quest reward placement', () => {
     const { state, minorCivId, center, garrisonId } = rewardState('quest-free-unit-foreign');
     // The city centre holds a foreign unit only (its garrison left); the neighbours are a camp,
     // water, and one open plain.
-    state.units[garrisonId] = { ...state.units[garrisonId], position: { q: 0, r: 0 } };
+    state.units[garrisonId] = { ...fixtureValue(state.units[garrisonId]), position: { q: 0, r: 0 } };
     const rival = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const visitor = createUnit('warrior', rival, center, state.idCounters);
     state.units[visitor.id] = visitor;
-    state.civilizations[rival].units.push(visitor.id);
+    fixtureValue(state.civilizations[rival]).units.push(visitor.id);
     const [campTile, ...rest] = hexNeighbors(center);
-    state.barbarianCamps = { ...state.barbarianCamps, 'camp-q': { id: 'camp-q', position: campTile, strength: 1, spawnCooldown: 5 } };
+    state.barbarianCamps = { ...state.barbarianCamps, 'camp-q': { id: 'camp-q', position: fixtureValue(campTile), strength: 1, spawnCooldown: 5 } };
     const open = rest[rest.length - 1];
-    for (const coord of rest.slice(0, -1)) state.map.tiles[hexKey(coord)].terrain = 'ocean';
+    for (const coord of rest.slice(0, -1)) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'ocean';
 
-    const after = reward(state, minorCivId);
+    const after = reward(state, fixtureValue(minorCivId));
 
     expect(newUnits(state, after).map(unit => unit.position)).toEqual([open]);
   });
 
   it('grants nothing when no tile near any city is legal', () => {
     const { state, minorCivId, center, garrisonId } = rewardState('quest-free-unit-none');
-    state.units[garrisonId] = { ...state.units[garrisonId], position: { q: 0, r: 0 } };
+    state.units[garrisonId] = { ...fixtureValue(state.units[garrisonId]), position: { q: 0, r: 0 } };
     const rival = Object.keys(state.civilizations).find(id => id !== 'player')!;
     const visitor = createUnit('warrior', rival, center, state.idCounters);
     state.units[visitor.id] = visitor;
-    for (const coord of hexNeighbors(center)) state.map.tiles[hexKey(coord)].terrain = 'ocean';
+    for (const coord of hexNeighbors(center)) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'ocean';
 
-    const after = reward(state, minorCivId);
+    const after = reward(state, fixtureValue(minorCivId));
 
     expect(newUnits(state, after)).toEqual([]);
-    expect(after.minorCivs[minorCivId].diplomacy.relationships.player).toBe(5);
+    expect(fixtureValue(after.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(5);
   });
 });
 
@@ -362,12 +363,12 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
   it('a gift that completes a quest, grants a unit and a tech and opens the chain writes only its own records', () => {
     const { state, minorCivId } = rewardState('quest-copy-gift');
-    const minorCiv = state.minorCivs[minorCivId];
+    const minorCiv = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]);
     minorCiv.diplomacy.relationships.player = 25;
     minorCiv.activeQuests.player = {
       ...normalGiftQuest(state.turn, 10), reward: { relationshipBonus: 10, freeUnit: 'warrior', science: 50 },
     };
-    const techState = state.civilizations.player.techState;
+    const techState = fixtureValue(state.civilizations.player).techState;
     techState.completed = techState.completed.filter(id => id !== 'gathering');
     techState.currentResearch = 'gathering';
     techState.researchProgress = 0;
@@ -380,9 +381,9 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
     expect(wholeStateCopies).toBe(0);
     expect(result.transitions.map(transition => transition.type)).toEqual(['completed', 'issued']);
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(35);
-    expect(result.state.minorCivs[minorCivId].activeQuests.player).toMatchObject({ chainId: 'festivals-and-exchange', stepIndex: 0 });
-    expect(result.state.civilizations.player.techState.completed).toContain('gathering');
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(35);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player).toMatchObject({ chainId: 'festivals-and-exchange', stepIndex: 0 });
+    expect(fixtureValue(result.state.civilizations.player).techState.completed).toContain('gathering');
     expect(Object.keys(result.state.units)).toHaveLength(unitsBefore + 1);
     expect(result.state.idCounters.nextQuestId).toBe(questIdBefore + 1);
     // Untouched parts of the world are shared, not copied.
@@ -392,10 +393,10 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
   it('the final festival stores the alliance without writing to the input', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-copy-alliance');
-    state.civilizations.player.techState.completed.push('pottery');
+    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
-    minorCiv.diplomacy.relationships.player = 40;
-    minorCiv.activeQuests.player = {
+    fixtureValue(minorCiv).diplomacy.relationships.player = 40;
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-final', type: 'sponsor_festival', description: 'Sponsor the Grand Festival',
       target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 25 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
@@ -407,16 +408,16 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     }));
 
     expect(wholeStateCopies).toBe(0);
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(65);
-    expect(result.state.minorCivs[minorCivId].chainStatusByCiv.player?.status).toBe('allied');
-    expect(result.state.minorCivs[minorCivId].lastNotifiedStatusByCiv.player).toBe('allied');
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(65);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).chainStatusByCiv.player?.status).toBe('allied');
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).lastNotifiedStatusByCiv.player).toBe('allied');
   });
 
   it('progress short of completion writes only the quest', () => {
     const state = createNewGame(undefined, 'quest-copy-progress', 'small');
-    const minorCivId = Object.keys(state.minorCivs)[0];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    state.minorCivs[minorCivId].activeQuests.player = {
+    const minorCivId = fixtureValue(Object.keys(state.minorCivs)[0]);
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player = {
       id: 'quest-defeat', type: 'defeat_units', description: 'Defeat two enemies',
       target: { type: 'defeat_units', count: 2, nearPosition: { q: 2, r: 2 }, radius: 4 },
       reward: { relationshipBonus: 10 }, progress: 0, status: 'active',
@@ -430,17 +431,17 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
     expect(wholeStateCopies).toBe(0);
     expect(result.transitions.map(transition => transition.type)).toEqual(['progressed']);
-    expect(result.state.minorCivs[minorCivId].activeQuests.player?.progress).toBe(1);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player?.progress).toBe(1);
     expect(result.state.units).toBe(state.units);
   });
 
   it('every turn reconciliation (expiry, retarget, pending, cancel, retry) writes only its own records', () => {
     const expiry = chainState('quest-copy-expiry');
-    expiry.minorCiv.activeQuests.player = { ...normalGiftQuest(expiry.state.turn), expiresOnTurn: 20 };
+    fixtureValue(expiry.minorCiv).activeQuests.player = { ...normalGiftQuest(expiry.state.turn), expiresOnTurn: 20 };
 
     const retarget = chainState('quest-copy-retarget', 'sparta');
-    const retargetCity = retarget.state.cities[retarget.minorCiv.cityId].position;
-    retarget.minorCiv.activeQuests.player = {
+    const retargetCity = fixtureValue(retarget.state.cities[fixtureValue(retarget.minorCiv).cityId]).position;
+    fixtureValue(retarget.minorCiv).activeQuests.player = {
       id: 'quest-old-camp', type: 'destroy_camp', description: 'Destroy the old camp',
       target: { type: 'destroy_camp', campId: 'camp-gone', position: { ...retargetCity } }, reward: { relationshipBonus: 15 },
       progress: 0, status: 'active', turnIssued: retarget.state.turn, expiresOnTurn: retarget.state.turn + 20,
@@ -451,10 +452,10 @@ describe('quest transitions copy only the records they write (#1934)', () => {
       chainId: 'festivals-and-exchange', status: 'pending' as const, statusTurn: 10, pendingStepIndex: 1 as const, pendingExpiresOnTurn: 20,
     };
     const cancel = chainState('quest-copy-cancel');
-    cancel.minorCiv.chainStatusByCiv.player = { ...pendingStatus };
+    fixtureValue(cancel.minorCiv).chainStatusByCiv.player = { ...pendingStatus };
     const retry = chainState('quest-copy-retry');
-    retry.minorCiv.diplomacy.relationships.player = 40;
-    retry.minorCiv.chainStatusByCiv.player = { ...pendingStatus };
+    fixtureValue(retry.minorCiv).diplomacy.relationships.player = 40;
+    fixtureValue(retry.minorCiv).chainStatusByCiv.player = { ...pendingStatus };
 
     const cases = [
       { name: 'expiry', fixture: expiry, turn: 21, expected: ['expired'] },
@@ -465,7 +466,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     for (const { name, fixture, turn, expected } of cases) {
       const { result, wholeStateCopies } = onFrozenInput(
         fixture.state,
-        input => reconcileMinorCivQuestTurn(input, fixture.minorCivId, 'player', turn),
+        input => reconcileMinorCivQuestTurn(input, fixtureValue(fixture.minorCivId), 'player', turn),
       );
       expect(wholeStateCopies, name).toBe(0);
       expect(result.transitions.length, name).toBe(1);
@@ -476,13 +477,13 @@ describe('quest transitions copy only the records they write (#1934)', () => {
 
   it('never invents a quest record the city-state did not have', () => {
     const { state, minorCivId } = chainState('quest-copy-absent');
-    const minorCiv = state.minorCivs[minorCivId] as Partial<GameState['minorCivs'][string]>;
+    const minorCiv = state.minorCivs[fixtureValue(minorCivId)] as Partial<GameState['minorCivs'][string]>;
     delete minorCiv.lastNotifiedStatusByCiv;
 
-    const copy = withWritableQuestRecords(state, 'player', minorCivId);
+    const copy = withWritableQuestRecords(state, 'player', fixtureValue(minorCivId));
 
-    expect('lastNotifiedStatusByCiv' in copy.minorCivs[minorCivId]).toBe(false);
-    expect(copy.minorCivs[minorCivId].activeQuests).not.toBe(state.minorCivs[minorCivId].activeQuests);
+    expect('lastNotifiedStatusByCiv' in fixtureValue(copy.minorCivs[fixtureValue(minorCivId)])).toBe(false);
+    expect(fixtureValue(copy.minorCivs[fixtureValue(minorCivId)]).activeQuests).not.toBe(fixtureValue(state.minorCivs[fixtureValue(minorCivId)]).activeQuests);
     expect(copy.civilizations.player).not.toBe(state.civilizations.player);
     expect(copy.idCounters).not.toBe(state.idCounters);
     expect(copy.units).toBe(state.units);

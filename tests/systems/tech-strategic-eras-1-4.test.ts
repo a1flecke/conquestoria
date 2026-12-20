@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
@@ -17,7 +18,7 @@ const tech = (id: string) => TECH_TREE.find(t => t.id === id)!;
 
 function forceTile(map: GameMap, coord: HexCoord, terrain: TerrainType, overrides: Partial<GameMap['tiles'][string]> = {}): HexCoord {
   map.tiles[hexKey(coord)] = {
-    ...map.tiles[hexKey(coord)], coord, terrain, owner: 'player', improvement: 'none', improvementTurnsLeft: 0,
+    ...fixtureValue(map.tiles[hexKey(coord)]), coord, terrain, owner: 'player', improvement: 'none', improvementTurnsLeft: 0,
     hasRiver: false, wonder: null, resource: null, ...overrides,
   };
   return coord;
@@ -63,10 +64,10 @@ describe('Eras 1-4 strategic-choice pass (#1303)', () => {
   });
 
   it('Irrigation: river farms gain +1 production (text was already true)', () => {
-    const coord = Object.values(map.tiles)[0].coord;
+    const coord = fixtureValue(Object.values(map.tiles)[0]).coord;
     forceTile(map, coord, 'grassland', { hasRiver: true, improvement: 'farm' });
-    const without = getTileYield(map.tiles[hexKey(coord)], map, coord, { completedTechs: [] });
-    const withTech = getTileYield(map.tiles[hexKey(coord)], map, coord, { completedTechs: ['irrigation'] });
+    const without = getTileYield(fixtureValue(map.tiles[hexKey(coord)]), map, coord, { completedTechs: [] });
+    const withTech = getTileYield(fixtureValue(map.tiles[hexKey(coord)]), map, coord, { completedTechs: ['irrigation'] });
     expect(withTech.production - without.production).toBe(1);
   });
 

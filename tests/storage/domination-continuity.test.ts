@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { runCompletedRound } from '@/core/completed-round-orchestrator';
@@ -21,7 +22,7 @@ function candidateState(): GameState {
     makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
   ).state;
   return withoutOwnedAssets(
-    acceptDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0].id, bus).state,
+    acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state,
     'third',
   );
 }
@@ -70,8 +71,8 @@ describe('domination save continuity', () => {
   it('preserves a pending independence veto across export, import, and the final round', () => {
     const candidate = candidateState();
     // Strip the overlord's army from the map as well as its roster, so the state stays consistent (#1995).
-    for (const unitId of candidate.civilizations.overlord.units) delete candidate.units[unitId];
-    candidate.civilizations.overlord.units = [];
+    for (const unitId of fixtureValue(candidate.civilizations.overlord).units) delete candidate.units[unitId];
+    fixtureValue(candidate.civilizations.overlord).units = [];
     const pending = applyDiplomaticAction(
       candidate, 'vassal', 'overlord', 'petition_independence', new EventBus(),
     ).state;
@@ -116,7 +117,7 @@ describe('domination save continuity', () => {
 
     expect(deriveStrategicWarningTransitions(before, reloaded, 'player')).toEqual([]);
     reloaded.turn = 11;
-    reloaded.dominationIntel!.player = withReportTurn(reloaded.dominationIntel!.player, 'ai-1', 11);
+    reloaded.dominationIntel!.player = withReportTurn(fixtureValue(reloaded.dominationIntel!.player), 'ai-1', 11);
     expect(deriveStrategicWarningTransitions(before, reloaded, 'player'))
       .toEqual([expect.objectContaining({ kind: 'domination', playAudio: true })]);
   });

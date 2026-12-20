@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { applyTradeRouteDeliveries } from '@/systems/trade-route-delivery';
@@ -32,9 +33,9 @@ describe('#1504 MR07 — recipient-specific delivery', () => {
       { routeId: 'route-1', recipient: 'destination-city-food', cityId: 'dest-city', amount: 2 },
     ]);
 
-    expect(next.cities['dest-city'].food).toBe(22);
-    expect(next.cities['idle-city'].food).toBe(1);           // no free food to every city
-    expect(next.civilizations.alpha.techState.researchProgress).toBe(40);
+    expect(fixtureValue(next.cities['dest-city']).food).toBe(22);
+    expect(fixtureValue(next.cities['idle-city']).food).toBe(1);           // no free food to every city
+    expect(fixtureValue(next.civilizations.alpha).techState.researchProgress).toBe(40);
     expect(next.marketplace).toBeUndefined();
   });
 
@@ -45,8 +46,8 @@ describe('#1504 MR07 — recipient-specific delivery', () => {
       { routeId: 'route-2', recipient: 'destination-city-production', cityId: 'idle-city', amount: 2 },
     ]);
 
-    expect(next.cities['dest-city'].productionProgress).toBe(7);
-    expect(next.cities['idle-city'].productionProgress).toBe(3); // nothing being built, nothing credited
+    expect(fixtureValue(next.cities['dest-city']).productionProgress).toBe(7);
+    expect(fixtureValue(next.cities['idle-city']).productionProgress).toBe(3); // nothing being built, nothing credited
   });
 
   it('credits research to the named civilization only', () => {
@@ -55,8 +56,8 @@ describe('#1504 MR07 — recipient-specific delivery', () => {
       { routeId: 'route-1', recipient: 'owner-research', civId: 'alpha', amount: 2 },
     ]);
 
-    expect(next.civilizations.alpha.techState.researchProgress).toBe(42);
-    expect(next.civilizations.beta.techState.researchProgress).toBe(7);
+    expect(fixtureValue(next.civilizations.alpha).techState.researchProgress).toBe(42);
+    expect(fixtureValue(next.civilizations.beta).techState.researchProgress).toBe(7);
   });
 
   it('credits no research when nothing is being researched', () => {
@@ -65,7 +66,7 @@ describe('#1504 MR07 — recipient-specific delivery', () => {
       ...state,
       civilizations: {
         ...state.civilizations,
-        alpha: { ...state.civilizations.alpha, techState: { ...state.civilizations.alpha.techState, currentResearch: null } },
+        alpha: { ...fixtureValue(state.civilizations.alpha), techState: { ...fixtureValue(state.civilizations.alpha).techState, currentResearch: null } },
       },
     };
 
@@ -73,7 +74,7 @@ describe('#1504 MR07 — recipient-specific delivery', () => {
       { routeId: 'route-1', recipient: 'owner-research', civId: 'alpha', amount: 2 },
     ]);
 
-    expect(next.civilizations.alpha.techState.researchProgress).toBe(40);
+    expect(fixtureValue(next.civilizations.alpha).techState.researchProgress).toBe(40);
   });
 
   it('never mutates the input state and ignores a missing recipient or a non-positive amount', () => {

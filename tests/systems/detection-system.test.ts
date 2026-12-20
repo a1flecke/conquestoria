@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/detection-system.test.ts
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -85,7 +86,7 @@ function buildDetectionState(seed: string, { scoutHound = false, detectionUnit }
 
   // Add spy record
   const { state: espWithSpy } = createSpyFromUnit(
-    state.espionage!['player'], 'unit-spy-1', 'player', 'spy_scout', seed,
+    fixtureValue(state.espionage!['player']), 'unit-spy-1', 'player', 'spy_scout', seed,
   );
   state.espionage!['player'] = espWithSpy;
 
@@ -138,7 +139,7 @@ describe('passive baseline detection', () => {
   it('does not add a detection when spy is far from any enemy city', () => {
     const state = buildDetectionState('seed-far');
     // Move spy far away (q=5) — beyond adjacency range of enemy city at (0,0)
-    state.units['unit-spy-1'].position = { q: 5, r: 0 };
+    fixtureValue(state.units['unit-spy-1']).position = { q: 5, r: 0 };
     const bus = new EventBus();
     const next = processDetection(state, bus);
     expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toHaveLength(0);
@@ -146,7 +147,7 @@ describe('passive baseline detection', () => {
 
   it('does not detect a spy that is stationed (not idle)', () => {
     const state = buildDetectionState('seed-stationed');
-    state.espionage!['player'].spies['unit-spy-1'].status = 'stationed';
+    fixtureValue(fixtureValue(state.espionage!['player']).spies['unit-spy-1']).status = 'stationed';
     const bus = new EventBus();
     const next = processDetection(state, bus);
     expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toHaveLength(0);
@@ -177,7 +178,7 @@ describe('scout_hound detection', () => {
         ...state.units['unit-hound-1'],
         id: 'unit-hound-2',
       } as any;
-      state.civilizations['ai-egypt'].units.push('unit-hound-2');
+      fixtureValue(state.civilizations['ai-egypt']).units.push('unit-hound-2');
       const events: unknown[] = [];
       const bus = new EventBus();
       bus.on('espionage:spy-detected-traveling', event => events.push(event));
@@ -199,7 +200,7 @@ describe('scout_hound detection', () => {
       const state = buildDetectionState(`seed-owner-scope-${i}`, { scoutHound: true });
       state.turn = i + 1;
       state.civilizations['ai-greece'] = {
-        ...state.civilizations['ai-egypt'],
+        ...fixtureValue(state.civilizations['ai-egypt']),
         id: 'ai-greece',
         name: 'Greece',
         cities: [],
@@ -229,8 +230,8 @@ describe('scout_hound detection', () => {
     for (let i = 0; i < 100; i++) {
       const state = buildDetectionState(`seed-transported-hound-${i}`, { scoutHound: true });
       state.turn = i + 1;
-      state.units['unit-hound-1'].transportId = 'transport-1';
-      state.cities['city-enemy'].position = { q: 8, r: 0 };
+      fixtureValue(state.units['unit-hound-1']).transportId = 'transport-1';
+      fixtureValue(state.cities['city-enemy']).position = { q: 8, r: 0 };
       const next = processDetection(state, new EventBus());
       detections += next.espionage?.['ai-egypt']?.recentDetections?.length ?? 0;
     }
@@ -243,7 +244,7 @@ describe('scout_hound detection', () => {
       const s = buildDetectionState(`seed-hound-${i}`, { scoutHound: true });
       s.turn = i + 1;
       // Move enemy city far away so only the scout_hound path can trigger detection
-      s.cities['city-enemy'].position = { q: 8, r: 0 };
+      fixtureValue(s.cities['city-enemy']).position = { q: 8, r: 0 };
       const bus = new EventBus();
       const next = processDetection(s, bus);
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
@@ -258,14 +259,14 @@ describe('scout_hound detection', () => {
   it('scout_hound outside vision range does not detect', () => {
     const state = buildDetectionState('seed-hound-far', { scoutHound: true });
     // Move spy out of hound's vision range (visionRange: 3 → place spy at distance 4)
-    state.units['unit-spy-1'].position = { q: 4, r: 1 };
-    state.espionage!['player'].spies['unit-spy-1'].status = 'idle';
+    fixtureValue(state.units['unit-spy-1']).position = { q: 4, r: 1 };
+    fixtureValue(fixtureValue(state.espionage!['player']).spies['unit-spy-1']).status = 'idle';
     // Ensure spy is no longer adjacent to enemy city so passive detection also won't fire
     let detections = 0;
     for (let i = 0; i < 50; i++) {
       const s = buildDetectionState(`seed-hound-far-${i}`, { scoutHound: true });
-      s.units['unit-spy-1'].position = { q: 4, r: 1 };
-      s.espionage!['player'].spies['unit-spy-1'].status = 'idle';
+      fixtureValue(s.units['unit-spy-1']).position = { q: 4, r: 1 };
+      fixtureValue(fixtureValue(s.espionage!['player']).spies['unit-spy-1']).status = 'idle';
       const b = new EventBus();
       const next = processDetection(s, b);
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
@@ -327,7 +328,7 @@ describe('unique detection unit detection rates', () => {
     for (let i = 0; i < 200; i++) {
       const s = buildDetectionState(`seed-warden-${i}`, { detectionUnit: 'shadow_warden' });
       s.turn = i + 1;
-      s.cities['city-enemy'].position = { q: 8, r: 0 };
+      fixtureValue(s.cities['city-enemy']).position = { q: 8, r: 0 };
       const bus = new EventBus();
       const next = processDetection(s, bus);
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
@@ -344,7 +345,7 @@ describe('unique detection unit detection rates', () => {
     for (let i = 0; i < 200; i++) {
       const s = buildDetectionState(`seed-warhound-${i}`, { detectionUnit: 'war_hound' });
       s.turn = i + 1;
-      s.cities['city-enemy'].position = { q: 8, r: 0 };
+      fixtureValue(s.cities['city-enemy']).position = { q: 8, r: 0 };
       const bus = new EventBus();
       const next = processDetection(s, bus);
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import {
   afterWrite,
@@ -224,8 +225,8 @@ describe('#1996 — the published state is deep-frozen in tests and development'
     const capturingCiv = session.getState().civilizations.player;
 
     // a707b5dbb's original code: `capturingCiv.gold += 30` on the committed civ.
-    expect(() => { capturingCiv.gold += 30; }).toThrow(TypeError);
-    expect(session.getState().civilizations.player.gold).toBe(10);
+    expect(() => { fixtureValue(capturingCiv).gold += 30; }).toThrow(TypeError);
+    expect(fixtureValue(session.getState().civilizations.player).gold).toBe(10);
   });
 
   it('freezes what commit, update and unpublished.adopt install, nested lists included', () => {
@@ -236,7 +237,7 @@ describe('#1996 — the published state is deep-frozen in tests and development'
       () => session.unpublished.adopt(civState(4), 'pre-world-entry'),
     ]) {
       install();
-      const known = session.getState().civilizations.player.knownCivilizations!;
+      const known = fixtureValue(session.getState().civilizations.player).knownCivilizations!;
       expect(() => known.push('rival')).toThrow(TypeError);
       expect(Object.isFrozen(session.getState())).toBe(true);
     }
@@ -246,9 +247,9 @@ describe('#1996 — the published state is deep-frozen in tests and development'
     const session = createGameSession(civState(10));
     session.update(state => ({
       ...state,
-      civilizations: { ...state.civilizations, player: { ...state.civilizations.player, gold: 40 } },
+      civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player), gold: 40 } },
     }));
-    expect(session.getState().civilizations.player.gold).toBe(40);
+    expect(fixtureValue(session.getState().civilizations.player).gold).toBe(40);
   });
 });
 

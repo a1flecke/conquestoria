@@ -1,3 +1,4 @@
+import { fixtureValue } from './fixture-value';
 import { expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -43,7 +44,7 @@ function drawOperations(state: GameState, viewer: string) {
   camera.setViewport(state.map.width * 120, state.map.height * 100);
   camera.centerOn({ q: Math.floor(state.map.width / 2), r: Math.floor(state.map.height / 2) });
   drawCities(ctx, state, camera, viewer);
-  drawUnits(ctx, state.units, camera, state.civilizations[viewer].visibility, state, viewer);
+  drawUnits(ctx, state.units, camera, fixtureValue(state.civilizations[viewer]).visibility, state, viewer);
   return operations;
 }
 
@@ -70,9 +71,9 @@ function project(state: GameState) {
   const economy = calculateCivEconomy(state, viewer);
   return {
     hud: {
-      gold: formatGoldHudText(economy, civ.gold),
+      gold: formatGoldHudText(economy, fixtureValue(civ).gold),
       science: calculateCivResearchOutput(state, viewer).finalScience,
-      yields: civ.cities.map(id => calculateProjectedCityYields(state, id)),
+      yields: fixtureValue(civ).cities.map(id => calculateProjectedCityYields(state, id)),
       status: getCivilizationStatusForViewer(state, viewer),
     },
     advisor: advice(state),
@@ -82,7 +83,7 @@ function project(state: GameState) {
     domination: projectDominationProgressForViewer(state, viewer),
     pirates: getPirateWatersPresentation(state, viewer),
     notifications: state.notificationLog ? getNotificationsForPlayer(state.notificationLog, viewer) : [],
-    units: buildUnitMapPresentations(state, viewer, civ.visibility, new Set(), null),
+    units: buildUnitMapPresentations(state, viewer, fixtureValue(civ).visibility, new Set(), null),
     operations: drawOperations(state, viewer),
   };
 }
@@ -104,10 +105,10 @@ export function checkSeatPrivacy(state: GameState, context: string) {
       expect(changed[key], label + ' ' + key).toEqual(baseline[key]);
     }
     // Earned control: the same treasury change must be visible to its owner.
-    const own = perturbed.civilizations[viewer];
+    const own = fixtureValue(perturbed.civilizations[viewer]);
     own.gold += 4321;
     expect(formatGoldHudText(calculateCivEconomy(perturbed, viewer), own.gold), label).not.toBe(baseline.hud.gold);
-    const capital = perturbed.cities[own.cities[0]];
+    const capital = perturbed.cities[fixtureValue(own.cities[0])];
     if (capital) {
       capital.name += ' (renamed)';
       expect(drawOperations(perturbed, viewer), label + ' visible city name').not.toEqual(changed.operations);

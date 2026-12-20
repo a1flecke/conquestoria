@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi } from 'vitest';
@@ -32,7 +33,7 @@ function addPlayerAirDefenseCity(state: GameState): void {
     unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
   };
   state.cities[city.id] = city;
-  state.civilizations.player.cities = [city.id];
+  fixtureValue(state.civilizations.player).cities = [city.id];
 }
 
 function fakeRenderer(overrides: Partial<HudRenderer> = {}): HudRenderer {
@@ -81,7 +82,7 @@ describe('HudController', () => {
     const founded = {
       ...deps.session.getState(),
       cities: {},
-      civilizations: { ...state.civilizations, player: { ...state.civilizations.player } },
+      civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations.player) } },
     };
     addPlayerAirDefenseCity(founded);
     deps.session.commit(founded);
@@ -93,7 +94,7 @@ describe('HudController', () => {
       ...founded,
       civilizations: {
         ...founded.civilizations,
-        player: { ...player, techState: { ...player.techState, currentResearch: 'fire' } },
+        player: { ...player, techState: { ...fixtureValue(player.techState), currentResearch: 'fire' } },
       },
     };
     deps.session.commit(researching);
@@ -102,7 +103,7 @@ describe('HudController', () => {
     const city = deps.session.getState().cities['air-defense-city'];
     deps.session.commit({
       ...researching,
-      cities: { [city.id]: { ...city, productionQueue: ['warrior'] } },
+      cities: { [fixtureValue(city).id]: { ...fixtureValue(city), productionQueue: ['warrior'] } },
     });
     expect(status.hidden).toBe(true);
   });
@@ -114,13 +115,13 @@ describe('HudController', () => {
 
     hud.update();
     const hudEl = document.getElementById('hud')!;
-    expect(hudEl.textContent).toContain(String(state.civilizations['player'].gold));
+    expect(hudEl.textContent).toContain(String(fixtureValue(state.civilizations['player']).gold));
 
     deps.session.commit({
       ...deps.session.getState(),
       civilizations: {
         ...deps.session.getState().civilizations,
-        player: { ...deps.session.getState().civilizations['player'], gold: 9999 },
+        player: { ...fixtureValue(deps.session.getState().civilizations['player']), gold: 9999 },
       },
     });
     hud.update();
@@ -143,7 +144,7 @@ describe('HudController', () => {
       civilizations: {
         ...current.civilizations,
         player: {
-          ...current.civilizations.player,
+          ...fixtureValue(current.civilizations.player),
           researchPenaltyTurns: 1,
           researchPenaltyMultiplier: 0.5,
         },
@@ -183,13 +184,13 @@ describe('HudController', () => {
         { name: 'Bob', slotId: 'player-2', civType: 'rome', isHuman: true },
       ],
     };
-    state.civilizations.player.techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations.player).techState.currentResearch = 'fire';
     state.civilizations['player-2'] = {
-      ...structuredClone(state.civilizations.player),
+      ...structuredClone(fixtureValue(state.civilizations.player)),
       id: 'player-2',
       name: 'Bob',
       cities: [],
-      techState: { ...state.civilizations.player.techState, currentResearch: 'writing' },
+      techState: { ...fixtureValue(state.civilizations.player).techState, currentResearch: 'writing' },
     };
     const deps = baseDeps(state);
     const hud = createHudController(deps);
@@ -233,13 +234,13 @@ describe('HudController', () => {
     const hud = createHudController(deps);
 
     editSessionState(deps.session, draft => {
-      draft.civilizations.player.generalHistory = [];
+      fixtureValue(draft.civilizations.player).generalHistory = [];
     });
     hud.update();
     expect(button.hidden).toBe(true);
 
     editSessionState(deps.session, draft => {
-      draft.civilizations.player.generalHistory = [
+      fixtureValue(draft.civilizations.player).generalHistory = [
         { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 2, careerEvents: [{ type: 'spawned', turn: 2 }] },
       ];
     });
@@ -250,7 +251,7 @@ describe('HudController', () => {
     const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     editSessionState(deps.session, draft => {
       draft.currentPlayer = aiId;
-      draft.civilizations[aiId].generalHistory = [];
+      fixtureValue(draft.civilizations[aiId]).generalHistory = [];
     });
     hud.update();
     expect(button.hidden).toBe(true);
@@ -265,7 +266,7 @@ describe('HudController', () => {
     document.body.appendChild(button);
     const hud = createHudController(deps);
     editSessionState(deps.session, draft => {
-      draft.civilizations.player.generalHistory = [];
+      fixtureValue(draft.civilizations.player).generalHistory = [];
       draft.grandContests = {
         active: {}, history: {}, nextOpenAfterTurn: 0,
         awards: [{ contestId: 'grand-exhibition', edition: 1, civId: 'player', medal: 'bronze', champion: false, awardedTurn: 1, halfwayTurn: 9 }],
@@ -277,7 +278,7 @@ describe('HudController', () => {
     const otherId = Object.keys(state.civilizations).find(id => id !== 'player')!;
     editSessionState(deps.session, draft => {
       draft.currentPlayer = otherId;
-      draft.civilizations[otherId].generalHistory = [];
+      fixtureValue(draft.civilizations[otherId]).generalHistory = [];
     });
     hud.update();
     expect(button.hidden).toBe(true);
@@ -382,7 +383,7 @@ describe('HudController', () => {
   describe('Strategic Arsenal button (#545 MR4)', () => {
     function withManhattanProject(state: GameState, arsenal: number): void {
       state.builtNationalProjects = { 'player:manhattan_project': { civId: 'player', cityId: 'city-1', eraBuilt: 10 } as any };
-      state.civilizations.player.strategicArsenal = arsenal;
+      fixtureValue(state.civilizations.player).strategicArsenal = arsenal;
     }
 
     it('is absent without Manhattan Project (capacity 0)', () => {
@@ -434,7 +435,7 @@ describe('HudController', () => {
 
     it('shows Off once researched, and toggles to On via a real click, refreshing itself through session.commit', () => {
       const state = makeFixture();
-      state.civilizations.player.techState.completed = [...state.civilizations.player.techState.completed, 'decolonization'];
+      fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
       const deps = baseDeps(state);
       const hud = createHudController(deps);
       hud.update();
@@ -449,15 +450,15 @@ describe('HudController', () => {
 
       const afterClick = federalismButton();
       expect(afterClick!.textContent).toContain('On');
-      expect(deps.session.getState().civilizations.player.federalismEnabled).toBe(true);
-      expect(deps.session.getState().civilizations.player.federalismChangedTurn).toBe(state.turn);
+      expect(fixtureValue(deps.session.getState().civilizations.player).federalismEnabled).toBe(true);
+      expect(fixtureValue(deps.session.getState().civilizations.player).federalismChangedTurn).toBe(state.turn);
     });
 
     it('is disabled with a title naming the unlock turn while the post-toggle lock is active', () => {
       const state = makeFixture();
-      state.civilizations.player.techState.completed = [...state.civilizations.player.techState.completed, 'decolonization'];
-      state.civilizations.player.federalismEnabled = true;
-      state.civilizations.player.federalismChangedTurn = state.turn; // just toggled -> locked
+      fixtureValue(state.civilizations.player).techState.completed = [...fixtureValue(state.civilizations.player).techState.completed, 'decolonization'];
+      fixtureValue(state.civilizations.player).federalismEnabled = true;
+      fixtureValue(state.civilizations.player).federalismChangedTurn = state.turn; // just toggled -> locked
       const deps = baseDeps(state);
       const hud = createHudController(deps);
       hud.update();

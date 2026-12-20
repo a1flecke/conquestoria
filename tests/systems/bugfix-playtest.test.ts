@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -31,6 +32,6 @@ describe('playtest bugfixes', () => {
   });
 
   it('granary requires granary-design tech (#19)', () => {
-    expect(BUILDINGS.granary.techRequired).toBe('granary-design');
+    expect(fixtureValue(BUILDINGS.granary).techRequired).toBe('granary-design');
   });
 });

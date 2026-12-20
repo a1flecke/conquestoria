@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { EventBus } from '@/core/event-bus';
@@ -9,7 +10,7 @@ function addBuilding(state: GameState, cityId: string, buildingId: string): Game
   const city = state.cities[cityId];
   return {
     ...state,
-    cities: { ...state.cities, [cityId]: { ...city, buildings: [...city.buildings, buildingId] } },
+    cities: { ...state.cities, [cityId]: { ...fixtureValue(city), buildings: [...fixtureValue(city).buildings, buildingId] } },
   };
 }
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
@@ -151,17 +152,17 @@ describe('processFactionTurn with happiness', () => {
     const bus = new EventBus();
 
     const withoutFeast = processFactionTurn(base, bus);
-    expect(withoutFeast.cities['city-1'].unrestLevel).toBe(1);
+    expect(fixtureValue(withoutFeast.cities['city-1']).unrestLevel).toBe(1);
 
     const withFeast: GameState = {
       ...base,
       civilizations: {
         ...base.civilizations,
-        player: { ...base.civilizations.player, feastUntilTurn: base.turn + 5 },
+        player: { ...fixtureValue(base.civilizations.player), feastUntilTurn: base.turn + 5 },
       },
     };
     const result = processFactionTurn(withFeast, bus);
-    expect(result.cities['city-1'].unrestLevel).toBe(0);
+    expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
   });
 });
 

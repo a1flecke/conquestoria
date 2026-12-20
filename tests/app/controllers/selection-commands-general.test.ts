@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
@@ -22,10 +23,10 @@ function unit(id: string, overrides: Partial<Unit> = {}): Unit {
 function makeWorld(withNeighbour: boolean, generalOverrides: Partial<Unit> = {}): GameState {
   const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'cmd-general-1' });
   state.units['gen-1'] = unit('gen-1', { type: 'great_general', position: { q: 0, r: 0 }, health: 100, generalDefinitionId: 'gen_hannibal', ...generalOverrides });
-  state.civilizations.player.units = ['gen-1'];
+  fixtureValue(state.civilizations.player).units = ['gen-1'];
   if (withNeighbour) {
     state.units['u1'] = unit('u1', { landSupply: { state: 'severe', hostileUnsupportedTurns: 6, suppliedTurnsSinceRecovery: 0 } } as Partial<Unit>);
-    state.civilizations.player.units.push('u1');
+    fixtureValue(state.civilizations.player).units.push('u1');
   }
   return state;
 }
@@ -110,7 +111,7 @@ describe('general command controller (#889)', () => {
     const ids = positions.map((position, index) => {
       const id = `u${index + 1}`;
       world.units[id] = unit(id, { position, hasActed: true, hasMoved: true, movementPointsLeft: 0, landSupply: undefined });
-      world.civilizations.player.units.push(id);
+      fixtureValue(world.civilizations.player).units.push(id);
       return id;
     });
     const { session, commands, moments } = setup(world);
@@ -141,10 +142,10 @@ describe('general command controller (#889)', () => {
     // u1 is spendable when the picker opens: an acted warrior with an enemy in range.
     world.units['u1'] = unit('u1', { hasActed: true, hasMoved: true, movementPointsLeft: 0, landSupply: undefined });
     world.units['enemy-1'] = unit('enemy-1', { owner: aiId, position: { q: 2, r: 0 } });
-    world.civilizations.player.diplomacy.atWarWith = [aiId];
+    fixtureValue(world.civilizations.player).diplomacy.atWarWith = [aiId];
     world.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
     world.civilizations[aiId]!.units = ['enemy-1'];
-    world.civilizations.player.units.push('u1');
+    fixtureValue(world.civilizations.player).units.push('u1');
     const { session, commands, moments, showNotification } = setup(world);
     commands.onOpenSeize!('gen-1');
 
@@ -184,10 +185,10 @@ describe('general command controller (#889)', () => {
       state.units['gen-1'] = unit('gen-1', {
         type: 'great_general', position: { q: city.position.q + 2, r: city.position.r }, health: 100, generalDefinitionId: 'gen_mehmed',
       });
-      state.civilizations.player.units = ['gen-1'];
-      state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+      fixtureValue(state.civilizations.player).units = ['gen-1'];
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
       state.civilizations['ai-1']!.diplomacy.atWarWith = ['player'];
-      state.civilizations.player.visibility.tiles[`${city.position.q},${city.position.r}`] = 'visible';
+      fixtureValue(state.civilizations.player).visibility.tiles[`${city.position.q},${city.position.r}`] = 'visible';
       return state;
     }
 

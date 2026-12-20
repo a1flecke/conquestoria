@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { captureAIUsage, usageFailures } from '../simulation/ai-action-usage';
@@ -61,7 +62,7 @@ function prepared(
 describe('AI round scheduler', () => {
   it('schedules a real settler omitted from its civilization roster', () => {
     const state = makeLivenessGame();
-    state.civilizations['ai-1'].units = [];
+    fixtureValue(state.civilizations['ai-1']).units = [];
 
     expect(getLivingNonHumanMajorIds(state)).toContain('ai-1');
   });
@@ -126,9 +127,9 @@ describe('AI round scheduler', () => {
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
     state.civilizations[aiId]!.units = ['gen-1', 'attacker-1'];
-    state.civilizations.player.units = [...state.civilizations.player.units, 'target-1'];
+    fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'target-1'];
     state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
-    state.civilizations.player.diplomacy.atWarWith = [aiId];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiId];
     state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
     const plan: AIStrategicPlan = {
       id: 'plan-1', actorId: aiId, objective: 'capture',
@@ -212,8 +213,8 @@ describe('AI round scheduler', () => {
     // copy. (Removing the round's copy fails the "input untouched" check from round 1.)
     const addIdleSpies = () => {
       const civ = state.civilizations['ai-1'];
-      expect(civ.cities.length).toBeGreaterThan(0);
-      civ.techState.completed = [...civ.techState.completed, 'spy-networks'];
+      expect(fixtureValue(civ).cities.length).toBeGreaterThan(0);
+      fixtureValue(civ).techState.completed = [...fixtureValue(civ).techState.completed, 'spy-networks'];
       let espionage = state.espionage?.['ai-1'] ?? createEspionageCivState();
       ({ state: espionage } = createSpyFromUnit(espionage, 'scheduler-spy-1', 'ai-1', 'spy_scout', 'scheduler-spy-1'));
       ({ state: espionage } = createSpyFromUnit(espionage, 'scheduler-spy-2', 'ai-1', 'spy_scout', 'scheduler-spy-2'));
@@ -229,7 +230,7 @@ describe('AI round scheduler', () => {
       expect(inPlace.traces).toEqual(cloning.traces);
       state = processTurn(inPlace.state, new EventBus());
     }
-    expect(Object.values(state.espionage!['ai-1'].spies).map(spy => spy.status)).toContain('embedded');
+    expect(Object.values(fixtureValue(state.espionage!['ai-1']).spies).map(spy => spy.status)).toContain('embedded');
     expect(state.turn).toBeGreaterThan(5);
   }, simTimeout(1_560));
 
@@ -269,11 +270,11 @@ describe('AI round scheduler', () => {
       gameTitle: 'Eligibility',
       seed: 'scheduler-eligibility',
     });
-    state.civilizations['ai-1'].isEliminated = true;
-    state.civilizations['ai-2'].cities = [];
-    expect(state.civilizations['ai-2'].units.some(id => state.units[id]?.owner === 'ai-2')).toBe(true);
-    state.civilizations['ai-3'].cities = [];
-    state.civilizations['ai-3'].units = [];
+    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
+    fixtureValue(state.civilizations['ai-2']).cities = [];
+    expect(fixtureValue(state.civilizations['ai-2']).units.some(id => state.units[id]?.owner === 'ai-2')).toBe(true);
+    fixtureValue(state.civilizations['ai-3']).cities = [];
+    fixtureValue(state.civilizations['ai-3']).units = [];
     for (const [unitId, unit] of Object.entries(state.units)) {
       if (unit.owner === 'ai-3') delete state.units[unitId];
     }
@@ -387,13 +388,13 @@ describe('AI round scheduler', () => {
     for (const value of seen) {
       expect(value.perception.actorId).toBe(value.civId);
       expect(value.assignments.portfolio).toBe(value.portfolio);
-      expect(value.forceDemands[0].sourcePlanIds).toEqual([`plan-${value.civId}`]);
+      expect(fixtureValue(value.forceDemands[0]).sourcePlanIds).toEqual([`plan-${value.civId}`]);
     }
   });
 
   it('executes the prepared strategic path by default when planning is enabled', () => {
     const state = createNewGame(undefined, 'scheduler-live-strategy', 'small');
-    const settlerId = state.civilizations['ai-1'].units
+    const settlerId = fixtureValue(state.civilizations['ai-1']).units
       .find(unitId => state.units[unitId]?.type === 'settler');
     if (!settlerId) throw new Error('missing AI settler');
     const founded = vi.fn();
@@ -411,7 +412,7 @@ describe('AI round scheduler', () => {
           target: {
             kind: 'region',
             id: 'home',
-            anchor: { ...settler.position },
+            anchor: { ...fixtureValue(settler).position },
           },
           theaterId: 'home',
           phase: 'attacking',
@@ -432,7 +433,7 @@ describe('AI round scheduler', () => {
     });
 
     expect(result.state.units[settlerId]).toBeUndefined();
-    expect(result.state.civilizations['ai-1'].cities).toHaveLength(1);
+    expect(fixtureValue(result.state.civilizations['ai-1']).cities).toHaveLength(1);
     expect(founded).toHaveBeenCalledOnce();
   });
 
@@ -445,18 +446,18 @@ describe('AI round scheduler', () => {
       seed: 'scheduler-stale-target',
     });
     state.turn = 0;
-    const playerSettler = state.civilizations.player.units
+    const playerSettler = fixtureValue(state.civilizations.player).units
       .map(id => state.units[id])
       .find(unit => unit?.type === 'settler')!;
     const targetCity = foundCity('player', playerSettler.position, state.map, state.idCounters);
     state.cities[targetCity.id] = targetCity;
-    state.civilizations.player.cities.push(targetCity.id);
-    const aiTwoSettler = state.civilizations['ai-2'].units
+    fixtureValue(state.civilizations.player).cities.push(targetCity.id);
+    const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
       .find(unit => unit?.type === 'settler')!;
     const defendedCity = foundCity('ai-2', aiTwoSettler.position, state.map, state.idCounters);
     state.cities[defendedCity.id] = defendedCity;
-    state.civilizations['ai-2'].cities.push(defendedCity.id);
+    fixtureValue(state.civilizations['ai-2']).cities.push(defendedCity.id);
     const executed: PreparedMajorCivPlan[] = [];
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
@@ -514,8 +515,8 @@ describe('AI round scheduler', () => {
     });
 
     expect(executed.map(value => value.civId)).toEqual(['ai-1', 'ai-2']);
-    expect(executed[1].portfolio.primaryPlan).toBeNull();
-    expect(executed[1].portfolio.defensePlansByCityId[defendedCity.id]).toBeDefined();
+    expect(fixtureValue(executed[1]).portfolio.primaryPlan).toBeNull();
+    expect(fixtureValue(executed[1]).portfolio.defensePlansByCityId[defendedCity.id]).toBeDefined();
     expect(result.state.opponentAI?.majorCivs['ai-2']?.primaryPlan).toBeNull();
   });
 
@@ -536,12 +537,12 @@ describe('AI round scheduler', () => {
       seed: 'scheduler-consolidating-capture',
     });
     state.turn = 0;
-    const aiTwoSettler = state.civilizations['ai-2'].units
+    const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
       .find(unit => unit?.type === 'settler')!;
     const capturedCity = foundCity('ai-2', aiTwoSettler.position, state.map, state.idCounters);
     state.cities[capturedCity.id] = capturedCity;
-    state.civilizations['ai-2'].cities.push(capturedCity.id);
+    fixtureValue(state.civilizations['ai-2']).cities.push(capturedCity.id);
 
     const consolidatingPlan: AIStrategicPlan = {
       id: 'capture-consolidating',
@@ -591,12 +592,12 @@ describe('AI round scheduler', () => {
       seed: 'scheduler-owned-not-consolidating',
     });
     state.turn = 0;
-    const aiTwoSettler = state.civilizations['ai-2'].units
+    const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
       .find(unit => unit?.type === 'settler')!;
     const ownedCity = foundCity('ai-2', aiTwoSettler.position, state.map, state.idCounters);
     state.cities[ownedCity.id] = ownedCity;
-    state.civilizations['ai-2'].cities.push(ownedCity.id);
+    fixtureValue(state.civilizations['ai-2']).cities.push(ownedCity.id);
 
     const advancingPlan: AIStrategicPlan = {
       id: 'capture-advancing-but-owned',
@@ -641,12 +642,12 @@ describe('AI round scheduler', () => {
       seed: 'scheduler-stale-defense',
     });
     state.turn = 0;
-    const aiTwoSettler = state.civilizations['ai-2'].units
+    const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
       .find(unit => unit?.type === 'settler')!;
     const defendedCity = foundCity('ai-2', aiTwoSettler.position, state.map, state.idCounters);
     state.cities[defendedCity.id] = defendedCity;
-    state.civilizations['ai-2'].cities.push(defendedCity.id);
+    fixtureValue(state.civilizations['ai-2']).cities.push(defendedCity.id);
     let executedAiTwo: PreparedMajorCivPlan | null = null;
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
@@ -845,12 +846,12 @@ describe('AI round scheduler', () => {
       seed: 'scheduler-city-focus',
     });
     state.turn = 0;
-    const aiTwoSettler = state.civilizations['ai-2'].units
+    const aiTwoSettler = fixtureValue(state.civilizations['ai-2']).units
       .map(id => state.units[id])
       .find(unit => unit?.type === 'settler')!;
     const defendedCity = foundCity('ai-2', aiTwoSettler.position, state.map, state.idCounters);
     state.cities[defendedCity.id] = defendedCity;
-    state.civilizations['ai-2'].cities.push(defendedCity.id);
+    fixtureValue(state.civilizations['ai-2']).cities.push(defendedCity.id);
     expect(defendedCity.focus).toBe('balanced');
 
     const defensePlan: AIStrategicPlan = {
@@ -890,7 +891,7 @@ describe('AI round scheduler', () => {
     expect(threatCleared.state.cities[defendedCity.id]?.focus).toBe('balanced');
 
     // #1693: a defense plan that already has its defender does not need production focus.
-    const defenderId = state.civilizations['ai-2'].units.find(id => state.units[id]?.type !== 'settler')!;
+    const defenderId = fixtureValue(state.civilizations['ai-2']).units.find(id => state.units[id]?.type !== 'settler')!;
     const staffed = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => {
         const value = prepared(snapshot as typeof state, civId);
@@ -913,7 +914,7 @@ describe('AI round scheduler', () => {
       seed: 'scheduler-stale-resource',
     });
     state.turn = 0;
-    const targetTile = Object.values(state.map.tiles)[0];
+    const targetTile = fixtureValue(Object.values(state.map.tiles)[0]);
     targetTile.resource = 'iron';
     targetTile.owner = null;
     const executed: Array<{
@@ -955,7 +956,7 @@ describe('AI round scheduler', () => {
         });
         if (value.civId === 'ai-1') {
           const next = structuredClone(current);
-          next.map.tiles[`${targetTile.coord.q},${targetTile.coord.r}`].owner = 'player';
+          fixtureValue(next.map.tiles[`${targetTile.coord.q},${targetTile.coord.r}`]).owner = 'player';
           return { state: next };
         }
         return { state: current };
@@ -1008,7 +1009,7 @@ describe('AI round scheduler', () => {
       gameTitle: 'Hot seat scheduler',
       seed: 'scheduler-hot-seat',
     });
-    state.civilizations['ai-2'].isHuman = true;
+    fixtureValue(state.civilizations['ai-2']).isHuman = true;
     const preparedIds: string[] = [];
     const executedIds: string[] = [];
 
@@ -1082,9 +1083,9 @@ describe('#544 MR5 — General command runs during the AI round', () => {
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as Unit;
     state.civilizations[aiId]!.units = ['gen-1', 'attacker-1'];
-    state.civilizations.player.units = [...state.civilizations.player.units, 'target-1'];
+    fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'target-1'];
     state.civilizations[aiId]!.diplomacy.atWarWith = ['player'];
-    state.civilizations.player.diplomacy.atWarWith = [aiId];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [aiId];
     state.civilizations[aiId]!.visibility.tiles['4,2'] = 'visible';
     const mobilizingPlan: AIStrategicPlan = {
       id: 'plan-mob', actorId: aiId, objective: 'capture',

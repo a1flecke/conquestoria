@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit, VisibilityMap } from '@/core/types';
 import {
@@ -77,9 +78,9 @@ describe('unit map presentation', () => {
       'selected',
     );
 
-    expect(presentation.leadUnitId).toBe('selected');
-    expect(presentation.memberIds).toEqual(['ready', 'selected']);
-    expect(presentation.stackCount).toBe(2);
+    expect(fixtureValue(presentation).leadUnitId).toBe('selected');
+    expect(fixtureValue(presentation).memberIds).toEqual(['ready', 'selected']);
+    expect(fixtureValue(presentation).stackCount).toBe(2);
   });
 
   it('falls back to the existing readiness ordering for a friendly stack', () => {
@@ -96,7 +97,7 @@ describe('unit map presentation', () => {
       null,
     );
 
-    expect(presentation.leadUnitId).toBe('ready-worker');
+    expect(fixtureValue(presentation).leadUnitId).toBe('ready-worker');
   });
 
   it('uses the canonical combat defender as hostile lead', () => {
@@ -113,7 +114,7 @@ describe('unit map presentation', () => {
       null,
     );
 
-    expect(presentation.leadUnitId).toBe('z-strong');
+    expect(fixtureValue(presentation).leadUnitId).toBe('z-strong');
   });
 
   it('uses the canonical combat defender and shared faction visuals for pirate stacks', () => {
@@ -130,9 +131,9 @@ describe('unit map presentation', () => {
       null,
     );
 
-    expect(presentation.leadUnitId).toBe('pirate-strong');
-    expect(presentation.faction).toBe('pirates');
-    expect(presentation.roleMarker).toBe('chevron');
+    expect(fixtureValue(presentation).leadUnitId).toBe('pirate-strong');
+    expect(fixtureValue(presentation).faction).toBe('pirates');
+    expect(fixtureValue(presentation).roleMarker).toBe('chevron');
   });
 
   it('uses the neutral crisis faction for crisis-force units', () => {
@@ -141,7 +142,7 @@ describe('unit map presentation', () => {
       'player', { tiles: { '1,1': 'visible' } }, new Set(), null,
     );
 
-    expect(presentation.faction).toBe('crisis');
+    expect(fixtureValue(presentation).faction).toBe('crisis');
   });
 
   it('excludes moving and transported units before grouping', () => {
@@ -159,7 +160,7 @@ describe('unit map presentation', () => {
       null,
     );
 
-    expect(presentation.memberIds).toEqual(['static']);
+    expect(fixtureValue(presentation).memberIds).toEqual(['static']);
   });
 
   it('keeps co-located units from different owners in separate offset presentations', () => {
@@ -182,7 +183,7 @@ describe('unit map presentation', () => {
       ['player-caravan'],
       ['ally-archer', 'ally-warrior'],
     ]);
-    expect(presentations[0].anchorOffsetFactor.x).toBeLessThan(0);
-    expect(presentations[1].anchorOffsetFactor.x).toBeGreaterThan(0);
+    expect(fixtureValue(presentations[0]).anchorOffsetFactor.x).toBeLessThan(0);
+    expect(fixtureValue(presentations[1]).anchorOffsetFactor.x).toBeGreaterThan(0);
   });
 });

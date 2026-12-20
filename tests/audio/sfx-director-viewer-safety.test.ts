@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, vi } from 'vitest';
 import { SfxDirector } from '../../src/audio/sfx-director';
 import type { AudioMixer } from '../../src/audio/audio-mixer';
@@ -75,7 +76,7 @@ const surface: ViewerSurface<World, string[]> = {
 
 const edit = (label: string, apply: (world: World) => void): WorldMutation<World> => ({ label, apply });
 const patch = (index: number, fields: Record<string, unknown>) => (world: World): void => {
-  Object.assign(world.events[index].payload, fields);
+  Object.assign(fixtureValue(world.events[index]).payload, fields);
 };
 
 const key = (c: Coord): string => `${c.q},${c.r}`;
@@ -110,10 +111,10 @@ describe('sfx director is viewer-safe (differential)', () => {
       hidden: [
         edit('the attacker is a different unit type', w => { w.units.a1 = 'catapult'; }),
         edit('the defender is a different unit type', w => { w.units.d1 = 'warrior'; }),
-        edit('the defender survives', w => { (w.events[0].payload.result as Record<string, unknown>).defenderSurvived = true; }),
+        edit('the defender survives', w => { (fixtureValue(w.events[0]).payload.result as Record<string, unknown>).defenderSurvived = true; }),
       ],
       earned: [
-        edit('the defender\'s hex comes into view', w => { w.visibility.p1[key(FOG_B)] = 'visible'; }),
+        edit('the defender\'s hex comes into view', w => { fixtureValue(w.visibility.p1)[key(FOG_B)] = 'visible'; }),
       ],
     });
   });
@@ -137,7 +138,7 @@ describe('sfx director is viewer-safe (differential)', () => {
       viewerId: 'p1',
       hidden: [
         edit('the attacker is a different unit type', w => { w.units.a1 = 'catapult'; }),
-        edit('the defender survives', w => { (w.events[0].payload.result as Record<string, unknown>).defenderSurvived = true; }),
+        edit('the defender survives', w => { (fixtureValue(w.events[0]).payload.result as Record<string, unknown>).defenderSurvived = true; }),
       ],
       earned: [
         edit('p1 is named a viewer of the fight', patch(0, { visibleToViewerIds: ['p1', 'p2'] })),
@@ -159,7 +160,7 @@ describe('sfx director is viewer-safe (differential)', () => {
         edit('the path is longer', patch(0, { path: [FOG_A, FOG_B, { q: 7, r: 0 }] })),
       ],
       earned: [
-        edit('a path hex comes into view', w => { w.visibility.p1[key(FOG_B)] = 'visible'; }),
+        edit('a path hex comes into view', w => { fixtureValue(w.visibility.p1)[key(FOG_B)] = 'visible'; }),
       ],
     });
   });
@@ -172,7 +173,7 @@ describe('sfx director is viewer-safe (differential)', () => {
         edit('the lost unit is a different type', w => { w.units.d1 = 'catapult'; }),
       ],
       earned: [
-        edit('the hex comes into view', w => { w.visibility.p1[key(FOG_B)] = 'visible'; }),
+        edit('the hex comes into view', w => { fixtureValue(w.visibility.p1)[key(FOG_B)] = 'visible'; }),
       ],
     });
   });
@@ -189,7 +190,7 @@ describe('sfx director is viewer-safe (differential)', () => {
         edit('a different improvement was pillaged', patch(0, { improvement: 'mine' })),
       ],
       earned: [
-        edit('the tile comes into view', w => { w.visibility.p1[key(FOG_A)] = 'visible'; }),
+        edit('the tile comes into view', w => { fixtureValue(w.visibility.p1)[key(FOG_A)] = 'visible'; }),
       ],
     });
   });
@@ -205,11 +206,11 @@ describe('sfx director is viewer-safe (differential)', () => {
         world: { visibility: baseVisibility(), units, events: [{ name: 'general:command-used', payload: { moment: moment() } }] },
         viewerId: 'p1',
         hidden: [
-          edit('the rival\'s command is a different ability', w => { Object.assign(w.events[0].payload.moment as object, { kind: 'seize' }); }),
-          edit('the rival makes it a Final Command', w => { Object.assign(w.events[0].payload.moment as object, { isFinalCommand: true }); }),
+          edit('the rival\'s command is a different ability', w => { Object.assign(fixtureValue(w.events[0]).payload.moment as object, { kind: 'seize' }); }),
+          edit('the rival makes it a Final Command', w => { Object.assign(fixtureValue(w.events[0]).payload.moment as object, { isFinalCommand: true }); }),
         ],
         earned: [
-          edit('the command is p1\'s own', w => { Object.assign(w.events[0].payload.moment as object, { civId: 'p1' }); }),
+          edit('the command is p1\'s own', w => { Object.assign(fixtureValue(w.events[0]).payload.moment as object, { civId: 'p1' }); }),
         ],
       });
     });
@@ -219,11 +220,11 @@ describe('sfx director is viewer-safe (differential)', () => {
         world: { visibility: baseVisibility(), units, events: [{ name: 'general:ai-command-used', payload: { moment: moment({ civId: 'ai-1' }) } }] },
         viewerId: 'p1',
         hidden: [
-          edit('the AI uses a different ability', w => { Object.assign(w.events[0].payload.moment as object, { kind: 'breach' }); }),
-          edit('the AI makes it a Final Command', w => { Object.assign(w.events[0].payload.moment as object, { isFinalCommand: true }); }),
+          edit('the AI uses a different ability', w => { Object.assign(fixtureValue(w.events[0]).payload.moment as object, { kind: 'breach' }); }),
+          edit('the AI makes it a Final Command', w => { Object.assign(fixtureValue(w.events[0]).payload.moment as object, { isFinalCommand: true }); }),
         ],
         earned: [
-          edit('the General\'s hex comes into view', w => { w.visibility.p1[key(FOG_A)] = 'visible'; }),
+          edit('the General\'s hex comes into view', w => { fixtureValue(w.visibility.p1)[key(FOG_A)] = 'visible'; }),
         ],
       });
     });
@@ -240,7 +241,7 @@ describe('sfx director is viewer-safe (differential)', () => {
           edit('a different owner held', patch(0, { civId: 'ai-1' })),
         ],
         earned: [
-          edit('the hex comes into view', w => { w.visibility.p1[key(FOG_A)] = 'visible'; }),
+          edit('the hex comes into view', w => { fixtureValue(w.visibility.p1)[key(FOG_A)] = 'visible'; }),
         ],
       });
     });

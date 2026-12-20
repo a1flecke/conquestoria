@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../../helpers/fixture-value';
 import type { GameState } from '@/core/types';
 
 /**
@@ -42,7 +43,7 @@ function isEntityRecord(value: Record<string, unknown>): boolean {
   if (!values.every(isPlainObject)) return false;
   const keySets = values.map(entry => new Set(Object.keys(entry as Record<string, unknown>)));
   const [first, ...rest] = keySets;
-  return [...first].some(key => rest.every(set => set.has(key)));
+  return [...fixtureValue(first)].some(key => rest.every(set => set.has(key)));
 }
 
 function walk(value: unknown, prefix: string, depth: number, out: Set<string>): void {

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi } from 'vitest';
@@ -35,7 +36,7 @@ function makeFixture(): GameState {
   // (relevant for selectNextUnit's "skip current"/"none left" tests below).
   state.units = {};
   for (const civId of Object.keys(state.civilizations)) {
-    state.civilizations[civId].units = [];
+    fixtureValue(state.civilizations[civId]).units = [];
   }
   return state;
 }
@@ -45,7 +46,7 @@ const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1
 function placePlayerUnit(state: GameState, id: string, overrides: Partial<Unit> = {}): Unit {
   const template = createUnit('warrior', 'player', { q: 0, r: 0 }, idCounters);
   state.units[id] = { ...template, id, owner: 'player', position: { q: 0, r: 0 }, ...overrides };
-  if (!state.civilizations.player.units.includes(id)) state.civilizations.player.units.push(id);
+  if (!fixtureValue(state.civilizations.player).units.includes(id)) fixtureValue(state.civilizations.player).units.push(id);
   return state.units[id];
 }
 
@@ -70,7 +71,7 @@ function tryUntilInfiltrate(
     state.cities['enemy-city'] = { ...template, id: 'enemy-city', owner: 'ai-1', position: { q: 0, r: 0 } };
     placePlayerUnit(state, uid, { type: unitType, position: SPY_POST });
     state.espionage = { player: createEspionageCivState() };
-    state.espionage.player.spies[uid] = {
+    fixtureValue(state.espionage.player).spies[uid] = {
       id: uid, owner: 'player', name: 'Agent', unitType,
       targetCivId: null, targetCityId: null, position: null,
       status: 'idle', experience: 0, currentMission: null,
@@ -171,7 +172,7 @@ function baseDeps(state: GameState, overrides: Partial<SelectionControllerDeps> 
     ensurePlayerWarState: vi.fn(),
     scanBeastSightings: vi.fn(),
     scanSubmarineSightings: vi.fn(),
-    currentCiv: () => session.getState().civilizations[session.getState().currentPlayer],
+    currentCiv: () => fixtureValue(session.getState().civilizations[session.getState().currentPlayer]),
     advisorSystem: { resetMessage: vi.fn(), check: vi.fn() },
     ...overrides,
   };
@@ -406,7 +407,7 @@ describe('SelectionController', () => {
     const deps = baseDeps(state);
     const controller = createSelectionController(deps);
     controller.selectUnit('u1');
-    editSessionState(deps.session, draft => { draft.units.u1 = { ...draft.units.u1, owner: 'ai-1' }; });
+    editSessionState(deps.session, draft => { draft.units.u1 = { ...fixtureValue(draft.units.u1), owner: 'ai-1' }; });
 
     controller.refreshSelectedUnitAfterCombat();
 
@@ -540,7 +541,7 @@ describe('SelectionController', () => {
       // an opponent-owned actionable unit that must NOT be auto-selected
       const tmpl = createUnit('warrior', 'ai-1', { q: 8, r: 0 }, idCounters);
       state.units['enemy-1'] = { ...tmpl, id: 'enemy-1', owner: 'ai-1', position: { q: 8, r: 0 } };
-      state.civilizations['ai-1'].units.push('enemy-1');
+      fixtureValue(state.civilizations['ai-1']).units.push('enemy-1');
       document.body.innerHTML = '<div id="info-panel"></div>';
       const deps = baseDeps(state, { renderLoop: droppedCallbackRenderer() });
       const controller = createSelectionController(deps);
@@ -568,7 +569,7 @@ describe('SelectionController', () => {
 
     controller.startAutoExplore('u1');
 
-    expect(deps.session.getState().units.u1.automation?.mode).toBe('auto-explore');
+    expect(fixtureValue(deps.session.getState().units.u1).automation?.mode).toBe('auto-explore');
     expect(deps.selection.getSelectedUnitId()).toBe('u1');
     expect(listener).toHaveBeenCalled();
   });
@@ -585,7 +586,7 @@ describe('SelectionController', () => {
 
     controller.cancelAutoExplore('u1');
 
-    expect(deps.session.getState().units.u1.automation).toBeUndefined();
+    expect(fixtureValue(deps.session.getState().units.u1).automation).toBeUndefined();
     expect(deps.selection.getSelectedUnitId()).toBe('u1');
     expect(listener).toHaveBeenCalled();
   });
@@ -600,7 +601,7 @@ describe('SelectionController', () => {
 
     controller.cancelJourney('u1');
 
-    expect(deps.session.getState().units.u1.automation).toBeUndefined();
+    expect(fixtureValue(deps.session.getState().units.u1).automation).toBeUndefined();
     expect(deps.renderLoop.setJourneyPath).toHaveBeenCalledWith(null);
   });
 
@@ -620,7 +621,7 @@ describe('SelectionController', () => {
       const template = Object.values(state.cities)[0]!;
       state.cities.airfield = { ...template, id: 'airfield', name: 'Avalon', owner: 'player', position: { q: 3, r: 3 }, buildings: ['airfield'] };
       state.cities.reserve = { ...template, id: 'reserve', name: 'Reserve', owner: 'player', position: { q: 5, r: 3 }, buildings: ['airfield'] };
-      state.civilizations.player.cities = ['airfield', 'reserve'];
+      fixtureValue(state.civilizations.player).cities = ['airfield', 'reserve'];
       placePlayerUnit(state, 'fighter', {
         type: 'biplane', position: { q: 3, r: 3 }, airBase: { kind: 'city', cityId: 'airfield' },
       });
@@ -671,10 +672,10 @@ describe('SelectionController', () => {
       const targetPos = { q: 1, r: 1 };
       placePlayerUnit(state, 'sub-1', { type: 'missile_submarine', position: { q: 0, r: 0 } });
       state.cities.target = { ...Object.values(state.cities)[0]!, id: 'target', name: 'Target City', owner: 'ai-1', position: targetPos };
-      state.civilizations['ai-1'].cities = ['target'];
-      state.civilizations.player.strategicArsenal = 1;
-      state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-      state.civilizations.player.visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
+      fixtureValue(state.civilizations['ai-1']).cities = ['target'];
+      fixtureValue(state.civilizations.player).strategicArsenal = 1;
+      fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+      fixtureValue(state.civilizations.player).visibility = { tiles: { [hexKey(targetPos)]: 'visible' }, lastSeen: {} };
       document.body.innerHTML = '<div id="info-panel"></div>';
       const deps = baseDeps(state);
       const controller = createSelectionController(deps);
@@ -688,9 +689,9 @@ describe('SelectionController', () => {
       (deps.uiLayer.querySelector('[data-action="advance-to-confirm"]') as HTMLElement).click();
       (deps.uiLayer.querySelector('[data-action="confirm-launch"]') as HTMLElement).click();
 
-      expect(deps.session.getState().cities.target.hp).toBe(1);
-      expect(deps.session.getState().civilizations.player.strategicArsenal).toBe(0);
-      expect(deps.session.getState().civilizations.player.diplomacy.relationships['ai-1']).toBe(-60);
+      expect(fixtureValue(deps.session.getState().cities.target).hp).toBe(1);
+      expect(fixtureValue(deps.session.getState().civilizations.player).strategicArsenal).toBe(0);
+      expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.relationships['ai-1']).toBe(-60);
       expect(deps.showNotification).toHaveBeenCalledWith('Strategic strike launched.', 'warning');
     });
   });
@@ -700,7 +701,7 @@ describe('SelectionController', () => {
       const state = makeFixture();
       placePlayerUnit(state, 'spy-1', { type: 'spy_informant', position: { q: 0, r: 0 } });
       state.espionage = { player: createEspionageCivState() };
-      state.espionage.player.spies['spy-1'] = {
+      fixtureValue(state.espionage.player).spies['spy-1'] = {
         id: 'spy-1', owner: 'player', name: 'Agent', unitType: 'spy_informant',
         targetCivId: null, targetCityId: null, position: null,
         status: 'idle', experience: 0, currentMission: null,
@@ -717,8 +718,8 @@ describe('SelectionController', () => {
       findButtonByText(panel, 'As Warrior').click();
 
       const updated = deps.session.getState();
-      expect(updated.espionage!.player.spies['spy-1'].disguiseAs).toBe('warrior');
-      expect(updated.units['spy-1'].hasActed).toBe(true);
+      expect(fixtureValue(fixtureValue(updated.espionage!.player).spies['spy-1']).disguiseAs).toBe('warrior');
+      expect(fixtureValue(updated.units['spy-1']).hasActed).toBe(true);
       expect(listener).toHaveBeenCalled();
     });
   });
@@ -728,24 +729,24 @@ describe('SelectionController', () => {
       const found = tryUntilInfiltrate('spy_informant', (state, uid) => state.units[uid] === undefined);
       expect(found).not.toBeNull();
       const state = found!.deps.session.getState();
-      expect(state.civilizations.player.units).not.toContain(found!.uid);
-      expect(state.espionage!.player.spies[found!.uid].status).toBe('stationed');
+      expect(fixtureValue(state.civilizations.player).units).not.toContain(found!.uid);
+      expect(fixtureValue(fixtureValue(state.espionage!.player).spies[found!.uid]).status).toBe('stationed');
     });
 
     it('era-1 scout infiltration embeds the spy off the map like every other type (#1693)', () => {
       const found = tryUntilInfiltrate(
         'spy_scout',
         (state, uid) => state.units[uid] === undefined
-          && state.espionage!.player.spies[uid]?.status === 'stationed',
+          && fixtureValue(state.espionage!.player).spies[uid]?.status === 'stationed',
       );
       expect(found).not.toBeNull();
       const state = found!.deps.session.getState();
-      expect(state.civilizations.player.units).not.toContain(found!.uid);
-      expect(state.espionage!.player.spies[found!.uid].infiltrationCityId).toBe('enemy-city');
+      expect(fixtureValue(state.civilizations.player).units).not.toContain(found!.uid);
+      expect(fixtureValue(fixtureValue(state.espionage!.player).spies[found!.uid]).infiltrationCityId).toBe('enemy-city');
     });
 
     it('a caught spy is removed from the map (caught branch)', () => {
-      const found = tryUntilInfiltrate('spy_scout', (state, uid) => state.espionage!.player.spies[uid]?.status === 'captured');
+      const found = tryUntilInfiltrate('spy_scout', (state, uid) => fixtureValue(state.espionage!.player).spies[uid]?.status === 'captured');
       expect(found).not.toBeNull();
       expect(found!.deps.session.getState().units[found!.uid]).toBeUndefined();
     });
@@ -754,7 +755,7 @@ describe('SelectionController', () => {
       let capturedUnitAtEmitTime: unknown;
       const found = tryUntilInfiltrate(
         'spy_scout',
-        (state, uid) => state.espionage!.player.spies[uid]?.status === 'captured',
+        (state, uid) => fixtureValue(state.espionage!.player).spies[uid]?.status === 'captured',
         deps => {
           deps.bus.on('espionage:spy-caught-infiltrating', ({ spyId }) => {
             // A synchronous listener firing before session.commit() would still see the unit on the map.
@@ -769,10 +770,10 @@ describe('SelectionController', () => {
     it('a failed-but-not-caught attempt marks the unit acted and keeps it on the map (default branch)', () => {
       const found = tryUntilInfiltrate(
         'spy_scout',
-        (state, uid) => state.units[uid] !== undefined && state.espionage!.player.spies[uid]?.status === 'cooldown',
+        (state, uid) => state.units[uid] !== undefined && fixtureValue(state.espionage!.player).spies[uid]?.status === 'cooldown',
       );
       expect(found).not.toBeNull();
-      expect(found!.deps.session.getState().units[found!.uid].hasActed).toBe(true);
+      expect(fixtureValue(found!.deps.session.getState().units[found!.uid]).hasActed).toBe(true);
     });
   });
 
@@ -791,13 +792,13 @@ describe('SelectionController', () => {
     it('a failed, uncaught spy lies low where it stands, outside the city', () => {
       const found = tryUntilInfiltrate(
         'spy_scout',
-        (state, uid) => state.units[uid] !== undefined && state.espionage!.player.spies[uid]?.status === 'cooldown',
+        (state, uid) => state.units[uid] !== undefined && fixtureValue(state.espionage!.player).spies[uid]?.status === 'cooldown',
         landAroundCity,
       );
       expect(found).not.toBeNull();
       const state = found!.deps.session.getState();
-      expect(state.units[found!.uid].position).toEqual(SPY_POST);
-      expect(state.units[found!.uid].hasActed).toBe(true);
+      expect(fixtureValue(state.units[found!.uid]).position).toEqual(SPY_POST);
+      expect(fixtureValue(state.units[found!.uid]).hasActed).toBe(true);
       // The enemy can still train in its own city without a mixed-owner stack.
       const trained = completeUnitProduction(state, { civId: 'ai-1', cityId: 'enemy-city', unitType: 'warrior' });
       expect(trained.ok).toBe(true);
@@ -810,7 +811,7 @@ describe('SelectionController', () => {
       state.cities['enemy-city'] = { ...template, id: 'enemy-city', owner: 'ai-1', position: { q: 0, r: 0 } };
       placePlayerUnit(state, 'far-spy', { type: 'spy_scout', position: { q: 3, r: 0 } });
       state.espionage = { player: createEspionageCivState() };
-      state.espionage.player.spies['far-spy'] = {
+      fixtureValue(state.espionage.player).spies['far-spy'] = {
         id: 'far-spy', owner: 'player', name: 'Agent', unitType: 'spy_scout',
         targetCivId: null, targetCityId: null, position: null,
         status: 'idle', experience: 0, currentMission: null,
@@ -826,11 +827,11 @@ describe('SelectionController', () => {
     it('era-1 scout success still reveals the land around the city (#1693 regression)', () => {
       const found = tryUntilInfiltrate(
         'spy_scout',
-        (state, uid) => state.units[uid] === undefined && state.espionage!.player.spies[uid]?.status === 'stationed',
+        (state, uid) => state.units[uid] === undefined && fixtureValue(state.espionage!.player).spies[uid]?.status === 'stationed',
         landAroundCity,
       );
       expect(found).not.toBeNull();
-      const visibility = found!.deps.session.getState().civilizations.player.visibility.tiles;
+      const visibility = fixtureValue(found!.deps.session.getState().civilizations.player).visibility.tiles;
       expect(visibility['0,0']).toBe('visible');
       expect(visibility['0,2']).toBe('visible');
     });
@@ -841,10 +842,10 @@ describe('SelectionController', () => {
       const state = makeFixture();
       const template = Object.values(state.cities)[0]!;
       state.cities['friendly-city'] = { ...template, id: 'friendly-city', owner: 'player', position: { q: 0, r: 0 } };
-      state.civilizations.player.cities = ['friendly-city'];
+      fixtureValue(state.civilizations.player).cities = ['friendly-city'];
       placePlayerUnit(state, 'spy-1', { type: 'spy_scout', position: { q: 0, r: 0 } });
       state.espionage = { player: createEspionageCivState() };
-      state.espionage.player.spies['spy-1'] = {
+      fixtureValue(state.espionage.player).spies['spy-1'] = {
         id: 'spy-1', owner: 'player', name: 'Agent', unitType: 'spy_scout',
         targetCivId: null, targetCityId: null, position: null,
         status: 'idle', experience: 0, currentMission: null,
@@ -862,16 +863,16 @@ describe('SelectionController', () => {
 
       const updated = deps.session.getState();
       expect(updated.units['spy-1']).toBeUndefined();
-      expect(updated.civilizations.player.units).not.toContain('spy-1');
-      expect(updated.espionage!.player.spies['spy-1'].status).toBe('embedded');
+      expect(fixtureValue(updated.civilizations.player).units).not.toContain('spy-1');
+      expect(fixtureValue(fixtureValue(updated.espionage!.player).spies['spy-1']).status).toBe('embedded');
       expect(listener).toHaveBeenCalled();
     });
 
     it('omits distant full transports from the land unit action list while keeping adjacent full transports disabled (#1941)', () => {
       const state = makeFixture();
-      state.map.tiles['0,0'] = { ...state.map.tiles['0,0'], terrain: 'grassland', owner: 'player' };
-      state.map.tiles['1,0'] = { ...state.map.tiles['1,0'], terrain: 'coast', owner: null };
-      state.map.tiles['9,9'] = { ...state.map.tiles['9,9'], terrain: 'ocean', owner: null };
+      state.map.tiles['0,0'] = { ...fixtureValue(state.map.tiles['0,0']), terrain: 'grassland', owner: 'player' };
+      state.map.tiles['1,0'] = { ...fixtureValue(state.map.tiles['1,0']), terrain: 'coast', owner: null };
+      state.map.tiles['9,9'] = { ...fixtureValue(state.map.tiles['9,9']), terrain: 'ocean', owner: null };
       placePlayerUnit(state, 'warrior-1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
       // Distant full transport across the map — must NOT appear
       placePlayerUnit(state, 'far-cargo', { type: 'cavalry', position: { q: 9, r: 9 }, transportId: 'far-galleon' });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import {
   applyAIFuelConservation,
@@ -80,7 +81,7 @@ function setupState(
   cityIds = ['city-a'],
 ): GameState {
   const state = createNewGame(undefined, `ai-production-${cityIds.join('-')}`, 'small');
-  const civ = state.civilizations['ai-1'];
+  const civ = fixtureValue(state.civilizations['ai-1']);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   for (const [index, cityId] of cityIds.entries()) {
@@ -137,8 +138,8 @@ function grantStock(state: GameState, resource: ResourceType, amount = 10): void
 
 function makeCoastal(state: GameState, cityId = 'city-a'): void {
   const city = state.cities[cityId];
-  const neighbor = hexNeighbors(city.position)[0];
-  const key = hexKey(neighbor);
+  const neighbor = hexNeighbors(fixtureValue(city).position)[0];
+  const key = hexKey(fixtureValue(neighbor));
   if (state.map.tiles[key]) state.map.tiles[key].terrain = 'coast';
 }
 
@@ -301,7 +302,7 @@ describe('AI strategic production', () => {
       owner: 'player',
       buildings: ['anti_air_battery', 'radar_station'],
     };
-    state.civilizations.player.cities = ['rival-city'];
+    fixtureValue(state.civilizations.player).cities = ['rival-city'];
 
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
       .some(candidate => candidate.itemId === 'sam_site')).toBe(false);
@@ -312,11 +313,11 @@ describe('AI strategic production', () => {
     const city = state.cities['city-a']!;
     city.buildings = ['anti_air_battery', 'radar_station'];
     state.civilizations['ai-1']!.diplomacy.atWarWith = ['player'];
-    state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
     const bomber = createUnit('bomber', 'player', city.position, state.idCounters);
     bomber.id = 'visible-hostile-bomber';
     state.units[bomber.id] = bomber;
-    state.civilizations.player.units.push(bomber.id);
+    fixtureValue(state.civilizations.player).units.push(bomber.id);
     state.civilizations['ai-1']!.visibility.tiles[hexKey(bomber.position)] = 'visible';
 
     const visibleThreat = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
@@ -340,14 +341,14 @@ describe('AI strategic production', () => {
     state.civilizations['ai-1']!.visibility.lastSeen = {
       [hexKey(observed)]: {
         coord: { ...observed },
-        terrain: tile.terrain,
-        elevation: tile.elevation,
-        resource: tile.resource,
-        improvement: tile.improvement,
-        improvementTurnsLeft: tile.improvementTurnsLeft,
-        owner: tile.owner,
-        hasRiver: tile.hasRiver,
-        wonder: tile.wonder,
+        terrain: fixtureValue(tile).terrain,
+        elevation: fixtureValue(tile).elevation,
+        resource: fixtureValue(tile).resource,
+        improvement: fixtureValue(tile).improvement,
+        improvementTurnsLeft: fixtureValue(tile).improvementTurnsLeft,
+        owner: fixtureValue(tile).owner,
+        hasRiver: fixtureValue(tile).hasRiver,
+        wonder: fixtureValue(tile).wonder,
         observedTurn: state.turn,
         source: 'observed',
         units: [{ id: 'rival-sub', type: 'submarine', owner: 'player', healthBand: 'healthy' }],
@@ -376,14 +377,14 @@ describe('AI strategic production', () => {
     state.civilizations['ai-1']!.visibility.lastSeen = {
       [hexKey(observed)]: {
         coord: { ...observed },
-        terrain: tile.terrain,
-        elevation: tile.elevation,
-        resource: tile.resource,
-        improvement: tile.improvement,
-        improvementTurnsLeft: tile.improvementTurnsLeft,
-        owner: tile.owner,
-        hasRiver: tile.hasRiver,
-        wonder: tile.wonder,
+        terrain: fixtureValue(tile).terrain,
+        elevation: fixtureValue(tile).elevation,
+        resource: fixtureValue(tile).resource,
+        improvement: fixtureValue(tile).improvement,
+        improvementTurnsLeft: fixtureValue(tile).improvementTurnsLeft,
+        owner: fixtureValue(tile).owner,
+        hasRiver: fixtureValue(tile).hasRiver,
+        wonder: fixtureValue(tile).wonder,
         observedTurn: state.turn,
         source: 'observed',
         units: [{ id: 'rival-sub', type: 'submarine', owner: 'player', healthBand: 'healthy' }],
@@ -423,7 +424,7 @@ describe('AI strategic production', () => {
       state, 'ai-1', 'city-a', [demand('mobile')], aggressive,
     ).find(candidate => candidate.itemId === 'cuirassier');
 
-    state.cities['city-a'].buildings = ['cavalry-academy'];
+    fixtureValue(state.cities['city-a']).buildings = ['cavalry-academy'];
     const discounted = generateAIProductionCandidates(
       state, 'ai-1', 'city-a', [demand('mobile')], aggressive,
     ).find(candidate => candidate.itemId === 'cuirassier');
@@ -452,7 +453,7 @@ describe('AI strategic production', () => {
 
   it('prioritizes a defensive espionage building only for a live detected city threat', () => {
     const state = setupState(['cold-war-networks', 'writing']);
-    state.cities['city-a'].buildings = Object.keys(BUILDINGS)
+    fixtureValue(state.cities['city-a']).buildings = Object.keys(BUILDINGS)
       .filter(id => id !== 'security-bureau' && id !== 'library');
     state.espionage = {
       ...state.espionage,
@@ -471,19 +472,19 @@ describe('AI strategic production', () => {
     const library = candidates.find(candidate => candidate.itemId === 'library')!;
     expect(security.defensiveEspionageScore).toBe(40);
     expect(security.score).toBeGreaterThan(library.score);
-    expect(applyAIProduction(state, 'ai-1', [], aggressive).cities['city-a'].productionQueue)
+    expect(fixtureValue(applyAIProduction(state, 'ai-1', [], aggressive).cities['city-a']).productionQueue)
       .toEqual(['security-bureau']);
 
     const withoutThreat = { ...state, espionage: { ...state.espionage, 'ai-1': createEspionageCivState() } };
     const noThreatCandidates = generateAIProductionCandidates(withoutThreat, 'ai-1', 'city-a', [], aggressive);
     expect(noThreatCandidates.find(candidate => candidate.itemId === 'security-bureau')!.defensiveEspionageScore).toBe(0);
-    expect(applyAIProduction(withoutThreat, 'ai-1', [], aggressive).cities['city-a'].productionQueue)
+    expect(fixtureValue(applyAIProduction(withoutThreat, 'ai-1', [], aggressive).cities['city-a']).productionQueue)
       .toEqual(['library']);
   });
 
   it('#1335: the scoped counter-intelligence building is valued through the same generic defensive-espionage score', () => {
     const state = setupState(['internet']);
-    state.cities['city-a'].buildings = Object.keys(BUILDINGS)
+    fixtureValue(state.cities['city-a']).buildings = Object.keys(BUILDINGS)
       .filter(id => id !== 'cyber_defense_center');
     state.espionage = {
       ...state.espionage,
@@ -509,18 +510,18 @@ describe('AI strategic production', () => {
 
     const result = applyAIProduction(state, 'ai-1', [demand('siege')], aggressive);
 
-    expect(result.cities['city-a'].productionQueue).toEqual(['catapult']);
+    expect(fixtureValue(result.cities['city-a']).productionQueue).toEqual(['catapult']);
   });
 
   it('preserves a non-empty city queue byte-for-byte', () => {
     const state = setupState(['gathering', 'siege-warfare']);
     grantResources(state, ['stone']);
-    state.cities['city-a'].productionQueue = ['library', 'warrior'];
-    const before = structuredClone(state.cities['city-a'].productionQueue);
+    fixtureValue(state.cities['city-a']).productionQueue = ['library', 'warrior'];
+    const before = structuredClone(fixtureValue(state.cities['city-a']).productionQueue);
 
     const result = applyAIProduction(state, 'ai-1', [demand('siege')], aggressive);
 
-    expect(result.cities['city-a'].productionQueue).toEqual(before);
+    expect(fixtureValue(result.cities['city-a']).productionQueue).toEqual(before);
   });
 
   it('fills one missing siege slot only once across two idle cities', () => {
@@ -552,7 +553,7 @@ describe('AI strategic production', () => {
     try {
       // Frozen: reusing results is only exact while nothing writes to the state they were computed from.
       const result = applyAIProduction(deepFreeze(state), 'ai-1', [demand('siege')], aggressive);
-      const queued = ['city-a', 'city-b', 'city-c'].filter(id => result.cities[id].productionQueue.length > 0);
+      const queued = ['city-a', 'city-b', 'city-c'].filter(id => fixtureValue(result.cities[id]).productionQueue.length > 0);
       expect(queued).toHaveLength(3);
       // The ranking pass scores all three cities against one state (one baseline). The first city filled takes
       // its ranking choice unchanged (no scoring), and each later city scores the state the previous enqueue
@@ -621,7 +622,7 @@ describe('AI strategic production', () => {
       demand('frontline', 1, 700, ['defense-overflow:city-a']),
     ], aggressive);
 
-    expect(result.cities['city-a'].productionQueue[0]).toBe('warrior');
+    expect(fixtureValue(result.cities['city-a']).productionQueue[0]).toBe('warrior');
   });
 
   it('builds a transport for an explicit transport demand alone (#1066 amphibious routing)', () => {
@@ -661,7 +662,7 @@ describe('AI strategic production', () => {
 
   it('uses city production ETA in candidate ranking', () => {
     const state = setupState([], ['city-a', 'city-b']);
-    state.cities['city-b'].buildings = ['workshop'];
+    fixtureValue(state.cities['city-b']).buildings = ['workshop'];
 
     const slow = generateAIProductionCandidates(
       state,
@@ -688,18 +689,18 @@ describe('AI strategic production', () => {
       s, 'ai-1', 'city-a', [demand('frontline')], aggressive,
     ).find(candidate => candidate.itemId === 'warrior')!.productionTurns;
 
-    state.cities['city-a'].productionQueue = [];
-    state.cities['city-a'].productionProgress = 0;
+    fixtureValue(state.cities['city-a']).productionQueue = [];
+    fixtureValue(state.cities['city-a']).productionProgress = 0;
     const fromNothing = etaFor(state);
 
     const carried = structuredClone(state);
-    carried.cities['city-a'].productionProgress = 1000; // more than any warrior costs
+    fixtureValue(carried.cities['city-a']).productionProgress = 1000; // more than any warrior costs
     expect(etaFor(carried)).toBe(1);
     expect(fromNothing).toBeGreaterThanOrEqual(1);
 
     // With something already queued the candidate would not inherit the stored progress, so it is not counted.
     const queued = structuredClone(carried);
-    queued.cities['city-a'].productionQueue = ['shrine']; // a building, so the demand is still open
+    fixtureValue(queued.cities['city-a']).productionQueue = ['shrine']; // a building, so the demand is still open
     expect(etaFor(queued)).toBe(fromNothing);
   });
 
@@ -707,21 +708,21 @@ describe('AI strategic production', () => {
     const state = matureCityState();
     const city = state.cities['city-a'];
     const demands = [demand('worker', 1, 40, ['worker-infrastructure'])];
-    const price = (id: string) => getProductionCostForCivItem(state, 'ai-1', city.id, id);
+    const price = (id: string) => getProductionCostForCivItem(state, 'ai-1', fixtureValue(city).id, id);
     const workerCost = price('worker');
-    expect(city.productionProgress - workerCost).toBeGreaterThan(30);
-    const useful = generateAIProductionCandidates(state, 'ai-1', city.id, [], expansionist)
+    expect(fixtureValue(city).productionProgress - workerCost).toBeGreaterThan(30);
+    const useful = generateAIProductionCandidates(state, 'ai-1', fixtureValue(city).id, [], expansionist)
       .filter(candidate => candidate.kind === 'building' && candidate.fundableNow
-        && candidate.score > 0 && price(candidate.itemId) >= city.productionProgress);
+        && candidate.score > 0 && price(candidate.itemId) >= fixtureValue(city).productionProgress);
     expect(useful.length).toBeGreaterThan(0);
 
     const result = applyAIProduction(state, 'ai-1', demands, expansionist);
-    expect(useful.map(candidate => candidate.itemId)).toContain(result.cities['city-a'].productionQueue[0]);
+    expect(useful.map(candidate => candidate.itemId)).toContain(fixtureValue(result.cities['city-a']).productionQueue[0]);
   });
 
   it('estimates a proposed build using the output available after idle conversion goes dormant', () => {
     const state = matureCityState();
-    const city = state.cities['city-a'];
+    const city = fixtureValue(state.cities['city-a']);
     city.productionProgress = 0;
     const workerETA = () => generateAIProductionCandidates(state, 'ai-1', city.id, [demand('worker')], expansionist)
       .find(candidate => candidate.itemId === 'worker')!.productionTurns;
@@ -735,14 +736,14 @@ describe('AI strategic production', () => {
   it('keeps routine worker demand ahead in a small city and when stored progress fits the cap', () => {
     const demands = [demand('worker', 1, 40, ['worker-infrastructure'])];
     const small = setupState();
-    expect(applyAIProduction(small, 'ai-1', demands, expansionist).cities['city-a'].productionQueue).toEqual(['worker']);
+    expect(fixtureValue(applyAIProduction(small, 'ai-1', demands, expansionist).cities['city-a']).productionQueue).toEqual(['worker']);
 
     const mature = matureCityState();
     const city = mature.cities['city-a'];
-    const workerCost = getProductionCostForCivItem(mature, 'ai-1', city.id, 'worker');
+    const workerCost = getProductionCostForCivItem(mature, 'ai-1', fixtureValue(city).id, 'worker');
     for (const progress of [0, workerCost]) {
-      city.productionProgress = progress;
-      expect(applyAIProduction(mature, 'ai-1', demands, expansionist).cities[city.id].productionQueue).toEqual(['worker']);
+      fixtureValue(city).productionProgress = progress;
+      expect(fixtureValue(applyAIProduction(mature, 'ai-1', demands, expansionist).cities[fixtureValue(city).id]).productionQueue).toEqual(['worker']);
     }
   });
 
@@ -760,27 +761,27 @@ describe('AI strategic production', () => {
     expect(defenders.length).toBeGreaterThan(0);
     expect(defenders.some(candidate => candidate.roles.includes('frontline'))).toBe(false);
     const result = applyAIProduction(state, 'ai-1', demands, aggressive);
-    expect(defenders.map(candidate => candidate.itemId)).toContain(result.cities['city-a'].productionQueue[0]);
+    expect(defenders.map(candidate => candidate.itemId)).toContain(fixtureValue(result.cities['city-a']).productionQueue[0]);
   });
 
   it('uses a needed cheap worker when the only larger option lacks its hard recipe', () => {
     const state = matureCityState();
     const city = state.cities['city-a'];
-    state.civilizations['ai-1'].techState.completed.push('nuclear-weapons', 'nuclear-physics');
-    state.builtNationalProjects = { 'ai-1:manhattan_project': { civId: 'ai-1', cityId: city.id, eraBuilt: 10 } };
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations['ai-1']).techState.completed.push('nuclear-weapons', 'nuclear-physics');
+    state.builtNationalProjects = { 'ai-1:manhattan_project': { civId: 'ai-1', cityId: fixtureValue(city).id, eraBuilt: 10 } };
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     grantResources(state, ['uranium']);
-    city.buildings = Object.keys(BUILDINGS).filter(id => id !== 'warhead');
+    fixtureValue(city).buildings = Object.keys(BUILDINGS).filter(id => id !== 'warhead');
     const demands = [demand('worker', 1, 40, ['worker-infrastructure'])];
-    const candidates = generateAIProductionCandidates(state, 'ai-1', city.id, demands, aggressive);
+    const candidates = generateAIProductionCandidates(state, 'ai-1', fixtureValue(city).id, demands, aggressive);
     expect(candidates.find(candidate => candidate.itemId === 'warhead')).toMatchObject({ fundableNow: false });
     expect(candidates.filter(candidate => candidate.fundableNow).map(candidate => candidate.itemId)).toEqual(['worker']);
-    expect(applyAIProduction(state, 'ai-1', demands, aggressive).cities[city.id].productionQueue).toEqual(['worker']);
+    expect(fixtureValue(applyAIProduction(state, 'ai-1', demands, aggressive).cities[fixtureValue(city).id]).productionQueue).toEqual(['worker']);
   });
 
   it('uses idle conversion when its only legal build is an unneeded repeatable item', () => {
     const state = setupState(['nuclear-weapons', 'nuclear-physics']);
-    const city = state.cities['city-a'];
+    const city = fixtureValue(state.cities['city-a']);
     city.buildings = Object.keys(BUILDINGS).filter(id => id !== 'warhead');
     state.builtNationalProjects = { 'ai-1:manhattan_project': { civId: 'ai-1', cityId: city.id, eraBuilt: 10 } };
     grantResources(state, ['uranium']);
@@ -789,14 +790,14 @@ describe('AI strategic production', () => {
       .toMatchObject([{ itemId: 'warhead', fundableNow: true }]);
 
     const result = applyAIProductionWithReport(state, 'ai-1', [], aggressive);
-    expect(result.state.cities[city.id].productionQueue).toEqual([]);
-    expect(result.report.converted[city.id]).toBe(result.state.cities[city.id].idleProduction);
+    expect(fixtureValue(result.state.cities[city.id]).productionQueue).toEqual([]);
+    expect(result.report.converted[city.id]).toBe(fixtureValue(result.state.cities[city.id]).idleProduction);
     expect(result.report.converted[city.id]).toMatch(/^(gold|science)$/);
   });
 
   it('banks carried progress for future work when a developed city has only a low-value build', () => {
     const state = matureCityState();
-    const city = state.cities['city-a'];
+    const city = fixtureValue(state.cities['city-a']);
     city.buildings = Object.keys(BUILDINGS).filter(id => id !== 'barracks');
     const candidates = generateAIProductionCandidates(state, 'ai-1', city.id, [], expansionist);
     expect(candidates.filter(candidate => candidate.fundableNow).map(candidate => candidate.itemId)).toEqual(['barracks']);
@@ -804,14 +805,14 @@ describe('AI strategic production', () => {
       .toBeGreaterThan(city.productionProgress / 2);
 
     const next = applyAIProduction(state, 'ai-1', [], expansionist);
-    expect(next.cities[city.id].productionQueue).toEqual([]);
-    expect(next.cities[city.id].idleProduction).toBe('science');
-    expect(next.cities[city.id].productionProgress).toBe(city.productionProgress);
+    expect(fixtureValue(next.cities[city.id]).productionQueue).toEqual([]);
+    expect(fixtureValue(next.cities[city.id]).idleProduction).toBe('science');
+    expect(fixtureValue(next.cities[city.id]).productionProgress).toBe(city.productionProgress);
   });
 
   it('does not duplicate unique recon or detection support without visible demand', () => {
     const state = setupState(['balloon-corps', 'lookouts']);
-    state.cities['city-a'].productionQueue = ['observation_balloon'];
+    fixtureValue(state.cities['city-a']).productionQueue = ['observation_balloon'];
 
     const candidates = generateAIProductionCandidates(
       state,
@@ -829,18 +830,18 @@ describe('AI strategic production', () => {
     const state = setupState(['gathering', 'siege-warfare'], ['city-a', 'city-b']);
     grantResources(state, ['stone']);
     grantStock(state, 'stone');
-    state.cities['city-a'].productionQueue = ['catapult'];
+    fixtureValue(state.cities['city-a']).productionQueue = ['catapult'];
 
     const result = applyAIProduction(state, 'ai-1', [demand('siege')], aggressive);
 
-    expect(result.cities['city-a'].productionQueue).toEqual(['catapult']);
-    expect(result.cities['city-b'].productionQueue).not.toContain('catapult');
+    expect(fixtureValue(result.cities['city-a']).productionQueue).toEqual(['catapult']);
+    expect(fixtureValue(result.cities['city-b']).productionQueue).not.toContain('catapult');
   });
 
   it('generates every currently trainable catalog unit including era-12 units', () => {
     const state = setupState(TECH_TREE.map(tech => tech.id));
     makeCoastal(state);
-    state.cities['city-a'].buildings.push('stealth_airbase');
+    fixtureValue(state.cities['city-a']).buildings.push('stealth_airbase');
     grantResources(
       state,
       RESOURCE_DEFINITIONS.map(definition => definition.id as ResourceType),
@@ -875,10 +876,10 @@ describe('AI strategic production', () => {
     const generated = new Set(candidates.filter(candidate => candidate.kind === 'unit').map(candidate => candidate.itemId));
 
     const currentlyTrainable = getTrainableUnitsForCity(
-      state.cities['city-a'],
-      state.civilizations['ai-1'].techState.completed,
+      fixtureValue(state.cities['city-a']),
+      fixtureValue(state.civilizations['ai-1']).techState.completed,
       state.map,
-      state.civilizations['ai-1'].civType,
+      fixtureValue(state.civilizations['ai-1']).civType,
       new Set(RESOURCE_DEFINITIONS.map(definition => definition.id as ResourceType)),
     );
     for (const unit of currentlyTrainable) {
@@ -903,7 +904,7 @@ describe('AI strategic production', () => {
       .toEqual(expect.arrayContaining(['cyber_unit', 'propagandist', 'spy_hacker']));
     expect(candidateUnits(procurement)).toEqual(['spy_hacker']);
 
-    state.cities['city-b'].productionQueue = ['propagandist'];
+    fixtureValue(state.cities['city-b']).productionQueue = ['propagandist'];
     expect(candidateUnits(procurement)).toEqual(['spy_hacker']);
   });
 
@@ -937,16 +938,16 @@ describe('AI strategic production', () => {
         .map(candidate => candidate.itemId),
     );
     const available = getAvailableBuildings(
-      state.cities['city-a'],
-      state.civilizations['ai-1'].techState.completed,
+      fixtureValue(state.cities['city-a']),
+      fixtureValue(state.civilizations['ai-1']).techState.completed,
       state.map,
       new Set(RESOURCE_DEFINITIONS.map(definition => definition.id as ResourceType)),
-      resolveCivilizationEra(state.civilizations['ai-1'].techState.completed),
+      resolveCivilizationEra(fixtureValue(state.civilizations['ai-1']).techState.completed),
       getReservedNationalProjectKeys(state, 'ai-1'),
       'ai-1',
       {
         hasManhattanProject: hasManhattanProject(state, 'ai-1'),
-        atCapacity: getStrategicArsenal(state.civilizations['ai-1']) >= getStrategicArsenalCapacity(state, 'ai-1'),
+        atCapacity: getStrategicArsenal(fixtureValue(state.civilizations['ai-1'])) >= getStrategicArsenalCapacity(state, 'ai-1'),
       },
       getCapitalCityId(state, 'ai-1'),
     );
@@ -958,7 +959,7 @@ describe('AI strategic production', () => {
 
   it('offers Bunker to an AI city with Walls and Reinforced Concrete through the shared building catalog', () => {
     const state = setupState(['reinforced-concrete']);
-    state.cities['city-a'].buildings = ['walls'];
+    fixtureValue(state.cities['city-a']).buildings = ['walls'];
 
     const candidates = generateAIProductionCandidates(
       state,
@@ -992,15 +993,15 @@ describe('AI strategic production', () => {
     state.era = 1;
     // Both cities hold every other building (~200+ advanced buildings), so keep treasury
     // unstrained so production isn't paused before testing unique-project deduplication.
-    state.civilizations['ai-1'].gold = 2000;
+    fixtureValue(state.civilizations['ai-1']).gold = 2000;
     const allOtherBuildings = Object.keys(BUILDINGS)
       .filter(buildingId => buildingId !== 'communal_stores');
-    state.cities['city-a'].buildings = [...allOtherBuildings];
-    state.cities['city-b'].buildings = [...allOtherBuildings];
+    fixtureValue(state.cities['city-a']).buildings = [...allOtherBuildings];
+    fixtureValue(state.cities['city-b']).buildings = [...allOtherBuildings];
 
     const result = applyAIProduction(state, 'ai-1', [], aggressive);
     const queued = ['city-a', 'city-b']
-      .flatMap(cityId => result.cities[cityId].productionQueue)
+      .flatMap(cityId => fixtureValue(result.cities[cityId]).productionQueue)
       .filter(itemId => itemId === 'communal_stores');
 
     expect(queued).toHaveLength(1);
@@ -1010,14 +1011,14 @@ describe('AI strategic production', () => {
     const state = setupState(['gathering', 'siege-warfare']);
     grantResources(state, ['stone']);
     state.units = {};
-    state.civilizations['ai-1'].units = [];
+    fixtureValue(state.civilizations['ai-1']).units = [];
 
     const result = applyAIProduction(state, 'ai-1', [
       demand('siege', 1, 900),
       demand('capture', 1, 100),
     ], aggressive);
 
-    expect(result.cities['city-a'].productionQueue[0]).toBe('warrior');
+    expect(fixtureValue(result.cities['city-a']).productionQueue[0]).toBe('warrior');
   });
 
   it('lets personality affect a real tie and uses stable IDs for equal scores', () => {
@@ -1038,8 +1039,8 @@ describe('AI strategic production', () => {
       expansionist,
     );
 
-    expect(aggressiveCandidates[0].itemId).toBe('warrior');
-    expect(expansionCandidates[0].itemId).toBe('settler');
+    expect(fixtureValue(aggressiveCandidates[0]).itemId).toBe('warrior');
+    expect(fixtureValue(expansionCandidates[0]).itemId).toBe('settler');
     const equal = aggressiveCandidates
       .filter(candidate => candidate.itemId === 'settler' || candidate.itemId === 'warrior')
       .map(candidate => ({ ...candidate, score: 10 }))
@@ -1105,18 +1106,18 @@ describe('#919 MR2 — AI values unrest relief (Courthouse)', () => {
     const civ = state.civilizations['ai-1'];
     // A flat map: on the 30-wide small map, q 30 wraps onto the capital's own column.
     state.map = { ...state.map, wrapsHorizontally: false };
-    state.cities['cap'].position = { q: 0, r: 0 };
-    state.cities['cap'].buildings = [];
-    state.cities['city-a'].position = opts.far ? { q: 30, r: 0 } : { q: 1, r: 0 };
-    state.cities['city-a'].buildings = [];
-    state.cities['city-a'].population = 6;
+    fixtureValue(state.cities['cap']).position = { q: 0, r: 0 };
+    fixtureValue(state.cities['cap']).buildings = [];
+    fixtureValue(state.cities['city-a']).position = opts.far ? { q: 30, r: 0 } : { q: 1, r: 0 };
+    fixtureValue(state.cities['city-a']).buildings = [];
+    fixtureValue(state.cities['city-a']).population = 6;
     for (let i = 3; i <= 12; i++) {
-      const clone = { ...state.cities['city-a'], id: `c${i}`, position: { q: i, r: 6 }, buildings: [] as string[] };
+      const clone = { ...fixtureValue(state.cities['city-a']), id: `c${i}`, position: { q: i, r: 6 }, buildings: [] as string[] };
       state.cities[`c${i}`] = clone;
-      civ.cities.push(`c${i}`);
+      fixtureValue(civ).cities.push(`c${i}`);
     }
-    civ.diplomacy.atWarWith = Array.from({ length: opts.warCount }, (_, i) => `enemy-${i}`);
-    civ.gold = 5000;
+    fixtureValue(civ).diplomacy.atWarWith = Array.from({ length: opts.warCount }, (_, i) => `enemy-${i}`);
+    fixtureValue(civ).gold = 5000;
     return state;
   }
 
@@ -1164,7 +1165,7 @@ describe('#919 MR2 — AI values unrest relief (Courthouse)', () => {
 
   it('a tall, low-pressure AI city assigns courthouse zero relief score', () => {
     const state = setupState([...era2Techs, 'magistracy'], ['city-a', 'c2', 'c3']);
-    state.cities['city-a'].buildings = [];
+    fixtureValue(state.cities['city-a']).buildings = [];
     // city-a is cities[0] => the capital => distance row 0; only 3 cities => no overextension row.
     expect(computeUnrestPressure('city-a', state, 0)).toBe(0);
 
@@ -1180,12 +1181,12 @@ describe('#919 MR2 — AI values unrest relief (Courthouse)', () => {
     const civ = state.civilizations['ai-1'];
     // A flat map: on the 30-wide small map, q 30 wraps onto the capital's own column.
     state.map = { ...state.map, wrapsHorizontally: false };
-    state.cities.cap.position = { q: 0, r: 0 };
-    state.cities['city-a'].position = { q: 30, r: 0 };
+    fixtureValue(state.cities.cap).position = { q: 0, r: 0 };
+    fixtureValue(state.cities['city-a']).position = { q: 30, r: 0 };
     for (let i = 3; i <= 12; i++) {
-      const clone = { ...state.cities['city-a'], id: `regional-${i}`, position: { q: 24 + i, r: 0 }, buildings: [] as string[] };
+      const clone = { ...fixtureValue(state.cities['city-a']), id: `regional-${i}`, position: { q: 24 + i, r: 0 }, buildings: [] as string[] };
       state.cities[clone.id] = clone;
-      civ.cities.push(clone.id);
+      fixtureValue(civ).cities.push(clone.id);
     }
 
     const regionalCapital = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)
@@ -1203,7 +1204,7 @@ describe('#919 MR2 — AI values unrest relief (Courthouse)', () => {
       const state = setupState([...completed, 'civil-service']);
       state.opponentChallenge = difficulty;
       state.cities['city-a']!.conquestTurn = state.turn;
-      state.civilizations['ai-1'].diplomacy.atWarWith = ['enemy-1', 'enemy-2', 'enemy-3'];
+      fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['enemy-1', 'enemy-2', 'enemy-3'];
 
       const administration = candidate(state, 'military-administration');
 
@@ -1234,7 +1235,7 @@ describe('#591 MR4 — milestone national project AI scoring', () => {
     // closed the gap, not just made the number less negative in isolation.
     const state = setupState(['philosophy', 'iron-forging']);
     state.era = 3;
-    state.civilizations['ai-1'].techState.completed = TECH_TREE
+    fixtureValue(state.civilizations['ai-1']).techState.completed = TECH_TREE
       .filter(tech => tech.era <= 3 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     state.cities['city-a']!.buildings = ['temple'];
@@ -1495,14 +1496,14 @@ describe('AI carrier deck composition nudging (#582)', () => {
     state.civilizations['ai-1']!.visibility.lastSeen = {
       [hexKey(observed)]: {
         coord: { ...observed },
-        terrain: tile.terrain,
-        elevation: tile.elevation,
-        resource: tile.resource,
-        improvement: tile.improvement,
-        improvementTurnsLeft: tile.improvementTurnsLeft,
-        owner: tile.owner,
-        hasRiver: tile.hasRiver,
-        wonder: tile.wonder,
+        terrain: fixtureValue(tile).terrain,
+        elevation: fixtureValue(tile).elevation,
+        resource: fixtureValue(tile).resource,
+        improvement: fixtureValue(tile).improvement,
+        improvementTurnsLeft: fixtureValue(tile).improvementTurnsLeft,
+        owner: fixtureValue(tile).owner,
+        hasRiver: fixtureValue(tile).hasRiver,
+        wonder: fixtureValue(tile).wonder,
         observedTurn: state.turn,
         source: 'observed',
         units: [{ id: 'rival-sub', type: 'submarine', owner: 'player', healthBand: 'healthy' }],
@@ -1538,14 +1539,14 @@ describe('AI carrier deck composition nudging (#582)', () => {
       state.civilizations['ai-1']!.visibility.lastSeen = {
         [hexKey(observed)]: {
           coord: { ...observed },
-          terrain: tile.terrain,
-          elevation: tile.elevation,
-          resource: tile.resource,
-          improvement: tile.improvement,
-          improvementTurnsLeft: tile.improvementTurnsLeft,
-          owner: tile.owner,
-          hasRiver: tile.hasRiver,
-          wonder: tile.wonder,
+          terrain: fixtureValue(tile).terrain,
+          elevation: fixtureValue(tile).elevation,
+          resource: fixtureValue(tile).resource,
+          improvement: fixtureValue(tile).improvement,
+          improvementTurnsLeft: fixtureValue(tile).improvementTurnsLeft,
+          owner: fixtureValue(tile).owner,
+          hasRiver: fixtureValue(tile).hasRiver,
+          wonder: fixtureValue(tile).wonder,
           observedTurn: state.turn,
           source: 'observed',
           units: [{ id: 'rival-sub', type: 'submarine', owner: 'player', healthBand: 'healthy' }],
@@ -1575,7 +1576,7 @@ describe('AI carrier deck composition nudging (#582)', () => {
     // detector, with no visibility.lastSeen entry -- genuinely unscouted.
     const hiddenSub = { ...createUnit('submarine', 'player', { q: 20, r: 20 }, state.idCounters), id: 'unseen-sub' };
     state.units[hiddenSub.id] = hiddenSub;
-    state.civilizations.player.units.push(hiddenSub.id);
+    fixtureValue(state.civilizations.player).units.push(hiddenSub.id);
 
     const candidate = generateAIProductionCandidates(state, 'ai-1', 'city-a', [demand('recon')], aggressive)
       .find(c => c.itemId === 'maritime_patrol_aircraft')!;
@@ -1589,7 +1590,7 @@ describe('#1064 production selection invariants', () => {
     // legitimately has all-negative candidates, and idling is strictly worse --
     // idling is the production-idle finding this work exists to remove.
     const state = createNewGame(undefined, 'production-negative-scores', 'small');
-    const civ = state.civilizations['ai-1'];
+    const civ = fixtureValue(state.civilizations['ai-1']);
     // createNewGame starts every civ cityless (settler + warrior only) -- found one on
     // a real, legally spaced tile before referencing civ.cities[0].
     const startingPosition = civ.units.map(id => state.units[id]).find(Boolean)!.position;
@@ -1610,21 +1611,21 @@ describe('#1064 production selection invariants', () => {
     // yield projection every production candidate is priced against.
     const taken = Object.values(state.cities).map(city => city.position);
     for (const tile of Object.values(state.map.tiles)) {
-      if (civ.cities.length >= 4) break;
+      if (fixtureValue(civ).cities.length >= 4) break;
       if (!isCityCenterTerrain(tile.terrain)) continue;
       if (taken.some(p => cityDistance(tile.coord, p, state.map) < MIN_CITY_CENTER_DISTANCE)) continue;
-      const city = foundCity(civ.id, tile.coord, state.map, state.idCounters);
+      const city = foundCity(fixtureValue(civ).id, tile.coord, state.map, state.idCounters);
       state.cities[city.id] = city;
-      civ.cities.push(city.id);
+      fixtureValue(civ).cities.push(city.id);
       taken.push(tile.coord);
     }
-    for (const cityId of civ.cities) state.cities[cityId]!.productionQueue = [];
+    for (const cityId of fixtureValue(civ).cities) state.cities[cityId]!.productionQueue = [];
 
-    const next = applyAIProduction(state, civ.id, [{
+    const next = applyAIProduction(state, fixtureValue(civ).id, [{
       role: 'settlement', desired: 1, assigned: 0, missing: 1,
       priority: 90, sourcePlanIds: ['objective-readiness'],
     }], aggressive);
-    const settlers = civ.cities
+    const settlers = fixtureValue(civ).cities
       .filter(cityId => next.cities[cityId]?.productionQueue[0] === 'settler');
 
     expect(settlers).toHaveLength(1);
@@ -1700,7 +1701,7 @@ describe('applyAIFuelConservation', () => {
   it('never changes a human civilization\'s choice', () => {
     const state = setupState([]);
     state.cities['city-a']!.buildings.push('factory');
-    state.civilizations['ai-1'].isHuman = true;
+    fixtureValue(state.civilizations['ai-1']).isHuman = true;
     expect(applyAIFuelConservation(state, 'ai-1')).toBe(state);
   });
 });

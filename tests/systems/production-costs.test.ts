@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
   BUILDINGS,
@@ -12,15 +13,15 @@ import { getResourceAdvantageMultiplier } from '@/systems/resource-advantages';
 
 describe('production cost catalog', () => {
   it('keeps the five intrinsic Oil/Uranium inputs hard-gated', () => {
-    expect(BUILDINGS.oil_refinery.resourceRequired).toEqual(['oil']);
-    expect(BUILDINGS.nuclear_power_plant.resourceRequired).toEqual(['uranium']);
-    expect(BUILDINGS.nuclear_arsenal.resourceRequired).toEqual(['uranium']);
-    expect(BUILDINGS.manhattan_project.resourceRequired).toEqual(['uranium']);
+    expect(fixtureValue(BUILDINGS.oil_refinery).resourceRequired).toEqual(['oil']);
+    expect(fixtureValue(BUILDINGS.nuclear_power_plant).resourceRequired).toEqual(['uranium']);
+    expect(fixtureValue(BUILDINGS.nuclear_arsenal).resourceRequired).toEqual(['uranium']);
+    expect(fixtureValue(BUILDINGS.manhattan_project).resourceRequired).toEqual(['uranium']);
     expect(TRAINABLE_UNITS.find(unit => unit.type === 'missile_submarine')?.resourceRequired).toEqual(['uranium']);
   });
 
   it('nuclear_arsenal absorbs the production Manhattan Project can no longer carry (#545)', () => {
-    expect(BUILDINGS.nuclear_arsenal.yields.production).toBe(9);
+    expect(fixtureValue(BUILDINGS.nuclear_arsenal).yields.production).toBe(9);
   });
 
   it('applies generic resource advantages multiplicatively with a 25% cap', () => {
@@ -38,8 +39,8 @@ describe('production cost catalog', () => {
     expect(getProductionCostForItem('horseman', { availableResources: new Set(['ivory']) })).toBe(55);
   });
   it('keeps Herbalist in the Era 1 starter window for a new capital', () => {
-    expect(BUILDINGS.herbalist.productionCost).toBe(16);
-    expect(BUILDINGS.herbalist.pacing?.band).toBe('starter');
+    expect(fixtureValue(BUILDINGS.herbalist).productionCost).toBe(16);
+    expect(fixtureValue(BUILDINGS.herbalist).pacing?.band).toBe('starter');
     expect(getCatalogProductionCost('herbalist', 1)).toBe(16);
   });
 
@@ -86,7 +87,7 @@ describe('production cost catalog', () => {
   });
 
   it('applies vaulted-ceilings -10% to a building', () => {
-    expect(BUILDINGS.observatory.productionCost).toBe(70);
+    expect(fixtureValue(BUILDINGS.observatory).productionCost).toBe(70);
     expect(getProductionCostForItem('observatory', { completedTechs: ['vaulted-ceilings'] })).toBe(63);
     expect(getProductionCostForItem('observatory', { completedTechs: [] })).toBe(70);
   });
@@ -97,7 +98,7 @@ describe('production cost catalog', () => {
   });
 
   it('stacks vaulted-ceilings multiplicatively with the masonry-works walls discount', () => {
-    expect(BUILDINGS.walls.productionCost).toBe(60);
+    expect(fixtureValue(BUILDINGS.walls).productionCost).toBe(60);
     const cost = getProductionCostForItem('walls', {
       city: { buildings: ['masonry-works'] },
       completedTechs: ['vaulted-ceilings'],

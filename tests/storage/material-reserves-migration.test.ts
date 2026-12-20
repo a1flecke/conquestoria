@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -34,11 +35,11 @@ function foundedGame(seed: string): { state: GameState; cityId: string } {
   if (!settler) throw new Error('no settler');
   const city = foundCity('player', settler.position, state.map, {
     nextUnitId: 9000, nextCityId: 9000, nextCampId: 9000, nextQuestId: 9000,
-  }, { civType: state.civilizations.player.civType });
+  }, { civType: fixtureValue(state.civilizations.player).civType });
   state.cities[city.id] = city;
-  state.civilizations.player.cities.push(city.id);
+  fixtureValue(state.civilizations.player).cities.push(city.id);
   delete state.units[settler.id];
-  state.civilizations.player.units = state.civilizations.player.units.filter(id => id !== settler.id);
+  fixtureValue(state.civilizations.player).units = fixtureValue(state.civilizations.player).units.filter(id => id !== settler.id);
   return { state, cityId: city.id };
 }
 
@@ -52,14 +53,14 @@ function asPreActivation(state: GameState): GameState {
 }
 
 function revealIron(state: GameState, civId = 'player'): void {
-  state.civilizations[civId].techState.completed = [
-    ...new Set([...state.civilizations[civId].techState.completed, 'bronze-working']),
+  fixtureValue(state.civilizations[civId]).techState.completed = [
+    ...new Set([...fixtureValue(state.civilizations[civId]).techState.completed, 'bronze-working']),
   ];
 }
 
 function removeAllIron(state: GameState, civId = 'player'): void {
-  for (const cityId of state.civilizations[civId].cities) {
-    for (const coord of state.cities[cityId].ownedTiles) {
+  for (const cityId of fixtureValue(state.civilizations[civId]).cities) {
+    for (const coord of fixtureValue(state.cities[cityId]).ownedTiles) {
       const tile = state.map.tiles[hexKey(coord)];
       if (tile?.resource === 'iron') delete (tile as { resource?: string }).resource;
     }
@@ -67,7 +68,7 @@ function removeAllIron(state: GameState, civId = 'player'): void {
 }
 
 function placeIronSource(state: GameState, cityId: string): void {
-  state.map.tiles[hexKey(state.cities[cityId].position)].resource = 'iron';
+  fixtureValue(state.map.tiles[hexKey(fixtureValue(state.cities[cityId]).position)]).resource = 'iron';
 }
 
 function addPurchasedIronAccess(state: GameState, civId = 'player'): void {
@@ -89,7 +90,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     if (parsed.status !== 'success') throw new Error(`save round trip failed: ${parsed.message}`);
     const reloaded = migrateSaveToCurrent(parsed.state);
     expect(reloaded.materialReservesByCiv).toEqual(created.materialReservesByCiv);
-    expect(reloaded.materialReservesByCiv!.player.lastAccruedTurn).toBe(-1);
+    expect(fixtureValue(reloaded.materialReservesByCiv!.player).lastAccruedTurn).toBe(-1);
     for (const ledger of Object.values(reloaded.materialReservesByCiv ?? {})) {
       expect(ledger.reservations).toEqual([]);
       expect(ledger.incoming).toEqual([]);
@@ -103,13 +104,13 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     placeIronSource(single.state, single.cityId);
 
     const one = migrate(single.state);
-    expect(getReserveBalance(one.materialReservesByCiv!.player, iron)).toEqual({ native: 2, imported: 0 });
-    expect(one.materialReservesByCiv!.player.lastAccruedTurn).toBe(-1);
+    expect(getReserveBalance(fixtureValue(one.materialReservesByCiv!.player), iron)).toEqual({ native: 2, imported: 0 });
+    expect(fixtureValue(one.materialReservesByCiv!.player).lastAccruedTurn).toBe(-1);
 
     const many = foundedGame('material-seed-many');
     revealIron(many.state);
     removeAllIron(many.state);
-    const city = many.state.cities[many.cityId];
+    const city = fixtureValue(many.state.cities[many.cityId]);
     city.ownedTiles = [];
     for (let index = 0; index < 25; index += 1) {
       const coord = { q: 200 + index, r: 200 };
@@ -125,7 +126,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     }
 
     const capped = migrate(many.state);
-    expect(getReserveBalance(capped.materialReservesByCiv!.player, iron)).toEqual({ native: 40, imported: 0 });
+    expect(getReserveBalance(fixtureValue(capped.materialReservesByCiv!.player), iron)).toEqual({ native: 40, imported: 0 });
   });
 
   it('grants exactly the missing amounts to a purchased-access active swordsman, and nothing to the queue tail', () => {
@@ -133,25 +134,25 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     addPurchasedIronAccess(state);
-    const city = state.cities[cityId];
+    const city = fixtureValue(state.cities[cityId]);
     city.productionQueue = [swordsman, swordsman];
     city.productionProgress = 0;
 
     const migrated = migrate(state);
     const ledger = migrated.materialReservesByCiv!.player;
-    expect(getReserveBalance(ledger, iron)).toEqual({ native: 0, imported: 10 });
-    expect(getCommittedQuantity(ledger, iron)).toBe(10);
-    expect(ledger.incoming).toEqual([]);
-    expect(ledger.reservations).toHaveLength(1);
-    expect(ledger.reservations[0].reason).toBe('migration-grant');
-    expect(ledger.reservations[0].migrationGrantImported).toBe(10);
-    expect(validateReserveLedger(ledger)).toEqual([]);
+    expect(getReserveBalance(fixtureValue(ledger), iron)).toEqual({ native: 0, imported: 10 });
+    expect(getCommittedQuantity(fixtureValue(ledger), iron)).toBe(10);
+    expect(fixtureValue(ledger).incoming).toEqual([]);
+    expect(fixtureValue(ledger).reservations).toHaveLength(1);
+    expect(fixtureValue(fixtureValue(ledger).reservations[0]).reason).toBe('migration-grant');
+    expect(fixtureValue(fixtureValue(ledger).reservations[0]).migrationGrantImported).toBe(10);
+    expect(validateReserveLedger(fixtureValue(ledger))).toEqual([]);
 
-    const commitment = migrated.cities[cityId].productionMaterials!.commitment!;
+    const commitment = fixtureValue(migrated.cities[cityId]).productionMaterials!.commitment!;
     expect(commitment.ref).toMatchObject({ ownerCivId: 'player', cityId, itemId: swordsman, occurrence: 0 });
     expect(commitment.reservationIds).toHaveLength(1);
     // The duplicate in the tail is planned, not funded.
-    expect(migrated.cities[cityId].productionQueue).toEqual([swordsman, swordsman]);
+    expect(fixtureValue(migrated.cities[cityId]).productionQueue).toEqual([swordsman, swordsman]);
   });
 
   it('reserves the 2-unit native seed first and grants only the 8-unit deficit', () => {
@@ -159,41 +160,41 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     placeIronSource(state, cityId);
-    state.cities[cityId].productionQueue = [swordsman];
-    state.cities[cityId].productionProgress = 2;
+    fixtureValue(state.cities[cityId]).productionQueue = [swordsman];
+    fixtureValue(state.cities[cityId]).productionProgress = 2;
 
     const migrated = migrate(state);
     const ledger = migrated.materialReservesByCiv!.player;
-    expect(getReserveBalance(ledger, iron)).toEqual({ native: 2, imported: 8 });
-    expect(getCommittedQuantity(ledger, iron)).toBe(10);
-    expect(ledger.reservations.map(reservation => reservation.reason).sort())
+    expect(getReserveBalance(fixtureValue(ledger), iron)).toEqual({ native: 2, imported: 8 });
+    expect(getCommittedQuantity(fixtureValue(ledger), iron)).toBe(10);
+    expect(fixtureValue(ledger).reservations.map(reservation => reservation.reason).sort())
       .toEqual(['active-production', 'migration-grant']);
-    expect(ledger.reservations.find(reservation => reservation.reason === 'migration-grant')?.migrationGrantImported).toBe(8);
-    expect(validateReserveLedger(ledger)).toEqual([]);
+    expect(fixtureValue(ledger).reservations.find(reservation => reservation.reason === 'migration-grant')?.migrationGrantImported).toBe(8);
+    expect(validateReserveLedger(fixtureValue(ledger))).toEqual([]);
   });
 
   it('honours already-invested work after a source loss but grants nothing to completed entities', () => {
     const { state, cityId } = foundedGame('material-progress-after-loss');
     revealIron(state);
     removeAllIron(state);
-    const city = state.cities[cityId];
+    const city = fixtureValue(state.cities[cityId]);
     city.productionQueue = [swordsman];
     city.productionProgress = 5; // already under way when the source disappeared
     city.buildings = [...city.buildings, 'iron-foundry'];
 
     const migrated = migrate(state);
     const ledger = migrated.materialReservesByCiv!.player;
-    expect(getReserveBalance(ledger, iron)).toEqual({ native: 0, imported: 10 });
-    expect(migrated.cities[cityId].productionMaterials!.commitment?.ref.itemId).toBe(swordsman);
+    expect(getReserveBalance(fixtureValue(ledger), iron)).toEqual({ native: 0, imported: 10 });
+    expect(fixtureValue(migrated.cities[cityId]).productionMaterials!.commitment?.ref.itemId).toBe(swordsman);
 
     // A completed hard building and an idle queue receive no retroactive bill.
     const settled = foundedGame('material-completed');
     revealIron(settled.state);
     removeAllIron(settled.state);
-    settled.state.cities[settled.cityId].buildings = ['iron-foundry'];
+    fixtureValue(settled.state.cities[settled.cityId]).buildings = ['iron-foundry'];
     const after = migrate(settled.state);
-    expect(after.materialReservesByCiv!.player.reservations).toEqual([]);
-    expect(after.materialReservesByCiv!.player.incoming).toEqual([]);
+    expect(fixtureValue(after.materialReservesByCiv!.player).reservations).toEqual([]);
+    expect(fixtureValue(after.materialReservesByCiv!.player).incoming).toEqual([]);
   });
 
   it('spends a completed grant once and never re-grants on a second normalization', () => {
@@ -201,14 +202,14 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     addPurchasedIronAccess(state);
-    state.cities[cityId].productionQueue = [swordsman];
+    fixtureValue(state.cities[cityId]).productionQueue = [swordsman];
 
     const migrated = migrate(state);
-    const commitment = migrated.cities[cityId].productionMaterials!.commitment!;
+    const commitment = fixtureValue(migrated.cities[cityId]).productionMaterials!.commitment!;
     const recipe = getMaterialRecipe(swordsman);
     if (!recipe.known) throw new Error('swordsman must have a recipe');
 
-    const spent = consumeMaterialRecipe(migrated.materialReservesByCiv!.player, recipe.recipe, {
+    const spent = consumeMaterialRecipe(fixtureValue(migrated.materialReservesByCiv!.player), recipe.recipe, {
       reservationIds: Object.fromEntries(commitment.reservationIds.map(id => [iron, id])),
     });
     expect(spent.ok).toBe(true);
@@ -225,8 +226,8 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
       materialReservesByCiv: { player: spent.ledger },
     };
     const reloaded = migrateSaveToCurrent(current);
-    expect(getReserveBalance(reloaded.materialReservesByCiv!.player, iron)).toEqual({ native: 0, imported: 0 });
-    expect(reloaded.materialReservesByCiv!.player.reservations).toEqual([]);
+    expect(getReserveBalance(fixtureValue(reloaded.materialReservesByCiv!.player), iron)).toEqual({ native: 0, imported: 0 });
+    expect(fixtureValue(reloaded.materialReservesByCiv!.player).reservations).toEqual([]);
   });
 
   it('cancel extinguishes the grant and the commitment but keeps the original native seed', () => {
@@ -234,32 +235,32 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     placeIronSource(state, cityId);
-    state.cities[cityId].productionQueue = [swordsman];
+    fixtureValue(state.cities[cityId]).productionQueue = [swordsman];
 
     const migrated = migrate(state);
-    const commitment = migrated.cities[cityId].productionMaterials!.commitment!;
+    const commitment = fixtureValue(migrated.cities[cityId]).productionMaterials!.commitment!;
     let ledger = migrated.materialReservesByCiv!.player;
     for (const reservationId of commitment.reservationIds) {
-      const released = releaseMaterialReservation(ledger, reservationId);
+      const released = releaseMaterialReservation(fixtureValue(ledger), reservationId);
       expect(released.ok).toBe(true);
       if (released.ok) ledger = released.ledger;
     }
-    expect(getReserveBalance(ledger, iron)).toEqual({ native: 2, imported: 0 });
-    expect(getCommittedQuantity(ledger, iron)).toBe(0);
+    expect(getReserveBalance(fixtureValue(ledger), iron)).toEqual({ native: 2, imported: 0 });
+    expect(getCommittedQuantity(fixtureValue(ledger), iron)).toBe(0);
 
     // Repeating a release is a typed no-op and cannot mint stock.
-    const again = releaseMaterialReservation(ledger, commitment.reservationIds[0]);
+    const again = releaseMaterialReservation(fixtureValue(ledger), fixtureValue(commitment.reservationIds[0]));
     expect(again.ok).toBe(false);
     if (again.ok) return;
     expect(getReserveBalance(again.ledger, iron)).toEqual({ native: 2, imported: 0 });
 
     // A reload of the same pre-activation state is deterministic, but re-running the step on the
     // already-migrated ledger does not add a second grant.
-    const rerun = migrateMaterialReserves({ ...migrated, materialReservesByCiv: { player: ledger }, cities: {
+    const rerun = migrateMaterialReserves({ ...migrated, materialReservesByCiv: { player: fixtureValue(ledger) }, cities: {
       ...migrated.cities,
-      [cityId]: { ...migrated.cities[cityId], productionMaterials: { ...migrated.cities[cityId].productionMaterials!, commitment: null } },
+      [cityId]: { ...fixtureValue(migrated.cities[cityId]), productionMaterials: { ...fixtureValue(migrated.cities[cityId]).productionMaterials!, commitment: null } },
     } });
-    expect(getReserveBalance(rerun.materialReservesByCiv!.player, iron)).toEqual({ native: 2, imported: 8 });
+    expect(getReserveBalance(fixtureValue(rerun.materialReservesByCiv!.player), iron)).toEqual({ native: 2, imported: 8 });
   });
 
   it('extinguishes only the tagged grant, never ordinary imported stock', () => {
@@ -267,7 +268,7 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
     revealIron(state);
     removeAllIron(state);
     addPurchasedIronAccess(state);
-    state.cities[cityId].productionQueue = [swordsman];
+    fixtureValue(state.cities[cityId]).productionQueue = [swordsman];
 
     // Ordinary imported stock already owned by the civ (a legitimate prior delivery would look like
     // this at the ledger level; the point is that release must not touch it).
@@ -278,11 +279,11 @@ describe('#1506 MR09 — one-time material reserve migration (35 → 36)', () =>
 
     const migrated = migrateMaterialReserves(preActivation);
     const ledger = migrated.materialReservesByCiv!.player;
-    expect(getReserveBalance(ledger, iron)).toEqual({ native: 0, imported: 10 });
-    const grant = ledger.reservations.find(reservation => reservation.reason === 'migration-grant')!;
+    expect(getReserveBalance(fixtureValue(ledger), iron)).toEqual({ native: 0, imported: 10 });
+    const grant = fixtureValue(ledger).reservations.find(reservation => reservation.reason === 'migration-grant')!;
     expect(grant.migrationGrantImported).toBe(5);
 
-    const released = releaseMaterialReservation(ledger, grant.id);
+    const released = releaseMaterialReservation(fixtureValue(ledger), grant.id);
     expect(released.ok).toBe(true);
     if (!released.ok) return;
     // The 5 paid units survive; only the 5 assisted units expire, and the ordinary reservation remains.

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
 import { createNewGame } from '@/core/game-state';
@@ -37,15 +38,15 @@ describe('turn-manager beast wiring', () => {
     const localLair = Object.values(state.beasts.lairs)[0]!;
     const city = foundCity('player', localLair.position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations.player.cities = [city.id];
-    state.civilizations.player.techState.completed = completedTechsForEra(minEra);
+    fixtureValue(state.civilizations.player).cities = [city.id];
+    fixtureValue(state.civilizations.player).techState.completed = completedTechsForEra(minEra);
     let s = { ...state, era: minEra };
     for (let i = 0; i < 60 && awakened === 0; i++) s = processTurn(s, bus);
     expect(awakened).toBeGreaterThan(0);
     const beastUnits = Object.values(s.units).filter(u => u.owner === BEAST_OWNER);
     expect(beastUnits.length).toBeGreaterThan(0);
     const lair = Object.values(s.beasts!.lairs).find(l => l.status === 'awake')!;
-    expect(lair.unitIds).toContain(beastUnits[0].id);
+    expect(lair.unitIds).toContain(fixtureValue(beastUnits[0]).id);
   }, simTimeout(2500));
 
   it('does not process beasts when mode is off', () => {
@@ -74,10 +75,10 @@ describe('turn-manager hoard handling', () => {
       sightingsByCiv: {},
       pendingHoardChoices: [{ lairId: 'lair-emerald_basilisk', civId: aiCivId }],
     };
-    const goldBefore = state.civilizations[aiCivId].gold;
+    const goldBefore = fixtureValue(state.civilizations[aiCivId]).gold;
     const next = processTurn(state, new EventBus());
     expect(next.beasts!.pendingHoardChoices).toEqual([]);
-    expect(next.civilizations[aiCivId].gold).toBeGreaterThan(goldBefore);
+    expect(fixtureValue(next.civilizations[aiCivId]).gold).toBeGreaterThan(goldBefore);
   });
 
   // A human's unit can slay a beast outside that human's turn (defending in the beasts phase). The round
@@ -86,7 +87,7 @@ describe('turn-manager hoard handling', () => {
   it('leaves a human\'s hoard choice for that human, even when another seat is current', () => {
     const state = createNewGame('rome', 'beast-turn-seed', 'small', 'Human Hoard Test');
     const otherHumanId = Object.keys(state.civilizations).find(id => id !== state.currentPlayer)!;
-    state.civilizations[otherHumanId].isHuman = true;
+    fixtureValue(state.civilizations[otherHumanId]).isHuman = true;
     state.beasts = {
       mode: 'wild',
       lairs: {
@@ -109,7 +110,7 @@ describe('turn-manager hoard handling', () => {
     state.era = 3;
     // Find a non-water tile to place the hydra so processBeasts can compute move/attack orders safely
     const nonWaterKey = Object.keys(state.map.tiles).find(k => {
-      const t = state.map.tiles[k].terrain;
+      const t = fixtureValue(state.map.tiles[k]).terrain;
       return t !== 'ocean' && t !== 'coast';
     }) ?? '5,5';
     const [hq, hr] = nonWaterKey.split(',').map(Number);
@@ -118,7 +119,7 @@ describe('turn-manager hoard handling', () => {
       lairs: {
         'lair-swamp_hydra': {
           id: 'lair-swamp_hydra', beastId: 'swamp_hydra',
-          position: { q: hq, r: hr }, status: 'awake', strength: 0, unitIds: ['hydra-1'],
+          position: { q: fixtureValue(hq), r: fixtureValue(hr) }, status: 'awake', strength: 0, unitIds: ['hydra-1'],
         },
       },
       sightingsByCiv: {},
@@ -136,7 +137,7 @@ describe('turn-manager hoard handling', () => {
       experience: 0, hasMoved: false, hasActed: false, isResting: false,
     } as any;
     const next = processTurn(state, new EventBus());
-    expect(next.units['hydra-1'].health).toBe(100);
+    expect(fixtureValue(next.units['hydra-1']).health).toBe(100);
   });
 
   it('claimed trophies pay per-turn gold during processTurn', () => {
@@ -156,7 +157,7 @@ describe('turn-manager hoard handling', () => {
     const baseline = createNewGame('rome', 'beast-turn-seed', 'small', 'Trophy Baseline');
     const withTrophy = processTurn(state, new EventBus());
     const withoutTrophy = processTurn(baseline, new EventBus());
-    const delta = withTrophy.civilizations[me].gold - withoutTrophy.civilizations[me].gold;
+    const delta = fixtureValue(withTrophy.civilizations[me]).gold - fixtureValue(withoutTrophy.civilizations[me]).gold;
     expect(delta).toBe(getClaimedTrophyGoldPerTurn(state, me));
   });
 
@@ -168,7 +169,7 @@ describe('turn-manager hoard handling', () => {
   ] as const)('discards a %s lair choice for a %s without paying it', (invalidLair, actor) => {
     const state = createNewGame('rome', 'beast-turn-seed', 'small', 'Stale Hoard Test');
     const humanId = state.currentPlayer;
-    const aiCivId = Object.keys(state.civilizations).find(id => !state.civilizations[id].isHuman)!;
+    const aiCivId = Object.keys(state.civilizations).find(id => !fixtureValue(state.civilizations[id]).isHuman)!;
     const staleCivId = actor === 'human' ? humanId : aiCivId;
     const validLairId = 'lair-emerald_basilisk';
     const staleLairId = 'stale-basilisk-lair';
@@ -187,7 +188,7 @@ describe('turn-manager hoard handling', () => {
     };
     if (invalidLair === 'claimed') {
       state.beasts.lairs[staleLairId] = {
-        ...state.beasts.lairs[validLairId], id: staleLairId, position: { q: 11, r: 10 },
+        ...fixtureValue(state.beasts.lairs[validLairId]), id: staleLairId, position: { q: 11, r: 10 },
         status: 'claimed', claimedBy: humanId,
       };
     }
@@ -201,7 +202,7 @@ describe('turn-manager hoard handling', () => {
     const expected = processTurn(baseline, new EventBus());
 
     expect(next.turn).toBe(state.turn + 1);
-    expect(next.civilizations[staleCivId].gold).toBe(expected.civilizations[staleCivId].gold);
+    expect(fixtureValue(next.civilizations[staleCivId]).gold).toBe(fixtureValue(expected.civilizations[staleCivId]).gold);
     expect(next.beasts?.pendingHoardChoices).toEqual([validChoice]);
     expect(next.beasts?.lairs[staleLairId]).toEqual(expected.beasts?.lairs[staleLairId]);
     assertBeastLairIntegrity(next);
@@ -209,7 +210,7 @@ describe('turn-manager hoard handling', () => {
 
   it('discards an AI hoard choice when hunt cleanup removes its lair in the same round', () => {
     const state = createNewGame('rome', 'beast-turn-seed', 'small', 'Hunt Hoard Test');
-    const aiCivId = Object.keys(state.civilizations).find(id => !state.civilizations[id].isHuman)!;
+    const aiCivId = Object.keys(state.civilizations).find(id => !fixtureValue(state.civilizations[id]).isHuman)!;
     const crisisId = 'crisis-1791';
     const lairId = 'hunt-lair-crisis-1791';
     const huntEntityId = 'hunt-beast-1791';

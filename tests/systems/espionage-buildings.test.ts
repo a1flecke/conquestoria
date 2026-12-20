@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createProductionCostContext, processCity, BUILDINGS, getAvailableBuildings } from '@/systems/city-system';
 import { applyBuildingCI, createEspionageCivState, processEspionageTurn } from '@/systems/espionage-system';
@@ -8,27 +9,27 @@ import type { GameState, Spy } from '@/core/types';
 describe('espionage building definitions', () => {
   it('safehouse is defined with espionage category', () => {
     expect(BUILDINGS['safehouse']).toBeDefined();
-    expect(BUILDINGS['safehouse'].category).toBe('espionage');
+    expect(fixtureValue(BUILDINGS['safehouse']).category).toBe('espionage');
   });
 
   it('intelligence-agency is defined with espionage category', () => {
     expect(BUILDINGS['intelligence-agency']).toBeDefined();
-    expect(BUILDINGS['intelligence-agency'].techRequired).toBe('political-intelligence');
-    expect(BUILDINGS['intelligence-agency'].productionCost).toBe(108);
-    expect(BUILDINGS['intelligence-agency'].defensiveEspionageAiValue).toBe(40);
+    expect(fixtureValue(BUILDINGS['intelligence-agency']).techRequired).toBe('political-intelligence');
+    expect(fixtureValue(BUILDINGS['intelligence-agency']).productionCost).toBe(108);
+    expect(fixtureValue(BUILDINGS['intelligence-agency']).defensiveEspionageAiValue).toBe(40);
   });
 
   it('security-bureau is defined with espionage category', () => {
     expect(BUILDINGS['security-bureau']).toBeDefined();
-    expect(BUILDINGS['security-bureau'].techRequired).toBe('cold-war-networks');
-    expect(BUILDINGS['security-bureau'].productionCost).toBe(120);
-    expect(BUILDINGS['security-bureau'].defensiveEspionageAiValue).toBe(40);
+    expect(fixtureValue(BUILDINGS['security-bureau']).techRequired).toBe('cold-war-networks');
+    expect(fixtureValue(BUILDINGS['security-bureau']).productionCost).toBe(120);
+    expect(fixtureValue(BUILDINGS['security-bureau']).defensiveEspionageAiValue).toBe(40);
   });
 
   it('cyber_defense_center carries a generic defensive-espionage AI value (#1335)', () => {
     expect(BUILDINGS['cyber_defense_center']).toBeDefined();
-    expect(BUILDINGS['cyber_defense_center'].category).toBe('espionage');
-    expect(BUILDINGS['cyber_defense_center'].defensiveEspionageAiValue).toBe(40);
+    expect(fixtureValue(BUILDINGS['cyber_defense_center']).category).toBe('espionage');
+    expect(fixtureValue(BUILDINGS['cyber_defense_center']).defensiveEspionageAiValue).toBe(40);
   });
 
   it('keeps counter-intelligence buildings unavailable until their new era gates', () => {
@@ -294,15 +295,15 @@ describe('security bureau — protects its own side\'s spies from being turned (
 
   it('the spy owner\'s bureau makes a capture resist turning when the draw falls under 0.5', () => {
     const { result, emitted } = run(resistTurn, 'attacker');
-    expect(result.espionage!['attacker'].spies['spy1'].status).toBe('captured');
-    expect(result.espionage!['attacker'].spies['spy1'].feedsFalseIntel).toBe(false);
+    expect(fixtureValue(fixtureValue(result.espionage!['attacker']).spies['spy1']).status).toBe('captured');
+    expect(fixtureValue(fixtureValue(result.espionage!['attacker']).spies['spy1']).feedsFalseIntel).toBe(false);
     expect(emitted).toHaveLength(0);
   });
 
   it('the spy owner\'s bureau lets the turning through when the draw is 0.5 or more', () => {
     const { result, emitted } = run(allowTurn, 'attacker');
-    expect(result.espionage!['attacker'].spies['spy1'].status).toBe('stationed');
-    expect(result.espionage!['attacker'].spies['spy1'].feedsFalseIntel).toBe(true);
+    expect(fixtureValue(fixtureValue(result.espionage!['attacker']).spies['spy1']).status).toBe('stationed');
+    expect(fixtureValue(fixtureValue(result.espionage!['attacker']).spies['spy1']).feedsFalseIntel).toBe(true);
     expect(emitted).toHaveLength(1);
   });
 
@@ -311,21 +312,21 @@ describe('security bureau — protects its own side\'s spies from being turned (
     const later = { ...first, turn: allowTurn };
     const bus = new EventBus();
     const after = processEspionageTurn(later, bus);
-    expect(after.espionage!['attacker'].spies['spy1'].status).toBe('captured');
-    expect(after.espionage!['attacker'].spies['spy1'].turnedBy).toBeUndefined();
+    expect(fixtureValue(fixtureValue(after.espionage!['attacker']).spies['spy1']).status).toBe('captured');
+    expect(fixtureValue(fixtureValue(after.espionage!['attacker']).spies['spy1']).turnedBy).toBeUndefined();
   });
 
   it('the captor\'s own bureau never protects the enemy spy it is holding', () => {
     for (const turn of [resistTurn, allowTurn]) {
       const { result } = run(turn, 'defender');
-      expect(result.espionage!['attacker'].spies['spy1'].status).toBe('stationed');
-      expect(result.espionage!['attacker'].spies['spy1'].turnedBy).toBe('defender');
+      expect(fixtureValue(fixtureValue(result.espionage!['attacker']).spies['spy1']).status).toBe('stationed');
+      expect(fixtureValue(fixtureValue(result.espionage!['attacker']).spies['spy1']).turnedBy).toBe('defender');
     }
   });
 
   it('without a bureau on the spy\'s side, a captured spy is always turned', () => {
     const { result } = run(resistTurn, 'none');
-    expect(result.espionage!['attacker'].spies['spy1'].status).toBe('stationed');
-    expect(result.espionage!['attacker'].spies['spy1'].feedsFalseIntel).toBe(true);
+    expect(fixtureValue(fixtureValue(result.espionage!['attacker']).spies['spy1']).status).toBe('stationed');
+    expect(fixtureValue(fixtureValue(result.espionage!['attacker']).spies['spy1']).feedsFalseIntel).toBe(true);
   });
 });

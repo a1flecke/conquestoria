@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -122,8 +123,8 @@ describe('SpriteOverlay with a strip unit', () => {
       entity({ id: 'u2', subtype: 'puppetunit', coord: { q: 1, r: 0 }, selected: true }),
     ], MAP, OPTS);
     const rings = mount.querySelectorAll<HTMLElement>('.cq-unit-selected');
-    expect(rings[0].style.inset).toBe('-22%');
-    expect(rings[1].style.inset).toBe('4%');
+    expect(fixtureValue(rings[0]).style.inset).toBe('-22%');
+    expect(fixtureValue(rings[1]).style.inset).toBe('4%');
   });
 
   it('places the strip cell inside the box from its layout', () => {

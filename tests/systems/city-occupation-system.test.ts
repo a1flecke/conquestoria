@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { City, GameState } from '@/core/types';
@@ -18,7 +19,7 @@ function makeOccupiedCityState(turnsRemaining: number): GameState {
     occupation: { originalOwnerId: 'ai-1', turnsRemaining },
   };
   state.cities[city.id] = city;
-  state.civilizations.player.cities = [city.id];
+  fixtureValue(state.civilizations.player).cities = [city.id];
   return state;
 }
 
@@ -26,35 +27,35 @@ describe('city-occupation-system', () => {
   it('reports very unhappy mood while six or more occupation turns remain', () => {
     const state = makeOccupiedCityState(8);
 
-    expect(getOccupiedCityMood(state.cities.athens)).toBe(2);
+    expect(getOccupiedCityMood(fixtureValue(state.cities.athens))).toBe(2);
   });
 
   it('reports unhappy mood during the final five occupation turns', () => {
     const state = makeOccupiedCityState(5);
 
-    expect(getOccupiedCityMood(state.cities.athens)).toBe(1);
+    expect(getOccupiedCityMood(fixtureValue(state.cities.athens))).toBe(1);
   });
 
   it('uses the stronger penalty while a city has 6 or more occupation turns remaining', () => {
     const state = makeOccupiedCityState(8);
 
-    expect(getOccupiedCityYieldMultiplier(state.cities.athens)).toBe(0.5);
+    expect(getOccupiedCityYieldMultiplier(fixtureValue(state.cities.athens))).toBe(0.5);
   });
 
   it('drops to the lighter penalty for the last five occupation turns', () => {
     const state = makeOccupiedCityState(5);
 
-    expect(getOccupiedCityYieldMultiplier(state.cities.athens)).toBe(0.75);
+    expect(getOccupiedCityYieldMultiplier(fixtureValue(state.cities.athens))).toBe(0.75);
   });
 
   it('decrements occupation each turn and clears it when integration completes', () => {
     let state = makeOccupiedCityState(2);
 
     state = tickOccupiedCities(state);
-    expect(state.cities.athens.occupation?.turnsRemaining).toBe(1);
+    expect(fixtureValue(state.cities.athens).occupation?.turnsRemaining).toBe(1);
 
     state = tickOccupiedCities(state);
-    expect(state.cities.athens.occupation).toBeUndefined();
+    expect(fixtureValue(state.cities.athens).occupation).toBeUndefined();
   });
 
   it('decays occupied-city mood over ten turns and then clears occupation', () => {
@@ -70,7 +71,7 @@ describe('city-occupation-system', () => {
       afterTen = tickOccupiedCities(afterTen);
     }
 
-    expect(getOccupiedCityMood(afterFive.cities.athens)).toBe(1);
-    expect(afterTen.cities.athens.occupation).toBeUndefined();
+    expect(getOccupiedCityMood(fixtureValue(afterFive.cities.athens))).toBe(1);
+    expect(fixtureValue(afterTen.cities.athens).occupation).toBeUndefined();
   });
 });

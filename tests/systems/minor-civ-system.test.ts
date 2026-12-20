@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { placeMinorCivs, processMinorCivTurn, planPurposefulMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { createHotSeatGame, createNewGame } from '@/core/game-state';
@@ -27,9 +28,9 @@ function setNearbyPressureEra(state: ReturnType<typeof createNewGame>, minorCivI
   const city = state.cities[state.minorCivs[minorCivId]!.cityId];
   setTargetCivEra(state, era);
   state.cities['pressure-source'] = {
-    id: 'pressure-source', owner: 'player', position: { q: city.position.q + 1, r: city.position.r },
+    id: 'pressure-source', owner: 'player', position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
   } as never;
-  state.civilizations.player.cities = ['pressure-source'];
+  fixtureValue(state.civilizations.player).cities = ['pressure-source'];
 }
 
 // #1724: an allied free-unit gift uses the same city-placement rule as every other
@@ -57,14 +58,14 @@ describe('allied free-unit city placement', () => {
     if (!land) throw new Error('fixture map has no land');
     const city = foundCity(civId, { ...land.coord }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations[civId].cities = [city.id];
+    fixtureValue(state.civilizations[civId]).cities = [city.id];
     mc.chainStatusByCiv[civId] = { status: 'allied' } as never;
     mc.diplomacy.relationships[civId] = 100;
     state.turn = allyBonus.everyNTurns;
     const foreignCivId = Object.keys(state.civilizations).find(id => id !== civId)!;
     const blocker = { ...createUnit('warrior', foreignCivId, city.position, state.idCounters), id: 'city-blocker' };
     state.units[blocker.id] = blocker;
-    state.civilizations[foreignCivId].units.push(blocker.id);
+    fixtureValue(state.civilizations[foreignCivId]).units.push(blocker.id);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
     const exit = mapNeighbors(state.map, city.position).find(coord =>
       Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
@@ -82,11 +83,11 @@ describe('allied free-unit city placement', () => {
 
   it('grants the free unit on a legal neighbour when the city centre is blocked', () => {
     const { state, civId, allyBonus, city, exit } = alliedState('free-unit-fallback', false);
-    const before = new Set(state.civilizations[civId].units);
+    const before = new Set(fixtureValue(state.civilizations[civId]).units);
 
     const after = processMinorCivTurn(state, new EventBus());
 
-    const newUnits = after.civilizations[civId].units
+    const newUnits = fixtureValue(after.civilizations[civId]).units
       .filter(id => !before.has(id))
       .map(id => after.units[id]);
     expect(newUnits).toHaveLength(1);
@@ -97,11 +98,11 @@ describe('allied free-unit city placement', () => {
 
   it('grants nothing this cadence when no legal city tile exists', () => {
     const { state, civId, allyBonus } = alliedState('free-unit-no-tile', true);
-    const before = new Set(state.civilizations[civId].units);
+    const before = new Set(fixtureValue(state.civilizations[civId]).units);
 
     const after = processMinorCivTurn(state, new EventBus());
 
-    const granted = after.civilizations[civId].units
+    const granted = fixtureValue(after.civilizations[civId]).units
       .filter(id => !before.has(id))
       .map(id => after.units[id])
       .filter(unit => unit?.type === allyBonus.unitType);
@@ -156,7 +157,7 @@ function paintLandPatch(state: GameState, centre: { q: number; r: number }): voi
     const dq = tile.coord.q - centre.q;
     const dr = tile.coord.r - centre.r;
     if ((Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2 <= 2) {
-      tile.terrain = PATCH_TERRAIN[(tile.coord.q * 7 + tile.coord.r * 13) % PATCH_TERRAIN.length];
+      tile.terrain = fixtureValue(PATCH_TERRAIN[(tile.coord.q * 7 + tile.coord.r * 13) % PATCH_TERRAIN.length]);
     }
   }
 }
@@ -166,7 +167,7 @@ function oceanWorld(seed: string): GameState {
   state.map.wrapsHorizontally = false;
   state.units = { settler: createUnit('settler', 'player', { q: 0, r: 5 }, state.idCounters) };
   state.cities = {};
-  state.civilizations.player.cities = [];
+  fixtureValue(state.civilizations.player).cities = [];
   state.barbarianCamps = {};
   for (const tile of Object.values(state.map.tiles)) {
     tile.terrain = 'ocean';
@@ -180,21 +181,21 @@ describe('minor civ placement: start-quality floor (design 2026-11-25, B5)', () 
   it('places a city-state on livable land, never on a one-tile island', () => {
     const state = oceanWorld('mc-floor-islet');
     paintLandPatch(state, { q: 15, r: 15 });
-    state.map.tiles['25,25'].terrain = 'plains';
+    fixtureValue(state.map.tiles['25,25']).terrain = 'plains';
     const result = placeMinorCivs(state, 'small');
     const index = createStartQualityIndex(state.map);
     const cities = Object.values(result.minorCivs).map(mc => result.cities[mc.cityId]);
     expect(cities.length).toBeGreaterThan(0);
     for (const city of cities) {
-      expect(hexKey(city.position)).not.toBe('25,25');
-      expect(index.floorFailures(city.position, 'city-state')).toEqual([]);
+      expect(hexKey(fixtureValue(city).position)).not.toBe('25,25');
+      expect(index.floorFailures(fixtureValue(city).position, 'city-state')).toEqual([]);
     }
   });
 
   it('places no city-state rather than a stranded one when only islets exist', () => {
     const state = oceanWorld('mc-floor-none');
-    state.map.tiles['15,15'].terrain = 'plains';
-    state.map.tiles['25,25'].terrain = 'grassland';
+    fixtureValue(state.map.tiles['15,15']).terrain = 'plains';
+    fixtureValue(state.map.tiles['25,25']).terrain = 'grassland';
     const result = placeMinorCivs(state, 'small');
     expect(Object.keys(result.minorCivs)).toEqual([]);
   });
@@ -245,7 +246,7 @@ describe('minor civ placement', () => {
     for (const mc of Object.values(result.minorCivs)) {
       const city = result.cities[mc.cityId];
       for (const start of startPositions) {
-        expect(hexDistance(city.position, start)).toBeGreaterThanOrEqual(8);
+        expect(hexDistance(fixtureValue(city).position, start)).toBeGreaterThanOrEqual(8);
       }
     }
   });
@@ -256,7 +257,7 @@ describe('minor civ placement', () => {
     const width = state.map.width;
     state.units = { settler: createUnit('settler', 'player', { q: 0, r: 5 }, state.idCounters) };
     state.cities = {};
-    state.civilizations.player.cities = [];
+    fixtureValue(state.civilizations.player).cities = [];
     for (const tile of Object.values(state.map.tiles)) {
       tile.terrain = 'ocean';
       tile.wonder = null;
@@ -279,7 +280,7 @@ describe('minor civ placement', () => {
     const mcCities = Object.values(result.minorCivs).map(mc => result.cities[mc.cityId]);
     for (let i = 0; i < mcCities.length; i++) {
       for (let j = i + 1; j < mcCities.length; j++) {
-        expect(hexDistance(mcCities[i].position, mcCities[j].position)).toBeGreaterThanOrEqual(10);
+        expect(hexDistance(fixtureValue(mcCities[i]).position, fixtureValue(mcCities[j]).position)).toBeGreaterThanOrEqual(10);
       }
     }
   });
@@ -289,8 +290,8 @@ describe('minor civ placement', () => {
     const result = placeMinorCivs(state, 'small');
     for (const mc of Object.values(result.minorCivs)) {
       expect(result.cities[mc.cityId]).toBeDefined();
-      expect(result.cities[mc.cityId].owner).toBe(`mc-${mc.definitionId}`);
-      expect(result.cities[mc.cityId].population).toBe(3);
+      expect(fixtureValue(result.cities[mc.cityId]).owner).toBe(`mc-${mc.definitionId}`);
+      expect(fixtureValue(result.cities[mc.cityId]).population).toBe(3);
       expect(mc.units.length).toBeGreaterThanOrEqual(1);
     }
   });
@@ -298,7 +299,7 @@ describe('minor civ placement', () => {
   it('keeps minor-civ city labels globally unique during placement', () => {
     const state = createNewGame(undefined, 'mc-unique-test', 'medium');
     const result = placeMinorCivs(state, 'medium');
-    const names = Object.values(result.minorCivs).map(mc => result.cities[mc.cityId].name);
+    const names = Object.values(result.minorCivs).map(mc => fixtureValue(result.cities[mc.cityId]).name);
 
     expect(new Set(names).size).toBe(names.length);
   });
@@ -309,8 +310,8 @@ describe('minor civ placement', () => {
     const impassable = ['ocean', 'coast', 'mountain'];
     for (const mc of Object.values(result.minorCivs)) {
       const city = result.cities[mc.cityId];
-      const tile = state.map.tiles[hexKey(city.position)];
-      expect(impassable).not.toContain(tile.terrain);
+      const tile = state.map.tiles[hexKey(fixtureValue(city).position)];
+      expect(impassable).not.toContain(fixtureValue(tile).terrain);
     }
   });
 
@@ -333,10 +334,10 @@ describe('minor civ turn processing', () => {
   it('a tech finished by an allied city-state\'s science is announced and its consequences applied, as research is', () => {
     const state = createNewGame(undefined, 'minor-ally-science-completes', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     mc.definitionId = 'alexandria'; // +3 science per turn to an ally
     mc.chainStatusByCiv = { ...mc.chainStatusByCiv, player: { ...(mc.chainStatusByCiv.player ?? {}), status: 'allied' } as never };
-    const techState = state.civilizations.player.techState;
+    const techState = fixtureValue(state.civilizations.player).techState;
     const tech = TECH_TREE.find(candidate => candidate.id === 'gathering')!;
     techState.currentResearch = tech.id;
     techState.researchProgress = getEffectiveTechCost(tech, techState.completed) - 1;
@@ -346,7 +347,7 @@ describe('minor civ turn processing', () => {
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.civilizations.player.techState.completed).toContain('gathering');
+    expect(fixtureValue(result.civilizations.player).techState.completed).toContain('gathering');
     expect(completed).toEqual(['gathering']);
   });
 
@@ -355,10 +356,10 @@ describe('minor civ turn processing', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     setTargetCivEra(state, 2);
-    const city = state.cities[mc.cityId];
+    const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
     city.productionQueue = ['warrior'];
     city.productionProgress = 999;
-    mc.economy = { policy: 'defense', posture: 'mobilizing', lastProcessedTurn: 0 };
+    fixtureValue(mc).economy = { policy: 'defense', posture: 'mobilizing', lastProcessedTurn: 0 };
     const beforeIds = new Set(Object.keys(state.units));
 
     const result = processMinorCivTurn(state, new EventBus());
@@ -375,11 +376,11 @@ describe('minor civ turn processing', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     setTargetCivEra(state, 2);
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
+    const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
     city.population = 4;
     city.productionQueue = ['warrior'];
     city.productionProgress = 999;
-    mc.regionalGrievanceByCiv = {
+    fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 90,
@@ -388,10 +389,10 @@ describe('minor civ turn processing', () => {
         causes: [],
       },
     };
-    const beforeMinorUnits = mc.units.filter(unitId => state.units[unitId]).length;
+    const beforeMinorUnits = fixtureValue(mc).units.filter(unitId => state.units[unitId]).length;
 
     const result = processMinorCivTurn(state, new EventBus());
-    const afterMinorUnits = result.minorCivs[mcId].units.filter(unitId => result.units[unitId]).length;
+    const afterMinorUnits = fixtureValue(result.minorCivs[mcId]).units.filter(unitId => result.units[unitId]).length;
 
     expect(afterMinorUnits - beforeMinorUnits).toBe(1);
   });
@@ -400,13 +401,13 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'minor-economy-local-defense', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
-    const distant = createUnit('warrior', 'barbarian', { q: city.position.q + 9, r: city.position.r }, state.idCounters);
+    const city = state.cities[fixtureValue(mc).cityId];
+    const distant = createUnit('warrior', 'barbarian', { q: fixtureValue(city).position.q + 9, r: fixtureValue(city).position.r }, state.idCounters);
     distant.id = 'distant-raider';
     state.units[distant.id] = distant;
-    city.productionQueue = ['warrior'];
-    city.productionProgress = 999;
-    mc.economy = { policy: 'defense', posture: 'mobilizing', lastProcessedTurn: 0 };
+    fixtureValue(city).productionQueue = ['warrior'];
+    fixtureValue(city).productionProgress = 999;
+    fixtureValue(mc).economy = { policy: 'defense', posture: 'mobilizing', lastProcessedTurn: 0 };
 
     const result = processMinorCivTurn(state, new EventBus());
 
@@ -417,14 +418,14 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-purposeful-defense', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
-    const garrison = state.units[mc.units[0]];
+    const city = state.cities[fixtureValue(mc).cityId];
+    const garrison = state.units[fixtureValue(fixtureValue(mc).units[0])];
     const targetPosition = Object.values(state.map.tiles)
       .map(tile => tile.coord)
       .find(coord =>
-        hexDistance(coord, city.position) === 1
-        && !['ocean', 'coast', 'mountain'].includes(state.map.tiles[hexKey(coord)].terrain))!;
-    garrison.position = { ...city.position };
+        hexDistance(coord, fixtureValue(city).position) === 1
+        && !['ocean', 'coast', 'mountain'].includes(fixtureValue(state.map.tiles[hexKey(coord)]).terrain))!;
+    fixtureValue(garrison).position = { ...fixtureValue(city).position };
     const raider = createUnit('warrior', 'barbarian', targetPosition, state.idCounters);
     raider.id = 'local-raider';
     state.units[raider.id] = raider;
@@ -440,20 +441,20 @@ describe('minor civ turn processing', () => {
       objective: 'defend',
       target: { kind: 'unit', id: raider.id },
     });
-    expect(result.units[garrison.id]?.hasActed).toBe(true);
+    expect(result.units[fixtureValue(garrison).id]?.hasActed).toBe(true);
   });
 
   it('does not attack a peaceful major or target anything outside radius six', () => {
     const state = createNewGame(undefined, 'mc-purposeful-bounds', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
-    const peaceful = state.units[state.civilizations.player.units[0]];
-    peaceful.position = { q: city.position.q + 1, r: city.position.r };
+    const city = state.cities[fixtureValue(mc).cityId];
+    const peaceful = fixtureValue(state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])]);
+    peaceful.position = { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r };
     const distant = createUnit(
       'warrior',
       'barbarian',
-      { q: city.position.q + 8, r: city.position.r },
+      { q: fixtureValue(city).position.q + 8, r: fixtureValue(city).position.r },
       state.idCounters,
     );
     distant.id = 'distant-raider';
@@ -464,10 +465,10 @@ describe('minor civ turn processing', () => {
       new EventBus(),
     );
 
-    expect(result.opponentAI?.minorCivs[mcId].target).toMatchObject({
+    expect(fixtureValue(result.opponentAI?.minorCivs[mcId]).target).toMatchObject({
       kind: 'region',
     });
-    expect(result.units[peaceful.id].health).toBe(peaceful.health);
+    expect(fixtureValue(result.units[peaceful.id]).health).toBe(peaceful.health);
     expect(JSON.stringify(result.opponentAI?.minorCivs[mcId])).not.toContain(distant.id);
   });
 
@@ -475,38 +476,38 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-purposeful-retreat', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
-    const garrison = state.units[mc.units[0]];
+    const city = state.cities[fixtureValue(mc).cityId];
+    const garrison = state.units[fixtureValue(fixtureValue(mc).units[0])];
     const start = Object.values(state.map.tiles)
       .map(tile => tile.coord)
       .find(coord =>
-        hexDistance(coord, city.position) === 4
-        && !['ocean', 'coast', 'mountain'].includes(state.map.tiles[hexKey(coord)].terrain))!;
-    garrison.position = start;
-    garrison.health = 10;
-    const strengthBefore = UNIT_DEFINITIONS[garrison.type].strength;
+        hexDistance(coord, fixtureValue(city).position) === 4
+        && !['ocean', 'coast', 'mountain'].includes(fixtureValue(state.map.tiles[hexKey(coord)]).terrain))!;
+    fixtureValue(garrison).position = start;
+    fixtureValue(garrison).health = 10;
+    const strengthBefore = UNIT_DEFINITIONS[fixtureValue(garrison).type].strength;
 
     const result = processMinorCivTurn(
       state,
       new EventBus(),
     );
 
-    expect(hexDistance(result.units[garrison.id].position, city.position))
-      .toBeLessThan(hexDistance(start, city.position));
-    expect(UNIT_DEFINITIONS[result.units[garrison.id].type].strength).toBe(strengthBefore);
+    expect(hexDistance(fixtureValue(result.units[fixtureValue(garrison).id]).position, fixtureValue(city).position))
+      .toBeLessThan(hexDistance(start, fixtureValue(city).position));
+    expect(UNIT_DEFINITIONS[fixtureValue(result.units[fixtureValue(garrison).id]).type].strength).toBe(strengthBefore);
   });
 
   it('never steps onto a tile a structure blocks, such as a camp or pirate stronghold (#1704)', () => {
     const state = createNewGame(undefined, 'mc-purposeful-retreat', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
-    const garrison = state.units[mc.units[0]];
+    const city = state.cities[fixtureValue(mc).cityId];
+    const garrison = fixtureValue(state.units[fixtureValue(fixtureValue(mc).units[0])]);
     garrison.position = Object.values(state.map.tiles)
       .map(tile => tile.coord)
       .find(coord =>
-        hexDistance(coord, city.position) === 4
-        && !['ocean', 'coast', 'mountain'].includes(state.map.tiles[hexKey(coord)].terrain))!;
+        hexDistance(coord, fixtureValue(city).position) === 4
+        && !['ocean', 'coast', 'mountain'].includes(fixtureValue(state.map.tiles[hexKey(coord)]).terrain))!;
     garrison.health = 10;
 
     // Block every step it would choose, one at a time, until it has nowhere legal to go.
@@ -527,16 +528,16 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-purposeful-peace', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
-    const playerUnit = state.units[state.civilizations.player.units[0]];
-    playerUnit.position = { q: city.position.q + 3, r: city.position.r };
-    mc.diplomacy.atWarWith.push('player');
-    state.civilizations.player.diplomacy.atWarWith.push(mcId);
+    const city = state.cities[fixtureValue(mc).cityId];
+    const playerUnit = state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])];
+    fixtureValue(playerUnit).position = { q: fixtureValue(city).position.q + 3, r: fixtureValue(city).position.r };
+    fixtureValue(mc).diplomacy.atWarWith.push('player');
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith.push(mcId);
     const wartime = planPurposefulMinorCivTurn(state, mcId);
     state.opponentAI!.minorCivs[mcId] = wartime.plan!;
 
-    mc.diplomacy.atWarWith = [];
-    state.civilizations.player.diplomacy.atWarWith = [];
+    fixtureValue(mc).diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
     const peacetime = planPurposefulMinorCivTurn(state, mcId);
 
     expect(peacetime.plan?.target).toMatchObject({ kind: 'region' });
@@ -549,19 +550,19 @@ describe('minor civ turn processing', () => {
     if (!mcId) return;
     const mc = state.minorCivs[mcId];
     // Remove garrison unit
-    for (const uid of mc.units) {
+    for (const uid of fixtureValue(mc).units) {
       delete state.units[uid];
     }
-    mc.units = [];
-    mc.garrisonCooldown = 1;
+    fixtureValue(mc).units = [];
+    fixtureValue(mc).garrisonCooldown = 1;
 
     const result = processMinorCivTurn(state, bus);
-    expect(result.minorCivs[mcId].garrisonCooldown).toBe(1);
-    expect(result.minorCivs[mcId].units).toHaveLength(0);
+    expect(fixtureValue(result.minorCivs[mcId]).garrisonCooldown).toBe(1);
+    expect(fixtureValue(result.minorCivs[mcId]).units).toHaveLength(0);
 
     const result2 = processMinorCivTurn(result, bus);
-    expect(result2.minorCivs[mcId].units).toHaveLength(0);
-    expect(result2.minorCivs[mcId].economy).toBeDefined();
+    expect(fixtureValue(result2.minorCivs[mcId]).units).toHaveLength(0);
+    expect(fixtureValue(result2.minorCivs[mcId]).economy).toBeDefined();
   });
 
   it('skips garrison respawn when city hex is occupied by another unit', () => {
@@ -569,15 +570,15 @@ describe('minor civ turn processing', () => {
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
+    const city = state.cities[fixtureValue(mc).cityId];
     if (!city) return;
 
     // Kill the garrison
-    for (const uid of mc.units) {
+    for (const uid of fixtureValue(mc).units) {
       delete state.units[uid];
     }
-    mc.units = [];
-    mc.garrisonCooldown = 0;
+    fixtureValue(mc).units = [];
+    fixtureValue(mc).garrisonCooldown = 0;
 
     // Place a player unit on the city hex
     const occupier = createUnit('warrior', 'player', city.position, mkC());
@@ -586,7 +587,7 @@ describe('minor civ turn processing', () => {
     const result = processMinorCivTurn(state, bus);
 
     // Garrison must NOT have been spawned — hex is blocked
-    expect(result.minorCivs[mcId].units.length).toBe(0);
+    expect(fixtureValue(result.minorCivs[mcId]).units.length).toBe(0);
   });
 
   it('does not free-respawn a garrison on an economy-managed city-state even when city hex is free', () => {
@@ -596,52 +597,52 @@ describe('minor civ turn processing', () => {
     const mc = state.minorCivs[mcId];
 
     // Kill the garrison
-    for (const uid of mc.units) {
+    for (const uid of fixtureValue(mc).units) {
       delete state.units[uid];
     }
-    mc.units = [];
-    mc.garrisonCooldown = 0;
+    fixtureValue(mc).units = [];
+    fixtureValue(mc).garrisonCooldown = 0;
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.minorCivs[mcId].units).toHaveLength(0);
-    expect(result.minorCivs[mcId].economy).toBeDefined();
+    expect(fixtureValue(result.minorCivs[mcId]).units).toHaveLength(0);
+    expect(fixtureValue(result.minorCivs[mcId]).economy).toBeDefined();
   });
 
   it('applies ally bonus to allied major civ', () => {
     const state = createNewGame(undefined, 'mc-ally', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     mc.definitionId = 'carthage';
     mc.diplomacy.relationships.player = 65;
     mc.chainStatusByCiv.player = {
       chainId: 'trade-partnership', status: 'allied', statusTurn: state.turn, earnedTurn: state.turn,
     };
-    const goldBefore = state.civilizations.player.gold;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
 
     const result = processMinorCivTurn(state, bus);
-    expect(result.civilizations.player.gold).toBe(goldBefore + 5);
+    expect(fixtureValue(result.civilizations.player).gold).toBe(goldBefore + 5);
   });
 
   it('does not apply an ally bonus from relationship score alone', () => {
     const state = createNewGame(undefined, 'mc-score-not-alliance', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[fixtureValue(mcId)]);
     mc.definitionId = 'carthage';
     mc.diplomacy.relationships.player = 65;
-    const goldBefore = state.civilizations.player.gold;
+    const goldBefore = fixtureValue(state.civilizations.player).gold;
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.civilizations.player.gold).toBe(goldBefore);
+    expect(fixtureValue(result.civilizations.player).gold).toBe(goldBefore);
   });
 
   it('does not mutate the input state while processing quests and garrisons', () => {
     const state = createNewGame(undefined, 'mc-turn-immutable', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
-    const city = state.cities[state.minorCivs[mcId].cityId];
-    state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'fog';
+    const city = state.cities[fixtureValue(state.minorCivs[fixtureValue(mcId)]).cityId];
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
     const before = structuredClone(state);
 
     const result = processMinorCivTurn(state, new EventBus());
@@ -654,10 +655,10 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-destroyed', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    state.minorCivs[mcId].isDestroyed = true;
+    fixtureValue(state.minorCivs[mcId]).isDestroyed = true;
 
     const result = processMinorCivTurn(state, bus);
-    expect(result.minorCivs[mcId].isDestroyed).toBe(true);
+    expect(fixtureValue(result.minorCivs[mcId]).isDestroyed).toBe(true);
   });
 
   it('does not issue a quest to a player who has not discovered the minor civ', () => {
@@ -675,7 +676,7 @@ describe('minor civ turn processing', () => {
 
     processMinorCivTurn(state, localBus);
 
-    expect(state.minorCivs[mcId].activeQuests.player).toBeUndefined();
+    expect(fixtureValue(state.minorCivs[mcId]).activeQuests.player).toBeUndefined();
     expect(questIssued).toBe(false);
   });
 
@@ -683,10 +684,10 @@ describe('minor civ turn processing', () => {
     const state = createNewGame(undefined, 'mc-discovered-quest', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    state.minorCivs[mcId].definitionId = 'carthage';
-    state.civilizations.player.gold = 500;
-    const city = state.cities[state.minorCivs[mcId].cityId];
-    state.civilizations.player.visibility.tiles[hexKey(city.position)] = 'fog';
+    fixtureValue(state.minorCivs[mcId]).definitionId = 'carthage';
+    fixtureValue(state.civilizations.player).gold = 500;
+    const city = state.cities[fixtureValue(state.minorCivs[mcId]).cityId];
+    fixtureValue(state.civilizations.player).visibility.tiles[hexKey(fixtureValue(city).position)] = 'fog';
 
     let questIssued = false;
     const localBus = new EventBus();
@@ -698,8 +699,8 @@ describe('minor civ turn processing', () => {
 
     const result = processMinorCivTurn(state, localBus);
 
-    expect(result.minorCivs[mcId].activeQuests.player).toBeDefined();
-    expect(state.minorCivs[mcId].activeQuests.player).toBeUndefined();
+    expect(fixtureValue(result.minorCivs[mcId]).activeQuests.player).toBeDefined();
+    expect(fixtureValue(state.minorCivs[mcId]).activeQuests.player).toBeUndefined();
     expect(questIssued).toBe(true);
   });
 });
@@ -717,7 +718,7 @@ describe('era advancement', () => {
         return techs.slice(0, Math.ceil(techs.length * (candidate <= 3 ? 0.5 : candidate <= 8 ? 0.6 : 0.55))).map(tech => tech.id);
       });
     for (const civId of activeCivIds.slice(0, required)) {
-      state.civilizations[civId].techState.completed = [...completed];
+      fixtureValue(state.civilizations[civId]).techState.completed = [...completed];
     }
   }
 
@@ -733,7 +734,7 @@ describe('era advancement', () => {
     const state = createNewGame(undefined, 'era-single-tech', 'small');
     state.era = 1;
     const era2Techs = getEraAdvancementTechs(2);
-    state.civilizations.player.techState.completed = era2Techs.slice(0, Math.ceil(era2Techs.length * 0.5)).map(tech => tech.id);
+    fixtureValue(state.civilizations.player).techState.completed = era2Techs.slice(0, Math.ceil(era2Techs.length * 0.5)).map(tech => tech.id);
     const newEra = checkEraAdvancement(state);
     expect(newEra).toBe(1);
   });
@@ -753,13 +754,13 @@ describe('minor civ era upgrades', () => {
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     mc.lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
 
     processMinorCivEraUpgrade(state, mc);
-    const garrison = state.units[mc.units[0]];
-    expect(garrison.type).toBe('warrior');
+    const garrison = state.units[fixtureValue(mc.units[0])];
+    expect(fixtureValue(garrison).type).toBe('warrior');
     expect(mc.lastEraUpgrade).toBe(2);
   });
 
@@ -768,26 +769,26 @@ describe('minor civ era upgrades', () => {
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     mc.lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
-    const popBefore = state.cities[mc.cityId].population;
+    const popBefore = fixtureValue(state.cities[mc.cityId]).population;
 
     processMinorCivEraUpgrade(state, mc);
-    expect(state.cities[mc.cityId].population).toBe(popBefore);
+    expect(fixtureValue(state.cities[mc.cityId]).population).toBe(popBefore);
   });
 
   it('does not rewrite the garrison even after many eras of world progression', () => {
     const state = createNewGame(undefined, 'mc-era-twelve', 'small');
     state.era = 12;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     mc.lastEraUpgrade = 4;
     setNearbyPressureEra(state, mcId, 12);
 
     processMinorCivEraUpgrade(state, mc);
 
-    expect(state.units[mc.units[0]].type).toBe('warrior');
+    expect(fixtureValue(state.units[fixtureValue(mc.units[0])]).type).toBe('warrior');
     expect(mc.lastEraUpgrade).toBe(12);
   });
 
@@ -795,12 +796,12 @@ describe('minor civ era upgrades', () => {
     const state = createNewGame(undefined, 'mc-local-era-cap', 'small');
     state.era = 12;
     const mcId = Object.keys(state.minorCivs)[0]!;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     mc.lastEraUpgrade = 1;
 
     processMinorCivEraUpgrade(state, mc);
 
-    expect(state.units[mc.units[0]].type).toBe('warrior');
+    expect(fixtureValue(state.units[fixtureValue(mc.units[0])]).type).toBe('warrior');
     expect(mc.lastEraUpgrade).toBe(1);
   });
 
@@ -809,16 +810,16 @@ describe('minor civ era upgrades', () => {
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const trainedUnit = createUnit('swordsman', mcId, state.cities[mc.cityId].position, state.idCounters);
+    const trainedUnit = createUnit('swordsman', mcId, fixtureValue(state.cities[fixtureValue(mc).cityId]).position, state.idCounters);
     state.units[trainedUnit.id] = trainedUnit;
-    mc.units = [...mc.units, trainedUnit.id];
-    mc.lastEraUpgrade = 1;
+    fixtureValue(mc).units = [...fixtureValue(mc).units, trainedUnit.id];
+    fixtureValue(mc).lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
 
-    processMinorCivEraUpgrade(state, mc);
+    processMinorCivEraUpgrade(state, fixtureValue(mc));
 
-    expect(state.units[trainedUnit.id].type).toBe('swordsman');
-    expect(state.units[mc.units[0]].type).toBe('warrior');
+    expect(fixtureValue(state.units[trainedUnit.id]).type).toBe('swordsman');
+    expect(fixtureValue(state.units[fixtureValue(fixtureValue(mc).units[0])]).type).toBe('warrior');
   });
 
   it('does not batch-rewrite multiple existing units at once', () => {
@@ -826,17 +827,17 @@ describe('minor civ era upgrades', () => {
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
-    const second = createUnit('scout', mcId, city.position, state.idCounters);
+    const city = state.cities[fixtureValue(mc).cityId];
+    const second = createUnit('scout', mcId, fixtureValue(city).position, state.idCounters);
     state.units[second.id] = second;
-    mc.units = [...mc.units, second.id];
-    const typesBefore = mc.units.map(id => state.units[id].type);
-    mc.lastEraUpgrade = 1;
+    fixtureValue(mc).units = [...fixtureValue(mc).units, second.id];
+    const typesBefore = fixtureValue(mc).units.map(id => fixtureValue(state.units[id]).type);
+    fixtureValue(mc).lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
 
-    processMinorCivEraUpgrade(state, mc);
+    processMinorCivEraUpgrade(state, fixtureValue(mc));
 
-    const typesAfter = mc.units.map(id => state.units[id].type);
+    const typesAfter = fixtureValue(mc).units.map(id => fixtureValue(state.units[id]).type);
     expect(typesAfter).toEqual(typesBefore);
   });
 });
@@ -851,24 +852,24 @@ describe('conquest mechanics', () => {
     const state = createNewGame(undefined, 'mc-conquer-no-war', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    expect(state.civilizations.player.diplomacy.atWarWith).not.toContain(mcId);
+    expect(fixtureValue(state.civilizations.player).diplomacy.atWarWith).not.toContain(mcId);
 
     const result = conquestMinorCiv(state, mcId, 'player');
 
     expect(result.conquered).toBe(false);
-    expect(result.state.minorCivs[mcId].isDestroyed).toBe(false);
-    expect(result.state.cities[state.minorCivs[mcId].cityId].owner).toBe(mcId);
+    expect(fixtureValue(result.state.minorCivs[mcId]).isDestroyed).toBe(false);
+    expect(fixtureValue(result.state.cities[fixtureValue(state.minorCivs[mcId]).cityId]).owner).toBe(mcId);
   });
 
   it('marks minor civ as destroyed on conquest', () => {
     const state = createNewGame(undefined, 'mc-conquer', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    state.civilizations.player.diplomacy.atWarWith = [mcId];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [mcId];
 
     const result = conquestMinorCiv(state, mcId, 'player');
-    expect(result.state.minorCivs[mcId].isDestroyed).toBe(true);
-    expect(state.minorCivs[mcId].isDestroyed).toBe(false);
+    expect(fixtureValue(result.state.minorCivs[mcId]).isDestroyed).toBe(true);
+    expect(fixtureValue(state.minorCivs[mcId]).isDestroyed).toBe(false);
   });
 
   it('transfers city to conqueror', () => {
@@ -876,79 +877,79 @@ describe('conquest mechanics', () => {
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = state.minorCivs[mcId];
-    state.civilizations.player.diplomacy.atWarWith = [mcId];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [mcId];
 
     const result = conquestMinorCiv(state, mcId, 'player');
-    expect(result.state.cities[mc.cityId].owner).toBe('player');
-    expect(result.state.civilizations.player.cities).toContain(mc.cityId);
+    expect(fixtureValue(result.state.cities[fixtureValue(mc).cityId]).owner).toBe('player');
+    expect(fixtureValue(result.state.civilizations.player).cities).toContain(fixtureValue(mc).cityId);
   });
 
   it('ends the destroyed city-state’s wars for every opponent', () => {
     const state = createNewGame(undefined, 'mc-conquest-wars', 'small');
     const [mcId, otherMinorId] = Object.keys(state.minorCivs);
-    state.civilizations.player.diplomacy.atWarWith = [mcId, otherMinorId];
-    state.civilizations['ai-1'].diplomacy.atWarWith = [mcId];
-    state.minorCivs[mcId].diplomacy.atWarWith = ['player', 'ai-1'];
-    state.minorCivs[otherMinorId].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [fixtureValue(mcId), fixtureValue(otherMinorId)];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [fixtureValue(mcId)];
+    fixtureValue(state.minorCivs[fixtureValue(mcId)]).diplomacy.atWarWith = ['player', 'ai-1'];
+    fixtureValue(state.minorCivs[fixtureValue(otherMinorId)]).diplomacy.atWarWith = ['player'];
 
-    const result = conquestMinorCiv(state, mcId, 'player');
+    const result = conquestMinorCiv(state, fixtureValue(mcId), 'player');
 
     expect(result.conquered).toBe(true);
-    expect(result.state.civilizations.player.diplomacy.atWarWith).toEqual([otherMinorId]);
-    expect(result.state.civilizations['ai-1'].diplomacy.atWarWith).toEqual([]);
-    expect(result.state.minorCivs[mcId].diplomacy.atWarWith).toEqual([]);
-    expect(result.state.minorCivs[otherMinorId].diplomacy.atWarWith).toEqual(['player']);
-    expect(state.civilizations['ai-1'].diplomacy.atWarWith).toEqual([mcId]);
+    expect(fixtureValue(result.state.civilizations.player).diplomacy.atWarWith).toEqual([otherMinorId]);
+    expect(fixtureValue(result.state.civilizations['ai-1']).diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(mcId)]).diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(otherMinorId)]).diplomacy.atWarWith).toEqual(['player']);
+    expect(fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith).toEqual([mcId]);
   });
 
   it('clears stale wars with city-states destroyed in older saves', () => {
     const state = createNewGame(undefined, 'mc-destroyed-war', 'small');
-    const mc = Object.values(state.minorCivs)[0];
+    const mc = fixtureValue(Object.values(state.minorCivs)[0]);
     mc.isDestroyed = true;
     mc.diplomacy.atWarWith = ['player'];
-    state.civilizations.player.diplomacy.atWarWith = [mc.id];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [mc.id];
 
     const next = processMinorCivTurn(state, bus);
 
-    expect(next.civilizations.player.diplomacy.atWarWith).not.toContain(mc.id);
-    expect(next.minorCivs[mc.id].diplomacy.atWarWith).toEqual([]);
+    expect(fixtureValue(next.civilizations.player).diplomacy.atWarWith).not.toContain(mc.id);
+    expect(fixtureValue(next.minorCivs[mc.id]).diplomacy.atWarWith).toEqual([]);
   });
 
   it('records local regional grievance instead of penalizing every minor civ', () => {
     const state = createNewGame(undefined, 'mc-regional-grievance', 'medium');
     state.era = 2;
     const mcIds = Object.keys(state.minorCivs);
-    const conquered = state.minorCivs[mcIds[0]];
-    const nearby = state.minorCivs[mcIds[1]];
-    const distant = state.minorCivs[mcIds[2]];
-    state.cities[nearby.cityId].position = { ...state.cities[conquered.cityId].position, q: state.cities[conquered.cityId].position.q + 11 };
-    state.cities[distant.cityId].position = { ...state.cities[conquered.cityId].position, q: state.cities[conquered.cityId].position.q + 20 };
-    state.civilizations.player.diplomacy.atWarWith = [conquered.id];
+    const conquered = state.minorCivs[fixtureValue(mcIds[0])];
+    const nearby = state.minorCivs[fixtureValue(mcIds[1])];
+    const distant = state.minorCivs[fixtureValue(mcIds[2])];
+    fixtureValue(state.cities[fixtureValue(nearby).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
+    fixtureValue(state.cities[fixtureValue(distant).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 20 };
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [fixtureValue(conquered).id];
 
-    const result = conquestMinorCiv(state, conquered.id, 'player');
+    const result = conquestMinorCiv(state, fixtureValue(conquered).id, 'player');
 
-    expect(result.state.minorCivs[nearby.id].regionalGrievanceByCiv?.player).toMatchObject({
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).regionalGrievanceByCiv?.player).toMatchObject({
       targetCivId: 'player',
       pressure: expect.any(Number),
       status: expect.stringMatching(/wary|mobilizing|coalition-talks/),
     });
-    expect(result.state.minorCivs[nearby.id].diplomacy.relationships.player).toBeLessThan(0);
-    expect(result.state.minorCivs[distant.id].regionalGrievanceByCiv?.player).toBeUndefined();
-    expect(result.state.minorCivs[distant.id].diplomacy.relationships.player).toBe(0);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).diplomacy.relationships.player).toBeLessThan(0);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(distant).id]).regionalGrievanceByCiv?.player).toBeUndefined();
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(distant).id]).diplomacy.relationships.player).toBe(0);
   });
 
   it('keeps Era 1 city-states wary without creating a formal coalition', () => {
     const state = createNewGame(undefined, 'mc-era-one-grievance', 'medium');
     state.era = 1;
     const mcIds = Object.keys(state.minorCivs);
-    const conquered = state.minorCivs[mcIds[0]];
-    const nearby = state.minorCivs[mcIds[1]];
-    state.cities[nearby.cityId].position = { ...state.cities[conquered.cityId].position, q: state.cities[conquered.cityId].position.q + 11 };
-    state.civilizations.player.diplomacy.atWarWith = [conquered.id];
+    const conquered = state.minorCivs[fixtureValue(mcIds[0])];
+    const nearby = state.minorCivs[fixtureValue(mcIds[1])];
+    fixtureValue(state.cities[fixtureValue(nearby).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [fixtureValue(conquered).id];
 
-    const result = conquestMinorCiv(state, conquered.id, 'player');
+    const result = conquestMinorCiv(state, fixtureValue(conquered).id, 'player');
 
-    expect(result.state.minorCivs[nearby.id].regionalGrievanceByCiv?.player?.status).toBe('wary');
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).regionalGrievanceByCiv?.player?.status).toBe('wary');
     expect(result.state.minorCivCoalitions).toEqual({});
   });
 
@@ -957,15 +958,15 @@ describe('conquest mechanics', () => {
     state.era = 2;
     const aiId = Object.keys(state.civilizations).find(civId => civId.startsWith('ai-'))!;
     const mcIds = Object.keys(state.minorCivs);
-    const conquered = state.minorCivs[mcIds[0]];
-    const nearby = state.minorCivs[mcIds[1]];
-    state.cities[nearby.cityId].position = { ...state.cities[conquered.cityId].position, q: state.cities[conquered.cityId].position.q + 11 };
-    state.civilizations[aiId].diplomacy.atWarWith = [conquered.id];
+    const conquered = state.minorCivs[fixtureValue(mcIds[0])];
+    const nearby = state.minorCivs[fixtureValue(mcIds[1])];
+    fixtureValue(state.cities[fixtureValue(nearby).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(conquered).cityId]).position, q: fixtureValue(state.cities[fixtureValue(conquered).cityId]).position.q + 11 };
+    fixtureValue(state.civilizations[aiId]).diplomacy.atWarWith = [fixtureValue(conquered).id];
 
-    const result = conquestMinorCiv(state, conquered.id, aiId);
+    const result = conquestMinorCiv(state, fixtureValue(conquered).id, aiId);
 
-    expect(result.state.minorCivs[nearby.id].regionalGrievanceByCiv?.[aiId]?.pressure).toBeGreaterThan(0);
-    expect(result.state.minorCivs[nearby.id].diplomacy.relationships[aiId]).toBeLessThan(0);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).regionalGrievanceByCiv?.[aiId]?.pressure).toBeGreaterThan(0);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).diplomacy.relationships[aiId]).toBeLessThan(0);
   });
 });
 
@@ -975,31 +976,31 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
     const mc = state.minorCivs[mcId];
-    const garrisonUnitIds = [...mc.units];
+    const garrisonUnitIds = [...fixtureValue(mc).units];
     expect(garrisonUnitIds.length).toBeGreaterThan(0);
 
     const result = peacefullyAbsorbMinorCiv(state, mcId, 'player');
 
     expect(result.absorbed).toBe(true);
-    expect(result.state.minorCivs[mcId].isDestroyed).toBe(true);
-    expect(result.state.cities[mc.cityId].owner).toBe('player');
-    expect(result.state.civilizations.player.cities).toContain(mc.cityId);
+    expect(fixtureValue(result.state.minorCivs[mcId]).isDestroyed).toBe(true);
+    expect(fixtureValue(result.state.cities[fixtureValue(mc).cityId]).owner).toBe('player');
+    expect(fixtureValue(result.state.civilizations.player).cities).toContain(fixtureValue(mc).cityId);
     for (const unitId of garrisonUnitIds) {
       expect(result.state.units[unitId]).toBeDefined();
-      expect(result.state.units[unitId].owner).toBe('player');
-      expect(result.state.civilizations.player.units).toContain(unitId);
+      expect(fixtureValue(result.state.units[unitId]).owner).toBe('player');
+      expect(fixtureValue(result.state.civilizations.player).units).toContain(unitId);
     }
     // Original state is untouched (immutable turn processing).
-    expect(state.minorCivs[mcId].isDestroyed).toBe(false);
+    expect(fixtureValue(state.minorCivs[mcId]).isDestroyed).toBe(false);
   });
 
   it('gives a transferred mounted garrison unit the new owner\'s movement bonus', () => {
     const state = createNewGame(undefined, 'mc-peaceful-absorb-bonus', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
-    state.civilizations.player.civType = 'mongolia';
-    const horseman = createUnit('horseman', mcId, state.cities[state.minorCivs[mcId].cityId].position, state.idCounters);
+    fixtureValue(state.civilizations.player).civType = 'mongolia';
+    const horseman = createUnit('horseman', mcId, fixtureValue(state.cities[fixtureValue(state.minorCivs[mcId]).cityId]).position, state.idCounters);
     state.units[horseman.id] = horseman;
-    state.minorCivs[mcId].units.push(horseman.id);
+    fixtureValue(state.minorCivs[mcId]).units.push(horseman.id);
 
     const result = peacefullyAbsorbMinorCiv(state, mcId, 'player');
 
@@ -1010,7 +1011,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
     const state = createNewGame(undefined, 'mc-peaceful-absorb-alliance', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    state.minorCivs[mcId].chainStatusByCiv = {
+    fixtureValue(state.minorCivs[mcId]).chainStatusByCiv = {
       player: { status: 'allied', chainId: 'chain-1' } as any,
     };
 
@@ -1023,21 +1024,21 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
     const state = createNewGame(undefined, 'mc-peaceful-absorb-no-grievance', 'medium');
     state.era = 2;
     const mcIds = Object.keys(state.minorCivs);
-    const absorbed = state.minorCivs[mcIds[0]];
-    const nearby = state.minorCivs[mcIds[1]];
-    state.cities[nearby.cityId].position = { ...state.cities[absorbed.cityId].position, q: state.cities[absorbed.cityId].position.q + 11 };
+    const absorbed = state.minorCivs[fixtureValue(mcIds[0])];
+    const nearby = state.minorCivs[fixtureValue(mcIds[1])];
+    fixtureValue(state.cities[fixtureValue(nearby).cityId]).position = { ...fixtureValue(state.cities[fixtureValue(absorbed).cityId]).position, q: fixtureValue(state.cities[fixtureValue(absorbed).cityId]).position.q + 11 };
 
-    const result = peacefullyAbsorbMinorCiv(state, absorbed.id, 'player');
+    const result = peacefullyAbsorbMinorCiv(state, fixtureValue(absorbed).id, 'player');
 
-    expect(result.state.minorCivs[nearby.id].regionalGrievanceByCiv?.player).toBeUndefined();
-    expect(result.state.minorCivs[nearby.id].diplomacy.relationships.player).toBe(0);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).regionalGrievanceByCiv?.player).toBeUndefined();
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).diplomacy.relationships.player).toBe(0);
   });
 
   it('is a no-op for an already-destroyed minor civ', () => {
     const state = createNewGame(undefined, 'mc-peaceful-absorb-destroyed', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    state.minorCivs[mcId].isDestroyed = true;
+    fixtureValue(state.minorCivs[mcId]).isDestroyed = true;
 
     const result = peacefullyAbsorbMinorCiv(state, mcId, 'player');
 
@@ -1053,8 +1054,8 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     setTargetCivEra(state, 4);
-    state.cities[mc.cityId].population = 4;
-    mc.regionalGrievanceByCiv = {
+    fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 4;
+    fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 95,
@@ -1063,13 +1064,13 @@ describe('emergency levy (#951)', () => {
         causes: [],
       },
     };
-    const beforeUnitCount = mc.units.length;
-    const beforePopulation = state.cities[mc.cityId].population;
+    const beforeUnitCount = fixtureValue(mc).units.length;
+    const beforePopulation = fixtureValue(state.cities[fixtureValue(mc).cityId]).population;
 
     const result = processMinorCivRegionalGrievanceTurn(state, mcId);
 
-    expect(result.minorCivs[mcId].units).toHaveLength(beforeUnitCount);
-    expect(result.cities[mc.cityId].population).toBe(beforePopulation);
+    expect(fixtureValue(result.minorCivs[mcId]).units).toHaveLength(beforeUnitCount);
+    expect(fixtureValue(result.cities[fixtureValue(mc).cityId]).population).toBe(beforePopulation);
   });
 
   it('levies a weak defender through the live turn path under severe pressure', () => {
@@ -1078,9 +1079,9 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     setTargetCivEra(state, 4);
-    const city = state.cities[mc.cityId];
-    city.population = 3;
-    mc.regionalGrievanceByCiv = {
+    const city = state.cities[fixtureValue(mc).cityId];
+    fixtureValue(city).population = 3;
+    fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 85,
@@ -1089,20 +1090,20 @@ describe('emergency levy (#951)', () => {
         causes: [],
       },
     };
-    const beforeUnitIds = new Set(mc.units);
+    const beforeUnitIds = new Set(fixtureValue(mc).units);
 
     const result = processMinorCivTurn(state, bus);
-    const current = result.minorCivs[mcId];
+    const current = fixtureValue(result.minorCivs[mcId]);
     const newUnitId = current.units.find(unitId => !beforeUnitIds.has(unitId));
 
-    expect(result.cities[mc.cityId].population).toBe(2);
+    expect(fixtureValue(result.cities[fixtureValue(mc).cityId]).population).toBe(2);
     expect(newUnitId).toBeDefined();
     const newUnit = result.units[newUnitId!];
-    expect(newUnit.owner).toBe(mcId);
-    expect(newUnit.health).toBe(65);
-    expect(newUnit.hasActed).toBe(true);
-    expect(newUnit.hasMoved).toBe(true);
-    expect(UNIT_DEFINITIONS[newUnit.type].domain ?? 'land').toBe('land');
+    expect(fixtureValue(newUnit).owner).toBe(mcId);
+    expect(fixtureValue(newUnit).health).toBe(65);
+    expect(fixtureValue(newUnit).hasActed).toBe(true);
+    expect(fixtureValue(newUnit).hasMoved).toBe(true);
+    expect(UNIT_DEFINITIONS[fixtureValue(newUnit).type].domain ?? 'land').toBe('land');
     expect(current.economy?.levyCooldownUntilTurn).toBeGreaterThan(state.turn);
     expect(current.economy?.localRecoveryUntilTurn).toBeGreaterThan(state.turn);
   });
@@ -1113,8 +1114,8 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     setTargetCivEra(state, 3);
-    state.cities[mc.cityId].population = 2;
-    mc.regionalGrievanceByCiv = {
+    fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 2;
+    fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 85,
@@ -1126,26 +1127,26 @@ describe('emergency levy (#951)', () => {
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.cities[mc.cityId].population).toBe(2);
-    expect(result.minorCivs[mcId].units).toHaveLength(mc.units.length);
-    expect(result.minorCivs[mcId].economy?.levyCooldownUntilTurn).toBeUndefined();
+    expect(fixtureValue(result.cities[fixtureValue(mc).cityId]).population).toBe(2);
+    expect(fixtureValue(result.minorCivs[mcId]).units).toHaveLength(fixtureValue(mc).units.length);
+    expect(fixtureValue(result.minorCivs[mcId]).economy?.levyCooldownUntilTurn).toBeUndefined();
   });
 
   it('does not levy against a merely nearby peaceful unit (early-game safety)', () => {
     const state = createNewGame(undefined, 'mc-levy-peaceful-nearby', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
-    const city = state.cities[mc.cityId];
-    const peaceful = state.units[state.civilizations.player.units[0]];
-    peaceful.position = { q: city.position.q + 1, r: city.position.r };
-    const beforePopulation = city.population;
-    const beforeUnitCount = mc.units.length;
+    const city = state.cities[fixtureValue(mc).cityId];
+    const peaceful = state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])];
+    fixtureValue(peaceful).position = { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r };
+    const beforePopulation = fixtureValue(city).population;
+    const beforeUnitCount = fixtureValue(mc).units.length;
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.cities[mc.cityId].population).toBe(beforePopulation);
-    expect(result.minorCivs[mcId].units).toHaveLength(beforeUnitCount);
-    expect(result.minorCivs[mcId].economy?.levyCooldownUntilTurn).toBeUndefined();
+    expect(fixtureValue(result.cities[fixtureValue(mc).cityId]).population).toBe(beforePopulation);
+    expect(fixtureValue(result.minorCivs[mcId]).units).toHaveLength(beforeUnitCount);
+    expect(fixtureValue(result.minorCivs[mcId]).economy?.levyCooldownUntilTurn).toBeUndefined();
   });
 
   it('does not levy a second time before the cooldown elapses', () => {
@@ -1154,8 +1155,8 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     setTargetCivEra(state, 4);
-    state.cities[mc.cityId].population = 4;
-    mc.regionalGrievanceByCiv = {
+    fixtureValue(state.cities[fixtureValue(mc).cityId]).population = 4;
+    fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 85,
@@ -1166,12 +1167,12 @@ describe('emergency levy (#951)', () => {
     };
 
     const afterFirstLevy = processMinorCivTurn(state, bus);
-    const populationAfterFirstLevy = afterFirstLevy.cities[mc.cityId].population;
+    const populationAfterFirstLevy = fixtureValue(afterFirstLevy.cities[fixtureValue(mc).cityId]).population;
     expect(populationAfterFirstLevy).toBe(3);
 
     const afterSecondTurn = processMinorCivTurn(afterFirstLevy, bus);
 
-    expect(afterSecondTurn.cities[mc.cityId].population).toBe(populationAfterFirstLevy);
+    expect(fixtureValue(afterSecondTurn.cities[fixtureValue(mc).cityId]).population).toBe(populationAfterFirstLevy);
   });
 
   it('does not levy once the city-state already fields enough standing force', () => {
@@ -1180,13 +1181,13 @@ describe('emergency levy (#951)', () => {
     const mcId = Object.keys(state.minorCivs)[0]!;
     const mc = state.minorCivs[mcId];
     setTargetCivEra(state, 4);
-    const city = state.cities[mc.cityId];
+    const city = fixtureValue(state.cities[fixtureValue(mc).cityId]);
     city.population = 4;
     const extraGarrison = createUnit('warrior', mcId, city.position, mkC());
     extraGarrison.id = 'extra-garrison';
     state.units[extraGarrison.id] = extraGarrison;
-    mc.units = [...mc.units, extraGarrison.id];
-    mc.regionalGrievanceByCiv = {
+    fixtureValue(mc).units = [...fixtureValue(mc).units, extraGarrison.id];
+    fixtureValue(mc).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 85,
@@ -1195,12 +1196,12 @@ describe('emergency levy (#951)', () => {
         causes: [],
       },
     };
-    const beforeUnitCount = mc.units.length;
+    const beforeUnitCount = fixtureValue(mc).units.length;
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.cities[mc.cityId].population).toBe(4);
-    expect(result.minorCivs[mcId].units).toHaveLength(beforeUnitCount);
+    expect(fixtureValue(result.cities[fixtureValue(mc).cityId]).population).toBe(4);
+    expect(fixtureValue(result.minorCivs[mcId]).units).toHaveLength(beforeUnitCount);
   });
 
   it('lets regional pressure heal over time after the decay block expires', () => {
@@ -1209,7 +1210,7 @@ describe('emergency levy (#951)', () => {
     state.turn = 20;
     const mcId = Object.keys(state.minorCivs)[0]!;
     setTargetCivEra(state, 2);
-    state.minorCivs[mcId].regionalGrievanceByCiv = {
+    fixtureValue(state.minorCivs[mcId]).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 44,
@@ -1222,8 +1223,8 @@ describe('emergency levy (#951)', () => {
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.minorCivs[mcId].regionalGrievanceByCiv?.player.pressure).toBe(42);
-    expect(result.minorCivs[mcId].regionalGrievanceByCiv?.player.status).toBe('wary');
+    expect(fixtureValue(fixtureValue(result.minorCivs[mcId]).regionalGrievanceByCiv?.player).pressure).toBe(42);
+    expect(fixtureValue(fixtureValue(result.minorCivs[mcId]).regionalGrievanceByCiv?.player).status).toBe('wary');
   });
 
   it('does not decay pressure during the post-aggression lockout', () => {
@@ -1232,7 +1233,7 @@ describe('emergency levy (#951)', () => {
     state.turn = 20;
     const mcId = Object.keys(state.minorCivs)[0]!;
     setTargetCivEra(state, 2);
-    state.minorCivs[mcId].regionalGrievanceByCiv = {
+    fixtureValue(state.minorCivs[mcId]).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 44,
@@ -1245,8 +1246,8 @@ describe('emergency levy (#951)', () => {
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.minorCivs[mcId].regionalGrievanceByCiv?.player.pressure).toBe(44);
-    expect(result.minorCivs[mcId].regionalGrievanceByCiv?.player.status).toBe('wary');
+    expect(fixtureValue(fixtureValue(result.minorCivs[mcId]).regionalGrievanceByCiv?.player).pressure).toBe(44);
+    expect(fixtureValue(fixtureValue(result.minorCivs[mcId]).regionalGrievanceByCiv?.player).status).toBe('wary');
   });
 
   it('starts coalition talks without declaring war immediately', () => {
@@ -1255,8 +1256,8 @@ describe('emergency levy (#951)', () => {
     const [a, b] = Object.keys(state.minorCivs);
     setTargetCivEra(state, 2);
     for (const id of [a, b]) {
-      state.cities[state.minorCivs[id].cityId].population = 3;
-      state.minorCivs[id].regionalGrievanceByCiv = {
+      fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 3;
+      fixtureValue(state.minorCivs[fixtureValue(id)]).regionalGrievanceByCiv = {
         player: {
           targetCivId: 'player',
           pressure: 75,
@@ -1275,8 +1276,8 @@ describe('emergency levy (#951)', () => {
     // independent of state.minorCivs' insertion order -- assert against that
     // sorted order rather than [a, b]'s incidental placement order.
     expect(coalition).toMatchObject({ targetCivId: 'player', memberIds: [a, b].sort(), status: 'forming' });
-    expect(result.civilizations.player.diplomacy.atWarWith).not.toContain(a);
-    expect(result.civilizations.player.diplomacy.atWarWith).not.toContain(b);
+    expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).not.toContain(a);
+    expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).not.toContain(b);
   });
 
   it('declares coalition war after the talks countdown through both diplomacy records', () => {
@@ -1285,8 +1286,8 @@ describe('emergency levy (#951)', () => {
     state.turn = 10;
     const [a, b] = Object.keys(state.minorCivs);
     for (const id of [a, b]) {
-      state.cities[state.minorCivs[id].cityId].population = 3;
-      state.minorCivs[id].regionalGrievanceByCiv = {
+      fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 3;
+      fixtureValue(state.minorCivs[fixtureValue(id)]).regionalGrievanceByCiv = {
         player: {
           targetCivId: 'player',
           pressure: 75,
@@ -1301,7 +1302,7 @@ describe('emergency levy (#951)', () => {
       'coalition-player-6': {
         id: 'coalition-player-6',
         targetCivId: 'player',
-        memberIds: [a, b],
+        memberIds: [fixtureValue(a), fixtureValue(b)],
         status: 'forming',
         createdTurn: 6,
         updatedTurn: 6,
@@ -1311,10 +1312,10 @@ describe('emergency levy (#951)', () => {
 
     const result = processMinorCivTurn(state, bus);
 
-    expect(result.minorCivCoalitions?.['coalition-player-6'].status).toBe('active');
-    expect(result.civilizations.player.diplomacy.atWarWith).toEqual(expect.arrayContaining([a, b]));
-    expect(result.minorCivs[a].diplomacy.atWarWith).toContain('player');
-    expect(result.minorCivs[b].diplomacy.atWarWith).toContain('player');
+    expect(fixtureValue(result.minorCivCoalitions?.['coalition-player-6']).status).toBe('active');
+    expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).toEqual(expect.arrayContaining([a, b]));
+    expect(fixtureValue(result.minorCivs[fixtureValue(a)]).diplomacy.atWarWith).toContain('player');
+    expect(fixtureValue(result.minorCivs[fixtureValue(b)]).diplomacy.atWarWith).toContain('player');
   });
 
   it('requires regional maturity before coalition talks can start', () => {
@@ -1322,11 +1323,11 @@ describe('emergency levy (#951)', () => {
     state.era = 2;
     const [a, b] = Object.keys(state.minorCivs);
     for (const id of [a, b]) {
-      state.cities[state.minorCivs[id].cityId].population = 2;
-      for (const unitId of state.minorCivs[id].units) delete state.units[unitId];
-      state.minorCivs[id].units = [];
-      state.minorCivs[id].garrisonCooldown = 5;
-      state.minorCivs[id].regionalGrievanceByCiv = {
+      fixtureValue(state.cities[fixtureValue(state.minorCivs[fixtureValue(id)]).cityId]).population = 2;
+      for (const unitId of fixtureValue(state.minorCivs[fixtureValue(id)]).units) delete state.units[unitId];
+      fixtureValue(state.minorCivs[fixtureValue(id)]).units = [];
+      fixtureValue(state.minorCivs[fixtureValue(id)]).garrisonCooldown = 5;
+      fixtureValue(state.minorCivs[fixtureValue(id)]).regionalGrievanceByCiv = {
         player: {
           targetCivId: 'player',
           pressure: 75,
@@ -1349,7 +1350,7 @@ describe('guerrilla behavior', () => {
     let state = createNewGame(undefined, 'mc-guerrilla', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     mc.diplomacy.atWarWith.push('player');
 
     state = processGuerrilla(state, mc, bus);
@@ -1360,7 +1361,7 @@ describe('guerrilla behavior', () => {
     let state = createNewGame(undefined, 'mc-no-guerrilla', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     const unitsBefore = mc.units.length;
 
     state = processGuerrilla(state, mc, bus);
@@ -1432,8 +1433,8 @@ describe('scuffles between minor civs', () => {
     processScuffles(state, localBus);
 
     expect(scuffles).toHaveLength(0);
-    expect(state.units['sparta-warrior'].health).toBe(100);
-    expect(state.units['carthage-warrior'].health).toBe(100);
+    expect(fixtureValue(state.units['sparta-warrior']).health).toBe(100);
+    expect(fixtureValue(state.units['carthage-warrior']).health).toBe(100);
   });
 
   it('resolves scuffle combat between cities that are only far apart by raw distance, adjacent across the wrap seam (issue #520)', () => {
@@ -1500,11 +1501,11 @@ describe('diplomatic agency', () => {
     const state = createNewGame(undefined, 'mc-diplo-react', 'small');
     const mcId = Object.keys(state.minorCivs)[0];
     if (!mcId) return;
-    const mc = state.minorCivs[mcId];
+    const mc = fixtureValue(state.minorCivs[mcId]);
     const relBefore = mc.diplomacy.relationships.player ?? 0;
 
     const next = applyDiplomaticReaction(state, 'camp_destroyed_nearby', 'player', mcId);
-    expect(next.minorCivs[mcId].diplomacy.relationships.player).toBe(relBefore + 10);
+    expect(fixtureValue(next.minorCivs[mcId]).diplomacy.relationships.player).toBe(relBefore + 10);
     expect(mc.diplomacy.relationships.player ?? 0).toBe(relBefore);
   });
 
@@ -1520,7 +1521,7 @@ describe('diplomatic agency', () => {
     const relBefore = milMc.diplomacy.relationships.player ?? 0;
 
     const next = applyDiplomaticReaction(state, 'attacked_neighbor', 'player', milMcId);
-    expect(next.minorCivs[milMcId].diplomacy.relationships.player).toBe(relBefore + 5);
+    expect(fixtureValue(next.minorCivs[milMcId]).diplomacy.relationships.player).toBe(relBefore + 5);
   });
 
   it('cultural minor civ condemns attacked_neighbor', () => {
@@ -1535,7 +1536,7 @@ describe('diplomatic agency', () => {
     const relBefore = cultMc.diplomacy.relationships.player ?? 0;
 
     const next = applyDiplomaticReaction(state, 'attacked_neighbor', 'player', cultMcId);
-    expect(next.minorCivs[cultMcId].diplomacy.relationships.player).toBe(relBefore - 15);
+    expect(fixtureValue(next.minorCivs[cultMcId]).diplomacy.relationships.player).toBe(relBefore - 15);
   });
 });
 

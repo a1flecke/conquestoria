@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -112,25 +113,25 @@ describe('era 10 national projects', () => {
   it('manhattan_project exists and has uniquePerEmpire', () => {
     const np = BUILDINGS.manhattan_project;
     expect(np, 'manhattan_project not found').toBeDefined();
-    expect(np.uniquePerEmpire).toBe(true);
-    expect(np.nationalProject?.homeEra).toBe(10);
+    expect(fixtureValue(np).uniquePerEmpire).toBe(true);
+    expect(fixtureValue(np).nationalProject?.homeEra).toBe(10);
   });
 
   it('manhattan_project is a milestone NP: buildable with no upper era window, no civYieldBonus (#545)', () => {
     const np = BUILDINGS.manhattan_project;
-    expect(np.nationalProject?.milestone).toBe(true);
-    expect(np.civYieldBonus).toBeUndefined();
+    expect(fixtureValue(np).nationalProject?.milestone).toBe(true);
+    expect(fixtureValue(np).civYieldBonus).toBeUndefined();
   });
 
   it('postwar_reconstruction exists with homeEra 10', () => {
     const np = BUILDINGS.postwar_reconstruction;
     expect(np).toBeDefined();
-    expect(np.nationalProject?.homeEra).toBe(10);
+    expect(fixtureValue(np).nationalProject?.homeEra).toBe(10);
   });
 
   it('postwar_reconstruction each key <= 3', () => {
     const np = BUILDINGS.postwar_reconstruction;
-    for (const [k, v] of Object.entries(np.civYieldBonus ?? {})) {
+    for (const [k, v] of Object.entries(fixtureValue(np).civYieldBonus ?? {})) {
       expect(v as number, `postwar_reconstruction.${k} > 3`).toBeLessThanOrEqual(3);
     }
   });
@@ -138,12 +139,12 @@ describe('era 10 national projects', () => {
   it('space_program_initiative exists with homeEra 10', () => {
     const np = BUILDINGS.space_program_initiative;
     expect(np).toBeDefined();
-    expect(np.nationalProject?.homeEra).toBe(10);
+    expect(fixtureValue(np).nationalProject?.homeEra).toBe(10);
   });
 
   it('space_program_initiative total civYieldBonus <= 9', () => {
     const np = BUILDINGS.space_program_initiative;
-    const total = Object.values(np.civYieldBonus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
+    const total = Object.values(fixtureValue(np).civYieldBonus ?? {}).reduce((a, b) => a + (b ?? 0), 0);
     expect(total).toBeLessThanOrEqual(9);
   });
 });

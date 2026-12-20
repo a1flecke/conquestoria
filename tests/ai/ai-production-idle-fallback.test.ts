@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
   applyAIProduction,
@@ -38,7 +39,7 @@ function grantStoneStock(state: GameState): void {
 
 function setupState(completed: string[] = []): GameState {
   const state = createNewGame(undefined, 'ai-idle-fallback', 'small');
-  const civ = state.civilizations['ai-1'];
+  const civ = fixtureValue(state.civilizations['ai-1']);
   const settler = civ.units.map(id => state.units[id]).find(unit => unit?.type === 'settler')!;
   civ.cities = [];
   const city = foundCity(civ.id, settler.position, state.map, state.idCounters);
@@ -62,7 +63,7 @@ function setupState(completed: string[] = []): GameState {
 /** A mature city: every building already built, so ordinary selection has nothing to enqueue. */
 function setupMatureState(completed: string[] = []): GameState {
   const state = setupState(completed);
-  state.cities['city-a'].buildings = Object.keys(BUILDINGS);
+  fixtureValue(state.cities['city-a']).buildings = Object.keys(BUILDINGS);
   return state;
 }
 
@@ -81,9 +82,9 @@ function strain(state: GameState): void {
 }
 
 function withResearch(state: GameState): void {
-  const civ = state.civilizations['ai-1'];
+  const civ = fixtureValue(state.civilizations['ai-1']);
   // The costliest tech in the tree, so one turn's science cannot finish it and progress stays comparable.
-  civ.techState.currentResearch = [...TECH_TREE].sort((a, b) => b.cost - a.cost)[0].id;
+  civ.techState.currentResearch = fixtureValue([...TECH_TREE].sort((a, b) => b.cost - a.cost)[0]).id;
   civ.techState.researchProgress = 0;
 }
 
@@ -99,19 +100,19 @@ describe('AI idle-production fallback', () => {
   it('converts to science when research remains, and a processed turn credits real research', () => {
     const state = setupMatureState();
     withResearch(state);
-    const before = state.civilizations['ai-1'].techState.researchProgress;
+    const before = fixtureValue(state.civilizations['ai-1']).techState.researchProgress;
 
     const after = applyAIProduction(state, 'ai-1', [], calm);
 
-    expect(after.cities['city-a'].productionQueue).toEqual([]);
-    expect(after.cities['city-a'].idleProduction).toBe('science');
-    expect(state.cities['city-a'].idleProduction ?? null).toBeNull(); // input untouched
+    expect(fixtureValue(after.cities['city-a']).productionQueue).toEqual([]);
+    expect(fixtureValue(after.cities['city-a']).idleProduction).toBe('science');
+    expect(fixtureValue(state.cities['city-a']).idleProduction ?? null).toBeNull(); // input untouched
 
     const fixed = processTurn(structuredClone(after), new EventBus());
     const wasted = processTurn(structuredClone(state), new EventBus()); // pre-fix behaviour
-    expect(fixed.civilizations['ai-1'].techState.researchProgress)
-      .toBeGreaterThan(wasted.civilizations['ai-1'].techState.researchProgress);
-    expect(wasted.civilizations['ai-1'].techState.researchProgress).toBeGreaterThanOrEqual(before);
+    expect(fixtureValue(fixed.civilizations['ai-1']).techState.researchProgress)
+      .toBeGreaterThan(fixtureValue(wasted.civilizations['ai-1']).techState.researchProgress);
+    expect(fixtureValue(wasted.civilizations['ai-1']).techState.researchProgress).toBeGreaterThanOrEqual(before);
   });
 
   it('converts to gold under treasury strain, and a processed turn credits real gold', () => {
@@ -120,28 +121,28 @@ describe('AI idle-production fallback', () => {
     strain(state);
 
     const after = applyAIProduction(state, 'ai-1', [], calm);
-    expect(after.cities['city-a'].idleProduction).toBe('gold');
+    expect(fixtureValue(after.cities['city-a']).idleProduction).toBe('gold');
 
     const fixed = processTurn(structuredClone(after), new EventBus());
     const wasted = processTurn(structuredClone(state), new EventBus());
-    expect(fixed.civilizations['ai-1'].gold).toBeGreaterThan(wasted.civilizations['ai-1'].gold);
+    expect(fixtureValue(fixed.civilizations['ai-1']).gold).toBeGreaterThan(fixtureValue(wasted.civilizations['ai-1']).gold);
   });
 
   it('does not strand output in science when no research remains', () => {
     const state = setupMatureState(allTechIds());
-    state.civilizations['ai-1'].techState.currentResearch = null;
-    expect(getAvailableTechs(state.civilizations['ai-1'].techState)).toEqual([]);
+    fixtureValue(state.civilizations['ai-1']).techState.currentResearch = null;
+    expect(getAvailableTechs(fixtureValue(state.civilizations['ai-1']).techState)).toEqual([]);
     expect(chooseAIIdleProductionMode(state, 'ai-1')).toBe('gold');
     expect(generateAIProductionCandidates(state, 'ai-1', 'city-a', [], calm)).toEqual([]);
-    expect(applyAIProduction(state, 'ai-1', [], calm).cities['city-a'].idleProduction).toBe('gold');
+    expect(fixtureValue(applyAIProduction(state, 'ai-1', [], calm).cities['city-a']).idleProduction).toBe('gold');
   });
 
   it('leaves a city with a candidate to ordinary selection and sets no conversion', () => {
     const state = setupState();
     withResearch(state);
     const { state: after, report } = applyAIProductionWithReport(state, 'ai-1', [], calm);
-    expect(after.cities['city-a'].productionQueue.length).toBe(1);
-    expect(after.cities['city-a'].idleProduction ?? null).toBeNull();
+    expect(fixtureValue(after.cities['city-a']).productionQueue.length).toBe(1);
+    expect(fixtureValue(after.cities['city-a']).idleProduction ?? null).toBeNull();
     expect(report.converted).toEqual({});
   });
 
@@ -151,8 +152,8 @@ describe('AI idle-production fallback', () => {
     grantStoneStock(state);
     withResearch(state);
     const after = applyAIProduction(state, 'ai-1', [demand('siege', 900, ['defend:city-a'])], calm);
-    expect(after.cities['city-a'].productionQueue).toEqual(['catapult']);
-    expect(after.cities['city-a'].idleProduction ?? null).toBeNull();
+    expect(fixtureValue(after.cities['city-a']).productionQueue).toEqual(['catapult']);
+    expect(fixtureValue(after.cities['city-a']).idleProduction ?? null).toBeNull();
   });
 
   it('with two idle cities and one demand, the loser converts instead of wasting output', () => {
@@ -161,23 +162,23 @@ describe('AI idle-production fallback', () => {
     grantStoneStock(state);
     withResearch(state);
     const civ = state.civilizations['ai-1'];
-    const second = { ...state.cities['city-a'], id: 'city-b', productionQueue: [] as string[] };
-    second.position = { q: second.position.q + 6, r: second.position.r };
+    const second = { ...fixtureValue(state.cities['city-a']), id: 'city-b', productionQueue: [] as string[] };
+    second.position = { q: fixtureValue(second.position).q + 6, r: fixtureValue(second.position).r };
     state.cities['city-b'] = second;
-    civ.cities.push('city-b');
+    fixtureValue(civ).cities.push('city-b');
 
     const { state: after, report } = applyAIProductionWithReport(state, 'ai-1', [demand('siege')], calm);
-    const queued = ['city-a', 'city-b'].filter(id => after.cities[id].productionQueue.length > 0);
+    const queued = ['city-a', 'city-b'].filter(id => fixtureValue(after.cities[id]).productionQueue.length > 0);
     expect(queued).toHaveLength(1);
     const other = ['city-a', 'city-b'].find(id => !queued.includes(id))!;
-    expect(after.cities[other].idleProduction).toBe('science');
+    expect(fixtureValue(after.cities[other]).idleProduction).toBe('science');
     expect(Object.keys(report.converted)).toEqual([other]);
   });
 
   it('leaves an already queued city untouched, even one carrying a dormant idle mode', () => {
     const state = setupMatureState();
     withResearch(state);
-    state.cities['city-a'] = { ...setIdleProduction(state.cities['city-a'], 'gold'), productionQueue: ['library'] };
+    state.cities['city-a'] = { ...setIdleProduction(fixtureValue(state.cities['city-a']), 'gold'), productionQueue: ['library'] };
     const after = applyAIProduction(state, 'ai-1', [], calm);
     expect(after).toBe(state);
   });
@@ -186,23 +187,23 @@ describe('AI idle-production fallback', () => {
     const state = setupMatureState();
     withResearch(state);
     const dormant = structuredClone(state);
-    dormant.cities['city-a'] = { ...setIdleProduction(dormant.cities['city-a'], 'gold'), productionQueue: ['library'] };
+    dormant.cities['city-a'] = { ...setIdleProduction(fixtureValue(dormant.cities['city-a']), 'gold'), productionQueue: ['library'] };
     const plain = structuredClone(state);
-    plain.cities['city-a'] = { ...plain.cities['city-a'], productionQueue: ['library'] };
-    expect(processTurn(dormant, new EventBus()).civilizations['ai-1'].gold)
-      .toBe(processTurn(plain, new EventBus()).civilizations['ai-1'].gold);
+    plain.cities['city-a'] = { ...fixtureValue(plain.cities['city-a']), productionQueue: ['library'] };
+    expect(fixtureValue(processTurn(dormant, new EventBus()).civilizations['ai-1']).gold)
+      .toBe(fixtureValue(processTurn(plain, new EventBus()).civilizations['ai-1']).gold);
   });
 
   it('resumes ordinary construction when a candidate appears, with the conversion dormant', () => {
     const mature = setupMatureState();
     withResearch(mature);
     const converted = applyAIProduction(mature, 'ai-1', [], calm);
-    expect(converted.cities['city-a'].idleProduction).toBe('science');
+    expect(fixtureValue(converted.cities['city-a']).idleProduction).toBe('science');
 
     const reopened = structuredClone(converted);
-    reopened.cities['city-a'].buildings = [];
+    fixtureValue(reopened.cities['city-a']).buildings = [];
     const resumed = applyAIProduction(reopened, 'ai-1', [], calm);
-    expect(resumed.cities['city-a'].productionQueue.length).toBe(1);
+    expect(fixtureValue(resumed.cities['city-a']).productionQueue.length).toBe(1);
   });
 
   it('re-chooses the mode when conditions change, and is idempotent otherwise', () => {
@@ -211,7 +212,7 @@ describe('AI idle-production fallback', () => {
     const once = applyAIProduction(state, 'ai-1', [], calm);
     expect(applyAIProduction(once, 'ai-1', [], calm)).toBe(once);
     strain(once);
-    expect(applyAIProduction(once, 'ai-1', [], calm).cities['city-a'].idleProduction).toBe('gold');
+    expect(fixtureValue(applyAIProduction(once, 'ai-1', [], calm).cities['city-a']).idleProduction).toBe('gold');
   });
 
   it('is deterministic and leaves the input state untouched', () => {
@@ -228,7 +229,7 @@ describe('AI idle-production fallback', () => {
     const state = setupMatureState();
     withResearch(state);
     const humanId = Object.keys(state.civilizations).find(id => id !== 'ai-1')!;
-    const humanCityIds = state.civilizations[humanId].cities;
+    const humanCityIds = fixtureValue(state.civilizations[humanId]).cities;
     const after = applyAIProduction(state, 'ai-1', [], calm);
     for (const id of humanCityIds) expect(after.cities[id]).toBe(state.cities[id]);
   });
@@ -238,7 +239,7 @@ describe('AI idle-production fallback', () => {
     withResearch(state);
     const after = applyAIProduction(state, 'ai-1', [], calm);
     const reloaded = JSON.parse(JSON.stringify(after)) as GameState;
-    expect(reloaded.cities['city-a'].idleProduction).toBe('science');
+    expect(fixtureValue(reloaded.cities['city-a']).idleProduction).toBe('science');
     expect(applyAIProduction(reloaded, 'ai-1', [], calm)).toEqual(reloaded);
   });
 });

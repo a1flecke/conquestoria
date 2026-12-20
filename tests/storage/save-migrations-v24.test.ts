@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
@@ -8,8 +9,8 @@ import { PRE_V24_TECH_COST_BY_ID } from '@/storage/research-cost-migration-v24';
 function legacyResearchSave(techId: string, progress: number, completed: string[] = []) {
   const save = createNewGame('rome', `research-cost-v24-${techId}-${progress}`, 'small');
   save.saveSchemaVersion = 23;
-  save.civilizations.player.techState = {
-    ...save.civilizations.player.techState,
+  fixtureValue(save.civilizations.player).techState = {
+    ...fixtureValue(save.civilizations.player).techState,
     completed,
     currentResearch: techId,
     researchProgress: progress,
@@ -36,7 +37,7 @@ describe('save migration 24 — research cost retune', () => {
     ['political-philosophy', 99],
   ])('preserves unfinished completion percentage for %s from %i old progress', (techId, oldProgress) => {
     const migrated = migrateSaveToCurrent(legacyResearchSave(techId, oldProgress));
-    const techState = migrated.civilizations.player.techState;
+    const techState = fixtureValue(migrated.civilizations.player).techState;
 
     // Not pinned to a literal 24: migrateSaveToCurrent always brings a save
     // forward through every migration up to CURRENT_SAVE_SCHEMA_VERSION, which
@@ -50,7 +51,7 @@ describe('save migration 24 — research cost retune', () => {
 
   it.each([10, 999])('normalizes already-complete Bronze Working at %i old progress without an event', oldProgress => {
     const migrated = migrateSaveToCurrent(legacyResearchSave('bronze-working', oldProgress));
-    const techState = migrated.civilizations.player.techState;
+    const techState = fixtureValue(migrated.civilizations.player).techState;
 
     expect(techState.completed).toContain('bronze-working');
     expect(techState.currentResearch).toBe('archery');
@@ -60,7 +61,7 @@ describe('save migration 24 — research cost retune', () => {
 
   it('uses old and new Cloud Computing discounts while preserving unfinished work', () => {
     const migrated = migrateSaveToCurrent(legacyResearchSave('cloud-computing', 1_000, ['cloud-computing']));
-    const techState = migrated.civilizations.player.techState;
+    const techState = fixtureValue(migrated.civilizations.player).techState;
 
     expect(techState.researchProgress).toBe(expectedProgress('cloud-computing', 1_000, ['cloud-computing']));
     expect(techState.researchProgress).toBeLessThan(RECOMMENDED_TECH_COST_BY_ID['cloud-computing']!);
@@ -69,13 +70,13 @@ describe('save migration 24 — research cost retune', () => {
   it('leaves unknown or empty active research untouched and is idempotent', () => {
     const unknown = legacyResearchSave('not-a-tech', 42);
     const empty = legacyResearchSave('bronze-working', 7);
-    empty.civilizations.player.techState.currentResearch = null;
+    fixtureValue(empty.civilizations.player).techState.currentResearch = null;
 
     const migratedUnknown = migrateSaveToCurrent(unknown);
     const migratedEmpty = migrateSaveToCurrent(empty);
 
-    expect(migratedUnknown.civilizations.player.techState.researchProgress).toBe(42);
-    expect(migratedEmpty.civilizations.player.techState.researchProgress).toBe(7);
+    expect(fixtureValue(migratedUnknown.civilizations.player).techState.researchProgress).toBe(42);
+    expect(fixtureValue(migratedEmpty.civilizations.player).techState.researchProgress).toBe(7);
     expect(migrateSaveToCurrent(migratedUnknown)).toEqual(migratedUnknown);
     expect(migrateSaveToCurrent(migratedEmpty)).toEqual(migratedEmpty);
   });

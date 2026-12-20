@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { foundCity } from '@/systems/city-system';
@@ -10,30 +11,30 @@ describe('end-turn gating', () => {
     // #1692: research only accrues from cities, so nothing is asked before the first one exists.
     expect(needsResearchChoice(state, playerId)).toBe(false);
 
-    const settlerId = state.civilizations[playerId].units.find(unitId => state.units[unitId]?.type === 'settler')!;
-    const city = foundCity(playerId, state.units[settlerId].position, state.map, state.idCounters);
+    const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler')!;
+    const city = foundCity(playerId, fixtureValue(state.units[settlerId]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations[playerId].cities.push(city.id);
+    fixtureValue(state.civilizations[playerId]).cities.push(city.id);
     expect(needsResearchChoice(state, playerId)).toBe(true);
   });
 
   it('still reports blockers after only one of multiple idle choices is resolved', () => {
     const state = createNewGame(undefined, 'end-turn-multi-blocker-seed', 'small');
     const playerId = state.currentPlayer;
-    const settlerId = state.civilizations[playerId].units.find(unitId => state.units[unitId]?.type === 'settler');
+    const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler');
     expect(settlerId).toBeDefined();
-    const basePosition = state.units[settlerId!].position;
+    const basePosition = fixtureValue(state.units[settlerId!]).position;
 
     const firstCity = foundCity(playerId, basePosition, state.map, state.idCounters);
     const secondCity = foundCity(playerId, { q: basePosition.q + 2, r: basePosition.r }, state.map, state.idCounters);
     state.cities[firstCity.id] = firstCity;
     state.cities[secondCity.id] = secondCity;
-    state.civilizations[playerId].cities.push(firstCity.id, secondCity.id);
+    fixtureValue(state.civilizations[playerId]).cities.push(firstCity.id, secondCity.id);
 
     expect(getIdleCityIds(state, playerId)).toHaveLength(2);
     expect(needsResearchChoice(state, playerId)).toBe(true);
 
-    state.civilizations[playerId].techState.currentResearch = 'fire';
+    fixtureValue(state.civilizations[playerId]).techState.currentResearch = 'fire';
 
     expect(getIdleCityIds(state, playerId)).toHaveLength(2);
     expect(needsResearchChoice(state, playerId)).toBe(false);

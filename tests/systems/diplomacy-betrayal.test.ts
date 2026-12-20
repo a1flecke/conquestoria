@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { applyTreachery, broadcastTreacheryPenalty, decayTreachery } from '@/systems/diplomacy-treachery';
 import type { DiplomacyState } from '@/core/types';
@@ -57,8 +58,8 @@ describe('betrayal & treachery', () => {
       };
       const result = broadcastTreacheryPenalty(states, 'betrayer');
       // Penalty = -(40/4) = -10
-      expect(result['civ-a'].relationships['betrayer']).toBe(10);
-      expect(result['civ-b'].relationships['betrayer']).toBe(0);
+      expect(fixtureValue(result['civ-a']).relationships['betrayer']).toBe(10);
+      expect(fixtureValue(result['civ-b']).relationships['betrayer']).toBe(0);
     });
   });
 

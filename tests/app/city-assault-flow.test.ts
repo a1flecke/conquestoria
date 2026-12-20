@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { createNewGame } from '@/core/game-state';
@@ -29,13 +30,13 @@ function makePlayerAssaultState({ population }: { population: number }): GameSta
     movementPointsLeft: 2,
     hasMoved: false,
   };
-  state.civilizations.player.units = ['unit-1'];
+  fixtureValue(state.civilizations.player).units = ['unit-1'];
   const survivalSettler = createUnit('settler', 'player', { q: 0, r: 1 }, state.idCounters);
   survivalSettler.id = 'player-survival-settler';
   survivalSettler.hasActed = true;
   survivalSettler.movementPointsLeft = 0;
   state.units[survivalSettler.id] = survivalSettler;
-  state.civilizations.player.units.push(survivalSettler.id);
+  fixtureValue(state.civilizations.player).units.push(survivalSettler.id);
 
   state.cities.athens = {
     ...foundCity('ai-1', { q: 1, r: 0 }, state.map, mkC()),
@@ -46,9 +47,9 @@ function makePlayerAssaultState({ population }: { population: number }): GameSta
     population,
     ownedTiles: [{ q: 1, r: 0 }],
   };
-  state.civilizations['ai-1'].cities = ['athens'];
-  state.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-  state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+  fixtureValue(state.civilizations['ai-1']).cities = ['athens'];
+  fixtureValue(state.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+  fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
 
   return state;
 }
@@ -72,17 +73,17 @@ describe('city-assault-flow', () => {
 
     expect(moved).toHaveBeenCalledOnce();
     expect(begun.pending.occupiedPopulation).toBe(1); // was toBe(2) with population: 4
-    expect(begun.state.units['unit-1'].position).toEqual({ q: 1, r: 0 });
-    expect(begun.state.units['unit-1'].movementPointsLeft).toBe(0);
-    expect(result.state.units['unit-1'].position).toEqual({ q: 1, r: 0 });
-    expect(result.state.units['unit-1'].movementPointsLeft).toBe(0);
-    expect(result.state.cities.athens.owner).toBe('player');
+    expect(fixtureValue(begun.state.units['unit-1']).position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(begun.state.units['unit-1']).movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units['unit-1']).position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units['unit-1']).movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.cities.athens).owner).toBe('player');
   });
 
   it('rejects a city assault when war has not been declared', () => {
     const state = makePlayerAssaultState({ population: 1 });
-    state.civilizations.player.diplomacy.atWarWith = [];
-    state.civilizations['ai-1'].diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = [];
 
     const result = beginPlayerCityAssaultChoice(
       state,
@@ -102,15 +103,15 @@ describe('city-assault-flow', () => {
     if (!begun.ok) return;
     const result = finalizePlayerCityAssaultChoice(begun.state, begun.pending, 'raze', begun.state.turn);
 
-    expect(result.state.units['unit-1'].position).toEqual({ q: 1, r: 0 });
-    expect(result.state.units['unit-1'].movementPointsLeft).toBe(0);
+    expect(fixtureValue(result.state.units['unit-1']).position).toEqual({ q: 1, r: 0 });
+    expect(fixtureValue(result.state.units['unit-1']).movementPointsLeft).toBe(0);
     expect(result.state.cities.athens).toBeUndefined();
   });
 
   it('keeps population-1 player captures on the choice path so major cities can be occupied', () => {
     const state = makePlayerAssaultState({ population: 1 });
 
-    expect(shouldPromptForPlayerCityCapture(state.cities.athens)).toBe(true);
+    expect(shouldPromptForPlayerCityCapture(fixtureValue(state.cities.athens))).toBe(true);
 
     const begun = beginPlayerCityAssaultChoice(state, 'unit-1', 'athens');
     expect(begun.ok).toBe(true);
@@ -128,13 +129,13 @@ describe('city-assault-flow', () => {
   it('#887 MR1: records a city-captured career event for the General whose Last Stand hold is on the capturing unit', () => {
     const state = makePlayerAssaultState({ population: 1 });
     state.units['unit-1'] = {
-      ...state.units['unit-1'],
+      ...fixtureValue(state.units['unit-1']),
       lastStandHold: {
         formationId: 'f1', defenseBonusMultiplier: 1.15,
         expiresTurn: state.turn, generalDefinitionId: 'gen_sun_tzu',
       },
     };
-    state.civilizations.player.generalHistory = [
+    fixtureValue(state.civilizations.player).generalHistory = [
       { unitId: 'general-1', generalDefinitionId: 'gen_sun_tzu', spawnedTurn: 1, careerEvents: [] },
     ];
 
@@ -143,14 +144,14 @@ describe('city-assault-flow', () => {
     if (!begun.ok) return;
     const result = finalizePlayerCityAssaultChoice(begun.state, begun.pending, 'occupy', begun.state.turn);
 
-    expect(result.state.civilizations.player.generalHistory?.[0].careerEvents).toContainEqual({
+    expect(fixtureValue(fixtureValue(result.state.civilizations.player).generalHistory?.[0]).careerEvents).toContainEqual({
       type: 'city-captured', turn: state.turn, cityId: 'athens', cityName: 'Athens',
     });
   });
 
   it('#887 MR1: does not record a city-captured event when no General influenced the capturing unit', () => {
     const state = makePlayerAssaultState({ population: 1 });
-    state.civilizations.player.generalHistory = [
+    fixtureValue(state.civilizations.player).generalHistory = [
       { unitId: 'general-1', generalDefinitionId: 'gen_sun_tzu', spawnedTurn: 1, careerEvents: [] },
     ];
 
@@ -159,14 +160,14 @@ describe('city-assault-flow', () => {
     if (!begun.ok) return;
     const result = finalizePlayerCityAssaultChoice(begun.state, begun.pending, 'occupy', begun.state.turn);
 
-    expect(result.state.civilizations.player.generalHistory?.[0].careerEvents).toEqual([]);
+    expect(fixtureValue(fixtureValue(result.state.civilizations.player).generalHistory?.[0]).careerEvents).toEqual([]);
   });
 
   it('preserves territory flip events when finalizing an occupied city', () => {
     const state = makePlayerAssaultState({ population: 1 });
     const farmCoord = { q: 1, r: 0 };
     state.map.tiles[hexKey(farmCoord)] = {
-      ...state.map.tiles[hexKey(farmCoord)],
+      ...fixtureValue(state.map.tiles[hexKey(farmCoord)]),
       terrain: 'grassland',
       owner: 'ai-1',
       improvement: 'farm',

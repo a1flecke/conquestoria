@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -11,7 +12,7 @@ import { expectViewerSafety, expectHotSeatDifferential, type ViewerSurface } fro
 describe('buildStrategicAssessment (#1236)', () => {
   it('names the starving SECOND city, not the first roster city (#1229 regression)', () => {
     const state = twoCityWorld(true);
-    expect(state.civilizations[HUMAN_A].cities[0]).toBe('city-a-first');
+    expect(fixtureValue(state.civilizations[HUMAN_A]).cities[0]).toBe('city-a-first');
 
     const food = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
 
@@ -21,7 +22,7 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('picks the worst city regardless of roster order', () => {
     const state = twoCityWorld(true);
-    state.civilizations[HUMAN_A].cities.reverse();
+    fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
 
     const food = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
 
@@ -30,11 +31,11 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('breaks an exact tie between two equally starving cities by city id', () => {
     const state = twoCityWorld(true);
-    for (const coord of state.cities['city-a-first'].ownedTiles) state.map.tiles[hexKey(coord)].terrain = 'desert';
-    state.cities['city-a-first'].focus = state.cities['city-b-second'].focus;
+    for (const coord of fixtureValue(state.cities['city-a-first']).ownedTiles) fixtureValue(state.map.tiles[hexKey(coord)]).terrain = 'desert';
+    fixtureValue(state.cities['city-a-first']).focus = fixtureValue(state.cities['city-b-second']).focus;
 
     const forward = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
-    state.civilizations[HUMAN_A].cities.reverse();
+    fixtureValue(state.civilizations[HUMAN_A]).cities.reverse();
     const reversed = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'food');
 
     expect(forward?.focusCityId).toBe(reversed?.focusCityId);
@@ -49,8 +50,8 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('is deterministic and does not mutate its input', () => {
     const state = twoCityWorld(true);
-    state.cities['city-a-first'].unrestLevel = 1;
-    state.cities['city-a-first'].unrestTurns = 2;
+    fixtureValue(state.cities['city-a-first']).unrestLevel = 1;
+    fixtureValue(state.cities['city-a-first']).unrestTurns = 2;
     const before = JSON.stringify(state);
 
     const first = buildStrategicAssessment(state, HUMAN_A);
@@ -62,9 +63,9 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('ranks by severity, highest first, and keeps at most five constraints', () => {
     const state = twoCityWorld(true);
-    state.cities['city-a-first'].unrestLevel = 2; // revolt
-    state.cities['city-a-first'].unrestTurns = 3;
-    state.cities['city-b-second'].productionQueue = ['warrior'];
+    fixtureValue(state.cities['city-a-first']).unrestLevel = 2; // revolt
+    fixtureValue(state.cities['city-a-first']).unrestTurns = 3;
+    fixtureValue(state.cities['city-b-second']).productionQueue = ['warrior'];
     state.economyStatusByCiv = {
       ...state.economyStatusByCiv,
       [HUMAN_A]: {
@@ -72,7 +73,7 @@ describe('buildStrategicAssessment (#1236)', () => {
         netGoldPerTurn: -7, unpaidMaintenance: 7, strainLevel: 'critical',
       },
     };
-    state.civilizations[HUMAN_A].techState.currentResearch = 'pottery';
+    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = 'pottery';
     const unitId = 'unit-supply-test';
     state.units[unitId] = {
       id: unitId, type: 'warrior', owner: HUMAN_A, position: { q: 0, r: 0 }, movementPointsLeft: 0,
@@ -92,17 +93,17 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('keeps each first sentence of copy within 18 words', () => {
     const state = twoCityWorld(true);
-    state.cities['city-a-first'].unrestLevel = 1;
-    state.cities['city-a-first'].unrestTurns = 1;
+    fixtureValue(state.cities['city-a-first']).unrestLevel = 1;
+    fixtureValue(state.cities['city-a-first']).unrestTurns = 1;
     for (const constraint of buildStrategicAssessment(state, HUMAN_A).constraints) {
       const firstSentence = constraint.why.split(/(?<=[.!?])\s/)[0];
-      expect(firstSentence.split(/\s+/).length, constraint.why).toBeLessThanOrEqual(18);
+      expect(fixtureValue(firstSentence).split(/\s+/).length, constraint.why).toBeLessThanOrEqual(18);
     }
   });
 
   it('reports wasted science when no research is chosen, with the tech panel as destination', () => {
     const state = twoCityWorld(false);
-    state.civilizations[HUMAN_A].techState.currentResearch = null;
+    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = null;
 
     const science = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'science');
 
@@ -112,24 +113,24 @@ describe('buildStrategicAssessment (#1236)', () => {
 
   it('reports no science constraint while a technology is being researched', () => {
     const state = twoCityWorld(false);
-    state.civilizations[HUMAN_A].techState.currentResearch = 'pottery';
+    fixtureValue(state.civilizations[HUMAN_A]).techState.currentResearch = 'pottery';
 
     expect(buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'science')).toBeUndefined();
   });
 
   it('reports a queue paused by disabled production, but leaves a revolt to the unrest constraint', () => {
     const state = twoCityWorld(false);
-    state.cities['city-b-second'].productionQueue = ['warrior'];
-    state.cities['city-b-second'].productionDisabledTurns = 3;
+    fixtureValue(state.cities['city-b-second']).productionQueue = ['warrior'];
+    fixtureValue(state.cities['city-b-second']).productionDisabledTurns = 3;
 
     const paused = buildStrategicAssessment(state, HUMAN_A).constraints.find(c => c.kind === 'production');
     expect(paused?.focusCityId).toBe('city-b-second');
     expect(paused?.why).toMatch(/a cyber attack has paused its production for 3 more turns/); // #419: the cause is named
 
     // A city in revolt is production-locked too, but that is the unrest constraint's story.
-    state.cities['city-b-second'].productionDisabledTurns = 0;
-    state.cities['city-b-second'].unrestLevel = 2;
-    state.cities['city-b-second'].unrestTurns = 1;
+    fixtureValue(state.cities['city-b-second']).productionDisabledTurns = 0;
+    fixtureValue(state.cities['city-b-second']).unrestLevel = 2;
+    fixtureValue(state.cities['city-b-second']).unrestTurns = 1;
     const kinds = buildStrategicAssessment(state, HUMAN_A).constraints.map(c => c.kind);
     expect(kinds).toContain('unrest');
     expect(kinds).not.toContain('production');
@@ -143,9 +144,9 @@ describe('buildStrategicAssessment (#1236)', () => {
   it('only counts the viewer\'s own cities', () => {
     const state = twoCityWorld(true);
     // Move the starving city to Bob: Alice's empire is now healthy.
-    state.cities['city-b-second'].owner = HUMAN_B;
-    state.civilizations[HUMAN_A].cities = ['city-a-first'];
-    state.civilizations[HUMAN_B].cities = ['city-b-second'];
+    fixtureValue(state.cities['city-b-second']).owner = HUMAN_B;
+    fixtureValue(state.civilizations[HUMAN_A]).cities = ['city-a-first'];
+    fixtureValue(state.civilizations[HUMAN_B]).cities = ['city-b-second'];
 
     expect(buildStrategicAssessment(state, HUMAN_A).constraints).toEqual([]);
     expect(buildStrategicAssessment(state, HUMAN_B).constraints.find(c => c.kind === 'food')?.focusCityId).toBe('city-b-second');
@@ -160,7 +161,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
 
   function world(): GameState {
     const state = twoCityWorld(true);
-    state.civilizations[HUMAN_A].techState.completed.push('space-exploration');
+    fixtureValue(state.civilizations[HUMAN_A]).techState.completed.push('space-exploration');
     return state;
   }
 
@@ -177,16 +178,16 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
           label: 'unmet rival builds a city and a race component',
           apply: s => {
             const [site] = pickSites(s, 3).slice(2);
-            addCity(s, AI_B, site, 'city-hidden', 'grassland');
-            s.civilizations[AI_B].techState.completed.push('space-exploration');
+            addCity(s, AI_B, fixtureValue(site), 'city-hidden', 'grassland');
+            fixtureValue(s.civilizations[AI_B]).techState.completed.push('space-exploration');
             s.builtNationalProjects = { ...s.builtNationalProjects, [`${AI_B}:space_program_initiative`]: { civId: AI_B, buildingId: 'space_program_initiative', cityId: 'city-hidden', builtEra: 11 } as never };
           },
         },
         {
           label: 'unmet rivals fight each other and sign a treaty',
           apply: s => {
-            s.civilizations[AI_A].diplomacy.atWarWith.push(AI_B);
-            s.civilizations[AI_B].diplomacy.atWarWith.push(AI_A);
+            fixtureValue(s.civilizations[AI_A]).diplomacy.atWarWith.push(AI_B);
+            fixtureValue(s.civilizations[AI_B]).diplomacy.atWarWith.push(AI_A);
           },
         },
       ],
@@ -194,15 +195,15 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
         {
           label: 'viewer meets a rival it is at war with',
           apply: s => {
-            s.civilizations[HUMAN_A].diplomacy.atWarWith.push(AI_A);
+            fixtureValue(s.civilizations[HUMAN_A]).diplomacy.atWarWith.push(AI_A);
             makeMet(s, HUMAN_A, AI_A);
           },
         },
         {
           label: 'viewer\'s own city starts starving (control)',
           apply: s => {
-            s.cities['city-a-first'].population = 6;
-            for (const coord of s.cities['city-a-first'].ownedTiles) s.map.tiles[hexKey(coord)].terrain = 'desert';
+            fixtureValue(s.cities['city-a-first']).population = 6;
+            for (const coord of fixtureValue(s.cities['city-a-first']).ownedTiles) fixtureValue(s.map.tiles[hexKey(coord)]).terrain = 'desert';
           },
         },
       ],
@@ -214,7 +215,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
     expect(buildStrategicAssessment(state, HUMAN_A).threats).toEqual([]);
 
     // War is itself contact evidence (hasMetCivilization), so a war with Carthage is a known one.
-    state.civilizations[HUMAN_A].diplomacy.atWarWith.push(AI_A);
+    fixtureValue(state.civilizations[HUMAN_A]).diplomacy.atWarWith.push(AI_A);
     makeMet(state, HUMAN_A, AI_A);
     const threats = buildStrategicAssessment(state, HUMAN_A).threats;
 
@@ -255,7 +256,7 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
       mutation: {
         label: 'Bob meets and fights Carthage',
         apply: s => {
-          s.civilizations[HUMAN_B].diplomacy.atWarWith.push(AI_A);
+          fixtureValue(s.civilizations[HUMAN_B]).diplomacy.atWarWith.push(AI_A);
           makeMet(s, HUMAN_B, AI_A);
         },
       },

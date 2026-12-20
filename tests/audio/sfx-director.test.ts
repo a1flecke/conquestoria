@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SfxDirector } from '../../src/audio/sfx-director';
 import { UNIT_SFX, MOVEMENT_SFX, PIRATE_MOVEMENT_SFX, COMBAT_OUTCOME_SFX, GENERAL_COMMAND_SFX } from '../../src/audio/sfx-catalog';
@@ -34,7 +35,7 @@ function makeEventBus() {
   const listeners: Record<string, Array<(p: unknown) => void>> = {};
   const on = vi.fn((event: string, fn: (p: unknown) => void) => {
     (listeners[event] ??= []).push(fn);
-    return () => { listeners[event] = listeners[event].filter(l => l !== fn); };
+    return () => { listeners[event] = fixtureValue(listeners[event]).filter(l => l !== fn); };
   });
   const emit = (event: string, payload: unknown) => {
     listeners[event]?.forEach(fn => fn(payload));

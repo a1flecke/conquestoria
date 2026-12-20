@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
@@ -63,7 +64,7 @@ describe('council-panel', () => {
 
   it('keeps wonder recommendations playful but bounded', () => {
     const { state, container } = makeCouncilFixture();
-    state.civilizations.player.techState.completed = [
+    fixtureValue(state.civilizations.player).techState.completed = [
       'philosophy',
       'sacred-sites',
       'city-planning',
@@ -76,13 +77,13 @@ describe('council-panel', () => {
     state.wonderDiscoverers = {
       '1,1': ['player'],
     };
-    let playerCityId = state.civilizations.player.cities[0];
+    let playerCityId = fixtureValue(state.civilizations.player).cities[0];
     if (!playerCityId) {
       const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        state.civilizations.player.cities.push(city.id);
+        fixtureValue(state.civilizations.player).cities.push(city.id);
         playerCityId = city.id;
       }
     }
@@ -111,18 +112,18 @@ describe('council-panel', () => {
 
   it('keeps to-win wonder advice limited to reachable opportunities', () => {
     const { state, container } = makeCouncilFixture();
-    let cityId = state.civilizations.player.cities[0];
+    let cityId = fixtureValue(state.civilizations.player).cities[0];
     if (!cityId) {
       const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        state.civilizations.player.cities.push(city.id);
+        fixtureValue(state.civilizations.player).cities.push(city.id);
         cityId = city.id;
       }
     }
     const city = cityId ? state.cities[cityId] : undefined;
-    state.civilizations.player.techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
     if (city) {
       for (const coord of city.ownedTiles) {
         const key = `${coord.q},${coord.r}`;
@@ -288,7 +289,7 @@ describe('council-panel pre-existing actionLabel card wiring', () => {
     const { state, container } = makeCouncilFixture();
     state.minorCivs['mc-sparta'] = {
       id: 'mc-sparta', definitionId: 'sparta', cityId: 'mc-city', units: [],
-      diplomacy: state.civilizations.player.diplomacy,
+      diplomacy: fixtureValue(state.civilizations.player).diplomacy,
       activeQuests: {
         player: {
           id: 'quest-gift', type: 'gift_gold', description: 'Gift gold to earn favor.',
@@ -305,7 +306,7 @@ describe('council-panel pre-existing actionLabel card wiring', () => {
       ownedTiles: [{ q: 8, r: 8 }], workedTiles: [], focus: 'balanced', maturity: 'outpost',
       unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0,
     };
-    state.civilizations.player.visibility.tiles['8,8'] = 'visible';
+    fixtureValue(state.civilizations.player).visibility.tiles['8,8'] = 'visible';
 
     const panel = createCouncilPanel(container, state, {
       onClose: () => {},
@@ -321,20 +322,20 @@ describe('council-panel pre-existing actionLabel card wiring', () => {
   it('renders the Track quest button on a reachable wonder card and reports the city/wonder to open', () => {
     const onCardAction = vi.fn();
     const { state, container } = makeCouncilFixture();
-    let cityId = state.civilizations.player.cities[0];
+    let cityId = fixtureValue(state.civilizations.player).cities[0];
     if (!cityId) {
       const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
       if (settler) {
         const city = foundCity('player', settler.position, state.map, mkC());
         state.cities[city.id] = city;
-        state.civilizations.player.cities.push(city.id);
+        fixtureValue(state.civilizations.player).cities.push(city.id);
         cityId = city.id;
       }
     }
     if (!cityId) throw new Error('expected player city for wonder recommendation test');
     const city = state.cities[cityId];
-    state.civilizations.player.techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
-    for (const coord of city.ownedTiles) {
+    fixtureValue(state.civilizations.player).techState.completed = ['gathering', 'philosophy', 'sacred-sites'];
+    for (const coord of fixtureValue(city).ownedTiles) {
       const key = `${coord.q},${coord.r}`;
       if (state.map.tiles[key]) {
         state.map.tiles[key].resource = 'stone';
@@ -384,7 +385,7 @@ describe('council-panel visual structure', () => {
     expect(buttons.length).toBe(4);
     const pressed = buttons.filter(b => b.getAttribute('aria-pressed') === 'true');
     expect(pressed.length).toBe(1);
-    expect(pressed[0].dataset.talkLevel).toBe('chatty');
+    expect(fixtureValue(pressed[0]).dataset.talkLevel).toBe('chatty');
   });
 
   it('updates aria-pressed immediately on click before the next render', () => {
@@ -450,30 +451,30 @@ describe('council-panel visual structure', () => {
         .map(sec => (sec as HTMLElement).dataset.section);
 
     // Default: all sections visible
-    expect(filterButtons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(fixtureValue(filterButtons[0]).getAttribute('aria-pressed')).toBe('true');
     expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'council-drama', 'memory', 'disagreements']));
 
     // Do Now filter
-    filterButtons[1].click();
-    expect(filterButtons[1].getAttribute('aria-pressed')).toBe('true');
-    expect(filterButtons[0].getAttribute('aria-pressed')).toBe('false');
+    fixtureValue(filterButtons[1]).click();
+    expect(fixtureValue(filterButtons[1]).getAttribute('aria-pressed')).toBe('true');
+    expect(fixtureValue(filterButtons[0]).getAttribute('aria-pressed')).toBe('false');
     expect(visibleSections()).toContain('do-now');
     expect(visibleSections()).not.toContain('soon');
     expect(visibleSections()).not.toContain('memory');
 
     // Strategy filter
-    filterButtons[2].click();
-    expect(filterButtons[2].getAttribute('aria-pressed')).toBe('true');
+    fixtureValue(filterButtons[2]).click();
+    expect(fixtureValue(filterButtons[2]).getAttribute('aria-pressed')).toBe('true');
     expect(visibleSections()).toEqual(['soon', 'to-win']);
 
     // Drama & Memory filter
-    filterButtons[3].click();
-    expect(filterButtons[3].getAttribute('aria-pressed')).toBe('true');
+    fixtureValue(filterButtons[3]).click();
+    expect(fixtureValue(filterButtons[3]).getAttribute('aria-pressed')).toBe('true');
     expect(visibleSections()).toEqual(['council-drama', 'memory', 'disagreements']);
 
     // Back to All
-    filterButtons[0].click();
-    expect(filterButtons[0].getAttribute('aria-pressed')).toBe('true');
+    fixtureValue(filterButtons[0]).click();
+    expect(fixtureValue(filterButtons[0]).getAttribute('aria-pressed')).toBe('true');
     expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'council-drama', 'memory', 'disagreements']));
   });
 });

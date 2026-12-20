@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +24,7 @@ function reexportedFromLeaf(barrelSource: string, leaf: string): string[] {
   const re = new RegExp(`export\\s+(?:type\\s*)?\\{([^}]*)\\}\\s*from\\s*'\\./types/${leaf}'`, 'g');
   let match: RegExpExecArray | null;
   while ((match = re.exec(barrelSource))) {
-    for (const part of match[1].split(',')) {
+    for (const part of fixtureValue(match[1]).split(',')) {
       const name = part.trim().split(/\s+as\s+/).pop();
       if (name) names.push(name);
     }

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../../../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -32,11 +33,11 @@ describe('SpriteOverlay with a PNG unit', () => {
 
     const sprites = mount.querySelectorAll('#unit-sprites > div');
     expect(sprites).toHaveLength(2);
-    expect(sprites[0].querySelector('.cq-png')).not.toBeNull();
-    expect(sprites[0].querySelector('svg')).toBeNull();
+    expect(fixtureValue(sprites[0]).querySelector('.cq-png')).not.toBeNull();
+    expect(fixtureValue(sprites[0]).querySelector('svg')).toBeNull();
     // an SVG unit next to it is untouched
-    expect(sprites[1].querySelector('.cq-png')).toBeNull();
-    expect(sprites[1].querySelector('svg')).not.toBeNull();
+    expect(fixtureValue(sprites[1]).querySelector('.cq-png')).toBeNull();
+    expect(fixtureValue(sprites[1]).querySelector('svg')).not.toBeNull();
     expect(overlay.getActiveIds().has('u1')).toBe(true);
   });
 

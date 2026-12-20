@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { getApprovedM4LegendaryWonderRoster } from '@/systems/approved-legendary-wonder-roster';
 import {
@@ -202,15 +203,15 @@ describe('legendary-wonder-definitions', () => {
     expect(requirements).toEqual([
       {
         wonderId: 'storm-signal-spire',
-        requiredTechs: definitions['storm-signal-spire'].requiredTechs,
+        requiredTechs: fixtureValue(definitions['storm-signal-spire']).requiredTechs,
       },
       {
         wonderId: 'manhattan-project',
-        requiredTechs: definitions['manhattan-project'].requiredTechs,
+        requiredTechs: fixtureValue(definitions['manhattan-project']).requiredTechs,
       },
       {
         wonderId: 'internet',
-        requiredTechs: definitions.internet.requiredTechs,
+        requiredTechs: fixtureValue(definitions.internet).requiredTechs,
       },
     ]);
   });

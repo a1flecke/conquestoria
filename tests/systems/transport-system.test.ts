@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -171,16 +172,16 @@ describe('transport system', () => {
       [defender.id]: defender,
     };
     start.civilizations['ai-1'] = {
-      ...start.civilizations.player,
+      ...fixtureValue(start.civilizations.player),
       id: 'ai-1',
       name: 'AI',
       isHuman: false,
       units: [defender.id],
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
-    start.civilizations.player.diplomacy.atWarWith = ['ai-1'];
-    start.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
-    start.civilizations.player.visibility.tiles = { '1,-1': 'visible' };
+    fixtureValue(start.civilizations.player).diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(start.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
+    fixtureValue(start.civilizations.player).visibility.tiles = { '1,-1': 'visible' };
 
     expect(getEmbarkedAssaultTarget(start, cargo.id, defender.position, { viewerId: 'player' }))
       .toMatchObject({ ok: true, targetType: 'unit', targetUnitId: defender.id, transportId: transport.id });
@@ -236,7 +237,7 @@ describe('transport system', () => {
     // Transport now has capacity=2 (2 infantry slots). Fill both, then a third fails.
     const start = state();
     // Add a second adjacent land unit so we can fill the hold
-    const scout = { ...start.units['worker-1'], id: 'scout-1', type: 'scout' as const };
+    const scout = { ...fixtureValue(start.units['worker-1']), id: 'scout-1', type: 'scout' as const };
     start.units['scout-1'] = scout;
 
     const step1 = loadUnitOntoTransport(start, 'warrior-1', 'transport-1');
@@ -266,7 +267,7 @@ describe('transport system', () => {
   it('rejects loading a land unit that has no action left', () => {
     const start = state();
     start.units['warrior-1'] = {
-      ...start.units['warrior-1'],
+      ...fixtureValue(start.units['warrior-1']),
       hasActed: true,
       movementPointsLeft: 0,
     };
@@ -285,7 +286,7 @@ describe('transport system', () => {
       units: {
         ...loaded.state.units,
         'warrior-1': {
-          ...loaded.state.units['warrior-1'],
+          ...fixtureValue(loaded.state.units['warrior-1']),
           hasMoved: false,
           hasActed: false,
           movementPointsLeft: 2,
@@ -313,14 +314,14 @@ describe('transport system', () => {
   it('contested or hostile disembarkation still ends the unit turn (#1941)', () => {
     const base = state();
     base.civilizations['ai-1'] = {
-      ...base.civilizations.player,
+      ...fixtureValue(base.civilizations.player),
       id: 'ai-1',
       name: 'Rival',
       cities: [],
       units: ['enemy-1'],
       diplomacy: { ...createDiplomacyState(['player', 'ai-1'], 'ai-1'), atWarWith: ['player'] },
     };
-    base.civilizations.player.diplomacy.atWarWith = ['ai-1'];
+    fixtureValue(base.civilizations.player).diplomacy.atWarWith = ['ai-1'];
 
     const loaded = loadUnitOntoTransport(base, 'warrior-1', 'transport-1');
     expect(loaded.ok).toBe(true);
@@ -402,11 +403,11 @@ describe('transport system', () => {
       },
     };
     start.units['transport-1'] = {
-      ...start.units['transport-1'],
+      ...fixtureValue(start.units['transport-1']),
       position: { q: 4, r: 0 },
     };
     delete start.units['worker-1'];
-    start.civilizations.player.units = start.civilizations.player.units.filter(unitId => unitId !== 'worker-1');
+    fixtureValue(start.civilizations.player).units = fixtureValue(start.civilizations.player).units.filter(unitId => unitId !== 'worker-1');
     start.cities['city-1'] = city({ position: { q: 0, r: 0 }, ownedTiles: [{ q: 0, r: 0 }] });
 
     const result = loadUnitOntoTransport(start, 'warrior-1', 'transport-1');
@@ -430,11 +431,11 @@ describe('transport system', () => {
       },
     };
     start.units['transport-1'] = {
-      ...start.units['transport-1'],
+      ...fixtureValue(start.units['transport-1']),
       position: { q: 4, r: 0 },
     };
     delete start.units['worker-1'];
-    start.civilizations.player.units = start.civilizations.player.units.filter(unitId => unitId !== 'worker-1');
+    fixtureValue(start.civilizations.player).units = fixtureValue(start.civilizations.player).units.filter(unitId => unitId !== 'worker-1');
     start.cities['city-1'] = city({ position: { q: 0, r: 0 }, ownedTiles: [{ q: 0, r: 0 }] });
     const loaded = loadUnitOntoTransport(start, 'warrior-1', 'transport-1');
     expect(loaded.ok).toBe(true);
@@ -444,7 +445,7 @@ describe('transport system', () => {
       units: {
         ...loaded.state.units,
         'warrior-1': {
-          ...loaded.state.units['warrior-1'],
+          ...fixtureValue(loaded.state.units['warrior-1']),
           hasMoved: false,
           hasActed: false,
           movementPointsLeft: 2,
@@ -489,7 +490,7 @@ describe('transport system', () => {
         units,
         civilizations: {
           ...base.civilizations,
-          player: { ...base.civilizations.player, units: Object.keys(units) },
+          player: { ...fixtureValue(base.civilizations.player), units: Object.keys(units) },
         },
       };
     }
@@ -531,7 +532,7 @@ describe('transport system', () => {
       'warrior-a': unit({ id: 'warrior-a', type: 'warrior', position: { q: 0, r: 0 } }),
       'warrior-b': unit({ id: 'warrior-b', type: 'warrior', position: { q: 0, r: 0 } }),
     };
-    const s = { ...base, units, civilizations: { ...base.civilizations, player: { ...base.civilizations.player, units: Object.keys(units) } } };
+    const s = { ...base, units, civilizations: { ...base.civilizations, player: { ...fixtureValue(base.civilizations.player), units: Object.keys(units) } } };
 
     expect(getTransportCargoUsed(s, 'carrack-1')).toBe(2);
 
@@ -555,7 +556,7 @@ describe('transport system', () => {
       'galleon-1': unit({ id: 'galleon-1', type: 'galleon', position: { q: 1, r: 0 }, movementPointsLeft: 3, cargoUnitIds: ['catapult-1'] }),
       'cavalry-1': unit({ id: 'cavalry-1', type: 'cavalry', position: { q: 0, r: 0 } }),
     };
-    const s = { ...base, units, civilizations: { ...base.civilizations, player: { ...base.civilizations.player, units: Object.keys(units) } } };
+    const s = { ...base, units, civilizations: { ...base.civilizations, player: { ...fixtureValue(base.civilizations.player), units: Object.keys(units) } } };
 
     expect(getTransportCargoUsed(s, 'galleon-1')).toBe(3);
 
@@ -581,7 +582,7 @@ describe('transport system', () => {
       }),
       'catapult-1': unit({ id: 'catapult-1', type: 'catapult', position: { q: 0, r: 0 } }),
     };
-    const s = { ...base, units, civilizations: { ...base.civilizations, player: { ...base.civilizations.player, units: Object.keys(units) } } };
+    const s = { ...base, units, civilizations: { ...base.civilizations, player: { ...fixtureValue(base.civilizations.player), units: Object.keys(units) } } };
 
     expect(getTransportCargoUsed(s, 'troop_transport-1')).toBe(4);
 
@@ -600,7 +601,7 @@ describe('transport system', () => {
     const emptyState = {
       ...base,
       units: emptyUnits,
-      civilizations: { ...base.civilizations, player: { ...base.civilizations.player, units: Object.keys(emptyUnits) } },
+      civilizations: { ...base.civilizations, player: { ...fixtureValue(base.civilizations.player), units: Object.keys(emptyUnits) } },
     };
     expect(canLoadUnitOntoTransport(emptyState, 'cavalry-1', 'transport-e')).toEqual({ ok: true });
 
@@ -615,7 +616,7 @@ describe('transport system', () => {
     const partialState = {
       ...base,
       units: partialUnits,
-      civilizations: { ...base.civilizations, player: { ...base.civilizations.player, units: Object.keys(partialUnits) } },
+      civilizations: { ...base.civilizations, player: { ...fixtureValue(base.civilizations.player), units: Object.keys(partialUnits) } },
     };
     expect(getTransportCargoUsed(partialState, 'transport-p')).toBe(1);
     expect(canLoadUnitOntoTransport(partialState, 'cavalry-1', 'transport-p')).toEqual({
@@ -670,7 +671,7 @@ describe('transport system', () => {
         s.map.tiles['1,-1'] = tile({ q: 1, r: -1 }, 'grassland', 'ai-1');
         s.cities['city-2'] = city({ id: 'city-2', name: 'Foehaven', owner: 'ai-1', position: { q: 1, r: -1 }, ownedTiles: [{ q: 1, r: -1 }] });
         s.civilizations['ai-1'] = {
-          ...s.civilizations.player,
+          ...fixtureValue(s.civilizations.player),
           id: 'ai-1', name: 'AI', isHuman: false, cities: ['city-2'], units: [],
           diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
         };
@@ -751,9 +752,9 @@ describe('transport system', () => {
       const result = loadUnitOntoTransport(state(), 'warrior-1', 'transport-1');
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.state.units['transport-1'].cargoUnitIds).toEqual(['warrior-1']);
-      expect(result.state.units['warrior-1'].transportId).toBe('transport-1');
-      expect(result.state.units['warrior-1'].position).toEqual(result.state.units['transport-1'].position);
+      expect(fixtureValue(result.state.units['transport-1']).cargoUnitIds).toEqual(['warrior-1']);
+      expect(fixtureValue(result.state.units['warrior-1']).transportId).toBe('transport-1');
+      expect(fixtureValue(result.state.units['warrior-1']).position).toEqual(fixtureValue(result.state.units['transport-1']).position);
       expect(() => assertCargoReciprocity(result.state)).not.toThrow();
     });
 
@@ -765,14 +766,14 @@ describe('transport system', () => {
         ...loaded.state,
         units: {
           ...loaded.state.units,
-          'warrior-1': { ...loaded.state.units['warrior-1'], hasMoved: false, hasActed: false, movementPointsLeft: 2 },
+          'warrior-1': { ...fixtureValue(loaded.state.units['warrior-1']), hasMoved: false, hasActed: false, movementPointsLeft: 2 },
         },
       };
       const result = unloadUnitFromTransport(readyState, 'transport-1', 'warrior-1', { q: 0, r: 1 });
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.state.units['transport-1'].cargoUnitIds).toEqual([]);
-      expect(result.state.units['warrior-1'].transportId).toBeUndefined();
+      expect(fixtureValue(result.state.units['transport-1']).cargoUnitIds).toEqual([]);
+      expect(fixtureValue(result.state.units['warrior-1']).transportId).toBeUndefined();
       expect(() => assertCargoReciprocity(result.state)).not.toThrow();
     });
 
@@ -784,28 +785,28 @@ describe('transport system', () => {
         ...loaded.state,
         units: {
           ...loaded.state.units,
-          'warrior-1': { ...loaded.state.units['warrior-1'], hasMoved: false, hasActed: false, movementPointsLeft: 2 },
+          'warrior-1': { ...fixtureValue(loaded.state.units['warrior-1']), hasMoved: false, hasActed: false, movementPointsLeft: 2 },
         },
       };
       const result = unloadUnitFromTransport(readyState, 'transport-1', 'warrior-1', { q: 3, r: 3 });
       expect(result.ok).toBe(false);
       // same object reference back — neither the manifest nor the back-pointer moved
       expect(result.state).toBe(readyState);
-      expect(result.state.units['transport-1'].cargoUnitIds).toEqual(['warrior-1']);
-      expect(result.state.units['warrior-1'].transportId).toBe('transport-1');
+      expect(fixtureValue(result.state.units['transport-1']).cargoUnitIds).toEqual(['warrior-1']);
+      expect(fixtureValue(result.state.units['warrior-1']).transportId).toBe('transport-1');
     });
 
     it('an illegal load (over capacity) returns the input state untouched', () => {
       const start = state();
       // transport cap is 2; put a size-2 cavalry aboard, then a warrior would overfill
-      start.units['cavalry-1'] = { ...start.units['warrior-1'], id: 'cavalry-1', type: 'cavalry', transportId: 'transport-1', position: { q: 1, r: 0 } };
-      start.units['transport-1'] = { ...start.units['transport-1'], cargoUnitIds: ['cavalry-1'] };
-      start.civilizations.player.units.push('cavalry-1');
+      start.units['cavalry-1'] = { ...fixtureValue(start.units['warrior-1']), id: 'cavalry-1', type: 'cavalry', transportId: 'transport-1', position: { q: 1, r: 0 } };
+      start.units['transport-1'] = { ...fixtureValue(start.units['transport-1']), cargoUnitIds: ['cavalry-1'] };
+      fixtureValue(start.civilizations.player).units.push('cavalry-1');
       const result = loadUnitOntoTransport(start, 'warrior-1', 'transport-1');
       expect(result.ok).toBe(false);
       expect(result.state).toBe(start);
-      expect(result.state.units['transport-1'].cargoUnitIds).toEqual(['cavalry-1']);
-      expect(result.state.units['warrior-1'].transportId).toBeUndefined();
+      expect(fixtureValue(result.state.units['transport-1']).cargoUnitIds).toEqual(['cavalry-1']);
+      expect(fixtureValue(result.state.units['warrior-1']).transportId).toBeUndefined();
     });
   });
 
@@ -827,7 +828,7 @@ describe('#871 cargo unload obeys closed borders', () => {
     // (1,-1) becomes the rival's land; (0,1) stays the player's own shore.
     ready.map.tiles['1,-1'] = tile({ q: 1, r: -1 }, 'grassland', 'ai-1');
     ready.civilizations['ai-1'] = {
-      ...ready.civilizations.player,
+      ...fixtureValue(ready.civilizations.player),
       id: 'ai-1', name: 'AI', isHuman: false, cities: [], units: [],
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
@@ -853,12 +854,12 @@ describe('#871 cargo unload obeys closed borders', () => {
     let ready = loadedNextToRival(s => {
       // Coast is claimable by city territory; a naval hull may enter it without
       // an agreement, but its carried army has never occupied foreign land.
-      s.map.tiles['1,0'].owner = 'ai-1';
+      fixtureValue(s.map.tiles['1,0']).owner = 'ai-1';
     });
     expect(canClaimTile(ready.map.tiles['1,0'])).toBe(true);
     if (access === 'revoked') {
-      ready.civilizations.player.knownCivilizations = ['ai-1'];
-      ready.civilizations['ai-1'].knownCivilizations = ['player'];
+      fixtureValue(ready.civilizations.player).knownCivilizations = ['ai-1'];
+      fixtureValue(ready.civilizations['ai-1']).knownCivilizations = ['player'];
       ready = commitTreatyAgreement(ready, 'player', 'ai-1', 'open_borders', new EventBus());
       expect(canUnloadUnitFromTransport(ready, 'transport-1', 'warrior-1', { q: 1, r: -1 }).ok).toBe(true);
       ready = { ...ready, civilizations: Object.fromEntries(Object.entries(ready.civilizations).map(([id, civ]) => [id, {
@@ -910,7 +911,7 @@ describe('#871 cargo unload obeys closed borders', () => {
     };
     ready.map.tiles['1,-1'] = tile({ q: 1, r: -1 }, 'grassland', 'ai-1');
     ready.civilizations['ai-1'] = {
-      ...ready.civilizations.player, id: 'ai-1', name: 'AI', isHuman: false, cities: [], units: [],
+      ...fixtureValue(ready.civilizations.player), id: 'ai-1', name: 'AI', isHuman: false, cities: [], units: [],
       diplomacy: createDiplomacyState(['player', 'ai-1'], 'ai-1'),
     };
     expect(canUnloadUnitFromTransport(ready, 'transport-1', 'worker-1', { q: 1, r: -1 }).ok).toBe(true);

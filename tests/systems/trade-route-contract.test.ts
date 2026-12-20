@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -218,7 +219,7 @@ describe('trade-route contract — the executor re-runs the query before its fir
 
     expect(result.ok).toBe(true);
     expect(result.state.marketplace!.tradeRoutes).toHaveLength(1);
-    expect(result.state.units['trader-1'].committedToRouteId).toBe(result.ok && result.route.id);
+    expect(fixtureValue(result.state.units['trader-1']).committedToRouteId).toBe(result.ok && result.route.id);
     expect(created).toHaveLength(1);
     // The input state is untouched.
     expect(state.marketplace!.tradeRoutes).toHaveLength(0);
@@ -247,7 +248,7 @@ describe('trade-route contract — the executor re-runs the query before its fir
       ...opened,
       civilizations: {
         ...opened.civilizations,
-        alpha: { ...opened.civilizations.alpha, diplomacy: { ...opened.civilizations.alpha.diplomacy, atWarWith: ['beta'] } },
+        alpha: { ...fixtureValue(opened.civilizations.alpha), diplomacy: { ...fixtureValue(opened.civilizations.alpha).diplomacy, atWarWith: ['beta'] } },
       },
     };
 
@@ -319,7 +320,7 @@ describe('#1504 MR07 — route purpose (mode) selection', () => {
     })).toMatchObject({ ok: false, reason: 'requires-technology' });
 
     const withTech = makeState();
-    withTech.civilizations.alpha.techState.completed.push('scientific-method');
+    fixtureValue(withTech.civilizations.alpha).techState.completed.push('scientific-method');
     const result = establishTradeRoute(withTech, {
       caravanUnitId: 'trader-1', toCityId: 'beta-city', actingCivId: 'alpha', originCityId: 'alpha-city',
       mode: 'research-exchange',
@@ -372,7 +373,7 @@ describe('trade-route contract — domains and wrapping', () => {
     const state = makeState({ explored: ['0,0', '1,0', '2,0', '3,0', '4,0', '5,0', '0,1', '1,1', '2,1', '3,1', '4,1', '5,1'] });
     state.map.wrapsHorizontally = true;
     // Move the origin to q=1 so the wrapped route (1 → 0 → 5 → 4) is the short way round.
-    state.units['trader-1'].position = { q: 1, r: 0 };
+    fixtureValue(state.units['trader-1']).position = { q: 1, r: 0 };
 
     expect(getTradeRouteEligibility(state, request({ toCityId: 'beta-city' })).ok).toBe(true);
   });

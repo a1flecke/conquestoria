@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { getLegendaryWonderRivalIntelSummariesForViewer } from '@/systems/legendary-wonder-intel-presentation';
@@ -114,7 +115,7 @@ describe('legendary-wonder-intel host-location records', () => {
     const second = recordLegendaryWonderIntel({ ...state, legendaryWonderIntel: first }, 'player', location);
     const third = recordLegendaryWonderIntel({ ...state, legendaryWonderIntel: second }, 'player', location);
 
-    expect(third.player.map(entry => entry.kind)).toEqual(['started', 'host-location-known']);
+    expect(fixtureValue(third.player).map(entry => entry.kind)).toEqual(['started', 'host-location-known']);
   });
 
   it('keeps legacy started records text-only and distinct from host-location records', () => {
@@ -176,7 +177,7 @@ describe('#1002 legendary-wonder rival intel through the shared viewer-safety ha
       hidden: [
         { label: 'the rival renames the host city after the intel was learned', apply: s => { s.cities['city-rival']!.name = 'New Name'; } },
         { label: 'the rival city is lost from view (all tiles unexplored)', apply: s => {
-          s.civilizations.player.visibility.tiles = { ...s.civilizations.player.visibility.tiles, '5,5': 'unexplored' };
+          fixtureValue(s.civilizations.player).visibility.tiles = { ...fixtureValue(s.civilizations.player).visibility.tiles, '5,5': 'unexplored' };
         } },
         { label: 'the rival\'s live project races ahead unseen', apply: s => {
           s.legendaryWonderProjects = {
@@ -204,8 +205,8 @@ describe('completion intel skips eliminated humans (#1934)', () => {
 
   function knownToRival(eliminated: boolean): GameState {
     const state = makeLegendaryWonderFixture();
-    state.civilizations.rival.knownCivilizations = ['player'];
-    state.civilizations.player.isEliminated = eliminated;
+    fixtureValue(state.civilizations.rival).knownCivilizations = ['player'];
+    fixtureValue(state.civilizations.player).isEliminated = eliminated;
     return state;
   }
 

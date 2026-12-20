@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/core/turn-manager';
 import { createNewGame } from '@/core/game-state';
@@ -24,10 +25,10 @@ function eligibleGame(seed: string): { state: GameState; civId: string } {
   const city = foundCity(civId, findLandCoord(state), state.map, state.idCounters);
   city.id = 'capital';
   state.cities = { capital: city };
-  state.civilizations[civId].cities = ['capital'];
+  fixtureValue(state.civilizations[civId]).cities = ['capital'];
   const era2Techs = getEraAdvancementTechs(2).map(t => t.id);
-  state.civilizations[civId].techState.completed = era2Techs;
-  state.civilizations[civId].gold = 1;
+  fixtureValue(state.civilizations[civId]).techState.completed = era2Techs;
+  fixtureValue(state.civilizations[civId]).gold = 1;
   return { state, civId };
 }
 
@@ -52,11 +53,11 @@ describe('turn-manager event-chain wiring (#990)', () => {
     const chainId = Object.keys(state.activeEventChains ?? {})[0];
     expect(chainId).toBeDefined();
 
-    const result = chooseEventChainOption(state, chainId, 'do-nothing', civId, bus);
+    const result = chooseEventChainOption(state, fixtureValue(chainId), 'do-nothing', civId, bus);
     expect(result.success).toBe(true);
     if (!result.success) return;
     state = result.state;
-    const consequenceTurn = state.activeEventChains![chainId].nextEvaluationTurn;
+    const consequenceTurn = fixtureValue(state.activeEventChains![fixtureValue(chainId)]).nextEvaluationTurn;
 
     while (state.turn < consequenceTurn) {
       state = processTurn(state, bus);
@@ -65,7 +66,7 @@ describe('turn-manager event-chain wiring (#990)', () => {
     // ticks chains due as-of the state.turn it's given, then advances turn).
     state = processTurn(state, bus);
 
-    expect(state.activeEventChains?.[chainId]).toBeUndefined();
+    expect(state.activeEventChains?.[fixtureValue(chainId)]).toBeUndefined();
   });
 
   it('determinism: same seed + same choice sequence produce an equivalent trajectory', () => {
@@ -74,7 +75,7 @@ describe('turn-manager event-chain wiring (#990)', () => {
       const bus = new EventBus();
       state = processTurn(state, bus);
       const chainId = Object.keys(state.activeEventChains ?? {})[0];
-      const result = chooseEventChainOption(state, chainId, 'bailout', civId, bus);
+      const result = chooseEventChainOption(state, fixtureValue(chainId), 'bailout', civId, bus);
       state = result.success ? result.state : state;
       for (let i = 0; i < 6; i++) state = processTurn(state, bus);
       return state;

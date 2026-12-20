@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { AIStrategicPlan, MajorCivPlanPortfolio, UnitType } from '@/core/types';
 import {
@@ -282,7 +283,7 @@ describe('AI unit assignment', () => {
     expect(result.assignmentsByPlanId['capture-consolidating']).not.toContain('garrison-a');
     const assigned = Object.values(result.assignmentsByPlanId).flat();
     expect(new Set(assigned).size).toBe(assigned.length);
-    expect(result.portfolio.defensePlansByCityId.capital.assignedUnitIds).toContain('garrison-a');
+    expect(fixtureValue(result.portfolio.defensePlansByCityId.capital).assignedUnitIds).toContain('garrison-a');
   });
 
   it('never fills combat requirements with support specialists', () => {

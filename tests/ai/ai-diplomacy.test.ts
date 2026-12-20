@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { OPEN_BORDERS_PROPOSAL_MIN_RELATIONSHIP, applyAiCityStateWar, applyAiMinorCivReparations, applyAiMinorCivPeace, canStartAiCityStateConquest, evaluateDiplomacy, evaluateMinorCivDiplomacy, evaluateVassalage, evaluateEmbargoResponse, evaluateLeagueResponse } from '@/ai/ai-diplomacy';
 import { civilizationEraFromNumber } from '@/systems/era-types';
@@ -573,7 +574,7 @@ describe('#870 AI values Open Borders now that it is real passage', () => {
 describe('applyAiMinorCivPeace', () => {
   function atWarWithCityState(seed: string) {
     const state = createNewGame(undefined, seed, 'small');
-    const minorCivId = Object.keys(state.minorCivs).find(id => !state.minorCivs[id].isDestroyed)!;
+    const minorCivId = Object.keys(state.minorCivs).find(id => !fixtureValue(state.minorCivs[id]).isDestroyed)!;
     return { state: setMinorCivWarState(state, 'ai-1', minorCivId, true).state, minorCivId };
   }
 
@@ -587,7 +588,7 @@ describe('applyAiMinorCivPeace', () => {
 
   it('leaves a vassal at war: its overlord controls war and peace', () => {
     const { state, minorCivId } = atWarWithCityState('ai-minor-vassal');
-    state.civilizations['ai-1'].diplomacy.vassalage.overlord = 'player';
+    fixtureValue(state.civilizations['ai-1']).diplomacy.vassalage.overlord = 'player';
 
     const next = applyAiMinorCivPeace(state, 'ai-1', new EventBus(), false);
 
@@ -602,23 +603,23 @@ describe('city-state conquest eligibility', () => {
 
   function conquestFixture(seed: string): { state: GameState; minorCivId: string } {
     const state = createNewGame(undefined, seed, 'small');
-    const minorCivId = Object.keys(state.minorCivs).sort().find(id => !state.minorCivs[id].isDestroyed)!;
-    const target = state.cities[state.minorCivs[minorCivId].cityId];
+    const minorCivId = Object.keys(state.minorCivs).sort().find(id => !fixtureValue(state.minorCivs[id]).isDestroyed)!;
+    const target = state.cities[fixtureValue(state.minorCivs[minorCivId]).cityId];
     const site = Object.values(state.map.tiles)
-      .filter(tile => tile.terrain !== 'ocean' && tile.terrain !== 'coast' && mapDistance(state.map, tile.coord, target.position) === 5)
+      .filter(tile => tile.terrain !== 'ocean' && tile.terrain !== 'coast' && mapDistance(state.map, tile.coord, fixtureValue(target).position) === 5)
       .sort((a, b) => hexKey(a.coord).localeCompare(hexKey(b.coord)))[0];
     const civ = state.civilizations['ai-1'];
-    const city = foundCity('ai-1', site.coord, state.map, state.idCounters);
+    const city = foundCity('ai-1', fixtureValue(site).coord, state.map, state.idCounters);
     state.cities[city.id] = city;
-    civ.cities = [city.id];
+    fixtureValue(civ).cities = [city.id];
     for (let i = 0; i < 4; i++) {
-      const unit = createUnit('warrior', 'ai-1', site.coord, state.idCounters);
+      const unit = createUnit('warrior', 'ai-1', fixtureValue(site).coord, state.idCounters);
       state.units[unit.id] = unit;
-      civ.units.push(unit.id);
+      fixtureValue(civ).units.push(unit.id);
     }
-    civ.techState.completed = getEraAdvancementTechs(1).map(tech => tech.id).concat(getEraAdvancementTechs(2).map(tech => tech.id));
-    civ.visibility.tiles[hexKey(target.position)] = 'fog';
-    civ.diplomacy.atWarWith = [];
+    fixtureValue(civ).techState.completed = getEraAdvancementTechs(1).map(tech => tech.id).concat(getEraAdvancementTechs(2).map(tech => tech.id));
+    fixtureValue(civ).visibility.tiles[hexKey(fixtureValue(target).position)] = 'fog';
+    fixtureValue(civ).diplomacy.atWarWith = [];
     return { state, minorCivId };
   }
 
@@ -642,22 +643,22 @@ describe('city-state conquest eligibility', () => {
 
   it('never targets a city-state it has not discovered', () => {
     const { state, minorCivId } = conquestFixture('cs-war-undiscovered');
-    state.civilizations['ai-1'].visibility.tiles = {};
+    fixtureValue(state.civilizations['ai-1']).visibility.tiles = {};
     expect(canStartAiCityStateConquest(state, 'ai-1', minorCivId, WARLIKE, EXPAND)).toBe(false);
   });
 
   it('does not open a second front while at war with a major civilization', () => {
     const { state, minorCivId } = conquestFixture('cs-war-two-fronts');
-    state.civilizations['ai-1'].diplomacy.atWarWith = ['player'];
+    fixtureValue(state.civilizations['ai-1']).diplomacy.atWarWith = ['player'];
     expect(canStartAiCityStateConquest(state, 'ai-1', minorCivId, WARLIKE, EXPAND)).toBe(false);
   });
 
   it('spares a city-state it is allied with, and waits for an army', () => {
     const allied = conquestFixture('cs-war-allied');
-    allied.state.minorCivs[allied.minorCivId].chainStatusByCiv['ai-1'] = { chainId: 'chain', status: 'allied', statusTurn: 1, earnedTurn: 1 };
+    fixtureValue(allied.state.minorCivs[allied.minorCivId]).chainStatusByCiv['ai-1'] = { chainId: 'chain', status: 'allied', statusTurn: 1, earnedTurn: 1 };
     expect(canStartAiCityStateConquest(allied.state, 'ai-1', allied.minorCivId, WARLIKE, EXPAND)).toBe(false);
     const unarmed = conquestFixture('cs-war-unarmed');
-    unarmed.state.civilizations['ai-1'].units = unarmed.state.civilizations['ai-1'].units.slice(0, 2);
+    fixtureValue(unarmed.state.civilizations['ai-1']).units = fixtureValue(unarmed.state.civilizations['ai-1']).units.slice(0, 2);
     expect(canStartAiCityStateConquest(unarmed.state, 'ai-1', unarmed.minorCivId, WARLIKE, EXPAND)).toBe(false);
   });
 
@@ -674,24 +675,24 @@ describe('applyAiMinorCivReparations', () => {
   const PEACEFUL: PersonalityTraits = { traits: ['diplomatic'], warLikelihood: 0.2, expansionDrive: 0.3, diplomacyFocus: 0.8 };
   function aggrieved(seed: string, pressure: number): { state: GameState; minorCivId: string } {
     const state = createNewGame(undefined, seed, 'small');
-    const minorCivId = Object.keys(state.minorCivs).sort().find(id => !state.minorCivs[id].isDestroyed)!;
-    state.minorCivs[minorCivId].regionalGrievanceByCiv = {
+    const minorCivId = Object.keys(state.minorCivs).sort().find(id => !fixtureValue(state.minorCivs[id]).isDestroyed)!;
+    fixtureValue(state.minorCivs[minorCivId]).regionalGrievanceByCiv = {
       'ai-1': {
         targetCivId: 'ai-1', pressure, status: pressure >= 70 ? 'coalition-talks' : pressure >= 45 ? 'mobilizing' : 'wary',
         lastUpdatedTurn: state.turn, causes: [],
       },
     } as GameState['minorCivs'][string]['regionalGrievanceByCiv'];
-    state.civilizations['ai-1'].gold = 500;
+    fixtureValue(state.civilizations['ai-1']).gold = 500;
     return { state, minorCivId };
   }
   const pressureOf = (state: GameState, minorCivId: string) =>
-    state.minorCivs[minorCivId].regionalGrievanceByCiv?.['ai-1']?.pressure;
+    fixtureValue(state.minorCivs[minorCivId]).regionalGrievanceByCiv?.['ai-1']?.pressure;
 
   it('pays reparations to a city-state mobilizing against it', () => {
     const { state, minorCivId } = aggrieved('reparations-pay', 50);
     const next = applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop);
     expect(pressureOf(next, minorCivId)).toBe(30);
-    expect(next.civilizations['ai-1'].gold).toBeLessThan(500);
+    expect(fixtureValue(next.civilizations['ai-1']).gold).toBeLessThan(500);
   });
 
   it('leaves a merely wary city-state alone', () => {
@@ -701,15 +702,15 @@ describe('applyAiMinorCivReparations', () => {
 
   it('does not pay what it cannot spare', () => {
     const { state, minorCivId } = aggrieved('reparations-broke', 50);
-    state.civilizations['ai-1'].gold = 10;
+    fixtureValue(state.civilizations['ai-1']).gold = 10;
     expect(pressureOf(applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop), minorCivId)).toBe(50);
   });
 
   it('pays at most one city-state a turn', () => {
     const { state } = aggrieved('reparations-one', 50);
-    const ids = Object.keys(state.minorCivs).sort().filter(id => !state.minorCivs[id].isDestroyed).slice(0, 2);
+    const ids = Object.keys(state.minorCivs).sort().filter(id => !fixtureValue(state.minorCivs[id]).isDestroyed).slice(0, 2);
     for (const id of ids) {
-      state.minorCivs[id].regionalGrievanceByCiv = {
+      fixtureValue(state.minorCivs[id]).regionalGrievanceByCiv = {
         'ai-1': { targetCivId: 'ai-1', pressure: 50, status: 'mobilizing', lastUpdatedTurn: state.turn, causes: [] },
       } as GameState['minorCivs'][string]['regionalGrievanceByCiv'];
     }

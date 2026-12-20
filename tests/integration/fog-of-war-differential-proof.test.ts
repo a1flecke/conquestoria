@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
@@ -53,9 +54,9 @@ function extractActorProjection(state: GameState, civId: string) {
     .filter(c => c.owner === civId)
     .sort((a, b) => a.id.localeCompare(b.id));
   return {
-    gold: civ.gold,
-    techState: civ.techState,
-    diplomacy: civ.diplomacy,
+    gold: fixtureValue(civ).gold,
+    techState: fixtureValue(civ).techState,
+    diplomacy: fixtureValue(civ).diplomacy,
     ownUnits,
     ownCities,
     portfolio: state.opponentAI?.majorCivs?.[civId] ?? null,
@@ -67,7 +68,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     for (const seed of ['fog-proof-ai-seed-1', 'fog-proof-ai-seed-2', 'fog-proof-ai-seed-3']) {
       const midGame = advanceCampaign(seed, 10);
       const livingAIs = Object.keys(midGame.civilizations).filter(
-        id => id !== 'player' && !midGame.civilizations[id].isEliminated,
+        id => id !== 'player' && !fixtureValue(midGame.civilizations[id]).isEliminated,
       );
       expect(livingAIs.length).toBeGreaterThan(0);
 
@@ -118,14 +119,14 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     const unitsA = buildUnitMapPresentations(
       midGame,
       viewerId,
-      midGame.civilizations[viewerId].visibility,
+      fixtureValue(midGame.civilizations[viewerId]).visibility,
       new Set(),
       null,
     );
     const unitsB = buildUnitMapPresentations(
       perturbed,
       viewerId,
-      perturbed.civilizations[viewerId].visibility,
+      fixtureValue(perturbed.civilizations[viewerId]).visibility,
       new Set(),
       null,
     );
@@ -152,7 +153,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     }
 
     // A hidden foreign unit moving between two non-visible tiles produces no presentation for viewer
-    const viewerVis = midGame.civilizations[viewerId].visibility;
+    const viewerVis = fixtureValue(midGame.civilizations[viewerId]).visibility;
     const hiddenUnit = Object.values(midGame.units).find(
       u => u.owner !== viewerId && getVisibility(viewerVis, u.position) !== 'visible',
     );
@@ -173,7 +174,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
   it('audio cues (PirateAudioDirector) reject hidden enclaves and stay invariant to hidden perturbations', async () => {
     const midGame = advanceCampaign('fog-proof-audio-seed-1', 6);
     const viewerId = 'player';
-    const viewerVis = midGame.civilizations[viewerId].visibility;
+    const viewerVis = fixtureValue(midGame.civilizations[viewerId]).visibility;
 
     // Pick an unexplored tile to host a synthetic hidden pirate coastal-enclave
     const hiddenTile = Object.values(midGame.map.tiles).find(
@@ -239,7 +240,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
       'fog-proof-concealment-1',
     );
     const viewerId = 'player-1';
-    const viewerVis = base.civilizations[viewerId].visibility;
+    const viewerVis = fixtureValue(base.civilizations[viewerId]).visibility;
 
     // Place a concealed enemy submarine on a visible tile at distance >= 2 from player-1 units
     const viewerUnits = Object.values(base.units).filter(u => u.owner === viewerId);
@@ -264,7 +265,7 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
       experience: 0,
     };
     withConcealed.units[concealedSub.id] = concealedSub;
-    withConcealed.civilizations['player-2'].units.push(concealedSub.id);
+    fixtureValue(withConcealed.civilizations['player-2']).units.push(concealedSub.id);
     expect(isUnitConcealedFrom(withConcealed, concealedSub, viewerId)).toBe(true);
 
     const presBase = buildUnitMapPresentations(base, viewerId, viewerVis, new Set(), null);

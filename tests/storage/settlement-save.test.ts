@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState, PendingDiplomaticRequest, SettlementTerm, SettlementTermKind } from '@/core/types';
@@ -41,16 +42,16 @@ describe('settlement persistence (#1354)', () => {
     // hand-built fixture: it is exactly what the diplomacy panel produces.
     const state = pending();
     expect(state.pendingDiplomacyRequests).toHaveLength(1);
-    expect(state.pendingDiplomacyRequests![0].type).toBe('settlement');
+    expect(fixtureValue(state.pendingDiplomacyRequests![0]).type).toBe('settlement');
 
     const restored = reload(state);
     expect(restored.pendingDiplomacyRequests).toEqual(state.pendingDiplomacyRequests);
     const request = restored.pendingDiplomacyRequests![0];
-    expect(request.type).toBe('settlement');
-    expect(request.terms).toEqual([]);
-    expect(request.fromCivId).toBe('attacker');
-    expect(request.toCivId).toBe('defender');
-    expect(request.turnIssued).toBe(state.turn);
+    expect(fixtureValue(request).type).toBe('settlement');
+    expect(fixtureValue(request).terms).toEqual([]);
+    expect(fixtureValue(request).fromCivId).toBe('attacker');
+    expect(fixtureValue(request).toCivId).toBe('defender');
+    expect(fixtureValue(request).turnIssued).toBe(state.turn);
   });
 
   it.each([0, 24, 25, 26, CURRENT_SAVE_SCHEMA_VERSION])('a canonical pending settlement offer survives at schema %s and remains answerable', version => {
@@ -58,7 +59,7 @@ describe('settlement persistence (#1354)', () => {
     const restored = reload(state, version);
     expect(restored.pendingDiplomacyRequests).toEqual(state.pendingDiplomacyRequests);
     const request = restored.pendingDiplomacyRequests![0];
-    const next = acceptSettlementOffer(restored, 'defender', request.id, bus());
+    const next = acceptSettlementOffer(restored, 'defender', fixtureValue(request).id, bus());
     // Acceptance is a no-op when validateSettlementOffer fails at load time
     // for a save the game itself wrote -- the war may have already ended via
     // some other path, but a canonical one at apply-time must not silently drop.
@@ -66,7 +67,7 @@ describe('settlement persistence (#1354)', () => {
     // Accept path either resolves the war (next != pending) or rejects the
     // request (removed from queue). Either way, no settlement request survives.
     if (next !== restored) {
-      expect(next.civilizations['attacker'].diplomacy.atWarWith).not.toContain('defender');
+      expect(fixtureValue(next.civilizations['attacker']).diplomacy.atWarWith).not.toContain('defender');
     }
   });
 
@@ -76,7 +77,7 @@ describe('settlement persistence (#1354)', () => {
     const state = pending([]);
     const restored = reload(state);
     expect(restored.pendingDiplomacyRequests).toHaveLength(1);
-    expect(restored.pendingDiplomacyRequests![0].terms).toEqual([]);
+    expect(fixtureValue(restored.pendingDiplomacyRequests![0]).terms).toEqual([]);
   });
 
   it('preserves every SettlementTermKind the writer can produce (canonical round-trip)', () => {
@@ -148,7 +149,7 @@ describe('settlement persistence (#1354)', () => {
     const term = structuralShapeForKind(kind);
     const state = pending([term]);
     const tampered = structuredClone(state);
-    damage(tampered.pendingDiplomacyRequests![0].terms![0]);
+    damage(fixtureValue(tampered.pendingDiplomacyRequests![0]).terms![0]);
     expect(normalizeVassalage(tampered).pendingDiplomacyRequests).toEqual([]);
   });
 });

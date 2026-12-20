@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { hexKey } from '@/systems/hex-utils';
@@ -36,7 +37,7 @@ describe('restrictLandDemandsToStagingLandmass (#1934)', () => {
       islandMap(),
     );
 
-    expect(restricted.landUnitExcludedCityIds).toEqual(['mainland']);
+    expect(fixtureValue(restricted).landUnitExcludedCityIds).toEqual(['mainland']);
   });
 
   it('accepts a city that reaches the plan’s embark tile, though not its target', () => {
@@ -47,7 +48,7 @@ describe('restrictLandDemandsToStagingLandmass (#1934)', () => {
       islandMap(),
     );
 
-    expect(restricted.landUnitExcludedCityIds).toBeUndefined();
+    expect(fixtureValue(restricted).landUnitExcludedCityIds).toBeUndefined();
   });
 
   it('leaves a demand with no recorded per-plan shortfall unrestricted', () => {
@@ -68,6 +69,6 @@ describe('restrictLandDemandsToStagingLandmass (#1934)', () => {
       map,
     );
 
-    expect(restricted.landUnitExcludedCityIds).toBeUndefined();
+    expect(fixtureValue(restricted).landUnitExcludedCityIds).toBeUndefined();
   });
 });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 /** @vitest-environment jsdom */
 
 import { vi } from 'vitest';
@@ -58,8 +59,8 @@ describe('desktop controls', () => {
 
   it('shows compact, plain-language upgrade readiness without duplicate technology blockers', () => {
     const { state, container, unitId } = makeDesktopControlFixture();
-    state.units[unitId].type = 'archer';
-    state.civilizations.player.techState.completed = [];
+    fixtureValue(state.units[unitId]).type = 'archer';
+    fixtureValue(state.civilizations.player).techState.completed = [];
 
     renderSelectedUnitInfo(container, state, unitId, { onUpgradeUnit: () => {} });
 

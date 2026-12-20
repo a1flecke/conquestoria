@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
 import { EventBus } from '@/core/event-bus';
 import { describe, expect, it } from 'vitest';
@@ -14,54 +15,54 @@ import {
 function actionState(seed: string) {
   const state = createNewGame(undefined, seed, 'small');
   const minorCivId = Object.keys(state.minorCivs)[0];
-  const minorCiv = state.minorCivs[minorCivId];
-  state.civilizations.player.gold = 200;
+  const minorCiv = state.minorCivs[fixtureValue(minorCivId)];
+  fixtureValue(state.civilizations.player).gold = 200;
   return { state, minorCivId, minorCiv };
 }
 
 describe('minor-civ actions', () => {
   it('deducts the exact active gift amount and completes that assignment', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-gift');
-    minorCiv.activeQuests.player = {
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-gift', type: 'gift_gold', description: 'Gift 50 gold',
       target: { type: 'gift_gold', amount: 50 }, reward: { relationshipBonus: 10 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
     };
 
-    const result = performMinorCivGift(state, 'player', minorCivId);
+    const result = performMinorCivGift(state, 'player', fixtureValue(minorCivId));
 
     expect(result.ok).toBe(true);
-    expect(result.state.civilizations.player.gold).toBe(150);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(150);
     expect(result.transitions.some(transition => transition.type === 'completed')).toBe(true);
   });
 
   it('preserves the normal 25-gold gift outside an active gift objective', () => {
     const { state, minorCivId } = actionState('minor-action-normal-gift');
-    const result = performMinorCivGift(state, 'player', minorCivId);
+    const result = performMinorCivGift(state, 'player', fixtureValue(minorCivId));
     expect(result.ok).toBe(true);
-    expect(result.state.civilizations.player.gold).toBe(175);
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(10);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(175);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(10);
   });
 
   it('rejects a festival atomically when luxury access is missing', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-festival-no-luxury');
-    minorCiv.activeQuests.player = {
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
       target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 20 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
       chainId: 'festivals-and-exchange', stepIndex: 1,
     };
 
-    const result = performMinorCivFestival(state, 'player', minorCivId);
+    const result = performMinorCivFestival(state, 'player', fixtureValue(minorCivId));
     expect(result.ok).toBe(false);
-    expect(result.state.civilizations.player.gold).toBe(200);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(200);
   });
 
   it('does not consume luxury access on festival completion', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-festival-luxury');
-    state.civilizations.player.techState.completed.push('pottery');
+    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
-    minorCiv.activeQuests.player = {
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
       target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 20 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
@@ -69,7 +70,7 @@ describe('minor-civ actions', () => {
     };
     const before = getCivAvailableResources(state, 'player');
 
-    const result = performMinorCivFestival(state, 'player', minorCivId);
+    const result = performMinorCivFestival(state, 'player', fixtureValue(minorCivId));
 
     expect(result.ok).toBe(true);
     expect(getCivAvailableResources(result.state, 'player')).toEqual(before);
@@ -77,67 +78,67 @@ describe('minor-civ actions', () => {
 
   it('rejects a festival atomically when luxury exists but gold is insufficient', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-festival-no-gold');
-    state.civilizations.player.gold = 25;
-    state.civilizations.player.techState.completed.push('pottery');
+    fixtureValue(state.civilizations.player).gold = 25;
+    fixtureValue(state.civilizations.player).techState.completed.push('pottery');
     grantTestResourceAccess(state, 'player', ['wine']);
-    minorCiv.activeQuests.player = {
+    fixtureValue(minorCiv).activeQuests.player = {
       id: 'quest-festival', type: 'sponsor_festival', description: 'Sponsor a festival',
       target: { type: 'sponsor_festival', amount: 50, requiresLuxury: true }, reward: { relationshipBonus: 20 },
       progress: 0, status: 'active', turnIssued: state.turn, expiresOnTurn: state.turn + 20,
       chainId: 'festivals-and-exchange', stepIndex: 1,
     };
 
-    const result = performMinorCivFestival(state, 'player', minorCivId);
+    const result = performMinorCivFestival(state, 'player', fixtureValue(minorCivId));
 
     expect(result.ok).toBe(false);
-    expect(result.state.civilizations.player.gold).toBe(25);
-    expect(result.state.minorCivs[minorCivId].activeQuests.player?.progress).toBe(0);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(25);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).activeQuests.player?.progress).toBe(0);
   });
 
   it('breaks an earned alliance and updates both diplomacy sides once', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-war');
-    minorCiv.chainStatusByCiv.player = {
+    fixtureValue(minorCiv).chainStatusByCiv.player = {
       chainId: 'trade-partnership', status: 'allied', statusTurn: 3, earnedTurn: 3,
     };
-    const first = setMinorCivWarState(state, 'player', minorCivId, true);
-    const repeated = setMinorCivWarState(first.state, 'player', minorCivId, true);
+    const first = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true);
+    const repeated = setMinorCivWarState(first.state, 'player', fixtureValue(minorCivId), true);
 
-    expect(first.state.minorCivs[minorCivId].chainStatusByCiv.player.status).toBe('broken');
-    expect(first.state.minorCivs[minorCivId].diplomacy.atWarWith).toContain('player');
-    expect(first.state.civilizations.player.diplomacy.atWarWith).toContain(minorCivId);
+    expect(fixtureValue(fixtureValue(first.state.minorCivs[fixtureValue(minorCivId)]).chainStatusByCiv.player).status).toBe('broken');
+    expect(fixtureValue(first.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.atWarWith).toContain('player');
+    expect(fixtureValue(first.state.civilizations.player).diplomacy.atWarWith).toContain(minorCivId);
     expect(first.transitions.filter(transition => transition.type === 'alliance-broken')).toHaveLength(1);
     expect(repeated.transitions).toHaveLength(0);
   });
 
   it('preserves broken status while making bilateral peace', () => {
     const { state, minorCivId } = actionState('minor-action-peace');
-    const war = setMinorCivWarState(state, 'player', minorCivId, true);
-    const peace = setMinorCivWarState(war.state, 'player', minorCivId, false);
-    expect(peace.state.minorCivs[minorCivId].diplomacy.atWarWith).not.toContain('player');
-    expect(peace.state.civilizations.player.diplomacy.atWarWith).not.toContain(minorCivId);
+    const war = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true);
+    const peace = setMinorCivWarState(war.state, 'player', fixtureValue(minorCivId), false);
+    expect(fixtureValue(peace.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.atWarWith).not.toContain('player');
+    expect(fixtureValue(peace.state.civilizations.player).diplomacy.atWarWith).not.toContain(minorCivId);
   });
 
   it('repairs one-sided war state without penalizing the side already at war twice', () => {
     const { state, minorCivId, minorCiv } = actionState('minor-action-asymmetric-war');
-    minorCiv.diplomacy.atWarWith.push('player');
-    minorCiv.diplomacy.relationships.player = -50;
+    fixtureValue(minorCiv).diplomacy.atWarWith.push('player');
+    fixtureValue(minorCiv).diplomacy.relationships.player = -50;
 
-    const result = setMinorCivWarState(state, 'player', minorCivId, true);
+    const result = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true);
 
-    expect(result.state.minorCivs[minorCivId].diplomacy.atWarWith).toContain('player');
-    expect(result.state.civilizations.player.diplomacy.atWarWith).toContain(minorCivId);
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(-50);
-    expect(result.state.civilizations.player.diplomacy.relationships[minorCivId]).toBe(-50);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.atWarWith).toContain('player');
+    expect(fixtureValue(result.state.civilizations.player).diplomacy.atWarWith).toContain(minorCivId);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(-50);
+    expect(fixtureValue(result.state.civilizations.player).diplomacy.relationships[fixtureValue(minorCivId)]).toBe(-50);
   });
 
   it('blocks gifts when either diplomacy side records an active war', () => {
     const { state, minorCivId } = actionState('minor-action-asymmetric-war-gift');
-    state.civilizations.player.diplomacy.atWarWith.push(minorCivId);
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith.push(fixtureValue(minorCivId));
 
-    const result = performMinorCivGift(state, 'player', minorCivId);
+    const result = performMinorCivGift(state, 'player', fixtureValue(minorCivId));
 
     expect(result.ok).toBe(false);
-    expect(result.state.civilizations.player.gold).toBe(200);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(200);
   });
 
   it('pays reparations to reduce regional grievance and heal relationship', () => {
@@ -145,8 +146,8 @@ describe('minor-civ actions', () => {
     // World Age may be far ahead, but reparations and grievance escalation are
     // paid by and applied to this civilization's own research tier.
     state.era = 12;
-    minorCiv.diplomacy.relationships.player = -20;
-    minorCiv.regionalGrievanceByCiv = {
+    fixtureValue(minorCiv).diplomacy.relationships.player = -20;
+    fixtureValue(minorCiv).regionalGrievanceByCiv = {
       player: {
         targetCivId: 'player',
         pressure: 50,
@@ -156,35 +157,35 @@ describe('minor-civ actions', () => {
       },
     };
 
-    const result = performMinorCivReparations(state, 'player', minorCivId);
+    const result = performMinorCivReparations(state, 'player', fixtureValue(minorCivId));
 
     expect(result.ok).toBe(true);
-    expect(result.state.civilizations.player.gold).toBe(150);
-    expect(result.state.minorCivs[minorCivId].regionalGrievanceByCiv?.player.pressure).toBe(30);
-    expect(result.state.minorCivs[minorCivId].regionalGrievanceByCiv?.player.status).toBe('wary');
-    expect(result.state.minorCivs[minorCivId].regionalGrievanceByCiv?.player.causes.at(-1)).toMatchObject({
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(150);
+    expect(fixtureValue(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).regionalGrievanceByCiv?.player).pressure).toBe(30);
+    expect(fixtureValue(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).regionalGrievanceByCiv?.player).status).toBe('wary');
+    expect(fixtureValue(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).regionalGrievanceByCiv?.player).causes.at(-1)).toMatchObject({
       type: 'reparations',
       actorCivId: 'player',
       pressure: -20,
     });
-    expect(result.state.minorCivs[minorCivId].diplomacy.relationships.player).toBe(-12);
+    expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(-12);
   });
 
   it('rejects reparations while at war or without an active grievance', () => {
     const atWar = actionState('minor-action-reparations-war');
-    atWar.minorCiv.regionalGrievanceByCiv = {
+    fixtureValue(atWar.minorCiv).regionalGrievanceByCiv = {
       player: { targetCivId: 'player', pressure: 50, status: 'mobilizing', lastUpdatedTurn: atWar.state.turn, causes: [] },
     };
-    atWar.minorCiv.diplomacy.atWarWith.push('player');
+    fixtureValue(atWar.minorCiv).diplomacy.atWarWith.push('player');
 
-    const warResult = performMinorCivReparations(atWar.state, 'player', atWar.minorCivId);
+    const warResult = performMinorCivReparations(atWar.state, 'player', fixtureValue(atWar.minorCivId));
     const noGrievance = actionState('minor-action-reparations-none');
-    const noGrievanceResult = performMinorCivReparations(noGrievance.state, 'player', noGrievance.minorCivId);
+    const noGrievanceResult = performMinorCivReparations(noGrievance.state, 'player', fixtureValue(noGrievance.minorCivId));
 
     expect(warResult.ok).toBe(false);
-    expect(warResult.state.civilizations.player.gold).toBe(200);
+    expect(fixtureValue(warResult.state.civilizations.player).gold).toBe(200);
     expect(noGrievanceResult.ok).toBe(false);
-    expect(noGrievanceResult.state.civilizations.player.gold).toBe(200);
+    expect(fixtureValue(noGrievanceResult.state.civilizations.player).gold).toBe(200);
   });
 });
 
@@ -192,15 +193,15 @@ describe('minor-civ actions', () => {
 it('clears a vassal city-state alliance and quest when it joins its overlord war (#910)', () => {
   const { state, minorCivId, minorCiv } = actionState('vassal-minor-war');
   const vassalId = Object.keys(state.civilizations).find(id => id !== 'player')!;
-  const roles = acceptVassalage(state.civilizations[vassalId].diplomacy, state.civilizations.player.diplomacy, vassalId, 'player', state.turn);
-  state.civilizations[vassalId].diplomacy = roles.vassalState;
-  state.civilizations.player.diplomacy = roles.overlordState;
-  minorCiv.chainStatusByCiv[vassalId] = { chainId: 'old-alliance', status: 'allied', earnedTurn: 1, statusTurn: 1 };
-  const result = setMinorCivWarState(state, 'player', minorCivId, true, new EventBus());
-  expect(result.state.civilizations[vassalId].diplomacy.atWarWith).toContain(minorCivId);
-  expect(result.state.minorCivs[minorCivId].chainStatusByCiv[vassalId].status).toBe('broken');
-  expect(result.state.minorCivs[minorCivId].questCooldownUntilByCiv[vassalId]).toBe(state.turn + 3);
-  expect(minorCiv.chainStatusByCiv[vassalId].status).toBe('allied');
+  const roles = acceptVassalage(fixtureValue(state.civilizations[vassalId]).diplomacy, fixtureValue(state.civilizations.player).diplomacy, vassalId, 'player', state.turn);
+  fixtureValue(state.civilizations[vassalId]).diplomacy = roles.vassalState;
+  fixtureValue(state.civilizations.player).diplomacy = roles.overlordState;
+  fixtureValue(minorCiv).chainStatusByCiv[vassalId] = { chainId: 'old-alliance', status: 'allied', earnedTurn: 1, statusTurn: 1 };
+  const result = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true, new EventBus());
+  expect(fixtureValue(result.state.civilizations[vassalId]).diplomacy.atWarWith).toContain(minorCivId);
+  expect(fixtureValue(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).chainStatusByCiv[vassalId]).status).toBe('broken');
+  expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).questCooldownUntilByCiv[vassalId]).toBe(state.turn + 3);
+  expect(fixtureValue(fixtureValue(minorCiv).chainStatusByCiv[vassalId]).status).toBe('allied');
 });
 
 // These actions run inside every AI round (gifts, city-state war and peace). Each used to copy the whole game
@@ -210,7 +211,7 @@ describe('minor-civ actions leave their input untouched', () => {
   it('a gift', () => {
     const { state, minorCivId } = actionState('untouched-gift');
     const before = structuredClone(state);
-    const result = performMinorCivGift(state, 'player', minorCivId);
+    const result = performMinorCivGift(state, 'player', fixtureValue(minorCivId));
     expect(result.ok).toBe(true);
     expect(state).toEqual(before);
     expect(result.state.units).toBe(state.units);
@@ -218,11 +219,11 @@ describe('minor-civ actions leave their input untouched', () => {
 
   it('reparations', () => {
     const { state, minorCivId, minorCiv } = actionState('untouched-reparations');
-    minorCiv.regionalGrievanceByCiv = {
+    fixtureValue(minorCiv).regionalGrievanceByCiv = {
       player: { targetCivId: 'player', pressure: 50, status: 'mobilizing', lastUpdatedTurn: 1, causes: [] },
-    } as typeof minorCiv.regionalGrievanceByCiv;
+    } as NonNullable<typeof minorCiv>['regionalGrievanceByCiv'];
     const before = structuredClone(state);
-    const result = performMinorCivReparations(state, 'player', minorCivId);
+    const result = performMinorCivReparations(state, 'player', fixtureValue(minorCivId));
     expect(result.ok).toBe(true);
     expect(state).toEqual(before);
   });
@@ -230,11 +231,11 @@ describe('minor-civ actions leave their input untouched', () => {
   it('war, then peace', () => {
     const { state, minorCivId } = actionState('untouched-war');
     const before = structuredClone(state);
-    const atWar = setMinorCivWarState(state, 'player', minorCivId, true, new EventBus());
+    const atWar = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true, new EventBus());
     expect(atWar.ok).toBe(true);
     expect(state).toEqual(before);
     const atWarBefore = structuredClone(atWar.state);
-    const peace = setMinorCivWarState(atWar.state, 'player', minorCivId, false, new EventBus());
+    const peace = setMinorCivWarState(atWar.state, 'player', fixtureValue(minorCivId), false, new EventBus());
     expect(peace.ok).toBe(true);
     expect(atWar.state).toEqual(atWarBefore);
   });

@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
@@ -33,7 +34,7 @@ function withCities(state: GameState): GameState {
   let s = state;
   const bus = new EventBus();
   for (const civId of Object.keys(s.civilizations).sort()) {
-    const settlerId = s.civilizations[civId].units.find(id => s.units[id]?.type === 'settler');
+    const settlerId = fixtureValue(s.civilizations[civId]).units.find(id => s.units[id]?.type === 'settler');
     if (settlerId) s = foundCityInState(s, settlerId, bus).state;
   }
   return s;
@@ -50,8 +51,8 @@ function eliminate(state: GameState, civId: string): GameState {
   for (const [unitId, unit] of Object.entries(working.units)) {
     if (unit.owner === civId) delete working.units[unitId];
   }
-  working.civilizations[civId].cities = [];
-  working.civilizations[civId].units = [];
+  fixtureValue(working.civilizations[civId]).cities = [];
+  fixtureValue(working.civilizations[civId]).units = [];
   const bus = new EventBus();
   const result = reconcileCivilizationLiveness(before, working);
   emitCivilizationLivenessTransitions(result, bus);
@@ -96,11 +97,11 @@ describe('#1001 every teardown area is actually asserted', () => {
   // one area is caught.
   function baseEliminatedState(seed: string): GameState {
     const state = newGame(seed);
-    state.civilizations['ai-1'].isEliminated = true;
-    state.civilizations['ai-1'].cities = [];
-    state.civilizations['ai-1'].units = [];
-    state.civilizations['ai-1'].diplomacy = {
-      ...state.civilizations['ai-1'].diplomacy,
+    fixtureValue(state.civilizations['ai-1']).isEliminated = true;
+    fixtureValue(state.civilizations['ai-1']).cities = [];
+    fixtureValue(state.civilizations['ai-1']).units = [];
+    fixtureValue(state.civilizations['ai-1']).diplomacy = {
+      ...fixtureValue(state.civilizations['ai-1']).diplomacy,
       relationships: {}, atWarWith: [], treaties: [], events: [],
       vassalage: { overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 0, peakMilitary: 0 },
     };
@@ -118,7 +119,7 @@ describe('#1001 every teardown area is actually asserted', () => {
   const planters: Partial<Record<keyof GameState, (s: GameState) => void>> = {
     currentPlayer: s => { s.currentPlayer = 'ai-1'; },
     winner: s => { s.winner = 'ai-1'; },
-    civilizations: s => { s.civilizations.player.diplomacy.atWarWith = ['ai-1']; },
+    civilizations: s => { fixtureValue(s.civilizations.player).diplomacy.atWarWith = ['ai-1']; },
     units: s => { const u = Object.values(s.units)[0]!; s.units['zombie-1'] = { ...u, id: 'zombie-1', owner: 'ai-1' }; },
     cities: s => { const c = Object.values(s.cities)[0]!; s.cities['zombie-city'] = { ...c, id: 'zombie-city', owner: 'ai-1' }; },
     embargoes: s => { s.embargoes = [{ targetCivId: 'ai-1', participants: ['player'], startedTurn: 1 } as never]; },
@@ -200,8 +201,8 @@ describe('#1001 every teardown area is actually asserted', () => {
     beasts: s => { s.beasts = { mode: 'wild', lairs: {}, sightingsByCiv: { 'ai-1': [] } } as never; },
     minorCivs: s => {
       const mcId = Object.keys(s.minorCivs)[0]!;
-      s.minorCivs[mcId].diplomacy.atWarWith = [...s.minorCivs[mcId].diplomacy.atWarWith, 'ai-1'];
-      s.minorCivs[mcId].activeQuests['ai-1'] = { id: 'q1' } as never; // #1001 gap: an offered quest to a dead civ
+      fixtureValue(s.minorCivs[mcId]).diplomacy.atWarWith = [...fixtureValue(s.minorCivs[mcId]).diplomacy.atWarWith, 'ai-1'];
+      fixtureValue(s.minorCivs[mcId]).activeQuests['ai-1'] = { id: 'q1' } as never; // #1001 gap: an offered quest to a dead civ
     },
     minorCivCoalitions: s => { s.minorCivCoalitions = { k1: { id: 'k1', targetCivId: 'ai-1', memberIds: [], status: 'forming', createdTurn: 1, updatedTurn: 1, cooldownUntilTurn: 0 } }; },
     minorCivRegionalCooldowns: s => { s.minorCivRegionalCooldowns = { r1: { targetCivId: 'ai-1', memberIds: [], cooldownUntil: 5 } }; },
@@ -263,9 +264,9 @@ describe('#1001 historical records survive elimination', () => {
     expect(() => assertEliminatedCivHasNoLiveEntities(state)).not.toThrow();
     // ...and the records are still there.
     expect(state.discoveredWonders['great-library']).toBe('ai-1');
-    expect(state.completedLegendaryWonders['colossus'].ownerId).toBe('ai-1');
+    expect(fixtureValue(state.completedLegendaryWonders['colossus']).ownerId).toBe('ai-1');
     expect(state.religions['religion-ai-1']).toBeDefined();
-    expect(state.dominationIntel['player'].defeatsByCivId['ai-1']).toBeDefined();
+    expect(fixtureValue(state.dominationIntel['player']).defeatsByCivId['ai-1']).toBeDefined();
   });
 });
 
@@ -294,7 +295,7 @@ describe('#1001 long post-elimination simulation', () => {
       if (turn === 8) state = eliminate(state, 'ai-2');
 
       for (const deadId of ['ai-1', ...(turn >= 8 ? ['ai-2'] : [])]) {
-        expect(state.civilizations[deadId].isEliminated, `turn ${turn}: ${deadId} was resurrected`).toBe(true);
+        expect(fixtureValue(state.civilizations[deadId]).isEliminated, `turn ${turn}: ${deadId} was resurrected`).toBe(true);
         expect(
           Object.values(state.units).some(u => u.owner === deadId)
           || Object.values(state.cities).some(c => c.owner === deadId),
@@ -311,7 +312,7 @@ describe('#1001 long post-elimination simulation', () => {
     const parsed = parseSaveFile(serializeSaveFile(state));
     if (parsed.status !== 'success') throw new Error(`reload failed: ${parsed.message}`);
     expect(() => assertEliminatedCivHasNoLiveEntities(parsed.state)).not.toThrow();
-    expect(parsed.state.civilizations['ai-1'].isEliminated).toBe(true);
-    expect(parsed.state.civilizations['ai-2'].isEliminated).toBe(true);
+    expect(fixtureValue(parsed.state.civilizations['ai-1']).isEliminated).toBe(true);
+    expect(fixtureValue(parsed.state.civilizations['ai-2']).isEliminated).toBe(true);
   }, 30_000);
 });

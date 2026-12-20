@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import type { GameState } from '@/core/types';
@@ -31,7 +32,7 @@ const demand = (state: GameState) => applyDiplomaticAction(state, DEMANDER, TARG
 function addTargetArmy(state: GameState, count: number): void {
   for (let i = 0; i < count; i++) {
     const unit = addUnit(state, TARGET, 'swordsman', { q: 8, r: 5 }, `target-army-${i}`);
-    state.civilizations[DEMANDER].visibility.tiles[hexKey(unit.position)] = 'visible';
+    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles[hexKey(unit.position)] = 'visible';
   }
 }
 
@@ -42,7 +43,7 @@ describe('the tribute action contract (#1334)', () => {
     expect(resolveDiplomaticAction(ok, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: true });
 
     const unknown = makeTributeState();
-    unknown.civilizations[DEMANDER].visibility.tiles = {};
+    fixtureValue(unknown.civilizations[DEMANDER]).visibility.tiles = {};
     const denied = resolveDiplomaticAction(unknown, DEMANDER, TARGET, 'demand_tribute');
     expect(denied).toEqual({ ok: false, reason: 'unknown-military' });
     expect(getTributeDemandEligibility(unknown, DEMANDER, TARGET)).toEqual({ ok: false, reason: 'unknown-military' });
@@ -58,18 +59,18 @@ describe('the tribute action contract (#1334)', () => {
 
   it('never confirms an unmet civilization and refuses a vassal as the demander', () => {
     const state = makeTributeState();
-    state.civilizations[DEMANDER].knownCivilizations = [];
-    state.civilizations[TARGET].knownCivilizations = [];
-    state.civilizations[DEMANDER].visibility.tiles = {};
+    fixtureValue(state.civilizations[DEMANDER]).knownCivilizations = [];
+    fixtureValue(state.civilizations[TARGET]).knownCivilizations = [];
+    fixtureValue(state.civilizations[DEMANDER]).visibility.tiles = {};
     expect(resolveDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: false, reason: 'not-met' });
     const vassal = makeTributeState();
-    vassal.civilizations[DEMANDER].diplomacy.vassalage.overlord = 'ai-9';
+    fixtureValue(vassal.civilizations[DEMANDER]).diplomacy.vassalage.overlord = 'ai-9';
     expect(resolveDiplomaticAction(vassal, DEMANDER, TARGET, 'demand_tribute')).toEqual({ ok: false, reason: 'vassal-restricted' });
   });
 
   it('a human target receives a pending demand and nothing is decided for them', () => {
     const state = makeTributeState();
-    state.civilizations[TARGET].isHuman = true;
+    fixtureValue(state.civilizations[TARGET]).isHuman = true;
     const result = demand(state);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -77,8 +78,8 @@ describe('the tribute action contract (#1334)', () => {
     const pending = (result.state.pendingDiplomacyRequests ?? []).filter(r => r.type === 'tribute');
     expect(pending).toHaveLength(1);
     expect(pending[0]).toMatchObject({ fromCivId: DEMANDER, toCivId: TARGET });
-    expect(pending[0].tribute!.goldPerRound).toBeGreaterThan(0);
-    const accepted = acceptDiplomaticRequest(result.state, TARGET, pending[0].id, bus());
+    expect(fixtureValue(pending[0]).tribute!.goldPerRound).toBeGreaterThan(0);
+    const accepted = acceptDiplomaticRequest(result.state, TARGET, fixtureValue(pending[0]).id, bus());
     expect(accepted.ok).toBe(true);
     if (accepted.ok) expect(getLiveTributeBetween(accepted.state, DEMANDER, TARGET)).toBeDefined();
   });
@@ -107,10 +108,10 @@ describe('an AI target answers from its own perception (#1334)', () => {
     if (!result.ok) return;
     const s = result.state;
     expect(getLiveTributeBetween(s, DEMANDER, TARGET)).toBeUndefined();
-    expect(s.civilizations[DEMANDER].diplomacy.atWarWith).not.toContain(TARGET);
-    expect(s.civilizations[TARGET].diplomacy.atWarWith).not.toContain(DEMANDER);
-    expect(s.civilizations[TARGET].diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
-    expect(s.civilizations[DEMANDER].diplomacy.relationships[TARGET]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(s.civilizations[DEMANDER]).diplomacy.atWarWith).not.toContain(TARGET);
+    expect(fixtureValue(s.civilizations[TARGET]).diplomacy.atWarWith).not.toContain(DEMANDER);
+    expect(fixtureValue(s.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(s.civilizations[DEMANDER]).diplomacy.relationships[TARGET]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
   });
 
   it('refuses when it has never observed the demander: the demand reveals nothing about the army behind it', () => {
@@ -119,7 +120,7 @@ describe('an AI target answers from its own perception (#1334)', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(getLiveTributeBetween(result.state, DEMANDER, TARGET)).toBeUndefined();
-    expect(result.state.civilizations[TARGET].diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
+    expect(fixtureValue(result.state.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
   });
 
   it('is unaffected by demander units the target cannot see (differential)', () => {
@@ -167,7 +168,7 @@ describe('the AI demand candidate (#1334)', () => {
       if (result.ok && result.state !== state) { state = result.state; demandTurns.push(turn); }
     }
     expect(demandTurns.length).toBeGreaterThan(0);
-    for (let i = 1; i < demandTurns.length; i++) expect(demandTurns[i] - demandTurns[i - 1]).toBeGreaterThanOrEqual(TRIBUTE_COOLDOWN_ROUNDS);
+    for (let i = 1; i < demandTurns.length; i++) expect(fixtureValue(demandTurns[i]) - fixtureValue(demandTurns[i - 1])).toBeGreaterThanOrEqual(TRIBUTE_COOLDOWN_ROUNDS);
     // Each refusal costs relations, so repeated coercion walks itself out of eligibility rather than looping forever.
     expect(demandTurns.length).toBeLessThanOrEqual(5);
   });
@@ -198,23 +199,23 @@ describe('the AI does not ask again while a refusal stands (#1934)', () => {
 describe('Council, notifications and hot-seat privacy (#1334)', () => {
   function withThird(state: GameState): GameState {
     const third = structuredClone(state.civilizations[TARGET]);
-    third.name = 'Third Realm';
-    third.units = [];
-    state.civilizations['ai-9'] = third;
+    fixtureValue(third).name = 'Third Realm';
+    fixtureValue(third).units = [];
+    state.civilizations['ai-9'] = fixtureValue(third);
     return state;
   }
 
   it('shows the target an incoming demand with exact terms, and shows an uninvolved civ nothing', () => {
     const state = withThird(makeTributeState());
-    state.civilizations[TARGET].isHuman = true;
+    fixtureValue(state.civilizations[TARGET]).isHuman = true;
     const result = demand(state);
     if (!result.ok) throw new Error(result.reason);
     const request = (result.state.pendingDiplomacyRequests ?? [])[0];
     const cards = buildCouncilAgenda(result.state, TARGET).doNow.filter(card => card.id.startsWith('tribute-demand'));
     expect(cards).toHaveLength(1);
-    expect(cards[0].summary).toContain(`${request.tribute!.goldPerRound} gold per round`);
-    expect(cards[0].summary).toContain('does not start a war');
-    expect(cards[0].action).toEqual({ kind: 'open-diplomacy' });
+    expect(fixtureValue(cards[0]).summary).toContain(`${fixtureValue(request).tribute!.goldPerRound} gold per round`);
+    expect(fixtureValue(cards[0]).summary).toContain('does not start a war');
+    expect(fixtureValue(cards[0]).action).toEqual({ kind: 'open-diplomacy' });
     for (const viewer of [DEMANDER, 'ai-9']) {
       const text = JSON.stringify(buildCouncilAgenda(result.state, viewer));
       expect(text, viewer).not.toContain('tribute-demand-');
@@ -241,8 +242,8 @@ describe('Council, notifications and hot-seat privacy (#1334)', () => {
     const sink = (to: string, message: string) => { sent.push({ to, message }); };
     routeTributeDemanded(state, { demanderId: DEMANDER, targetId: TARGET, goldPerRound: 8, rounds: 10 }, sink);
     expect(sent).toHaveLength(1);
-    expect(sent[0].to).toBe(TARGET);
-    expect(sent[0].message).toContain('8 gold per round for 10 rounds');
+    expect(fixtureValue(sent[0]).to).toBe(TARGET);
+    expect(fixtureValue(sent[0]).message).toContain('8 gold per round for 10 rounds');
     sent.length = 0;
     routeTributeRefused(state, { demanderId: DEMANDER, payerId: TARGET }, sink);
     expect(sent.map(n => n.to).sort()).toEqual([DEMANDER, TARGET].sort());

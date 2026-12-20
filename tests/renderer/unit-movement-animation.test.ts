@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, Unit } from '@/core/types';
 import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds } from '@/renderer/unit-movement-animation';
@@ -28,17 +29,17 @@ describe('unit-movement-animation', () => {
 
     it('uses a short wrapped route across the horizontal edge', () => {
       const anim = createMovementAnimation(unit('u1'), [{ q: 0, r: 1 }, { q: 5, r: 1 }], map);
-      expect(anim.renderPath[0].q).toBe(0);
-      expect(anim.renderPath[1].q).toBe(-1); // wraps westward (shorter route on width-6 map)
+      expect(fixtureValue(anim.renderPath[0]).q).toBe(0);
+      expect(fixtureValue(anim.renderPath[1]).q).toBe(-1); // wraps westward (shorter route on width-6 map)
     });
 
     it('wraps each step relative to the previous render position for multi-step paths', () => {
       // On a width-6 map, going 0→5→4 should wrap consistently
       const anim = createMovementAnimation(unit('u1'), [{ q: 0, r: 0 }, { q: 5, r: 0 }, { q: 4, r: 0 }], map);
       // First step wraps to -1 (westward)
-      expect(anim.renderPath[1].q).toBe(-1);
+      expect(fixtureValue(anim.renderPath[1]).q).toBe(-1);
       // Second step continues in the same direction
-      expect(anim.renderPath[2].q).toBe(-2);
+      expect(fixtureValue(anim.renderPath[2]).q).toBe(-2);
     });
 
     it('sets duration using 220 ms per step', () => {

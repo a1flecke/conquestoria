@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
@@ -30,7 +31,7 @@ describe('Domination progress adapter', () => {
       makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
     ).state;
     const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', pending.pendingDiplomacyRequests![0].id, bus,
+      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
     ).state;
     const state = withoutOwnedAssets(accepted, 'third');
 
@@ -48,7 +49,7 @@ describe('Domination progress adapter', () => {
     const bus = new EventBus();
     const pending = applyDiplomaticAction(vassalState, 'vassal', 'overlord', 'offer_vassalage', bus).state;
     const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', pending.pendingDiplomacyRequests![0].id, bus,
+      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
     ).state;
     expect(getDominationProgress(accepted, 'vassal')).toMatchObject({
       eligible: false,
@@ -71,10 +72,10 @@ describe('Domination progress adapter', () => {
       makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
     ).state;
     const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', pending.pendingDiplomacyRequests![0].id, bus,
+      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
     ).state;
     const candidate = withoutOwnedAssets(accepted, 'third');
-    candidate.civilizations.vassal.diplomacy.vassalage.protectionScore = 20;
+    fixtureValue(candidate.civilizations.vassal).diplomacy.vassalage.protectionScore = 20;
     candidate.pendingDiplomacyRequests = [{
       id: 'independence:vassal:overlord',
       type: 'independence',

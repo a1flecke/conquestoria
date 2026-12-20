@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { getPersonalityWarTargets } from '@/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/ai/ai-national-intent-posture';
@@ -81,7 +82,7 @@ function makeState(options: Options): GameState {
     tile.improvementTurnsLeft = 0;
   }
   for (const civ of Object.values(state.civilizations)) { civ.units = []; civ.cities = []; }
-  state.civilizations[AI].visibility.tiles = Object.fromEntries(
+  fixtureValue(state.civilizations[AI]).visibility.tiles = Object.fromEntries(
     Object.keys(state.map.tiles).map(key => [key, 'visible' as const]));
   return state;
 }
@@ -98,7 +99,7 @@ function addCity(state: GameState, id: string, owner: string, position: HexCoord
   city.id = id;
   state.cities[id] = city;
   state.civilizations[owner]?.cities.push(id);
-  state.map.tiles[hexKey(position)].owner = owner;
+  fixtureValue(state.map.tiles[hexKey(position)]).owner = owner;
   return city;
 }
 
@@ -193,10 +194,10 @@ describe('#1434 amphibious city capture', () => {
     // Boarding happens exactly once, on the first turn; the landed force walks the rest.
     expect(rounds[0]!.actions.map(action => action.kind)).toContain('load');
     expect(kinds(rounds.slice(1))).not.toContain('load');
-    expect(state.civilizations[AI].cities).toContain(CITY);
-    expect(state.civilizations[HUMAN].cities).not.toContain(CITY);
+    expect(fixtureValue(state.civilizations[AI]).cities).toContain(CITY);
+    expect(fixtureValue(state.civilizations[HUMAN]).cities).not.toContain(CITY);
     // Bilateral war survives the capture (the human still holds a city), and the history recorded it once.
-    expect(state.civilizations[AI].diplomacy.atWarWith).toContain(HUMAN);
+    expect(fixtureValue(state.civilizations[AI]).diplomacy.atWarWith).toContain(HUMAN);
     const events = Object.values(state.wars ?? {}).flatMap(record => record.events);
     expect(events.filter(event => event.type === 'city-captured' && event.cityId === CITY)).toHaveLength(1);
   });
@@ -377,7 +378,7 @@ describe('#1434 amphibious city capture', () => {
     const adjacent = nextTurn(moveTransport(boarded.state, 'ship', { q: 4, r: 0 }));
     const context = { state: adjacent, actorId: AI, plan, assignedUnitIds: ['captor', 'ship'], allowOffensiveActions: true };
     expect(rankUnitTacticalActions(context, 'captor').map(ranked => ranked.action.kind)).toContain('capture-city');
-    adjacent.civilizations[AI].visibility.tiles['5,0'] = 'fog';
+    fixtureValue(adjacent.civilizations[AI]).visibility.tiles['5,0'] = 'fog';
     expect(rankUnitTacticalActions(context, 'captor').map(ranked => ranked.action.kind)).not.toContain('capture-city');
   });
 
@@ -414,10 +415,10 @@ describe('an operation across water is staffed through the real planning path (#
     for (const key of isle) state.map.tiles[key]!.regionKey = 'isle';
     state.map.tiles['5,0']!.resource = 'cattle';
     // #1866: an expedition is sent only to a resource it could claim, which takes the resource's tech.
-    state.civilizations[AI].techState.completed.push('domestication');
+    fixtureValue(state.civilizations[AI]).techState.completed.push('domestication');
     const city = foundCity(AI, { q: 0, r: 0 }, state.map, state.idCounters);
     state.cities[city.id] = city;
-    state.civilizations[AI].cities = [city.id];
+    fixtureValue(state.civilizations[AI]).cities = [city.id];
     addUnit(state, 'expedition-1', 'expedition', AI, { q: 0, r: 0 });
     addUnit(state, 'ship', 'transport', AI, { q: 1, r: 0 });
     return state;

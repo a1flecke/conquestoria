@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord } from '@/core/types';
 import { hexKey } from '@/systems/hex-utils';
@@ -189,7 +190,7 @@ describe('AI objective scoring', () => {
       movementPoints: 2,
       completedMovementTechHash: 'none',
     }));
-    inputs.push({ ...inputs[0], objective: 'raid' });
+    inputs.push({ ...fixtureValue(inputs[0]), objective: 'raid' });
     let queries = 0;
 
     const resolved = resolveObjectiveTravelCandidates(map, inputs, undefined, (from, to) => {
@@ -265,8 +266,8 @@ describe('AI objective scoring', () => {
     // land(0,0->embark 0,0)=0 turns (start IS the embark tile) + embark
     // overhead 1 + naval(1 tile / 2mp)=ceil(1/2)=1 turn +
     // land(disembark 2,0->3,0)=1 step/2mp=ceil(1/2)=1 turn = 3 total.
-    expect(resolved.travelTurns).toBe(3);
-    expect(resolved.requiredRoles).toEqual({ capture: 1, transport: 1 });
+    expect(fixtureValue(resolved).travelTurns).toBe(3);
+    expect(fixtureValue(resolved).requiredRoles).toEqual({ capture: 1, transport: 1 });
   });
 
   it('checks a landing that reaches the target before nearer-looking ones that cannot (#1866)', () => {
@@ -300,8 +301,8 @@ describe('AI objective scoring', () => {
     const [resolved] = resolveObjectiveTravelCandidates(map, [input], () => landfalls);
 
     // embark overhead 1 + 30 sea tiles / 2 = 15 + the 2-step inland leg / 2 = 1.
-    expect(resolved.travelTurns).toBe(17);
-    expect(resolved.crossing?.disembarkTile).toEqual({ q: 20, r: 3 });
+    expect(fixtureValue(resolved).travelTurns).toBe(17);
+    expect(fixtureValue(resolved).crossing?.disembarkTile).toEqual({ q: 20, r: 3 });
   });
 
   it('stays unreachable when the direct land path fails and no crossing is known', () => {
@@ -316,8 +317,8 @@ describe('AI objective scoring', () => {
 
     const [resolved] = resolveObjectiveTravelCandidates(map, [input], undefined, () => null);
 
-    expect(resolved.travelTurns).toBe(Number.POSITIVE_INFINITY);
-    expect(resolved.requiredRoles).toEqual({ capture: 1 });
+    expect(fixtureValue(resolved).travelTurns).toBe(Number.POSITIVE_INFINITY);
+    expect(fixtureValue(resolved).requiredRoles).toEqual({ capture: 1 });
   });
 
   it('never applies the sea-crossing fallback to a naval-domain candidate', () => {
@@ -340,8 +341,8 @@ describe('AI objective scoring', () => {
 
     const [resolved] = resolveObjectiveTravelCandidates(map, [input], (_, region) => crossings.get(region) ?? [], () => null);
 
-    expect(resolved.travelTurns).toBe(Number.POSITIVE_INFINITY);
-    expect(resolved.requiredRoles).toEqual({ capture: 1 });
+    expect(fixtureValue(resolved).travelTurns).toBe(Number.POSITIVE_INFINITY);
+    expect(fixtureValue(resolved).requiredRoles).toEqual({ capture: 1 });
   });
 
   it('applies the documented score formula with bounded values', () => {

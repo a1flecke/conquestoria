@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +17,7 @@ function makeState(): GameState {
   for (const tile of Object.values(state.map.tiles)) {
     tile.wonder = null;
   }
-  state.map.tiles[hexKey({ q: 0, r: 0 })].wonder = 'great_volcano';
+  fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = 'great_volcano';
   state.discoveredWonders = {};
   state.wonderDiscoverers = {};
   state.currentPlayer = 'player';
@@ -103,7 +104,7 @@ describe('wonder-atlas-panel', () => {
 
   it('omits View on map when the discovered coordinate is unavailable', () => {
     const state = makeState();
-    state.map.tiles[hexKey({ q: 0, r: 0 })].wonder = null;
+    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).wonder = null;
     state.discoveredWonders.great_volcano = 'player';
     state.wonderDiscoverers.great_volcano = ['player'];
 
@@ -197,7 +198,7 @@ describe('wonder-atlas-panel', () => {
   it('rerenders rival intel when reopened for a different hot-seat viewer', () => {
     const state = makeState();
     state.civilizations['player-2'] = {
-      ...state.civilizations.player,
+      ...fixtureValue(state.civilizations.player),
       id: 'player-2',
       name: 'Second Player',
       isHuman: true,

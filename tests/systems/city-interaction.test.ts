@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import type { GameState, Unit, UnitType } from '@/core/types';
@@ -32,14 +33,14 @@ function scenario(options: {
   state.units = {
     atk: { ...createUnit(options.attackerType, 'player', options.attackerPos, mkC()), id: 'atk', movementPointsLeft: 3 },
   };
-  state.civilizations.player.units = ['atk'];
-  state.civilizations.player.visibility.tiles = {
+  fixtureValue(state.civilizations.player).units = ['atk'];
+  fixtureValue(state.civilizations.player).visibility.tiles = {
     '0,0': 'visible', '1,0': 'visible', '2,0': 'visible', '3,0': 'visible', '4,0': 'visible',
   };
 
   const owner = options.cityOwner ?? 'ai-1';
   if (options.atWar !== false) {
-    state.civilizations.player.diplomacy.atWarWith = [owner];
+    fixtureValue(state.civilizations.player).diplomacy.atWarWith = [owner];
     if (state.civilizations[owner]) state.civilizations[owner].diplomacy.atWarWith = ['player'];
   }
 
@@ -53,11 +54,11 @@ function scenario(options: {
     state.units.def = { ...createUnit(options.garrison, owner, { q: 3, r: 0 }, mkC()), id: 'def' };
     if (state.civilizations[owner]) state.civilizations[owner].units = ['def'];
   }
-  return { state, unit: state.units.atk };
+  return { state, unit: fixtureValue(state.units.atk) };
 }
 
 function kinds(state: GameState, unit: Unit) {
-  const result = resolveCityInteraction(state, unit, state.cities.target);
+  const result = resolveCityInteraction(state, unit, fixtureValue(state.cities.target));
   return {
     available: result.available.map(a => a.kind).sort(),
     denied: Object.fromEntries(result.denied.map(d => [d.kind, d.reason])),
@@ -177,7 +178,7 @@ describe('#966 resolveCityInteraction', () => {
   describe('minor-civ (city-state) cities', () => {
     function minorCivScenario(attackerType: UnitType, attackerPos: { q: number; r: number }) {
       const built = scenario({ attackerType, attackerPos, cityOwner: 'mc-warriors' });
-      built.state.civilizations.player.diplomacy.atWarWith = ['mc-warriors'];
+      fixtureValue(built.state.civilizations.player).diplomacy.atWarWith = ['mc-warriors'];
       return built;
     }
 
@@ -258,7 +259,7 @@ describe('#966 resolveCityInteraction', () => {
 
     it('names the cap as the cause when this city is already fully shelled this turn', () => {
       const { state, unit } = scenario({ attackerType: 'catapult', attackerPos: { q: 1, r: 0 } });
-      state.cities.target = { ...state.cities.target, bombardment: { turn: state.turn, hpLostThisTurn: 999 } };
+      state.cities.target = { ...fixtureValue(state.cities.target), bombardment: { turn: state.turn, hpLostThisTurn: 999 } };
 
       expect(kinds(state, unit).available).not.toContain('bombard');
       expect(kinds(state, unit).denied.bombard).toBe('This city has taken all the bombardment it can this turn.');
@@ -266,8 +267,8 @@ describe('#966 resolveCityInteraction', () => {
 
     it('names fortifications as the cause when they absorb the shot entirely', () => {
       const { state, unit } = scenario({ attackerType: 'archer', attackerPos: { q: 1, r: 0 } });
-      state.cities.target = { ...state.cities.target, buildings: ['walls', 'star_fort'] };
-      state.civilizations['ai-1'].techState.completed = ['fortification-engineering'];
+      state.cities.target = { ...fixtureValue(state.cities.target), buildings: ['walls', 'star_fort'] };
+      fixtureValue(state.civilizations['ai-1']).techState.completed = ['fortification-engineering'];
 
       expect(kinds(state, unit).available).not.toContain('bombard');
       expect(kinds(state, unit).denied.bombard).toBe("This city's fortifications absorb your bombardment.");
@@ -285,8 +286,8 @@ describe('#966 resolveCityInteraction', () => {
         units: { ...state.units, atk: { ...unit, movementPointsLeft: 0, hasActed: true } },
       };
       // No grant: an acted unit is still denied.
-      expect(kinds(acted, acted.units.atk).available).not.toContain('bombard');
-      expect(kinds(acted, acted.units.atk).denied.bombard).toBe('This unit has already acted this turn.');
+      expect(kinds(acted, fixtureValue(acted.units.atk)).available).not.toContain('bombard');
+      expect(kinds(acted, fixtureValue(acted.units.atk)).denied.bombard).toBe('This unit has already acted this turn.');
 
       // Seize the Moment's per-turn budget is the one documented exception: one granted
       // movement point with the marker, hasActed never cleared.
@@ -295,13 +296,13 @@ describe('#966 resolveCityInteraction', () => {
         units: {
           ...acted.units,
           atk: {
-            ...acted.units.atk,
+            ...fixtureValue(acted.units.atk),
             movementPointsLeft: 1,
             seizeGrantedBy: { generalDefinitionId: 'gen_hannibal', turn: acted.turn },
           },
         },
       };
-      expect(kinds(granted, granted.units.atk).available).toContain('bombard');
+      expect(kinds(granted, fixtureValue(granted.units.atk)).available).toContain('bombard');
       expect(resolveUnitCityBombardment(granted, { attackerUnitId: 'atk', cityId: 'target', source: 'player' }).ok).toBe(true);
     });
 
@@ -322,7 +323,7 @@ describe('#966 resolveCityInteraction', () => {
           },
         },
       };
-      expect(kinds(granted, granted.units.atk).available).toContain('capture');
+      expect(kinds(granted, fixtureValue(granted.units.atk)).available).toContain('capture');
       const result = beginMajorCityAssault(structuredClone(granted), 'atk', 'target', { actor: 'player', civId: 'player' });
       expect(result.ok, `executor said ${result.ok ? '' : result.reason}`).toBe(true);
     });
@@ -373,7 +374,7 @@ describe('#966 preview/execution parity', () => {
 
     it(`every offered action executes: ${label}`, () => {
       const { state, unit } = build();
-      const interaction = resolveCityInteraction(state, unit, state.cities.target);
+      const interaction = resolveCityInteraction(state, fixtureValue(unit), fixtureValue(state.cities.target));
 
       for (const action of interaction.available) {
         if (action.kind === 'capture') {
@@ -383,7 +384,7 @@ describe('#966 preview/execution parity', () => {
           expect(result.ok, `capture offered for ${label} but executor said ${result.ok ? '' : result.reason}`).toBe(true);
         }
         if (action.kind === 'attack-defender') {
-          const legality = canUnitAttackTarget(state, unit, state.cities.target.position, { viewerId: 'player' });
+          const legality = canUnitAttackTarget(state, unit, fixtureValue(state.cities.target).position, { viewerId: 'player' });
           expect(legality.ok, `attack-defender offered for ${label} but targeting refused it`).toBe(true);
         }
       }
@@ -391,7 +392,7 @@ describe('#966 preview/execution parity', () => {
 
     it(`never withholds an executable capture: ${label}`, () => {
       const { state, unit } = build();
-      const interaction = resolveCityInteraction(state, unit, state.cities.target);
+      const interaction = resolveCityInteraction(state, fixtureValue(unit), fixtureValue(state.cities.target));
       const offered = interaction.available.some(a => a.kind === 'capture');
       const executorAccepts = beginMajorCityAssault(
         structuredClone(state), 'atk', 'target', { actor: 'player', civId: 'player' },
@@ -405,11 +406,11 @@ describe('#966 preview/execution parity', () => {
 describe('a city whose only occupants are aircraft based there can still be captured', () => {
   it('offers capture exactly when the executor would accept it', () => {
     const { state, unit } = scenario({ attackerType: 'warrior', attackerPos: { q: 2, r: 0 } });
-    state.cities.target = { ...state.cities.target, buildings: [...state.cities.target.buildings, 'airfield'] };
+    state.cities.target = { ...fixtureValue(state.cities.target), buildings: [...fixtureValue(state.cities.target).buildings, 'airfield'] };
     state.units.plane = {
       ...createUnit('biplane', 'ai-1', { q: 3, r: 0 }, mkC()), id: 'plane', airBase: { kind: 'city', cityId: 'target' },
     };
-    state.civilizations['ai-1'].units = ['plane'];
+    fixtureValue(state.civilizations['ai-1']).units = ['plane'];
 
     const executor = beginMajorCityAssault(state, 'atk', 'target', { actor: 'player', civId: 'player' });
     const { available } = kinds(state, unit);

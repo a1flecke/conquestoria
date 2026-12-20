@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/core/event-bus';
 import { executeUnitMove } from '@/systems/unit-movement-system';
@@ -21,7 +22,7 @@ vi.mock('@/systems/village-system', async importOriginal => {
 describe('a tech a move completes is settled like a researched one', () => {
   it('a village that teaches a tech announces it', () => {
     const { state, unitId } = makeAutoExploreFixture({ villageNorth: true, safeFogNorth: true });
-    state.civilizations.player.techState.completed = state.civilizations.player.techState.completed.filter(id => id !== 'gathering');
+    fixtureValue(state.civilizations.player).techState.completed = fixtureValue(state.civilizations.player).techState.completed.filter(id => id !== 'gathering');
     const bus = new EventBus();
     const completed: string[] = [];
     bus.on('tech:completed', ({ civId, techId }) => { if (civId === 'player') completed.push(techId); });

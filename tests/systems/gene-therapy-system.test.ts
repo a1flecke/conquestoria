@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
   chargeUnitsOnGeneTherapyResearch,
@@ -87,7 +88,7 @@ describe('chargeUnitsOnGeneTherapyResearch', () => {
 
     const result = chargeUnitsOnGeneTherapyResearch(state, 'p1');
 
-    expect(result.units.warrior1.geneTherapyReady).toBe(true);
+    expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBe(true);
   });
 
   it('skips strength-0 civilian units (settler, cyber_unit) — leaves geneTherapyReady undefined', () => {
@@ -101,8 +102,8 @@ describe('chargeUnitsOnGeneTherapyResearch', () => {
 
     const result = chargeUnitsOnGeneTherapyResearch(state, 'p1');
 
-    expect(result.units.settler1.geneTherapyReady).toBeUndefined();
-    expect(result.units.cyber1.geneTherapyReady).toBeUndefined();
+    expect(fixtureValue(result.units.settler1).geneTherapyReady).toBeUndefined();
+    expect(fixtureValue(result.units.cyber1).geneTherapyReady).toBeUndefined();
   });
 
   it('does not charge units owned by other civs', () => {
@@ -115,7 +116,7 @@ describe('chargeUnitsOnGeneTherapyResearch', () => {
 
     const result = chargeUnitsOnGeneTherapyResearch(state, 'p1');
 
-    expect(result.units.enemyWarrior.geneTherapyReady).toBeUndefined();
+    expect(fixtureValue(result.units.enemyWarrior).geneTherapyReady).toBeUndefined();
   });
 
   it('does not mutate the input state', () => {
@@ -140,7 +141,7 @@ describe('applyResearchCompletionConsequences', () => {
 
     const result = applyResearchCompletionConsequences(state, 'p1', 'gene-therapy', new EventBus());
 
-    expect(result.units.warrior1.geneTherapyReady).toBe(true);
+    expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBe(true);
   });
 });
 
@@ -153,7 +154,7 @@ describe('applyGeneTherapyRecharge', () => {
 
     const result = applyGeneTherapyRecharge(state, 'p1');
 
-    expect(result.units.warrior1.geneTherapyReady).toBe(true);
+    expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBe(true);
   });
 
   it('does not recharge a unit that moved this turn', () => {
@@ -164,7 +165,7 @@ describe('applyGeneTherapyRecharge', () => {
 
     const result = applyGeneTherapyRecharge(state, 'p1');
 
-    expect(result.units.warrior1.geneTherapyReady).toBe(false);
+    expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBe(false);
   });
 
   it('does not recharge a unit outside a friendly city', () => {
@@ -175,7 +176,7 @@ describe('applyGeneTherapyRecharge', () => {
 
     const result = applyGeneTherapyRecharge(state, 'p1');
 
-    expect(result.units.warrior1.geneTherapyReady).toBe(false);
+    expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBe(false);
   });
 
   it('does not re-arm a strength-0 civilian carrying a stale false flag (the pre-fix save shape)', () => {
@@ -186,7 +187,7 @@ describe('applyGeneTherapyRecharge', () => {
 
     const result = applyGeneTherapyRecharge(state, 'p1');
 
-    expect(result.units.settler1.geneTherapyReady, 'a civilian never re-arms, whatever a buggy writer left behind').toBe(false);
+    expect(fixtureValue(result.units.settler1).geneTherapyReady, 'a civilian never re-arms, whatever a buggy writer left behind').toBe(false);
   });
 
   it('does not affect a unit with geneTherapyReady:undefined', () => {
@@ -197,7 +198,7 @@ describe('applyGeneTherapyRecharge', () => {
 
     const result = applyGeneTherapyRecharge(state, 'p1');
 
-    expect(result.units.warrior1.geneTherapyReady).toBeUndefined();
+    expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBeUndefined();
   });
 
   it('does not mutate the input state', () => {
@@ -225,7 +226,7 @@ describe('applyGeneTherapyRecharge', () => {
 
     const result = applyGeneTherapyRecharge(state, 'p1', ['warrior1']);
 
-    expect(result.units.warrior1.geneTherapyReady).toBe(true);
-    expect(result.units.warrior2.geneTherapyReady).toBe(false);
+    expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBe(true);
+    expect(fixtureValue(result.units.warrior2).geneTherapyReady).toBe(false);
   });
 });

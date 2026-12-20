@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -123,7 +124,7 @@ describe('public/sw.js — activate handler cache versioning', () => {
 
     expect(listeners.activate).toBeDefined();
     let waited: Promise<unknown> = Promise.resolve();
-    listeners.activate![0]({ waitUntil: (p) => { waited = p; } });
+    fixtureValue(listeners.activate![0])({ waitUntil: (p) => { waited = p; } });
     await waited;
 
     expect(deleted.sort()).toEqual(['conquestoria-old-version', 'some-unrelated-cache']);
@@ -137,11 +138,11 @@ describe('public/sw.js — activate handler cache versioning', () => {
     expect(match).toBeTruthy();
     const currentCacheName = match![1];
 
-    const { cachesApi, deleted } = makeMockCachesApi([currentCacheName, 'conquestoria-old-version']);
+    const { cachesApi, deleted } = makeMockCachesApi([fixtureValue(currentCacheName), 'conquestoria-old-version']);
     const listeners = loadServiceWorkerListeners(cachesApi);
 
     let waited: Promise<unknown> = Promise.resolve();
-    listeners.activate![0]({ waitUntil: (p) => { waited = p; } });
+    fixtureValue(listeners.activate![0])({ waitUntil: (p) => { waited = p; } });
     await waited;
 
     expect(deleted).toEqual(['conquestoria-old-version']);
@@ -157,7 +158,7 @@ describe('public/sw.js — activate handler cache versioning', () => {
 
     expect(listeners.install).toBeDefined();
     let waited: Promise<unknown> = Promise.resolve();
-    listeners.install![0]({ waitUntil: (p) => { waited = p; } });
+    fixtureValue(listeners.install![0])({ waitUntil: (p) => { waited = p; } });
     await waited;
 
     expect(opened).toContain(currentCacheName);
@@ -228,7 +229,7 @@ describe('public/sw.js — fetch handler safety (#1830)', () => {
     const onFetch = listeners.fetch![0];
 
     for (const [path, response] of [[bundle, cachedResponse], [media, networkResponse]] as const) {
-      const { responded, waited } = dispatchFetch(onFetch, { url: `https://example.github.io${path}` });
+      const { responded, waited } = dispatchFetch(fixtureValue(onFetch), { url: `https://example.github.io${path}` });
       expect(await responded).toBe(response);
       await Promise.all(waited);
     }

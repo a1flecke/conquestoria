@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -289,11 +290,11 @@ describe('save-manager autosave listing', () => {
 
   it('preserves correct derived submarine concealment across save/reload (#542)', async () => {
     const state = createNewGame(undefined, 'submarine-concealment-round-trip', 'small');
-    state.map.tiles[hexKey({ q: 0, r: 0 })].terrain = 'ocean';
+    fixtureValue(state.map.tiles[hexKey({ q: 0, r: 0 })]).terrain = 'ocean';
     const idCounters = state.idCounters;
     const sub = { ...createUnit('submarine', 'ai-1', { q: 0, r: 0 }, idCounters), id: 'sub-1' };
     state.units[sub.id] = sub;
-    state.civilizations['ai-1'].units.push(sub.id);
+    fixtureValue(state.civilizations['ai-1']).units.push(sub.id);
     expect(isUnitConcealedFrom(state, sub, 'player')).toBe(true);
 
     await saveGame('submarine-slot', 'Submarine Save', state);
@@ -309,7 +310,7 @@ describe('save-manager autosave listing', () => {
     const idCounters = state.idCounters;
     const sub = { ...createUnit('submarine', 'ai-1', { q: 0, r: 0 }, idCounters), id: 'sub-1', revealedThisTurn: true };
     state.units[sub.id] = sub;
-    state.civilizations['ai-1'].units.push(sub.id);
+    fixtureValue(state.civilizations['ai-1']).units.push(sub.id);
 
     await saveGame('reveal-slot', 'Reveal Save', state);
     const loaded = await loadGame('reveal-slot');
@@ -508,7 +509,7 @@ describe('save-manager autosave listing', () => {
     state.idCounters.nextNotificationId = 1;
 
     const normalized = normalizeLoadedStateForTest(state);
-    const ids = normalized.notificationLog.player.map(entry => entry.id);
+    const ids = fixtureValue(normalized.notificationLog.player).map(entry => entry.id);
 
     expect(new Set(ids).size).toBe(2);
     expect(normalized.idCounters.nextNotificationId).toBeGreaterThan(12);
@@ -560,16 +561,16 @@ describe('save-manager autosave listing', () => {
       'deep-sea-flotilla', 'deep-sea-flotilla',
     ]);
     expect(normalized.units['unit-901']).toMatchObject({
-      owner: factions[0].id, type: 'pirate_frigate', health: 63, position: waterTiles[0].coord,
+      owner: fixtureValue(factions[0]).id, type: 'pirate_frigate', health: 63, position: waterTiles[0].coord,
     });
     // #751: pirate_galley is coastal-only, and this fixture places it on a real ocean tile
     // from the generated map — the naval-hull save migration (schema 9) now legitimately
     // relocates it to the nearest coast rather than leaving it on ocean, so its position can
     // no longer be asserted as the original waterTiles[1].coord.
     expect(normalized.units['unit-902']).toMatchObject({
-      owner: factions[1].id, type: 'pirate_galley', health: 88,
+      owner: fixtureValue(factions[1]).id, type: 'pirate_galley', health: 88,
     });
-    const relocatedTerrain = normalized.map.tiles[`${normalized.units['unit-902'].position.q},${normalized.units['unit-902'].position.r}`]?.terrain;
+    const relocatedTerrain = normalized.map.tiles[`${fixtureValue(normalized.units['unit-902']).position.q},${fixtureValue(normalized.units['unit-902']).position.r}`]?.terrain;
     expect(relocatedTerrain).not.toBe('ocean');
     expect(normalized.units['unit-999']).toBeUndefined();
     expect(normalized.pirateFleets).toEqual({});
@@ -585,7 +586,7 @@ describe('save-manager autosave listing', () => {
     // The shape `createPirateFleetNear` (threat-pressure-system) gives a corsair hunt's fleet: a `pirate`-owned
     // trireme on open ocean and its `pirateFleets` record, which the hunt names by id.
     const game = createNewGame(undefined, 'hunt-fleet-reload', 'small');
-    const settlerId = game.civilizations[game.currentPlayer].units.find(id => game.units[id]?.type === 'settler')!;
+    const settlerId = fixtureValue(game.civilizations[game.currentPlayer]).units.find(id => game.units[id]?.type === 'settler')!;
     const founded = foundCityInState(game, settlerId, new EventBus());
     const fresh = founded.state;
     const targetCity = fresh.cities[founded.cityId]!;
@@ -656,8 +657,8 @@ describe('save-manager autosave listing', () => {
 
     const saves = await listSaves({ includeAutoSave: true });
 
-    expect(saves[0].name).toBe('Autosave Turn 9');
-    expect(saves[0].kind).toBe('autosave');
+    expect(fixtureValue(saves[0]).name).toBe('Autosave Turn 9');
+    expect(fixtureValue(saves[0]).kind).toBe('autosave');
   });
 
   it('does not include autosave when autosave rows are not requested', async () => {
@@ -723,8 +724,8 @@ describe('save-manager autosave listing', () => {
 
     expect(gameA).toHaveLength(1);
     expect(gameB).toHaveLength(1);
-    expect(gameA[0].gameTitle).toBe('Game A');
-    expect(gameB[0].gameTitle).toBe('Game B');
+    expect(fixtureValue(gameA[0]).gameTitle).toBe('Game A');
+    expect(fixtureValue(gameB[0]).gameTitle).toBe('Game B');
   });
 
   it('groups loadable saves by game id, caps autosaves at five, and keeps manual saves visible (#1899)', async () => {
@@ -738,13 +739,13 @@ describe('save-manager autosave listing', () => {
     const groups = await listSaveEpics();
 
     expect(groups.map(group => group.gameId)).toEqual(['game-a', 'game-b', 'game-c']);
-    expect(groups[0].title).toBe('Daddy Alex');
-    expect(groups[0].latestTurn).toBe(17);
+    expect(fixtureValue(groups[0]).title).toBe('Daddy Alex');
+    expect(fixtureValue(groups[0]).latestTurn).toBe(17);
     // Five newest autosaves (17..13) plus the older manual checkpoint (10) all remain loadable.
-    expect(groups[0].saves.map(save => save.turn)).toEqual([17, 16, 15, 14, 13, 10]);
-    expect(groups[0].saves.some(save => save.id === 'slot-a-10')).toBe(true);
-    expect(groups[1].saves[0].id).toBe('slot-b');
-    expect(groups[2].title).toBe('Daddy Alex');
+    expect(fixtureValue(groups[0]).saves.map(save => save.turn)).toEqual([17, 16, 15, 14, 13, 10]);
+    expect(fixtureValue(groups[0]).saves.some(save => save.id === 'slot-a-10')).toBe(true);
+    expect(fixtureValue(fixtureValue(groups[1]).saves[0]).id).toBe('slot-b');
+    expect(fixtureValue(groups[2]).title).toBe('Daddy Alex');
   });
 
   it('preserves the localStorage autosave backup when listing saves or continuing (#1899)', async () => {
@@ -929,7 +930,7 @@ describe('save-manager autosave listing', () => {
     const baseSettings = createDefaultSettings('small', (await loadSettings()) ?? {});
     await saveSettings({ ...baseSettings, customCivilizations: [customCiv] });
     const loaded = await loadSettings();
-    expect(loaded?.customCivilizations?.[0].name).toBe(customCiv.name);
+    expect(fixtureValue(loaded?.customCivilizations?.[0]).name).toBe(customCiv.name);
   });
 
   it('preserves same-name custom civilizations with distinct ids through settings save/load', async () => {
@@ -1006,7 +1007,7 @@ describe('save-manager autosave listing', () => {
     await saveGame('slot-auto-explore', 'Automation Save', state);
     const loaded = await loadGame('slot-auto-explore');
 
-    expect(loaded?.units[unitId].automation).toEqual(state.units[unitId].automation);
+    expect(fixtureValue(loaded?.units[unitId]).automation).toEqual(fixtureValue(state.units[unitId]).automation);
   });
 });
 
@@ -1092,14 +1093,14 @@ describe('migrateLegacyCoastalData', () => {
     const city = makeCityMigration('c1', { productionQueue: ['galley', 'warrior'] });
     const state = makeMigrationState([city]);
     const result = migrateLegacyCoastalData(state);
-    expect(result.cities['c1'].productionQueue).toEqual(['warrior']);
+    expect(fixtureValue(result.cities['c1']).productionQueue).toEqual(['warrior']);
   });
 
   it('removes coastal-required dock from city.buildings of a non-coastal city', () => {
     const city = makeCityMigration('c1', { buildings: ['dock', 'barracks'] });
     const state = makeMigrationState([city]);
     const result = migrateLegacyCoastalData(state);
-    expect(result.cities['c1'].buildings).toEqual(['barracks']);
+    expect(fixtureValue(result.cities['c1']).buildings).toEqual(['barracks']);
   });
 
   it('does not modify a genuinely coastal city', () => {
@@ -1107,8 +1108,8 @@ describe('migrateLegacyCoastalData', () => {
     const coastTile = makeTileMigration(6, 5, 'coast');
     const state = makeMigrationState([city], [coastTile]);
     const result = migrateLegacyCoastalData(state);
-    expect(result.cities['c1'].buildings).toEqual(['dock']);
-    expect(result.cities['c1'].productionQueue).toEqual(['galley']);
+    expect(fixtureValue(result.cities['c1']).buildings).toEqual(['dock']);
+    expect(fixtureValue(result.cities['c1']).productionQueue).toEqual(['galley']);
   });
 
   it('is idempotent — running twice produces the same result', () => {
@@ -1116,7 +1117,7 @@ describe('migrateLegacyCoastalData', () => {
     const state = makeMigrationState([city]);
     const once = migrateLegacyCoastalData(state);
     const twice = migrateLegacyCoastalData(once);
-    expect(twice.cities['c1'].productionQueue).toEqual(once.cities['c1'].productionQueue);
+    expect(fixtureValue(twice.cities['c1']).productionQueue).toEqual(fixtureValue(once.cities['c1']).productionQueue);
   });
 
   it('returns state unchanged when no cities need migration', () => {
@@ -1143,7 +1144,7 @@ describe('#1807 — a Seize the Moment grant survives save/reload', () => {
       movementPointsLeft: 1,
       seizeGrantedBy: { generalDefinitionId: 'gen_hannibal', turn: state.turn },
     };
-    state.civilizations.player.units = [...state.civilizations.player.units, 'granted-1'];
+    fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'granted-1'];
 
     const loaded = normalizeLoadedStateForTest(structuredClone(state));
 
@@ -1161,7 +1162,7 @@ describe('#1807 — a Seize the Moment grant survives save/reload', () => {
       movementPointsLeft: 1,
       seizeGrantedBy: { generalDefinitionId: 'gen_hannibal', turn: state.turn, spent: true },
     };
-    state.civilizations.player.units = [...state.civilizations.player.units, 'granted-1'];
+    fixtureValue(state.civilizations.player).units = [...fixtureValue(state.civilizations.player).units, 'granted-1'];
 
     const loaded = normalizeLoadedStateForTest(structuredClone(state));
 

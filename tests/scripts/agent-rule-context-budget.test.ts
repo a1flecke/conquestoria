@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -72,7 +73,7 @@ export function globToRegExp(glob: string): RegExp {
     } else if (char === '?') {
       source += '[^/]';
     } else {
-      source += char.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+      source += fixtureValue(char).replace(/[.+^${}()|[\]\\]/g, '\\$&');
     }
   }
   return new RegExp(`^${source}$`);
@@ -96,7 +97,7 @@ function parsePaths(text: string): string[] | null {
   for (const line of lines.slice(start + 1)) {
     const match = /^\s+-\s+["']?([^"']+?)["']?\s*$/.exec(line);
     if (!match) break;
-    globs.push(match[1]);
+    globs.push(fixtureValue(match[1]));
   }
   return globs;
 }

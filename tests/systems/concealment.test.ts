@@ -1,3 +1,4 @@
+import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/core/game-state';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -16,13 +17,13 @@ function setup(): GameState {
 }
 
 function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'plains'): void {
-  state.map.tiles[hexKey(position)].terrain = terrain;
+  fixtureValue(state.map.tiles[hexKey(position)]).terrain = terrain;
 }
 
 function placeUnit(state: GameState, civId: string, type: UnitType, position: HexCoord): Unit {
   const unit = createUnit(type, civId, position, state.idCounters);
   state.units[unit.id] = unit;
-  state.civilizations[civId].units.push(unit.id);
+  fixtureValue(state.civilizations[civId]).units.push(unit.id);
   return unit;
 }
 
@@ -48,7 +49,7 @@ function placeCity(state: GameState, civId: string, position: HexCoord, building
     spyUnrestBonus: 0,
   };
   state.cities[id] = city;
-  state.civilizations[civId].cities.push(id);
+  fixtureValue(state.civilizations[civId]).cities.push(id);
   return city;
 }
 
