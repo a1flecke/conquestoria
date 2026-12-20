@@ -6,22 +6,22 @@ import type { HexCoord } from './hex';
  * leaves a legal, fair world.
  */
 export interface HomelandOption {
-  coord: HexCoord;
+  readonly coord: HexCoord;
   /** Short name of what the land is like, from the site's own surroundings ("River valley"). */
-  character: string;
+  readonly character: string;
   /** One line of what is near the start, written from what a settler could see. */
-  summary: string;
+  readonly summary: string;
   /** How well the land around the start feeds a young city. */
-  food: HomelandBand;
+  readonly food: HomelandBand;
   /** How much the land around the start produces. */
-  production: HomelandBand;
+  readonly production: HomelandBand;
 }
 
 export type HomelandBand = 'lean' | 'fair' | 'rich';
 
 export interface HomelandChoice {
   /** Option 0 is the start the civilization was placed on. */
-  options: HomelandOption[];
+  readonly options: readonly HomelandOption[];
   /** The option the civilization currently stands on. */
-  selected: number;
+  readonly selected: number;
 }

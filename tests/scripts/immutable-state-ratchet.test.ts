@@ -8,6 +8,8 @@ import {
   findDraftCasts,
   measureWritable,
   measureWritableDetailed,
+  METHOD,
+  methodProblem,
   ratchetProblems,
   refreshBaseline,
 } from '../../scripts/immutable-state-ratchet.mjs';
@@ -91,6 +93,31 @@ describe('#1976 immutable-state ratchet: measurement', () => {
   });
 });
 
+describe('#1976 immutable-state ratchet: a shared container counts at every field', () => {
+  // TypeScript makes one type object for every `string[]`, `Record<string, number>` or `[number, number]` in a program.
+  // Counted once per type, the container was charged to whichever field the walk reached first, so converting that
+  // field moved the count to another type, and every other field of the same shape was never counted at all.
+  const shape = (readonlyA: boolean) => [
+    readonlyA
+      ? 'interface A { readonly ids: readonly string[]; readonly byId: Readonly<Record<string, number>>; readonly pair: readonly [number, number] }'
+      : 'interface A { readonly ids: string[]; readonly byId: Record<string, number>; readonly pair: [number, number] }',
+    'interface B { readonly ids: string[]; readonly byId: Record<string, number>; readonly pair: [number, number] }',
+    'interface C { readonly ids?: string[]; readonly more?: string[] }',
+    'export interface State { readonly a: A; readonly b: B; readonly c: C }',
+    '',
+  ].join('\n');
+
+  it('charges each field that uses a shared container type, optional ones (`string[] | undefined`) included', () => {
+    expect(measure(shape(false)).files).toEqual({
+      'src/types.ts#A': { writable: 3 }, 'src/types.ts#B': { writable: 3 }, 'src/types.ts#C': { writable: 2 },
+    });
+  });
+
+  it('leaves every other type unchanged when one of them is converted', () => {
+    expect(measure(shape(true)).files).toEqual({ 'src/types.ts#B': { writable: 3 }, 'src/types.ts#C': { writable: 2 } });
+  });
+});
+
 describe('#1976 immutable-state ratchet: casts to Draft', () => {
   const casts = (text: string) => countDraftCasts(ts.createSourceFile('x.ts', text, ts.ScriptTarget.Latest, true));
 
@@ -131,8 +158,18 @@ describe('#1976 immutable-state ratchet: the baseline', () => {
     expect(refused).toEqual(['a#City: has 5 writable members, baseline 4']);
   });
 
-  it('matches the repository', () => {
-    const baseline = JSON.parse(readFileSync('scripts/data/immutable-state-baseline.json', 'utf8')).files;
-    expect(ratchetProblems(measureWritable(), baseline)).toEqual([]);
+  it('re-records every count once, and only, when the baseline was measured with an older method', () => {
+    const current = { 'a#Unit': { writable: 3 } };
+    expect(refreshBaseline(current, { 'a#Unit': { writable: 2 } }, METHOD - 1))
+      .toEqual({ baseline: current, refused: [], remeasured: true });
+    expect(refreshBaseline(current, { 'a#Unit': { writable: 2 } }, METHOD).refused).toHaveLength(1);
+    expect(methodProblem(METHOD)).toBeNull();
+    expect(methodProblem(METHOD - 1)).toContain('immutable-state-refresh');
+  });
+
+  it('matches the repository, measured with the current method', () => {
+    const { method, files } = JSON.parse(readFileSync('scripts/data/immutable-state-baseline.json', 'utf8'));
+    expect(method).toBe(METHOD);
+    expect(ratchetProblems(measureWritable(), files)).toEqual([]);
   });
 });

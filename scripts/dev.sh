@@ -63,7 +63,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   strict-index       yarn strict-index (read-only: noUncheckedIndexedAccess errors and suppressions per src file did not grow past scripts/data/strict-index-baseline.json)
   strict-index-refresh yarn strict-index:refresh (lowers and drops entries of that baseline; never raises one)
   immutable-state    yarn immutable-state (read-only: writable members reachable from GameState did not grow past scripts/data/immutable-state-baseline.json; no casts to Draft)
-  immutable-state-refresh yarn immutable-state:refresh (lowers and drops entries of that baseline; never raises one)
+  immutable-state-refresh yarn immutable-state:refresh (lowers and drops entries of that baseline; never raises one, except to re-record it once after the measurement METHOD changes)
   architecture       yarn architecture (read-only: dependency-cruiser layer rules against architecture/dependency-known-violations.json)
   architecture-prune yarn architecture:prune (removes fixed violations from that baseline; never adds one)
   src-rules          yarn lint:src (full-tree source rule sweep)

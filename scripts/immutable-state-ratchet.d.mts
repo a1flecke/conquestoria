@@ -10,4 +10,6 @@ export declare function measureWritable(entry?: string, rootType?: string, root?
 export declare function countDraftCasts(sourceFile: SourceFile): number;
 export declare function findDraftCasts(root?: string): Record<string, number>;
 export declare function ratchetProblems(current: ImmutableStateCounts, baseline: ImmutableStateCounts, previous?: ImmutableStateCounts): string[];
-export declare function refreshBaseline(current: ImmutableStateCounts, baseline: ImmutableStateCounts): { baseline: ImmutableStateCounts; refused: string[] };
+export declare const METHOD: number;
+export declare function refreshBaseline(current: ImmutableStateCounts, baseline: ImmutableStateCounts, method?: number): { baseline: ImmutableStateCounts; refused: string[]; remeasured: boolean };
+export declare function methodProblem(method: number): string | null;

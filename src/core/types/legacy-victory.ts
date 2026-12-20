@@ -8,13 +8,13 @@ export type LegacyPathId = (typeof LEGACY_PATH_IDS)[number];
 export type LegacyStage = 0 | 1 | 2 | 3;
 
 export interface LegacyMilestoneRecord {
-  highestStage: LegacyStage;
-  stage1Turn?: number;
-  stage2Turn?: number;
-  stage3Turn?: number;
+  readonly highestStage: LegacyStage;
+  readonly stage1Turn?: number;
+  readonly stage2Turn?: number;
+  readonly stage3Turn?: number;
 }
 
 export interface LegacyVictoryState {
   /** Highest stage achieved per civ per path so stage celebrations & rival Stage-2 alerts fire once. */
-  milestonesByCiv: Record<string, Partial<Record<LegacyPathId, LegacyMilestoneRecord>>>;
+  readonly milestonesByCiv: Readonly<Record<string, Readonly<Partial<Record<LegacyPathId, LegacyMilestoneRecord>>>>>;
 }

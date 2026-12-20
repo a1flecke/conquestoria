@@ -21,24 +21,24 @@ export interface DominationProgress {
 }
 
 export interface DominationDefeatFact {
-  civId: string;
-  civName: string;
-  observedTurn: number;
-  defeatedById: string | null;
-  source: 'participant' | 'witness';
+  readonly civId: string;
+  readonly civName: string;
+  readonly observedTurn: number;
+  readonly defeatedById: string | null;
+  readonly source: 'participant' | 'witness';
 }
 
 export interface DominationPoliticalReport {
-  contenderId: string;
-  observedTurn: number;
-  contenderRole: 'independent' | 'vassal' | 'provisional' | 'unknown';
-  directVassalIds: string[];
-  defeatedCivIds: string[];
+  readonly contenderId: string;
+  readonly observedTurn: number;
+  readonly contenderRole: 'independent' | 'vassal' | 'provisional' | 'unknown';
+  readonly directVassalIds: readonly string[];
+  readonly defeatedCivIds: readonly string[];
 }
 
 export interface DominationObserverIntel {
-  defeatsByCivId: Record<string, DominationDefeatFact>;
-  reportsByContenderId: Record<string, DominationPoliticalReport>;
+  readonly defeatsByCivId: Readonly<Record<string, DominationDefeatFact>>;
+  readonly reportsByContenderId: Readonly<Record<string, DominationPoliticalReport>>;
 }
 
 export type DominationIntelState = Record<string, DominationObserverIntel>;

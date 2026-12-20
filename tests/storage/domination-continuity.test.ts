@@ -13,6 +13,7 @@ import { deriveStrategicWarningTransitions } from '@/systems/strategic-warning-s
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
+import { withReportTurn } from '../helpers/domination-intel';
 
 function candidateState(): GameState {
   const bus = new EventBus();
@@ -115,7 +116,7 @@ describe('domination save continuity', () => {
 
     expect(deriveStrategicWarningTransitions(before, reloaded, 'player')).toEqual([]);
     reloaded.turn = 11;
-    reloaded.dominationIntel!.player.reportsByContenderId['ai-1'].observedTurn = 11;
+    reloaded.dominationIntel!.player = withReportTurn(reloaded.dominationIntel!.player, 'ai-1', 11);
     expect(deriveStrategicWarningTransitions(before, reloaded, 'player'))
       .toEqual([expect.objectContaining({ kind: 'domination', playAudio: true })]);
   });

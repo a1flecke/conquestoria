@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/core/game-state';
+import { withReportTurn } from '../helpers/domination-intel';
 import {
   createEmptyMajorCivPlanPortfolio,
   createEmptyOpponentAIState,
@@ -128,7 +129,7 @@ describe('strategic warning transition derivation', () => {
     const { after: before } = dominationWarningFixture();
     const after = structuredClone(before);
     after.turn++;
-    after.dominationIntel!.player.reportsByContenderId = {};
+    after.dominationIntel!.player = { ...after.dominationIntel!.player, reportsByContenderId: {} };
 
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([
       expect.objectContaining({
@@ -147,7 +148,7 @@ describe('strategic warning transition derivation', () => {
 
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([]);
     after.turn = 11;
-    after.dominationIntel!.player.reportsByContenderId['ai-1'].observedTurn = 11;
+    after.dominationIntel!.player = withReportTurn(after.dominationIntel!.player, 'ai-1', 11);
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([
       expect.objectContaining({ kind: 'domination', playAudio: true }),
     ]);

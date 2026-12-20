@@ -1,6 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 // Unified 3-stage Legacy Victory evaluation, milestone tracking, rewards, and resolution (#1125).
 import type { EventBus } from '@/core/event-bus';
+import type { Draft } from '@/core/types/immutability';
 import {
   LEGACY_PATH_IDS,
   type LegacyMilestoneRecord,
@@ -628,7 +629,7 @@ export function updateLegacyMilestones(state: GameState, bus: EventBus): GameSta
     .sort(compareIds);
 
   let changed = false;
-  let nextMilestonesByCiv: LegacyVictoryState['milestonesByCiv'] | null = null;
+  let nextMilestonesByCiv: Draft<LegacyVictoryState['milestonesByCiv']> | null = null;
 
   for (const civId of livingMajors) {
     const evals = evaluateAllLegacyPaths(state, civId);
