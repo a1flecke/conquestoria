@@ -587,6 +587,29 @@ print(json.dumps(res))
     expect(Math.max(...out.muzzle.right) - out.muzzle.right[0], note).toBeLessThanOrEqual(8); // a gun kicks it back instead
   }, 30000);
 
+  it('a missile attack climbs a missile out of the muzzle, above the hull, and never draws the team-colour key (the missile submarine)', () => {
+    const { root } = sandbox();
+    const out = navalPy(root, `
+img = Image.new('RGBA', (700, 480), (0, 0, 0, 0)); vehicle(img, band=False)
+res = {}
+for fx in ('muzzle', 'missile'):
+    top, team = [], []
+    for rgba, mask, f, lift in m.walk_frames(np.array(img), {'kind': 'naval', 'action': 'fire', 'attack_fx': fx, 'muzzle': [0.4, 0.5], 'recoil': 0.0, 'bob': 0}, 8):
+        h, s, v = m.puppet.rgb_to_hsv_arrays(rgba[..., :3])
+        solid = rgba[..., 3] > 0.5
+        ys, xs = np.where(solid)
+        top.append(int(ys.max() - ys.min() + 1))  # each frame is cropped to its own box, so the box height is how far up anything reaches
+        team.append(int((solid & ((h < 0.045) | (h > 0.955)) & (s > 0.45) & (v > 0.18)).sum()))
+    res[fx] = {'top': top, 'team': team}
+print(json.dumps(res))
+`);
+    const note = JSON.stringify(out);
+    expect(Math.max(...out.missile.top) - out.missile.top[0], note).toBeGreaterThan(10); // it climbs above the hull's top
+    expect(out.missile.top[6], note).toBeGreaterThan(out.missile.top[3]); // and keeps rising
+    expect(Math.max(...out.muzzle.top) - out.muzzle.top[0], note).toBeLessThanOrEqual(6); // a plain muzzle flash does not
+    expect(Math.max(...out.missile.team), note).toBe(Math.max(...out.muzzle.team)); // grey, white and orange only: no new team-key pixels
+  }, 30000);
+
   it('fire still flashes once and build emits idle, move, fire and hit rows', () => {
     const { root, sources, tool } = sandbox();
     draw(`${VEHICLE}

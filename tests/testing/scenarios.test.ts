@@ -761,6 +761,12 @@ describe('strip-units-showcase scenario (#1627)', () => {
     expect(state.units['showcase-autonomous-frigate-hurt']).toMatchObject({ type: 'autonomous_frigate', owner: 'player', health: 30 });
   });
 
+  it('places a player missile submarine at full health and a wounded one so the strip e2e can find their roots', () => {
+    const state = buildScenario(SCENARIOS['strip-units-showcase']);
+    expect(state.units['showcase-missile-submarine']).toMatchObject({ type: 'missile_submarine', owner: 'player', health: 100 });
+    expect(state.units['showcase-missile-submarine-hurt']).toMatchObject({ type: 'missile_submarine', owner: 'player', health: 30 });
+  });
+
   it('places a player observation balloon so the strip e2e can find its root', () => {
     const state = buildScenario(fixtureValue(SCENARIOS['strip-units-showcase']));
     expect(state.units['showcase-observation-balloon']).toMatchObject({ type: 'observation_balloon', owner: 'player', health: 100 });

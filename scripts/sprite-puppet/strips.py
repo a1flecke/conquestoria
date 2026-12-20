@@ -634,7 +634,7 @@ class VehicleRig:
     pattern of `links` repeats around the outline that advances a quarter of a link per frame, clockwise, so the track runs
     forward along the top and back along the ground. `muzzle`: where the gun fires from (see `vehicle_muzzle`). `bob` (0.01)
     is the vertical bounce of a moving or idling hull, `recoil` (0.02) how far a shot kicks the hull back, `shake` (0.015)
-    how far a hit rocks it. `attack_fx: "none"` drops the flash and smoke (a catapult). The muzzle flash and smoke are yellow, white and grey, never red, so the tint key cannot pick
+    how far a hit rocks it. `attack_fx: "none"` drops the flash and smoke (a catapult); on a naval rig `"missile"` adds a climbing missile (see `NavalRig._missile`). The muzzle flash and smoke are yellow, white and grey, never red, so the tint key cannot pick
     them up.
     """
 
@@ -714,6 +714,10 @@ class VehicleRig:
                 d.ellipse([mx + (ox - rad) * k, my + (oy - rad) * k, mx + (ox + rad) * k, my + (oy + rad) * k], fill=(205, 205, 205, a))
         return out.filter(ImageFilter.GaussianBlur(0.8 * max(1.0, k)))
 
+    def _extra_fx(self, action: str, t: float, dx: float, dy: float) -> list:
+        """Layers a subclass adds on top of the hull for one frame (a vehicle has none)."""
+        return []
+
     def frame(self, action: str, i: int, n: int) -> Image.Image:
         t = i / n
         dx = dy = flash = smoke = 0.0
@@ -738,6 +742,7 @@ class VehicleRig:
         parts += [self._place(w, dx, dy, spin) for w in self.wheels]
         if self.fx != 'none' and (flash > 0 or smoke > 0):
             parts.append(self._flash(flash, smoke, dx, dy))
+        parts += self._extra_fx(action, t, dx, dy)
         out = self.cv.compose(parts)
         if action == 'hit' and self.hit_flash:
             out = hit_flash(out, self.hit_flash * (1 - t))
@@ -775,6 +780,47 @@ class NavalRig(VehicleRig):
             r = rad * u * (1.1 - 0.25 * math.sin(2 * math.pi * phase))
             d.ellipse([sx - ox * u - r * 1.3, by + oy * u - r * 0.6, sx - ox * u + r * 1.3, by + oy * u + r * 0.6], fill=(214, 232, 247, 190))
         return out.filter(ImageFilter.GaussianBlur(0.7 * max(1.0, u)))
+
+    def _extra_fx(self, action: str, t: float, dx: float, dy: float) -> list:
+        if action == 'fire' and self.fx == 'missile' and t >= 0.25:
+            return [self._missile(t, dx, dy)]
+        return []
+
+    def _missile(self, t: float, dx: float, dy: float) -> Image.Image:
+        """`attack_fx: "missile"` (a missile submarine): a missile climbs out of the `muzzle` hatch on a tongue of flame, its
+        smoke trail hanging in the air behind it, then fades at the top of the climb. It rises about half the hull's height
+        (a taller climb would grow the row's box and shrink the hull). Grey, white, yellow and orange, never red."""
+        out = Image.new('RGBA', self.cv.can, (0, 0, 0, 0))
+        d = ImageDraw.Draw(out)
+        u = (self.x1 - self.x0 + 1) / 256.0
+        bh = self.y1 - self.y0 + 1
+        mx, my = self.muzzle[0] + self.cv.pad + dx, self.muzzle[1] + self.cv.pad + dy
+        tilt = math.radians(8)
+        ux, uy = math.sin(tilt), -math.cos(tilt)  # the climb direction: up, leaning slightly to the bow
+        def at(travel: float) -> tuple[float, float]:
+            return mx + ux * travel, my + uy * travel
+        prog = (t - 0.25) / 0.75
+        travel = 0.42 * bh * prog ** 1.5
+        fade = 1.0 - max(0.0, (prog - 0.8) / 0.2)
+        for j in range(5):  # smoke puffs left along the climb, older ones bigger and fainter
+            f = j / 5
+            if f * travel < 1:
+                continue
+            px, py = at(travel * f)
+            r = (8 + 10 * (prog - f * prog)) * u * 1.6
+            d.ellipse([px - r, py - r, px + r, py + r], fill=(196, 198, 204, round(210 * fade * (1 - f * 0.45))))
+        L, W = 30 * u * 1.6, 6.0 * u * 1.6
+        hx, hy = at(travel + 0.9 * L)  # the tail starts at the hatch, so the missile never overlaps the hull
+        flame_len = 18 * u * 1.6 * min(1.0, prog * 3.0)  # the flame builds as it clears the deck
+        px, py = -uy, ux  # the missile's side axis
+        tail = (hx - ux * L, hy - uy * L)
+        flame = (tail[0] - ux * flame_len, tail[1] - uy * flame_len)
+        d.polygon([(tail[0] + px * W * 0.9, tail[1] + py * W * 0.9), (tail[0] - px * W * 0.9, tail[1] - py * W * 0.9), flame], fill=(255, 176, 60, round(235 * fade)))
+        d.polygon([(tail[0] + px * W * 0.45, tail[1] + py * W * 0.45), (tail[0] - px * W * 0.45, tail[1] - py * W * 0.45), (tail[0] - ux * flame_len * 0.56, tail[1] - uy * flame_len * 0.56)], fill=(255, 244, 200, round(250 * fade)))
+        body = [(tail[0] + px * W, tail[1] + py * W), (hx - ux * 3 * u * 1.6 + px * W, hy - uy * 3 * u * 1.6 + py * W), (hx + ux * 5 * u * 1.6, hy + uy * 5 * u * 1.6),
+                (hx - ux * 3 * u * 1.6 - px * W, hy - uy * 3 * u * 1.6 - py * W), (tail[0] - px * W, tail[1] - py * W)]
+        d.polygon(body, fill=(226, 230, 237, round(255 * fade)), outline=(78, 84, 96, round(255 * fade)))
+        return out.filter(ImageFilter.GaussianBlur(0.6 * max(1.0, u)))
 
     def _ram(self, i: int, n: int) -> Image.Image:
         """`attack_fx: "ram"` (an ancient galley): no gun. The hull draws back, surges forward by `recoil` (use ~0.06) as the
