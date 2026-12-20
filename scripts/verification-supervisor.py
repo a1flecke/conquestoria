@@ -10,8 +10,8 @@ import sys
 import tempfile
 import time
 
-from verification_budget import (COST, admit, connect, enqueue, finish, local_command,
-                                 pressure, record, release, report, worker_limit)
+from verification_budget import (COST, SUITE_ENV, admit, connect, enqueue, finish, local_command,
+                                 pressure, record, release, report, suite_key, worker_limit)
 from verification_processes import Unobservable, drain, identity, refresh, signal_owned
 
 cancelled = 0
@@ -48,6 +48,8 @@ def environment(db, kind, ticket, command):
     env = dict(os.environ, VERIFICATION_PARENT_TICKET=str(ticket))
     # Only this admission may mark the caller's file, never a nested job.
     env.pop(REFUSED_FILE_ENV, None)
+    # Only the suite runner's own phases may hold its slot, never what they start (#2163).
+    env.pop(SUITE_ENV, None)
     limit = worker_limit(db, ticket, kind, command, env.get('VITEST_MAX_WORKERS', ''))
     env['VITEST_MAX_WORKERS'] = str(limit)
     if limit > COST[kind][3]:
@@ -63,7 +65,7 @@ def environment(db, kind, ticket, command):
 def supervise(client, kind, command, snapshot=None):
     watch_signals()
     db = connect()
-    ticket = enqueue(db, kind)
+    ticket = enqueue(db, kind, suite_key())
     def publish(live):
         # Private unlinked file shared only with the client. Never use the public
         # status database as authority to signal another process.

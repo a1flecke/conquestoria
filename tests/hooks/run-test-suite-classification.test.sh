@@ -230,6 +230,7 @@ case "$2" in */verification-supervisor.py) ;; *) echo "fake python3: unexpected 
 [ "$3" = heavy ] || { echo "fake python3: unexpected class $3" >&2; exit 97; }
 shift 3
 case "$1" in yarn) phase=vitest ;; bash) phase=hooks ;; *) phase=other ;; esac
+[ -z "${FAKE_SUITE_OWNER_LOG:-}" ] || printf '%s %s\n' "$phase" "${VERIFICATION_SUITE_OWNER:-unset}" >> "$FAKE_SUITE_OWNER_LOG"
 if [ "$phase" = "${FAKE_REFUSED_PHASE:-}" ]; then
   if [ "${FAKE_REFUSAL_MARKER:-1}" = 1 ] && [ -n "${VERIFICATION_ADMISSION_REFUSED_FILE:-}" ]; then
     printf 'admission-expired\n' > "$VERIFICATION_ADMISSION_REFUSED_FILE"
@@ -295,6 +296,24 @@ expect_supervised 'bare hook exit 75' 'hook-test 1 no' none 1 75
 expect_supervised 'Vitest refusal message without marker' 'product-test 1 no' vitest 0 0
 # N. the supervised path still passes when every phase is admitted.
 expect_supervised 'both phases admitted' 'none 0 no' none 1 0
+
+# O. #2163: both phases name the same suite runner, so the supervisor keeps the heavy slot
+# between them; the runner sets it itself rather than inheriting one.
+owner_log="$tmpdir/suite-owner.log"
+rm -f "$owner_log"
+(
+  cd "$ROOT"
+  env -u VERIFICATION_PARENT_TICKET -u VERIFICATION_SUITE_OWNER PATH="$admission_bin:$PATH" \
+    DURABLE_FAILURE_KIND_FILE="$tmpdir/kind-owner" FAKE_SUITE_OWNER_LOG="$owner_log" sh "$RUNNER" full
+) >/dev/null 2>&1
+vitest_owner="$(sed -n 's/^vitest //p' "$owner_log")"
+hooks_owner="$(sed -n 's/^hooks //p' "$owner_log")"
+case "$vitest_owner" in ''|*[!0-9]*)
+  echo "expected the Vitest phase to name its suite runner's pid, got '$vitest_owner'" >&2; exit 1 ;;
+esac
+[ "$hooks_owner" = "$vitest_owner" ] || {
+  echo "expected the hook phase to name the same suite runner ($vitest_owner), got '$hooks_owner'" >&2; exit 1
+}
 
 # --- real Vitest run: keep the fixture text honest against the actually
 #     installed Vitest version, not just a hand-written guess. -----------

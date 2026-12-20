@@ -22,6 +22,8 @@ COST = {
     'heavy': (4, 5120, 'heavy', 2),
 }
 INTERACTIVE = {'edit', 'focused', 'types'}
+# The shell running a multi-phase suite (run-test-suite.sh) exports its pid here (#2163).
+SUITE_ENV = 'VERIFICATION_SUITE_OWNER'
 CPU = 6
 RAM = 12288
 
@@ -116,6 +118,16 @@ def connect(root=ROOT, readonly=False):
             survivors INTEGER, exit_code INTEGER, head TEXT, suite TEXT)''')
         db.execute('''CREATE TABLE IF NOT EXISTS passes (
             tree TEXT, head TEXT, suite TEXT, finished REAL)''')
+        # #2163: added to an existing queue in place. Other clones may still run a
+        # supervisor that names its columns and ignores these two.
+        columns = {row[1] for row in db.execute('PRAGMA table_info(jobs)')}
+        for column in ('suite TEXT', 'held INTEGER DEFAULT 0'):
+            if column.split()[0] not in columns:
+                try:
+                    db.execute(f'ALTER TABLE jobs ADD COLUMN {column}')
+                except sqlite3.OperationalError as error:
+                    if 'duplicate column' not in str(error):
+                        raise
     return db
 
 
@@ -126,11 +138,29 @@ def save_pass(db, head, suite):
             (SELECT rowid FROM passes ORDER BY rowid DESC LIMIT -1 OFFSET 256)''')
 
 
-def enqueue(db, kind):
+def suite_key(pid=None):
+    """The live suite runner a heavy phase belongs to, as 'pid:birth', or None (#2163)."""
+    pid = os.getenv(SUITE_ENV, '') if pid is None else pid
+    if not pid.isdigit():
+        return None
+    try:
+        owner = identity(int(pid))
+    except Unobservable:
+        return None
+    return f'{pid}:{owner[1]}' if owner else None
+
+
+def suite_owner(key):
+    """(pid, birth) of the runner that owns `key` while that same process lives, else None."""
+    pid, _, birth = (key or '').partition(':')
+    return (int(pid), int(birth)) if birth and suite_key(pid) == key else None
+
+
+def enqueue(db, kind, suite=None):
     pid = os.getpid()
     with db:
-        return db.execute('INSERT INTO jobs(pid,birth,kind,tree,queued) VALUES(?,?,?,?,?)',
-                          (pid, identity(pid)[1], kind, os.getcwd(), time.time())).lastrowid
+        return db.execute('INSERT INTO jobs(pid,birth,kind,tree,queued,suite) VALUES(?,?,?,?,?,?)',
+                          (pid, identity(pid)[1], kind, os.getcwd(), time.time(), suite)).lastrowid
 
 
 def owner_state(row):
@@ -144,17 +174,29 @@ def owner_state(row):
 def admit(db, ticket, state):
     with db:
         db.execute('BEGIN IMMEDIATE')
-        active, waiting = [], []
+        active, waiting, held = [], [], {}
         for row in db.execute('SELECT * FROM jobs ORDER BY ticket').fetchall():
             if owner_state(row) == 'abandoned':
                 # Never signal from a persisted record. Keep accounting for survivors.
+                # A held slot owns no pids, so it goes once its suite's runner has exited.
                 if not refresh({int(p): b for p, b in json.loads(row['owned']).items()}):
                     db.execute('DELETE FROM jobs WHERE ticket=?', (row['ticket'],))
                     continue
+            if row['held']:
+                held[row['suite']] = row
             if row['started']:
                 active.append((row['kind'], row['tree']))
             else:
                 waiting.append(row)
+        mine = next((row for row in waiting if row['ticket'] == ticket), None)
+        slot = held.get(mine['suite']) if mine is not None and mine['suite'] else None
+        if slot is not None and slot['kind'] == mine['kind'] and state != 'critical':
+            # #2163: the next phase of a suite takes the slot its last phase left held,
+            # ahead of the queue. Releasing it between phases let other suites' phases
+            # take turns until every suite's second admission expired.
+            db.execute('DELETE FROM jobs WHERE ticket=?', (slot['ticket'],))
+            db.execute('UPDATE jobs SET started=? WHERE ticket=?', (time.time(), ticket))
+            return True
         interactive_waiting = any(row['kind'] in INTERACTIVE for row in waiting)
         for row in waiting:
             if fits(row['kind'], row['tree'], active, state, interactive_waiting=interactive_waiting):
@@ -180,7 +222,14 @@ def finish(db, ticket, wait_ms, run_ms, cpu_ms, peak, survivors, code):
         db.execute('''DELETE FROM history WHERE ticket IN
             (SELECT ticket FROM history ORDER BY finished DESC LIMIT -1 OFFSET 512)''')
         if not survivors:
-            db.execute('DELETE FROM jobs WHERE ticket=?', (ticket,))
+            row = db.execute('SELECT kind, suite FROM jobs WHERE ticket=?', (ticket,)).fetchone()
+            owner = suite_owner(row['suite']) if row and row['kind'] == 'heavy' else None
+            if owner:
+                # #2163: keep the slot for this suite's next phase. The row now belongs to the
+                # runner shell, so it is abandoned, and removed, as soon as that shell exits.
+                db.execute("UPDATE jobs SET pid=?, birth=?, owned='{}', held=1 WHERE ticket=?", (*owner, ticket))
+            else:
+                db.execute('DELETE FROM jobs WHERE ticket=?', (ticket,))
 
 
 def release(db, ticket):
@@ -228,6 +277,8 @@ def report(include_history=False):
                 status = owner_state(row)
                 if status == 'live':
                     status = 'running' if row['started'] else 'waiting'
+                    if 'held' in row.keys() and row['held']:
+                        status = 'held'
                 result['jobs'].append(dict(ticket=row['ticket'], kind=row['kind'], worktree=row['tree'],
                     status=status, pid=row['pid'], age=int(time.time()-row['queued']),
                     tracked=list(json.loads(row['owned']))))

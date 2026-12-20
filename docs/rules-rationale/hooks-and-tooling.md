@@ -920,6 +920,21 @@ Vitest tests was recorded as `failure_kind=hook-test` because another worktree's
   pass); its message says no test failed and to retry when
   `./scripts/dev.sh verify-status` shows the host free.
 
+A suite's phases keep one heavy slot between them (#2163). Each phase used to
+be admitted on its own, so the slot went free between the regular selection
+and the hook suite. With three agents pushing, another suite's phase (queued
+first, so ahead in ticket order) always took it in that gap and ran about 300 s,
+longer than the 180 s admission window, so each suite's hook admission expired
+and its push failed: from about 19:30 on 2026-12-19 to 04:30 the next day every
+regular phase passed and no push completed, and a durable full run was never
+admitted in 60 tries. Now `run-test-suite.sh` exports its own pid as
+`VERIFICATION_SUITE_OWNER`. When a heavy phase of that suite finishes, its job
+row is held for that shell instead of deleted; the suite's next phase takes it
+ahead of the queue, and the row is abandoned, and removed, once the shell exits.
+Each phase keeps its own history row, worker limit and hook-shard decision. A
+supervisor that predates the change sees a held row as a running heavy job,
+which is what it is. Critical pressure still pauses the next phase.
+
 `read-durable-test-result.sh` includes the recorded `failure_kind` in its
 failure message when one was recorded. See
 `tests/hooks/run-test-suite-classification.test.sh` for the fixture-driven

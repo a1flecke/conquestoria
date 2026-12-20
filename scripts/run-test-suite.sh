@@ -87,6 +87,15 @@ if [ "$#" -gt 0 ]; then
   shift
 fi
 
+# #2163: a suite's phases (Vitest, then hooks) keep one heavy slot between them. Each
+# phase's supervisor leaves the slot held for this shell, and the next phase takes it
+# ahead of the queue; it is freed when this shell exits. Without it, every other
+# suite's waiting phase ran in the gap, and this suite's next admission expired.
+if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
+  VERIFICATION_SUITE_OWNER=$$
+  export VERIFICATION_SUITE_OWNER
+fi
+
 # Retain clean results across commits for CI comparisons. Never read these as proofs.
 history_head() {
   [ -z "$(git status --porcelain --untracked-files=all || echo unknown)" ] &&
