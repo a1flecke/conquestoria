@@ -16,12 +16,11 @@
 import type { EventBus } from '@/core/event-bus';
 import type { HexCoord, UnitType, WorkerActionType, Civilization } from '@/core/types';
 import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore } from '@/app/ports';
-import type { PanelViews } from '@/app/panel-views-port';
+import type { PanelViews, SelectedUnitInfoCallbacks } from '@/app/panel-views-port';
 import type { PanelHost } from '@/app/panel-host';
 import type { AdvisorSystem } from '@/app/advisor-system';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UnitTurnFlow } from '@/app/controllers/unit-turn-flow';
-import type { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 
 /** The narrow slice of `MapRenderer` the selection family needs. */
@@ -61,7 +60,7 @@ export interface SelectionCommonDeps {
   readonly bus: EventBus;
   readonly uiLayer: HTMLElement;
   /** #2056 B4: the worker replacement confirmation. */
-  readonly panelViews: Pick<PanelViews, 'mapEngagements' | 'generalCommands' | 'city'>;
+  readonly panelViews: Pick<PanelViews, 'mapEngagements' | 'generalCommands' | 'city' | 'unitSelection'>;
   readonly host: PanelHost;
   readonly ceremonies: CeremonyCoordinator;
   /** Substitutes for `document.getElementById('info-panel')` — see file docblock. */
@@ -117,8 +116,8 @@ export interface SelectionCore {
   refreshCurrentPlayerVisibility(): void;
 }
 
-/** The callback bag `renderSelectedUnitInfo` takes; each unit-command slice supplies a `Pick` of it. */
-export type SelectedUnitCommands = Parameters<typeof renderSelectedUnitInfo>[3];
+/** The callback bag the selected-unit panel takes; each unit-command slice supplies a `Pick` of it. */
+export type SelectedUnitCommands = SelectedUnitInfoCallbacks;
 
 /** What the unit-command slices need to know about the selection being rendered. */
 export interface SelectionCommandArgs {

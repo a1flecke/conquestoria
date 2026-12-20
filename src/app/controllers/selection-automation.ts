@@ -8,7 +8,6 @@
  * No behaviour change: same commits, same panels, same copy.
  */
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
-import { createContextMenu } from '@/ui/context-menu';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
 
 export interface SelectionAutomationSlice {
@@ -73,7 +72,7 @@ export function createSelectionAutomationSlice(
     const panel = deps.getInfoPanel();
     if (!panel) return;
 
-    createContextMenu(panel, deps.session.getState(), { unitId }, {
+    deps.panelViews.unitSelection.contextMenu(panel, deps.session.getState(), { unitId }, {
       onStartAutoExplore: id => startAutoExplore(id),
       onCancelAutoExplore: id => cancelAutoExplore(id),
     }, deps.host);

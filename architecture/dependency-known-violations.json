@@ -479,58 +479,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/controllers/selection-automation.ts",
-    "to": "src/ui/context-menu.ts",
-    "unresolvedTo": "@/ui/context-menu",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-shared.ts",
-    "to": "src/ui/selected-unit-info.ts",
-    "unresolvedTo": "@/ui/selected-unit-info",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/controllers/selection-unit-commands.ts",
-    "to": "src/ui/selected-unit-info.ts",
-    "unresolvedTo": "@/ui/selected-unit-info",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/panel-focus-manager.ts",
     "to": "src/ui/modal-contract.ts",
     "unresolvedTo": "@/ui/modal-contract",

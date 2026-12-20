@@ -30,6 +30,8 @@ import { closeStrategicLaunchFlow, createStrategicLaunchFlow } from '@/ui/strate
 import { showTurnHandoff } from '@/ui/turn-handoff';
 import { closePlanningPanels, createRequiredChoicePanel } from '@/ui/required-choice-panel';
 import { createReligionBoonModal } from '@/ui/religion-boon-modal';
+import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
+import { createContextMenu } from '@/ui/context-menu';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { createWonderPanel } from '@/ui/wonder-panel';
@@ -127,5 +129,9 @@ export const panelViews: PanelViews = {
     requiredChoice: (container, config) => createRequiredChoicePanel(container, config),
     closePlanningPanels: root => closePlanningPanels(root),
     religionBoon: (container, config) => createReligionBoonModal(container, config),
+  },
+  unitSelection: {
+    selectedUnitInfo: (...args) => renderSelectedUnitInfo(...args),
+    contextMenu: (...args) => createContextMenu(...args),
   },
 };
