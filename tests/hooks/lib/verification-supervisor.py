@@ -244,7 +244,10 @@ import verification_budget as budget
 connect = budget.connect
 root = pathlib.Path(sys.argv[2])
 budget.connect = lambda: connect(root)
-budget.pressure = lambda: 'normal'
+def host_sample():
+    (root / 'sampled').touch()
+    return {'mem_level': 1, 'load5': 0.0, 'cores': 10}
+budget.host_sample = host_sample
 sys.argv = sys.argv[3:]
 runpy.run_path(sys.argv[0], run_name='__main__')
 """
@@ -292,6 +295,9 @@ while not (root / 'release').exists():
     assert db.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0
     rows = db.execute('SELECT * FROM history ORDER BY wait_ms').fetchall()
     assert len(rows) == n_jobs and all(r['survivors'] == 0 for r in rows)
+    # The supervisor read pressure through the stubbed sample. A stub that stops binding (#2196: it once missed a
+    # renamed reader) leaves the clients on the real host's load, and this fails on that cause, on any host.
+    assert (Path(tmp) / 'sampled').exists(), 'the supervisor read host pressure around host_sample'
     print(f"10 clients, 6 active, 4 queued, one interrupted, no survivors. "
           f"Queue p50 {rows[4]['wait_ms']}ms p90 {rows[8]['wait_ms']}ms")
     db.close()
