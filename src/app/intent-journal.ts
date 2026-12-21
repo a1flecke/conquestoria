@@ -6,7 +6,12 @@
  * a failure without persisting extra data into normal game saves.
  */
 import type { HexCoord } from '@/core/types/hex';
-import type { GameState } from '@/core/types';
+
+/** Narrow structural view of a serialized GameState; avoids importing the core/types barrel (#1361). */
+export interface IntentJournalStateSnapshot {
+  readonly turn: number;
+  readonly currentPlayer: string;
+}
 
 const DEFAULT_INTENT_JOURNAL_ROUNDS = 5;
 
@@ -37,34 +42,36 @@ export type RecordedIntent = RecordedIntentPayload & {
   readonly actingCivId: string;
 };
 
-export interface DiagnosticsReplayWindow {
+export interface DiagnosticsReplayWindow<TState extends IntentJournalStateSnapshot = IntentJournalStateSnapshot> {
   readonly schemaVersion: 1;
   readonly baseTurn: number;
   readonly maxRounds: number;
-  readonly baseState: GameState;
+  readonly baseState: TState;
   readonly intents: readonly RecordedIntent[];
 }
 
-interface RoundBucket {
+interface RoundBucket<TState extends IntentJournalStateSnapshot> {
   readonly turn: number;
-  readonly baseState: GameState;
+  readonly baseState: TState;
   readonly intents: RecordedIntent[];
 }
 
-export interface IntentJournal {
-  captureRoundBase(state: GameState): void;
+export interface IntentJournal<TState extends IntentJournalStateSnapshot = IntentJournalStateSnapshot> {
+  captureRoundBase(state: TState): void;
   recordIntent(
-    state: Pick<GameState, 'turn' | 'currentPlayer'>,
+    state: Pick<IntentJournalStateSnapshot, 'turn' | 'currentPlayer'>,
     payload: RecordedIntentPayload,
   ): RecordedIntent;
-  reset(initialState?: GameState): void;
-  exportReplayWindow(): DiagnosticsReplayWindow | null;
+  reset(initialState?: TState): void;
+  exportReplayWindow(): DiagnosticsReplayWindow<TState> | null;
   getRoundCount(): number;
 }
 
-export function createIntentJournal(options?: { readonly maxRounds?: number }): IntentJournal {
+export function createIntentJournal<TState extends IntentJournalStateSnapshot = IntentJournalStateSnapshot>(
+  options?: { readonly maxRounds?: number },
+): IntentJournal<TState> {
   const maxRounds = Math.max(1, Math.floor(options?.maxRounds ?? DEFAULT_INTENT_JOURNAL_ROUNDS));
-  let buckets: RoundBucket[] = [];
+  let buckets: RoundBucket<TState>[] = [];
   let nextSeq = 1;
 
   function trimToWindow(): void {
@@ -73,7 +80,7 @@ export function createIntentJournal(options?: { readonly maxRounds?: number }): 
     }
   }
 
-  function captureRoundBase(state: GameState): void {
+  function captureRoundBase(state: TState): void {
     const latest = buckets[buckets.length - 1];
     if (latest && latest.turn === state.turn && latest.intents.length === 0) {
       return;
@@ -87,7 +94,7 @@ export function createIntentJournal(options?: { readonly maxRounds?: number }): 
   }
 
   function recordIntent(
-    state: Pick<GameState, 'turn' | 'currentPlayer'>,
+    state: Pick<IntentJournalStateSnapshot, 'turn' | 'currentPlayer'>,
     payload: RecordedIntentPayload,
   ): RecordedIntent {
     const entry: RecordedIntent = {
@@ -103,7 +110,7 @@ export function createIntentJournal(options?: { readonly maxRounds?: number }): 
     return entry;
   }
 
-  function reset(initialState?: GameState): void {
+  function reset(initialState?: TState): void {
     buckets = [];
     nextSeq = 1;
     if (initialState) {
@@ -111,7 +118,7 @@ export function createIntentJournal(options?: { readonly maxRounds?: number }): 
     }
   }
 
-  function exportReplayWindow(): DiagnosticsReplayWindow | null {
+  function exportReplayWindow(): DiagnosticsReplayWindow<TState> | null {
     const oldest = buckets[0];
     if (!oldest) return null;
     const intents: RecordedIntent[] = [];

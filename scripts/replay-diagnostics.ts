@@ -65,7 +65,7 @@ function main(argv: readonly string[]): number {
     return 1;
   }
 
-  const result = replayIntentWindow(bundle.replayWindow);
+  const result = replayIntentWindow(bundle.replayWindow as Parameters<typeof replayIntentWindow>[0]);
   console.log(
     `Replayed ${result.appliedCount}/${result.steps.length} intent(s) from turn ${bundle.replayWindow.baseTurn} to turn ${result.finalState.turn}.`,
   );
