@@ -62,6 +62,16 @@ const confirm = (panelId: string) => {
 describe('general command controller (#889)', () => {
   beforeEach(() => { document.body.textContent = ''; });
 
+  it('rejects Rally confirmation after a seat change', () => {
+    const { session, commands, moments } = setup(makeWorld(true));
+    commands.onOpenRally!('gen-1');
+    const next = { ...session.getState(), currentPlayer: 'ai-1' };
+    session.commit(next);
+    confirm('rally-panel');
+    expect(session.getState() === next).toBe(true);
+    expect(moments).toHaveLength(0);
+  });
+
   it('Rally: confirming commits the state, then announces exactly one moment', () => {
     const { session, commands, moments, publishedBeforeEvent, selectUnit } = setup(makeWorld(true));
     commands.onOpenRally!('gen-1');

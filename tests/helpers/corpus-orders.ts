@@ -48,15 +48,22 @@ export const restOrder: CorpusActionFamily = {
 // All four campaigns stop before the tribute era. Advance research alone so the
 // generated armies, diplomacy and actual viewer knowledge still decide the offer.
 export function tributeEraVariant(snapshot: GameState): GameState {
+  return researchEraVariant(snapshot, TRIBUTE_MIN_ERA);
+}
+
+export function researchEraVariant(snapshot: GameState, minEra: number): GameState {
   let state = structuredClone(snapshot);
   for (const id of Object.keys(state.civilizations)) {
-    const civ = state.civilizations[id];
-    if (fixtureValue(civ).isEliminated) continue;
-    const before = fixtureValue(civ).techState.completed;
-    while (resolveCivilizationEra(fixtureValue(civ).techState.completed) < TRIBUTE_MIN_ERA) {
-      const grant = grantFreeTech(fixtureValue(civ).techState);
-      if (!grant.grantedTech) throw new Error(`Cannot advance ${id} to the tribute era`);
-      fixtureValue(civ).techState = grant.state;
+    const civ = fixtureValue(state.civilizations[id]);
+    if (civ.isEliminated || resolveCivilizationEra(civ.techState.completed) >= minEra) continue;
+    const before = civ.techState.completed;
+    // Free grants skip active research. Leaving a prerequisite in progress
+    // can exhaust the entire available tree before reaching the target era.
+    civ.techState = { ...civ.techState, currentResearch: null, researchProgress: 0 };
+    while (resolveCivilizationEra(civ.techState.completed) < minEra) {
+      const grant = grantFreeTech(civ.techState);
+      if (!grant.grantedTech) throw new Error(`Cannot advance ${id} to era ${minEra}`);
+      civ.techState = grant.state;
     }
     state = settleTechsCompletedSince(before, state, id);
   }

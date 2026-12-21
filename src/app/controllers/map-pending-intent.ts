@@ -231,13 +231,17 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
 
       case 'last-stand-target': {
         const generalUnitId = pending0.unitId;
-        const preview = getLastStandPreview(session.getState(), generalUnitId, coord);
         selection.setPendingIntent({ kind: 'none' });
+        const opened = session.getState();
+        const { currentPlayer, turn } = opened;
+        if (opened.units[generalUnitId]?.owner !== currentPlayer) return;
+        const preview = getLastStandPreview(opened, generalUnitId, coord);
         deps.panelViews.generalCommands.lastStand(
           uiLayer,
           preview,
           () => {
             const before = session.getState();
+            if (before.currentPlayer !== currentPlayer || before.turn !== turn || before.units[generalUnitId]?.owner !== currentPlayer) return;
             const after = issueLastStand(before, generalUnitId, coord);
             session.commit(after);
             const moment = describeGeneralAbilityMoment('last-stand', before, after, generalUnitId);

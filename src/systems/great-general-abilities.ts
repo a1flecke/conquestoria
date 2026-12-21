@@ -4,7 +4,8 @@ import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/grea
 import { BASELINE_GENERAL_MECHANICS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
 import { appendGeneralCareerEvent } from '@/systems/great-general-career';
-import { mapDistance, mapHexesInRange } from '@/systems/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/systems/hex-utils';
+import { hasCityGarrison } from '@/systems/city-siege-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { getUnitAttackProfile, getAttackTargets } from '@/systems/attack-targeting';
@@ -154,7 +155,7 @@ function getRallyEligibleTargets(state: GameState, general: Unit, definition: Ge
   const candidates = civ.units
     .map(id => state.units[id])
     .filter((u): u is Unit => Boolean(u))
-    .filter(u => u.id !== general.id)
+    .filter(u => u.id !== general.id && u.owner === general.owner)
     .filter(u => u.landSupply !== undefined
       && (u.landSupply.state === 'grace' || u.landSupply.state === 'degraded' || u.landSupply.state === 'severe'))
     .filter(u => mapDistance(state.map, general.position, u.position) <= commandRange)
@@ -249,6 +250,7 @@ function isLastStandEligibleUnitType(type: Unit['type']): boolean {
 }
 
 function getLastStandArea(state: GameState, general: Unit, targetHex: HexCoord, commandRange: number): HexCoord[] | null {
+  if (!state.map.tiles[hexKey(targetHex)]) return null;
   if (mapDistance(state.map, general.position, targetHex) > commandRange) return null;
   return mapHexesInRange(state.map, targetHex, LAST_STAND_AREA_RADIUS)
     .filter(coord => Boolean(state.map.tiles[`${coord.q},${coord.r}`]));
@@ -284,7 +286,7 @@ export function getLastStandPreview(state: GameState, generalUnitId: string, tar
   const targets = civ.units
     .map(id => state.units[id])
     .filter((u): u is Unit => Boolean(u))
-    .filter(u => u.id !== general.id)
+    .filter(u => u.id !== general.id && u.owner === general.owner)
     .filter(u => isLastStandEligibleUnitType(u.type))
     .filter(u => areaKeys.has(`${u.position.q},${u.position.r}`))
     .sort((a, b) => mapDistance(state.map, targetHex, a.position) - mapDistance(state.map, targetHex, b.position) || a.id.localeCompare(b.id))
@@ -471,7 +473,7 @@ export function getSeizeTheMomentEligibleUnits(
   const eligible = civ.units
     .map(id => state.units[id])
     .filter((u): u is Unit => Boolean(u))
-    .filter(u => u.id !== general.id)
+    .filter(u => u.id !== general.id && u.owner === general.owner)
     .filter(u => u.hasActed === true)
     // #1807: a grant is movement money plus an attack permission. Air units neither
     // walk nor attack through it (their combat runs on air missions with their own
@@ -535,7 +537,7 @@ export function issueSeizeTheMoment(
   // Execution-time truth: re-derived spendability filters the selection, so a stale
   // picker callback (state changed since the pool was listed) grants only units the
   // grant can still serve.
-  const toActivate = selectedUnitIds
+  const toActivate = [...new Set(selectedUnitIds)]
     .filter(id => eligibleById.get(id)?.spendable === true)
     // shortlist-cut: the player's own selection, filtered for spendability first; the loop skips only a vanished unit
     .slice(0, cap);
@@ -615,7 +617,7 @@ export function getBreachTargetCityIds(state: GameState, generalUnitId: string):
   const general = state.units[generalUnitId];
   const definition = general ? resolveGeneralDefinition(state, general.generalDefinitionId) : undefined;
   const visibility = general ? state.civilizations[general.owner]?.visibility : undefined;
-  if (!general || !definition || !visibility) return [];
+  if (!general || !definition || !visibility || !getHeroicCommandEligibility(state, general).eligible) return [];
   if (resolveGeneralMechanics(definition).breach.durationTurns <= 0) return [];
   const { commandRange } = getEffectiveCommandStats(general, definition);
   return Object.values(state.cities)
@@ -631,7 +633,9 @@ export function getBreachTargetCityIds(state: GameState, generalUnitId: string):
 /** The one legality source for Breach: the preview, the executor and the AI all ask it. */
 export function getBreachPreview(state: GameState, generalUnitId: string, cityId: string): BreachPreview {
   const general = state.units[generalUnitId];
-  const city = state.cities[cityId];
+  const candidate = state.cities[cityId];
+  const visibility = general && state.civilizations[general.owner]?.visibility;
+  const city = candidate && visibility && getVisibility(visibility, candidate.position) === 'visible' ? candidate : undefined;
   const eligibility = general
     ? getHeroicCommandEligibility(state, general)
     : { eligible: false, reason: 'General not found.', chargesRemaining: 0, isFinalCharge: false, cooldownTurnsRemaining: 0 };
@@ -643,9 +647,7 @@ export function getBreachPreview(state: GameState, generalUnitId: string, cityId
     cityId,
     cityName: city?.name ?? 'Unknown city',
     durationTurns,
-    hasGarrison: city
-      ? Object.values(state.units).some(u => u.owner === city.owner && u.position.q === city.position.q && u.position.r === city.position.r)
-      : false,
+    hasGarrison: city ? hasCityGarrison(state.units, city) : false,
   };
   if (!general || !definition || !city) return { ...base, denial: 'No such General or city.' };
   if (durationTurns <= 0) return { ...base, denial: 'This General has no Breach command.' };

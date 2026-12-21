@@ -17,7 +17,7 @@ import { confirmPirateHeadquartersAssault, preparePirateHeadquartersAssault } fr
 import { assignNetworkPlan, cancelNetworkPlan, holdNetworkPlan, isAutonomyActivated, retargetNetworkPlan } from '@/systems/network-plan-system';
 import { beginAutonomySurge, requestAutonomyPosture } from '@/systems/autonomy-postures';
 import { getNetworkPanelModel } from '@/app/view-models/network-panel-model';
-import { canDonateToContest, donateToContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
+import { canDonateToContest, donateToContest, getOpenGrandContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
 import { GRAND_CONTEST_PANEL_ID } from '@/app/panel-dom-ids';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
@@ -268,14 +268,26 @@ export function createWorldThreatPanelActionsController(
       const state = deps.session.getState();
       const viewerId = state.currentPlayer;
       const view = buildGrandContestPanelView(state, viewerId);
-      if (!view) {
+      const contest = getOpenGrandContest(state);
+      if (!view || !contest) {
         deps.getElementById(GRAND_CONTEST_PANEL_ID)?.remove();
         return;
       }
+      const currentDonationState = () => {
+        const live = deps.session.getState();
+        const open = getOpenGrandContest(live);
+        return live.currentPlayer === viewerId && live.turn === state.turn
+          && open?.id === contest.id && open.edition === contest.edition ? live : undefined;
+      };
       views.grandContest(deps.uiLayer, view, {
-        checkDonation: amount => canDonateToContest(deps.session.getState(), viewerId, amount),
+        checkDonation: amount => {
+          const live = currentDonationState();
+          return live ? canDonateToContest(live, viewerId, amount) : { ok: false, reason: 'no-open-contest' };
+        },
         onDonate: amount => {
-          const result = donateToContest(deps.session.getState(), viewerId, amount, deps.bus);
+          const live = currentDonationState();
+          if (!live) return;
+          const result = donateToContest(live, viewerId, amount, deps.bus);
           if (!result.ok) {
             deps.showNotification(GRAND_CONTEST_REFUSAL_COPY[result.reason], 'warning');
             return;
