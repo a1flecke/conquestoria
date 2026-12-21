@@ -8,7 +8,7 @@ import { hexKey } from '@/systems/hex-utils';
 import { handleFriendlyUnitStackTap } from '@/app/map-intents/unit-stack-selection';
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
-import { canPillageTile, getPillageGoldReward, applyPillageToState, isPillageWarSatisfied, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
+import { getPillagePreview, applyPillageToState, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
 import { getImprovementDisplayName } from '@/systems/improvement-system';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { canEstablishOutpost, performEstablishOutpost } from '@/systems/resource-acquisition-system';
@@ -55,15 +55,12 @@ export function createUnitActionCommands(
       core.selectUnit(uid);
     },
     onPillage: uid => {
-      const unit = session.getState().units[uid];
-      if (!unit || unit.owner !== session.getState().currentPlayer) return;
-      const tile = session.getState().map.tiles[hexKey(unit.position)];
-      if (!tile || !canPillageTile(tile, unit.owner)) return;
-
-      const hasFinishedImprovement = tile.improvement !== 'none' && tile.improvementTurnsLeft === 0;
-      const goldPreview = hasFinishedImprovement ? getPillageGoldReward(tile.improvement) : 0;
-      const targetLabel = hasFinishedImprovement ? getImprovementDisplayName(tile.improvement) : 'the road';
-      const warWarning = isPillageWarSatisfied(session.getState(), unit.owner, tile.owner)
+      const state = session.getState();
+      const offer = getPillagePreview(state, uid);
+      if (!offer.ok || offer.unit.owner !== state.currentPlayer) return;
+      const { tile, gold: goldPreview, improvement } = offer;
+      const targetLabel = improvement ? getImprovementDisplayName(improvement) : 'the road';
+      const warWarning = !offer.requiresWar
         ? ''
         : '\n\nThis land belongs to someone you are at peace with: pillaging it declares war.';
       const preview = (goldPreview > 0
@@ -71,7 +68,7 @@ export function createUnitActionCommands(
         : `Pillage ${targetLabel}?\n\nUnit heals +25 HP.`) + warWarning;
       if (!window.confirm(preview)) return;
 
-      if (tile.owner) {
+      if (offer.requiresWar && tile.owner) {
         deps.ensurePlayerWarState(tile.owner);
       }
 
@@ -110,8 +107,9 @@ export function createUnitActionCommands(
       }
     },
     onEstablishOutpost: (unitId) => {
-      if (!canEstablishOutpost(session.getState(), unitId)) return;
-      session.commit(performEstablishOutpost(session.getState(), unitId));
+      const state = session.getState();
+      if (state.units[unitId]?.owner !== state.currentPlayer || !canEstablishOutpost(state, unitId)) return;
+      session.commit(performEstablishOutpost(state, unitId));
       deps.saves.autoSave(session.getState()).catch(() => {});
       core.deselectUnit();
       deps.showNotification('Expedition planted a flag! Outpost completes in 2 turns.', 'success');

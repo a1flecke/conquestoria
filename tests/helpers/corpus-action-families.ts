@@ -36,6 +36,7 @@ import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions }
 import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport } from '@/systems/transport-system';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
+import { pillage, outpost } from './corpus-tile-actions';
 import { governors } from './corpus-governors';
 import { tradeAssignment, routeControls } from './corpus-trade';
 import { warResolution } from './corpus-war';
@@ -260,6 +261,7 @@ const transportLoad: CorpusActionFamily = {
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
   transportLoad, restOrder, tributeDemand, warResolution, missions, goPublic,
+  pillage, outpost,
   governors, tradeAssignment, routeControls,
 ];
 
@@ -274,7 +276,7 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Air assault': { deferred: 'needs air-assault units; no corpus campaign reaches the tech by round 160' },
   'Unit attack': { registered: true },
   'City assault / capture / bombard / hold siege': { registered: true },
-  'Pillage': { deferred: 'canPillageTile is a partial copy of applyPillageToState (the inventory row says so), not a preview that claims executability' },
+  'Pillage': { registered: true },
   'Production queue add / reorder': { registered: true },
   'Production completion': { deferred: 'a turn-time transition with no offer; processTurn exercises it every corpus round' },
   'Rush-buy': { registered: true },
@@ -290,7 +292,7 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Air recon / patrol / intercept stance / rebase': { deferred: 'needs aircraft; no corpus campaign reaches flight by round 160' },
   'Auto-explore': { deferred: 'an automation order resolved through the movement resolver, which the movement family probes' },
   'Journey / automation orders': { deferred: 'an automation order resolved through the movement resolver, which the movement family probes' },
-  'Expedition outpost': { deferred: 'not yet registered' },
+  'Expedition outpost': { registered: true },
   'Governance policy': { registered: true },
   'Governor assignment': { registered: true },
   'Espionage missions': { registered: true },

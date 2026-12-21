@@ -49,7 +49,7 @@ import {
 import { isAutonomyActivated } from '@/systems/network-plan-system';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
-import { canPillageTile } from '@/systems/pillage-system';
+import { getPillagePreview } from '@/systems/pillage-system';
 import { getUnitRolePresentation } from '@/ui/unit-role-presentation';
 import { getFortificationCapacity, getFortificationPlacement, getFortificationTier } from '@/systems/fortification-system';
 import { isCrisisForceOwner } from '@/core/owner-kind';
@@ -830,7 +830,7 @@ export function renderSelectedUnitInfo(
     }
   }
 
-  if (unit.type === 'expedition' && !unit.hasActed && callbacks.onEstablishOutpost) {
+  if (unit.owner === state.currentPlayer && callbacks.onEstablishOutpost) {
     if (canEstablishOutpost(state, unitId)) {
       const btn = makeButton('🚩 Establish Outpost', '#4a7c59');
       btn.title = 'Plant a Resource Outpost on this tile. Expedition is consumed immediately. Outpost completes in 2 turns.';
@@ -1073,7 +1073,7 @@ export function renderSelectedUnitInfo(
     actionsDiv.appendChild(makeButton('Delete Unit', '#b91c1c', () => callbacks.onDeleteUnit!(unitId)));
   }
 
-  if (def.strength > 0 && !unit.hasActed && callbacks.onPillage && canPillageTile(tile, unit.owner)) {
+  if (unit.owner === state.currentPlayer && callbacks.onPillage && getPillagePreview(state, unitId).ok) {
     actionsDiv.appendChild(makeButton('Pillage', '#8b2635', () => callbacks.onPillage!(unitId)));
   }
 

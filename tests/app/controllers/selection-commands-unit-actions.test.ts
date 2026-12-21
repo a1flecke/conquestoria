@@ -83,6 +83,16 @@ function setupPillageController(state: GameState) {
 }
 
 describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
+  it('never declares war for a pillage a spent unit cannot perform', () => {
+    const { state, minorCivId } = makeMinorCivPillageFixture();
+    fixtureValue(state.units['u-pillager']).hasActed = true;
+    const { session, commands } = setupPillageController(state);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    commands.onPillage!('u-pillager');
+    expect(session.getState().civilizations.player?.diplomacy.atWarWith).not.toContain(minorCivId);
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });

@@ -184,4 +184,20 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     expect(performSpy).not.toHaveBeenCalled();
     expect(saveManager.autoSave).not.toHaveBeenCalled();
   });
+
+  it('rejects a stale callback after ownership changes even on an eligible tile', () => {
+    const state = makeFixture();
+    const unit = placePlayerUnit(state, 'u1', { type: 'expedition' });
+    document.body.innerHTML = '<div id="info-panel"></div>';
+    vi.spyOn(resourceAcquisition, 'canEstablishOutpost').mockReturnValue(true);
+    const perform = vi.spyOn(resourceAcquisition, 'performEstablishOutpost');
+    const session = createGameSession(state);
+    const controller = createSelectionController(baseDeps(state, { session }));
+    controller.selectUnit(unit.id);
+    const options = fixtureValue(vi.mocked(selectedUnitInfo.renderSelectedUnitInfo).mock.calls[0])[3];
+    session.commit({ ...state, units: { ...state.units, [unit.id]: { ...unit, owner: 'other' } } });
+    fixtureValue(options?.onEstablishOutpost)(unit.id);
+    expect(perform).not.toHaveBeenCalled();
+    expect(saveManager.autoSave).not.toHaveBeenCalled();
+  });
 });

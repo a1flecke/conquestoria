@@ -687,6 +687,15 @@ function makeStateWithExpedition(opts: {
 }
 
 describe('performEstablishOutpost', () => {
+  it.each([{ hasActed: true }, { transportId: 'ship' }])('refuses an unavailable expedition %j', unavailable => {
+    const { state, unitId } = makeStateWithExpedition({
+      resource: 'iron', improvement: 'none', tileInCityTerritory: false, civTechs: ['bronze-working'],
+    });
+    Object.assign(fixtureValue(state.units[unitId]), unavailable);
+    expect(performEstablishOutpost(state, unitId) === state).toBe(true);
+    expect(canEstablishOutpost(state, unitId)).toBe(false);
+  });
+
   it('sets tile.improvement = resource_outpost, improvementTurnsLeft = 2, owner = civId; removes unit', () => {
     const { state, unitId } = makeStateWithExpedition({
       resource: 'iron',

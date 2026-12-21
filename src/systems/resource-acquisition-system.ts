@@ -249,7 +249,7 @@ export function getCityTerritoryKeys(state: Pick<GameState, 'cities'>, cityIds: 
 
 export function canEstablishOutpost(state: GameState, unitId: string): boolean {
   const unit = state.units[unitId];
-  if (!unit || unit.type !== 'expedition') return false;
+  if (!unit || unit.type !== 'expedition' || unit.hasActed || unit.transportId || unit.airBase) return false;
 
   const tileKey = hexKey(unit.position);
   const tile = state.map.tiles[tileKey];
