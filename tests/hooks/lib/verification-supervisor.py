@@ -545,6 +545,17 @@ with tempfile.TemporaryDirectory() as tmp:
     formatted = metrics.format_report(report_data)
     assert 'Anomalies:' in formatted and 'priority_inversion' in formatted
 
+    # #2166: record_proof_reuse writes outcome='proof_reused' and surfaces in metrics summary.
+    pr_dir = Path(tmp) / 'proof_reuse_metrics'
+    pr_db = connect(pr_dir)
+    budget.record_proof_reuse(pr_db, caller='pre-push', suite='regular', head='deadbeef', tree='/wt/a', agent='claude')
+    pr_db.close()
+    pr_report = metrics.collect_metrics(root=pr_dir, window='1h', slice_by='caller')
+    assert pr_report['summary']['proof_reused'] == 1
+    assert pr_report['summary']['proof_reuse_rate_pct'] == 100.0
+    assert pr_report['slices']['pre-push']['proof_reused'] == 1
+    assert 'reused=1' in metrics.format_report(pr_report)
+
 # #2166 Phase 1: 10,000-state deterministic property fuzz of pure verification_policy.py
 import random
 import verification_policy as policy

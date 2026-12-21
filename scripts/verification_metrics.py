@@ -74,6 +74,7 @@ def _summarize_group(rows):
     return {
         'count': len(rows),
         'passed': sum(1 for r in rows if r['outcome'] == 'passed'),
+        'proof_reused': sum(1 for r in rows if r['outcome'] == 'proof_reused'),
         'failed': sum(1 for r in rows if r['outcome'] == 'failed'),
         'dropped': sum(1 for r in rows if r['outcome'] == 'admission_timeout'),
         'cancelled': sum(1 for r in rows if r['outcome'] == 'cancelled'),
@@ -203,14 +204,17 @@ def collect_metrics(*, root=ROOT, window='24h', slice_by='kind', now=None, host_
         for key, group in sorted(grouped.items(), key=lambda item: (-len(item[1]), item[0]))
     }
 
+    reused = sum(1 for r in rows if r['outcome'] == 'proof_reused')
     return {
         'window': window,
         'slice_by': slice_by,
         'host_cores': cores,
         'summary': {
             'total': total,
-            'admitted': sum(1 for r in rows if r['outcome'] not in ('admission_timeout', 'cancelled') or r['run_ms'] > 0),
+            'admitted': sum(1 for r in rows if r['outcome'] not in ('admission_timeout', 'cancelled', 'proof_reused') or r['run_ms'] > 0),
             'passed': sum(1 for r in rows if r['outcome'] == 'passed'),
+            'proof_reused': reused,
+            'proof_reuse_rate_pct': round((reused / total) * 100, 1) if total else 0.0,
             'failed': sum(1 for r in rows if r['outcome'] == 'failed'),
             'admission_timeout': dropped,
             'cancelled': sum(1 for r in rows if r['outcome'] == 'cancelled'),
@@ -233,7 +237,7 @@ def format_report(data):
     lines = [
         f"Local CI/CD Verification Metrics (window={data['window']}, slice={data['slice_by']}, cores={data['host_cores']})",
         (
-            f"  total={s['total']}  passed={s['passed']}  failed={s['failed']}  "
+            f"  total={s['total']}  passed={s['passed']}  reused={s['proof_reused']}  failed={s['failed']}  "
             f"dropped={s['admission_timeout']} ({s['drop_rate_pct']}%)  cancelled={s['cancelled']}"
         ),
         (

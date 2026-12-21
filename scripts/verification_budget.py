@@ -540,6 +540,32 @@ def report(include_history=False):
     return result
 
 
+def record_proof_reuse(db, caller='pre-push', suite='regular', head='', tree=None, agent=None):
+    """Record a proof-reused skip event in history (#2166)."""
+    worktree = str(tree or os.getcwd())
+    now = time.time()
+    detected_agent = agent or detect_agent()
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        db.execute(
+            '''INSERT INTO history(kind,tree,finished,wait_ms,run_ms,cpu_ms,peak,survivors,
+               exit_code,head,suite,outcome,priority,caller,agent,pressure,queue_depth,blocked_by)
+               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+            ('heavy', worktree, now, 0, 0, 0, 0, 0, 0, head or '', suite or 'regular',
+             'proof_reused', 0, caller or 'pre-push', detected_agent, pressure(), 0, None),
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+
 if __name__ == '__main__' and sys.argv[1:] == ['--passed']:
     with connect() as database:
         save_pass(database, os.environ['VERIFICATION_HISTORY_HEAD'], os.environ['VERIFICATION_HISTORY_SUITE'])
+elif __name__ == '__main__' and len(sys.argv) >= 2 and sys.argv[1] == '--proof-reused':
+    caller_arg = sys.argv[2] if len(sys.argv) >= 3 else 'pre-push'
+    suite_arg = sys.argv[3] if len(sys.argv) >= 4 else 'regular'
+    head_arg = sys.argv[4] if len(sys.argv) >= 5 else os.environ.get('VERIFICATION_HISTORY_HEAD', '')
+    with connect() as database:
+        record_proof_reuse(database, caller=caller_arg, suite=suite_arg, head=head_arg)
