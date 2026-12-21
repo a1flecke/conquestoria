@@ -344,7 +344,7 @@ export const REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS = 32;
  * The reasons a war reaches `REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS`: the rival spurned a tribute demand, or (#1934) the
  * civ overmatches it by the margin a demand needs in an era before any demand can be made, so no warning can be given.
  */
-export const WARNED_WAR_REASONS: readonly AIPlanReason[] = ['refused-tribute', 'overmatched-rival'];
+const WARNED_WAR_REASONS: readonly AIPlanReason[] = ['refused-tribute', 'overmatched-rival'];
 
 export function isWarnedWar(reasons: readonly AIPlanReason[]): boolean {
   return reasons.some(reason => WARNED_WAR_REASONS.includes(reason));
