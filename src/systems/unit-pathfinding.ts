@@ -1,12 +1,15 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, Unit, UnitType } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
+import { getRoundTerrainComponentsBucket, mapTileKeys } from './map-tile-keys';
 import {
   movementStepCostParamsForType,
   getMovementStepCostFor,
   isEnterableMovementTile,
+  isPassableForParams,
   hasRoadMovementDiscount,
   maxFiniteMovementStepCost,
+  type MovementStepCostParams,
   type UnitMovementContext,
 } from './unit-movement-cost';
 import { BinaryHeap } from './binary-heap';
@@ -40,6 +43,88 @@ import { BinaryHeap } from './binary-heap';
  * randomized battery; routes resolve identically across runs and a save/reload because
  * the order depends only on `(f, g, hexKey)`, never on iteration or object identity.
  */
+function terrainComponentKey(params: MovementStepCostParams): string | null {
+  if (params.domain === 'air') return null;
+  if (params.domain === 'naval') {
+    return params.canEnterOcean ? 'naval:ocean' : 'naval:coast';
+  }
+  if (!params.terrainCostOverrides) return 'land:default';
+  const overrides = Object.entries(params.terrainCostOverrides)
+    .filter(([, cost]) => cost !== undefined && cost < Infinity)
+    .map(([terrain]) => terrain)
+    .sort()
+    .join(',');
+  return `land:${overrides}`;
+}
+
+function getTerrainComponents(
+  map: GameMap,
+  costParams: MovementStepCostParams,
+): Map<string, number> | null {
+  const bucket = getRoundTerrainComponentsBucket(map.tiles);
+  if (!bucket) return null;
+  const key = terrainComponentKey(costParams);
+  if (!key) return null;
+  const cached = bucket.get(key);
+  if (cached) return cached;
+
+  const keys = mapTileKeys(map.tiles);
+  const keyToIndex = new Map<string, number>();
+  const passableKeys: string[] = [];
+  for (const tileKey of keys) {
+    const tile = map.tiles[tileKey];
+    if (!tile) continue;
+    const passable = costParams.domain === 'naval'
+      ? (tile.terrain === 'coast'
+        || (tile.terrain === 'ocean' && Boolean(costParams.canEnterOcean))
+        || Boolean(tile.freightPassage))
+      : isPassableForParams(costParams, tile.terrain);
+    if (!passable) continue;
+    keyToIndex.set(tileKey, passableKeys.length);
+    passableKeys.push(tileKey);
+  }
+
+  // Union-Find over directed neighbor edges guarantees that even non-canonical
+  // unwrapped keys on a wrapping map merge into their reachable component.
+  const parent = new Int32Array(passableKeys.length);
+  for (let i = 0; i < parent.length; i++) parent[i] = i;
+  const find = (x: number): number => {
+    let root = x;
+    let nextRoot = parent[root];
+    while (nextRoot !== undefined && nextRoot !== root) {
+      root = nextRoot;
+      nextRoot = parent[root];
+    }
+    let cur = x;
+    let nextCur = parent[cur];
+    while (nextCur !== undefined && nextCur !== root) {
+      parent[cur] = root;
+      cur = nextCur;
+      nextCur = parent[cur];
+    }
+    return root;
+  };
+
+  for (let i = 0; i < passableKeys.length; i++) {
+    const tile = map.tiles[requireIndex(passableKeys, i)];
+    if (!tile) continue;
+    const rootI = find(i);
+    for (const neighbor of mapNeighbors(map, tile.coord)) {
+      const j = keyToIndex.get(hexKey(neighbor));
+      if (j === undefined) continue;
+      const rootJ = find(j);
+      if (rootI !== rootJ) parent[rootJ] = rootI;
+    }
+  }
+
+  const components = new Map<string, number>();
+  for (let i = 0; i < passableKeys.length; i++) {
+    components.set(requireIndex(passableKeys, i), find(i) + 1);
+  }
+  bucket.set(key, components);
+  return components;
+}
+
 export function findPath(
   from: HexCoord,
   to: HexCoord,
@@ -91,6 +176,9 @@ export function findPath(
   const deniedOwners = options.deniedOwnerIds;
   if (deniedOwners && toTile.owner && deniedOwners.has(toTile.owner)) return null;
 
+  const startKey = hexKey(from);
+  if (startKey === toKey) return [from];
+
   const minStepCost = minimumStepCost(costParams.domain, costParams.completedTechs ?? []);
   const EPS = 1e-9;
   const maxSteps = options.maxSteps;
@@ -99,6 +187,17 @@ export function findPath(
     maxSteps === undefined ? Infinity : maxSteps * maxFiniteMovementStepCost(costParams),
     maxCost ?? Infinity,
   );
+  const startHeuristic = minStepCost * mapDistance(map, from, to);
+  if (startHeuristic > costCeiling + EPS) return null;
+
+  const components = getTerrainComponents(map, costParams);
+  if (components) {
+    const startComp = components.get(startKey);
+    const toComp = components.get(toKey);
+    if (startComp !== undefined && toComp !== undefined && startComp !== toComp) {
+      return null;
+    }
+  }
 
   interface OpenNode { key: string; g: number; f: number; }
 
@@ -121,10 +220,9 @@ export function findPath(
 
   const heuristicFrom = (coord: HexCoord): number => (mapDistance(map, coord, to));
 
-  const startKey = hexKey(from);
   gScore.set(startKey, 0);
   coords.set(startKey, from);
-  heap.push({ key: startKey, g: 0, f: minStepCost * heuristicFrom(from) });
+  heap.push({ key: startKey, g: 0, f: startHeuristic });
 
   while (heap.size > 0) {
     const current = heap.pop()!;
