@@ -20,6 +20,7 @@ import {
   createPanelActionsController,
   type PanelActionsControllerDeps,
 } from '@/app/controllers/panel-actions-controller';
+import { ownedContest } from '../../helpers/owned-state';
 
 vi.mock('@/ui/pacing-debug-panel', () => ({ createPacingDebugPanel: vi.fn() }));
 vi.mock('@/ui/bestiary-panel', () => ({ createBestiaryPanel: vi.fn() }));
@@ -1727,7 +1728,7 @@ describe('PanelActionsController', () => {
       const button = quick(deps, 0);
       const next = structuredClone(deps.session.getState());
       if (change === 'seat') next.currentPlayer = 'ai-1';
-      else fixtureValue(Object.values(next.grandContests!.active)[0]).edition++;
+      else ownedContest(next).edition++;
       deps.session.commit(next);
       button.click();
       expect(deps.session.getState() === next).toBe(true);

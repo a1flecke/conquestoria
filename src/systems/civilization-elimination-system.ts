@@ -116,9 +116,15 @@ export function eliminateCivilization(
   }
   // #1693 — a dead civ no longer competes: it leaves any open Grand Contest (its gift is forfeit). Past awards stay
   // as a chronicle; they are inert because a prize reads only a living civ.
-  for (const contest of Object.values(next.grandContests?.active ?? {})) {
-    delete contest.entrants[civId];
-    delete contest.published[civId];
+  if (next.grandContests) {
+    next.grandContests = {
+      ...next.grandContests,
+      active: Object.fromEntries(Object.entries(next.grandContests.active).map(([contestKey, contest]) => {
+        const { [civId]: _entrant, ...entrants } = contest.entrants;
+        const { [civId]: _standing, ...published } = contest.published;
+        return [contestKey, { ...contest, entrants, published }];
+      })),
+    };
   }
 
   next = removeUnits(next, removedUnits, { reason: 'eliminated' }).state;

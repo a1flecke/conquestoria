@@ -3,6 +3,7 @@ import type { GameState } from '@/core/types';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import { ERA_8_TECHS, createContestGame, entrant, majorIds, setActiveContest } from '../helpers/grand-contest-fixture';
+import { ownedContest } from '../helpers/owned-state';
 
 /**
  * #1693: the contest panel shows a seat its own live gift and everyone else's published standing. A rival's gift this
@@ -25,7 +26,7 @@ function world(): { state: GameState; a: string; b: string; c: string } {
     closesAfterTurn: state.turn + 6,
     entrants: [entrant(a, 1000, 0, state.turn), entrant(b, 1000, 0, state.turn), entrant(c, 1000, 0, state.turn)],
   });
-  const contest = Object.values(state.grandContests!.active)[0]!;
+  const contest = ownedContest(state);
   contest.published = { [a]: { share: 0, medal: null }, [b]: { share: 0, medal: null }, [c]: { share: 0, medal: null } };
   return { state, a, b, c };
 }
@@ -35,8 +36,6 @@ function setTechs(state: GameState, civId: string): void {
   state.civilizations[civId] = { ...civ, techState: { ...civ.techState, completed: [...ERA_8_TECHS] } };
 }
 
-const contestOf = (state: GameState) => Object.values(state.grandContests!.active)[0]!;
-
 describe('Grand Contest panel viewer safety (#1693)', () => {
   it("a rival's live gift is hidden until round end publishes it", () => {
     const { state, a, b } = world();
@@ -45,11 +44,11 @@ describe('Grand Contest panel viewer safety (#1693)', () => {
       viewerId: a,
       hidden: [{
         label: `${b} donates 400 this round (not yet published)`,
-        apply: w => { const c = contestOf(w); c.entrants[b] = { ...c.entrants[b]!, donated: 400, lastDonationTurn: w.turn }; },
+        apply: w => { const c = ownedContest(w); c.entrants[b] = { ...c.entrants[b]!, donated: 400, lastDonationTurn: w.turn }; },
       }],
       earned: [{
         label: `round end publishes ${b}'s 40% share`,
-        apply: w => { contestOf(w).published[b] = { share: 0.4, medal: 'silver' }; },
+        apply: w => { ownedContest(w).published[b] = { share: 0.4, medal: 'silver' }; },
       }],
     });
   });
@@ -62,11 +61,11 @@ describe('Grand Contest panel viewer safety (#1693)', () => {
       world: state,
       viewerId: a,
       hidden: [
-        { label: `unmet ${c}'s published standing rises to gold`, apply: w => { contestOf(w).published[c] = { share: 0.6, medal: 'gold' }; } },
+        { label: `unmet ${c}'s published standing rises to gold`, apply: w => { ownedContest(w).published[c] = { share: 0.6, medal: 'gold' }; } },
         {
           label: `unmet ${c} leaves the contest`,
           apply: w => {
-            const contest = contestOf(w);
+            const contest = ownedContest(w);
             delete contest.entrants[c];
             delete contest.published[c];
           },
@@ -88,7 +87,7 @@ describe('Grand Contest panel viewer safety (#1693)', () => {
       mutation: {
         label: `${b} donates 300 on its own turn`,
         apply: w => {
-          const c = contestOf(w);
+          const c = ownedContest(w);
           c.entrants[b] = { ...c.entrants[b]!, donated: 300, lastDonationTurn: w.turn };
           w.civilizations[b] = { ...w.civilizations[b]!, gold: w.civilizations[b]!.gold - 300 };
         },

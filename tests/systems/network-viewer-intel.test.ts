@@ -4,6 +4,7 @@ import { createNewGame } from '@/core/game-state';
 import type { City, Unit } from '@/core/types';
 import { assignNetworkPlan } from '@/systems/network-plan-system';
 import { getNetworkWarningForViewer } from '@/systems/network-viewer-intel';
+import { ownedAutonomy } from '../helpers/owned-state';
 
 function makeState() {
   const state = createNewGame('rome', 'network-viewer-intel', 'small');
@@ -49,7 +50,7 @@ describe('network viewer intel', () => {
 
   it('discloses source identity and coordinates only from the viewer detection record', () => {
     const state = makeState();
-    fixtureValue(state.autonomyByCiv!['ai-1']).detections['network-plan-1'] = {
+    ownedAutonomy(state, 'ai-1').detections['network-plan-1'] = {
       planId: 'network-plan-1', detectedTurn: state.turn, sourceIdentityKnown: true, sourcePositionKnown: true,
     };
 

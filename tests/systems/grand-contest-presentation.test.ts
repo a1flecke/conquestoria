@@ -14,6 +14,7 @@ import type { GrandContestAward } from '@/core/types/grand-contests';
 import {
   ERA_8_TECHS, EXHIBITION_ONLY_TECHS, createContestGame, entrant, giveCapital, majorIds, setActiveContest, setGold, setTechs,
 } from '../helpers/grand-contest-fixture';
+import { ownedContest, ownedGrandContests } from '../helpers/owned-state';
 
 const WEALTH = 1000;
 
@@ -43,12 +44,10 @@ function unmeet(state: GameState, a: string, b: string): void {
   }
 }
 
-const contestOf = (state: GameState) => Object.values(state.grandContests!.active)[0]!;
-
 describe('Grand Contest panel view (#1693)', () => {
   it('viewer row is live, rival rows come from published', () => {
     const { state, viewer, rivals } = openExhibition();
-    const contest = contestOf(state);
+    const contest = ownedContest(state);
     contest.entrants[viewer] = { ...contest.entrants[viewer]!, donated: 120 };
     contest.entrants[rivals[0]!] = { ...contest.entrants[rivals[0]!]!, donated: 600 };
     contest.published = { [rivals[0]!]: { share: 0.3, medal: 'silver' }, [viewer]: { share: 0, medal: null }, [rivals[1]!]: { share: 0, medal: null } };
@@ -64,7 +63,7 @@ describe('Grand Contest panel view (#1693)', () => {
     const { state, viewer, rivals } = openExhibition();
     const second = rivals[0]!;
     const before = buildGrandContestPanelView(state, second)!;
-    const contest = contestOf(state);
+    const contest = ownedContest(state);
     contest.entrants[viewer] = { ...contest.entrants[viewer]!, donated: 500, lastDonationTurn: state.turn };
 
     const after = buildGrandContestPanelView(state, second)!;
@@ -74,7 +73,7 @@ describe('Grand Contest panel view (#1693)', () => {
   it('an unmet rival has no row at all: an anonymous line would still reveal it (viewer-safety contract)', () => {
     const { state, viewer, rivals } = openExhibition();
     unmeet(state, viewer, rivals[1]!);
-    contestOf(state).published = { [rivals[0]!]: { share: 0.1, medal: 'bronze' }, [rivals[1]!]: { share: 0.2, medal: 'bronze' } };
+    ownedContest(state).published = { [rivals[0]!]: { share: 0.1, medal: 'bronze' }, [rivals[1]!]: { share: 0.2, medal: 'bronze' } };
     const rows = buildGrandContestPanelView(state, viewer)!.rows.filter(r => !r.isViewer);
     expect(rows.map(r => r.civId)).toEqual([rivals[0]]);
   });
@@ -82,7 +81,7 @@ describe('Grand Contest panel view (#1693)', () => {
   it('a met rival shows its name and a sanitized colour', () => {
     const { state, viewer, rivals } = openExhibition();
     state.civilizations[rivals[0]!] = { ...state.civilizations[rivals[0]!]!, color: 'red;background:url(x)' };
-    contestOf(state).published = { [rivals[0]!]: { share: 0.2, medal: 'bronze' } };
+    ownedContest(state).published = { [rivals[0]!]: { share: 0.2, medal: 'bronze' } };
     const row = buildGrandContestPanelView(state, viewer)!.rows.find(r => r.civId === rivals[0])!;
     expect(row.name).toBe(state.civilizations[rivals[0]!]!.name);
     expect(row.color).toMatch(/^#[0-9a-f]{6}$/i);
@@ -90,7 +89,7 @@ describe('Grand Contest panel view (#1693)', () => {
 
   it('locked viewer sees "Unlocks with <tech name>", and the era text when only the era is missing', () => {
     const { state, viewer } = openExhibition();
-    delete contestOf(state).entrants[viewer];
+    delete ownedContest(state).entrants[viewer];
     setTechs(state, viewer, ERA_8_TECHS.filter(id => id !== 'engineering-exhibition'));
     const techName = TECH_TREE.find(t => t.id === 'engineering-exhibition')!.name;
     expect(buildGrandContestPanelView(state, viewer)!.viewerStatus).toEqual({ kind: 'locked', reasonText: `Unlocks with ${techName}` });
@@ -101,14 +100,14 @@ describe('Grand Contest panel view (#1693)', () => {
 
   it('an eligible viewer with no entrant record joins at the end of the turn', () => {
     const { state, viewer } = openExhibition();
-    delete contestOf(state).entrants[viewer];
+    delete ownedContest(state).entrants[viewer];
     setTechs(state, viewer, EXHIBITION_ONLY_TECHS);
     expect(buildGrandContestPanelView(state, viewer)!.viewerStatus).toEqual({ kind: 'joins-at-turn-end' });
   });
 
   it('quick options reach the medal exactly and omit unaffordable tiers', () => {
     const { state, viewer } = openExhibition();
-    const contest = contestOf(state);
+    const contest = ownedContest(state);
     contest.entrants[viewer] = { ...contest.entrants[viewer]!, donated: 150 };
     const live = contest.entrants[viewer]!;
     setGold(state, viewer, getGoldToReachShare(live, 0.25));
@@ -140,7 +139,7 @@ describe('Grand Contest panel view (#1693)', () => {
     };
     for (const def of Object.values(GRAND_CONTEST_DEFINITIONS)) {
       const { state, viewer } = openExhibition();
-      contestOf(state).contestId = def.id;
+      ownedContest(state).contestId = def.id;
       const prizes = buildGrandContestPanelView(state, viewer)!.prizes;
       expect(prizes).toEqual({
         bronze: expected({ kind: def.medalEffectKind, amount: def.medalAmounts[0] }),
@@ -167,7 +166,7 @@ describe('Grand Contest panel view (#1693)', () => {
 
   it("the medal case lists only the viewer's own awards, newest first", () => {
     const { state, viewer, rivals } = openExhibition();
-    state.grandContests!.awards = [
+    ownedGrandContests(state).awards = [
       { contestId: 'harvest-fair', edition: 1, civId: viewer, medal: 'silver', champion: false, awardedTurn: 5, halfwayTurn: 20 },
       { contestId: 'grand-exhibition', edition: 2, civId: rivals[0]!, medal: 'gold', champion: true, awardedTurn: 9, halfwayTurn: 25 },
       { contestId: 'grand-exhibition', edition: 2, civId: viewer, medal: 'gold', champion: true, awardedTurn: 9, halfwayTurn: 25 },

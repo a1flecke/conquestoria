@@ -27,6 +27,7 @@ import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
 import { PRE_V24_TECH_COST_BY_ID } from '@/storage/research-cost-migration-v24';
 import { migrateMinorCivFoundedTurn } from '@/storage/migrations/steps/minor-civ-founded-turn';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
+import { ownedAutonomy } from '../helpers/owned-state';
 
 describe('save migration registry integrity (#1004)', () => {
   // CURRENT_SAVE_SCHEMA_VERSION was extracted to the dependency-free leaf
@@ -700,7 +701,8 @@ describe('save migrations', () => {
   it('migrates schema-v5 autonomy records to posture and Surge defaults once', () => {
     const legacySave = createNewGame('rome', 'autonomy-posture-v5', 'small');
     legacySave.saveSchemaVersion = 5;
-    for (const autonomy of Object.values(legacySave.autonomyByCiv!)) {
+    for (const civId of Object.keys(legacySave.autonomyByCiv!)) {
+      const autonomy = ownedAutonomy(legacySave, civId);
       delete (autonomy as Partial<typeof autonomy>).posture;
       delete (autonomy as Partial<typeof autonomy>).pendingPosture;
       delete (autonomy as Partial<typeof autonomy>).surgeRecoveryUntilTurn;

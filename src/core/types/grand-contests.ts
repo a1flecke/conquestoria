@@ -20,56 +20,56 @@ export type GrandContestMedal = 'bronze' | 'silver' | 'gold';
  * gold prize feeds the hoard and science is worthless to the fully-teched civs that hoard.
  */
 export type GrandContestEffect =
-  | { kind: 'food'; amount: number }
-  | { kind: 'production'; amount: number }
-  | { kind: 'happiness'; amount: number }
-  | { kind: 'unit-xp'; amount: number };
+  | { readonly kind: 'food'; readonly amount: number }
+  | { readonly kind: 'production'; readonly amount: number }
+  | { readonly kind: 'happiness'; readonly amount: number }
+  | { readonly kind: 'unit-xp'; readonly amount: number };
 
 export type GrandContestEffectKind = GrandContestEffect['kind'];
 
 export interface GrandContestEntrant {
-  civId: string;
+  readonly civId: string;
   /** Fixed when the civ enrols; never changes during an edition, so a civ's bar only ever goes up. */
-  wealth: number;
-  donated: number;
-  joinedTurn: number;
-  lastDonationTurn: number | null;
+  readonly wealth: number;
+  readonly donated: number;
+  readonly joinedTurn: number;
+  readonly lastDonationTurn: number | null;
 }
 
 export interface GrandContestStanding {
-  share: number;
-  medal: GrandContestMedal | null;
+  readonly share: number;
+  readonly medal: GrandContestMedal | null;
 }
 
 export interface ActiveGrandContest {
   /** `${contestId}#${edition}` */
-  id: string;
-  contestId: GrandContestId;
-  edition: number;
-  openedTurn: number;
-  closesAfterTurn: number;
-  entrants: Record<string, GrandContestEntrant>;
+  readonly id: string;
+  readonly contestId: GrandContestId;
+  readonly edition: number;
+  readonly openedTurn: number;
+  readonly closesAfterTurn: number;
+  readonly entrants: Readonly<Record<string, GrandContestEntrant>>;
   /** The round-end snapshot: the only view of a rival's standing any player or AI gets. */
-  published: Record<string, GrandContestStanding>;
+  readonly published: Readonly<Record<string, GrandContestStanding>>;
 }
 
 export interface GrandContestAward {
-  contestId: GrandContestId;
-  edition: number;
-  civId: string;
-  medal: GrandContestMedal | null;
-  champion: boolean;
-  awardedTurn: number;
+  readonly contestId: GrandContestId;
+  readonly edition: number;
+  readonly civId: string;
+  readonly medal: GrandContestMedal | null;
+  readonly champion: boolean;
+  readonly awardedTurn: number;
   /** Full strength before this turn, half after. Only ever moves later. */
-  halfwayTurn: number;
+  readonly halfwayTurn: number;
   /** The champion's capital at award time; the trophy stands there. */
-  landmarkCityId?: string;
+  readonly landmarkCityId?: string;
 }
 
 export interface GrandContestState {
   /** At most one entry. */
-  active: Record<string, ActiveGrandContest>;
-  history: Partial<Record<GrandContestId, { lastEdition: number; lastClosedTurn: number }>>;
-  awards: GrandContestAward[];
-  nextOpenAfterTurn: number;
+  readonly active: Readonly<Record<string, ActiveGrandContest>>;
+  readonly history: Readonly<Partial<Record<GrandContestId, { readonly lastEdition: number; readonly lastClosedTurn: number }>>>;
+  readonly awards: readonly GrandContestAward[];
+  readonly nextOpenAfterTurn: number;
 }

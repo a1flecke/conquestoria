@@ -7,6 +7,7 @@ import {
   getCurrentCombatRoleFielding,
   getLegendaryWonderMilitaryQuestProgress,
 } from '@/systems/legendary-wonder-history';
+import { ownedAutonomy } from '../helpers/owned-state';
 
 describe('legendary-wonder history', () => {
   it('appends supplied owner-turn resolution facts once while preserving the host city', () => {
@@ -37,7 +38,7 @@ describe('legendary-wonder history', () => {
   it('does not infer a resolution from an active plan when supplied no facts', () => {
     const state = createNewGame('rome', 'wonder-history-no-inference', 'small');
     const cityId = fixtureValue(state.civilizations.player).cities[0]!;
-    fixtureValue(state.autonomyByCiv!.player).plans.mesh = {
+    ownedAutonomy(state, 'player').plans.mesh = {
       id: 'mesh', ownerCivId: 'player', definitionId: 'research-mesh',
       source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
       status: 'active', createdTurn: state.turn, nextResolutionTurn: state.turn, warnedTurn: null,
