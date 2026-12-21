@@ -101,9 +101,17 @@ export function validateSettlementOffer(
     return { ok: false, reason: 'A settlement conference requires an active war between these civilizations.' };
   }
   const postPeaceState = makeMajorPeace(state, proposerCivId, recipientCivId);
+  // Reserve each payer's starting gold once. Incoming payments cannot fund
+  // another term, so affordability is independent of the order of the offer.
+  const remaining = new Map([[proposerCivId, proposer.gold], [recipientCivId, recipient.gold]]);
   for (const term of terms) {
     const result = validateSettlementTerm(postPeaceState, proposerCivId, recipientCivId, term);
     if (!result.ok) return result;
+    if (term.kind === 'reparations' && term.fromCivId && term.goldAmount) {
+      const available = remaining.get(term.fromCivId) ?? 0;
+      if (term.goldAmount > available) return { ok: false, reason: 'The paying civilization cannot afford this.' };
+      remaining.set(term.fromCivId, available - term.goldAmount);
+    }
   }
   return { ok: true };
 }

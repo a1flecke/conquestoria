@@ -36,9 +36,12 @@ import { applyDiplomaticAction, declareMajorWar, getAvailableDiplomaticActions }
 import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport } from '@/systems/transport-system';
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
+import { warResolution } from './corpus-war';
 
 /** One action against the frozen snapshot: what the preview says, and what the executor did. */
 export interface CorpusProbe {
+  /** Optional per-action coverage for families with multiple transitions. */
+  action?: string;
   /** Actor, family and action, so a failure can be reproduced. */
   label: string;
   offered: boolean;
@@ -253,7 +256,7 @@ const transportLoad: CorpusActionFamily = {
 
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
-  transportLoad, restOrder, tributeDemand,
+  transportLoad, restOrder, tributeDemand, warResolution,
 ];
 
 /**
@@ -277,7 +280,7 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Rest order': { registered: true },
   'Diplomatic actions / requests': { registered: true },
   'Tribute demand': { registered: true },
-  'War declaration / peace / settlement': { deferred: 'not yet registered; the war variant of every snapshot runs declareMajorWar' },
+  'War declaration / peace / settlement': { registered: true },
   'Great General abilities': { deferred: 'not yet registered' },
   'Air strike': { deferred: 'needs aircraft; no corpus campaign reaches flight by round 160' },
   'Air recon / patrol / intercept stance / rebase': { deferred: 'needs aircraft; no corpus campaign reaches flight by round 160' },
@@ -376,6 +379,12 @@ export function runCorpusActionFamilies(
     for (const actorId of majorIds(state)) {
       for (const probe of family.probes(state, actorId)) {
         if (probe.offered) counts.offered += 1; else counts.withheld += 1;
+        if (probe.action) {
+          const key = family.family + ': ' + probe.action;
+          const action = tally.get(key) ?? { offered: 0, withheld: 0 };
+          action[probe.offered ? 'offered' : 'withheld'] += 1;
+          tally.set(key, action);
+        }
         let result: Execution;
         try {
           result = probe.execute();

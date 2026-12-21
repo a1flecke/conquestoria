@@ -29,7 +29,8 @@ const sweptCampaigns = new Set<string>();
 afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
-  for (const family of ['Rest order', 'Tribute demand']) {
+  const transitions = ['declare', 'peace', 'settle'].map(action => 'War declaration / peace / settlement: ' + action);
+  for (const family of ['Rest order', 'Tribute demand', ...transitions]) {
     expect(familyTally.get(family)?.offered, family).toBeGreaterThan(0);
     expect(familyTally.get(family)?.withheld, family).toBeGreaterThan(0);
   }
@@ -38,7 +39,7 @@ afterAll(() => {
 describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
-    for (const family of ['Rest order', 'Tribute demand']) {
+    for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement']) {
       expect(CORPUS_FAMILY_COVERAGE[family], family).toEqual({ registered: true });
     }
   });

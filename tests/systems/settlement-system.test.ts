@@ -1,6 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/core/event-bus';
+import { assertBilateralWar } from '@/systems/state-invariants/entity-invariants';
 import {
   validateSettlementTerm,
   validateSettlementOffer,
@@ -66,6 +67,20 @@ describe('settlement system (#988)', () => {
   });
 
   describe('validateSettlementOffer', () => {
+    it('reserves reparations per payer and rejects an overdraft before making peace', () => {
+      const bus = new EventBus();
+      const state = makeWarGoalFixture(bus);
+      fixtureValue(state.civilizations.defender).gold = 100;
+      const payment: SettlementTerm = { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: 50 };
+      const excessive = [payment, { ...payment, goldAmount: 51 }];
+      expect(validateSettlementOffer(state, 'attacker', 'defender', excessive).ok).toBe(false);
+      expect(executeSettlement(state, 'attacker', 'defender', excessive, state.turn, bus) === state).toBe(true);
+      const settled = executeSettlement(state, 'attacker', 'defender', [payment, payment], state.turn, bus);
+      expect(settled.civilizations.defender?.gold).toBe(0);
+      expect(settled.civilizations.attacker?.gold).toBe(fixtureValue(state.civilizations.attacker).gold + 100);
+      assertBilateralWar(settled);
+    });
+
     it('requires the two civs to be at war', () => {
       const bus = new EventBus();
       const state = makeWarGoalFixture(bus);
