@@ -1,6 +1,17 @@
 import type { GameState, MinorCivState } from '@/core/types';
 import { isAlwaysHostilePair } from '@/core/owner-kind';
 
+/** Retire active obligations and orders together on the transition's private copy.
+ * Load normalization also discards plans for destroyed city-states. */
+export function retireMinorCiv(state: Pick<GameState, 'opponentAI'>, minor: MinorCivState): void {
+  minor.isDestroyed = true;
+  minor.activeQuests = {};
+  minor.chainStatusByCiv = {};
+  minor.questCooldownUntilByCiv = {};
+  minor.lastNotifiedStatusByCiv = {};
+  if (state.opponentAI) delete state.opponentAI.minorCivs[minor.id];
+}
+
 export function isMinorCivAtWar(
   state: Readonly<Pick<GameState, 'civilizations' | 'minorCivs'>>,
   majorCivId: string,

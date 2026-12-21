@@ -1,3 +1,4 @@
+import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -52,6 +53,8 @@ describe('graduateMinorCiv (#497)', () => {
     const civId = getGraduateCivId(minorCiv.definitionId);
     expect(transition).toMatchObject({ minorCivId, civId, turn: 400, definitionId: minorCiv.definitionId });
     expect(classifyOwner(civId)).toBe('major');
+    expect(next.autonomyByCiv?.[civId]).toEqual(createEmptyAutonomyCivState());
+    expect(next.autonomyByCiv?.[civId]).not.toBe(next.autonomyByCiv?.player);
     const civ = next.civilizations[civId]!;
     expect(civ).toMatchObject({ isHuman: false, civType: 'generic', gold: 0, cities: [city.id], graduatedFrom: { minorCivId, turn: 400 } });
     expect(next.cities[city.id]!.owner).toBe(civId);

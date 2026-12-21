@@ -32,7 +32,7 @@ import { findCityUnitSpawnTile } from './unit-spawn-placement';
 import { foundCity } from './city-system';
 import { collectUsedCityNames } from './city-name-system';
 import { generateQuest } from './quest-system';
-import { isMinorCivAtWar, isMinorCivHostileToOwner } from './minor-civ-diplomacy';
+import { isMinorCivAtWar, isMinorCivHostileToOwner, retireMinorCiv } from './minor-civ-diplomacy';
 import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender } from './combat-context';
@@ -758,12 +758,8 @@ export function conquestMinorCiv(
     }
   }
 
-  mc.isDestroyed = true;
+  retireMinorCiv(nextState, mc);
   clearDestroyedMinorCivWars(nextState, mc);
-  mc.activeQuests = {};
-  mc.chainStatusByCiv = {};
-  mc.questCooldownUntilByCiv = {};
-  mc.lastNotifiedStatusByCiv = {};
 
   const city = nextState.cities[mc.cityId];
   if (city) {
@@ -812,12 +808,8 @@ export function peacefullyAbsorbMinorCiv(
     }
   }
 
-  mc.isDestroyed = true;
+  retireMinorCiv(nextState, mc);
   clearDestroyedMinorCivWars(nextState, mc);
-  mc.activeQuests = {};
-  mc.chainStatusByCiv = {};
-  mc.questCooldownUntilByCiv = {};
-  mc.lastNotifiedStatusByCiv = {};
 
   const city = nextState.cities[mc.cityId];
   if (city) {

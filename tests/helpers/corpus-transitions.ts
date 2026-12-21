@@ -1,0 +1,98 @@
+import { expect } from 'vitest';
+import { resolveOpponentChallenge } from '@/core/opponent-challenge';
+import { isMajorCivOwner } from '@/core/owner-kind';
+import type { GameState } from '@/core/types';
+import { baseNewAirUnit, getAirBaseKind } from '@/systems/air-operations-system';
+import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
+import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
+import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
+import { declareMajorWar } from '@/systems/diplomacy-system';
+import { resolveCombatEra } from '@/systems/era-resolution';
+import { mapNeighbors } from '@/systems/hex-utils';
+import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
+import { graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
+import { MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
+import { deepFreeze } from '@/systems/published-state-freeze';
+import { createUnit } from '@/systems/unit-lifecycle';
+import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
+import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
+import { fixtureValue } from './fixture-value';
+import { assertGameStateInvariants } from './game-state-invariants';
+import { setTileVisibility } from './viewer-knowledge-fixtures';
+
+// df9ffcfef: use the normal capture family on a real undefended city with a based aircraft.
+export function airfieldAssault(snapshot: GameState): GameState | undefined {
+  const occupancy = buildUnitOccupancy(snapshot.units);
+  for (const city of Object.values(snapshot.cities)) {
+    if (!isMajorCivOwner(city.owner) || !snapshot.civilizations[city.owner] || getUnitIdsAtCoord(occupancy, city.position).length) continue;
+    if (getAirBaseKind(snapshot, { kind: 'city', cityId: city.id })) continue;
+    const attacker = Object.values(snapshot.civilizations).find(c => c.id !== city.owner && !c.isEliminated && !c.diplomacy.vassalage.overlord);
+    if (!attacker) continue;
+    const position = mapNeighbors(snapshot.map, city.position).find(coord =>
+      isLegalSpawnTile(snapshot, { ownerId: attacker.id, unitType: 'warrior', stacking: 'empty-only' }, coord));
+    if (!position) continue;
+    const state = structuredClone(declareMajorWar(structuredClone(snapshot), attacker.id, city.owner));
+    fixtureValue(state.cities[city.id]).buildings.push('airfield');
+    const plane = createUnit('biplane', city.owner, city.position, state.idCounters);
+    const based = baseNewAirUnit(state, city.id, plane);
+    if (!based.ok) throw new Error(based.reason);
+    fixtureValue(based.state.civilizations[city.owner]).units.push(plane.id);
+    const unit = createUnit('warrior', attacker.id, position, state.idCounters);
+    based.state.units[unit.id] = unit;
+    fixtureValue(based.state.civilizations[attacker.id]).units.push(unit.id);
+    setTileVisibility(based.state, attacker.id, city.position, 'visible');
+    return based.state;
+  }
+}
+
+// 8097c8f0a: mature an existing city-state. Leave war, league and threat
+// eligibility to the conversion so the resulting save includes its real relationships.
+export function graduatedCampaign(snapshot: GameState): GameState | undefined {
+  const tuning = MINOR_CIV_GRADUATION_TUNING[resolveOpponentChallenge(snapshot)];
+  for (const [id, minor] of Object.entries(snapshot.minorCivs)) {
+    if (minor.isDestroyed || !snapshot.cities[minor.cityId]) continue;
+    const state = structuredClone(snapshot);
+    const city = fixtureValue(state.cities[minor.cityId]);
+    fixtureValue(state.minorCivs[id]).foundedTurn = state.turn - tuning.minAgeTurns;
+    city.population = Math.max(city.population, getMinorCivPopulationCeiling(state, id));
+    for (const building of ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple']) {
+      if (city.buildings.length >= tuning.minBuildings) break;
+      if (!city.buildings.includes(building)) city.buildings.push(building);
+    }
+    const result = graduateMinorCiv(state, id);
+    if (result.ok) return result.state;
+  }
+}
+
+// 910d95e6a: resolving the attack alone never touches owner rosters. Run
+// through the combat outcome with an actual non-major attacker and a lethal hit.
+export function checkCivilianRaid(snapshot: GameState, context: string): void {
+  const state = structuredClone(snapshot);
+  const ownerId = state.currentPlayer;
+  const raiders = buildSpawnPlacementIndex(state, 'barbarian');
+  const workers = buildSpawnPlacementIndex(state, ownerId);
+  for (const { coord } of Object.values(state.map.tiles)) {
+    if (!isLegalSpawnTile(state, { ownerId, unitType: 'worker', stacking: 'empty-only' }, coord, workers)) continue;
+    const origin = mapNeighbors(state.map, coord).find(p =>
+      isLegalSpawnTile(state, { ownerId: 'barbarian', unitType: 'warrior', stacking: 'empty-only' }, p, raiders));
+    if (!origin) continue;
+    const attacker = createUnit('warrior', 'barbarian', origin, state.idCounters);
+    const defender = { ...createUnit('worker', ownerId, coord, state.idCounters), health: 1 };
+    state.units[attacker.id] = attacker;
+    state.units[defender.id] = defender;
+    fixtureValue(state.civilizations[ownerId]).units.push(defender.id);
+    assertGameStateInvariants(state, context + ' before raid');
+    deepFreeze(state);
+    expect(resolveUnitVsUnitAttack(state, attacker, defender, { requireVisibility: false }).ok).toBe(true);
+    const seed = deterministicCombatSeed(state.gameId, state.turn, attacker.id, defender.id);
+    const combat = resolveCombat(attacker, defender, state.map, seed,
+      buildCombatContextForDefender(state, attacker, defender), resolveCombatEra(state, attacker, defender), state);
+    const outcome = applyCombatOutcomeToState(state, combat, seed);
+    expect(Object.keys(outcome.state.civilizations).sort(), context).toEqual(Object.keys(state.civilizations).sort());
+    expect(outcome.state.units[defender.id], context).toBeUndefined();
+    assertGameStateInvariants(outcome.state, context + ' after raid');
+    return;
+  }
+  throw new Error(context + ': no legal civilian raid');
+}

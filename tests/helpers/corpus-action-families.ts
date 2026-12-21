@@ -20,7 +20,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { resolveCityInteraction } from '@/systems/city-interaction';
-import { beginMajorCityAssault } from '@/systems/city-capture-system';
+import { beginMajorCityAssault, resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { getAttackTargets, resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { enqueueCityProduction, MAX_CITY_QUEUE_ITEMS } from '@/systems/planning-system';
@@ -122,19 +122,27 @@ function moveActor(state: GameState, civId: string): 'player' | 'ai' {
   return state.civilizations[civId]?.isHuman ? 'player' : 'ai';
 }
 
-const cityAssault: CorpusActionFamily = {
+export const cityAssault: CorpusActionFamily = {
   family: 'City assault / capture / bombard / hold siege',
   probes: (state, actorId) => ownUnits(state, actorId).flatMap(unit => Object.values(state.cities)
     .filter(city => city.owner !== actorId && isMajorCivOwner(city.owner))
     .filter(city => mapNeighbors(state.map, unit.position).some(coord => hexKey(coord) === hexKey(city.position)))
     .map(city => {
       const offered = resolveCityInteraction(state, unit, city).available.some(action => action.kind === 'capture');
+      const based = Object.values(state.units).some(u => u.airBase?.kind === 'city' && u.airBase.cityId === city.id);
       return {
+        action: based ? 'airfield' : undefined,
         label: `${actorId} ${unit.type} ${unit.id} captures ${city.owner}'s ${city.id}`,
         offered,
         execute: (): Execution => {
-          const result = beginMajorCityAssault(state, unit.id, city.id, { actor: 'player', civId: actorId, bus: silentBus() });
-          return result.ok ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
+          const bus = silentBus();
+          const result = beginMajorCityAssault(state, unit.id, city.id, { actor: 'player', civId: actorId, bus });
+          // Counter-fire resolves an accepted attack. A successful advance is
+          // transient until the player chooses the city's disposition.
+          if (!result.ok) return result.reason === 'repelled-by-city-defense'
+            ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
+          const capture = resolveMajorCityCapture(result.state, city.id, actorId, 'occupy', state.turn, bus);
+          return { ok: true, state: capture.state };
         },
       };
     })),
@@ -348,7 +356,6 @@ export type CorpusFamilyTally = Map<string, { offered: number; withheld: number 
  * table never hides coverage the corpus has gained.
  */
 export const CORPUS_KNOWN_VACUOUS: Readonly<Record<string, string>> = {
-  'City assault / capture / bombard / hold siege': 'no corpus snapshot has an undefended enemy major city beside an attacker; the withheld side is still probed',
   'Transport load / unload': 'no corpus civilization builds a naval transport by round 160',
 };
 

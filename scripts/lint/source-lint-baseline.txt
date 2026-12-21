@@ -82,7 +82,7 @@ src/renderer/unit-map-presentation.ts	7EcMI4kFAbu_Lnia-w1zYb ANTxKuFEvLPiQv5GlFa
 src/renderer/unit-visual-resolver.ts	1Khbf-U4dfdcxu54EjoQ53 cpFQi4LRCqkN9Oyh33R-TX
 src/renderer/wonders/legendary-wonder-bespoke-assets.ts	IwQT2mYbkoI4tm3BdCXRWm
 src/storage/db.ts	bMHnXbsEWc1-Bt5RcwVmIv uvtrlSKGD3d-0Zwys7OP9X
-src/storage/migrations/steps/autonomy-network.ts	ATeKBvrieV13Z0HZ64JxQV EFsgO_MobX5hJ5OcV7lfDc QxGQoJg5gxZKevdCSGtbzR TK1kbmdIR4yKyG1nQsbj5L mpEvNvs1yL7t69kpW0D-He
+src/storage/migrations/steps/autonomy-network.ts	EFsgO_MobX5hJ5OcV7lfDc QxGQoJg5gxZKevdCSGtbzR mpEvNvs1yL7t69kpW0D-He
 src/storage/migrations/steps/bilateral-war.ts	2tuafaV1D73m-kBTJen7va NcuD9onfgw31F8OYi6k3Jw b5q9NtF2rKgr1hFacG2vRo d3b6tbVvV1waenger3I1py qLVaF7InxM_hZSPMRvUSbM
 src/storage/migrations/steps/bombardment.ts	GxbsQ5ZRfAVFkcYyKVkDa4
 src/storage/migrations/steps/cargo-reciprocity.ts	1GdnIGaiXvmUKcGPsqvfxW KOja5fzkjE34_j_Kx9FPmu SfpHN5Yqp4XQyLaqEPqkqG ndv4RoHsn39g7Z56PQG7a7 rwjApRz1EPjAfmp1nl7i2B sbtJH9ftOr95ZpDNXWJusF

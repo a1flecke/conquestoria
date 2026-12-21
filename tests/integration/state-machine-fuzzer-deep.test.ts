@@ -1,3 +1,4 @@
+import { airfieldAssault, checkCivilianRaid, graduatedCampaign } from '../helpers/corpus-transitions';
 import { fixtureValue } from '../helpers/fixture-value';
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
@@ -21,6 +22,7 @@ import { outpost, pillage, tileActionVariant } from '../helpers/corpus-tile-acti
 import { espionageVariant, missions, goPublic } from '../helpers/corpus-espionage';
 import {
   atWarVariant,
+  cityAssault,
   CORPUS_ACTION_FAMILIES,
   CORPUS_FAMILY_COVERAGE,
   corpusFamilyCoverageProblems,
@@ -33,11 +35,14 @@ import {
 // Offered/withheld counts of every action family, summed over the campaigns; judged once all of them have run.
 const familyTally: CorpusFamilyTally = new Map();
 const sweptCampaigns = new Set<string>();
+const graduatedSeeds = new Set<string>();
 const cityFamilies = ['Governor assignment', 'Trade route assignment', 'Trade route owner controls'];
 
 afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
+  expect(familyTally.get(cityAssault.family + ': airfield')?.offered, 'airfield capture').toBeGreaterThan(0);
+  expect(graduatedSeeds.size, 'graduated save round trips').toBeGreaterThan(0);
   for (const key of [
     'Grand Contest donation', ...['rally', 'last-stand', 'seize', 'breach'].map(a => 'Great General abilities: ' + a),
     'Air strike', ...['recon', 'patrol', 'intercept', 'rebase'].map(a => airSupport.family + ': ' + a),
@@ -107,7 +112,24 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       assertSimulationEquivalent(state, loaded, context);
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
+      if (round === 25 || round === 80 || round === 160) {
+        const siege = airfieldAssault(state);
+        if (siege) {
+          assertGameStateInvariants(siege, context + ' (airfield)');
+          expect(runCorpusActionFamilies(siege, context + ' (airfield)', familyTally, [cityAssault])).toEqual([]);
+        }
+      }
       if (round === 160) {
+        checkCivilianRaid(state, context);
+        if (scenario.enabled) {
+          const graduated = graduatedCampaign(state);
+          if (graduated) {
+            assertGameStateInvariants(graduated, context + ' (graduation)');
+            const restored = normalizeLoadedState(JSON.parse(JSON.stringify(graduated)));
+            assertSimulationEquivalent(graduated, restored, context + ' (graduated save)');
+            graduatedSeeds.add(scenario.seed);
+          }
+        }
         const aircraft = aircraftVariant(state);
         assertGameStateInvariants(aircraft, context + ' (aircraft)');
         expect(runCorpusActionFamilies(aircraft, context + ' (aircraft)', familyTally, [airStrike, airSupport])).toEqual([]);
