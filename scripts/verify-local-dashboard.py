@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import re
 import secrets
+import socket
 import subprocess
 import sys
 from urllib.parse import parse_qs, urlparse
@@ -151,6 +152,58 @@ def detect_tailscale_ip():
     return fallback
 
 
+def detect_tailscale_magic_dns():
+    """Return the host's Tailscale MagicDNS FQDN (*.ts.net) without calling tailscale CLI, or None."""
+    ts_domain = None
+    try:
+        dns_out = subprocess.check_output(['scutil', '--dns'], text=True, stderr=subprocess.DEVNULL, timeout=3)
+        m = re.search(r'\b(?:search domain\[\d+\]|domain)\s*:\s*([a-zA-Z0-9-]+\.ts\.net)\.?\b', dns_out)
+        if m:
+            ts_domain = m.group(1).lower()
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+    if not ts_domain:
+        try:
+            resolv = Path('/etc/resolv.conf').read_text(encoding='utf-8')
+            m = re.search(r'\b([a-zA-Z0-9-]+\.ts\.net)\b', resolv)
+            if m:
+                ts_domain = m.group(1).lower()
+        except OSError:
+            pass
+
+    if not ts_domain:
+        return None
+
+    host_label = None
+    try:
+        raw = subprocess.check_output(['scutil', '--get', 'LocalHostName'], text=True, stderr=subprocess.DEVNULL, timeout=3).strip()
+        if raw:
+            host_label = raw.lower()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if not host_label:
+        host_label = socket.gethostname().split('.', 1)[0].lower()
+
+    if not host_label:
+        return None
+
+    candidate = f'{host_label}.{ts_domain}'
+    cgnat = ipaddress.ip_network('100.64.0.0/10')
+    try:
+        resolved = ipaddress.ip_address(socket.gethostbyname(candidate))
+        if resolved in cgnat:
+            return candidate
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def detect_tailscale_host():
+    """Prefer Tailscale MagicDNS (*.ts.net); fall back to Tailscale 100.64.0.0/10 IP."""
+    return detect_tailscale_magic_dns() or detect_tailscale_ip()
+
+
 def create_server(*, host='127.0.0.1', port=4783, token=None, repo_root=None,
                   admission_root=ADMISSION_ROOT, lease_scope_dir=None):
     csrf = token or secrets.token_urlsafe(24)
@@ -185,8 +238,8 @@ def main(argv=None):
     actual_port = server.server_address[1]
     if parsed.host in ('0.0.0.0', '::'):
         local_url = f'http://127.0.0.1:{actual_port}'
-        ts_ip = detect_tailscale_ip()
-        extra = f' | Tailscale: http://{ts_ip}:{actual_port}' if ts_ip else ''
+        ts_host = detect_tailscale_host()
+        extra = f' | Tailscale: http://{ts_host}:{actual_port}' if ts_host else ''
         print(f'Conquestoria Verification Monitor running at {local_url}{extra} (Ctrl-C to stop)', flush=True)
     else:
         local_url = f'http://{parsed.host}:{actual_port}'
