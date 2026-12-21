@@ -358,27 +358,8 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     expect(defsOf(/function getRoadMovementDiscount\(/)).toEqual([]);
   });
 
-  it('the low-level position movers are a guarded primitive: defined once, importable only by the executor and the named world-actor exemptions', () => {
-    expect(read('unit-low-level-move.ts')).toMatch(/export function moveUnitWithZoneOfControl\(/);
-    expect(read('unit-low-level-move.ts')).toMatch(/export function moveUnit\(/);
-    function walkSrc(dir: string): string[] {
-      return readdirSync(dir, { withFileTypes: true }).flatMap(e => {
-        const full = resolve(dir, e.name);
-        return e.isDirectory() ? walkSrc(full) : /\.tsx?$/.test(e.name) ? [full] : [];
-      });
-    }
-    const srcRoot = resolve(__dirname, '../../src');
-    const importers = walkSrc(srcRoot)
-      .filter(file => /from\s+['"](?:@\/systems\/|\.\/)unit-low-level-move['"]/.test(readFileSync(file, 'utf8')))
-      .map(file => file.slice(srcRoot.length + 1))
-      .sort();
-    // The canonical executor, plus the ocean-only world-actor call site carrying
-    // a `movement-contract-exempt` marker (see .claude/rules/movement-actions.md).
-    expect(importers).toEqual([
-      'systems/pirate-behavior.ts',
-      'systems/unit-movement-system.ts',
-    ]);
-  });
+  // The only-imported-by guard on unit-low-level-move is enforced declaratively in
+  // architecture/module-rules.mjs (unit-low-level-move-only-imported-by-executors, #1981).
 });
 
 describe('#1012 — crisis-system decomposition boundaries', () => {
@@ -401,108 +382,13 @@ describe('#1012 — crisis-system decomposition boundaries', () => {
   });
 });
 
-describe('#990 — event-chain engine boundaries', () => {
-  const sys = resolve(__dirname, '../../src/systems');
-  const read = (name: string) => readFileSync(resolve(sys, name), 'utf8');
-
-  function localImportsOf(file: string): string[] {
-    const src = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    return [...src.matchAll(/from\s+'\.\/([^']+)'/g)].map(m => fixtureValue(m[1]));
-  }
-
-  function namedImportsFrom(file: string, specifier: string): string[] {
-    const src = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const names: string[] = [];
-    const re = new RegExp(`import\\s+(?:type\\s+)?\\{([^}]*)\\}\\s+from\\s+'${escaped}'`, 'g');
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(src))) names.push(...fixtureValue(m[1]).split(',').map(s => s.trim()).filter(Boolean));
-    return names;
-  }
-
-  const EVENT_CHAIN_MODULES = [
-    'event-chain-definitions',
-    'event-chain-scheduling',
-    'event-chain-progression',
-    'event-chain-lifecycle',
-    'event-chain-choices',
-    'event-chain-presentation',
-  ];
-
-  it('staged-lifecycle-engine.ts is domain-free: no crisis-* or event-chain-* import', () => {
-    const imports = localImportsOf('staged-lifecycle-engine.ts');
-    for (const m of [...EVENT_CHAIN_MODULES, 'crisis-scheduling', 'crisis-effects', 'crisis-progression', 'crisis-lifecycle', 'crisis-interventions']) {
-      expect(imports, `staged-lifecycle-engine must not import ${m}`).not.toContain(m);
-    }
-  });
-
-  it('both crisis-lifecycle.ts and event-chain-lifecycle.ts consume the one shared engine', () => {
-    expect(localImportsOf('crisis-lifecycle.ts')).toContain('staged-lifecycle-engine');
-    expect(localImportsOf('event-chain-lifecycle.ts')).toContain('staged-lifecycle-engine');
-  });
-
-  it('event-chain-lifecycle.ts reaches chain-kind policy through exactly one seam', () => {
-    const imports = localImportsOf('event-chain-lifecycle.ts');
-    expect(imports).not.toContain('event-chain-scheduling');
-    expect(imports).not.toContain('event-chain-choices');
-    expect(imports).not.toContain('event-chain-definitions');
-    expect(imports).toContain('event-chain-progression');
-    expect(namedImportsFrom('event-chain-lifecycle.ts', './event-chain-progression')).toEqual(['tickEventChainByKind']);
-  });
-
-  it('event-chain-definitions.ts and event-chain-presentation.ts depend on no turn-orchestration module', () => {
-    for (const file of ['event-chain-definitions.ts', 'event-chain-presentation.ts']) {
-      const imports = localImportsOf(file);
-      for (const m of ['event-chain-scheduling', 'event-chain-progression', 'event-chain-lifecycle', 'event-chain-choices']) {
-        expect(imports, `${file} must not import ${m}`).not.toContain(m);
-      }
-    }
-  });
-
-  it('the event-chain-* modules (plus the shared engine and crisis-*) form an acyclic import graph', () => {
-    const nodes = [...EVENT_CHAIN_MODULES, 'staged-lifecycle-engine', 'crisis-scheduling', 'crisis-effects', 'crisis-progression', 'crisis-lifecycle', 'crisis-interventions'];
-    const graph = new Map(nodes.map(n => [n, localImportsOf(`${n}.ts`).filter(s => nodes.includes(s))]));
-    const state = new Map<string, 'visiting' | 'done'>();
-    const stack: string[] = [];
-    const cycles: string[] = [];
-    const visit = (n: string) => {
-      if (state.get(n) === 'done') return;
-      if (state.get(n) === 'visiting') { cycles.push([...stack.slice(stack.indexOf(n)), n].join(' → ')); return; }
-      state.set(n, 'visiting');
-      stack.push(n);
-      for (const dep of graph.get(n) ?? []) visit(dep);
-      stack.pop();
-      state.set(n, 'done');
-    };
-    for (const n of nodes) visit(n);
-    expect(cycles, cycles.join('\n')).toEqual([]);
-  });
-
-  it('no UI/renderer file imports an event-chain engine module directly (presentation.ts is the sanctioned UI-facing surface)', () => {
-    function walk(dir: string): string[] {
-      return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-        const full = resolve(dir, entry.name);
-        if (entry.isDirectory()) return walk(full);
-        return /\.tsx?$/.test(entry.name) ? [full] : [];
-      });
-    }
-    const ENGINE_MODULES = EVENT_CHAIN_MODULES.filter(m => m !== 'event-chain-presentation');
-    const offenders: string[] = [];
-    for (const dir of ['src/ui', 'src/renderer']) {
-      for (const file of walk(resolve(__dirname, '../..', dir))) {
-        const source = readFileSync(file, 'utf8');
-        for (const m of ENGINE_MODULES) {
-          if (new RegExp(`from '(@/systems/${m}|\\./${m})'`).test(source)) {
-            offenders.push(`${file}: imports ${m} directly`);
-          }
-        }
-      }
-    }
-    expect(offenders, offenders.join('\n')).toEqual([]);
-  });
-});
+// #990 event-chain engine boundaries (domain-free staged-lifecycle-engine, acyclic graph,
+// leaf constraints, no UI/renderer engine imports) live in architecture/module-rules.mjs, and
+// event-chain-lifecycle's single dispatch seam lives in tests/app/architecture/rules.ts (#1981).
 
 describe('#993 — big-moment queue engine boundaries', () => {
+  // Forbidden-import rules (big-moment-queue-is-domain-free and
+  // turn-flow-does-not-bypass-ceremony-for-victory) live in architecture/module-rules.mjs (#1981).
   const root = resolve(__dirname, '../..');
   function read(relPath: string): string {
     return readFileSync(resolve(root, relPath), 'utf8');
@@ -511,22 +397,6 @@ describe('#993 — big-moment queue engine boundaries', () => {
     const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`from\\s+'${escaped}'`).test(source);
   }
-
-  it('big-moment-queue.ts is domain-free: no wonder/legendary/event-chain/victory/coordinator import', () => {
-    const source = read('src/systems/big-moment-queue.ts');
-    for (const specifier of [
-      '@/app/controllers/wonder-discovery-queue',
-      '@/app/controllers/legendary-wonder-completion-queue',
-      '@/ui/event-chain-conclusion-ceremony',
-      '@/ui/victory-panel',
-      '@/systems/event-chain-presentation',
-      '@/systems/wonder-discovery-reveal',
-      '@/systems/legendary-wonder-completion-presentation',
-      '@/app/controllers/ceremony-coordinator',
-    ]) {
-      expect(importsModuleSpecifier(source, specifier), `big-moment-queue.ts must not import ${specifier}`).toBe(false);
-    }
-  });
 
   it('every queue the ceremony coordinator owns consumes the one shared engine', () => {
     for (const file of [
@@ -541,18 +411,7 @@ describe('#993 — big-moment queue engine boundaries', () => {
     }
   });
 
-  it('victory presentation is routed through the ceremony coordinator, not called directly', () => {
-    // #993 fixed a real overlay-stacking race by moving victory presentation
-    // behind the same isInteractionBlocked()-gated engine every other
-    // ceremony uses -- a direct showVictoryPanel() call from turn-flow-
-    // controller.ts would silently reintroduce it.
-    for (const path of ['src/app/controllers/turn-flow-controller.ts', 'src/app/controllers/turn-presentation.ts']) {
-      expect(
-        importsModuleSpecifier(read(path), '@/ui/victory-panel'),
-        `${path} must not import showVictoryPanel directly -- route through ceremonies.enqueueVictory instead`,
-      ).toBe(false);
-    }
-    // The routing itself lives in the presentation slice (#1243); pin that it is still the ceremony route.
+  it('turn-presentation routes victory through ceremonies.enqueueVictory', () => {
     expect(read('src/app/controllers/turn-presentation.ts')).toContain('ceremonies.enqueueVictory(');
   });
 });

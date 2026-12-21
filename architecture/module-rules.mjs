@@ -8,6 +8,17 @@ const CRISIS_MODULES = [
   `${S}/crisis-interventions`,
 ];
 
+const EVENT_CHAIN_MODULES = [
+  `${S}/event-chain-definitions`,
+  `${S}/event-chain-scheduling`,
+  `${S}/event-chain-progression`,
+  `${S}/event-chain-lifecycle`,
+  `${S}/event-chain-choices`,
+  `${S}/event-chain-presentation`,
+];
+
+const EVENT_CHAIN_ENGINE_MODULES = EVENT_CHAIN_MODULES.filter((m) => m !== `${S}/event-chain-presentation`);
+
 const FACTION_MODULES = [
   `${S}/faction-unrest-model`,
   `${S}/faction-federalism`,
@@ -388,5 +399,70 @@ export const MODULE_RULES = [
     target: [`${S}/start-site-selection`],
     importers: [`${S}/map-generator`, `${S}/start-placement-system`, `${S}/homeland-options`],
     why: 'Start placement has one selection (design 2026-11-25): separation is a constraint and the weakest start is maximised. The major-civilization placers and the homeland-choice alternates (Phase C, which the start outcome matrix also covers) own it; any other caller would be a placer outside the start-outcome matrix, which is how an Arctic-islet start shipped while five placers each had their own rules.',
+  },
+  // --- #1981 migrations out of tests/app/architecture-boundaries.test.ts ---
+  {
+    id: 'unit-low-level-move-only-imported-by-executors',
+    kind: 'only-imported-by',
+    target: `${S}/unit-low-level-move`,
+    importers: [`${S}/pirate-behavior`, `${S}/unit-movement-system`],
+    why: 'The low-level position movers are a guarded primitive: only the canonical movement executor and the documented ocean-only pirate exemption may import them (#1010, #1981).',
+  },
+  {
+    id: 'staged-lifecycle-engine-is-domain-free',
+    kind: 'forbidden-import',
+    from: `${S}/staged-lifecycle-engine`,
+    to: [...EVENT_CHAIN_MODULES, ...CRISIS_MODULES],
+    why: 'The shared staged lifecycle engine must remain domain-free so both crisis and event-chain lifecycles can share it without domain coupling (#990, #1981).',
+  },
+  {
+    id: 'event-chain-lifecycle-generic-loop',
+    kind: 'forbidden-import',
+    from: `${S}/event-chain-lifecycle`,
+    to: [`${S}/event-chain-scheduling`, `${S}/event-chain-choices`, `${S}/event-chain-definitions`],
+    why: 'event-chain-lifecycle reaches chain-kind policy only through the single tickEventChainByKind seam in event-chain-progression (#990, #1981).',
+  },
+  {
+    id: 'event-chain-leaves-not-orchestration',
+    kind: 'forbidden-import',
+    from: [`${S}/event-chain-definitions`, `${S}/event-chain-presentation`],
+    to: [`${S}/event-chain-scheduling`, `${S}/event-chain-progression`, `${S}/event-chain-lifecycle`, `${S}/event-chain-choices`],
+    why: 'Event-chain definitions and presentation stay leaf surfaces free of turn-orchestration modules (#990, #1981).',
+  },
+  {
+    id: 'event-chain-and-crisis-modules-acyclic',
+    kind: 'acyclic-group',
+    members: [...EVENT_CHAIN_MODULES, `${S}/staged-lifecycle-engine`, ...CRISIS_MODULES],
+    why: 'The event-chain, staged-lifecycle-engine, and crisis modules must form an acyclic import graph (#990, #1981).',
+  },
+  {
+    id: 'event-chain-engine-not-in-ui-or-renderer',
+    kind: 'forbidden-import',
+    from: ['src/ui/**', 'src/renderer/**'],
+    to: EVENT_CHAIN_ENGINE_MODULES,
+    why: 'UI and renderer consume event-chain-presentation, never internal event-chain engine modules (#990, #1981).',
+  },
+  {
+    id: 'big-moment-queue-is-domain-free',
+    kind: 'forbidden-import',
+    from: `${S}/big-moment-queue`,
+    to: [
+      'src/app/controllers/wonder-discovery-queue',
+      'src/app/controllers/legendary-wonder-completion-queue',
+      'src/app/controllers/ceremony-coordinator',
+      'src/ui/event-chain-conclusion-ceremony',
+      'src/ui/victory-panel',
+      `${S}/event-chain-presentation`,
+      `${S}/wonder-discovery-reveal`,
+      `${S}/legendary-wonder-completion-presentation`,
+    ],
+    why: 'big-moment-queue is a domain-free sequencing engine shared across all ceremony queues (#993, #1981).',
+  },
+  {
+    id: 'turn-flow-does-not-bypass-ceremony-for-victory',
+    kind: 'forbidden-import',
+    from: ['src/app/controllers/turn-flow-controller', 'src/app/controllers/turn-presentation'],
+    to: 'src/ui/victory-panel',
+    why: 'Victory presentation must route through ceremonies.enqueueVictory rather than importing showVictoryPanel directly (#993, #1981).',
   },
 ];
