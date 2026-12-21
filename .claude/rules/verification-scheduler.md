@@ -31,6 +31,11 @@ paths:
 
 Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rules-rationale/hooks-and-tooling.md`.
 
+## Unified Python Scheduler (#2166)
+- `verification_policy.py` + `verification_budget.py` (SQLite WAL) + `verification-supervisor.py` (process-tree owner + stall/runaway watchdog) are the single local admission authority (`INV-1`); `host-verification-lease.sh` bypasses legacy Layer 1 host slots when active.
+- 10-core / 28+ GiB Macs admit 3 `heavy` suites (`pool: 'threads'`, 3–4 workers, 4-way local hook shards), 1 `long` 1-core diagnostic (`ai-long`/`perf`), and a 2-unit interactive reserve (`P0..P3` + `#2181` aging + unbounded batch waits `INV-2`).
+- Telemetry: `./scripts/dev.sh verify-metrics` (`verification_metrics.py`, including `proof_reused`) and `mise run verify:ui:{start,stop,status}` (`verify-local-dashboard.sh`).
+
 ## Host verification lease (#892)
 - `host-verification-lease.sh` (library) and `run-under-host-lease.sh` (CLI) give one host-wide publication mutex,
   held by `verify-pr.sh` (the push gate uses capacity only). Focused runs, watch mode and CI never acquire it.
@@ -73,25 +78,9 @@ Split out of `hooks-and-tooling.md` (#2005). Why, and the long forms: `docs/rule
   backoff (#1166), resolved against the shared root.
 
 ## Capacity lanes, collision locks, and proof reuse (#1166)
-
-Tables: the rationale doc ("Concurrent local verification"). Design:
-`docs/superpowers/specs/2026-09-27-issue-1166-verification-scheduler-design.md`; benchmark:
-`docs/verification-scheduler-benchmark.md`.
-
-- `verify:pr` builds first (exclusive build slot), then takes the publication lease and foreground slot for durable
-  tests. Push uses foreground without the lease. Standalone durable, `test`, `test:regular`, `test:intensive-simulations`
-  and ai-long (per attempt) use background. CI skips both. See `verification-routes.md`.
-- Lanes: `HOST_VERIFICATION_FOREGROUND_BUDGET` and `HOST_VERIFICATION_BACKGROUND_BUDGET` (the deprecated alias is
-  `HOST_VERIFICATION_LEASE_BUDGET`); neither borrows from the other. `HVL_CAPACITY_LANE=foreground` is consumed by the
-  acquisition (descendants default to background), an invalid value fails, and only `verify-before-push.sh` and
-  `verify-pr.sh` set it.
-- **Proof reuse:** `verify-pr.sh` writes `capabilities=build,test:full` only for a passing run on a tree clean before and
-  after with an unmoved `HEAD`; `read-verification-proof.sh` accepts it only for the same worktree, `HEAD` and a clean
-  tree. Stronger proof satisfies weaker; stale, dirty, failed or unknown proof never skips. Only the `--regular` gate
-  consumes proofs (`VERIFY_REUSE_PROOF=0` opts out).
-- **Time:** `VERIFY_PR_MAX_SECONDS` is a latency target that warns; `VERIFY_PR_HARD_MAX_SECONDS` is the runaway ceiling
-  that fails. Phase ceilings are runaway guards (raise one for a single run on a loaded host); hangs are the
-  watchdog's. The push gate fails closed at the hook's `VERIFY_DEADLINE_EPOCH`: a timed-out hook passes the push.
+- Rationale & design: `docs/rules-rationale/hooks-and-tooling.md`, `docs/superpowers/specs/2026-09-27-issue-1166-verification-scheduler-design.md`, and `verification-routes.md`.
+- **Proof reuse:** `verify-pr.sh` writes `capabilities=build,test:full` only for a passing clean-HEAD run; `read-verification-proof.sh` accepts it only for the same worktree, `HEAD` and clean tree. Only `--regular` consumes proofs (`VERIFY_REUSE_PROOF=0` opts out), recording `proof_reused` in `jobs.db`.
+- **Time:** `VERIFY_PR_MAX_SECONDS` warns; `VERIFY_PR_HARD_MAX_SECONDS` fails. Phase ceilings guard runaways; hangs belong to the stall watchdog. Push fails closed at `VERIFY_DEADLINE_EPOCH`.
 
 ## PID-liveness checks must not trust `kill -0` alone across a privilege boundary (#1133 MR8)
 - Use `hvl_pid_is_live` (falls back to `ps -p`, since `EPERM` means alive), never a raw `kill -0`, for a reclaim,
@@ -114,14 +103,6 @@ Tables: the rationale doc ("Concurrent local verification"). Design:
   (`run-with-timeout.test.sh`).
 
 ## Launching and stopping runs on a shared host
-
-- **Never select a process by name or process group** (`pkill`, `killall`, `kill $(pgrep …)`, `… | xargs kill`,
-  `kill -- -PGID`): that kills other agents' runs. Stop only a numeric pid you started
-  (`block-pattern-kill.sh`).
-- **Launch with `yarn verify:launch <scope>`** (`full`, `ai-long`, `ai-playability`, `perf`): it reuses a passing
-  durable result for this exact clean `HEAD` (`--force` re-runs), and refuses a duplicate scope, more than
-  `--max-mine` runs, or a dirty tree without `--allow-dirty`. Never edit files while a run is in progress.
-- **Stop with `yarn verify:stop <scope>… | --all`:** only runs recorded in this worktree, with a live pid and that
-  scope's supervisor command; escalation stays within the recorded job tree. Other agents' rows in
-  `yarn verify:local:status` are never yours to stop. Never add name-based or process-group signalling to either
-  script (`launch-local-verification.test.sh`, `stop-local-verification.test.sh`).
+- **Never kill by name or process group** (`pkill`, `killall`, `kill $(pgrep …)`, `kill -- -PGID`); stop only a numeric pid you started (`block-pattern-kill.sh`).
+- **Launch:** `yarn verify:launch <scope>` (`full`, `ai-long`, `ai-playability`, `perf`) reuses clean-HEAD passes (`--force` re-runs) and refuses duplicates or dirty trees (`launch-local-verification.test.sh`).
+- **Stop:** `yarn verify:stop <scope>… | --all` signals only this worktree's recorded job tree (`stop-local-verification.test.sh`).

@@ -200,10 +200,14 @@ run_phase() {
 if [ "$TEST_SCOPE" = regular ] && [ "$USE_MISE" -eq 1 ] && [ -z "${CI:-}" ] \
   && [ "${VERIFY_REUSE_PROOF:-1}" != 0 ]; then
   if proof_summary="$(sh "$REPO_ROOT/scripts/read-verification-proof.sh" build test:regular 2>/dev/null)"; then
+    proof_head="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || true)"
     if printf '%s\n' "$proof_summary" | grep -Fq 'by verify:pr evidence'; then
-      echo "Pre-push verification: reusing verify:pr proof (build + full suite) for $(git -C "$REPO_ROOT" rev-parse HEAD); skipping the redundant regular suite and build."
+      echo "Pre-push verification: reusing verify:pr proof (build + full suite) for $proof_head; skipping the redundant regular suite and build."
     else
-      echo "Pre-push verification: reusing clean-HEAD composable proof (build + full suite) for $(git -C "$REPO_ROOT" rev-parse HEAD); skipping the redundant regular suite and build."
+      echo "Pre-push verification: reusing clean-HEAD composable proof (build + full suite) for $proof_head; skipping the redundant regular suite and build."
+    fi
+    if [ -z "${HOST_VERIFICATION_LEASE_ROOT:-}" ] && [ -f "$REPO_ROOT/scripts/verification_budget.py" ]; then
+      python3 -B "$REPO_ROOT/scripts/verification_budget.py" --proof-reused pre-push regular "$proof_head" 2>/dev/null || true
     fi
     exit 0
   fi
