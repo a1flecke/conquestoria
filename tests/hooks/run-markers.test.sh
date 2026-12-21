@@ -105,5 +105,46 @@ for _ in $(seq 1 20); do alive "$stray" || break; sleep 0.1; done
 alive "$stray" && { echo "FAIL 5: the reparented $stray outlived the cancelled run"; fail=1; }
 [ -z "$(ls "$runs" 2>/dev/null)" ] || { echo "FAIL 5: the cancelled run's record was kept"; ls "$runs"; fail=1; }
 
+# --- 6. a run being created is never pruned by another run starting (CI saw the starting run die silently) ---------
+# A fake git holds run_marker_begin between creating its run directory and writing its owner record, until a release
+# file appears; another run's prune runs in that window. It used to delete the half-made record, and the starting run's
+# `exec 7>>marker` then killed its shell before the job ran.
+fake_bin="$tmp/slow-git-bin"
+mkdir -p "$fake_bin"
+real_git="$(command -v git)"
+cat > "$fake_bin/git" <<EOF
+#!/bin/sh
+case "\$*" in
+  "rev-parse --abbrev-ref HEAD")
+    while [ ! -e "$tmp/release-begin" ] && [ -d "$tmp" ]; do sleep 0.05; done ;;
+esac
+exec "$real_git" "\$@"
+EOF
+chmod +x "$fake_bin/git"
+(cd "$ROOT" && PATH="$fake_bin:$PATH" exec sh scripts/run-under-host-lease.sh starting -- sh -c 'echo job-ran') \
+  > "$tmp/run6.log" 2>&1 &
+sup=$!
+for _ in $(seq 1 100); do [ -n "$(ls -A "$runs" 2>/dev/null)" ] && break; sleep 0.05; done
+[ -n "$(ls -A "$runs" 2>/dev/null)" ] || { echo "FAIL 6: the starting run never created its record"; cat "$tmp/run6.log"; fail=1; }
+[ -z "$(ls "$runs" 2>/dev/null)" ] ||
+  { echo "FAIL 6: a record was published before its owner was written"; ls -A "$runs"; fail=1; }
+sh -c ". '$ROOT/scripts/host-verification-lease.sh'; run_marker_prune '$runs'"
+: > "$tmp/release-begin"
+wait "$sup"
+rc=$?
+[ "$rc" = 0 ] || { echo "FAIL 6: the starting run exited $rc after another run pruned"; cat "$tmp/run6.log"; fail=1; }
+grep -q job-ran "$tmp/run6.log" || { echo "FAIL 6: the starting run's job never ran"; cat "$tmp/run6.log"; fail=1; }
+[ -z "$(ls -A "$runs" 2>/dev/null)" ] || { echo "FAIL 6: the run left a record"; ls -A "$runs"; fail=1; }
+
+# --- 7. a staging record whose creator died is pruned; one whose creator lives is kept ------------------------------
+sh -c 'exit 0' &
+dead_pid=$!
+wait "$dead_pid"
+mkdir -p "$runs/.creating.$dead_pid-1-1" "$runs/.creating.$$-1-1"
+sh -c ". '$ROOT/scripts/host-verification-lease.sh'; run_marker_prune '$runs'"
+[ ! -d "$runs/.creating.$dead_pid-1-1" ] || { echo "FAIL 7: a dead creator's staging record was kept"; fail=1; }
+[ -d "$runs/.creating.$$-1-1" ] || { echo "FAIL 7: a live creator's staging record was pruned"; fail=1; }
+rm -rf "$runs/.creating.$$-1-1"
+
 [ "$fail" = 0 ] && echo "all run-marker scenarios passed"
 exit "$fail"
