@@ -31,8 +31,8 @@ export default {
     'src/storage/migrations/pipeline.ts',
   ],
   vitest: {
-    configFile: 'vite.config.ts',
-    related: true,
+    configFile: 'vitest.mutation-pilot.config.ts',
+    related: false,
   },
   reporters: ['clear-text', 'json'],
   jsonReporter: {
