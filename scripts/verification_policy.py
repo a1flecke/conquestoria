@@ -13,6 +13,7 @@ COST = {
     'browser': (3, 4096, 'browser', 1),
     'hooks': (2, 3072, 'heavy', 1),
     'heavy': (4, 5120, 'heavy', 2),
+    'long': (1, 2048, 'long', 1),
 }
 INTERACTIVE = frozenset({'edit', 'focused', 'types'})
 HEAVY_KINDS = frozenset({'heavy', 'hooks'})
@@ -28,13 +29,20 @@ DEFAULT_STARVATION_SECONDS = 1800
 def hardware_budget(cores, gib):
     """Derive (cpu_budget, ram_budget_mib, heavy_slots, interactive_reserve) from host hardware.
 
-    On >=8-core / >=24 GiB machines (e.g. 10-core / 32 GiB Mac), allow 2 concurrent
-    heavy suites (3 CPU units each = 6 CPU) while keeping 2 CPU units reserved for
-    interactive work and 2 cores free for OS/agents. Smaller hosts keep the 1-slot
-    legacy budget (6 CPU, 12 GiB).
+    - >=10-core / >=28 GiB (e.g. 10-core / 32 GiB Mac): allow 3 concurrent heavy suites
+      (3 CPU units each = 9) + 1 long 1-core diagnostic (1 CPU) = 10 background units,
+      plus 2 interactive reserve = 12 total units. Real measured CPU per heavy suite is
+      ~2.5 cores, so 3 concurrent heavy suites + 1 long diagnostic reach ~70-85% host
+      utilization while keeping memory well inside 24 GiB.
+    - >=8-core / >=24 GiB: allow 2 concurrent heavy suites + 1 long diagnostic + 2 interactive.
+    - Smaller hosts keep the 1-slot legacy budget (6 CPU, 12 GiB).
     """
+    if cores >= 10 and gib >= 28:
+        cpu_budget = max(12, cores + 2)
+        ram_budget = min(24576, int(gib * 1024 * 0.75))
+        return cpu_budget, ram_budget, 3, 2
     if cores >= 8 and gib >= 24:
-        cpu_budget = max(6, cores - 2)
+        cpu_budget = max(8, cores)
         ram_budget = min(24576, int(gib * 1024 * 0.70))
         return cpu_budget, ram_budget, 2, 2
     return DEFAULT_CPU, DEFAULT_RAM, 1, 2

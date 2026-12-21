@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert budget.worker_limit(db, ticket, 'heavy', full, '') == 4
         assert budget.worker_limit(db, ticket, 'heavy', regular, '') == 4
         hooks = ['bash', 'tests/hooks/run.sh', '--local-shards']
-        assert budget.local_command(db, ticket, 'heavy', hooks) == hooks + ['3']
+        assert budget.local_command(db, ticket, 'heavy', hooks) == hooks + ['4']
         assert budget.local_command(db, ticket, 'hooks', hooks) == hooks
         assert budget.local_command(db, ticket, 'heavy', hooks[:2]) == hooks[:2]
         assert budget.worker_limit(db, ticket, 'heavy', full, '1') == 1
@@ -66,21 +66,44 @@ with tempfile.TemporaryDirectory() as tmp:
         assert budget.worker_limit(db, ticket, 'heavy', full + ['tests'], '') == 3
         assert budget.worker_limit(db, ticket, 'heavy', ['bash', 'tests/hooks/run.sh'], '') == 3
         assert budget.worker_limit(db, ticket, 'focused', full, '') == 1
-        # A second heavy job is admitted concurrently (2 heavy slots) and drops workers to 3 each.
+        # #2166 Phase 2: 10-core/32 GiB Mac admits 3 concurrent heavy jobs + 1 long 1-core job!
         second_heavy = enqueue(db, 'heavy')
         assert budget.worker_limit(db, ticket, 'heavy', full, '') == 3
-        assert admit(db, second_heavy, 'normal'), '10-core/32 GiB Mac admits 2 concurrent heavy jobs'
-        assert budget.local_command(db, ticket, 'heavy', hooks) == hooks
+        assert admit(db, second_heavy, 'normal'), '10-core/32 GiB Mac admits 2nd concurrent heavy job'
+        assert budget.local_command(db, ticket, 'heavy', hooks) == hooks + ['3']
         assert budget.worker_limit(db, ticket, 'heavy', full, '') == 3
         third_heavy = enqueue(db, 'heavy')
-        assert not admit(db, third_heavy, 'normal'), '3rd heavy job must wait (max 2 heavy slots)'
+        assert admit(db, third_heavy, 'normal'), '10-core/32 GiB Mac admits 3rd concurrent heavy job'
+        fourth_heavy = enqueue(db, 'heavy')
+        assert not admit(db, fourth_heavy, 'normal'), '4th heavy job must wait (max 3 heavy slots)'
+        # A 1-core `long` diagnostic (ai-long / perf) runs concurrently alongside all 3 heavy suites
+        # without consuming a heavy slot, and serializes against a 2nd `long` job.
+        long_job = enqueue(db, 'long')
+        assert admit(db, long_job, 'normal'), '1-core long job must fit alongside 3 heavy suites'
+        second_long = enqueue(db, 'long')
+        assert not admit(db, second_long, 'normal'), '2nd long job must serialize on exclusive long resource'
+        # Interactive edit still fits via the 2-unit interactive reserve alongside 3 heavy + 1 long.
+        edit_job = enqueue(db, 'edit')
+        assert admit(db, edit_job, 'normal'), 'interactive edit must fit via interactive reserve'
+        release(db, edit_job)
+        release(db, second_long)
+        release(db, long_job)
+        release(db, fourth_heavy)
         release(db, third_heavy)
         release(db, second_heavy)
-        # Sustained 5-min load >= 1.2 * cores drops solo scaling back to contended 3-worker cap.
-        load.return_value = (15, 13, 8)
+        # Sustained 5-min load >= 1.5 * cores drops contended hook shards back to 2-way.
+        load.return_value = (18, 16, 8)
         assert budget.local_command(db, ticket, 'heavy', hooks) == hooks
         assert budget.worker_limit(db, ticket, 'heavy', full, '') == 3
         load.return_value = (3, 3, 3)
+        # 8-core / 24 GiB host keeps 2 heavy slots (3rd waits).
+        capacity.return_value = (8, 24, 1)
+        s2 = enqueue(db, 'heavy')
+        assert admit(db, s2, 'normal')
+        s3 = enqueue(db, 'heavy')
+        assert not admit(db, s3, 'normal')
+        release(db, s3)
+        release(db, s2)
         for sample_capacity in [(4, 32, 1), (10, 16, 1), (0, 0, 0)]:
             capacity.return_value = sample_capacity
             assert budget.local_command(db, ticket, 'heavy', hooks) == hooks
@@ -233,8 +256,10 @@ while not (root / 'release').exists():
 """
     group = []
     db = connect(Path(tmp))
+    expected_active = budget.current_budget()[0]
+    n_jobs = max(10, expected_active + 2)
     try:
-        for _ in range(10):
+        for _ in range(n_jobs):
             read, write = os.pipe()
             try:
                 owner = subprocess.Popen([sys.executable, '-B', '-c', code, str(scripts), tmp,
@@ -244,13 +269,12 @@ while not (root / 'release').exists():
                 group.append((owner, read))
             finally:
                 os.close(write)
-        expected_active = budget.current_budget()[0]
         deadline = time.monotonic() + 8
         while True:
             rows = db.execute('SELECT pid,started,owned FROM jobs').fetchall()
             active = [r for r in rows if r['started']]
             assert len(active) <= expected_active and time.monotonic() < deadline
-            if len(rows) == 10 and len(active) == expected_active and all(r['owned'] != '{}' for r in active):
+            if len(rows) == n_jobs and len(active) == expected_active and all(r['owned'] != '{}' for r in active):
                 break
             time.sleep(0.03)
         victim = next(p for p, _ in group if p.pid == active[0]['pid'])
@@ -262,10 +286,10 @@ while not (root / 'release').exists():
             proc.wait(timeout=10)
             with os.fdopen(read, 'rb') as result:
                 assert result.read() == b'complete'
-    assert sorted(p.returncode for p, _ in group) == [0]*9 + [143]
+    assert sorted(p.returncode for p, _ in group) == [0]*(n_jobs - 1) + [143]
     assert db.execute('SELECT count(*) FROM jobs').fetchone()[0] == 0
     rows = db.execute('SELECT * FROM history ORDER BY wait_ms').fetchall()
-    assert len(rows) == 10 and all(r['survivors'] == 0 for r in rows)
+    assert len(rows) == n_jobs and all(r['survivors'] == 0 for r in rows)
     print(f"10 clients, 6 active, 4 queued, one interrupted, no survivors. "
           f"Queue p50 {rows[4]['wait_ms']}ms p90 {rows[8]['wait_ms']}ms")
     db.close()
@@ -444,7 +468,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert admit(pdb, next_job, 'normal'), 'expired quarantine row must be evicted'
         release(pdb, next_job)
     # #2166: skip_tickets breaks cross-version head-of-line livelock after yield_grace.
-    with patch.object(budget, 'mac_capacity', return_value=(10, 32, 1)):
+    with patch.object(budget, 'mac_capacity', return_value=(8, 24, 1)):
         h1 = enqueue(pdb, 'heavy', priority=3)
         assert admit(pdb, h1, 'normal')
         h2_old = enqueue(pdb, 'heavy', priority=0)

@@ -30,6 +30,7 @@ STALL_CHECK_INTERVAL_SECONDS = 15.0
 # (VERIFY_DEADLINE_EPOCH / VERIFICATION_WAIT_DEADLINE_EPOCH) still fail closed.
 WAIT_TIMEOUT_BY_KIND = {
     'heavy': None,
+    'long': None,
     'browser': None,
     'hooks': None,
     'build': None,

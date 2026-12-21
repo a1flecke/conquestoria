@@ -63,6 +63,8 @@ def job_priority(kind, env=None, command=None):
         return 0
     if kind in INTERACTIVE:
         return 1
+    if kind == 'long':
+        return 3
     caller = source.get(CALLER_ENV, '')
     suite = source.get('VERIFICATION_HISTORY_SUITE', '')
     cmd_tokens = set(command or ())
@@ -118,8 +120,12 @@ def quiet_mac(db, ticket):
 
 def local_command(db, ticket, kind, command):
     # Recheck at hook launch. A lengthy Vitest phase may have changed host load.
-    if kind == 'heavy' and command == ['bash', 'tests/hooks/run.sh', '--local-shards'] and quiet_mac(db, ticket):
-        return [*command, '3']
+    if kind == 'heavy' and command == ['bash', 'tests/hooks/run.sh', '--local-shards']:
+        if quiet_mac(db, ticket):
+            return [*command, '4']
+        cores, gib, level = mac_capacity()
+        if cores >= 10 and gib >= 28 and level == 1 and os.getloadavg()[1] < 1.5 * cores:
+            return [*command, '3']
     return command
 
 

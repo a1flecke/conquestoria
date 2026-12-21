@@ -29,7 +29,7 @@ first_line="$(printf '%s' "$COMMAND" | head -1)"
 if printf '%s' "$first_line" | grep -qE '^[[:space:]]*cd[[:space:]]+'; then
   cd_path="$(printf '%s' "$first_line" | sed -E 's|^[[:space:]]*cd[[:space:]]+([^ ;&]+).*|\1|')"
   if [ -n "$cd_path" ] && [ -d "$cd_path" ]; then
-    PROJECT_DIR="$cd_path"
+    PROJECT_DIR="$(cd "$cd_path" && pwd -P)"
   fi
 fi
 

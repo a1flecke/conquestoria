@@ -51,19 +51,24 @@ cd "$CURRENT_ROOT"
 # Suite and build entry points also cover Yarn calls made inside verify:pr.
 if [ -z "${CI:-}${VERIFICATION_PARENT_TICKET:-}" ]; then
   kind=""
+  default_caller=""
   case "${1:-},${2:-}" in
-    node,*edit-check.mjs) kind=edit ;;
-    yarn,vitest|yarn,test:watch) kind=focused ;;
-    yarn,tsc) kind=types ;;
-    yarn,test:hooks) kind=hooks ;;
-    yarn,playwright|node,*capture-issue-*.mjs|node,*startup-payload/*.cjs) kind=browser ;;
+    node,*edit-check.mjs) kind=edit; default_caller=edit-check ;;
+    yarn,vitest|yarn,test:watch) kind=focused; default_caller=vitest ;;
+    yarn,tsc) kind=types; default_caller=typecheck ;;
+    yarn,test:hooks) kind=hooks; default_caller=hooks ;;
+    yarn,playwright|node,*capture-issue-*.mjs|node,*startup-payload/*.cjs) kind=browser; default_caller=playwright ;;
     node,*run-with-timeout.mjs)
       case "${4:-}" in
-        ai-playability) kind=focused ;;
-        ai-long-horizon|perf-report) kind=heavy ;;
+        ai-playability) kind=focused; default_caller=ai-playability ;;
+        ai-long-horizon) kind=long; default_caller=ai-long ;;
+        perf-report) kind=long; default_caller=perf-report ;;
       esac ;;
   esac
   if [ -n "$kind" ]; then
+    if [ -z "${VERIFICATION_CALLER:-}" ] && [ -n "$default_caller" ]; then
+      export VERIFICATION_CALLER="$default_caller"
+    fi
     run_without_local_git_env python3 -B scripts/verification-supervisor.py "$kind" mise exec -- "$@"
     exit $?
   fi

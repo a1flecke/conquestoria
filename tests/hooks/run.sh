@@ -19,7 +19,9 @@ HOOKS_DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ "${1:-}" = --local-shards ]; then
   [ -n "${VERIFICATION_PARENT_TICKET:-}" ] || { echo 'Local shards require supervision' >&2; exit 2; }
   count=2
-  if [ "${2:-}" = 3 ]; then count=3; fi
+  case "${2:-2}" in
+    2|3|4) count="${2:-2}" ;;
+  esac
   children=()
   for ((i=1; i<=count; i++)); do
     HOOK_TEST_SHARD="$i/$count" bash "$HOOKS_DIR/run.sh" &
