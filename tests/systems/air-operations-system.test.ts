@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { describe, expect, it } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -110,6 +111,12 @@ describe('air bases', () => {
     expect(canCompleteAirUnitProduction(full, 'city-1', 'biplane')).toEqual({ ok: false, reason: 'base-full' });
   });
 
+  it('refuses to assign a newly trained aircraft to a foreign city', () => {
+    const result = baseNewAirUnit(state, 'city-1', { ...biplane, id: 'enemy-air', owner: 'enemy', airBase: undefined });
+    expect(result).toMatchObject({ ok: false, reason: 'incompatible-base' });
+    expect(result.state === state).toBe(true);
+  });
+
   it('rebases a based aircraft to a compatible friendly base within ferry range', () => {
     const rebaseState = {
       ...state,
@@ -120,6 +127,9 @@ describe('air bases', () => {
       },
     } as unknown as GameState;
 
+    const acted = { ...rebaseState, units: { 'air-1': { ...biplane, hasActed: true } } };
+    expect(getLegalRebaseDestinations(acted, 'air-1')).toEqual([]);
+    expect(rebaseAircraft(acted, 'air-1', { kind: 'city', cityId: 'city-2' })).toMatchObject({ ok: false, reason: 'already-acted' });
     expect(getLegalRebaseDestinations(rebaseState, 'air-1')).toEqual([{ kind: 'city', cityId: 'city-2' }]);
     expect(rebaseAircraft(rebaseState, 'air-1', { kind: 'city', cityId: 'city-2' })).toMatchObject({
       ok: true,
@@ -373,9 +383,10 @@ describe('air bases', () => {
     ]);
   });
 
-  it('evacuates facility-loss aircraft to a compatible friendly base within ferry range', () => {
+  it.each([true, false])('evacuates aircraft after facility loss even when hasActed=%s', hasActed => {
     const lossState = {
       ...state,
+      units: { 'air-1': { ...biplane, hasActed } },
       map: { width: 10, height: 10, wrapsHorizontally: false },
       cities: {
         ...state.cities,
@@ -386,7 +397,9 @@ describe('air bases', () => {
     const result = resolveAirBaseLoss(lossState, { kind: 'city', cityId: 'city-1' }, { kind: 'facility-removed' });
 
     expect(result.outcomes).toEqual([{ aircraftId: 'air-1', outcome: 'evacuated' }]);
-    expect(result.state.units['air-1']).toMatchObject({ airBase: { kind: 'city', cityId: 'reserve' }, position: { q: 4, r: 2 } });
+    expect(result.state.units['air-1']).toMatchObject({ hasActed, airBase: { kind: 'city', cityId: 'reserve' }, position: { q: 4, r: 2 } });
+    assertAirBaseIntegrity(result.state);
+    assertCargoReciprocity(result.state);
   });
 
   it('uses a deterministic one-third capture transition for based aircraft', () => {

@@ -390,6 +390,28 @@ describe('MapInteractionController', () => {
         return { state, controller, ...harness };
       }
 
+      it.each(['recon', 'patrol', 'strike'] as const)('clears a stale %s tap without acting for the previous seat', mission => {
+        const { controller, session, selection, deps } = airStrikeFixture({ setup(state) {
+          fixtureValue(state.units.b1).type = mission === 'recon' ? 'recon_aircraft' : mission === 'patrol' ? 'maritime_patrol_aircraft' : 'bomber';
+        } });
+        selection.setPendingIntent({ kind: 'air-mission', unitId: 'b1', mission });
+        const next = { ...session.getState(), currentPlayer: 'ai-1' };
+        session.commit(next);
+        controller.handleHexTap({ q: 2, r: 0 });
+        expect(session.getState() === next).toBe(true);
+        expect(selection.getPendingIntent().kind).toBe('none');
+        expect(deps.showNotification).not.toHaveBeenCalled();
+      });
+
+      it('does not execute an old strike confirmation on a later turn', () => {
+        const { controller, session } = airStrikeFixture();
+        controller.handleHexTap({ q: 2, r: 0 });
+        const next = { ...session.getState(), turn: session.getState().turn + 1 };
+        session.commit(next);
+        document.querySelector<HTMLButtonElement>('#btn-attack-confirm')!.click();
+        expect(session.getState() === next).toBe(true);
+      });
+
       it('tapping a legal target shows the forecast and does not fly the strike', () => {
         const { controller, session, selection } = airStrikeFixture();
         const before = JSON.stringify(session.getState());

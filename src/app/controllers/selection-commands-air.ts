@@ -19,9 +19,14 @@ export function createAirCommands(
   _args: SelectionCommandArgs,
 ): Pick<SelectedUnitCommands, 'onStartIntercept' | 'getAirRebaseDestinations' | 'onRebaseAircraft' | 'onStartAirMission' | 'onCancelAirMission' | 'onStartParadrop' | 'onCancelParadrop' | 'onStartAirAssault' | 'onCancelAirAssault'> {
   const { session, selection, renderLoop } = deps;
+  const ownsAircraft = (uid: string) => {
+    const live = session.getState();
+    return live.units[uid]?.owner === live.currentPlayer;
+  };
 
   return {
     onStartIntercept: uid => {
+      if (!ownsAircraft(uid)) return;
       const result = startIntercept(session.getState(), uid);
       if (!result.ok) {
         deps.showNotification(AIR_MISSION_FAILURE_MESSAGES[result.reason], 'warning');
@@ -32,7 +37,7 @@ export function createAirCommands(
       core.selectUnit(uid);
       renderLoop.setHighlights(getInterceptCoverage(session.getState(), uid).map(coord => ({ coord, type: 'air-intercept' as const })));
     },
-    getAirRebaseDestinations: uid => getLegalRebaseDestinations(session.getState(), uid).map(base => {
+    getAirRebaseDestinations: uid => !ownsAircraft(uid) ? [] : getLegalRebaseDestinations(session.getState(), uid).map(base => {
       const position = base.kind === 'city' ? session.getState().cities[base.cityId]?.position : session.getState().units[base.unitId]?.position;
       const name = base.kind === 'city'
         ? session.getState().cities[base.cityId]?.name ?? base.cityId
@@ -40,6 +45,7 @@ export function createAirCommands(
       return { base, label: `${name} (${getAirBaseRoster(session.getState(), base).length}/${getAirBaseCapacity(session.getState(), base)})${position ? '' : ''}` };
     }),
     onRebaseAircraft: (uid, base) => {
+      if (!ownsAircraft(uid)) return;
       const result = rebaseAircraft(session.getState(), uid, base);
       if (!result.ok) {
         deps.showNotification(AIR_MISSION_FAILURE_MESSAGES[result.reason], 'warning');
@@ -50,6 +56,7 @@ export function createAirCommands(
       core.selectUnit(uid);
     },
     onStartAirMission: (uid, mission) => {
+      if (!ownsAircraft(uid)) return;
       selection.setPendingIntent({ kind: 'air-mission', unitId: uid, mission });
       const targets = getLegalAirMissionTargets(session.getState(), uid, mission);
       selection.setRanges([], []);
@@ -66,6 +73,7 @@ export function createAirCommands(
       deps.showNotification(noticeText, 'info');
     },
     onCancelAirMission: uid => {
+      if (!ownsAircraft(uid)) return;
       const intent = selection.getPendingIntent();
       if (intent.kind !== 'air-mission' || intent.unitId !== uid) return;
       selection.setPendingIntent({ kind: 'none' });
