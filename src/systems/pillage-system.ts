@@ -1,4 +1,4 @@
-import type { GameState, HexTile, ImprovementType } from '@/core/types';
+import type { GameState, HexTile, ImprovementType, Unit } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { IMPROVEMENT_BUILD_TURNS } from '@/systems/improvement-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -30,10 +30,7 @@ export function getPillageGoldReward(improvement: ImprovementType): number {
  * unit's own civ (covers enemy, unclaimed/null, and barbarian-owned tiles
  * uniformly) and has a finished improvement and/or a road. */
 export function canPillageTile(tile: HexTile | undefined, unitOwner: string): boolean {
-  if (!tile) return false;
-  if (tile.owner === unitOwner) return false;
-  const hasFinishedImprovement = tile.improvement !== 'none' && tile.improvementTurnsLeft === 0;
-  return hasFinishedImprovement || Boolean(tile.hasRoad);
+  return pillageTarget(tile, unitOwner).ok;
 }
 
 /**
@@ -57,6 +54,7 @@ export type PillageBlockerReason =
   | 'missing-unit'
   | 'no-strength'
   | 'already-acted'
+  | 'off-map'
   | 'missing-tile'
   | 'own-tile'
   | 'nothing-to-pillage';
@@ -66,10 +64,42 @@ export const PILLAGE_BLOCKER_MESSAGES: Record<PillageBlockerReason, string> = {
   'missing-unit': 'That unit no longer exists.',
   'no-strength': 'Only units that can fight can pillage.',
   'already-acted': 'This unit has already acted this turn.',
+  'off-map': 'Cargo and based aircraft cannot pillage.',
   'missing-tile': 'There is nothing to pillage here.',
   'own-tile': 'You cannot pillage your own land.',
   'nothing-to-pillage': 'There is no improvement or road here to pillage.',
 };
+
+type Denial = { ok: false; reason: PillageBlockerReason };
+type Target = { ok: true; tile: HexTile; improvement: ImprovementType | null; hasRoad: boolean };
+
+function pillageTarget(tile: HexTile | undefined, owner: string): Target | Denial {
+  if (!tile) return { ok: false, reason: 'missing-tile' };
+  if (tile.owner === owner) return { ok: false, reason: 'own-tile' };
+  const improvement = tile.improvement !== 'none' && tile.improvementTurnsLeft === 0 ? tile.improvement : null;
+  const hasRoad = Boolean(tile.hasRoad);
+  if (!improvement && !hasRoad) return { ok: false, reason: 'nothing-to-pillage' };
+  return { ok: true, tile, improvement, hasRoad };
+}
+
+/** Only an otherwise legal pillage can prompt a declaration of war. */
+export function getPillagePreview(state: GameState, unitId: string): Denial | (Target & {
+  unit: Unit; tileKey: string; requiresWar: boolean; gold: number;
+}) {
+  const unit = state.units[unitId];
+  if (!unit) return { ok: false, reason: 'missing-unit' };
+  if (unit.transportId || unit.airBase) return { ok: false, reason: 'off-map' };
+  if (UNIT_DEFINITIONS[unit.type].strength <= 0) return { ok: false, reason: 'no-strength' };
+  if (unit.hasActed) return { ok: false, reason: 'already-acted' };
+  const tileKey = hexKey(unit.position);
+  const target = pillageTarget(state.map.tiles[tileKey], unit.owner);
+  if (!target.ok) return target;
+  return {
+    ...target, unit, tileKey,
+    requiresWar: !isPillageWarSatisfied(state, unit.owner, target.tile.owner),
+    gold: target.improvement ? getPillageGoldReward(target.improvement) : 0,
+  };
+}
 
 export interface PillageResult {
   ok: boolean;
@@ -91,23 +121,11 @@ export interface PillageResult {
  * present the same event and a canceled/rejected pillage never emits one
  * (#657). The state transition itself stays independent of presentation. */
 export function applyPillageToState(state: GameState, unitId: string, bus?: EventBus): PillageResult {
-  const unit = state.units[unitId];
-  if (!unit) return { ok: false, state, reason: 'missing-unit' };
-  if (UNIT_DEFINITIONS[unit.type].strength <= 0) return { ok: false, state, reason: 'no-strength' };
-  if (unit.hasActed) return { ok: false, state, reason: 'already-acted' };
-
-  const tileKey = hexKey(unit.position);
-  const tile = state.map.tiles[tileKey];
-  if (!tile) return { ok: false, state, reason: 'missing-tile' };
-  if (tile.owner === unit.owner) return { ok: false, state, reason: 'own-tile' };
-  if (!isPillageWarSatisfied(state, unit.owner, tile.owner)) return { ok: false, state, reason: 'not-at-war' };
-
-  const hasFinishedImprovement = tile.improvement !== 'none' && tile.improvementTurnsLeft === 0;
-  const hasRoad = Boolean(tile.hasRoad);
-  if (!hasFinishedImprovement && !hasRoad) return { ok: false, state, reason: 'nothing-to-pillage' };
-
-  const goldAwarded = hasFinishedImprovement ? getPillageGoldReward(tile.improvement) : 0;
-  const improvementPillaged = hasFinishedImprovement ? tile.improvement : null;
+  const preview = getPillagePreview(state, unitId);
+  if (!preview.ok) return { ...preview, state };
+  if (preview.requiresWar) return { ok: false, state, reason: 'not-at-war' };
+  const { unit, tileKey, tile, hasRoad, gold: goldAwarded, improvement: improvementPillaged } = preview;
+  const hasFinishedImprovement = improvementPillaged !== null;
 
   const nextTile: HexTile = {
     ...tile,

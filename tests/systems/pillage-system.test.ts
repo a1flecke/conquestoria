@@ -170,6 +170,14 @@ describe('pillage-system', () => {
       expect(result.reason).toBe('already-acted');
     });
 
+    it.each([{ transportId: 'ship' }, { airBase: { kind: 'city', cityId: 'base' } }])('rejects units carried off the map %j', carried => {
+      const state = makePillageState({ owner: null });
+      Object.assign(fixtureValue(state.units.raider), carried);
+      const result = applyPillageToState(state, 'raider');
+      expect(result.ok).toBe(false);
+      expect(result.state).toBe(state);
+    });
+
     it('refuses to pillage with a non-combat unit (0 strength)', () => {
       const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
       const worker = { ...createUnit('worker', 'player', { q: 1, r: 0 }, mkC()), id: 'raider' };

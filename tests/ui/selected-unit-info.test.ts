@@ -2651,7 +2651,7 @@ describe('renderSelectedUnitInfo - pillage button', () => {
         'warrior-1': { id: 'warrior-1', type: 'warrior', owner: 'player', position: { q: 0, r: 0 }, health: 100, experience: 0, movementPointsLeft: 2, hasMoved: false, hasActed: false, isResting: false, ...unitOverrides },
       },
       cities: {},
-      civilizations: { player: { color: '#fff', techState: { completed: [] } }, 'ai-1': { color: '#d94a4a', techState: { completed: [] } } },
+      civilizations: { player: { color: '#fff', techState: { completed: [] }, diplomacy: { atWarWith: [] } }, 'ai-1': { color: '#d94a4a', techState: { completed: [] } } },
     } as unknown as GameState;
   }
 
