@@ -72,24 +72,49 @@ function lines(text) {
 
 const isTs = path => /\.tsx?$/.test(path) && !path.endsWith('.d.ts');
 const isTest = path => /^tests\/.+\.test\.tsx?$/.test(path);
+const isNonVitestPath = path =>
+  /^docs\//.test(path)
+  || /^[^/]+\.md$/.test(path)
+  || /^\.claude\/(hooks|rules)\//.test(path)
+  || path === '.claude/settings.json'
+  || /^\.agents\//.test(path)
+  || /^tests\/hooks\//.test(path)
+  || path === 'mise.toml';
+
+function mirrorTestFor(srcPath) {
+  const stem = `tests/${srcPath.slice('src/'.length).replace(/\.tsx?$/, '')}`;
+  for (const ext of ['.test.ts', '.test.tsx']) {
+    if (existsSync(join(ROOT, stem + ext))) return stem + ext;
+  }
+  return `${stem}.test.ts`;
+}
 
 function changedFiles() {
   const base = git('merge-base', 'HEAD', 'origin/main').trim();
   if (PUBLICATION) {
-    // Fail back to regular on dirty trees, additions, deletes, tools, fixtures,
+    // Fail back to regular on dirty trees, deletes/renames, tools, fixtures,
     // unmirrored modules or tests outside the default CI matrix.
     if (!base || git('status', '--porcelain', '--untracked-files=all')) process.exit(2);
     const diff = git('diff', '--name-status', '-z', base, 'HEAD').split('\0');
     const changed = [];
+    let sawNonVitest = false;
     const slow = slowTestFiles();
     for (let i = 0; i < diff.length - 1; i += 2) {
+      const status = diff[i];
       const path = diff[i + 1];
-      if (diff[i] !== 'M' || !/^(src|tests)\/[\w./-]+\.tsx?$/.test(path) || !isTs(path)) process.exit(2);
-      const mirror = path.startsWith('src/') ? path.replace(/^src\//, 'tests/').replace(/\.tsx?$/, '.test.ts') : path;
+      if ((status === 'M' || status === 'A') && isNonVitestPath(path)) {
+        sawNonVitest = true;
+        continue;
+      }
+      if ((status !== 'M' && status !== 'A') || !/^(src|tests)\/[\w./-]+\.tsx?$/.test(path) || !isTs(path)) process.exit(2);
+      const mirror = path.startsWith('src/') ? mirrorTestFor(path) : path;
       if (!isTest(mirror) || !existsSync(join(ROOT, mirror)) || slow.has(mirror)) process.exit(2);
       changed.push(path);
     }
-    if (!changed.length) process.exit(2);
+    if (!changed.length) {
+      if (sawNonVitest && existsSync(join(ROOT, 'tests/smoke.test.ts'))) return ['tests/smoke.test.ts'];
+      process.exit(2);
+    }
     return changed;
   }
   const paths = new Set([
@@ -182,7 +207,7 @@ function selectTests(changed) {
   for (const file of changed) {
     if (isTest(file)) { tiers[0].add(file); continue; }
     if (!file.startsWith('src/')) continue;
-    const mirror = `tests/${file.slice('src/'.length).replace(/\.tsx?$/, '.test.ts')}`;
+    const mirror = mirrorTestFor(file);
     if (existsSync(join(ROOT, mirror))) tiers[0].add(mirror);
     for (const importer of byTarget.get(file) ?? []) {
       if (isTest(importer)) tiers[1].add(importer);

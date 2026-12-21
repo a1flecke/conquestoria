@@ -37,6 +37,9 @@ export default defineConfig(({ mode }) => {
     test: {
       globals: true,
       environment: 'node',
+      // #2166: worker_threads avoids per-process fork/import overhead (~2x faster wall-clock
+      // on tests/core/ with zero process.chdir() usage in the repo).
+      pool: 'threads',
       dir: resolve(__dirname, 'tests'),
       // Three directories are explicit-run only and excluded here UNCONDITIONALLY so
       // `yarn test` / `test:regular` / `test:intensive-simulations` / `verify:push` / the pre-push hooks
