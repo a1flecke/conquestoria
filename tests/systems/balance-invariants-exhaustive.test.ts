@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { simTimeout } from '../helpers/sim-timeout';
 import type { City, GameState, UnitType } from '@/core/types';
 import { createNewGame } from '@/core/game-state';
 import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
@@ -36,6 +37,8 @@ describe('exhaustive balance invariant proofs (#1993)', () => {
       'federalism',
     ] as const;
 
+    // 57,600 relief evaluations: 1.5 s solo (after collecting violations instead of one `expect` per case), 6.9 s on a
+    // CI shard before that change, which broke the 5 s default (#1993).
     it('holds across all 64 active-rung subsets and all (D, O) pairs in [0..25]^2 plus extremes up to 200', () => {
       const baseState = createNewGame('rome', 'balance-relief-proof', 'small', 'Relief Proof');
       const civId = 'player';
@@ -72,6 +75,8 @@ describe('exhaustive balance invariant proofs (#1993)', () => {
         .map(s => s.id);
       expect(liveSprawlIds).toEqual([...SPRAWL_RUNG_IDS]);
 
+      const violations: string[] = [];
+      let cases = 0;
       for (let mask = 0; mask < 64; mask++) {
         const hasCourthouse = (mask & 1) !== 0;
         const hasRoadPost = (mask & 2) !== 0;
@@ -145,24 +150,30 @@ describe('exhaustive balance invariant proofs (#1993)', () => {
             const rawSprawl = d + o;
             let totalRelief = 0;
 
+            // Collect violations and assert once at the end: an `expect` with a formatted message per case
+            // (about 250,000 of them) made this test several times slower than the work it checks.
             for (const row of reliefRows) {
-              expect(row.amount, `mask=${mask} D=${d} O=${o} row=${row.label}`).toBeLessThan(0);
+              if (row.amount >= 0) violations.push(`mask=${mask} D=${d} O=${o} row=${row.label}: relief row is not negative (${row.amount})`);
               totalRelief += -row.amount;
             }
 
-            expect(totalRelief, `mask=${mask} D=${d} O=${o}: relief exceeded raw sprawl`).toBeLessThanOrEqual(rawSprawl);
-            if (rawSprawl >= COURTHOUSE_SPRAWL_FLOOR) {
-              expect(
-                rawSprawl - totalRelief,
-                `mask=${mask} D=${d} O=${o}: breached residual floor ${COURTHOUSE_SPRAWL_FLOOR}`,
-              ).toBeGreaterThanOrEqual(COURTHOUSE_SPRAWL_FLOOR);
-            } else {
-              expect(totalRelief, `mask=${mask} D=${d} O=${o}: relieved below floor`).toBe(0);
+            if (totalRelief > rawSprawl) {
+              violations.push(`mask=${mask} D=${d} O=${o}: relief ${totalRelief} exceeded raw sprawl ${rawSprawl}`);
             }
+            if (rawSprawl >= COURTHOUSE_SPRAWL_FLOOR) {
+              if (rawSprawl - totalRelief < COURTHOUSE_SPRAWL_FLOOR) {
+                violations.push(`mask=${mask} D=${d} O=${o}: residual ${rawSprawl - totalRelief} breached floor ${COURTHOUSE_SPRAWL_FLOOR}`);
+              }
+            } else if (totalRelief !== 0) {
+              violations.push(`mask=${mask} D=${d} O=${o}: relieved ${totalRelief} below floor ${COURTHOUSE_SPRAWL_FLOOR}`);
+            }
+            cases += 1;
           }
         }
       }
-    });
+      expect(cases).toBe(64 * distanceValues.length * overextensionValues.length);
+      expect(violations).toEqual([]);
+    }, simTimeout(1_500));
   });
 
   describe('2. Concede > Appease for every city size, discounted or not (#918)', () => {
