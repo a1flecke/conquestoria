@@ -4,6 +4,7 @@ import { createSaveRepository } from '@/storage/save-file-transfer';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
 import { mapInputDevices } from '@/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
+import { createPlaytestExportButton } from '@/ui/playtest-export-button';
 import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';
 import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
 import { getSaveFileAdapter } from '@/platform/save-file-adapter';
@@ -102,6 +103,7 @@ const composition: AppComposition = createAppComposition({
   setNotifier: n => { notifierBox.current = n; },
   // #1244: `?playtest=1` builds the local-only playtest recorder; any other query leaves it off.
   playtestSearch: window.location.search,
+  playtestExportButton: createPlaytestExportButton,
   // #846 / #2056 B4: the developer scenario loader and the e2e autosave entry. Both build flags are Vite
   // compile-time constants, so a production build folds this to `undefined` and bundles none of the harness.
   devHarness: import.meta.env.DEV || import.meta.env.MODE === 'e2e'

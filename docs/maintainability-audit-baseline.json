@@ -78,7 +78,7 @@
   },
   {
    "pair": "app -> ui",
-   "count": 11
+   "count": 10
   },
   {
    "pair": "audio -> app",
@@ -146,7 +146,7 @@
   },
   {
    "pair": "main.ts -> ui",
-   "count": 2
+   "count": 3
   },
   {
    "pair": "presentation -> app",
