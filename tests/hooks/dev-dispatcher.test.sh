@@ -99,6 +99,8 @@ immutable-state|yarn immutable-state
 immutable-state-refresh|yarn immutable-state:refresh
 knip|yarn knip:check
 knip-refresh|yarn knip:refresh
+weak-assertions|yarn weak-assertions
+weak-assertions-refresh|yarn weak-assertions:refresh
 architecture|yarn architecture
 architecture-prune|yarn architecture:prune
 src-rules|yarn lint:src

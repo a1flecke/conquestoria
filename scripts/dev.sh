@@ -66,6 +66,8 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   immutable-state-refresh yarn immutable-state:refresh (lowers and drops entries of that baseline; never raises one, except to re-record it once after the measurement METHOD changes)
   knip               yarn knip:check (read-only: no new unused files, exports, types or dependencies past scripts/data/knip-baseline.json)
   knip-refresh       yarn knip:refresh (prunes resolved entries from scripts/data/knip-baseline.json; never adds one)
+  weak-assertions         yarn weak-assertions (read-only: weak assertions in tests/systems did not grow past scripts/data/weak-assertion-baseline.json)
+  weak-assertions-refresh yarn weak-assertions:refresh (lowers and drops entries of scripts/data/weak-assertion-baseline.json; never raises one)
   architecture       yarn architecture (read-only: dependency-cruiser layer rules against architecture/dependency-known-violations.json)
   architecture-prune yarn architecture:prune (removes fixed violations from that baseline; never adds one)
   src-rules          yarn lint:src (full-tree source rule sweep)
@@ -81,7 +83,7 @@ deny() {
 
 is_task() {
   case "$1" in
-    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|macos-app|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|knip|knip-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
+    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|macos-app|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|knip|knip-refresh|weak-assertions|weak-assertions-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -167,6 +169,8 @@ execute() {
     immutable-state-refresh) bash "$MISE" yarn immutable-state:refresh ;;
     knip) bash "$MISE" yarn knip:check ;;
     knip-refresh) bash "$MISE" yarn knip:refresh ;;
+    weak-assertions) bash "$MISE" yarn weak-assertions ;;
+    weak-assertions-refresh) bash "$MISE" yarn weak-assertions:refresh ;;
     architecture) bash "$MISE" yarn architecture ;;
     architecture-prune) bash "$MISE" yarn architecture:prune ;;
     src-rules|lint-src) bash "$MISE" yarn lint:src ;;

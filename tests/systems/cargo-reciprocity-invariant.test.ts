@@ -69,13 +69,13 @@ describe('#1000 normalizeCargoReciprocity — no-op on well-formed state', () =>
 
   it('returns the same reference for a correctly-loaded transport', () => {
     const { state } = transportGroup('cr-loaded-noop');
-    expect(() => assertCargoReciprocity(state)).not.toThrow();
+    assertCargoReciprocity(state);
     expect(normalizeCargoReciprocity(state)).toBe(state);
   });
 
   it('returns the same reference for a correctly-based carrier air wing', () => {
     const { state } = carrierGroup('cr-carrier-noop', 2);
-    expect(() => assertAirBaseIntegrity(state)).not.toThrow();
+    assertAirBaseIntegrity(state);
     expect(normalizeCargoReciprocity(state)).toBe(state);
   });
 });
@@ -86,7 +86,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     state.units[shipId] = { ...fixtureValue(state.units[shipId]), cargoUnitIds: ['unit-cargo', 'unit-ghost'] };
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[shipId]).cargoUnitIds).toEqual(['unit-cargo']);
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('clears a one-sided transportId that no manifest lists', () => {
@@ -94,7 +94,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     state.units[freeId] = { ...fixtureValue(state.units[freeId]), transportId: 'unit-ship' };
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[freeId]).transportId).toBeUndefined();
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('rebuilds a missing back-pointer from the manifest', () => {
@@ -102,7 +102,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     state.units[cargoId] = { ...fixtureValue(state.units[cargoId]), transportId: undefined };
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[cargoId]).transportId).toBe('unit-ship');
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('trims the manifest tail that exceeds capacity, freeing the trimmed unit', () => {
@@ -114,8 +114,8 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[shipId]).cargoUnitIds).toEqual(['unit-cargo', 'unit-cargo2']);
     expect(fixtureValue(out.units[freeId]).transportId).toBeUndefined(); // trimmed rider is now free, not deleted
-    expect(out.units[freeId]).toBeDefined();
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    expect(out.units[freeId]?.id).toBe(freeId);
+    assertCargoReciprocity(out);
   });
 
   it('drops a wrong-owner rider from the manifest', () => {
@@ -124,7 +124,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[shipId]).cargoUnitIds).toEqual([]);
     expect(fixtureValue(out.units[cargoId]).transportId).toBeUndefined();
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('clears a manifest that a non-transport unit is carrying', () => {
@@ -133,7 +133,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[shipId]).cargoUnitIds).toBeUndefined();
     expect(fixtureValue(out.units['unit-cargo']).transportId).toBeUndefined();
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('dedupes a repeated manifest entry', () => {
@@ -141,7 +141,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     state.units[shipId] = { ...fixtureValue(state.units[shipId]), cargoUnitIds: ['unit-cargo', 'unit-cargo'] };
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[shipId]).cargoUnitIds).toEqual(['unit-cargo']);
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('keeps a unit listed by two transports on the first only', () => {
@@ -151,7 +151,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     expect(fixtureValue(out.units[shipId]).cargoUnitIds).toEqual(['unit-cargo']);
     expect(fixtureValue(out.units[freeId]).cargoUnitIds).toEqual([]);
     expect(fixtureValue(out.units['unit-cargo']).transportId).toBe(shipId);
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('snaps a drifted rider back onto its transport tile', () => {
@@ -160,7 +160,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     state.units[cargoId] = { ...fixtureValue(c), position: { q: fixtureValue(c).position.q + 4, r: fixtureValue(c).position.r - 2 } };
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[cargoId]).position).toEqual(fixtureValue(out.units[shipId]).position);
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('drops a transport listed as another transport\'s cargo', () => {
@@ -171,7 +171,7 @@ describe('#1000 normalizeCargoReciprocity — naval cargo (dual reference)', () 
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[shipId]).cargoUnitIds).toEqual(['unit-cargo']);
     expect(fixtureValue(out.units['unit-ship2']).transportId).toBeUndefined();
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 });
 
@@ -183,7 +183,7 @@ describe('#1000 normalizeCargoReciprocity — carrier / city air basing (derived
     const out = normalizeCargoReciprocity(state);
     expect(out.units[fixtureValue(airIds[0])]).toBeUndefined();
     expect(fixtureValue(out.civilizations.player).units).not.toContain(airIds[0]);
-    expect(() => assertAirBaseIntegrity(out)).not.toThrow();
+    assertAirBaseIntegrity(out);
   });
 
   it('removes an aircraft based on a non-carrier hull', () => {
@@ -191,7 +191,7 @@ describe('#1000 normalizeCargoReciprocity — carrier / city air basing (derived
     state.units[carrierId] = { ...fixtureValue(state.units[carrierId]), type: 'destroyer' };
     const out = normalizeCargoReciprocity(state);
     expect(out.units[fixtureValue(airIds[0])]).toBeUndefined();
-    expect(() => assertAirBaseIntegrity(out)).not.toThrow();
+    assertAirBaseIntegrity(out);
   });
 
   it('removes an aircraft whose carrier belongs to another owner', () => {
@@ -199,7 +199,7 @@ describe('#1000 normalizeCargoReciprocity — carrier / city air basing (derived
     state.units[carrierId] = { ...fixtureValue(state.units[carrierId]), owner: 'ai-1' };
     const out = normalizeCargoReciprocity(state);
     expect(out.units[fixtureValue(airIds[0])]).toBeUndefined();
-    expect(() => assertAirBaseIntegrity(out)).not.toThrow();
+    assertAirBaseIntegrity(out);
   });
 
   it('removes the lowest-id excess when a carrier deck is over capacity', () => {
@@ -208,7 +208,7 @@ describe('#1000 normalizeCargoReciprocity — carrier / city air basing (derived
     const survivors = airIds.filter(id => out.units[id] !== undefined);
     expect(survivors).toEqual([airIds[0], airIds[1]]);
     expect(out.units[fixtureValue(airIds[2])]).toBeUndefined();
-    expect(() => assertAirBaseIntegrity(out)).not.toThrow();
+    assertAirBaseIntegrity(out);
   });
 
   it('snaps a drifted aircraft back onto its carrier tile', () => {
@@ -217,7 +217,7 @@ describe('#1000 normalizeCargoReciprocity — carrier / city air basing (derived
     state.units[fixtureValue(airIds[0])] = { ...fixtureValue(a), position: { q: fixtureValue(a).position.q + 3, r: fixtureValue(a).position.r } };
     const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[fixtureValue(airIds[0])]).position).toEqual(fixtureValue(out.units[carrierId]).position);
-    expect(() => assertAirBaseIntegrity(out)).not.toThrow();
+    assertAirBaseIntegrity(out);
   });
 
   it('removes an aircraft whose base city does not exist', () => {
@@ -226,7 +226,7 @@ describe('#1000 normalizeCargoReciprocity — carrier / city air basing (derived
     const out = normalizeCargoReciprocity(state);
     expect(out.units['unit-cityair']).toBeUndefined();
     expect(fixtureValue(out.civilizations.player).units).not.toContain('unit-cityair');
-    expect(() => assertAirBaseIntegrity(out)).not.toThrow();
+    assertAirBaseIntegrity(out);
   });
 });
 
@@ -235,12 +235,11 @@ describe('#1000 normalizeCargoReciprocity — tolerates hand-edited junk without
     const { state, shipId } = transportGroup('cr-junk-type');
     addUnit(state, 'unit-bogus', { type: 'not_a_real_unit' as Unit['type'], transportId: shipId });
     state.units[shipId] = { ...fixtureValue(state.units[shipId]), cargoUnitIds: ['unit-cargo', 'unit-bogus'] };
-    let out!: GameState;
-    expect(() => { out = normalizeCargoReciprocity(state); }).not.toThrow();
+    const out = normalizeCargoReciprocity(state);
     expect(fixtureValue(out.units[shipId]).cargoUnitIds).toEqual(['unit-cargo']);
-    expect(out.units['unit-bogus']).toBeDefined();          // kept as a free unit
+    expect(out.units['unit-bogus']?.id).toBe('unit-bogus');          // kept as a free unit
     expect(fixtureValue(out.units['unit-bogus']).transportId).toBeUndefined();
-    expect(() => assertCargoReciprocity(out)).not.toThrow();
+    assertCargoReciprocity(out);
   });
 
   it('normalises a null / string / unknown-kind airBase to undefined, keeping the unit', () => {
@@ -251,13 +250,12 @@ describe('#1000 normalizeCargoReciprocity — tolerates hand-edited junk without
     (state.units['unit-nullbase'] as { airBase: unknown }).airBase = null;
     (state.units['unit-strbase'] as { airBase: unknown }).airBase = 'somewhere';
     (state.units['unit-weirdkind'] as { airBase: unknown }).airBase = { kind: 'banana' };
-    let out!: GameState;
-    expect(() => { out = normalizeCargoReciprocity(state); }).not.toThrow();
+    const out = normalizeCargoReciprocity(state);
     for (const id of ['unit-nullbase', 'unit-strbase', 'unit-weirdkind']) {
-      expect(out.units[id]).toBeDefined();
+      expect(out.units[id]?.id).toBe(id);
       expect(fixtureValue(out.units[id]).airBase).toBeUndefined();
     }
-    expect(() => assertAirBaseIntegrity(out)).not.toThrow();
+    assertAirBaseIntegrity(out);
   });
 
   it('scrubs a removed aircraft from a minor-civ roster, not just a major-civ one', () => {
@@ -272,8 +270,8 @@ describe('#1000 normalizeCargoReciprocity — tolerates hand-edited junk without
     const out = normalizeCargoReciprocity(state);
     expect(out.units['unit-mc-air']).toBeUndefined();
     expect(fixtureValue(out.minorCivs[fixtureValue(mcId)]).units).not.toContain('unit-mc-air');
-    expect(() => assertUnitRosters(out)).not.toThrow();
-    expect(() => assertAirBaseIntegrity(out)).not.toThrow();
+    assertUnitRosters(out);
+    assertAirBaseIntegrity(out);
   });
 });
 
@@ -283,8 +281,8 @@ describe('#1000 normalizeCargoReciprocity — runs in the load pipeline', () => 
     state.units[shipId] = { ...fixtureValue(state.units[shipId]), cargoUnitIds: ['unit-cargo', 'unit-ghost'] };
     state.units[freeId] = { ...fixtureValue(state.units[freeId]), transportId: 'unit-ship' }; // one-sided back-ref
     const loaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
-    expect(() => assertCargoReciprocity(loaded)).not.toThrow();
-    expect(() => assertAirBaseIntegrity(loaded)).not.toThrow();
+    assertCargoReciprocity(loaded);
+    assertAirBaseIntegrity(loaded);
     expect(fixtureValue(loaded.units[shipId]).cargoUnitIds).toEqual(['unit-cargo']);
     expect(fixtureValue(loaded.units[freeId]).transportId).toBeUndefined();
   });

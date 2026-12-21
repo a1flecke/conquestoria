@@ -347,6 +347,18 @@ jobs:
             yarn knip:check
           fi
 
+      - name: Check the weak-assertion ratchet (#1988)
+        if: matrix.shard == 1
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/data/weak-assertion-baseline.json" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/data/weak-assertion-baseline.json" > "$RUNNER_TEMP/weak-assertions-base.json"
+            yarn weak-assertions --previous "$RUNNER_TEMP/weak-assertions-base.json"
+          else
+            yarn weak-assertions
+          fi
+
       - name: Check source size ceilings
         if: matrix.shard == 1
         env:
