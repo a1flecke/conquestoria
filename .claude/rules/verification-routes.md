@@ -58,7 +58,7 @@ A waiter always says why it waits (#2196). `verification_policy.refusal` names t
 those functions, so a reason cannot drift from the decision. After 10 s the waiting client prints one stderr line,
 again when the reason changes (at most every 30 s: under load it flips between polls) and every 5 minutes. Status prints each waiter's `why:` and the 5-minute load that
 pressure is judged on, with its thresholds; the 1-minute load is shown separately. A new refusal rule adds a
-`REFUSALS` code and its `explain_refusal` text; the policy fuzz fails until every code is reached.
+`REFUSALS` code and its `explain_refusal` text; the policy tests fail until every code is reached.
 
 Waiters rank by (effective priority, ticket). Aging lifts a P2/P3 waiter one tier per 600 s, to P1 at most.
 A waiter that has waited `DEFAULT_STARVATION_SECONDS` (1800 s) ranks as P0 and is exempt from the rule that
