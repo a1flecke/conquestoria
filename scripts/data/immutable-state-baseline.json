@@ -18,26 +18,8 @@
     "src/core/autonomy-state.ts#NetworkViewerDetection": {
       "writable": 4
     },
-    "src/core/notification-log.ts#CombatNotificationDetails": {
-      "writable": 2
-    },
-    "src/core/notification-log.ts#CombatNotificationFact": {
-      "writable": 5
-    },
-    "src/core/notification-log.ts#NotificationCityAction": {
-      "writable": 3
-    },
-    "src/core/notification-log.ts#NotificationEntry": {
-      "writable": 11
-    },
     "src/core/notification-log.ts#NotificationLogState": {
-      "writable": 4
-    },
-    "src/core/notification-log.ts#NotificationMapTarget": {
-      "writable": 3
-    },
-    "src/core/notification-log.ts#PirateNotificationReview": {
-      "writable": 3
+      "writable": 2
     },
     "src/core/pirate-state.ts#PirateContractState": {
       "writable": 8
@@ -465,20 +447,8 @@
     "src/core/types/commerce.ts#ResourceProcurementTerms": {
       "writable": 2
     },
-    "src/core/types/council.ts#AssessmentDigest": {
-      "writable": 10
-    },
     "src/core/types/council.ts#CouncilGameState": {
-      "writable": 4
-    },
-    "src/core/types/council.ts#CouncilMemoryEntry": {
-      "writable": 8
-    },
-    "src/core/types/council.ts#CouncilMemoryLedger": {
-      "writable": 4
-    },
-    "src/core/types/council.ts#CouncilMemorySubjects": {
-      "writable": 8
+      "writable": 3
     },
     "src/core/types/diplomacy.ts#BorderConfrontation": {
       "writable": 7

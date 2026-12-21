@@ -3,48 +3,48 @@ import type { HexCoord } from './types/hex';
 import type { IdCounters } from './types/ids';
 
 export interface NotificationMapTarget {
-  kind: 'map';
-  coord: HexCoord;
-  label: string;
+  readonly kind: 'map';
+  readonly coord: HexCoord;
+  readonly label: string;
 }
 
 export interface NotificationCityAction {
-  cityId: string;
-  wonderId: string;
-  label: string;
+  readonly cityId: string;
+  readonly wonderId: string;
+  readonly label: string;
 }
 
 export type PirateNotificationReview =
-  | { kind: 'pirate-faction'; factionId: string }
-  | { kind: 'pirate-history'; historyId: string };
+  | { readonly kind: 'pirate-faction'; readonly factionId: string }
+  | { readonly kind: 'pirate-history'; readonly historyId: string };
 
 export interface CombatNotificationFact {
-  label: string;
-  operation: CombatModifierFact['operation'];
-  value: number;
-  outcome: CombatModifierFact['outcome'];
-  redacted: boolean;
+  readonly label: string;
+  readonly operation: CombatModifierFact['operation'];
+  readonly value: number;
+  readonly outcome: CombatModifierFact['outcome'];
+  readonly redacted: boolean;
 }
 
 export interface CombatNotificationDetails {
-  facts: CombatNotificationFact[];
+  readonly facts: readonly CombatNotificationFact[];
 }
 
 export interface NotificationEntry {
-  id: string;
-  message: string;
-  type: 'info' | 'success' | 'warning';
-  turn: number;
-  read: boolean;
-  target?: NotificationMapTarget;
-  linkedCityId?: string;
-  cityActions?: NotificationCityAction[];
-  review?: PirateNotificationReview;
-  combatDetails?: CombatNotificationDetails;
+  readonly id: string;
+  readonly message: string;
+  readonly type: 'info' | 'success' | 'warning';
+  readonly turn: number;
+  readonly read: boolean;
+  readonly target?: NotificationMapTarget;
+  readonly linkedCityId?: string;
+  readonly cityActions?: readonly NotificationCityAction[];
+  readonly review?: PirateNotificationReview;
+  readonly combatDetails?: CombatNotificationDetails;
 }
 
 export type NotificationDraft = Omit<NotificationEntry, 'id' | 'read'> & Partial<Pick<NotificationEntry, 'read'>>;
-export type NotificationLog = Record<string, NotificationEntry[]>;
+export type NotificationLog = Readonly<Record<string, readonly NotificationEntry[]>>;
 
 /** The notification-owned slice of `GameState` (#1361); `GameState` extends it unchanged. */
 export interface NotificationLogState {
@@ -102,6 +102,6 @@ export function appendNotification(
   return result.entry;
 }
 
-export function getNotificationsForPlayer(log: NotificationLog, civId: string): NotificationEntry[] {
+export function getNotificationsForPlayer(log: NotificationLog, civId: string): readonly NotificationEntry[] {
   return log[civId] ?? [];
 }

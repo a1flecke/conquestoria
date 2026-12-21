@@ -14,7 +14,7 @@ type ScanableState = {
     factions?: Record<string, { id?: string }>;
     history?: Array<{ factionId?: string }>;
   };
-  notificationLog?: Record<string, Array<{ id?: string }>>;
+  notificationLog?: Readonly<Record<string, ReadonlyArray<{ readonly id?: string }>>>;
   autonomyByCiv?: Record<string, {
     plans?: Record<string, unknown>;
     detections?: Record<string, unknown>;

@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { draftOf } from '@/core/types/immutability';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
@@ -154,8 +155,9 @@ describe('council-memory', () => {
       turn: 20,
       subjects: { regionKey: 'frontier-east' },
     });
-    state.councilMemory = remembered;
-    fixtureValue(fixtureValue(state.councilMemory!.player).entries[0]).lastCallbackTurn = 25;
+    const memory = draftOf(remembered);
+    fixtureValue(fixtureValue(memory.player).entries[0]).lastCallbackTurn = 25;
+    state.councilMemory = memory;
     state.turn = 30;
 
     expect(shouldEmitCouncilCallback(state, 'player')).toBe(false);
@@ -173,9 +175,10 @@ describe('council-memory', () => {
       turn: 20,
       subjects: { cityId: 'city-center' },
     });
-    state.councilMemory = remembered;
-    fixtureValue(fixtureValue(state.councilMemory!.player).entries[0]).lastCallbackTurn = 15;
-    fixtureValue(state.councilMemory!.player).eraCallbackCount = 2;
+    const memory = draftOf(remembered);
+    fixtureValue(fixtureValue(memory.player).entries[0]).lastCallbackTurn = 15;
+    fixtureValue(memory.player).eraCallbackCount = 2;
+    state.councilMemory = memory;
     state.turn = 40;
 
     expect(shouldEmitCouncilCallback(state, 'player')).toBe(false);
@@ -274,8 +277,9 @@ describe('council-memory', () => {
       turn: 20,
       subjects: { wonderId: 'world-archive', cityId: 'city-river' },
     });
-    state.councilMemory = remembered;
-    fixtureValue(fixtureValue(state.councilMemory!.player).entries[0]).outcome = 'followed';
+    const memory = draftOf(remembered);
+    fixtureValue(fixtureValue(memory.player).entries[0]).outcome = 'followed';
+    state.councilMemory = memory;
 
     recordCouncilOutcome(state, 'player', 'build-archive', 'succeeded');
     const callback = getNextCouncilCallback(state, 'player');
@@ -293,8 +297,9 @@ describe('council-memory', () => {
       turn: 10,
       subjects: { regionKey: 'frontier-east' },
     });
-    state.councilMemory = remembered;
-    fixtureValue(fixtureValue(state.councilMemory!.player).entries[0]).outcome = 'ignored';
+    const memory = draftOf(remembered);
+    fixtureValue(fixtureValue(memory.player).entries[0]).outcome = 'ignored';
+    state.councilMemory = memory;
 
     recordCouncilOutcome(state, 'player', 'fortify-border', 'failed');
     const callback = getNextCouncilCallback(state, 'player');

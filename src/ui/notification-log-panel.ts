@@ -62,7 +62,7 @@ function buildTurnSummaryText(entries: readonly NotificationEntry[], currentTurn
 }
 
 export function createNotificationLogPanel(
-  entries: NotificationEntry[],
+  entries: readonly NotificationEntry[],
   options: NotificationLogPanelOptions,
 ): HTMLElement {
   const panel = document.createElement('div');

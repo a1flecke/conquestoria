@@ -144,7 +144,7 @@ export function normalizeNotificationLog(value: unknown, state?: Pick<GameState,
     return match ? Math.max(max, Number(match[1]) + 1) : max;
   }, 1);
   const usedIds = new Set<string>();
-  const log: NotificationLog = {};
+  const log: Record<string, readonly NotificationEntry[]> = {};
   for (const [civId, rawEntries] of Object.entries(value)) {
     if (!Array.isArray(rawEntries)) continue;
     const entries: NotificationEntry[] = [];
