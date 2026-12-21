@@ -41,7 +41,7 @@ in the inventory rather than leaving it unclassified.
 
 ## Import-direction constraints are declarative (#1241)
 
-Import-direction, cycle, `only-imported-by`, and leaf constraints belong in `MODULE_RULES` (`architecture/module-rules.mjs`, enforced by `./scripts/dev.sh architecture`, #2056; `module-rules.test.ts` proves every rule bites). Named-binding seams (`import-seam`) belong in `tests/app/architecture/rules.ts`; barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
+Import-direction, cycle, `only-imported-by`, and leaf constraints belong in `MODULE_RULES` (`architecture/module-rules.mjs`, enforced by `./scripts/dev.sh architecture`, #2056; `module-rules.test.ts` proves every rule bites; to change an allowance see `architecture-layers.md` → Guard). Named-binding seams (`import-seam`) belong in `tests/app/architecture/rules.ts`; barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
 `src/` has **no runtime import cycle** (`no-runtime-cycles` in `.dependency-cruiser.mjs`; `runtimeCycles` empty in `docs/maintainability-audit-baseline.json`). Run `./scripts/run-with-mise.sh yarn architecture:scc` to inspect cycles (cheapest fixes in `docs/rules-rationale/caller-discipline.md`).
 
 ## Ambiguous primitives (#1022)

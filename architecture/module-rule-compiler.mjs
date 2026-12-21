@@ -15,6 +15,15 @@ export const globToPath = (glob) =>
 
 const paths = (matcher) => patternsOf(matcher).map(globToPath);
 
+/**
+ * An allowance may be declared pending (`pendingImporters`, `pendingAllowed`): allowed, but not yet used. It exists so
+ * an allowance can change through PRs that each pass the base-judged guard: one rules-only PR declares it pending, the
+ * next uses it and promotes it. Rot fails a pending entry once it is used, so none outlives its second PR.
+ */
+const importersOf = (rule) => [...rule.importers, ...(rule.pendingImporters ?? [])];
+const allowancesOf = (rule) => [...rule.allowed, ...(rule.pendingAllowed ?? [])];
+const PENDING_ROLES = { 'only-imported-by': ['importers', 'pendingImporters'], 'allowed-imports': ['allowed', 'pendingAllowed'] };
+
 export const matchesGlob = (glob, file) => new RegExp(globToPath(glob)).test(file);
 
 export const matchesAny = (matcher, file) => patternsOf(matcher).some((glob) => matchesGlob(glob, file));
@@ -26,12 +35,12 @@ const compileSelectors = {
     to: { path: paths(rule.members), circular: true, viaOnly: { path: paths(rule.members) } },
   }),
   'only-imported-by': (rule) => ({
-    from: { path: '^src/', pathNot: [...paths(rule.importers), ...paths(rule.target)] },
+    from: { path: '^src/', pathNot: [...paths(importersOf(rule)), ...paths(rule.target)] },
     to: { path: paths(rule.target) },
   }),
   'allowed-imports': (rule) => ({
     from: { path: paths(rule.from) },
-    to: { pathNot: [...paths(rule.allowed), ...paths(rule.from)] },
+    to: { pathNot: [...paths(allowancesOf(rule)), ...paths(rule.from)] },
   }),
 };
 
@@ -52,6 +61,10 @@ export function moduleRuleShapeProblems(rules, reservedNames = []) {
     if (!MODULE_RULE_KINDS.includes(rule.kind)) problems.push(`${rule.id}: unknown kind ${rule.kind}`);
     if (typeof rule.why !== 'string' || rule.why.trim().length < MIN_WHY_LENGTH) {
       problems.push(`${rule.id}: why must state the design reason (at least ${MIN_WHY_LENGTH} characters)`);
+    }
+    const [allowedRole, pendingRole] = PENDING_ROLES[rule.kind] ?? [];
+    for (const entry of (pendingRole && rule[pendingRole]) ?? []) {
+      if (rule[allowedRole].includes(entry)) problems.push(`${rule.id}: "${entry}" is both allowed and pending`);
     }
     return problems;
   });
@@ -80,11 +93,21 @@ export function moduleRuleRotProblems(rules, files, edges) {
           problems.push(`${rule.id}: allowed importer "${importer}" imports none of its targets; delete it`);
         }
       }
+      for (const importer of rule.pendingImporters ?? []) {
+        if (edgeExists(edges, importer, rule.target)) {
+          problems.push(`${rule.id}: pending importer "${importer}" already imports its target; move it to importers`);
+        }
+      }
     }
     if (rule.kind === 'allowed-imports') {
       for (const allowance of rule.allowed) {
         if (!edgeExists(edges, rule.from, allowance)) {
           problems.push(`${rule.id}: allowance "${allowance}" is imported by none of its modules; delete it`);
+        }
+      }
+      for (const allowance of rule.pendingAllowed ?? []) {
+        if (edgeExists(edges, rule.from, allowance)) {
+          problems.push(`${rule.id}: pending allowance "${allowance}" is already imported; move it to allowed`);
         }
       }
     }

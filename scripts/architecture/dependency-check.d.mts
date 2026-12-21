@@ -41,4 +41,21 @@ export declare function unusedSelectorProblems(rules: readonly ForbiddenRule[], 
 export declare function emptyAdapterGroups(files: readonly string[]): string[];
 export declare function readBaseline(): ICruiseResult['summary']['violations'];
 export declare function prunedBaseline<T extends ViolationLike>(violations: readonly ViolationLike[], baseline: readonly T[]): T[];
-export declare function checkArchitecture(): Promise<string[]>;
+export declare function newViolationProblems(
+  violations: readonly ViolationLike[],
+  baseline: readonly ViolationLike[],
+  rules?: readonly { name: string; comment?: string }[],
+): string[];
+export declare function staleBaselineProblems(violations: readonly ViolationLike[], baseline: readonly ViolationLike[]): string[];
+export interface ArchitectureProblems {
+  shape: string[];
+  layers: string[];
+  newViolations: string[];
+  rot: string[];
+  emptyGroups: string[];
+  unusedSelectors: string[];
+  staleBaseline: string[];
+}
+export declare function collectArchitectureProblems(): Promise<ArchitectureProblems>;
+export declare function architectureProblems(parts: ArchitectureProblems, options: { guard: boolean }): string[];
+export declare function checkArchitecture(options?: { guard?: boolean }): Promise<string[]>;
