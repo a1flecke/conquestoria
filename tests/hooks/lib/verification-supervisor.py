@@ -640,18 +640,19 @@ with patch.object(budget, 'current_budget', return_value=(8, 22937, 2, 2)):
     assert budget.waiting_reasons(status_rows, 'busy', 60.0)[2] == {'reason': 'busy-pressure'}
 
 # The waiting client reports after a short notice, again when the reason changes, and on a heartbeat; not every poll.
-reporter = supervisor.WaitReporter('heavy', notice=10, heartbeat=300)
+reporter = supervisor.WaitReporter('heavy', notice=10, heartbeat=300, change_gap=30)
 busy = {'reason': 'busy-pressure'}
+behind = {'reason': 'queued-behind', 'ticket': 3}
 assert reporter.observe(busy, 'host busy', 3) is None
 assert reporter.observe(busy, 'host busy', 10) == 'verification: heavy waiting 0m10s for admission: host busy'
 assert reporter.observe(busy, 'host busy (load moved)', 200) is None
-assert reporter.observe({'reason': 'queued-behind', 'ticket': 3}, 'queued behind ticket 3', 250).endswith(
-    'queued behind ticket 3')
-assert reporter.observe({'reason': 'queued-behind', 'ticket': 4}, 'queued behind ticket 4', 260).endswith(
-    'queued behind ticket 4')
-assert reporter.observe({'reason': 'queued-behind', 'ticket': 4}, 'queued behind ticket 4', 500) is None
-assert reporter.observe({'reason': 'queued-behind', 'ticket': 4}, 'still', 560) == \
-    'verification: heavy waiting 9m20s for admission: still'
+# A reason that flips between polls is reported at most once per gap, and a lasting change once the gap passes.
+assert reporter.observe(behind, 'queued behind ticket 3', 250).endswith('queued behind ticket 3')
+assert reporter.observe(busy, 'host busy', 255) is None
+assert reporter.observe(behind, 'queued behind ticket 3', 256) is None
+assert reporter.observe(busy, 'host busy', 281).endswith('host busy')
+assert reporter.observe(busy, 'host busy', 500) is None
+assert reporter.observe(busy, 'still', 581) == 'verification: heavy waiting 9m41s for admission: still'
 
 # #2181: status gives each waiter its place in the admission order and when it stops being overtaken.
 status_jobs = [

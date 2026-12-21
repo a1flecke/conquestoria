@@ -56,7 +56,7 @@ set a deadline or `VERIFICATION_ADMISSION_TIMEOUT_SECONDS`. Check `./scripts/dev
 A waiter always says why it waits (#2196). `verification_policy.refusal` names the rule that refuses a kind
 (`REFUSALS`), and `admission_refusal` names it or the earlier waiter ahead; `fits_with_budget` and `admits` are
 those functions, so a reason cannot drift from the decision. After 10 s the waiting client prints one stderr line,
-again when the reason changes and every 5 minutes. Status prints each waiter's `why:` and the 5-minute load that
+again when the reason changes (at most every 30 s: under load it flips between polls) and every 5 minutes. Status prints each waiter's `why:` and the 5-minute load that
 pressure is judged on, with its thresholds; the 1-minute load is shown separately. A new refusal rule adds a
 `REFUSALS` code and its `explain_refusal` text; the policy fuzz fails until every code is reached.
 
