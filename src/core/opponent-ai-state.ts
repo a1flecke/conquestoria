@@ -38,6 +38,7 @@ const PLAN_REASONS = new Set<AIStrategicPlan['reasonCodes'][number]>([
   'continue-active-war',
   'personality-war',
   'refused-tribute',
+  'overmatched-rival',
   'alliance-obligation',
   'critical-resource',
   'no-local-alternative',

@@ -21,7 +21,7 @@ import { hasMetCivilization } from './discovery-system';
 import { getRelationship, hasTreatyBetween, isAtWar } from './diplomacy-queries';
 import { commitTributeAgreement } from './diplomacy-treaties';
 import { modifyRelationship } from './diplomacy-state';
-import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type ViewerMilitaryIntel } from './diplomatic-strength';
+import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type MilitaryStrengthEstimate, type ViewerMilitaryIntel } from './diplomatic-strength';
 import { resolveCivilizationEra } from './tech-definitions';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from './diplomacy-requests';
 import { entryOf, requireIndex } from '@/systems/record-entry';
@@ -168,6 +168,20 @@ export interface TributeEligibilityOptions {
   mode?: 'propose' | 'respond';
 }
 
+/**
+ * Whether a demand would be credible on strength alone, judged from the demander's own estimates: it must have
+ * observed the target's army and field `TRIBUTE_STRENGTH_RATIO` times the target's upper bound. The AI also asks it
+ * before the era a demand is legal (`overmatched-rival`, #1934), so "overmatched" means one thing everywhere.
+ */
+export function getTributeStrengthDenial(
+  own: MilitaryStrengthEstimate,
+  theirs: MilitaryStrengthEstimate,
+): 'unknown-military' | 'not-strong-enough' | null {
+  if (!theirs.hasUsableObservation) return 'unknown-military';
+  if (own.midpoint < TRIBUTE_STRENGTH_RATIO * theirs.uncertaintyUpper) return 'not-strong-enough';
+  return null;
+}
+
 export function getTributeDemandEligibility(
   state: GameState,
   demanderId: string,
@@ -198,10 +212,11 @@ export function getTributeDemandEligibility(
     if (getRelationship(demander.diplomacy, targetId) < TRIBUTE_RELATIONSHIP_FLOOR) return deny('relations-too-hostile');
 
     const intel = options.intel ?? buildViewerMilitaryIntel(state, demanderId);
-    const own = estimatePerceivedCivStrength(intel, demanderId, demanderEra);
-    const theirs = estimatePerceivedCivStrength(intel, targetId, demanderEra);
-    if (!theirs.hasUsableObservation) return deny('unknown-military');
-    if (own.midpoint < TRIBUTE_STRENGTH_RATIO * theirs.uncertaintyUpper) return deny('not-strong-enough');
+    const strength = getTributeStrengthDenial(
+      estimatePerceivedCivStrength(intel, demanderId, demanderEra),
+      estimatePerceivedCivStrength(intel, targetId, demanderEra),
+    );
+    if (strength) return deny(strength);
   }
 
   return { ok: true, terms: getTributeTerms(demanderId, targetId, demanderEra) };

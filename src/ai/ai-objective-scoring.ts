@@ -4,6 +4,7 @@ import { mapDistance, hexKey } from '@/systems/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
 import {
+  isWarnedWar,
   PERSONALITY_WAR_MAX_TRAVEL_TURNS,
   REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS,
   tilesReachingByLand,
@@ -69,6 +70,7 @@ const DISTANT_ELIGIBILITY_REASONS = new Set<AIPlanReason>([
   'continue-active-war',
   'personality-war',
   'refused-tribute',
+  'overmatched-rival',
   'alliance-obligation',
   'critical-resource',
   'no-local-alternative',
@@ -116,7 +118,7 @@ export function scoreObjectiveCandidate(candidate: AIObjectiveCandidate): number
   // penalty applies again. #1934: a war over a refused tribute demand reaches further, and so that every trip within
   // its reach scores above zero for a cheap target, it pays half the rate and its supply line is the trip itself, not
   // a second charge (at 4 a turn plus supply, value ran out at about 18 turns of a promised 24).
-  const warnedWar = candidate.explicitDistantReasons.includes('refused-tribute')
+  const warnedWar = isWarnedWar(candidate.explicitDistantReasons)
     && travelTurns <= REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS;
   const longWar = !warnedWar && candidate.explicitDistantReasons.includes('personality-war')
     && travelTurns <= PERSONALITY_WAR_MAX_TRAVEL_TURNS;

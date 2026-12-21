@@ -83,7 +83,19 @@ describe('personality war reach (#1866)', () => {
     expect(result.plan?.reasonCodes).toContain('personality-war');
   });
 
+  // #1934: before the era a tribute demand is legal there is no warning to give, so a rival the civ overmatches by the
+  // margin a demand would need (`overmatched-rival`) gets the warned war's reach. lh-standard-large's idle one-city
+  // human sat 23-26 turns from the AIs that wanted it, unpressed for 170 rounds, until they reached the Iron Age.
+  it('scores an early war on an overmatched rival like a warned one', () => {
+    for (let turns = 1; turns <= REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS; turns += 1) {
+      expect(scoreObjectiveCandidate(capture(turns, ['overmatched-rival'], 67, 0.2)), `${turns} turns`).toBeGreaterThan(0);
+    }
+    expect(scoreObjectiveCandidate(capture(REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS + 1, ['overmatched-rival'])))
+      .toBeLessThan(0);
+  });
+
   it('gives only a war over a refused tribute demand the longer declaration reach', () => {
+    expect(getWarTravelTurnLimit({ reasonCodes: ['overmatched-rival'] })).toBe(REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS);
     expect(getWarTravelTurnLimit({ reasonCodes: ['refused-tribute'] })).toBe(REFUSED_TRIBUTE_WAR_MAX_TRAVEL_TURNS);
     expect(getWarTravelTurnLimit({ reasonCodes: ['personality-war'] })).toBe(PERSONALITY_WAR_MAX_TRAVEL_TURNS);
     expect(PERSONALITY_WAR_MAX_TRAVEL_TURNS).toBe(12);
