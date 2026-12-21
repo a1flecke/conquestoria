@@ -6,8 +6,8 @@
  * `ports.ts`, never the reverse.
  */
 import type {
-  AirBaseRef, BuildableImprovementType, City, CityFocus, CustomCivDefinition, DisguiseType, GameOverReason, GameState, HexCoord,
-  HotSeatConfig, MapScript, ReligionBoon, ResourceType, SoloSetupConfig, TradeRouteModeId, WorkerActionType,
+  AirBaseRef, BuildableImprovementType, City, CityFocus, DisguiseType, GameOverReason, GameState, GeneralDefinition, HexCoord,
+  ReligionBoon, ResourceType, TradeRouteModeId, WorkerActionType,
 } from '@/core/types';
 import type { TurnSummary } from '@/core/hotseat-events';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
@@ -18,7 +18,6 @@ import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
 import type { CommerceResourcePolicy, ResourceProcurementTerms } from '@/core/types/commerce';
 import type { HomelandChoice } from '@/core/types/homeland';
-import type { OpponentChallenge } from '@/core/types/ai';
 import type { RouteControlAction } from '@/systems/trade-route-lifecycle';
 import type { EspionagePanelCallbacks } from '@/app/view-models/espionage-panel-model';
 import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/app/view-models/network-panel-model';
@@ -42,7 +41,10 @@ import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-revea
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
 import type { BestiaryEntry } from '@/systems/beast-presentation';
 import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
-import type { LoadedSaveEntry, SaveEntrySource, SaveRepository, SpriteArt } from '@/app/ports';
+import type { SaveFileExportOutcome, SpriteArt } from '@/app/ports';
+import type { BeastHoardChoice } from '@/core/types/world';
+import type { HoardChoicePreview } from '@/systems/beast-system';
+import type { CampaignEntryPanelViews } from '@/app/campaign-entry-panel-views';
 import type { BattleForecastView } from '@/app/view-models/battle-forecast-projection';
 import type { CityInteraction } from '@/systems/city-interaction';
 import type { BreachPreview, LastStandPreview, RallyPreview, SeizeEligibleUnit } from '@/systems/great-general-abilities';
@@ -859,82 +861,17 @@ export interface UnitSelectionPanelViews {
   ): HTMLElement;
 }
 
-export type SavePanelStorage = Pick<
-  SaveRepository,
-  'listSaves' | 'listSaveEpics' | 'deleteSaveEntry' | 'hasAutoSave' | 'exportMostRecentAutoSaveToFile' | 'importSaveFromFile'
->;
-
-export interface SavePanelCallbacks {
-  onNewGame: () => void;
-  onContinue: (invoker: HTMLButtonElement) => Promise<void> | void;
-  onLoadEntry: (source: SaveEntrySource, invoker: HTMLButtonElement) => Promise<void> | void;
-  /**
-   * Persists the save. The panel stays open while this is pending, shows a
-   * retryable error if it rejects, and is closed by the panel itself (the one
-   * owner) when it fulfils. Callers must NOT dismiss the panel.
-   */
-  onSaveToSlot?: (slotId: string, name: string) => Promise<void> | void;
-  onImportSave?: (state: GameState, invoker: HTMLButtonElement) => Promise<void> | void;
+/** The one-time reward choices a round can leave pending for the viewer: a slain beast's hoard, a Great General's call. */
+export interface RewardChoicePanelViews {
+  beastHoard(container: HTMLElement, preview: HoardChoicePreview, onChoose: (choice: BeastHoardChoice) => void): HTMLElement;
+  generalCandidates(container: HTMLElement, candidates: GeneralDefinition[], onChoose: (generalDefinitionId: string) => void): HTMLElement;
 }
 
-export interface GameModeSelectCallbacks {
-  initialTitle?: string;
-  onChooseSolo: (title: string) => void;
-  onChooseHotSeat: (title: string) => void;
-  onCancel?: () => void;
-}
+/** The export reports its result inline, outside the notification pipeline the playtest recorder measures (#1244). */
+export type PlaytestExportResult = SaveFileExportOutcome;
 
-export interface CampaignSetupCallbacks {
-  settings: Pick<SaveRepository, 'loadSettings' | 'saveSettings'>;
-  /** May return a promise while geographic map data loads (#1456); the screen shows the busy/error state. */
-  onStartSolo: (config: SoloSetupConfig) => void | Promise<void>;
-  /**
-   * The map the player currently has selected (called once for the default and on every change). A hint so the
-   * owner can prepare in the background, e.g. prefetch a geographic map's data (#1456); it never blocks or fails.
-   */
-  onMapScriptChosen?: (mapScript: MapScript) => void;
-  onCancel: () => void;
-  onCustomCivilizationsChanged?: (customCivilizations: CustomCivDefinition[]) => void;
-  initialTitle?: string;
-}
-
-export interface CampaignSetupOptions {
-  initialCustomCivilizations?: CustomCivDefinition[];
-}
-
-export interface HotSeatSetupCallbacks {
-  settings: Pick<SaveRepository, 'loadSettings' | 'saveSettings'>;
-  /** May return a promise while geographic map data loads (#1456); the review screen shows the busy/error state. */
-  onComplete: (config: HotSeatConfig, opponentChallenge?: OpponentChallenge) => void | Promise<void>;
-  /** The map currently selected (the default on open, then each change): a background-prepare hint, see campaign-setup (#1456). */
-  onMapScriptChosen?: (mapScript: MapScript) => void;
-  onCancel: () => void;
-  onCustomCivilizationsChanged?: (customCivilizations: CustomCivDefinition[]) => void;
-}
-
-export interface HotSeatSetupOptions {
-  initialCustomCivilizations?: CustomCivDefinition[];
-}
-
-export type CampaignEntryCandidate =
-  | { kind: 'stored'; loaded: LoadedSaveEntry }
-  | { kind: 'import'; state: GameState };
-
-/** What entering a loaded or imported campaign needs from its caller; the UI asks the legacy opponent-challenge question itself. */
-export interface CampaignEntryHandlers {
-  persistStoredChoice: SaveRepository['rewriteLoadedSaveEntry'];
-  persistImport: SaveRepository['autoSave'];
-  onReady: (state: GameState) => void;
-}
-
-/** The main menu and new-campaign setup screens, and entry into a stored or imported campaign. */
-export interface CampaignEntryPanelViews {
-  savePanel(container: HTMLElement, storage: SavePanelStorage, callbacks: SavePanelCallbacks): Promise<void>;
-  gameModeSelect(container: HTMLElement, callbacks: GameModeSelectCallbacks): HTMLElement;
-  campaignSetup(container: HTMLElement, callbacks: CampaignSetupCallbacks, options?: CampaignSetupOptions): HTMLElement;
-  hotSeatSetup(container: HTMLElement, callbacks: HotSeatSetupCallbacks, options?: HotSeatSetupOptions): void;
-  /** Normalizes the save and enters it, first asking for an opponent challenge when a legacy save has none. */
-  beginEntry(candidate: CampaignEntryCandidate, invoker: HTMLButtonElement, handlers: CampaignEntryHandlers): Promise<'entered' | 'cancelled'>;
+export interface PlaytestExportButtonCallbacks {
+  onExport: () => Promise<PlaytestExportResult>;
 }
 
 export interface PanelViews {
@@ -952,4 +889,5 @@ export interface PanelViews {
   readonly turnFlow: TurnFlowPanelViews;
   readonly unitSelection: UnitSelectionPanelViews;
   readonly campaignEntry: CampaignEntryPanelViews;
+  readonly rewardChoices: RewardChoicePanelViews;
 }

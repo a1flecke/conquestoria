@@ -48,7 +48,6 @@ import { createHudController, type HudController } from '@/app/controllers/hud-c
 import { createCampaignEntryController, type CampaignEntryController } from '@/app/controllers/campaign-entry-controller';
 import { createGameSessionController, type GameSessionController, type GameSessionDevHarness } from '@/app/controllers/game-session-controller';
 import { registerAllPresentation, type PresentationContext } from '@/presentation/register-all';
-import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';
 import { createPanelHost, type PanelHost } from '@/app/panel-host';
 import { createPanelRouter, type PanelRouter } from '@/app/panel-router';
 import { installPanelFocusManager } from '@/app/panel-focus-manager';
@@ -74,10 +73,8 @@ import {
   notifyPlayer,
 } from '@/app/cross-cutting-helpers';
 import { applyHoardChoice, getHoardChoicePreview } from '@/systems/beast-system';
-import { createBeastHoardPanel } from '@/ui/beast-hoard-panel';
 import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
 import { getPendingGeneralChoiceForViewer, spawnGeneralForCiv } from '@/systems/great-general-system';
-import { createGeneralCandidatePanel } from '@/ui/general-candidate-panel';
 import {
   createPlaytestRecorder,
   isPlaytestRecorderEnabled,
@@ -85,17 +82,17 @@ import {
   type PlaytestRecorder,
 } from '@/app/playtest-recorder';
 import { createPlaytestExportButton } from '@/ui/playtest-export-button';
-import { getSaveFileAdapter } from '@/platform/save-file-adapter';
 
 export interface AppServices {
   readonly bus: EventBus;
   readonly presentationContext: PresentationContext;
-  readonly getState: () => import('@/core/types').GameState;
-  readonly appendToCivLog: NotificationSink;
+  /**
+   * #2056 B4: registers the UI adapter's own bus listeners (the minor-civ notifications), after presentation and
+   * before the session initializes. `src/main.ts` supplies it, so the application layer never imports `src/ui`.
+   */
+  readonly registerUiListeners: () => void;
   readonly gameSession: Pick<GameSessionController, 'init'>;
 }
-
-type NotificationSink = (...args: Parameters<Notifier['deliver']>) => void;
 
 export async function bootstrap(services: AppServices): Promise<void> {
   // #1994: invariant() throws in dev and e2e (Vite dev server) builds and records in production builds.
@@ -103,9 +100,7 @@ export async function bootstrap(services: AppServices): Promise<void> {
   // #1456: how a geographic map's bulk data is fetched (a browser-side asset URL; the core loader has none).
   installBundledGeoMapDataFetcher();
   registerAllPresentation(services.bus, services.presentationContext);
-  registerMinorCivNotificationListeners(services.bus, services.getState, {
-    appendToCivLog: services.appendToCivLog,
-  });
+  services.registerUiListeners();
   await services.gameSession.init();
 }
 
@@ -250,7 +245,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     if (!pending) return;
     const preview = getHoardChoicePreview(session.getState(), pending.lairId);
     const lair = requireIndex(session.getState().beasts!.lairs, pending.lairId);
-    createBeastHoardPanel(uiLayer, preview, choice => {
+    panelViews.rewardChoices.beastHoard(uiLayer, preview, choice => {
       // #1015: this used to be a silent write justified by an audit of hex-renderer's
       // lair glyph ('slain' and 'claimed' both draw the trophy) plus a hand-written
       // hud.update(). That justification lived in a comment and would rot the moment
@@ -277,7 +272,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
       .map(id => resolveGeneralDefinition(session.getState(), id))
       .filter((g): g is GeneralDefinition => g !== undefined);
     if (candidates.length === 0) return;
-    createGeneralCandidatePanel(uiLayer, candidates, generalDefinitionId => {
+    panelViews.rewardChoices.generalCandidates(uiLayer, candidates, generalDefinitionId => {
       session.commit(spawnGeneralForCiv(session.getState(), pending.civId, generalDefinitionId));
       // #889: the choice had no acknowledgement; one concise line, owner-addressed like every other consequence.
       const chosen = candidates.find(candidate => candidate.id === generalDefinitionId);
@@ -693,8 +688,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
       const replayWindow = intentJournal.exportReplayWindow();
       const text = diagnosticsJournal.exportBundleText({ save, invariantJournal, replayWindow });
       const turnSuffix = save ? `-turn${save.turn}` : '';
-      const adapter = await getSaveFileAdapter();
-      return adapter.exportText(`conquestoria-diagnostics${turnSuffix}.json`, text);
+      return saves.exportTextFile(`conquestoria-diagnostics${turnSuffix}.json`, text);
     },
     devHarness: deps.devHarness,
   });
@@ -871,10 +865,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
   if (playtestRecorder) {
     // The only visible trace of the recorder; the file goes through the platform's local save path.
     createPlaytestExportButton(uiLayer, {
-      onExport: async () => {
-        const adapter = await getSaveFileAdapter();
-        return adapter.exportText('conquestoria-playtest-log.json', playtestRecorder.exportText());
-      },
+      onExport: () => saves.exportTextFile('conquestoria-playtest-log.json', playtestRecorder.exportText()),
     });
   }
 

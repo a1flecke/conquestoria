@@ -21,9 +21,9 @@ import { createOpponentChallengeSelector } from '@/ui/opponent-challenge-selecto
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
-import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/panel-views-port';
+import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/campaign-entry-panel-views';
 
-export type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/panel-views-port';
+export type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/campaign-entry-panel-views';
 
 
 

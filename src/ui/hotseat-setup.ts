@@ -21,9 +21,9 @@ import { createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/ui/ui-kit
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
-import type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/panel-views-port';
+import type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/campaign-entry-panel-views';
 
-export type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/panel-views-port';
+export type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/app/campaign-entry-panel-views';
 
 
 

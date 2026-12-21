@@ -19,6 +19,7 @@ export function createFakeSaveRepository(overrides: Partial<SaveRepository> = {}
       settings = next;
     }),
     exportMostRecentAutoSaveToFile: vi.fn(async () => ({ status: 'cancelled' as const })),
+    exportTextFile: vi.fn(async () => ({ status: 'cancelled' as const })),
     importSaveFromFile: vi.fn(async () => ({ status: 'cancelled' as const })),
     readInvariantJournal: vi.fn(async () => []),
     clearInvariantJournal: vi.fn(async () => {}),

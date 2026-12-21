@@ -1,9 +1,9 @@
 import { markModal } from '@/ui/modal-contract';
 import { createSetupSection, createSetupShell } from '@/ui/setup-shell';
 import { createGameButton } from '@/ui/ui-kit';
-import type { GameModeSelectCallbacks } from '@/app/panel-views-port';
+import type { GameModeSelectCallbacks } from '@/app/campaign-entry-panel-views';
 
-export type { GameModeSelectCallbacks } from '@/app/panel-views-port';
+export type { GameModeSelectCallbacks } from '@/app/campaign-entry-panel-views';
 
 
 function createModeButton(label: string, description: string, action: string): HTMLButtonElement {

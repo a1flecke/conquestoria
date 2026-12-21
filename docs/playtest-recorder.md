@@ -13,7 +13,7 @@ with it off **nothing is constructed**: no recorder, no DOM observer, no click l
 
 With it on, a small **Export playtest log** button appears bottom-left. Pressing it saves
 `conquestoria-playtest-log.json` through the platform's normal local save path
-(`getSaveFileAdapter().exportText`, the same one the save panel uses; in the desktop app that is the native
+(`SaveRepository.exportTextFile`, the same file adapter the save panel uses; in the desktop app that is the native
 save dialog).
 
 ## What it never does

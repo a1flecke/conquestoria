@@ -4,6 +4,7 @@ import { createSaveRepository } from '@/storage/save-file-transfer';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
 import { mapInputDevices } from '@/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
+import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';
 import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
 import { getSaveFileAdapter } from '@/platform/save-file-adapter';
 import { AudioSystem } from '@/audio/audio-system';
@@ -109,7 +110,7 @@ const composition: AppComposition = createAppComposition({
 });
 
 // --- Bootstrap ---
-// registerAllPresentation/registerMinorCivNotificationListeners used to run
+// registerAllPresentation and the UI's own listeners used to run
 // as bare module-scope statements here, immediately followed by a bare
 // init() call. bootstrap() (#787 phase 10) sequences the same three steps
 // explicitly instead of as an import side effect -- see src/app/bootstrap.ts,
@@ -119,11 +120,11 @@ const composition: AppComposition = createAppComposition({
 void bootstrap({
   bus,
   presentationContext: composition.presentationContext,
-  getState: () => session.getState(),
-  // Thunked, not `notifierBox.current!.deliver` directly -- the box isn't
-  // populated until init() runs, after this module-scope call (#787 phase
-  // 10b-f, formerly the separate `appendToCivLog` const, inlined at its one
-  // consumer; box-wrapped in #787 phase 11).
-  appendToCivLog: (...args) => notifierBox.current!.deliver(...args),
+  registerUiListeners: () => registerMinorCivNotificationListeners(bus, () => session.getState(), {
+    // Thunked, not `notifierBox.current!.deliver` directly -- the box isn't
+    // populated until init() runs, after this module-scope call (#787 phase
+    // 10b-f; box-wrapped in #787 phase 11).
+    appendToCivLog: (...args) => notifierBox.current!.deliver(...args),
+  }),
   gameSession: composition.gameSession,
 });
