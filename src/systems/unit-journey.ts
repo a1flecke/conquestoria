@@ -2,14 +2,15 @@
  * The `journey` standing order's walk for one turn: the move-to command a player gives, the route a pathfinder scout or
  * a stationed guard is sent on. Run by the per-civ standing-orders step at the start of a turn, and by the AI turn for a
  * journey it has just ordered, so a unit sent on its way walks with the movement it has left instead of waiting a round
- * (#1934). Each step is an ordinary validated move (`executeUnitMove`).
+ * (#1934). Each step is an ordinary validated move: resolved first, and executed only once the resolver accepts it.
  */
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { EventBus } from '@/core/event-bus';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { findPath } from './unit-pathfinding';
 import { hexKey, mapDistance, mapNeighbors } from './hex-utils';
-import { executeUnitMove } from './unit-movement-system';
+import { executeValidatedUnitMove, resolveUnitMoveIntent } from './unit-movement-system';
+import { getSeenForeignOccupiedKeys } from './unit-movement-validation';
 import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
 import { entryOf, requireIndex } from '@/systems/record-entry';
@@ -26,16 +27,46 @@ function unitAt(state: GameState, coord: HexCoord, exceptId: string): Unit | und
   return Object.values(state.units).find(unit => unit.id !== exceptId && !unit.transportId && hexKey(unit.position) === key);
 }
 
+/** A journey's route over the map, around the tiles it may never enter and the tiles in `blocked`. */
+function journeyRoute(
+  state: GameState,
+  unit: Unit,
+  destination: HexCoord,
+  blocked: ReadonlySet<string>,
+  completedTechs = entryOf(state.civilizations, unit.owner)?.techState.completed ?? [],
+): HexCoord[] | null {
+  return findPath(unit.position, destination, state.map, entryOf(UNIT_DEFINITIONS, unit.type)?.domain ?? 'land', {
+    unit,
+    completedTechs,
+    deniedOwnerIds: getDeniedTerritoryOwners(state, unit),
+    blockedHexKeys: new Set(blocked),
+  });
+}
+
+/** `blocked` and the tiles other owners' units hold that the walker's owner can see, but never the destination. */
+function aroundSeenUnits(state: GameState, unit: Unit, destination: HexCoord, blocked: ReadonlySet<string>): Set<string> {
+  const keys = new Set(blocked);
+  for (const key of getSeenForeignOccupiedKeys(state, unit.owner, unit.owner)) keys.add(key);
+  keys.delete(hexKey(destination));
+  return keys;
+}
+
+/**
+ * The route a journey walks this turn (#1934): around the tiles the unit may never enter (a foreign city, a camp), the
+ * tiles in `avoid`, and the tiles its owner can see another owner's unit holding. It used to plan over the bare map
+ * and learn of a unit in the way only when the step into it was refused. A unit the owner cannot see is planned
+ * through, as the resolver does, so the path gives nothing away; the step into it is refused and the walk re-plans.
+ * The destination is never planned around: a unit standing on it is the step's to refuse.
+ */
+export function planJourneyPath(state: GameState, unit: Unit, destination: HexCoord, avoid: ReadonlySet<string>): HexCoord[] | null {
+  const blocked = new Set([...getBlockingMapEntityKeys(state, unit), ...avoid]);
+  return journeyRoute(state, unit, destination, aroundSeenUnits(state, unit, destination, blocked));
+}
+
 /** The next step of `unit`'s own journey, over the map and the tiles it may never enter, ignoring other units. */
 function journeyNextStep(state: GameState, unit: Unit): HexCoord | null {
   if (unit.automation?.mode !== 'journey') return null;
-  const path = findPath(unit.position, unit.automation.destination, state.map, entryOf(UNIT_DEFINITIONS, unit.type)?.domain ?? 'land', {
-    unit,
-    completedTechs: entryOf(state.civilizations, unit.owner)?.techState.completed ?? [],
-    deniedOwnerIds: getDeniedTerritoryOwners(state, unit),
-    blockedHexKeys: getBlockingMapEntityKeys(state, unit),
-  });
-  return path?.[1] ?? null;
+  return journeyRoute(state, unit, unit.automation.destination, getBlockingMapEntityKeys(state, unit))?.[1] ?? null;
 }
 
 /**
@@ -55,7 +86,9 @@ function giveWayHeadOn(state: GameState, unitId: string, heldStep: HexCoord, civ
     .sort((a, b) => mapDistance(state.map, b, holder.position) - mapDistance(state.map, a, holder.position)
       || hexKey(a).localeCompare(hexKey(b)));
   for (const aside of asides) {
-    const movement = executeUnitMove(state, unitId, aside, { actor: 'automation', civId, bus });
+    const resolution = resolveUnitMoveIntent(state, unitId, aside, { actor: 'automation', civId, bus });
+    if (!resolution.ok) continue;
+    const movement = executeValidatedUnitMove(state, resolution.command);
     if (movement.ok) return movement.state;
   }
   return state;
@@ -82,9 +115,7 @@ export function advanceJourney(
 ): GameState {
   let newState = state;
   const start = requireIndex(newState.units, unitId);
-  const domain = entryOf(UNIT_DEFINITIONS, start.type)?.domain ?? 'land';
   const blocked = getBlockingMapEntityKeys(newState, start);
-  const deniedOwnerIds = getDeniedTerritoryOwners(newState, start);
   const block = () => {
     const blockedUnit = entryOf(newState.units, unitId);
     if (!blockedUnit) return newState;
@@ -102,21 +133,23 @@ export function advanceJourney(
   for (let replans = 0; replans <= JOURNEY_REPLANS; replans += 1) {
     const walker = entryOf(newState.units, unitId);
     if (!walker) return newState;
-    const path = findPath(walker.position, destination, newState.map, domain, {
-      unit: walker,
-      completedTechs,
-      deniedOwnerIds,
-      blockedHexKeys: blocked,
-    });
-    // Only the map and the tiles the unit may never enter can close the way for good. Once the re-plans have also
-    // routed around tiles other units hold, a missing path means they block it, and they move (#1934).
+    const atStart = hexKey(walker.position) === hexKey(start.position);
+    const path = journeyRoute(newState, walker, destination, aroundSeenUnits(newState, walker, destination, blocked), completedTechs);
     if (!path || path.length < 2) {
-      return hexKey(walker.position) === hexKey(start.position) && replans === 0 ? block() : waitAt();
+      // Only the map and the tiles the unit may never enter can close the way for good. Once other units' tiles are
+      // left out, a missing path means they block it, and they move (#1934).
+      const open = journeyRoute(newState, walker, destination, blocked, completedTechs);
+      if (!open || open.length < 2) return atStart && replans === 0 ? block() : waitAt();
+      const held = requireIndex(open, 1);
+      if (atStart && !heldAtStart) heldAtStart = held;
+      return waitAt();
     }
     for (const step of path.slice(1)) {
       const mover = entryOf(newState.units, unitId);
       if (!mover || mover.movementPointsLeft <= 0) return newState;
-      const movement = executeUnitMove(newState, unitId, step, { actor: 'automation', civId, bus });
+      // Ask before stepping (#1934): a step the unit cannot afford this turn ends the walk without an attempt.
+      const resolution = resolveUnitMoveIntent(newState, unitId, step, { actor: 'automation', civId, bus });
+      const movement = resolution.ok ? executeValidatedUnitMove(newState, resolution.command) : resolution;
       if (!movement.ok) {
         if (movement.reason === 'occupied' && hexKey(step) !== hexKey(destination)) {
           if (!heldAtStart && hexKey(mover.position) === hexKey(start.position)) heldAtStart = step;

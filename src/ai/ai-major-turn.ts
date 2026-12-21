@@ -55,6 +55,7 @@ import {
   getOperationalRegroupingRoute,
   getRendezvousGoal,
   rankUnitTacticalActions,
+  reconcilePlannedAction,
   isLastCitySoleDefender,
   unitNeedsShipping,
   type AITacticalAction,
@@ -90,8 +91,8 @@ function actionMatches(
 function tacticalTrace(
   context: AITacticalContext,
   action: AITacticalAction,
+  candidates = rankUnitTacticalActions(context, action.unitId),
 ): AIDecisionTrace {
-  const candidates = rankUnitTacticalActions(context, action.unitId);
   const selected = candidates.find(candidate =>
     actionMatches(candidate.action, action));
   return createAIDecisionTrace({
@@ -1025,17 +1026,17 @@ export function processMajorCivStrategicTurnInPlace(
     };
     const selectedActions = chooseTacticalSequence(tacticalContext);
     let madeProgress = false;
-    for (const action of selectedActions) {
+    for (const planned of selectedActions) {
       const latestContext = {
         ...tacticalContext,
         state: working,
       };
-      const trace = tacticalTrace(latestContext, action);
-      traces.push(trace);
-      // A predicted kill may have left a live defender, or an earlier
-      // attack removed the intended target. Reuse the live candidate list.
-      if (trace.selectedId === null && (action.kind === 'attack' || action.kind === 'capture-city'
-        || action.kind === 'bombard-city' || action.kind === 'embarked-attack')) continue;
+      // #1934: the sequence was chosen on predicted states. A predicted kill may have left a live defender, an
+      // earlier attack removed the intended target, a refused move left a unit where a landing was planned: an action
+      // the live ranking no longer offers is decided again on the live state instead of being tried as planned.
+      const candidates = rankUnitTacticalActions(latestContext, planned.unitId);
+      const action = reconcilePlannedAction(latestContext, planned, candidates);
+      traces.push(tacticalTrace(latestContext, action, candidates));
       const executed = executeAction(
         working,
         action,

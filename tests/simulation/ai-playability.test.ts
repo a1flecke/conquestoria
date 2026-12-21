@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { captureAIUsage, emptyUsage, inventory, usageFailures } from './ai-action-usage';
+import { captureAIUsage, emptyUsage, inventory, refusedByHiddenUnit, usageFailures } from './ai-action-usage';
 import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import { hexKey, mapHexesInRange } from '@/systems/hex-utils';
@@ -10,6 +10,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexRing } from '@/systems/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-lifecycle';
+import { createNewGame } from '@/core/game-state';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { createSpyFromUnit } from '@/systems/espionage-system';
 import {
@@ -343,12 +344,30 @@ describe('purposeful AI playability simulation', () => {
 
   it('detects removed callers, stale exceptions and denials even outside the usage floor', () => {
     const totals = emptyUsage();
-    totals.reorder = { attempts: 100, successes: 99, denials: 1 };
+    totals.reorder = { attempts: 100, successes: 99, denials: 1, hidden: 1, reasons: { occupied: 1 } };
     expect(usageFailures(totals, [])).toEqual([]);
-    totals.reorder = { attempts: 100, successes: 98, denials: 2 };
+    totals.reorder = { attempts: 100, successes: 98, denials: 2, hidden: 2, reasons: { occupied: 2 } };
     expect(campaignUsageFailures('short', totals)).toEqual(expect.arrayContaining([
-      'move: zero uses in 0 attempts', 'reorder: remove stale exception #1934', 'reorder: 2/100 denied',
+      'move: zero uses in 0 attempts', 'reorder: remove stale exception #1934',
+      'reorder: 2/100 denied by a unit the AI could not see (occupied 2)',
     ]));
+  });
+
+  it('allows no refusal the AI could have foreseen, however large the sample (#1934)', () => {
+    const totals = emptyUsage();
+    totals.move = { attempts: 10_000, successes: 9_999, denials: 1, reasons: { 'insufficient-movement': 1 } };
+    expect(usageFailures(totals, [])).toEqual(['move: 1/10000 denied for a reason the AI could see (insufficient-movement 1)']);
+  });
+
+  it('tells a refusal by a unit the mover could not see from one it could (#1934)', () => {
+    const state = createNewGame({ civType: 'rome', opponentCount: 1, mapSize: 'small', seed: 'hidden-refusal', gameTitle: 'hidden-refusal' });
+    const tile = Object.values(state.map.tiles).find(candidate => candidate.terrain === 'grassland')!.coord;
+    state.units.blocker = { ...state.units[state.civilizations.player!.units[0]!]!, id: 'blocker', owner: 'player', position: tile };
+    state.civilizations['ai-1']!.visibility.tiles[hexKey(tile)] = 'fog';
+    expect(refusedByHiddenUnit(state, 'ai-1', [tile])).toBe(true);
+    state.civilizations['ai-1']!.visibility.tiles[hexKey(tile)] = 'visible';
+    expect(refusedByHiddenUnit(state, 'ai-1', [tile])).toBe(false);
+    expect(refusedByHiddenUnit(state, 'player', [tile])).toBe(false);
   });
   const scenarios = process.env.AI_SIM_EXTENDED === '1'
     ? extendedScenarios()

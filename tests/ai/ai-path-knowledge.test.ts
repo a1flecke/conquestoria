@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight } from '@/ai/ai-path-knowledge';
+import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight, visibleForeignUnitKeys } from '@/ai/ai-path-knowledge';
 import { createNewGame } from '@/core/game-state';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -206,5 +206,24 @@ describe('lastStepInSight (#1934)', () => {
     expect(lastStepInSight(null, () => true)).toBeNull();
     expect(lastStepInSight(route, coord => coord.q === 0)).toBeNull();
     expect(lastStepInSight([{ q: 0, r: 0 }], () => true)).toBeNull();
+  });
+});
+
+describe('visibleForeignUnitKeys (#1934)', () => {
+  it('names a seen unit of another civ, but not a concealed one on a tile in sight', () => {
+    const state = createNewGame({ civType: 'rome', opponentCount: 1, mapSize: 'small', seed: 'seen-foreign-units', gameTitle: 'seen-foreign-units' });
+    const ocean = Object.values(state.map.tiles).find(tile => tile.terrain === 'ocean')!.coord;
+    const land = Object.values(state.map.tiles).find(tile => tile.terrain === 'grassland')!.coord;
+    const ai = state.civilizations[AI]!;
+    ai.visibility.tiles[hexKey(ocean)] = 'visible';
+    ai.visibility.tiles[hexKey(land)] = 'visible';
+    for (const id of ai.units) delete state.units[id];
+    ai.units = [];
+    const base = { owner: 'player', health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false, movementPointsLeft: 1 };
+    state.units.sub = { ...base, id: 'sub', type: 'submarine', position: ocean };
+    state.units.walker = { ...base, id: 'walker', type: 'warrior', position: land };
+    const keys = visibleForeignUnitKeys(state, AI);
+    expect(keys.has(hexKey(land))).toBe(true);
+    expect(keys.has(hexKey(ocean))).toBe(false);
   });
 });

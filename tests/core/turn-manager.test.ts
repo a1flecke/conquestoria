@@ -16,6 +16,7 @@ import { makeBreakawayFixture } from '../systems/helpers/breakaway-fixture';
 import { makeAutoExploreFixture } from '../systems/helpers/auto-explore-fixture';
 import { makeLegendaryWonderFixture } from '../systems/helpers/legendary-wonder-fixture';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { planJourneyPath } from '@/systems/unit-journey';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { createTechState } from '@/systems/tech-system';
@@ -2139,6 +2140,31 @@ describe('journey automation', () => {
     let next = processTurn(state, new EventBus());
     next = processTurn(next, new EventBus());
     expect(next.units[unitId]!.position).toEqual({ q: 3, r: 1 });
+  });
+
+  it('plans its path around a unit its owner can see, not into it (#1934)', () => {
+    // The walk used to plan over the bare map and learn about the unit only when the step into it was refused: 377
+    // refused steps in three matrix campaigns, which the AI action tally never saw.
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
+    state.units.squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };
+    const path = planJourneyPath(state, state.units[unitId]!, { q: 3, r: 1 }, new Set())!;
+    expect(path.map(hexKey)).not.toContain('1,1');
+    expect(path.at(-1)).toEqual({ q: 3, r: 1 });
+  });
+
+  it('plans straight through a unit its owner cannot see, so the path gives nothing away (#1934)', () => {
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
+    state.units.squatter = { ...createUnit('warrior', 'barbarian', { q: 1, r: 1 }, state.idCounters), id: 'squatter' };
+    state.civilizations.player!.visibility.tiles['1,1'] = 'fog';
+    const path = planJourneyPath(state, state.units[unitId]!, { q: 3, r: 1 }, new Set())!;
+    expect(path.map(hexKey)).toEqual(['0,1', '1,1', '2,1', '3,1']);
+  });
+
+  it('plans to a destination its owner sees held, and leaves the refusal to the step (#1934)', () => {
+    const { state, unitId } = makeJourneyFixture({ q: 0, r: 1 }, { q: 3, r: 1 });
+    state.units.squatter = { ...createUnit('warrior', 'barbarian', { q: 3, r: 1 }, state.idCounters), id: 'squatter' };
+    const path = planJourneyPath(state, state.units[unitId]!, { q: 3, r: 1 }, new Set())!;
+    expect(path.at(-1)).toEqual({ q: 3, r: 1 });
   });
 
   it('waits, keeping its order, while another unit holds the only way through (#1934)', () => {

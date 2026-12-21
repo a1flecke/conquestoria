@@ -63,6 +63,19 @@ export function tributeEraVariant(snapshot: GameState): GameState {
   return state;
 }
 
+// #1934: whether a snapshot holds a wounded unit that has not acted is the campaign's chance, and an AI change that kept
+// its units out of fights left all sixteen without one. Wound one unit of each major civ, so the generated supply,
+// position and seat still decide the offer, as the tribute variant leaves the offer to the armies.
+export function woundedVariant(snapshot: GameState): GameState {
+  const state = structuredClone(snapshot);
+  for (const civ of Object.values(state.civilizations)) {
+    if (civ.isEliminated) continue;
+    const unit = [...civ.units].sort().map(id => state.units[id]).find(candidate => candidate && !candidate.transportId);
+    if (unit) state.units[unit.id] = { ...unit, health: Math.min(unit.health, 60) };
+  }
+  return state;
+}
+
 export const tributeDemand: CorpusActionFamily = {
   family: 'Tribute demand',
   probes: (state, actorId) => Object.keys(state.civilizations).map(targetId => {

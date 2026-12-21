@@ -5,6 +5,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 import { entryOf, requireIndex } from '@/systems/record-entry';
+import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
 export function buildKnownPathMap(state: Readonly<GameState>, civId: string): GameMap {
@@ -168,13 +169,10 @@ function findFrontier(
 }
 
 /** #1934: the tiles where this civ sees another civ's unit standing. No journey of its ends on one, and no settler of
- * its may walk through one. Fog-safe: units of civs it has not met count, since it sees them. */
+ * its may walk through one. Fog-safe: units of civs it has not met count, since it sees them; a concealed unit does not. */
 export function visibleForeignUnitKeys(state: GameState, civId: string): Set<string> {
-  const visibility = entryOf(state.civilizations, civId)?.visibility;
-  if (!visibility) return new Set();
-  return new Set(Object.values(state.units).flatMap(unit =>
-    unit.owner !== civId && !unit.transportId && getVisibility(visibility, unit.position) === 'visible'
-      ? [hexKey(unit.position)] : []));
+  // #1934: the resolver's own rule, so a concealed unit stays out of the AI's plans as it stays out of a detour.
+  return getSeenForeignOccupiedKeys(state, civId, civId);
 }
 
 /** #1693: the barbarian camps this civ has explored. It remembers a camp like a city, in sight or not. */

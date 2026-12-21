@@ -1558,8 +1558,8 @@ function rankEmbarkedAttacks(
 function chooseRankedAction(
   context: AITacticalContext,
   unitId: string,
+  actions = rankUnitTacticalActions(context, unitId),
 ): RankedAITacticalAction {
-  const actions = rankUnitTacticalActions(context, unitId);
   const best = requireIndex(actions, 0);
   if (best.mandatory) return best;
   const profile = OPPONENT_CHALLENGE_PROFILES[resolveOpponentChallenge(context.state)];
@@ -1586,6 +1586,23 @@ export function chooseUnitTacticalAction(
   unitId: string,
 ): AITacticalAction {
   return chooseRankedAction(context, unitId).action;
+}
+
+/**
+ * #1934: the action a unit takes now for one it was given on a predicted state. A tactical sequence is chosen on
+ * predicted states, and a prediction can miss: an attack leaves its target alive, a move is refused. An action the
+ * live ranking still offers is kept; any other is decided again, on the live state, by the same choice the sequence
+ * made. Executing it as planned was refused (an unload onto a tile a unit had reached) or did nothing (an attack on a
+ * unit already dead), and the unit lost its turn. `candidates` is the unit's live ranking, when the caller has it.
+ */
+export function reconcilePlannedAction(
+  context: AITacticalContext,
+  planned: AITacticalAction,
+  candidates = rankUnitTacticalActions(context, planned.unitId),
+): AITacticalAction {
+  const key = JSON.stringify(planned);
+  if (candidates.some(candidate => JSON.stringify(candidate.action) === key)) return planned;
+  return chooseRankedAction(context, planned.unitId, candidates).action;
 }
 
 import { applyPredictedAction, observedDefender, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
