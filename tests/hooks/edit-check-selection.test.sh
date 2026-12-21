@@ -138,5 +138,26 @@ fi
 (cd "$repo" && node scripts/edit-check.mjs --all >/dev/null 2>&1); rc=$?
 [ "$rc" = 2 ] || { echo "FAIL: unknown flag exited $rc, not 2"; fail=1; }
 
+# Docs / hooks / mise-only changes narrow to tests/smoke.test.ts instead of all regular Vitest files (#2166).
+printf 'export const ok = true;\n' > "$repo/tests/smoke.test.ts"
+node - "$repo/scripts/ci-test-shards.json" <<'EOF'
+const fs = require('node:fs');
+const path = process.argv[2];
+const data = JSON.parse(fs.readFileSync(path));
+data.shards['test-suite-shard-a'].push('tests/smoke.test.ts');
+data.files['tests/smoke.test.ts'] = 10;
+fs.writeFileSync(path, JSON.stringify(data));
+EOF
+git -C "$repo" add tests/smoke.test.ts scripts/ci-test-shards.json
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qm smoke
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+mkdir -p "$repo/docs" "$repo/.claude/hooks"
+printf '# doc\n' > "$repo/docs/guide.md"
+printf '#!/bin/sh\n' > "$repo/.claude/hooks/demo.sh"
+git -C "$repo" add docs/guide.md .claude/hooks/demo.sh
+git -C "$repo" -c user.email=t@example.com -c user.name=t commit -qm docs-and-hooks
+got="$(cd "$repo" && node scripts/edit-check.mjs --publication-list)"
+[ "$got" = "tests/smoke.test.ts" ] || { echo "FAIL: docs+hooks should narrow to smoke, got: $got"; fail=1; }
+
 [ "$fail" = 0 ] && echo "ok edit-check-selection"
 exit "$fail"
