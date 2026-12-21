@@ -121,7 +121,7 @@ export interface KnowledgePanelViews {
   ): HTMLElement;
   wonderAtlas(container: HTMLElement, state: GameState, callbacks: WonderAtlasCallbacks): HTMLElement;
   /** Builds the log detached: the caller places it. */
-  notificationLog(entries: NotificationEntry[], options: NotificationLogPanelOptions): HTMLElement;
+  notificationLog(entries: readonly NotificationEntry[], options: NotificationLogPanelOptions): HTMLElement;
   council(container: HTMLElement, state: GameState, callbacks: CouncilPanelCallbacks): HTMLDivElement;
   tech(container: HTMLElement, state: GameState, callbacks: TechPanelCallbacks): HTMLElement;
 }

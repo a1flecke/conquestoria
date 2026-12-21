@@ -39,7 +39,7 @@ export function readAssessmentDigest(state: GameState, civId: string): Assessmen
   if (typeof raw.turn !== 'number' || !Number.isFinite(raw.turn) || raw.turn < 0 || raw.turn > state.turn) return undefined;
   if (!Array.isArray(raw.constraints) || !Array.isArray(raw.victory)) return undefined;
 
-  const constraints: AssessmentDigest['constraints'] = [];
+  const constraints: Array<AssessmentDigest['constraints'][number]> = [];
   for (const entry of raw.constraints as unknown[]) {
     if (!isRecord(entry)) return undefined;
     if (typeof entry.kind !== 'string' || !CONSTRAINT_KINDS.has(entry.kind)) return undefined;
@@ -48,7 +48,7 @@ export function readAssessmentDigest(state: GameState, civId: string): Assessmen
     constraints.push(entry as AssessmentDigest['constraints'][number]);
   }
 
-  const victory: AssessmentDigest['victory'] = [];
+  const victory: Array<AssessmentDigest['victory'][number]> = [];
   for (const entry of raw.victory as unknown[]) {
     if (!isRecord(entry)) return undefined;
     if (typeof entry.id !== 'string') return undefined;

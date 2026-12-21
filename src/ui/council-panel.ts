@@ -30,7 +30,7 @@ function matchesCouncilSectionFilter(sectionKey: string, filter: CouncilSectionF
 function createBucket(
   sectionKey: string,
   title: string,
-  cards: CouncilCard[],
+  cards: readonly CouncilCard[],
   accent: string,
   onCardAction?: (cardId: string, action?: CouncilCardAction) => void,
 ): HTMLElement {

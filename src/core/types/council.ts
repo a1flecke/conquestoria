@@ -23,49 +23,49 @@ export type CouncilTalkLevel = 'quiet' | 'normal' | 'chatty' | 'chaos';
  * via their own id-prefix parse (`parseEventChainCardId`), unchanged from #990.
  */
 export type CouncilCardAction =
-  | { kind: 'scout' }
-  | { kind: 'open-city'; cityId: string }
-  | { kind: 'open-quest'; minorCivId: string }
-  | { kind: 'open-wonder'; cityId: string; wonderId: string }
+  | { readonly kind: 'scout' }
+  | { readonly kind: 'open-city'; readonly cityId: string }
+  | { readonly kind: 'open-quest'; readonly minorCivId: string }
+  | { readonly kind: 'open-wonder'; readonly cityId: string; readonly wonderId: string }
   /** #1237: no research chosen -- science is discarded until the player picks one in the tech panel. */
-  | { kind: 'open-tech' }
+  | { readonly kind: 'open-tech' }
   /** #1237: the Domination lane opens the victory-progress panel (it covers Domination only, not world races). */
-  | { kind: 'open-victory-progress' }
+  | { readonly kind: 'open-victory-progress' }
   /** #1334: open the Diplomacy panel (tribute demands and agreements are answered and read there). */
-  | { kind: 'open-diplomacy' }
+  | { readonly kind: 'open-diplomacy' }
   /** #1374: open the Governance panel (free capacity can be spent on a policy or governor there). */
-  | { kind: 'open-governance' };
+  | { readonly kind: 'open-governance' };
 
 export interface CouncilCard {
-  id: string;
-  advisor: AdvisorType;
-  bucket: 'do-now' | 'soon' | 'to-win' | 'drama';
-  cardType?: 'standard' | 'wonder';
-  title: string;
-  summary: string;
-  why: string;
-  priority: number;
-  actionLabel?: string;
-  action?: CouncilCardAction;
+  readonly id: string;
+  readonly advisor: AdvisorType;
+  readonly bucket: 'do-now' | 'soon' | 'to-win' | 'drama';
+  readonly cardType?: 'standard' | 'wonder';
+  readonly title: string;
+  readonly summary: string;
+  readonly why: string;
+  readonly priority: number;
+  readonly actionLabel?: string;
+  readonly action?: CouncilCardAction;
 }
 
 export interface CouncilAgenda {
-  doNow: CouncilCard[];
-  soon: CouncilCard[];
-  toWin: CouncilCard[];
-  drama: CouncilCard[];
+  readonly doNow: readonly CouncilCard[];
+  readonly soon: readonly CouncilCard[];
+  readonly toWin: readonly CouncilCard[];
+  readonly drama: readonly CouncilCard[];
 }
 
 export interface CouncilInterrupt {
-  civId: string;
-  advisor: AdvisorType;
-  summary: string;
-  sourceCardId: string;
+  readonly civId: string;
+  readonly advisor: AdvisorType;
+  readonly summary: string;
+  readonly sourceCardId: string;
 }
 
 export interface CouncilState {
-  talkLevel: CouncilTalkLevel;
-  lastShownTurn: number;
+  readonly talkLevel: CouncilTalkLevel;
+  readonly lastShownTurn: number;
 }
 
 export type CouncilMemoryOutcome =
@@ -86,34 +86,34 @@ export type CouncilMemoryKind =
 export type CouncilCallbackTone = 'reflective' | 'smug' | 'resentful';
 
 export interface CouncilMemorySubjects {
-  cityId?: string;
-  civId?: string;
-  regionKey?: string;
-  wonderId?: string;
-  advisorFor?: AdvisorType;
-  advisorAgainst?: AdvisorType;
-  forAction?: string;
-  againstAction?: string;
+  readonly cityId?: string;
+  readonly civId?: string;
+  readonly regionKey?: string;
+  readonly wonderId?: string;
+  readonly advisorFor?: AdvisorType;
+  readonly advisorAgainst?: AdvisorType;
+  readonly forAction?: string;
+  readonly againstAction?: string;
 }
 
 export interface CouncilMemoryEntry {
-  key: string;
-  advisor: AdvisorType;
-  kind: CouncilMemoryKind;
-  turn: number;
-  subjects: CouncilMemorySubjects;
-  outcome?: CouncilMemoryOutcome;
-  previousOutcome?: CouncilMemoryOutcome;
-  lastCallbackTurn?: number;
+  readonly key: string;
+  readonly advisor: AdvisorType;
+  readonly kind: CouncilMemoryKind;
+  readonly turn: number;
+  readonly subjects: CouncilMemorySubjects;
+  readonly outcome?: CouncilMemoryOutcome;
+  readonly previousOutcome?: CouncilMemoryOutcome;
+  readonly lastCallbackTurn?: number;
 }
 
 export interface CouncilMemoryLedger {
-  entries: CouncilMemoryEntry[];
-  eraCallbackCount: number;
-  callbackEra: number;
+  readonly entries: readonly CouncilMemoryEntry[];
+  readonly eraCallbackCount: number;
+  readonly callbackEra: number;
 }
 
-export type CouncilMemoryState = Record<string, CouncilMemoryLedger>;
+export type CouncilMemoryState = Readonly<Record<string, CouncilMemoryLedger>>;
 
 // --- Strategic assessment history (#1238) ---
 // The unions live here (not in `strategic-assessment.ts`) so the persisted digest can name them
@@ -138,9 +138,9 @@ export type AssessmentSeverityBucket = 'low' | 'mid' | 'high';
  */
 export interface AssessmentDigest {
   /** The turn the digest was recorded on. */
-  turn: number;
-  constraints: Array<{ kind: StrategicConstraintKind; bucket: AssessmentSeverityBucket; focusCityId?: string }>;
-  victory: Array<{ id: string; stage: VictoryStage }>;
+  readonly turn: number;
+  readonly constraints: ReadonlyArray<{ readonly kind: StrategicConstraintKind; readonly bucket: AssessmentSeverityBucket; readonly focusCityId?: string }>;
+  readonly victory: ReadonlyArray<{ readonly id: string; readonly stage: VictoryStage }>;
 }
 
 /** The Council-owned slice of `GameState` (#1361): advisor memory and the per-civ assessment digest. `GameState` extends it unchanged. */
