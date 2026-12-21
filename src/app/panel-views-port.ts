@@ -874,6 +874,12 @@ export interface PlaytestExportButtonCallbacks {
   onExport: () => Promise<PlaytestExportResult>;
 }
 
+/**
+ * Not a `PanelViews` group on purpose: controllers are handed `PanelViews`, and the button may exist only when the
+ * composition builds the recorder. `src/main.ts` hands it to `createAppComposition` alone.
+ */
+export type PlaytestExportButtonView = (container: HTMLElement, callbacks: PlaytestExportButtonCallbacks) => HTMLElement;
+
 export interface PanelViews {
   /** The pacing-debug overlay, Bestiary, Hall of Fame, Wonder atlas, Notification log, Council and Tech panels. */
   readonly knowledge: KnowledgePanelViews;

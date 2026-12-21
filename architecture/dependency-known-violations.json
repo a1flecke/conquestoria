@@ -88,23 +88,6 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/bootstrap.ts",
-    "to": "src/ui/playtest-export-button.ts",
-    "unresolvedTo": "@/ui/playtest-export-button",
-    "dependencyTypes": [
-      "aliased",
-      "aliased-tsconfig",
-      "aliased-tsconfig-paths",
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "layer-application-not-to-adapters"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/controllers/game-session-controller.ts",
     "to": "src/platform/desktop-menu.ts",
     "unresolvedTo": "@/platform/desktop-menu",

@@ -369,10 +369,8 @@ export const MODULE_RULES = [
     id: 'playtest-export-button-has-one-importer',
     kind: 'only-imported-by',
     target: 'src/ui/playtest-export-button',
-    importers: ['src/app/bootstrap'],
-    // #2056 B4: the composition root will hand the button to createAppComposition, so bootstrap imports no adapter.
-    pendingImporters: ['src/main'],
-    why: 'The export button is the recorder\'s only visible trace and must exist only when the composition builds the recorder; any other importer could show it with the flag off.',
+    importers: ['src/main'],
+    why: 'The export button is the recorder\'s only visible trace and must exist only when the composition builds the recorder. The entry point hands it to createAppComposition alone; any other importer could show it with the flag off.',
   },
   {
     id: 'effect-timeline-has-one-importer',

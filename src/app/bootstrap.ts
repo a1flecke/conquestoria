@@ -33,7 +33,7 @@ import { AdvisorSystem } from '@/app/advisor-system';
 import type { GameState } from '@/core/types';
 import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import type { GameAudio, GameSession, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
-import type { PanelViews } from '@/app/panel-views-port';
+import type { PanelViews, PlaytestExportButtonView } from '@/app/panel-views-port';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createCeremonyCoordinator, type CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
@@ -81,7 +81,6 @@ import {
   withPlaytestEndTurn,
   type PlaytestRecorder,
 } from '@/app/playtest-recorder';
-import { createPlaytestExportButton } from '@/ui/playtest-export-button';
 
 export interface AppServices {
   readonly bus: EventBus;
@@ -131,6 +130,8 @@ export interface AppCompositionDeps {
    * `?playtest=1`; absent (the default, and every test that does not opt in) means it is not built.
    */
   readonly playtestSearch?: string;
+  /** #2056 B4: draws the recorder's export button (the UI adapter's); called only when the recorder is built. */
+  readonly playtestExportButton: PlaytestExportButtonView;
   /** #2056 B4: the scenario and e2e campaign entries, supplied by `main.ts` only in a dev or e2e build. */
   readonly devHarness?: () => Promise<GameSessionDevHarness>;
 }
@@ -864,7 +865,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
 
   if (playtestRecorder) {
     // The only visible trace of the recorder; the file goes through the platform's local save path.
-    createPlaytestExportButton(uiLayer, {
+    deps.playtestExportButton(uiLayer, {
       onExport: () => saves.exportTextFile('conquestoria-playtest-log.json', playtestRecorder.exportText()),
     });
   }

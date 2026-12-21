@@ -15,6 +15,7 @@ import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 import { spriteArt } from '../helpers/sprite-art';
 import { mapInputDevices } from '@/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
+import { createPlaytestExportButton } from '@/ui/playtest-export-button';
 
 vi.mock('@/presentation/register-all', async () => {
   const actual = await vi.importActual<typeof registerAllModule>('@/presentation/register-all');
@@ -118,6 +119,7 @@ function makeCompositionDeps(overrides: Partial<AppCompositionDeps> = {}): AppCo
     warmMapAssets: vi.fn(() => Promise.resolve()),
     inputDevices: mapInputDevices,
     panelViews,
+    playtestExportButton: createPlaytestExportButton,
     getNotifier: () => notifier as Notifier,
     setNotifier: n => { notifier = n; },
     ...overrides,
