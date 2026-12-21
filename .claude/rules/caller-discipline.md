@@ -11,19 +11,15 @@ the evidence behind this file: `docs/rules-rationale/caller-discipline.md`.
 
 ## One enforcement mechanism per rule kind (#1981)
 
-When adding a structural guard, use the single canonical mechanism for that rule kind rather than adding another
-`readFileSync(...src...)` regex probe to `tests/app/architecture-boundaries.test.ts`:
-
-| Rule kind | Canonical mechanism | Location |
+| Rule kind | Mechanism | Where |
 |---|---|---|
-| **Import direction / cycle / only-imported-by** | `dependency-cruiser` + `MODULE_RULES` | `architecture/module-rules.mjs` (`./scripts/dev.sh architecture`) |
-| **Named import seam** ("A takes only binding X from B") | Declarative `ARCHITECTURE_RULES` (`import-seam`) | `tests/app/architecture/rules.ts` |
-| **Call / AST / syntax shape** | Type-aware ESLint source lint | `scripts/lint/*.mjs` (`./scripts/dev.sh lint-src`, fixtures in `tests/hooks/source-lint-rules.mjs`) |
-| **Data, catalog, or barrel completeness** | Vitest | `tests/app/architecture-boundaries.test.ts` (and mirrored catalog tests) |
-| **Cross-file workflow / verification gates** | Verification impact map | `scripts/data/verification-impact.json` (`./scripts/dev.sh verify-impact`) |
+| Import direction / cycle / only-imported-by | `dependency-cruiser` + `MODULE_RULES` | `architecture/module-rules.mjs` (`dev.sh architecture`) |
+| Named import seam | Declarative `ARCHITECTURE_RULES` | `tests/app/architecture/rules.ts` |
+| Call / AST / syntax shape | ESLint source lint | `scripts/lint/*.mjs` (`dev.sh lint-src`, `tests/hooks/source-lint-rules.mjs`) |
+| Data / catalog / barrel completeness | Vitest | `tests/app/architecture-boundaries.test.ts` |
+| Cross-file workflow gates | Verification impact map | `scripts/data/verification-impact.json` (`dev.sh verify-impact`) |
 
-`scripts/check-src-rule-violations.sh` is a thin CLI wrapper delegating directly to `yarn lint:src`; do not add bash
-grep rules there.
+`scripts/check-src-rule-violations.sh` delegates directly to `yarn lint:src`; never add bash grep rules or new `readFileSync(...src...)` regex probes.
 
 ## Decision procedure for a new contract
 
@@ -45,30 +41,16 @@ in the inventory rather than leaving it unclassified.
 
 ## Import-direction constraints are declarative (#1241)
 
-"A must not import B", "this group has no cycle", "only these modules import X" and "this leaf imports only these"
-are **rule entries, not regex tests**: add one to `MODULE_RULES` in `architecture/module-rules.mjs` (compiled by
-`module-rule-compiler.mjs`; enforced by `./scripts/dev.sh architecture` and the guard, #2056). Each has a kebab-case `id`
-and a `why`, and counts type-only imports. A pattern matching no file, an importer importing nothing and an unused
-allowance **fail**; `module-rules.test.ts` proves every rule bites. "A takes exactly this binding from B" stays in
-`tests/app/architecture/rules.ts` (`import-seam`). Barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
-
-- `src/` has **no runtime import cycle** (`no-runtime-cycles` in `.dependency-cruiser.mjs`; `runtimeCycles` is empty in
-  `docs/maintainability-audit-baseline.json`). Never regenerate the baseline to admit one.
-  `./scripts/run-with-mise.sh yarn architecture:scc` prints each cycle and the edges whose removal dissolves it;
-  the cheapest fixes, in order, are in `docs/rules-rationale/caller-discipline.md`.
+Import-direction, cycle, `only-imported-by`, and leaf constraints belong in `MODULE_RULES` (`architecture/module-rules.mjs`, enforced by `./scripts/dev.sh architecture`, #2056; `module-rules.test.ts` proves every rule bites). Named-binding seams (`import-seam`) belong in `tests/app/architecture/rules.ts`; barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
+`src/` has **no runtime import cycle** (`no-runtime-cycles` in `.dependency-cruiser.mjs`; `runtimeCycles` empty in `docs/maintainability-audit-baseline.json`). Run `./scripts/run-with-mise.sh yarn architecture:scc` to inspect cycles (cheapest fixes in `docs/rules-rationale/caller-discipline.md`).
 
 ## Ambiguous primitives (#1022)
 
-Name the roles of same-representation values only when misuse is plausible (ranked audit and "leave as-is" list:
-[`docs/type-safety-inventory.md`](../../docs/type-safety-inventory.md)):
-
-- Adjacent same-typed arguments that compile when swapped → a **required**-field options object
-  (`getEspionageModifierBreakdown(state, { actingCivId, targetCivId, targetCityId })`). Optional fields are *less* safe
-  than positional parameters.
-- A capability that must come from one place → a brand built by one constructor (`SensedUnits` via `campSensedUnits`).
-- **Do not brand** when the casts would outnumber the mistakes (`UnitId`, `HexKey`, `TurnNumber`) or a canonical query
-  already covers the concept (`getCivilizationLiveness`, `classifyOwner`, `WorldAge`/`CivilizationEra`).
-- Compile-time only: no runtime, save-format or migration change. Ship a `@ts-expect-error` negative fixture per change.
+Name roles of same-representation values only when misuse is plausible ([`docs/type-safety-inventory.md`](../../docs/type-safety-inventory.md)):
+- Adjacent same-typed arguments → **required**-field options object (`getEspionageModifierBreakdown(state, { actingCivId, targetCivId, targetCityId })`).
+- Single-source capability → one-constructor brand (`SensedUnits` via `campSensedUnits`).
+- **Do not brand** when casts outnumber mistakes (`UnitId`, `HexKey`, `TurnNumber`) or a canonical query covers it (`getCivilizationLiveness`, `classifyOwner`, `WorldAge`/`CivilizationEra`).
+- Compile-time only (no runtime/save change); ship a `@ts-expect-error` negative fixture per change.
 
 ## Rules
 
@@ -76,18 +58,8 @@ Name the roles of same-representation values only when misuse is plausible (rank
   open issue if nothing does yet.
 - **A new source rule extends** the ESLint configuration or a rule in `scripts/lint/`. Include a failing syntax fixture,
   permitted syntax, and any sanctioned owner paths in `tests/hooks/source-lint-rules.mjs`.
-- **A unit is removed by one function, not by `delete`:** `removeUnits` / `removeUnitsFromSlice`
-  (`unit-removal-system.ts`, #1198) owns the cascade: rosters, cargo, manifests, air wings, spy records and trade routes.
-  Pick a `reason`; only `consumed` (keeps a spy's record) and the route-ended reason vary by it. It does **not** reconcile
-  civilization liveness (the orchestrator does) or touch `generalHistory`. A hand-rolled removal from `units` is blocked
-  by the source rule and swept by `architecture-boundaries.test.ts` "#1198".
-- **A combat executor applies a fight through `applyCombatOutcomeToState`** (#1200). *Consequences of the kill* belong
-  inside it: the unit removal, a captured caravan's route, the camp under a defeated unit (only a major killer is paid),
-  the beast slay, and `lastCombatTurnByLandmass` for every major civ in the fight. *Presentation* (toasts, advisor,
-  animation, `combat:*` events, quest emission, city-assault follow-ups) is the executor's, driven from the payload. A
-  `bus` means a real execution; no bus (AI lookahead) stays silent. Executors are pinned in
-  `architecture-boundaries.test.ts` "#1200" and may not call `recordCombatForCiv`/`removeRouteForUnit` themselves.
-  Occupying an *empty* camp is a move, not a fight result.
+- **A unit is removed by one function, not by `delete`:** `removeUnits` / `removeUnitsFromSlice` (`unit-removal-system.ts`, #1198) owns rosters, cargo, manifests, air wings, spy records, and trade routes (`reason` varies only for `consumed` and route-ended). Does not reconcile civ liveness or touch `generalHistory`; hand-rolled removal is blocked by source lint and `architecture-boundaries.test.ts` "#1198".
+- **A combat executor applies a fight through `applyCombatOutcomeToState`** (#1200). Kill consequences (unit removal, captured caravan route, camp payout for major killers, beast slay, `lastCombatTurnByLandmass`) belong inside it; presentation belongs to the executor. `bus` = real execution; no `bus` = silent AI lookahead. Executors are pinned in `architecture-boundaries.test.ts` "#1200". Occupying an empty camp is a move, not a fight.
 
 ## What is enforced, and where
 
