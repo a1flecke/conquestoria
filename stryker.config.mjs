@@ -1,6 +1,7 @@
 /** @type {import('@stryker-mutator/api/core').PartialStrykerOptions} */
 export default {
   packageManager: 'yarn',
+  plugins: ['@stryker-mutator/vitest-runner'],
   testRunner: 'vitest',
   // Under Yarn PnP, Stryker's default sandbox copy cannot resolve `.pnp.cjs` outside the worktree.
   // `scripts/run-mutation-pilot.sh` verifies a clean working tree before running `--inPlace` so
