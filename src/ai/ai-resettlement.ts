@@ -75,6 +75,7 @@ export function processAIResettlement(
   state: GameState,
   civId: string,
   bus: EventBus,
+  options: { ownsState?: boolean } = {},
 ): GameState {
   const civ = state.civilizations[civId];
   if (!civ || civ.isHuman || getCivilizationLiveness(state, civId).reason !== 'settler') {
@@ -110,7 +111,7 @@ export function processAIResettlement(
       candidate.path !== null && candidate.path.length > 1 && !blockedHexKeys.has(hexKey(candidate.destination)));
   if (!path) return state;
 
-  const next = structuredClone(state);
+  const next = options.ownsState ? state : structuredClone(state);
   const movement = executeUnitMove(next, settler.id, requireIndex(path.path, 1), { actor: 'ai', civId, bus });
   if (!movement.ok) return state;
   const movedState = movement.state;

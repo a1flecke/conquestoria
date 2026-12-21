@@ -180,4 +180,24 @@ describe('#1069 -- research scoring baseline equivalence', () => {
     expect(full, 'fixture sanity: the candidate building must actually move the linked city\'s science').toBeGreaterThan(0);
     expect(fast, 'fast path must match the full recompute, not silently miss the linked city').toBe(full);
   });
+
+  it('short-circuits inert non-science buildings with 0 calculateCityYields calls while preserving tech-modified buildings', () => {
+    const { state, civ } = multiCityState();
+    civ.techState.completed.push('classical-music-form');
+    const baseline = computeResearchScoringBaseline(state, CIV);
+    const cityId = civ.cities[0]!;
+
+    const yieldSpy = vi.spyOn(resourceSystem, 'calculateCityYields');
+    const wallsFast = getMarginalCivResearchGain(state, CIV, cityId, 'walls', baseline);
+    const wallsCalls = yieldSpy.mock.calls.length;
+    yieldSpy.mockRestore();
+
+    expect(wallsCalls).toBe(0);
+    expect(wallsFast).toBe(getMarginalCivResearchGain(state, CIV, cityId, 'walls'));
+
+    // Culture buildings gain +1 science via classical-music-form and must not be skipped.
+    const monumentFast = getMarginalCivResearchGain(state, CIV, cityId, 'monument', baseline);
+    const monumentFull = getMarginalCivResearchGain(state, CIV, cityId, 'monument');
+    expect(monumentFast).toBe(monumentFull);
+  });
 });

@@ -324,7 +324,12 @@ export function applyUnitUpgradeToState(
   const evaluation = evaluateUnitUpgrade(state, unitId, targetType);
   if (evaluation.targetType !== targetType) return { state, upgraded: false, reason: 'invalid-target' };
   if (!evaluation.canUpgrade) return { state, upgraded: false, reason: upgradeFailureReason(evaluation) };
-  const next = structuredClone(state);
+  const next: GameState = {
+    ...state,
+    civilizations: { ...state.civilizations },
+    units: { ...state.units },
+    ...(state.espionage ? { espionage: { ...state.espionage } } : {}),
+  };
   // #1506 MR09: spend the target's full recipe on the candidate before gold and placement. A
   // refusal returns the original state, so a failed upgrade consumes neither gold nor materials.
   // #1507 MR10: a selected soft term is part of that same atomic spend.

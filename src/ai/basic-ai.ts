@@ -84,7 +84,7 @@ import { appeaseFaction } from '@/systems/faction-commands';
 import { setFederalismStance, canToggleFederalism, FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
 import { getUnrestPressureBreakdown, computeUnrestPressure } from '@/systems/faction-pressure';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
-import { UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
+import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
 import {
   getProjectedCityLevyUnrestAmount,
   isCityHeldByRecentConquest,
@@ -579,7 +579,7 @@ function processAITurnInternal(
     }
   }
   const beforeResettlement = newState;
-  newState = processAIResettlement(newState, civId, bus);
+  newState = processAIResettlement(newState, civId, bus, { ownsState: true });
   if (newState !== beforeResettlement) preparedForTurn = undefined;
   civ = requireIndex(newState.civilizations, civId);
 
@@ -1054,13 +1054,15 @@ function processAITurnInternal(
   if (civ.techState.completed.includes(FEDERALISM_TECH_ID)
     && civ.federalismEnabled !== true
     && canToggleFederalism(newState, civId)) {
+    const economyStatus = getEconomyStatusForCiv(newState, civId);
+    const federalismContext = createUnrestEvaluationContext();
+    federalismContext.economyStatusByCivId?.set(civId, economyStatus);
     const pressuredOverextendedCities = civ.cities.filter(cityId => {
       const city = newState.cities[cityId];
       if (!city) return false;
-      return getUnrestPressureBreakdown(cityId, newState)
+      return getUnrestPressureBreakdown(cityId, newState, undefined, federalismContext)
         .some(row => row.label === 'Empire overextension' && row.amount > 0);
     }).length;
-    const economyStatus = getEconomyStatusForCiv(newState, civId);
     if (pressuredOverextendedCities >= 2 && economyStatus.strainLevel !== 'critical') {
       const toggled = setFederalismStance(newState, civId, true);
       if (toggled.success) newState = toggled.state;
@@ -1076,8 +1078,10 @@ function processAITurnInternal(
   // absorb its cost. Recheck capacity after each adoption in the same turn.
   const governanceOwnedCityIds = getOwnedCities(newState, civId).map(city => city.id);
   if (governanceOwnedCityIds.length > 0) {
-    const averagePressure = governanceOwnedCityIds.reduce((sum, cityId) => sum + computeUnrestPressure(cityId, newState), 0) / governanceOwnedCityIds.length;
     const economyStatus = getEconomyStatusForCiv(newState, civId);
+    const governanceContext = createUnrestEvaluationContext();
+    governanceContext.economyStatusByCivId?.set(civId, economyStatus);
+    const averagePressure = governanceOwnedCityIds.reduce((sum, cityId) => sum + computeUnrestPressure(cityId, newState, undefined, governanceContext), 0) / governanceOwnedCityIds.length;
     const pressured = averagePressure >= 20;
     for (const policy of GOVERNANCE_POLICY_DEFINITIONS) {
       const active = isGovernancePolicyActive(newState, civId, policy.id);
@@ -1098,7 +1102,8 @@ function processAITurnInternal(
   // from a city that no longer needs it (thrash-free: see that function).
   const governorOwnedCityIds = getOwnedCities(newState, civId).map(city => city.id);
   if (governorOwnedCityIds.length > 0) {
-    const pressureByCityId = new Map(governorOwnedCityIds.map(cityId => [cityId, computeUnrestPressure(cityId, newState)]));
+    const governorContext = createUnrestEvaluationContext();
+    const pressureByCityId = new Map(governorOwnedCityIds.map(cityId => [cityId, computeUnrestPressure(cityId, newState, undefined, governorContext)]));
     const candidateCityIds = governorOwnedCityIds
       .filter(cityId => (pressureByCityId.get(cityId) ?? 0) >= AI_GOVERNOR_PRESSURE_THRESHOLD)
       .filter(cityId => !isCityGoverned(newState, cityId))

@@ -107,7 +107,11 @@ export function getUnrestPressureBreakdown(
   if (city.spyUnrestBonus > 0) rows.push({ label: 'Enemy espionage', amount: city.spyUnrestBonus });
 
   if (resolveCivilizationEra(civ.techState.completed) >= 3) {
-    const economy = getEconomyStatusForCiv(state, owner);
+    let economy = context.economyStatusByCivId?.get(owner);
+    if (!economy) {
+      economy = getEconomyStatusForCiv(state, owner);
+      context.economyStatusByCivId?.set(owner, economy);
+    }
     if (economy.strainLevel === 'critical') {
       const economyPressure = Math.min(MAX_PRESSURE_ECONOMY, 12 + economy.unpaidMaintenance * 2);
       rows.push({ label: 'Economic strain', amount: economyPressure });

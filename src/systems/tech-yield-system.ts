@@ -328,6 +328,63 @@ export function getTerrainTechYieldBonus(terrain: string, completedTechs: string
   return total;
 }
 
+/** Whether any completed tech converts city science into city food (e.g. `foodFromScience`). */
+export function hasFoodFromScienceTech(completedTechs: readonly string[]): boolean {
+  if (completedTechs.length === 0) return false;
+  const completedSet = new Set(completedTechs);
+  return TECH_YIELD_MODIFIERS.some(
+    modifier => modifier.effect.kind === 'foodFromScience' && completedSet.has(modifier.techId),
+  );
+}
+
+/**
+ * Exact predicate: can appending `buildingId` to a city that currently has `currentBuildingCount`
+ * buildings change any of the specified yield channels in `getCityTechYields`?
+ */
+export function canBuildingAffectCityTechYields(
+  completedTechs: readonly string[],
+  buildingId: string,
+  currentBuildingCount: number,
+  channels: { readonly food?: boolean; readonly production?: boolean; readonly science?: boolean },
+): boolean {
+  if (completedTechs.length === 0) return false;
+  const completedSet = new Set(completedTechs);
+  const category = BUILDINGS[buildingId]?.category;
+  const nextCount = currentBuildingCount + 1;
+  for (const modifier of TECH_YIELD_MODIFIERS) {
+    if (!completedSet.has(modifier.techId)) continue;
+    const { effect } = modifier;
+    if (effect.kind === 'perBuildingId') {
+      if (!effect.buildingIds.includes(buildingId)) continue;
+      if ((channels.food && (effect.yields.food ?? 0) !== 0)
+        || (channels.production && (effect.yields.production ?? 0) !== 0)
+        || (channels.science && (effect.yields.science ?? 0) !== 0)) {
+        return true;
+      }
+    } else if (effect.kind === 'perBuildingCategory') {
+      if (category !== effect.category) continue;
+      if ((channels.food && (effect.yields.food ?? 0) !== 0)
+        || (channels.production && (effect.yields.production ?? 0) !== 0)
+        || (channels.science && (effect.yields.science ?? 0) !== 0)) {
+        return true;
+      }
+    } else if (effect.kind === 'cityFlatConditional') {
+      const relevant = (channels.food && (effect.yields.food ?? 0) !== 0)
+        || (channels.production && (effect.yields.production ?? 0) !== 0)
+        || (channels.science && (effect.yields.science ?? 0) !== 0);
+      if (!relevant) continue;
+      if (effect.requiresAnyBuilding?.includes(buildingId)
+        || effect.requiresAllBuildings?.includes(buildingId)
+        || effect.requiresMissingBuilding?.includes(buildingId)
+        || (effect.requiresBuildingCategory != null && category === effect.requiresBuildingCategory)
+        || (effect.minBuildings != null && nextCount === effect.minBuildings)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** Building-upkeep multiplier for a city with `buildingCount` buildings (e.g. green-architecture). */
 export function getMaintenanceDiscountMultiplier(completedTechs: string[], buildingCount: number): number {
   const techSet = new Set(completedTechs);

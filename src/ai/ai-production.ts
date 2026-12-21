@@ -358,7 +358,7 @@ function reserveContextFor(state: GameState, civId: string, memo?: ResearchBasel
 function unrestBaselineFor(state: GameState, civId: string, memo?: ResearchBaselineMemo): UnrestReliefBaseline {
   if (!memo) return createUnrestReliefBaseline(state, civId);
   resetMemoIfStateChanged(state, memo);
-  return (memo.unrestBaseline ??= createUnrestReliefBaseline(state, civId));
+  return (memo.unrestBaseline ??= createUnrestReliefBaseline(state, civId, reserveContextFor(state, civId, memo).status));
 }
 
 function generateWithResidual(

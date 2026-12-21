@@ -184,20 +184,25 @@ function pickFocusedTiles(
   const picked = ranked.slice(0, population);
   const spare = ranked.slice(population);
   if (focus !== 'food' && picked.length > 0 && spare.length > 0) {
-    let food = cityFoodWithoutWorkedTiles(state, cityId) + picked.reduce((sum, tile) => sum + tile.yield.food, 0);
-    while (food < population + FOCUS_GROWTH_SURPLUS) {
-      // Give up the picked tile with the least food (the lowest-ranked among equals) for the spare tile with the
-      // most food (the highest-ranked among equals).
-      const outIndex = picked.reduce((worst, tile, index) =>
-        tile.yield.food <= requireIndex(picked, worst).yield.food ? index : worst, 0);
-      const inIndex = spare.reduce((best, tile, index) =>
-        tile.yield.food > requireIndex(spare, best).yield.food ? index : best, 0);
-      const gain = requireIndex(spare, inIndex).yield.food - requireIndex(picked, outIndex).yield.food;
-      if (gain <= 0) break;
-      const incoming = requireIndex(spare.splice(inIndex, 1), 0);
-      const outgoing = requireIndex(picked.splice(outIndex, 1, incoming), 0);
-      spare.push(outgoing);
-      food += gain;
+    const pickedFood = picked.reduce((sum, tile) => sum + tile.yield.food, 0);
+    // City center base food is always >= 1 and no building/tech food modifier is negative;
+    // when worked tiles alone already guarantee the growth surplus, skip the base-yield pass.
+    if (pickedFood + 1 < population + FOCUS_GROWTH_SURPLUS) {
+      let food = cityFoodWithoutWorkedTiles(state, cityId) + pickedFood;
+      while (food < population + FOCUS_GROWTH_SURPLUS) {
+        // Give up the picked tile with the least food (the lowest-ranked among equals) for the spare tile with the
+        // most food (the highest-ranked among equals).
+        const outIndex = picked.reduce((worst, tile, index) =>
+          tile.yield.food <= requireIndex(picked, worst).yield.food ? index : worst, 0);
+        const inIndex = spare.reduce((best, tile, index) =>
+          tile.yield.food > requireIndex(spare, best).yield.food ? index : best, 0);
+        const gain = requireIndex(spare, inIndex).yield.food - requireIndex(picked, outIndex).yield.food;
+        if (gain <= 0) break;
+        const incoming = requireIndex(spare.splice(inIndex, 1), 0);
+        const outgoing = requireIndex(picked.splice(outIndex, 1, incoming), 0);
+        spare.push(outgoing);
+        food += gain;
+      }
     }
   }
   return picked.map(tile => tile.coord);
