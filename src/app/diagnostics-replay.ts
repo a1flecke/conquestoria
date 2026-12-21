@@ -6,10 +6,11 @@
  */
 import { EventBus } from '@/core/event-bus';
 import { processTurn } from '@/core/turn-manager';
-import type { GameState } from '@/core/types';
 import { enqueueCityProduction, enqueueResearch } from '@/systems/planning-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/app/intent-journal';
+
+type ReplayGameState = Parameters<typeof processTurn>[0];
 
 interface ReplayStepOutcome {
   readonly seq: number;
@@ -19,16 +20,16 @@ interface ReplayStepOutcome {
 }
 
 export interface DiagnosticsReplayResult {
-  readonly finalState: GameState;
+  readonly finalState: ReplayGameState;
   readonly appliedCount: number;
   readonly steps: readonly ReplayStepOutcome[];
 }
 
 export function applyRecordedIntent(
-  state: GameState,
+  state: ReplayGameState,
   intent: RecordedIntent,
   bus: EventBus,
-): { readonly state: GameState; readonly applied: boolean; readonly reason?: string } {
+): { readonly state: ReplayGameState; readonly applied: boolean; readonly reason?: string } {
   switch (intent.kind) {
     case 'unit-move': {
       const result = executeUnitMove(state, intent.unitId, intent.to, {
@@ -55,7 +56,7 @@ export function applyRecordedIntent(
         return { state, applied: false, reason: `unknown-civ:${intent.civId}` };
       }
       const nextTechState = enqueueResearch(civ.techState, intent.techId);
-      const nextState: GameState = {
+      const nextState: ReplayGameState = {
         ...state,
         civilizations: {
           ...state.civilizations,
@@ -74,9 +75,9 @@ export function applyRecordedIntent(
   }
 }
 
-export function replayIntentWindow(window: DiagnosticsReplayWindow): DiagnosticsReplayResult {
+export function replayIntentWindow(window: DiagnosticsReplayWindow<ReplayGameState>): DiagnosticsReplayResult {
   const bus = new EventBus();
-  let current: GameState = structuredClone(window.baseState);
+  let current: ReplayGameState = structuredClone(window.baseState);
   const steps: ReplayStepOutcome[] = [];
   let appliedCount = 0;
 

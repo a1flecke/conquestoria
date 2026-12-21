@@ -1738,6 +1738,7 @@ describe('#1220 — a production queue grows through exactly one validated enque
       'src/ai/ai-production.ts',
       'src/app/controllers/city-panel-actions-controller.ts',
       'src/app/controllers/turn-required-choices.ts',
+      'src/app/diagnostics-replay.ts',
       'src/testing/scenario-steps/freight-replay.ts',
     ]);
     for (const caller of callers) {
