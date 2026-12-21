@@ -131,6 +131,27 @@ function makeAirAssaultFixture(): { state: GameState; unitId: string; cityId: st
   return { state, unitId: 'inf-1', cityId: 'city-1', helicopterId: 'heli-1' };
 }
 
+describe.each([
+  { name: 'paradrop', setup: makeParadropFixture, targets: getParadropTargets, execute: executeParadrop },
+  { name: 'air assault', setup: makeAirAssaultFixture, targets: getAirAssaultTargets, execute: executeAirAssault },
+])('$name launch safety', ({ setup, targets, execute }) => {
+  it('cannot detach a passenger from a ship sharing the base tile', () => {
+    const { state, unitId } = setup();
+    state.units[unitId]!.transportId = 'ship';
+    expect(targets(state, unitId)).toEqual([]);
+    const result = execute(state, unitId, { q: 1, r: 1 });
+    expect(result.ok).toBe(false);
+    expect(result.state === state).toBe(true);
+  });
+
+  it('does not treat a missing viewer as full map visibility', () => {
+    const { state, unitId } = setup();
+    delete state.civilizations['civ-a'];
+    expect(targets(state, unitId)).toEqual([]);
+    expect(execute(state, unitId, { q: 1, r: 1 }).ok).toBe(false);
+  });
+});
+
 describe('getParadropLaunchState', () => {
   it('rejects a unit with no paradrop capability', () => {
     const { state, unitId } = makeParadropFixture();
@@ -236,6 +257,12 @@ describe('canParadrop', () => {
 });
 
 describe('getAirAssaultLaunchState', () => {
+  it('rejects a foreign helicopter with a stale base reference', () => {
+    const { state, unitId, helicopterId } = makeAirAssaultFixture();
+    state.units[helicopterId]!.owner = 'civ-b';
+    expect(getAirAssaultLaunchState(state, unitId)).toEqual({ ok: false, reason: 'no-launch-helicopter' });
+  });
+
   it('rejects a unit with no airAssaultPassengerEligible flag', () => {
     const { state } = makeAirAssaultFixture();
     const tankState = { ...state, units: { ...state.units, 'inf-1': { ...state.units['inf-1']!, type: 'tank' } } } as unknown as GameState;
@@ -449,6 +476,7 @@ describe('executeParadrop — flak', () => {
 
   it('destroys the paratrooper if flak damage alone reduces health to zero or below', () => {
     const { state, unitId } = makeHostileParadropFixture();
+    state.civilizations['civ-b']!.visibility.tiles['1,1'] = 'visible';
     const withAA = {
       ...state,
       units: {
@@ -463,6 +491,8 @@ describe('executeParadrop — flak', () => {
     if (!result.ok) throw new Error('expected ok');
     expect(result.state.units[unitId]).toBeUndefined();
     expect(result.flak?.damage).toBe(8);
+    expect(result.state.notificationLog?.['civ-b']?.some(n => /destroyed/i.test(n.message))).toBe(true);
+    expect(result.state.notificationLog?.['civ-b']?.some(n => /has landed/i.test(n.message))).toBe(false);
   });
 
   it('a gene-therapy-ready paratrooper survives lethal flak at 1 HP and spends the charge', () => {

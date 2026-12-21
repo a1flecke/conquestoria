@@ -86,6 +86,13 @@ export function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId
 
 export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending0: ResolvablePendingIntent, coord: HexCoord): void {
   const { session, selection, selectionController, renderLoop, bus, uiLayer } = deps;
+  if (pending0.kind === 'paradrop' || pending0.kind === 'air-assault') {
+    const live = session.getState();
+    if (live.units[pending0.unitId]?.owner !== live.currentPlayer) {
+      selection.setPendingIntent({ kind: 'none' });
+      return;
+    }
+  }
     switch (pending0.kind) {
       case 'journey': {
         const journeyUnitId = pending0.unitId;

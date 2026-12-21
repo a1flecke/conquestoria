@@ -6,7 +6,10 @@ import { requireIndex } from '@/systems/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { hexKey } from '@/systems/hex-utils';
 import { AIR_MISSION_FAILURE_MESSAGES, startIntercept, getInterceptCoverage, getLegalRebaseDestinations, getAirBaseRoster, getAirBaseCapacity, rebaseAircraft, getLegalAirMissionTargets } from '@/systems/air-operations-system';
-import { getParadropTargets, getAirAssaultTargets, getAirAssaultLaunchState, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
+import {
+  getParadropLaunchState, getParadropTargets, PARADROP_FAILURE_MESSAGES,
+  getAirAssaultTargets, getAirAssaultLaunchState, AIR_ASSAULT_FAILURE_MESSAGES,
+} from '@/systems/airborne-system';
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 
@@ -70,9 +73,15 @@ export function createAirCommands(
       deps.showNotification('Air mission cancelled.', 'info');
     },
     onStartParadrop: uid => {
-      selection.setPendingIntent({ kind: 'paradrop', unitId: uid });
       const state = session.getState();
-      const unit = requireIndex(state.units, uid);
+      const unit = state.units[uid];
+      if (!unit || unit.owner !== state.currentPlayer) return;
+      const launchState = getParadropLaunchState(state, uid);
+      if (!launchState.ok) {
+        deps.showNotification(PARADROP_FAILURE_MESSAGES[launchState.reason], 'warning');
+        return;
+      }
+      selection.setPendingIntent({ kind: 'paradrop', unitId: uid });
       const range = UNIT_DEFINITIONS[unit.type].paradrop!.range;
       const targets = getParadropTargets(state, uid);
       const flakByTile = new Map(targets.map(coord => [
@@ -111,10 +120,15 @@ export function createAirCommands(
       deps.showNotification('Paradrop cancelled.', 'info');
     },
     onStartAirAssault: uid => {
-      selection.setPendingIntent({ kind: 'air-assault', unitId: uid });
       const state = session.getState();
-      const unit = requireIndex(state.units, uid);
+      const unit = state.units[uid];
+      if (!unit || unit.owner !== state.currentPlayer) return;
       const launchState = getAirAssaultLaunchState(state, uid);
+      if (!launchState.ok) {
+        deps.showNotification(AIR_ASSAULT_FAILURE_MESSAGES[launchState.reason], 'warning');
+        return;
+      }
+      selection.setPendingIntent({ kind: 'air-assault', unitId: uid });
       const targets = getAirAssaultTargets(state, uid);
       const flakByTile = new Map(targets.map(coord => [
         hexKey(coord),
@@ -130,10 +144,9 @@ export function createAirCommands(
       const flakWarning = worstKnownFlak > 0
         ? ` Highlighted red tiles have known anti-aircraft coverage — up to -${worstKnownFlak} HP on landing.`
         : '';
-      const helicopterName = launchState.ok ? UNIT_DEFINITIONS[requireIndex(state.units, launchState.helicopterId).type].name : 'an Attack Helicopter';
-      const rangeText = launchState.ok
-        ? `Air Assault range: ${UNIT_DEFINITIONS[requireIndex(state.units, launchState.helicopterId).type].airOperation!.operationalRange}.`
-        : AIR_ASSAULT_FAILURE_MESSAGES[launchState.reason];
+      const helicopter = UNIT_DEFINITIONS[requireIndex(state.units, launchState.helicopterId).type];
+      const helicopterName = helicopter.name;
+      const rangeText = `Air Assault range: ${helicopter.airOperation!.operationalRange}.`;
       deps.showNotification(
         `${rangeText} This will use ${helicopterName} — it won't be able to attack this turn. Lands with no movement and cannot act again this turn.${flakWarning}`,
         'info',
