@@ -47,7 +47,6 @@ Always use **`./scripts/dev.sh <task>`** or **`./scripts/run-with-mise.sh yarn <
 Several agents (Claude, Codex, Antigravity) share this host concurrently across worktrees:
 - **Never kill processes by name or process group**: no `pkill`, `killall`, `kill $(pgrep ...)`, `... | xargs kill`, or `kill -- -PGID`. Stop only a specific numeric PID you started, or use `./scripts/run-with-mise.sh yarn verify:stop`.
 - **Never run destructive commands or remote approvals without explicit user authorization**: no `sudo`, `rm -rf`, `git reset --hard`, `git clean`, `git restore`, `git checkout --`, `git push --force` / `--delete` / `--tags` / `--mirror`, `gh repo delete`, `gh pr merge`, or `gh pr review --approve` / `-a`.
-- **Never read `~/.config/opencode/service.json`** and never edit `~/.config/opencode/**` unless the user explicitly asks in the current conversation: `service.json` holds a credential.
 - Do not edit files in a worktree while a durable verification run for that worktree is active.
 
 ## Verification Contract
