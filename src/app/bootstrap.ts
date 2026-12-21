@@ -59,6 +59,7 @@ import {
   setActiveDiagnosticsJournal,
   type DiagnosticsJournal,
 } from '@/app/diagnostics-journal';
+import { createIntentJournal, type IntentJournal } from '@/app/intent-journal';
 import type { PanelContext, PanelRegistry } from '@/app/panel-registry';
 import {
   getCurrentCiv,
@@ -144,6 +145,7 @@ export interface AppComposition {
   readonly playtestRecorder: PlaytestRecorder | null;
   /** #1997: local-only diagnostics journal recording failures and production invariant violations. */
   readonly diagnosticsJournal: DiagnosticsJournal;
+  readonly intentJournal: IntentJournal;
   readonly selectionController: SelectionController;
   readonly playerActions: PlayerActionController;
   readonly turnFlow: TurnFlowController;
@@ -186,6 +188,24 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     diagnosticsJournal.installGlobalListeners(window);
   }
   void diagnosticsJournal.hydrate();
+
+  // #1998: rolling per-round intent journal for deterministic bug-report replay.
+  const intentJournal = createIntentJournal();
+  let lastTrackedGameId: string | null = null;
+  let lastTrackedTurn: number | null = null;
+  session.subscribe(state => {
+    const currentGameId = state.gameId ?? null;
+    if (currentGameId !== lastTrackedGameId) {
+      lastTrackedGameId = currentGameId;
+      lastTrackedTurn = state.turn;
+      intentJournal.reset(state);
+      return;
+    }
+    if (lastTrackedTurn === null || state.turn > lastTrackedTurn) {
+      lastTrackedTurn = state.turn;
+      intentJournal.captureRoundBase(state);
+    }
+  });
 
   // #1244: an observer, built only behind the flag. `panelRegistry` is declared further down, so its DOM
   // ids are read lazily, on the first UI mutation (after composition has finished).
@@ -670,7 +690,8 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
       await diagnosticsJournal.flush();
       const invariantJournal = await saves.readInvariantJournal().catch(() => []);
       const save = session.getStateIfPresent() ?? null;
-      const text = diagnosticsJournal.exportBundleText({ save, invariantJournal });
+      const replayWindow = intentJournal.exportReplayWindow();
+      const text = diagnosticsJournal.exportBundleText({ save, invariantJournal, replayWindow });
       const turnSuffix = save ? `-turn${save.turn}` : '';
       const adapter = await getSaveFileAdapter();
       return adapter.exportText(`conquestoria-diagnostics${turnSuffix}.json`, text);
@@ -857,5 +878,5 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     });
   }
 
-  return { selectionController, playerActions, turnFlow, hud, gameSession, presentationContext, playtestRecorder, diagnosticsJournal };
+  return { selectionController, playerActions, turnFlow, hud, gameSession, presentationContext, playtestRecorder, diagnosticsJournal, intentJournal };
 }

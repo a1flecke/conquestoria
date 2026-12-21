@@ -17,6 +17,7 @@ import type {
   DiagnosticsJournalEntry,
   InvariantJournalRecord,
 } from '@/app/ports';
+import type { DiagnosticsReplayWindow } from '@/app/intent-journal';
 
 /** Narrow structural view of a serialized save snapshot; avoids importing the core/types barrel. */
 export interface DiagnosticsSaveSnapshot {
@@ -71,6 +72,7 @@ export interface DiagnosticsBundle {
   readonly entries: readonly DiagnosticsJournalEntry[];
   readonly invariantJournal: readonly InvariantJournalRecord[];
   readonly save: DiagnosticsSaveSnapshot | null;
+  readonly replayWindow?: DiagnosticsReplayWindow | null;
 }
 
 export interface DiagnosticsJournalDeps {
@@ -91,10 +93,12 @@ export interface DiagnosticsJournal {
   buildBundle(options?: {
     readonly save?: DiagnosticsSaveSnapshot | null;
     readonly invariantJournal?: readonly InvariantJournalRecord[];
+    readonly replayWindow?: DiagnosticsReplayWindow | null;
   }): DiagnosticsBundle;
   exportBundleText(options?: {
     readonly save?: DiagnosticsSaveSnapshot | null;
     readonly invariantJournal?: readonly InvariantJournalRecord[];
+    readonly replayWindow?: DiagnosticsReplayWindow | null;
   }): string;
 }
 
@@ -299,6 +303,7 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
   function buildBundle(options?: {
     readonly save?: DiagnosticsSaveSnapshot | null;
     readonly invariantJournal?: readonly InvariantJournalRecord[];
+    readonly replayWindow?: DiagnosticsReplayWindow | null;
   }): DiagnosticsBundle {
     let snapshot: DiagnosticsContextSnapshot | undefined;
     try {
@@ -320,12 +325,14 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
       entries: [...entries],
       invariantJournal: options?.invariantJournal ? [...options.invariantJournal] : [],
       save,
+      ...(options?.replayWindow !== undefined ? { replayWindow: options.replayWindow } : {}),
     };
   }
 
   function exportBundleText(options?: {
     readonly save?: DiagnosticsSaveSnapshot | null;
     readonly invariantJournal?: readonly InvariantJournalRecord[];
+    readonly replayWindow?: DiagnosticsReplayWindow | null;
   }): string {
     return `${JSON.stringify(buildBundle(options), null, 2)}\n`;
   }

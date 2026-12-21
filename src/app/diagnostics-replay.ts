@@ -1,0 +1,100 @@
+/**
+ * #1998: Deterministic replay engine for exported diagnostics bundles.
+ *
+ * Replays a `DiagnosticsReplayWindow` (`baseState` + ordered `RecordedIntent[]`) through
+ * canonical gameplay executors so a bug report reproduces the exact failure state.
+ */
+import { EventBus } from '@/core/event-bus';
+import { processTurn } from '@/core/turn-manager';
+import type { GameState } from '@/core/types';
+import { enqueueCityProduction, enqueueResearch } from '@/systems/planning-system';
+import { executeUnitMove } from '@/systems/unit-movement-system';
+import type { DiagnosticsReplayWindow, RecordedIntent } from '@/app/intent-journal';
+
+export interface ReplayStepOutcome {
+  readonly seq: number;
+  readonly kind: RecordedIntent['kind'];
+  readonly applied: boolean;
+  readonly reason?: string;
+}
+
+export interface DiagnosticsReplayResult {
+  readonly finalState: GameState;
+  readonly appliedCount: number;
+  readonly steps: readonly ReplayStepOutcome[];
+}
+
+export function applyRecordedIntent(
+  state: GameState,
+  intent: RecordedIntent,
+  bus: EventBus,
+): { readonly state: GameState; readonly applied: boolean; readonly reason?: string } {
+  switch (intent.kind) {
+    case 'unit-move': {
+      const result = executeUnitMove(state, intent.unitId, intent.to, {
+        actor: 'player',
+        civId: intent.actingCivId,
+        bus,
+        ...(intent.foreignCityEntryId ? { foreignCityEntryId: intent.foreignCityEntryId } : {}),
+      });
+      if (!result.ok) {
+        return { state, applied: false, reason: result.reason };
+      }
+      return { state: result.state, applied: true };
+    }
+    case 'enqueue-production': {
+      const result = enqueueCityProduction(state, intent.cityId, intent.itemId);
+      if (!result.ok) {
+        return { state, applied: false, reason: result.reason };
+      }
+      return { state: result.state, applied: true };
+    }
+    case 'set-research': {
+      const civ = state.civilizations[intent.civId];
+      if (!civ) {
+        return { state, applied: false, reason: `unknown-civ:${intent.civId}` };
+      }
+      const nextTechState = enqueueResearch(civ.techState, intent.techId);
+      const nextState: GameState = {
+        ...state,
+        civilizations: {
+          ...state.civilizations,
+          [intent.civId]: {
+            ...civ,
+            techState: nextTechState,
+          },
+        },
+      };
+      return { state: nextState, applied: true };
+    }
+    case 'end-turn': {
+      const nextState = processTurn(state, bus);
+      return { state: nextState, applied: true };
+    }
+  }
+}
+
+export function replayIntentWindow(window: DiagnosticsReplayWindow): DiagnosticsReplayResult {
+  const bus = new EventBus();
+  let current: GameState = structuredClone(window.baseState);
+  const steps: ReplayStepOutcome[] = [];
+  let appliedCount = 0;
+
+  for (const intent of window.intents) {
+    const outcome = applyRecordedIntent(current, intent, bus);
+    current = outcome.state;
+    if (outcome.applied) appliedCount++;
+    steps.push({
+      seq: intent.seq,
+      kind: intent.kind,
+      applied: outcome.applied,
+      ...(outcome.reason ? { reason: outcome.reason } : {}),
+    });
+  }
+
+  return {
+    finalState: current,
+    appliedCount,
+    steps,
+  };
+}
