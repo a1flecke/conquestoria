@@ -11,6 +11,7 @@ import { normalizeLoadedState } from '@/storage/save-manager';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
 import { tributeDemand, tributeEraVariant } from '../helpers/corpus-orders';
+import { espionageVariant, missions, goPublic } from '../helpers/corpus-espionage';
 import {
   atWarVariant,
   CORPUS_ACTION_FAMILIES,
@@ -30,7 +31,8 @@ afterAll(() => {
   if (sweptCampaigns.size < corpusCases.length) return; // a filtered run (-t) saw only part of the corpus
   expect(corpusVacuityProblems(familyTally)).toEqual([]);
   const transitions = ['declare', 'peace', 'settle'].map(action => 'War declaration / peace / settlement: ' + action);
-  for (const family of ['Rest order', 'Tribute demand', ...transitions]) {
+  for (const family of ['Rest order', 'Tribute demand', ...transitions,
+    'Espionage missions: placed', 'Espionage missions: remote', 'Go public about a traced incident']) {
     expect(familyTally.get(family)?.offered, family).toBeGreaterThan(0);
     expect(familyTally.get(family)?.withheld, family).toBeGreaterThan(0);
   }
@@ -39,7 +41,8 @@ afterAll(() => {
 describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
-    for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement']) {
+    for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement',
+      'Espionage missions', 'Go public about a traced incident']) {
       expect(CORPUS_FAMILY_COVERAGE[family], family).toEqual({ registered: true });
     }
   });
@@ -85,6 +88,8 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
       checkCorpusProperties(state, 1986 + round);
       checkSeatPrivacy(state, context);
       const advanced = tributeEraVariant(state);
+      const intelligence = espionageVariant(state);
+      assertGameStateInvariants(intelligence, context + ' (espionage)');
       assertGameStateInvariants(advanced, context + ' (tribute era)');
       // Every offered action of every registered family is accepted by its executor, every withheld one refused,
       // against the unchanged frozen snapshot, at peace and with every major pair at war.
@@ -92,6 +97,7 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
         ...runCorpusActionFamilies(state, context, familyTally),
         ...runCorpusActionFamilies(atWarVariant(state), context + ' (all at war)', familyTally),
         ...runCorpusActionFamilies(advanced, context + ' (tribute era)', familyTally, [tributeDemand]),
+        ...runCorpusActionFamilies(intelligence, context + ' (espionage)', familyTally, [missions, goPublic]),
       ]).toEqual([]);
     }
     expect(rounds).toEqual([1, 25, 80, 160]);

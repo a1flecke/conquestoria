@@ -37,6 +37,7 @@ import { canLoadUnitOntoTransport, isNavalTransportUnit, loadUnitOntoTransport }
 import { isMajorCivOwner } from '@/core/owner-kind';
 import { restOrder, tributeDemand } from './corpus-orders';
 import { warResolution } from './corpus-war';
+import { missions, goPublic } from './corpus-espionage';
 
 /** One action against the frozen snapshot: what the preview says, and what the executor did. */
 export interface CorpusProbe {
@@ -256,7 +257,7 @@ const transportLoad: CorpusActionFamily = {
 
 export const CORPUS_ACTION_FAMILIES: readonly CorpusActionFamily[] = [
   movement, cityAssault, unitAttack, productionQueue, rushBuy, unitUpgrade, governancePolicy, diplomaticActions,
-  transportLoad, restOrder, tributeDemand, warResolution,
+  transportLoad, restOrder, tributeDemand, warResolution, missions, goPublic,
 ];
 
 /**
@@ -289,8 +290,8 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Expedition outpost': { deferred: 'not yet registered' },
   'Governance policy': { registered: true },
   'Governor assignment': { deferred: 'not yet registered' },
-  'Espionage missions': { deferred: 'not yet registered' },
-  'Go public about a traced incident': { deferred: 'not yet registered' },
+  'Espionage missions': { registered: true },
+  'Go public about a traced incident': { registered: true },
   'Trade route assignment': { deferred: 'not yet registered' },
   'Instant resource purchase': { deferred: 'contained: the panel wires no purchase callback, so there is no executor to probe' },
   'Trade route owner controls': { deferred: 'not yet registered' },

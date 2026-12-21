@@ -24,7 +24,7 @@ import { applySatelliteSurveillance } from './fog-of-war';
 import { buildWorldRaceIntelSnapshot } from './world-race-system';
 import { recordDominationPoliticalReport } from './domination-intel';
 import { applyInteractionReputation, getCrisisInteractionDefinition } from './crisis-interaction-definitions';
-import { EXPULSION_COOLDOWN, ESPIONAGE_TECH_MAX_SPIES, getMissionXp } from './espionage-catalog';
+import { EXPULSION_COOLDOWN, ESPIONAGE_TECH_MAX_SPIES, getMissionXp, missionRequiresPlacedSpy } from './espionage-catalog';
 import { getEspionageModifierBreakdown, getSpySuccessChance } from './espionage-probability';
 import {
   attemptSweep,
@@ -760,6 +760,22 @@ function applySpyTurnEvents(
             state = recordOperationIncident(state, landed);
             bus.emit('espionage:operation-landed', landed);
           }
+        }
+
+        // Resolve effects against the mission target first. Remote access grants
+        // neither a new station nor passive vision at the destination.
+        if (evt.missionType && !missionRequiresPlacedSpy(evt.missionType)) {
+          const agent = requireIndex(updatedEsp.spies, evt.spyId);
+          const station = agent.infiltrationCityId ? state.cities[agent.infiltrationCityId] : undefined;
+          updatedEsp = {
+            ...updatedEsp,
+            spies: {
+              ...updatedEsp.spies,
+              [evt.spyId]: station
+                ? { ...agent, status: 'stationed', targetCityId: station.id, targetCivId: station.owner }
+                : { ...agent, status: 'idle', targetCityId: null, targetCivId: null },
+            },
+          };
         }
 
         break;
