@@ -150,12 +150,17 @@ def worker_limit(db, ticket, kind, command, requested):
     )
 
 
+def host_sample():
+    """The one place the host is read for pressure: memory pressure level, 5-minute load, cores. A test that makes
+    pressure deterministic replaces this, so every reader below sees the replacement (#2196)."""
+    return {'mem_level': mac_value(b'kern.memorystatus_vm_pressure_level'), 'load5': os.getloadavg()[1],
+            'cores': os.cpu_count() or 1}
+
+
 def pressure_reading():
     """The inputs admission classifies pressure from, and the result: the 5-minute load, not the 1-minute one."""
-    level = mac_value(b'kern.memorystatus_vm_pressure_level')
-    load5 = os.getloadavg()[1]
-    cores = os.cpu_count() or 1
-    return {'state': pressure_state(level, load5, cores), 'mem_level': level, 'load5': load5, 'cores': cores}
+    sample = host_sample()
+    return {'state': pressure_state(sample['mem_level'], sample['load5'], sample['cores']), **sample}
 
 
 def pressure():
